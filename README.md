@@ -12,6 +12,12 @@ Manual profiles, vendor recommendations, and one-factor-at-a-time benchmarks pro
 
 The project uses *organized serendipity* to describe a deliberate allocation of experimental resources to unexpected configurations, including those that existing assumptions would deprioritize. It does not denote a new established optimization algorithm. The [research questions and hypotheses](research/questions/hypotheses.md) and [methodology](research/methodology/search.md) define the initial investigation and comparison baselines.
 
+## Reciprocal research participation
+
+Autoference shall remain freely available and open-source, with complete local optimization, storage and validation available regardless of research participation. The long-term research programme proposes two equally free modes: Private Mode, without external research telemetry, and voluntary Community Research Mode, in which valid privacy-preserving contributions may provide reciprocal access to continuously updated hosted collective knowledge and research services. Participation must not impose artificial limitations on nonparticipants or restrict software and published dataset licence rights.
+
+The proposed network would investigate hardware similarity, transfer, collective prediction and complementary experiment recommendations to reduce avoidable computation and improve scientific discovery. These benefits are hypotheses, not established results. Shared recommendations remain subject to local user authorization and the independent safety and quality gates; no remote execution authority is permitted. See the [authoritative participation and architecture specification](docs/architecture/reciprocal-research-participation.md), [ADR-001](docs/architecture/adr-001-reciprocal-participation.md) and [collective research questions](research/questions/collective-learning.md). No contribution or hosted service is operational; access terms, privacy, security, ethics and legal review remain unresolved. The current local release and validation are independent of this future programme.
+
 ## Architecture and implementation status
 
 Autoference is independent of the BaryonOS operating system. The intended architecture is hardware- and engine-extensible; the implementation currently comprises flat Python modules:

@@ -21,3 +21,7 @@ For final selection, the reference and candidate must each pass all seven chat s
 ## Verification boundaries
 
 The original and repeated software tests are evidence for the tested simulated paths only. Actual systemd user isolation, hardware allocation peaks, physical MTP execution and long-duration stability are not established by them. Unknown engine behavior must be investigated without weakening fail-closed controls. No software-level design can guarantee that a computer will never crash.
+
+## Future shared recommendations
+
+Under [CR-001](architecture/reciprocal-research-participation.md), every future collective candidate is untrusted declarative configuration data. Prior performance on another device is not local safety evidence. The user and local supervisor retain final authority over compatibility, physical reserves, isolation, quality, context and deadlines. Hosted services cannot execute arbitrary code, alter resource limits or initiate system changes; failure, refusal or unavailability of the hosted service cannot remove local safety or optimization capabilities. No shared execution mechanism is implemented or authorized here.

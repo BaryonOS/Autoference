@@ -32,3 +32,12 @@ Every substantive research claim must have an identifier, classification, source
 No physical throughput result, verified new discovery, negative physical performance result or independently validated model-quality result is published at initialization. Do not manufacture empty results as data. Record a future positive, negative, failed or unexpected experiment here with a unique ID, hypothesis IDs, protocol, software commit, raw dataset version, derived outputs, status and limitations. Unexpected observations are preliminary until independently repeated and plausible confounders have been evaluated. An absence of data is not a negative result.
 
 The audit revision introduces no physical performance evidence. Pre-Autoference benchmark measurements must not be published as Autoference datasets or empirical findings; optional local import may extract configuration hypotheses only. Historical source snapshots remain immutable for provenance.
+
+## Collective learning research extension
+
+| Claim ID | Classification | Claim and supporting record | Limitation |
+| --- | --- | --- | --- |
+| E-008 | Proposed implementation / adopted project principle | [CR-001](../../docs/architecture/reciprocal-research-participation.md) and [ADR-001](../../docs/architecture/adr-001-reciprocal-participation.md) define voluntary reciprocal hosted participation while preserving complete free local operation. | No operational contribution, hosted service, validated legal basis or privacy/security approval. |
+| E-009 | Research hypothesis | [H-09–H-22](../questions/collective-learning.md) propose measurable collective-learning, integrity, privacy–utility, cold-start, representation, drift, calibration and cost/energy questions. | Open; no participant dataset, collective physical comparison or confirmed effect. The [prospective evaluation protocol](../protocols/collective-learning-v1.md) requires separately approved evidence. |
+
+The specification is a governance and architecture record, not empirical evidence. Prior external measurements cannot be republished as Autoference results, and synthetic evaluation remains explicitly labeled.
