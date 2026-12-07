@@ -364,6 +364,11 @@ def qwen4exp_allocation_evidence(path,config,estimate,allocation,gpu=None):
             raise RuntimeError('Qwen4Exp cache buffer exceeds reviewed allocation envelope: '+name)
         if device>device_bound*1.12+tol*len(buffers) or (not device_bound and device>0):
             raise RuntimeError('Qwen4Exp cache placement exceeds approved VRAM allocation: '+name)
+        if allocation.get('device_local_accounting_verified'):
+            exact_key={'target_regular':'regular','target_indexer':'indexer','draft_regular':'draft_regular','draft_indexer':'draft_indexer'}[name]
+            exact=allocation['gpu_exact_cache_payload_bytes'][exact_key]
+            if device<exact-tol*len(buffers) or device>exact*1.12+tol*len(buffers):
+                raise RuntimeError('Qwen4Exp cache placement differs from device-local admission: '+name)
         result[name]={'cells':cells,'layers':nlayers,'k_type':kt,'v_type':vt,'k_bytes':round(k),'v_bytes':round(v),
                       'host_buffer_bytes':round(host),'gpu_buffer_bytes':round(device)}
     rs=list(rs_pattern.finditer(text))
@@ -373,6 +378,10 @@ def qwen4exp_allocation_evidence(path,config,estimate,allocation,gpu=None):
         raise RuntimeError('Qwen4Exp recurrent state or rollback allocation differs from preflight')
     if rg>rg_bound*1.12+tol*max(1,len(rs)) or (not rg_bound and rg>0):
         raise RuntimeError('Qwen4Exp recurrent state exceeds approved VRAM placement')
+    if allocation.get('device_local_accounting_verified'):
+        exact=allocation['gpu_exact_cache_payload_bytes']['recurrent']+allocation['gpu_exact_cache_payload_bytes']['rollback']
+        if rg<exact-tol*max(1,len(rs)) or rg>exact*1.12+tol*max(1,len(rs)):
+            raise RuntimeError('Qwen4Exp recurrent placement differs from device-local admission')
     if allocation['ple_lazy_mapping_required']:
         if not re.search(r'tensor\s+per_layer_token_embd\.weight\s+\(size\s*=\s*\d+\s*MiB\)\s+lazy read enabled',text,re.I):
             raise RuntimeError('Qwen4Exp PLE lazy mapping evidence missing')
