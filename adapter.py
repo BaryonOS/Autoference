@@ -45,12 +45,38 @@ def require_flags(helptext):
     if not first(helptext,['--ctx-checkpoints','--swa-checkpoints']): missing.append('--ctx-checkpoints / --swa-checkpoints')
     if missing: raise RuntimeError('Build mist vereiste expliciete opties: '+', '.join(missing))
 
-def build_command(binary,helptext,model,c,ctx,gpu,port,key):
+EVIDENCE_LOG_LEVEL=4
+EVIDENCE_LOG_FLAGS=('--verbosity','--log-verbosity','-lv')
+
+def runtime_evidence_logging(helptext,model,runtime_version=''):
+    """The reviewed runtime maps internal INFO to TRACE (4), not INFO (3)."""
+    from gguf import revision_matches,QWEN4EXP_REVIEWED
+    if model.get('arch')!='qwen4exp' and not revision_matches(runtime_version or '',QWEN4EXP_REVIEWED):
+        return None
+    flag=first(helptext,EVIDENCE_LOG_FLAGS)
+    if flag is None:
+        raise RuntimeError('Reviewed runtime requires an explicit numeric evidence logging option (-lv/--verbosity/--log-verbosity)')
+    values=option_values(helptext,flag)
+    if values and str(EVIDENCE_LOG_LEVEL) not in values:
+        raise RuntimeError('Required evidence verbosity 4 is not declared in the local numeric domain')
+    return {'flag':flag,'level':EVIDENCE_LOG_LEVEL,'scope':'fixed protocol instrumentation'}
+
+def verify_evidence_verbosity(path,setting):
+    """Confirm effective level, not just command-line intent, before warm-up."""
+    with open(path,'rb') as f: content=f.read(16*1024**2).decode(errors='replace')
+    reported=re.findall(r'common_params_print_info:\s*verbosity\s*=\s*(\d+)\b',content)
+    if not reported or any(int(v)!=setting['level'] for v in reported):
+        raise RuntimeError('Effective runtime evidence verbosity not confirmed at '+str(setting['level']))
+    return {'requested':setting['level'],'reported':int(reported[0]),'verified':True}
+
+def build_command(binary,helptext,model,c,ctx,gpu,port,key,runtime_version=''):
     require_flags(helptext)
     precision=c.get('kv_cache','q8_0')
     if precision not in ('q8_0','f16') or not all(cache_precision_supported(helptext,f,precision) for f in ('--cache-type-k','--cache-type-v')): raise ValueError('KV precision not approved or supported')
     if not supports_value(helptext,'--flash-attn',c['flash']): raise ValueError('Unsupported explicit Flash Attention value')
     cmd=[str(binary),'--model',model['path'],'--host','127.0.0.1','--port',str(port),'--ctx-size',str(ctx),'--parallel','1','--threads',str(c['threads']),'--threads-batch',str(c['threads_batch']),'--batch-size',str(c['batch']),'--ubatch-size',str(c['ubatch']),'--device',gpu['engine_device'] if c['gpu_layers'] else 'none',first(helptext,['--n-gpu-layers','--gpu-layers']),str(c['gpu_layers']),'--cache-type-k',precision,'--cache-type-v',precision,'--no-context-shift','--flash-attn',c['flash'],'--repack' if c.get('repack') else '--no-repack','--cache-ram','0',first(helptext,['--ctx-checkpoints','--swa-checkpoints']),'0']
+    logging=runtime_evidence_logging(helptext,model,runtime_version)
+    if logging: cmd+=[logging['flag'],str(logging['level'])]
     if not c.get('kv_offload'): cmd+=['--no-kv-offload']
     elif has(helptext,'--kv-offload'): cmd+=['--kv-offload']
     # Older builds default to KV offload on. exec_checked removes env overrides.

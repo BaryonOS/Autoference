@@ -143,6 +143,8 @@ FIXED_RUNTIME={
     '--cache-type-v-draft':'Alias of draft V precision',
     '--list-devices':'Read-only device enumeration','--verbose':'Read-only device-enumeration diagnostic',
     '--log-verbose':'Alias of diagnostic verbosity','--help':'Read-only capability discovery',
+    '--verbosity':'Fixed runtime evidence level 4 for the reviewed revision',
+    '--log-verbosity':'Alias of fixed runtime evidence verbosity','-lv':'Alias of fixed runtime evidence verbosity',
     '--version':'Read-only runtime identity discovery',
 }
 
@@ -154,7 +156,7 @@ def register(helptext):
     # Only declared options, never flags mentioned in prose. Unknown options
     # remain inventory-only.
     for f,block in help_blocks(helptext).items():
-        if f.startswith('--') and f not in matched:
+        if (f.startswith('--') or f in FIXED_RUNTIME) and f not in matched:
             entries.append({'name':f,'meaning':block['description'][:500],'flags':[f],'detected':[f],
                 'quality_class':'fixed' if f in FIXED_RUNTIME else 'unknown','requirements':FIXED_RUNTIME.get(f,'Manual semantic review required'),'conflicts':'not a search parameter',
                 'safety':FIXED_RUNTIME.get(f,'Never execute unknown options'),'estimated_test_seconds':None,'source':'local llama-server --help','status':'fixed_runtime_control' if f in FIXED_RUNTIME else 'discovered_unverified'})

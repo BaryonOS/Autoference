@@ -54,3 +54,7 @@ python3 -m unittest discover -s tests -v
 ```
 
 The tests use synthetic GGUF/HTTP fixtures and short supervised child processes. Without Optuna its specific test is skipped; the fallback remains tested. They do not download models or run a real inference workload. See [the verified test record](../research/provenance/import-verification.md).
+
+## Instrumentation-only retry (0.1.5)
+
+The [runtime evidence correction](architecture/runtime-evidence-v015.md) sets the reviewed runtime's fixed verbosity to 4. A prior v0.1.4 missing-evidence abort remains an unsafe record. With explicit human review, use `--retry-instrumentation RUN_ID:EXPERIMENT_ID` in guided or explicit benchmark mode, using the same output directory, model, binary, context, precision and primary configuration. Replace RUN_ID and EXPERIMENT_ID with the original local identifiers. The narrow validation refuses missing/conflicting evidence or actual safety incidents; it does not modify the historical record or bypass live preflight. The guided inspection still runs before authorization to benchmark.
