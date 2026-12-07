@@ -13,7 +13,7 @@ from rich.text import Text
 from textual import on
 from textual.app import App, ComposeResult
 from textual.binding import Binding
-from textual.containers import Horizontal, Vertical, VerticalScroll
+from textual.containers import Grid, Horizontal, Vertical, VerticalScroll
 from textual.screen import ModalScreen
 from textual.theme import Theme
 from textual.widgets import Button, DataTable, Footer, Input, OptionList, Static
@@ -41,6 +41,10 @@ ROUTES=(
     ("exit","Exit","/exit",True),
 )
 ROUTE_MAP={item[0]:item for item in ROUTES}
+NAV_LABELS={"home":"Main menu","start":"Start [n/a]","resume":"Resume [n/a]","status":"Dashboard",
+            "experiments":"Experiments","results":"Results","hardware":"Hardware","models":"Models [n/a]",
+            "knowledge":"Local knowledge","methodology":"Methodology","settings":"Settings",
+            "documentation":"Documentation","about":"About Autoference","stop":"Stop [n/a]","exit":"Exit"}
 RECORD_ROUTES={"experiments","results","knowledge"}
 PHASES=("discovery","hardware","capabilities","metadata","hashing","planning","isolation","reference","exploration","final","report")
 UNAVAILABLE={
@@ -126,7 +130,7 @@ class OrbitaalApp(App):
     #navigation { width: 28; height: 1fr; background: $panel; padding: 0 1; }
     #nav-title { height: 2; text-style: bold; }
     #nav { height: 1fr; background: $surface; border: solid $secondary; }
-    #nav:focus { border-left: thick $primary; }
+    #nav:focus { border: solid $border; }
     #body { width: 1fr; padding: 0 1; height: 1fr; }
     #route-title { height: 2; text-style: bold; color: $foreground; }
     #text-view { height: 1fr; background: $surface; border: solid $secondary; padding: 1; }
@@ -143,20 +147,19 @@ class OrbitaalApp(App):
     #settings-view { height: 1fr; padding: 1; background: $surface; border: solid $secondary; }
     #settings-view Button { width: 100%; margin-bottom: 1; }
     #dashboard { height: 1fr; }
-    #dashboard-columns { height: auto; }
-    .dash-column { width: 1fr; height: auto; margin-right: 1; }
-    .instrument { height: auto; min-height: 3; background: $surface; border: solid $secondary; padding: 0 1; margin-bottom: 1; }
+    #dashboard-grid { height: auto; max-width: 190; grid-size: 3; grid-columns: 1fr 1fr 1fr; grid-rows: auto; grid-gutter: 1; }
+    .instrument { height: auto; min-height: 3; background: $surface; border: solid $secondary; padding: 0 1; }
     #notice { height: 1; background: $panel; color: $foreground; padding: 0 1; }
     .hidden { display: none; }
     Screen.narrow #navigation { width: 24; padding: 0; }
     Screen.narrow #record-row { layout: vertical; }
     Screen.narrow #records { width: 100%; height: 1fr; }
     Screen.narrow #inspector { width: 100%; height: 1fr; }
-    Screen.narrow #dashboard-columns { layout: vertical; }
-    Screen.narrow .dash-column { width: 100%; margin-right: 0; }
+    Screen.standard #dashboard-grid { grid-size: 2; grid-columns: 1fr 1fr; }
+    Screen.narrow #dashboard-grid { grid-size: 1; grid-columns: 1fr; }
     Screen.compact #route-title { height: 1; }
     Screen.compact #nav-title { height: 1; }
-    Screen.compact .instrument { margin-bottom: 0; }
+    Screen.compact #dashboard-grid { grid-gutter: 0 1; }
     """
     def __init__(self,records,prefs=None,*,demo=False,demo_state="active"):
         super().__init__()
@@ -176,7 +179,7 @@ class OrbitaalApp(App):
         with Horizontal(id="workspace"):
             with Vertical(id="navigation"):
                 yield Static("WORKSPACE",id="nav-title",markup=False)
-                yield OptionList(*[Option(Text(r[1]+("" if r[3] else " [—]")),id=r[0]) for r in ROUTES],id="nav")
+                yield OptionList(*[Option(Text("  "+NAV_LABELS[r[0]]),id=r[0]) for r in ROUTES],id="nav",compact=True)
             with Vertical(id="body"):
                 yield Static(id="route-title",markup=False)
                 with VerticalScroll(id="text-view"):
@@ -193,17 +196,9 @@ class OrbitaalApp(App):
                         with VerticalScroll(id="inspector"):
                             yield Static("Select a record to inspect.",id="detail",markup=False)
                 with VerticalScroll(id="dashboard",classes="hidden"):
-                    with Horizontal(id="dashboard-columns"):
-                        with Vertical(classes="dash-column"):
-                            yield Static(id="overview",classes="instrument",markup=False)
-                            yield Static(id="pipeline",classes="instrument",markup=False)
-                        with Vertical(classes="dash-column"):
-                            yield Static(id="experiment",classes="instrument",markup=False)
-                            yield Static(id="performance",classes="instrument",markup=False)
-                        with Vertical(classes="dash-column"):
-                            yield Static(id="telemetry",classes="instrument",markup=False)
-                            yield Static(id="strategy",classes="instrument",markup=False)
-                            yield Static(id="events",classes="instrument",markup=False)
+                    with Grid(id="dashboard-grid"):
+                        for panel in ("overview","experiment","telemetry","pipeline","performance","strategy","events"):
+                            yield Static(id=panel,classes="instrument",markup=False)
                 with VerticalScroll(id="settings-view",classes="hidden"):
                     yield Static(id="settings-summary",markup=False)
                     yield Button("Cycle theme: dark / light / contrast",id="theme-cycle")
@@ -241,6 +236,7 @@ class OrbitaalApp(App):
 
     def _resize(self,width):
         self.screen.set_class(width<110,"narrow")
+        self.screen.set_class(110<=width<150,"standard")
 
     def on_resize(self,event):
         self._resize(event.size.width)
@@ -248,8 +244,8 @@ class OrbitaalApp(App):
     def apply_preferences(self):
         self.theme=f"orbitaal-{self.prefs.theme}-{int(self.prefs.neutral)}"
         self.screen.set_class(self.prefs.compact,"compact")
-        brand=Text("BaryonOS",style="bold")
-        brand.append("  /  Autoference",style="bold")
+        brand=Text()
+        brand.append("BaryonOS  /  Autoference",style="bold")
         brand.append("\nAutonomous Inference Research")
         brand.append("\nSIMULATED · no empirical research" if self.demo else "\nLOCAL · read-only research workspace")
         self.query_one("#brand",Static).update(brand)
@@ -264,20 +260,32 @@ class OrbitaalApp(App):
         self.query_one("#text-content",Static).update(safe_lines(text))
         self.query_one("#text-view",VerticalScroll).scroll_home(animate=False)
 
+    def sync_navigation(self):
+        nav=self.query_one("#nav",OptionList)
+        blade=">" if self.prefs.ascii_only else "▎"
+        for r in ROUTES:
+            active=r[0]==self.route
+            label=Text((blade+" " if active else "  ")+NAV_LABELS[r[0]])
+            if active: label.stylize("bold")
+            nav.replace_option_prompt(r[0],label)
+        nav.highlighted=next(i for i,r in enumerate(ROUTES) if r[0]==self.route)
+
     def open_route(self,route):
         if route not in ROUTE_MAP: return
         if route=="exit":
             self.exit(); return
         self.route=route
+        self.sync_navigation()
         self.query_one("#route-title",Static).update(("> " if self.prefs.ascii_only else "▎ ")+ROUTE_MAP[route][1])
         if route in UNAVAILABLE:
             self.message("Unavailable in this application slice\n\n"+UNAVAILABLE[route]); return
         if route=="home":
-            self.message("BaryonOS\nAutoference\nAutonomous Inference Research\n\n"
-                         "Inspect local research sessions and individual observations.\n"
-                         "Select a workspace with arrow keys and Enter, or open the searchable command palette.\n\n"
-                         "Execution remains in the existing guarded CLI. This application does not own an inference process.\n"
-                         "The original source logo is pending reconciliation; see About.")
+            self.message("LOCAL RESEARCH WORKSPACE\n\n"
+                         "Browse sessions, experiments and recorded results.\n"
+                         "Arrows + Enter: navigate. Ctrl+P: commands.\n\n"
+                         "Read only: no inference process is owned.\n"
+                         "Start, resume and stop remain in the guarded CLI.\n\n"
+                         "Original logo source pending; see About.")
         elif route in RECORD_ROUTES:
             self.offset=0; self._filter=""
             self.show("record-view")
@@ -337,7 +345,7 @@ class OrbitaalApp(App):
         elif button=="ascii": self.prefs=replace(self.prefs,ascii_only=not self.prefs.ascii_only)
         elif button=="reset-settings": self.prefs=Preferences()
         else: return
-        self.apply_preferences(); self.settings_summary()
+        self.apply_preferences(); self.sync_navigation(); self.settings_summary()
 
     @on(Input.Submitted,"#filter")
     def filter_records(self,event):
@@ -399,7 +407,8 @@ class OrbitaalApp(App):
             target.update(safe_text(exc))
 
     def instrument(self,id,title,body):
-        text=Text(title+"\n",style="bold")
+        text=Text()
+        text.append(title+"\n",style="bold")
         text.append(safe_lines(body))
         self.query_one("#"+id,Static).update(text)
 

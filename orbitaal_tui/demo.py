@@ -27,7 +27,7 @@ def replay(state="active"):
     terminal=state in {"completed","incomplete","unsafe","interrupted"}
     current="final" if state=="validation" else "report" if terminal else "exploration"
     phases={x:"complete" for x in ("discovery","hardware","capabilities","metadata","hashing","planning","isolation","reference")}
-    phases.update(exploration="complete" if current!="exploration" else "running",final="running" if state=="validation" else "complete" if state=="completed" else "incomplete" if terminal else "pending",report="complete" if terminal else "pending")
+    phases.update(exploration="stopped" if state in {"unsafe","interrupted"} else "complete" if current!="exploration" else "running",final="running" if state=="validation" else "complete" if state=="completed" else "incomplete" if terminal else "pending",report="complete" if terminal else "pending")
     status={"completed":"complete","incomplete":"incomplete","unsafe":"unsafe","interrupted":"interrupted"}.get(state,"running")
     records=[
         ("session",{"model":"Fictional 35B model","engine":"Synthetic runtime","mode":"Extended adaptive research (example)","elapsed_seconds":1440 if terminal else 870,"authorized_seconds":3600,"status":status}),
