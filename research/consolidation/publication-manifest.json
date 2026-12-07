@@ -1,0 +1,153 @@
+{
+  "package": "Autoference Consolidated Scientific Foundation — editorial reconstruction",
+  "date": "2026-12-07",
+  "reconstructed": true,
+  "original_artefacts_recovered": false,
+  "target_repository": "https://github.com/BaryonOS/Autoference",
+  "proposed_branch": "research/consolidated-scientific-foundation",
+  "historical_pr": "https://github.com/BaryonOS/Autoference/pull/2",
+  "historical_pr_head": "254a077f6cfd61d55e28fec36e60fdc3cb3abf14",
+  "current_main_head": "5c49ac41e132512e5654d8e79ea8bb8c63878a8d",
+  "repository_write_status": "prepared for dedicated research pull request; publication status determined by actual GitHub commit/PR verification",
+  "expected_archive_members": 19,
+  "files": [
+    {
+      "package_file": "FINAL-AUDIT.md",
+      "destination": "research/consolidation/FINAL-AUDIT.md",
+      "action": "create_independent_supplement",
+      "if_destination_exists": "Stop and review; no overwrite."
+    },
+    {
+      "package_file": "README.md",
+      "destination": "research/consolidation/README.md",
+      "action": "create_independent_supplement",
+      "if_destination_exists": "Stop and review; no overwrite."
+    },
+    {
+      "package_file": "SHA256SUMS.txt",
+      "destination": "research/consolidation/SHA256SUMS.txt",
+      "action": "create_independent_supplement",
+      "if_destination_exists": "Stop and review; no overwrite."
+    },
+    {
+      "package_file": "TRANSPORT-SHA256SUMS.txt",
+      "destination": "research/consolidation/TRANSPORT-SHA256SUMS.txt",
+      "action": "preserve_original_transport_integrity_record",
+      "if_destination_exists": "Stop and review; no overwrite."
+    },
+    {
+      "package_file": "collective-architecture-evaluation.md",
+      "destination": "research/consolidation/collective-architecture-evaluation.md",
+      "action": "create_independent_supplement",
+      "if_destination_exists": "Stop and review; no overwrite."
+    },
+    {
+      "package_file": "compatibility-matrix.csv",
+      "destination": "research/consolidation/compatibility-matrix.csv",
+      "action": "create_independent_supplement",
+      "if_destination_exists": "Stop and review; no overwrite."
+    },
+    {
+      "package_file": "consolidated-validation-protocols.md",
+      "destination": "research/consolidation/consolidated-validation-protocols.md",
+      "action": "create_independent_supplement",
+      "if_destination_exists": "Stop and review; no overwrite."
+    },
+    {
+      "package_file": "evidence-register.csv",
+      "destination": "research/consolidation/evidence-register.csv",
+      "action": "create_independent_supplement",
+      "if_destination_exists": "Stop and review; no overwrite."
+    },
+    {
+      "package_file": "evidence-register.json",
+      "destination": "research/consolidation/evidence-register.json",
+      "action": "create_independent_supplement",
+      "if_destination_exists": "Stop and review; no overwrite."
+    },
+    {
+      "package_file": "identifier-mapping.json",
+      "destination": "research/consolidation/identifier-mapping.json",
+      "action": "create_independent_supplement",
+      "if_destination_exists": "Stop and review; no overwrite."
+    },
+    {
+      "package_file": "identifier-reconciliation.md",
+      "destination": "research/consolidation/identifier-reconciliation.md",
+      "action": "create_independent_supplement",
+      "if_destination_exists": "Stop and review; no overwrite."
+    },
+    {
+      "package_file": "optimization-catalogue-notes.md",
+      "destination": "research/consolidation/optimization-catalogue-notes.md",
+      "action": "create_independent_supplement",
+      "if_destination_exists": "Stop and review; no overwrite."
+    },
+    {
+      "package_file": "optimization-catalogue.json",
+      "destination": "research/consolidation/optimization-catalogue.json",
+      "action": "create_independent_supplement",
+      "if_destination_exists": "Stop and review; no overwrite."
+    },
+    {
+      "package_file": "priorities-limitations-roadmap.md",
+      "destination": "research/consolidation/priorities-limitations-roadmap.md",
+      "action": "create_independent_supplement",
+      "if_destination_exists": "Stop and review; no overwrite."
+    },
+    {
+      "package_file": "publication-manifest.json",
+      "destination": "research/consolidation/publication-manifest.json",
+      "action": "create_independent_supplement",
+      "if_destination_exists": "Stop and review; no overwrite."
+    },
+    {
+      "package_file": "reference-verification.csv",
+      "destination": "research/consolidation/reference-verification.csv",
+      "action": "create_independent_supplement",
+      "if_destination_exists": "Stop and review; no overwrite."
+    },
+    {
+      "package_file": "references.csl.json",
+      "destination": "research/consolidation/references.csl.json",
+      "action": "create_independent_supplement",
+      "if_destination_exists": "Stop and review; no overwrite."
+    },
+    {
+      "package_file": "research-literature-review.md",
+      "destination": "research/consolidation/research-literature-review.md",
+      "action": "create_independent_supplement",
+      "if_destination_exists": "Stop and review; no overwrite."
+    },
+    {
+      "package_file": "research-search-methodology.md",
+      "destination": "research/consolidation/research-search-methodology.md",
+      "action": "create_independent_supplement",
+      "if_destination_exists": "Stop and review; no overwrite."
+    }
+  ],
+  "link_rewrites_on_relocation": [],
+  "integration_preconditions": [
+    "Canonical governance and RQ/H identifiers at the pinned base remain authoritative. Reinspect on rebase or concurrent modification.",
+    "Use a separate branch and review-only PR; do not merge autonomously.",
+    "Check destinations are absent and diff contains only research/consolidation/ additions.",
+    "Validate integrated hashes and prospective-only structured records.",
+    "No software, memory-admission corrections, telemetry, hardware benchmarks, legacy data import, or release dependencies."
+  ],
+  "suggested_commit": "docs(research): consolidate prospective inference optimization methodology and evidence",
+  "suggested_pull_request": {
+    "title": "Consolidate prospective scientific foundation and editorial source checks",
+    "body": "Research-only supplementary package. Corrected bibliographic references, claim-specific limited primary-source appraisal, prospective non-executable inventory, identifier crosswalks and protocols. Original transport and revised integrity records are distinct. Canonical governance and local/collective registries are unchanged. No operational software, data import, physical experiments or release dependency. Source-access limits explicitly documented; draft for maintainer review."
+  },
+  "integrity": "TRANSPORT-SHA256SUMS.txt verifies original transport members only; SHA256SUMS.txt verifies all other editorial revision files, including the preserved transport manifest. Neither manifest hashes itself.",
+  "original_reconstructed_transport": {
+    "filename": "Autoference-Consolidated-Scientific-Foundation-Reconstructed.zip",
+    "sha256": "3f52f2f838159e918a3f3039b36385934bdaabf32ac6706fd250e56e5b7c2cec",
+    "member_count": 17,
+    "verified_member_hashes": 16,
+    "transport_manifest": "TRANSPORT-SHA256SUMS.txt"
+  },
+  "base_tree": "6fd60d5e9d5ce17ee54df2e57fe40893b565be0d",
+  "historical_pr_status": "merged (verified)",
+  "target_directory": "research/consolidation/"
+}
