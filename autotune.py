@@ -5,12 +5,12 @@ from zoneinfo import ZoneInfo
 from hardware import G, M, topology, snapshot, preflight, reserve, active_processes, safety, platform_inventory
 from gguf import discover, model_info, memory_estimate, unchanged
 from catalog import register, space, baseline, norm, key, estimate_candidate, metrics, score, pareto, Search
-from adapter import probe, detect_device, require_flags, build_command, free_port, GuardClient, Server, log_evidence
+from adapter import probe, detect_device, require_flags, build_command, free_port, GuardClient, Server, log_evidence, guard_measurement_valid
 from database import Database
 from guard import atomic
 from legacy import import_hypotheses,hypothesis
 ROOT=pathlib.Path(__file__).resolve().parent; P=pathlib.Path; VERSION='0.1.1'; TZ=ZoneInfo('Europe/Amsterdam')
-SCREEN_TOKENS=512; GEN=64; PROTOCOL='native-sse-cold512-gen64-v2-strict-token-count'; CLEANUP=55; INTERRUPTED=False
+SCREEN_TOKENS=512; GEN=64; PROTOCOL='native-sse-cold512-gen64-v3-audit'; CLEANUP=55; INTERRUPTED=False
 
 def note(s): print(s,flush=True)
 def handle(sig,frame):
@@ -32,7 +32,7 @@ def parse():
     p.add_argument('--seed',type=int,default=74123)
     p.add_argument('--kv-cache',choices=['q8_0','f16'],default='q8_0',help='Reference K/V precision; F16 uses a separate protocol signature')
     p.add_argument('--optimizer',choices=['auto','fallback'],default='auto',help='Use local Optuna if installed; otherwise model-based kernel fallback')
-    p.add_argument('--legacy-root',type=P,default=P('~/ai/benchmarks').expanduser(),help='Read-only older benchmarks; hypotheses only')
+    p.add_argument('--legacy-root',type=P,default=None,help='Explicit opt-in: read older benchmarks as unscored hypotheses only')
     p.add_argument('--reference-config',type=P,default=None,help='Optional locally approved baseline config JSON (same model/context/KV)')
     p.add_argument('--replay-config',type=P,default=None,help='Run a saved configuration through the same guarded final protocol; no indefinite serving')
     p.add_argument('--extra-reserve-gib',type=float,default=0,help='Increase host RAM reserve (never decrease)')
@@ -126,19 +126,19 @@ def long_promotion_value(h,reference):
 def history_rows(rows):
     out=[]
     for x in rows:
-        if x['status']!='ok' or not x['data'].get('metrics') or x['phase'] not in ('screen','reference','verify','final'): continue
+        if x['status']!='ok' or not guard_measurement_valid(x['data'].get('guard')) or not x['data'].get('metrics') or x['phase'] not in ('screen','reference','verify','final'): continue
         out.append({'config':x['config'],'key':x['key'],'metrics':x['data']['metrics'],'phase':x['phase'],'repeats':len(x['data'].get('screen',[])),'duration':x['data'].get('screen_cost',x['data'].get('elapsed',0)),'long':x['data'].get('long',[]),'id':x.get('id')})
     return out
 
 def log_report(run,db,rid,manifest,status,reason,started,refkey):
-    rows=db.rows(rid=rid) if db and rid else []; ok=[x for x in rows if x['status']=='ok']; screens=[x for x in ok if x['data'].get('metrics')]; final=[x for x in ok if x['phase']=='final'];
+    rows=db.rows(rid=rid) if db and rid else []; ok=[x for x in rows if x['status']=='ok' and guard_measurement_valid(x['data'].get('guard'))]; screens=[x for x in ok if x['data'].get('metrics')]; final=[x for x in ok if x['phase']=='final'];
     ref=next((x for x in final if x['key']==refkey),None)
     reference=next((x for x in screens if x['phase']=='reference'),None)
     def compact(x):
         d=x['data']; return {'id':x['id'],'key':x['key'],'config':x['config'],'phase':x['phase'],'category':x['category'],'metrics':d.get('metrics'),'final_metrics':d.get('final_metrics'),'screen':d.get('screen'),'long':d.get('long'),'prefix':d.get('prefix'),'quality':d.get('quality'),'spread':d.get('spread'),'evidence':d.get('evidence'),'safety':d.get('guard'),'allocation_estimate':d.get('allocation_estimate'),'command':d.get('command'),'replay_command':d.get('replay_command'),'elapsed':d.get('elapsed')}
     def qpass(x): return len(x['data'].get('quality',[]))==7 and all(q['status']=='pass' for q in x['data']['quality'])
     def final_pass(x):
-        d=x['data']; return (ref is not None and qpass(ref) and qpass(x) and len(d.get('screen',[]))>=2 and len(d.get('long',[]))>=2 and d.get('evidence',{}).get('context_verified') is True and d.get('evidence',{}).get('gpu_placement_verified') is True and d.get('evidence',{}).get('kv_precision_log_evidence') is True and d.get('evidence',{}).get('kv_placement_verified') is True and d.get('final_metrics') is not None and (x['config'].get('speculative')!='draft-mtp' or d.get('evidence',{}).get('mtp_acceptance_verified') is True) and not d.get('evidence',{}).get('runtime_mismatches') and d.get('guard',{}).get('cleanup_confirmed') is True and all((v[1]-v[0])/max(.001,d['metrics'][k])<=.12 for k,v in d.get('spread',{}).items() if k in ('gen','prefill')))
+        d=x['data']; return (ref is not None and qpass(ref) and qpass(x) and len(d.get('screen',[]))>=2 and len(d.get('long',[]))>=2 and d.get('evidence',{}).get('context_verified') is True and d.get('evidence',{}).get('gpu_placement_verified') is True and d.get('evidence',{}).get('kv_precision_log_evidence') is True and d.get('evidence',{}).get('kv_placement_verified') is True and d.get('final_metrics') is not None and (x['config'].get('speculative')!='draft-mtp' or d.get('evidence',{}).get('mtp_acceptance_verified') is True) and not d.get('evidence',{}).get('runtime_mismatches') and guard_measurement_valid(d.get('guard')) and all((v[1]-v[0])/max(.001,d['metrics'][k])<=.12 for k,v in d.get('spread',{}).items() if k in ('gen','prefill')))
     qualified=[x for x in final if final_pass(x)] if ref and final_pass(ref) else []; refm=ref['data'].get('final_metrics') if ref else None; screenref=reference['data']['metrics'] if reference else None
     def ranked(pool,mode,final_rank=False):
         if not pool: return None
@@ -181,7 +181,7 @@ def log_report(run,db,rid,manifest,status,reason,started,refkey):
         rm=reference['data']['metrics']
         for x in screens:
             if x['category'] in ('interaction','novelty','random') and score(x['data']['metrics'],rm)>1.10: lines.append(f'- Experiment {x["id"]}: samengestelde score {score(x["data"]["metrics"],rm):.3f}× referentie; {x["category"]}; vereist onafhankelijke herhaling.')
-    lines+=['','## Niet onderzocht / beperkingen','- Zie catalog.json voor alle ontdekte, toegestane en uitgestelde parameters.','- Geen universele acceleratorvalidatie, andere OS-adapters, compileronderzoek, volledige 128K/400K/524K-kwaliteitsmetingen, of andere modelgewichten. F16 is een afzonderlijk protocol.','- Geen volledige driver/kernel-crashgarantie. GPU VRAM/GTT wordt gemonitord, niet hard geïsoleerd.','- Geen energieclaim of langetermijnstabiliteitsclaim; ruwe telemetrie en logs per experiment.','- Een exacte instelling die niet in serverlog is bevestigd blijft onbewezen.','- Oude benchmarkbestanden worden opnieuw gemeten als hypotheses; onvergelijkbare scores niet gemengd.','- Exacte commando’s, model- en binary-identiteit, ruw bewijs: manifest.json, selection.json, experiments/*/guard-config.json, server.log en telemetry.jsonl.']
+    lines+=['','## Niet onderzocht / beperkingen','- Zie catalog.json voor alle ontdekte, toegestane en uitgestelde parameters.','- Geen universele acceleratorvalidatie, andere OS-adapters, compileronderzoek, volledige 128K/400K/524K-kwaliteitsmetingen, of andere modelgewichten. F16 is een afzonderlijk protocol.','- Geen volledige driver/kernel-crashgarantie. GPU VRAM/GTT wordt gemonitord, niet hard geïsoleerd.','- Geen energieclaim of langetermijnstabiliteitsclaim; ruwe telemetrie en logs per experiment.','- Een exacte instelling die niet in serverlog is bevestigd blijft onbewezen.','- Historical configuration import is opt-in only; external scores are never Autoference results.','- Exacte commando’s, model- en binary-identiteit, ruw bewijs: manifest.json, selection.json, experiments/*/guard-config.json, server.log en telemetry.jsonl.']
     (run/'report.md').write_text('\n'.join(lines)+'\n'); return selected
 
 class Runner:
@@ -257,17 +257,25 @@ class Runner:
             if guard:
                 # Avoid a second Ctrl+C skipping cleanup. The independent watchdog sees parent loss.
                 old=signal.signal(signal.SIGINT,signal.SIG_IGN)
-                try: gs=guard.close()
+                try:
+                    try: gs=guard.close()
+                    except Exception as exc:
+                        # Preserve the transaction even if supervisor communication fails.
+                        gs={'state':'error','supervisor_valid':False,'cleanup_confirmed':False,'reason':str(exc)}
                 finally: signal.signal(signal.SIGINT,old)
                 d['guard']=gs
-                if gs.get('state')=='unsafe' or not gs.get('cleanup_confirmed'):
-                    status='unsafe'; error=gs.get('reason') or 'Afsluiting niet bevestigd'; self.stop_all=True
-                elif gs.get('state')=='timeout' and status!='ok': status='timeout'
+                if gs.get('state')=='unsafe' or gs.get('supervisor_valid') is not True or gs.get('cleanup_confirmed') is not True:
+                    status='unsafe'; error=gs.get('reason') or 'Supervisor failure or unconfirmed cleanup'; self.stop_all=True
+                elif gs.get('state')=='timeout':
+                    status='timeout'; error=gs.get('reason') or 'Independent deadline'
+                elif status=='ok' and not guard_measurement_valid(gs):
+                    status='unsafe'; error='Unexpected watchdog terminal state'; self.stop_all=True
                 # An OOM/driver fault in log must terminate the session, not merely one candidate.
                 try:
                     log=P(guard.cfg['log_file']).read_text(errors='replace')[-500000:]
                     if re.search(r'VK_ERROR_DEVICE_LOST|GPU reset|out of memory|VK_ERROR_OUT_OF_(?:DEVICE|HOST)_MEMORY|std::bad_alloc|oom-kill',log,re.I): status='unsafe'; error='Allocatie- of driverfout in serverlog'; self.stop_all=True
-                except OSError: pass
+                except OSError as exc:
+                    if status=='ok': status='unsafe'; error='Missing server log: '+str(exc); self.stop_all=True
             d['elapsed']=time.monotonic()-t0
             if 'screen_elapsed' in d: d['screen_cost']=d['screen_elapsed']+max(0,d['elapsed']-d.get('before_cleanup',d['elapsed']))
             # Track complete elapsed time and fidelity separately; use actual screen-run cost including promoted measurements.
@@ -324,10 +332,10 @@ def main():
         for x in registry:
             if x['name'] in searchspace: x['values']=searchspace[x['name']]; x['status']='enabled_in_search' if len(x['values'])>1 else 'fixed'
         atomic(run/'catalog.json',registry)
-        imported,inventory=import_hypotheses(a.legacy_root.expanduser(),min(time.monotonic()+8,end-30),searchspace,base,topo)
+        imported,inventory=(import_hypotheses(a.legacy_root.expanduser(),min(time.monotonic()+8,end-30),searchspace,base,topo)
+                            if a.legacy_root is not None else ([],[]))
+        manifest['legacy_import_enabled']=a.legacy_root is not None
         manifest['legacy_inventory']=inventory; manifest['legacy_hypotheses']=imported
-        if 'op_offload' in searchspace and False in searchspace['op_offload']:
-            h=dict(base,op_offload=False); imported.insert(0,{'config':norm(h,topo),'source':'user-reported no-op-offload hypothesis (~26.8 tok/s; not comparable)','used_for_ranking':False})
         alloc,blocked=estimate_candidate(base,model,est,a.context,cap,gpu); manifest['baseline_allocation_estimate']=alloc; manifest['baseline_blocker']=blocked
         if a.mode=='plan-only':
             note(f'Plan opgeslagen in {run}. Geen inference gestart.'); status='plan_only'; return 0
@@ -342,7 +350,7 @@ def main():
         except subprocess.TimeoutExpired: pass
         finally: iso_status=iso.close()
         manifest['isolation_probe']=iso_status
-        if iso_status.get('state')!='exited' or iso_status.get('returncode')!=0 or not iso_status.get('cleanup_confirmed') or 'ISOLATION_OK' not in P(iso.cfg['log_file']).read_text(errors='replace'): raise RuntimeError('Cgroup-isolatieprobe niet geslaagd; geen model geladen. Zie isolation-probe/server.log.')
+        if iso_status.get('supervisor_valid') is not True or iso_status.get('state')!='exited' or iso_status.get('returncode')!=0 or not iso_status.get('cleanup_confirmed') or 'ISOLATION_OK' not in P(iso.cfg['log_file']).read_text(errors='replace'): raise RuntimeError('Cgroup-isolatieprobe niet geslaagd; geen model geladen. Zie isolation-probe/server.log.')
         signature=hashlib.sha256(json.dumps({'model':model['sha256'],'binary':manifest['server_sha256'],'protocol':PROTOCOL+'-'+a.kv_cache,'context':a.context,'cpus':topo['affinity'],'cpu':topo['cpuinfo'],'gpu':[(g['pci'],g['vendor'],g['device'],g['driver'],g['vram_total']) for g in snap['gpus']],'gpu_device':gpu['engine_device'] if gpu else None,'kernel':os.uname().release,'space':searchspace,'extra_reserve':a.extra_reserve_gib},sort_keys=True).encode()).hexdigest(); manifest['signature']=signature
         db=Database(output/'experiments.sqlite3'); db.recover(); previous=db.rows(sig=signature); db.new_run(rid,signature,manifest); db_run=True; atomic(run/'manifest.json',manifest)
         runner=Runner(a,run,db,rid,signature,manifest,binary,helptext,model,topo,gpu,est,end,wall)
@@ -353,7 +361,7 @@ def main():
             c=hypothesis(old,searchspace,base,topo)
             if c is None: continue
             if old['status']=='unsafe': unsafe_keys.add(key(c))
-            elif old['status']=='ok' and len(imported)<60: imported.append({'config':c,'source':'older SQLite protocol; experiment '+str(old['id']),'used_for_ranking':False})
+            elif a.legacy_root is not None and old['status']=='ok' and len(imported)<60: imported.append({'config':c,'source':'older SQLite protocol; experiment '+str(old['id']),'used_for_ranking':False})
         if refkey in unsafe_keys: raise RuntimeError('Referentie had eerder veiligheidsincident; handmatige beoordeling nodig.')
         replay=None
         if a.replay_config:
@@ -363,7 +371,7 @@ def main():
         if not reference or reference['status']!='ok': raise RuntimeError('Geen betrouwbare referentiemeting; gestopt. '+str(reference and reference['data'].get('reason')))
         ref=reference['data']['metrics']; initial_cost=reference['data']['elapsed'];
         rng=random.Random(a.seed); search=Search(searchspace,topo,base,rng,seed=a.seed,backend=a.optimizer,hypotheses=[h['config'] for h in imported]); manifest['optimizer']=search.model.metadata()
-        history=history_rows(previous+[{'status':'ok','phase':'reference','config':base,'key':refkey,'data':reference['data']}]); seen={x['key'] for x in previous if x['status'] in ('ok','unsafe','error','timeout') and x['phase'] in ('screen','verify','final')}|unsafe_keys|{refkey}; verified=set(); excluded={'screen':seen,'verify':verified}; current=[reference]; count=0
+        history=history_rows(previous+[reference]); seen={x['key'] for x in previous if x['status'] in ('ok','unsafe','error','timeout') and x['phase'] in ('screen','verify','final')}|unsafe_keys|{refkey}; verified=set(); excluded={'screen':seen,'verify':verified}; current=[reference]; count=0
         # Cost-aware reserve for reference + best candidate validation (target 10-15 min for 45-min run).
         validation_each=min(360,max(135,initial_cost*2.7+100)); final_reserve=2*validation_each+35; max_count=0 if replay else (4 if a.mode=='quick' else 80)
         while not runner.stop_all and not INTERRUPTED and count<max_count:
