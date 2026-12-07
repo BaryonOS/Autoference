@@ -7,6 +7,9 @@ on:
       - 'tests/test_orbitaal*.py'
       - 'tools/*orbitaal*.py'
       - 'requirements-orbitaal.txt'
+      - 'requirements-orbitaal-graphics.txt'
+      - 'dashboard.py'
+      - 'docs/orbitaal-*.md'
       - '.github/workflows/orbitaal-verify.yml'
   workflow_dispatch:
 permissions:
@@ -22,7 +25,7 @@ jobs:
       - name: Explicit optional test environment
         run: |
           python3 -m venv .venv
-          .venv/bin/python -m pip install -r requirements-orbitaal.txt
+          .venv/bin/python -m pip install -r requirements-orbitaal-graphics.txt
           .venv/bin/python -m pip check
       - name: Test presentation and local record inspection
         run: |
@@ -41,3 +44,31 @@ jobs:
           name: orbitaal-synthetic-terminal-evidence
           path: ${{ runner.temp }}/orbitaal-evidence
           if-no-files-found: warn
+
+  engine-compatibility:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [baseline, persistent-pinned]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Test the independent persistent-research integration without changing any branch
+        if: matrix.engine == 'persistent-pinned'
+        run: |
+          git fetch --no-tags origin 6790bef4545a74ad9beeb0b0873d8c1fbf543c86
+          git -c user.name='Orbitaal CI' -c user.email='orbitaal-ci@example.invalid' merge --no-commit --no-ff FETCH_HEAD
+      - name: Explicit optional test environment
+        run: |
+          python3 -m venv .venv
+          .venv/bin/python -m pip install '.[verification]' -r requirements-orbitaal.txt
+          .venv/bin/python -m pip check
+      - name: Existing research and safety regressions plus Orbitaal interaction tests
+        run: |
+          .venv/bin/python -m compileall -q *.py orbitaal_tui tests tools
+          .venv/bin/python tools/run_tests.py
+          .venv/bin/python tools/verify_repository.py

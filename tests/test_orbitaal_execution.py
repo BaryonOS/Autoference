@@ -1,6 +1,8 @@
 import argparse
 import json
 import os
+import subprocess
+import sys
 from pathlib import Path
 import tempfile
 import time
@@ -78,8 +80,8 @@ class TestExecution(unittest.TestCase):
     def test_actual_plan_only_worker_no_inference(self):
         from test_autotuner import fixture_gguf, HELP
         from hardware import topology
-        try: topology()
-        except RuntimeError as exc: self.skipTest(str(exc))
+        try: topology(); topology_available=True
+        except RuntimeError: topology_available=False
         with tempfile.TemporaryDirectory() as d:
             root=Path(d);model=root/"Qwen4-35B-A3B-Q4_K_M.gguf";fixture_gguf(model)
             binary=root/"fake-llama-server"
@@ -90,9 +92,9 @@ class TestExecution(unittest.TestCase):
             try:
                 until=time.monotonic()+35
                 while worker.update() is None and time.monotonic()<until:time.sleep(.05)
-                self.assertEqual(worker.process.poll(),0,tuple(worker.notes))
+                self.assertEqual(worker.process.poll(),0 if topology_available else 2,tuple(worker.notes))
                 worker.close_finished()
-                self.assertEqual(worker.snapshot["state"]["session_end"]["status"],"plan_only")
+                self.assertEqual(worker.snapshot["state"]["session_end"]["status"],"plan_only" if topology_available else "blocked")
                 manifests=list((root/"out").glob("*/manifest.json"))
                 self.assertEqual(len(manifests),1)
                 m=json.loads(manifests[0].read_text())
@@ -105,3 +107,75 @@ class TestExecution(unittest.TestCase):
                     worker.cancel()
                     worker.process.wait(timeout=15)
                 if worker.private is not None:worker.close_finished()
+
+
+    def test_synthetic_topology_plan_executes_real_inspection_path(self):
+        """Actual plan-only engine path with explicitly test-only read-side fixtures."""
+        from test_autotuner import fixture_gguf,HELP
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d);model=root/"Qwen4-35B-A3B-Q4_K_M.gguf";fixture_gguf(model)
+            binary=root/"fake-llama-server"
+            binary.write_text('#!/bin/sh\nif [ "$1" = "--help" ]; then cat <<\'EOF\'\n'+HELP+'EOF\nelif [ "$1" = "--version" ]; then echo fixture-v1; else exit 97; fi\n')
+            binary.chmod(0o700);path=root/"snapshot.json"
+            code="""
+import sys,time
+from unittest.mock import patch
+import autotune
+from orbitaal_tui.worker import main
+topo={'allowed':[0,1,2,3],'cores':[[0],[1],[2],[3]],'reserved':[3],'affinity':{'all':[0,1,2],'physical':[0,1,2]},'l3':[{'cpus':[0,1,2,3],'size':'32M'}],'cpuinfo':'model name : synthetic fixture'}
+def sample():
+    return {'ts':time.time(),'mem_total':64*1024**3,'mem_available':45*1024**3,'swap_used':0,'swap_in':0,'swap_out':0,'major_faults':0,'temps':{'k10temp|cpu|Tctl':50},'memory_psi':{'full':0,'some':0},'io_psi':{'full':0},'gpus':[],'load':0}
+with patch.object(autotune,'topology',return_value=topo),patch.object(autotune,'snapshot',side_effect=sample),patch.object(autotune,'active_processes',return_value=[]),patch.object(autotune,'GuardClient',side_effect=AssertionError('No inference in plan-only')),patch.object(autotune,'preflight',side_effect=AssertionError('No physical preflight in plan-only')):
+    raise SystemExit(main(sys.argv[1:]))
+"""
+            r=Request(binary,model,root/"out",524288,"q8_0","quick",10,cpu_only=True)
+            cmd=[sys.executable,"-c",code,"--snapshot",str(path),"--session","test-fixture","--",*r.args(inspection=True)]
+            with open(root/"output.log","wb") as out:
+                p=subprocess.Popen(cmd,stdin=subprocess.PIPE,stdout=out,stderr=subprocess.STDOUT,env=dict(os.environ,HOME=d))
+                try:
+                    self.assertEqual(p.wait(timeout=45),0,(root/"output.log").read_text())
+                finally:
+                    p.stdin.close()
+                    if p.poll() is None:p.kill();p.wait(timeout=5)
+            frame=read_frame(path,"test-fixture")
+            self.assertEqual(frame["state"]["session_end"]["status"],"plan_only")
+            m=json.loads(next((root/"out").glob("*/manifest.json")).read_text())
+            self.assertEqual(m["presentation"]["mode"],"orbitaal")
+            self.assertEqual(m["context"],524288)
+            self.assertFalse((root/"out"/"experiments.sqlite3").exists())
+
+    def test_control_eof_interrupts_only_owned_synthetic_worker(self):
+        """Actual worker signal/control pipe; fake main never launches inference."""
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d);path=root/"snapshot.json";ready=root/"ready"
+            code="""
+import sys,time,pathlib
+from unittest.mock import patch
+import autotune,dashboard
+from orbitaal_tui.worker import main
+marker=sys.argv[1]
+def fixture():
+    dash=dashboard.start('text',time.monotonic())
+    dashboard.phase('discovery',detail='synthetic control fixture')
+    pathlib.Path(marker).touch()
+    try:
+        while True:time.sleep(.03)
+    except KeyboardInterrupt:
+        dashboard.emit('session_end',status='interrupted',reason='synthetic control fixture')
+        return 130
+    finally:dashboard.stop(dash)
+with patch.object(autotune,'main',side_effect=fixture):
+    raise SystemExit(main(sys.argv[2:]))
+"""
+            cmd=[sys.executable,"-c",code,str(ready),"--snapshot",str(path),"--session","control-fixture","--","plan-only"]
+            p=subprocess.Popen(cmd,stdin=subprocess.PIPE,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+            try:
+                until=time.monotonic()+10
+                while not ready.exists() and p.poll() is None and time.monotonic()<until:time.sleep(.03)
+                self.assertTrue(ready.exists())
+                p.stdin.close()
+                self.assertEqual(p.wait(timeout=10),130)
+                self.assertEqual(read_frame(path,"control-fixture")["state"]["session_end"]["status"],"interrupted")
+            finally:
+                if not p.stdin.closed:p.stdin.close()
+                if p.poll() is None:p.kill();p.wait(timeout=5)

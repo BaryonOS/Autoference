@@ -160,6 +160,8 @@ class Records:
         selection=read("selection.json")
         if manifest.get("signature")!=row["signature"] or selection.get("status")!=row["status"]:
             raise ValueError("Stored manifest/selection identity differs from the committed run")
+        if bool(manifest.get("synthetic"))!=bool(selection.get("synthetic")):
+            raise ValueError("Synthetic provenance differs between report files")
         if selection.get("session_id") not in (None,identity):
             raise ValueError("Selection belongs to another session")
         return {"run":row,"manifest":manifest,"selection":selection,"directory":str(directory)}

@@ -26,7 +26,8 @@ def candidate(x):
 
 def report_section(report,section,offset=0):
     s=obj(report["selection"]); m=obj(report["manifest"]);r=obj(report["run"])
-    heading=f"SESSION {plain(r.get('id'))}\nRecorded status: {plain(r.get('status'))}\nEngine-generated report; no cross-session reranking.\n"
+    source="SIMULATED — no empirical research" if s.get("synthetic") is True or m.get("synthetic") is True else "Engine-generated report; no cross-session reranking."
+    heading=f"SESSION {plain(r.get('id'))}\nRecorded status: {plain(r.get('status'))}\n{source}\n"
     if section=="summary":
         model=obj(m.get("model"))
         return heading+"\n"+fields([("Model",model.get("path")),("Model SHA-256",model.get("sha256")),
