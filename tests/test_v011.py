@@ -11,6 +11,7 @@ from legacy import hypothesis, import_hypotheses
 from hardware import G,M
 H=HELP+'''\n--kv-offload --op-offload --no-op-offload --n-cpu-moe N --no-host --moe-cache-mib N
 --load-mode mmap|none|dio --lazy-mode off|auto|on
+-lv, --verbosity, --log-verbosity N
 --spec-type none|draft-mtp --spec-draft-n-max N --spec-draft-n-min N --spec-draft-n-ubatch N
 --spec-draft-threads N --spec-draft-type-k TYPE --spec-draft-type-v TYPE
 --spec-draft-device DEV --spec-draft-ngl N

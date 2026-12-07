@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""Autoference v0.1.4 (integrated capability and memory admission). Linux/llama.cpp; optional Optuna."""
+"""Autoference v0.1.5 (runtime evidence logging correction). Linux/llama.cpp; optional Optuna."""
 import argparse, csv, datetime as dt, fcntl, hashlib, json, os, pathlib, random, re, secrets, shlex, shutil, signal, statistics, subprocess, sys, time, traceback
 from zoneinfo import ZoneInfo
 from hardware import G, M, topology, snapshot, preflight, reserve, active_processes, safety, platform_inventory
 from gguf import discover, model_info, memory_estimate, unchanged
 from catalog import register, space, baseline, norm, key, estimate_candidate, metrics, score, pareto, Search, numeric_bounds, numeric_contains, refine_numeric, draw_value, annotate_catalog
-from adapter import probe, detect_device, require_flags, build_command, free_port, GuardClient, Server, log_evidence, guard_measurement_valid, qwen4exp_allocation_evidence
+from adapter import probe, detect_device, require_flags, build_command, free_port, GuardClient, Server, log_evidence, guard_measurement_valid, qwen4exp_allocation_evidence, runtime_evidence_logging, verify_evidence_verbosity
 from database import Database
 from guard import atomic
 from legacy import import_hypotheses,hypothesis
-ROOT=pathlib.Path(__file__).resolve().parent; P=pathlib.Path; VERSION='0.1.4'; TZ=ZoneInfo('Europe/Amsterdam')
-SCREEN_TOKENS=512; GEN=64; PROTOCOL='native-sse-cold512-gen64-v5-admission'; CLEANUP=55; INTERRUPTED=False
+ROOT=pathlib.Path(__file__).resolve().parent; P=pathlib.Path; VERSION='0.1.5'; TZ=ZoneInfo('Europe/Amsterdam')
+SCREEN_TOKENS=512; GEN=64; PROTOCOL='native-sse-cold512-gen64-v6-evidence-log4'; CLEANUP=55; INTERRUPTED=False
 
 def note(s): print(s,flush=True)
 def handle(sig,frame):
@@ -36,6 +36,7 @@ def parse():
     p.add_argument('--legacy-root',type=P,default=None,help='Explicit opt-in: read older benchmarks as unscored hypotheses only')
     p.add_argument('--primary-reference',default='auto',help='Named statically admissible reference: auto, cpu_only, cpu_low_memory, hybrid_gpu, admissible_static, or user_N')
     p.add_argument('--reference-config',type=P,action='append',default=[],help='Repeatable approved reference JSON; first supplied reference is primary (same model/context/KV)')
+    p.add_argument('--retry-instrumentation',default=None,metavar='RUN_ID:EXPERIMENT_ID',help='Explicit one-run review of a prior v0.1.4 missing-evidence abort; original record stays unsafe')
     p.add_argument('--replay-config',type=P,default=None,help='Run a saved configuration through the same guarded final protocol; no indefinite serving')
     p.add_argument('--extra-reserve-gib',type=float,default=0,help='Increase host RAM reserve (never decrease)')
     p.add_argument('--list-models',action='store_true',help='Only list local candidates')
@@ -192,6 +193,7 @@ def guided_start(a):
         if choice in ('2','3'): break
         note('Enter 1, 2 or 3.')
     mode='quick' if choice=='2' else 'adaptive'
+    if getattr(a,'retry_instrumentation',None): common+=['--retry-instrumentation',a.retry_instrumentation]
     return subprocess.run(command+[mode,'--output',str(out)]+common).returncode
 
 
@@ -505,6 +507,74 @@ def log_report(run,db,rid,manifest,status,reason,started,refkey):
                 '- Bounded deterministic design, not an exhaustive count of all possible combinations.']
     (run/'report.md').write_text('\n'.join(lines)+'\n'); return selected
 
+def reviewed_unsafe_keys(rows,signature,searchspace,base,topo,output,manifest,request=None):
+    """An explicit local, one-run exception for the identified logging defect.
+
+    Never mutate the prior transaction, and never lift another record's veto.
+    A retry requires the same model, binary, context, precision and canonical
+    configuration, no measured tokens, a normal guard stop and original logs.
+    """
+    approved=None
+    if request:
+        from gguf import revision_matches,QWEN4EXP_REVIEWED
+        match=re.fullmatch(r'(\d{8}-\d{6}-[0-9a-f]{8}):([1-9]\d*)',request)
+        if not match: raise RuntimeError('Invalid instrumentation review identifier; expected RUN_ID:EXPERIMENT_ID')
+        rid=match[1]; ident=int(match[2])
+        found=[x for x in rows if x['run_id']==rid and x['id']==ident]
+        if len(found)!=1: raise RuntimeError('Instrumentation review record not found uniquely in this database')
+        old=found[0]; d=old['data']; prior=P(output)/rid
+        prior_manifest=json.loads((prior/'manifest.json').read_text())
+        old_protocol='native-sse-cold512-gen64-v5-admission-'+manifest['kv_cache']
+        same=(prior_manifest.get('version')=='0.1.4' and prior_manifest.get('protocol')==old_protocol
+              and prior_manifest.get('signature')==old['signature']
+              and prior_manifest.get('model',{}).get('sha256') and prior_manifest['model']['sha256']==manifest['model']['sha256']
+              and prior_manifest.get('server_sha256')==manifest.get('server_sha256')
+              and prior_manifest.get('context')==manifest.get('context')
+              and prior_manifest.get('kv_cache')==manifest.get('kv_cache')
+              and revision_matches(prior_manifest.get('server_version',''),QWEN4EXP_REVIEWED)
+              and revision_matches(manifest.get('server_version',''),QWEN4EXP_REVIEWED)
+              and old['config']==base and d.get('config')==base and old['key']==key(base)
+              and manifest.get('runtime_evidence_logging',{}).get('level')==4)
+        if not same: raise RuntimeError('Instrumentation review identity, protocol or primary configuration does not match')
+        expected='Qwen4Exp initialization allocation evidence failed: Qwen4Exp regular/indexer cache allocation logs missing or ambiguous'
+        gs=d.get('guard',{})
+        if (old['status']!='unsafe' or old['phase']!='reference' or d.get('reason')!=expected
+                or any(k in d for k in ('metrics','screen','long','final_metrics','quality'))
+                or d.get('evidence',{}).get('context_verified') is not True
+                or not guard_measurement_valid(gs) or gs.get('reason')!='Stopverzoek'):
+            raise RuntimeError('Prior record is not a clean, pre-measurement missing-evidence abort')
+        folder=prior/'experiments'/f'{ident:05d}'
+        raw=(folder/'server.log').read_bytes()
+        if len(raw)>16*1024**2: raise RuntimeError('Original log too large for narrow instrumentation review')
+        log=raw.decode(errors='replace')
+        guard_record=json.loads((folder/'guard-status.json').read_text())
+        argv=json.loads((folder/'guard-config.json').read_text()).get('command')
+        levels=re.findall(r'common_params_print_info:\s*verbosity\s*=\s*(\d+)\b',log)
+        if (not levels or any(v!='3' for v in levels)
+                or not re.search(r'\bserver_run_i:\s*model loaded\b',log)
+                or re.search(r'llama_kv_cache:|creating indexer KV cache|RS buffer size|compute buffer size',log,re.I)
+                or re.search(r'VK_ERROR_DEVICE_LOST|GPU reset|out of memory|VK_ERROR_OUT_OF_(?:DEVICE|HOST)_MEMORY|std::bad_alloc|oom-kill|(?:^|\s)E\s+',log,re.I|re.M)
+                or guard_record.get('state')!='stopped' or guard_record.get('reason')!='Stopverzoek'
+                or guard_record.get('cleanup_confirmed') is not True or guard_record.get('unit')!=gs.get('unit')
+                or argv!=d.get('command') or not isinstance(argv,list)
+                or any(v in argv for v in ('--verbosity','--log-verbosity','-lv','--verbose','--log-verbose','-v'))):
+            raise RuntimeError('Original log or cleanup evidence does not establish the narrow verbosity-3 defect')
+        approved=(rid,ident)
+        manifest['instrumentation_retry_review']={'prior_run_id':rid,'prior_experiment_id':ident,
+            'prior_status_unchanged':'unsafe','reason':'Missing instrumentation evidence at verbosity 3; no observed OOM in reviewed record; not a successful measurement',
+            'original_log_sha256':hashlib.sha256(raw).hexdigest(),'scope':'explicit authorization for this run only',
+            'configuration_key':key(base)}
+        note('Explicit instrumentation review accepted for '+request+'; original unsafe record retained.')
+    unsafe=set()
+    for old in rows:
+        if old['status']!='unsafe': continue
+        if approved==(old['run_id'],old['id']): continue
+        if old['signature']==signature: unsafe.add(old['key'])
+        else:
+            c=hypothesis(old,searchspace,base,topo)
+            if c is not None: unsafe.add(key(c))
+    return unsafe
+
 class Runner:
     def __init__(self,a,run,db,rid,sig,manifest,binary,helptext,model,topo,gpu,est,end,wall):
         self.a=a; self.run=run; self.db=db; self.rid=rid; self.sig=sig; self.manifest=manifest; self.binary=binary; self.help=helptext; self.model=model; self.topo=topo; self.gpu=gpu; self.est=est; self.end=end; self.wall=wall; self.stop_all=False
@@ -526,11 +596,19 @@ class Runner:
             s=preflight(self.run,self.topo,pci); cap=self.cap(s); alloc,r=self.valid(c,s)
             if r: status='skipped'; raise RuntimeError(r)
             d['allocation_estimate']=alloc; d['host_memory_limit']=cap; d['preflight']=s
-            port=free_port(); secret=secrets.token_hex(18); command=build_command(self.binary,self.help,self.model,c,self.a.context,self.gpu,port,secret); cpus=self.topo['affinity'][c['affinity']]
+            port=free_port(); secret=secrets.token_hex(18); command=build_command(self.binary,self.help,self.model,c,self.a.context,self.gpu,port,secret,self.manifest.get('server_version','')); cpus=self.topo['affinity'][c['affinity']]
             d['command']=command; d['replay_command']='taskset -c '+','.join(map(str,cpus))+' '+shlex.join(command)
             deadline=min(time.monotonic()+seconds,self.end-CLEANUP); wall=min(self.wall-CLEANUP,time.time()+seconds)
             guard=GuardClient(self.run/'experiments'/f'{id:05d}',command,cpus,cap,deadline,wall,pci,minimum_ram=reserve(s)+self.a.extra_reserve_gib*G); guard.start(); server=Server(port,secret,guard,self.a.context,c.get('speculative')=='draft-mtp')
             d['evidence']=server.wait()
+            logging=self.manifest.get('runtime_evidence_logging')
+            if logging:
+                try:
+                    d['evidence']['runtime_evidence_verbosity']=verify_evidence_verbosity(guard.cfg['log_file'],logging)
+                except (OSError,ValueError,RuntimeError) as exc:
+                    status='unsafe'; self.stop_all=True
+                    raise RuntimeError('Runtime instrumentation evidence failed: '+str(exc)) from exc
+                guard.assert_running()
             if self.est.get('architecture')=='qwen4exp':
                 try:
                     d['evidence']['qwen4exp_allocations']=qwen4exp_allocation_evidence(guard.cfg['log_file'],c,self.est,alloc,self.gpu if c['gpu_layers'] else None)
@@ -658,6 +736,7 @@ def main():
             if len(top)>1: raise RuntimeError('Meerdere gelijkwaardige modelkandidaten; kies expliciet met --model: '+json.dumps([x['path'] for x in top]))
             selected=P(candidates[0]['path'])
         model=model_info(selected,min(end-30,time.monotonic()+180) if a.mode!='plan-only' else time.monotonic()+90,hash_files=a.mode!='plan-only'); manifest['model']=model; est=memory_estimate(model,a.context,a.kv_cache,version,helptext); manifest['memory_estimate']=est
+        manifest['runtime_evidence_logging']=runtime_evidence_logging(helptext,model,version)
         if est['train_context'] and a.context>est['train_context']: manifest['context_warning']='Aangevraagd contextvenster groter dan GGUF-trainingscontext; geen automatische RoPE-aanpassing of extrapolatiekwaliteitsclaim.'
         gpu=None
         if not a.cpu_only and not active and safety(snap,pre=True) is None:
@@ -722,18 +801,16 @@ def main():
         finally: iso_status=iso.close()
         manifest['isolation_probe']=iso_status
         if iso_status.get('supervisor_valid') is not True or iso_status.get('state')!='exited' or iso_status.get('returncode')!=0 or not iso_status.get('cleanup_confirmed') or 'ISOLATION_OK' not in P(iso.cfg['log_file']).read_text(errors='replace'): raise RuntimeError('Cgroup-isolatieprobe niet geslaagd; geen model geladen. Zie isolation-probe/server.log.')
-        signature=hashlib.sha256(json.dumps({'model':model['sha256'],'binary':manifest['server_sha256'],'protocol':PROTOCOL+'-'+a.kv_cache,'context':a.context,'cpus':topo['affinity'],'cpu':topo['cpuinfo'],'gpu':[(g['pci'],g['vendor'],g['device'],g['driver'],g['vram_total']) for g in snap['gpus']],'gpu_device':gpu['engine_device'] if gpu else None,'kernel':os.uname().release,'space':searchspace,'numeric_bounds':numeric_bounds(searchspace),'references':[(p['id'],p['config']) for p in profiles],'extra_reserve':a.extra_reserve_gib},sort_keys=True).encode()).hexdigest(); manifest['signature']=signature
+        signature=hashlib.sha256(json.dumps({'model':model['sha256'],'binary':manifest['server_sha256'],'protocol':PROTOCOL+'-'+a.kv_cache,'evidence_logging':manifest['runtime_evidence_logging'],'context':a.context,'cpus':topo['affinity'],'cpu':topo['cpuinfo'],'gpu':[(g['pci'],g['vendor'],g['device'],g['driver'],g['vram_total']) for g in snap['gpus']],'gpu_device':gpu['engine_device'] if gpu else None,'kernel':os.uname().release,'space':searchspace,'numeric_bounds':numeric_bounds(searchspace),'references':[(p['id'],p['config']) for p in profiles],'extra_reserve':a.extra_reserve_gib},sort_keys=True).encode()).hexdigest(); manifest['signature']=signature
         db=Database(output/'experiments.sqlite3'); db.recover(); comparable=db.rows(sig=signature); previous=comparable if a.mode=='resume' else []; manifest['same_protocol_resume_enabled']=a.mode=='resume'; db.new_run(rid,signature,manifest); db_run=True; atomic(run/'manifest.json',manifest)
         runner=Runner(a,run,db,rid,signature,manifest,binary,helptext,model,topo,gpu,est,end,wall)
-        # Prior unsafe trials require explicit human review (no automatic reattempt).
-        unsafe_keys={x['key'] for x in comparable if x['status']=='unsafe'}
-        for old in db.rows():
-            if old['signature']==signature: continue
-            c=hypothesis(old,searchspace,base,topo)
-            if c is None: continue
-            if old['status']=='unsafe': unsafe_keys.add(key(c))
+        # Prior unsafe trials remain vetoed across protocol revisions. Only
+        # one explicitly identified, narrowly reviewed instrumentation abort
+        # may be excluded from this run's veto; no record is modified.
+        unsafe_keys=reviewed_unsafe_keys(db.rows(),signature,searchspace,base,topo,output,manifest,getattr(a,'retry_instrumentation',None))
+        atomic(run/'manifest.json',manifest)
 
-        if refkey in unsafe_keys: raise RuntimeError('Referentie had eerder veiligheidsincident; handmatige beoordeling nodig.')
+        if refkey in unsafe_keys: raise RuntimeError('Reference has a prior safety/evidence abort; explicit review required. Only a verified v0.1.4 verbosity-3 abort may use --retry-instrumentation RUN_ID:EXPERIMENT_ID.')
         replay=None
         if a.replay_config:
             replay=validate_config(json.loads(a.replay_config.expanduser().read_text()),searchspace,topo,base)
