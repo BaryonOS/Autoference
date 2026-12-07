@@ -185,7 +185,7 @@ def model_info(path,deadline,hash_files=True):
     if meta.get('split.tensors.count',len(tensors))!=len(tensors): raise ValueError('Ontbrekende tensors')
     arch=meta.get('general.architecture'); layers=meta.get(f'{arch}.block_count');
     if not isinstance(layers,int) or not 0<layers<=512: raise ValueError('Onbekend modelblok-aantal')
-    bylayer=collections.Counter(); experts=collections.Counter(); types=collections.Counter(); output_bytes=0; globals_by_name={}; nextn_names=[]; ple_table=None
+    bylayer=collections.Counter(); experts=collections.Counter(); largest_nonexpert=collections.Counter(); largest_expert=collections.Counter(); types=collections.Counter(); output_bytes=0; globals_by_name={}; nextn_names=[]; ple_table=None
     for name,_,size,ty,dims in tensors:
         if name=='per_layer_token_embd.weight' and arch=='qwen4exp':
             if len(dims)!=2: raise ValueError('Unexpected PLE embedding table rank')
@@ -194,13 +194,15 @@ def model_info(path,deadline,hash_files=True):
         if mm:
             i=int(mm[1]); bylayer[i]+=size
             # Only known routed expert tensors, never shared experts or routers.
-            if re.fullmatch(r'blk\.\d+\.ffn_(?:gate|up|down|gate_up)_exps\.weight',name): experts[i]+=size
+            if re.fullmatch(r'blk\.\d+\.ffn_(?:gate|up|down|gate_up)_exps\.weight',name):
+                experts[i]+=size; largest_expert[i]=max(largest_expert[i],size)
+            else: largest_nonexpert[i]=max(largest_nonexpert[i],size)
         else:
             output_bytes+=size
             globals_by_name[name]=size  # distinguish known input/output tensors from unknown globals
         if re.search(r'(?:^|\.)(?:nextn|mtp)(?:[._]|$)',name,re.I): nextn_names.append(name)
     if set(bylayer)!=set(range(layers)): raise ValueError('Model-tensortopologie niet volledig herkenbaar')
-    return {'path':str(ps[0]),'stamps':stamps,'hashes':hashes,'sha256':hashlib.sha256(''.join(hashes).encode()).hexdigest() if hash_files else None,'meta':meta,'arch':arch,'layers':layers,'layer_bytes':dict(bylayer),'expert_bytes':dict(experts),'output_bytes_bound':output_bytes,'global_tensor_bytes':globals_by_name,'ple_table':ple_table,'nextn_tensors':nextn_names,'max_layer_bytes':max(bylayer.values()),'bytes':sum(x['size'] for x in stamps),'types':dict(types)}
+    return {'path':str(ps[0]),'stamps':stamps,'hashes':hashes,'sha256':hashlib.sha256(''.join(hashes).encode()).hexdigest() if hash_files else None,'meta':meta,'arch':arch,'layers':layers,'layer_bytes':dict(bylayer),'expert_bytes':dict(experts),'largest_nonexpert_tensor_bytes_by_layer':dict(largest_nonexpert),'largest_expert_tensor_bytes_by_layer':dict(largest_expert),'output_bytes_bound':output_bytes,'global_tensor_bytes':globals_by_name,'ple_table':ple_table,'nextn_tensors':nextn_names,'max_layer_bytes':max(bylayer.values()),'bytes':sum(x['size'] for x in stamps),'types':dict(types)}
 
 def unchanged(info):
     for x in info['stamps']:
@@ -277,10 +279,12 @@ def qwen4exp_memory_estimate(info,ctx,kv_type,runtime_version,runtime_help=''):
         if precision=='q8_0' and elements%32==0: return (elements//32)*34
         raise ValueError('Unsupported Qwen4Exp quantized cache row geometry')
     if kv_type=='q8_0' and pool and idx_dim%32: raise ValueError('Unaligned pooled Q8_0 indexer subrow')
-    def has_flag(names):
-        return any(re.search(r'(?<![\w-])'+re.escape(x)+r'(?![\w-])',runtime_help) for x in names)
-    dtk=kv_type if has_flag(('--spec-draft-type-k','--cache-type-k-draft')) else 'f16'
-    dtv=kv_type if has_flag(('--spec-draft-type-v','--cache-type-v-draft')) else 'f16'
+    from catalog import first,cache_precision_supported
+    def draft_precision(names):
+        flag=first(runtime_help,names)
+        return kv_type if flag and cache_precision_supported(runtime_help,flag,kv_type) else 'f16'
+    dtk=draft_precision(('--spec-draft-type-k','--cache-type-k-draft'))
+    dtv=draft_precision(('--spec-draft-type-v','--cache-type-v-draft'))
     if dtk=='q8_0' and pool and idx_dim%32: raise ValueError('Unaligned pooled draft indexer subrow')
     def cache_maps(ids,tk,tv):
         k={i:cells*row(kv[i]*kd,tk) for i in ids}

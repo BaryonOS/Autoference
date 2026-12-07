@@ -41,3 +41,7 @@ The revised allocation estimate retains the host duplication, recurrent, scratch
 ## Qwen4Exp allocation revision (0.1.3)
 
 The [source-specific allocation specification](architecture/qwen4exp-memory.md) covers the reviewed runtime's K-only indexer, hybrid recurrent state, separate bundled MTP context and PLE mapping. Unknown layouts remain blocked. The default interactive guide is a local discovery and inspection front end; it invokes the same independent runtime safety gates and does not change benchmark objectives or historical-data policy.
+
+## Integrated admission (0.1.4)
+
+The [source-specific correction](architecture/memory-admission-v014.md) covers multiline capability blocks, separate host/device/staging accounting, bounded static reference selection and remaining uncertainty. No physical safety threshold is lowered.

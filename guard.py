@@ -71,6 +71,10 @@ def supervise(cfg,launch=None,telemetry=snapshot,check=safety,stopper=stop_unit,
             if mem.get('oom',0) or mem.get('oom_kill',0) or mem.get('max',0): return 'Cgroup memory.max/OOM event'
             try:
                 cur=int((p/'memory.current').read_text()); peak['max_cgroup_memory']=max(peak.get('max_cgroup_memory',0),cur)
+                # Diagnostic categories overlap (e.g. file_mapped is a subset
+                # of file); never sum them or subtract them from memory.current.
+                breakdown=kvfile(p/'memory.stat')
+                s['owned_cgroup_memory']={'current':cur,**{k:breakdown[k] for k in ('anon','file','file_mapped','shmem','unevictable','kernel','inactive_file','active_file') if k in breakdown}}
                 if cur>cfg['memory_max']*.96: return 'Cgroup RAM >96% limiet'
             except (OSError,ValueError):
                 if proc and proc.poll() is None and unit_state(cfg['unit']) not in ('inactive','failed'): return 'Cgroup-geheugentelemetrie verloren'

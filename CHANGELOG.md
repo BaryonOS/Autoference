@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased 0.1.4 — Integrated admission and capability detection
+
+- Parse complete local help option blocks, explicit values and aliases; fix omitted multiline lazy/loading domains and audit other flag detection.
+- Add a named low-memory CPU comparator and independent hybrid/static reference admission, retaining context and precision.
+- Separate source-verified dedicated cache payload, host staging, mapped PLE working set and full residency; preserve conservative fallback and existing limits.
+- Correct the non-materialized per-head lightning-indexer score allocation; retain other generic and graph reserves and validate initialization allocation evidence.
+- Report capability exclusions and lowest evaluated available-RAM requirement; add local cgroup diagnostics without changing enforcement.
+- Introduce the v5 runtime signature and synthetic regressions. No physical benchmark is claimed.
+
+
 ## Unreleased 0.1.3 — Qwen4Exp allocation and guided startup
 
 - Replace the architecture-wide Qwen4Exp rejection with source-specific, metadata-derived regular KV, indexer, recurrent and bundled draft accounting for llama.cpp commit `aace1f59402c58ada651eb08b736b2edaac597d0`. Other Qwen4Exp revisions remain blocked pending review.

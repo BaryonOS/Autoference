@@ -54,15 +54,17 @@ def synthetic_log(e,a,mtp=False):
         lines.append(f'llama_kv_cache: CPU KV buffer size = {(k+v)/M:.2f} MiB')
         lines.append(f'llama_kv_cache: size = {(k+v)/M:.2f} MiB ({CTX} cells, {nlayers} layers, 1/1 seqs), K ({kt}): {k/M:.2f} MiB, V ({vt}): {v/M:.2f} MiB')
     if a['ple_lazy_mapping_required']:
-        lines.append('tensor per_layer_token_embd.weight (size = 10240 MiB) lazy read enabled')
+        lines.append(f'tensor per_layer_token_embd.weight (size = {e["ple_table_bytes"]//M} MiB) lazy read enabled')
     cache(e['target_k_bytes'],e['target_v_bytes'],e['kv_type'],e['kv_type'],len(e['target_dense_layer_ids']))
     lines.append(f'llama_memory_recurrent: CPU RS buffer size = {(a["recurrent_state_bytes"]+a["draft_rollback_bytes"])/M:.2f} MiB')
     lines.append(f'creating indexer KV cache, size = {CTX} cells')
     cache(e['indexer_bytes'],0,e['indexer_type'],e['kv_type'],len(e['target_dense_layer_ids']))
+    lines.append('sched_reserve: CPU compute buffer size = 128.00 MiB')
     if mtp:
         cache(e['draft_k_bytes'],e['draft_v_bytes'],e['draft_cache_type_k'],e['draft_cache_type_v'],len(e['draft_dense_layer_ids']))
         lines.append(f'creating indexer KV cache, size = {CTX} cells')
         cache(e['draft_indexer_bytes'],0,e['draft_indexer_type'],e['draft_cache_type_v'],len(e['draft_dense_layer_ids']))
+        lines.append('sched_reserve: CPU compute buffer size = 64.00 MiB')
     return '\n'.join(lines)+'\n'
 
 class Qwen4ExpTests(unittest.TestCase):

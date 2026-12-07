@@ -1,12 +1,12 @@
 """Local llama.cpp adapter; native completion timings plus separate chat smoke tests."""
 import os, pathlib, re, subprocess, time, socket, secrets, json, urllib.request, urllib.error, sys, signal, statistics
-from catalog import has,first,metrics
+from catalog import has,first,metrics,supports_value,option_values,loading_modes,lazy_modes,cache_precision_supported
 from guard import atomic,identity,stop_unit
 P=pathlib.Path; ROOT=P(__file__).resolve().parent
 
 def probe(binary,arg,timeout=12):
     env={'HOME':os.path.expanduser('~'),'PATH':'/usr/local/bin:/usr/bin:/bin','LANG':'C','LC_ALL':'C'}
-    p=subprocess.Popen([str(binary),arg],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,env=env,start_new_session=True)
+    p=subprocess.Popen([str(binary)]+([arg] if isinstance(arg,str) else list(arg)),stdout=subprocess.PIPE,stderr=subprocess.STDOUT,env=env,start_new_session=True)
     try: out,_=p.communicate(timeout=timeout)
     except subprocess.TimeoutExpired:
         os.killpg(p.pid,signal.SIGKILL); p.communicate(); raise TimeoutError(f'{arg} timeout')
@@ -26,13 +26,21 @@ def detect_device(listtext,snap):
         match=[g for g in cards if abs(val-g['vram_total'])<g['vram_total']*.12]
         if len(match)==1: candidates.append(dict(match[0],engine_device=m[1],engine_description=m[2]))
     # Never infer device identity from index or a single unlabelled GPU.
-    return candidates[0] if len(candidates)==1 else None
+    if len(candidates)!=1: return None
+    result=candidates[0]
+    idx=result['engine_device'].removeprefix('Vulkan')
+    # The reviewed backend emits this line for physical-device enumeration.
+    # Require the matching Vulkan index AND the reported description's name.
+    matches=re.findall(r'ggml_vulkan:\s*'+re.escape(idx)+r'\s*=\s*(.*?)\s*\|\s*uma:\s*([01])\s*\|',listtext,re.I)
+    result['device_local_verified']=len(matches)==1 and matches[0][1]=='0' and matches[0][0].split(' (')[0].strip().lower() in result['engine_description'].lower()
+    result['device_local_evidence']=matches[0][0]+' | uma: '+matches[0][1] if result['device_local_verified'] else 'No matching non-UMA enumeration evidence; retain full host duplication'
+    return result
 
 def require_flags(helptext):
     needed=['--model','--host','--port','--ctx-size','--parallel','--threads','--threads-batch','--batch-size','--ubatch-size','--device','--no-kv-offload','--cache-type-k','--cache-type-v','--no-context-shift','--no-repack']
     missing=[f for f in needed if not has(helptext,f)]
     if not first(helptext,['--n-gpu-layers','--gpu-layers']): missing.append('--n-gpu-layers / --gpu-layers')
-    if not first(helptext,['--load-mode','--mmap']): missing.append('--load-mode / --mmap')
+    if 'mmap' not in loading_modes(helptext): missing.append('explicit mmap loading mode')
     if not has(helptext,'--cache-ram'): missing.append('--cache-ram (cache duplicatie expliciet beperken)')
     if not first(helptext,['--ctx-checkpoints','--swa-checkpoints']): missing.append('--ctx-checkpoints / --swa-checkpoints')
     if missing: raise RuntimeError('Build mist vereiste expliciete opties: '+', '.join(missing))
@@ -40,18 +48,19 @@ def require_flags(helptext):
 def build_command(binary,helptext,model,c,ctx,gpu,port,key):
     require_flags(helptext)
     precision=c.get('kv_cache','q8_0')
-    if precision not in ('q8_0','f16'): raise ValueError('KV precision not approved')
+    if precision not in ('q8_0','f16') or not all(cache_precision_supported(helptext,f,precision) for f in ('--cache-type-k','--cache-type-v')): raise ValueError('KV precision not approved or supported')
+    if not supports_value(helptext,'--flash-attn',c['flash']): raise ValueError('Unsupported explicit Flash Attention value')
     cmd=[str(binary),'--model',model['path'],'--host','127.0.0.1','--port',str(port),'--ctx-size',str(ctx),'--parallel','1','--threads',str(c['threads']),'--threads-batch',str(c['threads_batch']),'--batch-size',str(c['batch']),'--ubatch-size',str(c['ubatch']),'--device',gpu['engine_device'] if c['gpu_layers'] else 'none',first(helptext,['--n-gpu-layers','--gpu-layers']),str(c['gpu_layers']),'--cache-type-k',precision,'--cache-type-v',precision,'--no-context-shift','--flash-attn',c['flash'],'--repack' if c.get('repack') else '--no-repack','--cache-ram','0',first(helptext,['--ctx-checkpoints','--swa-checkpoints']),'0']
     if not c.get('kv_offload'): cmd+=['--no-kv-offload']
     elif has(helptext,'--kv-offload'): cmd+=['--kv-offload']
     # Older builds default to KV offload on. exec_checked removes env overrides.
     load=c.get('load_mode','mmap')
-    if load not in ('mmap','none','dio'): raise ValueError('unsafe load mode')
+    if load not in loading_modes(helptext): raise ValueError('Unsupported or unsafe load mode')
     if has(helptext,'--load-mode'): cmd+=['--load-mode',load]
     elif load=='none': cmd+=['--no-mmap']
     elif load=='mmap': cmd+=['--mmap']
     else: raise ValueError('direct IO not exposed')
-    fit_explicit=has(helptext,'--fit') and re.search(r'--fit[^\n]*(?:on.*off|off.*on)',helptext)
+    fit_explicit=supports_value(helptext,'--fit','off')
     if model.get('arch')=='qwen4exp' and not fit_explicit:
         raise RuntimeError('Qwen4Exp requires verified explicit --fit off')
     if fit_explicit: cmd+=['--fit','off']
@@ -64,25 +73,28 @@ def build_command(binary,helptext,model,c,ctx,gpu,port,key):
     elif c.get('n_cpu_moe'): cmd+=['--n-cpu-moe',str(c['n_cpu_moe'])]
     if c.get('moe_cache'): cmd+=['--moe-cache-mib',str(c['moe_cache'])]
     if c.get('host_buffer') is False: cmd+=['--no-host']
-    if 'lazy_mode' in c: cmd+=['--lazy-mode',c['lazy_mode']]
+    if 'lazy_mode' in c:
+        if c['lazy_mode'] not in lazy_modes(helptext) or (load!='mmap' and c['lazy_mode']!='off'): raise ValueError('Unsupported or incompatible lazy mode')
+        cmd+=['--lazy-mode',c['lazy_mode']]
     if 'poll' in c: cmd+=['--poll',str(c['poll'])]
     if 'poll_batch' in c: cmd+=['--poll-batch',str(c['poll_batch'])]
     spec=c.get('speculative','none')
     if spec not in ('none','draft-mtp'): raise ValueError('unknown speculative mode')
-    if has(helptext,'--spec-type'): cmd+=['--spec-type',spec]
+    if supports_value(helptext,'--spec-type',spec): cmd+=['--spec-type',spec]
+    elif spec!='none': raise RuntimeError('Speculative mode not declared in local help')
     if spec=='draft-mtp':
         from catalog import mtp_capable
         if not mtp_capable(helptext,model): raise RuntimeError('No verified bundled MTP capability')
         cmd+=['--spec-draft-n-max',str(c['draft_max'])]
         if has(helptext,'--spec-draft-n-min'): cmd+=['--spec-draft-n-min','1']
-        if has(helptext,'--spec-draft-sampling'): cmd+=['--spec-draft-sampling','greedy']
+        if supports_value(helptext,'--spec-draft-sampling','greedy'): cmd+=['--spec-draft-sampling','greedy']
         if 'draft_ubatch' in c: cmd+=['--spec-draft-n-ubatch',str(c['draft_ubatch'])]
         if 'draft_threads' in c: cmd +=[first(helptext,['--spec-draft-threads','--threads-draft']),str(c['draft_threads'])]
         # Draft precision can affect acceptance, but target KV stays fixed. Use reference precision
         # where exposed. Memory preflight reserves the more expensive F16 draft if not exposed.
         for flags in (['--spec-draft-type-k','--cache-type-k-draft'],['--spec-draft-type-v','--cache-type-v-draft']):
             f=first(helptext,flags)
-            if f: cmd += [f,precision]
+            if f and cache_precision_supported(helptext,f,precision): cmd += [f,precision]
     return cmd
 
 def free_port():
@@ -352,6 +364,11 @@ def qwen4exp_allocation_evidence(path,config,estimate,allocation,gpu=None):
             raise RuntimeError('Qwen4Exp cache buffer exceeds reviewed allocation envelope: '+name)
         if device>device_bound*1.12+tol*len(buffers) or (not device_bound and device>0):
             raise RuntimeError('Qwen4Exp cache placement exceeds approved VRAM allocation: '+name)
+        if allocation.get('device_local_accounting_verified'):
+            exact_key={'target_regular':'regular','target_indexer':'indexer','draft_regular':'draft_regular','draft_indexer':'draft_indexer'}[name]
+            exact=allocation['gpu_exact_cache_payload_bytes'][exact_key]
+            if device<exact-tol*len(buffers) or device>exact*1.12+tol*len(buffers):
+                raise RuntimeError('Qwen4Exp cache placement differs from device-local admission: '+name)
         result[name]={'cells':cells,'layers':nlayers,'k_type':kt,'v_type':vt,'k_bytes':round(k),'v_bytes':round(v),
                       'host_buffer_bytes':round(host),'gpu_buffer_bytes':round(device)}
     rs=list(rs_pattern.finditer(text))
@@ -361,11 +378,39 @@ def qwen4exp_allocation_evidence(path,config,estimate,allocation,gpu=None):
         raise RuntimeError('Qwen4Exp recurrent state or rollback allocation differs from preflight')
     if rg>rg_bound*1.12+tol*max(1,len(rs)) or (not rg_bound and rg>0):
         raise RuntimeError('Qwen4Exp recurrent state exceeds approved VRAM placement')
+    if allocation.get('device_local_accounting_verified'):
+        exact=allocation['gpu_exact_cache_payload_bytes']['recurrent']+allocation['gpu_exact_cache_payload_bytes']['rollback']
+        if rg<exact-tol*max(1,len(rs)) or rg>exact*1.12+tol*max(1,len(rs)):
+            raise RuntimeError('Qwen4Exp recurrent placement differs from device-local admission')
     if allocation['ple_lazy_mapping_required']:
-        if not re.search(r'tensor\s+per_layer_token_embd\.weight\s+\(size\s*=\s*\d+\s*MiB\)\s+lazy read enabled',text,re.I):
+        logged_sizes=re.findall(r'tensor\s+per_layer_token_embd\.weight\s+\(size\s*=\s*(\d+)\s*MiB\)\s+lazy read enabled',text,re.I)
+        if not logged_sizes or any(int(v)!=estimate['ple_table_bytes']//(1024**2) for v in logged_sizes):
             raise RuntimeError('Qwen4Exp PLE lazy mapping evidence missing')
         if re.search(r'POSIX_MADV_RANDOM.*failed|mmap failed',text,re.I):
             raise RuntimeError('Qwen4Exp lazy mapping or page-advice failure')
-    return {'verified':True,'caches':result,'recurrent_host_buffer_bytes':round(rh),
+    # Compute arenas may be re-reserved; use per-backend maximum in each
+    # context rather than summing repeated reports of the same arena.
+    compute_pattern=re.compile(r'(?<!\S)(\S+)\s+compute buffer size\s*=\s*'+number+r'\s*MiB',re.I)
+    compute_records=[]
+    for i in range(contexts):
+        start=summaries[2*i+1].end()
+        end=summaries[2*i+2].start() if i+1<contexts else len(text)
+        maxima={}
+        for m in compute_pattern.finditer(text,start,end):
+            name=m.group(1); maxima[name]=max(maxima.get(name,0.),float(m.group(2))*1024**2)
+        host_compute=device_compute=0.
+        for name,size in maxima.items():
+            if re.fullmatch(r'Vulkan\d+',name,re.I):
+                if not gpu or name.lower()!=gpu['engine_device'].lower(): raise RuntimeError('Unexpected compute GPU backend')
+                device_compute+=size
+            elif name.lower() in ('cpu','cpu_mapped','vulkan_host'): host_compute+=size
+            else: raise RuntimeError('Unknown Qwen4Exp compute backend: '+name)
+        if not maxima: raise RuntimeError('Missing Qwen4Exp compute allocation log')
+        host_limit=allocation['scratch_bytes'] if i==0 else allocation['draft_work_bytes']
+        if host_compute>host_limit+tol*len(maxima): raise RuntimeError('Qwen4Exp host compute allocation exceeds preflight')
+        compute_records.append({'host_bytes':round(host_compute),'device_bytes':round(device_compute),'backends':maxima})
+    if sum(x['device_bytes'] for x in compute_records)>allocation['gpu_scratch_bytes']+tol*len(compute_records):
+        raise RuntimeError('Qwen4Exp device compute allocation exceeds preflight')
+    return {'verified':True,'caches':result,'compute_allocations':compute_records,'recurrent_host_buffer_bytes':round(rh),
             'recurrent_gpu_buffer_bytes':round(rg),'ple_lazy_mapping_logged':allocation['ple_lazy_mapping_required'],
             'scope':'Initialization cache logs; not a measurement of peak backend compute allocations'}

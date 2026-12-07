@@ -1,5 +1,6 @@
 """Curated semantics + dynamic local help discovery, never execute unknown options."""
 import re, json, random, math, collections
+from functools import lru_cache
 from hardware import G
 SOURCE='https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md'
 KNOWN={
@@ -40,25 +41,133 @@ KNOWN.update({
  'draft_threads':(['--spec-draft-threads','--threads-draft'],'MTP threads','B','affinity begrensd'),
 })
 ACTIVE={'threads','threads_batch','batch','ubatch','poll','poll_batch','flash','repack','gpu_layers','cpu_moe','affinity','load_mode','lazy_mode','kv_cache','kv_offload','op_offload','n_cpu_moe','host_buffer','moe_cache','speculative','draft_max','draft_ubatch','draft_threads'}
-def has(helptext,flag): return bool(re.search(r'(?<![\w-])'+re.escape(flag)+r'(?![\w-])',helptext))
+_DECL=re.compile(r'^(?P<indent>[ \t]*)(?P<body>--?[A-Za-z0-9][A-Za-z0-9_-]*(?=\s|,|$).*)$')
+_FLAG=re.compile(r'(?<!\S)--?[A-Za-z0-9][A-Za-z0-9_-]*(?=\s|,|$)')
+_VALUE=re.compile(r'[a-z0-9][a-z0-9_+.-]*')
+
+@lru_cache(maxsize=8)
+def help_blocks(helptext):
+    """Parse option declarations, aliases, and continuation descriptions.
+
+    llama.cpp prints headers at column zero and descriptions at column 40.
+    Compact older/test formats may declare several flags on one line.
+    An indented reference to another flag is not an option declaration.
+    """
+    lines=helptext.expandtabs(8).splitlines()
+    declared=[len(m['indent']) for l in lines if (m:=_DECL.match(l))]
+    base=min(declared,default=0); groups=[]; current=[]
+    for line in lines:
+        m=_DECL.match(line)
+        if not m or len(m['indent'])!=base:
+            if current:
+                if not line.strip(): current=[]
+                elif line.startswith(' '*(base+1)): current[-1]['description'].append(line.strip())
+                else: current=[]
+            continue
+        header=m['body']; desc=''
+        # Wide columns delimit prose, except comma-separated alias padding.
+        for gap in re.finditer(r' {2,}',header):
+            before=header[:gap.start()].rstrip(); after=header[gap.end():]
+            if before.endswith(',') or not after or after.startswith('-'): continue
+            header,desc=before,after; break
+        matches=list(_FLAG.finditer(header)); current=[]
+        for i,match in enumerate(matches):
+            end=matches[i+1].start() if i+1<len(matches) else len(header)
+            hint=header[match.end():end].strip()
+            flag=match.group()
+            if i and header[matches[i-1].end():match.start()].strip()==',':
+                current[-1]['aliases'].append(flag)
+                current[-1]['hint']=hint.rstrip(',').strip()
+            else:
+                item={'aliases':[flag],'hint':hint.rstrip(',').strip(),'description':[]}
+                groups.append(item); current.append(item)
+        if current and desc: current[-1]['description'].append(desc)
+    out={}
+    for item in groups:
+        hint=item['hint']; desc=item['description']; values=set()
+        def add_list(value):
+            v=value.strip().strip('[]{}()')
+            parts=[p.strip().strip("'\"") for p in re.split(r'[,|/]',v)]
+            if parts and all(_VALUE.fullmatch(p) for p in parts):
+                values.update(parts)
+        if any(ch in hint for ch in '|,/') or (hint.startswith(('[','{')) and hint.endswith((']','}'))):
+            add_list(hint)
+        for j,line in enumerate(desc):
+            bullet=re.match(r'^-\s+([a-z0-9][a-z0-9_+.-]*)\s*:',line)
+            if bullet: values.add(bullet[1])
+            allowed=re.match(r'^(?:allowed|supported|valid|possible)\s+(?:values|types)\s*:\s*(.*)',line,re.I)
+            if allowed:
+                value=allowed[1]
+                for following in desc[j+1:]:
+                    if not value.rstrip().endswith(','): break
+                    value+=' '+following
+                add_list(value)
+        block={'aliases':tuple(item['aliases']),'hint':hint,'description':'\n'.join(desc),'values':frozenset(values)}
+        for flag in item['aliases']:
+            old=out.get(flag)
+            if old:
+                block=dict(block,values=old['values']|block['values'],aliases=tuple(dict.fromkeys(old['aliases']+block['aliases'])),
+                           description=old['description']+'\n'+block['description'])
+            out[flag]=block
+    return out
+
+def has(helptext,flag): return flag in help_blocks(helptext)
 def first(helptext,flags): return next((f for f in flags if has(helptext,f)),None)
+def option_values(helptext,flag): return help_blocks(helptext).get(flag,{}).get('values',frozenset())
+def supports_value(helptext,flag,value): return value in option_values(helptext,flag)
+def cache_precision_supported(helptext,flag,precision):
+    # Older help may only expose TYPE. Preserve the existing precision/log
+    # gates, but never override an explicitly incompatible enumerated domain.
+    values=option_values(helptext,flag)
+    return has(helptext,flag) and (not values or precision in values)
+
+def loading_modes(helptext):
+    if has(helptext,'--load-mode'):
+        return [v for v in ('mmap','none','dio') if supports_value(helptext,'--load-mode',v)]
+    return [v for v,f in (('mmap','--mmap'),('none','--no-mmap')) if has(helptext,f)]
+
+def lazy_modes(helptext):
+    return [v for v in ('off','auto','on') if supports_value(helptext,'--lazy-mode',v)]
+
+FIXED_RUNTIME={
+    '--model':'Fixed selected GGUF identity','--host':'Loopback only','--port':'Owned loopback endpoint',
+    '--ctx-size':'Fixed requested context capacity','--parallel':'One sequence',
+    '--device':'Explicit CPU or verified dedicated GPU','--no-context-shift':'Context shifting disabled',
+    '--fit':'Automatic parameter fitting disabled','--slots':'Context verification endpoint',
+    '--no-webui':'Disable unused web interface','--api-key':'Local ephemeral endpoint credential',
+    '--spec-draft-n-min':'Fixed minimum draft length when supported',
+    '--spec-draft-sampling':'Fixed greedy draft sampling when declared',
+    '--spec-draft-type-k':'Draft K precision fixed by admitted protocol',
+    '--cache-type-k-draft':'Alias of draft K precision',
+    '--spec-draft-type-v':'Draft V precision fixed by admitted protocol',
+    '--cache-type-v-draft':'Alias of draft V precision',
+    '--list-devices':'Read-only device enumeration','--verbose':'Read-only device-enumeration diagnostic',
+    '--log-verbose':'Alias of diagnostic verbosity','--help':'Read-only capability discovery',
+    '--version':'Read-only runtime identity discovery',
+}
+
 def register(helptext):
     entries=[]; matched=set()
     for key,(flags,desc,quality,req) in KNOWN.items():
         available=[f for f in flags if has(helptext,f)]; matched.update(available)
         entries.append({'name':key,'meaning':desc,'flags':flags,'detected':available,'quality_class':quality,'requirements':req,'conflicts':'Zie runtime constraint solver','safety':'Preflight + afzonderlijke supervisor' if key in ACTIVE else req,'estimated_test_seconds':'afgeleid uit eerdere duur' if key in ACTIVE else None,'source':SOURCE,'status':'candidate' if key in ACTIVE and (available or not flags) else 'deferred_or_unavailable'})
-    # Record every unknown long flag with original local help line. Not executable.
-    for line in helptext.splitlines():
-        if not line.lstrip().startswith('-'): continue
-        for f in re.findall(r'(?<![\w-])--[a-z][a-z0-9-]+',line):
-            if f not in matched:
-                matched.add(f); entries.append({'name':f,'meaning':line.strip()[:500],'flags':[f],'detected':[f],'quality_class':'unknown','requirements':'handmatige semantische verificatie','conflicts':'onbekend','safety':'niet uitvoeren','estimated_test_seconds':None,'source':'local llama-server --help','status':'discovered_unverified'})
+    # Only declared options, never flags mentioned in prose. Unknown options
+    # remain inventory-only.
+    for f,block in help_blocks(helptext).items():
+        if f.startswith('--') and f not in matched:
+            entries.append({'name':f,'meaning':block['description'][:500],'flags':[f],'detected':[f],
+                'quality_class':'fixed' if f in FIXED_RUNTIME else 'unknown','requirements':FIXED_RUNTIME.get(f,'Manual semantic review required'),'conflicts':'not a search parameter',
+                'safety':FIXED_RUNTIME.get(f,'Never execute unknown options'),'estimated_test_seconds':None,'source':'local llama-server --help','status':'fixed_runtime_control' if f in FIXED_RUNTIME else 'discovered_unverified'})
+    for item in entries:
+        item['help_blocks']=[{'flag':f,'aliases':list(help_blocks(helptext)[f]['aliases']),
+            'hint':help_blocks(helptext)[f]['hint'],'description':help_blocks(helptext)[f]['description'],
+            'declared_values':sorted(option_values(helptext,f))} for f in item['detected']]
     return entries
 
 def mtp_capable(helptext,model):
     tail=model['meta'].get(model['arch']+'.nextn_predict_layers',0)
     return (type(tail) is int and 0<tail<model['layers'] and bool(model.get('nextn_tensors'))
-        and has(helptext,'--spec-type') and bool(re.search(r'\bdraft-mtp\b',helptext))
+        and {'none','draft-mtp'}<=option_values(helptext,'--spec-type')
         and has(helptext,'--spec-draft-n-max'))
 
 class NumericSpace(dict):
@@ -108,11 +217,13 @@ def space(helptext,topo,model,estimate,cap,gpu,ctx):
     sizes={len(v) for v in topo['affinity'].values()}; threads=sorted(sizes|{max(1,p//2),max(1,p),max(1,n//2),n}); d={'affinity':list(topo['affinity']),'threads':threads,'threads_batch':threads[:],'batch':[128,256,512],'ubatch':[32,64,128]}
     if has(helptext,'--poll'): d['poll']=[0,25,50]
     if has(helptext,'--poll-batch'): d['poll_batch']=[0,25,50]
-    if has(helptext,'--flash-attn') and re.search(r'--flash-attn[^\n]*(?:on\|off\|auto|on/off/auto|on.*off.*auto)',helptext): d['flash']=['on','off','auto'] if estimate.get('kv_type')=='f16' else ['on']
+    if supports_value(helptext,'--flash-attn','on'): d['flash']=[v for v in ('on','off','auto') if supports_value(helptext,'--flash-attn',v)] if estimate.get('kv_type')=='f16' else ['on']
     else: raise RuntimeError('Expliciete flash-attention on/off/auto-syntax niet herkend; veiligheidsraming niet betrouwbaar.')
     if has(helptext,'--no-repack') and has(helptext,'--repack'): d['repack']=[False,True]
     else: raise RuntimeError('Repack kan niet expliciet begrensd worden door deze build.')
-    d['kv_cache']=[estimate.get('kv_type','q8_0')]
+    precision=estimate.get('kv_type','q8_0')
+    if not all(cache_precision_supported(helptext,f,precision) for f in ('--cache-type-k','--cache-type-v')): raise RuntimeError('Requested cache precision not supported by declared options')
+    d['kv_cache']=[precision]
     d['gpu_layers']=[0]; d['kv_offload']=[False]
     if gpu and first(helptext,['--n-gpu-layers','--gpu-layers']):
         # Do not reject CPU-MoE combinations based on full expert layer mass. Preflight each actual combination.
@@ -123,16 +234,18 @@ def space(helptext,topo,model,estimate,cap,gpu,ctx):
         if 'cpu_moe' in d and has(helptext,'--moe-cache-mib'): d['moe_cache']=[0,128,256]
         if has(helptext,'--no-host'): d['host_buffer']=[True,False]
     if has(helptext,'--no-op-offload'): d['op_offload']=[True,False]
-    d['load_mode']=['mmap']
-    if has(helptext,'--load-mode') and re.search(r'--load-mode[^\n]*(?:mmap.*none.*dio|none.*mmap.*dio|mmap.*dio.*none|dio.*mmap.*none|none.*dio.*mmap|dio.*none.*mmap)',helptext): d['load_mode']+=['none','dio']
-    elif has(helptext,'--no-mmap'): d['load_mode']+=['none']
-    if has(helptext,'--lazy-mode') and re.search(r'--lazy-mode[^\n]*(?:off.*auto.*on|on.*off.*auto|auto.*on.*off|off.*on.*auto|auto.*off.*on|on.*auto.*off)',helptext): d['lazy_mode']=['off','auto','on']
+    d['load_mode']=loading_modes(helptext)
+    if 'mmap' not in d['load_mode']: raise RuntimeError('Explicit supported mmap loading mode not found')
+    modes=lazy_modes(helptext)
+    if modes:
+        if 'off' not in modes: d['load_mode']=['mmap']
+        d['lazy_mode']=modes
     if mtp_capable(helptext,model):
         d['speculative']=['none','draft-mtp']; d['draft_max']=[1,2,3,5]
         if has(helptext,'--spec-draft-n-ubatch'): d['draft_ubatch']=[32,64]
         if first(helptext,['--spec-draft-threads','--threads-draft']): d['draft_threads']=d['threads'][:]
     if estimate.get('architecture')=='qwen4exp':
-        if not (has(helptext,'--fit') and re.search(r'--fit[^\n]*(?:on.*off|off.*on)',helptext)):
+        if not supports_value(helptext,'--fit','off'):
             raise RuntimeError('Qwen4Exp requires verified explicit --fit off')
         # The reviewed cache/graph calculation assumes explicitly enabled Flash
         # Attention. The F16 non-flash layout is not yet a reviewed variant.
@@ -140,7 +253,7 @@ def space(helptext,topo,model,estimate,cap,gpu,ctx):
         if 'lazy_mode' in d and estimate.get('ple_table_bytes'):
             # Explicit, source-backed CPU file mapping is a distinct reference.
             # The full-residency case remains in the search domain.
-            d['lazy_mode']=['on','auto','off']
+            d['lazy_mode']=[v for v in ('on','auto','off') if v in d['lazy_mode']]
     # Bounds are conservative engineering domains, not claims about engine maxima.
     # Every proposed value still undergoes current-telemetry allocation preflight.
     bounds={}
@@ -156,6 +269,39 @@ def space(helptext,topo,model,estimate,cap,gpu,ctx):
         hi=lo+((max(hi,max(d[k]))-lo)//step)*step
         bounds[k]=(lo,hi,step)
     return NumericSpace(d,bounds)
+
+def annotate_catalog(helptext,s,model,est,gpu):
+    entries=register(helptext)
+    conditions={
+        'lazy_mode':'Explicit on/auto/off value labels required; lazy access is admitted only with mmap and no repack.',
+        'load_mode':'Only explicitly supported mmap, none and dio are admitted; auto, mlock and mmap+mlock are excluded.',
+        'flash':'Q8_0 and reviewed Qwen4Exp require explicit on.',
+        'kv_cache':'Only the fixed requested K/V precision is allowed in one protocol.',
+        'gpu_layers':'Requires safely mapped dedicated GPU and GPU layer option.',
+        'kv_offload':'Requires safely mapped GPU and explicit negative option.',
+        'cpu_moe':'Requires dedicated GPU, recognized routed expert tensors and supported option.',
+        'n_cpu_moe':'Requires dedicated GPU and recognized routed expert tensors.',
+        'moe_cache':'Requires CPU-MoE support and dedicated GPU budget.',
+        'host_buffer':'Requires dedicated GPU and supported no-host option.',
+        'speculative':'Requires matching model MTP metadata and declared none/draft-mtp values plus draft length option.',
+        'draft_max':'Requires verified bundled MTP capability.',
+        'draft_ubatch':'Requires verified bundled MTP capability and draft microbatch option.',
+        'draft_threads':'Requires verified bundled MTP capability and draft thread option.',
+    }
+    for item in entries:
+        name=item['name']; declared=sorted({v for b in item['help_blocks'] for v in b['declared_values']})
+        if name in s:
+            item['values']=s[name]; item['numeric_domain']=numeric_bounds(s).get(name)
+            item['status']='enabled_in_search' if len(s[name])>1 else 'fixed'
+            if declared:
+                item['excluded_values']=[{'value':v,'reason':conditions.get(name,'Outside the approved protocol or semantic whitelist')} for v in declared if v not in s[name]]
+            if len(s[name])==1:
+                item['exclusion_reason']=conditions.get(name,'Fixed by current capability or protocol')
+        else:
+            item['exclusion_reason']=conditions.get(name,item['requirements'])
+            if not item['detected'] and item['flags']: item['exclusion_reason']='Option declaration absent from local help. '+item['exclusion_reason']
+            if item['status']=='candidate': item['status']='detected_not_admitted'
+    return entries
 
 def baseline(space,topo):
     c={k:v[0] for k,v in space.items()}; c.update({'affinity':'all','threads':len(topo['affinity']['physical']),'threads_batch':len(topo['affinity']['all']),'batch':256,'ubatch':64,'gpu_layers':0,'flash':'on','repack':False})
@@ -205,7 +351,8 @@ def qwen4exp_graph_workspace(est,ubatch,draft=False):
     """Estimate dominant materialized QSA tensors for one context's full reserve graph.
 
     A scheduler can reuse the workspace across consecutive layers. Include
-    unfused masks and a per-head score allowance rather than assuming fusion.
+    unfused masks. The reviewed lightning-indexer kernels accumulate heads
+    into one output tensor; they do not allocate a full per-head score matrix.
     This is an engineering estimate, not a measured backend allocation.
     """
     ids=est['draft_qsa_layer_ids'] if draft else est['target_qsa_layer_ids']
@@ -220,11 +367,21 @@ def qwen4exp_graph_workspace(est,ubatch,draft=False):
         'raw_and_pooled_gather_bytes':4*dim*(ratio*new+pools),
         'pool_reduction_norm_rotation_bytes':4*dim*new*(ratio+6),
         'projection_and_query_bytes':4*dim*ubatch*(4*heads+4),
-        'score_and_head_workspace_bytes':4*pools*ubatch*(heads+2),
+        'score_output_and_copy_bytes':4*pools*ubatch*2,
+        # CPU work buffer is one F32 converted key row per worker plus cache
+        # line; 512 is the existing service task ceiling, not a head count.
+        'indexer_cpu_key_conversion_bytes':512*(4*dim+64),
         'unfused_full_mask_bytes':4*(cells+sel)*ubatch*4,
         'selection_intermediate_bytes':4*sel*ubatch*16,
     }
-    return dict(parts,total_bytes=sum(parts.values()),pool_count_padded=pools,new_pool_count=new,selection_width=sel)
+    return dict(parts,total_bytes=sum(parts.values()),pool_count_padded=pools,new_pool_count=new,selection_width=sel,per_head_score_matrix_allocated=False)
+
+def ple_active_page_span(table_bytes,row_bytes,page_bytes,lookup_heads,batch):
+    """Two complete logical batches; worst page alignment, capped by file size."""
+    if any(type(x) is not int or x<=0 for x in (table_bytes,row_bytes,page_bytes,lookup_heads,batch)):
+        raise ValueError('Missing PLE working-set geometry')
+    row_span=((row_bytes+2*page_bytes-2)//page_bytes)*page_bytes
+    return min(table_bytes,2*batch*lookup_heads*row_span)
 
 def qwen4exp_candidate(c,model,est,ctx,cap,gpu,details=False):
     if c.get('kv_cache',est['kv_type'])!=est['kv_type']: return None,'KV-protocol mismatch'
@@ -267,8 +424,7 @@ def qwen4exp_candidate(c,model,est,ctx,cap,gpu,details=False):
               and (c.get('lazy_mode')=='on' or (c.get('lazy_mode')=='auto' and ple>4*G)))
     ple_active=ple
     if lazy:
-        row_page_span=((row+2*page-2)//page)*page
-        ple_active=min(ple,2*b*est['ple_lookup_heads']*row_page_span)
+        ple_active=ple_active_page_span(ple,row,page,est['ple_lookup_heads'],b)
     names=model.get('global_tensor_bytes',{})
     tied=names.get('token_embd.weight',0) if not names.get('output.weight',0) else 0
     weights_file=model['bytes']+tied
@@ -280,6 +436,10 @@ def qwen4exp_candidate(c,model,est,ctx,cap,gpu,details=False):
     host=(model_host+extra_weights+math.ceil((regular+indexer+rec+rollback+draft_kv+draft_idx)*1.12)
           +scratch+draft_work+book+2*G)
     vram=weights=global_bytes=gpu_kv=gpu_idx=gpu_rec=gpu_rollback=gpu_draft_kv=gpu_draft_idx=gpu_work=0
+    gpu_exact={k:0 for k in ('regular','indexer','recurrent','rollback','draft_regular','draft_indexer')}
+    host_gpu_extra=host_gpu_fallback=staging=transfer=shared=0
+    pinned_host_compute_bound=0
+    device_local=False
     if n:
         # Keep the existing conservative union of modern and legacy placement.
         ids=list(range(max(0,layers-n),layers))
@@ -306,13 +466,81 @@ def qwen4exp_candidate(c,model,est,ctx,cap,gpu,details=False):
                 gpu_work+=draft_graph['total_bytes']
         vram=(math.ceil(weights*1.3+(gpu_kv+gpu_idx+gpu_rec+gpu_rollback+gpu_draft_kv+gpu_draft_idx)*1.12)
               +gpu_work+c.get('moe_cache',0)*1024**2)
-        # Keep conservative staging / possible residency accounting. No GTT credit.
-        host+=vram
+        # The reviewed runtime has a device-local-only allocation path for
+        # non-UMA Vulkan devices when the environment overrides are absent.
+        # exec_checked constructs a clean environment. A name/VRAM match
+        # alone does not establish non-UMA semantics.
+        device_local=bool(gpu.get('device_local_verified') is True
+            and est.get('reviewed_runtime_revision')=='aace1f59402c58ada651eb08b736b2edaac597d0'
+            and c.get('load_mode','mmap')=='mmap' and not c.get('repack'))
+        if device_local:
+            # The exact reviewed layer assignment uses n-1 repeating layers
+            # plus the output layer. The VRAM admission bound above remains
+            # the wider legacy/modern union; only proven cache placement is
+            # credited against host memory. No weight residency credit:
+            # mmap source pages and CPU weight fallbacks remain budgeted.
+            exact_ids=range(max(0,layers+1-n),layers)
+            if c.get('kv_offload'):
+                for label,table in (('regular',est['kv_layer_bytes']),('indexer',est['indexer_layer_bytes']),
+                    ('recurrent',est['recurrent_layer_bytes']),('rollback',rollback_by),
+                    ('draft_regular',est['draft_kv_layer_bytes'] if mtp else {}),
+                    ('draft_indexer',est['draft_indexer_layer_bytes'] if mtp else {})):
+                    gpu_exact[label]=sum(layer_value(table,i) for i in exact_ids)
+            host-=math.ceil((regular+indexer+rec+rollback+draft_kv+draft_idx)*1.12)
+            host+=math.ceil((regular+indexer+rec+rollback+draft_kv+draft_idx-sum(gpu_exact.values()))*1.12)
+            # mmap uploads use synchronous tensor copies; Vulkan retains a
+            # device-level host staging buffer, resized to the largest transfer.
+            # Batched transfers can use up to the reviewed 1 GiB default
+            # suballocation block, or the largest region if bigger.
+            largest=0
+            for i in ids:
+                cpu_experts=c.get('cpu_moe') or i<c.get('n_cpu_moe',0)
+                table=model.get('largest_nonexpert_tensor_bytes_by_layer')
+                largest=max(largest,layer_value(table or {},i,layer_value(by,i,model['bytes'])))
+                if not cpu_experts:
+                    largest=max(largest,layer_value(model.get('largest_expert_tensor_bytes_by_layer',{}),i,layer_value(ex,i)))
+            for name,size in names.items():
+                if name=='per_layer_token_embd.weight': continue
+                if name=='token_embd.weight' and names.get('output.weight',0)>0 and not mtp: continue
+                largest=max(largest,size)
+            # Include full individual cache tensor sizes (the aggregate per
+            # layer is an upper bound). Retain a graph-sized transfer reserve
+            # for context-level sync staging, independent of the host graph.
+            largest_cache=max((layer_value(t,i) for t in (est['kv_layer_bytes'],est['indexer_layer_bytes'],
+                est['recurrent_layer_bytes'],rollback_by,est['draft_kv_layer_bytes'] if mtp else {},
+                est['draft_indexer_layer_bytes'] if mtp else {}) for i in exact_ids),default=0)
+            staging=math.ceil(max(G,largest,largest_cache)*1.12)
+            transfer=gpu_work
+            shared=G
+            pinned_host_compute_bound=scratch+draft_work  # subset of host scratch, not additional
+            # GTT growth is monitored independently; its allowance overlaps
+            # host staging, rather than being an additional device-memory copy.
+            host_gpu_extra=max(shared,staging+transfer+c.get('moe_cache',0)*1024**2)
+            host+=host_gpu_extra
+        else:
+            # Unreviewed device/loader placement retains the previous full
+            # conservative host duplication. No deduction based on labels.
+            host_gpu_fallback=vram; host_gpu_extra=vram; host+=vram
     host_limit=int(cap*.91); device_limit=vram_budget(gpu); violations=[]
     if n and vram>device_limit: violations.append(f'VRAM estimate {vram} bytes exceeds budget {device_limit} bytes (physical reserve retained)')
     if host>host_limit: violations.append(f'RAM peak estimate {host} bytes exceeds budget {host_limit} bytes (cgroup reserve retained)')
     alloc={'architecture':'qwen4exp','host_bytes':host,'host_budget_bytes':host_limit,
            'host_full_residency_upper_bytes':host+full_weights-model_host,
+           'required_cgroup_cap_bytes':math.ceil(host/.91),
+           'host_working_set_components':{'file_or_cpu_model_weights_bound':model_host,
+               'clean_mapped_ple_active_page_span':ple_active if lazy else 0,
+               'additional_clean_ple_pages_full_residency':ple-ple_active if lazy else 0,
+               'other_model_file_pages_or_cpu_allocation_bound':model_host-(math.ceil(ple_active*1.12) if lazy else 0),
+               'anonymous_cache_payload_with_margin':math.ceil((regular+indexer+rec+rollback+draft_kv+draft_idx-sum(gpu_exact.values()))*1.12),
+               'anonymous_graph_scratch_bound':scratch+draft_work,'cache_bookkeeping':book,
+               'extra_model_loading_or_repack':extra_weights,'general_host_margin':2*G,
+               'gpu_host_extra_bound':host_gpu_extra},
+           'host_pinned_graph_subset_bytes_bound':pinned_host_compute_bound,
+           'gpu_device_staging_bytes_bound':staging,'gpu_context_transfer_bytes_bound':transfer,
+           'gtt_growth_guard_bytes':G,'gtt_overlap_allowance_bytes':shared,
+           'unverified_gpu_host_duplication_bytes':host_gpu_fallback,
+           'device_local_accounting_verified':device_local,'gpu_exact_cache_payload_bytes':gpu_exact,
+           'gpu_host_accounting_reason':'Reviewed non-UMA Vulkan allocation; weights still charged to host; separate staging' if device_local else ('Unknown placement or loading path: retain full GPU host duplication' if n else 'CPU-only'),
            'model_file_bytes':model['bytes'],'host_model_weight_bytes_bound':model_host,
            'host_full_model_weight_bytes_bound':full_weights,'extra_weight_load_bytes':extra_weights,
            'ple_lazy_mapping_required':lazy,'ple_mapped_file_bytes':ple if lazy else 0,
@@ -328,7 +556,7 @@ def qwen4exp_candidate(c,model,est,ctx,cap,gpu,details=False):
            'gpu_recurrent_bytes_bound':gpu_rec,'gpu_rollback_bytes_bound':gpu_rollback,
            'gpu_draft_kv_bytes_bound':gpu_draft_kv,'gpu_draft_indexer_bytes_bound':gpu_draft_idx,
            'gpu_scratch_bytes':gpu_work,'padded_context':est['padded_context'],
-           'admission_basis':'Required working set plus existing margins; full file residency reported separately; cgroup and independent watchdog unchanged'}
+           'admission_basis':'Required working set plus existing margins; clean file pages remain cgroup-accounted; full residency scenario reported; independent watchdog unchanged'}
     return (alloc if details or not violations else None),('; '.join(violations) if violations else None)
 
 def estimate_candidate(c,model,est,ctx,cap,gpu,details=False):

@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""Autoference v0.1.3 (Qwen4Exp allocation revision). Linux/llama.cpp; optional Optuna."""
+"""Autoference v0.1.4 (integrated capability and memory admission). Linux/llama.cpp; optional Optuna."""
 import argparse, csv, datetime as dt, fcntl, hashlib, json, os, pathlib, random, re, secrets, shlex, shutil, signal, statistics, subprocess, sys, time, traceback
 from zoneinfo import ZoneInfo
 from hardware import G, M, topology, snapshot, preflight, reserve, active_processes, safety, platform_inventory
 from gguf import discover, model_info, memory_estimate, unchanged
-from catalog import register, space, baseline, norm, key, estimate_candidate, metrics, score, pareto, Search, numeric_bounds, numeric_contains, refine_numeric, draw_value
+from catalog import register, space, baseline, norm, key, estimate_candidate, metrics, score, pareto, Search, numeric_bounds, numeric_contains, refine_numeric, draw_value, annotate_catalog
 from adapter import probe, detect_device, require_flags, build_command, free_port, GuardClient, Server, log_evidence, guard_measurement_valid, qwen4exp_allocation_evidence
 from database import Database
 from guard import atomic
 from legacy import import_hypotheses,hypothesis
-ROOT=pathlib.Path(__file__).resolve().parent; P=pathlib.Path; VERSION='0.1.3'; TZ=ZoneInfo('Europe/Amsterdam')
-SCREEN_TOKENS=512; GEN=64; PROTOCOL='native-sse-cold512-gen64-v4-qwen4exp'; CLEANUP=55; INTERRUPTED=False
+ROOT=pathlib.Path(__file__).resolve().parent; P=pathlib.Path; VERSION='0.1.4'; TZ=ZoneInfo('Europe/Amsterdam')
+SCREEN_TOKENS=512; GEN=64; PROTOCOL='native-sse-cold512-gen64-v5-admission'; CLEANUP=55; INTERRUPTED=False
 
 def note(s): print(s,flush=True)
 def handle(sig,frame):
@@ -34,6 +34,7 @@ def parse():
     p.add_argument('--kv-cache',choices=['q8_0','f16'],default='q8_0',help='Reference K/V precision; F16 uses a separate protocol signature')
     p.add_argument('--optimizer',choices=['auto','fallback'],default='auto',help='Use local Optuna if installed; otherwise model-based kernel fallback')
     p.add_argument('--legacy-root',type=P,default=None,help='Explicit opt-in: read older benchmarks as unscored hypotheses only')
+    p.add_argument('--primary-reference',default='auto',help='Named statically admissible reference: auto, cpu_only, cpu_low_memory, hybrid_gpu, admissible_static, or user_N')
     p.add_argument('--reference-config',type=P,action='append',default=[],help='Repeatable approved reference JSON; first supplied reference is primary (same model/context/KV)')
     p.add_argument('--replay-config',type=P,default=None,help='Run a saved configuration through the same guarded final protocol; no indefinite serving')
     p.add_argument('--extra-reserve-gib',type=float,default=0,help='Increase host RAM reserve (never decrease)')
@@ -157,6 +158,7 @@ def guided_start(a):
     plan_out=out/('guided-plan-'+secrets.token_hex(6)); plan_out.mkdir(mode=0o700)
     common=['--server',str(server),'--model',str(model),'--context',str(a.context),'--kv-cache',a.kv_cache,
             '--seed',str(a.seed),'--optimizer',a.optimizer,'--deadline',a.deadline,'--extra-reserve-gib',str(a.extra_reserve_gib)]
+    common+=['--primary-reference',getattr(a,'primary_reference','auto')]
     if a.cpu_only: common.append('--cpu-only')
     if a.minutes is not None: common+=['--minutes',str(a.minutes)]
     for root in a.model_root: common+=['--model-root',str(root)]
@@ -173,6 +175,13 @@ def guided_start(a):
     if blocked:
         note('STOP: '+blocked+' No benchmark started.')
         return 2
+    primary=next((p for p in manifest.get('references',[]) if p.get('primary')),None)
+    if primary:
+        note('Primary reference: '+primary['id'])
+        note('Other reference profiles are listed in the plan report. Use --primary-reference to explicitly choose one.')
+        # Re-evaluate the exact named comparator rather than silently switching.
+        # The adaptive child will repeat admission on live resource telemetry.
+        common[common.index('--primary-reference')+1]=primary['id']
     note('Static plan passed. Runtime memory and isolation checks will run again before loading.')
     note('  1. Finish without inference (default)')
     note('  2. Quick benchmark (up to 10 minutes by default)')
@@ -231,45 +240,76 @@ def validate_config(obj,space,topo,base):
     return obj
 
 def reference_profiles(a,s,topo,model,est,cap,gpu):
-    """Fixed, named comparators selected without throughput observations."""
+    """Fixed named comparators; explicit selection is never silently replaced."""
     cpu=norm(baseline(s,topo),topo); profiles=[]
-    if est.get('architecture')=='qwen4exp' and estimate_candidate(cpu,model,est,a.context,cap,gpu)[1]:
-        # A smaller logical/microbatch is a separate static configuration, not
-        # a change to the requested context capacity or numerical precision.
-        for b,u in ((256,32),(128,32),(64,32),(32,32)):
-            if not numeric_contains(s,'batch',b) or not numeric_contains(s,'ubatch',u): continue
-            cfg=norm(dict(cpu,batch=b,ubatch=u),topo)
-            if estimate_candidate(cfg,model,est,a.context,cap,gpu)[1] is None:
-                cpu=cfg; break
     for i,path in enumerate(a.reference_config):
         cfg=validate_config(json.loads(path.expanduser().read_text()),s,topo,cpu)
         profiles.append({'id':f'user_{i+1}','kind':'user_approved','config':cfg})
     profiles.append({'id':'cpu_only','kind':'conservative_cpu','config':cpu})
+    low=cpu
+    if est.get('architecture')=='qwen4exp':
+        low=dict(cpu,batch=32,ubatch=32,repack=False,load_mode='mmap')
+        if 'on' in s.get('lazy_mode',[]): low['lazy_mode']='on'
+        low=norm(low,topo)
+        if low!=cpu:
+            profiles.append({'id':'cpu_low_memory','kind':'static_low_memory_cpu','config':low})
     if gpu and max(s['gpu_layers'])>0:
-        # Prefer ordinary offload, then CPU experts, then no KV offload if needed.
-        # The maximum admissible layer count is selected by static preflight,
-        # not by observed throughput. Never change context or KV precision.
-        best=None
-        for moe,kv in ((False,True),(True,True),(False,False),(True,False)):
-            if moe and True not in s.get('cpu_moe',[]): continue
-            if kv and True not in s.get('kv_offload',[]): continue
-            for n in range(model['layers']+1,0,-1):
-                cfg=dict(cpu,gpu_layers=n,kv_offload=kv)
-                if 'cpu_moe' in s: cfg['cpu_moe']=moe
-                cfg=norm(cfg,topo)
-                if estimate_candidate(cfg,model,est,a.context,cap,gpu)[1] is None:
-                    best=cfg; break
+        best=None; best_blocked=None
+        # Independently enumerate feasible hybrid profiles even when both CPU
+        # references are blocked. No external timing or performance seed.
+        anchors=[low] if low==cpu else [low,cpu]
+        for anchor in anchors:
+            for moe,kv in ((False,True),(True,True),(False,False),(True,False)):
+                if moe and True not in s.get('cpu_moe',[]): continue
+                if kv and True not in s.get('kv_offload',[]): continue
+                for n in range(model['layers']+1,0,-1):
+                    for op in s.get('op_offload',[True]):
+                        cfg=dict(anchor,gpu_layers=n,kv_offload=kv)
+                        if 'cpu_moe' in s: cfg['cpu_moe']=moe
+                        if 'op_offload' in s: cfg['op_offload']=op
+                        cfg=norm(cfg,topo)
+                        allocation,why=estimate_candidate(cfg,model,est,a.context,cap,gpu,details=True)
+                        if not why: best=cfg; break
+                        if allocation and (best_blocked is None or
+                            (max(0,allocation['host_bytes']-allocation['host_budget_bytes'])+
+                             max(0,allocation['vram_bytes']-allocation['vram_budget_bytes']))<best_blocked[0]):
+                            best_blocked=(max(0,allocation['host_bytes']-allocation['host_budget_bytes'])+
+                                          max(0,allocation['vram_bytes']-allocation['vram_budget_bytes']),cfg)
+                    if best: break
+                if best: break
             if best: break
-        if best: profiles.append({'id':'hybrid_gpu','kind':'static_memory_feasible_gpu','config':best})
-        else: profiles.append({'id':'hybrid_gpu','kind':'static_memory_feasible_gpu','config':None,'blocker':'No admissible GPU reference at fixed context and KV precision'})
+        profiles.append({'id':'hybrid_gpu','kind':'static_memory_feasible_gpu',
+                         'config':best or (best_blocked[1] if best_blocked else None),
+                         'blocker':None if best else 'No admissible GPU reference at fixed context and KV precision'})
     else:
         profiles.append({'id':'hybrid_gpu','kind':'static_memory_feasible_gpu','config':None,'blocker':'No safely mapped GPU (or CPU-only requested)'})
-    for i,p in enumerate(profiles):
-        p['primary']=i==0
+    for p in profiles:
         if p['config'] is not None:
             p['key']=key(p['config'])
             p['allocation_estimate'],p['blocker']=estimate_candidate(p['config'],model,est,a.context,cap,gpu,details=True)
+    choice=getattr(a,'primary_reference','auto')
+    if choice not in ('auto','admissible_static'):
+        primary=next((p for p in profiles if p['id']==choice),None)
+        if primary is None: raise RuntimeError('Unknown reference profile: '+choice)
+        if primary['config'] is None: raise RuntimeError('Requested reference unavailable: '+choice+'; '+str(primary.get('blocker')))
+    else:
+        primary=next((p for p in profiles if p['config'] is not None and not p.get('blocker')),profiles[0])
+    profiles=[primary]+[p for p in profiles if p is not primary]
+    for i,p in enumerate(profiles): p['primary']=i==0
     return profiles
+
+def allocation_requirement(audit,reserve_bytes):
+    """Required MemAvailable for candidates with an independently valid VRAM budget."""
+    rows=[r for r in audit['candidates'] if r.get('allocation')]
+    eligible=[r for r in rows if r['allocation']['vram_bytes']<=r['allocation']['vram_budget_bytes']]
+    if not eligible: return {'status':'no_candidate_within_device_budget'}
+    best=min(eligible,key=lambda r:r['allocation']['host_bytes'])
+    al=best['allocation']; cap=al.get('required_cgroup_cap_bytes',__import__('math').ceil(al['host_bytes']/.91))
+    return {'status':'static_estimate_not_measured','config':best['config'],'host_bytes':al['host_bytes'],
+            'required_cgroup_cap_bytes':cap,'required_mem_available_bytes':cap+reserve_bytes,
+            'current_host_budget_bytes':al['host_budget_bytes'],'additional_mem_available_bytes':
+                max(0,cap-__import__('math').floor(al['host_budget_bytes']/.91)),
+            'vram_bytes':al['vram_bytes'],'reason':best['reason']}
 
 def plan_allocations(s,topo,profiles,model,est,ctx,cap,gpu,seed,deadline,limit=4096):
     """Bounded reproducible candidate audit, not the full Cartesian product."""
@@ -441,9 +481,22 @@ def log_report(run,db,rid,manifest,status,reason,started,refkey):
             al=p.get('allocation_estimate')
             if not al: continue
             lines.append(f"### {p['id']} — {'blocked: '+p['blocker'] if p.get('blocker') else 'statically admissible'}")
-            for label,k in [('Host required working-set estimate','host_bytes'),('Host admission budget','host_budget_bytes'),('Full file-residency scenario','host_full_residency_upper_bytes'),('Host model weights','host_model_weight_bytes_bound'),('PLE active page span','ple_active_page_bytes_estimate'),('Target regular KV','regular_kv_bytes'),('Target indexer','indexer_cache_bytes'),('Recurrent state','recurrent_state_bytes'),('MTP rollback','draft_rollback_bytes'),('MTP regular KV','draft_kv_bytes_bound'),('MTP indexer','draft_indexer_bytes_bound'),('Cache bookkeeping','cache_bookkeeping_bytes'),('Target scratch','scratch_bytes'),('Draft scratch','draft_work_bytes'),('GPU estimated total','vram_bytes'),('GPU budget','vram_budget_bytes'),('GPU regular KV','gpu_kv_bytes_bound'),('GPU indexer','gpu_indexer_bytes_bound'),('GPU MTP indexer','gpu_draft_indexer_bytes_bound')]:
+            for label,k in [('Host required working-set estimate','host_bytes'),('Host admission budget','host_budget_bytes'),('Full file-residency scenario','host_full_residency_upper_bytes'),('Host model weights','host_model_weight_bytes_bound'),('PLE active page span','ple_active_page_bytes_estimate'),('Target regular KV','regular_kv_bytes'),('Target indexer','indexer_cache_bytes'),('Recurrent state','recurrent_state_bytes'),('MTP rollback','draft_rollback_bytes'),('MTP regular KV','draft_kv_bytes_bound'),('MTP indexer','draft_indexer_bytes_bound'),('Cache bookkeeping','cache_bookkeeping_bytes'),('Target scratch','scratch_bytes'),('Draft scratch','draft_work_bytes'),('GPU estimated total','vram_bytes'),('GPU budget','vram_budget_bytes'),('GPU regular KV','gpu_kv_bytes_bound'),('GPU indexer','gpu_indexer_bytes_bound'),('GPU MTP indexer','gpu_draft_indexer_bytes_bound'),('Host GPU extra allowance','gpu_host_extra_bound'),('Vulkan staging','gpu_device_staging_bytes_bound'),('Context transfer reserve','gpu_context_transfer_bytes_bound'),('Pinned host graph subset','host_pinned_graph_subset_bytes_bound'),('Unverified GPU host duplication','unverified_gpu_host_duplication_bytes'),('GTT growth limit','gtt_growth_guard_bytes')]:
                 if k in al: lines.append(f"- {label}: {gib(al[k])}.")
+            if 'host_working_set_components' in al: lines.append('- Host accounting components (bytes; mapped/pinned subsets are not additional sums): '+json.dumps(al['host_working_set_components']))
+            if 'gpu_host_accounting_reason' in al: lines.append('- '+al['gpu_host_accounting_reason'])
         lines.append('Clean lazy file pages may exceed the active working-set estimate; the independent cgroup and watchdog limits remain enforced. No measured peak is asserted.')
+    if manifest.get('parameter_exclusions'):
+        lines+=['','## Detected capabilities not admitted or fixed by this protocol']
+        for entry in manifest['parameter_exclusions']:
+            lines.append('- '+entry['name']+': '+entry.get('reason','')+'; excluded values: '+json.dumps(entry.get('excluded_values',[])))
+    if 'allocation_requirement' in manifest:
+        r=manifest['allocation_requirement']; lines+=['','## Lowest RAM requirement within current device budget']
+        if 'required_mem_available_bytes' in r:
+            for k in ('host_bytes','required_cgroup_cap_bytes','required_mem_available_bytes','additional_mem_available_bytes','vram_bytes'):
+                lines.append(f'- {k}: {r[k]/G:.3f} GiB ({r[k]} bytes).')
+            lines.append('- Configuration: '+json.dumps(r['config']))
+        else: lines.append('- No evaluated allocation fits the independent VRAM budget.')
     if 'allocation_plan' in manifest:
         p=manifest['allocation_plan']
         lines+=['','## Allocation preflight audit',f"- Evaluated: {p['evaluated']}; admissible: {p['admissible']}; blocked: {p['blocked']}.",
@@ -457,7 +510,11 @@ class Runner:
         self.a=a; self.run=run; self.db=db; self.rid=rid; self.sig=sig; self.manifest=manifest; self.binary=binary; self.help=helptext; self.model=model; self.topo=topo; self.gpu=gpu; self.est=est; self.end=end; self.wall=wall; self.stop_all=False
     def cap(self,s): return max(0,int(s['mem_available']-reserve(s)-self.a.extra_reserve_gib*G))
     def valid(self,c,s=None):
-        s=s or snapshot(); gpu=next((g for g in s['gpus'] if self.gpu and g['pci']==self.gpu['pci']),None)
+        s=s or snapshot(); live=next((g for g in s['gpus'] if self.gpu and g['pci']==self.gpu['pci']),None)
+        gpu=None
+        if live and all(live.get(k)==self.gpu.get(k) for k in ('pci','vendor','device','driver','vram_total')):
+            gpu=dict(self.gpu,**live)
+            if live.get('connectors'): gpu=None
         return estimate_candidate(c,self.model,self.est,self.a.context,self.cap(s),gpu)
     def execute(self,c,phase,category,seconds,ref_metrics=None,strategy=None):
         # Budget includes service launch, requests and termination; independent watchdog has its own absolute limit.
@@ -606,26 +663,52 @@ def main():
         if not a.cpu_only and not active and safety(snap,pre=True) is None:
             if __import__('catalog').has(helptext,'--list-devices'):
                 try:
-                    devices=probe(binary,'--list-devices',timeout=min(12,max(2,end-time.monotonic()))); (run/'llama-server-devices.txt').write_text(devices); gpu=detect_device(devices,snapshot())
+                    device_args=['--verbose','--list-devices'] if __import__('catalog').has(helptext,'--verbose') else '--list-devices'
+                    devices=probe(binary,device_args,timeout=min(12,max(2,end-time.monotonic()))); (run/'llama-server-devices.txt').write_text(devices); gpu=detect_device(devices,snapshot())
                     if gpu and safety(snapshot(),gpu_pci=gpu['pci'],pre=True): gpu=None
                 except Exception as e: manifest['gpu_probe_warning']=str(e)
         manifest['safe_gpu']=gpu; cap=max(0,int(snap['mem_available']-reserve(snap)-a.extra_reserve_gib*G)); manifest['host_cap_initial']=cap
-        searchspace=space(helptext,topo,model,est,cap,gpu,a.context)
-        profiles=reference_profiles(a,searchspace,topo,model,est,cap,gpu); manifest['references']=profiles
-        base=profiles[0]['config']; refkey=key(base); manifest['search_space']=searchspace; manifest['numeric_bounds']=numeric_bounds(searchspace); manifest['baseline']=base
-        registry=register(helptext)
-        for x in registry:
-            if x['name'] in searchspace: x['values']=searchspace[x['name']]; x['numeric_domain']=numeric_bounds(searchspace).get(x['name']); x['status']='enabled_in_search' if len(x['values'])>1 else 'fixed'
+        try: searchspace=space(helptext,topo,model,est,cap,gpu,a.context)
+        except RuntimeError as exc:
+            registry=annotate_catalog(helptext,{},model,est,gpu)
+            atomic(run/'catalog.json',registry)
+            manifest['parameter_exclusions']=[{'name':x['name'],'reason':x.get('exclusion_reason','')+'; entire search blocked: '+str(exc)} for x in registry if x.get('detected')]
+            raise
+        registry=annotate_catalog(helptext,searchspace,model,est,gpu)
         atomic(run/'catalog.json',registry)
+        manifest['parameter_exclusions']=[{'name':x['name'],'reason':x.get('exclusion_reason','Outside approved domain'),
+            'excluded_values':x.get('excluded_values',[])} for x in registry
+            if x['status']!='enabled_in_search' or x.get('excluded_values')]
+        profiles=reference_profiles(a,searchspace,topo,model,est,cap,gpu)
+        audit=None
+        # If all standard references are blocked, independently audit the
+        # bounded design. The selected candidate is a new static comparator,
+        # not a measured winner or an imported historical profile.
+        if a.mode=='plan-only' or getattr(a,'primary_reference','auto')=='admissible_static' or (profiles[0].get('blocker') and getattr(a,'primary_reference','auto')=='auto'):
+            audit=plan_allocations(searchspace,topo,profiles,model,est,a.context,cap,gpu,a.seed,time.monotonic()+15)
+            atomic(run/'allocation-plan.json',audit)
+            manifest['allocation_plan']={k:v for k,v in audit.items() if k!='candidates'}
+            manifest['allocation_requirement']=allocation_requirement(audit,reserve(snap)+a.extra_reserve_gib*G)
+            if (profiles[0].get('blocker') and getattr(a,'primary_reference','auto')=='auto') or getattr(a,'primary_reference','auto')=='admissible_static':
+                feasible=[r for r in audit['candidates'] if r['admissible']]
+                if feasible:
+                    row=min(feasible,key=lambda r:(r['allocation']['host_bytes'],r['allocation']['vram_bytes'],key(r['config'])))
+                    for p in profiles: p['primary']=False
+                    profiles.insert(0,{'id':'admissible_static','kind':'static_bounded_design_reference','primary':True,
+                        'config':row['config'],'key':key(row['config']),'allocation_estimate':row['allocation'],'blocker':None})
+                elif getattr(a,'primary_reference','auto')=='admissible_static': raise RuntimeError('No statically admissible bounded-design reference on current telemetry')
+        manifest['references']=profiles
+        base=profiles[0]['config']; refkey=key(base); manifest['search_space']=searchspace; manifest['numeric_bounds']=numeric_bounds(searchspace); manifest['baseline']=base
         imported,inventory=load_legacy_hypotheses(a.legacy_root,min(time.monotonic()+8,end-30),searchspace,base,topo)
         manifest['legacy_import_enabled']=a.legacy_root is not None
         manifest['legacy_inventory']=inventory; manifest['legacy_hypotheses']=imported
         alloc,blocked=estimate_candidate(base,model,est,a.context,cap,gpu,details=True); manifest['baseline_allocation_estimate']=alloc; manifest['baseline_blocker']=blocked
         if a.mode=='plan-only':
-            audit=plan_allocations(searchspace,topo,profiles,model,est,a.context,cap,gpu,a.seed,time.monotonic()+15)
-            atomic(run/'allocation-plan.json',audit)
-            manifest['allocation_plan']={k:v for k,v in audit.items() if k!='candidates'}
             note(f"Allocation plan: {audit['evaluated']} evaluated; {audit['blocked']} blocked; {audit['admissible']} admissible.")
+            note(f"Primary reference: {profiles[0]['id']}; {'blocked' if blocked else 'statically admissible'}.")
+            need=manifest.get('allocation_requirement',{})
+            if blocked and 'required_mem_available_bytes' in need:
+                note(f"Lowest required available RAM within VRAM budget: {need['required_mem_available_bytes']/G:.3f} GiB; additional {need['additional_mem_available_bytes']/G:.3f} GiB.")
             note(f'Plan opgeslagen in {run}. Geen inference gestart.'); status='plan_only'; return 0
         if blocked: raise RuntimeError('Volledige context met gekozen KV-precisie past niet volgens conservatieve raming: '+blocked+'; er wordt niet teruggeschakeld.')
         # Verify real, functional memory and CPU cgroup limits before any model load.
