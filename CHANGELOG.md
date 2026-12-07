@@ -1,5 +1,11 @@
 # Changelog
 
+## Documentation decision — 2026-12-07
+
+- Establish the prospective reciprocal research participation and collective learning principle in [CR-001](docs/architecture/reciprocal-research-participation.md) and [ADR-001](docs/architecture/adr-001-reciprocal-participation.md).
+- Add nine open research hypotheses and a prospective collective evaluation protocol; integrate the governance and roadmap links.
+- Documentation only: no change to the software version, local benchmark path, default historical-data policy, runtime telemetry, licence or deployment. No operational participation or performance result is asserted.
+
 ## Unreleased 0.1.2 — pre-benchmark audit corrections
 
 - Disable external configuration import by default; remove the historical performance seed. Explicit resume is the only mode that reuses compatible Autoference measurements.

@@ -9,4 +9,15 @@ This is a prioritized research plan, not a claim of implementation or delivery d
 5. **Optimization comparisons.** Evaluate BOHB, SMAC, formal QD/MAP-Elites, Sobol sampling, calibrated uncertainty, empirical bottleneck selection and transfer learning against the current approach. Compare discovery cost, not just winning score.
 6. **Archival publication.** Freeze immutable versioned software and reviewed datasets, validate citation metadata, verify rights and obtain approval before registering a DOI or external archival service. Seek independent replication; publish negative findings and methodological limitations.
 
+## Parallel long-term research track: collective learning (proposed)
+
+This track does not change the priorities or release gates for initial local validation. Its binding requirements and unresolved decisions are defined in [CR-001](docs/architecture/reciprocal-research-participation.md), with the [architectural decision](docs/architecture/adr-001-reciprocal-participation.md), [research register](research/questions/collective-learning.md) and [prospective protocol](research/protocols/collective-learning-v1.md).
+
+- **Governance and privacy design:** establish data-purpose inventory, minimization, re-identification threat model, rights and withdrawal, voluntary hosted access assessment, independent legal/ethical/security review and stewardship options. No data collection or access rules are approved at this stage.
+- **Offline validation and collective prediction research:** design versioned contribution/provenance checks, duplicate and anomaly handling, simulation and approved evidence evaluation; compare hardware representations, transfer, global surrogates, federated alternatives and privacy–utility tradeoffs.
+- **Opt-in local interface and controlled service design:** only after separate authorization and review, design preview/consent controls, disabled-by-default transmission, account-free alternatives, governed storage and declarative recommendation contracts with independent local validation. No deployment is implied.
+- **Separately authorized pilot and evaluation:** test privacy, withdrawal, security, validation, negative transfer, coordination and discovery efficiency against independent local baselines. Advance only after gates and evidence, not assumed benefit; publish justified, rights-cleared results and negative findings.
+
+No mandatory contribution frequency, access renewal, retention period, hosting provider, authentication mechanism or global learning algorithm is selected.
+
 Open uncertainties and current evidence are tracked in [research registry](research/results/evidence.md). Priorities can change in response to evidence, not merely attractive benchmark scores.
