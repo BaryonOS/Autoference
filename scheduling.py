@@ -41,6 +41,11 @@ def estimate_validation(config,rows):
         for m in d.get('screen',[])+d.get('long',[]):
             if all(finite_positive(m.get(k)) for k in ('gen','prefill','wall')):
                 rates.append(m)
+    # A measured quality test transfers only within the same execution class.
+    # Use every compatible quality record even if this candidate has exact
+    # screening measurements but has not yet been quality-tested.
+    for r in same:
+        d=r['data']
         for q in d.get('quality',[]):
             if q.get('name') in quality and q.get('status') in ('pass','fail') and finite_positive(q.get('elapsed_seconds')):
                 quality[q['name']].append(q['elapsed_seconds'])
@@ -58,7 +63,7 @@ def estimate_validation(config,rows):
         # Account for the long-context slowdown uncertainty and request cap.
         # The request still has its original 150s timeout and may fail.
         length_factor={512:1.,2048:1.15,8192:1.40}[n]
-        return stage(name,min(150.,length_factor*n/prefill+64/gen+4.))
+        return stage(name,length_factor*n/prefill+64/gen+4.)
     stages={'initialization':stage('initialization',25. if fallback else 10.),
             'warmup':stage('warmup',max(4.,64/prefill+8/gen+2.)),
             'screen_512_1':cold('screen_512_1',512),
@@ -73,7 +78,7 @@ def estimate_validation(config,rows):
         # Do not let a tiny observed completion erase a meaningful margin.
         # Incomplete stages retain their existing maximum request allowance.
         qcost[name]=max(12. if name!='tool_use' else 16.,
-                        min(QUALITY_LIMITS[name],1.6*max(observed)+5.)) if observed else QUALITY_LIMITS[name]
+                        1.6*max(observed)+5.) if observed else QUALITY_LIMITS[name]
     stages['quality']=sum(qcost.values())+7.  # existing quality deadline guard
     total=math.ceil(sum(stages.values())+max(15.,.12*sum(stages.values())))
     return {'policy':POLICY,'stages_seconds':stages,'quality_seconds':qcost,
