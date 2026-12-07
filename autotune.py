@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Autoference v0.1.7 (configurable session time budget). Linux/llama.cpp; optional Optuna."""
+"""Autoference v0.1.8 (workload-aware validation scheduling). Linux/llama.cpp; optional Optuna."""
 import argparse, csv, datetime as dt, fcntl, hashlib, json, os, pathlib, random, re, secrets, shlex, shutil, signal, statistics, subprocess, sys, time, traceback
 from zoneinfo import ZoneInfo
 import dashboard as ui
+import scheduling as sched
 from hardware import G, M, topology, snapshot, preflight, reserve, active_processes, safety, platform_inventory
 from gguf import discover, model_info, memory_estimate, unchanged
 from catalog import register, space, baseline, norm, key, estimate_candidate, metrics, score, pareto, Search, numeric_bounds, numeric_contains, refine_numeric, draw_value, annotate_catalog
@@ -10,7 +11,7 @@ from adapter import probe, detect_device, require_flags, build_command, free_por
 from database import Database
 from guard import atomic
 from legacy import import_hypotheses,hypothesis
-ROOT=pathlib.Path(__file__).resolve().parent; P=pathlib.Path; VERSION='0.1.7'; TZ=ZoneInfo('Europe/Amsterdam')
+ROOT=pathlib.Path(__file__).resolve().parent; P=pathlib.Path; VERSION='0.1.8'; TZ=ZoneInfo('Europe/Amsterdam')
 SCREEN_TOKENS=512; GEN=64; PROTOCOL='native-sse-cold512-gen64-v6-evidence-log4'; CLEANUP=55; INTERRUPTED=False
 MIN_SESSION_SECONDS=CLEANUP+60+18  # minimum reference allowance + isolation-probe allowance + cleanup
 
@@ -711,11 +712,17 @@ class Runner:
             gpu=dict(self.gpu,**live)
             if live.get('connectors'): gpu=None
         return estimate_candidate(c,self.model,self.est,self.a.context,self.cap(s),gpu)
-    def execute(self,c,phase,category,seconds,ref_metrics=None,strategy=None,display_reason=None):
+    def execute(self,c,phase,category,seconds,ref_metrics=None,strategy=None,display_reason=None,validation_schedule=None):
         # Budget includes service launch, requests and termination; independent watchdog has its own absolute limit.
-        if self.stop_all or INTERRUPTED or time.monotonic()+seconds+CLEANUP>self.end: return None
+        if self.stop_all or INTERRUPTED or sched.remaining(self.end,self.wall,CLEANUP)<seconds: return None
         note(f'[{phase}/{category}] {key(c)} (max {seconds:.0f}s)')
         id=self.db.start(self.rid,self.sig,phase,category,key(c),c); d={'config':c,'search_strategy':strategy or category}; t0=time.monotonic(); guard=None; status='error'; error=None; intr=False
+        d['stage_durations']={}; d['stage_reasons']={}; stage_name='initialization'; stage_start=t0
+        if validation_schedule is not None: d['validation_schedule']=validation_schedule
+        def advance(name):
+            nonlocal stage_name,stage_start
+            now=time.monotonic(); d['stage_durations'][stage_name]=now-stage_start
+            stage_name=name; stage_start=now
         if ui.enabled(): ui.emit('experiment',id=id,phase=phase,category=category,strategy=strategy or category,reason=display_reason or ui.reason_for(category,strategy),config=dict(c),seconds=seconds)
         try:
             unchanged(self.model); pci=self.gpu['pci'] if c['gpu_layers'] else None
@@ -725,7 +732,7 @@ class Runner:
             ui.emit('telemetry',sample=s)
             port=free_port(); secret=secrets.token_hex(18); command=build_command(self.binary,self.help,self.model,c,self.a.context,self.gpu,port,secret,self.manifest.get('server_version','')); cpus=self.topo['affinity'][c['affinity']]
             d['command']=command; d['replay_command']='taskset -c '+','.join(map(str,cpus))+' '+shlex.join(command)
-            deadline=min(time.monotonic()+seconds,self.end-CLEANUP); wall=min(self.wall-CLEANUP,time.time()+seconds)
+            deadline=min(t0+seconds,self.end-CLEANUP); wall=min(self.wall-CLEANUP,time.time()+max(0.,deadline-time.monotonic()))
             guard=GuardClient(self.run/'experiments'/f'{id:05d}',command,cpus,cap,deadline,wall,pci,minimum_ram=reserve(s)+self.a.extra_reserve_gib*G)
             if ui.enabled(): ui.emit('guard',**{k:guard.cfg.get(k) for k in ('status_file','telemetry_file','log_file','cgroup_file','memory_max')})
             ui.stage('Model loading / runtime initialization'); guard.start(); server=Server(port,secret,guard,self.a.context,c.get('speculative')=='draft-mtp')
@@ -749,37 +756,41 @@ class Runner:
                     status='unsafe'; self.stop_all=True
                     raise RuntimeError('Qwen4Exp initialization allocation evidence failed: '+str(exc)) from exc
                 guard.assert_running()
-            ui.stage('Initialization evidence checks complete; warm-up')
+            advance('warmup'); ui.stage('Initialization evidence checks complete; warm-up')
             warm=server.bench_prompt(64); server.completion(warm,8); ids=server.bench_prompt(SCREEN_TOKENS); d['screen']=[]
             ui.stage('Cold screening requests')
-            for _ in range(2 if phase in ('reference','verify','final') else 1): d['screen'].append(server.completion(ids,GEN))
+            for i in range(2 if phase in ('reference','verify','final') else 1):
+                advance(f'screen_512_{i+1}'); d['screen'].append(server.completion(ids,GEN))
             d['screen_elapsed']=time.monotonic()-t0; d['metrics']=metrics(d['screen']); d['spread']={k:[min(r[k] for r in d['screen']),max(r[k] for r in d['screen'])] for k in d['metrics']}
             if phase in ('screen','verify'):
                 d['long']=[]
                 if phase=='verify' or (ref_metrics and (score(d['metrics'],ref_metrics)>=1.03 or category=='novelty')):
                     predicted=2048/max(1,d['metrics']['prefill'])+GEN/max(1,d['metrics']['gen'])+8
                     if deadline-time.monotonic()>max(20,predicted*1.6):
-                        ui.stage('Promoted 2,048-token request')
+                        advance('cold_2048'); ui.stage('Promoted 2,048-token request')
                         d['long'].append(server.completion(server.bench_prompt(2048),GEN))
             if phase=='final':
                 d['long']=[]
                 for n in (2048,8192):
                     # No label for a context length not actually fed into the engine.
-                    if deadline-time.monotonic()<max(25,(n/max(1,d['metrics']['prefill'])+GEN/max(1,d['metrics']['gen']))*1.3+12): break
-                    ui.stage(f'Final cold request: {n:,} prompt tokens')
+                    required=max(25,(n/max(1,d['metrics']['prefill'])+GEN/max(1,d['metrics']['gen']))*1.3+12)
+                    if deadline-time.monotonic()<required:
+                        d['stage_reasons'][f'cold_{n}']='Insufficient remaining experiment allowance for projected cold request'; break
+                    advance(f'cold_{n}'); ui.stage(f'Final cold request: {n:,} prompt tokens')
                     d['long'].append(server.completion(server.bench_prompt(n),GEN))
                 d['final_metrics']=final_metrics(d)
                 if deadline-time.monotonic()>20:
-                    ui.stage('Final quality smoke checks'); d['quality']=server.quality(deadline-7)
+                    advance('quality'); ui.stage('Final quality smoke checks'); d['quality']=server.quality(deadline-7)
                 else:
-                    ui.emit('quality',done=0,passed=0,label='Not run: insufficient remaining budget'); d['quality']=[]
-                if deadline-time.monotonic()>25:
+                    ui.emit('quality',done=0,passed=0,label='Not run: insufficient remaining budget'); d['quality']=[]; d['stage_reasons']['quality']='Insufficient remaining experiment allowance'
+                # Optional prefix work must not consume mandatory verification/cleanup slack.
+                if deadline-time.monotonic()>max(25.,2*(2048/max(1,d['metrics']['prefill'])+GEN/max(1,d['metrics']['gen']))+20) and quality_pass({'data':d}) and d['final_metrics'] is not None:
                     try:
                         # Warm request after identical cold input. Check actual reused token count.
-                        ui.stage('Optional prefix-cache comparison')
+                        advance('optional_prefix'); ui.stage('Optional prefix-cache comparison')
                         ids2=server.bench_prompt(2048); cold=server.completion(ids2,GEN); server.completion(ids2,8,warm=True,measure=False); warm_result=server.completion(ids2,GEN,warm=True); d['prefix']={'cold':cold,'warm':warm_result}
                     except Exception as e: d['prefix']={'status':'not_validated','reason':str(e)}; guard.assert_running()
-            ui.stage('Final runtime and token-accounting verification')
+            advance('verification'); ui.stage('Final runtime and token-accounting verification')
             d['evidence'].update(log_evidence(guard.cfg['log_file'],c));
             e=d['evidence']; e['kv_placement_verified']=False
             if c.get('kv_offload') and c['gpu_layers']:
@@ -807,7 +818,8 @@ class Runner:
             if status!='skipped' and guard is None: self.stop_all=True  # preflight failed; avoid repeated launches
         finally:
             d['before_cleanup']=time.monotonic()-t0
-            ui.stage('Owned-process cleanup and transaction')
+            if error: d['stage_reasons'][stage_name]=error
+            advance('cleanup'); ui.stage('Owned-process cleanup and transaction')
             if guard:
                 # Avoid a second Ctrl+C skipping cleanup. The independent watchdog sees parent loss.
                 old=signal.signal(signal.SIGINT,signal.SIG_IGN)
@@ -833,12 +845,19 @@ class Runner:
                     if re.search(r'VK_ERROR_DEVICE_LOST|GPU reset|out of memory|VK_ERROR_OUT_OF_(?:DEVICE|HOST)_MEMORY|std::bad_alloc|oom-kill',log,re.I): status='unsafe'; error='Allocatie- of driverfout in serverlog'; self.stop_all=True
                 except OSError as exc:
                     if status=='ok': status='unsafe'; error='Missing server log: '+str(exc); self.stop_all=True
-            d['elapsed']=time.monotonic()-t0
+            d['elapsed']=time.monotonic()-t0; d['stage_durations']['cleanup']=time.monotonic()-stage_start
             if 'screen_elapsed' in d: d['screen_cost']=d['screen_elapsed']+max(0,d['elapsed']-d.get('before_cleanup',d['elapsed']))
             # Track complete elapsed time and fidelity separately; use actual screen-run cost including promoted measurements.
             if 'screen_elapsed' in d and phase in ('screen','verify'): d['screen_cost']=d['elapsed']
             if error: d['reason']=error
+            if phase=='final':
+                row={'id':id,'status':status,'config':c,'data':d}
+                d['qualification']=sched.criteria(row,None,guard_measurement_valid(d.get('guard')))
+                d['qualification']['locally_complete']=status=='ok' and final_validation_pass(row,row)
+                d['qualification']['status']='locally_complete' if d['qualification']['locally_complete'] else 'failed' if status not in ('ok','skipped') or d['qualification']['counts'].get('failed',0) else 'incomplete'
             self.db.finish(id,status,d)
+            if phase=='final':
+                ui.emit('qualification',id=id,**d['qualification']); note(f"  Final qualification: {d['qualification']['status']}; {d['qualification']['counts']}")
             if ui.enabled():
                 primary=phase=='reference' and any(p.get('primary') and p.get('key')==key(c) for p in self.manifest.get('references',[]))
                 ui.emit('result',id=id,status=status,metrics=d.get('metrics'),guard=d.get('guard'),guard_valid=guard_measurement_valid(d.get('guard')),primary=primary,reason=error)
@@ -964,7 +983,7 @@ def main():
         manifest['isolation_probe']=iso_status
         if iso_status.get('supervisor_valid') is not True or iso_status.get('state')!='exited' or iso_status.get('returncode')!=0 or not iso_status.get('cleanup_confirmed') or 'ISOLATION_OK' not in P(iso.cfg['log_file']).read_text(errors='replace'): raise RuntimeError('Cgroup-isolatieprobe niet geslaagd; geen model geladen. Zie isolation-probe/server.log.')
         ui.phase('isolation','complete','Isolation probe passed existing checks')
-        signature=hashlib.sha256(json.dumps({**({'presentation_mode':manifest['presentation']['mode'],'presentation_revision':1} if dash else {}),'model':model['sha256'],'binary':manifest['server_sha256'],'protocol':PROTOCOL+'-'+a.kv_cache,'evidence_logging':manifest['runtime_evidence_logging'],'context':a.context,'cpus':topo['affinity'],'cpu':topo['cpuinfo'],'gpu':[(g['pci'],g['vendor'],g['device'],g['driver'],g['vram_total']) for g in snap['gpus']],'gpu_device':gpu['engine_device'] if gpu else None,'kernel':os.uname().release,'space':searchspace,'numeric_bounds':numeric_bounds(searchspace),'references':[(p['id'],p['config']) for p in profiles],'extra_reserve':a.extra_reserve_gib},sort_keys=True).encode()).hexdigest(); manifest['signature']=signature
+        signature=hashlib.sha256(json.dumps({**({'presentation_mode':manifest['presentation']['mode'],'presentation_revision':1} if dash else {}),'model':model['sha256'],'binary':manifest['server_sha256'],'protocol':PROTOCOL+'-'+a.kv_cache,'scheduling_policy':sched.POLICY,'evidence_logging':manifest['runtime_evidence_logging'],'context':a.context,'cpus':topo['affinity'],'cpu':topo['cpuinfo'],'gpu':[(g['pci'],g['vendor'],g['device'],g['driver'],g['vram_total']) for g in snap['gpus']],'gpu_device':gpu['engine_device'] if gpu else None,'kernel':os.uname().release,'space':searchspace,'numeric_bounds':numeric_bounds(searchspace),'references':[(p['id'],p['config']) for p in profiles],'extra_reserve':a.extra_reserve_gib},sort_keys=True).encode()).hexdigest(); manifest['signature']=signature
         db=Database(output/'experiments.sqlite3'); db.recover(); comparable=db.rows(sig=signature); previous=comparable if a.mode=='resume' else []; manifest['same_protocol_resume_enabled']=a.mode=='resume'; db.new_run(rid,signature,manifest); db_run=True; atomic(run/'manifest.json',manifest)
         runner=Runner(a,run,db,rid,signature,manifest,binary,helptext,model,topo,gpu,est,end,wall)
         # Prior unsafe trials remain vetoed across protocol revisions. Only
