@@ -45,6 +45,8 @@ def resume_rows(db,compatible,manifest,requested=None,*,campaign_id=None,configu
             raise RuntimeError('Authorized resume preparation budget expired')
     if requested and campaign_id:
         raise ValueError('Specify a run or campaign, not both')
+    if manifest.get('measurement_identity') is not None and identity_consistent(manifest) is None:
+        raise RuntimeError('Current measurement identity is inconsistent')
     current_identity=identity_consistent(manifest)
     if campaign_id:
         current=db.campaign(campaign_id)
@@ -65,7 +67,6 @@ def resume_rows(db,compatible,manifest,requested=None,*,campaign_id=None,configu
         exact=sig in compatible and (not compatible[sig] or meta.get('version')==compatible[sig])
         comparable=bool(current_identity and old_identity and current_identity==old_identity)
         if not exact and not comparable: continue
-        if comparable and current_identity!=old_identity: continue
         if current_identity and old_identity and not comparable: continue
         timing=exact or (comparable and presentation_profile(meta) is not None
                          and presentation_profile(meta)==presentation_profile(manifest))

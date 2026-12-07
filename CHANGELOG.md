@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased 0.1.9 — Persistent research sessions and campaigns
+
+- Support explicitly authorized extended, long-duration and custom budgets, including offset-bearing absolute deadlines and multi-day durations; retain independent deadlines, cleanup reserve and live admission.
+- Replace the adaptive attempt-count cap with bounded proposal rounds, measured workload allowances, validation reserves, strategy accounting and explicit stopping diagnostics. Limit model-fitting observations without deleting evidence.
+- Add local SQLite campaign membership and versioned checkpoints; reconstruct verified observations on explicit resume and preserve original signatures. Separate measurement identity from policy and presentation, and exclude display-sensitive historical timing when presentation profiles differ.
+- Require internally consistent cold token-accounted observations for learning; retain all negative outcomes and independent qualification gates. No exact optimizer-state continuation, physical performance improvement or GPU/MTP validation is claimed.
+
 ## Unreleased 0.1.8 — Workload-aware final validation
 
 - Estimate full final-validation cost from measured initialization, requests, individual quality stages and cleanup; retain conservative priors for unknown stages.

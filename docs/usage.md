@@ -23,7 +23,7 @@ From the repository root, `python3 autotune.py --help` lists the options and `py
 
 For Qwen4Exp the plan records separate regular K/V, indexer, recurrent and optional draft allocations, temporary workspace, weight working set and full-file-residency scenario. See [the architecture-specific specification](architecture/qwen4exp-memory.md) and [integrated admission](architecture/memory-admission-v014.md). The plan includes capability exclusions and the minimum evaluated available-RAM requirement. Clean file-backed pages remain cgroup-accounted.
 
-Use `--output` to select a private output directory; the default is `~/ai/autotuner-results`. `--minutes` accepts a positive budget no greater than 45. Adaptive/resume default to 45 minutes and quick defaults to 10; the budget starts with the actual benchmark subprocess, including its setup and cleanup. The guided menu offers custom duration and an optional absolute stop. `--deadline HH:MM` means today in Europe/Amsterdam; an ISO 8601 date/time with UTC offset can specify a stop across midnight. An explicit stop can only shorten the duration, and past times are not rolled forward. The guide freezes the date of a clock-only choice when entered. The menu hides benchmarks when less than the existing minimum reference allowance (60 s), isolation-probe allowance (18 s) and cleanup reserve (55 s) remain, and rechecks at authorization. Read-only inspection remains available even after a cutoff. No fixed 21:45 cutoff applies in v0.1.7. The standard context is 524,288; smaller contexts are rejected. `--extra-reserve-gib` can increase the reserve. Do not initiate tests while another inference, benchmark or model download is active. The program does not terminate those processes.
+Use `--output` to select a private output directory; the default is `~/ai/autotuner-results`. `--minutes` accepts an explicitly authorized positive finite budget without a fixed 45-minute cap. Adaptive/initial/resume default to 45 minutes, quick to 10, extended to 240 and long to 1,440; `custom` requires `--minutes` or an explicit future deadline; the budget starts with the actual benchmark subprocess, including its setup and cleanup. The guided menu offers custom duration and an optional absolute stop. `--deadline HH:MM` means today in Europe/Amsterdam; an ISO 8601 date/time with UTC offset can specify a stop across midnight. An explicit stop can only shorten the duration, and past times are not rolled forward. The guide freezes the date of a clock-only choice when entered. The menu hides benchmarks when less than the existing minimum reference allowance (60 s), isolation-probe allowance (18 s) and cleanup reserve (55 s) remain, and rechecks at authorization. Read-only inspection remains available even after a cutoff. No fixed 21:45 cutoff applies in v0.1.7. The standard context is 524,288; smaller contexts are rejected. `--extra-reserve-gib` can increase the reserve. Do not initiate tests while another inference, benchmark or model download is active. The program does not terminate those processes.
 
 ## Reference, optimizer and quality
 
@@ -66,3 +66,16 @@ The default terminal presentation is described in [Live research dashboard](live
 ## Workload-aware final validation
 
 See the [validation scheduling specification](architecture/validation-scheduling-v018.md). The scheduler prioritizes a fully validated primary reference and promising candidate, reports estimated/actual stage durations and preserves incomplete attempts. The original session budget and all safety/quality gates remain binding. `scheduling.jsonl` and `selection.json` explain decisions and outcomes.
+
+### Persistent research campaigns (0.1.9)
+
+Examples (supply existing local model and executable paths when discovery is not unambiguous):
+
+```sh
+python3 autotune.py extended --minutes 240 --no-dashboard
+python3 autotune.py custom --minutes 2880 --no-dashboard
+python3 autotune.py resume --resume-run RUN_ID --minutes 240 --no-dashboard
+python3 autotune.py resume --resume-campaign CAMPAIGN_ID --minutes 240 --no-dashboard
+```
+
+These explicit benchmark modes authorize actual local inference when run by the operator. They are not read-only examples to execute without authorization. The current manifest and `selection.json` expose `campaign_id` and `session_id`. An ordinary new session creates a new campaign. `resume --resume-campaign` selects one compatible campaign; `--resume-run` selects one run and continues its campaign when compatible. Plain `resume` explicitly warm-starts a new campaign from verified compatible local observations. Older records remain unchanged. A new authorization, current preflight and independent watchdog always apply. `checkpoint.json` is a convenience view; the SQLite run, campaign and experiment transactions are authoritative. See [the architecture and limitations](architecture/persistent-research-v019.md).

@@ -515,7 +515,7 @@ def long_promotion_value(h,reference):
 def history_rows(rows):
     out=[]
     for x in rows:
-        if x['status']!='ok' or not guard_measurement_valid(x['data'].get('guard')) or not x['data'].get('metrics') or x['phase'] not in ('screen','reference','verify','final'): continue
+        if not campaigns.valid_screen_observation(x): continue
         out.append({'config':x['config'],'key':x['key'],'metrics':x['data']['metrics'],'phase':x['phase'],'repeats':len(x['data'].get('screen',[])),'duration':x['data'].get('screen_cost',x['data'].get('elapsed',0)) if x.get('resume_timing_eligible',True) else None,'long':x['data'].get('long',[]),'id':x.get('id')})
     return out
 
@@ -642,6 +642,9 @@ def log_report(run,db,rid,manifest,status,reason,started,refkey):
     selected['research_progress']=manifest.get('research_progress',{})
     selected['research_coverage']=manifest.get('research_coverage',{})
     selected['resume_sources']=manifest.get('resume_sources',[])
+    selected['research_contract_schema']='research-progress-v1'
+    for name in ('campaign_id','session_id','campaign_source_kind','measurement_identity','research_identity','resume_semantics'):
+        selected[name]=manifest.get(name)
     selected['unused_budget_seconds']=max(0.,manifest.get('effective_budget_seconds',selected['elapsed_seconds'])-selected['elapsed_seconds'])
     atomic(run/'selection.json',selected)
     if ui.enabled():
@@ -1087,7 +1090,7 @@ def main():
         manifest['research_identity']={'policy':research.POLICY,'validation_policy':sched.POLICY,
             'optimizer_requested':a.optimizer,'search_domain_signature':research.signature(
                 {'space':searchspace,'numeric_bounds':numeric_bounds(searchspace)}),
-            'presentation':manifest['presentation'],'reference_keys':[p['key'] for p in profiles],
+            'presentation':manifest['presentation'],'reference_keys':[p['key'] for p in profiles if p.get('key')],
             'extra_reserve_gib':a.extra_reserve_gib}
         measurement_key=(manifest['measurement_identity'] or {}).get('signature','exact:'+signature)
         db=Database(output/'experiments.sqlite3')
