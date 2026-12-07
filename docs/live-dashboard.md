@@ -35,3 +35,5 @@ Run `python3 tools/measure_dashboard_overhead.py` for a reproducible **synthetic
 ## Reference
 
 ggml-org. (2026). *llama.cpp* (Commit aace1f59402c58ada651eb08b736b2edaac597d0) [Source code]. GitHub. https://github.com/ggml-org/llama.cpp/tree/aace1f59402c58ada651eb08b736b2edaac597d0
+
+From v0.1.7 the guided menu offers a custom execution duration and optional absolute stop. An exhausted execution budget is shown separately from inspection; the existing maximum duration and independent watchdog/cleanup deadlines remain binding.

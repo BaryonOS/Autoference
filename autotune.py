@@ -115,9 +115,9 @@ def guided_session_choice(a):
         if choice in ('','1','q'): return None
         if choice=='d':
             value=input('Stop today at HH:MM, ISO date/time with offset, or Enter for no absolute stop: ').strip()
-            try: absolute_cutoff(value or None,time.time())
+            try: selected_cutoff=absolute_cutoff(value or None,time.time())
             except ValueError as exc: note(str(exc)); continue
-            deadline=value or None
+            deadline=selected_cutoff.isoformat() if selected_cutoff is not None else None
             continue
         if choice=='4' and custom_available:
             try: minutes=float(input('Maximum execution duration in minutes (0 < minutes <= 45): ').strip())
@@ -214,6 +214,10 @@ def guided_start(a):
     if a.legacy_root or a.reference_config or a.replay_config:
         note('Advanced import/reference/replay options require an explicit mode. Guided setup does not import historical benchmarks.')
         return 2
+    # Freeze a same-day clock choice at setup entry so midnight cannot silently
+    # move an explicitly authorized stop to the next day.
+    cutoff=absolute_cutoff(a.deadline,time.time())
+    if cutoff is not None: a.deadline=cutoff.isoformat()
     budget(a)
     note('Autoference '+VERSION+' — guided local setup')
     note('No downloads or model loading during the plan. Context and precision stay fixed.')
