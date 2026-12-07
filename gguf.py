@@ -187,7 +187,7 @@ def model_info(path,deadline,hash_files=True):
     if not isinstance(layers,int) or not 0<layers<=512: raise ValueError('Onbekend modelblok-aantal')
     bylayer=collections.Counter(); experts=collections.Counter(); types=collections.Counter(); output_bytes=0; globals_by_name={}; nextn_names=[]; ple_table=None
     for name,_,size,ty,dims in tensors:
-        if name=='per_layer_token_embd.weight':
+        if name=='per_layer_token_embd.weight' and arch=='qwen4exp':
             if len(dims)!=2: raise ValueError('Unexpected PLE embedding table rank')
             ple_table={'shape':list(dims),'bytes':size,'row_bytes':size//dims[1],'tensor_type':ty}
         types[ty]+=1; mm=re.match(r'blk\.(\d+)\.',name)
