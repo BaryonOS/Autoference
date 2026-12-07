@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased 0.1.6 — Live research dashboard
+
+- Add a separate bounded presentation layer, optional Rich terminal view, plain-text fallback and explicit disable mode; never install dependencies during execution.
+- Show real execution phase, budget, discovery/hash counts, admission, experiment identity and strategy, observed token IDs/native timings, quality checks, committed observations and existing final validation.
+- Display existing local watchdog/cgroup telemetry without additional inference requests or changes to safety or optimizer rules.
+- Record presentation instrumentation for reproducibility; add synthetic overhead measurements and regression coverage. No physical performance claim.
+
+
 ## Unreleased 0.1.5 — Runtime evidence logging
 
 - Set the reviewed runtime's declared numeric verbosity to 4, verify its effective level, and preserve the existing allocation verification and safety gates.

@@ -1,5 +1,6 @@
 """Bounded read-only GGUF v2/v3 inventory. Unknown formats fail closed."""
 import pathlib, struct, math, re, hashlib, time, collections, os
+import dashboard as ui
 from hardware import G
 P=pathlib.Path
 # GGML block geometry (elements, bytes), common types only.
@@ -106,10 +107,15 @@ def tensor_header(path):
 
 def discover(roots,deadline):
     found=[]; seen=set(); excluded=[]; physical={}
+    visited=0; display=ui.enabled()
     for root in roots:
         root=P(root).expanduser()
+        if display: ui.emit('work',label='Scanning local GGUF roots',done=visited,total=None,unit='files visited')
         if not root.is_dir(): continue
         for f in root.rglob('*.gguf'):
+            if display:
+                visited+=1
+                if visited%16==0: ui.emit('work',label='Scanning local GGUF roots',done=visited,total=None,unit='files visited')
             if time.monotonic()>deadline: raise TimeoutError('Model inventory deadline')
             low=f.name.lower()
             if any(x in low for x in ('mmproj','adapter','draft','mtp-','-mtp.gguf','incomplete','partial')): continue
@@ -159,11 +165,14 @@ def discover(roots,deadline):
     for item in found:
         item['alias_paths'].sort()
         item['snapshots'].sort(key=lambda s:(s['repository'],s['revision'],s['relative_path']))
+    if display: ui.emit('work',label='Local GGUF scan complete',done=visited,total=None,unit='files visited')
     return sorted(found,key=lambda d:(-d['preference'],d['path'])),excluded
 
 def model_info(path,deadline,hash_files=True):
-    ps=parts(path); meta=None; tensors=[]; hashes=[]; stamps=[]
+    ps=parts(path); meta=None; tensors=[]; hashes=[]; stamps=[]; display=ui.enabled()
     for i,p in enumerate(ps):
+        if display:
+            ui.phase('metadata',detail=f'Inspecting shard {i+1}/{len(ps)} metadata')
         st=p.stat(); m,ts=inspect_file(p,deadline,with_dims=True)
         if len(ps)>1 and (m.get('split.count')!=len(ps) or m.get('split.no')!=i): raise ValueError('GGUF shardmetadata inconsistent')
         if len(ps)==1 and m.get('split.count',1)>1: raise ValueError('GGUF shard ontbreekt')
@@ -172,15 +181,27 @@ def model_info(path,deadline,hash_files=True):
             raise ValueError('Inconsistent architecture metadata across GGUF shards')
         tensors+=ts; h=hashlib.sha256()
         if hash_files:
+            if display:
+                ui.phase('metadata','partial',f'Shard {i+1} header read; final metadata validation pending')
+                ui.phase('hashing',detail=f'Hashing model shard {i+1}/{len(ps)}'); done=0; last=0.
+                ui.emit('work',label=f'Model shard {i+1}/{len(ps)} SHA-256',done=0,total=st.st_size,unit='bytes')
             with open(p,'rb') as f:
                 while True:
                     if time.monotonic()>deadline: raise TimeoutError('Modelhash tijd verstreken')
                     b=f.read(8*1024*1024)
                     if not b: break
                     h.update(b)
+                    if display:
+                        done+=len(b); now=time.monotonic()
+                        if now-last>=ui.INTERVAL:
+                            ui.emit('work',label=f'Model shard {i+1}/{len(ps)} SHA-256',done=done,total=st.st_size,unit='bytes'); last=now
             hashes.append(h.hexdigest())
+            if display:
+                ui.emit('work',label=f'Model shard {i+1}/{len(ps)} SHA-256',done=done,total=st.st_size,unit='bytes')
+                ui.phase('hashing','complete' if i+1==len(ps) else 'partial',f'{i+1}/{len(ps)} shard hashes computed')
         if p.stat().st_size!=st.st_size or p.stat().st_mtime_ns!=st.st_mtime_ns: raise ValueError('Model gewijzigd tijdens scan')
         stamps.append({'path':str(p),'size':st.st_size,'mtime_ns':st.st_mtime_ns,'inode':st.st_ino})
+    if display: ui.phase('metadata',detail='Checking complete tensor topology and metadata')
     if len(set(t[0] for t in tensors))!=len(tensors): raise ValueError('Dubbele tensornamen')
     if meta.get('split.tensors.count',len(tensors))!=len(tensors): raise ValueError('Ontbrekende tensors')
     arch=meta.get('general.architecture'); layers=meta.get(f'{arch}.block_count');
@@ -202,6 +223,7 @@ def model_info(path,deadline,hash_files=True):
             globals_by_name[name]=size  # distinguish known input/output tensors from unknown globals
         if re.search(r'(?:^|\.)(?:nextn|mtp)(?:[._]|$)',name,re.I): nextn_names.append(name)
     if set(bylayer)!=set(range(layers)): raise ValueError('Model-tensortopologie niet volledig herkenbaar')
+    if display: ui.phase('metadata','complete','Model metadata and tensor topology checked')
     return {'path':str(ps[0]),'stamps':stamps,'hashes':hashes,'sha256':hashlib.sha256(''.join(hashes).encode()).hexdigest() if hash_files else None,'meta':meta,'arch':arch,'layers':layers,'layer_bytes':dict(bylayer),'expert_bytes':dict(experts),'largest_nonexpert_tensor_bytes_by_layer':dict(largest_nonexpert),'largest_expert_tensor_bytes_by_layer':dict(largest_expert),'output_bytes_bound':output_bytes,'global_tensor_bytes':globals_by_name,'ple_table':ple_table,'nextn_tensors':nextn_names,'max_layer_bytes':max(bylayer.values()),'bytes':sum(x['size'] for x in stamps),'types':dict(types)}
 
 def unchanged(info):

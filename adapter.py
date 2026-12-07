@@ -2,6 +2,7 @@
 import os, pathlib, re, subprocess, time, socket, secrets, json, urllib.request, urllib.error, sys, signal, statistics
 from catalog import has,first,metrics,supports_value,option_values,loading_modes,lazy_modes,cache_precision_supported
 from guard import atomic,identity,stop_unit
+import dashboard as ui
 P=pathlib.Path; ROOT=P(__file__).resolve().parent
 
 def probe(binary,arg,timeout=12):
@@ -238,6 +239,11 @@ class Server:
         return ids[:n]
     def completion(self,ids,n=64,warm=False,measure=True):
         payload={'prompt':ids,'n_predict':n,'temperature':0.0,'seed':74123,'top_k':1,'top_p':1.0,'min_p':0.0,'repeat_penalty':1.0,'ignore_eos':True,'cache_prompt':warm,'stream':True,'return_tokens':True}
+        display=ui.enabled(); last_display=0.; first_token_time=None; first_token_count=0
+        if display:
+            ui.emit('request',state='prefill',prompt_total=len(ids),generation_target=n,generated=0,
+                    label='Warm-cache request' if warm else 'Warm-up request' if n<64 else 'Cold request',
+                    log_offset=ui.offset(self.guard.cfg.get('log_file')),reviewed_log=getattr(self,'dashboard_reviewed_log',False))
         start=time.monotonic(); first_chunk=None; final=None; chunks=0; token_ids=[]
         with self.request('/completion',payload,stream=True,limit=150) as res:
             while True:
@@ -257,6 +263,12 @@ class Server:
                 if j.get('content') or j.get('tokens'):
                     chunks+=1
                     if first_chunk is None: first_chunk=time.monotonic()-start
+                if display and (j.get('content') or j.get('tokens')) and not j.get('stop'):
+                    now=time.monotonic(); count=len(token_ids)
+                    if count and first_token_time is None: first_token_time=now; first_token_count=count
+                    if now-last_display>=ui.INTERVAL:
+                        stream_tps=(count-first_token_count)/(now-first_token_time) if first_token_time is not None and now>first_token_time and count>first_token_count else None
+                        ui.emit('request_progress',state='generating',generated=count,ttft=first_chunk,stream_tps=stream_tps); last_display=now
                 if j.get('stop') or 'timings' in j: final=j
         wall=time.monotonic()-start
         if final is None or not isinstance(final.get('timings'),dict): raise RuntimeError('Geen native eindtimings')
@@ -274,6 +286,7 @@ class Server:
         pm=t.get('prompt_ms'); gm=t.get('predicted_ms')
         if not isinstance(pm,(float,int)) or not isinstance(gm,(float,int)) or pm<=0 or gm<=0 or first_chunk is None: raise RuntimeError('Ongeldige timing')
         if not all(__import__('math').isfinite(x) for x in (pm,gm,wall,first_chunk)): raise RuntimeError('Niet-eindige timing')
+        if display: ui.emit('request_progress',state='complete',generated=g,evaluated_prompt=p,cached_prompt=cache,ttft=first_chunk,native={'gen':g*1000/gm,'prefill':p*1000/pm,'ttft':first_chunk})
         return {'gen':g*1000/gm,'prefill':p*1000/pm,'ttft':first_chunk,'wall':wall,'prompt_tokens':p,'cached_tokens':cache,'total_prompt_tokens':p+cache,'generated_tokens':g,'stream_chunks':chunks,'stream_token_count':len(token_ids),'token_ids_sha256':__import__('hashlib').sha256(json.dumps(token_ids).encode()).hexdigest(),'draft_n':dn,'draft_n_accepted':da,'acceptance_rate':da/dn if dn else None,'timings':t}
     def quality(self,deadline):
         tests=[('arithmetic','Calculate 137 * 19. Return only the integer, no explanation.','2603'),('instruction','Return exactly this string, with no punctuation or quotes: QUARTZ-739','QUARTZ-739'),('rust','Return only a Rust function named twice that takes x: i32 and returns i32, with body x * 2. No Markdown.','rust'),('logic','All Daxes are Mips. No Mips are Rols. Can any Dax be a Rol? Return only NO or YES.','NO'),('refactor','Refactor the Rust function fn positive(x: i32) -> bool { if x > 0 { true } else { false } } into a function with one Boolean expression. Return only the Rust function.','refactor')]
@@ -281,6 +294,7 @@ class Server:
         tests.append(('recall','The access code for this archive is NEBULA-4831. '+filler+'\nWhat is the access code? Return only the exact code.','NEBULA-4831'))
         out=[]
         for name,p,expected in tests:
+            if ui.enabled(): ui.emit('quality',done=len(out),passed=sum(x['status']=='pass' for x in out),label='Checking '+name)
             if time.monotonic()+12>deadline: out.append({'name':name,'status':'not_run'}); continue
             try:
                 j=self.request('/v1/chat/completions',{'messages':[{'role':'user','content':p}],'temperature':0,'seed':74123,'max_tokens':384,'stream':False},limit=min(100,max(1,deadline-time.monotonic())))
@@ -293,6 +307,7 @@ class Server:
                 out.append({'name':name,'status':'pass' if passed else 'fail','finish_reason':c.get('finish_reason'),'usage':j.get('usage'),'output':text[:1000],'reasoning_present':bool(msg.get('reasoning_content'))})
             except Exception as e: out.append({'name':name,'status':'error','error':str(e)[:500]}); self.guard.assert_running()
         # Tool use only inspected, never executed. Optional API support is reported separately.
+        if ui.enabled(): ui.emit('quality',done=len(out),passed=sum(x['status']=='pass' for x in out),label='Checking tool-use response')
         if time.monotonic()+15<deadline:
             try:
                 j=self.request('/v1/chat/completions',{'messages':[{'role':'user','content':'Call get_value with key alpha. Do not invent a result.'}],'tools':[{'type':'function','function':{'name':'get_value','description':'Get a value','parameters':{'type':'object','properties':{'key':{'type':'string'}},'required':['key']}}}],'tool_choice':'auto','temperature':0,'seed':74123,'max_tokens':384},limit=min(90,max(1,deadline-time.monotonic())))
@@ -300,6 +315,7 @@ class Server:
                 ok=ok and j['choices'][0].get('finish_reason') in ('stop','tool_calls'); out.append({'name':'tool_use','status':'pass' if ok else 'fail','calls':calls})
             except Exception as e: out.append({'name':'tool_use','status':'error','error':str(e)[:500]}); self.guard.assert_running()
         else: out.append({'name':'tool_use','status':'not_run'})
+        if ui.enabled(): ui.emit('quality',done=len(out),passed=sum(x['status']=='pass' for x in out),label='Smoke-check records complete; final qualification pending')
         return out
 
 def log_evidence(path,config):

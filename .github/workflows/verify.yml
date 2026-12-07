@@ -27,7 +27,7 @@ jobs:
         run: |
           .venv/bin/python -m pip install '.[verification]'
           if [ '${{ matrix.optimizer }}' = 'optuna' ]; then
-            .venv/bin/python -m pip install 'optuna==4.8.0'
+            .venv/bin/python -m pip install '.[optimizer,dashboard]'
           fi
           .venv/bin/python -m pip check
       - name: Verify installed CLI without inference
@@ -39,6 +39,8 @@ jobs:
           .venv/bin/python -m compileall -q *.py tests tools
           .venv/bin/python tools/run_tests.py
           .venv/bin/python tools/verify_repository.py
+      - name: Measure synthetic dashboard software overhead
+        run: .venv/bin/python tools/measure_dashboard_overhead.py
       - name: Validate full citation format
         if: matrix.optimizer == 'fallback'
         run: |

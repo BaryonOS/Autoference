@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Autoference v0.1.5 (runtime evidence logging correction). Linux/llama.cpp; optional Optuna."""
+"""Autoference v0.1.6 (live research dashboard). Linux/llama.cpp; optional Optuna."""
 import argparse, csv, datetime as dt, fcntl, hashlib, json, os, pathlib, random, re, secrets, shlex, shutil, signal, statistics, subprocess, sys, time, traceback
 from zoneinfo import ZoneInfo
+import dashboard as ui
 from hardware import G, M, topology, snapshot, preflight, reserve, active_processes, safety, platform_inventory
 from gguf import discover, model_info, memory_estimate, unchanged
 from catalog import register, space, baseline, norm, key, estimate_candidate, metrics, score, pareto, Search, numeric_bounds, numeric_contains, refine_numeric, draw_value, annotate_catalog
@@ -9,10 +10,10 @@ from adapter import probe, detect_device, require_flags, build_command, free_por
 from database import Database
 from guard import atomic
 from legacy import import_hypotheses,hypothesis
-ROOT=pathlib.Path(__file__).resolve().parent; P=pathlib.Path; VERSION='0.1.5'; TZ=ZoneInfo('Europe/Amsterdam')
+ROOT=pathlib.Path(__file__).resolve().parent; P=pathlib.Path; VERSION='0.1.6'; TZ=ZoneInfo('Europe/Amsterdam')
 SCREEN_TOKENS=512; GEN=64; PROTOCOL='native-sse-cold512-gen64-v6-evidence-log4'; CLEANUP=55; INTERRUPTED=False
 
-def note(s): print(s,flush=True)
+def note(s): ui.note(s)
 def handle(sig,frame):
     global INTERRUPTED
     INTERRUPTED=True
@@ -39,6 +40,8 @@ def parse():
     p.add_argument('--retry-instrumentation',default=None,metavar='RUN_ID:EXPERIMENT_ID',help='Explicit one-run review of a prior v0.1.4 missing-evidence abort; original record stays unsafe')
     p.add_argument('--replay-config',type=P,default=None,help='Run a saved configuration through the same guarded final protocol; no indefinite serving')
     p.add_argument('--extra-reserve-gib',type=float,default=0,help='Increase host RAM reserve (never decrease)')
+    p.add_argument('--dashboard',choices=('auto','rich','text','off'),default='auto',help='Local presentation only; auto uses Rich if installed and interactive, otherwise text')
+    p.add_argument('--no-dashboard',dest='dashboard',action='store_const',const='off',help='Disable presentation events and renderer')
     p.add_argument('--list-models',action='store_true',help='Only list local candidates')
     return p.parse_args()
 
@@ -144,7 +147,14 @@ def guided_start(a):
     a.server=server; server=path_server(a)
     if a.model: model=a.model.expanduser()
     else:
-        models,_=discover(model_roots(a),time.monotonic()+90)
+        discovery_ui=ui.start(getattr(a,'dashboard','auto'),time.monotonic())
+        try:
+            ui.phase('discovery',detail='Discovering local model files; no downloads')
+            models,_=discover(model_roots(a),time.monotonic()+90)
+            ui.phase('discovery','complete',f'{len(models)} local model candidates')
+        except BaseException:
+            ui.emit('failure',status='interrupted' if INTERRUPTED else 'failed',reason='Model discovery did not complete'); raise
+        finally: ui.stop(discovery_ui)
         def describe(x):
             p=P(x['path']); loc=x.get('snapshots',[])
             identity=('; snapshots: '+', '.join(z['revision'][:12] for z in loc)) if loc else ''
@@ -159,7 +169,7 @@ def guided_start(a):
     plan_out=out/('guided-plan-'+secrets.token_hex(6)); plan_out.mkdir(mode=0o700)
     common=['--server',str(server),'--model',str(model),'--context',str(a.context),'--kv-cache',a.kv_cache,
             '--seed',str(a.seed),'--optimizer',a.optimizer,'--deadline',a.deadline,'--extra-reserve-gib',str(a.extra_reserve_gib)]
-    common+=['--primary-reference',getattr(a,'primary_reference','auto')]
+    common+=['--primary-reference',getattr(a,'primary_reference','auto'),'--dashboard',getattr(a,'dashboard','auto')]
     if a.cpu_only: common.append('--cpu-only')
     if a.minutes is not None: common+=['--minutes',str(a.minutes)]
     for root in a.model_root: common+=['--model-root',str(root)]
@@ -198,13 +208,21 @@ def guided_start(a):
 
 
 def filehash(path,deadline):
-    h=hashlib.sha256()
+    h=hashlib.sha256(); display=ui.enabled(); done=0; last=0.
     with open(path,'rb') as f:
+        if display:
+            total=os.fstat(f.fileno()).st_size
+            ui.emit('work',label='Hashing runtime binary',done=0,total=total,unit='bytes')
         while True:
             if time.monotonic()>deadline: raise TimeoutError('Hashdeadline')
             b=f.read(4*M)
             if not b: break
             h.update(b)
+            if display:
+                done+=len(b); now=time.monotonic()
+                if now-last>=ui.INTERVAL:
+                    ui.emit('work',label='Hashing runtime binary',done=done,total=total,unit='bytes'); last=now
+        if display: ui.emit('work',label='Hashing runtime binary',done=done,total=total,unit='bytes')
     return h.hexdigest()
 
 def legacy_inventory(root,deadline):
@@ -243,7 +261,13 @@ def validate_config(obj,space,topo,base):
 
 def reference_profiles(a,s,topo,model,est,cap,gpu):
     """Fixed named comparators; explicit selection is never silently replaced."""
-    cpu=norm(baseline(s,topo),topo); profiles=[]
+    cpu=norm(baseline(s,topo),topo); profiles=[]; display=ui.enabled(); checks=[0,0]
+    def assess(cfg):
+        result=estimate_candidate(cfg,model,est,a.context,cap,gpu,details=True)
+        if display:
+            checks[0]+=1; checks[1]+=result[1] is not None
+            if checks[0]%32==0: ui.emit('reference_checks',evaluated=checks[0],admitted=checks[0]-checks[1],rejected=checks[1])
+        return result
     for i,path in enumerate(a.reference_config):
         cfg=validate_config(json.loads(path.expanduser().read_text()),s,topo,cpu)
         profiles.append({'id':f'user_{i+1}','kind':'user_approved','config':cfg})
@@ -270,7 +294,7 @@ def reference_profiles(a,s,topo,model,est,cap,gpu):
                         if 'cpu_moe' in s: cfg['cpu_moe']=moe
                         if 'op_offload' in s: cfg['op_offload']=op
                         cfg=norm(cfg,topo)
-                        allocation,why=estimate_candidate(cfg,model,est,a.context,cap,gpu,details=True)
+                        allocation,why=assess(cfg)
                         if not why: best=cfg; break
                         if allocation and (best_blocked is None or
                             (max(0,allocation['host_bytes']-allocation['host_budget_bytes'])+
@@ -288,7 +312,7 @@ def reference_profiles(a,s,topo,model,est,cap,gpu):
     for p in profiles:
         if p['config'] is not None:
             p['key']=key(p['config'])
-            p['allocation_estimate'],p['blocker']=estimate_candidate(p['config'],model,est,a.context,cap,gpu,details=True)
+            p['allocation_estimate'],p['blocker']=assess(p['config'])
     choice=getattr(a,'primary_reference','auto')
     if choice not in ('auto','admissible_static'):
         primary=next((p for p in profiles if p['id']==choice),None)
@@ -298,6 +322,7 @@ def reference_profiles(a,s,topo,model,est,cap,gpu):
         primary=next((p for p in profiles if p['config'] is not None and not p.get('blocker')),profiles[0])
     profiles=[primary]+[p for p in profiles if p is not primary]
     for i,p in enumerate(profiles): p['primary']=i==0
+    if display: ui.emit('reference_checks',evaluated=checks[0],admitted=checks[0]-checks[1],rejected=checks[1])
     return profiles
 
 def allocation_requirement(audit,reserve_bytes):
@@ -329,6 +354,8 @@ def plan_allocations(s,topo,profiles,model,est,ctx,cap,gpu,seed,deadline,limit=4
             if 'RAM peak estimate' in reason: types.append('RAM')
             group='+'.join(types) if types else reason
             categories[group]=categories.get(group,0)+1
+        if ui.enabled() and len(rows)%32==0:
+            rejected=sum(categories.values()); ui.emit('plan',evaluated=len(rows),admitted=len(rows)-rejected,rejected=rejected,status='running')
         return True
     for p in profiles:
         if p['config'] is not None: inspect(p['config'],'reference:'+p['id'])
@@ -360,6 +387,7 @@ def plan_allocations(s,topo,profiles,model,est,ctx,cap,gpu,seed,deadline,limit=4
     for _ in range(512):
         if not inspect({k:draw_value(s,k,rng,True) for k in s},'seeded_random'): break
     blocked=sum(not x['admissible'] for x in rows)
+    ui.emit('plan',evaluated=len(rows),admitted=len(rows)-blocked,rejected=blocked,status='finished')
     return {'scope':'bounded candidate audit; not exhaustive Cartesian search','seed':seed,'limit':limit,
             'evaluated':len(rows),'admissible':len(rows)-blocked,'blocked':blocked,'blocked_by_reason':categories,
             'limit_or_deadline_reached':len(rows)>=limit or time.monotonic()>=deadline,'candidates':rows}
@@ -394,15 +422,37 @@ def history_rows(rows):
         out.append({'config':x['config'],'key':x['key'],'metrics':x['data']['metrics'],'phase':x['phase'],'repeats':len(x['data'].get('screen',[])),'duration':x['data'].get('screen_cost',x['data'].get('elapsed',0)),'long':x['data'].get('long',[]),'id':x.get('id')})
     return out
 
+def quality_pass(x): return len(x['data'].get('quality',[]))==7 and all(q['status']=='pass' for q in x['data']['quality'])
+
+def final_validation_pass(x,ref):
+    d=x['data']; return (ref is not None and quality_pass(ref) and quality_pass(x) and len(d.get('screen',[]))>=2 and len(d.get('long',[]))>=2 and d.get('evidence',{}).get('context_verified') is True and d.get('evidence',{}).get('gpu_placement_verified') is True and d.get('evidence',{}).get('kv_precision_log_evidence') is True and d.get('evidence',{}).get('kv_placement_verified') is True and d.get('final_metrics') is not None and (x['config'].get('speculative')!='draft-mtp' or d.get('evidence',{}).get('mtp_acceptance_verified') is True) and not d.get('evidence',{}).get('runtime_mismatches') and guard_measurement_valid(d.get('guard')) and all((v[1]-v[0])/max(.001,d['metrics'][k])<=.12 for k,v in d.get('spread',{}).items() if k in ('gen','prefill')))
+
+def display_validated(rows,refkey):
+    if not ui.enabled(): return
+    try:
+        # Use precisely the same qualification gate as the research report.
+        final=[x for x in rows if x['phase']=='final' and x['status']=='ok' and guard_measurement_valid(x['data'].get('guard'))]
+        ref=next((x for x in final if x['key']==refkey),None)
+        qualified=[x for x in final if final_validation_pass(x,ref)] if ref and final_validation_pass(ref,ref) else []
+        if not qualified: return
+        rm=ref['data']['final_metrics']
+        winners={}
+        for label in ('gen','prefill','combined'):
+            def rank(x):
+                m=x['data']['final_metrics']; return score(m,rm) if label=='combined' else m[label]
+            x=max(qualified,key=rank); winners[label]={'id':x['id'],'metrics':x['data']['final_metrics']}
+        ui.emit('validated',winners=winners,reference={'id':ref['id'],'metrics':rm})
+    except Exception:
+        # A presentation-only error cannot invalidate an experiment.
+        pass
+
 def log_report(run,db,rid,manifest,status,reason,started,refkey):
     rows=db.rows(rid=rid) if db and rid else []; ok=[x for x in rows if x['status']=='ok' and guard_measurement_valid(x['data'].get('guard'))]; screens=[x for x in ok if x['data'].get('metrics')]; final=[x for x in ok if x['phase']=='final'];
     ref=next((x for x in final if x['key']==refkey),None)
     reference=next((x for x in screens if x['phase']=='reference' and x['key']==refkey),None)
     def compact(x):
         d=x['data']; return {'id':x['id'],'key':x['key'],'config':x['config'],'phase':x['phase'],'category':x['category'],'metrics':d.get('metrics'),'final_metrics':d.get('final_metrics'),'screen':d.get('screen'),'long':d.get('long'),'prefix':d.get('prefix'),'quality':d.get('quality'),'spread':d.get('spread'),'evidence':d.get('evidence'),'safety':d.get('guard'),'allocation_estimate':d.get('allocation_estimate'),'command':d.get('command'),'replay_command':d.get('replay_command'),'elapsed':d.get('elapsed')}
-    def qpass(x): return len(x['data'].get('quality',[]))==7 and all(q['status']=='pass' for q in x['data']['quality'])
-    def final_pass(x):
-        d=x['data']; return (ref is not None and qpass(ref) and qpass(x) and len(d.get('screen',[]))>=2 and len(d.get('long',[]))>=2 and d.get('evidence',{}).get('context_verified') is True and d.get('evidence',{}).get('gpu_placement_verified') is True and d.get('evidence',{}).get('kv_precision_log_evidence') is True and d.get('evidence',{}).get('kv_placement_verified') is True and d.get('final_metrics') is not None and (x['config'].get('speculative')!='draft-mtp' or d.get('evidence',{}).get('mtp_acceptance_verified') is True) and not d.get('evidence',{}).get('runtime_mismatches') and guard_measurement_valid(d.get('guard')) and all((v[1]-v[0])/max(.001,d['metrics'][k])<=.12 for k,v in d.get('spread',{}).items() if k in ('gen','prefill')))
+    def final_pass(x): return final_validation_pass(x,ref)
     qualified=[x for x in final if final_pass(x)] if ref and final_pass(ref) else []; refm=ref['data'].get('final_metrics') if ref else None; screenref=reference['data']['metrics'] if reference else None
     def ranked(pool,mode,final_rank=False):
         if not pool: return None
@@ -441,6 +491,8 @@ def log_report(run,db,rid,manifest,status,reason,started,refkey):
         reference_comparisons[p['id']]=item
     selected={'references':reference_comparisons,'relative_to_final_reference':improvement,'status':status,'reason':reason,'reference':compact(ref or reference) if ref or reference else None,'validated_smoke_winners':chosen,'best_observed_not_quality_certified':observed,'pareto_observed':fronts,'pareto_validated':pareto([dict(x['data']['final_metrics'],id=x['id'],config=x['config']) for x in qualified]),'final_objective_weights':{'512':.2,'2048':.3,'8192':.5},'optimizer':manifest.get('optimizer'),'experiment_count':len(rows),'elapsed_seconds':time.monotonic()-started,'categories':mode_counts,'validation_scope':'7 chat smoke tests (not general quality equivalence), 512/2048/8192 prompt tokens; 524288 capacity only if requested and confirmed via slots; no 524288 filled-context claim.'}
     atomic(run/'selection.json',selected)
+    display_validated(rows,refkey)
+    ui.stage('Writing structured results and summary')
     with open(run/'results.jsonl','w') as f:
         for x in rows: f.write(json.dumps(x,default=str)+'\n')
     with open(run/'summary.csv','w',newline='') as f:
@@ -586,21 +638,29 @@ class Runner:
             gpu=dict(self.gpu,**live)
             if live.get('connectors'): gpu=None
         return estimate_candidate(c,self.model,self.est,self.a.context,self.cap(s),gpu)
-    def execute(self,c,phase,category,seconds,ref_metrics=None,strategy=None):
+    def execute(self,c,phase,category,seconds,ref_metrics=None,strategy=None,display_reason=None):
         # Budget includes service launch, requests and termination; independent watchdog has its own absolute limit.
         if self.stop_all or INTERRUPTED or time.monotonic()+seconds+CLEANUP>self.end: return None
         note(f'[{phase}/{category}] {key(c)} (max {seconds:.0f}s)')
         id=self.db.start(self.rid,self.sig,phase,category,key(c),c); d={'config':c,'search_strategy':strategy or category}; t0=time.monotonic(); guard=None; status='error'; error=None; intr=False
+        if ui.enabled(): ui.emit('experiment',id=id,phase=phase,category=category,strategy=strategy or category,reason=display_reason or ui.reason_for(category,strategy),config=dict(c),seconds=seconds)
         try:
             unchanged(self.model); pci=self.gpu['pci'] if c['gpu_layers'] else None
             s=preflight(self.run,self.topo,pci); cap=self.cap(s); alloc,r=self.valid(c,s)
             if r: status='skipped'; raise RuntimeError(r)
             d['allocation_estimate']=alloc; d['host_memory_limit']=cap; d['preflight']=s
+            ui.emit('telemetry',sample=s)
             port=free_port(); secret=secrets.token_hex(18); command=build_command(self.binary,self.help,self.model,c,self.a.context,self.gpu,port,secret,self.manifest.get('server_version','')); cpus=self.topo['affinity'][c['affinity']]
             d['command']=command; d['replay_command']='taskset -c '+','.join(map(str,cpus))+' '+shlex.join(command)
             deadline=min(time.monotonic()+seconds,self.end-CLEANUP); wall=min(self.wall-CLEANUP,time.time()+seconds)
-            guard=GuardClient(self.run/'experiments'/f'{id:05d}',command,cpus,cap,deadline,wall,pci,minimum_ram=reserve(s)+self.a.extra_reserve_gib*G); guard.start(); server=Server(port,secret,guard,self.a.context,c.get('speculative')=='draft-mtp')
+            guard=GuardClient(self.run/'experiments'/f'{id:05d}',command,cpus,cap,deadline,wall,pci,minimum_ram=reserve(s)+self.a.extra_reserve_gib*G)
+            if ui.enabled(): ui.emit('guard',**{k:guard.cfg.get(k) for k in ('status_file','telemetry_file','log_file','cgroup_file','memory_max')})
+            ui.stage('Model loading / runtime initialization'); guard.start(); server=Server(port,secret,guard,self.a.context,c.get('speculative')=='draft-mtp')
+            if ui.enabled():
+                from gguf import revision_matches,QWEN4EXP_REVIEWED
+                server.dashboard_reviewed_log=revision_matches(self.manifest.get('server_version',''),QWEN4EXP_REVIEWED)
             d['evidence']=server.wait()
+            ui.stage('Verifying runtime allocation evidence')
             logging=self.manifest.get('runtime_evidence_logging')
             if logging:
                 try:
@@ -616,7 +676,9 @@ class Runner:
                     status='unsafe'; self.stop_all=True
                     raise RuntimeError('Qwen4Exp initialization allocation evidence failed: '+str(exc)) from exc
                 guard.assert_running()
+            ui.stage('Initialization evidence checks complete; warm-up')
             warm=server.bench_prompt(64); server.completion(warm,8); ids=server.bench_prompt(SCREEN_TOKENS); d['screen']=[]
+            ui.stage('Cold screening requests')
             for _ in range(2 if phase in ('reference','verify','final') else 1): d['screen'].append(server.completion(ids,GEN))
             d['screen_elapsed']=time.monotonic()-t0; d['metrics']=metrics(d['screen']); d['spread']={k:[min(r[k] for r in d['screen']),max(r[k] for r in d['screen'])] for k in d['metrics']}
             if phase in ('screen','verify'):
@@ -624,21 +686,27 @@ class Runner:
                 if phase=='verify' or (ref_metrics and (score(d['metrics'],ref_metrics)>=1.03 or category=='novelty')):
                     predicted=2048/max(1,d['metrics']['prefill'])+GEN/max(1,d['metrics']['gen'])+8
                     if deadline-time.monotonic()>max(20,predicted*1.6):
+                        ui.stage('Promoted 2,048-token request')
                         d['long'].append(server.completion(server.bench_prompt(2048),GEN))
             if phase=='final':
                 d['long']=[]
                 for n in (2048,8192):
                     # No label for a context length not actually fed into the engine.
                     if deadline-time.monotonic()<max(25,(n/max(1,d['metrics']['prefill'])+GEN/max(1,d['metrics']['gen']))*1.3+12): break
+                    ui.stage(f'Final cold request: {n:,} prompt tokens')
                     d['long'].append(server.completion(server.bench_prompt(n),GEN))
                 d['final_metrics']=final_metrics(d)
-                if deadline-time.monotonic()>20: d['quality']=server.quality(deadline-7)
-                else: d['quality']=[]
+                if deadline-time.monotonic()>20:
+                    ui.stage('Final quality smoke checks'); d['quality']=server.quality(deadline-7)
+                else:
+                    ui.emit('quality',done=0,passed=0,label='Not run: insufficient remaining budget'); d['quality']=[]
                 if deadline-time.monotonic()>25:
                     try:
                         # Warm request after identical cold input. Check actual reused token count.
+                        ui.stage('Optional prefix-cache comparison')
                         ids2=server.bench_prompt(2048); cold=server.completion(ids2,GEN); server.completion(ids2,8,warm=True,measure=False); warm_result=server.completion(ids2,GEN,warm=True); d['prefix']={'cold':cold,'warm':warm_result}
                     except Exception as e: d['prefix']={'status':'not_validated','reason':str(e)}; guard.assert_running()
+            ui.stage('Final runtime and token-accounting verification')
             d['evidence'].update(log_evidence(guard.cfg['log_file'],c));
             e=d['evidence']; e['kv_placement_verified']=False
             if c.get('kv_offload') and c['gpu_layers']:
@@ -666,6 +734,7 @@ class Runner:
             if status!='skipped' and guard is None: self.stop_all=True  # preflight failed; avoid repeated launches
         finally:
             d['before_cleanup']=time.monotonic()-t0
+            ui.stage('Owned-process cleanup and transaction')
             if guard:
                 # Avoid a second Ctrl+C skipping cleanup. The independent watchdog sees parent loss.
                 old=signal.signal(signal.SIGINT,signal.SIG_IGN)
@@ -696,7 +765,11 @@ class Runner:
             # Track complete elapsed time and fidelity separately; use actual screen-run cost including promoted measurements.
             if 'screen_elapsed' in d and phase in ('screen','verify'): d['screen_cost']=d['elapsed']
             if error: d['reason']=error
-            self.db.finish(id,status,d); note(f'  {status}: '+(f"{d['metrics']['gen']:.2f} gen tok/s, {d['metrics']['prefill']:.2f} prefill tok/s" if status=='ok' and 'metrics' in d else str(error or '')))
+            self.db.finish(id,status,d)
+            if ui.enabled():
+                primary=phase=='reference' and any(p.get('primary') and p.get('key')==key(c) for p in self.manifest.get('references',[]))
+                ui.emit('result',id=id,status=status,metrics=d.get('metrics'),guard=d.get('guard'),guard_valid=guard_measurement_valid(d.get('guard')),primary=primary,reason=error)
+            note(f'  {status}: '+(f"{d['metrics']['gen']:.2f} gen tok/s, {d['metrics']['prefill']:.2f} prefill tok/s" if status=='ok' and 'metrics' in d else str(error or '')))
         if intr: raise KeyboardInterrupt
         return {'id':id,'status':status,'config':c,'key':key(c),'data':d,'phase':phase,'category':category}
 
@@ -715,18 +788,25 @@ def main():
     rid=dt.datetime.now(TZ).strftime('%Y%m%d-%H%M%S')+'-'+secrets.token_hex(4); run=output/rid; run.mkdir(mode=0o700)
     manifest={'version':VERSION,'protocol':PROTOCOL+'-'+a.kv_cache,'kv_cache':a.kv_cache,'mode':a.mode,'context':a.context,'minutes':minutes,'cutoff':cutoff,'seed':a.seed,'start':dt.datetime.now(TZ).isoformat(),'deadline_wall':dt.datetime.fromtimestamp(wall,TZ).isoformat(),'safety':{'reserve':'max(8 GiB,15% MemTotal) plus user extra reserve','cpu_max_c':85,'gpu_max_c':90,'swap_delta_bytes':64*M,'GTT_delta_bytes':G,'isolation':'systemd user transient service, verified cgroup v2; GPU memory not hard-capped'}}
     db=None; signature=None; refkey=None; status='blocked'; reason=None; db_run=False
+    dash=ui.start('off' if a.list_models else a.dashboard,started,end if a.mode!='plan-only' and not a.list_models else None)
+    manifest['presentation']={'requested':a.dashboard,'mode':dash.initial_mode if dash else 'off','refresh_seconds':ui.INTERVAL if dash and dash.mode=='rich' else ui.TEXT_INTERVAL if dash else None,'scope':'local observation only; no extra inference requests'}
     try:
         if os.geteuid()==0 and a.mode!='plan-only' and not a.list_models: raise RuntimeError('Start als gewone ingelogde gebruiker, niet met sudo/root.')
         if end-time.monotonic()<60 and a.mode!='plan-only' and not a.list_models: raise RuntimeError('Onvoldoende tijd vóór 21:45/deadline.')
         scan_end=max(time.monotonic()+5,min(end-30,time.monotonic()+90)) if a.mode!='plan-only' and not a.list_models else time.monotonic()+90
+        ui.phase('discovery',detail='Discovering local model candidates')
         roots=model_roots(a)
         candidates,excluded=discover(roots,scan_end); manifest['model_candidates']=candidates; manifest['excluded_models']=excluded
+        ui.phase('discovery','complete',f'{len(candidates)} candidates, {len(excluded)} excluded')
         if a.list_models:
             note(json.dumps(candidates,indent=2)); status='inventory_only'; return 0
-        binary=path_server(a); topo=topology(); snap=snapshot(); manifest['hardware']=topo; manifest['platform_inventory']=platform_inventory(binary); manifest['initial_telemetry']=snap; manifest['server']=str(binary); active=active_processes(); manifest['active_processes']=active; manifest['preflight_blocker']=safety(snap,pre=True)
+        ui.phase('hardware',detail='Inspecting CPU topology, telemetry and local runtime')
+        binary=path_server(a); topo=topology(); snap=snapshot(); ui.emit('telemetry',sample=snap); manifest['hardware']=topo; manifest['platform_inventory']=platform_inventory(binary); manifest['initial_telemetry']=snap; manifest['server']=str(binary); active=active_processes(); manifest['active_processes']=active; manifest['preflight_blocker']=safety(snap,pre=True)
         if a.mode!='plan-only' and safety(snap,pre=True): raise RuntimeError('Veiligheidsvoorcontrole: '+safety(snap,pre=True))
         if active and a.mode!='plan-only': raise RuntimeError('Bestaande benchmark/inference/download actief. Er wordt niets gestopt of gestart: '+json.dumps(active,ensure_ascii=False))
-        helptext=probe(binary,'--help',timeout=min(15,max(2,end-time.monotonic()))); (run/'llama-server-help.txt').write_text(helptext); version=probe(binary,'--version',timeout=min(12,max(2,end-time.monotonic()))); (run/'llama-server-version.txt').write_text(version); manifest['server_version']=version; manifest['server_sha256']=filehash(binary,scan_end)
+        ui.phase('hardware','complete','Initial hardware inspection recorded')
+        ui.phase('capabilities',detail='Reading local runtime help and version')
+        helptext=probe(binary,'--help',timeout=min(15,max(2,end-time.monotonic()))); (run/'llama-server-help.txt').write_text(helptext); version=probe(binary,'--version',timeout=min(12,max(2,end-time.monotonic()))); (run/'llama-server-version.txt').write_text(version); manifest['server_version']=version; ui.phase('capabilities','partial','Help and version read; device mapping pending'); ui.phase('hashing',detail='Hashing runtime binary'); manifest['server_sha256']=filehash(binary,scan_end); ui.phase('hashing','complete' if a.mode=='plan-only' else 'partial','Runtime binary hash recorded; model hashing follows if executing')
         # Catalog first; earlier measurements cannot define the initial search space.
         registry=register(helptext); atomic(run/'catalog.json',registry); require_flags(helptext)
         if a.model: selected=a.model.expanduser()
@@ -735,9 +815,11 @@ def main():
             top=[x for x in candidates if x['preference']==candidates[0]['preference']]
             if len(top)>1: raise RuntimeError('Meerdere gelijkwaardige modelkandidaten; kies expliciet met --model: '+json.dumps([x['path'] for x in top]))
             selected=P(candidates[0]['path'])
-        model=model_info(selected,min(end-30,time.monotonic()+180) if a.mode!='plan-only' else time.monotonic()+90,hash_files=a.mode!='plan-only'); manifest['model']=model; est=memory_estimate(model,a.context,a.kv_cache,version,helptext); manifest['memory_estimate']=est
+        ui.phase('metadata',detail='Inspecting selected GGUF metadata')
+        model=model_info(selected,min(end-30,time.monotonic()+180) if a.mode!='plan-only' else time.monotonic()+90,hash_files=a.mode!='plan-only'); manifest['model']=model; ui.emit('model',name=P(model['path']).name,arch=model['arch'],bytes=model['bytes'],context=a.context,kv=a.kv_cache); ui.stage('Deriving architecture-specific cache geometry'); est=memory_estimate(model,a.context,a.kv_cache,version,helptext); manifest['memory_estimate']=est
         manifest['runtime_evidence_logging']=runtime_evidence_logging(helptext,model,version)
         if est['train_context'] and a.context>est['train_context']: manifest['context_warning']='Aangevraagd contextvenster groter dan GGUF-trainingscontext; geen automatische RoPE-aanpassing of extrapolatiekwaliteitsclaim.'
+        ui.phase('capabilities',detail='Mapping supported options and GPU capabilities')
         gpu=None
         if not a.cpu_only and not active and safety(snap,pre=True) is None:
             if __import__('catalog').has(helptext,'--list-devices'):
@@ -758,6 +840,8 @@ def main():
         manifest['parameter_exclusions']=[{'name':x['name'],'reason':x.get('exclusion_reason','Outside approved domain'),
             'excluded_values':x.get('excluded_values',[])} for x in registry
             if x['status']!='enabled_in_search' or x.get('excluded_values')]
+        ui.phase('capabilities','complete','Runtime options and exclusions recorded')
+        ui.phase('planning',detail='Evaluating static allocation and reference profiles')
         profiles=reference_profiles(a,searchspace,topo,model,est,cap,gpu)
         audit=None
         # If all standard references are blocked, independently audit the
@@ -782,6 +866,7 @@ def main():
         manifest['legacy_import_enabled']=a.legacy_root is not None
         manifest['legacy_inventory']=inventory; manifest['legacy_hypotheses']=imported
         alloc,blocked=estimate_candidate(base,model,est,a.context,cap,gpu,details=True); manifest['baseline_allocation_estimate']=alloc; manifest['baseline_blocker']=blocked
+        ui.phase('planning','complete' if not blocked else 'blocked',f"Primary reference {profiles[0]['id']}: "+(blocked or 'statically admissible'))
         if a.mode=='plan-only':
             note(f"Allocation plan: {audit['evaluated']} evaluated; {audit['blocked']} blocked; {audit['admissible']} admissible.")
             note(f"Primary reference: {profiles[0]['id']}; {'blocked' if blocked else 'statically admissible'}.")
@@ -791,17 +876,21 @@ def main():
             note(f'Plan opgeslagen in {run}. Geen inference gestart.'); status='plan_only'; return 0
         if blocked: raise RuntimeError('Volledige context met gekozen KV-precisie past niet volgens conservatieve raming: '+blocked+'; er wordt niet teruggeschakeld.')
         # Verify real, functional memory and CPU cgroup limits before any model load.
-        snap=preflight(run,topo); cap=max(0,int(snap['mem_available']-reserve(snap)-a.extra_reserve_gib*G));
+        ui.phase('isolation',detail='Live preflight and independent cgroup isolation probe')
+        snap=preflight(run,topo); ui.emit('telemetry',sample=snap); cap=max(0,int(snap['mem_available']-reserve(snap)-a.extra_reserve_gib*G));
         if not shutil.which('systemd-run') or not shutil.which('systemctl'): raise RuntimeError('systemd user cgroups ontbreken; geen onbegrensde fallback.')
         if end-time.monotonic()<95: raise RuntimeError('Te weinig tijd voor isolatieprobe en benchmark.')
-        iso=GuardClient(run/'isolation-probe',[sys.executable,'-c','import time; print("ISOLATION_OK",flush=True); time.sleep(2)'],topo['affinity']['all'],min(cap,512*M),min(end-CLEANUP,time.monotonic()+18),min(wall-CLEANUP,time.time()+18)); iso.start()
+        iso=GuardClient(run/'isolation-probe',[sys.executable,'-c','import time; print("ISOLATION_OK",flush=True); time.sleep(2)'],topo['affinity']['all'],min(cap,512*M),min(end-CLEANUP,time.monotonic()+18),min(wall-CLEANUP,time.time()+18))
+        if ui.enabled(): ui.emit('guard',**{k:iso.cfg.get(k) for k in ('status_file','telemetry_file','log_file','cgroup_file','memory_max')})
+        iso.start()
         try:
             iso.proc.wait(timeout=32)
         except subprocess.TimeoutExpired: pass
         finally: iso_status=iso.close()
         manifest['isolation_probe']=iso_status
         if iso_status.get('supervisor_valid') is not True or iso_status.get('state')!='exited' or iso_status.get('returncode')!=0 or not iso_status.get('cleanup_confirmed') or 'ISOLATION_OK' not in P(iso.cfg['log_file']).read_text(errors='replace'): raise RuntimeError('Cgroup-isolatieprobe niet geslaagd; geen model geladen. Zie isolation-probe/server.log.')
-        signature=hashlib.sha256(json.dumps({'model':model['sha256'],'binary':manifest['server_sha256'],'protocol':PROTOCOL+'-'+a.kv_cache,'evidence_logging':manifest['runtime_evidence_logging'],'context':a.context,'cpus':topo['affinity'],'cpu':topo['cpuinfo'],'gpu':[(g['pci'],g['vendor'],g['device'],g['driver'],g['vram_total']) for g in snap['gpus']],'gpu_device':gpu['engine_device'] if gpu else None,'kernel':os.uname().release,'space':searchspace,'numeric_bounds':numeric_bounds(searchspace),'references':[(p['id'],p['config']) for p in profiles],'extra_reserve':a.extra_reserve_gib},sort_keys=True).encode()).hexdigest(); manifest['signature']=signature
+        ui.phase('isolation','complete','Isolation probe passed existing checks')
+        signature=hashlib.sha256(json.dumps({**({'presentation_mode':manifest['presentation']['mode'],'presentation_revision':1} if dash else {}),'model':model['sha256'],'binary':manifest['server_sha256'],'protocol':PROTOCOL+'-'+a.kv_cache,'evidence_logging':manifest['runtime_evidence_logging'],'context':a.context,'cpus':topo['affinity'],'cpu':topo['cpuinfo'],'gpu':[(g['pci'],g['vendor'],g['device'],g['driver'],g['vram_total']) for g in snap['gpus']],'gpu_device':gpu['engine_device'] if gpu else None,'kernel':os.uname().release,'space':searchspace,'numeric_bounds':numeric_bounds(searchspace),'references':[(p['id'],p['config']) for p in profiles],'extra_reserve':a.extra_reserve_gib},sort_keys=True).encode()).hexdigest(); manifest['signature']=signature
         db=Database(output/'experiments.sqlite3'); db.recover(); comparable=db.rows(sig=signature); previous=comparable if a.mode=='resume' else []; manifest['same_protocol_resume_enabled']=a.mode=='resume'; db.new_run(rid,signature,manifest); db_run=True; atomic(run/'manifest.json',manifest)
         runner=Runner(a,run,db,rid,signature,manifest,binary,helptext,model,topo,gpu,est,end,wall)
         # Prior unsafe trials remain vetoed across protocol revisions. Only
@@ -815,6 +904,7 @@ def main():
         if a.replay_config:
             replay=validate_config(json.loads(a.replay_config.expanduser().read_text()),searchspace,topo,base)
             if key(replay) in unsafe_keys or runner.valid(replay)[1]: raise RuntimeError('Replayconfig onveilig of eerder geblokkeerd')
+        ui.phase('reference',detail='Measuring admitted reference profiles')
         first_budget=min(170,max(60,(end-time.monotonic()-CLEANUP)*.23)); reference=runner.execute(base,'reference','reference:'+profiles[0]['id'],first_budget)
         if not reference or reference['status']!='ok': raise RuntimeError('Geen betrouwbare referentiemeting; gestopt. '+str(reference and reference['data'].get('reason')))
         ref=reference['data']['metrics']; initial_cost=reference['data']['elapsed'];
@@ -838,6 +928,8 @@ def main():
             if r:
                 current.append(r)
                 if r['status']=='ok': measured_references.append(cfg)
+        ui.phase('reference','stopped' if runner.stop_all else 'complete','Reference phase ended; unavailable profiles are not measured')
+        ui.phase('exploration',detail='Model-guided and protected exploratory candidate selection')
         history=history_rows(previous+current)
         seen={x['key'] for x in previous if x['status'] in ('ok','unsafe','error','timeout') and x['phase'] in ('screen','verify','final')}|unsafe_keys|reference_keys
         verified=set(); excluded={'screen':seen,'verify':verified}; count=0
@@ -846,9 +938,16 @@ def main():
         while not runner.stop_all and not INTERRUPTED and count<max_count:
             durations=[x['data'].get('elapsed',initial_cost) for x in current if x['status']=='ok']; per=min(170,max(40,statistics.median(durations)*1.8+12)); remaining=end-time.monotonic()
             if remaining<final_reserve+per+CLEANUP: break
-            ss=snapshot();
-            def valid(c): return key(c) not in unsafe_keys and runner.valid(c,ss)[1] is None
+            ss=snapshot(); ui.emit('telemetry',sample=ss); ui.stage('Selecting a candidate with existing search policy')
+            checks=[0,0]; display=ui.enabled()
+            def valid(c):
+                allowed=key(c) not in unsafe_keys and runner.valid(c,ss)[1] is None
+                if display:
+                    checks[0]+=1; checks[1]+=not allowed
+                    if checks[0]%32==0: ui.emit('selection_work',evaluated=checks[0],rejected=checks[1])
+                return allowed
             c,category=search.choose(history,excluded,valid,ref)
+            if display: ui.emit('selection_work',evaluated=checks[0],rejected=checks[1])
             if c is None:
                 count+=1
                 if count>=max_count: break
@@ -869,7 +968,9 @@ def main():
                     if drift['status']=='ok':
                         m=drift['data']['metrics']; diff=max(abs(m['gen']/ref['gen']-1),abs(m['prefill']/ref['prefill']-1)); manifest.setdefault('drift',[]).append({'id':drift['id'],'max_relative_difference':diff})
                         if diff>.15: note('Referentiedrift >15%; oude screenings niet als stabiel bewezen. Eindvergelijking verplicht.')
+        ui.phase('exploration','stopped' if runner.stop_all else 'complete','Exploration ended under existing time/attempt policy')
         if not runner.stop_all:
+            ui.phase('final',detail='Selecting independent final-verification candidates')
             # Current-session plus identical historical observations, but new final tests required.
             sortedhist=sorted([x for x in history if x['key'] not in reference_keys and x['key'] not in unsafe_keys],key=lambda x:score(x['metrics'],ref),reverse=True)
             candidates2=[]; observed=set()
@@ -891,6 +992,7 @@ def main():
             finalist=[]; final_keys=set()
             for cfg in [base]+proposed[:1]+measured_references[1:]+proposed[1:]:
                 if key(cfg) not in final_keys: finalist.append(cfg); final_keys.add(key(cfg))
+            final_completed=0
             for index,c in enumerate(finalist):
                 if runner.stop_all: break
                 remain=end-time.monotonic()-CLEANUP-2
@@ -899,19 +1001,33 @@ def main():
                 if each<75: break
                 priority_remaining=max(1,min(len(finalist)-index,len(measured_references)+1-index))
                 each=min(each,max(75,remain/priority_remaining))
-                r=runner.execute(c,'final','final_validation',each-1)
-                if r: current.append(r)
+                r=runner.execute(c,'final','final_validation',each-1,display_reason=('Revalidate the fixed primary reference.' if key(c)==refkey else 'Promoted by existing screening/long-context/reference policy; independent reload and quality checks.'))
+                if r:
+                    current.append(r); final_completed+=1; display_validated(current,refkey)
+            ui.phase('final','stopped' if runner.stop_all else 'complete' if final_completed==len(finalist) else 'partial',f'{final_completed}/{len(finalist)} final attempts recorded; only qualifying results are validated')
         manifest['optimizer']=search.model.metadata(); manifest['search_space_final']=dict(searchspace); manifest['legacy_hypotheses']=imported; manifest['tested_parameter_pairs']=len(search.interactions); manifest['policy']='35/20/20/15/10 target by attempt, interleaved; actual time percentages differ'; status='safety_stop' if runner.stop_all else 'completed'; reason='Veiligheidsbewaking beëindigde de sessie' if runner.stop_all else None
         return 2 if runner.stop_all else 0
-    except KeyboardInterrupt: status='interrupted'; reason='Ctrl+C: eigen service wordt door watchdog beëindigd.'; return 130
-    except Exception as e: status='blocked'; reason=str(e); note('STOP: '+reason); manifest['exception_type']=type(e).__name__; return 2
+    except KeyboardInterrupt: status='interrupted'; reason='Ctrl+C: eigen service wordt door watchdog beëindigd.'; ui.emit('failure',status='interrupted',reason=reason); return 130
+    except Exception as e: status='blocked'; reason=str(e); ui.emit('failure',status='failed',reason=reason); note('STOP: '+reason); manifest['exception_type']=type(e).__name__; return 2
     finally:
-        manifest['status']=status; manifest['reason']=reason; atomic(run/'manifest.json',manifest)
-        if db_run: db.end_run(rid,status)
-        selected=log_report(run,db if db_run else None,rid,manifest,status,reason,started,refkey)
-        if db: db.close()
-        note(f'Rapport: {run / "report.md"}'); note(f'Selectie: {run / "selection.json"}')
-        lock.close()
+        try:
+            ui.phase('report',detail='Writing final manifest and research reports')
+            if dash: manifest['presentation']['mode_at_report']=dash.mode
+            manifest['status']=status; manifest['reason']=reason; atomic(run/'manifest.json',manifest)
+            if db_run: db.end_run(rid,status)
+            selected=log_report(run,db if db_run else None,rid,manifest,status,reason,started,refkey)
+            if db: db.close()
+            ui.phase('report','complete','Research outputs written')
+            ui.emit('session_end',status=status,reason=reason)
+            note(f'Rapport: {run / "report.md"}'); note(f'Selectie: {run / "selection.json"}')
+        except BaseException:
+            ui.emit('failure',status='failed',reason='Report generation interrupted or failed'); raise
+        finally:
+            lock.close()
+            ui.stop(dash)
+            if dash:
+                try: atomic(run/'dashboard-summary.json',{'mode':dash.mode,'frames':dash.frames,'renderer_cpu_seconds':dash.render_cpu_seconds,'presentation_errors':dash.presentation_errors,'render_failure':dash.render_failure,'renderer_joined':not dash.thread.is_alive() if dash.thread else True})
+                except (OSError,ValueError): pass
 
 if __name__=='__main__':
     signal.signal(signal.SIGINT,handle); signal.signal(signal.SIGTERM,handle)
