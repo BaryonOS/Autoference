@@ -1,0 +1,370 @@
+{
+  "schema_version": "editorial-1",
+  "record_schema": {
+    "type": "object",
+    "required": [
+      "supplement_requirement",
+      "supplement_hypothesis",
+      "topic",
+      "primary_rq",
+      "primary_h",
+      "related_rq",
+      "related_h",
+      "relationship",
+      "status",
+      "comparison",
+      "endpoint"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "supplement_requirement": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^CLREQ-\\d{3}$"
+      },
+      "supplement_hypothesis": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^CLHYP-\\d{3}$"
+      },
+      "topic": {
+        "type": "string",
+        "minLength": 1
+      },
+      "primary_rq": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^RQ-(0[1-9]|1[0-9]|2[0-2])$"
+      },
+      "primary_h": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^H-(0[1-9]|1[0-9]|2[0-2])$"
+      },
+      "related_rq": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "related_h": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "relationship": {
+        "type": "string",
+        "minLength": 1
+      },
+      "status": {
+        "type": "string",
+        "minLength": 1,
+        "const": "prospective_unvalidated"
+      },
+      "comparison": {
+        "type": "string",
+        "minLength": 1
+      },
+      "endpoint": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  },
+  "authoritative_registry_status": "Verified canonical RQ-01–RQ-22/H-01–H-22 at main revision 5c49ac41e132512e5654d8e79ea8bb8c63878a8d; PR #2 merged, head 254a077f6cfd61d55e28fec36e60fdc3cb3abf14. No canonical registry mutation.",
+  "reserved_rq": [
+    "RQ-01",
+    "RQ-02",
+    "RQ-03",
+    "RQ-04",
+    "RQ-05",
+    "RQ-06",
+    "RQ-07",
+    "RQ-08",
+    "RQ-09",
+    "RQ-10",
+    "RQ-11",
+    "RQ-12",
+    "RQ-13",
+    "RQ-14",
+    "RQ-15",
+    "RQ-16",
+    "RQ-17",
+    "RQ-18",
+    "RQ-19",
+    "RQ-20",
+    "RQ-21",
+    "RQ-22"
+  ],
+  "reserved_h": [
+    "H-01",
+    "H-02",
+    "H-03",
+    "H-04",
+    "H-05",
+    "H-06",
+    "H-07",
+    "H-08",
+    "H-09",
+    "H-10",
+    "H-11",
+    "H-12",
+    "H-13",
+    "H-14",
+    "H-15",
+    "H-16",
+    "H-17",
+    "H-18",
+    "H-19",
+    "H-20",
+    "H-21",
+    "H-22"
+  ],
+  "new_top_level_ids": [],
+  "collective_mappings": [
+    {
+      "supplement_requirement": "CLREQ-001",
+      "supplement_hypothesis": "CLHYP-001",
+      "topic": "Cold start",
+      "primary_rq": "RQ-18",
+      "primary_h": "H-18",
+      "related_rq": [
+        "RQ-09"
+      ],
+      "related_h": [
+        "H-09"
+      ],
+      "relationship": "operational refinement",
+      "status": "prospective_unvalidated",
+      "comparison": "Empty/sparse/full eligible-history conditions vs local-only; same local search and budget.",
+      "endpoint": "Zero history must abstain. Estimate validated performance and time-to-target across history levels; no monotonicity assumption."
+    },
+    {
+      "supplement_requirement": "CLREQ-002",
+      "supplement_hypothesis": "CLHYP-002",
+      "topic": "Negative transfer",
+      "primary_rq": "RQ-11",
+      "primary_h": "H-11",
+      "related_rq": [
+        "RQ-21",
+        "RQ-07"
+      ],
+      "related_h": [
+        "H-21",
+        "H-07"
+      ],
+      "relationship": "operational refinement",
+      "status": "prospective_unvalidated",
+      "comparison": "Gated and calibrated warm start vs unconditional warm start and local-only; matched budgets.",
+      "endpoint": "Harmful-transfer rate, excess regret and abstention; reject protective benefit if no improvement within prespecified margins."
+    },
+    {
+      "supplement_requirement": "CLREQ-003",
+      "supplement_hypothesis": "CLHYP-003",
+      "topic": "Architecture selection bias",
+      "primary_rq": "RQ-19",
+      "primary_h": "H-19",
+      "related_rq": [
+        "RQ-10"
+      ],
+      "related_h": [
+        "H-10"
+      ],
+      "relationship": "subhypothesis",
+      "status": "prospective_unvalidated",
+      "comparison": "Natural coverage vs architecture-stratified sampling/weighting; held-out families.",
+      "endpoint": "Worst-stratum error, coverage, regret; report aggregate and stratum estimates."
+    },
+    {
+      "supplement_requirement": "CLREQ-004",
+      "supplement_hypothesis": "CLHYP-004",
+      "topic": "Contributor imbalance",
+      "primary_rq": "RQ-19",
+      "primary_h": "H-19",
+      "related_rq": [],
+      "related_h": [],
+      "relationship": "operational refinement",
+      "status": "prospective_unvalidated",
+      "comparison": "Observation-weighted vs study-participant-capped/reweighted training.",
+      "endpoint": "Held-out participant calibration/error and influence of dominant clusters."
+    },
+    {
+      "supplement_requirement": "CLREQ-005",
+      "supplement_hypothesis": "CLHYP-005",
+      "topic": "Concept drift",
+      "primary_rq": "RQ-20",
+      "primary_h": "H-20",
+      "related_rq": [],
+      "related_h": [],
+      "relationship": "operational refinement",
+      "status": "prospective_unvalidated",
+      "comparison": "Pooled history vs version-aware eligibility and revalidation after changes.",
+      "endpoint": "Post-change regret, calibration, harmful-transfer rate and recovery cost."
+    },
+    {
+      "supplement_requirement": "CLREQ-006",
+      "supplement_hypothesis": "CLHYP-006",
+      "topic": "Uncertainty calibration",
+      "primary_rq": "RQ-21",
+      "primary_h": "H-21",
+      "related_rq": [
+        "RQ-10"
+      ],
+      "related_h": [
+        "H-10"
+      ],
+      "relationship": "operational refinement",
+      "status": "prospective_unvalidated",
+      "comparison": "Calibrated vs uncalibrated predictor on untouched environments.",
+      "endpoint": "Interval coverage, width and risk–coverage; benefit not inferred from point accuracy."
+    },
+    {
+      "supplement_requirement": "CLREQ-007",
+      "supplement_hypothesis": "CLHYP-007",
+      "topic": "Evidence obsolescence",
+      "primary_rq": "RQ-20",
+      "primary_h": "H-20",
+      "related_rq": [],
+      "related_h": [],
+      "relationship": "subhypothesis",
+      "status": "prospective_unvalidated",
+      "comparison": "Compatibility-filtered vs indiscriminate history.",
+      "endpoint": "Regret and incompatible-evidence uses; age alone is not eligibility."
+    },
+    {
+      "supplement_requirement": "CLREQ-008",
+      "supplement_hypothesis": "CLHYP-008",
+      "topic": "Unseen hardware",
+      "primary_rq": "RQ-11",
+      "primary_h": "H-11",
+      "related_rq": [
+        "RQ-21",
+        "RQ-07"
+      ],
+      "related_h": [
+        "H-21",
+        "H-07"
+      ],
+      "relationship": "operational refinement",
+      "status": "prospective_unvalidated",
+      "comparison": "Collective vs local-only on strictly held-out device configurations/families.",
+      "endpoint": "Validated outcome, time-to-target, uncertainty and negative-transfer rate."
+    },
+    {
+      "supplement_requirement": "CLREQ-009",
+      "supplement_hypothesis": "CLHYP-009",
+      "topic": "Equal-budget benefit",
+      "primary_rq": "RQ-13",
+      "primary_h": "H-13",
+      "related_rq": [
+        "RQ-18",
+        "RQ-21"
+      ],
+      "related_h": [
+        "H-18",
+        "H-21"
+      ],
+      "relationship": "operational refinement",
+      "status": "prospective_unvalidated",
+      "comparison": "Matched end-to-end wall-clock and computational budget, same local optimizer and gates.",
+      "endpoint": "Difference in independently validated utility and feasibility; all overhead charged."
+    },
+    {
+      "supplement_requirement": "CLREQ-010",
+      "supplement_hypothesis": "CLHYP-010",
+      "topic": "Cost and energy reduction",
+      "primary_rq": "RQ-22",
+      "primary_h": "H-22",
+      "related_rq": [],
+      "related_h": [],
+      "relationship": "operational refinement",
+      "status": "prospective_unvalidated",
+      "comparison": "Cost to a fixed independently validated target plus marginal and amortized accounting.",
+      "endpoint": "Actual duration, device-seconds, measured joules and cost; missing data explicitly unavailable."
+    }
+  ],
+  "independent_topic_reconciliation": [
+    {
+      "topic": "Behavior-space diversity",
+      "original_id": null,
+      "candidate_rq": "RQ-03",
+      "candidate_h": "H-03",
+      "status": "unresolved_original_id",
+      "note": "Narrative topic only; semantic relation checked against the pinned registry where a candidate is listed. Exact original individual record and ID unavailable; no canonical allocation."
+    },
+    {
+      "topic": "Short-context proxy validity",
+      "original_id": null,
+      "candidate_rq": "RQ-05",
+      "candidate_h": "H-05",
+      "status": "unresolved_original_id",
+      "note": "Narrative topic only; semantic relation checked against the pinned registry where a candidate is listed. Exact original individual record and ID unavailable; no canonical allocation."
+    },
+    {
+      "topic": "CPU affinity × GPU offload interaction",
+      "original_id": null,
+      "candidate_rq": "RQ-02",
+      "candidate_h": "H-02",
+      "status": "unresolved_original_id",
+      "note": "Narrative topic only; semantic relation checked against the pinned registry where a candidate is listed. Exact original individual record and ID unavailable; no canonical allocation."
+    },
+    {
+      "topic": "Prefix reuse and agent-task latency",
+      "original_id": null,
+      "candidate_rq": null,
+      "candidate_h": null,
+      "status": "unresolved_original_id",
+      "note": "Narrative topic only; semantic relation checked against the pinned registry where a candidate is listed. Exact original individual record and ID unavailable; no canonical allocation."
+    },
+    {
+      "topic": "Speculative decoding × bandwidth pressure",
+      "original_id": null,
+      "candidate_rq": "RQ-02",
+      "candidate_h": "H-02",
+      "status": "unresolved_original_id",
+      "note": "Narrative topic only; semantic relation checked against the pinned registry where a candidate is listed. Exact original individual record and ID unavailable; no canonical allocation."
+    },
+    {
+      "topic": "NUMA-aware placement",
+      "original_id": null,
+      "candidate_rq": "RQ-04",
+      "candidate_h": "H-04",
+      "status": "unresolved_original_id",
+      "note": "Narrative topic only; semantic relation checked against the pinned registry where a candidate is listed. Exact original individual record and ID unavailable; no canonical allocation."
+    },
+    {
+      "topic": "Capability-derived feasible spaces",
+      "original_id": null,
+      "candidate_rq": "RQ-04",
+      "candidate_h": "H-04",
+      "status": "unresolved_original_id",
+      "note": "Narrative topic only; semantic relation checked against the pinned registry where a candidate is listed. Exact original individual record and ID unavailable; no canonical allocation."
+    },
+    {
+      "topic": "Telemetry-informed acquisition",
+      "original_id": null,
+      "candidate_rq": "RQ-06",
+      "candidate_h": "H-06",
+      "status": "unresolved_original_id",
+      "note": "Narrative topic only; semantic relation checked against the pinned registry where a candidate is listed. Exact original individual record and ID unavailable; no canonical allocation."
+    },
+    {
+      "topic": "Backend numerical differences and downstream generation",
+      "original_id": null,
+      "candidate_rq": "RQ-08",
+      "candidate_h": "H-08",
+      "status": "unresolved_original_id",
+      "note": "Narrative topic only; semantic relation checked against the pinned registry where a candidate is listed. Exact original individual record and ID unavailable; no canonical allocation."
+    },
+    {
+      "topic": "Previously negative settings in positive interactions",
+      "original_id": null,
+      "candidate_rq": "RQ-02",
+      "candidate_h": "H-02",
+      "status": "unresolved_original_id",
+      "note": "Narrative topic only; semantic relation checked against the pinned registry where a candidate is listed. Exact original individual record and ID unavailable; no canonical allocation."
+    }
+  ],
+  "unresolved": "Exact original RQ-009/HYP-009-style identifiers and individual text not recovered."
+}
