@@ -34,7 +34,7 @@ class OrbitaalAppTests(unittest.IsolatedAsyncioTestCase):
                 app.query_one("#filter",Input).value="incomplete"
                 await pilot.press("enter")
                 await pilot.pause()
-                self.assertEqual(app.query_one("#records",DataTable).row_count,5)
+                self.assertEqual(app.query_one("#records",DataTable).row_count,1)
                 app.query_one("#records",DataTable).focus()
                 await pilot.press("enter")
                 await pilot.pause()

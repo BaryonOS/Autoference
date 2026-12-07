@@ -69,7 +69,8 @@ def panels(frame,*,ascii_only=False,message="",active=False,synthetic=False):
                      kv("Observed prefill tokens",p.get("processed") if req.get("state")=="prefill" else req.get("evaluated_prompt")),
                      kv("Generation token IDs",f"{req.get('generated')}/{req.get('generation_target')}" if finite(req.get("generated")) and finite(req.get("generation_target")) else None),
                      meter(req.get("generated"),req.get("generation_target"),ascii_only) if req else None,
-                     "TTFT "+d.fmt(req.get("ttft")," s",3)+" | provisional stream "+d.fmt(req.get("stream_tps")," t/s"))
+                     "TTFT "+d.fmt(req.get("ttft")," s",3)+" | provisional stream "+d.fmt(req.get("stream_tps")," t/s"),
+                     ("Native request timing (not a committed trial): gen "+d.fmt(obj(req.get("native")).get("gen")," t/s")+" | prefill "+d.fmt(obj(req.get("native")).get("prefill")," t/s")) if req.get("native") else None)
     t=obj(o.get("telemetry")); gpu_lines=[]; temps=obj(t.get("temps"))
     cpu=[v for k,v in temps.items() if k.split("|")[0] in ("k10temp","coretemp","zenpower","cpu_thermal","acpitz","x86_pkg_temp") and finite(v)]
     for g in t.get("gpus",[])[:4] if isinstance(t.get("gpus"),list) else []:
@@ -81,7 +82,7 @@ def panels(frame,*,ascii_only=False,message="",active=False,synthetic=False):
     used=ram-avail if finite(ram) and finite(avail) else None
     cg=obj(t.get("owned_cgroup_memory")); watchdog=obj(o.get("watchdog")); wa=o.get("watchdog_age_seconds")
     watchstate=val(watchdog.get("state"))
-    if active and (not finite(wa) or wa>8): watchstate+=" (stale / unverified)"
+    if active and (not finite(wa) or age is None or wa+age>8): watchstate+=" (stale / unverified)"
     telemetry=lines("Point-in-time samples; not session peaks",
                     "Sample age "+d.fmt(max(0,time.time()-t["ts"]) if finite(t.get("ts")) else None," s",1),
                     "CPU "+d.fmt(o.get("cpu_utilization"),"%",1)+" | "+d.fmt(max(cpu) if cpu else None," °C",1),
@@ -94,7 +95,7 @@ def panels(frame,*,ascii_only=False,message="",active=False,synthetic=False):
                     kv("Isolation cgroup observed",o.get("cgroup_path_observed")),kv("Watchdog reason",watchdog.get("reason")))
     pipeline=lines(*[(">" if ascii_only else "▎") + " " + status_label(obj(s.get("phases")).get(k,"pending"),ascii_only)+"  "+k if k==s.get("phase") else
                     "  "+status_label(obj(s.get("phases")).get(k,"pending"),ascii_only)+"  "+k for k in PHASES],
-                   kv("Current task",s.get("stage")))
+                   kv("Verification / quality task",s.get("stage")) if s.get("phase")=="final" else kv("Current task",s.get("stage")))
     ref=obj(s.get("reference")); latest=obj(s.get("last_result")); best=obj(s.get("best")); validated=obj(s.get("validated"))
     valid_latest=latest.get("status")=="ok" and latest.get("guard_valid") is True
     obs=[obj(detail.get("metrics")).get("gen") for seq,kind,detail in frame.get("history",[])
@@ -119,6 +120,7 @@ def panels(frame,*,ascii_only=False,message="",active=False,synthetic=False):
                    kv("Observed coverage scope",coverage.get("scope")))
     quality=obj(s.get("quality")); qualification=obj(s.get("qualification")); summary=obj(s.get("qualification_summary"))
     events=lines("Quality smoke checks: "+(str(quality.get("done"))+"/7 recorded" if type(quality.get("done")) is int and 0<=quality["done"]<=7 else "Not observed"),
+                 meter(quality.get("done"),7,ascii_only) if quality else None,
                  kv("Checks passed",quality.get("passed")),kv("Qualification",qualification.get("status")),
                  kv("Final summary",summary or None),kv("End status",end.get("status")),kv("End reason",end.get("reason")),
                  *[safe_text(x,180) for x in s.get("recent",[])[-3:]],"Use /events for bounded event details.")

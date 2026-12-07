@@ -13,7 +13,7 @@ from textual.binding import Binding
 from textual.containers import Grid, Horizontal, Vertical, VerticalScroll
 from textual.screen import ModalScreen
 from textual.theme import Theme
-from textual.widgets import Button, DataTable, Footer, Input, OptionList, Static
+from textual.widgets import Button, DataTable, Footer, Input, OptionList, Select, Static
 from textual.widgets.option_list import Option
 
 from .core import Preferences, TOKENS, safe_text, safe_lines, status_label, budget_fraction
@@ -24,6 +24,7 @@ from .setup import ResearchSetup, ConfirmDialog
 from .workspace import panels, demo_frame
 from .brand import render_brand
 from .preferences import save_preferences, default_preferences
+from .result_views import REPORT_SECTIONS, report_section, experiment_detail
 
 ROUTES=(
     ("home","Main menu","/home",True),
@@ -138,6 +139,9 @@ class OrbitaalApp(App):
     #brand-caption { height: auto; padding: 0 1; text-style: bold; }
     #record-view { height: 1fr; }
     #record-controls { height: 3; }
+    #record-subcontrols { height: 3; }
+    #record-kind, #report-section { width: 1fr; }
+    #section-prev, #section-next { width: auto; min-width: 7; }
     #filter { width: 1fr; }
     #previous, #next, #sort { min-width: 6; width: auto; margin-left: 1; }
     #page-info { height: 1; color: $foreground; }
@@ -196,6 +200,11 @@ class OrbitaalApp(App):
         self._boot_start=None
         self._selection_timer=None
         self._brand_width=80
+        self._selected_record=None
+        self._selected_report=None
+        self._report_offset=0
+        self._report_more=False
+        self._record_mode="all"
 
     def compose(self)->ComposeResult:
         yield Static(id="brand",markup=False)
@@ -218,6 +227,11 @@ class OrbitaalApp(App):
                         yield Button("Prev",id="previous")
                         yield Button("Next",id="next")
                         yield Button("Sort",id="sort")
+                    with Horizontal(id="record-subcontrols"):
+                        yield Select([("All records","all")],allow_blank=False,id="record-kind")
+                        yield Select([(label,key) for key,label in REPORT_SECTIONS],allow_blank=False,value="summary",id="report-section")
+                        yield Button("Sec −",id="section-prev",disabled=True)
+                        yield Button("Sec +",id="section-next",disabled=True)
                     yield Static(id="page-info",markup=False)
                     with Horizontal(id="record-row"):
                         yield DataTable(id="records",cursor_type="row",zebra_stripes=True)
@@ -380,9 +394,10 @@ class OrbitaalApp(App):
         elif route=="events":
             self.show("event-view"); self.load_events()
         elif route in RECORD_ROUTES:
-            self.offset=0; self._filter=""
+            self.offset=0; self._filter="";self._selected_record=None;self._selected_report=None;self._report_offset=0
             self.show("record-view")
             self.query_one("#filter",Input).value=""
+            self.configure_records(route)
             self.load_records()
         elif route=="status":
             self.show("dashboard"); self._dashboard_key=None; self.load_dashboard()
@@ -482,6 +497,10 @@ class OrbitaalApp(App):
     @on(Button.Pressed)
     def button(self,event):
         button=event.button.id
+        if button in {"section-prev","section-next"}:
+            if button=="section-prev":self._report_offset=max(0,self._report_offset-12)
+            elif self._report_more:self._report_offset+=12
+            self.show_report_section();return
         if button in {"previous","next","sort"}:
             if button=="previous": self.offset=max(0,self.offset-PAGE_SIZE)
             elif button=="next" and self.more: self.offset+=PAGE_SIZE
@@ -503,22 +522,53 @@ class OrbitaalApp(App):
         else: return
         self._previous_prefs=previous
         self.stop_brand_motion()
+        self.apply_preferences(); self.sync_navigation(); self.settings_summary()
         if self.preference_path is not None:
             try: save_preferences(self.preference_path,self.prefs)
             except OSError as exc: self.query_one("#notice",Static).update("Preference not saved: "+safe_text(exc))
-        self.apply_preferences(); self.sync_navigation(); self.settings_summary()
 
     @on(Input.Submitted,"#filter")
     def filter_records(self,event):
         if self.route in RECORD_ROUTES:
             self._filter=event.value[:160]; self.offset=0; self.load_records()
 
+    def configure_records(self,route):
+        kind=self.query_one("#record-kind",Select)
+        if route=="knowledge": options=[("Sessions","runs"),("Campaigns","campaigns"),("Checkpoints","checkpoints")]
+        elif route=="results": options=[("Session reports","reports"),("Final attempts","final")]
+        else: options=[("All attempts","all"),("Executed (recorded ok)","ok"),("Unsafe","unsafe"),("Skipped","skipped"),
+                       ("Timed out","timeout"),("Abandoned","abandoned"),("Interrupted","interrupted")]
+        self._record_mode=options[0][1]
+        kind.set_options(options);kind.value=self._record_mode
+        self.report_controls(route=="results")
+
+    def report_controls(self,visible):
+        for id in ("report-section","section-prev","section-next"):
+            self.query_one("#"+id).set_class(not visible,"hidden")
+        self.query_one("#section-prev",Button).disabled=True
+        self.query_one("#section-next",Button).disabled=True
+
+    @on(Select.Changed,"#record-kind")
+    def record_mode_changed(self,event):
+        if self.route in RECORD_ROUTES and isinstance(event.value,str) and event.value!=self._record_mode:
+            self._record_mode=event.value; self.offset=0;self._selected_record=None;self._selected_report=None
+            self.report_controls(self.route=="results" and event.value=="reports")
+            self.load_records()
+
+    @on(Select.Changed,"#report-section")
+    def report_section_changed(self,event):
+        if self.route=="results" and self._selected_report is not None:
+            self._report_offset=0;self.show_report_section()
+
     def load_records(self):
         table=self.query_one("#records",DataTable)
         table.clear(columns=True)
         detail=self.query_one("#detail",Static)
         detail.update("Select a record with Enter. Detail is a bounded preview, not a replacement for raw data.")
-        kind="runs" if self.route=="knowledge" else "experiments"
+        self._selected_record=None;self._selected_report=None
+        self.query_one("#section-prev",Button).disabled=True;self.query_one("#section-next",Button).disabled=True
+        mode=self._record_mode
+        kind=("runs" if mode in {"runs","reports"} else mode if mode in {"campaigns","checkpoints"} else "experiments")
         self._record_kind=kind
         try:
             if kind=="runs":
@@ -526,8 +576,19 @@ class OrbitaalApp(App):
                 table.add_columns("Session","Recorded status","Signature")
                 for row in rows:
                     table.add_row(safe_text(row["id"],48),status_label(row["status"],self.prefs.ascii_only),safe_text(row["signature"],24),key=str(row["id"]))
+            elif kind=="campaigns":
+                rows,self.more=self.records.campaigns(self._filter,self.offset,self.newest)
+                table.add_columns("Campaign","Measurement identity")
+                for row in rows:
+                    table.add_row(safe_text(row["id"],48),safe_text(row["signature"],40),key=str(row["id"]))
+            elif kind=="checkpoints":
+                rows,self.more=self.records.checkpoints(self._filter,self.offset,self.newest)
+                table.add_columns("Session","Checkpoint","Created")
+                for row in rows:
+                    table.add_row(safe_text(row["run_id"],48),str(row["sequence"]),time_label(row["created"]),key=json.dumps([row["run_id"],row["sequence"]]))
             else:
-                rows,self.more=self.records.experiments(self._filter,self.offset,self.newest,final_only=self.route=="results")
+                status=None if mode in {"all","final"} else mode
+                rows,self.more=self.records.experiments(self._filter,self.offset,self.newest,final_only=mode=="final",status=status)
                 table.add_columns("ID","Phase","Category","Recorded status")
                 for row in rows:
                     table.add_row(str(row["id"]),safe_text(row["phase"],24),safe_text(row["category"],28),status_label(row["status"],self.prefs.ascii_only),key=str(row["id"]))
@@ -543,29 +604,49 @@ class OrbitaalApp(App):
     def inspect(self,event):
         self.inspect_record(str(event.row_key.value))
 
+    def show_report_section(self):
+        if self._selected_report is None:return
+        section=str(self.query_one("#report-section",Select).value)
+        body,more=report_section(self._selected_report,section,self._report_offset)
+        self._report_more=more
+        self.query_one("#section-prev",Button).disabled=self._report_offset==0
+        self.query_one("#section-next",Button).disabled=not more
+        self.query_one("#detail",Static).update(safe_lines(body,32000))
+        self.query_one("#inspector",VerticalScroll).scroll_home(animate=False)
+
     def inspect_record(self,identity):
         target=self.query_one("#detail",Static)
+        self._selected_record=identity
+        self._selected_report=None
         try:
-            row=self.records.detail(self._record_kind,identity)
+            if self.route=="results" and self._record_mode=="reports":
+                self._selected_report=self.records.report(identity)
+                self._report_offset=0;self.show_report_section();return
+            key=json.loads(identity) if self._record_kind=="checkpoints" else identity
+            row=self.records.detail(self._record_kind,key)
             if row is None:
                 target.update("Record unavailable"); return
-            lines=[]
+            body=[]
+            if self._record_kind=="experiments":
+                try: body.append(experiment_detail(row,self.records.experiment_evidence(identity)))
+                except sqlite3.Error as exc:body.append("Structured evidence unavailable: "+safe_text(exc))
+                body.append("\nRAW TRANSACTION PREVIEW")
             for key,value in row.items():
                 if key.endswith("_length"): continue
                 if key in {"started","ended"}: value=time_label(value)
                 if key in {"config","data","metadata"} and isinstance(value,str):
-                    lines.append("\n"+key.upper())
+                    body.append("\n"+key.upper())
                     if row.get(key+"_length",0)>DETAIL_LIMIT:
-                        lines.append("[Preview truncated; raw record preserved]")
+                        body.append("[Preview truncated; raw record preserved]")
                     else:
-                        try: value=json.dumps(json.loads(value),indent=2,ensure_ascii=False)
-                        except (ValueError,RecursionError): pass
-                    lines.append(safe_lines(value,DETAIL_LIMIT))
-                else: lines.append(f"{key}: {item(value)}")
-            target.update("\n".join(lines))
+                        try:value=json.dumps(json.loads(value),indent=2,ensure_ascii=False)
+                        except (ValueError,RecursionError):pass
+                    body.append(safe_lines(value,DETAIL_LIMIT))
+                else:body.append(f"{key}: {item(value)}")
+            target.update(safe_lines("\n".join(body),32000))
             self.query_one("#inspector",VerticalScroll).scroll_home(animate=False)
-        except (OSError,ValueError,sqlite3.Error) as exc:
-            target.update(safe_text(exc))
+        except (OSError,ValueError,TypeError,sqlite3.Error) as exc:
+            target.update("Evidence unavailable: "+safe_text(exc)+"\nRaw local records are not modified.")
 
     def instrument(self,id,title,body):
         text=Text()

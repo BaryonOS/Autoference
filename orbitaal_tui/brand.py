@@ -5,8 +5,6 @@ import math
 import re
 import xml.etree.ElementTree as ET
 
-from rich.text import Text
-
 ASSETS=files("orbitaal_tui").joinpath("brand")
 
 def polygon(path):
@@ -102,6 +100,7 @@ def frame_grid(size,progress=1.):
     return tuple(tuple(r) for r in result)
 
 def render_brand(prefs,width=80,progress=1.):
+    from rich.text import Text
     size=20 if width<110 else 28
     grid,colors=brand_geometry(size);grid=frame_grid(size,progress)
     out=Text()

@@ -88,6 +88,7 @@ class ResearchSetup(VerticalScroll):
             yield Select([],prompt="Select local model",id="setup-models")
             yield Input(placeholder="/path/to/model.gguf",id="setup-model-path")
             yield Static(id="setup-discovery-status",markup=False)
+            yield Static(id="setup-hardware-summary",markup=False)
             yield Button("Continue to research settings",id="setup-next")
         with Vertical(id="setup-options",classes="setup-step setup-hidden"):
             yield Static("Research protocol and budget",classes="setup-heading",markup=False)
@@ -192,8 +193,15 @@ class ResearchSetup(VerticalScroll):
     def discover(self):
         try:
             servers,models,excluded=discover_local()
+            hardware_summary="Hardware inventory unavailable"
+            try:
+                from hardware import snapshot,topology,G
+                sample=snapshot();topo=topology()
+                avail=sample.get("mem_available")
+                hardware_summary=f"This device: {len(topo['cores'])} accessible physical core groups; "+(f"{avail/G:.2f} GiB RAM available; " if isinstance(avail,(int,float)) else "RAM availability not observed; ")+f"{len(sample.get('gpus',[]))} GPU devices. Static inspection follows."
+            except (OSError,ValueError,RuntimeError) as exc:hardware_summary="Hardware inventory: "+safe_text(exc)
             if not get_current_worker().is_cancelled:
-                self.app.call_from_thread(self.populate_discovery,servers,models,excluded)
+                self.app.call_from_thread(self.populate_discovery,servers,models,excluded,False,hardware_summary)
         except (OSError,ValueError,RuntimeError) as exc:
             if not get_current_worker().is_cancelled:
                 try: self.app.call_from_thread(self.discovery_failed,str(exc))
@@ -204,11 +212,12 @@ class ResearchSetup(VerticalScroll):
         self.query_one("#setup-discover",Button).disabled=False
         self.query_one("#setup-discovery-status",Static).update("Discovery incomplete: "+safe_text(reason))
 
-    def populate_discovery(self,servers,models,excluded,synthetic=False):
+    def populate_discovery(self,servers,models,excluded,synthetic=False,hardware_summary="Hardware inventory not yet observed"):
         self.scanning=False; self.discovered=True
         self.query_one("#setup-discover",Button).disabled=False
         self.query_one("#setup-servers",Select).set_options([(Text(safe_text(str(s),200)),str(s)) for s in servers[:200]])
         self.query_one("#setup-models",Select).set_options([(Text(safe_text(str(x["path"]),200)),str(x["path"])) for x in models[:200]])
+        self.query_one("#setup-hardware-summary",Static).update("SIMULATED hardware; no physical probe" if synthetic else safe_text(hardware_summary,500))
         self.query_one("#setup-discovery-status",Static).update(
             ("SIMULATED · " if synthetic else "")+f"Discovered {len(servers)} engines and {len(models)} models; {len(excluded)} exclusions. Showing up to 200 per list. Manual exact paths are supported.")
 

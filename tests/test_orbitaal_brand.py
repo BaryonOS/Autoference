@@ -1,4 +1,5 @@
 import tempfile
+import importlib.util
 import unittest
 from pathlib import Path
 
@@ -15,8 +16,9 @@ class TestBrand(unittest.TestCase):
         self.assertNotEqual(frame_grid(40,0),grid)
         self.assertEqual(orbital_ease(0),0)
         self.assertEqual(orbital_ease(1),1)
-        self.assertIn("BaryonOS",render_brand(Preferences(ascii_only=True)).plain)
-        self.assertIn("Autoference",render_brand(Preferences(theme="contrast")).plain)
+        if importlib.util.find_spec("rich") is not None:
+            self.assertIn("BaryonOS",render_brand(Preferences(ascii_only=True)).plain)
+            self.assertIn("Autoference",render_brand(Preferences(theme="contrast")).plain)
 
     def test_local_preferences(self):
         with tempfile.TemporaryDirectory() as d:

@@ -78,7 +78,9 @@ def read_frame(path,session,after=-1):
         seq=value.get("sequence")
         if type(seq) is not int or seq<=after: return None
         if not all(isinstance(value.get(k),dict) for k in ("state","observed","authorized")): return None
-        if not isinstance(value.get("history"),list) or len(value["history"])>MAX_HISTORY: return None
+        history=value.get("history")
+        if not isinstance(history,list) or len(history)>MAX_HISTORY: return None
+        if not all(isinstance(row,list) and len(row)==3 and type(row[0]) is int and isinstance(row[1],str) and isinstance(row[2],dict) for row in history): return None
         return value
     except (OSError,ValueError,TypeError,RecursionError): return None
     finally:
