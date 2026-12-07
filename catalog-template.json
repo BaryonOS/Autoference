@@ -1,0 +1,507 @@
+{
+  "version": "0.1.1",
+  "note": "Inventaris, geen bewijs van lokale ondersteuning; daadwerkelijke catalog.json wordt gegenereerd uit lokale helptekst.",
+  "parameters": [
+    {
+      "name": "threads",
+      "meaning": "CPU generatie-threads",
+      "flags": [
+        "--threads"
+      ],
+      "detected": [],
+      "quality_class": "A",
+      "requirements": "CPU-affiniteit begrenst waarden",
+      "conflicts": "Zie runtime constraint solver",
+      "safety": "Preflight + afzonderlijke supervisor",
+      "estimated_test_seconds": "afgeleid uit eerdere duur",
+      "source": "https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md",
+      "status": "deferred_or_unavailable"
+    },
+    {
+      "name": "threads_batch",
+      "meaning": "CPU prefill-threads",
+      "flags": [
+        "--threads-batch"
+      ],
+      "detected": [],
+      "quality_class": "A",
+      "requirements": "CPU-affiniteit begrenst waarden",
+      "conflicts": "Zie runtime constraint solver",
+      "safety": "Preflight + afzonderlijke supervisor",
+      "estimated_test_seconds": "afgeleid uit eerdere duur",
+      "source": "https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md",
+      "status": "deferred_or_unavailable"
+    },
+    {
+      "name": "batch",
+      "meaning": "Logische batch",
+      "flags": [
+        "--batch-size"
+      ],
+      "detected": [],
+      "quality_class": "B",
+      "requirements": "ubatch <= batch",
+      "conflicts": "Zie runtime constraint solver",
+      "safety": "Preflight + afzonderlijke supervisor",
+      "estimated_test_seconds": "afgeleid uit eerdere duur",
+      "source": "https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md",
+      "status": "deferred_or_unavailable"
+    },
+    {
+      "name": "ubatch",
+      "meaning": "Fysieke microbatch",
+      "flags": [
+        "--ubatch-size"
+      ],
+      "detected": [],
+      "quality_class": "B",
+      "requirements": "geheugenraming",
+      "conflicts": "Zie runtime constraint solver",
+      "safety": "Preflight + afzonderlijke supervisor",
+      "estimated_test_seconds": "afgeleid uit eerdere duur",
+      "source": "https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md",
+      "status": "deferred_or_unavailable"
+    },
+    {
+      "name": "poll",
+      "meaning": "CPU polling percentage",
+      "flags": [
+        "--poll"
+      ],
+      "detected": [],
+      "quality_class": "A",
+      "requirements": "0–50",
+      "conflicts": "Zie runtime constraint solver",
+      "safety": "Preflight + afzonderlijke supervisor",
+      "estimated_test_seconds": "afgeleid uit eerdere duur",
+      "source": "https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md",
+      "status": "deferred_or_unavailable"
+    },
+    {
+      "name": "poll_batch",
+      "meaning": "Prefill polling",
+      "flags": [
+        "--poll-batch"
+      ],
+      "detected": [],
+      "quality_class": "A",
+      "requirements": "0–50",
+      "conflicts": "Zie runtime constraint solver",
+      "safety": "Preflight + afzonderlijke supervisor",
+      "estimated_test_seconds": "afgeleid uit eerdere duur",
+      "source": "https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md",
+      "status": "deferred_or_unavailable"
+    },
+    {
+      "name": "flash",
+      "meaning": "Attention-kernel",
+      "flags": [
+        "--flash-attn"
+      ],
+      "detected": [],
+      "quality_class": "B",
+      "requirements": "off alleen bij ruime scratch-marge",
+      "conflicts": "Zie runtime constraint solver",
+      "safety": "Preflight + afzonderlijke supervisor",
+      "estimated_test_seconds": "afgeleid uit eerdere duur",
+      "source": "https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md",
+      "status": "deferred_or_unavailable"
+    },
+    {
+      "name": "repack",
+      "meaning": "Gewichtsherpakking",
+      "flags": [
+        "--repack",
+        "--no-repack"
+      ],
+      "detected": [],
+      "quality_class": "B",
+      "requirements": "extra RAM voor repack",
+      "conflicts": "Zie runtime constraint solver",
+      "safety": "Preflight + afzonderlijke supervisor",
+      "estimated_test_seconds": "afgeleid uit eerdere duur",
+      "source": "https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md",
+      "status": "deferred_or_unavailable"
+    },
+    {
+      "name": "gpu_layers",
+      "meaning": "Aantal GPU-lagen",
+      "flags": [
+        "--n-gpu-layers",
+        "--gpu-layers"
+      ],
+      "detected": [],
+      "quality_class": "B",
+      "requirements": "dedicated AMD met telemetrie en tensorbewuste allocatiegrens",
+      "conflicts": "Zie runtime constraint solver",
+      "safety": "Preflight + afzonderlijke supervisor",
+      "estimated_test_seconds": "afgeleid uit eerdere duur",
+      "source": "https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md",
+      "status": "deferred_or_unavailable"
+    },
+    {
+      "name": "cpu_moe",
+      "meaning": "Experts op CPU",
+      "flags": [
+        "--cpu-moe"
+      ],
+      "detected": [],
+      "quality_class": "B",
+      "requirements": "MoE model en veilige GPU-offload",
+      "conflicts": "Zie runtime constraint solver",
+      "safety": "Preflight + afzonderlijke supervisor",
+      "estimated_test_seconds": "afgeleid uit eerdere duur",
+      "source": "https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md",
+      "status": "deferred_or_unavailable"
+    },
+    {
+      "name": "affinity",
+      "meaning": "CPU-cachetopologie, fysieke/logische cores",
+      "flags": [],
+      "detected": [],
+      "quality_class": "A",
+      "requirements": "OS-affiniteit, gereserveerde cores",
+      "conflicts": "Zie runtime constraint solver",
+      "safety": "Preflight + afzonderlijke supervisor",
+      "estimated_test_seconds": "afgeleid uit eerdere duur",
+      "source": "https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md",
+      "status": "candidate"
+    },
+    {
+      "name": "load_mode",
+      "meaning": "Model laden",
+      "flags": [
+        "--mmap",
+        "--no-mmap",
+        "--load-mode",
+        "--direct-io"
+      ],
+      "detected": [],
+      "quality_class": "A",
+      "requirements": "mmap, none en dio; conservatieve piekraming; nooit mlock",
+      "conflicts": "Zie runtime constraint solver",
+      "safety": "Preflight + afzonderlijke supervisor",
+      "estimated_test_seconds": "afgeleid uit eerdere duur",
+      "source": "https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md",
+      "status": "deferred_or_unavailable"
+    },
+    {
+      "name": "kv_cache",
+      "meaning": "KV-precisie",
+      "flags": [
+        "--cache-type-k",
+        "--cache-type-v"
+      ],
+      "detected": [],
+      "quality_class": "C",
+      "requirements": "Q8_0 referentie; F16 uitsluitend afzonderlijke sessie",
+      "conflicts": "Zie runtime constraint solver",
+      "safety": "Preflight + afzonderlijke supervisor",
+      "estimated_test_seconds": "afgeleid uit eerdere duur",
+      "source": "https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md",
+      "status": "deferred_or_unavailable"
+    },
+    {
+      "name": "speculative",
+      "meaning": "Speculative decoding",
+      "flags": [
+        "--spec-type"
+      ],
+      "detected": [],
+      "quality_class": "B",
+      "requirements": "gebundelde MTP-head, lokale ondersteuning, echte acceptatietellers",
+      "conflicts": "Zie runtime constraint solver",
+      "safety": "Preflight + afzonderlijke supervisor",
+      "estimated_test_seconds": "afgeleid uit eerdere duur",
+      "source": "https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md",
+      "status": "deferred_or_unavailable"
+    },
+    {
+      "name": "tensor_placement",
+      "meaning": "Tensorplaatsing",
+      "flags": [
+        "--override-tensor"
+      ],
+      "detected": [],
+      "quality_class": "B",
+      "requirements": "niet automatisch: tensors/allocatieplan valideren",
+      "conflicts": "Zie runtime constraint solver",
+      "safety": "niet automatisch: tensors/allocatieplan valideren",
+      "estimated_test_seconds": null,
+      "source": "https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md",
+      "status": "deferred_or_unavailable"
+    },
+    {
+      "name": "moe_cache",
+      "meaning": "Expert caching MiB",
+      "flags": [
+        "--moe-cache-mib"
+      ],
+      "detected": [],
+      "quality_class": "B",
+      "requirements": "begrensd GPU-geheugen en CPU-experts",
+      "conflicts": "Zie runtime constraint solver",
+      "safety": "Preflight + afzonderlijke supervisor",
+      "estimated_test_seconds": "afgeleid uit eerdere duur",
+      "source": "https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md",
+      "status": "deferred_or_unavailable"
+    },
+    {
+      "name": "multi_gpu",
+      "meaning": "Multi-GPU",
+      "flags": [
+        "--tensor-split",
+        "--split-mode"
+      ],
+      "detected": [],
+      "quality_class": "B",
+      "requirements": "uitgesteld: device mapping en isolatie",
+      "conflicts": "Zie runtime constraint solver",
+      "safety": "uitgesteld: device mapping en isolatie",
+      "estimated_test_seconds": null,
+      "source": "https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md",
+      "status": "deferred_or_unavailable"
+    },
+    {
+      "name": "host_buffer",
+      "meaning": "Hostbuffers",
+      "flags": [
+        "--no-host"
+      ],
+      "detected": [],
+      "quality_class": "B",
+      "requirements": "GPU, conservatieve allocatiegrens",
+      "conflicts": "Zie runtime constraint solver",
+      "safety": "Preflight + afzonderlijke supervisor",
+      "estimated_test_seconds": "afgeleid uit eerdere duur",
+      "source": "https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md",
+      "status": "deferred_or_unavailable"
+    },
+    {
+      "name": "direct_io",
+      "meaning": "Direct I/O",
+      "flags": [
+        "--load-mode",
+        "--direct-io"
+      ],
+      "detected": [],
+      "quality_class": "A",
+      "requirements": "onderdeel load_mode wanneer lokale syntax bevestigd",
+      "conflicts": "Zie runtime constraint solver",
+      "safety": "onderdeel load_mode wanneer lokale syntax bevestigd",
+      "estimated_test_seconds": null,
+      "source": "https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md",
+      "status": "deferred_or_unavailable"
+    },
+    {
+      "name": "context_checkpoint",
+      "meaning": "Checkpoints",
+      "flags": [
+        "--ctx-checkpoints",
+        "--swa-checkpoints"
+      ],
+      "detected": [],
+      "quality_class": "A",
+      "requirements": "v1 uit wegens potentiële duplicatie",
+      "conflicts": "Zie runtime constraint solver",
+      "safety": "v1 uit wegens potentiële duplicatie",
+      "estimated_test_seconds": null,
+      "source": "https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md",
+      "status": "deferred_or_unavailable"
+    },
+    {
+      "name": "prefix_cache",
+      "meaning": "Prefix caching",
+      "flags": [
+        "--cache-prompt",
+        "--cache-ram"
+      ],
+      "detected": [],
+      "quality_class": "B",
+      "requirements": "v1 request cold/warm apart; RAM-cache uit",
+      "conflicts": "Zie runtime constraint solver",
+      "safety": "v1 request cold/warm apart; RAM-cache uit",
+      "estimated_test_seconds": null,
+      "source": "https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md",
+      "status": "deferred_or_unavailable"
+    },
+    {
+      "name": "numa",
+      "meaning": "NUMA",
+      "flags": [
+        "--numa"
+      ],
+      "detected": [],
+      "quality_class": "A",
+      "requirements": "uitgesteld: NUMA/CPU-affiniteit-interacties",
+      "conflicts": "Zie runtime constraint solver",
+      "safety": "uitgesteld: NUMA/CPU-affiniteit-interacties",
+      "estimated_test_seconds": null,
+      "source": "https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md",
+      "status": "deferred_or_unavailable"
+    },
+    {
+      "name": "compile",
+      "meaning": "Compilers, LTO, PGO, SIMD, andere backends",
+      "flags": [],
+      "detected": [],
+      "quality_class": "B",
+      "requirements": "uitgesteld: geen builds/downloads",
+      "conflicts": "Zie runtime constraint solver",
+      "safety": "uitgesteld: geen builds/downloads",
+      "estimated_test_seconds": null,
+      "source": "https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md",
+      "status": "deferred_or_unavailable"
+    },
+    {
+      "name": "system",
+      "meaning": "ZRAM, Zswap, HugePages, scheduler, energieprofielen",
+      "flags": [],
+      "detected": [],
+      "quality_class": "A",
+      "requirements": "uitgesteld: geen systeemwijzigingen",
+      "conflicts": "Zie runtime constraint solver",
+      "safety": "uitgesteld: geen systeemwijzigingen",
+      "estimated_test_seconds": null,
+      "source": "https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md",
+      "status": "deferred_or_unavailable"
+    },
+    {
+      "name": "other_hw",
+      "meaning": "NPU, TPU, FPGA, remote, Apple, Intel, NVIDIA",
+      "flags": [],
+      "detected": [],
+      "quality_class": "B",
+      "requirements": "adapters nog niet geïmplementeerd",
+      "conflicts": "Zie runtime constraint solver",
+      "safety": "adapters nog niet geïmplementeerd",
+      "estimated_test_seconds": null,
+      "source": "https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md",
+      "status": "deferred_or_unavailable"
+    },
+    {
+      "name": "kv_offload",
+      "meaning": "KV-cacheplaatsing",
+      "flags": [
+        "--kv-offload",
+        "--no-kv-offload"
+      ],
+      "detected": [],
+      "quality_class": "B",
+      "requirements": "GPU en per-layer KV-budget",
+      "conflicts": "Zie runtime constraint solver",
+      "safety": "Preflight + afzonderlijke supervisor",
+      "estimated_test_seconds": "afgeleid uit eerdere duur",
+      "source": "https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md",
+      "status": "deferred_or_unavailable"
+    },
+    {
+      "name": "op_offload",
+      "meaning": "Host tensoroperaties offloaden",
+      "flags": [
+        "--op-offload",
+        "--no-op-offload"
+      ],
+      "detected": [],
+      "quality_class": "B",
+      "requirements": "expliciet aan/uit",
+      "conflicts": "Zie runtime constraint solver",
+      "safety": "Preflight + afzonderlijke supervisor",
+      "estimated_test_seconds": "afgeleid uit eerdere duur",
+      "source": "https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md",
+      "status": "deferred_or_unavailable"
+    },
+    {
+      "name": "lazy_mode",
+      "meaning": "Lazy tensor loading",
+      "flags": [
+        "--lazy-mode"
+      ],
+      "detected": [],
+      "quality_class": "A",
+      "requirements": "alleen mmap; volledige hostreserve",
+      "conflicts": "Zie runtime constraint solver",
+      "safety": "Preflight + afzonderlijke supervisor",
+      "estimated_test_seconds": "afgeleid uit eerdere duur",
+      "source": "https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md",
+      "status": "deferred_or_unavailable"
+    },
+    {
+      "name": "n_cpu_moe",
+      "meaning": "Experts eerste N lagen op CPU",
+      "flags": [
+        "--n-cpu-moe"
+      ],
+      "detected": [],
+      "quality_class": "B",
+      "requirements": "geverifieerde expert-tensornamen",
+      "conflicts": "Zie runtime constraint solver",
+      "safety": "Preflight + afzonderlijke supervisor",
+      "estimated_test_seconds": "afgeleid uit eerdere duur",
+      "source": "https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md",
+      "status": "deferred_or_unavailable"
+    },
+    {
+      "name": "draft_max",
+      "meaning": "MTP draftlengte",
+      "flags": [
+        "--spec-draft-n-max"
+      ],
+      "detected": [],
+      "quality_class": "B",
+      "requirements": "alleen MTP",
+      "conflicts": "Zie runtime constraint solver",
+      "safety": "Preflight + afzonderlijke supervisor",
+      "estimated_test_seconds": "afgeleid uit eerdere duur",
+      "source": "https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md",
+      "status": "deferred_or_unavailable"
+    },
+    {
+      "name": "draft_ubatch",
+      "meaning": "MTP microbatch",
+      "flags": [
+        "--spec-draft-n-ubatch"
+      ],
+      "detected": [],
+      "quality_class": "B",
+      "requirements": "alleen MTP",
+      "conflicts": "Zie runtime constraint solver",
+      "safety": "Preflight + afzonderlijke supervisor",
+      "estimated_test_seconds": "afgeleid uit eerdere duur",
+      "source": "https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md",
+      "status": "deferred_or_unavailable"
+    },
+    {
+      "name": "draft_device",
+      "meaning": "MTP device",
+      "flags": [
+        "--spec-draft-device",
+        "--device-draft"
+      ],
+      "detected": [],
+      "quality_class": "B",
+      "requirements": "uitgesteld voor gebundelde MTP: targetmodel wordt gedeeld",
+      "conflicts": "Zie runtime constraint solver",
+      "safety": "uitgesteld voor gebundelde MTP: targetmodel wordt gedeeld",
+      "estimated_test_seconds": null,
+      "source": "https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md",
+      "status": "deferred_or_unavailable"
+    },
+    {
+      "name": "draft_threads",
+      "meaning": "MTP threads",
+      "flags": [
+        "--spec-draft-threads",
+        "--threads-draft"
+      ],
+      "detected": [],
+      "quality_class": "B",
+      "requirements": "affinity begrensd",
+      "conflicts": "Zie runtime constraint solver",
+      "safety": "Preflight + afzonderlijke supervisor",
+      "estimated_test_seconds": "afgeleid uit eerdere duur",
+      "source": "https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md",
+      "status": "deferred_or_unavailable"
+    }
+  ]
+}

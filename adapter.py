@@ -1,0 +1,245 @@
+"""Local llama.cpp adapter; native completion timings plus separate chat smoke tests."""
+import os, pathlib, re, subprocess, time, socket, secrets, json, urllib.request, urllib.error, sys, signal, statistics
+from catalog import has,first,metrics
+from guard import atomic,identity
+P=pathlib.Path; ROOT=P(__file__).resolve().parent
+
+def probe(binary,arg,timeout=12):
+    env={'HOME':os.path.expanduser('~'),'PATH':'/usr/local/bin:/usr/bin:/bin','LANG':'C','LC_ALL':'C'}
+    p=subprocess.Popen([str(binary),arg],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,env=env,start_new_session=True)
+    try: out,_=p.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        os.killpg(p.pid,signal.SIGKILL); p.communicate(); raise TimeoutError(f'{arg} timeout')
+    if p.returncode: raise RuntimeError(f'{arg} exit {p.returncode}: {out[-2000:].decode(errors="replace")}')
+    return out.decode(errors='replace')
+
+def detect_device(listtext,snap):
+    cards=[g for g in snap['gpus'] if g['vendor']=='0x1002' and g['driver']=='amdgpu' and not g['connectors'] and g['vram_total'] and g['vram_total']>=4*1024**3 and g['vram_used'] is not None and g['gtt_used'] is not None and g['gtt_total'] is not None]
+    # Match exact Vulkan device identifier with reported total memory and AMD/Radeon name.
+    candidates=[]
+    for line in listtext.splitlines():
+        m=re.match(r'\s*(Vulkan\d+)\s*:\s*(.+)',line)
+        if not m or not re.search(r'AMD|Radeon',m[2],re.I): continue
+        total=re.search(r'(\d+(?:\.\d+)?)\s*(MiB|GiB|MB|GB)\b',m[2],re.I)
+        if not total: continue
+        unit=total[2].lower(); val=float(total[1])*(1024**3 if unit=='gib' else 1024**2 if unit=='mib' else 10**9 if unit=='gb' else 10**6)
+        match=[g for g in cards if abs(val-g['vram_total'])<g['vram_total']*.12]
+        if len(match)==1: candidates.append(dict(match[0],engine_device=m[1],engine_description=m[2]))
+    # Never infer device identity from index or a single unlabelled GPU.
+    return candidates[0] if len(candidates)==1 else None
+
+def require_flags(helptext):
+    needed=['--model','--host','--port','--ctx-size','--parallel','--threads','--threads-batch','--batch-size','--ubatch-size','--device','--no-kv-offload','--cache-type-k','--cache-type-v','--no-context-shift','--no-repack']
+    missing=[f for f in needed if not has(helptext,f)]
+    if not first(helptext,['--n-gpu-layers','--gpu-layers']): missing.append('--n-gpu-layers / --gpu-layers')
+    if not first(helptext,['--load-mode','--mmap']): missing.append('--load-mode / --mmap')
+    if not has(helptext,'--cache-ram'): missing.append('--cache-ram (cache duplicatie expliciet beperken)')
+    if not first(helptext,['--ctx-checkpoints','--swa-checkpoints']): missing.append('--ctx-checkpoints / --swa-checkpoints')
+    if missing: raise RuntimeError('Build mist vereiste expliciete opties: '+', '.join(missing))
+
+def build_command(binary,helptext,model,c,ctx,gpu,port,key):
+    require_flags(helptext)
+    precision=c.get('kv_cache','q8_0')
+    if precision not in ('q8_0','f16'): raise ValueError('KV precision not approved')
+    cmd=[str(binary),'--model',model['path'],'--host','127.0.0.1','--port',str(port),'--ctx-size',str(ctx),'--parallel','1','--threads',str(c['threads']),'--threads-batch',str(c['threads_batch']),'--batch-size',str(c['batch']),'--ubatch-size',str(c['ubatch']),'--device',gpu['engine_device'] if c['gpu_layers'] else 'none',first(helptext,['--n-gpu-layers','--gpu-layers']),str(c['gpu_layers']),'--cache-type-k',precision,'--cache-type-v',precision,'--no-context-shift','--flash-attn',c['flash'],'--repack' if c.get('repack') else '--no-repack','--cache-ram','0',first(helptext,['--ctx-checkpoints','--swa-checkpoints']),'0']
+    if not c.get('kv_offload'): cmd+=['--no-kv-offload']
+    elif has(helptext,'--kv-offload'): cmd+=['--kv-offload']
+    # Older builds default to KV offload on. exec_checked removes env overrides.
+    load=c.get('load_mode','mmap')
+    if load not in ('mmap','none','dio'): raise ValueError('unsafe load mode')
+    if has(helptext,'--load-mode'): cmd+=['--load-mode',load]
+    elif load=='none': cmd+=['--no-mmap']
+    elif load=='mmap': cmd+=['--mmap']
+    else: raise ValueError('direct IO not exposed')
+    if has(helptext,'--fit') and re.search(r'--fit[^\n]*(?:on.*off|off.*on)',helptext): cmd+=['--fit','off']
+    if has(helptext,'--slots'): cmd+=['--slots']
+    if has(helptext,'--no-webui'): cmd+=['--no-webui']
+    if has(helptext,'--api-key'): cmd+=['--api-key',key]
+    if has(helptext,'--op-offload') and c.get('op_offload',True): cmd+=['--op-offload']
+    elif not c.get('op_offload',True): cmd+=['--no-op-offload']
+    if c.get('cpu_moe'): cmd+=['--cpu-moe']
+    elif c.get('n_cpu_moe'): cmd+=['--n-cpu-moe',str(c['n_cpu_moe'])]
+    if c.get('moe_cache'): cmd+=['--moe-cache-mib',str(c['moe_cache'])]
+    if c.get('host_buffer') is False: cmd+=['--no-host']
+    if 'lazy_mode' in c: cmd+=['--lazy-mode',c['lazy_mode']]
+    if 'poll' in c: cmd+=['--poll',str(c['poll'])]
+    if 'poll_batch' in c: cmd+=['--poll-batch',str(c['poll_batch'])]
+    spec=c.get('speculative','none')
+    if spec not in ('none','draft-mtp'): raise ValueError('unknown speculative mode')
+    if has(helptext,'--spec-type'): cmd+=['--spec-type',spec]
+    if spec=='draft-mtp':
+        from catalog import mtp_capable
+        if not mtp_capable(helptext,model): raise RuntimeError('No verified bundled MTP capability')
+        cmd+=['--spec-draft-n-max',str(c['draft_max'])]
+        if has(helptext,'--spec-draft-n-min'): cmd+=['--spec-draft-n-min','1']
+        if has(helptext,'--spec-draft-sampling'): cmd+=['--spec-draft-sampling','greedy']
+        if 'draft_ubatch' in c: cmd+=['--spec-draft-n-ubatch',str(c['draft_ubatch'])]
+        if 'draft_threads' in c: cmd +=[first(helptext,['--spec-draft-threads','--threads-draft']),str(c['draft_threads'])]
+        # Draft precision can affect acceptance, but target KV stays fixed. Use reference precision
+        # where exposed. Memory preflight reserves the more expensive F16 draft if not exposed.
+        for flags in (['--spec-draft-type-k','--cache-type-k-draft'],['--spec-draft-type-v','--cache-type-v-draft']):
+            f=first(helptext,flags)
+            if f: cmd += [f,precision]
+    return cmd
+
+def free_port():
+    with socket.socket() as s: s.bind(('127.0.0.1',0)); return s.getsockname()[1]
+
+class GuardClient:
+    def __init__(self,directory,command,cpus,cap,deadline,wall,gpu_pci=None,minimum_ram=0):
+        self.dir=P(directory); self.dir.mkdir(mode=0o700,parents=True,exist_ok=False)
+        self.cfg={'unit':'inference-autotuner-'+secrets.token_hex(10)+'.service','command':command,'cpus':cpus,'memory_max':cap,'cpu_quota':len(cpus)*100,'deadline_mono':deadline,'deadline_wall':wall,'gpu_pci':gpu_pci,'minimum_ram':minimum_ram,'parent_pid':os.getpid(),'parent_identity':identity(os.getpid())}
+        for k,name in [('config_file','guard-config.json'),('status_file','guard-status.json'),('log_file','server.log'),('telemetry_file','telemetry.jsonl'),('stop_file','STOP'),('cgroup_file','cgroup-path.txt')]: self.cfg[k]=str(self.dir/name)
+        atomic(self.cfg['config_file'],self.cfg); self.proc=None
+    def start(self):
+        self.proc=subprocess.Popen([sys.executable,str(ROOT/'guard.py'),self.cfg['config_file']],start_new_session=True)
+    def state(self):
+        try: return json.loads(P(self.cfg['status_file']).read_text())
+        except (OSError,ValueError): return {}
+    def assert_running(self):
+        s=self.state()
+        if self.proc is None or self.proc.poll() is not None or s.get('state') in ('error','unsafe','timeout','interrupted','stopped','exited'): raise RuntimeError('Watchdog/engine gestopt: '+str(s))
+        if s.get('updated') and time.time()-s['updated']>8: raise RuntimeError('Watchdog heartbeat ontbreekt')
+        if time.monotonic()>=self.cfg['deadline_mono']: raise TimeoutError('Experimentdeadline')
+    def close(self):
+        if self.proc is None: return {'state':'not_started','cleanup_confirmed':True}
+        P(self.cfg['stop_file']).touch()
+        try: self.proc.wait(timeout=18)
+        except subprocess.TimeoutExpired:
+            # Never kill the watchdog before it has had a chance to stop the unit.
+            self.proc.terminate()
+            try: self.proc.wait(timeout=7)
+            except subprocess.TimeoutExpired: return dict(self.state(),cleanup_confirmed=False,reason='Watchdog afsluiting niet bevestigd; RuntimeMaxSec blijft actief')
+        return self.state()
+
+class Server:
+    def __init__(self,port,secret,guard,ctx,speculative=False):
+        self.url=f'http://127.0.0.1:{port}'; self.secret=secret; self.guard=guard; self.ctx=ctx; self.speculative=speculative; self.opener=urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    def request(self,path,payload=None,stream=False,limit=120):
+        self.guard.assert_running(); remaining=self.guard.cfg['deadline_mono']-time.monotonic()
+        if remaining<=0: raise TimeoutError('Experimentdeadline')
+        req=urllib.request.Request(self.url+path,data=None if payload is None else json.dumps(payload).encode(),headers={'Content-Type':'application/json','Authorization':'Bearer '+self.secret})
+        res=self.opener.open(req,timeout=max(.2,min(remaining,limit)))
+        if stream: return res
+        with res:
+            data=res.read(16*1024**2+1)
+            if len(data)>16*1024**2: raise RuntimeError('Onredelijk grote API-response')
+            return json.loads(data)
+    def wait(self):
+        while True:
+            self.guard.assert_running()
+            if not P(self.guard.cfg['cgroup_file']).exists(): time.sleep(.25); continue
+            try:
+                h=self.request('/health',limit=2)
+                if h.get('status')=='ok': break
+            except (OSError,ValueError,urllib.error.URLError): pass
+            time.sleep(.3)
+        slots=self.request('/slots',limit=5)
+        if not isinstance(slots,list) or len(slots)!=1 or slots[0].get('n_ctx')!=self.ctx: raise RuntimeError(f'Exacte contextcapaciteit niet bevestigd via /slots: {slots}')
+        return {'slots':slots,'context_verified':True}
+    def tokens(self,prompt,add_special=True):
+        result=self.request('/tokenize',{'content':prompt,'add_special':add_special}); t=result.get('tokens')
+        if not isinstance(t,list) or not t or not all(isinstance(x,int) for x in t): raise RuntimeError('Tokenizer-resultaat ongeldig')
+        return t
+    def bench_prompt(self,n):
+        # Same deterministic text and token prefix across configs; exact token count.
+        text='A structured technical archive follows. Each record describes a different observation.\n'+''.join(f'Record {i:05d}: an instrument measures temperature, pressure, throughput, memory usage and elapsed time. The observation is independent of the previous record.\n' for i in range(max(32,n//17+20)))
+        ids=self.tokens(text)
+        if len(ids)<n: raise RuntimeError('Benchmarkprompt niet lang genoeg')
+        return ids[:n]
+    def completion(self,ids,n=64,warm=False,measure=True):
+        payload={'prompt':ids,'n_predict':n,'temperature':0.0,'seed':74123,'top_k':1,'top_p':1.0,'min_p':0.0,'repeat_penalty':1.0,'ignore_eos':True,'cache_prompt':warm,'stream':True,'return_tokens':True}
+        start=time.monotonic(); first_chunk=None; final=None; chunks=0; token_ids=[]
+        with self.request('/completion',payload,stream=True,limit=150) as res:
+            while True:
+                raw=res.readline(1024*1024+1)
+                if not raw: break
+                self.guard.assert_running()
+                if len(raw)>1024*1024: raise RuntimeError('SSE-regel te groot')
+                if not raw.startswith(b'data:'): continue
+                v=raw[5:].strip()
+                if v==b'[DONE]': break
+                j=json.loads(v)
+                if j.get('error'): raise RuntimeError(str(j['error']))
+                if not j.get('stop'):
+                    ids_chunk=j.get('tokens') or []
+                    if not isinstance(ids_chunk,list) or any(type(t) is not int or t<0 for t in ids_chunk): raise RuntimeError('Ongeldige ruwe outputtoken-ID')
+                    token_ids.extend(ids_chunk)
+                if j.get('content') or j.get('tokens'):
+                    chunks+=1
+                    if first_chunk is None: first_chunk=time.monotonic()-start
+                if j.get('stop') or 'timings' in j: final=j
+        wall=time.monotonic()-start
+        if final is None or not isinstance(final.get('timings'),dict): raise RuntimeError('Geen native eindtimings')
+        t=final['timings']; p=t.get('prompt_n'); g=t.get('predicted_n'); cache=t.get('cache_n',0)
+        if final.get('truncated') is not False: raise RuntimeError('Geen expliciete bevestiging dat truncatie afwezig was')
+        if type(p) is not int or type(g) is not int or type(cache) is not int or p<0 or cache<0 or p+cache!=len(ids) or (not warm and cache!=0) or g!=n or len(token_ids)!=g: raise RuntimeError(f'Tokenboekhouding wijkt af: prompt={p}, cache={cache}, output={g}, verwacht={len(ids)}/{n}')
+        if final.get('tokens_predicted',g)!=g: raise RuntimeError('Outputteller wijkt af van native timings')
+        usage=final.get('usage') or {}
+        if usage.get('completion_tokens',g)!=g or usage.get('prompt_tokens',len(ids))!=len(ids): raise RuntimeError('API-usage wijkt af van native timings')
+        dn=t.get('draft_n',0); da=t.get('draft_n_accepted',0)
+        if type(dn) is not int or type(da) is not int or not 0<=da<=min(dn,g): raise RuntimeError('Ongeldige speculative acceptance-tellers')
+        if self.speculative and measure and n>=64 and dn<=0: raise RuntimeError('MTP niet actief: geen echte drafttokens gemeten')
+        if not self.speculative and (dn or da): raise RuntimeError('Onverwacht speculative decoding actief')
+        if warm and measure and cache==0: raise RuntimeError('Geen aantoonbaar prefix-cachehergebruik')
+        pm=t.get('prompt_ms'); gm=t.get('predicted_ms')
+        if not isinstance(pm,(float,int)) or not isinstance(gm,(float,int)) or pm<=0 or gm<=0 or first_chunk is None: raise RuntimeError('Ongeldige timing')
+        if not all(__import__('math').isfinite(x) for x in (pm,gm,wall,first_chunk)): raise RuntimeError('Niet-eindige timing')
+        return {'gen':g*1000/gm,'prefill':p*1000/pm,'ttft':first_chunk,'wall':wall,'prompt_tokens':p,'cached_tokens':cache,'total_prompt_tokens':p+cache,'generated_tokens':g,'stream_chunks':chunks,'stream_token_count':len(token_ids),'token_ids_sha256':__import__('hashlib').sha256(json.dumps(token_ids).encode()).hexdigest(),'draft_n':dn,'draft_n_accepted':da,'acceptance_rate':da/dn if dn else None,'timings':t}
+    def quality(self,deadline):
+        tests=[('arithmetic','Calculate 137 * 19. Return only the integer, no explanation.','2603'),('instruction','Return exactly this string, with no punctuation or quotes: QUARTZ-739','QUARTZ-739'),('rust','Return only a Rust function named twice that takes x: i32 and returns i32, with body x * 2. No Markdown.','rust'),('logic','All Daxes are Mips. No Mips are Rols. Can any Dax be a Rol? Return only NO or YES.','NO'),('refactor','Refactor the Rust function fn positive(x: i32) -> bool { if x > 0 { true } else { false } } into a function with one Boolean expression. Return only the Rust function.','refactor')]
+        filler=' '.join(f'Entry {i} records a normal observation of a weather instrument.' for i in range(160))
+        tests.append(('recall','The access code for this archive is NEBULA-4831. '+filler+'\nWhat is the access code? Return only the exact code.','NEBULA-4831'))
+        out=[]
+        for name,p,expected in tests:
+            if time.monotonic()+12>deadline: out.append({'name':name,'status':'not_run'}); continue
+            try:
+                j=self.request('/v1/chat/completions',{'messages':[{'role':'user','content':p}],'temperature':0,'seed':74123,'max_tokens':384,'stream':False},limit=min(100,max(1,deadline-time.monotonic())))
+                c=j['choices'][0]; msg=c['message']; text=msg.get('content') or ''; clean=text.strip().strip('`').strip()
+                if expected=='rust': passed=bool(re.fullmatch(r'(?:rust\s*)?fn\s+twice\s*\(\s*x\s*:\s*i32\s*\)\s*->\s*i32\s*\{\s*x\s*\*\s*2\s*\}',clean,re.S))
+                elif expected=='refactor': passed=bool(re.fullmatch(r'(?:rust\s*)?fn\s+positive\s*\(\s*x\s*:\s*i32\s*\)\s*->\s*bool\s*\{\s*x\s*>\s*0\s*\}',clean,re.S))
+                else: passed=clean==expected
+                passed=passed and c.get('finish_reason')=='stop'
+                if name=='recall': passed=passed and (j.get('usage') or {}).get('prompt_tokens',0)>=1000
+                out.append({'name':name,'status':'pass' if passed else 'fail','finish_reason':c.get('finish_reason'),'usage':j.get('usage'),'output':text[:1000],'reasoning_present':bool(msg.get('reasoning_content'))})
+            except Exception as e: out.append({'name':name,'status':'error','error':str(e)[:500]}); self.guard.assert_running()
+        # Tool use only inspected, never executed. Optional API support is reported separately.
+        if time.monotonic()+15<deadline:
+            try:
+                j=self.request('/v1/chat/completions',{'messages':[{'role':'user','content':'Call get_value with key alpha. Do not invent a result.'}],'tools':[{'type':'function','function':{'name':'get_value','description':'Get a value','parameters':{'type':'object','properties':{'key':{'type':'string'}},'required':['key']}}}],'tool_choice':'auto','temperature':0,'seed':74123,'max_tokens':384},limit=min(90,max(1,deadline-time.monotonic())))
+                calls=j['choices'][0]['message'].get('tool_calls') or []; ok=any(x['function']['name']=='get_value' and json.loads(x['function']['arguments'])=={'key':'alpha'} for x in calls)
+                ok=ok and j['choices'][0].get('finish_reason') in ('stop','tool_calls'); out.append({'name':'tool_use','status':'pass' if ok else 'fail','calls':calls})
+            except Exception as e: out.append({'name':'tool_use','status':'error','error':str(e)[:500]}); self.guard.assert_running()
+        else: out.append({'name':'tool_use','status':'not_run'})
+        return out
+
+def log_evidence(path,config):
+    # Initialization evidence is at the beginning; keep the end too for runtime errors.
+    with open(path,'rb') as f:
+        start=f.read(4*1024**2); f.seek(0,2); f.seek(max(0,f.tell()-250000)); end=f.read()
+    text=(start+b'\n'+end).decode(errors='replace')
+    off=re.findall(r'offloaded\s+(\d+)\s*/\s*(\d+)\s+layers',text,re.I)
+    repeating=re.findall(r'offloading\s+(\d+)\s+repeating layers',text,re.I)
+    output=bool(re.search(r'offloading output layer to GPU',text,re.I))
+    precision=re.escape(config.get('kv_cache','q8_0'))
+    # Actual cache allocation, not just requested CLI args. Require both types.
+    kv=bool(re.search(r'K\s*\('+precision+r'\)',text,re.I) and re.search(r'V\s*\('+precision+r'\)',text,re.I)) or bool(re.search(r'type_k\s*=\s*[\'\"]?'+precision+r'\b',text,re.I) and re.search(r'type_v\s*=\s*[\'\"]?'+precision+r'\b',text,re.I))
+    # Primary model is loaded first. Do not confuse a second (draft) model with target placement.
+    primary=off[0] if off else None; rep=int(repeating[0]) if repeating else None; requested=config['gpu_layers']
+    if requested:
+        logged,total=map(int,primary) if primary else (-1,0)
+        expected=min(requested,total)
+        # Accept +/- one ONLY with matching repeating/output evidence, including legacy accounting.
+        gpu_verified=bool(primary and (logged==expected or (output and rep is not None and logged==rep+1 and rep==requested) or (output and rep is not None and logged==rep and rep+1==requested)))
+    else: gpu_verified=not primary or int(primary[0])==0
+    gpu_kv=any(float(v)>0 for v in re.findall(r'\b(?:Vulkan\d+|CUDA\d+|ROCm\d+|HIP\d+)\s+KV buffer size\s*=\s*(\d+(?:\.\d+)?)',text,re.I))
+    cpu_kv=bool(re.search(r'\bCPU(?:_Mapped)?\s+KV buffer size',text,re.I))
+    # KV may have no dense attention in a GPU layer, so absence of GPU buffer is not by itself a mismatch.
+    actual={}
+    for k in ('n_batch','n_ubatch','n_threads','n_threads_batch'):
+        matches=re.findall(r'(?<![\w])'+k+r'\s*=\s*(\d+)',text)
+        if matches: actual[k]=int(matches[0])
+    checks={'n_batch':'batch','n_ubatch':'ubatch','n_threads':'threads','n_threads_batch':'threads_batch'}
+    mismatches={k:{'requested':config[v],'logged':actual[k]} for k,v in checks.items() if k in actual and actual[k]!=config[v]}
+    if not config.get('kv_offload') and gpu_kv and config.get('speculative','none')=='none': mismatches['kv_offload']={'requested':False,'logged':'GPU KV buffer'}
+    return {'offloaded_layers':primary,'repeating_layers':rep,'output_layer_offloaded':output,'gpu_placement_verified':gpu_verified,'kv_precision':config.get('kv_cache','q8_0'),'kv_precision_log_evidence':kv,'gpu_kv_buffer_logged':gpu_kv,'cpu_kv_buffer_logged':cpu_kv,'logged_runtime_values':actual,'runtime_mismatches':mismatches,'log_excerpt':'\n'.join(x for x in text.splitlines() if re.search(r'n_ctx\b|n_batch\b|n_ubatch\b|flash_attn|offload|KV buffer|K \(|V \(|type_k|type_v|repack|draft|lazy|mmap|moe.cache',x,re.I))[-8000:]}

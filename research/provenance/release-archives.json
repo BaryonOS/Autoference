@@ -1,0 +1,229 @@
+{
+  "schema_version": "1.0",
+  "project": "Autoference",
+  "inspection_date": "2026-12-07",
+  "archives": [
+    {
+      "version": "0.1.0",
+      "filename": "InferenceAutotuner-v0.1.0.zip",
+      "bytes": 52639,
+      "sha256": "a21a7c9069c96fefe95fc9162c0ad6298001644f7b53ad9683e6c903c0619b33",
+      "crc_verification": "passed",
+      "members": [
+        {
+          "archive_path": "InferenceAutotuner/LICENSE",
+          "bytes": 1099,
+          "sha256": "8a84af1aeb2aa6989ec74b06ad65da60d6e65d43b38422a1059a08149af7bb7b",
+          "git_blob_sha1": "def3f8f8799697364370e00a5e29c8d138b412a1",
+          "import_path": null
+        },
+        {
+          "archive_path": "InferenceAutotuner/README.md",
+          "bytes": 18889,
+          "sha256": "1a5d2d117b11cb8e5aa284788c479b96d4791a2288e034653a73b6b27e1dc709",
+          "git_blob_sha1": "40bffb52346f87bd760cdc0ebfc6cd215b7b3319",
+          "import_path": null
+        },
+        {
+          "archive_path": "InferenceAutotuner/TEST-RESULTS.txt",
+          "bytes": 2257,
+          "sha256": "fbf165b3a1523d80b11e9d53e40eb245c833ea289120c61e16df1221fa3156ac",
+          "git_blob_sha1": "4aa5226fd74916c69ebaab4dd920ebdb184683a6",
+          "import_path": null
+        },
+        {
+          "archive_path": "InferenceAutotuner/adapter.py",
+          "bytes": 16078,
+          "sha256": "cd4fece2888e2f3e9b136b770d9082345310b49753a212ee4aeccbec8b6e3ebc",
+          "git_blob_sha1": "2c1630bfa80a7e59effb185674e1351088b15c82",
+          "import_path": null
+        },
+        {
+          "archive_path": "InferenceAutotuner/autotune.py",
+          "bytes": 33731,
+          "sha256": "6114a3bbe025d6e1599222c10c484d7f1d0551b3e54d26a0127947833cc4057d",
+          "git_blob_sha1": "32247da492b74ae426b9223992560b71a90c55c3",
+          "import_path": null
+        },
+        {
+          "archive_path": "InferenceAutotuner/catalog-template.json",
+          "bytes": 12549,
+          "sha256": "95e5bffe272a904a7445b5c31a53bf1a2c257d44ecf4437dc15c716f92fa47c9",
+          "git_blob_sha1": "1176e86482705bcd052e7c9dba2ba35e2d951c22",
+          "import_path": null
+        },
+        {
+          "archive_path": "InferenceAutotuner/catalog.py",
+          "bytes": 10506,
+          "sha256": "50a6fbdd4c1af257476c62a90bf7ad1ee3fa0436a5daf4ba711341e555193b4b",
+          "git_blob_sha1": "a220377b07ece5f6a9ff940e7ba356c354031f2a",
+          "import_path": null
+        },
+        {
+          "archive_path": "InferenceAutotuner/database.py",
+          "bytes": 2490,
+          "sha256": "9fe09b29505cb87e03bb00c2adacf364a60a54e18d728d1336105009999eb439",
+          "git_blob_sha1": "0bfd93e347796e660838b364e27fa8fa2bbf6fde",
+          "import_path": null
+        },
+        {
+          "archive_path": "InferenceAutotuner/exec_checked.py",
+          "bytes": 1570,
+          "sha256": "be5c44720530212d3889c06a57444488c8652ebee19d823bd21cd62adc8d578a",
+          "git_blob_sha1": "8ad888a8c943c7f57b82ab35dbac6144c4e3f5ad",
+          "import_path": null
+        },
+        {
+          "archive_path": "InferenceAutotuner/gguf.py",
+          "bytes": 10514,
+          "sha256": "4b88cf72d99e34844f024ace24edc31fdc38376af9f69930a6f2da2877803895",
+          "git_blob_sha1": "42a3749a2104056c95597fe24b533f7607e88197",
+          "import_path": null
+        },
+        {
+          "archive_path": "InferenceAutotuner/guard.py",
+          "bytes": 7067,
+          "sha256": "80bce9d1b9822f6c36fb3e4139c6aaf209a9bc9935fbb8e3342b2ddcc0f97d56",
+          "git_blob_sha1": "b8c52d9d36eacbc050b813fb1555491da535d75f",
+          "import_path": null
+        },
+        {
+          "archive_path": "InferenceAutotuner/hardware.py",
+          "bytes": 10041,
+          "sha256": "2a833cd0dbff5ddf32a5ecc9cb93fd9d0177f51c735d1b1deb536e02f3d5c0e7",
+          "git_blob_sha1": "b84d2c0787017ef54aed782023aa780434f8aa89",
+          "import_path": null
+        },
+        {
+          "archive_path": "InferenceAutotuner/tests/test_autotuner.py",
+          "bytes": 14055,
+          "sha256": "cb86cfa93fe0948be17da3d287782f1c77c0382df8b981b58ba0d109481bdf22",
+          "git_blob_sha1": "916d1f9bce0ae85b8116241ddc34ee177b4e6bb3",
+          "import_path": null
+        }
+      ]
+    },
+    {
+      "version": "0.1.1",
+      "filename": "InferenceAutotuner-v0.1.1.zip",
+      "bytes": 68222,
+      "sha256": "660069091fdb3f9b218f50e1d322c589714f8f2019cd3297732a80e5c4466dae",
+      "crc_verification": "passed",
+      "members": [
+        {
+          "archive_path": "InferenceAutotuner/LICENSE",
+          "bytes": 1099,
+          "sha256": "8a84af1aeb2aa6989ec74b06ad65da60d6e65d43b38422a1059a08149af7bb7b",
+          "git_blob_sha1": "def3f8f8799697364370e00a5e29c8d138b412a1",
+          "import_path": "LICENSE"
+        },
+        {
+          "archive_path": "InferenceAutotuner/README.md",
+          "bytes": 17820,
+          "sha256": "41f225b0bc2392ca243b3bea0523365b2d1083f37c43a293092e0814b9235f3e",
+          "git_blob_sha1": "a42d2bb9d2a5c846953b97a0c87a7249628cc300",
+          "import_path": null
+        },
+        {
+          "archive_path": "InferenceAutotuner/TEST-RESULTS.txt",
+          "bytes": 3172,
+          "sha256": "10f462713e0f10ef726664cb9277af62ec776f44a337fee2b1cead31062933c7",
+          "git_blob_sha1": "f799febda2269fa8f4ac30b96b90196d8f65531a",
+          "import_path": "TEST-RESULTS.txt"
+        },
+        {
+          "archive_path": "InferenceAutotuner/adapter.py",
+          "bytes": 21213,
+          "sha256": "3eb6c8c003cf575c9cdf086db65a0f326d5edb004e155b748c9b0029d454026c",
+          "git_blob_sha1": "a6215e96aedefaafb9a5f6a4142811fd2f7da2f1",
+          "import_path": "adapter.py"
+        },
+        {
+          "archive_path": "InferenceAutotuner/autotune.py",
+          "bytes": 40946,
+          "sha256": "97e754da85227a39e61e3c39a8ae9e969d01e4fbd482098cae490b403603cc97",
+          "git_blob_sha1": "c584655bd57d9eb57683a21c023c9df6ea17aa7b",
+          "import_path": "autotune.py"
+        },
+        {
+          "archive_path": "InferenceAutotuner/catalog-template.json",
+          "bytes": 18101,
+          "sha256": "7725fddf02e867f5a85bfd40741132518febb60309dea11c51c88ab6e3beec57",
+          "git_blob_sha1": "a83ac227debc86752c68245b5ec2909c778b1c61",
+          "import_path": "catalog-template.json"
+        },
+        {
+          "archive_path": "InferenceAutotuner/catalog.py",
+          "bytes": 19698,
+          "sha256": "5c7c9275ce07755924e7e810a0e9fe14f91ac96f8e2cfa2dfd1b2834fa028c7d",
+          "git_blob_sha1": "10a099982237774a5292ea2b3a9592636ac8d94c",
+          "import_path": "catalog.py"
+        },
+        {
+          "archive_path": "InferenceAutotuner/database.py",
+          "bytes": 2490,
+          "sha256": "9fe09b29505cb87e03bb00c2adacf364a60a54e18d728d1336105009999eb439",
+          "git_blob_sha1": "0bfd93e347796e660838b364e27fa8fa2bbf6fde",
+          "import_path": "database.py"
+        },
+        {
+          "archive_path": "InferenceAutotuner/exec_checked.py",
+          "bytes": 1570,
+          "sha256": "be5c44720530212d3889c06a57444488c8652ebee19d823bd21cd62adc8d578a",
+          "git_blob_sha1": "8ad888a8c943c7f57b82ab35dbac6144c4e3f5ad",
+          "import_path": "exec_checked.py"
+        },
+        {
+          "archive_path": "InferenceAutotuner/gguf.py",
+          "bytes": 11431,
+          "sha256": "8e28635c7131746de0a2d90ac94b17a4853856a5bbbe3dae318e7fd9cd2c4f47",
+          "git_blob_sha1": "1c8d27703813596ac10abd8f833409b59f148d7f",
+          "import_path": "gguf.py"
+        },
+        {
+          "archive_path": "InferenceAutotuner/guard.py",
+          "bytes": 7067,
+          "sha256": "80bce9d1b9822f6c36fb3e4139c6aaf209a9bc9935fbb8e3342b2ddcc0f97d56",
+          "git_blob_sha1": "b8c52d9d36eacbc050b813fb1555491da535d75f",
+          "import_path": "guard.py"
+        },
+        {
+          "archive_path": "InferenceAutotuner/hardware.py",
+          "bytes": 10041,
+          "sha256": "2a833cd0dbff5ddf32a5ecc9cb93fd9d0177f51c735d1b1deb536e02f3d5c0e7",
+          "git_blob_sha1": "b84d2c0787017ef54aed782023aa780434f8aa89",
+          "import_path": "hardware.py"
+        },
+        {
+          "archive_path": "InferenceAutotuner/legacy.py",
+          "bytes": 6751,
+          "sha256": "7c72362dcc9a2c584bfaaf1dd9abd2d1417d2511b1ca2e79944a5a5539da8808",
+          "git_blob_sha1": "42ca3be2bbcb75d6f3abbc12c02969140df50a36",
+          "import_path": "legacy.py"
+        },
+        {
+          "archive_path": "InferenceAutotuner/optimizer.py",
+          "bytes": 6698,
+          "sha256": "c7704af7a126b1d0ac625dda6cfb750d3365de0918a153cb856b124b6b7e75c6",
+          "git_blob_sha1": "52dc3c4d544a53018478769283b19742363001be",
+          "import_path": "optimizer.py"
+        },
+        {
+          "archive_path": "InferenceAutotuner/tests/test_autotuner.py",
+          "bytes": 14089,
+          "sha256": "ca4d5a0bbae86cf4396852decea788bb1495d003d68134f2afaf91d0d86bac7c",
+          "git_blob_sha1": "de376a04e1c91e2e87f3924a1342e5b0d05b4380",
+          "import_path": "tests/test_autotuner.py"
+        },
+        {
+          "archive_path": "InferenceAutotuner/tests/test_v011.py",
+          "bytes": 10458,
+          "sha256": "569d30889075fe9f46ea965eaaec45006f2699c115b6171e77d448c1c6773af7",
+          "git_blob_sha1": "77c77f30e8f8d980b32f9c059f9c7581dd8c4d22",
+          "import_path": "tests/test_v011.py"
+        }
+      ]
+    }
+  ],
+  "note": "Archive hashes refer to the inspected private source archives, not reconstructed Git snapshots. The original Dutch README is replaced by English documentation; the original code, tests, catalog, test transcript and MIT license are preserved. No original ZIP binaries are included."
+}

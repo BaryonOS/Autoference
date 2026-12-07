@@ -1,0 +1,37 @@
+test_api_protocol (test_autotuner.UnitTests.test_api_protocol) ... ok
+test_command_fixed_context_f16 (test_autotuner.UnitTests.test_command_fixed_context_f16) ... ok
+test_device_mapping (test_autotuner.UnitTests.test_device_mapping) ... ok
+test_gguf_and_hybrid_memory (test_autotuner.UnitTests.test_gguf_and_hybrid_memory) ... ok
+test_memory_bound (test_autotuner.UnitTests.test_memory_bound) ... ok
+test_missing_required_option (test_autotuner.UnitTests.test_missing_required_option) ... ok
+test_missing_shard (test_autotuner.UnitTests.test_missing_shard) ... ok
+test_pareto (test_autotuner.UnitTests.test_pareto) ... ok
+test_plan_only_end_to_end (test_autotuner.UnitTests.test_plan_only_end_to_end) ... ok
+test_safety_pressure (test_autotuner.UnitTests.test_safety_pressure) ... ok
+test_search_policy (test_autotuner.UnitTests.test_search_policy) ... ok
+test_sqlite_recovery (test_autotuner.UnitTests.test_sqlite_recovery) ... ok
+test_systemd_arguments (test_autotuner.UnitTests.test_systemd_arguments) ... ok
+test_truncated_gguf (test_autotuner.UnitTests.test_truncated_gguf) ... ok
+test_unknown_flag_not_executed (test_autotuner.UnitTests.test_unknown_flag_not_executed) ... ok
+test_watchdog_block_before_launch (test_autotuner.UnitTests.test_watchdog_block_before_launch) ... ok
+test_watchdog_memory_abort (test_autotuner.UnitTests.test_watchdog_memory_abort) ... ok
+test_watchdog_parent_gone (test_autotuner.UnitTests.test_watchdog_parent_gone) ... ok
+test_watchdog_stop_request (test_autotuner.UnitTests.test_watchdog_stop_request) ... ok
+test_watchdog_timeout_kills_hang (test_autotuner.UnitTests.test_watchdog_timeout_kills_hang) ... ok
+test_cpu_moe_tensor_aware_and_kv_bounds (test_v011.Regression.test_cpu_moe_tensor_aware_and_kv_bounds) ... ok
+test_fallback_predicts_performance_and_cost (test_v011.Regression.test_fallback_predicts_performance_and_cost) ... ok
+test_kv_offload_positive_negative_and_legacy_default (test_v011.Regression.test_kv_offload_positive_negative_and_legacy_default) ... ok
+test_legacy_hypotheses_without_scores (test_v011.Regression.test_legacy_hypotheses_without_scores) ... ok
+test_long_context_changes_final_ranking (test_v011.Regression.test_long_context_changes_final_ranking) ... ok
+test_mtp_actual_counts (test_v011.Regression.test_mtp_actual_counts) ... ok
+test_mtp_capability_and_commands (test_v011.Regression.test_mtp_capability_and_commands) ... ok
+test_new_parameters_and_conditionals (test_v011.Regression.test_new_parameters_and_conditionals) ... ok
+test_optuna_multivariate_group_real (test_v011.Regression.test_optuna_multivariate_group_real) ... ok
+test_output_layer_log_semantics (test_v011.Regression.test_output_layer_log_semantics) ... ok
+test_protected_random_even_with_bad_history (test_v011.Regression.test_protected_random_even_with_bad_history) ... ok
+test_q8_primary_f16_separate (test_v011.Regression.test_q8_primary_f16_separate) ... ok
+
+----------------------------------------------------------------------
+Ran 32 tests in 5.933s
+
+OK

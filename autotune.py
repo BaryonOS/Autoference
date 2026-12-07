@@ -1,0 +1,436 @@
+#!/usr/bin/env python3
+"""Universal Inference Autotuner v0.1.1. Linux/llama.cpp; optional Optuna."""
+import argparse, csv, datetime as dt, fcntl, hashlib, json, os, pathlib, random, re, secrets, shlex, shutil, signal, statistics, subprocess, sys, time, traceback
+from zoneinfo import ZoneInfo
+from hardware import G, M, topology, snapshot, preflight, reserve, active_processes, safety, platform_inventory
+from gguf import discover, model_info, memory_estimate, unchanged
+from catalog import register, space, baseline, norm, key, estimate_candidate, metrics, score, pareto, Search
+from adapter import probe, detect_device, require_flags, build_command, free_port, GuardClient, Server, log_evidence
+from database import Database
+from guard import atomic
+from legacy import import_hypotheses,hypothesis
+ROOT=pathlib.Path(__file__).resolve().parent; P=pathlib.Path; VERSION='0.1.1'; TZ=ZoneInfo('Europe/Amsterdam')
+SCREEN_TOKENS=512; GEN=64; PROTOCOL='native-sse-cold512-gen64-v2-strict-token-count'; CLEANUP=55; INTERRUPTED=False
+
+def note(s): print(s,flush=True)
+def handle(sig,frame):
+    global INTERRUPTED
+    INTERRUPTED=True
+    raise KeyboardInterrupt
+
+def parse():
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('mode',nargs='?',choices=['quick','adaptive','resume','plan-only'],default='adaptive')
+    p.add_argument('--server',type=P,default=None,help='Path to existing llama-server')
+    p.add_argument('--model',type=P,default=None,help='Existing GGUF or first shard; never download')
+    p.add_argument('--model-root',type=P,action='append',default=[],help='Additional model search roots')
+    p.add_argument('--output',type=P,default=P('~/ai/autotuner-results').expanduser())
+    p.add_argument('--context',type=int,default=524288,help='Fixed context, never reduced automatically')
+    p.add_argument('--minutes',type=float,default=None,help='Wall budget, maximum 45 minutes incl. setup/report')
+    p.add_argument('--deadline',default='21:45',help='Earlier same-day Europe/Amsterdam cutoff HH:MM')
+    p.add_argument('--cpu-only',action='store_true',help='Do not probe or test GPU offloading')
+    p.add_argument('--seed',type=int,default=74123)
+    p.add_argument('--kv-cache',choices=['q8_0','f16'],default='q8_0',help='Reference K/V precision; F16 uses a separate protocol signature')
+    p.add_argument('--optimizer',choices=['auto','fallback'],default='auto',help='Use local Optuna if installed; otherwise model-based kernel fallback')
+    p.add_argument('--legacy-root',type=P,default=P('~/ai/benchmarks').expanduser(),help='Read-only older benchmarks; hypotheses only')
+    p.add_argument('--reference-config',type=P,default=None,help='Optional locally approved baseline config JSON (same model/context/KV)')
+    p.add_argument('--replay-config',type=P,default=None,help='Run a saved configuration through the same guarded final protocol; no indefinite serving')
+    p.add_argument('--extra-reserve-gib',type=float,default=0,help='Increase host RAM reserve (never decrease)')
+    p.add_argument('--list-models',action='store_true',help='Only list local candidates')
+    return p.parse_args()
+
+def budget(a):
+    start=time.monotonic(); wall=time.time(); now=dt.datetime.now(TZ)
+    minutes=a.minutes if a.minutes is not None else (10 if a.mode=='quick' else 45)
+    if not 0<minutes<=45: raise ValueError('--minutes must be >0 and <=45')
+    if not 524288<=a.context<=4_194_304: raise ValueError('Context buiten ondersteunde invoergrens')
+    if not 0<=a.extra_reserve_gib<=1024: raise ValueError('Ongeldige RAM-reserve')
+    try: h,m=map(int,a.deadline.split(':')); local=now.replace(hour=h,minute=m,second=0,microsecond=0)
+    except (ValueError,TypeError): raise ValueError('--deadline must be HH:MM')
+    cutoff=min(local,now.replace(hour=21,minute=45,second=0,microsecond=0))
+    seconds=max(0,min(minutes*60,cutoff.timestamp()-wall))
+    # No new inference after the reserved cleanup/report window.
+    return start,start+seconds,wall+seconds,cutoff.isoformat(),minutes
+
+def path_server(a):
+    path=a.server or P('~/ai/llama.cpp/build/bin/llama-server').expanduser()
+    if not path.expanduser().is_file() and a.server is None:
+        hit=shutil.which('llama-server'); path=P(hit) if hit else path
+    path=path.expanduser().resolve()
+    if not path.is_file() or not os.access(path,os.X_OK): raise RuntimeError('Geen uitvoerbare lokale llama-server: '+str(path))
+    return path
+
+def filehash(path,deadline):
+    h=hashlib.sha256()
+    with open(path,'rb') as f:
+        while True:
+            if time.monotonic()>deadline: raise TimeoutError('Hashdeadline')
+            b=f.read(4*M)
+            if not b: break
+            h.update(b)
+    return h.hexdigest()
+
+def legacy_inventory(root,deadline):
+    """Never silently mix legacy timings or model variants. Read-only bounded inspection."""
+    result=[]
+    if not root.is_dir(): return result
+    wanted={'manifest.json','summary.csv','results.jsonl','selection.json','report.md'}
+    for path in root.rglob('*'):
+        if time.monotonic()>deadline or len(result)>=80: break
+        if path.name not in wanted or not path.is_file(): continue
+        try:
+            with open(path,'r',encoding='utf-8',errors='replace') as f: data=f.read(65536)
+            rec={'path':str(path),'bytes':path.stat().st_size,'used_for_ranking':False,'reason':'Geen gecontroleerde gelijkheid van modelhash, binaryhash, context, workload en meetprotocol.'}
+            if path.suffix=='.csv': rec['columns']=next(csv.reader(data.splitlines()),[])
+            elif path.suffix in ('.json','.jsonl'):
+                sample=data.splitlines()[0] if path.suffix=='.jsonl' else data
+                try:
+                    obj=json.loads(sample); rec['keys']=list(obj)[:100] if isinstance(obj,dict) else ['array_or_scalar']
+                except ValueError: rec['format']='partial/invalid JSON sample'
+            result.append(rec)
+        except OSError as e: result.append({'path':str(path),'error':str(e)})
+    return result
+
+def validate_config(obj,space,topo,base):
+    if not isinstance(obj,dict) or set(obj)!=set(space): raise RuntimeError('Config moet exact de lokaal ontdekte parameters bevatten')
+    for k,v in obj.items():
+        if k in ('threads','threads_batch','draft_threads'):
+            if type(v) is not int or v< (0 if k=='draft_threads' else 1) or v>len(topo['affinity']['all']): raise RuntimeError('Ongeldig threadaantal')
+        elif not any(type(v) is type(x) and v==x for x in space[k]): raise RuntimeError('Ongeldige parameter: '+k)
+    if norm(obj,topo)!=obj: raise RuntimeError('Configuratie niet canoniek of conditioneel ongeldig')
+    return obj
+
+def final_metrics(data):
+    """Fixed multi-context objective: 20% 512, 30% 2048, 50% 8192.
+    Repeats at the same context are aggregated before weighting. Missing workload
+    cannot be substituted with a short screen.
+    """
+    import math
+    grouped={512:[],2048:[],8192:[]}
+    for row in data.get('screen',[])+data.get('long',[]):
+        n=row.get('total_prompt_tokens');
+        if n in grouped: grouped[n].append(row)
+    if len(grouped[512])<2 or not grouped[2048] or not grouped[8192]: return None
+    ms={n:metrics(rs) for n,rs in grouped.items()}; w={512:.2,2048:.3,8192:.5}
+    return {k:(math.exp(sum(w[n]*math.log(ms[n][k]) for n in w)) if k in ('gen','prefill') else sum(w[n]*ms[n][k] for n in w)) for k in ('gen','prefill','ttft','wall')}
+
+def long_promotion_value(h,reference):
+    # Used only for choosing who receives independent final validation, never as a final score.
+    value=score(h['metrics'],reference)
+    longer=h.get('long',[])
+    if longer:
+        # Compare long measurements only against other same-length results in finalist selection.
+        return value
+    return value
+
+def history_rows(rows):
+    out=[]
+    for x in rows:
+        if x['status']!='ok' or not x['data'].get('metrics') or x['phase'] not in ('screen','reference','verify','final'): continue
+        out.append({'config':x['config'],'key':x['key'],'metrics':x['data']['metrics'],'phase':x['phase'],'repeats':len(x['data'].get('screen',[])),'duration':x['data'].get('screen_cost',x['data'].get('elapsed',0)),'long':x['data'].get('long',[]),'id':x.get('id')})
+    return out
+
+def log_report(run,db,rid,manifest,status,reason,started,refkey):
+    rows=db.rows(rid=rid) if db and rid else []; ok=[x for x in rows if x['status']=='ok']; screens=[x for x in ok if x['data'].get('metrics')]; final=[x for x in ok if x['phase']=='final'];
+    ref=next((x for x in final if x['key']==refkey),None)
+    reference=next((x for x in screens if x['phase']=='reference'),None)
+    def compact(x):
+        d=x['data']; return {'id':x['id'],'key':x['key'],'config':x['config'],'phase':x['phase'],'category':x['category'],'metrics':d.get('metrics'),'final_metrics':d.get('final_metrics'),'screen':d.get('screen'),'long':d.get('long'),'prefix':d.get('prefix'),'quality':d.get('quality'),'spread':d.get('spread'),'evidence':d.get('evidence'),'safety':d.get('guard'),'allocation_estimate':d.get('allocation_estimate'),'command':d.get('command'),'replay_command':d.get('replay_command'),'elapsed':d.get('elapsed')}
+    def qpass(x): return len(x['data'].get('quality',[]))==7 and all(q['status']=='pass' for q in x['data']['quality'])
+    def final_pass(x):
+        d=x['data']; return (ref is not None and qpass(ref) and qpass(x) and len(d.get('screen',[]))>=2 and len(d.get('long',[]))>=2 and d.get('evidence',{}).get('context_verified') is True and d.get('evidence',{}).get('gpu_placement_verified') is True and d.get('evidence',{}).get('kv_precision_log_evidence') is True and d.get('evidence',{}).get('kv_placement_verified') is True and d.get('final_metrics') is not None and (x['config'].get('speculative')!='draft-mtp' or d.get('evidence',{}).get('mtp_acceptance_verified') is True) and not d.get('evidence',{}).get('runtime_mismatches') and d.get('guard',{}).get('cleanup_confirmed') is True and all((v[1]-v[0])/max(.001,d['metrics'][k])<=.12 for k,v in d.get('spread',{}).items() if k in ('gen','prefill')))
+    qualified=[x for x in final if final_pass(x)] if ref and final_pass(ref) else []; refm=ref['data'].get('final_metrics') if ref else None; screenref=reference['data']['metrics'] if reference else None
+    def ranked(pool,mode,final_rank=False):
+        if not pool: return None
+        def f(x):
+            m=x['data']['final_metrics'] if final_rank else x['data']['metrics']; return score(m,refm if final_rank else screenref) if mode=='combined' else m[mode]
+        out=compact(max(pool,key=f))
+        if final_rank: out['screen_metrics']=out['metrics']; out['metrics']=out['final_metrics']
+        return out
+    # Do not silently substitute screening candidates for a validated winner.
+    chosen={k:ranked(qualified,k,True) for k in ('gen','prefill','combined')}; observed={k:ranked(screens,k) for k in ('gen','prefill','combined')}
+    # Pareto front uses only same-session cold screen (not cached timing).
+    fronts=pareto([dict(x['data']['metrics'],id=x['id'],config=x['config']) for x in screens])
+    mode_counts={}
+    for x in rows: mode_counts[x['category']]=mode_counts.get(x['category'],0)+1
+    improvement={}
+    if refm:
+        for k,x in chosen.items():
+            if x: improvement[k]={'generation_percent':100*(x['metrics']['gen']/refm['gen']-1),'prefill_percent':100*(x['metrics']['prefill']/refm['prefill']-1),'combined_percent':100*(score(x['metrics'],refm)-1),'same_as_reference':x['key']==refkey}
+    selected={'relative_to_final_reference':improvement,'status':status,'reason':reason,'reference':compact(ref or reference) if ref or reference else None,'validated_smoke_winners':chosen,'best_observed_not_quality_certified':observed,'pareto_observed':fronts,'pareto_validated':pareto([dict(x['data']['final_metrics'],id=x['id'],config=x['config']) for x in qualified]),'final_objective_weights':{'512':.2,'2048':.3,'8192':.5},'optimizer':manifest.get('optimizer'),'experiment_count':len(rows),'elapsed_seconds':time.monotonic()-started,'categories':mode_counts,'validation_scope':'7 chat smoke tests (not general quality equivalence), 512/2048/8192 prompt tokens; 524288 capacity only if requested and confirmed via slots; no 524288 filled-context claim.'}
+    atomic(run/'selection.json',selected)
+    with open(run/'results.jsonl','w') as f:
+        for x in rows: f.write(json.dumps(x,default=str)+'\n')
+    with open(run/'summary.csv','w',newline='') as f:
+        w=csv.writer(f); w.writerow(['id','phase','category','status','gen_tok_s','prefill_tok_s','ttft_s','wall_s','config','reason']);
+        for x in rows:
+            m=x['data'].get('metrics',{}); w.writerow([x['id'],x['phase'],x['category'],x['status'],m.get('gen'),m.get('prefill'),m.get('ttft'),m.get('wall'),x['key'],x['data'].get('reason','')])
+    lines=['# Universal Inference Autotuner — eindrapport','',f'- Status: {status}',f'- Reden: {reason or "Normaal afgerond"}',f'- Duur: {selected["elapsed_seconds"]:.1f} s',f'- Experimenten: {len(rows)}; succesvol: {len(ok)}; eindvalidaties: {len(final)}',f'- Model: {manifest.get("model",{}).get("path","niet geselecteerd")}',f'- Modelhash (shardhashcombinatie): {manifest.get("model",{}).get("sha256")}',f'- Vereiste context: {manifest.get("context")} tokens (capaciteit apart gecontroleerd; geen volledig gevulde context geclaimd).',f'- KV-referentie: {manifest.get("kv_cache","q8_0")}, modelbestand ongewijzigd. MTP uitsluitend met echte acceptatietellers.', '- Eindscore: gewogen geometrisch gemiddelde van 512/2048/8192 tokens (20/30/50%); ontbrekende meting diskwalificeert.',f'- Kwaliteitscriteria: alle 7 smoke-tests moeten slagen bij referentie en kandidaat; geen bewijs van algemene numerieke/semantische equivalentie.', '', '## Beste eindgevalideerde configuraties']
+    for k in ('gen','prefill','combined'):
+        x=chosen[k]; lines.append(f'### {k}')
+        if not x: lines.append('Geen kandidaat voldoet aan alle eindcriteria.'); continue
+        m=x['metrics']; lines.extend([f'- Generatie {m["gen"]:.2f} tok/s; prefill {m["prefill"]:.2f} tok/s; TTFT (eerste zichtbare SSE-chunk) {m["ttft"]:.3f}s.',f'- Veiligheidspieken: `{json.dumps(x["safety"].get("peak",{}))}`',f'- Langere tests: `{json.dumps(x["long"],default=str)[:3000]}`',f'- Configuratie: `{json.dumps(x["config"])}`','- Ruw reproduceerbaar commando (NIET door de watchdog begrensd; gebruik bij voorkeur de veilige replay hieronder):','```bash',x['replay_command'],'```', '- Veilige herbenchmark: `python3 autotune.py adaptive --model '+shlex.quote(manifest['model']['path'])+' --server '+shlex.quote(manifest['server'])+' --context '+str(manifest['context'])+' --kv-cache '+manifest.get('kv_cache','q8_0')+' --replay-config '+shlex.quote(str(run/('best-'+k+'-config.json')))+'`'])
+        atomic(run/('best-'+k+'-config.json'),x['config'])
+    lines+=['','## Beste gemeten, nog niet algemeen kwaliteitsgevalideerde configuraties']
+    for k,x in observed.items():
+        if x: lines.append(f'- {k}: {x["metrics"]["gen"]:.2f} tok/s generatie; {x["metrics"]["prefill"]:.2f} tok/s prefill; experiment {x["id"]}; config `{json.dumps(x["config"])}`.')
+    if not any(observed.values()): lines.append('Geen geldige benchmarkmetingen.')
+    lines.extend(['','## Verandering tegenover de eindrefentie',json.dumps(improvement,ensure_ascii=False),'Kleine verschillen (circa <5%) en een meetspreiding tot 12% zijn geen overtuigend bewijs van versnelling; herhaal vóór productiegebruik.'])
+    lines+=['','## Onderzoeksverdeling (aantallen, geen gegarandeerde tijdpercentages)',json.dumps(mode_counts,ensure_ascii=False),'','## Onverwachte resultaten (hypothesen, geen wetenschappelijke ontdekkingen)']
+    if reference:
+        rm=reference['data']['metrics']
+        for x in screens:
+            if x['category'] in ('interaction','novelty','random') and score(x['data']['metrics'],rm)>1.10: lines.append(f'- Experiment {x["id"]}: samengestelde score {score(x["data"]["metrics"],rm):.3f}× referentie; {x["category"]}; vereist onafhankelijke herhaling.')
+    lines+=['','## Niet onderzocht / beperkingen','- Zie catalog.json voor alle ontdekte, toegestane en uitgestelde parameters.','- Geen universele acceleratorvalidatie, andere OS-adapters, compileronderzoek, volledige 128K/400K/524K-kwaliteitsmetingen, of andere modelgewichten. F16 is een afzonderlijk protocol.','- Geen volledige driver/kernel-crashgarantie. GPU VRAM/GTT wordt gemonitord, niet hard geïsoleerd.','- Geen energieclaim of langetermijnstabiliteitsclaim; ruwe telemetrie en logs per experiment.','- Een exacte instelling die niet in serverlog is bevestigd blijft onbewezen.','- Oude benchmarkbestanden worden opnieuw gemeten als hypotheses; onvergelijkbare scores niet gemengd.','- Exacte commando’s, model- en binary-identiteit, ruw bewijs: manifest.json, selection.json, experiments/*/guard-config.json, server.log en telemetry.jsonl.']
+    (run/'report.md').write_text('\n'.join(lines)+'\n'); return selected
+
+class Runner:
+    def __init__(self,a,run,db,rid,sig,manifest,binary,helptext,model,topo,gpu,est,end,wall):
+        self.a=a; self.run=run; self.db=db; self.rid=rid; self.sig=sig; self.manifest=manifest; self.binary=binary; self.help=helptext; self.model=model; self.topo=topo; self.gpu=gpu; self.est=est; self.end=end; self.wall=wall; self.stop_all=False
+    def cap(self,s): return max(0,int(s['mem_available']-reserve(s)-self.a.extra_reserve_gib*G))
+    def valid(self,c,s=None):
+        s=s or snapshot(); gpu=next((g for g in s['gpus'] if self.gpu and g['pci']==self.gpu['pci']),None)
+        return estimate_candidate(c,self.model,self.est,self.a.context,self.cap(s),gpu)
+    def execute(self,c,phase,category,seconds,ref_metrics=None,strategy=None):
+        # Budget includes service launch, requests and termination; independent watchdog has its own absolute limit.
+        if self.stop_all or INTERRUPTED or time.monotonic()+seconds+CLEANUP>self.end: return None
+        note(f'[{phase}/{category}] {key(c)} (max {seconds:.0f}s)')
+        id=self.db.start(self.rid,self.sig,phase,category,key(c),c); d={'config':c,'search_strategy':strategy or category}; t0=time.monotonic(); guard=None; status='error'; error=None; intr=False
+        try:
+            unchanged(self.model); pci=self.gpu['pci'] if c['gpu_layers'] else None
+            s=preflight(self.run,self.topo,pci); cap=self.cap(s); alloc,r=self.valid(c,s)
+            if r: status='skipped'; raise RuntimeError(r)
+            d['allocation_estimate']=alloc; d['host_memory_limit']=cap; d['preflight']=s
+            port=free_port(); secret=secrets.token_hex(18); command=build_command(self.binary,self.help,self.model,c,self.a.context,self.gpu,port,secret); cpus=self.topo['affinity'][c['affinity']]
+            d['command']=command; d['replay_command']='taskset -c '+','.join(map(str,cpus))+' '+shlex.join(command)
+            deadline=min(time.monotonic()+seconds,self.end-CLEANUP); wall=min(self.wall-CLEANUP,time.time()+seconds)
+            guard=GuardClient(self.run/'experiments'/f'{id:05d}',command,cpus,cap,deadline,wall,pci,minimum_ram=reserve(s)+self.a.extra_reserve_gib*G); guard.start(); server=Server(port,secret,guard,self.a.context,c.get('speculative')=='draft-mtp')
+            d['evidence']=server.wait(); warm=server.bench_prompt(64); server.completion(warm,8); ids=server.bench_prompt(SCREEN_TOKENS); d['screen']=[]
+            for _ in range(2 if phase in ('reference','verify','final') else 1): d['screen'].append(server.completion(ids,GEN))
+            d['screen_elapsed']=time.monotonic()-t0; d['metrics']=metrics(d['screen']); d['spread']={k:[min(r[k] for r in d['screen']),max(r[k] for r in d['screen'])] for k in d['metrics']}
+            if phase in ('screen','verify'):
+                d['long']=[]
+                if phase=='verify' or (ref_metrics and (score(d['metrics'],ref_metrics)>=1.03 or category=='novelty')):
+                    predicted=2048/max(1,d['metrics']['prefill'])+GEN/max(1,d['metrics']['gen'])+8
+                    if deadline-time.monotonic()>max(20,predicted*1.6):
+                        d['long'].append(server.completion(server.bench_prompt(2048),GEN))
+            if phase=='final':
+                d['long']=[]
+                for n in (2048,8192):
+                    # No label for a context length not actually fed into the engine.
+                    if deadline-time.monotonic()<max(25,(n/max(1,d['metrics']['prefill'])+GEN/max(1,d['metrics']['gen']))*1.3+12): break
+                    d['long'].append(server.completion(server.bench_prompt(n),GEN))
+                d['final_metrics']=final_metrics(d)
+                if deadline-time.monotonic()>20: d['quality']=server.quality(deadline-7)
+                else: d['quality']=[]
+                if deadline-time.monotonic()>25:
+                    try:
+                        # Warm request after identical cold input. Check actual reused token count.
+                        ids2=server.bench_prompt(2048); cold=server.completion(ids2,GEN); server.completion(ids2,8,warm=True,measure=False); warm_result=server.completion(ids2,GEN,warm=True); d['prefix']={'cold':cold,'warm':warm_result}
+                    except Exception as e: d['prefix']={'status':'not_validated','reason':str(e)}; guard.assert_running()
+            d['evidence'].update(log_evidence(guard.cfg['log_file'],c));
+            e=d['evidence']; e['kv_placement_verified']=False
+            if c.get('kv_offload') and c['gpu_layers']:
+                # Offload can legitimately be CPU-only for output or recurrent-only GPU layers.
+                rep=e.get('repeating_layers')
+                if rep is not None:
+                    kv_expected=sum(self.est.get('kv_layer_bytes',{}).get(i,0) for i in range(max(0,self.model['layers']-rep),self.model['layers']))>0
+                    e['kv_placement_verified']=e['gpu_kv_buffer_logged'] if kv_expected else (e['cpu_kv_buffer_logged'] or e['gpu_kv_buffer_logged'])
+                else: e['kv_placement_verified']=e['gpu_kv_buffer_logged']
+            else: e['kv_placement_verified']=e['cpu_kv_buffer_logged'] and not e['gpu_kv_buffer_logged']
+            if c.get('speculative')=='draft-mtp':
+                # Target and draft logs can be interleaved. Speculative counters independently prove use.
+                measured=d['screen']+d.get('long',[])
+                e['mtp_acceptance_verified']=bool(measured) and all(r['draft_n']>0 and 0<=r['draft_n_accepted']<=min(r['draft_n'],r['generated_tokens']) for r in measured)
+                if not e['mtp_acceptance_verified']: raise RuntimeError('MTP acceptatie niet bewezen')
+            if not e['kv_precision_log_evidence']: raise RuntimeError('KV-precisie niet bevestigd in serverlog')
+            if not d['evidence']['gpu_placement_verified']: raise RuntimeError('GPU-offload niet geverifieerd')
+            if d['evidence']['runtime_mismatches']: raise RuntimeError('Runtimewaarden wijken af van opdracht: '+str(d['evidence']['runtime_mismatches']))
+            status='ok'
+        except KeyboardInterrupt:
+            status='interrupted'; error='Ctrl+C'; intr=True; self.stop_all=True
+        except Exception as e:
+            error=str(e)[:2000]
+            if status!='skipped' and guard is None: self.stop_all=True  # preflight failed; avoid repeated launches
+        finally:
+            d['before_cleanup']=time.monotonic()-t0
+            if guard:
+                # Avoid a second Ctrl+C skipping cleanup. The independent watchdog sees parent loss.
+                old=signal.signal(signal.SIGINT,signal.SIG_IGN)
+                try: gs=guard.close()
+                finally: signal.signal(signal.SIGINT,old)
+                d['guard']=gs
+                if gs.get('state')=='unsafe' or not gs.get('cleanup_confirmed'):
+                    status='unsafe'; error=gs.get('reason') or 'Afsluiting niet bevestigd'; self.stop_all=True
+                elif gs.get('state')=='timeout' and status!='ok': status='timeout'
+                # An OOM/driver fault in log must terminate the session, not merely one candidate.
+                try:
+                    log=P(guard.cfg['log_file']).read_text(errors='replace')[-500000:]
+                    if re.search(r'VK_ERROR_DEVICE_LOST|GPU reset|out of memory|VK_ERROR_OUT_OF_(?:DEVICE|HOST)_MEMORY|std::bad_alloc|oom-kill',log,re.I): status='unsafe'; error='Allocatie- of driverfout in serverlog'; self.stop_all=True
+                except OSError: pass
+            d['elapsed']=time.monotonic()-t0
+            if 'screen_elapsed' in d: d['screen_cost']=d['screen_elapsed']+max(0,d['elapsed']-d.get('before_cleanup',d['elapsed']))
+            # Track complete elapsed time and fidelity separately; use actual screen-run cost including promoted measurements.
+            if 'screen_elapsed' in d and phase in ('screen','verify'): d['screen_cost']=d['elapsed']
+            if error: d['reason']=error
+            self.db.finish(id,status,d); note(f'  {status}: '+(f"{d['metrics']['gen']:.2f} gen tok/s, {d['metrics']['prefill']:.2f} prefill tok/s" if status=='ok' and 'metrics' in d else str(error or '')))
+        if intr: raise KeyboardInterrupt
+        return {'id':id,'status':status,'config':c,'key':key(c),'data':d,'phase':phase,'category':category}
+
+def main():
+    a=parse(); started,end,wall,cutoff,minutes=budget(a); output=a.output.expanduser().resolve(); output.mkdir(mode=0o700,parents=True,exist_ok=True)
+    # Single local owner lock across different output folders; never touch existing benchmarks.
+    lockdir=P.home()/'.cache'/'universal-inference-autotuner'; lockdir.mkdir(mode=0o700,parents=True,exist_ok=True)
+    lock=open(lockdir/'run.lock','a+');
+    try: fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+    except BlockingIOError: note('Andere autotuner-sessie actief; niets gestart.'); return 2
+    rid=dt.datetime.now(TZ).strftime('%Y%m%d-%H%M%S')+'-'+secrets.token_hex(4); run=output/rid; run.mkdir(mode=0o700)
+    manifest={'version':VERSION,'protocol':PROTOCOL+'-'+a.kv_cache,'kv_cache':a.kv_cache,'mode':a.mode,'context':a.context,'minutes':minutes,'cutoff':cutoff,'seed':a.seed,'start':dt.datetime.now(TZ).isoformat(),'deadline_wall':dt.datetime.fromtimestamp(wall,TZ).isoformat(),'safety':{'reserve':'max(8 GiB,15% MemTotal) plus user extra reserve','cpu_max_c':85,'gpu_max_c':90,'swap_delta_bytes':64*M,'GTT_delta_bytes':G,'isolation':'systemd user transient service, verified cgroup v2; GPU memory not hard-capped'}}
+    db=None; signature=None; refkey=None; status='blocked'; reason=None; db_run=False
+    try:
+        if os.geteuid()==0 and a.mode!='plan-only' and not a.list_models: raise RuntimeError('Start als gewone ingelogde gebruiker, niet met sudo/root.')
+        if end-time.monotonic()<60 and a.mode!='plan-only' and not a.list_models: raise RuntimeError('Onvoldoende tijd vóór 21:45/deadline.')
+        scan_end=max(time.monotonic()+5,min(end-30,time.monotonic()+90)) if a.mode!='plan-only' else min(time.monotonic()+90,max(end,time.monotonic()+5))
+        roots=a.model_root+[P('~/ai').expanduser(),P('~/.cache/huggingface/hub').expanduser(),P('~/.cache/llama.cpp').expanduser(),P('~/models').expanduser()]
+        candidates,excluded=discover(roots,scan_end); manifest['model_candidates']=candidates; manifest['excluded_models']=excluded
+        if a.list_models:
+            note(json.dumps(candidates,indent=2)); status='inventory_only'; return 0
+        binary=path_server(a); topo=topology(); snap=snapshot(); manifest['hardware']=topo; manifest['platform_inventory']=platform_inventory(binary); manifest['initial_telemetry']=snap; manifest['server']=str(binary); active=active_processes(); manifest['active_processes']=active; manifest['preflight_blocker']=safety(snap,pre=True)
+        if a.mode!='plan-only' and safety(snap,pre=True): raise RuntimeError('Veiligheidsvoorcontrole: '+safety(snap,pre=True))
+        if active and a.mode!='plan-only': raise RuntimeError('Bestaande benchmark/inference/download actief. Er wordt niets gestopt of gestart: '+json.dumps(active,ensure_ascii=False))
+        helptext=probe(binary,'--help',timeout=min(15,max(2,end-time.monotonic()))); (run/'llama-server-help.txt').write_text(helptext); version=probe(binary,'--version',timeout=min(12,max(2,end-time.monotonic()))); (run/'llama-server-version.txt').write_text(version); manifest['server_version']=version; manifest['server_sha256']=filehash(binary,scan_end)
+        # Catalog first; earlier measurements cannot define the initial search space.
+        registry=register(helptext); atomic(run/'catalog.json',registry); require_flags(helptext)
+        if a.model: selected=a.model.expanduser()
+        else:
+            if not candidates or candidates[0]['preference']<100: raise RuntimeError('Geen eenduidig Qwen4-model gevonden. Gebruik --model /pad/model.gguf of --list-models.')
+            top=[x for x in candidates if x['preference']==candidates[0]['preference']]
+            if len(top)>1: raise RuntimeError('Meerdere gelijkwaardige modelkandidaten; kies expliciet met --model: '+json.dumps([x['path'] for x in top]))
+            selected=P(candidates[0]['path'])
+        model=model_info(selected,min(end-30,time.monotonic()+180) if a.mode!='plan-only' else time.monotonic()+90,hash_files=a.mode!='plan-only'); manifest['model']=model; est=memory_estimate(model,a.context,a.kv_cache); manifest['memory_estimate']=est
+        if est['train_context'] and a.context>est['train_context']: manifest['context_warning']='Aangevraagd contextvenster groter dan GGUF-trainingscontext; geen automatische RoPE-aanpassing of extrapolatiekwaliteitsclaim.'
+        gpu=None
+        if not a.cpu_only and not active and safety(snap,pre=True) is None:
+            if __import__('catalog').has(helptext,'--list-devices'):
+                try:
+                    devices=probe(binary,'--list-devices',timeout=min(12,max(2,end-time.monotonic()))); (run/'llama-server-devices.txt').write_text(devices); gpu=detect_device(devices,snapshot())
+                    if gpu and safety(snapshot(),gpu_pci=gpu['pci'],pre=True): gpu=None
+                except Exception as e: manifest['gpu_probe_warning']=str(e)
+        manifest['safe_gpu']=gpu; cap=max(0,int(snap['mem_available']-reserve(snap)-a.extra_reserve_gib*G)); manifest['host_cap_initial']=cap
+        searchspace=space(helptext,topo,model,est,cap,gpu,a.context); base=norm(baseline(searchspace,topo),topo); 
+        if a.reference_config: base=validate_config(json.loads(a.reference_config.expanduser().read_text()),searchspace,topo,base)
+        refkey=key(base); manifest['search_space']=searchspace; manifest['baseline']=base
+        registry=register(helptext)
+        for x in registry:
+            if x['name'] in searchspace: x['values']=searchspace[x['name']]; x['status']='enabled_in_search' if len(x['values'])>1 else 'fixed'
+        atomic(run/'catalog.json',registry)
+        imported,inventory=import_hypotheses(a.legacy_root.expanduser(),min(time.monotonic()+8,end-30),searchspace,base,topo)
+        manifest['legacy_inventory']=inventory; manifest['legacy_hypotheses']=imported
+        if 'op_offload' in searchspace and False in searchspace['op_offload']:
+            h=dict(base,op_offload=False); imported.insert(0,{'config':norm(h,topo),'source':'user-reported no-op-offload hypothesis (~26.8 tok/s; not comparable)','used_for_ranking':False})
+        alloc,blocked=estimate_candidate(base,model,est,a.context,cap,gpu); manifest['baseline_allocation_estimate']=alloc; manifest['baseline_blocker']=blocked
+        if a.mode=='plan-only':
+            note(f'Plan opgeslagen in {run}. Geen inference gestart.'); status='plan_only'; return 0
+        if blocked: raise RuntimeError('Volledige context met gekozen KV-precisie past niet volgens conservatieve raming: '+blocked+'; er wordt niet teruggeschakeld.')
+        # Verify real, functional memory and CPU cgroup limits before any model load.
+        snap=preflight(run,topo); cap=max(0,int(snap['mem_available']-reserve(snap)-a.extra_reserve_gib*G));
+        if not shutil.which('systemd-run') or not shutil.which('systemctl'): raise RuntimeError('systemd user cgroups ontbreken; geen onbegrensde fallback.')
+        if end-time.monotonic()<95: raise RuntimeError('Te weinig tijd voor isolatieprobe en benchmark.')
+        iso=GuardClient(run/'isolation-probe',[sys.executable,'-c','import time; print("ISOLATION_OK",flush=True); time.sleep(2)'],topo['affinity']['all'],min(cap,512*M),min(end-CLEANUP,time.monotonic()+18),min(wall-CLEANUP,time.time()+18)); iso.start()
+        try:
+            iso.proc.wait(timeout=32)
+        except subprocess.TimeoutExpired: pass
+        finally: iso_status=iso.close()
+        manifest['isolation_probe']=iso_status
+        if iso_status.get('state')!='exited' or iso_status.get('returncode')!=0 or not iso_status.get('cleanup_confirmed') or 'ISOLATION_OK' not in P(iso.cfg['log_file']).read_text(errors='replace'): raise RuntimeError('Cgroup-isolatieprobe niet geslaagd; geen model geladen. Zie isolation-probe/server.log.')
+        signature=hashlib.sha256(json.dumps({'model':model['sha256'],'binary':manifest['server_sha256'],'protocol':PROTOCOL+'-'+a.kv_cache,'context':a.context,'cpus':topo['affinity'],'cpu':topo['cpuinfo'],'gpu':[(g['pci'],g['vendor'],g['device'],g['driver'],g['vram_total']) for g in snap['gpus']],'gpu_device':gpu['engine_device'] if gpu else None,'kernel':os.uname().release,'space':searchspace,'extra_reserve':a.extra_reserve_gib},sort_keys=True).encode()).hexdigest(); manifest['signature']=signature
+        db=Database(output/'experiments.sqlite3'); db.recover(); previous=db.rows(sig=signature); db.new_run(rid,signature,manifest); db_run=True; atomic(run/'manifest.json',manifest)
+        runner=Runner(a,run,db,rid,signature,manifest,binary,helptext,model,topo,gpu,est,end,wall)
+        # Prior unsafe trials require explicit human review (no automatic reattempt).
+        unsafe_keys={x['key'] for x in previous if x['status']=='unsafe'}
+        for old in db.rows():
+            if old['signature']==signature: continue
+            c=hypothesis(old,searchspace,base,topo)
+            if c is None: continue
+            if old['status']=='unsafe': unsafe_keys.add(key(c))
+            elif old['status']=='ok' and len(imported)<60: imported.append({'config':c,'source':'older SQLite protocol; experiment '+str(old['id']),'used_for_ranking':False})
+        if refkey in unsafe_keys: raise RuntimeError('Referentie had eerder veiligheidsincident; handmatige beoordeling nodig.')
+        replay=None
+        if a.replay_config:
+            replay=validate_config(json.loads(a.replay_config.expanduser().read_text()),searchspace,topo,base)
+            if key(replay) in unsafe_keys or runner.valid(replay)[1]: raise RuntimeError('Replayconfig onveilig of eerder geblokkeerd')
+        first_budget=min(170,max(60,(end-time.monotonic()-CLEANUP)*.23)); reference=runner.execute(base,'reference','reference',first_budget)
+        if not reference or reference['status']!='ok': raise RuntimeError('Geen betrouwbare referentiemeting; gestopt. '+str(reference and reference['data'].get('reason')))
+        ref=reference['data']['metrics']; initial_cost=reference['data']['elapsed'];
+        rng=random.Random(a.seed); search=Search(searchspace,topo,base,rng,seed=a.seed,backend=a.optimizer,hypotheses=[h['config'] for h in imported]); manifest['optimizer']=search.model.metadata()
+        history=history_rows(previous+[{'status':'ok','phase':'reference','config':base,'key':refkey,'data':reference['data']}]); seen={x['key'] for x in previous if x['status'] in ('ok','unsafe','error','timeout') and x['phase'] in ('screen','verify','final')}|unsafe_keys|{refkey}; verified=set(); excluded={'screen':seen,'verify':verified}; current=[reference]; count=0
+        # Cost-aware reserve for reference + best candidate validation (target 10-15 min for 45-min run).
+        validation_each=min(360,max(135,initial_cost*2.7+100)); final_reserve=2*validation_each+35; max_count=0 if replay else (4 if a.mode=='quick' else 80)
+        while not runner.stop_all and not INTERRUPTED and count<max_count:
+            durations=[x['data'].get('elapsed',initial_cost) for x in current if x['status']=='ok']; per=min(170,max(40,statistics.median(durations)*1.8+12)); remaining=end-time.monotonic()
+            if remaining<final_reserve+per+CLEANUP: break
+            ss=snapshot();
+            def valid(c): return key(c) not in unsafe_keys and runner.valid(c,ss)[1] is None
+            c,category=search.choose(history,excluded,valid,ref)
+            if c is None:
+                count+=1
+                if count>=max_count: break
+                continue
+            phase='verify' if category=='verify' else 'screen'; ck=key(c)
+            if phase=='verify':
+                if ck in unsafe_keys or not valid(c): verified.add(ck); continue
+                verified.add(ck)
+            else: seen.add(ck)
+            x=runner.execute(c,phase,category,per,ref_metrics=ref,strategy=search.last_strategy); count+=1
+            if not x: break
+            current.append(x)
+            if x['status']=='ok': history.extend(history_rows([x]));
+            if count%6==0 and end-time.monotonic()>final_reserve+per+CLEANUP and not runner.stop_all:
+                drift=runner.execute(base,'reference','drift_check',per)
+                if drift:
+                    current.append(drift)
+                    if drift['status']=='ok':
+                        m=drift['data']['metrics']; diff=max(abs(m['gen']/ref['gen']-1),abs(m['prefill']/ref['prefill']-1)); manifest.setdefault('drift',[]).append({'id':drift['id'],'max_relative_difference':diff})
+                        if diff>.15: note('Referentiedrift >15%; oude screenings niet als stabiel bewezen. Eindvergelijking verplicht.')
+        if not runner.stop_all:
+            # Current-session plus identical historical observations, but new final tests required.
+            sortedhist=sorted([x for x in history if x['key']!=refkey and x['key'] not in unsafe_keys],key=lambda x:score(x['metrics'],ref),reverse=True)
+            candidates2=[]; observed=set()
+            for fn in (lambda x:score(x['metrics'],ref),lambda x:x['metrics']['gen'],lambda x:x['metrics']['prefill']):
+                if sortedhist:
+                    x=max(sortedhist,key=fn)
+                    if x['key'] not in observed: candidates2.append(x['config']); observed.add(x['key'])
+            long_hist=[x for x in sortedhist if any(r.get('total_prompt_tokens')==2048 for r in x.get('long',[]))]
+            if long_hist:
+                x=max(long_hist,key=lambda h: max((r['gen']*r['prefill'])**.5 for r in h['long'] if r.get('total_prompt_tokens')==2048))
+                if x['key'] not in observed: candidates2.insert(0,x['config']); observed.add(x['key'])
+            if sortedhist:
+                # Also promote one short-screen loser when budget permits.
+                x=min(sortedhist,key=lambda x:score(x['metrics'],ref))
+                if x['key'] not in observed: candidates2.append(x['config'])
+            finalist=([base]+([replay] if replay!=base else [])) if replay else [base]+candidates2
+            for c in finalist:
+                if runner.stop_all: break
+                remain=end-time.monotonic()-CLEANUP-2
+                # Allow at least 75 s for partial validation but never claim incomplete tests passed.
+                each=min(validation_each,remain)
+                if each<75: break
+                if c==base and len(finalist)>1: each=min(each,max(75,remain/2))
+                r=runner.execute(c,'final','final_validation',each-1)
+                if r: current.append(r)
+        manifest['optimizer']=search.model.metadata(); manifest['legacy_hypotheses']=imported; manifest['tested_parameter_pairs']=len(search.interactions); manifest['policy']='35/20/20/15/10 target by attempt, interleaved; actual time percentages differ'; status='safety_stop' if runner.stop_all else 'completed'; reason='Veiligheidsbewaking beëindigde de sessie' if runner.stop_all else None
+        return 2 if runner.stop_all else 0
+    except KeyboardInterrupt: status='interrupted'; reason='Ctrl+C: eigen service wordt door watchdog beëindigd.'; return 130
+    except Exception as e: status='blocked'; reason=str(e); note('STOP: '+reason); manifest['exception_type']=type(e).__name__; return 2
+    finally:
+        manifest['status']=status; manifest['reason']=reason; atomic(run/'manifest.json',manifest)
+        if db_run: db.end_run(rid,status)
+        selected=log_report(run,db if db_run else None,rid,manifest,status,reason,started,refkey)
+        if db: db.close()
+        note(f'Rapport: {run / "report.md"}'); note(f'Selectie: {run / "selection.json"}')
+        lock.close()
+
+if __name__=='__main__':
+    signal.signal(signal.SIGINT,handle); signal.signal(signal.SIGTERM,handle)
+    try: sys.exit(main())
+    except (ValueError,OSError) as e: note('STOP: '+str(e)); sys.exit(2)
