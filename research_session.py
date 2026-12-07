@@ -33,10 +33,10 @@ def resumed_seed(seed,provenance):
     return int(hashlib.sha256(json.dumps([seed,provenance],sort_keys=True).encode()).hexdigest()[:8],16)
 
 def resume_rows(db,compatible,manifest,requested=None,*,campaign_id=None,configuration_allowed=None,deadline=None):
-    """Explicit local reuse, never an exact RNG continuation or qualification.
+    """Reuse only eligible evidence in the explicitly authorized local scope.
 
-    Legacy v6 observations may be reviewed against a reconstructed measurement
-    identity. The original full signature and transaction remain unchanged.
+    A campaign/session resume includes its previously authorized, recorded
+    observation IDs, not every experiment in those other source runs.
     """
     from research_campaign import VERSIONS, identity_consistent, presentation_profile, valid_screen_observation
     import time
@@ -45,51 +45,83 @@ def resume_rows(db,compatible,manifest,requested=None,*,campaign_id=None,configu
             raise RuntimeError('Authorized resume preparation budget expired')
     if requested and campaign_id:
         raise ValueError('Specify a run or campaign, not both')
-    if manifest.get('measurement_identity') is not None and identity_consistent(manifest) is None:
-        raise RuntimeError('Current measurement identity is inconsistent')
     current_identity=identity_consistent(manifest)
+    if manifest.get('measurement_identity') is not None and current_identity is None:
+        raise RuntimeError('Current measurement identity is inconsistent')
     if campaign_id:
         current=db.campaign(campaign_id)
         expected=current_identity['signature'] if current_identity else 'exact:'+manifest['signature']
         if not current or current['measurement_signature']!=expected:
             raise RuntimeError('Requested campaign is missing or measurement-incompatible')
-    rows=[]; provenance=[]; eligible_runs=[]
-    for run in db.runs(campaign_id):
+
+    def assess(run):
         check_time()
-        if requested and run['id']!=requested: continue
+        if not run: return None
         sig=run['signature']; meta=run['metadata']
         if run['status']=='running' or meta.get('signature')!=sig or meta.get('version') not in VERSIONS:
-            continue
-        if any(meta.get(k)!=manifest.get(k) for k in ('protocol','context','kv_cache','server_sha256')): continue
-        if not meta.get('server_sha256') or not meta.get('model',{}).get('sha256') or meta['model']['sha256']!=manifest.get('model',{}).get('sha256'): continue
+            return None
+        if any(meta.get(k)!=manifest.get(k) for k in ('protocol','context','kv_cache','server_sha256')): return None
+        if not meta.get('server_sha256') or not meta.get('model',{}).get('sha256') or meta['model']['sha256']!=manifest.get('model',{}).get('sha256'): return None
         old_identity=identity_consistent(meta)
-        if meta.get('measurement_identity') is not None and old_identity is None: continue
+        if meta.get('measurement_identity') is not None and old_identity is None: return None
         exact=sig in compatible and (not compatible[sig] or meta.get('version')==compatible[sig])
         comparable=bool(current_identity and old_identity and current_identity==old_identity)
-        if not exact and not comparable: continue
-        if current_identity and old_identity and not comparable: continue
-        timing=exact or (comparable and presentation_profile(meta) is not None
-                         and presentation_profile(meta)==presentation_profile(manifest))
+        if not exact and not comparable: return None
+        if current_identity and old_identity and not comparable: return None
+        # Even an exact old full signature cannot transfer unknown or
+        # explicitly different presentation overhead into a timing estimate.
+        old_presentation=presentation_profile(meta)
+        timing=bool(old_presentation is not None and old_presentation==presentation_profile(manifest))
         reason=('exact full signature' if exact and not compatible[sig] else
                 'reviewed v0.1.7 scheduler-only identity' if exact else
                 'reviewed v6 measurement identity; policy or presentation may differ')
-        eligible_runs.append(run['id'])
-        source=[]
+        return old_identity,timing,reason
+
+    direct=[db.run(requested)] if requested else db.runs(campaign_id)
+    scope={}
+    for run in direct:
+        if assess(run) is not None:
+            scope[run['id']]=(run,None)
+    if requested and requested not in scope:
+        raise RuntimeError('Requested resume run is missing or incompatible with current measurement identity')
+
+    # Source lists were written transactionally when the member session was
+    # authorized. Flattened provenance survives another resume even if the
+    # original source is not a member of this campaign. Do not retroactively
+    # change membership or recursively expand another run's unrelated data.
+    if requested or campaign_id:
+        for run,_ in list(scope.values()):
+            for source in run['metadata'].get('resume_sources',[]):
+                check_time()
+                if not isinstance(source,dict): continue
+                rid=source.get('run_id'); ids=source.get('experiment_ids')
+                if not isinstance(rid,str) or not isinstance(ids,list): continue
+                if rid in scope and scope[rid][1] is None: continue
+                historical=db.run(rid)
+                if historical is None or historical['signature']!=source.get('signature') or assess(historical) is None:
+                    continue
+                allowed={i for i in ids if type(i) is int and i>0}
+                if rid in scope: allowed.update(scope[rid][1])
+                scope[rid]=(historical,allowed)
+
+    rows=[]; provenance=[]
+    for run,allowed in sorted(scope.values(),key=lambda x:(x[0]['started'],x[0]['id'])):
+        check_time()
+        old_identity,timing,reason=assess(run)
+        sig=run['signature']; meta=run['metadata']; source=[]
         for row in db.iter_rows(rid=run['id'],status='ok'):
             check_time()
+            if allowed is not None and row['id'] not in allowed: continue
             if row['signature']!=sig or not valid_screen_observation(row): continue
             if configuration_allowed is not None and not configuration_allowed(row['config']): continue
-            # This flag belongs only to the derived learning view, not to the
-            # original persisted observation. Do not reuse display-sensitive costs.
             row['resume_timing_eligible']=bool(timing)
             source.append(row)
         if source:
             rows.extend(source); provenance.append({'run_id':run['id'],'signature':sig,'version':meta.get('version'),
                 'experiment_ids':[x['id'] for x in source],'compatibility':reason,
                 'measurement_identity':old_identity,'timing_eligible':bool(timing),
+                'source_scope':'previously authorized observations' if allowed is not None else 'directly authorized run',
                 'usage':'measured short observations; fresh primary reference and final qualification required'})
-    if requested and requested not in eligible_runs:
-        raise RuntimeError('Requested resume run is missing or incompatible with current measurement identity')
     if (requested or campaign_id) and not rows:
         raise RuntimeError('Requested resume source has no verified compatible observations')
     return rows,provenance

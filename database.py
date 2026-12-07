@@ -75,6 +75,9 @@ class Database:
             x=dict(r); x['config']=json.loads(x['config']); x['data']=json.loads(x['data']); x['key']=x['config_key']; yield x
     def rows(self,sig=None,rid=None,status=None):
         return list(self.iter_rows(sig,rid,status))
+    def run(self,rid):
+        row=self.db.execute('SELECT * FROM runs WHERE id=?',(rid,)).fetchone()
+        return dict(row,metadata=json.loads(row['metadata'])) if row else None
     def runs(self,campaign_id=None):
         q='SELECT runs.* FROM runs'; args=[]
         if campaign_id is not None:

@@ -3,6 +3,8 @@ import copy
 import json
 import random
 import sqlite3
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -140,6 +142,47 @@ class CampaignTests(unittest.TestCase):
         self.assertEqual(len(resume_rows(db,{'new':None},new)[0]),2)
         with self.assertRaises(RuntimeError): resume_rows(db,{'new':None},new,campaign_id='missing')
         with self.assertRaises(RuntimeError): resume_rows(db,{'external':None},new,'predecessor')
+
+    def test_inherited_evidence_survives_successive_resume_with_exact_scope(self):
+        db=self.open(); old=manifest('old','0.1.7')
+        db.new_run('original','old',old)
+        inherited=self.insert(db,'original','old')
+        unrelated=self.insert(db,'original','old')
+        db.end_run('original','completed')
+        new=manifest('new'); ident=measurement_identity(new)['signature']
+        new['resume_sources']=[{'run_id':'original','signature':'old','experiment_ids':[inherited]}]
+        db.new_run('first','new',new,'campaign',ident,'compatible_warm_start')
+        first=self.insert(db,'first','new'); db.end_run('first','completed')
+        rows,provenance=resume_rows(db,{'new':None},new,campaign_id='campaign')
+        self.assertEqual({x['id'] for x in rows},{inherited,first})
+        self.assertNotIn(unrelated,{x['id'] for x in rows})
+        resumed=dict(new,resume_sources=provenance)
+        db.new_run('second','new',resumed,'campaign',ident,'resume_campaign')
+        second=self.insert(db,'second','new'); db.end_run('second','completed')
+        rows,provenance=resume_rows(db,{'new':None},new,campaign_id='campaign')
+        self.assertEqual({x['id'] for x in rows},{inherited,first,second})
+        self.assertEqual(len(rows),3)
+        rows,_=resume_rows(db,{'new':None},new,'second')
+        self.assertEqual({x['id'] for x in rows},{inherited,first,second})
+
+    def test_abrupt_process_exit_preserves_committed_checkpoint(self):
+        # os._exit intentionally skips Python/SQLite close in the child.
+        code="""import os,sys
+from database import Database
+d=Database(sys.argv[1])
+d.new_run('crash','full',{},'campaign','identity')
+i=d.start('crash','full','screen','random','c',{})
+d.finish(i,'ok',{'fixture':True})
+d.start('crash','full','screen','random','other',{})
+d.checkpoint('crash','full',{'sequence_fixture':1})
+os._exit(0)
+"""
+        subprocess.run([sys.executable,'-c',code,str(self.path)],check=True,timeout=10)
+        db=self.open(); db.integrity_check(); db.recover()
+        self.assertEqual(db.run('crash')['status'],'abandoned')
+        self.assertEqual([x['status'] for x in db.rows(rid='crash')],['ok','abandoned'])
+        self.assertEqual(db.checkpoints('crash')[0]['data'],{'sequence_fixture':1})
+        self.assertEqual(db.campaign_for_run('crash'),'campaign')
 
     def test_performance_without_timing_informs_surrogate(self):
         space={'batch':[32,64]}
