@@ -33,7 +33,7 @@ def parse():
     p.add_argument('--kv-cache',choices=['q8_0','f16'],default='q8_0',help='Reference K/V precision; F16 uses a separate protocol signature')
     p.add_argument('--optimizer',choices=['auto','fallback'],default='auto',help='Use local Optuna if installed; otherwise model-based kernel fallback')
     p.add_argument('--legacy-root',type=P,default=None,help='Explicit opt-in: read older benchmarks as unscored hypotheses only')
-    p.add_argument('--reference-config',type=P,default=None,help='Optional locally approved baseline config JSON (same model/context/KV)')
+    p.add_argument('--reference-config',type=P,action='append',default=[],help='Repeatable approved reference JSON; first supplied reference is primary (same model/context/KV)')
     p.add_argument('--replay-config',type=P,default=None,help='Run a saved configuration through the same guarded final protocol; no indefinite serving')
     p.add_argument('--extra-reserve-gib',type=float,default=0,help='Increase host RAM reserve (never decrease)')
     p.add_argument('--list-models',action='store_true',help='Only list local candidates')
@@ -100,6 +100,89 @@ def validate_config(obj,space,topo,base):
     if norm(obj,topo)!=obj: raise RuntimeError('Configuratie niet canoniek of conditioneel ongeldig')
     return obj
 
+def reference_profiles(a,s,topo,model,est,cap,gpu):
+    """Fixed, named comparators selected without throughput observations."""
+    cpu=norm(baseline(s,topo),topo); profiles=[]
+    for i,path in enumerate(a.reference_config):
+        cfg=validate_config(json.loads(path.expanduser().read_text()),s,topo,cpu)
+        profiles.append({'id':f'user_{i+1}','kind':'user_approved','config':cfg})
+    profiles.append({'id':'cpu_only','kind':'conservative_cpu','config':cpu})
+    if gpu and max(s['gpu_layers'])>0:
+        # Prefer ordinary offload, then CPU experts, then no KV offload if needed.
+        # The maximum admissible layer count is selected by static preflight,
+        # not by observed throughput. Never change context or KV precision.
+        best=None
+        for moe,kv in ((False,True),(True,True),(False,False),(True,False)):
+            if moe and True not in s.get('cpu_moe',[]): continue
+            if kv and True not in s.get('kv_offload',[]): continue
+            for n in range(model['layers']+1,0,-1):
+                cfg=dict(cpu,gpu_layers=n,kv_offload=kv)
+                if 'cpu_moe' in s: cfg['cpu_moe']=moe
+                cfg=norm(cfg,topo)
+                if estimate_candidate(cfg,model,est,a.context,cap,gpu)[1] is None:
+                    best=cfg; break
+            if best: break
+        if best: profiles.append({'id':'hybrid_gpu','kind':'static_memory_feasible_gpu','config':best})
+        else: profiles.append({'id':'hybrid_gpu','kind':'static_memory_feasible_gpu','config':None,'blocker':'No admissible GPU reference at fixed context and KV precision'})
+    else:
+        profiles.append({'id':'hybrid_gpu','kind':'static_memory_feasible_gpu','config':None,'blocker':'No safely mapped GPU (or CPU-only requested)'})
+    for i,p in enumerate(profiles):
+        p['primary']=i==0
+        if p['config'] is not None:
+            p['key']=key(p['config'])
+            p['allocation_estimate'],p['blocker']=estimate_candidate(p['config'],model,est,a.context,cap,gpu)
+    return profiles
+
+def plan_allocations(s,topo,profiles,model,est,ctx,cap,gpu,seed,deadline,limit=4096):
+    """Bounded reproducible candidate audit, not the full Cartesian product."""
+    rng=random.Random(seed); rows=[]; seen=set(); categories={}
+    base=next(p['config'] for p in profiles if p['primary'])
+    def inspect(c,source):
+        if len(rows)>=limit or time.monotonic()>=deadline: return False
+        c=norm(c,topo); ck=key(c)
+        if ck in seen: return True
+        seen.add(ck); alloc,reason=estimate_candidate(c,model,est,ctx,cap,gpu)
+        rows.append({'config':c,'source':source,'admissible':reason is None,'reason':reason,'allocation':alloc})
+        if reason:
+            group=reason.split(' estimate')[0].split(' peak estimate')[0]
+            if reason.startswith('RAM peak'): group='RAM'
+            if reason.startswith('VRAM estimate'): group='VRAM'
+            categories[group]=categories.get(group,0)+1
+        return True
+    for p in profiles:
+        if p['config'] is not None: inspect(p['config'],'reference:'+p['id'])
+    anchors=[base]+[p['config'] for p in profiles if p['config'] is not None and not p['primary']]
+    # Exhaust all GPU layer counts at the baseline batch, in each available
+    # CPU-MoE/KV-placement combination; remaining dimensions get a bounded design.
+    for n in range(1,max(s['gpu_layers'])+1):
+        for moe in s.get('cpu_moe',[False]):
+            for kv in s.get('kv_offload',[False]):
+                cfg=dict(base,gpu_layers=n,kv_offload=kv)
+                if 'cpu_moe' in s: cfg['cpu_moe']=moe
+                if not inspect(cfg,'gpu_layer_sweep'): break
+        if len(rows)>=limit or time.monotonic()>=deadline: break
+    fields=[k for k in ('gpu_layers','cpu_moe','n_cpu_moe','kv_offload','batch','ubatch','repack','flash','load_mode','lazy_mode','moe_cache','host_buffer','speculative','draft_max','draft_ubatch','op_offload') if k in s and len(s[k])>1]
+    levels={k:sorted(set(s[k])|set(numeric_bounds(s)[k][:2])) if k in numeric_bounds(s) else list(s[k]) for k in fields}
+    for anchor in anchors:
+        for i,k in enumerate(fields):
+            for v in levels[k]:
+                inspect(dict(anchor,**{k:v}),'one_factor')
+            for j in fields[i+1:]:
+                # Endpoints plus middle values cover representative interactions.
+                for v in (levels[k][0],levels[k][len(levels[k])//2],levels[k][-1]):
+                    for w in (levels[j][0],levels[j][len(levels[j])//2],levels[j][-1]):
+                        cfg=dict(anchor,**{k:v,j:w})
+                        if 'draft-mtp' in s.get('speculative',[]) and (k.startswith('draft_') or j.startswith('draft_')): cfg['speculative']='draft-mtp'
+                        inspect(cfg,'pair_design')
+            if len(rows)>=limit or time.monotonic()>=deadline: break
+        if len(rows)>=limit or time.monotonic()>=deadline: break
+    for _ in range(512):
+        if not inspect({k:draw_value(s,k,rng,True) for k in s},'seeded_random'): break
+    blocked=sum(not x['admissible'] for x in rows)
+    return {'scope':'bounded candidate audit; not exhaustive Cartesian search','seed':seed,'limit':limit,
+            'evaluated':len(rows),'admissible':len(rows)-blocked,'blocked':blocked,'blocked_by_reason':categories,
+            'limit_or_deadline_reached':len(rows)>=limit or time.monotonic()>=deadline,'candidates':rows}
+
 def final_metrics(data):
     """Fixed multi-context objective: 20% 512, 30% 2048, 50% 8192.
     Repeats at the same context are aggregated before weighting. Missing workload
@@ -133,7 +216,7 @@ def history_rows(rows):
 def log_report(run,db,rid,manifest,status,reason,started,refkey):
     rows=db.rows(rid=rid) if db and rid else []; ok=[x for x in rows if x['status']=='ok' and guard_measurement_valid(x['data'].get('guard'))]; screens=[x for x in ok if x['data'].get('metrics')]; final=[x for x in ok if x['phase']=='final'];
     ref=next((x for x in final if x['key']==refkey),None)
-    reference=next((x for x in screens if x['phase']=='reference'),None)
+    reference=next((x for x in screens if x['phase']=='reference' and x['key']==refkey),None)
     def compact(x):
         d=x['data']; return {'id':x['id'],'key':x['key'],'config':x['config'],'phase':x['phase'],'category':x['category'],'metrics':d.get('metrics'),'final_metrics':d.get('final_metrics'),'screen':d.get('screen'),'long':d.get('long'),'prefix':d.get('prefix'),'quality':d.get('quality'),'spread':d.get('spread'),'evidence':d.get('evidence'),'safety':d.get('guard'),'allocation_estimate':d.get('allocation_estimate'),'command':d.get('command'),'replay_command':d.get('replay_command'),'elapsed':d.get('elapsed')}
     def qpass(x): return len(x['data'].get('quality',[]))==7 and all(q['status']=='pass' for q in x['data']['quality'])
@@ -157,7 +240,25 @@ def log_report(run,db,rid,manifest,status,reason,started,refkey):
     if refm:
         for k,x in chosen.items():
             if x: improvement[k]={'generation_percent':100*(x['metrics']['gen']/refm['gen']-1),'prefill_percent':100*(x['metrics']['prefill']/refm['prefill']-1),'combined_percent':100*(score(x['metrics'],refm)-1),'same_as_reference':x['key']==refkey}
-    selected={'relative_to_final_reference':improvement,'status':status,'reason':reason,'reference':compact(ref or reference) if ref or reference else None,'validated_smoke_winners':chosen,'best_observed_not_quality_certified':observed,'pareto_observed':fronts,'pareto_validated':pareto([dict(x['data']['final_metrics'],id=x['id'],config=x['config']) for x in qualified]),'final_objective_weights':{'512':.2,'2048':.3,'8192':.5},'optimizer':manifest.get('optimizer'),'experiment_count':len(rows),'elapsed_seconds':time.monotonic()-started,'categories':mode_counts,'validation_scope':'7 chat smoke tests (not general quality equivalence), 512/2048/8192 prompt tokens; 524288 capacity only if requested and confirmed via slots; no 524288 filled-context claim.'}
+    reference_comparisons={}
+    for p in manifest.get('references',[]):
+        ck=p.get('key')
+        f=next((x for x in qualified if x['key']==ck),None) if ck else None
+        screen=next((x for x in screens if x['phase']=='reference' and x['key']==ck),None) if ck else None
+        item={'kind':p['kind'],'primary':p['primary'],'config':p['config'],'blocker':p.get('blocker'),
+              'screen':compact(screen) if screen else None,'final':compact(f) if f else None,
+              'status':'final_validated' if f else 'screen_only' if screen else 'not_measured',
+              'relative_final':{},'relative_screen':{}}
+        for label,winner in chosen.items():
+            if f and winner:
+                m=winner['metrics']; r=f['data']['final_metrics']
+                item['relative_final'][label]={'generation_percent':100*(m['gen']/r['gen']-1),'prefill_percent':100*(m['prefill']/r['prefill']-1),'combined_percent':100*(score(m,r)-1)}
+        for label,winner in observed.items():
+            if screen and winner:
+                m=winner['metrics']; r=screen['data']['metrics']
+                item['relative_screen'][label]={'generation_percent':100*(m['gen']/r['gen']-1),'prefill_percent':100*(m['prefill']/r['prefill']-1),'combined_percent':100*(score(m,r)-1)}
+        reference_comparisons[p['id']]=item
+    selected={'references':reference_comparisons,'relative_to_final_reference':improvement,'status':status,'reason':reason,'reference':compact(ref or reference) if ref or reference else None,'validated_smoke_winners':chosen,'best_observed_not_quality_certified':observed,'pareto_observed':fronts,'pareto_validated':pareto([dict(x['data']['final_metrics'],id=x['id'],config=x['config']) for x in qualified]),'final_objective_weights':{'512':.2,'2048':.3,'8192':.5},'optimizer':manifest.get('optimizer'),'experiment_count':len(rows),'elapsed_seconds':time.monotonic()-started,'categories':mode_counts,'validation_scope':'7 chat smoke tests (not general quality equivalence), 512/2048/8192 prompt tokens; 524288 capacity only if requested and confirmed via slots; no 524288 filled-context claim.'}
     atomic(run/'selection.json',selected)
     with open(run/'results.jsonl','w') as f:
         for x in rows: f.write(json.dumps(x,default=str)+'\n')
@@ -182,6 +283,17 @@ def log_report(run,db,rid,manifest,status,reason,started,refkey):
         for x in screens:
             if x['category'] in ('interaction','novelty','random') and score(x['data']['metrics'],rm)>1.10: lines.append(f'- Experiment {x["id"]}: samengestelde score {score(x["data"]["metrics"],rm):.3f}× referentie; {x["category"]}; vereist onafhankelijke herhaling.')
     lines+=['','## Niet onderzocht / beperkingen','- Zie catalog.json voor alle ontdekte, toegestane en uitgestelde parameters.','- Geen universele acceleratorvalidatie, andere OS-adapters, compileronderzoek, volledige 128K/400K/524K-kwaliteitsmetingen, of andere modelgewichten. F16 is een afzonderlijk protocol.','- Geen volledige driver/kernel-crashgarantie. GPU VRAM/GTT wordt gemonitord, niet hard geïsoleerd.','- Geen energieclaim of langetermijnstabiliteitsclaim; ruwe telemetrie en logs per experiment.','- Een exacte instelling die niet in serverlog is bevestigd blijft onbewezen.','- Historical configuration import is opt-in only; external scores are never Autoference results.','- Exacte commando’s, model- en binary-identiteit, ruw bewijs: manifest.json, selection.json, experiments/*/guard-config.json, server.log en telemetry.jsonl.']
+    lines+=['','## Named reference comparisons','Screen and final comparisons are separate; an unmeasured reference has no relative performance claim.']
+    for name,p in reference_comparisons.items():
+        lines.append(f"- {name} ({p['kind']}): {p['status']}; {p.get('blocker') or ''}")
+        if p['relative_final']: lines.append('  - Final: '+json.dumps(p['relative_final']))
+        if p['relative_screen']: lines.append('  - Screen only: '+json.dumps(p['relative_screen']))
+    if 'allocation_plan' in manifest:
+        p=manifest['allocation_plan']
+        lines+=['','## Allocation preflight audit',f"- Evaluated: {p['evaluated']}; admissible: {p['admissible']}; blocked: {p['blocked']}.",
+                '- Blocked by reason: '+json.dumps(p['blocked_by_reason']),
+                '- Full configurations, allocation estimates and explicit rejection reasons: allocation-plan.json.',
+                '- Bounded deterministic design, not an exhaustive count of all possible combinations.']
     (run/'report.md').write_text('\n'.join(lines)+'\n'); return selected
 
 class Runner:
@@ -246,6 +358,7 @@ class Runner:
             if not e['kv_precision_log_evidence']: raise RuntimeError('KV-precisie niet bevestigd in serverlog')
             if not d['evidence']['gpu_placement_verified']: raise RuntimeError('GPU-offload niet geverifieerd')
             if d['evidence']['runtime_mismatches']: raise RuntimeError('Runtimewaarden wijken af van opdracht: '+str(d['evidence']['runtime_mismatches']))
+            guard.assert_running()
             status='ok'
         except KeyboardInterrupt:
             status='interrupted'; error='Ctrl+C'; intr=True; self.stop_all=True
@@ -325,9 +438,9 @@ def main():
                     if gpu and safety(snapshot(),gpu_pci=gpu['pci'],pre=True): gpu=None
                 except Exception as e: manifest['gpu_probe_warning']=str(e)
         manifest['safe_gpu']=gpu; cap=max(0,int(snap['mem_available']-reserve(snap)-a.extra_reserve_gib*G)); manifest['host_cap_initial']=cap
-        searchspace=space(helptext,topo,model,est,cap,gpu,a.context); base=norm(baseline(searchspace,topo),topo); 
-        if a.reference_config: base=validate_config(json.loads(a.reference_config.expanduser().read_text()),searchspace,topo,base)
-        refkey=key(base); manifest['search_space']=searchspace; manifest['numeric_bounds']=numeric_bounds(searchspace); manifest['baseline']=base
+        searchspace=space(helptext,topo,model,est,cap,gpu,a.context)
+        profiles=reference_profiles(a,searchspace,topo,model,est,cap,gpu); manifest['references']=profiles
+        base=profiles[0]['config']; refkey=key(base); manifest['search_space']=searchspace; manifest['numeric_bounds']=numeric_bounds(searchspace); manifest['baseline']=base
         registry=register(helptext)
         for x in registry:
             if x['name'] in searchspace: x['values']=searchspace[x['name']]; x['numeric_domain']=numeric_bounds(searchspace).get(x['name']); x['status']='enabled_in_search' if len(x['values'])>1 else 'fixed'
@@ -338,6 +451,10 @@ def main():
         manifest['legacy_inventory']=inventory; manifest['legacy_hypotheses']=imported
         alloc,blocked=estimate_candidate(base,model,est,a.context,cap,gpu); manifest['baseline_allocation_estimate']=alloc; manifest['baseline_blocker']=blocked
         if a.mode=='plan-only':
+            audit=plan_allocations(searchspace,topo,profiles,model,est,a.context,cap,gpu,a.seed,min(end,time.monotonic()+15))
+            atomic(run/'allocation-plan.json',audit)
+            manifest['allocation_plan']={k:v for k,v in audit.items() if k!='candidates'}
+            note(f"Allocation plan: {audit['evaluated']} evaluated; {audit['blocked']} blocked; {audit['admissible']} admissible.")
             note(f'Plan opgeslagen in {run}. Geen inference gestart.'); status='plan_only'; return 0
         if blocked: raise RuntimeError('Volledige context met gekozen KV-precisie past niet volgens conservatieve raming: '+blocked+'; er wordt niet teruggeschakeld.')
         # Verify real, functional memory and CPU cgroup limits before any model load.
@@ -351,29 +468,50 @@ def main():
         finally: iso_status=iso.close()
         manifest['isolation_probe']=iso_status
         if iso_status.get('supervisor_valid') is not True or iso_status.get('state')!='exited' or iso_status.get('returncode')!=0 or not iso_status.get('cleanup_confirmed') or 'ISOLATION_OK' not in P(iso.cfg['log_file']).read_text(errors='replace'): raise RuntimeError('Cgroup-isolatieprobe niet geslaagd; geen model geladen. Zie isolation-probe/server.log.')
-        signature=hashlib.sha256(json.dumps({'model':model['sha256'],'binary':manifest['server_sha256'],'protocol':PROTOCOL+'-'+a.kv_cache,'context':a.context,'cpus':topo['affinity'],'cpu':topo['cpuinfo'],'gpu':[(g['pci'],g['vendor'],g['device'],g['driver'],g['vram_total']) for g in snap['gpus']],'gpu_device':gpu['engine_device'] if gpu else None,'kernel':os.uname().release,'space':searchspace,'numeric_bounds':numeric_bounds(searchspace),'extra_reserve':a.extra_reserve_gib},sort_keys=True).encode()).hexdigest(); manifest['signature']=signature
-        db=Database(output/'experiments.sqlite3'); db.recover(); previous=db.rows(sig=signature); db.new_run(rid,signature,manifest); db_run=True; atomic(run/'manifest.json',manifest)
+        signature=hashlib.sha256(json.dumps({'model':model['sha256'],'binary':manifest['server_sha256'],'protocol':PROTOCOL+'-'+a.kv_cache,'context':a.context,'cpus':topo['affinity'],'cpu':topo['cpuinfo'],'gpu':[(g['pci'],g['vendor'],g['device'],g['driver'],g['vram_total']) for g in snap['gpus']],'gpu_device':gpu['engine_device'] if gpu else None,'kernel':os.uname().release,'space':searchspace,'numeric_bounds':numeric_bounds(searchspace),'references':[(p['id'],p['config']) for p in profiles],'extra_reserve':a.extra_reserve_gib},sort_keys=True).encode()).hexdigest(); manifest['signature']=signature
+        db=Database(output/'experiments.sqlite3'); db.recover(); comparable=db.rows(sig=signature); previous=comparable if a.mode=='resume' else []; manifest['same_protocol_resume_enabled']=a.mode=='resume'; db.new_run(rid,signature,manifest); db_run=True; atomic(run/'manifest.json',manifest)
         runner=Runner(a,run,db,rid,signature,manifest,binary,helptext,model,topo,gpu,est,end,wall)
         # Prior unsafe trials require explicit human review (no automatic reattempt).
-        unsafe_keys={x['key'] for x in previous if x['status']=='unsafe'}
+        unsafe_keys={x['key'] for x in comparable if x['status']=='unsafe'}
         for old in db.rows():
             if old['signature']==signature: continue
             c=hypothesis(old,searchspace,base,topo)
             if c is None: continue
             if old['status']=='unsafe': unsafe_keys.add(key(c))
-            elif a.legacy_root is not None and old['status']=='ok' and len(imported)<60: imported.append({'config':c,'source':'older SQLite protocol; experiment '+str(old['id']),'used_for_ranking':False})
+
         if refkey in unsafe_keys: raise RuntimeError('Referentie had eerder veiligheidsincident; handmatige beoordeling nodig.')
         replay=None
         if a.replay_config:
             replay=validate_config(json.loads(a.replay_config.expanduser().read_text()),searchspace,topo,base)
             if key(replay) in unsafe_keys or runner.valid(replay)[1]: raise RuntimeError('Replayconfig onveilig of eerder geblokkeerd')
-        first_budget=min(170,max(60,(end-time.monotonic()-CLEANUP)*.23)); reference=runner.execute(base,'reference','reference',first_budget)
+        first_budget=min(170,max(60,(end-time.monotonic()-CLEANUP)*.23)); reference=runner.execute(base,'reference','reference:'+profiles[0]['id'],first_budget)
         if not reference or reference['status']!='ok': raise RuntimeError('Geen betrouwbare referentiemeting; gestopt. '+str(reference and reference['data'].get('reason')))
         ref=reference['data']['metrics']; initial_cost=reference['data']['elapsed'];
         rng=random.Random(a.seed); search=Search(searchspace,topo,base,rng,seed=a.seed,backend=a.optimizer,hypotheses=[h['config'] for h in imported]); manifest['optimizer']=search.model.metadata()
-        history=history_rows(previous+[reference]); seen={x['key'] for x in previous if x['status'] in ('ok','unsafe','error','timeout') and x['phase'] in ('screen','verify','final')}|unsafe_keys|{refkey}; verified=set(); excluded={'screen':seen,'verify':verified}; current=[reference]; count=0
-        # Cost-aware reserve for reference + best candidate validation (target 10-15 min for 45-min run).
-        validation_each=min(360,max(135,initial_cost*2.7+100)); final_reserve=2*validation_each+35; max_count=0 if replay else (4 if a.mode=='quick' else 80)
+        current=[reference]; reference_keys={refkey}; measured_references=[base]
+        # Distinct references share a measurement only when their canonical
+        # configuration is identical. Leave explicit missing statuses otherwise.
+        validation_each=min(360,max(135,initial_cost*2.7+100))
+        for p in profiles[1:]:
+            cfg=p['config']
+            if cfg is None or p.get('blocker') or p.get('key') in reference_keys: continue
+            ck=key(cfg)
+            if ck in unsafe_keys:
+                p['blocker']='Prior unsafe trial requires human review'; continue
+            if runner.stop_all: break
+            per=min(170,max(40,initial_cost*1.8+12))
+            if end-time.monotonic()<CLEANUP+per+(len(measured_references)+2)*validation_each+35:
+                p['blocker']='Insufficient budget for screen and independent validation'; continue
+            r=runner.execute(cfg,'reference','reference:'+p['id'],per)
+            reference_keys.add(ck)
+            if r:
+                current.append(r)
+                if r['status']=='ok': measured_references.append(cfg)
+        history=history_rows(previous+current)
+        seen={x['key'] for x in previous if x['status'] in ('ok','unsafe','error','timeout') and x['phase'] in ('screen','verify','final')}|unsafe_keys|reference_keys
+        verified=set(); excluded={'screen':seen,'verify':verified}; count=0
+        # Budget for all measured references and at least one finalist.
+        final_reserve=(len(measured_references)+1)*validation_each+35; max_count=0 if replay else (4 if a.mode=='quick' else 80)
         while not runner.stop_all and not INTERRUPTED and count<max_count:
             durations=[x['data'].get('elapsed',initial_cost) for x in current if x['status']=='ok']; per=min(170,max(40,statistics.median(durations)*1.8+12)); remaining=end-time.monotonic()
             if remaining<final_reserve+per+CLEANUP: break
@@ -402,7 +540,7 @@ def main():
                         if diff>.15: note('Referentiedrift >15%; oude screenings niet als stabiel bewezen. Eindvergelijking verplicht.')
         if not runner.stop_all:
             # Current-session plus identical historical observations, but new final tests required.
-            sortedhist=sorted([x for x in history if x['key']!=refkey and x['key'] not in unsafe_keys],key=lambda x:score(x['metrics'],ref),reverse=True)
+            sortedhist=sorted([x for x in history if x['key'] not in reference_keys and x['key'] not in unsafe_keys],key=lambda x:score(x['metrics'],ref),reverse=True)
             candidates2=[]; observed=set()
             for fn in (lambda x:score(x['metrics'],ref),lambda x:x['metrics']['gen'],lambda x:x['metrics']['prefill']):
                 if sortedhist:
@@ -416,17 +554,23 @@ def main():
                 # Also promote one short-screen loser when budget permits.
                 x=min(sortedhist,key=lambda x:score(x['metrics'],ref))
                 if x['key'] not in observed: candidates2.append(x['config'])
-            finalist=([base]+([replay] if replay!=base else [])) if replay else [base]+candidates2
-            for c in finalist:
+            proposed=[replay] if replay else candidates2
+            # Reserve the primary reference, a candidate and the remaining references
+            # before promoting additional finalists. Deduplicate canonical configs.
+            finalist=[]; final_keys=set()
+            for cfg in [base]+proposed[:1]+measured_references[1:]+proposed[1:]:
+                if key(cfg) not in final_keys: finalist.append(cfg); final_keys.add(key(cfg))
+            for index,c in enumerate(finalist):
                 if runner.stop_all: break
                 remain=end-time.monotonic()-CLEANUP-2
                 # Allow at least 75 s for partial validation but never claim incomplete tests passed.
                 each=min(validation_each,remain)
                 if each<75: break
-                if c==base and len(finalist)>1: each=min(each,max(75,remain/2))
+                priority_remaining=max(1,min(len(finalist)-index,len(measured_references)+1-index))
+                each=min(each,max(75,remain/priority_remaining))
                 r=runner.execute(c,'final','final_validation',each-1)
                 if r: current.append(r)
-        manifest['optimizer']=search.model.metadata(); manifest['legacy_hypotheses']=imported; manifest['tested_parameter_pairs']=len(search.interactions); manifest['policy']='35/20/20/15/10 target by attempt, interleaved; actual time percentages differ'; status='safety_stop' if runner.stop_all else 'completed'; reason='Veiligheidsbewaking beëindigde de sessie' if runner.stop_all else None
+        manifest['optimizer']=search.model.metadata(); manifest['search_space_final']=dict(searchspace); manifest['legacy_hypotheses']=imported; manifest['tested_parameter_pairs']=len(search.interactions); manifest['policy']='35/20/20/15/10 target by attempt, interleaved; actual time percentages differ'; status='safety_stop' if runner.stop_all else 'completed'; reason='Veiligheidsbewaking beëindigde de sessie' if runner.stop_all else None
         return 2 if runner.stop_all else 0
     except KeyboardInterrupt: status='interrupted'; reason='Ctrl+C: eigen service wordt door watchdog beëindigd.'; return 130
     except Exception as e: status='blocked'; reason=str(e); note('STOP: '+reason); manifest['exception_type']=type(e).__name__; return 2
