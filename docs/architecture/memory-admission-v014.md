@@ -35,3 +35,7 @@ Retain the named CPU comparator and add a separate Qwen4Exp CPU low-memory compa
 ggml-org. (2026). *llama.cpp* (Commit aace1f59402c58ada651eb08b736b2edaac597d0) [Source code]. GitHub. https://github.com/ggml-org/llama.cpp/tree/aace1f59402c58ada651eb08b736b2edaac597d0
 
 Linux kernel developers. (n.d.). *Control group v2*. The Linux Kernel documentation. https://docs.kernel.org/admin-guide/cgroup-v2.html
+
+## Subsequent instrumentation correction
+
+See [v0.1.5](runtime-evidence-v015.md) for the source-verified verbosity issue that prevented the first physical reference from passing the allocation evidence gate. The static admission equations and safety thresholds are unchanged.

@@ -35,3 +35,7 @@ The [Qwen4Exp allocation specification](../../docs/architecture/qwen4exp-memory.
 ## Runtime signature revision v5 (0.1.4)
 
 The [integrated admission correction](../../docs/architecture/memory-admission-v014.md) refines capability detection and memory components. Comparator selection is independent of historical performance and can choose a separately named admissible static configuration when the conservative CPU reference is blocked. The signature is `native-sse-cold512-gen64-v5-admission` plus fixed precision; workload, model, context, quality, safety limits and protected exploration remain unchanged.
+
+## Runtime signature revision v6 (0.1.5)
+
+The [instrumentation correction](../../docs/architecture/runtime-evidence-v015.md) fixes the reviewed runtime's numeric evidence log level at 4 and verifies it before measured warm-up. The signature is `native-sse-cold512-gen64-v6-evidence-log4` plus fixed precision. No allocation, workload, optimization or physical safety thresholds change. A narrowly reviewed retry of an earlier instrumentation abort preserves the original transaction and all other safety vetoes.

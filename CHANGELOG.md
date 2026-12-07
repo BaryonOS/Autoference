@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased 0.1.5 — Runtime evidence logging
+
+- Set the reviewed runtime's declared numeric verbosity to 4, verify its effective level, and preserve the existing allocation verification and safety gates.
+- Record the v0.1.4 missing-instrumentation abort as a non-measurement; provide an explicit, narrowly reviewed retry path without modifying the original unsafe record or lifting other vetoes.
+- Introduce the v6 evidence protocol signature and targeted regression tests. No physical performance claim or predecessor import.
+
+
 ## Unreleased 0.1.4 — Integrated admission and capability detection
 
 - Parse complete local help option blocks, explicit values and aliases; fix omitted multiline lazy/loading domains and audit other flag detection.
