@@ -61,6 +61,8 @@ class AuditTests(unittest.TestCase):
         self.assertLessEqual(alloc['vram_bytes'],alloc['vram_budget_bytes'])
         self.assertIn('VRAM estimate',estimate_candidate(dict(c,cpu_moe=False),MODEL,EST,524288,50*G,GPU)[1])
         self.assertIn('RAM peak',estimate_candidate(c,MODEL,EST,524288,5*G,GPU)[1])
+        both=estimate_candidate(dict(c,cpu_moe=False),MODEL,EST,524288,5*G,GPU)[1]
+        self.assertIn('VRAM estimate',both); self.assertIn('RAM peak estimate',both)
 
     def test_reviewed_mtp_and_unknown_build_reserves(self):
         with tempfile.TemporaryDirectory() as d:
@@ -153,6 +155,45 @@ class AuditTests(unittest.TestCase):
                 result=guard.close()
             self.assertFalse(result['supervisor_valid'])
             self.assertFalse(guard_measurement_valid(result))
+
+    def test_normal_watchdog_timeout_is_not_a_valid_measurement(self):
+        with tempfile.TemporaryDirectory() as d:
+            guard=GuardClient(P(d)/'timeout',['/bin/true'],[0],G,time.monotonic()+60,time.time()+60)
+            guard.proc=mock.Mock(); guard.proc.poll.return_value=0; guard.proc.returncode=0; guard.ready=True
+            with mock.patch.object(guard,'state',return_value={'state':'timeout','unit':guard.cfg['unit'],'updated':time.time(),'cleanup_confirmed':True}),mock.patch('adapter.stop_unit') as cleanup:
+                with self.assertRaises(RuntimeError): guard.assert_running()
+                self.assertIsNone(guard.fault)
+                result=guard.close()
+                cleanup.assert_not_called()
+            self.assertTrue(result['supervisor_valid'])
+            self.assertEqual(result['state'],'timeout')
+            self.assertFalse(guard_measurement_valid(result))
+
+    def test_reference_report_separates_validated_and_unmeasured(self):
+        s,b=setup_space()
+        profiles=autotune.reference_profiles(SimpleNamespace(context=524288,reference_config=[]),s,T,MODEL,EST,50*G,GPU)
+        hybrid=profiles[1]['config']
+        profiles.append({'id':'unmeasured','kind':'user_approved','primary':False,'config':dict(b,batch=1024),'key':key(dict(b,batch=1024)),'blocker':'budget'})
+        def record(i,c,phase,rate):
+            def row(n): return {'gen':rate,'prefill':rate*2,'ttft':.1,'wall':1.,'total_prompt_tokens':n}
+            data={'metrics':row(512),'screen':[row(512),row(512)],'long':[row(2048),row(8192)],
+                  'final_metrics':row(8192),'quality':[{'status':'pass'}]*7,
+                  'evidence':{'context_verified':True,'gpu_placement_verified':True,'kv_precision_log_evidence':True,'kv_placement_verified':True},
+                  'guard':{'state':'stopped','supervisor_valid':True,'cleanup_confirmed':True,'watchdog_returncode':0},
+                  'spread':{'gen':[rate,rate],'prefill':[rate*2,rate*2]},'replay_command':'fixture','elapsed':1.}
+            return {'id':i,'key':key(c),'config':c,'phase':phase,'category':'reference','status':'ok','data':data}
+        rows=[record(1,b,'reference',10.),record(2,hybrid,'reference',20.),record(3,b,'final',10.),record(4,hybrid,'final',20.)]
+        manifest={'model':{'path':'fixture.gguf'},'context':524288,'server':'fixture-server','references':profiles}
+        with tempfile.TemporaryDirectory() as d:
+            db=mock.Mock(); db.rows.return_value=rows
+            report=autotune.log_report(P(d),db,'run',manifest,'completed',None,time.monotonic(),key(b))
+        refs=report['references']
+        self.assertEqual(refs['cpu_only']['status'],'final_validated')
+        self.assertEqual(refs['hybrid_gpu']['status'],'final_validated')
+        self.assertAlmostEqual(refs['cpu_only']['relative_final']['gen']['generation_percent'],100)
+        self.assertAlmostEqual(refs['hybrid_gpu']['relative_final']['gen']['generation_percent'],0)
+        self.assertEqual(refs['unmeasured']['status'],'not_measured')
+        self.assertEqual(refs['unmeasured']['relative_final'],{})
 
     def test_runner_commits_unsafe_when_supervisor_fails(self):
         s,b=setup_space()

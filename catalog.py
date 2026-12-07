@@ -195,7 +195,7 @@ def estimate_candidate(c,model,est,ctx,cap,gpu):
     if c.get('load_mode','mmap')!='mmap': host+=model['bytes']
     n=c['gpu_layers']; layers=model.get('layers',0)
     by=model.get('layer_bytes',{}); ex=model.get('expert_bytes',{}); kv=est.get('kv_layer_bytes',{})
-    vram=weights=kv_gpu=global_bytes=0
+    vram=weights=kv_gpu=global_bytes=0; violations=[]
     draft_kv=draft_weights=draft_work=draft_rollback=0
     mtp=c.get('speculative')=='draft-mtp'
     if mtp:
@@ -238,9 +238,10 @@ def estimate_candidate(c,model,est,ctx,cap,gpu):
             vram+=int(draft_weights*1.3+draft_gpu_kv*1.12+max(G,draft_work//2)+draft_rollback)
         host+=vram  # conservative host staging / possible residency; no GTT credit
         limit=vram_budget(gpu)
-        if vram>limit: return None,f'VRAM estimate {vram} bytes exceeds budget {limit} bytes (physical reserve retained)'
+        if vram>limit: violations.append(f'VRAM estimate {vram} bytes exceeds budget {limit} bytes (physical reserve retained)')
     limit=int(cap*.91)
-    if host>limit: return None,f'RAM peak estimate {host} bytes exceeds budget {limit} bytes (cgroup reserve retained)'
+    if host>limit: violations.append(f'RAM peak estimate {host} bytes exceeds budget {limit} bytes (cgroup reserve retained)')
+    if violations: return None,'; '.join(violations)
     return {'host_bytes':host,'vram_bytes':vram,'gpu_weight_bytes_bound':weights,'gpu_global_bytes_bound':global_bytes,
             'gpu_kv_bytes_bound':kv_gpu,'scratch_bytes':scratch,'host_budget_bytes':limit,
             'vram_budget_bytes':vram_budget(gpu),'draft_kv_bytes_bound':draft_kv,'draft_weight_bytes_bound':draft_weights,

@@ -106,7 +106,12 @@ class GuardClient:
         except (OSError,ValueError): return {}
     def assert_running(self):
         s=self.state(); state=s.get('state')
-        if self.proc is None or self.proc.poll() is not None:
+        if self.proc is None:
+            self.fault='Watchdog not started'; raise RuntimeError(self.fault)
+        if self.proc.poll() is not None:
+            if (state in ('timeout','unsafe') and self.proc.returncode==0
+                    and s.get('unit')==self.cfg['unit'] and s.get('cleanup_confirmed') is True):
+                raise RuntimeError('Watchdog/engine stopped: '+str(s))
             self.fault='Watchdog exited unexpectedly'; raise RuntimeError(self.fault)
         if state in ('unsafe','timeout','interrupted','stopped','exited'):
             if state in ('interrupted','stopped','exited'): self.fault='Unexpected terminal supervisor state: '+state
@@ -125,8 +130,11 @@ class GuardClient:
             return {'state':'not_started','cleanup_confirmed':True,'supervisor_valid':False,'reason':'Watchdog not started'}
         fault=self.fault
         try:
-            if self.ready and (self.proc.poll() is not None or P(self.cfg['stop_file']).exists()):
-                fault=fault or 'Watchdog stopped before owned shutdown request'
+            if self.ready:
+                prior=self.state()
+                if ((self.proc.poll() is not None and prior.get('state') not in ('timeout','unsafe'))
+                        or P(self.cfg['stop_file']).exists()):
+                    fault=fault or 'Watchdog stopped before owned shutdown request'
             P(self.cfg['stop_file']).touch()
             self.proc.wait(timeout=18)
         except subprocess.TimeoutExpired:

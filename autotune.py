@@ -148,9 +148,10 @@ def plan_allocations(s,topo,profiles,model,est,ctx,cap,gpu,seed,deadline,limit=4
         seen.add(ck); alloc,reason=estimate_candidate(c,model,est,ctx,cap,gpu)
         rows.append({'config':c,'source':source,'admissible':reason is None,'reason':reason,'allocation':alloc})
         if reason:
-            group=reason.split(' estimate')[0].split(' peak estimate')[0]
-            if reason.startswith('RAM peak'): group='RAM'
-            if reason.startswith('VRAM estimate'): group='VRAM'
+            types=[]
+            if 'VRAM estimate' in reason: types.append('VRAM')
+            if 'RAM peak estimate' in reason: types.append('RAM')
+            group='+'.join(types) if types else reason
             categories[group]=categories.get(group,0)+1
         return True
     for p in profiles:
