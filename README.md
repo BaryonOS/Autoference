@@ -83,3 +83,5 @@ The [experimental protocol](research/protocols/benchmark-v2.md), [evidence polic
 See the [changelog](CHANGELOG.md), [roadmap](ROADMAP.md), [contribution requirements](CONTRIBUTING.md), [agent development requirements](AGENTS.md), and [security policy](SECURITY.md). The [literature record](research/literature/references.md) contains the primary references used to frame the methodology. Version-specific citation metadata are in [CITATION.cff](CITATION.cff); cite an immutable Git commit and the software version until a verified archival identifier becomes available.
 
 The imported software and associated original artifacts retain the [MIT license](LICENSE). New scientific documentation is distributed under CC BY 4.0 as specified in [NOTICE.md](NOTICE.md); future original data may use CC0 after rights and privacy review. No external archival account, DOI or institutional affiliation is claimed.
+
+From 0.1.8, [workload-aware final validation](docs/architecture/validation-scheduling-v018.md) reserves time for complete mandatory stages and records per-criterion qualification diagnostics.

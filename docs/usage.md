@@ -62,3 +62,7 @@ The [runtime evidence correction](architecture/runtime-evidence-v015.md) sets th
 ## Live dashboard
 
 The default terminal presentation is described in [Live research dashboard](live-dashboard.md). Use `--dashboard text` for plain periodic status, or `--no-dashboard` to preserve unrendered execution. Rich is optional; install the dashboard extra only if desired. Neither display mode nor missing UI evidence overrides any safety or measurement gate.
+
+## Workload-aware final validation
+
+See the [validation scheduling specification](architecture/validation-scheduling-v018.md). The scheduler prioritizes a fully validated primary reference and promising candidate, reports estimated/actual stage durations and preserves incomplete attempts. The original session budget and all safety/quality gates remain binding. `scheduling.jsonl` and `selection.json` explain decisions and outcomes.

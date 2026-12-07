@@ -1073,7 +1073,9 @@ def main():
         primary_est=sched.estimate_validation(base,measured_for_scheduling(current))
         if a.mode!='quick' or sched.remaining(end,wall,CLEANUP)>=2*primary_est['required_seconds']+40:
             ui.phase('final',detail='Priority independent primary-reference validation')
-            primary_final=execute_final(runner,base,current,manifest,run,'Primary reference: complete mandatory stages before broader exploration')
+            available=sched.remaining(end,wall,CLEANUP)
+            primary_reserve=primary_est['required_seconds']+40 if available>=2*primary_est['required_seconds']+42 else 0.
+            primary_final=execute_final(runner,base,current,manifest,run,'Primary reference: complete mandatory stages before broader exploration',primary_reserve)
             if primary_final and sched.retryable(primary_final) and not runner.stop_all:
                 primary_final=execute_final(runner,base,current,manifest,run,'Retry incomplete primary reference with new workload estimate') or primary_final
             ui.phase('final','complete' if primary_final and primary_final['status']=='ok' and final_validation_pass(primary_final,primary_final) else 'partial','Priority reference validation attempt ended')
@@ -1151,7 +1153,7 @@ def main():
         elif INTERRUPTED: exploration_end='user_interruption'
         manifest['exploration_end_reason']=exploration_end
         ui.phase('exploration','stopped' if runner.stop_all else 'complete','Exploration ended: '+exploration_end)
-        if not runner.stop_all:
+        if not runner.stop_all and not INTERRUPTED:
             ui.phase('final',detail='Selecting independent final-verification candidates')
             # Current-session plus identical historical observations, but new final tests required.
             sortedhist=sorted([x for x in history if x['key'] not in reference_keys and x['key'] not in unsafe_keys],key=lambda x:score(x['metrics'],ref),reverse=True)
@@ -1176,7 +1178,6 @@ def main():
                 if key(cfg) not in final_keys: finalist.append(cfg); final_keys.add(key(cfg))
             # Primary validation, if already qualified, is not repeated just to
             # consume time. New retries preserve the original incomplete rows.
-            attempted_keys={x['key'] for x in current if x['phase']=='final'}
             for c in finalist:
                 if runner.stop_all or INTERRUPTED: break
                 ck=key(c)
