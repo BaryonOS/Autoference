@@ -37,7 +37,7 @@ jobs:
       - name: Syntax, software tests and repository verification
         run: |
           .venv/bin/python -m compileall -q *.py tests tools
-          .venv/bin/python -m unittest discover -s tests -v
+          .venv/bin/python tools/run_tests.py
           .venv/bin/python tools/verify_repository.py
       - name: Validate full citation format
         if: matrix.optimizer == 'fallback'

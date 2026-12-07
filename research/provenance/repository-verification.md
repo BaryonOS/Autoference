@@ -15,3 +15,11 @@
 | Real systemd/GPU/model inference | Not performed; no claim of hardware compatibility, speedup or absolute safety |
 
 The original v0.1.0 test record is available as [an archival transcript](v0.1.0-original-test-results.txt); its tests were not rerun as part of this import. No model weights, raw physical benchmark logs, private prompts, credentials or user-specific filesystem paths were intentionally published. Pattern-based scanning is not a proof of absence of every possible sensitive datum; new runtime artifacts require separate review. Temporary staging copies were used only to transfer verified files to GitHub. No source inference behavior was changed.
+
+## First hosted CI run and topology-dependent tests
+
+[Run 47859747623](https://github.com/BaryonOS/Autoference/actions/runs/47859747623) failed the original positive `plan-only` integration test on both matrix jobs. The runner's detected accessible physical core count was below the minimum of three, and the unmodified runtime correctly refused the plan. This is a test-environment mismatch, not evidence that the reserve should be lowered. The package and CLI checks passed before the failure; the later repository and full CFF checks did not execute.
+
+The CI harness now explicitly skips only that positive test when the actual topology check rejects insufficient physical cores. It executes a separate one-core negative-path regression test on every host, requiring a blocked manifest, exit code 2, unchanged context, no server execution and no experiment database. On suitable hosts the original positive test also runs. This changes neither the imported suite on disk nor production safety behavior. A skip is not a successful execution of the positive test. The complete original suite remains independently runnable on suitable hardware.
+
+Local verification of the new harness: 33 passed on the unrestricted development environment; 32 passed and one positive test explicitly skipped under a one-logical-CPU process affinity. Both included the new negative-path test.
