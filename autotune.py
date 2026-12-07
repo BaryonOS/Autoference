@@ -457,7 +457,11 @@ class Runner:
         self.a=a; self.run=run; self.db=db; self.rid=rid; self.sig=sig; self.manifest=manifest; self.binary=binary; self.help=helptext; self.model=model; self.topo=topo; self.gpu=gpu; self.est=est; self.end=end; self.wall=wall; self.stop_all=False
     def cap(self,s): return max(0,int(s['mem_available']-reserve(s)-self.a.extra_reserve_gib*G))
     def valid(self,c,s=None):
-        s=s or snapshot(); gpu=next((g for g in s['gpus'] if self.gpu and g['pci']==self.gpu['pci']),None)
+        s=s or snapshot(); live=next((g for g in s['gpus'] if self.gpu and g['pci']==self.gpu['pci']),None)
+        gpu=None
+        if live and all(live.get(k)==self.gpu.get(k) for k in ('pci','vendor','device','driver','vram_total')):
+            gpu=dict(self.gpu,**live)
+            if live.get('connectors'): gpu=None
         return estimate_candidate(c,self.model,self.est,self.a.context,self.cap(s),gpu)
     def execute(self,c,phase,category,seconds,ref_metrics=None,strategy=None):
         # Budget includes service launch, requests and termination; independent watchdog has its own absolute limit.
@@ -606,7 +610,8 @@ def main():
         if not a.cpu_only and not active and safety(snap,pre=True) is None:
             if __import__('catalog').has(helptext,'--list-devices'):
                 try:
-                    devices=probe(binary,'--list-devices',timeout=min(12,max(2,end-time.monotonic()))); (run/'llama-server-devices.txt').write_text(devices); gpu=detect_device(devices,snapshot())
+                    device_args=['--verbose','--list-devices'] if __import__('catalog').has(helptext,'--verbose') else '--list-devices'
+                    devices=probe(binary,device_args,timeout=min(12,max(2,end-time.monotonic()))); (run/'llama-server-devices.txt').write_text(devices); gpu=detect_device(devices,snapshot())
                     if gpu and safety(snapshot(),gpu_pci=gpu['pci'],pre=True): gpu=None
                 except Exception as e: manifest['gpu_probe_warning']=str(e)
         manifest['safe_gpu']=gpu; cap=max(0,int(snap['mem_available']-reserve(snap)-a.extra_reserve_gib*G)); manifest['host_cap_initial']=cap

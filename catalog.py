@@ -334,7 +334,8 @@ def qwen4exp_graph_workspace(est,ubatch,draft=False):
     """Estimate dominant materialized QSA tensors for one context's full reserve graph.
 
     A scheduler can reuse the workspace across consecutive layers. Include
-    unfused masks and a per-head score allowance rather than assuming fusion.
+    unfused masks. The reviewed lightning-indexer kernels accumulate heads
+    into one output tensor; they do not allocate a full per-head score matrix.
     This is an engineering estimate, not a measured backend allocation.
     """
     ids=est['draft_qsa_layer_ids'] if draft else est['target_qsa_layer_ids']
@@ -349,11 +350,14 @@ def qwen4exp_graph_workspace(est,ubatch,draft=False):
         'raw_and_pooled_gather_bytes':4*dim*(ratio*new+pools),
         'pool_reduction_norm_rotation_bytes':4*dim*new*(ratio+6),
         'projection_and_query_bytes':4*dim*ubatch*(4*heads+4),
-        'score_and_head_workspace_bytes':4*pools*ubatch*(heads+2),
+        'score_output_and_copy_bytes':4*pools*ubatch*2,
+        # CPU work buffer is one F32 converted key row per worker plus cache
+        # line; 512 is the existing service task ceiling, not a head count.
+        'indexer_cpu_key_conversion_bytes':512*(4*dim+64),
         'unfused_full_mask_bytes':4*(cells+sel)*ubatch*4,
         'selection_intermediate_bytes':4*sel*ubatch*16,
     }
-    return dict(parts,total_bytes=sum(parts.values()),pool_count_padded=pools,new_pool_count=new,selection_width=sel)
+    return dict(parts,total_bytes=sum(parts.values()),pool_count_padded=pools,new_pool_count=new,selection_width=sel,per_head_score_matrix_allocated=False)
 
 def qwen4exp_candidate(c,model,est,ctx,cap,gpu,details=False):
     if c.get('kv_cache',est['kv_type'])!=est['kv_type']: return None,'KV-protocol mismatch'
@@ -409,6 +413,10 @@ def qwen4exp_candidate(c,model,est,ctx,cap,gpu,details=False):
     host=(model_host+extra_weights+math.ceil((regular+indexer+rec+rollback+draft_kv+draft_idx)*1.12)
           +scratch+draft_work+book+2*G)
     vram=weights=global_bytes=gpu_kv=gpu_idx=gpu_rec=gpu_rollback=gpu_draft_kv=gpu_draft_idx=gpu_work=0
+    gpu_exact={k:0 for k in ('regular','indexer','recurrent','rollback','draft_regular','draft_indexer')}
+    host_gpu_extra=host_gpu_fallback=staging=transfer=shared=0
+    pinned_host_compute_bound=0
+    device_local=False
     if n:
         # Keep the existing conservative union of modern and legacy placement.
         ids=list(range(max(0,layers-n),layers))
@@ -435,13 +443,81 @@ def qwen4exp_candidate(c,model,est,ctx,cap,gpu,details=False):
                 gpu_work+=draft_graph['total_bytes']
         vram=(math.ceil(weights*1.3+(gpu_kv+gpu_idx+gpu_rec+gpu_rollback+gpu_draft_kv+gpu_draft_idx)*1.12)
               +gpu_work+c.get('moe_cache',0)*1024**2)
-        # Keep conservative staging / possible residency accounting. No GTT credit.
-        host+=vram
+        # The reviewed runtime has a device-local-only allocation path for
+        # non-UMA Vulkan devices when the environment overrides are absent.
+        # exec_checked constructs a clean environment. A name/VRAM match
+        # alone does not establish non-UMA semantics.
+        device_local=bool(gpu.get('device_local_verified') is True
+            and est.get('reviewed_runtime_revision')=='aace1f59402c58ada651eb08b736b2edaac597d0'
+            and c.get('load_mode','mmap')=='mmap' and not c.get('repack'))
+        if device_local:
+            # The exact reviewed layer assignment uses n-1 repeating layers
+            # plus the output layer. The VRAM admission bound above remains
+            # the wider legacy/modern union; only proven cache placement is
+            # credited against host memory. No weight residency credit:
+            # mmap source pages and CPU weight fallbacks remain budgeted.
+            exact_ids=range(max(0,layers+1-n),layers)
+            if c.get('kv_offload'):
+                for label,table in (('regular',est['kv_layer_bytes']),('indexer',est['indexer_layer_bytes']),
+                    ('recurrent',est['recurrent_layer_bytes']),('rollback',rollback_by),
+                    ('draft_regular',est['draft_kv_layer_bytes'] if mtp else {}),
+                    ('draft_indexer',est['draft_indexer_layer_bytes'] if mtp else {})):
+                    gpu_exact[label]=sum(layer_value(table,i) for i in exact_ids)
+            host-=math.ceil((regular+indexer+rec+rollback+draft_kv+draft_idx)*1.12)
+            host+=math.ceil((regular+indexer+rec+rollback+draft_kv+draft_idx-sum(gpu_exact.values()))*1.12)
+            # mmap uploads use synchronous tensor copies; Vulkan retains a
+            # device-level host staging buffer, resized to the largest transfer.
+            # Batched transfers can use up to the reviewed 1 GiB default
+            # suballocation block, or the largest region if bigger.
+            largest=0
+            for i in ids:
+                cpu_experts=c.get('cpu_moe') or i<c.get('n_cpu_moe',0)
+                table=model.get('largest_nonexpert_tensor_bytes_by_layer')
+                largest=max(largest,layer_value(table or {},i,layer_value(by,i,model['bytes'])))
+                if not cpu_experts:
+                    largest=max(largest,layer_value(model.get('largest_expert_tensor_bytes_by_layer',{}),i,layer_value(ex,i)))
+            for name,size in names.items():
+                if name=='per_layer_token_embd.weight': continue
+                if name=='token_embd.weight' and names.get('output.weight',0)>0 and not mtp: continue
+                largest=max(largest,size)
+            # Include full individual cache tensor sizes (the aggregate per
+            # layer is an upper bound). Retain a graph-sized transfer reserve
+            # for context-level sync staging, independent of the host graph.
+            largest_cache=max((layer_value(t,i) for t in (est['kv_layer_bytes'],est['indexer_layer_bytes'],
+                est['recurrent_layer_bytes'],rollback_by,est['draft_kv_layer_bytes'] if mtp else {},
+                est['draft_indexer_layer_bytes'] if mtp else {}) for i in exact_ids),default=0)
+            staging=math.ceil(max(G,largest,largest_cache)*1.12)
+            transfer=gpu_work
+            shared=G
+            pinned_host_compute_bound=scratch+draft_work  # subset of host scratch, not additional
+            # GTT growth is monitored independently; its allowance overlaps
+            # host staging, rather than being an additional device-memory copy.
+            host_gpu_extra=max(shared,staging+transfer+c.get('moe_cache',0)*1024**2)
+            host+=host_gpu_extra
+        else:
+            # Unreviewed device/loader placement retains the previous full
+            # conservative host duplication. No deduction based on labels.
+            host_gpu_fallback=vram; host_gpu_extra=vram; host+=vram
     host_limit=int(cap*.91); device_limit=vram_budget(gpu); violations=[]
     if n and vram>device_limit: violations.append(f'VRAM estimate {vram} bytes exceeds budget {device_limit} bytes (physical reserve retained)')
     if host>host_limit: violations.append(f'RAM peak estimate {host} bytes exceeds budget {host_limit} bytes (cgroup reserve retained)')
     alloc={'architecture':'qwen4exp','host_bytes':host,'host_budget_bytes':host_limit,
            'host_full_residency_upper_bytes':host+full_weights-model_host,
+           'required_cgroup_cap_bytes':math.ceil(host/.91),
+           'host_working_set_components':{'file_or_cpu_model_weights_bound':model_host,
+               'clean_mapped_ple_active_page_span':ple_active if lazy else 0,
+               'additional_clean_ple_pages_full_residency':ple-ple_active if lazy else 0,
+               'other_model_file_pages_or_cpu_allocation_bound':model_host-(math.ceil(ple_active*1.12) if lazy else 0),
+               'anonymous_cache_payload_with_margin':math.ceil((regular+indexer+rec+rollback+draft_kv+draft_idx-sum(gpu_exact.values()))*1.12),
+               'anonymous_graph_scratch_bound':scratch+draft_work,'cache_bookkeeping':book,
+               'extra_model_loading_or_repack':extra_weights,'general_host_margin':2*G,
+               'gpu_host_extra_bound':host_gpu_extra},
+           'host_pinned_graph_subset_bytes_bound':pinned_host_compute_bound,
+           'gpu_device_staging_bytes_bound':staging,'gpu_context_transfer_bytes_bound':transfer,
+           'gtt_growth_guard_bytes':G,'gtt_overlap_allowance_bytes':shared,
+           'unverified_gpu_host_duplication_bytes':host_gpu_fallback,
+           'device_local_accounting_verified':device_local,'gpu_exact_cache_payload_bytes':gpu_exact,
+           'gpu_host_accounting_reason':'Reviewed non-UMA Vulkan allocation; weights still charged to host; separate staging' if device_local else ('Unknown placement or loading path: retain full GPU host duplication' if n else 'CPU-only'),
            'model_file_bytes':model['bytes'],'host_model_weight_bytes_bound':model_host,
            'host_full_model_weight_bytes_bound':full_weights,'extra_weight_load_bytes':extra_weights,
            'ple_lazy_mapping_required':lazy,'ple_mapped_file_bytes':ple if lazy else 0,
@@ -457,7 +533,7 @@ def qwen4exp_candidate(c,model,est,ctx,cap,gpu,details=False):
            'gpu_recurrent_bytes_bound':gpu_rec,'gpu_rollback_bytes_bound':gpu_rollback,
            'gpu_draft_kv_bytes_bound':gpu_draft_kv,'gpu_draft_indexer_bytes_bound':gpu_draft_idx,
            'gpu_scratch_bytes':gpu_work,'padded_context':est['padded_context'],
-           'admission_basis':'Required working set plus existing margins; full file residency reported separately; cgroup and independent watchdog unchanged'}
+           'admission_basis':'Required working set plus existing margins; clean file pages remain cgroup-accounted; full residency scenario reported; independent watchdog unchanged'}
     return (alloc if details or not violations else None),('; '.join(violations) if violations else None)
 
 def estimate_candidate(c,model,est,ctx,cap,gpu,details=False):

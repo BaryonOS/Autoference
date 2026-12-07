@@ -6,7 +6,7 @@ P=pathlib.Path; ROOT=P(__file__).resolve().parent
 
 def probe(binary,arg,timeout=12):
     env={'HOME':os.path.expanduser('~'),'PATH':'/usr/local/bin:/usr/bin:/bin','LANG':'C','LC_ALL':'C'}
-    p=subprocess.Popen([str(binary),arg],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,env=env,start_new_session=True)
+    p=subprocess.Popen([str(binary)]+([arg] if isinstance(arg,str) else list(arg)),stdout=subprocess.PIPE,stderr=subprocess.STDOUT,env=env,start_new_session=True)
     try: out,_=p.communicate(timeout=timeout)
     except subprocess.TimeoutExpired:
         os.killpg(p.pid,signal.SIGKILL); p.communicate(); raise TimeoutError(f'{arg} timeout')
@@ -26,7 +26,15 @@ def detect_device(listtext,snap):
         match=[g for g in cards if abs(val-g['vram_total'])<g['vram_total']*.12]
         if len(match)==1: candidates.append(dict(match[0],engine_device=m[1],engine_description=m[2]))
     # Never infer device identity from index or a single unlabelled GPU.
-    return candidates[0] if len(candidates)==1 else None
+    if len(candidates)!=1: return None
+    result=candidates[0]
+    idx=result['engine_device'].removeprefix('Vulkan')
+    # The reviewed backend emits this line for physical-device enumeration.
+    # Require the matching Vulkan index AND the reported description's name.
+    matches=re.findall(r'ggml_vulkan:\s*'+re.escape(idx)+r'\s*=\s*(.*?)\s*\|\s*uma:\s*([01])\s*\|',listtext,re.I)
+    result['device_local_verified']=len(matches)==1 and matches[0][1]=='0' and matches[0][0].split(' (')[0].strip().lower() in result['engine_description'].lower()
+    result['device_local_evidence']=matches[0][0]+' | uma: '+matches[0][1] if result['device_local_verified'] else 'No matching non-UMA enumeration evidence; retain full host duplication'
+    return result
 
 def require_flags(helptext):
     needed=['--model','--host','--port','--ctx-size','--parallel','--threads','--threads-batch','--batch-size','--ubatch-size','--device','--no-kv-offload','--cache-type-k','--cache-type-v','--no-context-shift','--no-repack']
