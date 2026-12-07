@@ -47,17 +47,22 @@ class Surrogate:
         for h in history:
             try:
                 val=objective(h['metrics']); elapsed=float(h.get('duration') or 0)
-                if not math.isfinite(val) or val<=0 or not math.isfinite(elapsed) or elapsed<=0: continue
-                grouped.setdefault(h['key'],[]).append((h['config'],math.log(val),math.log(elapsed)))
+                if not math.isfinite(val) or val<=0: continue
+                cost=math.log(elapsed) if math.isfinite(elapsed) and elapsed>0 else None
+                grouped.setdefault(h['key'],[]).append((h['config'],math.log(val),cost))
             except (KeyError,ValueError,TypeError): continue
-        for rows in grouped.values(): self.rows.append((rows[0][0],statistics.median(r[1] for r in rows),statistics.median(r[2] for r in rows)))
+        for rows in grouped.values():
+            costs=[r[2] for r in rows if r[2] is not None]
+            self.rows.append((rows[0][0],statistics.median(r[1] for r in rows),statistics.median(costs) if costs else None))
         self.best=max((r[1] for r in self.rows),default=0)
-        self.typical_cost=statistics.median([math.exp(r[2]) for r in self.rows]) if self.rows else 60
+        costs=[math.exp(r[2]) for r in self.rows if r[2] is not None]
+        self.typical_cost=statistics.median(costs) if costs else 60
     def predict(self,c):
         if not self.rows: return 0.,.35,self.typical_cost,1.
         d=[distance(c,r[0],self.space) for r in self.rows]; w=[math.exp(-x/.23) for x in d]; z=sum(w)
         mu=sum(a*r[1] for a,r in zip(w,self.rows))/z
-        cost=math.exp(sum(a*r[2] for a,r in zip(w,self.rows))/z)
+        cost_weights=[(a,r[2]) for a,r in zip(w,self.rows) if r[2] is not None]
+        cost=math.exp(sum(a*c for a,c in cost_weights)/sum(a for a,c in cost_weights)) if cost_weights else self.typical_cost
         sigma=math.sqrt(sum(a*(r[1]-mu)**2 for a,r in zip(w,self.rows))/z+.005+min(d)**2*.16)
         return mu,sigma,max(1,cost),min(d)
     def utility(self,c):

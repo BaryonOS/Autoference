@@ -5,6 +5,7 @@ from zoneinfo import ZoneInfo
 import dashboard as ui
 import scheduling as sched
 import research_session as research
+import research_campaign as campaigns
 from hardware import G, M, topology, snapshot, preflight, reserve, active_processes, safety, platform_inventory
 from gguf import discover, model_info, memory_estimate, unchanged
 from catalog import register, space, baseline, norm, key, estimate_candidate, metrics, score, pareto, Search, numeric_bounds, numeric_contains, refine_numeric, draw_value, annotate_catalog
@@ -33,7 +34,9 @@ def parse():
     p.add_argument('--context',type=int,default=524288,help='Fixed context, never reduced automatically')
     p.add_argument('--minutes',type=float,default=None,help='Positive finite authorized wall budget in minutes, including setup and reporting; no fixed maximum')
     p.add_argument('--deadline',default=None,help='Optional absolute stop: HH:MM today (Europe/Amsterdam), or ISO 8601 date/time with UTC offset; never extends the session budget')
-    p.add_argument('--resume-run',default=None,metavar='RUN_ID',help='Use only compatible observations from this local run; requires resume mode')
+    sources=p.add_mutually_exclusive_group()
+    sources.add_argument('--resume-run',default=None,metavar='RUN_ID',help='Use only compatible observations from this local run; requires resume mode')
+    sources.add_argument('--resume-campaign',default=None,metavar='CAMPAIGN_ID',help='Resume observations from the selected compatible local campaign; requires resume mode')
     p.add_argument('--cpu-only',action='store_true',help='Do not probe or test GPU offloading')
     p.add_argument('--seed',type=int,default=74123)
     p.add_argument('--kv-cache',choices=['q8_0','f16'],default='q8_0',help='Reference K/V precision; F16 uses a separate protocol signature')
@@ -48,7 +51,7 @@ def parse():
     p.add_argument('--no-dashboard',dest='dashboard',action='store_const',const='off',help='Disable presentation events and renderer')
     p.add_argument('--list-models',action='store_true',help='Only list local candidates')
     args=p.parse_args()
-    if args.resume_run and args.mode not in ('resume','guided'): p.error('--resume-run requires resume or guided mode')
+    if (args.resume_run or args.resume_campaign) and args.mode not in ('resume','guided'): p.error('Resume source requires resume or guided mode')
     return args
 
 def absolute_cutoff(value,wall):
@@ -297,6 +300,7 @@ def guided_start(a):
     mode,minutes,deadline=choice
     if getattr(a,'retry_instrumentation',None): common+=['--retry-instrumentation',a.retry_instrumentation]
     if mode=='resume' and getattr(a,'resume_run',None): common+=['--resume-run',a.resume_run]
+    if mode=='resume' and getattr(a,'resume_campaign',None): common+=['--resume-campaign',a.resume_campaign]
     return subprocess.run(command+[mode,'--output',str(out)]+common+timing_args(minutes,deadline)).returncode
 
 
@@ -512,7 +516,7 @@ def history_rows(rows):
     out=[]
     for x in rows:
         if x['status']!='ok' or not guard_measurement_valid(x['data'].get('guard')) or not x['data'].get('metrics') or x['phase'] not in ('screen','reference','verify','final'): continue
-        out.append({'config':x['config'],'key':x['key'],'metrics':x['data']['metrics'],'phase':x['phase'],'repeats':len(x['data'].get('screen',[])),'duration':x['data'].get('screen_cost',x['data'].get('elapsed',0)),'long':x['data'].get('long',[]),'id':x.get('id')})
+        out.append({'config':x['config'],'key':x['key'],'metrics':x['data']['metrics'],'phase':x['phase'],'repeats':len(x['data'].get('screen',[])),'duration':x['data'].get('screen_cost',x['data'].get('elapsed',0)) if x.get('resume_timing_eligible',True) else None,'long':x['data'].get('long',[]),'id':x.get('id')})
     return out
 
 def quality_pass(x): return len(x['data'].get('quality',[]))==7 and all(q['status']=='pass' for q in x['data']['quality'])
@@ -521,8 +525,9 @@ def final_validation_pass(x,ref):
     d=x['data']; return (ref is not None and quality_pass(ref) and quality_pass(x) and len(d.get('screen',[]))>=2 and len(d.get('long',[]))>=2 and d.get('evidence',{}).get('context_verified') is True and d.get('evidence',{}).get('gpu_placement_verified') is True and d.get('evidence',{}).get('kv_precision_log_evidence') is True and d.get('evidence',{}).get('kv_placement_verified') is True and d.get('final_metrics') is not None and (x['config'].get('speculative')!='draft-mtp' or d.get('evidence',{}).get('mtp_acceptance_verified') is True) and not d.get('evidence',{}).get('runtime_mismatches') and guard_measurement_valid(d.get('guard')) and all((v[1]-v[0])/max(.001,d['metrics'][k])<=.12 for k,v in d.get('spread',{}).items() if k in ('gen','prefill')))
 
 def measured_for_scheduling(rows):
-    # Timing predictions use only valid executions in this authorized session.
-    return [x for x in rows if x['status']=='ok' and guard_measurement_valid(x['data'].get('guard'))]
+    # Only verified executions and explicitly timing-compatible resume rows.
+    return [x for x in rows if x['status']=='ok' and x.get('resume_timing_eligible',True)
+            and guard_measurement_valid(x['data'].get('guard'))]
 
 def select_final_reference(final,refkey):
     matches=[x for x in final if x['key']==refkey]
@@ -789,6 +794,7 @@ def reviewed_unsafe_keys(rows,signature,searchspace,base,topo,output,manifest,re
 class Runner:
     def __init__(self,a,run,db,rid,sig,manifest,binary,helptext,model,topo,gpu,est,end,wall):
         self.a=a; self.run=run; self.db=db; self.rid=rid; self.sig=sig; self.manifest=manifest; self.binary=binary; self.help=helptext; self.model=model; self.topo=topo; self.gpu=gpu; self.est=est; self.end=end; self.wall=wall; self.stop_all=False
+        self.resume_observations=[]
     def cap(self,s): return max(0,int(s['mem_available']-reserve(s)-self.a.extra_reserve_gib*G))
     def valid(self,c,s=None):
         s=s or snapshot(); live=next((g for g in s['gpus'] if self.gpu and g['pci']==self.gpu['pci']),None)
@@ -893,6 +899,7 @@ class Runner:
                 measured=d['screen']+d.get('long',[])
                 e['mtp_acceptance_verified']=bool(measured) and all(r['draft_n']>0 and 0<=r['draft_n_accepted']<=min(r['draft_n'],r['generated_tokens']) for r in measured)
                 if not e['mtp_acceptance_verified']: raise RuntimeError('MTP acceptatie niet bewezen')
+            if not e['kv_placement_verified']: raise RuntimeError('KV placement not verified in runtime logs')
             if not e['kv_precision_log_evidence']: raise RuntimeError('KV-precisie niet bevestigd in serverlog')
             if not d['evidence']['gpu_placement_verified']: raise RuntimeError('GPU-offload niet geverifieerd')
             if d['evidence']['runtime_mismatches']: raise RuntimeError('Runtimewaarden wijken af van opdracht: '+str(d['evidence']['runtime_mismatches']))
@@ -1076,21 +1083,48 @@ def main():
         compatible_signatures={signature:None}
         legacy_payload=dict(signature_payload); legacy_payload.pop('scheduling_policy',None)
         compatible_signatures[research.signature(legacy_payload)]='0.1.7'
-        db=Database(output/'experiments.sqlite3'); db.recover()
-        previous=[]; provenance=[]
+        manifest['measurement_identity']=campaigns.measurement_identity(manifest)
+        manifest['research_identity']={'policy':research.POLICY,'validation_policy':sched.POLICY,
+            'optimizer_requested':a.optimizer,'search_domain_signature':research.signature(
+                {'space':searchspace,'numeric_bounds':numeric_bounds(searchspace)}),
+            'presentation':manifest['presentation'],'reference_keys':[p['key'] for p in profiles],
+            'extra_reserve_gib':a.extra_reserve_gib}
+        measurement_key=(manifest['measurement_identity'] or {}).get('signature','exact:'+signature)
+        db=Database(output/'experiments.sqlite3')
+        if a.mode=='resume': db.integrity_check(min(end-CLEANUP-2,time.monotonic()+15))
+        db.recover()
+        previous=[]; provenance=[]; campaign_id='campaign-'+rid; source_kind='fresh'
         if a.mode=='resume':
-            previous,provenance=research.resume_rows(db,compatible_signatures,manifest,getattr(a,'resume_run',None))
+            requested_run=getattr(a,'resume_run',None)
+            requested_campaign=getattr(a,'resume_campaign',None)
+            def configuration_allowed(config):
+                try: validate_config(config,searchspace,topo,base)
+                except (RuntimeError,ValueError,TypeError,KeyError): return False
+                return True
+            previous,provenance=research.resume_rows(db,compatible_signatures,manifest,requested_run,
+                campaign_id=requested_campaign,configuration_allowed=configuration_allowed,deadline=end-CLEANUP-2)
             if not previous: raise RuntimeError('No verified compatible local observations to resume; start a fresh initial session instead.')
+            source_kind='compatible_warm_start'
+            if requested_campaign:
+                campaign_id=requested_campaign; source_kind='resume_campaign'
+            elif requested_run:
+                linked=db.campaign_for_run(requested_run)
+                if linked and db.campaign(linked)['measurement_signature']==measurement_key:
+                    campaign_id=linked; source_kind='resume_run'
         manifest['same_protocol_resume_enabled']=a.mode=='resume'
         manifest['resume_sources']=provenance
         manifest['research_policy']=research.POLICY
-        db.new_run(rid,signature,manifest); db_run=True; atomic(run/'manifest.json',manifest)
+        manifest['campaign_id']=campaign_id
+        manifest['campaign_source_kind']=source_kind
+        manifest['session_id']=rid
+        manifest['resume_semantics']='compatible observation reconstruction; no process or exact optimizer state restored'
+        db.new_run(rid,signature,manifest,campaign_id,measurement_key,source_kind); db_run=True; atomic(run/'manifest.json',manifest)
         runner=Runner(a,run,db,rid,signature,manifest,binary,helptext,model,topo,gpu,est,end,wall)
         runner.resume_observations=previous
         # Prior unsafe trials remain vetoed across protocol revisions. Only
         # one explicitly identified, narrowly reviewed instrumentation abort
         # may be excluded from this run's veto; no record is modified.
-        unsafe_keys=reviewed_unsafe_keys(db.rows(),signature,searchspace,base,topo,output,manifest,getattr(a,'retry_instrumentation',None))
+        unsafe_keys=reviewed_unsafe_keys(db.rows(status='unsafe'),signature,searchspace,base,topo,output,manifest,getattr(a,'retry_instrumentation',None))
         atomic(run/'manifest.json',manifest)
 
         if refkey in unsafe_keys: raise RuntimeError('Reference has a prior safety/evidence abort; explicit review required. Only a verified v0.1.4 verbosity-3 abort may use --retry-instrumentation RUN_ID:EXPERIMENT_ID.')
@@ -1099,7 +1133,8 @@ def main():
             replay=validate_config(json.loads(a.replay_config.expanduser().read_text()),searchspace,topo,base)
             if key(replay) in unsafe_keys or runner.valid(replay)[1]: raise RuntimeError('Replayconfig onveilig of eerder geblokkeerd')
         ui.phase('reference',detail='Measuring admitted reference profiles')
-        first_budget=max(60.,sched.estimate_screen(base,measured_for_scheduling(previous),False)['required_seconds']) if previous else 170.
+        timing_history=measured_for_scheduling(previous)
+        first_budget=max(60.,sched.estimate_screen(base,timing_history,False)['required_seconds']) if timing_history else 170.
         first_budget=min(first_budget,max(0.,sched.remaining(end,wall,CLEANUP)-2))
         if first_budget<60: raise RuntimeError('Insufficient authorized time for the minimum initial reference allowance')
         reference=runner.execute(base,'reference','reference:'+profiles[0]['id'],first_budget)
@@ -1155,7 +1190,9 @@ def main():
             nonlocal last_checkpoint,last_checkpoint_execution
             stats=progress.snapshot()
             coverage=progress.coverage(searchspace,history,search.interactions)
-            data={'event':label,'policy':research.POLICY,'research_seed':research_seed,
+            data={'schema':'research-progress-v1','event':label,'policy':research.POLICY,'research_seed':research_seed,
+                  'campaign_id':campaign_id,'session_id':rid,'measurement_identity':manifest['measurement_identity'],
+                  'authorized_budget_seconds':manifest['effective_budget_seconds'],
                   'resume_source_runs':[p['run_id'] for p in provenance],'last_experiment_id':current[-1]['id'] if current else None,
                   'remaining_seconds':sched.remaining(end,wall,CLEANUP),'research_progress':stats,'coverage':coverage,
                   'optimizer':search.model.metadata(),'next_policy_slots':list(reversed(search.policy)),
@@ -1163,7 +1200,10 @@ def main():
             seq=db.checkpoint(rid,signature,data)
             atomic(run/'checkpoint.json',dict(data,sequence=seq))
             manifest['research_progress']=stats; manifest['research_coverage']=coverage
-            ui.emit('research_progress',**stats,coverage=coverage)
+            ui.emit('research_progress',**stats,coverage=coverage,schema='research-progress-v1',
+                    campaign_id=campaign_id,session_id=rid,checkpoint_sequence=seq,
+                    authorized_budget_seconds=manifest['effective_budget_seconds'],
+                    remaining_seconds=data['remaining_seconds'])
             last_checkpoint=time.monotonic(); last_checkpoint_execution=progress.physical_executions
         checkpoint('after_initial_reference')
         # Quick remains a deliberately small functional check; adaptive modes

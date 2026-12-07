@@ -86,7 +86,7 @@ class ValidationSchedulingTests(unittest.TestCase):
         self.assertFalse(s.retryable(first))
 
     def test_execute_final_never_launches_an_incomplete_budget(self):
-        r=Mock(); r.end=time.monotonic()+200; r.wall=time.time()+200; r.manifest={'baseline':C}
+        r=Mock(); r.resume_observations=[]; r.end=time.monotonic()+200; r.wall=time.time()+200; r.manifest={'baseline':C}
         current=[trial(1)]; manifest={}
         with tempfile.TemporaryDirectory() as root:
             self.assertIsNone(autotune.execute_final(r,C,current,manifest,pathlib.Path(root),'reference'))
@@ -96,7 +96,7 @@ class ValidationSchedulingTests(unittest.TestCase):
             self.assertGreater(decision['estimate']['required_seconds'],decision['remaining_seconds'])
 
     def test_execute_final_uses_remaining_allowance_not_old_cap(self):
-        r=Mock(); r.end=time.monotonic()+1200; r.wall=time.time()+1200; r.manifest={'baseline':C}
+        r=Mock(); r.resume_observations=[]; r.end=time.monotonic()+1200; r.wall=time.time()+1200; r.manifest={'baseline':C}
         r.execute.return_value=trial(71,phase='final',nquality=7)
         current=[trial(1),trial(66,phase='final',nquality=6)]; manifest={}
         with tempfile.TemporaryDirectory() as root:

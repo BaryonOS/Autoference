@@ -32,39 +32,65 @@ def resumed_seed(seed,provenance):
     if not provenance: return seed
     return int(hashlib.sha256(json.dumps([seed,provenance],sort_keys=True).encode()).hexdigest()[:8],16)
 
-def resume_rows(db,compatible,manifest,requested=None):
-    """Explicit local read only. Same identity, current workload, valid cleanup.
+def resume_rows(db,compatible,manifest,requested=None,*,campaign_id=None,configuration_allowed=None,deadline=None):
+    """Explicit local reuse, never an exact RNG continuation or qualification.
 
-    A scheduler-only v0.1.7 migration requires the exact reconstructed older
-    signature plus the original version. Historical finals contribute only
-    their actually measured observations, never a new qualification.
+    Legacy v6 observations may be reviewed against a reconstructed measurement
+    identity. The original full signature and transaction remain unchanged.
     """
-    from adapter import guard_measurement_valid
-    from catalog import key
+    from research_campaign import VERSIONS, identity_consistent, presentation_profile, valid_screen_observation
+    import time
+    def check_time():
+        if deadline is not None and time.monotonic()>=deadline:
+            raise RuntimeError('Authorized resume preparation budget expired')
+    if requested and campaign_id:
+        raise ValueError('Specify a run or campaign, not both')
+    current_identity=identity_consistent(manifest)
+    if campaign_id:
+        current=db.campaign(campaign_id)
+        expected=current_identity['signature'] if current_identity else 'exact:'+manifest['signature']
+        if not current or current['measurement_signature']!=expected:
+            raise RuntimeError('Requested campaign is missing or measurement-incompatible')
     rows=[]; provenance=[]; eligible_runs=[]
-    for run in db.runs():
+    for run in db.runs(campaign_id):
+        check_time()
         if requested and run['id']!=requested: continue
         sig=run['signature']; meta=run['metadata']
-        if sig not in compatible or run['status']=='running': continue
-        version=compatible[sig]
-        if version and meta.get('version')!=version: continue
+        if run['status']=='running' or meta.get('signature')!=sig or meta.get('version') not in VERSIONS:
+            continue
         if any(meta.get(k)!=manifest.get(k) for k in ('protocol','context','kv_cache','server_sha256')): continue
         if not meta.get('server_sha256') or not meta.get('model',{}).get('sha256') or meta['model']['sha256']!=manifest.get('model',{}).get('sha256'): continue
+        old_identity=identity_consistent(meta)
+        if meta.get('measurement_identity') is not None and old_identity is None: continue
+        exact=sig in compatible and (not compatible[sig] or meta.get('version')==compatible[sig])
+        comparable=bool(current_identity and old_identity and current_identity==old_identity)
+        if not exact and not comparable: continue
+        if comparable and current_identity!=old_identity: continue
+        if current_identity and old_identity and not comparable: continue
+        timing=exact or (comparable and presentation_profile(meta) is not None
+                         and presentation_profile(meta)==presentation_profile(manifest))
+        reason=('exact full signature' if exact and not compatible[sig] else
+                'reviewed v0.1.7 scheduler-only identity' if exact else
+                'reviewed v6 measurement identity; policy or presentation may differ')
         eligible_runs.append(run['id'])
-        source=[x for x in db.rows(rid=run['id']) if x['signature']==sig and x['status']=='ok'
-                and x['phase'] in ('reference','screen','verify','final')
-                and x['key']==key(x['config']) and x['data'].get('config')==x['config']
-                and isinstance(x['data'].get('metrics'),dict) and all(type(x['data']['metrics'].get(k)) in (int,float) and math.isfinite(x['data']['metrics'][k]) and x['data']['metrics'][k]>0 for k in ('gen','prefill','ttft','wall')) and guard_measurement_valid(x['data'].get('guard'))]
-        source=[x for x in source if all(x['data'].get('evidence',{}).get(k) is True for k in
-                ('context_verified','gpu_placement_verified','kv_precision_log_evidence','kv_placement_verified'))
-                and not x['data']['evidence'].get('runtime_mismatches')
-                and (x['config'].get('speculative')!='draft-mtp' or x['data']['evidence'].get('mtp_acceptance_verified') is True)]
+        source=[]
+        for row in db.iter_rows(rid=run['id'],status='ok'):
+            check_time()
+            if row['signature']!=sig or not valid_screen_observation(row): continue
+            if configuration_allowed is not None and not configuration_allowed(row['config']): continue
+            # This flag belongs only to the derived learning view, not to the
+            # original persisted observation. Do not reuse display-sensitive costs.
+            row['resume_timing_eligible']=bool(timing)
+            source.append(row)
         if source:
             rows.extend(source); provenance.append({'run_id':run['id'],'signature':sig,'version':meta.get('version'),
-                'experiment_ids':[x['id'] for x in source],'compatibility':'exact' if version is None else 'reviewed v0.1.7 scheduler-only identity',
-                'usage':'measured observations; fresh primary reference and final qualification required'})
-    if requested and requested not in eligible_runs: raise RuntimeError('Requested resume run is missing or incompatible with current model/runtime/protocol/hardware/search domain')
-    if requested and not rows: raise RuntimeError('Requested resume run has no verified compatible observations')
+                'experiment_ids':[x['id'] for x in source],'compatibility':reason,
+                'measurement_identity':old_identity,'timing_eligible':bool(timing),
+                'usage':'measured short observations; fresh primary reference and final qualification required'})
+    if requested and requested not in eligible_runs:
+        raise RuntimeError('Requested resume run is missing or incompatible with current measurement identity')
+    if (requested or campaign_id) and not rows:
+        raise RuntimeError('Requested resume source has no verified compatible observations')
     return rows,provenance
 
 class ResearchProgress:
