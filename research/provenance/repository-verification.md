@@ -23,3 +23,7 @@ The original v0.1.0 test record is available as [an archival transcript](v0.1.0-
 The CI harness now explicitly skips only that positive test when the actual topology check rejects insufficient physical cores. It executes a separate one-core negative-path regression test on every host, requiring a blocked manifest, exit code 2, unchanged context, no server execution and no experiment database. On suitable hosts the original positive test also runs. This changes neither the imported suite on disk nor production safety behavior. A skip is not a successful execution of the positive test. The complete original suite remains independently runnable on suitable hardware.
 
 Local verification of the new harness: 33 passed on the unrestricted development environment; 32 passed and one positive test explicitly skipped under a one-logical-CPU process affinity. Both included the new negative-path test.
+
+## Citation interoperability
+
+[Run 47860505673](https://github.com/BaryonOS/Autoference/actions/runs/47860505673) passed the Optuna job and the fallback software/repository checks, including the new CPU refusal test. Full CFF validation failed because the validator did not detect the version key in the original JSON-style serialization. The metadata were converted to standard block YAML without changing the values; PyYAML was added only to the verification extra. No inference or runtime dependency changed. The full schema check remains required in CI.

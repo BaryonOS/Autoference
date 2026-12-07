@@ -32,7 +32,8 @@ def main():
     catalog = catalog_obj['parameters']
     require(isinstance(catalog, list) and bool(catalog), 'Catalog must contain entries')
     require(len({x['name'] for x in catalog}) == len(catalog), 'Duplicate catalog names')
-    citation = json.loads((ROOT / 'CITATION.cff').read_text())  # JSON is a YAML 1.2 subset.
+    import yaml  # Verification dependency; not required for inference.
+    citation = yaml.safe_load((ROOT / 'CITATION.cff').read_text(encoding='utf-8'))
     require(citation['cff-version'] == '1.2.0' and citation['title'] == 'Autoference', 'Citation identity')
     require(bool(citation['version']) and bool(citation['authors']), 'Citation version/author')
     require(re.fullmatch(r'[0-9a-f]{40}', citation['commit']), 'Citation commit')

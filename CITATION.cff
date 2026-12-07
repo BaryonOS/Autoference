@@ -1,15 +1,18 @@
-{
-  "cff-version": "1.2.0",
-  "message": "If you use Autoference, cite the software version and immutable source commit using these metadata.",
-  "title": "Autoference",
-  "type": "software",
-  "authors": [{"name": "BaryonOS"}],
-  "version": "0.1.1",
-  "date-released": "2026-12-07",
-  "commit": "b5e4a47a32e5219bf5c3a366d2e852a167cccaf9",
-  "repository-code": "https://github.com/BaryonOS/Autoference",
-  "url": "https://github.com/BaryonOS/Autoference",
-  "license": "MIT",
-  "abstract": "Research software for constrained, adaptive local AI inference optimization and reproducible experimental discovery. Initial implementation: InferenceAutotuner v0.1.1.",
-  "keywords": ["inference optimization", "experimental computing", "autotuning", "reproducibility"]
-}
+cff-version: 1.2.0
+message: "If you use Autoference, cite the software version and immutable source commit using these metadata."
+title: Autoference
+type: software
+authors:
+  - name: BaryonOS
+version: "0.1.1"
+date-released: "2026-12-07"
+commit: b5e4a47a32e5219bf5c3a366d2e852a167cccaf9
+repository-code: https://github.com/BaryonOS/Autoference
+url: https://github.com/BaryonOS/Autoference
+license: MIT
+abstract: "Research software for constrained, adaptive local AI inference optimization and reproducible experimental discovery. Initial implementation: InferenceAutotuner v0.1.1."
+keywords:
+  - inference optimization
+  - experimental computing
+  - autotuning
+  - reproducibility

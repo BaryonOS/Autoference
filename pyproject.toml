@@ -13,7 +13,7 @@ dependencies = []
 
 [project.optional-dependencies]
 optimizer = ["optuna==4.8.0"]
-verification = ["jsonschema==4.26.0"]
+verification = ["jsonschema==4.26.0", "PyYAML==6.0.4"]
 
 [project.urls]
 Repository = "https://github.com/BaryonOS/Autoference"
