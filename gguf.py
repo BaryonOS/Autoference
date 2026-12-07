@@ -305,7 +305,7 @@ def qwen4exp_memory_estimate(info,ctx,kv_type,runtime_version,runtime_help=''):
         ng=pos('ple.ngram_size'); heads=pos('ple.heads_per_ngram'); pc=pos('ple.conv_kernel')
         pd=pos('embedding_length_per_layer_input')
         ple_heads=(ng-1)*heads; ple_history=(pc-1)*ng; ple_channels=hc*emb
-        if ng<2 or ple_heads<=0 or not isinstance(table,dict) or table.get('shape',[None])[0]!=pd or type(table.get('row_bytes')) is not int or table['row_bytes']<=0 or type(table.get('bytes')) is not int or not 0<table['bytes']<=info['bytes']:
+        if ng<2 or pc<2 or ple_heads<=0 or not isinstance(table,dict) or table.get('shape',[None])[0]!=pd or type(table.get('row_bytes')) is not int or table['row_bytes']<=0 or type(table.get('bytes')) is not int or not 0<table['bytes']<=info['bytes']:
             raise ValueError('Qwen4Exp PLE table metadata missing or inconsistent')
     elif table: raise ValueError('Qwen4Exp PLE table lacks its layer metadata')
     rec_bytes={i:4*((conv-1)*channels+rs_elems+(ple_history*ple_channels if i in ple else 0)) for i in range(trunk) if recurrent[i]}
