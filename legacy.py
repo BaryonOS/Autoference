@@ -1,6 +1,6 @@
 """Read-only hypothesis import: never execute historical commands or reuse their scores."""
 import csv, json, pathlib, shlex, time, math
-from catalog import norm,key
+from catalog import norm,key,numeric_bounds,numeric_contains
 P=pathlib.Path
 ALIASES={
  'threads':('threads','n_threads','t'), 'threads_batch':('threads_batch','n_threads_batch','tb'),
@@ -71,6 +71,11 @@ def hypothesis(record,space,base,topo):
         for name in names:
             if name in merged:
                 value=approved_value(merged[name],space[k])
+                if value is None and k in numeric_bounds(space):
+                    try:
+                        v=merged[name]; parsed=int(v)
+                        if not isinstance(v,bool) and float(v)==parsed and numeric_contains(space,k,parsed): value=parsed
+                    except (ValueError,TypeError,OverflowError): pass
                 if value is not None: c[k]=value; recognized+=1; break
     return norm(c,topo) if recognized else None
 

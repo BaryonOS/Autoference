@@ -24,7 +24,14 @@ def objective(m):
 
 
 def distance(a,b,space):
-    terms=[a.get(k)!=b.get(k) for k,v in space.items() if len(v)>1 and (active(k,a) or active(k,b))]
+    from catalog import numeric_bounds
+    terms=[]
+    for k,v in space.items():
+        if len(v)<=1 or not (active(k,a) or active(k,b)): continue
+        bounds=numeric_bounds(space).get(k)
+        if bounds and active(k,a) and active(k,b) and type(a.get(k)) is int and type(b.get(k)) is int:
+            terms.append(min(1,abs(a[k]-b[k])/max(1,bounds[1]-bounds[0])))
+        else: terms.append(a.get(k)!=b.get(k))
     return sum(terms)/max(1,len(terms))
 
 
@@ -75,6 +82,7 @@ class ModelSearch:
         return {'backend':self.backend,'optuna_version':getattr(self.optuna,'__version__',None),'group':getattr(self,'group',False),'fallback_reason':self.error,'storage':'SQLite experiments; TPE study reconstructed from protocol-matched measured rows','seed':self.seed,'startup_trials':4,'acquisition':'kernel expected improvement + uncertainty + novelty per predicted elapsed second'}
     def proposals(self,history,base,count=12):
         if self.optuna is None: return []
+        from catalog import numeric_bounds,numeric_contains
         o=self.optuna; self.calls+=1
         try:
             kwargs={'multivariate':True,'seed':self.seed+self.calls,'n_startup_trials':4,'n_ei_candidates':24}
@@ -99,8 +107,11 @@ class ModelSearch:
                     choices=self.space[name]
                     if len(choices)<=1 or not active(name,c): continue
                     # Norm can clip thread count to an affinity size; skip out-of-domain observations.
-                    if c.get(name) not in choices: break
-                    params[name]=c[name]; distributions[name]=o.distributions.CategoricalDistribution(choices)
+                    if not numeric_contains(self.space,name,c.get(name)): break
+                    params[name]=c[name]
+                    bounds=numeric_bounds(self.space).get(name)
+                    distributions[name]=(o.distributions.IntDistribution(bounds[0],bounds[1],step=bounds[2])
+                                         if bounds else o.distributions.CategoricalDistribution(choices))
                 else:
                     study.add_trial(o.trial.create_trial(params=params,distributions=distributions,value=statistics.median(v for _,v in rows)))
             result=[]
@@ -108,7 +119,10 @@ class ModelSearch:
                 trial=study.ask(); c=dict(base)
                 try:
                     for name in order:
-                        if len(self.space[name])>1 and active(name,c): c[name]=trial.suggest_categorical(name,self.space[name])
+                        if len(self.space[name])>1 and active(name,c):
+                            bounds=numeric_bounds(self.space).get(name)
+                            c[name]=(trial.suggest_int(name,bounds[0],bounds[1],step=bounds[2]) if bounds
+                                     else trial.suggest_categorical(name,self.space[name]))
                     result.append(c)
                 finally: study.tell(trial,state=o.trial.TrialState.FAIL) # proposals are not fabricated observations
             return result

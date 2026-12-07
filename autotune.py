@@ -4,7 +4,7 @@ import argparse, csv, datetime as dt, fcntl, hashlib, json, os, pathlib, random,
 from zoneinfo import ZoneInfo
 from hardware import G, M, topology, snapshot, preflight, reserve, active_processes, safety, platform_inventory
 from gguf import discover, model_info, memory_estimate, unchanged
-from catalog import register, space, baseline, norm, key, estimate_candidate, metrics, score, pareto, Search
+from catalog import register, space, baseline, norm, key, estimate_candidate, metrics, score, pareto, Search, numeric_bounds, numeric_contains, refine_numeric, draw_value
 from adapter import probe, detect_device, require_flags, build_command, free_port, GuardClient, Server, log_evidence, guard_measurement_valid
 from database import Database
 from guard import atomic
@@ -96,7 +96,7 @@ def validate_config(obj,space,topo,base):
     for k,v in obj.items():
         if k in ('threads','threads_batch','draft_threads'):
             if type(v) is not int or v< (0 if k=='draft_threads' else 1) or v>len(topo['affinity']['all']): raise RuntimeError('Ongeldig threadaantal')
-        elif not any(type(v) is type(x) and v==x for x in space[k]): raise RuntimeError('Ongeldige parameter: '+k)
+        elif not numeric_contains(space,k,v): raise RuntimeError('Ongeldige parameter: '+k)
     if norm(obj,topo)!=obj: raise RuntimeError('Configuratie niet canoniek of conditioneel ongeldig')
     return obj
 
@@ -315,7 +315,7 @@ def main():
             top=[x for x in candidates if x['preference']==candidates[0]['preference']]
             if len(top)>1: raise RuntimeError('Meerdere gelijkwaardige modelkandidaten; kies expliciet met --model: '+json.dumps([x['path'] for x in top]))
             selected=P(candidates[0]['path'])
-        model=model_info(selected,min(end-30,time.monotonic()+180) if a.mode!='plan-only' else time.monotonic()+90,hash_files=a.mode!='plan-only'); manifest['model']=model; est=memory_estimate(model,a.context,a.kv_cache); manifest['memory_estimate']=est
+        model=model_info(selected,min(end-30,time.monotonic()+180) if a.mode!='plan-only' else time.monotonic()+90,hash_files=a.mode!='plan-only'); manifest['model']=model; est=memory_estimate(model,a.context,a.kv_cache,version); manifest['memory_estimate']=est
         if est['train_context'] and a.context>est['train_context']: manifest['context_warning']='Aangevraagd contextvenster groter dan GGUF-trainingscontext; geen automatische RoPE-aanpassing of extrapolatiekwaliteitsclaim.'
         gpu=None
         if not a.cpu_only and not active and safety(snap,pre=True) is None:
@@ -327,10 +327,10 @@ def main():
         manifest['safe_gpu']=gpu; cap=max(0,int(snap['mem_available']-reserve(snap)-a.extra_reserve_gib*G)); manifest['host_cap_initial']=cap
         searchspace=space(helptext,topo,model,est,cap,gpu,a.context); base=norm(baseline(searchspace,topo),topo); 
         if a.reference_config: base=validate_config(json.loads(a.reference_config.expanduser().read_text()),searchspace,topo,base)
-        refkey=key(base); manifest['search_space']=searchspace; manifest['baseline']=base
+        refkey=key(base); manifest['search_space']=searchspace; manifest['numeric_bounds']=numeric_bounds(searchspace); manifest['baseline']=base
         registry=register(helptext)
         for x in registry:
-            if x['name'] in searchspace: x['values']=searchspace[x['name']]; x['status']='enabled_in_search' if len(x['values'])>1 else 'fixed'
+            if x['name'] in searchspace: x['values']=searchspace[x['name']]; x['numeric_domain']=numeric_bounds(searchspace).get(x['name']); x['status']='enabled_in_search' if len(x['values'])>1 else 'fixed'
         atomic(run/'catalog.json',registry)
         imported,inventory=(import_hypotheses(a.legacy_root.expanduser(),min(time.monotonic()+8,end-30),searchspace,base,topo)
                             if a.legacy_root is not None else ([],[]))
@@ -351,7 +351,7 @@ def main():
         finally: iso_status=iso.close()
         manifest['isolation_probe']=iso_status
         if iso_status.get('supervisor_valid') is not True or iso_status.get('state')!='exited' or iso_status.get('returncode')!=0 or not iso_status.get('cleanup_confirmed') or 'ISOLATION_OK' not in P(iso.cfg['log_file']).read_text(errors='replace'): raise RuntimeError('Cgroup-isolatieprobe niet geslaagd; geen model geladen. Zie isolation-probe/server.log.')
-        signature=hashlib.sha256(json.dumps({'model':model['sha256'],'binary':manifest['server_sha256'],'protocol':PROTOCOL+'-'+a.kv_cache,'context':a.context,'cpus':topo['affinity'],'cpu':topo['cpuinfo'],'gpu':[(g['pci'],g['vendor'],g['device'],g['driver'],g['vram_total']) for g in snap['gpus']],'gpu_device':gpu['engine_device'] if gpu else None,'kernel':os.uname().release,'space':searchspace,'extra_reserve':a.extra_reserve_gib},sort_keys=True).encode()).hexdigest(); manifest['signature']=signature
+        signature=hashlib.sha256(json.dumps({'model':model['sha256'],'binary':manifest['server_sha256'],'protocol':PROTOCOL+'-'+a.kv_cache,'context':a.context,'cpus':topo['affinity'],'cpu':topo['cpuinfo'],'gpu':[(g['pci'],g['vendor'],g['device'],g['driver'],g['vram_total']) for g in snap['gpus']],'gpu_device':gpu['engine_device'] if gpu else None,'kernel':os.uname().release,'space':searchspace,'numeric_bounds':numeric_bounds(searchspace),'extra_reserve':a.extra_reserve_gib},sort_keys=True).encode()).hexdigest(); manifest['signature']=signature
         db=Database(output/'experiments.sqlite3'); db.recover(); previous=db.rows(sig=signature); db.new_run(rid,signature,manifest); db_run=True; atomic(run/'manifest.json',manifest)
         runner=Runner(a,run,db,rid,signature,manifest,binary,helptext,model,topo,gpu,est,end,wall)
         # Prior unsafe trials require explicit human review (no automatic reattempt).
