@@ -34,7 +34,7 @@ def parse():
     p.add_argument('--kv-cache',choices=['q8_0','f16'],default='q8_0',help='Reference K/V precision; F16 uses a separate protocol signature')
     p.add_argument('--optimizer',choices=['auto','fallback'],default='auto',help='Use local Optuna if installed; otherwise model-based kernel fallback')
     p.add_argument('--legacy-root',type=P,default=None,help='Explicit opt-in: read older benchmarks as unscored hypotheses only')
-    p.add_argument('--primary-reference',default='auto',help='Named statically admissible reference: auto, cpu_only, cpu_low_memory, hybrid_gpu, or user_N')
+    p.add_argument('--primary-reference',default='auto',help='Named statically admissible reference: auto, cpu_only, cpu_low_memory, hybrid_gpu, admissible_static, or user_N')
     p.add_argument('--reference-config',type=P,action='append',default=[],help='Repeatable approved reference JSON; first supplied reference is primary (same model/context/KV)')
     p.add_argument('--replay-config',type=P,default=None,help='Run a saved configuration through the same guarded final protocol; no indefinite serving')
     p.add_argument('--extra-reserve-gib',type=float,default=0,help='Increase host RAM reserve (never decrease)')
@@ -668,7 +668,12 @@ def main():
                     if gpu and safety(snapshot(),gpu_pci=gpu['pci'],pre=True): gpu=None
                 except Exception as e: manifest['gpu_probe_warning']=str(e)
         manifest['safe_gpu']=gpu; cap=max(0,int(snap['mem_available']-reserve(snap)-a.extra_reserve_gib*G)); manifest['host_cap_initial']=cap
-        searchspace=space(helptext,topo,model,est,cap,gpu,a.context)
+        try: searchspace=space(helptext,topo,model,est,cap,gpu,a.context)
+        except RuntimeError as exc:
+            registry=annotate_catalog(helptext,{},model,est,gpu)
+            atomic(run/'catalog.json',registry)
+            manifest['parameter_exclusions']=[{'name':x['name'],'reason':x.get('exclusion_reason','')+'; entire search blocked: '+str(exc)} for x in registry if x.get('detected')]
+            raise
         registry=annotate_catalog(helptext,searchspace,model,est,gpu)
         atomic(run/'catalog.json',registry)
         manifest['parameter_exclusions']=[{'name':x['name'],'reason':x.get('exclusion_reason','Outside approved domain'),

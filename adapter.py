@@ -383,10 +383,34 @@ def qwen4exp_allocation_evidence(path,config,estimate,allocation,gpu=None):
         if rg<exact-tol*max(1,len(rs)) or rg>exact*1.12+tol*max(1,len(rs)):
             raise RuntimeError('Qwen4Exp recurrent placement differs from device-local admission')
     if allocation['ple_lazy_mapping_required']:
-        if not re.search(r'tensor\s+per_layer_token_embd\.weight\s+\(size\s*=\s*\d+\s*MiB\)\s+lazy read enabled',text,re.I):
+        logged_sizes=re.findall(r'tensor\s+per_layer_token_embd\.weight\s+\(size\s*=\s*(\d+)\s*MiB\)\s+lazy read enabled',text,re.I)
+        if not logged_sizes or any(int(v)!=estimate['ple_table_bytes']//(1024**2) for v in logged_sizes):
             raise RuntimeError('Qwen4Exp PLE lazy mapping evidence missing')
         if re.search(r'POSIX_MADV_RANDOM.*failed|mmap failed',text,re.I):
             raise RuntimeError('Qwen4Exp lazy mapping or page-advice failure')
-    return {'verified':True,'caches':result,'recurrent_host_buffer_bytes':round(rh),
+    # Compute arenas may be re-reserved; use per-backend maximum in each
+    # context rather than summing repeated reports of the same arena.
+    compute_pattern=re.compile(r'(?<!\S)(\S+)\s+compute buffer size\s*=\s*'+number+r'\s*MiB',re.I)
+    compute_records=[]
+    for i in range(contexts):
+        start=summaries[2*i+1].end()
+        end=summaries[2*i+2].start() if i+1<contexts else len(text)
+        maxima={}
+        for m in compute_pattern.finditer(text,start,end):
+            name=m.group(1); maxima[name]=max(maxima.get(name,0.),float(m.group(2))*1024**2)
+        host_compute=device_compute=0.
+        for name,size in maxima.items():
+            if re.fullmatch(r'Vulkan\d+',name,re.I):
+                if not gpu or name.lower()!=gpu['engine_device'].lower(): raise RuntimeError('Unexpected compute GPU backend')
+                device_compute+=size
+            elif name.lower() in ('cpu','cpu_mapped','vulkan_host'): host_compute+=size
+            else: raise RuntimeError('Unknown Qwen4Exp compute backend: '+name)
+        if not maxima: raise RuntimeError('Missing Qwen4Exp compute allocation log')
+        host_limit=allocation['scratch_bytes'] if i==0 else allocation['draft_work_bytes']
+        if host_compute>host_limit+tol*len(maxima): raise RuntimeError('Qwen4Exp host compute allocation exceeds preflight')
+        compute_records.append({'host_bytes':round(host_compute),'device_bytes':round(device_compute),'backends':maxima})
+    if sum(x['device_bytes'] for x in compute_records)>allocation['gpu_scratch_bytes']+tol*len(compute_records):
+        raise RuntimeError('Qwen4Exp device compute allocation exceeds preflight')
+    return {'verified':True,'caches':result,'compute_allocations':compute_records,'recurrent_host_buffer_bytes':round(rh),
             'recurrent_gpu_buffer_bytes':round(rg),'ple_lazy_mapping_logged':allocation['ple_lazy_mapping_required'],
             'scope':'Initialization cache logs; not a measurement of peak backend compute allocations'}

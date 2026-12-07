@@ -129,6 +129,23 @@ def loading_modes(helptext):
 def lazy_modes(helptext):
     return [v for v in ('off','auto','on') if supports_value(helptext,'--lazy-mode',v)]
 
+FIXED_RUNTIME={
+    '--model':'Fixed selected GGUF identity','--host':'Loopback only','--port':'Owned loopback endpoint',
+    '--ctx-size':'Fixed requested context capacity','--parallel':'One sequence',
+    '--device':'Explicit CPU or verified dedicated GPU','--no-context-shift':'Context shifting disabled',
+    '--fit':'Automatic parameter fitting disabled','--slots':'Context verification endpoint',
+    '--no-webui':'Disable unused web interface','--api-key':'Local ephemeral endpoint credential',
+    '--spec-draft-n-min':'Fixed minimum draft length when supported',
+    '--spec-draft-sampling':'Fixed greedy draft sampling when declared',
+    '--spec-draft-type-k':'Draft K precision fixed by admitted protocol',
+    '--cache-type-k-draft':'Alias of draft K precision',
+    '--spec-draft-type-v':'Draft V precision fixed by admitted protocol',
+    '--cache-type-v-draft':'Alias of draft V precision',
+    '--list-devices':'Read-only device enumeration','--verbose':'Read-only device-enumeration diagnostic',
+    '--log-verbose':'Alias of diagnostic verbosity','--help':'Read-only capability discovery',
+    '--version':'Read-only runtime identity discovery',
+}
+
 def register(helptext):
     entries=[]; matched=set()
     for key,(flags,desc,quality,req) in KNOWN.items():
@@ -139,8 +156,8 @@ def register(helptext):
     for f,block in help_blocks(helptext).items():
         if f.startswith('--') and f not in matched:
             entries.append({'name':f,'meaning':block['description'][:500],'flags':[f],'detected':[f],
-                'quality_class':'unknown','requirements':'Manual semantic review required','conflicts':'unknown',
-                'safety':'Never execute unknown options','estimated_test_seconds':None,'source':'local llama-server --help','status':'discovered_unverified'})
+                'quality_class':'fixed' if f in FIXED_RUNTIME else 'unknown','requirements':FIXED_RUNTIME.get(f,'Manual semantic review required'),'conflicts':'not a search parameter',
+                'safety':FIXED_RUNTIME.get(f,'Never execute unknown options'),'estimated_test_seconds':None,'source':'local llama-server --help','status':'fixed_runtime_control' if f in FIXED_RUNTIME else 'discovered_unverified'})
     for item in entries:
         item['help_blocks']=[{'flag':f,'aliases':list(help_blocks(helptext)[f]['aliases']),
             'hint':help_blocks(helptext)[f]['hint'],'description':help_blocks(helptext)[f]['description'],
@@ -359,6 +376,13 @@ def qwen4exp_graph_workspace(est,ubatch,draft=False):
     }
     return dict(parts,total_bytes=sum(parts.values()),pool_count_padded=pools,new_pool_count=new,selection_width=sel,per_head_score_matrix_allocated=False)
 
+def ple_active_page_span(table_bytes,row_bytes,page_bytes,lookup_heads,batch):
+    """Two complete logical batches; worst page alignment, capped by file size."""
+    if any(type(x) is not int or x<=0 for x in (table_bytes,row_bytes,page_bytes,lookup_heads,batch)):
+        raise ValueError('Missing PLE working-set geometry')
+    row_span=((row_bytes+2*page_bytes-2)//page_bytes)*page_bytes
+    return min(table_bytes,2*batch*lookup_heads*row_span)
+
 def qwen4exp_candidate(c,model,est,ctx,cap,gpu,details=False):
     if c.get('kv_cache',est['kv_type'])!=est['kv_type']: return None,'KV-protocol mismatch'
     if c.get('flash')!='on': return None,'Qwen4Exp requires the reviewed explicit Flash Attention cache layout'
@@ -400,8 +424,7 @@ def qwen4exp_candidate(c,model,est,ctx,cap,gpu,details=False):
               and (c.get('lazy_mode')=='on' or (c.get('lazy_mode')=='auto' and ple>4*G)))
     ple_active=ple
     if lazy:
-        row_page_span=((row+2*page-2)//page)*page
-        ple_active=min(ple,2*b*est['ple_lookup_heads']*row_page_span)
+        ple_active=ple_active_page_span(ple,row,page,est['ple_lookup_heads'],b)
     names=model.get('global_tensor_bytes',{})
     tied=names.get('token_embd.weight',0) if not names.get('output.weight',0) else 0
     weights_file=model['bytes']+tied
