@@ -20,6 +20,7 @@ def handle(sig,frame):
 
 def parse():
     p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--version',action='version',version='Autoference '+VERSION)
     p.add_argument('mode',nargs='?',choices=['guided','quick','adaptive','resume','plan-only'],default='guided',help='Guided setup (default), or an explicit benchmark/inspection mode')
     p.add_argument('--server',type=P,default=None,help='Path to existing llama-server')
     p.add_argument('--model',type=P,default=None,help='Existing GGUF or first shard; never download')
@@ -146,6 +147,7 @@ def guided_start(a):
             p=P(x['path']); loc=x.get('snapshots',[])
             identity=('; snapshots: '+', '.join(z['revision'][:12] for z in loc)) if loc else ''
             aliases=f"; {len(x.get('alias_paths',[]))} additional paths to the same files"
+            if x.get('distinct_snapshot_candidates'): aliases+='; other snapshot files are distinct, not verified identical'
             return f"{p.name} ({x['bytes']/G:.2f} GiB, {x['shards']} shard(s){identity}{aliases}) — {p.parent}"
         model=choose_discovered('Choose the GGUF model',models,describe,'*.gguf')
         if model is None: return 0

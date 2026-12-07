@@ -148,6 +148,36 @@ class Qwen4ExpTests(unittest.TestCase):
                     p.write_text(broken)
                     with self.assertRaises(RuntimeError): qwen4exp_allocation_evidence(p,c,e,a)
 
+    def test_metadata_roundtrip_from_synthetic_gguf_header(self):
+        pack=lambda fmt,*v:struct.pack('<'+fmt,*v)
+        string=lambda s:pack('Q',len(s.encode()))+s.encode()
+        fields=dict(fixture()['meta'],**{'general.architecture':'qwen4exp'})
+        tensors=[(f'blk.{i}.weight',(16,),1,32) for i in range(41)]
+        tensors+=[('blk.40.nextn.eh_proj.weight',(16,),1,32),
+                  ('per_layer_token_embd.weight',(128,16),24,2048)]
+        raw=b'GGUF'+pack('IQQ',3,len(tensors),len(fields))
+        for name,value in fields.items():
+            raw+=string(name)
+            if isinstance(value,str): raw+=pack('I',8)+string(value)
+            elif isinstance(value,list):
+                raw+=pack('IIQ',9,4,len(value))+pack('I'*len(value),*value)
+            else: raw+=pack('II',4,value)
+        off=0
+        for name,dims,ty,size in tensors:
+            raw+=string(name)+pack('I',len(dims))+pack('Q'*len(dims),*dims)+pack('IQ',ty,off)
+            off+=size
+        raw+=bytes((-len(raw))%32)+bytes(off)
+        with tempfile.TemporaryDirectory() as d:
+            p=P(d)/'qwen4exp-fixture.gguf'; p.write_bytes(raw)
+            m=model_info(p,time.monotonic()+5)
+            self.assertEqual(m['arch'],'qwen4exp')
+            self.assertEqual(m['ple_table']['shape'],[128,16])
+            self.assertEqual(m['ple_table']['row_bytes'],128)
+            self.assertEqual(m['meta']['qwen4exp.attention.compress_ratios'],fields['qwen4exp.attention.compress_ratios'])
+            e=memory_estimate(m,CTX,'q8_0',VERSION,H)
+            self.assertEqual(e['indexer_bytes'],10*CTX*272)
+            self.assertTrue(e['mtp_tail_only'])
+
     def test_inventory_deduplicates_only_shared_file_identity(self):
         with tempfile.TemporaryDirectory() as d:
             root=P(d); repo=root/'models--example--Qwen4'; blob=repo/'blobs'/'weights'; blob.parent.mkdir(parents=True)
