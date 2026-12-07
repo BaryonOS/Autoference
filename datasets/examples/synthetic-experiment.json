@@ -1,0 +1,100 @@
+{
+  "schema_version": "1.0",
+  "experiment_id": "SYNTHETIC-001",
+  "run_id": "SYNTHETIC-RUN",
+  "hypothesis_ids": [
+    "H-01"
+  ],
+  "synthetic": true,
+  "protocol_id": "example-only",
+  "started_utc": "2026-12-07T00:00:00Z",
+  "ended_utc": "2026-12-07T00:00:10Z",
+  "status": "ok",
+  "reason": "Invented validation fixture; not a measurement.",
+  "software": {
+    "version": "0.1.1",
+    "commit": "0000000000000000000000000000000000000000"
+  },
+  "engine": {
+    "name": "synthetic",
+    "version": null,
+    "commit": null,
+    "binary_sha256": null
+  },
+  "hardware": {
+    "profile_id": "synthetic-profile",
+    "architecture": "synthetic",
+    "cpu": null,
+    "physical_cores": null,
+    "logical_threads": null,
+    "ram_bytes": null,
+    "gpu": null,
+    "vram_bytes": null,
+    "capabilities": {}
+  },
+  "platform": {
+    "os": "synthetic",
+    "kernel": null,
+    "compiler": null,
+    "driver": null
+  },
+  "model": {
+    "id": "synthetic",
+    "sha256": null,
+    "quantization": null,
+    "tensor_formats": []
+  },
+  "config": {
+    "threads": 4
+  },
+  "environment": {},
+  "seed": 74123,
+  "context_capacity": 524288,
+  "kv_cache": {
+    "key": "q8_0",
+    "value": "q8_0"
+  },
+  "workload": {
+    "id": "fixture",
+    "prompt_sha256": null,
+    "actual_prompt_tokens": 512,
+    "generated_tokens": 64,
+    "cache_state": "cold",
+    "warmup": null,
+    "repetitions": 1,
+    "sampling": {}
+  },
+  "measurements": {
+    "generation_tok_s": 10,
+    "prefill_tok_s": 20,
+    "ttft_s": null,
+    "wall_seconds": 10,
+    "ram_peak_bytes": null,
+    "vram_peak_bytes": null,
+    "shared_memory_peak_bytes": null,
+    "swap_delta_bytes": null,
+    "cpu_peak_c": null,
+    "gpu_peak_c": null,
+    "draft_tokens": null,
+    "accepted_draft_tokens": null,
+    "uncertainty": null
+  },
+  "quality": {
+    "status": "not_tested",
+    "protocol": null,
+    "details": {}
+  },
+  "safety": {
+    "status": "not_tested",
+    "cleanup_confirmed": null,
+    "details": {}
+  },
+  "warnings": [
+    "Synthetic values; never treat as empirical evidence."
+  ],
+  "provenance": {
+    "raw_snapshot_sha256": null,
+    "transform_commit": null,
+    "notes": "No underlying raw observation."
+  }
+}

@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "autoference"
+version = "0.1.1"
+description = "Research framework for constrained local AI inference optimization"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {file = "LICENSE"}
+dependencies = []
+
+[project.optional-dependencies]
+optimizer = ["optuna==4.8.0"]
+verification = ["jsonschema==4.26.0"]
+
+[project.urls]
+Repository = "https://github.com/BaryonOS/Autoference"
+
+[tool.setuptools]
+py-modules = ["autotune", "adapter", "catalog", "database", "exec_checked", "gguf", "guard", "hardware", "legacy", "optimizer"]

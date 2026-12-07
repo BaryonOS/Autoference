@@ -1,0 +1,29 @@
+test_api_protocol (test_autotuner.UnitTests.test_api_protocol) ... ok
+test_command_fixed_context_f16 (test_autotuner.UnitTests.test_command_fixed_context_f16) ... ok
+test_device_mapping (test_autotuner.UnitTests.test_device_mapping) ... ok
+test_gguf_and_hybrid_memory (test_autotuner.UnitTests.test_gguf_and_hybrid_memory) ... ok
+test_memory_bound (test_autotuner.UnitTests.test_memory_bound) ... ok
+test_missing_required_option (test_autotuner.UnitTests.test_missing_required_option) ... ok
+test_missing_shard (test_autotuner.UnitTests.test_missing_shard) ... ok
+test_pareto (test_autotuner.UnitTests.test_pareto) ... ok
+test_plan_only_end_to_end (test_autotuner.UnitTests.test_plan_only_end_to_end) ... ok
+test_safety_pressure (test_autotuner.UnitTests.test_safety_pressure) ... ok
+test_search_policy (test_autotuner.UnitTests.test_search_policy) ... ok
+test_sqlite_recovery (test_autotuner.UnitTests.test_sqlite_recovery) ... ok
+test_systemd_arguments (test_autotuner.UnitTests.test_systemd_arguments) ... ok
+test_truncated_gguf (test_autotuner.UnitTests.test_truncated_gguf) ... ok
+test_unknown_flag_not_executed (test_autotuner.UnitTests.test_unknown_flag_not_executed) ... ok
+test_watchdog_block_before_launch (test_autotuner.UnitTests.test_watchdog_block_before_launch) ... ok
+test_watchdog_memory_abort (test_autotuner.UnitTests.test_watchdog_memory_abort) ... ok
+test_watchdog_parent_gone (test_autotuner.UnitTests.test_watchdog_parent_gone) ... ok
+test_watchdog_stop_request (test_autotuner.UnitTests.test_watchdog_stop_request) ... ok
+test_watchdog_timeout_kills_hang (test_autotuner.UnitTests.test_watchdog_timeout_kills_hang) ... ok
+
+----------------------------------------------------------------------
+Ran 20 tests in 4.316s
+
+OK
+
+Validation environment: isolated Linux container; synthetic GGUF and HTTP fixture, real harmless subprocesses (/bin/sleep) for watchdog tests. No real model loaded; no GPU or end-user Ubuntu benchmark executed.
+Real systemd user-service probe cannot be executed here: `systemctl --user show --property=Version` returned `Failed to connect to user scope bus via local transport: No such file or directory`.
+The real cgroup enforcement probe is mandatory at user startup. No unisolated inference fallback exists.

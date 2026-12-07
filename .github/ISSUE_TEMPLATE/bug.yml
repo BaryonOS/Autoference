@@ -1,0 +1,21 @@
+name: Software defect
+description: Report a non-sensitive software problem. Use the private channel for security issues.
+body:
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal sanitized reproduction, commit and environment
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Expected and observed behavior, including safety or quality impact
+    validations:
+      required: true
+  - type: textarea
+    id: tests
+    attributes:
+      label: Tests and evidence actually obtained
+    validations:
+      required: true

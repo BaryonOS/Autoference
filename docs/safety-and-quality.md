@@ -1,0 +1,22 @@
+# Binding safety and quality invariants
+
+Performance gains do not justify deliberate information loss or unacceptable system risk. These requirements apply to implementation, experimental protocols, and contributions.
+
+## Fail-closed execution
+
+- Before model loading, require usable Linux telemetry, sufficient RAM and disk space, safe temperatures and system load, no detected conflicting inference/benchmark/download process, and successful cgroup isolation probe. Refuse unknown memory layouts or unsafe estimates; do not reduce context or quality to fit.
+- The independent guard uses monotonic and absolute wall deadlines, parent-process liveness, systemd transient service ownership, and explicit cleanup confirmation. `exec_checked.py` verifies cgroup v2 `memory.max`, zero per-service `memory.swap.max`, `cpu.max`, membership and affinity before execution. Use `MemoryMax`, `MemorySwapMax=0`, `CPUQuota`, `TasksMax`, `RuntimeMaxSec` and `KillMode=control-group` where configured. Do not substitute an unbounded launch when isolation fails.
+- Baseline system RAM reserve is max(8 GiB, 15% of MemTotal), with only upward user adjustment. Selected GPU VRAM reserve is max(1 GiB, 15% of VRAM). The source monitors memory PSI (full avg10 > 0.5 or some > 5 triggers rejection), I/O PSI (full avg10 > 15), swap traffic (>64 MiB increase), GTT growth (>1 GiB), relevant temperatures, and device state. CPU and selected GPU preflight limits are 75 °C; running limits are 85 °C and 90 °C. NVMe >70 °C or AMD GPU sensor >95 °C also triggers rejection. These are conservative implementation thresholds, not universal hardware ratings. See `hardware.py` and `guard.py` for precise semantics.
+- Tensor-aware estimates retain host duplication, scratch, recurrent state, cache, loading/repacking and GPU reserves. Recognized routed experts may be budgeted separately from non-expert tensors. Estimates may overreject, and driver allocations may differ from estimates. CPU cgroups do not enforce a GPU VRAM/GTT hard cap.
+- The normal maximum session budget is 45 minutes and same-day cutoff 21:45 Europe/Amsterdam, with 55 seconds reserved for cleanup and reporting. No candidate starts if its allocated time does not fit. Ctrl+C, timeouts, unsafe telemetry or cleanup failure trigger controlled handling of owned processes; completed experiment transactions are retained. The independent watchdog cannot guarantee termination during a kernel or hardware failure.
+- Never automatically alter voltage, clocks, BIOS, firmware, global swap, kernel, driver, watchdog protection, system security or other users' processes/files. No unexpected software/model downloads or generated-code execution. Do not reset a GPU or reboot a machine without separate authorization.
+
+## Quality policy
+
+Distinguish: (A) no intentional information reduction, potentially mathematically equivalent; (B) numerical or implementation changes requiring empirical checks; (C) potentially lossy or model-changing changes requiring separate experimental protocols. Never label quantization changes, abliteration, pruning, expert reduction or lossy KV precision as automatically lossless. The selected GGUF identity and cache precision are fixed in the primary protocol; Q8_0 is the existing reference precision and F16 is a separate study, not a substitute. Retain the requested context capacity of at least 524,288 and distinguish capacity from occupancy. Fixed sampling, actual token IDs/counts, absence of truncation and runtime evidence are required for valid comparisons.
+
+For final selection, the reference and candidate must each pass all seven chat smoke checks, have two short measurements and required 2,048/8,192-token measurements, verified context, GPU and KV precision/placement evidence, MTP counters if applicable, no runtime mismatch, confirmed cleanup and short-throughput spread within the implemented threshold (12%). This is a narrow operational gate, not evidence of full numerical or semantic equivalence. Generated code is not executed. No general-quality non-inferiority or full-context claim may be made without a separate adequately designed study.
+
+## Verification boundaries
+
+The original and repeated software tests are evidence for the tested simulated paths only. Actual systemd user isolation, hardware allocation peaks, physical MTP execution and long-duration stability are not established by them. Unknown engine behavior must be investigated without weakening fail-closed controls. No software-level design can guarantee that a computer will never crash.

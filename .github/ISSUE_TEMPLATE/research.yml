@@ -1,0 +1,22 @@
+name: Research observation or proposal
+description: Report a reproducible observation, negative result, or testable research proposal.
+body:
+  - type: textarea
+    id: hypothesis
+    attributes:
+      label: Question, hypothesis ID, and evidence classification
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Protocol, environment, commit, configuration, workload and evidence
+      description: Include only sanitized data. Separate actual measurements from hypotheses; include failed or excluded runs.
+    validations:
+      required: true
+  - type: textarea
+    id: limitations
+    attributes:
+      label: Limitations, safety and quality status, next verification
+    validations:
+      required: true

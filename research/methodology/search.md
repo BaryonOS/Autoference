@@ -1,0 +1,38 @@
+# Experimental search methodology
+
+## Research philosophy
+
+The principal premise is that parameter interactions can yield useful outcomes that marginal tests miss. Existing knowledge is a starting point, not a prohibition on falsifiable inquiry. Individually unsuccessful configurations remain eligible in other combinations; unexpected positive and negative observations are investigated rather than discarded. Independent exploration is protected from the performance predictor. A discovery requires repetition, control of confounding factors and, where possible, independent replication. System stability, model quality and data integrity remain hard constraints. The efficiency of discovery itself is an objective. This project-specific interpretation of organized serendipity is an experimental policy, not an established algorithm or evidence of research novelty.
+
+## Implemented policy in v0.1.1
+
+`catalog.Search` interleaves a 20-attempt policy with targets of 35% exploitation, 20% interaction, 20% novelty, 15% random and 10% verification. Attempts are not elapsed-time shares; a blocked or short run can leave categories unrepresented. Canonicalization and constraints remove technical incompatibilities and repeat configurations, not parameters solely because their marginal effects are poor. The scheduler accounts for model load, warm-up, evaluation and cleanup; an independent budget and safety filter take precedence.
+
+The optional Optuna integration constructs a study from completed, comparable observations, uses `TPESampler(multivariate=True, group=True)` where supported, a fixed base seed and four startup trials, and requests categorical proposals conditional on active parents. The internal study is reconstructed each fit; the persistent training source is SQLite, not serialized sampler state. Candidate utility additionally uses a categorical kernel model: normalized parameter mismatch distance, exponential kernel weighting, median-aggregated log throughput and log cost, local variance/distance-based uncertainty, normal-approximation improvement and novelty bonus divided by predicted elapsed seconds. The uncertainty estimate is heuristic, not calibrated posterior uncertainty or measured information gain. Invalid proposals are not fabricated observations.
+
+The interaction policy generates pair-coverage candidates and a two-level Walsh-contrast fractional-factorial candidate set (up to 32 rows), crossover and mutation, including configurations from low-performing observations. Constraints and adaptive selection may break orthogonality and balance. Novelty uses configuration distance; random search accepts the first valid sampled configuration without performance-score filtering. This is protected random sampling conditional on feasibility, not uniform sampling over every possible canonical feasible combination. Independent repeat checks reload the model. Pareto reporting preserves generation/prefill trade-offs; the optimizer is not a formal multi-objective Bayesian optimizer. The final score uses observed multi-context workloads; it is not a proof of an absolute optimum.
+
+## Method status matrix
+
+| Method | Status and evidence boundary |
+| --- | --- |
+| Adaptive hyperparameter/configuration search | Implemented; synthetic search tests passed; not physically compared |
+| Multivariate grouped TPE / model-based optimization | Implemented through optional Optuna; 4.8.0 integration tested; no hardware convergence evidence |
+| Categorical surrogate modelling | Implemented and tested; heuristic uncertainty and expected improvement per elapsed second |
+| DoE and fractional factorial designs | Partial: systematic candidate generation; actual orthogonality, resolution and balance not guaranteed |
+| Covering arrays / combinatorial testing | Partial: uncovered-pair scoring; no complete constrained covering-array guarantee |
+| Taguchi orthogonal arrays | Proposed; no formal design or analysis implemented |
+| Random search | Implemented and protected; also a future standalone comparison baseline |
+| Quasi-random / Sobol / Latin hypercube | Proposed; no verified implementation |
+| Evolutionary optimization | Partial: mutation/crossover; not a full population-based evolutionary algorithm |
+| Novelty Search | Partial: parameter-space distance heuristic, not a formal behavior-space novelty archive |
+| Quality Diversity / MAP-Elites | Proposed; Pareto reporting is not an elite-cell archive |
+| Surprise-driven exploration / active learning / information gain | Partial motivation: heuristic uncertainty/novelty, not formal surprise or entropy acquisition |
+| Successive Halving / Hyperband / BOHB | Proposed comparators; current short-to-long promotion is not any of these algorithms |
+| SMAC | Proposed comparator; not installed or implemented by the software |
+| Multi-fidelity experimentation | Implemented adaptive promotion with 512/2,048/8,192 prompts; synthetic ranking regression passed; recall untested |
+| Pareto optimization | Implemented non-dominance reporting for generation and prefill; no formal Pareto search guarantee |
+| Transfer/meta-learning | Partial: exact-signature historical reuse and incompatible configurations as hypotheses; cross-environment transfer untested |
+| Hardware-aware bottleneck analysis | Partial discovery and safety telemetry; explicit performance bottleneck model proposed |
+
+Compare under equal end-to-end wall budgets, including failed attempts, setup, warm-up and final verification, against manual profile, OFAT, pure random, grid where feasible, and a separately specified Bayesian baseline. Report best validated result versus budget, coverage, repeatability, failure rate, and uncertainty. BOHB and SMAC are relevant future baselines (Falkner et al., 2018; Lindauer et al., 2022), not implemented alternatives. The [references](../literature/references.md) provide background; performance improvements in their original domains are not evidence of improved inference here.

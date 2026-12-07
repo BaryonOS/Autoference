@@ -1,0 +1,24 @@
+# Local execution and build products
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+*.egg-info/
+/build/
+/dist/
+# Private experimental output and model artifacts
+/autotuner-results/
+/benchmarks/
+/datasets/raw/
+/datasets/processed/
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+*.gguf
+*.safetensors
+*.log
+.env
+.env.*
+*.pem
+*.key
