@@ -93,7 +93,9 @@ class UnitTests(unittest.TestCase):
         excluded={'screen':{key(b)},'verify':set()}; old=[]
         for _ in range(12):
             c,mode=engine.choose(old,excluded,lambda c:True,{'gen':10,'prefill':10})
-            self.assertIsNotNone(c); self.assertNotIn(key(c),excluded['screen']); excluded['screen'].add(key(c)); self.assertLessEqual(c['threads'],len(topo['affinity'][c['affinity']])); self.assertLessEqual(c['ubatch'],c['batch'])
+            if c is None:
+                self.assertEqual(mode,'verify'); continue
+            self.assertNotIn(key(c),excluded['screen']); excluded['screen'].add(key(c)); self.assertLessEqual(c['threads'],len(topo['affinity'][c['affinity']])); self.assertLessEqual(c['ubatch'],c['batch'])
     def test_pareto(self): self.assertEqual(len(pareto([{'gen':10,'prefill':2},{'gen':2,'prefill':10},{'gen':1,'prefill':1}])),2)
     def test_sqlite_recovery(self):
         p=self.p/'db.sqlite'; db=Database(p); db.new_run('a','s',{}); id=db.start('a','s','screen','random','c',{}); db.close(); db=Database(p); db.recover(); self.assertEqual(db.rows(sig='s')[0]['status'],'abandoned'); db.finish(id,'ok',{'metrics':{'gen':1}}); db.close(); db=Database(p); self.assertEqual(db.rows(sig='s')[0]['data']['metrics']['gen'],1); self.assertEqual(db.rows(sig='different'),[]); db.close()

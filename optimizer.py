@@ -4,7 +4,7 @@ SQLite experiments are the authoritative persistent training data. We reconstruc
 Optuna study from measured, protocol-matched rows (not guessed scores) on every fit.
 This avoids divergent databases and stale RUNNING trials after interruption.
 """
-import math, statistics, warnings, inspect, random, json
+import math, statistics, warnings, inspect, random, json, time
 
 
 def active(name,c):
@@ -80,8 +80,9 @@ class ModelSearch:
         except Exception as e: self.error=str(e)
     def metadata(self):
         return {'backend':self.backend,'optuna_version':getattr(self.optuna,'__version__',None),'group':getattr(self,'group',False),'fallback_reason':self.error,'storage':'SQLite experiments; TPE study reconstructed from protocol-matched measured rows','seed':self.seed,'startup_trials':4,'acquisition':'kernel expected improvement + uncertainty + novelty per predicted elapsed second'}
-    def proposals(self,history,base,count=12):
+    def proposals(self,history,base,count=12,deadline=None):
         if self.optuna is None: return []
+        def expired(): return deadline is not None and time.monotonic()>=deadline
         from catalog import numeric_bounds,numeric_contains
         o=self.optuna; self.calls+=1
         try:
@@ -95,6 +96,7 @@ class ModelSearch:
             order=sorted(self.space,key=lambda k: (0 if k in ('gpu_layers','cpu_moe','load_mode','speculative') else 1,list(self.space).index(k)))
             groups={}
             for h in history:
+                if expired(): return []
                 c=h['config']; m=h.get('metrics')
                 if not m: continue
                 try: val=objective(m)
@@ -102,6 +104,7 @@ class ModelSearch:
                 if not math.isfinite(val) or val<=0: continue
                 groups.setdefault(h['key'],[]).append((c,val))
             for rows in groups.values():
+                if expired(): return []
                 c=rows[0][0]; params={}; distributions={}
                 for name in order:
                     choices=self.space[name]
@@ -116,6 +119,7 @@ class ModelSearch:
                     study.add_trial(o.trial.create_trial(params=params,distributions=distributions,value=statistics.median(v for _,v in rows)))
             result=[]
             for _ in range(count):
+                if expired(): break
                 trial=study.ask(); c=dict(base)
                 try:
                     for name in order:

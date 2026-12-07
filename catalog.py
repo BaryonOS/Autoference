@@ -650,7 +650,7 @@ class Search:
     def pairs(self,c,keys):
         from optimizer import active
         return {(a,str(c[a]),b,str(c[b])) for i,a in enumerate(keys) for b in keys[i+1:] if active(a,c) and active(b,c)}
-    def choose(self,history,excluded,valid,ref,feasible=(),deadline=None):
+    def choose(self,history,excluded,valid,ref,feasible=(),deadline=None,plateau=False):
         """One bounded proposal round; there is no session-wide attempt cap.
 
         Random proposals use only the declared domain and an independently
@@ -661,7 +661,7 @@ class Search:
         mode=self.mode(); self.last_strategy=None
         counts=collections.Counter()
         reasons=collections.Counter()
-        self.last_diagnostics={'requested_strategy':mode,'counts':counts,'rejected_by_reason':reasons}
+        self.last_diagnostics={'requested_strategy':mode,'counts':counts,'rejected_by_reason':reasons,'plateau_guidance':bool(plateau)}
         seen=set()
         def out_of_time(): return deadline is not None and time.monotonic()>=deadline
         def admit(c,exclusions):
@@ -725,7 +725,7 @@ class Search:
             pool.append((utility,c,strategy,sigma,dist,cost)); return True
         # The static pool is independent of performance; use it for novelty
         # and pair coverage too, particularly when the live feasible region is narrow.
-        if mode in ('novelty','interaction'):
+        if mode in ('novelty','interaction') or (mode=='exploit' and plateau):
             anchors=list(feasible); self.rng.shuffle(anchors)
             for c in anchors[:160]:
                 if out_of_time(): break
@@ -748,10 +748,10 @@ class Search:
                 c=self.hypotheses.pop(0)
                 if add(c,'legacy_hypothesis'): self.seeded+=1; return pick(pool[-1][1],'legacy_hypothesis')
             unique=len({h['key'] for h in good})
-            for c in self.model.proposals(good,self.base) if not out_of_time() else []:
+            for c in self.model.proposals(good,self.base,deadline=deadline) if not out_of_time() else []:
                 if out_of_time(): break
                 add(c,'optuna_tpe' if unique>=4 else 'optuna_startup')
-            if pool and unique>=4 and self.exploit_count%2==1:
+            if pool and unique>=4 and self.exploit_count%2==1 and not plateau:
                 return best()
             for c in self.hypotheses[:40]: add(c,'legacy_hypothesis')
             if 'gpu_layers' in self.space and len(self.space['gpu_layers'])>1:

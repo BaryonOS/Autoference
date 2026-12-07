@@ -73,7 +73,7 @@ class ResearchProgress:
         self.by_strategy={k:Counter() for k in STRATEGIES}
         self.selection_rounds=0; self.physical_executions=0
         self.empty_rounds=0; self.empty_modes=set()
-        self.best_trace=[]; self.coverage_trace=[]; self.last=None
+        self.best_trace=[]; self.coverage_trace=[]; self.last=None; self.observed_unique=0
     def record_selection(self,category,diagnostics,selected):
         self.selection_rounds+=1
         counts=self.by_strategy.setdefault(category,Counter())
@@ -94,18 +94,26 @@ class ResearchProgress:
         else: self.empty_rounds+=1; self.empty_modes.add(mode)
     def exhausted(self):
         return self.empty_rounds>=20 and set(STRATEGIES)<=self.empty_modes
+    def observe(self,history):
+        unique={h['key'] for h in history}
+        if len(unique)<=self.observed_unique: return
+        self.observed_unique=len(unique)
+        best=max((math.sqrt(h['metrics']['gen']*h['metrics']['prefill']) for h in history),default=None)
+        if best is not None: self.best_trace=(self.best_trace+[best])[-20:]
+    def recent_gain(self):
+        return self.best_trace[-1]/self.best_trace[0]-1 if len(self.best_trace)>=12 and self.best_trace[0]>0 else None
+    def plateau(self):
+        gain=self.recent_gain()
+        return gain is not None and gain<.01
     def coverage(self,space,history,pairs):
         from optimizer import active
         unique={h['key']:h for h in history}
         values={k:len({str(h['config'].get(k)) for h in unique.values() if active(k,h['config'])}) for k in space if len(space[k])>1}
-        best=max((math.sqrt(h['metrics']['gen']*h['metrics']['prefill']) for h in unique.values()),default=None)
-        if best is not None: self.best_trace.append(best); self.best_trace=self.best_trace[-20:]
-        self.coverage_trace.append((len(unique),len(pairs))); self.coverage_trace=self.coverage_trace[-20:]
-        relative_gain=None
-        if len(self.best_trace)>=12 and self.best_trace[0]>0: relative_gain=self.best_trace[-1]/self.best_trace[0]-1
+        relative_gain=self.recent_gain()
         return {'unique_measured_configurations':len(unique),'observed_active_levels':values,'observed_interactions':len(pairs),
                 'recent_best_relative_gain':relative_gain,
-                'stagnation_signal':'small_recent_gain' if relative_gain is not None and relative_gain<.01 else 'not_established',
+                'stagnation_signal':'small_recent_gain' if self.plateau() else 'not_established',
+                'uncertainty':(self.last or {}).get('selected_heuristics'),
                 'scope':'observed coverage only; conditional numeric domain not exhausted; no global-optimality claim'}
     def snapshot(self):
         return {'strategy_counts':{k:dict(v) for k,v in self.by_strategy.items()},

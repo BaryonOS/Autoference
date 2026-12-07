@@ -1021,23 +1021,20 @@ def main():
         ui.phase('capabilities','complete','Runtime options and exclusions recorded')
         ui.phase('planning',detail='Evaluating static allocation and reference profiles')
         profiles=reference_profiles(a,searchspace,topo,model,est,cap,gpu)
-        audit=None
-        # If all standard references are blocked, independently audit the
-        # bounded design. The selected candidate is a new static comparator,
-        # not a measured winner or an imported historical profile.
-        if True:  # every session obtains a performance-independent bounded static design
-            audit=plan_allocations(searchspace,topo,profiles,model,est,a.context,cap,gpu,a.seed,time.monotonic()+15 if a.mode=='plan-only' else min(end-CLEANUP,time.monotonic()+15))
-            atomic(run/'allocation-plan.json',audit)
-            manifest['allocation_plan']={k:v for k,v in audit.items() if k!='candidates'}
-            manifest['allocation_requirement']=allocation_requirement(audit,reserve(snap)+a.extra_reserve_gib*G)
-            if (profiles[0].get('blocker') and getattr(a,'primary_reference','auto')=='auto') or getattr(a,'primary_reference','auto')=='admissible_static':
-                feasible=[r for r in audit['candidates'] if r['admissible']]
-                if feasible:
-                    row=min(feasible,key=lambda r:(r['allocation']['host_bytes'],r['allocation']['vram_bytes'],key(r['config'])))
-                    for p in profiles: p['primary']=False
-                    profiles.insert(0,{'id':'admissible_static','kind':'static_bounded_design_reference','primary':True,
-                        'config':row['config'],'key':key(row['config']),'allocation_estimate':row['allocation'],'blocker':None})
-                elif getattr(a,'primary_reference','auto')=='admissible_static': raise RuntimeError('No statically admissible bounded-design reference on current telemetry')
+        # Every session obtains a performance-independent bounded static design.
+        # A selected static comparator is not a measured winner.
+        audit=plan_allocations(searchspace,topo,profiles,model,est,a.context,cap,gpu,a.seed,time.monotonic()+15 if a.mode=='plan-only' else min(end-CLEANUP,time.monotonic()+15))
+        atomic(run/'allocation-plan.json',audit)
+        manifest['allocation_plan']={k:v for k,v in audit.items() if k!='candidates'}
+        manifest['allocation_requirement']=allocation_requirement(audit,reserve(snap)+a.extra_reserve_gib*G)
+        if (profiles[0].get('blocker') and getattr(a,'primary_reference','auto')=='auto') or getattr(a,'primary_reference','auto')=='admissible_static':
+            feasible=[r for r in audit['candidates'] if r['admissible']]
+            if feasible:
+                row=min(feasible,key=lambda r:(r['allocation']['host_bytes'],r['allocation']['vram_bytes'],key(r['config'])))
+                for p in profiles: p['primary']=False
+                profiles.insert(0,{'id':'admissible_static','kind':'static_bounded_design_reference','primary':True,
+                    'config':row['config'],'key':key(row['config']),'allocation_estimate':row['allocation'],'blocker':None})
+            elif getattr(a,'primary_reference','auto')=='admissible_static': raise RuntimeError('No statically admissible bounded-design reference on current telemetry')
         feasible_design=[r['config'] for r in audit['candidates'] if r['admissible']] if audit else []
         manifest['references']=profiles
         base=profiles[0]['config']; refkey=key(base); manifest['search_space']=searchspace; manifest['numeric_bounds']=numeric_bounds(searchspace); manifest['baseline']=base
@@ -1100,7 +1097,10 @@ def main():
             replay=validate_config(json.loads(a.replay_config.expanduser().read_text()),searchspace,topo,base)
             if key(replay) in unsafe_keys or runner.valid(replay)[1]: raise RuntimeError('Replayconfig onveilig of eerder geblokkeerd')
         ui.phase('reference',detail='Measuring admitted reference profiles')
-        first_budget=min(170,max(60,(end-time.monotonic()-CLEANUP)*.23)); reference=runner.execute(base,'reference','reference:'+profiles[0]['id'],first_budget)
+        first_budget=sched.estimate_screen(base,measured_for_scheduling(previous),False)['required_seconds'] if previous else 170.
+        first_budget=min(first_budget,max(0.,sched.remaining(end,wall,CLEANUP)-2))
+        if first_budget<60: raise RuntimeError('Insufficient authorized time for the minimum initial reference allowance')
+        reference=runner.execute(base,'reference','reference:'+profiles[0]['id'],first_budget)
         if not reference or reference['status']!='ok': raise RuntimeError('Geen betrouwbare referentiemeting; gestopt. '+str(reference and reference['data'].get('reason')))
         ref=reference['data']['metrics']; initial_cost=reference['data']['elapsed'];
         manifest['scheduling_policy']=sched.POLICY
@@ -1128,9 +1128,9 @@ def main():
             if ck in unsafe_keys:
                 p['blocker']='Prior unsafe trial requires human review'; continue
             if runner.stop_all: break
-            per=min(170,max(40,initial_cost*1.8+12))
-            pending_primary=0 if primary_final and primary_final['status']=='ok' and final_validation_pass(primary_final,primary_final) else sched.estimate_validation(base,measured_for_scheduling(current))['required_seconds']
-            reserve_final=sched.estimate_validation(base,measured_for_scheduling(current))['required_seconds']
+            per=sched.estimate_screen(cfg,measured_for_scheduling(previous+current),False)['required_seconds']
+            pending_primary=0 if primary_final and primary_final['status']=='ok' and final_validation_pass(primary_final,primary_final) else sched.estimate_validation(base,measured_for_scheduling(previous+current))['required_seconds']
+            reserve_final=sched.estimate_validation(base,measured_for_scheduling(previous+current))['required_seconds']
             if sched.remaining(end,wall,CLEANUP)<per+pending_primary+reserve_final+35:
                 p['blocker']='Insufficient budget for screen and independent validation'; continue
             r=runner.execute(cfg,'reference','reference:'+p['id'],per)
@@ -1144,15 +1144,16 @@ def main():
         seen={x['key'] for x in previous if x['status'] in ('ok','unsafe','error','timeout') and x['phase'] in ('screen','verify','final')}|unsafe_keys|reference_keys
         verified={x['key'] for x in previous if x['phase'] in ('verify','final')}
         excluded={'screen':seen,'verify':verified}
-        progress=research.ResearchProgress()
+        progress=research.ResearchProgress(); progress.observe(history)
         last_checkpoint=time.monotonic(); last_drift=0; last_periodic_final=0
+        last_checkpoint_execution=0
         exploration_end='replay_requested' if replay else 'budget_or_bounded_search'
         def checkpoint(label):
-            nonlocal last_checkpoint
+            nonlocal last_checkpoint,last_checkpoint_execution
             stats=progress.snapshot()
             coverage=progress.coverage(searchspace,history,search.interactions)
             data={'event':label,'policy':research.POLICY,'research_seed':research_seed,
-                  'resume_sources':provenance,'last_experiment_id':current[-1]['id'] if current else None,
+                  'resume_source_runs':[p['run_id'] for p in provenance],'last_experiment_id':current[-1]['id'] if current else None,
                   'remaining_seconds':sched.remaining(end,wall,CLEANUP),'research_progress':stats,'coverage':coverage,
                   'optimizer':search.model.metadata(),'next_policy_slots':list(reversed(search.policy)),
                   'scope':'reconstruct from durable compatible observations; not an exact RNG continuation'}
@@ -1160,7 +1161,7 @@ def main():
             atomic(run/'checkpoint.json',dict(data,sequence=seq))
             manifest['research_progress']=stats; manifest['research_coverage']=coverage
             ui.emit('research_progress',**stats,coverage=coverage)
-            last_checkpoint=time.monotonic()
+            last_checkpoint=time.monotonic(); last_checkpoint_execution=progress.physical_executions
         checkpoint('after_initial_reference')
         # Quick remains a deliberately small functional check; adaptive modes
         # have no maximum experiment or selection-round count.
@@ -1219,7 +1220,8 @@ def main():
                     checks[0]+=1; checks[1]+=bool(reason)
                     if checks[0]%32==0: ui.emit('selection_work',evaluated=checks[0],rejected=checks[1])
                 return reason is None,reason
-            c,category=search.choose(history,excluded,valid,ref,feasible=feasible_design,deadline=selection_deadline)
+            c,category=search.choose(history,excluded,valid,ref,feasible=feasible_design,deadline=selection_deadline,
+                                     plateau=progress.plateau())
             diag=dict(search.last_diagnostics)
             progress.record_selection(category,diag,c is not None)
             if display: ui.emit('selection_work',evaluated=checks[0],rejected=checks[1])
@@ -1238,14 +1240,16 @@ def main():
                 continue
             # The runner independently repeats live admission and watchdog
             # checks; selecting a proposal does not count as physical execution.
-            if phase=='verify': verified.add(ck)
-            else: seen.add(ck)
             x=runner.execute(c,phase,category,per,ref_metrics=ref,strategy=search.last_strategy)
+            if x and x['status']!='skipped':
+                if phase=='verify': verified.add(ck)
+                else: seen.add(ck)
             if not x: exploration_end='launch_budget_or_stop'; break
             current.append(x); progress.record_launch(category,x)
             useful=x['status']=='ok' and guard_measurement_valid(x['data'].get('guard'))
             progress.progress(category,useful)
-            if useful: history.extend(history_rows([x]))
+            if useful:
+                history.extend(history_rows([x])); progress.observe(history)
             if (progress.physical_executions-last_drift>=6 and not runner.stop_all
                     and sched.remaining(end,wall,CLEANUP)>final_reserve+base_screen['required_seconds']+2):
                 last_drift=progress.physical_executions
@@ -1255,7 +1259,7 @@ def main():
                     if drift['status']=='ok':
                         m=drift['data']['metrics']; diff=max(abs(m['gen']/ref['gen']-1),abs(m['prefill']/ref['prefill']-1)); manifest.setdefault('drift',[]).append({'id':drift['id'],'max_relative_difference':diff})
                         if diff>.15: note('Reference drift >15%; screening comparison is provisional; independent final comparison required.')
-            if time.monotonic()-last_checkpoint>=30 or progress.physical_executions%5==0:
+            if time.monotonic()-last_checkpoint>=30 or progress.physical_executions-last_checkpoint_execution>=5:
                 checkpoint('periodic')
         checkpoint('exploration_end')
         if runner.stop_all: exploration_end='safety_termination'
