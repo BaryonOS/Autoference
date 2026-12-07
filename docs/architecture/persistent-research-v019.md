@@ -35,3 +35,7 @@ Extended, long, custom and resume modes can select a separately budgeted 2,048- 
 ## Empirical memory diagnostics (no automatic recalibration)
 
 After a finished session, run `python3 -m memory_calibration --output-dir ~/ai/autotuner-results --run-id RUN_ID` from the repository. This read-only CLI emits JSON Lines from the existing local database and experiment telemetry; it does not start inference, upload data, or modify stored estimates. Redirect output locally if desired. It compares sampled cgroup peaks with the independent watchdog record and the prospective host estimate, retaining unknowns and mismatches. Memory-stat fields overlap; their separate peaks are not summed or interpreted as simultaneous. Device-wide VRAM/GTT totals are not owned allocations. The verified runtime cache allocation logs are separate from physical resident memory. CPU-only runs cannot calibrate GPU or MTP envelopes. Admission-rejected candidates have no physical allocation evidence. The report is diagnostic only; no safety or allocation rule is relaxed. Larger occupancy and hybrid validation require separately authorized physical measurements.
+
+## Release acceptance
+
+See the [controlled local acceptance procedure](../release-acceptance-v019.md). The release candidate requires actual local acceptance and maintainer approval; green CI does not validate physical safety. The existing narrower 2,048/8,192-token independent fidelity remains in scope. No broader context protocol is enabled.

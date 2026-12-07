@@ -10,6 +10,8 @@
 - Add bounded retries for underrepresented actual random/novelty execution, an independent random stream, and cost-gated 2,048/8,192-token independent fidelity requests.
 - Add a read-only local allocation evidence report comparing estimates, watchdog peaks and streamed cgroup telemetry. No automatic recalibration or relaxed safeguards.
 
+- Release-candidate corrections: independently recheck both watchdog endpoints before service launch and prioritize deadlines over late stop requests; preserve exact prior unsafe vetoes and verified observation lineage across resumes; require complete token-accounted named quality and spread evidence for final qualification. Provide isolated SQLite backup/migration preparation and static/physical acceptance gates. No physical acceptance is claimed.
+
 ## Unreleased 0.1.8 — Workload-aware final validation
 
 - Estimate full final-validation cost from measured initialization, requests, individual quality stages and cleanup; retain conservative priors for unknown stages.

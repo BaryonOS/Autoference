@@ -79,3 +79,5 @@ python3 autotune.py resume --resume-campaign CAMPAIGN_ID --minutes 240 --no-dash
 ```
 
 These explicit benchmark modes authorize actual local inference when run by the operator. They are not read-only examples to execute without authorization. The current manifest and `selection.json` expose `campaign_id` and `session_id`. An ordinary new session creates a new campaign. `resume --resume-campaign` selects one compatible campaign; `--resume-run` selects one run and continues its campaign when compatible. Plain `resume` explicitly warm-starts a new campaign from verified compatible local observations. Older records remain unchanged. A new authorization, current preflight and independent watchdog always apply. `checkpoint.json` is a convenience view; the SQLite run, campaign and experiment transactions are authoritative. See [the architecture and limitations](architecture/persistent-research-v019.md).
+
+For a pre-release candidate, use the separate [v0.1.9 release acceptance procedure](release-acceptance-v019.md) rather than upgrading an existing checkout or migrating the original results in place.
