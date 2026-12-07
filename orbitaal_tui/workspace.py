@@ -141,7 +141,7 @@ def demo_frame(name):
            "reference":ref,"last_result":latest,"best":{"gen":entry(4,perf["best_gen"],perf["latest_prefill"]),"prefill":entry(5,perf["latest_gen"],perf["best_prefill"])},
            "validated":{},"completed":8,"counts":{"ok":5,"skipped":2,"unsafe":1},
            "research_progress":{"coverage":{"scope":"Synthetic example; no measured coverage","unique_measured_configurations":None},"strategy_counts":{}},
-           "quality":{"done":p["validation"].get("checks_recorded"),"passed":p["validation"].get("checks_passed")},
+           "quality":{"done":p["validation"].get("checks_observed"),"passed":p["validation"].get("checks_passed")},
            "qualification":{"status":p["validation"].get("status")},
            "recent":[p["event"]["message"]]}
     if terminal: state["session_end"]={"status":session["status"],"reason":p["session_end"]["reason"]}

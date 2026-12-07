@@ -22,6 +22,8 @@ from .demo import replay
 from .execution import Controller
 from .setup import ResearchSetup, ConfirmDialog
 from .workspace import panels, demo_frame
+from .brand import render_brand
+from .preferences import save_preferences, default_preferences
 
 ROUTES=(
     ("home","Main menu","/home",True),
@@ -129,7 +131,11 @@ class OrbitaalApp(App):
     #nav:focus { border: solid $border; }
     #body { width: 1fr; padding: 0 1; height: 1fr; }
     #route-title { height: 2; text-style: bold; color: $foreground; }
-    #text-view { height: 1fr; background: $surface; border: solid $secondary; padding: 1; }
+    #text-view { height: 1fr; background: $surface; border: solid $secondary; padding: 0 1; }
+    #brand-showcase { height: auto; padding: 0 0 1 0; }
+    #brand-art { height: auto; }
+    #brand-graphic { height: 9; width: 100%; max-width: 80; }
+    #brand-caption { height: auto; padding: 0 1; text-style: bold; }
     #record-view { height: 1fr; }
     #record-controls { height: 3; }
     #filter { width: 1fr; }
@@ -164,7 +170,7 @@ class OrbitaalApp(App):
     Screen.compact #nav-title { height: 1; }
     Screen.compact #dashboard-grid { grid-gutter: 0 1; }
     """
-    def __init__(self,records,prefs=None,*,demo=False,demo_state="active",controller=None):
+    def __init__(self,records,prefs=None,*,demo=False,demo_state="active",controller=None,graphic=None,graphics_status="Cell fallback",preference_path=None):
         super().__init__()
         self.records=records
         self.prefs=prefs or Preferences()
@@ -182,6 +188,14 @@ class OrbitaalApp(App):
         self._inspection_finished=False
         self._main_screen=None
         self._events={}
+        self.graphic=graphic
+        self.graphics_status=graphics_status
+        self.preference_path=preference_path
+        self._previous_prefs=None
+        self._boot_timer=None
+        self._boot_start=None
+        self._selection_timer=None
+        self._brand_width=80
 
     def compose(self)->ComposeResult:
         yield Static(id="brand",markup=False)
@@ -192,6 +206,11 @@ class OrbitaalApp(App):
             with Vertical(id="body"):
                 yield Static(id="route-title",markup=False)
                 with VerticalScroll(id="text-view"):
+                    with Vertical(id="brand-showcase"):
+                        yield Static(id="brand-art",markup=False)
+                        if self.graphic is not None:
+                            yield self.graphic
+                            yield Static("Autoference\nAutonomous Inference Research",id="brand-caption",markup=False)
                     yield Static(id="text-content",markup=False)
                 with Vertical(id="record-view",classes="hidden"):
                     with Horizontal(id="record-controls"):
@@ -219,7 +238,9 @@ class OrbitaalApp(App):
                     yield Button("Toggle compact density",id="density")
                     yield Button("Toggle neutral surfaces (calm)",id="neutral")
                     yield Button("Toggle ASCII symbols",id="ascii")
+                    yield Button("Cycle motion: full / reduced / off",id="motion-cycle")
                     yield Button("Reset presentation preferences",id="reset-settings")
+                    yield Button("Undo previous preference change",id="undo-settings")
         yield Static(id="notice",markup=False)
         yield Footer()
 
@@ -249,11 +270,19 @@ class OrbitaalApp(App):
         self.query_one("#nav",OptionList).focus()
         self._resize(self.size.width)
         if not self.demo: self.set_interval(.5,self.poll_controller)
+        if self.prefs.motion=="full" and not self.prefs.ascii_only:
+            self._boot_start=time.monotonic()
+            self._boot_timer=self.set_interval(.08,self.tick_brand)
+            self.show_brand(0.)
 
     def _resize(self,width):
         screen=self._main_screen or self.screen
         screen.set_class(width<110,"narrow")
         screen.set_class(110<=width<150,"standard")
+        if self._main_screen is not None and width!=self._brand_width:
+            self._brand_width=width
+            if self.screen is self._main_screen and self.route in {"home","about"}:
+                self.show_brand()
 
     def on_resize(self,event):
         self._resize(event.size.width)
@@ -274,18 +303,57 @@ class OrbitaalApp(App):
 
     def message(self,text):
         self.show("text-view")
+        self.show_brand()
         self.query_one("#text-content",Static).update(safe_lines(text))
         self.query_one("#text-view",VerticalScroll).scroll_home(animate=False)
 
-    def sync_navigation(self):
+    def show_brand(self,progress=1.):
+        visible=self.route in {"home","about"}
+        self.query_one("#brand-showcase").set_class(not visible,"hidden")
+        if not visible: return
+        use_graphic=self.graphic is not None and progress>=1 and not self.prefs.ascii_only and self.prefs.theme!="contrast"
+        self.query_one("#brand-art",Static).set_class(use_graphic,"hidden")
+        if self.graphic is not None:
+            self.graphic.set_class(not use_graphic,"hidden")
+            self.query_one("#brand-caption").set_class(not use_graphic,"hidden")
+        if not use_graphic:
+            self.query_one("#brand-art",Static).update(render_brand(self.prefs,self._brand_width,progress))
+
+    def stop_brand_motion(self):
+        if self._boot_timer is not None:
+            self._boot_timer.stop(); self._boot_timer=None
+        self._boot_start=None
+
+    def tick_brand(self):
+        if self._boot_start is None: return
+        if self.route!="home" or self.controller.active or self.prefs.motion!="full":
+            self.stop_brand_motion(); return
+        duration=self.prefs.duration("boot")/1000
+        progress=min(1.,(time.monotonic()-self._boot_start)/duration) if duration else 1.
+        self.show_brand(progress)
+        if progress>=1: self.stop_brand_motion()
+
+    def finish_selection(self,route):
+        if self.route==route and self.screen is self._main_screen:
+            label=Text((">" if self.prefs.ascii_only else "▎")+" "+NAV_LABELS[route],style="bold")
+            self.query_one("#nav",OptionList).replace_option_prompt(route,label)
+        self._selection_timer=None
+
+    def sync_navigation(self,animate=False):
         nav=self.query_one("#nav",OptionList)
-        blade=">" if self.prefs.ascii_only else "▎"
+        if self._selection_timer is not None:
+            self._selection_timer.stop(); self._selection_timer=None
+        motion=animate and self.prefs.motion=="full" and not self.prefs.ascii_only and not self.controller.active
+        blade=">" if self.prefs.ascii_only else "▏" if motion else "▎"
         for r in ROUTES:
             active=r[0]==self.route
             label=Text((blade+" " if active else "  ")+NAV_LABELS[r[0]])
             if active: label.stylize("bold")
             nav.replace_option_prompt(r[0],label)
         nav.highlighted=next(i for i,r in enumerate(ROUTES) if r[0]==self.route)
+        if motion:
+            route=self.route
+            self._selection_timer=self.set_timer(self.prefs.duration("selection")/1000,lambda:self.finish_selection(route))
 
     def open_route(self,route):
         if route not in ROUTE_MAP: return
@@ -295,8 +363,9 @@ class OrbitaalApp(App):
             self.action_request_stop(); return
         if route in {"start","resume","models"} and self.controller.active and not self.demo:
             self.open_route("status"); return
+        if route!="home": self.stop_brand_motion()
         self.route=route
-        self.sync_navigation()
+        self.sync_navigation(animate=True)
         self.query_one("#route-title",Static).update(("> " if self.prefs.ascii_only else "▎ ")+ROUTE_MAP[route][1])
         if route=="home":
             self.message("LOCAL RESEARCH WORKSPACE\n\n"
@@ -334,7 +403,8 @@ class OrbitaalApp(App):
                          "Orbitaal TUI — guarded local research workspace\n"
                          "Design source: ds-1.1 / Orbitaal v2 (upstream design proposal)\n"
                          "Source commit: "+TOKENS["upstream"]["commit"]+"\n\n"
-                         "Original source artwork was not available. The included mark-original.svg is the upstream reconstruction; lockup-dark.svg is the refined-mark lockup. Neither is silently substituted as an accepted original.\n\n"
+                         "Original reference artwork: canonical original-logo.webp, copied byte-for-byte. The terminal cell mark is derived from the upstream original-mark reconstruction; the refined lockup is retained separately, not substituted for the original. The supplied local source SVG could not be inspected.\n"
+                         "Graphics backend: "+self.graphics_status+"\n\n"
                          "Local application surface, not a trusted BaryonOS Kern surface.\n"
                          "No research is executed without explicit authorization. No network transmission.")
 
@@ -348,13 +418,15 @@ class OrbitaalApp(App):
 
     def action_request_stop(self):
         if self.demo:
-            self.demo_state="interrupted"; self.open_route("status"); return
-        if self.controller.cancel():
-            self.open_route("status")
-        elif not self.controller.active:
-            self.message("No owned active research process. No other process was signalled.")
+            self.demo_state="interrupted"
+            if self.screen is self._main_screen: self.open_route("status")
+            return
+        self.controller.cancel()
+        if self.screen is self._main_screen: self.open_route("status")
 
     def action_request_exit(self):
+        if self.screen is not self._main_screen:
+            self.screen.dismiss(None); return
         if self.demo or not self.controller.active:
             self.exit(); return
         self.push_screen(ConfirmDialog("Stop research and exit?",
@@ -368,6 +440,7 @@ class OrbitaalApp(App):
             self.open_route("status")
 
     def on_unmount(self):
+        self.stop_brand_motion()
         if not self.demo: self.controller.cancel()
 
     def poll_controller(self):
@@ -401,7 +474,10 @@ class OrbitaalApp(App):
         self.query_one("#settings-summary",Static).update(
             f"Theme: {p.theme}\nDensity: {'compact' if p.compact else 'standard'}\n"
             f"Neutral material: {'on' if p.neutral else 'off'}\nASCII symbols: {'on' if p.ascii_only else 'off'}\n"
-            "Motion: disabled (static review slice). Preferences apply to this application session.\n")
+            f"Motion: {p.motion} (finite brand and selection transitions; no decorative research loops)\n"
+            f"Graphics: {self.graphics_status}\n"
+            +("Preferences are saved locally." if self.preference_path is not None else "Preferences apply to this application session."))
+        self.query_one("#undo-settings",Button).disabled=self._previous_prefs is None
 
     @on(Button.Pressed)
     def button(self,event):
@@ -411,14 +487,25 @@ class OrbitaalApp(App):
             elif button=="next" and self.more: self.offset+=PAGE_SIZE
             elif button=="sort": self.newest=not self.newest; self.offset=0
             self.load_records(); return
+        previous=self.prefs
         if button=="theme-cycle":
             themes=("dark","light","contrast")
             self.prefs=replace(self.prefs,theme=themes[(themes.index(self.prefs.theme)+1)%3])
         elif button=="density": self.prefs=replace(self.prefs,compact=not self.prefs.compact)
         elif button=="neutral": self.prefs=replace(self.prefs,neutral=not self.prefs.neutral)
         elif button=="ascii": self.prefs=replace(self.prefs,ascii_only=not self.prefs.ascii_only)
-        elif button=="reset-settings": self.prefs=Preferences()
+        elif button=="motion-cycle":
+            options=("full","reduced","off")
+            self.prefs=replace(self.prefs,motion=options[(options.index(self.prefs.motion)+1)%3])
+        elif button=="reset-settings": self.prefs=Preferences() if self.demo else default_preferences()
+        elif button=="undo-settings" and self._previous_prefs is not None:
+            self.prefs=self._previous_prefs
         else: return
+        self._previous_prefs=previous
+        self.stop_brand_motion()
+        if self.preference_path is not None:
+            try: save_preferences(self.preference_path,self.prefs)
+            except OSError as exc: self.query_one("#notice",Static).update("Preference not saved: "+safe_text(exc))
         self.apply_preferences(); self.sync_navigation(); self.settings_summary()
 
     @on(Input.Submitted,"#filter")

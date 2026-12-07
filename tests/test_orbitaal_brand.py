@@ -1,0 +1,30 @@
+import tempfile
+import unittest
+from pathlib import Path
+
+from orbitaal_tui.core import Preferences
+from orbitaal_tui.brand import brand_geometry,frame_grid,orbital_ease,render_brand
+from orbitaal_tui.preferences import default_preferences,load_preferences,save_preferences
+
+class TestBrand(unittest.TestCase):
+    def test_original_geometry_and_finite_motion(self):
+        grid,colors=brand_geometry(40)
+        self.assertEqual(len(grid),40)
+        self.assertEqual(set(v for row in grid for v in row),set(range(8)))
+        self.assertEqual(frame_grid(40,1),grid)
+        self.assertNotEqual(frame_grid(40,0),grid)
+        self.assertEqual(orbital_ease(0),0)
+        self.assertEqual(orbital_ease(1),1)
+        self.assertIn("BaryonOS",render_brand(Preferences(ascii_only=True)).plain)
+        self.assertIn("Autoference",render_brand(Preferences(theme="contrast")).plain)
+
+    def test_local_preferences(self):
+        with tempfile.TemporaryDirectory() as d:
+            path=Path(d)/"config"/"orbitaal.json"
+            self.assertEqual(load_preferences(path),default_preferences())
+            prefs=Preferences(theme="light",compact=True,neutral=True,motion="reduced",ascii_only=True)
+            save_preferences(path,prefs)
+            self.assertEqual(load_preferences(path),prefs)
+            self.assertEqual(path.stat().st_mode&0o777,0o600)
+            path.write_text('{"schema":1,"motion":"unknown"}')
+            self.assertEqual(load_preferences(path),default_preferences())

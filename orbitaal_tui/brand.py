@@ -1,0 +1,147 @@
+"""Original-mark terminal adaptation, never a replacement Autoference logo."""
+from functools import lru_cache
+from importlib.resources import files
+import math
+import re
+import xml.etree.ElementTree as ET
+
+from rich.text import Text
+
+ASSETS=files("orbitaal_tui").joinpath("brand")
+
+def polygon(path):
+    """Sample the canonical reconstruction's absolute M/L/Q/Z path geometry."""
+    tokens=re.findall(r"[MLQZ]|-?\d+(?:\.\d+)?",path)
+    points=[];i=0
+    while i<len(tokens):
+        command=tokens[i];i+=1
+        if command in ("M","L"):
+            points.append((float(tokens[i]),float(tokens[i+1])));i+=2
+        elif command=="Q":
+            a=points[-1];b=(float(tokens[i]),float(tokens[i+1]));c=(float(tokens[i+2]),float(tokens[i+3]));i+=4
+            for j in range(1,17):
+                t=j/16;u=1-t
+                points.append((u*u*a[0]+2*u*t*b[0]+t*t*c[0],u*u*a[1]+2*u*t*b[1]+t*t*c[1]))
+        elif command=="Z": break
+        else: raise ValueError("Unsupported original-mark path")
+    return points
+
+def inside(poly,x,y):
+    hit=False;previous=poly[-1]
+    for current in poly:
+        x1,y1=previous;x2,y2=current
+        if (y1>y)!=(y2>y) and x<(x2-x1)*(y-y1)/(y2-y1)+x1: hit=not hit
+        previous=current
+    return hit
+
+@lru_cache(maxsize=3)
+def brand_geometry(size):
+    if size not in (20,28,40): raise ValueError("Unsupported terminal mark size")
+    root=ET.fromstring(ASSETS.joinpath("mark-original.svg").read_text(encoding="utf-8"))
+    ns={"s":"http://www.w3.org/2000/svg"}
+    group=root.find("s:g",ns);paths=group.findall("s:path",ns);circles=root.findall("s:circle",ns)
+    if len(paths)!=4 or len(circles)!=3: raise ValueError("Original mark geometry changed; review derivative")
+    polys=[polygon(p.attrib["d"]) for p in paths]
+    nodes=[tuple(float(c.attrib[k]) for k in ("cx","cy","r")) for c in circles]
+    # One maximum particle diameter of clear space around the original mark.
+    margin=2*max(r for x,y,r in nodes)
+    xmin=min(x-r for x,y,r in nodes);xmax=max(x+r for x,y,r in nodes)
+    ymin=min(y-r for x,y,r in nodes);ymax=max(y+r for x,y,r in nodes)
+    side=max(xmax-xmin,ymax-ymin)+2*margin
+    left=(xmin+xmax-side)/2;top=(ymin+ymax-side)/2
+    colors=(root.find("s:rect",ns).attrib["fill"],)+(group.attrib["fill"],)*4+tuple(c.attrib["fill"] for c in circles)
+    rows=[]
+    for row in range(size):
+        y=top+(row+.5)*side/size
+        result=[]
+        for col in range(size):
+            x=left+(col+.5)*side/size
+            value=0
+            for i,poly in enumerate(polys,1):
+                if inside(poly,x,y): value=i
+            for i,(cx,cy,r) in enumerate(nodes,5):
+                if (x-cx)**2+(y-cy)**2<=r*r: value=i
+            result.append(value)
+        rows.append(tuple(result))
+    return tuple(rows),colors
+
+def orbital_ease(t):
+    """Invert the canonical cubic-bezier(.16,.84,.24,1) by bisection."""
+    t=max(0.,min(1.,t))
+    if t in (0.,1.): return t
+    lo=0.;hi=1.
+    for _ in range(16):
+        u=(lo+hi)/2;v=1-u
+        x=3*v*v*u*.16+3*v*u*u*.24+u**3
+        if x<t:lo=u
+        else:hi=u
+    u=(lo+hi)/2;v=1-u
+    return 3*v*v*u*.84+3*v*u*u+u**3
+
+def frame_grid(size,progress=1.):
+    grid,colors=brand_geometry(size)
+    if progress>=1: return grid
+    progress=max(0.,progress)
+    result=[[0]*size for _ in range(size)]
+    # Finite brand-only animation: particles arrive, bond appears, blades sweep.
+    # This time coordinate is never used for research progress.
+    travel=1-orbital_ease(min(1.,progress/.55))
+    offsets={5:(0,-1),6:(1,.4),7:(-1,.7)}
+    for y,row in enumerate(grid):
+        for x,v in enumerate(row):
+            if v>=5:
+                dx,dy=offsets[v]
+                xx=x+round(dx*size*.14*travel);yy=y+round(dy*size*.14*travel)
+                if 0<=xx<size and 0<=yy<size:result[yy][xx]=v
+            elif v==4 and progress>=.50:
+                if y/size<=orbital_ease((progress-.50)/.25):result[y][x]=v
+            elif 1<=v<=3:
+                start=.72+(v-1)*.055
+                if progress>=start and x/size<=orbital_ease((progress-start)/(1-start)):
+                    result[y][x]=v
+    return tuple(tuple(r) for r in result)
+
+def render_brand(prefs,width=80,progress=1.):
+    size=20 if width<110 else 28
+    grid,colors=brand_geometry(size);grid=frame_grid(size,progress)
+    out=Text()
+    text_rows={size//4-2:("BaryonOS","bold"),size//4:("Autoference","bold"),
+               size//4+1:("Autonomous Inference Research","")}
+    for y in range(0,size,2):
+        for x in range(size):
+            top,bottom=grid[y][x],grid[y+1][x]
+            if prefs.ascii_only:
+                out.append("O" if max(top,bottom)>=5 else "#" if top and bottom else "." if top or bottom else " ")
+            elif prefs.theme=="contrast" or prefs.neutral:
+                out.append("█" if top and bottom else "▀" if top else "▄" if bottom else " ")
+            elif colors[top]==colors[bottom]:
+                out.append(" ",style="on "+colors[top])
+            else:out.append("▀",style=colors[top]+" on "+colors[bottom])
+        if y//2 in text_rows:
+            text,style=text_rows[y//2];out.append("  "+text,style=style)
+        if y<size-2:out.append("\n")
+    return out
+
+def prepare_graphic(mode):
+    """Probe optional protocol before Textual takes terminal ownership."""
+    if mode!="auto":return None,"Derived terminal cells"
+    try:
+        from PIL import Image,ImageChops
+        # This import performs the library's terminal capability selection
+        # before the application starts; the package is never auto-installed.
+        from textual_image.widget import Image as TerminalImage
+        with ASSETS.joinpath("original-logo.webp").open("rb") as handle:
+            im=Image.open(handle).convert("RGB")
+        bg=im.getpixel((0,0))
+        diff=ImageChops.difference(im,Image.new("RGB",im.size,bg))
+        # Ignore minor background compression variations, not artwork.
+        bbox=diff.convert("L").point(lambda x:255 if x>35 else 0).getbbox()
+        if bbox is None:raise ValueError("Original reference artwork not detected")
+        crop=im.crop(bbox);clear=round(im.width*.08)
+        framed=Image.new("RGB",(crop.width+2*clear,crop.height+2*clear),bg)
+        framed.paste(crop,(clear,clear))
+        return TerminalImage(framed,id="brand-graphic"),"Optional terminal-image protocol / library fallback"
+    except Exception as exc:
+        # A missing optional dependency or unsupported terminal must not
+        # prevent startup; the original-derived cell mark remains usable.
+        return None,"Derived terminal cells ("+type(exc).__name__+")"

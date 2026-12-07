@@ -1,0 +1,3 @@
+-r requirements-orbitaal.txt
+# Optional; no runtime installation. Python 3.10/3.11 retain the cell fallback.
+textual-image[textual]==0.14.4; python_version >= "3.12"
