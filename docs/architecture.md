@@ -37,3 +37,7 @@ The revised allocation estimate retains the host duplication, recurrent, scratch
 ## Proposed collective learning boundary
 
 [CR-001](architecture/reciprocal-research-participation.md) defines the prospective Community Research Network, privacy and consent boundaries, validator, governed research database, hardware similarity/transfer and global surrogate models, coordinator, declarative recommendation API and public exporter. [ADR-001](architecture/adr-001-reciprocal-participation.md) records the adopted local-first and reciprocal participation principle. These components do not exist in the current runtime. The current local optimizer, context-preserving admission, watchdog and offline functionality remain independent; future shared candidates cannot authorize execution. No networking, registration, data collection, central services or benchmark-path changes are introduced by this architecture decision.
+
+## Qwen4Exp allocation revision (0.1.3)
+
+The [source-specific allocation specification](architecture/qwen4exp-memory.md) covers the reviewed runtime's K-only indexer, hybrid recurrent state, separate bundled MTP context and PLE mapping. Unknown layouts remain blocked. The default interactive guide is a local discovery and inspection front end; it invokes the same independent runtime safety gates and does not change benchmark objectives or historical-data policy.

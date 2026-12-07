@@ -4,7 +4,7 @@ An open-source, hardware-agnostic research framework for autonomous AI inference
 
 ## Abstract
 
-The performance of local inference depends on interactions between model architecture, numerical representation, memory hierarchy, execution backend, and runtime configuration. Autoference investigates whether constrained, adaptive exploration of these interactions can improve inference performance within a finite experimental budget. The project treats model quality, system stability, and data integrity as constraints rather than expendable optimization objectives. It combines empirical measurements, capability discovery, model-based candidate selection, protected exploration, and independent safety supervision. The initial implementation is InferenceAutotuner v0.1.1, imported without changing its execution logic. The pre-benchmark audit revision (0.1.2) introduces targeted admission, search-domain, reference and provenance corrections. Its current scope is Linux and a locally installed, compatible llama.cpp server. No physical inference speedup or universal hardware compatibility has yet been established by the published evidence.
+The performance of local inference depends on interactions between model architecture, numerical representation, memory hierarchy, execution backend, and runtime configuration. Autoference investigates whether constrained, adaptive exploration of these interactions can improve inference performance within a finite experimental budget. The project treats model quality, system stability, and data integrity as constraints rather than expendable optimization objectives. It combines empirical measurements, capability discovery, model-based candidate selection, protected exploration, and independent safety supervision. The initial implementation is InferenceAutotuner v0.1.1, imported without changing its execution logic. The pre-benchmark audit revision (0.1.2) introduces targeted admission, search-domain, reference and provenance corrections. Revision 0.1.3 adds a guided local start and source-specific Qwen4Exp allocation accounting for the reviewed llama.cpp revision. Its current scope is Linux and a locally installed, compatible llama.cpp server. No physical inference speedup or universal hardware compatibility has yet been established by the published evidence.
 
 ## Research problem and objectives
 
@@ -40,18 +40,23 @@ The software includes conditional CPU threading and affinity, GPU-layer placemen
 
 Requirements: Linux, Python 3.10 or later, existing compatible GGUF model files and llama-server binary, and a functioning systemd user manager with cgroup v2 for actual inference experiments. No Python dependencies are required for the fallback; Optuna 4.8.0 is an optional tested integration. A checkout alone is sufficient:
 
-```sh
-git clone https://github.com/BaryonOS/Autoference.git
-cd Autoference
-python3 autotune.py --help
-python3 autotune.py plan-only --server /path/to/llama-server --model /path/to/model.gguf
-```
-
-Inspect the generated manifest, parameter catalog and `allocation-plan.json` (bounded candidate-level allocation estimates and explicit rejection reasons) before starting a real experiment:
+**First installation:** copy the following two lines into a terminal. They place Autoference in your home directory and open its guided setup; no manual model or server paths are required when discovery finds them.
 
 ```sh
-python3 autotune.py adaptive --server /path/to/llama-server --model /path/to/model.gguf
+git clone https://github.com/BaryonOS/Autoference.git "$HOME/Autoference" &&
+python3 "$HOME/Autoference/autotune.py"
 ```
+
+**Already installed in that location?** Update and open the guided setup:
+
+```sh
+git -C "$HOME/Autoference" pull --ff-only &&
+python3 "$HOME/Autoference/autotune.py"
+```
+
+The guide lists locally installed llama-server executables and GGUF models, including Hugging Face snapshot identities. Choose by number; when a file is not found, use the optional file picker or paste its location. The guide runs an inspection-only plan before offering a quick or adaptive benchmark. The default action after inspection is to finish without inference. Actual execution repeats the safety and isolation checks. It does not install llama.cpp, download model weights, or import old benchmark results.
+
+For Qwen4Exp, the [allocation specification](docs/architecture/qwen4exp-memory.md) documents the supported runtime revision, cache geometry, RAM/VRAM admission, and remaining validation requirements. An unsupported revision or missing evidence blocks execution.
 
 The default maximum wall budget is 45 minutes, with a same-day 21:45 Europe/Amsterdam cutoff. The context capacity is at least 524,288 tokens and never automatically reduced. Q8_0 key and value cache precision is the default reference; F16 is a separate protocol. Named references include a conservative CPU configuration and, when feasible, a statically selected GPU configuration. Repeat `--reference-config` for additional approved comparators; the first supplied reference is primary. A reference that cannot be measured or validated within the budget remains explicitly unmeasured or screen-only. Do not run as root, alter safety settings, or interrupt other inference processes. The [usage guide](docs/usage.md) explains planning, replay, resume, optional dependencies, and output handling.
 
