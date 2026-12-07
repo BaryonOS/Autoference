@@ -354,6 +354,7 @@ def render_lines(state,observed,now,wall_now,width=100,compact=False):
     if number(end) and end>start:
         total=end-start; used=min(elapsed,total)
         lines.append(f'Elapsed {clock(elapsed)} | budget left {clock(end-now)} {bar(used,total,12 if width<70 else 24)}')
+    elif number(end): lines.append(f'Elapsed {clock(elapsed)} | execution budget exhausted')
     else: lines.append(f'Elapsed {clock(elapsed)} | inspection; no inference budget')
     lines.append(f"Phase: {state.get('phase','startup')} | {clean(state.get('stage',''))}")
     lines.append('Phases: '+' | '.join(k+': '+state['phases'].get(k,'pending') for k in PHASES))
