@@ -132,6 +132,8 @@ def space(helptext,topo,model,estimate,cap,gpu,ctx):
         if has(helptext,'--spec-draft-n-ubatch'): d['draft_ubatch']=[32,64]
         if first(helptext,['--spec-draft-threads','--threads-draft']): d['draft_threads']=d['threads'][:]
     if estimate.get('architecture')=='qwen4exp':
+        if not (has(helptext,'--fit') and re.search(r'--fit[^\n]*(?:on.*off|off.*on)',helptext)):
+            raise RuntimeError('Qwen4Exp requires verified explicit --fit off')
         # The reviewed cache/graph calculation assumes explicitly enabled Flash
         # Attention. The F16 non-flash layout is not yet a reviewed variant.
         d['flash']=['on']

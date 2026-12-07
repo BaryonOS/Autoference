@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""Autoference v0.1.2 (pre-benchmark audit revision). Linux/llama.cpp; optional Optuna."""
+"""Autoference v0.1.3 (Qwen4Exp allocation revision). Linux/llama.cpp; optional Optuna."""
 import argparse, csv, datetime as dt, fcntl, hashlib, json, os, pathlib, random, re, secrets, shlex, shutil, signal, statistics, subprocess, sys, time, traceback
 from zoneinfo import ZoneInfo
 from hardware import G, M, topology, snapshot, preflight, reserve, active_processes, safety, platform_inventory
 from gguf import discover, model_info, memory_estimate, unchanged
 from catalog import register, space, baseline, norm, key, estimate_candidate, metrics, score, pareto, Search, numeric_bounds, numeric_contains, refine_numeric, draw_value
-from adapter import probe, detect_device, require_flags, build_command, free_port, GuardClient, Server, log_evidence, guard_measurement_valid
+from adapter import probe, detect_device, require_flags, build_command, free_port, GuardClient, Server, log_evidence, guard_measurement_valid, qwen4exp_allocation_evidence
 from database import Database
 from guard import atomic
 from legacy import import_hypotheses,hypothesis
-ROOT=pathlib.Path(__file__).resolve().parent; P=pathlib.Path; VERSION='0.1.2'; TZ=ZoneInfo('Europe/Amsterdam')
-SCREEN_TOKENS=512; GEN=64; PROTOCOL='native-sse-cold512-gen64-v3-audit'; CLEANUP=55; INTERRUPTED=False
+ROOT=pathlib.Path(__file__).resolve().parent; P=pathlib.Path; VERSION='0.1.3'; TZ=ZoneInfo('Europe/Amsterdam')
+SCREEN_TOKENS=512; GEN=64; PROTOCOL='native-sse-cold512-gen64-v4-qwen4exp'; CLEANUP=55; INTERRUPTED=False
 
 def note(s): print(s,flush=True)
 def handle(sig,frame):
@@ -107,6 +107,14 @@ def validate_config(obj,space,topo,base):
 def reference_profiles(a,s,topo,model,est,cap,gpu):
     """Fixed, named comparators selected without throughput observations."""
     cpu=norm(baseline(s,topo),topo); profiles=[]
+    if est.get('architecture')=='qwen4exp' and estimate_candidate(cpu,model,est,a.context,cap,gpu)[1]:
+        # A smaller logical/microbatch is a separate static configuration, not
+        # a change to the requested context capacity or numerical precision.
+        for b,u in ((256,32),(128,32),(64,32),(32,32)):
+            if not numeric_contains(s,'batch',b) or not numeric_contains(s,'ubatch',u): continue
+            cfg=norm(dict(cpu,batch=b,ubatch=u),topo)
+            if estimate_candidate(cfg,model,est,a.context,cap,gpu)[1] is None:
+                cpu=cfg; break
     for i,path in enumerate(a.reference_config):
         cfg=validate_config(json.loads(path.expanduser().read_text()),s,topo,cpu)
         profiles.append({'id':f'user_{i+1}','kind':'user_approved','config':cfg})
@@ -134,7 +142,7 @@ def reference_profiles(a,s,topo,model,est,cap,gpu):
         p['primary']=i==0
         if p['config'] is not None:
             p['key']=key(p['config'])
-            p['allocation_estimate'],p['blocker']=estimate_candidate(p['config'],model,est,a.context,cap,gpu)
+            p['allocation_estimate'],p['blocker']=estimate_candidate(p['config'],model,est,a.context,cap,gpu,details=True)
     return profiles
 
 def plan_allocations(s,topo,profiles,model,est,ctx,cap,gpu,seed,deadline,limit=4096):
@@ -145,7 +153,7 @@ def plan_allocations(s,topo,profiles,model,est,ctx,cap,gpu,seed,deadline,limit=4
         if len(rows)>=limit or time.monotonic()>=deadline: return False
         c=norm(c,topo); ck=key(c)
         if ck in seen: return True
-        seen.add(ck); alloc,reason=estimate_candidate(c,model,est,ctx,cap,gpu)
+        seen.add(ck); alloc,reason=estimate_candidate(c,model,est,ctx,cap,gpu,details=True)
         rows.append({'config':c,'source':source,'admissible':reason is None,'reason':reason,'allocation':alloc})
         if reason:
             types=[]
@@ -293,6 +301,23 @@ def log_report(run,db,rid,manifest,status,reason,started,refkey):
         lines.append(f"- {name} ({p['kind']}): {p['status']}; {p.get('blocker') or ''}")
         if p['relative_final']: lines.append('  - Final: '+json.dumps(p['relative_final']))
         if p['relative_screen']: lines.append('  - Screen only: '+json.dumps(p['relative_screen']))
+    me=manifest.get('memory_estimate',{})
+    if me.get('architecture')=='qwen4exp':
+        def gib(v): return f'{v/G:.3f} GiB'
+        lines+=['','## Qwen4Exp cache geometry (estimated, not measured)',
+                f"- Padded capacity: {me['padded_context']:,} cells; one stream; target dense layers: {me['dense_layers']}.",
+                f"- Target regular KV ({me['kv_type']}): {gib(me['kv_bytes'])}.",
+                f"- Target K-only indexer ({me['indexer_type']}): {gib(me['indexer_bytes'])}; {me['indexer_key_head_width']} elements per cell; V: zero.",
+                f"- Target F32 recurrent and PLE state before MTP rollback: {gib(me['recurrent_allow'])}.",
+                f"- Additional bundled draft regular KV ({me['draft_cache_type_k']}/{me['draft_cache_type_v']}): {gib(me['draft_k_bytes']+me['draft_v_bytes'])}; draft indexer ({me['draft_indexer_type']}): {gib(me['draft_indexer_bytes'])}, only when MTP is active.",
+                f"- PLE embedding table on disk: {gib(me['ple_table_bytes'])}."]
+        for p in manifest.get('references',[]):
+            al=p.get('allocation_estimate')
+            if not al: continue
+            lines.append(f"### {p['id']} — {'blocked: '+p['blocker'] if p.get('blocker') else 'statically admissible'}")
+            for label,k in [('Host required working-set estimate','host_bytes'),('Host admission budget','host_budget_bytes'),('Full file-residency scenario','host_full_residency_upper_bytes'),('Host model weights','host_model_weight_bytes_bound'),('PLE active page span','ple_active_page_bytes_estimate'),('Target regular KV','regular_kv_bytes'),('Target indexer','indexer_cache_bytes'),('Recurrent state','recurrent_state_bytes'),('MTP rollback','draft_rollback_bytes'),('MTP regular KV','draft_kv_bytes_bound'),('MTP indexer','draft_indexer_bytes_bound'),('Cache bookkeeping','cache_bookkeeping_bytes'),('Target scratch','scratch_bytes'),('Draft scratch','draft_work_bytes'),('GPU estimated total','vram_bytes'),('GPU budget','vram_budget_bytes'),('GPU regular KV','gpu_kv_bytes_bound'),('GPU indexer','gpu_indexer_bytes_bound'),('GPU MTP indexer','gpu_draft_indexer_bytes_bound')]:
+                if k in al: lines.append(f"- {label}: {gib(al[k])}.")
+        lines.append('Clean lazy file pages may exceed the active working-set estimate; the independent cgroup and watchdog limits remain enforced. No measured peak is asserted.')
     if 'allocation_plan' in manifest:
         p=manifest['allocation_plan']
         lines+=['','## Allocation preflight audit',f"- Evaluated: {p['evaluated']}; admissible: {p['admissible']}; blocked: {p['blocked']}.",
@@ -322,7 +347,15 @@ class Runner:
             d['command']=command; d['replay_command']='taskset -c '+','.join(map(str,cpus))+' '+shlex.join(command)
             deadline=min(time.monotonic()+seconds,self.end-CLEANUP); wall=min(self.wall-CLEANUP,time.time()+seconds)
             guard=GuardClient(self.run/'experiments'/f'{id:05d}',command,cpus,cap,deadline,wall,pci,minimum_ram=reserve(s)+self.a.extra_reserve_gib*G); guard.start(); server=Server(port,secret,guard,self.a.context,c.get('speculative')=='draft-mtp')
-            d['evidence']=server.wait(); warm=server.bench_prompt(64); server.completion(warm,8); ids=server.bench_prompt(SCREEN_TOKENS); d['screen']=[]
+            d['evidence']=server.wait()
+            if self.est.get('architecture')=='qwen4exp':
+                try:
+                    d['evidence']['qwen4exp_allocations']=qwen4exp_allocation_evidence(guard.cfg['log_file'],c,self.est,alloc,self.gpu if c['gpu_layers'] else None)
+                except (OSError,ValueError,RuntimeError) as exc:
+                    status='unsafe'; self.stop_all=True
+                    raise RuntimeError('Qwen4Exp initialization allocation evidence failed: '+str(exc)) from exc
+                guard.assert_running()
+            warm=server.bench_prompt(64); server.completion(warm,8); ids=server.bench_prompt(SCREEN_TOKENS); d['screen']=[]
             for _ in range(2 if phase in ('reference','verify','final') else 1): d['screen'].append(server.completion(ids,GEN))
             d['screen_elapsed']=time.monotonic()-t0; d['metrics']=metrics(d['screen']); d['spread']={k:[min(r[k] for r in d['screen']),max(r[k] for r in d['screen'])] for k in d['metrics']}
             if phase in ('screen','verify'):
@@ -436,7 +469,7 @@ def main():
             top=[x for x in candidates if x['preference']==candidates[0]['preference']]
             if len(top)>1: raise RuntimeError('Meerdere gelijkwaardige modelkandidaten; kies expliciet met --model: '+json.dumps([x['path'] for x in top]))
             selected=P(candidates[0]['path'])
-        model=model_info(selected,min(end-30,time.monotonic()+180) if a.mode!='plan-only' else time.monotonic()+90,hash_files=a.mode!='plan-only'); manifest['model']=model; est=memory_estimate(model,a.context,a.kv_cache,version); manifest['memory_estimate']=est
+        model=model_info(selected,min(end-30,time.monotonic()+180) if a.mode!='plan-only' else time.monotonic()+90,hash_files=a.mode!='plan-only'); manifest['model']=model; est=memory_estimate(model,a.context,a.kv_cache,version,helptext); manifest['memory_estimate']=est
         if est['train_context'] and a.context>est['train_context']: manifest['context_warning']='Aangevraagd contextvenster groter dan GGUF-trainingscontext; geen automatische RoPE-aanpassing of extrapolatiekwaliteitsclaim.'
         gpu=None
         if not a.cpu_only and not active and safety(snap,pre=True) is None:
@@ -456,7 +489,7 @@ def main():
         imported,inventory=load_legacy_hypotheses(a.legacy_root,min(time.monotonic()+8,end-30),searchspace,base,topo)
         manifest['legacy_import_enabled']=a.legacy_root is not None
         manifest['legacy_inventory']=inventory; manifest['legacy_hypotheses']=imported
-        alloc,blocked=estimate_candidate(base,model,est,a.context,cap,gpu); manifest['baseline_allocation_estimate']=alloc; manifest['baseline_blocker']=blocked
+        alloc,blocked=estimate_candidate(base,model,est,a.context,cap,gpu,details=True); manifest['baseline_allocation_estimate']=alloc; manifest['baseline_blocker']=blocked
         if a.mode=='plan-only':
             audit=plan_allocations(searchspace,topo,profiles,model,est,a.context,cap,gpu,a.seed,time.monotonic()+15)
             atomic(run/'allocation-plan.json',audit)
