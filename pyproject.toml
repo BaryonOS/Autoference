@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "autoference"
-version = "0.1.1"
+version = "0.1.2"
 description = "Research framework for constrained local AI inference optimization"
 readme = "README.md"
 requires-python = ">=3.10"

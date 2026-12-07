@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Universal Inference Autotuner v0.1.1. Linux/llama.cpp; optional Optuna."""
+"""Autoference v0.1.2 (pre-benchmark audit revision). Linux/llama.cpp; optional Optuna."""
 import argparse, csv, datetime as dt, fcntl, hashlib, json, os, pathlib, random, re, secrets, shlex, shutil, signal, statistics, subprocess, sys, time, traceback
 from zoneinfo import ZoneInfo
 from hardware import G, M, topology, snapshot, preflight, reserve, active_processes, safety, platform_inventory
@@ -9,7 +9,7 @@ from adapter import probe, detect_device, require_flags, build_command, free_por
 from database import Database
 from guard import atomic
 from legacy import import_hypotheses,hypothesis
-ROOT=pathlib.Path(__file__).resolve().parent; P=pathlib.Path; VERSION='0.1.1'; TZ=ZoneInfo('Europe/Amsterdam')
+ROOT=pathlib.Path(__file__).resolve().parent; P=pathlib.Path; VERSION='0.1.2'; TZ=ZoneInfo('Europe/Amsterdam')
 SCREEN_TOKENS=512; GEN=64; PROTOCOL='native-sse-cold512-gen64-v3-audit'; CLEANUP=55; INTERRUPTED=False
 
 def note(s): print(s,flush=True)
@@ -90,6 +90,10 @@ def legacy_inventory(root,deadline):
             result.append(rec)
         except OSError as e: result.append({'path':str(path),'error':str(e)})
     return result
+
+def load_legacy_hypotheses(root,deadline,s,base,topo):
+    if root is None: return [],[]
+    return import_hypotheses(root.expanduser(),deadline,s,base,topo)
 
 def validate_config(obj,space,topo,base):
     if not isinstance(obj,dict) or set(obj)!=set(space): raise RuntimeError('Config moet exact de lokaal ontdekte parameters bevatten')
@@ -373,8 +377,11 @@ class Runner:
                 try:
                     try: gs=guard.close()
                     except Exception as exc:
-                        # Preserve the transaction even if supervisor communication fails.
-                        gs={'state':'error','supervisor_valid':False,'cleanup_confirmed':False,'reason':str(exc)}
+                        # Preserve the transaction and attempt owned-unit cleanup.
+                        from guard import stop_unit
+                        try: cleaned=bool(stop_unit(guard.cfg['unit']))
+                        except Exception: cleaned=False
+                        gs={'state':'error','supervisor_valid':False,'cleanup_confirmed':cleaned,'reason':str(exc)}
                 finally: signal.signal(signal.SIGINT,old)
                 d['guard']=gs
                 if gs.get('state')=='unsafe' or gs.get('supervisor_valid') is not True or gs.get('cleanup_confirmed') is not True:
@@ -445,13 +452,12 @@ def main():
         for x in registry:
             if x['name'] in searchspace: x['values']=searchspace[x['name']]; x['numeric_domain']=numeric_bounds(searchspace).get(x['name']); x['status']='enabled_in_search' if len(x['values'])>1 else 'fixed'
         atomic(run/'catalog.json',registry)
-        imported,inventory=(import_hypotheses(a.legacy_root.expanduser(),min(time.monotonic()+8,end-30),searchspace,base,topo)
-                            if a.legacy_root is not None else ([],[]))
+        imported,inventory=load_legacy_hypotheses(a.legacy_root,min(time.monotonic()+8,end-30),searchspace,base,topo)
         manifest['legacy_import_enabled']=a.legacy_root is not None
         manifest['legacy_inventory']=inventory; manifest['legacy_hypotheses']=imported
         alloc,blocked=estimate_candidate(base,model,est,a.context,cap,gpu); manifest['baseline_allocation_estimate']=alloc; manifest['baseline_blocker']=blocked
         if a.mode=='plan-only':
-            audit=plan_allocations(searchspace,topo,profiles,model,est,a.context,cap,gpu,a.seed,min(end,time.monotonic()+15))
+            audit=plan_allocations(searchspace,topo,profiles,model,est,a.context,cap,gpu,a.seed,time.monotonic()+15)
             atomic(run/'allocation-plan.json',audit)
             manifest['allocation_plan']={k:v for k,v in audit.items() if k!='candidates'}
             note(f"Allocation plan: {audit['evaluated']} evaluated; {audit['blocked']} blocked; {audit['admissible']} admissible.")

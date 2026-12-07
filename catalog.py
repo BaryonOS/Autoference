@@ -305,10 +305,12 @@ class Search:
             if 'gpu_layers' in self.space and len(self.space['gpu_layers'])>1:
                 for n in self.space['gpu_layers'][1:]:
                     for kv in self.space.get('kv_offload',[False]):
-                        c=dict(self.base,gpu_layers=n)
-                        for k,v in [('cpu_moe',True),('op_offload',False),('kv_offload',kv)]:
-                            if v in self.space.get(k,[]): c[k]=v
-                        add(c,'hybrid_interaction_seed')
+                        for moe in self.space.get('cpu_moe',[False]):
+                            for op in self.space.get('op_offload',[True]):
+                                c=dict(self.base,gpu_layers=n,kv_offload=kv)
+                                if 'cpu_moe' in self.space: c['cpu_moe']=moe
+                                if 'op_offload' in self.space: c['op_offload']=op
+                                add(c,'systematic_offload_interaction')
             if 'draft-mtp' in self.space.get('speculative',[]):
                 for n in self.space['draft_max']: add(dict(self.base,speculative='draft-mtp',draft_max=n),'mtp_seed')
         # Generate systematic pair-covering and fractional two-level factor designs,

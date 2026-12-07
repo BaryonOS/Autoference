@@ -109,6 +109,7 @@ class GuardClient:
         if self.proc is None or self.proc.poll() is not None:
             self.fault='Watchdog exited unexpectedly'; raise RuntimeError(self.fault)
         if state in ('unsafe','timeout','interrupted','stopped','exited'):
+            if state in ('interrupted','stopped','exited'): self.fault='Unexpected terminal supervisor state: '+state
             raise RuntimeError('Watchdog/engine stopped: '+str(s))
         if state=='error':
             self.fault='Watchdog reported error'; raise RuntimeError(self.fault)
@@ -124,6 +125,8 @@ class GuardClient:
             return {'state':'not_started','cleanup_confirmed':True,'supervisor_valid':False,'reason':'Watchdog not started'}
         fault=self.fault
         try:
+            if self.ready and (self.proc.poll() is not None or P(self.cfg['stop_file']).exists()):
+                fault=fault or 'Watchdog stopped before owned shutdown request'
             P(self.cfg['stop_file']).touch()
             self.proc.wait(timeout=18)
         except subprocess.TimeoutExpired:
