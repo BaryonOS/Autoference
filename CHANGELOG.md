@@ -7,6 +7,9 @@
 - Add local SQLite campaign membership and versioned checkpoints; reconstruct verified observations on explicit resume and preserve original signatures. Separate measurement identity from policy and presentation, and exclude display-sensitive historical timing when presentation profiles differ.
 - Require internally consistent cold token-accounted observations for learning; retain all negative outcomes and independent qualification gates. No exact optimizer-state continuation, physical performance improvement or GPU/MTP validation is claimed.
 
+- Add bounded retries for underrepresented actual random/novelty execution, an independent random stream, and cost-gated 2,048/8,192-token independent fidelity requests.
+- Add a read-only local allocation evidence report comparing estimates, watchdog peaks and streamed cgroup telemetry. No automatic recalibration or relaxed safeguards.
+
 ## Unreleased 0.1.8 — Workload-aware final validation
 
 - Estimate full final-validation cost from measured initialization, requests, individual quality stages and cleanup; retain conservative priors for unknown stages.
