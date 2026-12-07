@@ -62,7 +62,7 @@ class Regression(unittest.TestCase):
             for log,ok in [('offloading 2 repeating layers\noffloading output layer to GPU\noffloaded 3/5 layers',True),('offloading 3 repeating layers\noffloading output layer to GPU\noffloaded 4/5 layers',True),('offloaded 4/5 layers',False),('offloading 1 repeating layers\noffloaded 1/5 layers',False)]:
                 p.write_text(log+'\nVulkan1 KV buffer size = 100.0 MiB\nK (q8_0): 1 MiB, V (q8_0): 1 MiB\n'); ev=log_evidence(p,c); self.assertEqual(ev['gpu_placement_verified'],ok); self.assertTrue(ev['kv_precision_log_evidence']); self.assertTrue(ev['gpu_kv_buffer_logged'])
     def test_legacy_hypotheses_without_scores(self):
-        c=hypothesis({'command':'llama-server --no-op-offload --gpu-layers 2 --kv-offload --cpu-moe','gen':26.8},S,B,T); self.assertFalse(c['op_offload']); self.assertTrue(c['kv_offload']); self.assertTrue(c['cpu_moe']); self.assertNotIn('gen',c)
+        c=hypothesis({'command':'llama-server --no-op-offload --gpu-layers 2 --kv-offload --cpu-moe','gen':12345},S,B,T); self.assertFalse(c['op_offload']); self.assertTrue(c['kv_offload']); self.assertTrue(c['cpu_moe']); self.assertNotIn('gen',c)
         with tempfile.TemporaryDirectory() as t:
             P(t,'results.jsonl').write_text(json.dumps({'config':c,'status':'ok','gen':99999})+'\n'); h,i=import_hypotheses(P(t),time.monotonic()+3,S,B,T); self.assertEqual(len(h),1); self.assertFalse(h[0]['used_for_ranking']); self.assertNotIn('gen',h[0])
     def test_long_context_changes_final_ranking(self):

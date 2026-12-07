@@ -61,6 +61,48 @@ def mtp_capable(helptext,model):
         and has(helptext,'--spec-type') and bool(re.search(r'\bdraft-mtp\b',helptext))
         and has(helptext,'--spec-draft-n-max'))
 
+class NumericSpace(dict):
+    """Coarse design levels plus stable integer domains; no performance-based pruning."""
+    def __init__(self,levels,bounds):
+        super().__init__(levels); self.bounds=bounds
+
+def numeric_bounds(s):
+    return getattr(s,'bounds',{})
+
+def numeric_contains(s,k,v):
+    if k not in numeric_bounds(s): return any(type(v) is type(x) and v==x for x in s[k])
+    lo,hi,step=numeric_bounds(s)[k]
+    return type(v) is int and lo<=v<=hi and (v-lo)%step==0
+
+def refine_numeric(s,history,rng):
+    # Add a global sample, an uncovered interval midpoint, and local neighbors
+    # from both high and low observations. Retain all previous levels.
+    for k,(lo,hi,step) in numeric_bounds(s).items():
+        levels=sorted(set(s[k])|{lo,hi})
+        candidates={lo+step*rng.randrange((hi-lo)//step+1)}
+        gaps=[(b-a,a,b) for a,b in zip(levels,levels[1:]) if b-a>step]
+        if gaps:
+            _,a,b=max(gaps); candidates.add(a+step*((b-a)//step//2))
+        observations=[h['config'].get(k) for h in history if h.get('metrics')]
+        for v in (observations[:2]+observations[-2:]):
+            if type(v) is int:
+                candidates.update((v-step,v+step))
+        s[k]=sorted(set(levels)|{v for v in candidates if numeric_contains(s,k,v)})
+
+def draw_value(s,k,rng,global_numeric=False):
+    if global_numeric and k in numeric_bounds(s):
+        lo,hi,step=numeric_bounds(s)[k]; return lo+step*rng.randrange((hi-lo)//step+1)
+    return rng.choice(s[k])
+
+def vram_budget(gpu):
+    # Retain the former absolute 2 GiB allocation reserve and the independent
+    # watchdog's 15% physical reserve; no fixed fraction of total allocation.
+    if not gpu or type(gpu.get('vram_total')) is not int or type(gpu.get('vram_used')) is not int:
+        return 0
+    total,used=gpu['vram_total'],gpu['vram_used']
+    if total<=0 or not 0<=used<=total: return 0
+    return max(0,total-used-max(2*G,math.ceil(.15*total)))
+
 def space(helptext,topo,model,estimate,cap,gpu,ctx):
     n=len(topo['affinity']['all']); p=len(topo['affinity']['physical'])
     sizes={len(v) for v in topo['affinity'].values()}; threads=sorted(sizes|{max(1,p//2),max(1,p),max(1,n//2),n}); d={'affinity':list(topo['affinity']),'threads':threads,'threads_batch':threads[:],'batch':[128,256,512],'ubatch':[32,64,128]}
@@ -89,7 +131,21 @@ def space(helptext,topo,model,estimate,cap,gpu,ctx):
         d['speculative']=['none','draft-mtp']; d['draft_max']=[1,2,3,5]
         if has(helptext,'--spec-draft-n-ubatch'): d['draft_ubatch']=[32,64]
         if first(helptext,['--spec-draft-threads','--threads-draft']): d['draft_threads']=d['threads'][:]
-    return d
+    # Bounds are conservative engineering domains, not claims about engine maxima.
+    # Every proposed value still undergoes current-telemetry allocation preflight.
+    bounds={}
+    limits={'gpu_layers':(0,model['layers']+1,1) if gpu else (0,0,1),
+            'n_cpu_moe':(0,model['layers'],1),
+            'batch':(32,max(512,min(ctx,cap//(2*1024**2))),32),
+            'ubatch':(32,max(128,min(ctx,cap//(16*1024**2))),32),
+            'moe_cache':(0,max(256,vram_budget(gpu)//1024**2),32),
+            'draft_max':(1,32,1),
+            'draft_ubatch':(32,max(64,min(ctx,cap//(16*1024**2))),32)}
+    for k,(lo,hi,step) in limits.items():
+        if k not in d or len(d[k])<=1: continue
+        hi=lo+((max(hi,max(d[k]))-lo)//step)*step
+        bounds[k]=(lo,hi,step)
+    return NumericSpace(d,bounds)
 
 def baseline(space,topo):
     c={k:v[0] for k,v in space.items()}; c.update({'affinity':'all','threads':len(topo['affinity']['physical']),'threads_batch':len(topo['affinity']['all']),'batch':256,'ubatch':64,'gpu_layers':0,'flash':'on','repack':False})
@@ -118,46 +174,79 @@ def key(c): return json.dumps(c,sort_keys=True,separators=(',',':'))
 
 def layer_value(values,i,default=0): return values.get(i,values.get(str(i),default))
 
+def global_gpu_bound(model,est,c):
+    total=model.get('output_bytes_bound',model.get('max_layer_bytes',model['bytes']))
+    names=model.get('global_tensor_bytes',{})
+    # The reviewed runtime keeps input tensors on CPU. Only an explicit output
+    # weight rules out a tied input/output matrix, and MTP may reuse the input.
+    # Unknown globals remain counted in full.
+    if (est.get('reviewed_runtime_revision') and model.get('arch') in ('qwen3next','qwen35','qwen35moe')
+            and names.get('output.weight',0)>0 and c.get('speculative')!='draft-mtp'):
+        total-=names.get('token_embd.weight',0)
+    return max(0,total)
+
 def estimate_candidate(c,model,est,ctx,cap,gpu):
     if c.get('kv_cache',est.get('kv_type'))!=est.get('kv_type',c.get('kv_cache')): return None,'KV-protocol mismatch'
-    scratch=max(3*G, int(c['ubatch']/64*G))
-    if c['flash']!='on': scratch+=ctx*c['ubatch']*est['max_heads']*4
+    scratch=max(3*G, int(c['ubatch']/64*G))+max(0,c.get('batch',512)-512)*512*1024
+    attention_scratch=ctx*c['ubatch']*est['max_heads']*4 if c['flash']!='on' else 0
+    scratch+=attention_scratch
     host=int(model['bytes']*1.12+est['kv_bytes']*1.12+est['recurrent_allow']+scratch+2*G)
     if c.get('repack'): host+=model['bytes']
-    # Direct allocation/loading may transiently duplicate weights. Retain the full mmap bound too.
     if c.get('load_mode','mmap')!='mmap': host+=model['bytes']
-    vram=weights=kv_gpu=0
     n=c['gpu_layers']; layers=model.get('layers',0)
+    by=model.get('layer_bytes',{}); ex=model.get('expert_bytes',{}); kv=est.get('kv_layer_bytes',{})
+    vram=weights=kv_gpu=global_bytes=0; violations=[]
+    draft_kv=draft_weights=draft_work=draft_rollback=0
+    mtp=c.get('speculative')=='draft-mtp'
+    if mtp:
+        tail=model['meta'].get(model['arch']+'.nextn_predict_layers',0)
+        if type(tail) is not int or not 0<tail<layers or not model.get('nextn_tensors'):
+            return None,'No verified bundled MTP head'
+        # One separate full-context draft cache, conservatively F16 regardless
+        # of target precision. Only the reviewed runtime can use a tail-only
+        # allocation bound; unknown builds retain the full-model bound.
+        f16=est.get('f16_kv_layer_bytes',{})
+        draft_ids=range(layers-tail,layers) if est.get('mtp_tail_only') else range(layers)
+        if f16: draft_kv=sum(layer_value(f16,i) for i in draft_ids)
+        else: draft_kv=est['kv_bytes']*(2 if est.get('kv_type')!='f16' else 1)
+        # Shared model weights are proven by the reviewed upstream revision.
+        # For unknown builds keep the additional head-weight allowance.
+        if not est.get('reviewed_runtime_revision'):
+            draft_weights=sum(layer_value(by,i,model['bytes']) for i in range(layers-tail,layers))
+        draft_work=max(2*G,int(c.get('draft_ubatch',c['ubatch'])/64*G))
+        draft_rollback=est['recurrent_allow']*max(1,math.ceil(c.get('draft_max',1)/5))
+        host+=int(draft_kv*1.12+draft_weights*1.3+draft_work+draft_rollback)
     if n:
-        if not gpu: return None,'Geen veilig gemapte GPU'
-        if not 0<n<=layers+1: return None,'Ongeldig aantal GPU-lagen'
-        by=model.get('layer_bytes',{}); ex=model.get('expert_bytes',{}); kv=est.get('kv_layer_bytes',{})
-        # Union of legacy (N repeating) and current (output + N-1 repeating) placements.
-        # Count N repeating AND possible output; no savings from unrecognized tensors.
+        if not gpu: return None,'No safely mapped GPU'
+        if not 0<n<=layers+1: return None,'Invalid GPU layer count'
+        # Union of legacy N repeating and modern output + N-1 repeating
+        # placements. Unknown global tensors are never discarded.
         ids=range(max(0,layers-n),layers)
         for i in ids:
             gross=layer_value(by,i,model.get('max_layer_bytes',model['bytes']))
             cpu_experts=c.get('cpu_moe') or i<c.get('n_cpu_moe',0)
             weights+=max(0,gross-(layer_value(ex,i) if cpu_experts else 0))
             if c.get('kv_offload'): kv_gpu+=layer_value(kv,i,est['kv_bytes'] if not kv else 0)
-        weights+=model.get('output_bytes_bound',model.get('max_layer_bytes',model['bytes']))
-        # All recurrent state may land on the GPU; reserve in addition to host.
+        global_bytes=global_gpu_bound(model,est,c); weights+=global_bytes
         recurrent_gpu=est['recurrent_allow'] if c.get('kv_offload') else 0
-        vram=int(weights*1.3+kv_gpu*1.12+recurrent_gpu+1.5*G+c.get('moe_cache',0)*1024**2)
-        if c.get('speculative')=='draft-mtp':
-            # Account separately for nextn layer buffers + full possible draft KV, no optimistic sharing.
-            tail=model['meta'].get(model['arch']+'.nextn_predict_layers',0)
-            vram+=int(sum(layer_value(by,i,model['bytes']) for i in range(layers-tail,layers))*1.3+est['kv_bytes']*2*1.12+G)
-    if c.get('speculative')=='draft-mtp':
-        # No assumption of draft context sharing; full separate dense cache + conservative head bound.
-        tail=model['meta'].get(model['arch']+'.nextn_predict_layers',0)
-        if not 0<tail<layers or not model.get('nextn_tensors'): return None,'Geen geverifieerde gebundelde MTP-head'
-        host+=int(est['kv_bytes']*2*1.12+sum(layer_value(model.get('layer_bytes',{}),i,model['bytes']) for i in range(layers-tail,layers))*1.3+est['recurrent_allow']+2*G)
-    if n:
-        host+=vram
-        if vram>min(int(gpu['vram_total']*.55),gpu['vram_total']-gpu['vram_used']-2*G): return None,'VRAM-raming overschrijdt marge'
-    if host>cap*.91: return None,'RAM-piekraming overschrijdt cgroup-reserve'
-    return {'host_bytes':host,'vram_bytes':vram,'gpu_weight_bytes_bound':weights,'gpu_kv_bytes_bound':kv_gpu,'scratch_bytes':scratch},None
+        gpu_scratch=max(int(1.5*G),int(c['ubatch']/64*G*.5))+attention_scratch
+        vram=int(weights*1.3+kv_gpu*1.12+recurrent_gpu+gpu_scratch+c.get('moe_cache',0)*1024**2)
+        if mtp:
+            # Unknown draft placement stays fully budgeted on both devices.
+            # For the reviewed runtime the cache follows the target offload policy.
+            draft_gpu_kv=draft_kv if (c.get('kv_offload') or not est.get('reviewed_runtime_revision')) else 0
+            vram+=int(draft_weights*1.3+draft_gpu_kv*1.12+max(G,draft_work//2)+draft_rollback)
+        host+=vram  # conservative host staging / possible residency; no GTT credit
+        limit=vram_budget(gpu)
+        if vram>limit: violations.append(f'VRAM estimate {vram} bytes exceeds budget {limit} bytes (physical reserve retained)')
+    limit=int(cap*.91)
+    if host>limit: violations.append(f'RAM peak estimate {host} bytes exceeds budget {limit} bytes (cgroup reserve retained)')
+    if violations: return None,'; '.join(violations)
+    return {'host_bytes':host,'vram_bytes':vram,'gpu_weight_bytes_bound':weights,'gpu_global_bytes_bound':global_bytes,
+            'gpu_kv_bytes_bound':kv_gpu,'scratch_bytes':scratch,'host_budget_bytes':limit,
+            'vram_budget_bytes':vram_budget(gpu),'draft_kv_bytes_bound':draft_kv,'draft_weight_bytes_bound':draft_weights,
+            'draft_work_bytes':draft_work,'draft_rollback_bytes':draft_rollback,
+            'mtp_tail_only':bool(est.get('mtp_tail_only'))},None
 
 def metrics(rows):
     import statistics
@@ -191,6 +280,7 @@ class Search:
             candidates=[x for x in good if x.get('phase')=='screen' and x.get('repeats',1)==1 and x.get('key') not in excluded.get('verify',set()) and valid(x['config'])]
             if candidates: self.last_strategy='independent_reload'; return candidates[0]['config'],'verify'
             mode='novelty'
+        refine_numeric(self.space,good,self.rng)
         keys=[k for k,v in self.space.items() if len(v)>1]; pool=[]; seen=set(); surrogate=Surrogate(self.space,good)
         for h in good: self.interactions.update(self.pairs(h['config'],keys))
         def add(c,strategy):
@@ -216,10 +306,12 @@ class Search:
             if 'gpu_layers' in self.space and len(self.space['gpu_layers'])>1:
                 for n in self.space['gpu_layers'][1:]:
                     for kv in self.space.get('kv_offload',[False]):
-                        c=dict(self.base,gpu_layers=n)
-                        for k,v in [('cpu_moe',True),('op_offload',False),('kv_offload',kv)]:
-                            if v in self.space.get(k,[]): c[k]=v
-                        add(c,'hybrid_interaction_seed')
+                        for moe in self.space.get('cpu_moe',[False]):
+                            for op in self.space.get('op_offload',[True]):
+                                c=dict(self.base,gpu_layers=n,kv_offload=kv)
+                                if 'cpu_moe' in self.space: c['cpu_moe']=moe
+                                if 'op_offload' in self.space: c['op_offload']=op
+                                add(c,'systematic_offload_interaction')
             if 'draft-mtp' in self.space.get('speculative',[]):
                 for n in self.space['draft_max']: add(dict(self.base,speculative='draft-mtp',draft_max=n),'mtp_seed')
         # Generate systematic pair-covering and fractional two-level factor designs,
@@ -246,7 +338,7 @@ class Search:
                 for k in self.rng.sample(keys,min(len(keys),self.rng.choice([1,2,3]))): c[k]=self.rng.choice(self.space[k])
                 strategy='surrogate_mutation'
             else:
-                for k in keys: c[k]=self.rng.choice(self.space[k])
+                for k in keys: c[k]=draw_value(self.space,k,self.rng,global_numeric=(mode=='random'))
                 strategy='surrogate_global' if mode=='exploit' else mode
             if add(c,strategy) and mode=='random': self.last_strategy=strategy; return pool[-1][1],mode
         if not pool: return None,mode

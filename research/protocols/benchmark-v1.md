@@ -1,5 +1,7 @@
 # Experimental protocol v1.0
 
+**Historical protocol:** superseded for the audit revision by [protocol v2.0](benchmark-v2.md). This document records the initial implementation and must not be treated as the current default protocol.
+
 **Status:** prospective research protocol documented 2026-12-07. The imported implementation uses `native-sse-cold512-gen64-v2-strict-token-count` with a KV suffix. This document distinguishes actual implementation from requirements for future publishable comparative studies. It is not a preregistration of earlier experiments.
 
 ## Admission and identity

@@ -129,24 +129,26 @@ def model_info(path,deadline,hash_files=True):
     if meta.get('split.tensors.count',len(tensors))!=len(tensors): raise ValueError('Ontbrekende tensors')
     arch=meta.get('general.architecture'); layers=meta.get(f'{arch}.block_count');
     if not isinstance(layers,int) or not 0<layers<=512: raise ValueError('Onbekend modelblok-aantal')
-    bylayer=collections.Counter(); experts=collections.Counter(); types=collections.Counter(); output_bytes=0; nextn_names=[]
+    bylayer=collections.Counter(); experts=collections.Counter(); types=collections.Counter(); output_bytes=0; globals_by_name={}; nextn_names=[]
     for name,_,size,ty in tensors:
         types[ty]+=1; mm=re.match(r'blk\.(\d+)\.',name)
         if mm:
             i=int(mm[1]); bylayer[i]+=size
             # Only known routed expert tensors, never shared experts or routers.
             if re.fullmatch(r'blk\.\d+\.ffn_(?:gate|up|down|gate_up)_exps\.weight',name): experts[i]+=size
-        else: output_bytes+=size  # conservative upper bound for output/tied/other tensors
+        else:
+            output_bytes+=size
+            globals_by_name[name]=size  # distinguish known input/output tensors from unknown globals
         if re.search(r'(?:^|\.)(?:nextn|mtp)(?:[._]|$)',name,re.I): nextn_names.append(name)
     if set(bylayer)!=set(range(layers)): raise ValueError('Model-tensortopologie niet volledig herkenbaar')
-    return {'path':str(ps[0]),'stamps':stamps,'hashes':hashes,'sha256':hashlib.sha256(''.join(hashes).encode()).hexdigest() if hash_files else None,'meta':meta,'arch':arch,'layers':layers,'layer_bytes':dict(bylayer),'expert_bytes':dict(experts),'output_bytes_bound':output_bytes,'nextn_tensors':nextn_names,'max_layer_bytes':max(bylayer.values()),'bytes':sum(x['size'] for x in stamps),'types':dict(types)}
+    return {'path':str(ps[0]),'stamps':stamps,'hashes':hashes,'sha256':hashlib.sha256(''.join(hashes).encode()).hexdigest() if hash_files else None,'meta':meta,'arch':arch,'layers':layers,'layer_bytes':dict(bylayer),'expert_bytes':dict(experts),'output_bytes_bound':output_bytes,'global_tensor_bytes':globals_by_name,'nextn_tensors':nextn_names,'max_layer_bytes':max(bylayer.values()),'bytes':sum(x['size'] for x in stamps),'types':dict(types)}
 
 def unchanged(info):
     for x in info['stamps']:
         s=P(x['path']).stat()
         if (s.st_size,s.st_mtime_ns,s.st_ino)!=(x['size'],x['mtime_ns'],x['inode']): raise RuntimeError('Modelbestand sinds hashmeting gewijzigd')
 
-def memory_estimate(info,ctx,kv_type="q8_0"):
+def memory_estimate(info,ctx,kv_type="q8_0",runtime_version=""):
     m=info['meta']; a=info['arch']; n=info['layers']; get=lambda k:m.get(f'{a}.{k}')
     if a=='qwen4exp': raise ValueError('Extra Qwen4Exp indexer-cache nog niet veilig begroot; geen inference')
     def seq(v,k):
@@ -174,4 +176,17 @@ def memory_estimate(info,ctx,kv_type="q8_0"):
     def row(elements): return 2*elements if kv_type=='f16' else ((elements+31)//32)*34
     bylayer={i:(0 if recurrent[i] else ctx*(row(kv[i]*k[i])+row(kv[i]*v[i]))) for i in range(n)}
     recurrent_allow=2*G if any(recurrent) else 0
-    return {'kv_bytes':sum(bylayer.values()),'kv_type':kv_type,'kv_layer_bytes':bylayer,'recurrent_allow':recurrent_allow,'max_heads':max(h),'dense_layers':n-sum(recurrent),'recurrent_layers':sum(recurrent),'train_context':get('context_length'),'basis':kv_type+' full-context dense KV, per-layer block rounding; recurrent reserve heuristic'}
+    f16_by_layer={i:(0 if recurrent[i] else ctx*2*kv[i]*(k[i]+v[i])) for i in range(n)}
+    # Reviewed upstream implementation: the bundled draft uses the existing model,
+    # and these hybrid architectures allocate a tail-only draft KV cache.
+    # Require the reported revision for the narrower estimate, not merely a flag.
+    reviewed='c0bdc415ba4e845d6d26dc952148a2be50bd4201'
+    known_revision=bool(re.search(r'(?<![0-9a-f])'+reviewed[:7]+r'[0-9a-f]{0,33}(?![0-9a-f])',runtime_version.lower()))
+    # Reject unrelated hash suffixes sharing the prefix.
+    hashes=re.findall(r'(?<![0-9a-f])[0-9a-f]{7,40}(?![0-9a-f])',runtime_version.lower())
+    known_revision=known_revision and any(reviewed.startswith(x) for x in hashes if x.startswith(reviewed[:7]))
+    tail=get('nextn_predict_layers') or 0
+    tail_only=(known_revision and a in ('qwen3next','qwen35','qwen35moe') and type(tail) is int
+               and 0<tail<n and bool(info.get('nextn_tensors')) and not any(recurrent[n-tail:]))
+    return {'reviewed_runtime_revision':reviewed if known_revision else None,'mtp_tail_only':tail_only,
+            'f16_kv_layer_bytes':f16_by_layer,'kv_bytes':sum(bylayer.values()),'kv_type':kv_type,'kv_layer_bytes':bylayer,'recurrent_allow':recurrent_allow,'max_heads':max(h),'dense_layers':n-sum(recurrent),'recurrent_layers':sum(recurrent),'train_context':get('context_length'),'basis':kv_type+' full-context dense KV, per-layer block rounding; recurrent reserve heuristic'}

@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased 0.1.2 — pre-benchmark audit corrections
+
+- Disable external configuration import by default; remove the historical performance seed. Explicit resume is the only mode that reuses compatible Autoference measurements.
+- Replace the fixed VRAM allocation fraction with current free physical memory minus retained reserves. Distinguish global tensors and reviewed bundled MTP allocations, retaining conservative bounds for unknown builds.
+- Expand/refine bounded numeric domains using stable Optuna integer distributions and protected independent exploration.
+- Add named CPU, statically feasible GPU and repeatable user-approved comparators; distinguish screening and final validation.
+- Fail closed on unexpected watchdog faults, including during cleanup and persistence.
+- Record a bounded candidate-level allocation audit in plan-only mode. Preserve the fixed context, deadline, cgroup isolation and existing telemetry limits.
+- Introduce the v3 runtime signature; preserve the immutable 0.1.1 import and its evidence. No physical benchmark is claimed.
+
 ## Repository initialization — 2026-12-07
 
 The Autoference name is adopted within the BaryonOS organization. The delivered InferenceAutotuner v0.1.1 source, test suite, catalog, test record and MIT license are imported unchanged. The English documentation replaces the historical Dutch README; repository governance, research registries, data schemas, package metadata and lightweight verification are additions, not changes to inference behavior. Both archives and per-file hashes are recorded in [provenance](research/provenance/release-archives.json). No prior Git commits are reconstructed.

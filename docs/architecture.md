@@ -1,10 +1,10 @@
 # Architecture and compatibility
 
-**Version:** imported InferenceAutotuner 0.1.1. Statements about implementation refer to inspected source code; hardware validation is outstanding.
+**Version:** 0.1.2 pre-benchmark audit revision of imported InferenceAutotuner 0.1.1. Statements about implementation refer to inspected source code; hardware validation is outstanding.
 
 ## Execution flow
 
-The orchestrator acquires a single-user lock, establishes a monotonic and wall-clock budget, inventories Linux capabilities and the local engine, reads GGUF metadata and builds a whitelisted parameter registry before inspecting legacy data. It constructs a context-preserving baseline and dynamic search space, rejects unverified or unsafe candidate combinations, and starts an independent guard for each approved experiment. `exec_checked.py` verifies the actual transient service cgroup before executing the binary. The adapter verifies loopback server behavior, timing counters, context capacity and available log evidence. The database records state transitions and raw results. Reporting separates measured screening winners from candidates that meet the final smoke-validation criteria.
+The orchestrator acquires a single-user lock, establishes a monotonic and wall-clock budget, inventories Linux capabilities and the local engine, reads GGUF metadata and builds a whitelisted parameter registry before any explicitly requested legacy import. It constructs context-preserving named reference profiles and a dynamically refined numeric search space, rejects unverified or unsafe candidate combinations, and starts an independent guard for each approved experiment. `exec_checked.py` verifies the actual transient service cgroup before executing the binary. The adapter verifies loopback server behavior, timing counters, context capacity and available log evidence. The database records state transitions and raw results. Reporting separates measured screening winners from candidates that meet the final smoke-validation criteria.
 
 ## Components and boundaries
 
@@ -15,7 +15,7 @@ The orchestrator acquires a single-user lock, establishes a monotonic and wall-c
 | `catalog.py` | Known flags, unknown flag inventory, conditional values, canonicalization, allocation constraints, search | Only whitelisted, semantically recognized options execute; no generic arbitrary command discovery |
 | `adapter.py` | Local binary probes, command construction, server readiness, completion, chat quality and log evidence | A compatible local llama.cpp API and counter/log semantics are required |
 | `optimizer.py` | Optuna proposals, kernel regression on comparable observations, cost/uncertainty acquisition | No calibrated statistical posterior; insufficient data yields startup behavior |
-| `legacy.py` | Read-only bounded import of old configurations | Historical scores do not enter a new protocol ranking |
+| `legacy.py` | Explicit opt-in, read-only bounded import of old configurations | Historical scores do not enter training or rankings |
 | `guard.py` / `exec_checked.py` | Own transient service, cgroup verification, independent deadlines and cleanup | No hard GPU-memory limit; kernel failure can prevent cleanup |
 | `database.py` | SQLite WAL, FULL synchronization, run and experiment state, abandonment recovery | Not an immutable public data archive |
 | `autotune.py` | CLI, preflight, budget, reference, promotion, report, replay | Single local engine, process and GPU mapping; no cross-machine scheduler |
@@ -29,3 +29,7 @@ Linux CPU-only execution and conditional dedicated AMD Vulkan offload are implem
 The user may explicitly request a context larger than 524,288, within the CLI upper input bound, but only if the model, memory estimate and runtime permit it. The software does not claim trained-context extrapolation quality. Actual 128K, 400K and 524K occupancy, energy measurement and sustained reliability remain open research topics.
 
 See the [method status matrix](../research/methodology/search.md) and [safety policy](safety-and-quality.md).
+
+## Allocation admission and bounded planning
+
+The revised allocation estimate retains the host duplication, recurrent, scratch and cgroup margins. It budgets dedicated GPU allocation against current free VRAM minus max(2 GiB, 15% of total VRAM), rather than a fixed 55% allocation ceiling. Unknown global tensors remain fully counted; the reviewed upstream revision may distinguish a CPU input embedding from an explicit, untied output tensor. The same reviewed revision supports a tail-only draft KV allowance for recognized Qwen hybrid architectures with complete metadata; unrecognized builds retain full-model draft-cache and additional head-weight allowances. The reported engine revision and binary hash are recorded, not independently authenticated. GPU scratch scales with microbatch and attention mode. No GTT credit is granted. See [audit protocol](../research/protocols/benchmark-v2.md) for precise limitations. Planning records a bounded candidate audit rather than an exhaustive search.

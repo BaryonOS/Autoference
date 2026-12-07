@@ -114,5 +114,5 @@ def supervise(cfg,launch=None,telemetry=snapshot,check=safety,stopper=stop_unit,
 def main():
     signal.signal(signal.SIGTERM,handler); signal.signal(signal.SIGINT,handler)
     cfg=json.loads(P(sys.argv[1]).read_text()); result=supervise(cfg)
-    return 0 if result['cleanup_confirmed'] else 2
+    return 0 if result['cleanup_confirmed'] and result['state']!='error' else 2
 if __name__=='__main__': sys.exit(main())

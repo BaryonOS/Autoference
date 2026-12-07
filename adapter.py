@@ -1,7 +1,7 @@
 """Local llama.cpp adapter; native completion timings plus separate chat smoke tests."""
 import os, pathlib, re, subprocess, time, socket, secrets, json, urllib.request, urllib.error, sys, signal, statistics
 from catalog import has,first,metrics
-from guard import atomic,identity
+from guard import atomic,identity,stop_unit
 P=pathlib.Path; ROOT=P(__file__).resolve().parent
 
 def probe(binary,arg,timeout=12):
@@ -85,32 +85,78 @@ def build_command(binary,helptext,model,c,ctx,gpu,port,key):
 def free_port():
     with socket.socket() as s: s.bind(('127.0.0.1',0)); return s.getsockname()[1]
 
+def guard_measurement_valid(status):
+    return (isinstance(status,dict) and status.get('state')=='stopped'
+            and status.get('supervisor_valid') is True
+            and status.get('cleanup_confirmed') is True
+            and status.get('watchdog_returncode')==0)
+
 class GuardClient:
     def __init__(self,directory,command,cpus,cap,deadline,wall,gpu_pci=None,minimum_ram=0):
         self.dir=P(directory); self.dir.mkdir(mode=0o700,parents=True,exist_ok=False)
         self.cfg={'unit':'inference-autotuner-'+secrets.token_hex(10)+'.service','command':command,'cpus':cpus,'memory_max':cap,'cpu_quota':len(cpus)*100,'deadline_mono':deadline,'deadline_wall':wall,'gpu_pci':gpu_pci,'minimum_ram':minimum_ram,'parent_pid':os.getpid(),'parent_identity':identity(os.getpid())}
         for k,name in [('config_file','guard-config.json'),('status_file','guard-status.json'),('log_file','server.log'),('telemetry_file','telemetry.jsonl'),('stop_file','STOP'),('cgroup_file','cgroup-path.txt')]: self.cfg[k]=str(self.dir/name)
-        atomic(self.cfg['config_file'],self.cfg); self.proc=None
+        atomic(self.cfg['config_file'],self.cfg); self.proc=None; self.started=None; self.fault=None; self.ready=False
     def start(self):
-        self.proc=subprocess.Popen([sys.executable,str(ROOT/'guard.py'),self.cfg['config_file']],start_new_session=True)
+        self.started=time.monotonic(); self.proc=subprocess.Popen([sys.executable,str(ROOT/'guard.py'),self.cfg['config_file']],start_new_session=True)
     def state(self):
-        try: return json.loads(P(self.cfg['status_file']).read_text())
+        try:
+            s=json.loads(P(self.cfg['status_file']).read_text())
+            return s if isinstance(s,dict) else {}
         except (OSError,ValueError): return {}
     def assert_running(self):
-        s=self.state()
-        if self.proc is None or self.proc.poll() is not None or s.get('state') in ('error','unsafe','timeout','interrupted','stopped','exited'): raise RuntimeError('Watchdog/engine gestopt: '+str(s))
-        if s.get('updated') and time.time()-s['updated']>8: raise RuntimeError('Watchdog heartbeat ontbreekt')
+        s=self.state(); state=s.get('state')
+        if self.proc is None:
+            self.fault='Watchdog not started'; raise RuntimeError(self.fault)
+        if self.proc.poll() is not None:
+            if (state in ('timeout','unsafe') and self.proc.returncode==0
+                    and s.get('unit')==self.cfg['unit'] and s.get('cleanup_confirmed') is True):
+                raise RuntimeError('Watchdog/engine stopped: '+str(s))
+            self.fault='Watchdog exited unexpectedly'; raise RuntimeError(self.fault)
+        if state in ('unsafe','timeout','interrupted','stopped','exited'):
+            if state in ('interrupted','stopped','exited'): self.fault='Unexpected terminal supervisor state: '+state
+            raise RuntimeError('Watchdog/engine stopped: '+str(s))
+        if state=='error':
+            self.fault='Watchdog reported error'; raise RuntimeError(self.fault)
+        if state=='running' and s.get('unit')==self.cfg['unit'] and type(s.get('updated')) in (int,float) and 0<=time.time()-s['updated']<=8:
+            self.ready=True
+        elif not self.ready and state in (None,'starting') and self.started is not None and time.monotonic()-self.started<8:
+            pass  # bounded startup grace; no valid measurement until running
+        else:
+            self.fault='Missing, stale or invalid watchdog heartbeat'; raise RuntimeError(self.fault)
         if time.monotonic()>=self.cfg['deadline_mono']: raise TimeoutError('Experimentdeadline')
     def close(self):
-        if self.proc is None: return {'state':'not_started','cleanup_confirmed':True}
-        P(self.cfg['stop_file']).touch()
-        try: self.proc.wait(timeout=18)
+        if self.proc is None:
+            return {'state':'not_started','cleanup_confirmed':True,'supervisor_valid':False,'reason':'Watchdog not started'}
+        fault=self.fault
+        try:
+            if self.ready:
+                prior=self.state()
+                if ((self.proc.poll() is not None and prior.get('state') not in ('timeout','unsafe'))
+                        or P(self.cfg['stop_file']).exists()):
+                    fault=fault or 'Watchdog stopped before owned shutdown request'
+            P(self.cfg['stop_file']).touch()
+            self.proc.wait(timeout=18)
         except subprocess.TimeoutExpired:
-            # Never kill the watchdog before it has had a chance to stop the unit.
-            self.proc.terminate()
-            try: self.proc.wait(timeout=7)
-            except subprocess.TimeoutExpired: return dict(self.state(),cleanup_confirmed=False,reason='Watchdog afsluiting niet bevestigd; RuntimeMaxSec blijft actief')
-        return self.state()
+            fault='Watchdog did not complete normal cleanup'
+            try:
+                self.proc.terminate(); self.proc.wait(timeout=7)
+            except (OSError,subprocess.TimeoutExpired): pass
+        except OSError as exc:
+            fault='Watchdog shutdown communication failed: '+str(exc)
+        s=self.state(); rc=self.proc.poll()
+        valid=(not fault and rc==0 and s.get('unit')==self.cfg['unit']
+               and s.get('state') in ('stopped','exited','timeout','unsafe','interrupted')
+               and s.get('cleanup_confirmed') is True
+               and type(s.get('updated')) in (int,float)
+               and 0<=time.time()-s['updated']<=30)
+        if not valid:
+            # Owned unit only. Independent RuntimeMaxSec remains the fallback.
+            try: cleaned=bool(stop_unit(self.cfg['unit']))
+            except Exception: cleaned=False
+            return dict(s,state='error',supervisor_valid=False,watchdog_returncode=rc,
+                        cleanup_confirmed=cleaned,reason=fault or s.get('reason') or 'Invalid watchdog terminal record')
+        return dict(s,supervisor_valid=True,watchdog_returncode=rc)
 
 class Server:
     def __init__(self,port,secret,guard,ctx,speculative=False):
@@ -135,6 +181,8 @@ class Server:
             except (OSError,ValueError,urllib.error.URLError): pass
             time.sleep(.3)
         slots=self.request('/slots',limit=5)
+        self.guard.assert_running()
+        if isinstance(self.guard,GuardClient) and not self.guard.ready: raise RuntimeError('Watchdog not ready')
         if not isinstance(slots,list) or len(slots)!=1 or slots[0].get('n_ctx')!=self.ctx: raise RuntimeError(f'Exacte contextcapaciteit niet bevestigd via /slots: {slots}')
         return {'slots':slots,'context_verified':True}
     def tokens(self,prompt,add_special=True):
