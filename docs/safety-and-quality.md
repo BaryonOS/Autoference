@@ -25,3 +25,5 @@ The original and repeated software tests are evidence for the tested simulated p
 ## Future shared recommendations
 
 Under [CR-001](architecture/reciprocal-research-participation.md), every future collective candidate is untrusted declarative configuration data. Prior performance on another device is not local safety evidence. The user and local supervisor retain final authority over compatibility, physical reserves, isolation, quality, context and deadlines. Hosted services cannot execute arbitrary code, alter resource limits or initiate system changes; failure, refusal or unavailability of the hosted service cannot remove local safety or optimization capabilities. No shared execution mechanism is implemented or authorized here.
+
+The [v0.1.4 admission specification](architecture/memory-admission-v014.md) distinguishes estimated required mapped-page working set from actual cgroup residency. No file-page or pinned-memory category is subtracted from memory.current; all existing reserves, limits and abort conditions remain binding. Unknown device or loading paths retain the previous duplication allowance.

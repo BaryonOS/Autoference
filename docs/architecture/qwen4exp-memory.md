@@ -1,5 +1,7 @@
 # Qwen4Exp allocation specification (revision 0.1.3)
 
+**Revision note:** [v0.1.4 integrated admission](memory-admission-v014.md) supersedes the capability parser, device-local host duplication policy, per-head score allowance and reference selection described here. Persistent cache geometry and original provenance are retained.
+
 ## Scope and evidence status
 
 The preflight was previously blocked for Qwen4Exp because the regular KV model did not include its indexer. This revision reviews the reported local llama.cpp commit `aace1f59402c58ada651eb08b736b2edaac597d0` (reported build 13069). The runtime must report a matching revision of at least nine hexadecimal digits. This is a source review and local version check, not a cryptographic proof that a binary was built without modifications. The runner separately records its binary SHA-256. Other Qwen4Exp revisions, missing required dimensions, unsupported row geometry, KV sharing or unreviewed memory layouts fail closed. No actual model file or GPU run has been examined by the repository's software tests.
