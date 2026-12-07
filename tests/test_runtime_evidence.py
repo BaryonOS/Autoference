@@ -14,6 +14,7 @@ from adapter import (build_command, runtime_evidence_logging, verify_evidence_ve
                      qwen4exp_allocation_evidence)
 from catalog import estimate_candidate
 from autotune import reviewed_unsafe_keys
+from unittest.mock import patch
 
 FLAGS='-lv, --verbosity, --log-verbosity N'
 REV='aace1f59402c58ada651eb08b736b2edaac597d0'
@@ -83,6 +84,8 @@ class RuntimeEvidenceTests(unittest.TestCase):
             def review(rows,request=None,m=None):
                 return reviewed_unsafe_keys(rows,'new',self.s,self.c,T,root,manifest if m is None else m,request)
             self.assertIn(key(self.c),review([row]))
+            with patch('autotune.hypothesis',return_value=None):
+                self.assertIn(key(self.c),review([row]))
             before=copy.deepcopy(row)
             self.assertNotIn(key(self.c),review([row],RUN+':1'))
             self.assertEqual(row,before)

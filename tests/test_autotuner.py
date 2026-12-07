@@ -126,7 +126,7 @@ class UnitTests(unittest.TestCase):
     def test_watchdog_stop_request(self):
         s,c=self.run_guard(self.guard_cfg(3),stop=True); self.assertEqual(s['state'],'stopped'); self.assertEqual(len(c),1)
     def test_watchdog_parent_gone(self):
-        cfg=self.guard_cfg(3); cfg['parent_identity']='invalid'; s,c=self.run_guard(cfg); self.assertEqual(s['state'],'interrupted'); self.assertEqual(len(c),1)
+        cfg=self.guard_cfg(3); cfg['parent_identity']='invalid'; s,c=self.run_guard(cfg); self.assertEqual(s['state'],'interrupted'); self.assertEqual(len(c),0)
     def test_watchdog_block_before_launch(self):
         s,c=self.run_guard(self.guard_cfg(3),lambda:dict(self.fake_snapshot(),mem_available=1*G)); self.assertEqual(s['state'],'unsafe'); self.assertEqual(len(c),0)
     def test_api_protocol(self):

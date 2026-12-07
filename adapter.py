@@ -166,7 +166,8 @@ class GuardClient:
             pass  # bounded startup grace; no valid measurement until running
         else:
             self.fault='Missing, stale or invalid watchdog heartbeat'; raise RuntimeError(self.fault)
-        if time.monotonic()>=self.cfg['deadline_mono']: raise TimeoutError('Experimentdeadline')
+        if time.monotonic()>=self.cfg['deadline_mono'] or time.time()>=self.cfg['deadline_wall']:
+            raise TimeoutError('Experimentdeadline')
     def close(self):
         if self.proc is None:
             return {'state':'not_started','cleanup_confirmed':True,'supervisor_valid':False,'reason':'Watchdog not started'}
@@ -204,7 +205,8 @@ class Server:
     def __init__(self,port,secret,guard,ctx,speculative=False):
         self.url=f'http://127.0.0.1:{port}'; self.secret=secret; self.guard=guard; self.ctx=ctx; self.speculative=speculative; self.opener=urllib.request.build_opener(urllib.request.ProxyHandler({}))
     def request(self,path,payload=None,stream=False,limit=120):
-        self.guard.assert_running(); remaining=self.guard.cfg['deadline_mono']-time.monotonic()
+        self.guard.assert_running(); remaining=min(self.guard.cfg['deadline_mono']-time.monotonic(),
+            self.guard.cfg.get('deadline_wall',float('inf'))-time.time())
         if remaining<=0: raise TimeoutError('Experimentdeadline')
         req=urllib.request.Request(self.url+path,data=None if payload is None else json.dumps(payload).encode(),headers={'Content-Type':'application/json','Authorization':'Bearer '+self.secret})
         res=self.opener.open(req,timeout=max(.2,min(remaining,limit)))

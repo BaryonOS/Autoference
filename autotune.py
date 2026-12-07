@@ -764,7 +764,8 @@ def reviewed_unsafe_keys(rows,signature,searchspace,base,topo,output,manifest,re
                 or not guard_measurement_valid(gs) or gs.get('reason')!='Stopverzoek'):
             raise RuntimeError('Prior record is not a clean, pre-measurement missing-evidence abort')
         folder=prior/'experiments'/f'{ident:05d}'
-        raw=(folder/'server.log').read_bytes()
+        with (folder/'server.log').open('rb') as original_log:
+            raw=original_log.read(16*1024**2+1)
         if len(raw)>16*1024**2: raise RuntimeError('Original log too large for narrow instrumentation review')
         log=raw.decode(errors='replace')
         guard_record=json.loads((folder/'guard-status.json').read_text())
@@ -789,8 +790,11 @@ def reviewed_unsafe_keys(rows,signature,searchspace,base,topo,output,manifest,re
     for old in rows:
         if old['status']!='unsafe': continue
         if approved==(old['run_id'],old['id']): continue
-        if old['signature']==signature: unsafe.add(old['key'])
-        else:
+        # Preserve the exact recorded canonical veto even if legacy
+        # normalization projects it onto a different current domain.
+        if old['signature']==signature or (isinstance(old.get('config'),dict) and old['key']==key(old['config'])):
+            unsafe.add(old['key'])
+        if old['signature']!=signature:
             c=hypothesis(old,searchspace,base,topo)
             if c is not None: unsafe.add(key(c))
     return unsafe
@@ -1108,7 +1112,9 @@ def main():
             'extra_reserve_gib':a.extra_reserve_gib}
         measurement_key=(manifest['measurement_identity'] or {}).get('signature','exact:'+signature)
         db=Database(output/'experiments.sqlite3')
-        if a.mode=='resume': db.integrity_check(min(end-CLEANUP-2,time.monotonic()+15))
+        # Fresh runs also rely on historical safety vetoes. Do not recover
+        # or launch from a database whose integrity could not be established.
+        db.integrity_check(min(end-CLEANUP-2,time.monotonic()+15))
         db.recover()
         previous=[]; provenance=[]; campaign_id='campaign-'+rid; source_kind='fresh'
         if a.mode=='resume':
