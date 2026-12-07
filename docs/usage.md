@@ -4,22 +4,26 @@
 
 Use a normal, non-root Linux user with Python >= 3.10, local GGUF files, a compatible llama-server executable, required telemetry, cgroup v2 and a functioning systemd user manager. The program performs no model/software downloads and does not change drivers, firmware or system settings. Inference is blocked if the required containment cannot be demonstrated.
 
-From the repository root:
+## Guided start (recommended)
+
+For a fresh checkout, enter these lines in a terminal:
 
 ```sh
-python3 autotune.py --help
-python3 autotune.py --list-models
-python3 autotune.py plan-only --server /path/to/llama-server --model /path/to/model.gguf
+git clone https://github.com/BaryonOS/Autoference.git "$HOME/Autoference" &&
+python3 "$HOME/Autoference/autotune.py"
 ```
 
-The discovery defaults include `~/ai/llama.cpp/build/bin/llama-server`, fallback to a local `llama-server` on PATH, and local model search roots. For split GGUF models select the first shard. If several equally preferred Qwen4 candidates are discovered, supply `--model`; do not assume that the automatic choice matches a production model. Planning does not load a model, although it can probe the selected binary and inspect local files. A successful plan is not a hardware safety certification. Review the manifest, catalog and `allocation-plan.json` before inference. The latter records a bounded deterministic design (up to 4,096 unique configurations and a 15-second allocation-audit budget), including per-candidate admission, estimated bytes and concrete rejection reasons. Counts describe only that design, not all possible combinations. The manifest and report summarize the counts. No model is loaded.
+For later starts, run `python3 "$HOME/Autoference/autotune.py"`. If you installed it in another directory, open that folder in your file manager, open its terminal and run `python3 autotune.py`. The no-argument default is now guided mode. Choose an existing executable and model by number. If discovery cannot find your file, choose P for the optional installed graphical file picker or paste/drag the complete file path; Q cancels. No dependency or model download is performed. Split GGUF files are grouped by their shard set. HF snapshot paths sharing every underlying shard file are grouped as aliases, while separate snapshots with equal size remain distinct. Tokenizer-only GGUF files are excluded.
 
-```sh
-python3 autotune.py adaptive --server /path/to/llama-server --model /path/to/model.gguf
-python3 autotune.py quick --minutes 10 --cpu-only --server /path/to/llama-server --model /path/to/model.gguf
-```
+The guide executes `plan-only` before offering inference. It blocks launch on an unsuccessful plan, active processes, unsafe telemetry or blocked primary reference. Choose 1 (default) to finish, 2 for a quick benchmark, or 3 for the adaptive benchmark. The runner independently repeats its real preflight and isolation checks. The guide does not import historical data.
 
-The second command is an example of a separate CPU-only study, not a step to execute concurrently. Use `--output` to select a private output directory; the default is `~/ai/autotuner-results`. `--minutes` accepts a positive budget no greater than 45; `--deadline HH:MM` may shorten, not extend, the local 21:45 Europe/Amsterdam cutoff. The standard context is 524,288; smaller contexts are rejected. `--extra-reserve-gib` can increase the reserve. Do not initiate tests while another inference, benchmark or model download is active. The program does not terminate those processes.
+## Explicit command-line modes
+
+From the repository root, `python3 autotune.py --help` lists the options and `python3 autotune.py --list-models` inventories models. `python3 autotune.py plan-only` performs static inspection when the automatic selection is unambiguous. For automation, select an explicit mode and supply the real path values for `--server` and `--model` if needed; those options are not required in the guided setup. The first shard may be specified for split GGUF models. Use `--model-root` to add a discovery directory. Planning does not load a model, although it can probe the selected binary and inspect local files. A successful plan is not a hardware safety certification. Review the manifest, catalog and `allocation-plan.json` before inference. The latter records a bounded deterministic design (up to 4,096 unique configurations and a 15-second allocation-audit budget), including per-candidate admission, estimated bytes and concrete rejection reasons. Counts describe only that design, not all possible combinations.
+
+For Qwen4Exp the plan records separate regular K/V, indexer, recurrent and optional draft allocations, temporary workspace, weight working set and full-file-residency scenario. See [the architecture-specific specification](architecture/qwen4exp-memory.md).
+
+Use `--output` to select a private output directory; the default is `~/ai/autotuner-results`. `--minutes` accepts a positive budget no greater than 45; `--deadline HH:MM` may shorten, not extend, the local 21:45 Europe/Amsterdam cutoff. The standard context is 524,288; smaller contexts are rejected. `--extra-reserve-gib` can increase the reserve. Do not initiate tests while another inference, benchmark or model download is active. The program does not terminate those processes.
 
 ## Reference, optimizer and quality
 
@@ -39,11 +43,7 @@ Numeric domains for GPU layers, batches, expert cache and draft parameters have 
 
 `experiments.sqlite3` persists run and experiment records. Each session has a manifest, catalog, report, selection JSON, raw JSONL export, CSV summary and per-experiment logs/telemetry. Screen results are not final-quality results. `best-*-config.json` is written only when a final candidate satisfies the smoke criteria. Ctrl+C requests controlled termination; verify cleanup and machine state before resuming. Ordinary `adaptive` and `quick` runs start without historical scores or configuration seeds. `resume` explicitly opts into comparable Autoference observations within a fresh budget, not necessarily the exact old random trajectory. To opt into external, unscored configuration hypotheses, supply `--legacy-root /path/to/old/benchmarks`. No external scores enter training or rankings. Historical unsafe Autoference configurations remain subject to safety vetoes in all modes. Preserve the same output directory, model, engine, context and KV protocol.
 
-A saved configuration can be re-evaluated through guarded execution:
-
-```sh
-python3 autotune.py adaptive --server /path/to/llama-server --model /path/to/model.gguf --replay-config /path/to/best-combined-config.json
-```
+A saved configuration can be re-evaluated through explicit guarded adaptive mode using the actual saved JSON file with `--replay-config`. Supply the same model, server, context and KV protocol. The guided menu does not offer replay.
 
 Raw commands emitted in reports are not guarded replay commands. Do not use them to bypass resource isolation. Output contains private paths, process arguments, transient local API credentials, hardware identifiers and logs. Review and sanitize before sharing. See [data policy](../datasets/README.md).
 

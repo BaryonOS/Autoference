@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""Autoference v0.1.2 (pre-benchmark audit revision). Linux/llama.cpp; optional Optuna."""
+"""Autoference v0.1.3 (Qwen4Exp allocation revision). Linux/llama.cpp; optional Optuna."""
 import argparse, csv, datetime as dt, fcntl, hashlib, json, os, pathlib, random, re, secrets, shlex, shutil, signal, statistics, subprocess, sys, time, traceback
 from zoneinfo import ZoneInfo
 from hardware import G, M, topology, snapshot, preflight, reserve, active_processes, safety, platform_inventory
 from gguf import discover, model_info, memory_estimate, unchanged
 from catalog import register, space, baseline, norm, key, estimate_candidate, metrics, score, pareto, Search, numeric_bounds, numeric_contains, refine_numeric, draw_value
-from adapter import probe, detect_device, require_flags, build_command, free_port, GuardClient, Server, log_evidence, guard_measurement_valid
+from adapter import probe, detect_device, require_flags, build_command, free_port, GuardClient, Server, log_evidence, guard_measurement_valid, qwen4exp_allocation_evidence
 from database import Database
 from guard import atomic
 from legacy import import_hypotheses,hypothesis
-ROOT=pathlib.Path(__file__).resolve().parent; P=pathlib.Path; VERSION='0.1.2'; TZ=ZoneInfo('Europe/Amsterdam')
-SCREEN_TOKENS=512; GEN=64; PROTOCOL='native-sse-cold512-gen64-v3-audit'; CLEANUP=55; INTERRUPTED=False
+ROOT=pathlib.Path(__file__).resolve().parent; P=pathlib.Path; VERSION='0.1.3'; TZ=ZoneInfo('Europe/Amsterdam')
+SCREEN_TOKENS=512; GEN=64; PROTOCOL='native-sse-cold512-gen64-v4-qwen4exp'; CLEANUP=55; INTERRUPTED=False
 
 def note(s): print(s,flush=True)
 def handle(sig,frame):
@@ -20,7 +20,8 @@ def handle(sig,frame):
 
 def parse():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('mode',nargs='?',choices=['quick','adaptive','resume','plan-only'],default='adaptive')
+    p.add_argument('--version',action='version',version='Autoference '+VERSION)
+    p.add_argument('mode',nargs='?',choices=['guided','quick','adaptive','resume','plan-only'],default='guided',help='Guided setup (default), or an explicit benchmark/inspection mode')
     p.add_argument('--server',type=P,default=None,help='Path to existing llama-server')
     p.add_argument('--model',type=P,default=None,help='Existing GGUF or first shard; never download')
     p.add_argument('--model-root',type=P,action='append',default=[],help='Additional model search roots')
@@ -52,13 +53,138 @@ def budget(a):
     # No new inference after the reserved cleanup/report window.
     return start,start+seconds,wall+seconds,cutoff.isoformat(),minutes
 
+def server_candidates():
+    """Find existing executables in bounded conventional locations, without installation."""
+    home=P.home()
+    paths=[home / root / 'build/bin/llama-server' for root in
+           ('ai/llama.cpp','llama.cpp','projects/llama.cpp','src/llama.cpp','Downloads/llama.cpp')]
+    paths.append(home/'.local/bin/llama-server')
+    hit=shutil.which('llama-server')
+    if hit: paths.append(P(hit))
+    out=[]; seen=set()
+    for path in paths:
+        try:
+            path=path.resolve()
+            if path.is_file() and os.access(path,os.X_OK) and path not in seen:
+                seen.add(path); out.append(path)
+        except OSError: continue
+    return out
+
 def path_server(a):
-    path=a.server or P('~/ai/llama.cpp/build/bin/llama-server').expanduser()
-    if not path.expanduser().is_file() and a.server is None:
-        hit=shutil.which('llama-server'); path=P(hit) if hit else path
-    path=path.expanduser().resolve()
-    if not path.is_file() or not os.access(path,os.X_OK): raise RuntimeError('Geen uitvoerbare lokale llama-server: '+str(path))
+    choices=server_candidates() if a.server is None else [a.server]
+    if not choices: raise RuntimeError('No local llama-server found. Run python3 autotune.py for guided setup.')
+    path=choices[0].expanduser().resolve()
+    if not path.is_file() or not os.access(path,os.X_OK):
+        raise RuntimeError('No executable llama-server at '+str(path)+'. Run python3 autotune.py for guided setup.')
     return path
+
+def model_roots(a):
+    home=P.home()
+    paths=list(a.model_root)+[home/'ai',home/'.cache/huggingface/hub',home/'.cache/llama.cpp',home/'models',home/'Downloads',home/'Documents']
+    if os.environ.get('HF_HOME'): paths.append(P(os.environ['HF_HOME']).expanduser()/'hub')
+    if os.environ.get('HF_HUB_CACHE'): paths.append(P(os.environ['HF_HUB_CACHE']).expanduser())
+    if os.environ.get('XDG_CACHE_HOME'): paths.append(P(os.environ['XDG_CACHE_HOME']).expanduser()/'huggingface/hub')
+    return list(dict.fromkeys(paths))
+
+def choose_discovered(title, options, describe, pattern):
+    """Explicit selection; a file picker is optional, never installed automatically."""
+    note(title)
+    for i,x in enumerate(options,1): note(f'  {i}. {describe(x)}')
+    note('  P. Choose another file (file picker if available, or paste its path)')
+    note('  Q. Cancel')
+    while True:
+        reply=input('Choice'+(' [1]' if len(options)==1 else '')+': ').strip().lower()
+        if not reply and len(options)==1: reply='1'
+        if reply=='q': return None
+        if reply=='p':
+            picker=shutil.which('zenity') if os.environ.get('DISPLAY') or os.environ.get('WAYLAND_DISPLAY') else None
+            if picker:
+                command=[picker,'--file-selection','--title='+title,'--filename='+str(P.home())+'/']
+                if pattern=='*.gguf': command+=['--file-filter=GGUF models | *.gguf']
+                try:
+                    result=subprocess.run(command,capture_output=True,text=True,timeout=120)
+                    if result.returncode==0 and result.stdout.strip(): return P(result.stdout.strip())
+                except (OSError,subprocess.TimeoutExpired): pass
+            value=input('Paste the complete file path (drag the file into the terminal if supported; Enter cancels): ').strip()
+            if not value: return None
+            # A terminal may shell-quote a dragged path. Do not execute it.
+            try:
+                tokens=shlex.split(value)
+                if len(tokens)==1: value=tokens[0]
+            except ValueError: pass
+            return P(value).expanduser()
+        if reply.isdecimal() and 1<=int(reply)<=len(options):
+            item=options[int(reply)-1]
+            return P(item['path']) if isinstance(item,dict) else P(item)
+        note('Select one of the displayed choices.')
+
+def guided_plan_blocker(manifest):
+    if manifest.get('status')!='plan_only': return manifest.get('reason') or 'The plan did not complete.'
+    if manifest.get('preflight_blocker'): return str(manifest['preflight_blocker'])
+    if manifest.get('active_processes'): return 'Another inference, benchmark or download process is active.'
+    if manifest.get('baseline_blocker'): return str(manifest['baseline_blocker'])
+    if not manifest.get('baseline_allocation_estimate') or not manifest.get('allocation_plan',{}).get('admissible'):
+        return 'No verified static allocation plan for the primary reference.'
+    return None
+
+def guided_start(a):
+    if not sys.stdin.isatty():
+        note('Guided setup requires an interactive terminal. For scripts, specify plan-only, quick or adaptive explicitly.')
+        return 2
+    if a.legacy_root or a.reference_config or a.replay_config:
+        note('Advanced import/reference/replay options require an explicit mode. Guided setup does not import historical benchmarks.')
+        return 2
+    budget(a)
+    note('Autoference '+VERSION+' — guided local setup')
+    note('No downloads or model loading during the plan. Context and precision stay fixed.')
+    server=a.server or choose_discovered('Choose the local llama-server executable',server_candidates(),str,'llama-server')
+    if server is None: return 0
+    a.server=server; server=path_server(a)
+    if a.model: model=a.model.expanduser()
+    else:
+        models,_=discover(model_roots(a),time.monotonic()+90)
+        def describe(x):
+            p=P(x['path']); loc=x.get('snapshots',[])
+            identity=('; snapshots: '+', '.join(z['revision'][:12] for z in loc)) if loc else ''
+            aliases=f"; {len(x.get('alias_paths',[]))} additional paths to the same files"
+            if x.get('distinct_snapshot_candidates'): aliases+='; other snapshot files are distinct, not verified identical'
+            return f"{p.name} ({x['bytes']/G:.2f} GiB, {x['shards']} shard(s){identity}{aliases}) — {p.parent}"
+        model=choose_discovered('Choose the GGUF model',models,describe,'*.gguf')
+        if model is None: return 0
+    model=model.expanduser().absolute()
+    if not model.is_file(): raise RuntimeError('Model file does not exist: '+str(model))
+    out=a.output.expanduser().resolve(); out.mkdir(mode=0o700,parents=True,exist_ok=True)
+    plan_out=out/('guided-plan-'+secrets.token_hex(6)); plan_out.mkdir(mode=0o700)
+    common=['--server',str(server),'--model',str(model),'--context',str(a.context),'--kv-cache',a.kv_cache,
+            '--seed',str(a.seed),'--optimizer',a.optimizer,'--deadline',a.deadline,'--extra-reserve-gib',str(a.extra_reserve_gib)]
+    if a.cpu_only: common.append('--cpu-only')
+    if a.minutes is not None: common+=['--minutes',str(a.minutes)]
+    for root in a.model_root: common+=['--model-root',str(root)]
+    command=[sys.executable,str(ROOT/'autotune.py')]
+    note(f'Context: {a.context:,} tokens; K/V precision: {a.kv_cache}. Running inspection only.')
+    completed=subprocess.run(command+['plan-only','--output',str(plan_out)]+common)
+    manifests=list(plan_out.glob('*/manifest.json'))
+    if completed.returncode or len(manifests)!=1:
+        note('Inspection did not complete successfully. No benchmark was started. Reports: '+str(plan_out))
+        return 2
+    manifest=json.loads(manifests[0].read_text())
+    note('Plan report: '+str(manifests[0].with_name('report.md')))
+    blocked=guided_plan_blocker(manifest)
+    if blocked:
+        note('STOP: '+blocked+' No benchmark started.')
+        return 2
+    note('Static plan passed. Runtime memory and isolation checks will run again before loading.')
+    note('  1. Finish without inference (default)')
+    note('  2. Quick benchmark (up to 10 minutes by default)')
+    note('  3. Adaptive benchmark (up to 45 minutes by default)')
+    while True:
+        choice=input('Choice [1]: ').strip()
+        if choice in ('','1','q','Q'): return 0
+        if choice in ('2','3'): break
+        note('Enter 1, 2 or 3.')
+    mode='quick' if choice=='2' else 'adaptive'
+    return subprocess.run(command+[mode,'--output',str(out)]+common).returncode
+
 
 def filehash(path,deadline):
     h=hashlib.sha256()
@@ -107,6 +233,14 @@ def validate_config(obj,space,topo,base):
 def reference_profiles(a,s,topo,model,est,cap,gpu):
     """Fixed, named comparators selected without throughput observations."""
     cpu=norm(baseline(s,topo),topo); profiles=[]
+    if est.get('architecture')=='qwen4exp' and estimate_candidate(cpu,model,est,a.context,cap,gpu)[1]:
+        # A smaller logical/microbatch is a separate static configuration, not
+        # a change to the requested context capacity or numerical precision.
+        for b,u in ((256,32),(128,32),(64,32),(32,32)):
+            if not numeric_contains(s,'batch',b) or not numeric_contains(s,'ubatch',u): continue
+            cfg=norm(dict(cpu,batch=b,ubatch=u),topo)
+            if estimate_candidate(cfg,model,est,a.context,cap,gpu)[1] is None:
+                cpu=cfg; break
     for i,path in enumerate(a.reference_config):
         cfg=validate_config(json.loads(path.expanduser().read_text()),s,topo,cpu)
         profiles.append({'id':f'user_{i+1}','kind':'user_approved','config':cfg})
@@ -134,7 +268,7 @@ def reference_profiles(a,s,topo,model,est,cap,gpu):
         p['primary']=i==0
         if p['config'] is not None:
             p['key']=key(p['config'])
-            p['allocation_estimate'],p['blocker']=estimate_candidate(p['config'],model,est,a.context,cap,gpu)
+            p['allocation_estimate'],p['blocker']=estimate_candidate(p['config'],model,est,a.context,cap,gpu,details=True)
     return profiles
 
 def plan_allocations(s,topo,profiles,model,est,ctx,cap,gpu,seed,deadline,limit=4096):
@@ -145,7 +279,7 @@ def plan_allocations(s,topo,profiles,model,est,ctx,cap,gpu,seed,deadline,limit=4
         if len(rows)>=limit or time.monotonic()>=deadline: return False
         c=norm(c,topo); ck=key(c)
         if ck in seen: return True
-        seen.add(ck); alloc,reason=estimate_candidate(c,model,est,ctx,cap,gpu)
+        seen.add(ck); alloc,reason=estimate_candidate(c,model,est,ctx,cap,gpu,details=True)
         rows.append({'config':c,'source':source,'admissible':reason is None,'reason':reason,'allocation':alloc})
         if reason:
             types=[]
@@ -293,6 +427,23 @@ def log_report(run,db,rid,manifest,status,reason,started,refkey):
         lines.append(f"- {name} ({p['kind']}): {p['status']}; {p.get('blocker') or ''}")
         if p['relative_final']: lines.append('  - Final: '+json.dumps(p['relative_final']))
         if p['relative_screen']: lines.append('  - Screen only: '+json.dumps(p['relative_screen']))
+    me=manifest.get('memory_estimate',{})
+    if me.get('architecture')=='qwen4exp':
+        def gib(v): return f'{v/G:.3f} GiB'
+        lines+=['','## Qwen4Exp cache geometry (estimated, not measured)',
+                f"- Padded capacity: {me['padded_context']:,} cells; one stream; target dense layers: {me['dense_layers']}.",
+                f"- Target regular KV ({me['kv_type']}): {gib(me['kv_bytes'])}.",
+                f"- Target K-only indexer ({me['indexer_type']}): {gib(me['indexer_bytes'])}; {me['indexer_key_head_width']} elements per cell; V: zero.",
+                f"- Target F32 recurrent and PLE state before MTP rollback: {gib(me['recurrent_allow'])}.",
+                f"- Additional bundled draft regular KV ({me['draft_cache_type_k']}/{me['draft_cache_type_v']}): {gib(me['draft_k_bytes']+me['draft_v_bytes'])}; draft indexer ({me['draft_indexer_type']}): {gib(me['draft_indexer_bytes'])}, only when MTP is active.",
+                f"- PLE embedding table on disk: {gib(me['ple_table_bytes'])}."]
+        for p in manifest.get('references',[]):
+            al=p.get('allocation_estimate')
+            if not al: continue
+            lines.append(f"### {p['id']} — {'blocked: '+p['blocker'] if p.get('blocker') else 'statically admissible'}")
+            for label,k in [('Host required working-set estimate','host_bytes'),('Host admission budget','host_budget_bytes'),('Full file-residency scenario','host_full_residency_upper_bytes'),('Host model weights','host_model_weight_bytes_bound'),('PLE active page span','ple_active_page_bytes_estimate'),('Target regular KV','regular_kv_bytes'),('Target indexer','indexer_cache_bytes'),('Recurrent state','recurrent_state_bytes'),('MTP rollback','draft_rollback_bytes'),('MTP regular KV','draft_kv_bytes_bound'),('MTP indexer','draft_indexer_bytes_bound'),('Cache bookkeeping','cache_bookkeeping_bytes'),('Target scratch','scratch_bytes'),('Draft scratch','draft_work_bytes'),('GPU estimated total','vram_bytes'),('GPU budget','vram_budget_bytes'),('GPU regular KV','gpu_kv_bytes_bound'),('GPU indexer','gpu_indexer_bytes_bound'),('GPU MTP indexer','gpu_draft_indexer_bytes_bound')]:
+                if k in al: lines.append(f"- {label}: {gib(al[k])}.")
+        lines.append('Clean lazy file pages may exceed the active working-set estimate; the independent cgroup and watchdog limits remain enforced. No measured peak is asserted.')
     if 'allocation_plan' in manifest:
         p=manifest['allocation_plan']
         lines+=['','## Allocation preflight audit',f"- Evaluated: {p['evaluated']}; admissible: {p['admissible']}; blocked: {p['blocked']}.",
@@ -322,7 +473,15 @@ class Runner:
             d['command']=command; d['replay_command']='taskset -c '+','.join(map(str,cpus))+' '+shlex.join(command)
             deadline=min(time.monotonic()+seconds,self.end-CLEANUP); wall=min(self.wall-CLEANUP,time.time()+seconds)
             guard=GuardClient(self.run/'experiments'/f'{id:05d}',command,cpus,cap,deadline,wall,pci,minimum_ram=reserve(s)+self.a.extra_reserve_gib*G); guard.start(); server=Server(port,secret,guard,self.a.context,c.get('speculative')=='draft-mtp')
-            d['evidence']=server.wait(); warm=server.bench_prompt(64); server.completion(warm,8); ids=server.bench_prompt(SCREEN_TOKENS); d['screen']=[]
+            d['evidence']=server.wait()
+            if self.est.get('architecture')=='qwen4exp':
+                try:
+                    d['evidence']['qwen4exp_allocations']=qwen4exp_allocation_evidence(guard.cfg['log_file'],c,self.est,alloc,self.gpu if c['gpu_layers'] else None)
+                except (OSError,ValueError,RuntimeError) as exc:
+                    status='unsafe'; self.stop_all=True
+                    raise RuntimeError('Qwen4Exp initialization allocation evidence failed: '+str(exc)) from exc
+                guard.assert_running()
+            warm=server.bench_prompt(64); server.completion(warm,8); ids=server.bench_prompt(SCREEN_TOKENS); d['screen']=[]
             for _ in range(2 if phase in ('reference','verify','final') else 1): d['screen'].append(server.completion(ids,GEN))
             d['screen_elapsed']=time.monotonic()-t0; d['metrics']=metrics(d['screen']); d['spread']={k:[min(r[k] for r in d['screen']),max(r[k] for r in d['screen'])] for k in d['metrics']}
             if phase in ('screen','verify'):
@@ -407,7 +566,12 @@ class Runner:
         return {'id':id,'status':status,'config':c,'key':key(c),'data':d,'phase':phase,'category':category}
 
 def main():
-    a=parse(); started,end,wall,cutoff,minutes=budget(a); output=a.output.expanduser().resolve(); output.mkdir(mode=0o700,parents=True,exist_ok=True)
+    a=parse()
+    if a.mode=='guided' and not a.list_models:
+        try: return guided_start(a)
+        except (KeyboardInterrupt,EOFError): note('Cancelled.'); return 130
+        except (RuntimeError,ValueError,OSError) as exc: note('STOP: '+str(exc)); return 2
+    started,end,wall,cutoff,minutes=budget(a); output=a.output.expanduser().resolve(); output.mkdir(mode=0o700,parents=True,exist_ok=True)
     # Single local owner lock across different output folders; never touch existing benchmarks.
     lockdir=P.home()/'.cache'/'universal-inference-autotuner'; lockdir.mkdir(mode=0o700,parents=True,exist_ok=True)
     lock=open(lockdir/'run.lock','a+');
@@ -419,8 +583,8 @@ def main():
     try:
         if os.geteuid()==0 and a.mode!='plan-only' and not a.list_models: raise RuntimeError('Start als gewone ingelogde gebruiker, niet met sudo/root.')
         if end-time.monotonic()<60 and a.mode!='plan-only' and not a.list_models: raise RuntimeError('Onvoldoende tijd vóór 21:45/deadline.')
-        scan_end=max(time.monotonic()+5,min(end-30,time.monotonic()+90)) if a.mode!='plan-only' else min(time.monotonic()+90,max(end,time.monotonic()+5))
-        roots=a.model_root+[P('~/ai').expanduser(),P('~/.cache/huggingface/hub').expanduser(),P('~/.cache/llama.cpp').expanduser(),P('~/models').expanduser()]
+        scan_end=max(time.monotonic()+5,min(end-30,time.monotonic()+90)) if a.mode!='plan-only' and not a.list_models else time.monotonic()+90
+        roots=model_roots(a)
         candidates,excluded=discover(roots,scan_end); manifest['model_candidates']=candidates; manifest['excluded_models']=excluded
         if a.list_models:
             note(json.dumps(candidates,indent=2)); status='inventory_only'; return 0
@@ -436,7 +600,7 @@ def main():
             top=[x for x in candidates if x['preference']==candidates[0]['preference']]
             if len(top)>1: raise RuntimeError('Meerdere gelijkwaardige modelkandidaten; kies expliciet met --model: '+json.dumps([x['path'] for x in top]))
             selected=P(candidates[0]['path'])
-        model=model_info(selected,min(end-30,time.monotonic()+180) if a.mode!='plan-only' else time.monotonic()+90,hash_files=a.mode!='plan-only'); manifest['model']=model; est=memory_estimate(model,a.context,a.kv_cache,version); manifest['memory_estimate']=est
+        model=model_info(selected,min(end-30,time.monotonic()+180) if a.mode!='plan-only' else time.monotonic()+90,hash_files=a.mode!='plan-only'); manifest['model']=model; est=memory_estimate(model,a.context,a.kv_cache,version,helptext); manifest['memory_estimate']=est
         if est['train_context'] and a.context>est['train_context']: manifest['context_warning']='Aangevraagd contextvenster groter dan GGUF-trainingscontext; geen automatische RoPE-aanpassing of extrapolatiekwaliteitsclaim.'
         gpu=None
         if not a.cpu_only and not active and safety(snap,pre=True) is None:
@@ -456,7 +620,7 @@ def main():
         imported,inventory=load_legacy_hypotheses(a.legacy_root,min(time.monotonic()+8,end-30),searchspace,base,topo)
         manifest['legacy_import_enabled']=a.legacy_root is not None
         manifest['legacy_inventory']=inventory; manifest['legacy_hypotheses']=imported
-        alloc,blocked=estimate_candidate(base,model,est,a.context,cap,gpu); manifest['baseline_allocation_estimate']=alloc; manifest['baseline_blocker']=blocked
+        alloc,blocked=estimate_candidate(base,model,est,a.context,cap,gpu,details=True); manifest['baseline_allocation_estimate']=alloc; manifest['baseline_blocker']=blocked
         if a.mode=='plan-only':
             audit=plan_allocations(searchspace,topo,profiles,model,est,a.context,cap,gpu,a.seed,time.monotonic()+15)
             atomic(run/'allocation-plan.json',audit)

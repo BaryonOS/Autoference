@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased 0.1.3 — Qwen4Exp allocation and guided startup
+
+- Replace the architecture-wide Qwen4Exp rejection with source-specific, metadata-derived regular KV, indexer, recurrent and bundled draft accounting for llama.cpp commit `aace1f59402c58ada651eb08b736b2edaac597d0`. Other Qwen4Exp revisions remain blocked pending review.
+- Include context-dependent QSA workspace estimates, explicit lazy PLE mapped-file accounting and a separate full-residency scenario; verify initialization cache allocations, precision, placement and required lazy mapping evidence before benchmark warm-up.
+- Preserve the 524,288-token reference, independent watchdog, cgroup limits, physical reserves, deadline, quality gates and default exclusion of predecessor data. Introduce the v4 runtime signature.
+- Add guided no-argument startup, local executable/model selection, inspection before explicit benchmark authorization, tokenizer-only exclusion and shard-identity-based snapshot grouping. Clarify copy-paste installation and update instructions.
+- Add synthetic regression coverage. No physical benchmark or performance improvement is claimed.
+
 ## Documentation decision — 2026-12-07
 
 - Establish the prospective reciprocal research participation and collective learning principle in [CR-001](docs/architecture/reciprocal-research-participation.md) and [ADR-001](docs/architecture/adr-001-reciprocal-participation.md).

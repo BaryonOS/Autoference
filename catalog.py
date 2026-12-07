@@ -131,6 +131,16 @@ def space(helptext,topo,model,estimate,cap,gpu,ctx):
         d['speculative']=['none','draft-mtp']; d['draft_max']=[1,2,3,5]
         if has(helptext,'--spec-draft-n-ubatch'): d['draft_ubatch']=[32,64]
         if first(helptext,['--spec-draft-threads','--threads-draft']): d['draft_threads']=d['threads'][:]
+    if estimate.get('architecture')=='qwen4exp':
+        if not (has(helptext,'--fit') and re.search(r'--fit[^\n]*(?:on.*off|off.*on)',helptext)):
+            raise RuntimeError('Qwen4Exp requires verified explicit --fit off')
+        # The reviewed cache/graph calculation assumes explicitly enabled Flash
+        # Attention. The F16 non-flash layout is not yet a reviewed variant.
+        d['flash']=['on']
+        if 'lazy_mode' in d and estimate.get('ple_table_bytes'):
+            # Explicit, source-backed CPU file mapping is a distinct reference.
+            # The full-residency case remains in the search domain.
+            d['lazy_mode']=['on','auto','off']
     # Bounds are conservative engineering domains, not claims about engine maxima.
     # Every proposed value still undergoes current-telemetry allocation preflight.
     bounds={}
@@ -183,9 +193,146 @@ def global_gpu_bound(model,est,c):
     if (est.get('reviewed_runtime_revision') and model.get('arch') in ('qwen3next','qwen35','qwen35moe')
             and names.get('output.weight',0)>0 and c.get('speculative')!='draft-mtp'):
         total-=names.get('token_embd.weight',0)
+    if est.get('architecture')=='qwen4exp':
+        # The reviewed source classifies the PLE table as input-layer storage;
+        # that layer is CPU-resident even when output and repeating layers offload.
+        total-=names.get('per_layer_token_embd.weight',0)
+        if names.get('output.weight',0)>0 and c.get('speculative')!='draft-mtp':
+            total-=names.get('token_embd.weight',0)
     return max(0,total)
 
-def estimate_candidate(c,model,est,ctx,cap,gpu):
+def qwen4exp_graph_workspace(est,ubatch,draft=False):
+    """Estimate dominant materialized QSA tensors for one context's full reserve graph.
+
+    A scheduler can reuse the workspace across consecutive layers. Include
+    unfused masks and a per-head score allowance rather than assuming fusion.
+    This is an engineering estimate, not a measured backend allocation.
+    """
+    ids=est['draft_qsa_layer_ids'] if draft else est['target_qsa_layer_ids']
+    ratio=est['indexer_pool_ratio']
+    if not ids or not ratio: return {'total_bytes':0}
+    cells=est['padded_context']; dim=est['indexer_head_size']; heads=est['indexer_query_heads']
+    # Full-context reservation explicitly treats every pool as new.
+    pools=max(64,((cells//ratio+1+63)//64)*64); new=max(1,cells//ratio)
+    sel=ratio*min(pools,est['indexer_top_k']//ratio)+ratio-1
+    parts={
+        'pool_input_bytes':4*(pools*(1+ratio)+(ratio-1)*ubatch+(ratio+4)*new)+8*new+2*pools*ubatch,
+        'raw_and_pooled_gather_bytes':4*dim*(ratio*new+pools),
+        'pool_reduction_norm_rotation_bytes':4*dim*new*(ratio+6),
+        'projection_and_query_bytes':4*dim*ubatch*(4*heads+4),
+        'score_and_head_workspace_bytes':4*pools*ubatch*(heads+2),
+        'unfused_full_mask_bytes':4*(cells+sel)*ubatch*4,
+        'selection_intermediate_bytes':4*sel*ubatch*16,
+    }
+    return dict(parts,total_bytes=sum(parts.values()),pool_count_padded=pools,new_pool_count=new,selection_width=sel)
+
+def qwen4exp_candidate(c,model,est,ctx,cap,gpu,details=False):
+    if c.get('kv_cache',est['kv_type'])!=est['kv_type']: return None,'KV-protocol mismatch'
+    if c.get('flash')!='on': return None,'Qwen4Exp requires the reviewed explicit Flash Attention cache layout'
+    if ctx>est['padded_context'] or ctx<=est['padded_context']-256: return None,'Qwen4Exp context estimate mismatch'
+    b=c.get('batch',512); u=c['ubatch']; n=c['gpu_layers']; layers=model['layers']
+    if type(b) is not int or type(u) is not int or not 1<=u<=b<=ctx: return None,'Invalid batch geometry'
+    if type(n) is not int or not 0<=n<=layers+1: return None,'Invalid GPU layer count'
+    if n and not gpu: return None,'No safely mapped GPU'
+    mtp=c.get('speculative')=='draft-mtp'
+    if mtp and not est.get('mtp_tail_only'): return None,'No verified bundled Qwen4Exp MTP head'
+    draft_max=c.get('draft_max',1) if mtp else 0
+    if mtp and (type(draft_max) is not int or not 1<=draft_max<=32 or draft_max+1>u):
+        return None,'Qwen4Exp MTP rollback requires a microbatch containing the draft and next token'
+    du=max(u,c.get('draft_ubatch',u)) if mtp else 0
+    if mtp and (type(du) is not int or du>b): return None,'Invalid Qwen4Exp draft microbatch'
+    # Existing base scratch allowance remains. QSA reserves additional
+    # context-dependent workspace; it is not represented by KV bytes.
+    generic_scratch=max(3*G,int(u/64*G))+max(0,b-512)*512*1024
+    graph=qwen4exp_graph_workspace(est,u)
+    scratch=generic_scratch+graph['total_bytes']
+    regular=est['kv_bytes']; indexer=est['indexer_bytes']; rec=est['recurrent_allow']
+    rollback_by={i:x*(draft_max+1) for i,x in est['rollback_per_pending_layer_bytes'].items()} if mtp else {}
+    rollback=sum(rollback_by.values())
+    draft_kv=sum(est['draft_kv_layer_bytes'].values()) if mtp else 0
+    draft_idx=est['draft_indexer_bytes'] if mtp else 0
+    draft_graph=qwen4exp_graph_workspace(est,du,draft=True) if mtp else {'total_bytes':0}
+    draft_generic=max(2*G,int(du/64*G)) if mtp else 0
+    draft_work=draft_generic+draft_graph['total_bytes']
+    book=est['cache_bookkeeping_bytes']+(est['draft_cache_bookkeeping_bytes'] if mtp else 0)
+    # The reviewed Qwen4Exp PLE table is an input tensor. With explicit lazy
+    # mmap, CPU buffer_from_host_ptr maps clean, reclaimable file pages rather
+    # than allocating a second anonymous table. Charge the worst page span of
+    # two complete logical batches (prefetch plus gather), and retain the full
+    # table residency scenario as a separate reported bound. No credit for
+    # unknown/non-lazy/repacked/direct-loading variants. Kernel readahead and
+    # accumulated clean pages may exceed the active working-set estimate.
+    ple=est['ple_table_bytes']; page=est['page_size']; row=est['ple_row_bytes']
+    lazy=bool(ple and c.get('load_mode','mmap')=='mmap' and not c.get('repack')
+              and (c.get('lazy_mode')=='on' or (c.get('lazy_mode')=='auto' and ple>4*G)))
+    ple_active=ple
+    if lazy:
+        row_page_span=((row+2*page-2)//page)*page
+        ple_active=min(ple,2*b*est['ple_lookup_heads']*row_page_span)
+    names=model.get('global_tensor_bytes',{})
+    tied=names.get('token_embd.weight',0) if not names.get('output.weight',0) else 0
+    weights_file=model['bytes']+tied
+    full_weights=math.ceil(weights_file*1.12)
+    model_host=math.ceil((weights_file-ple+ple_active)*1.12)
+    extra_weights=0
+    if c.get('repack'): extra_weights+=model['bytes']
+    if c.get('load_mode','mmap')!='mmap': extra_weights+=model['bytes']
+    host=(model_host+extra_weights+math.ceil((regular+indexer+rec+rollback+draft_kv+draft_idx)*1.12)
+          +scratch+draft_work+book+2*G)
+    vram=weights=global_bytes=gpu_kv=gpu_idx=gpu_rec=gpu_rollback=gpu_draft_kv=gpu_draft_idx=gpu_work=0
+    if n:
+        # Keep the existing conservative union of modern and legacy placement.
+        ids=list(range(max(0,layers-n),layers))
+        by=model.get('layer_bytes',{}); ex=model.get('expert_bytes',{})
+        for i in ids:
+            gross=layer_value(by,i,model.get('max_layer_bytes',model['bytes']))
+            cpu_experts=c.get('cpu_moe') or i<c.get('n_cpu_moe',0)
+            weights+=max(0,gross-(layer_value(ex,i) if cpu_experts else 0))
+            if c.get('kv_offload'):
+                gpu_kv+=layer_value(est['kv_layer_bytes'],i)
+                gpu_idx+=layer_value(est['indexer_layer_bytes'],i)
+                gpu_rec+=layer_value(est['recurrent_layer_bytes'],i)
+                gpu_rollback+=layer_value(rollback_by,i)
+                if mtp:
+                    gpu_draft_kv+=layer_value(est['draft_kv_layer_bytes'],i)
+                    gpu_draft_idx+=layer_value(est['draft_indexer_layer_bytes'],i)
+        global_bytes=global_gpu_bound(model,est,c); weights+=global_bytes
+        gpu_work=max(int(1.5*G),int(u/64*G*.5))
+        if c.get('op_offload',True) or set(ids)&set(est['target_qsa_layer_ids']):
+            gpu_work+=graph['total_bytes']
+        if mtp:
+            gpu_work+=max(G,draft_generic//2)
+            if c.get('op_offload',True) or set(ids)&set(est['draft_qsa_layer_ids']):
+                gpu_work+=draft_graph['total_bytes']
+        vram=(math.ceil(weights*1.3+(gpu_kv+gpu_idx+gpu_rec+gpu_rollback+gpu_draft_kv+gpu_draft_idx)*1.12)
+              +gpu_work+c.get('moe_cache',0)*1024**2)
+        # Keep conservative staging / possible residency accounting. No GTT credit.
+        host+=vram
+    host_limit=int(cap*.91); device_limit=vram_budget(gpu); violations=[]
+    if n and vram>device_limit: violations.append(f'VRAM estimate {vram} bytes exceeds budget {device_limit} bytes (physical reserve retained)')
+    if host>host_limit: violations.append(f'RAM peak estimate {host} bytes exceeds budget {host_limit} bytes (cgroup reserve retained)')
+    alloc={'architecture':'qwen4exp','host_bytes':host,'host_budget_bytes':host_limit,
+           'host_full_residency_upper_bytes':host+full_weights-model_host,
+           'model_file_bytes':model['bytes'],'host_model_weight_bytes_bound':model_host,
+           'host_full_model_weight_bytes_bound':full_weights,'extra_weight_load_bytes':extra_weights,
+           'ple_lazy_mapping_required':lazy,'ple_mapped_file_bytes':ple if lazy else 0,
+           'ple_active_page_bytes_estimate':ple_active,'ple_full_table_bytes':ple,
+           'regular_kv_bytes':regular,'indexer_cache_bytes':indexer,'recurrent_state_bytes':rec,
+           'cache_bookkeeping_bytes':book,'draft_rollback_bytes':rollback,
+           'draft_kv_bytes_bound':draft_kv,'draft_indexer_bytes_bound':draft_idx,
+           'draft_weight_bytes_bound':0,'mtp_tail_only':mtp,'draft_work_bytes':draft_work,
+           'scratch_bytes':scratch,'base_scratch_bytes':generic_scratch,'qsa_workspace':graph,
+           'draft_qsa_workspace':draft_graph,'vram_bytes':vram,'vram_budget_bytes':device_limit,
+           'gpu_weight_bytes_bound':weights,'gpu_global_bytes_bound':global_bytes,
+           'gpu_kv_bytes_bound':gpu_kv,'gpu_indexer_bytes_bound':gpu_idx,
+           'gpu_recurrent_bytes_bound':gpu_rec,'gpu_rollback_bytes_bound':gpu_rollback,
+           'gpu_draft_kv_bytes_bound':gpu_draft_kv,'gpu_draft_indexer_bytes_bound':gpu_draft_idx,
+           'gpu_scratch_bytes':gpu_work,'padded_context':est['padded_context'],
+           'admission_basis':'Required working set plus existing margins; full file residency reported separately; cgroup and independent watchdog unchanged'}
+    return (alloc if details or not violations else None),('; '.join(violations) if violations else None)
+
+def estimate_candidate(c,model,est,ctx,cap,gpu,details=False):
+    if est.get('architecture')=='qwen4exp': return qwen4exp_candidate(c,model,est,ctx,cap,gpu,details)
     if c.get('kv_cache',est.get('kv_type'))!=est.get('kv_type',c.get('kv_cache')): return None,'KV-protocol mismatch'
     scratch=max(3*G, int(c['ubatch']/64*G))+max(0,c.get('batch',512)-512)*512*1024
     attention_scratch=ctx*c['ubatch']*est['max_heads']*4 if c['flash']!='on' else 0
@@ -241,12 +388,12 @@ def estimate_candidate(c,model,est,ctx,cap,gpu):
         if vram>limit: violations.append(f'VRAM estimate {vram} bytes exceeds budget {limit} bytes (physical reserve retained)')
     limit=int(cap*.91)
     if host>limit: violations.append(f'RAM peak estimate {host} bytes exceeds budget {limit} bytes (cgroup reserve retained)')
-    if violations: return None,'; '.join(violations)
-    return {'host_bytes':host,'vram_bytes':vram,'gpu_weight_bytes_bound':weights,'gpu_global_bytes_bound':global_bytes,
+    allocation={'host_bytes':host,'vram_bytes':vram,'gpu_weight_bytes_bound':weights,'gpu_global_bytes_bound':global_bytes,
             'gpu_kv_bytes_bound':kv_gpu,'scratch_bytes':scratch,'host_budget_bytes':limit,
             'vram_budget_bytes':vram_budget(gpu),'draft_kv_bytes_bound':draft_kv,'draft_weight_bytes_bound':draft_weights,
             'draft_work_bytes':draft_work,'draft_rollback_bytes':draft_rollback,
-            'mtp_tail_only':bool(est.get('mtp_tail_only'))},None
+            'mtp_tail_only':bool(est.get('mtp_tail_only'))}
+    return (allocation if details or not violations else None),('; '.join(violations) if violations else None)
 
 def metrics(rows):
     import statistics

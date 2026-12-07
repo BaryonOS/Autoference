@@ -51,7 +51,10 @@ def build_command(binary,helptext,model,c,ctx,gpu,port,key):
     elif load=='none': cmd+=['--no-mmap']
     elif load=='mmap': cmd+=['--mmap']
     else: raise ValueError('direct IO not exposed')
-    if has(helptext,'--fit') and re.search(r'--fit[^\n]*(?:on.*off|off.*on)',helptext): cmd+=['--fit','off']
+    fit_explicit=has(helptext,'--fit') and re.search(r'--fit[^\n]*(?:on.*off|off.*on)',helptext)
+    if model.get('arch')=='qwen4exp' and not fit_explicit:
+        raise RuntimeError('Qwen4Exp requires verified explicit --fit off')
+    if fit_explicit: cmd+=['--fit','off']
     if has(helptext,'--slots'): cmd+=['--slots']
     if has(helptext,'--no-webui'): cmd+=['--no-webui']
     if has(helptext,'--api-key'): cmd+=['--api-key',key]
@@ -291,3 +294,78 @@ def log_evidence(path,config):
     mismatches={k:{'requested':config[v],'logged':actual[k]} for k,v in checks.items() if k in actual and actual[k]!=config[v]}
     if not config.get('kv_offload') and gpu_kv and config.get('speculative','none')=='none': mismatches['kv_offload']={'requested':False,'logged':'GPU KV buffer'}
     return {'offloaded_layers':primary,'repeating_layers':rep,'output_layer_offloaded':output,'gpu_placement_verified':gpu_verified,'kv_precision':config.get('kv_cache','q8_0'),'kv_precision_log_evidence':kv,'gpu_kv_buffer_logged':gpu_kv,'cpu_kv_buffer_logged':cpu_kv,'logged_runtime_values':actual,'runtime_mismatches':mismatches,'log_excerpt':'\n'.join(x for x in text.splitlines() if re.search(r'n_ctx\b|n_batch\b|n_ubatch\b|flash_attn|offload|KV buffer|K \(|V \(|type_k|type_v|repack|draft|lazy|mmap|moe.cache',x,re.I))[-8000:]}
+
+
+def qwen4exp_allocation_evidence(path,config,estimate,allocation,gpu=None):
+    """Verify target and optional draft cache records before measured warm-up.
+
+    The reviewed source logs each regular K/V cache, then its K-only indexer.
+    Do not infer the indexer allocation from a generic KV summary.
+    """
+    with open(path,'rb') as f: text=f.read(16*1024**2).decode(errors='replace')
+    number=r'(\d+(?:\.\d+)?)'
+    summary=re.compile(
+        r'llama_kv_cache:\s*size\s*=\s*'+number+r'\s*MiB\s*\(\s*(\d+)\s*cells,\s*(\d+)\s*layers,\s*(\d+)\s*/\s*(\d+)\s*seqs\),\s*K\s*\(([^)]+)\):\s*'+number+r'\s*MiB,\s*V\s*\(([^)]+)\):\s*'+number+r'\s*MiB',re.I)
+    markers=list(re.finditer(r'creating indexer KV cache,\s*size\s*=\s*(\d+)\s*cells',text,re.I))
+    summaries=list(summary.finditer(text)); mtp=config.get('speculative')=='draft-mtp'
+    contexts=2 if mtp else 1; cells=estimate['padded_context']; tol=0.025*1024**2
+    if len(markers)!=contexts or len(summaries)!=2*contexts:
+        raise RuntimeError('Qwen4Exp regular/indexer cache allocation logs missing or ambiguous')
+    expected=[
+        ('target_regular',estimate['target_k_bytes'],estimate['target_v_bytes'],estimate['kv_type'],estimate['kv_type'],len(estimate['target_dense_layer_ids']),allocation['gpu_kv_bytes_bound']),
+        ('target_indexer',estimate['indexer_bytes'],0,estimate['indexer_type'],estimate['kv_type'],len(estimate['target_dense_layer_ids']),allocation['gpu_indexer_bytes_bound']),
+    ]
+    if mtp:
+        expected.extend([
+            ('draft_regular',estimate['draft_k_bytes'],estimate['draft_v_bytes'],estimate['draft_cache_type_k'],estimate['draft_cache_type_v'],len(estimate['draft_dense_layer_ids']),allocation['gpu_draft_kv_bytes_bound']),
+            ('draft_indexer',estimate['draft_indexer_bytes'],0,estimate['draft_indexer_type'],estimate['draft_cache_type_v'],len(estimate['draft_dense_layer_ids']),allocation['gpu_draft_indexer_bytes_bound']),
+        ])
+    buffer_pattern=re.compile(r'llama_kv_cache:\s*(\S+)\s+KV buffer size\s*=\s*'+number+r'\s*MiB',re.I)
+    rs_pattern=re.compile(r'llama_memory_recurrent:\s*(\S+)\s+RS buffer size\s*=\s*'+number+r'\s*MiB',re.I)
+    def devices(matches):
+        host=device=0.
+        for m in matches:
+            name=m.group(1); size=float(m.group(2))*1024**2
+            if re.fullmatch(r'Vulkan\d+',name,re.I):
+                if not gpu or name.lower()!=gpu['engine_device'].lower():
+                    raise RuntimeError('Unexpected Qwen4Exp cache GPU device: '+name)
+                device+=size
+            elif name.lower() in ('cpu','cpu_mapped','vulkan_host'): host+=size
+            else: raise RuntimeError('Unknown Qwen4Exp cache backend: '+name)
+        return host,device
+    result={}
+    for i,(name,kb,vb,kt,vt,nlayers,device_bound) in enumerate(expected):
+        m=summaries[i]; marker=markers[i//2]
+        if int(marker.group(1))!=cells or not (summaries[2*(i//2)].end()<marker.start()<summaries[2*(i//2)+1].start()):
+            raise RuntimeError('Unexpected Qwen4Exp indexer initialization order or context size')
+        total,ncell,nlayer,nseq,nstream,k_type,k_mib,v_type,v_mib=m.groups()
+        k=float(k_mib)*1024**2; v=float(v_mib)*1024**2; total_bytes=float(total)*1024**2
+        if ((int(ncell),int(nlayer),int(nseq),int(nstream))!=(cells,nlayers,1,1)
+                or k_type.lower()!=kt or v_type.lower()!=vt or abs(k-kb)>tol or abs(v-vb)>tol
+                or abs(total_bytes-(kb+vb))>tol):
+            raise RuntimeError('Qwen4Exp cache geometry or precision differs from preflight: '+name)
+        start=marker.end() if i%2 else (summaries[i-1].end() if i else 0)
+        buffers=list(buffer_pattern.finditer(text,start,m.start()))
+        if not buffers: raise RuntimeError('Missing Qwen4Exp backend allocation log: '+name)
+        host,device=devices(buffers); raw=kb+vb
+        if host+device<raw-tol*len(buffers) or host+device>raw*1.12+tol*len(buffers):
+            raise RuntimeError('Qwen4Exp cache buffer exceeds reviewed allocation envelope: '+name)
+        if device>device_bound*1.12+tol*len(buffers) or (not device_bound and device>0):
+            raise RuntimeError('Qwen4Exp cache placement exceeds approved VRAM allocation: '+name)
+        result[name]={'cells':cells,'layers':nlayers,'k_type':kt,'v_type':vt,'k_bytes':round(k),'v_bytes':round(v),
+                      'host_buffer_bytes':round(host),'gpu_buffer_bytes':round(device)}
+    rs=list(rs_pattern.finditer(text))
+    rh,rg=devices(rs); rb=allocation['recurrent_state_bytes']+allocation['draft_rollback_bytes']
+    rg_bound=allocation['gpu_recurrent_bytes_bound']+allocation['gpu_rollback_bytes_bound']
+    if (rb and not rs) or rh+rg<rb-tol*max(1,len(rs)) or rh+rg>rb*1.12+tol*max(1,len(rs)):
+        raise RuntimeError('Qwen4Exp recurrent state or rollback allocation differs from preflight')
+    if rg>rg_bound*1.12+tol*max(1,len(rs)) or (not rg_bound and rg>0):
+        raise RuntimeError('Qwen4Exp recurrent state exceeds approved VRAM placement')
+    if allocation['ple_lazy_mapping_required']:
+        if not re.search(r'tensor\s+per_layer_token_embd\.weight\s+\(size\s*=\s*\d+\s*MiB\)\s+lazy read enabled',text,re.I):
+            raise RuntimeError('Qwen4Exp PLE lazy mapping evidence missing')
+        if re.search(r'POSIX_MADV_RANDOM.*failed|mmap failed',text,re.I):
+            raise RuntimeError('Qwen4Exp lazy mapping or page-advice failure')
+    return {'verified':True,'caches':result,'recurrent_host_buffer_bytes':round(rh),
+            'recurrent_gpu_buffer_bytes':round(rg),'ple_lazy_mapping_logged':allocation['ple_lazy_mapping_required'],
+            'scope':'Initialization cache logs; not a measurement of peak backend compute allocations'}

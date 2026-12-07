@@ -27,3 +27,7 @@ A successful measurement requires normal supervisor termination after the owned 
 Planning produces `allocation-plan.json` with a finite deterministic design (up to 4,096 canonical unique candidates and 15 seconds for the audit), including admissible and blocked configurations and concrete reasons. It uses no inference. Counts describe only the evaluated design, not the complete search space or measured physical allocation. The manifest and report summarize the audit. Future physical validation must compare estimated and observed peak allocations under the same runtime revision and configuration.
 
 All publication and prospective confirmatory requirements in protocol v1.0 and the [data policy](../../datasets/README.md) remain applicable. No benchmark from this revision is claimed until actually performed and verified.
+
+## Runtime signature revision v4 (0.1.3)
+
+The [Qwen4Exp allocation specification](../../docs/architecture/qwen4exp-memory.md) adds an architecture-specific static admission and initialization-evidence gate, not a change to the workload or quality objectives. The new signature is `native-sse-cold512-gen64-v4-qwen4exp` with the selected precision suffix. Earlier runs are not silently reused for ranking. The guided start runs inspection before explicit local authorization of inference; it does not import predecessor data. All resource limits and the independent watchdog remain in force.
