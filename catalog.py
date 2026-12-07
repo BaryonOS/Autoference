@@ -640,7 +640,7 @@ class Search:
     # Protected 20-slot initial mix; every block includes exploration.
     def __init__(self,space,topo,base,rng,seed=74123,backend='auto',hypotheses=None):
         from optimizer import ModelSearch
-        self.space=space; self.topo=topo; self.base=base; self.rng=rng; self.policy=[]; self.interactions=set(); self.model=ModelSearch(space,seed,backend); self.hypotheses=list(hypotheses or []); self.last_strategy=None; self.seeded=0; self.exploit_count=0
+        self.space=space; self.topo=topo; self.base=base; self.rng=rng; self.policy=[]; self.interactions=set(); self.model=ModelSearch(space,seed,backend); self.hypotheses=list(hypotheses or []); self.last_strategy=None; self.seeded=0; self.exploit_count=0; self.last_diagnostics={}
     def mode(self):
         if not self.policy:
             blocks=[['exploit','interaction','novelty','random','exploit'],['verify','exploit','novelty','interaction','random'],['exploit','interaction','exploit','novelty','random'],['exploit','novelty','verify','interaction','exploit']]
@@ -650,38 +650,113 @@ class Search:
     def pairs(self,c,keys):
         from optimizer import active
         return {(a,str(c[a]),b,str(c[b])) for i,a in enumerate(keys) for b in keys[i+1:] if active(a,c) and active(b,c)}
-    def choose(self,history,excluded,valid,ref):
+    def choose(self,history,excluded,valid,ref,feasible=(),deadline=None):
+        """One bounded proposal round; there is no session-wide attempt cap.
+
+        Random proposals use only the declared domain and an independently
+        admitted static design, never measured performance or good/bad ranks.
+        """
         from optimizer import Surrogate,distance
-        mode=self.mode(); good=[x for x in history if x.get('metrics')]; good.sort(key=lambda x:score(x['metrics'],ref),reverse=True)
-        if mode=='verify' and good:
-            candidates=[x for x in good if x.get('phase')=='screen' and x.get('repeats',1)==1 and x.get('key') not in excluded.get('verify',set()) and valid(x['config'])]
-            if candidates: self.last_strategy='independent_reload'; return candidates[0]['config'],'verify'
-            mode='novelty'
+        import time
+        mode=self.mode(); self.last_strategy=None
+        counts=collections.Counter()
+        reasons=collections.Counter()
+        self.last_diagnostics={'requested_strategy':mode,'counts':counts,'rejected_by_reason':reasons}
+        seen=set()
+        def out_of_time(): return deadline is not None and time.monotonic()>=deadline
+        def admit(c,exclusions):
+            counts['proposed']+=1
+            if out_of_time(): counts['deadline_rejected']+=1; return False
+            ck=key(c)
+            if ck in exclusions: counts['duplicate_previous']+=1; return False
+            if ck in seen: counts['duplicate_round']+=1; return False
+            seen.add(ck)
+            result=valid(c)
+            accepted,reason=result if isinstance(result,tuple) else (bool(result),'static_admission')
+            if not accepted:
+                counts['rejected']+=1; reasons[str(reason or 'static_admission')]+=1
+                return False
+            counts['admitted']+=1; return True
+        def pick(c,strategy):
+            self.last_strategy=strategy; self.last_diagnostics['proposal_strategy']=strategy
+            return c,mode
+        if mode=='random':
+            # Independent unconditional draws first, then randomized feasible
+            # design/anchor mutations (not uniform over the entire domain).
+            # All candidates are normalized and live-admitted independently.
+            for _ in range(160):
+                if out_of_time(): break
+                c=norm({k:draw_value(self.space,k,self.rng,True) for k in self.space},self.topo)
+                if admit(c,excluded['screen']): return pick(c,'independent_global')
+            anchors=list(feasible)
+            self.rng.shuffle(anchors)
+            for anchor in anchors:
+                if out_of_time(): break
+                c=norm(anchor,self.topo)
+                if admit(c,excluded['screen']): return pick(c,'independent_static_design')
+            keys=[k for k,v in self.space.items() if len(v)>1]
+            for _ in range(160):
+                if not anchors or not keys or out_of_time(): break
+                c=dict(self.rng.choice(anchors))
+                for k in self.rng.sample(keys,min(len(keys),self.rng.choice([1,2,3]))):
+                    c[k]=draw_value(self.space,k,self.rng,True)
+                c=norm(c,self.topo)
+                if admit(c,excluded['screen']): return pick(c,'independent_static_anchor_mutation')
+            return None,mode
+        good=[x for x in history if x.get('metrics')]
+        good.sort(key=lambda x:score(x['metrics'],ref),reverse=True)
+        if mode=='verify':
+            for x in good:
+                if out_of_time(): break
+                if x.get('phase')=='screen' and x.get('repeats',1)==1 and admit(x['config'],excluded.get('verify',set())):
+                    return pick(x['config'],'independent_reload')
+            # Do not silently relabel a failed verification as novelty.
+            return None,mode
         refine_numeric(self.space,good,self.rng)
-        keys=[k for k,v in self.space.items() if len(v)>1]; pool=[]; seen=set(); surrogate=Surrogate(self.space,good)
+        keys=[k for k,v in self.space.items() if len(v)>1]; pool=[]; surrogate=Surrogate(self.space,good)
         for h in good: self.interactions.update(self.pairs(h['config'],keys))
         def add(c,strategy):
-            c=norm(c,self.topo); ck=key(c)
-            if ck in excluded['screen'] or ck in seen or not valid(c): return False
-            seen.add(ck); _,sigma,cost,dist=surrogate.predict(c)
-            if mode=='random': utility=0 # first valid unbiased draw; no predicted performance gate
-            elif mode=='novelty': utility=(min(distance(c,o['config'],self.space) for o in good) if good else distance(c,self.base,self.space))+.001*self.rng.random()
+            c=norm(c,self.topo)
+            if not admit(c,excluded['screen']): return False
+            _,sigma,cost,dist=surrogate.predict(c)
+            if mode=='novelty': utility=(dist+.25*sigma)/max(1,cost)+.001*self.rng.random()
             elif mode=='interaction': utility=(len(self.pairs(c,keys)-self.interactions)+.1*self.rng.random())/max(1,cost)
             else: utility=surrogate.utility(c)
-            pool.append((utility,c,strategy)); return True
+            pool.append((utility,c,strategy,sigma,dist,cost)); return True
+        # The static pool is independent of performance; use it for novelty
+        # and pair coverage too, particularly when the live feasible region is narrow.
+        if mode in ('novelty','interaction'):
+            anchors=list(feasible); self.rng.shuffle(anchors)
+            for c in anchors[:160]:
+                if out_of_time(): break
+                add(c,'static_design_'+mode)
+            for _ in range(80):
+                if not anchors or not keys or out_of_time(): break
+                c=dict(self.rng.choice(anchors))
+                for k in self.rng.sample(keys,min(len(keys),self.rng.choice([1,2,3,4]))):
+                    c[k]=draw_value(self.space,k,self.rng,True)
+                add(c,'static_anchor_'+mode)
+        def best():
+            _,c,strategy,sigma,dist,cost=max(pool,key=lambda x:x[0])
+            self.last_diagnostics['selected_heuristics']={'uncertainty_log_objective':sigma,'nearest_distance':dist,'predicted_elapsed_seconds':cost,
+                'scope':'uncalibrated surrogate heuristics, not scientific confidence'}
+            return pick(c,strategy)
         if mode=='exploit':
             # User's existing data and old protocol configurations are hypotheses only.
             self.exploit_count+=1
             while self.hypotheses and self.seeded<2:
                 c=self.hypotheses.pop(0)
-                if add(c,'legacy_hypothesis'): self.seeded+=1; self.last_strategy='legacy_hypothesis'; return pool[-1][1],mode
+                if add(c,'legacy_hypothesis'): self.seeded+=1; return pick(pool[-1][1],'legacy_hypothesis')
             unique=len({h['key'] for h in good})
-            for c in self.model.proposals(good,self.base): add(c,'optuna_tpe' if unique>=4 else 'optuna_startup')
+            for c in self.model.proposals(good,self.base) if not out_of_time() else []:
+                if out_of_time(): break
+                add(c,'optuna_tpe' if unique>=4 else 'optuna_startup')
             if pool and unique>=4 and self.exploit_count%2==1:
-                _,c,strategy=max(pool,key=lambda x:x[0]); self.last_strategy=strategy; return c,mode
+                return best()
             for c in self.hypotheses[:40]: add(c,'legacy_hypothesis')
             if 'gpu_layers' in self.space and len(self.space['gpu_layers'])>1:
                 for n in self.space['gpu_layers'][1:]:
+                    if out_of_time(): break
                     for kv in self.space.get('kv_offload',[False]):
                         for moe in self.space.get('cpu_moe',[False]):
                             for op in self.space.get('op_offload',[True]):
@@ -694,6 +769,7 @@ class Search:
         # Generate systematic pair-covering and fractional two-level factor designs,
         # then mutations/crossover. No parameter is removed due to a weak main effect.
         for i in range(160):
+            if out_of_time(): break
             c=dict(self.base); strategy=mode
             if mode=='interaction' and i<32 and keys:
                 # 2^(k-p) fractional factorial: factors are nonzero Walsh contrasts of 5 bits.
@@ -717,6 +793,6 @@ class Search:
             else:
                 for k in keys: c[k]=draw_value(self.space,k,self.rng,global_numeric=(mode=='random'))
                 strategy='surrogate_global' if mode=='exploit' else mode
-            if add(c,strategy) and mode=='random': self.last_strategy=strategy; return pool[-1][1],mode
+            add(c,strategy)
         if not pool: return None,mode
-        _,c,strategy=max(pool,key=lambda x:x[0]); self.last_strategy=strategy; return c,mode
+        return best()

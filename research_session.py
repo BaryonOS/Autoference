@@ -54,10 +54,11 @@ def resume_rows(db,compatible,manifest,requested=None):
         source=[x for x in db.rows(rid=run['id']) if x['signature']==sig and x['status']=='ok'
                 and x['phase'] in ('reference','screen','verify','final')
                 and x['key']==key(x['config']) and x['data'].get('config')==x['config']
-                and x['data'].get('metrics') and guard_measurement_valid(x['data'].get('guard'))]
+                and isinstance(x['data'].get('metrics'),dict) and all(type(x['data']['metrics'].get(k)) in (int,float) and math.isfinite(x['data']['metrics'][k]) and x['data']['metrics'][k]>0 for k in ('gen','prefill','ttft','wall')) and guard_measurement_valid(x['data'].get('guard'))]
         source=[x for x in source if all(x['data'].get('evidence',{}).get(k) is True for k in
                 ('context_verified','gpu_placement_verified','kv_precision_log_evidence','kv_placement_verified'))
-                and not x['data']['evidence'].get('runtime_mismatches')]
+                and not x['data']['evidence'].get('runtime_mismatches')
+                and (x['config'].get('speculative')!='draft-mtp' or x['data']['evidence'].get('mtp_acceptance_verified') is True)]
         if source:
             rows.extend(source); provenance.append({'run_id':run['id'],'signature':sig,'version':meta.get('version'),
                 'experiment_ids':[x['id'] for x in source],'compatibility':'exact' if version is None else 'reviewed v0.1.7 scheduler-only identity',
