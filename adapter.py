@@ -1,6 +1,6 @@
 """Local llama.cpp adapter; native completion timings plus separate chat smoke tests."""
 import os, pathlib, re, subprocess, time, socket, secrets, json, urllib.request, urllib.error, sys, signal, statistics
-from catalog import has,first,metrics
+from catalog import has,first,metrics,supports_value,option_values,loading_modes,lazy_modes,cache_precision_supported
 from guard import atomic,identity,stop_unit
 P=pathlib.Path; ROOT=P(__file__).resolve().parent
 
@@ -32,7 +32,7 @@ def require_flags(helptext):
     needed=['--model','--host','--port','--ctx-size','--parallel','--threads','--threads-batch','--batch-size','--ubatch-size','--device','--no-kv-offload','--cache-type-k','--cache-type-v','--no-context-shift','--no-repack']
     missing=[f for f in needed if not has(helptext,f)]
     if not first(helptext,['--n-gpu-layers','--gpu-layers']): missing.append('--n-gpu-layers / --gpu-layers')
-    if not first(helptext,['--load-mode','--mmap']): missing.append('--load-mode / --mmap')
+    if 'mmap' not in loading_modes(helptext): missing.append('explicit mmap loading mode')
     if not has(helptext,'--cache-ram'): missing.append('--cache-ram (cache duplicatie expliciet beperken)')
     if not first(helptext,['--ctx-checkpoints','--swa-checkpoints']): missing.append('--ctx-checkpoints / --swa-checkpoints')
     if missing: raise RuntimeError('Build mist vereiste expliciete opties: '+', '.join(missing))
@@ -40,18 +40,19 @@ def require_flags(helptext):
 def build_command(binary,helptext,model,c,ctx,gpu,port,key):
     require_flags(helptext)
     precision=c.get('kv_cache','q8_0')
-    if precision not in ('q8_0','f16'): raise ValueError('KV precision not approved')
+    if precision not in ('q8_0','f16') or not all(cache_precision_supported(helptext,f,precision) for f in ('--cache-type-k','--cache-type-v')): raise ValueError('KV precision not approved or supported')
+    if not supports_value(helptext,'--flash-attn',c['flash']): raise ValueError('Unsupported explicit Flash Attention value')
     cmd=[str(binary),'--model',model['path'],'--host','127.0.0.1','--port',str(port),'--ctx-size',str(ctx),'--parallel','1','--threads',str(c['threads']),'--threads-batch',str(c['threads_batch']),'--batch-size',str(c['batch']),'--ubatch-size',str(c['ubatch']),'--device',gpu['engine_device'] if c['gpu_layers'] else 'none',first(helptext,['--n-gpu-layers','--gpu-layers']),str(c['gpu_layers']),'--cache-type-k',precision,'--cache-type-v',precision,'--no-context-shift','--flash-attn',c['flash'],'--repack' if c.get('repack') else '--no-repack','--cache-ram','0',first(helptext,['--ctx-checkpoints','--swa-checkpoints']),'0']
     if not c.get('kv_offload'): cmd+=['--no-kv-offload']
     elif has(helptext,'--kv-offload'): cmd+=['--kv-offload']
     # Older builds default to KV offload on. exec_checked removes env overrides.
     load=c.get('load_mode','mmap')
-    if load not in ('mmap','none','dio'): raise ValueError('unsafe load mode')
+    if load not in loading_modes(helptext): raise ValueError('Unsupported or unsafe load mode')
     if has(helptext,'--load-mode'): cmd+=['--load-mode',load]
     elif load=='none': cmd+=['--no-mmap']
     elif load=='mmap': cmd+=['--mmap']
     else: raise ValueError('direct IO not exposed')
-    fit_explicit=has(helptext,'--fit') and re.search(r'--fit[^\n]*(?:on.*off|off.*on)',helptext)
+    fit_explicit=supports_value(helptext,'--fit','off')
     if model.get('arch')=='qwen4exp' and not fit_explicit:
         raise RuntimeError('Qwen4Exp requires verified explicit --fit off')
     if fit_explicit: cmd+=['--fit','off']
@@ -64,25 +65,28 @@ def build_command(binary,helptext,model,c,ctx,gpu,port,key):
     elif c.get('n_cpu_moe'): cmd+=['--n-cpu-moe',str(c['n_cpu_moe'])]
     if c.get('moe_cache'): cmd+=['--moe-cache-mib',str(c['moe_cache'])]
     if c.get('host_buffer') is False: cmd+=['--no-host']
-    if 'lazy_mode' in c: cmd+=['--lazy-mode',c['lazy_mode']]
+    if 'lazy_mode' in c:
+        if c['lazy_mode'] not in lazy_modes(helptext) or (load!='mmap' and c['lazy_mode']!='off'): raise ValueError('Unsupported or incompatible lazy mode')
+        cmd+=['--lazy-mode',c['lazy_mode']]
     if 'poll' in c: cmd+=['--poll',str(c['poll'])]
     if 'poll_batch' in c: cmd+=['--poll-batch',str(c['poll_batch'])]
     spec=c.get('speculative','none')
     if spec not in ('none','draft-mtp'): raise ValueError('unknown speculative mode')
-    if has(helptext,'--spec-type'): cmd+=['--spec-type',spec]
+    if supports_value(helptext,'--spec-type',spec): cmd+=['--spec-type',spec]
+    elif spec!='none': raise RuntimeError('Speculative mode not declared in local help')
     if spec=='draft-mtp':
         from catalog import mtp_capable
         if not mtp_capable(helptext,model): raise RuntimeError('No verified bundled MTP capability')
         cmd+=['--spec-draft-n-max',str(c['draft_max'])]
         if has(helptext,'--spec-draft-n-min'): cmd+=['--spec-draft-n-min','1']
-        if has(helptext,'--spec-draft-sampling'): cmd+=['--spec-draft-sampling','greedy']
+        if supports_value(helptext,'--spec-draft-sampling','greedy'): cmd+=['--spec-draft-sampling','greedy']
         if 'draft_ubatch' in c: cmd+=['--spec-draft-n-ubatch',str(c['draft_ubatch'])]
         if 'draft_threads' in c: cmd +=[first(helptext,['--spec-draft-threads','--threads-draft']),str(c['draft_threads'])]
         # Draft precision can affect acceptance, but target KV stays fixed. Use reference precision
         # where exposed. Memory preflight reserves the more expensive F16 draft if not exposed.
         for flags in (['--spec-draft-type-k','--cache-type-k-draft'],['--spec-draft-type-v','--cache-type-v-draft']):
             f=first(helptext,flags)
-            if f: cmd += [f,precision]
+            if f and cache_precision_supported(helptext,f,precision): cmd += [f,precision]
     return cmd
 
 def free_port():

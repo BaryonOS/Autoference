@@ -1,5 +1,6 @@
 """Curated semantics + dynamic local help discovery, never execute unknown options."""
 import re, json, random, math, collections
+from functools import lru_cache
 from hardware import G
 SOURCE='https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md'
 KNOWN={
@@ -40,25 +41,116 @@ KNOWN.update({
  'draft_threads':(['--spec-draft-threads','--threads-draft'],'MTP threads','B','affinity begrensd'),
 })
 ACTIVE={'threads','threads_batch','batch','ubatch','poll','poll_batch','flash','repack','gpu_layers','cpu_moe','affinity','load_mode','lazy_mode','kv_cache','kv_offload','op_offload','n_cpu_moe','host_buffer','moe_cache','speculative','draft_max','draft_ubatch','draft_threads'}
-def has(helptext,flag): return bool(re.search(r'(?<![\w-])'+re.escape(flag)+r'(?![\w-])',helptext))
+_DECL=re.compile(r'^(?P<indent>[ \t]*)(?P<body>--?[A-Za-z0-9][A-Za-z0-9_-]*(?=\s|,|$).*)$')
+_FLAG=re.compile(r'(?<!\S)--?[A-Za-z0-9][A-Za-z0-9_-]*(?=\s|,|$)')
+_VALUE=re.compile(r'[a-z0-9][a-z0-9_+.-]*')
+
+@lru_cache(maxsize=8)
+def help_blocks(helptext):
+    """Parse option declarations, aliases, and continuation descriptions.
+
+    llama.cpp prints headers at column zero and descriptions at column 40.
+    Compact older/test formats may declare several flags on one line.
+    An indented reference to another flag is not an option declaration.
+    """
+    lines=helptext.expandtabs(8).splitlines()
+    declared=[len(m['indent']) for l in lines if (m:=_DECL.match(l))]
+    base=min(declared,default=0); groups=[]; current=[]
+    for line in lines:
+        m=_DECL.match(line)
+        if not m or len(m['indent'])!=base:
+            if current:
+                if not line.strip(): current=[]
+                elif line.startswith(' '*(base+1)): current[-1]['description'].append(line.strip())
+                else: current=[]
+            continue
+        header=m['body']; desc=''
+        # Wide columns delimit prose, except comma-separated alias padding.
+        for gap in re.finditer(r' {2,}',header):
+            before=header[:gap.start()].rstrip(); after=header[gap.end():]
+            if before.endswith(',') or not after or after.startswith('-'): continue
+            header,desc=before,after; break
+        matches=list(_FLAG.finditer(header)); current=[]
+        for i,match in enumerate(matches):
+            end=matches[i+1].start() if i+1<len(matches) else len(header)
+            hint=header[match.end():end].strip()
+            flag=match.group()
+            if i and header[matches[i-1].end():match.start()].strip()==',':
+                current[-1]['aliases'].append(flag)
+                current[-1]['hint']=hint.rstrip(',').strip()
+            else:
+                item={'aliases':[flag],'hint':hint.rstrip(',').strip(),'description':[]}
+                groups.append(item); current.append(item)
+        if current and desc: current[-1]['description'].append(desc)
+    out={}
+    for item in groups:
+        hint=item['hint']; desc=item['description']; values=set()
+        def add_list(value):
+            v=value.strip().strip('[]{}()')
+            parts=[p.strip().strip("'\"") for p in re.split(r'[,|/]',v)]
+            if parts and all(_VALUE.fullmatch(p) for p in parts):
+                values.update(parts)
+        if any(ch in hint for ch in '|,/') or (hint.startswith(('[','{')) and hint.endswith((']','}'))):
+            add_list(hint)
+        for j,line in enumerate(desc):
+            bullet=re.match(r'^-\s+([a-z0-9][a-z0-9_+.-]*)\s*:',line)
+            if bullet: values.add(bullet[1])
+            allowed=re.match(r'^(?:allowed|supported|valid|possible)\s+(?:values|types)\s*:\s*(.*)',line,re.I)
+            if allowed:
+                value=allowed[1]
+                for following in desc[j+1:]:
+                    if not value.rstrip().endswith(','): break
+                    value+=' '+following
+                add_list(value)
+        block={'aliases':tuple(item['aliases']),'hint':hint,'description':'\n'.join(desc),'values':frozenset(values)}
+        for flag in item['aliases']:
+            old=out.get(flag)
+            if old:
+                block=dict(block,values=old['values']|block['values'],aliases=tuple(dict.fromkeys(old['aliases']+block['aliases'])),
+                           description=old['description']+'\n'+block['description'])
+            out[flag]=block
+    return out
+
+def has(helptext,flag): return flag in help_blocks(helptext)
 def first(helptext,flags): return next((f for f in flags if has(helptext,f)),None)
+def option_values(helptext,flag): return help_blocks(helptext).get(flag,{}).get('values',frozenset())
+def supports_value(helptext,flag,value): return value in option_values(helptext,flag)
+def cache_precision_supported(helptext,flag,precision):
+    # Older help may only expose TYPE. Preserve the existing precision/log
+    # gates, but never override an explicitly incompatible enumerated domain.
+    values=option_values(helptext,flag)
+    return has(helptext,flag) and (not values or precision in values)
+
+def loading_modes(helptext):
+    if has(helptext,'--load-mode'):
+        return [v for v in ('mmap','none','dio') if supports_value(helptext,'--load-mode',v)]
+    return [v for v,f in (('mmap','--mmap'),('none','--no-mmap')) if has(helptext,f)]
+
+def lazy_modes(helptext):
+    return [v for v in ('off','auto','on') if supports_value(helptext,'--lazy-mode',v)]
+
 def register(helptext):
     entries=[]; matched=set()
     for key,(flags,desc,quality,req) in KNOWN.items():
         available=[f for f in flags if has(helptext,f)]; matched.update(available)
         entries.append({'name':key,'meaning':desc,'flags':flags,'detected':available,'quality_class':quality,'requirements':req,'conflicts':'Zie runtime constraint solver','safety':'Preflight + afzonderlijke supervisor' if key in ACTIVE else req,'estimated_test_seconds':'afgeleid uit eerdere duur' if key in ACTIVE else None,'source':SOURCE,'status':'candidate' if key in ACTIVE and (available or not flags) else 'deferred_or_unavailable'})
-    # Record every unknown long flag with original local help line. Not executable.
-    for line in helptext.splitlines():
-        if not line.lstrip().startswith('-'): continue
-        for f in re.findall(r'(?<![\w-])--[a-z][a-z0-9-]+',line):
-            if f not in matched:
-                matched.add(f); entries.append({'name':f,'meaning':line.strip()[:500],'flags':[f],'detected':[f],'quality_class':'unknown','requirements':'handmatige semantische verificatie','conflicts':'onbekend','safety':'niet uitvoeren','estimated_test_seconds':None,'source':'local llama-server --help','status':'discovered_unverified'})
+    # Only declared options, never flags mentioned in prose. Unknown options
+    # remain inventory-only.
+    for f,block in help_blocks(helptext).items():
+        if f.startswith('--') and f not in matched:
+            entries.append({'name':f,'meaning':block['description'][:500],'flags':[f],'detected':[f],
+                'quality_class':'unknown','requirements':'Manual semantic review required','conflicts':'unknown',
+                'safety':'Never execute unknown options','estimated_test_seconds':None,'source':'local llama-server --help','status':'discovered_unverified'})
+    for item in entries:
+        item['help_blocks']=[{'flag':f,'aliases':list(help_blocks(helptext)[f]['aliases']),
+            'hint':help_blocks(helptext)[f]['hint'],'description':help_blocks(helptext)[f]['description'],
+            'declared_values':sorted(option_values(helptext,f))} for f in item['detected']]
     return entries
 
 def mtp_capable(helptext,model):
     tail=model['meta'].get(model['arch']+'.nextn_predict_layers',0)
     return (type(tail) is int and 0<tail<model['layers'] and bool(model.get('nextn_tensors'))
-        and has(helptext,'--spec-type') and bool(re.search(r'\bdraft-mtp\b',helptext))
+        and {'none','draft-mtp'}<=option_values(helptext,'--spec-type')
         and has(helptext,'--spec-draft-n-max'))
 
 class NumericSpace(dict):
@@ -108,11 +200,13 @@ def space(helptext,topo,model,estimate,cap,gpu,ctx):
     sizes={len(v) for v in topo['affinity'].values()}; threads=sorted(sizes|{max(1,p//2),max(1,p),max(1,n//2),n}); d={'affinity':list(topo['affinity']),'threads':threads,'threads_batch':threads[:],'batch':[128,256,512],'ubatch':[32,64,128]}
     if has(helptext,'--poll'): d['poll']=[0,25,50]
     if has(helptext,'--poll-batch'): d['poll_batch']=[0,25,50]
-    if has(helptext,'--flash-attn') and re.search(r'--flash-attn[^\n]*(?:on\|off\|auto|on/off/auto|on.*off.*auto)',helptext): d['flash']=['on','off','auto'] if estimate.get('kv_type')=='f16' else ['on']
+    if supports_value(helptext,'--flash-attn','on'): d['flash']=[v for v in ('on','off','auto') if supports_value(helptext,'--flash-attn',v)] if estimate.get('kv_type')=='f16' else ['on']
     else: raise RuntimeError('Expliciete flash-attention on/off/auto-syntax niet herkend; veiligheidsraming niet betrouwbaar.')
     if has(helptext,'--no-repack') and has(helptext,'--repack'): d['repack']=[False,True]
     else: raise RuntimeError('Repack kan niet expliciet begrensd worden door deze build.')
-    d['kv_cache']=[estimate.get('kv_type','q8_0')]
+    precision=estimate.get('kv_type','q8_0')
+    if not all(cache_precision_supported(helptext,f,precision) for f in ('--cache-type-k','--cache-type-v')): raise RuntimeError('Requested cache precision not supported by declared options')
+    d['kv_cache']=[precision]
     d['gpu_layers']=[0]; d['kv_offload']=[False]
     if gpu and first(helptext,['--n-gpu-layers','--gpu-layers']):
         # Do not reject CPU-MoE combinations based on full expert layer mass. Preflight each actual combination.
@@ -123,16 +217,18 @@ def space(helptext,topo,model,estimate,cap,gpu,ctx):
         if 'cpu_moe' in d and has(helptext,'--moe-cache-mib'): d['moe_cache']=[0,128,256]
         if has(helptext,'--no-host'): d['host_buffer']=[True,False]
     if has(helptext,'--no-op-offload'): d['op_offload']=[True,False]
-    d['load_mode']=['mmap']
-    if has(helptext,'--load-mode') and re.search(r'--load-mode[^\n]*(?:mmap.*none.*dio|none.*mmap.*dio|mmap.*dio.*none|dio.*mmap.*none|none.*dio.*mmap|dio.*none.*mmap)',helptext): d['load_mode']+=['none','dio']
-    elif has(helptext,'--no-mmap'): d['load_mode']+=['none']
-    if has(helptext,'--lazy-mode') and re.search(r'--lazy-mode[^\n]*(?:off.*auto.*on|on.*off.*auto|auto.*on.*off|off.*on.*auto|auto.*off.*on|on.*auto.*off)',helptext): d['lazy_mode']=['off','auto','on']
+    d['load_mode']=loading_modes(helptext)
+    if 'mmap' not in d['load_mode']: raise RuntimeError('Explicit supported mmap loading mode not found')
+    modes=lazy_modes(helptext)
+    if modes:
+        if 'off' not in modes: d['load_mode']=['mmap']
+        d['lazy_mode']=modes
     if mtp_capable(helptext,model):
         d['speculative']=['none','draft-mtp']; d['draft_max']=[1,2,3,5]
         if has(helptext,'--spec-draft-n-ubatch'): d['draft_ubatch']=[32,64]
         if first(helptext,['--spec-draft-threads','--threads-draft']): d['draft_threads']=d['threads'][:]
     if estimate.get('architecture')=='qwen4exp':
-        if not (has(helptext,'--fit') and re.search(r'--fit[^\n]*(?:on.*off|off.*on)',helptext)):
+        if not supports_value(helptext,'--fit','off'):
             raise RuntimeError('Qwen4Exp requires verified explicit --fit off')
         # The reviewed cache/graph calculation assumes explicitly enabled Flash
         # Attention. The F16 non-flash layout is not yet a reviewed variant.
@@ -140,7 +236,7 @@ def space(helptext,topo,model,estimate,cap,gpu,ctx):
         if 'lazy_mode' in d and estimate.get('ple_table_bytes'):
             # Explicit, source-backed CPU file mapping is a distinct reference.
             # The full-residency case remains in the search domain.
-            d['lazy_mode']=['on','auto','off']
+            d['lazy_mode']=[v for v in ('on','auto','off') if v in d['lazy_mode']]
     # Bounds are conservative engineering domains, not claims about engine maxima.
     # Every proposed value still undergoes current-telemetry allocation preflight.
     bounds={}
@@ -156,6 +252,39 @@ def space(helptext,topo,model,estimate,cap,gpu,ctx):
         hi=lo+((max(hi,max(d[k]))-lo)//step)*step
         bounds[k]=(lo,hi,step)
     return NumericSpace(d,bounds)
+
+def annotate_catalog(helptext,s,model,est,gpu):
+    entries=register(helptext)
+    conditions={
+        'lazy_mode':'Explicit on/auto/off value labels required; lazy access is admitted only with mmap and no repack.',
+        'load_mode':'Only explicitly supported mmap, none and dio are admitted; auto, mlock and mmap+mlock are excluded.',
+        'flash':'Q8_0 and reviewed Qwen4Exp require explicit on.',
+        'kv_cache':'Only the fixed requested K/V precision is allowed in one protocol.',
+        'gpu_layers':'Requires safely mapped dedicated GPU and GPU layer option.',
+        'kv_offload':'Requires safely mapped GPU and explicit negative option.',
+        'cpu_moe':'Requires dedicated GPU, recognized routed expert tensors and supported option.',
+        'n_cpu_moe':'Requires dedicated GPU and recognized routed expert tensors.',
+        'moe_cache':'Requires CPU-MoE support and dedicated GPU budget.',
+        'host_buffer':'Requires dedicated GPU and supported no-host option.',
+        'speculative':'Requires matching model MTP metadata and declared none/draft-mtp values plus draft length option.',
+        'draft_max':'Requires verified bundled MTP capability.',
+        'draft_ubatch':'Requires verified bundled MTP capability and draft microbatch option.',
+        'draft_threads':'Requires verified bundled MTP capability and draft thread option.',
+    }
+    for item in entries:
+        name=item['name']; declared=sorted({v for b in item['help_blocks'] for v in b['declared_values']})
+        if name in s:
+            item['values']=s[name]; item['numeric_domain']=numeric_bounds(s).get(name)
+            item['status']='enabled_in_search' if len(s[name])>1 else 'fixed'
+            if declared:
+                item['excluded_values']=[{'value':v,'reason':conditions.get(name,'Outside the approved protocol or semantic whitelist')} for v in declared if v not in s[name]]
+            if len(s[name])==1:
+                item['exclusion_reason']=conditions.get(name,'Fixed by current capability or protocol')
+        else:
+            item['exclusion_reason']=conditions.get(name,item['requirements'])
+            if not item['detected'] and item['flags']: item['exclusion_reason']='Option declaration absent from local help. '+item['exclusion_reason']
+            if item['status']=='candidate': item['status']='detected_not_admitted'
+    return entries
 
 def baseline(space,topo):
     c={k:v[0] for k,v in space.items()}; c.update({'affinity':'all','threads':len(topo['affinity']['physical']),'threads_batch':len(topo['affinity']['all']),'batch':256,'ubatch':64,'gpu_layers':0,'flash':'on','repack':False})

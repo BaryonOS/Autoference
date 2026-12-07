@@ -277,10 +277,12 @@ def qwen4exp_memory_estimate(info,ctx,kv_type,runtime_version,runtime_help=''):
         if precision=='q8_0' and elements%32==0: return (elements//32)*34
         raise ValueError('Unsupported Qwen4Exp quantized cache row geometry')
     if kv_type=='q8_0' and pool and idx_dim%32: raise ValueError('Unaligned pooled Q8_0 indexer subrow')
-    def has_flag(names):
-        return any(re.search(r'(?<![\w-])'+re.escape(x)+r'(?![\w-])',runtime_help) for x in names)
-    dtk=kv_type if has_flag(('--spec-draft-type-k','--cache-type-k-draft')) else 'f16'
-    dtv=kv_type if has_flag(('--spec-draft-type-v','--cache-type-v-draft')) else 'f16'
+    from catalog import first,cache_precision_supported
+    def draft_precision(names):
+        flag=first(runtime_help,names)
+        return kv_type if flag and cache_precision_supported(runtime_help,flag,kv_type) else 'f16'
+    dtk=draft_precision(('--spec-draft-type-k','--cache-type-k-draft'))
+    dtv=draft_precision(('--spec-draft-type-v','--cache-type-v-draft'))
     if dtk=='q8_0' and pool and idx_dim%32: raise ValueError('Unaligned pooled draft indexer subrow')
     def cache_maps(ids,tk,tv):
         k={i:cells*row(kv[i]*kd,tk) for i in ids}
