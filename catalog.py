@@ -666,7 +666,7 @@ class Search:
     # Protected 20-slot initial mix; every block includes exploration.
     def __init__(self,space,topo,base,rng,seed=74123,backend='auto',hypotheses=None):
         from optimizer import ModelSearch
-        self.space=space; self.topo=topo; self.base=base; self.rng=rng; self.policy=[]; self.interactions=set(); self.model=ModelSearch(space,seed,backend); self.hypotheses=list(hypotheses or []); self.last_strategy=None; self.seeded=0; self.exploit_count=0; self.last_diagnostics={}; self.interaction_seen=set(); self.interaction_keys=()
+        self.space=space; self.topo=topo; self.base=base; self.rng=rng; self.policy=[]; self.interactions=set(); self.model=ModelSearch(space,seed,backend); self.hypotheses=list(hypotheses or []); self.last_strategy=None; self.seeded=0; self.exploit_count=0; self.independent_rng=random.Random(seed ^ 0xA17E); self.last_diagnostics={}; self.interaction_seen=set(); self.interaction_keys=()
     def mode(self):
         if not self.policy:
             blocks=[['exploit','interaction','novelty','random','exploit'],['verify','exploit','novelty','interaction','random'],['exploit','interaction','exploit','novelty','random'],['exploit','novelty','verify','interaction','exploit']]
@@ -676,7 +676,7 @@ class Search:
     def pairs(self,c,keys):
         from optimizer import active
         return {(a,str(c[a]),b,str(c[b])) for i,a in enumerate(keys) for b in keys[i+1:] if active(a,c) and active(b,c)}
-    def choose(self,history,excluded,valid,ref,feasible=(),deadline=None,plateau=False):
+    def choose(self,history,excluded,valid,ref,feasible=(),deadline=None,plateau=False,strategy_override=None):
         """One bounded proposal round; there is no session-wide attempt cap.
 
         Random proposals use only the declared domain and an independently
@@ -684,10 +684,11 @@ class Search:
         """
         from optimizer import Surrogate,distance
         import time
-        mode=self.mode(); self.last_strategy=None
+        if strategy_override not in (None,'random','novelty'): raise ValueError('Invalid protected retry strategy')
+        mode=strategy_override or self.mode(); self.last_strategy=None
         counts=collections.Counter()
         reasons=collections.Counter()
-        self.last_diagnostics={'requested_strategy':mode,'counts':counts,'rejected_by_reason':reasons,'plateau_guidance':bool(plateau)}
+        self.last_diagnostics={'requested_strategy':mode,'counts':counts,'rejected_by_reason':reasons,'plateau_guidance':bool(plateau),'protected_retry':strategy_override is not None}
         seen=set()
         def out_of_time(): return deadline is not None and time.monotonic()>=deadline
         def admit(c,exclusions):
@@ -712,10 +713,10 @@ class Search:
             # All candidates are normalized and live-admitted independently.
             for _ in range(160):
                 if out_of_time(): break
-                c=norm({k:draw_value(self.space,k,self.rng,True) for k in self.space},self.topo)
+                c=norm({k:draw_value(self.space,k,self.independent_rng,True) for k in self.space},self.topo)
                 if admit(c,excluded['screen']): return pick(c,'independent_global')
             anchors=list(feasible)
-            self.rng.shuffle(anchors)
+            self.independent_rng.shuffle(anchors)
             for anchor in anchors:
                 if out_of_time(): break
                 c=norm(anchor,self.topo)
@@ -723,9 +724,9 @@ class Search:
             keys=[k for k,v in self.space.items() if len(v)>1]
             for _ in range(160):
                 if not anchors or not keys or out_of_time(): break
-                c=dict(self.rng.choice(anchors))
-                for k in self.rng.sample(keys,min(len(keys),self.rng.choice([1,2,3]))):
-                    c[k]=draw_value(self.space,k,self.rng,True)
+                c=dict(self.independent_rng.choice(anchors))
+                for k in self.independent_rng.sample(keys,min(len(keys),self.independent_rng.choice([1,2,3]))):
+                    c[k]=draw_value(self.space,k,self.independent_rng,True)
                 c=norm(c,self.topo)
                 if admit(c,excluded['screen']): return pick(c,'independent_static_anchor_mutation')
             return None,mode

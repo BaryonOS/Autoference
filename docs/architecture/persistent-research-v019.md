@@ -25,3 +25,9 @@ Manifest and selection JSON include campaign_id, session_id, campaign_source_kin
 ## Limits
 
 This is software-only development. The complete historical experiment and report arrays still grow with observations; optimizer fitting is bounded, but streaming final reporting and large-campaign scaling require additional work. Exact optimizer/random-state continuation, durable pending hypotheses and calibrated uncertainty are not established. Independent multi-day physical validation, GPU/MTP telemetry and memory calibration remain open. No safety margin is relaxed, no external service is required and no automatic transmission occurs.
+
+## Protected execution opportunities and independent fidelity
+
+The original proposal slots remain intact. A deficit in actual random or novelty launches can trigger an additional protected opportunity at most once per five selection rounds. Random proposals use a dedicated seeded RNG, independent of model-guided random draws, and remain subject to duplicate exclusion and live safety admission. Deficits are not a guarantee that an infeasible configuration will execute. Stopping diagnostics distinguish budget rejection, unsuccessful execution, and bounded proposal exhaustion; low recent gain is only a stagnation signal.
+
+Extended, long, custom and resume modes can select a separately budgeted 2,048- or 8,192-token cold request for a protected candidate before its short-screen score is known. The planner uses token-accounted, compatible observations and conservative projected costs; it does not extend the request timeout or guard deadline. The selected request is rechecked against measured short-screen rates and remaining time. Record actual occupancy and any deferral separately. This does not change mandatory final qualification, and does not establish full-context performance. Higher occupancies require a separately reviewed request and cost protocol.

@@ -6,6 +6,7 @@ import dashboard as ui
 import scheduling as sched
 import research_session as research
 import research_campaign as campaigns
+import research_fidelity as fidelity
 from hardware import G, M, topology, snapshot, preflight, reserve, active_processes, safety, platform_inventory
 from gguf import discover, model_info, memory_estimate, unchanged
 from catalog import register, space, baseline, norm, key, estimate_candidate, metrics, score, pareto, Search, numeric_bounds, numeric_contains, refine_numeric, draw_value, annotate_catalog
@@ -806,13 +807,14 @@ class Runner:
             gpu=dict(self.gpu,**live)
             if live.get('connectors'): gpu=None
         return estimate_candidate(c,self.model,self.est,self.a.context,self.cap(s),gpu)
-    def execute(self,c,phase,category,seconds,ref_metrics=None,strategy=None,display_reason=None,validation_schedule=None):
+    def execute(self,c,phase,category,seconds,ref_metrics=None,strategy=None,display_reason=None,validation_schedule=None,fidelity_plan=None):
         # Budget includes service launch, requests and termination; independent watchdog has its own absolute limit.
         if self.stop_all or INTERRUPTED or sched.remaining(self.end,self.wall,CLEANUP)<seconds: return None
         note(f'[{phase}/{category}] {key(c)} (max {seconds:.0f}s)')
         id=self.db.start(self.rid,self.sig,phase,category,key(c),c); d={'config':c,'search_strategy':strategy or category}; t0=time.monotonic(); guard=None; status='error'; error=None; intr=False
         d['stage_durations']={}; d['stage_reasons']={}; stage_name='initialization'; stage_start=t0
         if validation_schedule is not None: d['validation_schedule']=validation_schedule
+        if fidelity_plan is not None: d['fidelity_plan']=dict(fidelity_plan)
         def advance(name):
             nonlocal stage_name,stage_start
             now=time.monotonic(); d['stage_durations'][stage_name]=now-stage_start
@@ -860,7 +862,19 @@ class Runner:
             d['screen_elapsed']=time.monotonic()-t0; d['metrics']=metrics(d['screen']); d['spread']={k:[min(r[k] for r in d['screen']),max(r[k] for r in d['screen'])] for k in d['metrics']}
             if phase in ('screen','verify'):
                 d['long']=[]
-                if phase=='verify' or (ref_metrics and (score(d['metrics'],ref_metrics)>=1.03 or category=='novelty')):
+                if fidelity_plan and fidelity_plan.get('selected_tokens'):
+                    n=fidelity_plan['selected_tokens']
+                    need=fidelity.request_allowance(n,[d['metrics']])
+                    if need is not None and need<=140 and min(deadline-time.monotonic(),wall-time.time())>need+10:
+                        advance(f'cold_{n}'); ui.stage(f'Independent fidelity request: {n:,} prompt tokens')
+                        d['long'].append(server.completion(server.bench_prompt(n),GEN))
+                        d['fidelity_plan']['status']='measured'
+                    else:
+                        d['fidelity_plan']['status']='not_run'
+                        d['fidelity_plan']['runtime_reason']='Observed screen cost or remaining allowance no longer supports request'
+                elif fidelity_plan is not None:
+                    d['fidelity_plan']['status']='not_run'
+                elif phase=='verify' or (ref_metrics and (score(d['metrics'],ref_metrics)>=1.03 or category=='novelty')):
                     predicted=2048/max(1,d['metrics']['prefill'])+GEN/max(1,d['metrics']['gen'])+8
                     if deadline-time.monotonic()>max(20,predicted*1.6):
                         advance('cold_2048'); ui.stage('Promoted 2,048-token request')
@@ -1215,7 +1229,7 @@ def main():
             if a.mode=='quick' and progress.physical_executions>=4:
                 exploration_end='quick_functional_scope_completed'; break
             if progress.exhausted():
-                exploration_end='bounded_proposal_search_no_new_useful_candidate'; break
+                exploration_end=progress.stopping_reason(); break
             valid_rows=measured_for_scheduling(previous+current)
             live_valid=measured_for_scheduling(current)
             primary_pending=not any(x['phase']=='final' and x['key']==refkey and final_validation_pass(x,x) for x in live_valid)
@@ -1268,7 +1282,7 @@ def main():
                     if checks[0]%32==0: ui.emit('selection_work',evaluated=checks[0],rejected=checks[1])
                 return reason is None,reason
             c,category=search.choose(history,excluded,valid,ref,feasible=feasible_design,deadline=selection_deadline,
-                                     plateau=progress.plateau())
+                                     plateau=progress.plateau(),strategy_override=progress.protected_retry())
             diag=dict(search.last_diagnostics)
             progress.record_selection(category,diag,c is not None)
             if display: ui.emit('selection_work',evaluated=checks[0],rejected=checks[1])
@@ -1283,19 +1297,24 @@ def main():
             if available<final_reserve+per+2:
                 progress.by_strategy[category]['budget_rejected']+=1
                 budget_blocked.add(ck)
-                progress.progress(category,False)
+                progress.progress(category,False,'budget_rejected')
                 if time.monotonic()-last_checkpoint>=30: checkpoint('candidate_cost_exceeds_remaining_budget')
                 continue
             # The runner independently repeats live admission and watchdog
             # checks; selecting a proposal does not count as physical execution.
-            x=runner.execute(c,phase,category,per,ref_metrics=ref,strategy=search.last_strategy)
+            fidelity_plan=None
+            if category in ('random','novelty') and a.mode in ('extended','long','custom','resume'):
+                base_cost=sched.estimate_screen(c,valid_rows,False)['required_seconds']
+                fidelity_plan=fidelity.plan(c,valid_rows,a.context,available-final_reserve-base_cost-2)
+                per=base_cost+fidelity_plan['required_seconds']
+            x=runner.execute(c,phase,category,per,ref_metrics=ref,strategy=search.last_strategy,fidelity_plan=fidelity_plan)
             if x and x['status']!='skipped':
                 if phase=='verify': verified.add(ck)
                 else: seen.add(ck)
             if not x: exploration_end='launch_budget_or_stop'; break
             current.append(x); progress.record_launch(category,x)
-            useful=x['status']=='ok' and guard_measurement_valid(x['data'].get('guard'))
-            progress.progress(category,useful)
+            useful=campaigns.valid_screen_observation(x)
+            progress.progress(category,useful,'execution_not_useful')
             if useful:
                 history.extend(history_rows([x])); progress.observe(history); budget_blocked.clear()
             if (progress.physical_executions-last_drift>=6 and not runner.stop_all

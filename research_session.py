@@ -99,13 +99,17 @@ class ResearchProgress:
     def __init__(self):
         self.by_strategy={k:Counter() for k in STRATEGIES}
         self.selection_rounds=0; self.physical_executions=0
-        self.empty_rounds=0; self.empty_modes=set()
+        self.empty_rounds=0; self.empty_modes=set(); self.empty_reasons=Counter()
+        self.last_protected_retry=-5; self.last_strategy_round={}
         self.best_trace=[]; self.coverage_trace=[]; self.last=None; self.observed_unique=0
     def record_selection(self,category,diagnostics,selected):
         self.selection_rounds+=1
         counts=self.by_strategy.setdefault(category,Counter())
         counts.update({k:v for k,v in diagnostics.get('counts',{}).items() if type(v) is int and v>=0})
         counts['selection_rounds']+=1
+        self.last_strategy_round[category]=self.selection_rounds
+        if diagnostics.get('protected_retry'):
+            counts['protected_retries']+=1; self.last_protected_retry=self.selection_rounds
         if selected: counts['selected']+=1
         else: counts['no_candidate']+=1
         self.last={'strategy':category,**diagnostics}
@@ -116,9 +120,24 @@ class ResearchProgress:
         if row['data'].get('physical_execution_started') is True:
             c['executed']+=1; self.physical_executions+=1
         c['successful' if row['status']=='ok' else row['status']]+=1
-    def progress(self,mode,useful):
-        if useful: self.empty_rounds=0; self.empty_modes.clear()
-        else: self.empty_rounds+=1; self.empty_modes.add(mode)
+    def protected_retry(self):
+        """Supplement the proposal mix when actual executions lag."""
+        if self.selection_rounds<5 or self.selection_rounds-self.last_protected_retry<5:
+            return None
+        targets={'random':.15,'novelty':.20}
+        deficits={k:math.ceil(self.physical_executions*v)-self.by_strategy[k]['executed']
+                  for k,v in targets.items()
+                  if self.selection_rounds-self.last_strategy_round.get(k,0)>=2}
+        return max(deficits,key=deficits.get) if deficits and max(deficits.values())>0 else None
+    def progress(self,mode,useful,reason='no_admissible_proposal'):
+        if useful: self.empty_rounds=0; self.empty_modes.clear(); self.empty_reasons.clear()
+        else:
+            self.empty_rounds+=1; self.empty_modes.add(mode); self.empty_reasons[reason]+=1
+    def stopping_reason(self):
+        if not self.exhausted(): return None
+        if self.empty_reasons.get('budget_rejected'): return 'bounded_search_remaining_budget_insufficient'
+        if self.empty_reasons.get('execution_not_useful'): return 'bounded_search_no_new_valid_observation'
+        return 'bounded_proposal_search_no_new_useful_candidate'
     def exhausted(self):
         return self.empty_rounds>=20 and set(STRATEGIES)<=self.empty_modes
     def observe(self,history):
@@ -145,4 +164,5 @@ class ResearchProgress:
     def snapshot(self):
         return {'strategy_counts':{k:dict(v) for k,v in self.by_strategy.items()},
                 'selection_rounds':self.selection_rounds,'physical_executions':self.physical_executions,
-                'consecutive_no_useful_rounds':self.empty_rounds,'last_selection':self.last}
+                'consecutive_no_useful_rounds':self.empty_rounds,'empty_round_reasons':dict(self.empty_reasons),
+                'protected_retry_eligible':self.protected_retry(),'last_selection':self.last}
