@@ -643,13 +643,24 @@ def bounded_model_view(history,limit,rng):
     groups={}
     for h in history: groups.setdefault(h['key'],[]).append(h)
     ids=list(groups)
-    if len(ids)<=limit: return history
-    best=ids[:limit//4]
-    recent=sorted(ids,key=lambda k:max((r.get('id') or 0) for r in groups[k]),reverse=True)[:limit//4]
-    keep=list(dict.fromkeys(best+recent)); chosen=set(keep)
-    others=[k for k in ids if k not in chosen]
-    keep+=rng.sample(others,min(len(others),limit-len(keep)))
-    return [r for k in keep for r in groups[k][:4]]
+    if limit<1: raise ValueError('Model view limit must be positive')
+    if len(ids)<=limit:
+        keep=ids
+    else:
+        best=ids[:limit//4]
+        recent=sorted(ids,key=lambda k:max((r.get('id') or 0) for r in groups[k]),reverse=True)[:limit//4]
+        keep=list(dict.fromkeys(best+recent)); chosen=set(keep)
+        others=[k for k in ids if k not in chosen]
+        keep+=rng.sample(others,min(len(others),limit-len(keep)))
+    # Bound repeated observations too, even if the number of unique keys is
+    # small. Sample across chronology rather than retaining only fast repeats.
+    view=[]
+    for k in keep:
+        rows=sorted(groups[k],key=lambda r:r.get('id') or 0)
+        if len(rows)>4:
+            rows=[rows[i*(len(rows)-1)//3] for i in range(4)]
+        view.extend(rows)
+    return view
 
 class Search:
     # Protected 20-slot initial mix; every block includes exploration.

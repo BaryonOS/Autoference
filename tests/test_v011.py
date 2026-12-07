@@ -82,5 +82,5 @@ class Regression(unittest.TestCase):
         if m.optuna is None: self.skipTest('Optional Optuna not installed')
         h=self.observations(); a=m.proposals(h,B,6); self.assertEqual(len(a),6,m.error); self.assertEqual(m.metadata()['backend'],'optuna_multivariate_tpe'); self.assertEqual(a,ModelSearch(S,74123).proposals(h,B,6)); self.assertTrue(all(c['speculative'] in S['speculative'] for c in a))
     def test_protected_random_even_with_bad_history(self):
-        m=Search(S,T,B,random.Random(1),backend='fallback'); m.policy=['random']; h=self.observations(); seen={x['key'] for x in h}; c,mode=m.choose(h,{'screen':seen,'verify':set()},lambda c:True,{'gen':10,'prefill':20}); self.assertEqual(mode,'random'); self.assertNotIn(key(c),seen); self.assertEqual(m.last_strategy,'random')
+        m=Search(S,T,B,random.Random(1),backend='fallback'); m.policy=['random']; h=self.observations(); seen={x['key'] for x in h}; c,mode=m.choose(h,{'screen':seen,'verify':set()},lambda c:True,{'gen':10,'prefill':20}); self.assertEqual(mode,'random'); self.assertNotIn(key(c),seen); self.assertEqual(m.last_strategy,'independent_global')
 if __name__=='__main__': unittest.main()

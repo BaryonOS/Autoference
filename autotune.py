@@ -818,6 +818,8 @@ class Runner:
             port=free_port(); secret=secrets.token_hex(18); command=build_command(self.binary,self.help,self.model,c,self.a.context,self.gpu,port,secret,self.manifest.get('server_version','')); cpus=self.topo['affinity'][c['affinity']]
             d['command']=command; d['replay_command']='taskset -c '+','.join(map(str,cpus))+' '+shlex.join(command)
             deadline=min(t0+seconds,self.end-CLEANUP); wall=min(self.wall-CLEANUP,time.time()+max(0.,deadline-time.monotonic()))
+            if deadline<=time.monotonic() or wall<=time.time():
+                status='skipped'; raise RuntimeError('Authorized experiment allowance expired before service launch')
             guard=GuardClient(self.run/'experiments'/f'{id:05d}',command,cpus,cap,deadline,wall,pci,minimum_ram=reserve(s)+self.a.extra_reserve_gib*G)
             if ui.enabled(): ui.emit('guard',**{k:guard.cfg.get(k) for k in ('status_file','telemetry_file','log_file','cgroup_file','memory_max')})
             ui.stage('Model loading / runtime initialization'); guard.start(); d['physical_execution_started']=True; server=Server(port,secret,guard,self.a.context,c.get('speculative')=='draft-mtp')
