@@ -517,18 +517,46 @@ def history_rows(rows):
     out=[]
     for x in rows:
         if not campaigns.valid_screen_observation(x): continue
-        out.append({'config':x['config'],'key':x['key'],'metrics':x['data']['metrics'],'phase':x['phase'],'repeats':len(x['data'].get('screen',[])),'duration':x['data'].get('screen_cost',x['data'].get('elapsed',0)) if x.get('resume_timing_eligible',True) else None,'long':x['data'].get('long',[]),'id':x.get('id')})
+        out.append({'config':x['config'],'key':x['key'],'metrics':x['data']['metrics'],'phase':x['phase'],'repeats':len(x['data'].get('screen',[])),'duration':x['data'].get('screen_cost',x['data'].get('elapsed',0)) if x.get('resume_timing_eligible',True) else None,'long':[m for m in x['data'].get('long',[]) if any(campaigns.valid_cold_request(m,n) for n in fidelity.LEVELS)],'id':x.get('id')})
     return out
 
-def quality_pass(x): return len(x['data'].get('quality',[]))==7 and all(q['status']=='pass' for q in x['data']['quality'])
+def quality_pass(x):
+    try:
+        q=x['data']['quality']
+        return (len(q)==len(sched.QUALITY_NAMES) and {r['name'] for r in q}==set(sched.QUALITY_NAMES)
+                and all(r['status']=='pass' for r in q))
+    except (KeyError,TypeError): return False
 
 def final_validation_pass(x,ref):
-    d=x['data']; return (ref is not None and quality_pass(ref) and quality_pass(x) and len(d.get('screen',[]))>=2 and len(d.get('long',[]))>=2 and d.get('evidence',{}).get('context_verified') is True and d.get('evidence',{}).get('gpu_placement_verified') is True and d.get('evidence',{}).get('kv_precision_log_evidence') is True and d.get('evidence',{}).get('kv_placement_verified') is True and d.get('final_metrics') is not None and (x['config'].get('speculative')!='draft-mtp' or d.get('evidence',{}).get('mtp_acceptance_verified') is True) and not d.get('evidence',{}).get('runtime_mismatches') and guard_measurement_valid(d.get('guard')) and all((v[1]-v[0])/max(.001,d['metrics'][k])<=.12 for k,v in d.get('spread',{}).items() if k in ('gen','prefill')))
+    """Independent complete v6 qualification; no missing or duplicate evidence."""
+    import math
+    try:
+        if (ref is None or x['phase']!='final' or not quality_pass(ref) or not quality_pass(x)
+                or not campaigns.valid_screen_observation(x)):
+            return False
+        d=x['data']; longer=d['long']
+        if not all(any(campaigns.valid_cold_request(m,n) for m in longer) for n in (2048,8192)):
+            return False
+        if not all(any(campaigns.valid_cold_request(m,n) for n in (2048,8192)) for m in longer):
+            return False
+        computed=final_metrics(d); reported=d['final_metrics']
+        if computed is None or not all(sched.finite_positive(reported.get(k))
+                and math.isclose(reported[k],v,rel_tol=1e-9,abs_tol=1e-12) for k,v in computed.items()):
+            return False
+        for k in ('gen','prefill'):
+            expected=[min(m[k] for m in d['screen']),max(m[k] for m in d['screen'])]
+            spread=d['spread'][k]
+            if (len(spread)!=2 or not all(math.isclose(a,b,rel_tol=1e-9,abs_tol=1e-12) for a,b in zip(spread,expected))
+                    or (expected[1]-expected[0])/max(.001,d['metrics'][k])>.12):
+                return False
+        return True
+    except (KeyError,TypeError,AttributeError,ValueError,OverflowError):
+        return False
 
 def measured_for_scheduling(rows):
     # Only verified executions and explicitly timing-compatible resume rows.
-    return [x for x in rows if x['status']=='ok' and x.get('resume_timing_eligible',True)
-            and guard_measurement_valid(x['data'].get('guard'))]
+    return [x for x in rows if x.get('resume_timing_eligible',True)
+            and campaigns.valid_screen_observation(x)]
 
 def select_final_reference(final,refkey):
     matches=[x for x in final if x['key']==refkey]
@@ -542,6 +570,10 @@ def final_diagnostics(rows,refkey):
     for x in final:
         item=sched.criteria(x,ref_ok,guard_measurement_valid(x['data'].get('guard')))
         qualified=x['status']=='ok' and ref_ok and final_validation_pass(x,ref)
+        if not qualified and item['criteria'] and all(c['status']=='passed' for c in item['criteria']):
+            item['criteria'].append({'criterion':'complete_scientific_evidence','status':'failed',
+                'reason':'Token accounting, named quality tests, repeat spread or derived metrics did not satisfy the qualification gate'})
+            item['counts']['failed']=item['counts'].get('failed',0)+1
         item.update(id=x['id'],key=x['key'],qualified=qualified,
                     status='qualified' if qualified else 'failed' if item['counts'].get('failed',0) else 'incomplete')
         out.append(item)
@@ -593,7 +625,7 @@ def display_validated(rows,refkey):
         pass
 
 def log_report(run,db,rid,manifest,status,reason,started,refkey):
-    rows=db.rows(rid=rid) if db and rid else []; ok=[x for x in rows if x['status']=='ok' and guard_measurement_valid(x['data'].get('guard'))]; screens=[x for x in ok if x['data'].get('metrics')]; final=[x for x in ok if x['phase']=='final'];
+    rows=db.rows(rid=rid) if db and rid else []; ok=[x for x in rows if x['status']=='ok' and guard_measurement_valid(x['data'].get('guard'))]; screens=[x for x in ok if campaigns.valid_screen_observation(x)]; final=[x for x in ok if x['phase']=='final'];
     ref=select_final_reference(final,refkey)
     reference=next((x for x in screens if x['phase']=='reference' and x['key']==refkey),None)
     def compact(x):
@@ -966,7 +998,7 @@ class Runner:
             if 'screen_elapsed' in d and phase in ('screen','verify'): d['screen_cost']=d['elapsed']
             if error: d['reason']=error
             if phase=='final':
-                row={'id':id,'status':status,'config':c,'data':d}
+                row={'id':id,'status':status,'config':c,'data':d,'key':key(c),'phase':phase}
                 d['qualification']=sched.criteria(row,None,guard_measurement_valid(d.get('guard')))
                 d['qualification']['locally_complete']=status=='ok' and final_validation_pass(row,row)
                 d['qualification']['status']='locally_complete' if d['qualification']['locally_complete'] else 'failed' if status not in ('ok','skipped') or d['qualification']['counts'].get('failed',0) else 'incomplete'
@@ -1239,9 +1271,21 @@ def main():
             valid_rows=measured_for_scheduling(previous+current)
             live_valid=measured_for_scheduling(current)
             primary_pending=not any(x['phase']=='final' and x['key']==refkey and final_validation_pass(x,x) for x in live_valid)
-            promising=max((x for x in valid_rows if x['phase'] in ('screen','verify') and x['key'] not in reference_keys and x['key'] not in unsafe_keys),
-                          key=lambda x:score(x['data']['metrics'],ref),default=None)
             qualified_keys={x['key'] for x in live_valid if x['phase']=='final' and final_validation_pass(x,x)}
+            final_attempts={}
+            for row in current:
+                if row['phase']=='final': final_attempts.setdefault(row['key'],[]).append(row)
+            def pending_candidate(row):
+                ck=row['key']; prior=final_attempts.get(ck,[])
+                return (row['phase'] in ('screen','verify','final') and ck not in reference_keys
+                        and ck not in unsafe_keys and ck not in qualified_keys
+                        and (not prior or (len(prior)<2 and sched.retryable(prior[-1])))
+                        and campaigns.valid_screen_observation(row))
+            # Performance-compatible historical rows may have incompatible
+            # duration evidence. Select by verified throughput, estimate cost
+            # only from the separate timing-compatible view.
+            promising=max((x for x in previous+current if pending_candidate(x)),
+                          key=lambda x:score(x['data']['metrics'],ref),default=None)
             final_reserve=35.
             if primary_pending: final_reserve+=sched.estimate_validation(base,valid_rows)['required_seconds']
             if promising and promising['key'] not in qualified_keys:
@@ -1297,7 +1341,8 @@ def main():
                 if time.monotonic()-last_checkpoint>=30: checkpoint('bounded_selection_no_candidate')
                 continue
             phase='verify' if category=='verify' else 'screen'; ck=key(c)
-            workload=sched.estimate_screen(c,valid_rows,phase=='verify' or category=='novelty')
+            protected_fidelity=category in ('random','novelty') and a.mode in ('extended','long','custom','resume')
+            workload=sched.estimate_screen(c,valid_rows,phase=='verify' or (category=='novelty' and not protected_fidelity))
             per=workload['required_seconds']
             available=sched.remaining(end,wall,CLEANUP)
             if available<final_reserve+per+2:
@@ -1309,10 +1354,15 @@ def main():
             # The runner independently repeats live admission and watchdog
             # checks; selecting a proposal does not count as physical execution.
             fidelity_plan=None
-            if category in ('random','novelty') and a.mode in ('extended','long','custom','resume'):
-                base_cost=sched.estimate_screen(c,valid_rows,False)['required_seconds']
-                fidelity_plan=fidelity.plan(c,valid_rows,a.context,available-final_reserve-base_cost-2)
-                per=base_cost+fidelity_plan['required_seconds']
+            if protected_fidelity:
+                fidelity_plan=fidelity.plan(c,valid_rows,a.context,available-final_reserve-per-2)
+                per+=fidelity_plan['required_seconds']
+            # Selection and planning themselves consume authorized time.
+            if sched.remaining(end,wall,CLEANUP)<final_reserve+per+2:
+                progress.by_strategy[category]['budget_rejected']+=1
+                budget_blocked.add(ck); progress.progress(category,False,'budget_rejected')
+                if time.monotonic()-last_checkpoint>=30: checkpoint('candidate_cost_exceeds_remaining_budget')
+                continue
             x=runner.execute(c,phase,category,per,ref_metrics=ref,strategy=search.last_strategy,fidelity_plan=fidelity_plan)
             if x and x['status']!='skipped':
                 if phase=='verify': verified.add(ck)
@@ -1348,9 +1398,9 @@ def main():
                 if sortedhist:
                     x=max(sortedhist,key=fn)
                     if x['key'] not in observed: candidates2.append(x['config']); observed.add(x['key'])
-            long_hist=[x for x in sortedhist if any(r.get('total_prompt_tokens')==2048 for r in x.get('long',[]))]
+            long_hist=[x for x in sortedhist if any(fidelity.valid_request(r,2048) for r in x.get('long',[]))]
             if long_hist:
-                x=max(long_hist,key=lambda h: max((r['gen']*r['prefill'])**.5 for r in h['long'] if r.get('total_prompt_tokens')==2048))
+                x=max(long_hist,key=lambda h: max((r['gen']*r['prefill'])**.5 for r in h['long'] if fidelity.valid_request(r,2048)))
                 if x['key'] not in observed: candidates2.insert(0,x['config']); observed.add(x['key'])
             if sortedhist:
                 # Also promote one short-screen loser when budget permits.

@@ -93,6 +93,18 @@ def presentation_profile(meta):
         return None
     return {'mode':p['mode'],'refresh_seconds':p.get('refresh_seconds'),'revision':rev}
 
+def valid_cold_request(sample,n):
+    """Cold request evidence must include the actual token and stream counts."""
+    if not isinstance(sample,dict): return False
+    def positive(value):
+        return type(value) in (float,int) and math.isfinite(value) and value>0
+    return (all(type(sample.get(k)) is int and sample[k]==v for k,v in
+            {'prompt_tokens':n,'total_prompt_tokens':n,'cached_tokens':0,
+             'generated_tokens':64,'stream_token_count':64}.items())
+            and is_hash(sample.get('token_ids_sha256'))
+            and all(positive(sample.get(k)) for k in ('gen','prefill','ttft','wall')))
+
+
 def valid_screen_observation(row):
     """Accept only internally consistent, cold v6 token-accounted observations.
 
@@ -123,13 +135,8 @@ def valid_screen_observation(row):
         fields=('gen','prefill','ttft','wall')
         def positive(value):
             return type(value) in (float,int) and math.isfinite(value) and value>0
-        for sample in samples:
-            if (any(sample.get(k)!=v or type(sample.get(k)) is not int for k,v in
-                {'prompt_tokens':512,'total_prompt_tokens':512,'cached_tokens':0,
-                 'generated_tokens':64,'stream_token_count':64}.items())
-                or not is_hash(sample.get('token_ids_sha256'))
-                or not all(positive(sample.get(k)) for k in fields)):
-                return False
+        if not all(valid_cold_request(sample,512) for sample in samples):
+            return False
         return all(positive(metrics.get(k)) and math.isclose(metrics[k],
                    statistics.median(s[k] for s in samples),rel_tol=1e-9,abs_tol=1e-12)
                    for k in fields)

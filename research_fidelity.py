@@ -1,15 +1,13 @@
 """Prospective independent fidelity selection; no change to final qualification."""
 import math
 from scheduling import compatible, finite_positive
-from research_campaign import valid_screen_observation
+from research_campaign import valid_screen_observation, valid_cold_request
 
 LEVELS=(2048,8192)
 POLICY='independent-fidelity-v1'
 
 def valid_request(m,n):
-    return (isinstance(m,dict) and all(type(m.get(k)) is int and m[k]==v for k,v in
-            {'total_prompt_tokens':n,'prompt_tokens':n,'cached_tokens':0,'generated_tokens':64,'stream_token_count':64}.items())
-            and all(finite_positive(m.get(k)) for k in ('gen','prefill','wall')))
+    return valid_cold_request(m,n)
 
 def request_allowance(n,samples):
     """Slowest recorded rates with an extrapolation margin, not a guarantee."""

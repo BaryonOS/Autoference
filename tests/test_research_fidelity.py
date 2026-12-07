@@ -8,7 +8,7 @@ from research_fidelity import plan,valid_request
 
 def request(n,prefill=1000.,gen=100.):
     return dict(total_prompt_tokens=n,prompt_tokens=n,cached_tokens=0,generated_tokens=64,
-                stream_token_count=64,gen=gen,prefill=prefill,wall=2.)
+                stream_token_count=64,token_ids_sha256='c'*64,gen=gen,prefill=prefill,ttft=.1,wall=2.)
 
 class ProtectedTests(unittest.TestCase):
     def test_deficit_retry_does_not_replace_normal_slot(self):
