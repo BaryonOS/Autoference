@@ -215,6 +215,11 @@ class OrbitaalApp(App):
         yield Footer()
 
     def on_mount(self):
+        # Textual's default active effect suppresses successive key/click input.
+        # This static slice intentionally disables it rather than delaying tests.
+        self.animation_level="none"
+        for button in self.query(Button):
+            button.active_effect_duration=0
         for theme in TOKENS["themes"]:
             for neutral in (False,True):
                 p=Preferences(theme=theme,neutral=neutral).palette()
