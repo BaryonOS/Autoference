@@ -212,7 +212,7 @@ class Qwen4ExpTests(unittest.TestCase):
             root=P(d); model=root/'model.gguf'; fixture_gguf(model)
             server=root/'llama-server'; server.touch(); server.chmod(0o700)
             a=SimpleNamespace(mode='guided',server=server,model=model,output=root/'out',
-                context=CTX,kv_cache='q8_0',seed=74123,optimizer='fallback',deadline='21:45',
+                context=CTX,kv_cache='q8_0',seed=74123,optimizer='fallback',deadline=None,
                 extra_reserve_gib=0,cpu_only=False,minutes=None,model_root=[],
                 legacy_root=None,reference_config=[],replay_config=None)
             calls=[]

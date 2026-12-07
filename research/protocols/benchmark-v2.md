@@ -39,3 +39,7 @@ The [integrated admission correction](../../docs/architecture/memory-admission-v
 ## Runtime signature revision v6 (0.1.5)
 
 The [instrumentation correction](../../docs/architecture/runtime-evidence-v015.md) fixes the reviewed runtime's numeric evidence log level at 4 and verifies it before measured warm-up. The signature is `native-sse-cold512-gen64-v6-evidence-log4` plus fixed precision. No allocation, workload, optimization or physical safety thresholds change. A narrowly reviewed retry of an earlier instrumentation abort preserves the original transaction and all other safety vetoes.
+
+## Session scheduling correction (0.1.7)
+
+The initial same-day 21:45 local cutoff described above was specific to the original experiment. From 0.1.7, the 45-minute maximum execution budget remains, with an optional earlier user-selected absolute stop and unchanged independent watchdog deadlines and 55-second cleanup reserve. The effective budget and cutoff are recorded in each manifest. The scheduling correction does not change the v6 workload/evidence protocol, physical admission thresholds, optimizer or interpretation of previous records. No physical benchmark is asserted.

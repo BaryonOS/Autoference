@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Autoference v0.1.6 (live research dashboard). Linux/llama.cpp; optional Optuna."""
+"""Autoference v0.1.7 (configurable session time budget). Linux/llama.cpp; optional Optuna."""
 import argparse, csv, datetime as dt, fcntl, hashlib, json, os, pathlib, random, re, secrets, shlex, shutil, signal, statistics, subprocess, sys, time, traceback
 from zoneinfo import ZoneInfo
 import dashboard as ui
@@ -10,8 +10,9 @@ from adapter import probe, detect_device, require_flags, build_command, free_por
 from database import Database
 from guard import atomic
 from legacy import import_hypotheses,hypothesis
-ROOT=pathlib.Path(__file__).resolve().parent; P=pathlib.Path; VERSION='0.1.6'; TZ=ZoneInfo('Europe/Amsterdam')
+ROOT=pathlib.Path(__file__).resolve().parent; P=pathlib.Path; VERSION='0.1.7'; TZ=ZoneInfo('Europe/Amsterdam')
 SCREEN_TOKENS=512; GEN=64; PROTOCOL='native-sse-cold512-gen64-v6-evidence-log4'; CLEANUP=55; INTERRUPTED=False
+MIN_SESSION_SECONDS=CLEANUP+60+18  # minimum reference allowance + isolation-probe allowance + cleanup
 
 def note(s): ui.note(s)
 def handle(sig,frame):
@@ -29,7 +30,7 @@ def parse():
     p.add_argument('--output',type=P,default=P('~/ai/autotuner-results').expanduser())
     p.add_argument('--context',type=int,default=524288,help='Fixed context, never reduced automatically')
     p.add_argument('--minutes',type=float,default=None,help='Wall budget, maximum 45 minutes incl. setup/report')
-    p.add_argument('--deadline',default='21:45',help='Earlier same-day Europe/Amsterdam cutoff HH:MM')
+    p.add_argument('--deadline',default=None,help='Optional absolute stop: HH:MM today (Europe/Amsterdam), or ISO 8601 date/time with UTC offset; never extends the session budget')
     p.add_argument('--cpu-only',action='store_true',help='Do not probe or test GPU offloading')
     p.add_argument('--seed',type=int,default=74123)
     p.add_argument('--kv-cache',choices=['q8_0','f16'],default='q8_0',help='Reference K/V precision; F16 uses a separate protocol signature')
@@ -45,18 +46,92 @@ def parse():
     p.add_argument('--list-models',action='store_true',help='Only list local candidates')
     return p.parse_args()
 
+def absolute_cutoff(value,wall):
+    """Optional explicit cutoff. A past clock time never rolls over silently."""
+    if value is None: return None
+    if not isinstance(value,str): raise ValueError('Invalid absolute stop time')
+    now=dt.datetime.fromtimestamp(wall,TZ)
+    if re.fullmatch(r'\d{2}:\d{2}',value):
+        try:
+            h,m=map(int,value.split(':')); local=now.replace(hour=h,minute=m,second=0,microsecond=0,fold=0)
+        except ValueError: raise ValueError('--deadline must be a valid HH:MM or ISO 8601 date/time with UTC offset')
+        # At a clock change, require an unambiguous offset-bearing timestamp.
+        alternative=local.replace(fold=1)
+        if (alternative.utcoffset()!=local.utcoffset()
+                or dt.datetime.fromtimestamp(local.timestamp(),TZ).replace(tzinfo=None)!=local.replace(tzinfo=None)):
+            raise ValueError('Ambiguous or nonexistent local stop time; use ISO 8601 with explicit UTC offset')
+        return local
+    try:
+        local=dt.datetime.fromisoformat(value)
+        if local.tzinfo is None or local.utcoffset() is None: raise ValueError()
+        return local.astimezone(TZ)
+    except (ValueError,TypeError,OverflowError):
+        raise ValueError('--deadline must be HH:MM today or ISO 8601 date/time with UTC offset')
+
 def budget(a):
-    start=time.monotonic(); wall=time.time(); now=dt.datetime.now(TZ)
+    start=time.monotonic(); wall=time.time()
     minutes=a.minutes if a.minutes is not None else (10 if a.mode=='quick' else 45)
     if not 0<minutes<=45: raise ValueError('--minutes must be >0 and <=45')
     if not 524288<=a.context<=4_194_304: raise ValueError('Context buiten ondersteunde invoergrens')
     if not 0<=a.extra_reserve_gib<=1024: raise ValueError('Ongeldige RAM-reserve')
-    try: h,m=map(int,a.deadline.split(':')); local=now.replace(hour=h,minute=m,second=0,microsecond=0)
-    except (ValueError,TypeError): raise ValueError('--deadline must be HH:MM')
-    cutoff=min(local,now.replace(hour=21,minute=45,second=0,microsecond=0))
-    seconds=max(0,min(minutes*60,cutoff.timestamp()-wall))
-    # No new inference after the reserved cleanup/report window.
-    return start,start+seconds,wall+seconds,cutoff.isoformat(),minutes
+    cutoff=absolute_cutoff(a.deadline,wall)
+    seconds=minutes*60
+    if cutoff is not None: seconds=max(0,min(seconds,cutoff.timestamp()-wall))
+    # Both absolute and monotonic endpoints remain binding; cleanup is still
+    # subtracted from the deadline passed to each independent watchdog.
+    return start,start+seconds,wall+seconds,cutoff.isoformat() if cutoff else None,minutes
+
+def timing_args(minutes,deadline):
+    args=[]
+    if minutes is not None: args+=['--minutes',str(minutes)]
+    if deadline is not None: args+=['--deadline',deadline]
+    return args
+
+def available_session(a,mode,minutes,deadline):
+    settings=argparse.Namespace(**dict(vars(a),mode=mode,minutes=minutes,deadline=deadline))
+    start,end,wall,_,_=budget(settings)
+    return min(end-start,wall-time.time())
+
+def guided_session_choice(a):
+    """A fresh relative budget starts only when the benchmark child launches."""
+    deadline=a.deadline
+    while True:
+        quick=a.minutes if a.minutes is not None else 10
+        adaptive=a.minutes if a.minutes is not None else 45
+        options={'2':('quick',quick),'3':('adaptive',adaptive)}
+        eligible={k:(mode,minutes) for k,(mode,minutes) in options.items()
+                  if available_session(a,mode,minutes,deadline)>=MIN_SESSION_SECONDS}
+        custom_available=available_session(a,'adaptive',45,deadline)>=MIN_SESSION_SECONDS
+        note('Session duration includes execution setup and cleanup; max 45 minutes.')
+        note('Absolute stop: '+(deadline or 'none (relative budget only)'))
+        note('  1. Finish without inference (default)')
+        for k,(mode,minutes) in eligible.items():
+            effective=max(0,available_session(a,mode,minutes,deadline))
+            note(f'  {k}. {mode.capitalize()} benchmark (up to {minutes:g} min; currently {effective/60:.1f} min available)')
+        if custom_available: note('  4. Adaptive benchmark with a custom duration (up to 45 minutes)')
+        else: note('  Insufficient execution time for any benchmark; no model will load.')
+        note('  D. Set/change optional absolute stop time')
+        choice=input('Choice [1]: ').strip().lower()
+        if choice in ('','1','q'): return None
+        if choice=='d':
+            value=input('Stop today at HH:MM, ISO date/time with offset, or Enter for no absolute stop: ').strip()
+            try: selected_cutoff=absolute_cutoff(value or None,time.time())
+            except ValueError as exc: note(str(exc)); continue
+            deadline=selected_cutoff.isoformat() if selected_cutoff is not None else None
+            continue
+        if choice=='4' and custom_available:
+            try: minutes=float(input('Maximum execution duration in minutes (0 < minutes <= 45): ').strip())
+            except ValueError: note('Enter a numeric duration.'); continue
+            mode='adaptive'
+        elif choice in eligible: mode,minutes=eligible[choice]
+        else:
+            note('Choose an available option.'); continue
+        try: remaining=available_session(a,mode,minutes,deadline)
+        except ValueError as exc: note(str(exc)); continue
+        if remaining<MIN_SESSION_SECONDS:
+            note('Insufficient time now for setup, a reference and cleanup; no benchmark started.')
+            continue
+        return mode,minutes,deadline
 
 def server_candidates():
     """Find existing executables in bounded conventional locations, without installation."""
@@ -139,6 +214,10 @@ def guided_start(a):
     if a.legacy_root or a.reference_config or a.replay_config:
         note('Advanced import/reference/replay options require an explicit mode. Guided setup does not import historical benchmarks.')
         return 2
+    # Freeze a same-day clock choice at setup entry so midnight cannot silently
+    # move an explicitly authorized stop to the next day.
+    cutoff=absolute_cutoff(a.deadline,time.time())
+    if cutoff is not None: a.deadline=cutoff.isoformat()
     budget(a)
     note('Autoference '+VERSION+' — guided local setup')
     note('No downloads or model loading during the plan. Context and precision stay fixed.')
@@ -168,14 +247,13 @@ def guided_start(a):
     out=a.output.expanduser().resolve(); out.mkdir(mode=0o700,parents=True,exist_ok=True)
     plan_out=out/('guided-plan-'+secrets.token_hex(6)); plan_out.mkdir(mode=0o700)
     common=['--server',str(server),'--model',str(model),'--context',str(a.context),'--kv-cache',a.kv_cache,
-            '--seed',str(a.seed),'--optimizer',a.optimizer,'--deadline',a.deadline,'--extra-reserve-gib',str(a.extra_reserve_gib)]
+            '--seed',str(a.seed),'--optimizer',a.optimizer,'--extra-reserve-gib',str(a.extra_reserve_gib)]
     common+=['--primary-reference',getattr(a,'primary_reference','auto'),'--dashboard',getattr(a,'dashboard','auto')]
     if a.cpu_only: common.append('--cpu-only')
-    if a.minutes is not None: common+=['--minutes',str(a.minutes)]
     for root in a.model_root: common+=['--model-root',str(root)]
     command=[sys.executable,str(ROOT/'autotune.py')]
     note(f'Context: {a.context:,} tokens; K/V precision: {a.kv_cache}. Running inspection only.')
-    completed=subprocess.run(command+['plan-only','--output',str(plan_out)]+common)
+    completed=subprocess.run(command+['plan-only','--output',str(plan_out)]+common+timing_args(a.minutes,a.deadline))
     manifests=list(plan_out.glob('*/manifest.json'))
     if completed.returncode or len(manifests)!=1:
         note('Inspection did not complete successfully. No benchmark was started. Reports: '+str(plan_out))
@@ -194,17 +272,12 @@ def guided_start(a):
         # The adaptive child will repeat admission on live resource telemetry.
         common[common.index('--primary-reference')+1]=primary['id']
     note('Static plan passed. Runtime memory and isolation checks will run again before loading.')
-    note('  1. Finish without inference (default)')
-    note('  2. Quick benchmark (up to 10 minutes by default)')
-    note('  3. Adaptive benchmark (up to 45 minutes by default)')
-    while True:
-        choice=input('Choice [1]: ').strip()
-        if choice in ('','1','q','Q'): return 0
-        if choice in ('2','3'): break
-        note('Enter 1, 2 or 3.')
-    mode='quick' if choice=='2' else 'adaptive'
+
+    choice=guided_session_choice(a)
+    if choice is None: return 0
+    mode,minutes,deadline=choice
     if getattr(a,'retry_instrumentation',None): common+=['--retry-instrumentation',a.retry_instrumentation]
-    return subprocess.run(command+[mode,'--output',str(out)]+common).returncode
+    return subprocess.run(command+[mode,'--output',str(out)]+common+timing_args(minutes,deadline)).returncode
 
 
 def filehash(path,deadline):
@@ -786,14 +859,15 @@ def main():
     try: fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
     except BlockingIOError: note('Andere autotuner-sessie actief; niets gestart.'); return 2
     rid=dt.datetime.now(TZ).strftime('%Y%m%d-%H%M%S')+'-'+secrets.token_hex(4); run=output/rid; run.mkdir(mode=0o700)
-    manifest={'version':VERSION,'protocol':PROTOCOL+'-'+a.kv_cache,'kv_cache':a.kv_cache,'mode':a.mode,'context':a.context,'minutes':minutes,'cutoff':cutoff,'seed':a.seed,'start':dt.datetime.now(TZ).isoformat(),'deadline_wall':dt.datetime.fromtimestamp(wall,TZ).isoformat(),'safety':{'reserve':'max(8 GiB,15% MemTotal) plus user extra reserve','cpu_max_c':85,'gpu_max_c':90,'swap_delta_bytes':64*M,'GTT_delta_bytes':G,'isolation':'systemd user transient service, verified cgroup v2; GPU memory not hard-capped'}}
+    manifest={'version':VERSION,'protocol':PROTOCOL+'-'+a.kv_cache,'kv_cache':a.kv_cache,'mode':a.mode,'context':a.context,'minutes':minutes,'cutoff':cutoff,'effective_budget_seconds':end-started,'cleanup_reserve_seconds':CLEANUP,'seed':a.seed,'start':dt.datetime.now(TZ).isoformat(),'deadline_wall':dt.datetime.fromtimestamp(wall,TZ).isoformat(),'safety':{'reserve':'max(8 GiB,15% MemTotal) plus user extra reserve','cpu_max_c':85,'gpu_max_c':90,'swap_delta_bytes':64*M,'GTT_delta_bytes':G,'isolation':'systemd user transient service, verified cgroup v2; GPU memory not hard-capped'}}
     db=None; signature=None; refkey=None; status='blocked'; reason=None; db_run=False
     dash=ui.start('off' if a.list_models else a.dashboard,started,end if a.mode!='plan-only' and not a.list_models else None)
     manifest['presentation']={'requested':a.dashboard,'mode':dash.initial_mode if dash else 'off','refresh_seconds':ui.INTERVAL if dash and dash.mode=='rich' else ui.TEXT_INTERVAL if dash else None,'scope':'local observation only; no extra inference requests'}
     try:
         if os.geteuid()==0 and a.mode!='plan-only' and not a.list_models: raise RuntimeError('Start als gewone ingelogde gebruiker, niet met sudo/root.')
-        if end-time.monotonic()<60 and a.mode!='plan-only' and not a.list_models: raise RuntimeError('Onvoldoende tijd vóór 21:45/deadline.')
+        if min(end-time.monotonic(),wall-time.time())<MIN_SESSION_SECONDS and a.mode!='plan-only' and not a.list_models: raise RuntimeError('Insufficient session time for isolation, a reference and the cleanup reserve; no model loaded.')
         scan_end=max(time.monotonic()+5,min(end-30,time.monotonic()+90)) if a.mode!='plan-only' and not a.list_models else time.monotonic()+90
+        inspection_end=scan_end if a.mode=='plan-only' or a.list_models else end
         ui.phase('discovery',detail='Discovering local model candidates')
         roots=model_roots(a)
         candidates,excluded=discover(roots,scan_end); manifest['model_candidates']=candidates; manifest['excluded_models']=excluded
@@ -806,7 +880,7 @@ def main():
         if active and a.mode!='plan-only': raise RuntimeError('Bestaande benchmark/inference/download actief. Er wordt niets gestopt of gestart: '+json.dumps(active,ensure_ascii=False))
         ui.phase('hardware','complete','Initial hardware inspection recorded')
         ui.phase('capabilities',detail='Reading local runtime help and version')
-        helptext=probe(binary,'--help',timeout=min(15,max(2,end-time.monotonic()))); (run/'llama-server-help.txt').write_text(helptext); version=probe(binary,'--version',timeout=min(12,max(2,end-time.monotonic()))); (run/'llama-server-version.txt').write_text(version); manifest['server_version']=version; ui.phase('capabilities','partial','Help and version read; device mapping pending'); ui.phase('hashing',detail='Hashing runtime binary'); manifest['server_sha256']=filehash(binary,scan_end); ui.phase('hashing','complete' if a.mode=='plan-only' else 'partial','Runtime binary hash recorded; model hashing follows if executing')
+        helptext=probe(binary,'--help',timeout=min(15,max(2,inspection_end-time.monotonic()))); (run/'llama-server-help.txt').write_text(helptext); version=probe(binary,'--version',timeout=min(12,max(2,inspection_end-time.monotonic()))); (run/'llama-server-version.txt').write_text(version); manifest['server_version']=version; ui.phase('capabilities','partial','Help and version read; device mapping pending'); ui.phase('hashing',detail='Hashing runtime binary'); manifest['server_sha256']=filehash(binary,scan_end); ui.phase('hashing','complete' if a.mode=='plan-only' else 'partial','Runtime binary hash recorded; model hashing follows if executing')
         # Catalog first; earlier measurements cannot define the initial search space.
         registry=register(helptext); atomic(run/'catalog.json',registry); require_flags(helptext)
         if a.model: selected=a.model.expanduser()
@@ -825,7 +899,7 @@ def main():
             if __import__('catalog').has(helptext,'--list-devices'):
                 try:
                     device_args=['--verbose','--list-devices'] if __import__('catalog').has(helptext,'--verbose') else '--list-devices'
-                    devices=probe(binary,device_args,timeout=min(12,max(2,end-time.monotonic()))); (run/'llama-server-devices.txt').write_text(devices); gpu=detect_device(devices,snapshot())
+                    devices=probe(binary,device_args,timeout=min(12,max(2,inspection_end-time.monotonic()))); (run/'llama-server-devices.txt').write_text(devices); gpu=detect_device(devices,snapshot())
                     if gpu and safety(snapshot(),gpu_pci=gpu['pci'],pre=True): gpu=None
                 except Exception as e: manifest['gpu_probe_warning']=str(e)
         manifest['safe_gpu']=gpu; cap=max(0,int(snap['mem_available']-reserve(snap)-a.extra_reserve_gib*G)); manifest['host_cap_initial']=cap

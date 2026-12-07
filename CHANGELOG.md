@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased 0.1.7 — Configurable session time budget
+
+- Remove the date-independent fixed 21:45 cutoff inherited from the initial local experiment requirement. Keep the 45-minute maximum and the default 10-minute quick mode.
+- Allow optional user-selected absolute stop times and custom guided durations; omit benchmark options when insufficient time remains and recheck before execution.
+- Keep independent monotonic and wall-clock watchdog deadlines, 55-second cleanup reserve, isolation and all resource thresholds. Record the effective budget; distinguish an exhausted execution budget from read-only inspection. No workload or optimizer change.
+
+
 ## Unreleased 0.1.6 — Live research dashboard
 
 - Add a separate bounded presentation layer, optional Rich terminal view, plain-text fallback and explicit disable mode; never install dependencies during execution.
