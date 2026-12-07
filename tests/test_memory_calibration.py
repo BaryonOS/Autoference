@@ -1,7 +1,7 @@
 """Synthetic evidence only: missing data cannot become calibrated limits."""
 import unittest
 from unittest.mock import patch
-from memory_calibration import peaks,compare
+from memory_calibration import peaks,compare,admission_summary
 
 class CalibrationTests(unittest.TestCase):
     def test_peak_is_not_last_sample_and_categories_overlap(self):
@@ -32,3 +32,32 @@ class CalibrationTests(unittest.TestCase):
         p=peaks([{'gpus':[{'pci':'a','vram_used':100},{'pci':'b','vram_used':999,'gtt_used':20}]}],'a')
         self.assertEqual(p['mapped_gpu_sampled_device_total_peak_bytes']['vram_used'],100)
         self.assertIsNone(p['mapped_gpu_sampled_device_total_peak_bytes']['gtt_used'])
+
+    def test_verified_nested_runtime_cache_evidence_and_temperature(self):
+        row={'id':1,'status':'ok','config':{'gpu_layers':0},'data':{
+            'evidence':{'qwen4exp_allocations':{'verified':True,'caches':{'target_regular':
+                {'k_bytes':10,'v_bytes':20,'host_buffer_bytes':30,'gpu_buffer_bytes':0}},
+                'recurrent_host_buffer_bytes':7,'recurrent_gpu_buffer_bytes':0,
+                'compute_allocations':[{'host_bytes':60,'device_bytes':0}]}}}}
+        with patch('memory_calibration.valid_screen_observation',return_value=True):
+            result=compare(row,[{'gpus':[{'pci':'0000:01:00.0','vram_used':99}],
+                'temps':{'amdgpu|/sys/devices/0000:01:00.0|edge':40}}],'0000:01:00.0')
+        self.assertEqual(result['verified_logged_cache_buffer_bytes']['target_regular']['host_buffer_bytes'],30)
+        self.assertEqual(result['verified_logged_cache_buffer_bytes']['recurrent']['host_buffer_bytes'],7)
+        self.assertEqual(result['verified_logged_cache_buffer_bytes']['compute_allocations'][0]['host_bytes'],60)
+        self.assertEqual(result['observed']['counts']['mapped_gpu_temperature'],1)
+        self.assertEqual(result['observed']['mapped_gpu_sampled_max_temperature_c'],40)
+        self.assertIsNone(result['observed']['mapped_gpu_sampled_device_total_peak_bytes']['vram_used'])
+
+    def test_static_audit_keeps_mtp_and_gpu_separate(self):
+        def candidate(gpu,mtp,host,vram,admitted):
+            return {'config':{'gpu_layers':gpu,'speculative':'draft-mtp' if mtp else 'none'},
+                    'admissible':admitted,'allocation':{'host_bytes':host,'host_budget_bytes':100,
+                     'vram_bytes':vram,'vram_budget_bytes':20},'reason':'fixture'}
+        out=admission_summary({'candidates':[candidate(0,False,90,0,True),
+            candidate(0,True,110,0,False),candidate(1,False,108,22,False),
+            candidate(1,False,101,21,False)]})['groups']
+        self.assertEqual(out['cpu_no_mtp']['admitted'],1)
+        self.assertEqual(out['cpu_mtp']['nearest_blocked']['host_excess_bytes'],10)
+        self.assertEqual(out['gpu_no_mtp']['nearest_blocked']['vram_excess_bytes'],1)
+        self.assertNotIn('gpu_mtp',out)

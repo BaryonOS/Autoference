@@ -158,19 +158,25 @@ class DashboardTests(unittest.TestCase):
 
     def test_validated_dashboard_uses_report_gate(self):
         def row(i,k,gen,quality='pass'):
+            config={'speculative':'none','threads':i}
             m={'gen':gen,'prefill':20.,'ttft':.1,'wall':1.}
-            return {'id':i,'phase':'final','status':'ok','key':k,'config':{'speculative':'none'},
-                    'data':{'metrics':m,'final_metrics':m,'screen':[{},{}],'long':[{},{}],
-                            'quality':[{'status':quality}]*7,'spread':{},
+            def cold(n):
+                return dict(m,prompt_tokens=n,total_prompt_tokens=n,cached_tokens=0,
+                            generated_tokens=64,stream_token_count=64,token_ids_sha256='c'*64)
+            return {'id':i,'phase':'final','status':'ok','key':autotune.key(config),'config':config,
+                    'data':{'config':config,'metrics':m,'final_metrics':m,'screen':[cold(512),cold(512)],
+                            'long':[cold(2048),cold(8192)],
+                            'quality':[{'name':name,'status':quality} for name in autotune.sched.QUALITY_NAMES],
+                            'spread':{'gen':[gen,gen],'prefill':[20.,20.]},
                             'guard':{'state':'stopped','supervisor_valid':True,'cleanup_confirmed':True,'watchdog_returncode':0},
                             'evidence':{'context_verified':True,'gpu_placement_verified':True,
                                         'kv_precision_log_evidence':True,'kv_placement_verified':True}}}
         ref=row(1,'ref',10.); bad=row(2,'bad',999.,'not_run'); good=row(3,'good',12.)
         d=self.make()
         with mock.patch.object(ui,'ACTIVE',d):
-            autotune.display_validated([bad],'ref')
+            autotune.display_validated([bad],ref['key'])
             self.assertFalse(d.state['validated'])
-            autotune.display_validated([ref,bad,good],'ref')
+            autotune.display_validated([ref,bad,good],ref['key'])
         self.assertEqual(d.state['validated']['gen']['id'],3)
         self.assertEqual(d.state['final_reference']['id'],1)
         self.assertFalse(d.state['best'])
