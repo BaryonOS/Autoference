@@ -104,8 +104,18 @@ def render_brand(prefs,width=80,progress=1.):
     size=20 if width<110 else 28
     grid,colors=brand_geometry(size);grid=frame_grid(size,progress)
     out=Text()
-    text_rows={size//4-2:("BaryonOS","bold"),size//4:("Autoference","bold"),
-               size//4+1:("Autonomous Inference Research","")}
+    # Reserve navigation, content borders, padding and the scrollbar.
+    # Wrap the wordmark's subtitle explicitly, not the sampled image rows.
+    available=max(20,width-(24 if width<110 else 28)-7)
+    stacked=available<size+2+len("Autonomous Inference")
+    text_rows={} if stacked else {size//4-2:("BaryonOS","bold"),
+                                  size//4:("Autoference","bold")}
+    if not stacked:
+        if available>=size+2+len("Autonomous Inference Research"):
+            text_rows[size//4+1]=("Autonomous Inference Research","")
+        else:
+            text_rows[size//4+1]=("Autonomous Inference","")
+            text_rows[size//4+2]=("Research","")
     for y in range(0,size,2):
         for x in range(size):
             top,bottom=grid[y][x],grid[y+1][x]
@@ -119,6 +129,9 @@ def render_brand(prefs,width=80,progress=1.):
         if y//2 in text_rows:
             text,style=text_rows[y//2];out.append("  "+text,style=style)
         if y<size-2:out.append("\n")
+    if stacked:
+        out.append("\nBaryonOS\nAutoference",style="bold")
+        out.append("\nAutonomous Inference\nResearch")
     return out
 
 def prepare_graphic(mode):

@@ -19,6 +19,12 @@ class TestBrand(unittest.TestCase):
         if importlib.util.find_spec("rich") is not None:
             self.assertIn("BaryonOS",render_brand(Preferences(ascii_only=True)).plain)
             self.assertIn("Autoference",render_brand(Preferences(theme="contrast")).plain)
+            for width in (80,120,160,240):
+                available=width-(24 if width<110 else 28)-7
+                for progress in (0.,.5,1.):
+                    rows=render_brand(Preferences(),width,progress).plain.splitlines()
+                    self.assertTrue(all(len(row)<=available for row in rows), (width,rows))
+                    self.assertIn("Research","\n".join(rows))
 
     def test_local_preferences(self):
         with tempfile.TemporaryDirectory() as d:
