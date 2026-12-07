@@ -393,7 +393,13 @@ def render_lines(state,observed,now,wall_now,width=100,compact=False):
         previous=state['last_request']; m=previous['native']
         lines.append(f"Latest request timings (provisional): gen {fmt(m.get('gen'),' t/s')} | prefill {fmt(m.get('prefill'),' t/s')} | TTFT {fmt(m.get('ttft'),' s',3)}")
     q=state.get('quality')
-    if q: lines.append(f"Quality smoke checks: {q.get('done',0)}/7 recorded | pass {q.get('passed',0)} | {clean(q.get('label',''))}")
+    if q and not state.get('session_end'): lines.append(f"Quality smoke checks: {q.get('done',0)}/7 recorded | pass {q.get('passed',0)} | {clean(q.get('label',''))}")
+    qualification=state.get('qualification')
+    if qualification and not state.get('session_end'):
+        lines.append(f"Final qualification #{qualification['id']}: {qualification['status']} | {qualification.get('counts',{})}")
+    summary=state.get('qualification_summary')
+    if summary:
+        lines.append(f"Final qualification: {summary['qualified']} qualified | {summary['incomplete']} incomplete | {summary['failed']} failed; exploration ended: {summary.get('exploration_end_reason') or 'not reached'}")
     counts=state['counts']
     lines.append(f"Experiments completed {state['completed']} | successful {counts.get('ok',0)} | rejected {counts.get('skipped',0)} | unsafe {counts.get('unsafe',0)} | timeout {counts.get('timeout',0)} | other {sum(v for k,v in counts.items() if k not in ('ok','skipped','unsafe','timeout'))}")
     ref=state.get('reference')

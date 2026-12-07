@@ -295,7 +295,8 @@ class Server:
         out=[]
         for name,p,expected in tests:
             if ui.enabled(): ui.emit('quality',done=len(out),passed=sum(x['status']=='pass' for x in out),label='Checking '+name)
-            if time.monotonic()+12>deadline: out.append({'name':name,'status':'not_run'}); continue
+            if time.monotonic()+12>deadline: out.append({'name':name,'status':'not_run','reason':'Insufficient remaining quality-stage allowance','remaining_seconds':max(0.,deadline-time.monotonic())}); continue
+            qstart=time.monotonic(); qremaining=max(0.,deadline-qstart)
             try:
                 j=self.request('/v1/chat/completions',{'messages':[{'role':'user','content':p}],'temperature':0,'seed':74123,'max_tokens':384,'stream':False},limit=min(100,max(1,deadline-time.monotonic())))
                 c=j['choices'][0]; msg=c['message']; text=msg.get('content') or ''; clean=text.strip().strip('`').strip()
@@ -306,15 +307,20 @@ class Server:
                 if name=='recall': passed=passed and (j.get('usage') or {}).get('prompt_tokens',0)>=1000
                 out.append({'name':name,'status':'pass' if passed else 'fail','finish_reason':c.get('finish_reason'),'usage':j.get('usage'),'output':text[:1000],'reasoning_present':bool(msg.get('reasoning_content'))})
             except Exception as e: out.append({'name':name,'status':'error','error':str(e)[:500]}); self.guard.assert_running()
+            finally:
+                if out and out[-1].get('name')==name: out[-1].update(elapsed_seconds=time.monotonic()-qstart,remaining_seconds_at_start=qremaining)
         # Tool use only inspected, never executed. Optional API support is reported separately.
         if ui.enabled(): ui.emit('quality',done=len(out),passed=sum(x['status']=='pass' for x in out),label='Checking tool-use response')
         if time.monotonic()+15<deadline:
+            qstart=time.monotonic(); qremaining=max(0.,deadline-qstart)
             try:
                 j=self.request('/v1/chat/completions',{'messages':[{'role':'user','content':'Call get_value with key alpha. Do not invent a result.'}],'tools':[{'type':'function','function':{'name':'get_value','description':'Get a value','parameters':{'type':'object','properties':{'key':{'type':'string'}},'required':['key']}}}],'tool_choice':'auto','temperature':0,'seed':74123,'max_tokens':384},limit=min(90,max(1,deadline-time.monotonic())))
                 calls=j['choices'][0]['message'].get('tool_calls') or []; ok=any(x['function']['name']=='get_value' and json.loads(x['function']['arguments'])=={'key':'alpha'} for x in calls)
                 ok=ok and j['choices'][0].get('finish_reason') in ('stop','tool_calls'); out.append({'name':'tool_use','status':'pass' if ok else 'fail','calls':calls})
             except Exception as e: out.append({'name':'tool_use','status':'error','error':str(e)[:500]}); self.guard.assert_running()
-        else: out.append({'name':'tool_use','status':'not_run'})
+            finally:
+                if out and out[-1].get('name')=='tool_use': out[-1].update(elapsed_seconds=time.monotonic()-qstart,remaining_seconds_at_start=qremaining)
+        else: out.append({'name':'tool_use','status':'not_run','reason':'Insufficient remaining quality-stage allowance','remaining_seconds':max(0.,deadline-time.monotonic())})
         if ui.enabled(): ui.emit('quality',done=len(out),passed=sum(x['status']=='pass' for x in out),label='Smoke-check records complete; final qualification pending')
         return out
 

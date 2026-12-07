@@ -43,3 +43,7 @@ The [instrumentation correction](../../docs/architecture/runtime-evidence-v015.m
 ## Session scheduling correction (0.1.7)
 
 The initial same-day 21:45 local cutoff described above was specific to the original experiment. From 0.1.7, the 45-minute maximum execution budget remains, with an optional earlier user-selected absolute stop and unchanged independent watchdog deadlines and 55-second cleanup reserve. The effective budget and cutoff are recorded in each manifest. The scheduling correction does not change the v6 workload/evidence protocol, physical admission thresholds, optimizer or interpretation of previous records. No physical benchmark is asserted.
+
+## Validation scheduling revision (0.1.8)
+
+The [workload-aware scheduling correction](../../docs/architecture/validation-scheduling-v018.md) changes the allocation of authorized time, not the v6 measurement workload or the qualification criteria. The scheduling revision participates in the resume signature. Incomplete prior experiments remain unqualified; no predecessor results are imported.

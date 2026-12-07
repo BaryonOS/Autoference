@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased 0.1.8 — Workload-aware final validation
+
+- Estimate full final-validation cost from measured initialization, requests, individual quality stages and cleanup; retain conservative priors for unknown stages.
+- Prioritize complete independent reference and finalist validation, with explicit budget decisions and narrowly bounded incomplete-work retries. Preserve every original experiment and the existing scientific gates.
+- Distinguish qualified, incomplete and failed finals; record stage timing, reasons and exploration termination. No physical result or historical import is claimed.
+
+
 ## Unreleased 0.1.7 — Configurable session time budget
 
 - Remove the date-independent fixed 21:45 cutoff inherited from the initial local experiment requirement. Keep the 45-minute maximum and the default 10-minute quick mode.
