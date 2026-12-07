@@ -38,7 +38,7 @@ def main(argv=None):
         # address a process other than this owned worker. The existing engine
         # handles interruption and the independent watchdog retains authority.
         try:
-            while sys.stdin.buffer.read(1): pass
+            while os.read(0,1): pass
         except OSError: pass
         if finished.is_set(): return
         autotune.INTERRUPTED=True

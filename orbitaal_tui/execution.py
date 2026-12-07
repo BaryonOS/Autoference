@@ -127,6 +127,7 @@ class Request:
                          f"Optimizer: {self.optimizer}; seed: {self.seed}",f"Output: {self.output}",
                          f"Resume run: {self.resume_run or 'not selected'}",
                          f"Resume campaign: {self.resume_campaign or 'not selected'}",
+                         ("Resume source: all compatible local observations (explicit opt-in)" if self.mode=="resume" and not (self.resume_run or self.resume_campaign) else "Resume scope: selected source or fresh session"),
                          "Compatibility is checked by the engine; static admission is not a safety guarantee."))
 
 @dataclass(frozen=True)
@@ -166,7 +167,7 @@ class OwnedWorker:
         self.path=Path(self.private.name)/"snapshot.json"
         self.session=secrets.token_hex(16)
         self.snapshot=None; self.stop_requested=False
-        self.notes=collections.deque(maxlen=64)
+        self.notes=()
         cmd=[sys.executable,"-m","orbitaal_tui.worker","--snapshot",str(self.path),"--session",self.session,"--",*engine_args]
         try:
             self.process=subprocess.Popen(cmd,cwd=ROOT,env=env,stdin=subprocess.PIPE,stdout=subprocess.PIPE,
@@ -182,7 +183,7 @@ class OwnedWorker:
                 chunk=self.process.stdout.read(4096)
                 if not chunk: break
                 for line in chunk.decode("utf-8",errors="replace").splitlines():
-                    self.notes.append(safe_text(line,500))
+                    self.notes=(self.notes+(safe_text(line,500),))[-64:]
         except (OSError,ValueError): pass
         finally:
             self.process.stdout.close()

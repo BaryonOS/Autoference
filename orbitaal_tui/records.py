@@ -60,6 +60,18 @@ class Records:
             + " AND ".join(where) + f" ORDER BY id {order} LIMIT ? OFFSET ?", (*args,*page))
         return rows[:PAGE_SIZE], len(rows) > PAGE_SIZE
 
+    def campaigns(self, search="", offset=0, newest=True):
+        order,page=self._paging(offset,newest)
+        s="%"+str(search)[:160]+"%"
+        try:
+            rows=self._query("SELECT id, substr(measurement_signature,1,128) AS signature, created "
+                             "FROM research_campaigns WHERE id LIKE ? OR measurement_signature LIKE ? "
+                             f"ORDER BY created {order}, id {order} LIMIT ? OFFSET ?",(s,s,*page))
+        except sqlite3.OperationalError as exc:
+            if "no such table: research_campaigns" in str(exc): return [],False
+            raise
+        return rows[:PAGE_SIZE],len(rows)>PAGE_SIZE
+
     def detail(self, kind, identity):
         if kind == "runs":
             sql = ("SELECT id, signature, started, ended, status, substr(metadata,1,?) AS metadata, "

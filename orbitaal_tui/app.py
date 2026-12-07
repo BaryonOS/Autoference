@@ -1,13 +1,10 @@
-"""Optional Textual application: read-only local browsing and synthetic replay.
-
-No research subprocess, guard, engine configuration, or write-capable store is
-owned by this slice. Unsupported execution commands report that fact.
-"""
+"""Orbitaal application: guarded CLI ownership, local observation and research browsing."""
 from dataclasses import replace
 from datetime import datetime
 import json
 from pathlib import Path
 import sqlite3
+import time
 
 from rich.text import Text
 from textual import on
@@ -22,37 +19,35 @@ from textual.widgets.option_list import Option
 from .core import Preferences, TOKENS, safe_text, safe_lines, status_label, budget_fraction
 from .records import PAGE_SIZE, DETAIL_LIMIT
 from .demo import replay
+from .execution import Controller
+from .setup import ResearchSetup, ConfirmDialog
+from .workspace import panels, demo_frame
 
 ROUTES=(
     ("home","Main menu","/home",True),
-    ("start","Start research","/start",False),
-    ("resume","Resume research","/resume",False),
+    ("start","Start research","/start",True),
+    ("resume","Resume research","/resume",True),
     ("status","Research dashboard","/status",True),
     ("experiments","Experiment explorer","/experiments",True),
     ("results","Research results","/results",True),
+    ("events","Event inspector","/events",True),
     ("hardware","Hardware & capabilities","/hardware",True),
-    ("models","Model selection","/models",False),
+    ("models","Model selection","/models",True),
     ("knowledge","Local research knowledge","/knowledge",True),
     ("methodology","Research methodology","/methodology",True),
     ("settings","Settings","/settings",True),
     ("documentation","Documentation","/help",True),
     ("about","About Autoference","/about",True),
-    ("stop","Stop research","/stop",False),
+    ("stop","Stop research","/stop",True),
     ("exit","Exit","/exit",True),
 )
 ROUTE_MAP={item[0]:item for item in ROUTES}
-NAV_LABELS={"home":"Main menu","start":"Start [n/a]","resume":"Resume [n/a]","status":"Dashboard",
-            "experiments":"Experiments","results":"Results","hardware":"Hardware","models":"Models [n/a]",
+NAV_LABELS={"home":"Main menu","start":"Start research","resume":"Resume research","status":"Dashboard",
+            "experiments":"Experiments","results":"Results","events":"Events","hardware":"Hardware","models":"Models",
             "knowledge":"Local knowledge","methodology":"Methodology","settings":"Settings",
-            "documentation":"Documentation","about":"About Autoference","stop":"Stop [n/a]","exit":"Exit"}
+            "documentation":"Documentation","about":"About Autoference","stop":"Stop research","exit":"Exit"}
 RECORD_ROUTES={"experiments","results","knowledge"}
 PHASES=("discovery","hardware","capabilities","metadata","hashing","planning","isolation","reference","exploration","final","report")
-UNAVAILABLE={
-    "start":"Guarded interactive execution is not connected in this review slice. Use the existing Autoference CLI; no process has started.",
-    "resume":"Resume must use the engine's compatibility and provenance checks. This browser does not authorize or start a resumed session.",
-    "models":"Model discovery and structured selection are not connected in this slice. The existing CLI remains the discovery authority.",
-    "stop":"This read-only application owns no research process and cannot signal one. Use the existing research process's controlled cancellation route.",
-}
 ROOT=Path(__file__).resolve().parents[1]
 
 def time_label(value):
@@ -121,7 +116,8 @@ class OrbitaalApp(App):
         Binding("ctrl+p","palette","Commands"),
         Binding("ctrl+shift+p","palette","Commands",show=False),
         Binding("f1","help","Help"),
-        Binding("ctrl+q","quit","Exit"),
+        Binding("ctrl+q","request_exit","Exit",priority=True),
+        Binding("ctrl+c","request_stop","Stop",priority=True),
     ]
     CSS="""
     Screen { background: $background; color: $foreground; }
@@ -147,6 +143,13 @@ class OrbitaalApp(App):
     #settings-view { height: 1fr; padding: 1; background: $surface; border: solid $secondary; }
     #settings-view Button { width: 100%; margin-bottom: 1; }
     #dashboard { height: 1fr; }
+    #configuration { height: 1fr; background: $surface; border: solid $secondary; padding: 0 1; }
+    #event-view { height: 1fr; }
+    #event-list { width: 1fr; height: 1fr; border: solid $secondary; }
+    #event-detail { width: 1fr; height: 1fr; border: solid $secondary; padding: 0 1; }
+    Screen.narrow #event-view { layout: vertical; }
+    Screen.narrow #event-list { width: 100%; }
+    Screen.narrow #event-detail { width: 100%; }
     #dashboard-grid { height: auto; max-width: 190; grid-size: 3; grid-columns: 1fr 1fr 1fr; grid-rows: auto; grid-gutter: 1; }
     .instrument { height: auto; min-height: 3; background: $surface; border: solid $secondary; padding: 0 1; }
     #notice { height: 1; background: $panel; color: $foreground; padding: 0 1; }
@@ -161,7 +164,7 @@ class OrbitaalApp(App):
     Screen.compact #nav-title { height: 1; }
     Screen.compact #dashboard-grid { grid-gutter: 0 1; }
     """
-    def __init__(self,records,prefs=None,*,demo=False,demo_state="active"):
+    def __init__(self,records,prefs=None,*,demo=False,demo_state="active",controller=None):
         super().__init__()
         self.records=records
         self.prefs=prefs or Preferences()
@@ -173,6 +176,12 @@ class OrbitaalApp(App):
         self.more=False
         self._filter=""
         self._record_kind="experiments"
+        self.controller=controller if controller is not None else Controller()
+        self.exit_when_done=False
+        self._dashboard_key=None
+        self._inspection_finished=False
+        self._main_screen=None
+        self._events={}
 
     def compose(self)->ComposeResult:
         yield Static(id="brand",markup=False)
@@ -199,6 +208,11 @@ class OrbitaalApp(App):
                     with Grid(id="dashboard-grid"):
                         for panel in ("overview","experiment","telemetry","pipeline","performance","strategy","events"):
                             yield Static(id=panel,classes="instrument",markup=False)
+                yield ResearchSetup(id="configuration",classes="hidden")
+                with Horizontal(id="event-view",classes="hidden"):
+                    yield OptionList(id="event-list",compact=True)
+                    with VerticalScroll(id="event-detail"):
+                        yield Static("Select an event to inspect.",id="event-content",markup=False)
                 with VerticalScroll(id="settings-view",classes="hidden"):
                     yield Static(id="settings-summary",markup=False)
                     yield Button("Cycle theme: dark / light / contrast",id="theme-cycle")
@@ -229,14 +243,17 @@ class OrbitaalApp(App):
                                "block-cursor-blurred-foreground":p["text"],
                                "block-cursor-blurred-background":p["raised"],
                                "footer-key-foreground":p["silver"]}))
+        self._main_screen=self.screen
         self.apply_preferences()
         self.open_route("home")
         self.query_one("#nav",OptionList).focus()
         self._resize(self.size.width)
+        if not self.demo: self.set_interval(.5,self.poll_controller)
 
     def _resize(self,width):
-        self.screen.set_class(width<110,"narrow")
-        self.screen.set_class(110<=width<150,"standard")
+        screen=self._main_screen or self.screen
+        screen.set_class(width<110,"narrow")
+        screen.set_class(110<=width<150,"standard")
 
     def on_resize(self,event):
         self._resize(event.size.width)
@@ -247,12 +264,12 @@ class OrbitaalApp(App):
         brand=Text()
         brand.append("BaryonOS  /  Autoference",style="bold")
         brand.append("\nAutonomous Inference Research")
-        brand.append("\nSIMULATED · no empirical research" if self.demo else "\nLOCAL · read-only research workspace")
+        brand.append("\nSIMULATED · no empirical research" if self.demo else "\nLOCAL · guarded research workspace")
         self.query_one("#brand",Static).update(brand)
-        self.query_one("#notice",Static).update("SIMULATED | Ctrl+P: commands | F1: help | Ctrl+Q: exit" if self.demo else "This device | Read only | Ctrl+P: commands | Ctrl+Q: exit")
+        self.query_one("#notice",Static).update("SIMULATED | Ctrl+P: commands | F1: help | Ctrl+Q: exit" if self.demo else "This device | Ctrl+P: commands | Ctrl+C: stop | Ctrl+Q: exit")
 
     def show(self,view):
-        for name in ("text-view","record-view","dashboard","settings-view"):
+        for name in ("text-view","record-view","dashboard","settings-view","configuration","event-view"):
             self.query_one("#"+name).set_class(name!=view,"hidden")
 
     def message(self,text):
@@ -273,26 +290,33 @@ class OrbitaalApp(App):
     def open_route(self,route):
         if route not in ROUTE_MAP: return
         if route=="exit":
-            self.exit(); return
+            self.action_request_exit(); return
+        if route=="stop":
+            self.action_request_stop(); return
+        if route in {"start","resume","models"} and self.controller.active and not self.demo:
+            self.open_route("status"); return
         self.route=route
         self.sync_navigation()
         self.query_one("#route-title",Static).update(("> " if self.prefs.ascii_only else "▎ ")+ROUTE_MAP[route][1])
-        if route in UNAVAILABLE:
-            self.message("Unavailable in this application slice\n\n"+UNAVAILABLE[route]); return
         if route=="home":
             self.message("LOCAL RESEARCH WORKSPACE\n\n"
                          "Browse sessions, experiments and recorded results.\n"
                          "Arrows + Enter: navigate. Ctrl+P: commands.\n\n"
-                         "Read only: no inference process is owned.\n"
-                         "Start, resume and stop remain in the guarded CLI.\n\n"
-                         "Original logo source pending; see About.")
+                         "Choose Start research to discover and configure a local engine.\n"
+                         "A static inspection and explicit authorization precede execution.\n\n"
+                         "The independent watchdog and existing CLI retain safety authority.")
+        elif route in {"start","resume","models"}:
+            self.show("configuration")
+            self.query_one(ResearchSetup).begin(route)
+        elif route=="events":
+            self.show("event-view"); self.load_events()
         elif route in RECORD_ROUTES:
             self.offset=0; self._filter=""
             self.show("record-view")
             self.query_one("#filter",Input).value=""
             self.load_records()
         elif route=="status":
-            self.show("dashboard"); self.load_dashboard()
+            self.show("dashboard"); self._dashboard_key=None; self.load_dashboard()
         elif route=="settings":
             self.show("settings-view")
             self.settings_summary()
@@ -307,12 +331,12 @@ class OrbitaalApp(App):
                 self.message("Documentation is not present in this checkout.")
         elif route=="about":
             self.message("BaryonOS / Autoference\nAutonomous Inference Research\n\n"
-                         "Orbitaal TUI — first interactive review slice\n"
+                         "Orbitaal TUI — guarded local research workspace\n"
                          "Design source: ds-1.1 / Orbitaal v2 (upstream design proposal)\n"
                          "Source commit: "+TOKENS["upstream"]["commit"]+"\n\n"
                          "Original source artwork was not available. The included mark-original.svg is the upstream reconstruction; lockup-dark.svg is the refined-mark lockup. Neither is silently substituted as an accepted original.\n\n"
                          "Local application surface, not a trusted BaryonOS Kern surface.\n"
-                         "No inference, no network transmission and no research writes.")
+                         "No research is executed without explicit authorization. No network transmission.")
 
     @on(OptionList.OptionSelected,"#nav")
     def select_route(self,event): self.open_route(event.option.id)
@@ -321,6 +345,56 @@ class OrbitaalApp(App):
     def _command_selected(self,route):
         if route: self.open_route(route)
     def action_help(self): self.open_route("documentation")
+
+    def action_request_stop(self):
+        if self.demo:
+            self.demo_state="interrupted"; self.open_route("status"); return
+        if self.controller.cancel():
+            self.open_route("status")
+        elif not self.controller.active:
+            self.message("No owned active research process. No other process was signalled.")
+
+    def action_request_exit(self):
+        if self.demo or not self.controller.active:
+            self.exit(); return
+        self.push_screen(ConfirmDialog("Stop research and exit?",
+            "Request controlled interruption of the owned worker. The application stays open until the worker returns; independent cleanup remains authoritative.",
+            typed=False),self._exit_confirmed)
+
+    def _exit_confirmed(self,value):
+        if value:
+            self.exit_when_done=True
+            self.controller.cancel()
+            self.open_route("status")
+
+    def on_unmount(self):
+        if not self.demo: self.controller.cancel()
+
+    def poll_controller(self):
+        result=self.controller.update()
+        if result=="inspection": self._inspection_finished=True
+        if self.exit_when_done and not self.controller.active:
+            self.exit(); return
+        if self.screen is not self._main_screen: return
+        if self._inspection_finished and self.route in {"status","start","resume","models"}:
+            self._inspection_finished=False
+            self.open_route("start")
+            self.query_one(ResearchSetup).show_plan(self.controller.plan,self.controller.message)
+            return
+        c=self.controller
+        if c.active or c.exit_code is not None:
+            self.query_one("#notice",Static).update(safe_text(c.message,180))
+        if self.route=="status":
+            frame=c.snapshot or {}
+            stamp=frame.get("wall_time")
+            stale=isinstance(stamp,(float,int)) and time.time()-stamp>8
+            key=(frame.get("session"),frame.get("sequence"),c.message,c.active,stale)
+            if key!=self._dashboard_key:
+                self._dashboard_key=key; self.load_dashboard()
+        elif self.route=="events" and c.snapshot:
+            key=(c.snapshot.get("session"),c.snapshot.get("sequence"))
+            if key!=getattr(self,"_event_key",None):
+                self._event_key=key; self.load_events(preserve=True)
 
     def settings_summary(self):
         p=self.prefs
@@ -412,35 +486,55 @@ class OrbitaalApp(App):
         text.append(safe_lines(body))
         self.query_one("#"+id,Static).update(text)
 
+    def current_frame(self):
+        return demo_frame(self.demo_state) if self.demo else self.controller.snapshot
+
     def load_dashboard(self):
-        if not self.demo:
-            status="No connected live event transport. Stored state is not a live safety verdict."
+        frame=self.current_frame()
+        message="SIMULATED replay · no empirical research" if self.demo else self.controller.message
+        if not frame and not self.controller.active and not self.demo:
             try:
                 rows,_=self.records.runs()
                 if rows:
-                    r=rows[0]; status+="\nLatest stored session: "+item(r["id"])+"\nRecorded status: "+item(r["status"])
-            except (OSError,ValueError,sqlite3.Error) as exc:
-                status+="\n"+safe_text(exc)
-            self.instrument("overview","SESSION OVERVIEW",status)
-            for id,title in (("pipeline","RESEARCH PIPELINE"),("experiment","CURRENT EXPERIMENT"),("performance","PERFORMANCE"),("telemetry","HARDWARE TELEMETRY"),("strategy","RESEARCH STRATEGY"),("events","EVENTS / VALIDATION")):
-                self.instrument(id,title,"Not observed by this application. No inferred progress or safety status.")
+                    message+="\nLatest stored session: "+item(rows[0]["id"])+" | "+item(rows[0]["status"])
+            except (OSError,ValueError,sqlite3.Error): pass
+        for id,title,body in panels(frame,ascii_only=self.prefs.ascii_only,
+                message=message,active=self.controller.active and not self.demo,synthetic=self.demo):
+            self.instrument(id,title,body)
+
+    def load_events(self,preserve=False):
+        frame=self.current_frame() or {}
+        events=self.query_one("#event-list",OptionList)
+        selected=events.highlighted_option.id if preserve and events.highlighted_option is not None else None
+        self._events={}
+        events.clear_options()
+        for seq,kind,detail in reversed(frame.get("history",[])):
+            key=str(seq); self._events[key]=(kind,detail)
+            label=detail.get("message") or detail.get("reason") or detail.get("label") or detail.get("name") or detail.get("status") or ""
+            events.add_option(Option(Text(f"{seq:>4}  {kind}  {safe_text(label,100)}"),id=key))
+        if not self._events:
+            self.query_one("#event-content",Static).update("No observed events in this workspace.")
             return
-        p=replay(self.demo_state).latest
-        s=p["session"]; frac=budget_fraction(s["elapsed_seconds"],s["authorized_seconds"])
-        bar=("#" if self.prefs.ascii_only else "━")*int(frac*20) + ("." if self.prefs.ascii_only else "─")*(20-int(frac*20)) if frac is not None else "Indeterminate"
-        self.instrument("overview","SESSION OVERVIEW · SIMULATED",key_values([
-            ("Model",s["model"]),("Engine",s["engine"]),("Mode",s["mode"]),("State",status_label(s["status"],self.prefs.ascii_only)),
-            ("Elapsed",duration(s["elapsed_seconds"])),("Authorized remaining",duration(s["authorized_seconds"]-s["elapsed_seconds"])),
-            ("Time budget",bar+f" {frac:.0%}" if frac is not None else bar),("Scientific coverage","Not measured")]))
-        self.instrument("pipeline","RESEARCH PIPELINE","\n".join(status_label(p["phase"]["phases"].get(phase,"pending"),self.prefs.ascii_only)+"  "+phase for phase in PHASES))
-        e=p["experiment"]; g=p["progress"]
-        self.instrument("experiment","CURRENT EXPERIMENT",key_values([(k.replace("_"," ").title(),v) for k,v in e.items()]+[("Received tokens",g["received_tokens"]),("Requested tokens",g["requested_tokens"]),("Prefill processed",g["prefill_tokens"]),("TTFT ms",g["ttft_ms"])]))
-        self.instrument("performance","PERFORMANCE · tok/s",key_values([(k.replace("_"," ").title(),v) for k,v in p["performance"].items()]))
-        self.instrument("telemetry","HARDWARE TELEMETRY · SNAPSHOT",key_values([(k.replace("_"," ").title(),v) for k,v in p["telemetry"].items()]))
-        self.instrument("strategy","RESEARCH STRATEGY",key_values([(k.title(),v) for k,v in p["strategy"].items()]))
-        self.instrument("events","EVENTS / VALIDATION",key_values([(k.replace("_"," ").title(),v) for k,v in p["validation"].items()]+[("Event",p["event"]["message"]),("End reason",p["session_end"]["reason"])]))
+        if selected in self._events:
+            events.highlighted=events.get_option_index(selected)
+        elif events.option_count:
+            events.highlighted=0
+        if not preserve or selected not in self._events:
+            self.query_one("#event-content",Static).update("Select an event with Enter. This bounded view is not the raw research record.")
+
+    @on(OptionList.OptionSelected,"#event-list")
+    def inspect_event(self,event):
+        value=self._events.get(event.option.id)
+        if value:
+            kind,detail=value
+            self.query_one("#event-content",Static).update(safe_lines(kind.upper()+"\n\n"+json.dumps(detail,indent=2,ensure_ascii=False),16000))
+            self.query_one("#event-detail",VerticalScroll).scroll_home(animate=False)
 
     def load_hardware(self):
+        if self.controller.active and not self.demo:
+            frame=self.controller.snapshot
+            view=next(body for id,title,body in panels(frame,message=self.controller.message,active=True) if id=="telemetry")
+            self.message(view); return
         if self.demo:
             self.message("SIMULATED hardware view\nNo local hardware was probed in replay mode.\n\n"+key_values(list(replay(self.demo_state).latest["telemetry"].items())))
             return

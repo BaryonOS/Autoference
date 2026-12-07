@@ -24,6 +24,9 @@ STATUS = {
     "stopped": ("■", "!", "Stopped"), "interrupted": ("‖", "||", "Interrupted"),
     "abandoned": ("‖", "||", "Abandoned"), "incomplete": ("◌", "?", "Incomplete"),
     "partial": ("◌", "?", "Partial"), "pending": ("·", ".", "Pending"),
+    "completed": ("✓", "+", "Completed"), "plan_only": ("✓", "+", "Inspection only"),
+    "safety_stop": ("■", "!", "Safety stopped"), "ok_unverified": ("◌", "?", "Execution unverified"),
+    "skipped": ("◌", "-", "Skipped"), "timeout": ("■", "!", "Timed out"),
 }
 PLACES = {
     "device": ("●", "*", "This device"), "nas": ("⊙", "o", "NAS"),

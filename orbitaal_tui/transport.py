@@ -26,20 +26,25 @@ STATE_KEYS=("phase","phases","stage","model","work","plan","experiment","experim
 HISTORY_KINDS=frozenset(("phase","stage","experiment","result","qualification",
                          "qualification_summary","failure","session_end","event","note","validated"))
 
-def bounded(value,depth=0):
+def bounded(value,depth=0,budget=None):
     """Truncation is only a display limitation; no value is promoted to evidence."""
-    if depth>7:
-        return "[preview depth limit]"
+    if budget is None: budget=[4096,64000]
+    budget[0]-=1
+    if depth>7 or budget[0]<0 or budget[1]<0:
+        return "[preview limit]"
     if value is None or type(value) is bool: return value
     if type(value) in (int,float):
         try: return value if math.isfinite(value) else None
         except OverflowError: return None
-    if isinstance(value,str): return safe_text(value,2048)
+    if isinstance(value,str):
+        text=safe_text(value,min(2048,max(0,budget[1])))
+        budget[1]-=len(text)
+        return text
     if isinstance(value,dict):
         from itertools import islice
-        return {safe_text(k,120):bounded(v,depth+1) for k,v in islice(value.items(),128)}
+        return {safe_text(k,120):bounded(v,depth+1,budget) for k,v in islice(value.items(),128) if budget[0]>0 and budget[1]>0}
     if isinstance(value,(list,tuple)):
-        return [bounded(v,depth+1) for v in value[:128]]
+        return [bounded(v,depth+1,budget) for v in value[:128] if budget[0]>0 and budget[1]>0]
     return safe_text(value,2048)
 
 def atomic_frame(path,value):
@@ -112,7 +117,7 @@ class SnapshotDashboard(dashboard.Dashboard):
             # tuple holds only small, selected event fields, not raw records.
             keys=("id","name","phase","status","category","strategy","reason","detail",
                   "label","message","config","metrics","counts","guard_valid","primary")
-            entry={k:payload[k] for k in keys if k in payload}
+            entry={k:(dashboard.clean(payload[k],500) if isinstance(payload[k],str) else payload[k]) for k in keys if k in payload}
             self.event_sequence+=1
             self.history=(self.history+((self.event_sequence,kind,entry),))[-MAX_HISTORY:]
 
