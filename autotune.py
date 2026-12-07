@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Autoference v0.1.8 (workload-aware validation scheduling). Linux/llama.cpp; optional Optuna."""
+"""Autoference v0.1.9 (persistent research sessions). Linux/llama.cpp; optional Optuna."""
 import argparse, csv, datetime as dt, fcntl, hashlib, json, os, pathlib, random, re, secrets, shlex, shutil, signal, statistics, subprocess, sys, time, traceback
 from zoneinfo import ZoneInfo
 import dashboard as ui
 import scheduling as sched
+import research_session as research
 from hardware import G, M, topology, snapshot, preflight, reserve, active_processes, safety, platform_inventory
 from gguf import discover, model_info, memory_estimate, unchanged
 from catalog import register, space, baseline, norm, key, estimate_candidate, metrics, score, pareto, Search, numeric_bounds, numeric_contains, refine_numeric, draw_value, annotate_catalog
@@ -11,7 +12,7 @@ from adapter import probe, detect_device, require_flags, build_command, free_por
 from database import Database
 from guard import atomic
 from legacy import import_hypotheses,hypothesis
-ROOT=pathlib.Path(__file__).resolve().parent; P=pathlib.Path; VERSION='0.1.8'; TZ=ZoneInfo('Europe/Amsterdam')
+ROOT=pathlib.Path(__file__).resolve().parent; P=pathlib.Path; VERSION='0.1.9'; TZ=ZoneInfo('Europe/Amsterdam')
 SCREEN_TOKENS=512; GEN=64; PROTOCOL='native-sse-cold512-gen64-v6-evidence-log4'; CLEANUP=55; INTERRUPTED=False
 MIN_SESSION_SECONDS=CLEANUP+60+18  # minimum reference allowance + isolation-probe allowance + cleanup
 
@@ -24,14 +25,15 @@ def handle(sig,frame):
 def parse():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--version',action='version',version='Autoference '+VERSION)
-    p.add_argument('mode',nargs='?',choices=['guided','quick','adaptive','resume','plan-only'],default='guided',help='Guided setup (default), or an explicit benchmark/inspection mode')
+    p.add_argument('mode',nargs='?',choices=['guided','quick','initial','adaptive','extended','long','custom','resume','plan-only'],default='guided',help='Guided setup (default), or an explicit benchmark/inspection mode')
     p.add_argument('--server',type=P,default=None,help='Path to existing llama-server')
     p.add_argument('--model',type=P,default=None,help='Existing GGUF or first shard; never download')
     p.add_argument('--model-root',type=P,action='append',default=[],help='Additional model search roots')
     p.add_argument('--output',type=P,default=P('~/ai/autotuner-results').expanduser())
     p.add_argument('--context',type=int,default=524288,help='Fixed context, never reduced automatically')
-    p.add_argument('--minutes',type=float,default=None,help='Wall budget, maximum 45 minutes incl. setup/report')
+    p.add_argument('--minutes',type=float,default=None,help='Positive finite authorized wall budget in minutes, including setup and reporting; no fixed maximum')
     p.add_argument('--deadline',default=None,help='Optional absolute stop: HH:MM today (Europe/Amsterdam), or ISO 8601 date/time with UTC offset; never extends the session budget')
+    p.add_argument('--resume-run',default=None,metavar='RUN_ID',help='Use only compatible observations from this local run; requires resume mode')
     p.add_argument('--cpu-only',action='store_true',help='Do not probe or test GPU offloading')
     p.add_argument('--seed',type=int,default=74123)
     p.add_argument('--kv-cache',choices=['q8_0','f16'],default='q8_0',help='Reference K/V precision; F16 uses a separate protocol signature')
@@ -45,7 +47,9 @@ def parse():
     p.add_argument('--dashboard',choices=('auto','rich','text','off'),default='auto',help='Local presentation only; auto uses Rich if installed and interactive, otherwise text')
     p.add_argument('--no-dashboard',dest='dashboard',action='store_const',const='off',help='Disable presentation events and renderer')
     p.add_argument('--list-models',action='store_true',help='Only list local candidates')
-    return p.parse_args()
+    args=p.parse_args()
+    if args.resume_run and args.mode not in ('resume','guided'): p.error('--resume-run requires resume or guided mode')
+    return args
 
 def absolute_cutoff(value,wall):
     """Optional explicit cutoff. A past clock time never rolls over silently."""
@@ -71,13 +75,16 @@ def absolute_cutoff(value,wall):
 
 def budget(a):
     start=time.monotonic(); wall=time.time()
-    minutes=a.minutes if a.minutes is not None else (10 if a.mode=='quick' else 45)
-    if not 0<minutes<=45: raise ValueError('--minutes must be >0 and <=45')
+    cutoff=absolute_cutoff(a.deadline,wall)
+    minutes=research.session_minutes(a.mode,a.minutes,cutoff.timestamp()-wall if cutoff is not None else None)
     if not 524288<=a.context<=4_194_304: raise ValueError('Context buiten ondersteunde invoergrens')
     if not 0<=a.extra_reserve_gib<=1024: raise ValueError('Ongeldige RAM-reserve')
-    cutoff=absolute_cutoff(a.deadline,wall)
     seconds=minutes*60
     if cutoff is not None: seconds=max(0,min(seconds,cutoff.timestamp()-wall))
+    try:
+        dt.datetime.fromtimestamp(wall+seconds,TZ)
+        if not __import__('math').isfinite(start+seconds): raise OverflowError()
+    except (ValueError,OverflowError,OSError): raise ValueError('Session endpoint is outside the representable clock range')
     # Both absolute and monotonic endpoints remain binding; cleanup is still
     # subtracted from the deadline passed to each independent watchdog.
     return start,start+seconds,wall+seconds,cutoff.isoformat() if cutoff else None,minutes
@@ -94,22 +101,26 @@ def available_session(a,mode,minutes,deadline):
     return min(end-start,wall-time.time())
 
 def guided_session_choice(a):
-    """A fresh relative budget starts only when the benchmark child launches."""
+    """Selecting a preset explicitly authorizes its displayed relative budget."""
     deadline=a.deadline
     while True:
-        quick=a.minutes if a.minutes is not None else 10
-        adaptive=a.minutes if a.minutes is not None else 45
-        options={'2':('quick',quick),'3':('adaptive',adaptive)}
-        eligible={k:(mode,minutes) for k,(mode,minutes) in options.items()
-                  if available_session(a,mode,minutes,deadline)>=MIN_SESSION_SECONDS}
-        custom_available=available_session(a,'adaptive',45,deadline)>=MIN_SESSION_SECONDS
-        note('Session duration includes execution setup and cleanup; max 45 minutes.')
+        options={'2':('quick',10),'3':('initial',45),'5':('extended',240),'6':('long',1440),'7':('resume',45)}
+        eligible={}
+        for k,(mode,default) in options.items():
+            minutes=a.minutes if a.minutes is not None else default
+            if available_session(a,mode,minutes,deadline)>=MIN_SESSION_SECONDS:
+                eligible[k]=(mode,minutes)
+        custom_available=available_session(a,'long',1440,deadline)>=MIN_SESSION_SECONDS
+        note('Explicit session authorization; duration includes setup, cleanup and reporting.')
         note('Absolute stop: '+(deadline or 'none (relative budget only)'))
         note('  1. Finish without inference (default)')
+        labels={'quick':'Quick functional validation','initial':'Initial exploratory research',
+                'extended':'Extended adaptive research','long':'Long-duration investigation',
+                'resume':'Resume compatible local research'}
         for k,(mode,minutes) in eligible.items():
             effective=max(0,available_session(a,mode,minutes,deadline))
-            note(f'  {k}. {mode.capitalize()} benchmark (up to {minutes:g} min; currently {effective/60:.1f} min available)')
-        if custom_available: note('  4. Adaptive benchmark with a custom duration (up to 45 minutes)')
+            note(f'  {k}. {labels[mode]} (up to {minutes:g} min; currently {effective/60:.1f} min available)')
+        if custom_available: note('  4. Custom duration (minutes, h or d; no fixed maximum)')
         else: note('  Insufficient execution time for any benchmark; no model will load.')
         note('  D. Set/change optional absolute stop time')
         choice=input('Choice [1]: ').strip().lower()
@@ -121,9 +132,9 @@ def guided_session_choice(a):
             deadline=selected_cutoff.isoformat() if selected_cutoff is not None else None
             continue
         if choice=='4' and custom_available:
-            try: minutes=float(input('Maximum execution duration in minutes (0 < minutes <= 45): ').strip())
-            except ValueError: note('Enter a numeric duration.'); continue
-            mode='adaptive'
+            try: minutes=research.parse_duration(input('Authorized duration (e.g. 30m, 4h, 2d): ').strip())
+            except ValueError as exc: note(str(exc)); continue
+            mode='custom'
         elif choice in eligible: mode,minutes=eligible[choice]
         else:
             note('Choose an available option.'); continue
@@ -132,6 +143,13 @@ def guided_session_choice(a):
         if remaining<MIN_SESSION_SECONDS:
             note('Insufficient time now for setup, a reference and cleanup; no benchmark started.')
             continue
+        if mode=='resume':
+            note('Resume uses only verified, compatible local Autoference observations; a fresh reference and all safety checks remain required.')
+        if minutes>45:
+            note(f'Authorize up to {minutes:g} minutes of local research (can finish sooner; never extends automatically).')
+            if input('Type YES to authorize this duration: ').strip()!='YES': continue
+            if available_session(a,mode,minutes,deadline)<MIN_SESSION_SECONDS:
+                note('Insufficient time now; no benchmark started.'); continue
         return mode,minutes,deadline
 
 def server_candidates():
@@ -278,6 +296,7 @@ def guided_start(a):
     if choice is None: return 0
     mode,minutes,deadline=choice
     if getattr(a,'retry_instrumentation',None): common+=['--retry-instrumentation',a.retry_instrumentation]
+    if mode=='resume' and getattr(a,'resume_run',None): common+=['--resume-run',a.resume_run]
     return subprocess.run(command+[mode,'--output',str(out)]+common+timing_args(minutes,deadline)).returncode
 
 
@@ -1045,8 +1064,23 @@ def main():
         manifest['isolation_probe']=iso_status
         if iso_status.get('supervisor_valid') is not True or iso_status.get('state')!='exited' or iso_status.get('returncode')!=0 or not iso_status.get('cleanup_confirmed') or 'ISOLATION_OK' not in P(iso.cfg['log_file']).read_text(errors='replace'): raise RuntimeError('Cgroup-isolatieprobe niet geslaagd; geen model geladen. Zie isolation-probe/server.log.')
         ui.phase('isolation','complete','Isolation probe passed existing checks')
-        signature=hashlib.sha256(json.dumps({**({'presentation_mode':manifest['presentation']['mode'],'presentation_revision':1} if dash else {}),'model':model['sha256'],'binary':manifest['server_sha256'],'protocol':PROTOCOL+'-'+a.kv_cache,'scheduling_policy':sched.POLICY,'evidence_logging':manifest['runtime_evidence_logging'],'context':a.context,'cpus':topo['affinity'],'cpu':topo['cpuinfo'],'gpu':[(g['pci'],g['vendor'],g['device'],g['driver'],g['vram_total']) for g in snap['gpus']],'gpu_device':gpu['engine_device'] if gpu else None,'kernel':os.uname().release,'space':searchspace,'numeric_bounds':numeric_bounds(searchspace),'references':[(p['id'],p['config']) for p in profiles],'extra_reserve':a.extra_reserve_gib},sort_keys=True).encode()).hexdigest(); manifest['signature']=signature
-        db=Database(output/'experiments.sqlite3'); db.recover(); comparable=db.rows(sig=signature); previous=comparable if a.mode=='resume' else []; manifest['same_protocol_resume_enabled']=a.mode=='resume'; db.new_run(rid,signature,manifest); db_run=True; atomic(run/'manifest.json',manifest)
+        signature_payload={**({'presentation_mode':manifest['presentation']['mode'],'presentation_revision':1} if dash else {}),'model':model['sha256'],'binary':manifest['server_sha256'],'protocol':PROTOCOL+'-'+a.kv_cache,'scheduling_policy':sched.POLICY,'evidence_logging':manifest['runtime_evidence_logging'],'context':a.context,'cpus':topo['affinity'],'cpu':topo['cpuinfo'],'gpu':[(g['pci'],g['vendor'],g['device'],g['driver'],g['vram_total']) for g in snap['gpus']],'gpu_device':gpu['engine_device'] if gpu else None,'kernel':os.uname().release,'space':searchspace,'numeric_bounds':numeric_bounds(searchspace),'references':[(p['id'],p['config']) for p in profiles],'extra_reserve':a.extra_reserve_gib}
+        signature=research.signature(signature_payload); manifest['signature']=signature
+        # The v0.1.7 scheduler did not put its policy into the identity. Its
+        # screening workload is unchanged; explicitly resumed exact identities
+        # may be read, never silently relabelled or rewritten.
+        compatible_signatures={signature:None}
+        legacy_payload=dict(signature_payload); legacy_payload.pop('scheduling_policy',None)
+        compatible_signatures[research.signature(legacy_payload)]='0.1.7'
+        db=Database(output/'experiments.sqlite3'); db.recover()
+        previous=[]; provenance=[]
+        if a.mode=='resume':
+            previous,provenance=research.resume_rows(db,compatible_signatures,manifest,getattr(a,'resume_run',None))
+            if not previous: raise RuntimeError('No verified compatible local observations to resume; start a fresh initial session instead.')
+        manifest['same_protocol_resume_enabled']=a.mode=='resume'
+        manifest['resume_sources']=provenance
+        manifest['research_policy']=research.POLICY
+        db.new_run(rid,signature,manifest); db_run=True; atomic(run/'manifest.json',manifest)
         runner=Runner(a,run,db,rid,signature,manifest,binary,helptext,model,topo,gpu,est,end,wall)
         # Prior unsafe trials remain vetoed across protocol revisions. Only
         # one explicitly identified, narrowly reviewed instrumentation abort
@@ -1064,13 +1098,14 @@ def main():
         if not reference or reference['status']!='ok': raise RuntimeError('Geen betrouwbare referentiemeting; gestopt. '+str(reference and reference['data'].get('reason')))
         ref=reference['data']['metrics']; initial_cost=reference['data']['elapsed'];
         manifest['scheduling_policy']=sched.POLICY
-        rng=random.Random(a.seed); search=Search(searchspace,topo,base,rng,seed=a.seed,backend=a.optimizer,hypotheses=[h['config'] for h in imported]); manifest['optimizer']=search.model.metadata()
+        research_seed=research.resumed_seed(a.seed,provenance)
+        rng=random.Random(research_seed); search=Search(searchspace,topo,base,rng,seed=research_seed,backend=a.optimizer,hypotheses=[h['config'] for h in imported]); manifest['optimizer']=search.model.metadata()
         current=[reference]; reference_keys={refkey}; measured_references=[base]
         # Complete the primary reference first to learn actual quality cost.
         # Never borrow time from the user's session limit; an insufficient quick
         # budget legitimately produces only screened observations.
         primary_final=None
-        primary_est=sched.estimate_validation(base,measured_for_scheduling(current))
+        primary_est=sched.estimate_validation(base,measured_for_scheduling(previous+current))
         if a.mode!='quick' or sched.remaining(end,wall,CLEANUP)>=2*primary_est['required_seconds']+40:
             ui.phase('final',detail='Priority independent primary-reference validation')
             available=sched.remaining(end,wall,CLEANUP)

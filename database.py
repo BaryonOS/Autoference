@@ -6,7 +6,8 @@ class Database:
         self.db.execute('PRAGMA journal_mode=WAL'); self.db.execute('PRAGMA synchronous=FULL')
         self.db.executescript('''CREATE TABLE IF NOT EXISTS runs(id TEXT PRIMARY KEY, signature TEXT, started REAL, ended REAL, status TEXT, metadata TEXT);
         CREATE TABLE IF NOT EXISTS experiments(id INTEGER PRIMARY KEY AUTOINCREMENT, run_id TEXT, signature TEXT, phase TEXT, category TEXT, config_key TEXT, config TEXT, started REAL, ended REAL, status TEXT, data TEXT);
-        CREATE INDEX IF NOT EXISTS exp_signature ON experiments(signature,status,phase,config_key);'''); self.db.commit()
+        CREATE INDEX IF NOT EXISTS exp_signature ON experiments(signature,status,phase,config_key);
+        CREATE TABLE IF NOT EXISTS research_checkpoints(run_id TEXT NOT NULL, sequence INTEGER NOT NULL, signature TEXT NOT NULL, created REAL NOT NULL, data TEXT NOT NULL, PRIMARY KEY(run_id,sequence));'''); self.db.commit()
     def recover(self):
         with self.db:
             self.db.execute("UPDATE experiments SET status='abandoned',ended=?,data=? WHERE status='running'",(time.time(),json.dumps({'reason':'Vorige sessie onderbroken; processtatus niet aangenomen'})))
@@ -28,4 +29,17 @@ class Database:
         for r in self.db.execute(q+' ORDER BY id',args):
             x=dict(r); x['config']=json.loads(x['config']); x['data']=json.loads(x['data']); x['key']=x['config_key']; out.append(x)
         return out
+    def runs(self):
+        out=[]
+        for r in self.db.execute('SELECT * FROM runs ORDER BY started,id'):
+            x=dict(r); x['metadata']=json.loads(x['metadata']); out.append(x)
+        return out
+    def checkpoint(self,rid,signature,data):
+        """Append a durable checkpoint; experiment transactions remain authoritative."""
+        with self.db:
+            sequence=self.db.execute('SELECT COALESCE(MAX(sequence),0)+1 FROM research_checkpoints WHERE run_id=?',(rid,)).fetchone()[0]
+            self.db.execute('INSERT INTO research_checkpoints VALUES(?,?,?,?,?)',(rid,sequence,signature,time.time(),json.dumps(data,default=str)))
+        return sequence
+    def checkpoints(self,rid):
+        return [dict(r, data=json.loads(r['data'])) for r in self.db.execute('SELECT * FROM research_checkpoints WHERE run_id=? ORDER BY sequence',(rid,))]
     def close(self): self.db.close()

@@ -45,7 +45,7 @@ class SessionBudgetTests(unittest.TestCase):
         self.assertEqual(end-start,300)
 
     def test_bad_arguments_and_ambiguous_wall_times(self):
-        for kwargs in ({'minutes':46},{'minutes':0},{'minutes':float('nan')},
+        for kwargs in ({'minutes':float('inf')},{'minutes':0},{'minutes':float('nan')},
                        {'context':524287},{'extra_reserve_gib':-1},
                        {'deadline':'24:00'},{'deadline':'2026-12-07T22:00:00'},
                        {'deadline':'tomorrow'}):
@@ -63,12 +63,12 @@ class SessionBudgetTests(unittest.TestCase):
     def test_guided_duration_and_optional_stop(self):
         a=settings(mode='guided')
         result,output=self.menu(a,['3'])
-        self.assertEqual(result,('adaptive',45,None))
+        self.assertEqual(result,('initial',45,None))
         self.assertEqual(self.menu(a,['2'])[0],('quick',10,None))
-        self.assertEqual(self.menu(a,['4','20'])[0],('adaptive',20.,None))
-        self.assertEqual(self.menu(a,['4','46','4','15'])[0],('adaptive',15.,None))
+        self.assertEqual(self.menu(a,['4','20'])[0],('custom',20.,None))
+        self.assertEqual(self.menu(a,['4','invalid','4','15'])[0],('custom',15.,None))
         result,output=self.menu(a,['d','22:10','3'])
-        self.assertEqual(result,('adaptive',45,'2026-12-07T22:10:00+01:00'))
+        self.assertEqual(result,('initial',45,'2026-12-07T22:10:00+01:00'))
         self.assertIn('14.0 min available',output)
         self.assertEqual(self.menu(settings(mode='guided',minutes=8),['2'])[0],('quick',8,None))
 
@@ -77,7 +77,7 @@ class SessionBudgetTests(unittest.TestCase):
         result,output=self.menu(a,['1'])
         self.assertIsNone(result)
         self.assertIn('Insufficient execution time',output)
-        for choice in ('2. Quick','3. Adaptive','4. Adaptive'): self.assertNotIn(choice,output)
+        for choice in ('2. Quick','3. Initial','4. Custom','5. Extended','6. Long-duration','7. Resume'): self.assertNotIn(choice,output)
         result,_=self.menu(a,['d','','3'])
         self.assertEqual(result,('adaptive',45,None))
         result,output=self.menu(settings(mode='guided',deadline='21:58'),['1'])
@@ -86,8 +86,8 @@ class SessionBudgetTests(unittest.TestCase):
 
     def test_recheck_at_authorization(self):
         a=settings(mode='guided',deadline='22:10')
-        # 3 menu eligibility checks, 2 printed budgets, then recheck on choice.
-        with patch('autotune.available_session',side_effect=[840]*5+[0]+[0]*3),patch('autotune.note') as note,patch('builtins.input',side_effect=['3','1']):
+        # 6 menu eligibility checks, 5 printed budgets, then recheck on choice.
+        with patch('autotune.available_session',side_effect=[840]*11+[0]+[0]*6),patch('autotune.note') as note,patch('builtins.input',side_effect=['3','1']):
             self.assertIsNone(autotune.guided_session_choice(a))
         self.assertTrue(any('Insufficient time now' in c.args[0] for c in note.call_args_list))
 
