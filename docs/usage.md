@@ -12,7 +12,7 @@ python3 autotune.py --list-models
 python3 autotune.py plan-only --server /path/to/llama-server --model /path/to/model.gguf
 ```
 
-The discovery defaults include `~/ai/llama.cpp/build/bin/llama-server`, fallback to a local `llama-server` on PATH, and local model search roots. For split GGUF models select the first shard. If several equally preferred Qwen4 candidates are discovered, supply `--model`; do not assume that the automatic choice matches a production model. Planning does not load a model, although it can probe the selected binary and inspect local files. A successful plan is not a hardware safety certification. Review the manifest and catalog before inference.
+The discovery defaults include `~/ai/llama.cpp/build/bin/llama-server`, fallback to a local `llama-server` on PATH, and local model search roots. For split GGUF models select the first shard. If several equally preferred Qwen4 candidates are discovered, supply `--model`; do not assume that the automatic choice matches a production model. Planning does not load a model, although it can probe the selected binary and inspect local files. A successful plan is not a hardware safety certification. Review the manifest, catalog and `allocation-plan.json` before inference. The latter records a bounded deterministic design (up to 4,096 unique configurations and a 15-second allocation-audit budget), including per-candidate admission, estimated bytes and concrete rejection reasons. Counts describe only that design, not all possible combinations. The manifest and report summarize the counts. No model is loaded.
 
 ```sh
 python3 autotune.py adaptive --server /path/to/llama-server --model /path/to/model.gguf
@@ -23,7 +23,7 @@ The second command is an example of a separate CPU-only study, not a step to exe
 
 ## Reference, optimizer and quality
 
-The default is a conservative CPU configuration with Q8_0 K/V. To use a reviewed baseline, pass `--reference-config /path/to/config.json`; the config must match the discovered local parameter space and canonical conditions. F16 can be investigated in a separate run with `--kv-cache f16`; do not merge F16 and Q8_0 rankings. The same model is retained within a run. Greedy performance sampling, raw token accounting, log evidence and seven quality smoke tests do not establish mathematical equivalence or general quality preservation.
+The primary default is a conservative CPU configuration with Q8_0 K/V. A separately named, statically memory-feasible GPU comparator is included when a safe GPU is mapped. Its configuration is chosen without performance data. Supply `--reference-config /path/to/config.json` repeatedly for additional reviewed comparators; the first supplied configuration becomes primary. Every config must match the discovered local parameter space and canonical conditions. Identical configurations share one measurement; reference screens and final validation are distinct, and unavailable or incomplete references are reported as such. F16 can be investigated in a separate run with `--kv-cache f16`; do not merge F16 and Q8_0 rankings. The same model is retained within a run. Greedy performance sampling, raw token accounting, log evidence and seven quality smoke tests do not establish mathematical equivalence or general quality preservation.
 
 Python's standard library suffices. Optional TPE can be installed explicitly in an isolated environment before any experiment (not by Autoference):
 
@@ -33,11 +33,11 @@ python3 -m venv .venv
 .venv/bin/python autotune.py --help
 ```
 
-Use `--optimizer fallback` to select the kernel model. `--seed 74123` is the default. Wall-time measurements and live resource state make exact adaptive trajectories non-deterministic across runs. Optuna studies are reconstructed from comparable SQLite observations, not checkpointed sampler RNG state.
+Numeric domains for GPU layers, batches, expert cache and draft parameters have fixed hardware/context-aware bounds within the run; their coarse design levels grow through interval refinement and global sampling. Optuna uses stable integer distributions. Each candidate is still checked against current physical memory and isolation constraints. Use `--optimizer fallback` to select the kernel model. `--seed 74123` is the default. Wall-time measurements and live resource state make exact adaptive trajectories non-deterministic across runs. Optuna studies are reconstructed from comparable SQLite observations, not checkpointed sampler RNG state.
 
 ## Output, interruption and replay
 
-`experiments.sqlite3` persists run and experiment records. Each session has a manifest, catalog, report, selection JSON, raw JSONL export, CSV summary and per-experiment logs/telemetry. Screen results are not final-quality results. `best-*-config.json` is written only when a final candidate satisfies the smoke criteria. Ctrl+C requests controlled termination; verify cleanup and machine state before resuming. `resume` uses comparable stored observations within a fresh budget, not necessarily the exact old random trajectory. Preserve the same output directory, model, engine, context and KV protocol.
+`experiments.sqlite3` persists run and experiment records. Each session has a manifest, catalog, report, selection JSON, raw JSONL export, CSV summary and per-experiment logs/telemetry. Screen results are not final-quality results. `best-*-config.json` is written only when a final candidate satisfies the smoke criteria. Ctrl+C requests controlled termination; verify cleanup and machine state before resuming. Ordinary `adaptive` and `quick` runs start without historical scores or configuration seeds. `resume` explicitly opts into comparable Autoference observations within a fresh budget, not necessarily the exact old random trajectory. To opt into external, unscored configuration hypotheses, supply `--legacy-root /path/to/old/benchmarks`. No external scores enter training or rankings. Historical unsafe Autoference configurations remain subject to safety vetoes in all modes. Preserve the same output directory, model, engine, context and KV protocol.
 
 A saved configuration can be re-evaluated through guarded execution:
 
