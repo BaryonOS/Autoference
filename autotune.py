@@ -261,7 +261,13 @@ def validate_config(obj,space,topo,base):
 
 def reference_profiles(a,s,topo,model,est,cap,gpu):
     """Fixed named comparators; explicit selection is never silently replaced."""
-    cpu=norm(baseline(s,topo),topo); profiles=[]
+    cpu=norm(baseline(s,topo),topo); profiles=[]; display=ui.enabled(); checks=[0,0]
+    def assess(cfg):
+        result=estimate_candidate(cfg,model,est,a.context,cap,gpu,details=True)
+        if display:
+            checks[0]+=1; checks[1]+=result[1] is not None
+            if checks[0]%32==0: ui.emit('reference_checks',evaluated=checks[0],admitted=checks[0]-checks[1],rejected=checks[1])
+        return result
     for i,path in enumerate(a.reference_config):
         cfg=validate_config(json.loads(path.expanduser().read_text()),s,topo,cpu)
         profiles.append({'id':f'user_{i+1}','kind':'user_approved','config':cfg})
@@ -288,7 +294,7 @@ def reference_profiles(a,s,topo,model,est,cap,gpu):
                         if 'cpu_moe' in s: cfg['cpu_moe']=moe
                         if 'op_offload' in s: cfg['op_offload']=op
                         cfg=norm(cfg,topo)
-                        allocation,why=estimate_candidate(cfg,model,est,a.context,cap,gpu,details=True)
+                        allocation,why=assess(cfg)
                         if not why: best=cfg; break
                         if allocation and (best_blocked is None or
                             (max(0,allocation['host_bytes']-allocation['host_budget_bytes'])+
@@ -306,7 +312,7 @@ def reference_profiles(a,s,topo,model,est,cap,gpu):
     for p in profiles:
         if p['config'] is not None:
             p['key']=key(p['config'])
-            p['allocation_estimate'],p['blocker']=estimate_candidate(p['config'],model,est,a.context,cap,gpu,details=True)
+            p['allocation_estimate'],p['blocker']=assess(p['config'])
     choice=getattr(a,'primary_reference','auto')
     if choice not in ('auto','admissible_static'):
         primary=next((p for p in profiles if p['id']==choice),None)
@@ -316,6 +322,7 @@ def reference_profiles(a,s,topo,model,est,cap,gpu):
         primary=next((p for p in profiles if p['config'] is not None and not p.get('blocker')),profiles[0])
     profiles=[primary]+[p for p in profiles if p is not primary]
     for i,p in enumerate(profiles): p['primary']=i==0
+    if display: ui.emit('reference_checks',evaluated=checks[0],admitted=checks[0]-checks[1],rejected=checks[1])
     return profiles
 
 def allocation_requirement(audit,reserve_bytes):
@@ -782,7 +789,7 @@ def main():
     manifest={'version':VERSION,'protocol':PROTOCOL+'-'+a.kv_cache,'kv_cache':a.kv_cache,'mode':a.mode,'context':a.context,'minutes':minutes,'cutoff':cutoff,'seed':a.seed,'start':dt.datetime.now(TZ).isoformat(),'deadline_wall':dt.datetime.fromtimestamp(wall,TZ).isoformat(),'safety':{'reserve':'max(8 GiB,15% MemTotal) plus user extra reserve','cpu_max_c':85,'gpu_max_c':90,'swap_delta_bytes':64*M,'GTT_delta_bytes':G,'isolation':'systemd user transient service, verified cgroup v2; GPU memory not hard-capped'}}
     db=None; signature=None; refkey=None; status='blocked'; reason=None; db_run=False
     dash=ui.start('off' if a.list_models else a.dashboard,started,end if a.mode!='plan-only' and not a.list_models else None)
-    manifest['presentation']={'requested':a.dashboard,'mode':dash.mode if dash else 'off','refresh_seconds':ui.INTERVAL if dash and dash.mode=='rich' else ui.TEXT_INTERVAL if dash else None,'scope':'local observation only; no extra inference requests'}
+    manifest['presentation']={'requested':a.dashboard,'mode':dash.initial_mode if dash else 'off','refresh_seconds':ui.INTERVAL if dash and dash.mode=='rich' else ui.TEXT_INTERVAL if dash else None,'scope':'local observation only; no extra inference requests'}
     try:
         if os.geteuid()==0 and a.mode!='plan-only' and not a.list_models: raise RuntimeError('Start als gewone ingelogde gebruiker, niet met sudo/root.')
         if end-time.monotonic()<60 and a.mode!='plan-only' and not a.list_models: raise RuntimeError('Onvoldoende tijd vóór 21:45/deadline.')

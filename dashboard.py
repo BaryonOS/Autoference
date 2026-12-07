@@ -10,6 +10,7 @@ import pathlib
 import re
 import sys
 import threading
+import textwrap
 import time
 import json
 
@@ -84,7 +85,7 @@ class Dashboard:
                     self.rich=(Console,Live,Text,Panel)
             except Exception:
                 self.rich=None
-        self.mode='rich' if self.rich else 'text'
+        self.mode='rich' if self.rich else 'text'; self.initial_mode=self.mode
         self.state={'phase':'startup','phases':{},'stage':'Starting',
                     'counts':{},'completed':0,'recent':(),'best':{},'reference':None,
                     'validated':{},'final_reference':None,'started':started,'deadline':deadline}
@@ -108,6 +109,8 @@ class Dashboard:
             elif payload.get('detail'): state['stage']=payload['detail']
         elif kind=='stage':
             state['stage']=payload['label']; state.pop('work',None)
+            if old.get('request',{}).get('state')=='complete': state['last_request']=old['request']
+            state.pop('request',None)
         elif kind=='failure':
             phases=dict(old['phases'])
             for k,v in phases.items():
@@ -116,13 +119,13 @@ class Dashboard:
             state['stage']=payload.get('reason') or 'Stopped'
         elif kind=='experiment':
             state['experiment']=dict(payload)
-            state['stage']='Live preflight'; state.pop('guard',None); state.pop('guard_final',None)
-            state.pop('request',None); state.pop('quality',None); state.pop('work',None)
+            state['stage']='Live preflight'; state['experiment_active']=True; state.pop('guard',None); state.pop('guard_final',None)
+            state.pop('request',None); state.pop('last_request',None); state.pop('quality',None); state.pop('work',None)
         elif kind=='result':
             counts=dict(old['counts']); status=payload['status']; counts[status]=counts.get(status,0)+1
             state['counts']=counts; state['completed']=old['completed']+1
             state['guard_final']=payload.get('guard'); state['last_result']=dict(payload)
-            state['stage']='Experiment '+status; state.pop('request',None)
+            state['stage']='Experiment '+status; state['experiment_active']=False; state.pop('request',None)
             m=rates(payload.get('metrics')) if status=='ok' and payload.get('guard_valid') is True else None
             if m:
                 entry={'id':payload['id'],'metrics':m}
@@ -142,6 +145,7 @@ class Dashboard:
             state['final_reference']=payload.get('reference')
         elif kind=='request':
             # Actual SSE IDs only; no interpretation of content length.
+            if old.get('request',{}).get('state')=='complete': state['last_request']=old['request']
             state['request']=dict(payload)
         elif kind=='request_progress':
             if old.get('request'):
@@ -206,6 +210,7 @@ class Dashboard:
                     console.print(Text(clean(message,4000)))
                 lines=render_lines(self.state,observe(self.state),time.monotonic(),
                                    time.time(),width=console.size.width)
+                lines=fit_lines(lines,console.size.width,console.size.height,time.monotonic())
                 live.update(Panel(Text('\n'.join(lines)),title='Autoference | live research',border_style='cyan'),refresh=True)
                 self.frames+=1
                 if self.stop.wait(INTERVAL): break
@@ -213,6 +218,7 @@ class Dashboard:
                 try: console.print(Text(clean(self.notes.popleft(),4000)))
                 except IndexError: break
             lines=render_lines(self.state,observe(self.state),time.monotonic(),time.time(),width=console.size.width)
+            lines=fit_lines(lines,console.size.width,console.size.height,time.monotonic())
             live.update(Panel(Text('\n'.join(lines)),title='Autoference | session summary',border_style='cyan'),refresh=True)
             self.frames+=1
 
@@ -304,7 +310,8 @@ def prefill_from_log(text,requested):
 
 def observe(state):
     guard=state.get('guard') or {}; req=state.get('request') or {}
-    telemetry=last_jsonl(guard.get('telemetry_file')) or (state.get('telemetry') or {}).get('sample')
+    samples=[x for x in (last_jsonl(guard.get('telemetry_file')),(state.get('telemetry') or {}).get('sample')) if isinstance(x,dict)]
+    telemetry=max(samples,key=lambda x:x['ts'] if number(x.get('ts')) else -1) if samples else None
     status=read_json(guard.get('status_file'))
     if state.get('guard_final'): status=state['guard_final']
     log=tail(guard.get('log_file'))
@@ -359,9 +366,12 @@ def render_lines(state,observed,now,wall_now,width=100,compact=False):
     if plan: lines.append(f"Static candidates: evaluated {plan.get('evaluated',0)} | admitted {plan.get('admitted',0)} | rejected {plan.get('rejected',0)} ({plan.get('status','running')}; bounded design)")
     e=state.get('experiment')
     if e:
-        lines.append(f"Experiment #{e['id']} | {e['phase']} / {e['category']} | {e.get('strategy') or e['category']}")
+        label='Experiment' if state.get('experiment_active') else 'Last experiment'
+        lines.append(f"{label} #{e['id']} | {e['phase']} / {e['category']} | {e.get('strategy') or e['category']}")
         lines.append('Selection: '+clean(e.get('reason','')))
         lines.append('Config: '+', '.join(f'{k}={v}' for k,v in sorted(e.get('config',{}).items())))
+    checks=state.get('reference_checks')
+    if checks: lines.append(f"Reference admission checks: {checks['evaluated']} evaluated | {checks['admitted']} admitted | {checks['rejected']} rejected (checks, not unique trials)")
     selection=state.get('selection_work')
     if selection: lines.append(f"Candidate checks in latest selection: {selection.get('evaluated',0)} | rejected {selection.get('rejected',0)}")
     req=state.get('request')
@@ -376,6 +386,9 @@ def render_lines(state,observed,now,wall_now,width=100,compact=False):
         if req.get('native'):
             m=req['native']
             lines.append(f"Request complete: native prefill {fmt(m.get('prefill'),' t/s')} ({req.get('evaluated_prompt','?')} evaluated, {req.get('cached_prompt','?')} cached) | gen {fmt(m.get('gen'),' t/s')} | TTFT {fmt(m.get('ttft'),' s',3)}; trial not yet committed")
+    if not req and state.get('last_request',{}).get('native'):
+        previous=state['last_request']; m=previous['native']
+        lines.append(f"Latest request timings (provisional): gen {fmt(m.get('gen'),' t/s')} | prefill {fmt(m.get('prefill'),' t/s')} | TTFT {fmt(m.get('ttft'),' s',3)}")
     q=state.get('quality')
     if q: lines.append(f"Quality smoke checks: {q.get('done',0)}/7 recorded | pass {q.get('passed',0)} | {clean(q.get('label',''))}")
     counts=state['counts']
@@ -410,6 +423,7 @@ def render_lines(state,observed,now,wall_now,width=100,compact=False):
         age=max(0,wall_now-gs['updated']) if number(gs.get('updated')) else None
         freshness='stale/unverified' if gs.get('state')=='running' and (age is None or age>8) else 'reported'
         lines.append(f"Watchdog: {gs.get('state','unknown')} ({freshness}) | heartbeat age {fmt(age,' s',1)} | cleanup {gs.get('cleanup_confirmed','unknown')}")
+        if 'supervisor_valid' in gs: lines.append('Terminal supervisor verification: '+str(gs['supervisor_valid']))
         if gs.get('reason'): lines.append('Watchdog reason: '+clean(gs['reason']))
     else: lines.append('Watchdog: no observed status (not a safety verdict)')
     guard=state.get('guard') or {}
@@ -420,3 +434,40 @@ def render_lines(state,observed,now,wall_now,width=100,compact=False):
     for line in state['recent'][-(2 if compact else 4):]: lines.append('Event: '+line)
     if state.get('session_end'): lines.append('Session: '+str(state['session_end'].get('status'))+' | '+clean(state['session_end'].get('reason') or 'reports generated'))
     return lines
+
+
+def fit_lines(lines,width,height,now):
+    """Keep live safety/phase lines visible, rotate details in small terminals.
+
+    Text fallback always emits every line; this is only a terminal viewport.
+    No truncation or paging changes the stored structured state.
+    """
+    cols=max(8,width-4); rows=max(1,height-2)
+    wrapped=[textwrap.wrap(line,width=cols,replace_whitespace=False,drop_whitespace=False) or [''] for line in lines]
+    all_lines=[part for group in wrapped for part in group]
+    if len(all_lines)<=rows: return all_lines
+    # Reserve room for rotating details even on conventional 24-row terminals.
+    prefixes=('Phase:','Watchdog:','Owned cgroup path','Elapsed','Session:',
+              'Experiment #','Last experiment #','RAM used','Experiments completed',
+              'Server warning/error:','Quality smoke checks:','Cold request:',
+              'Warm-up request:','Warm-cache request:','Static candidates:',
+              'Measured screen reference:','CPU temperature')
+    chosen=[]
+    for prefix in prefixes:
+        idx=next((i for i,line in enumerate(lines) if line.startswith(prefix)),None)
+        if idx is not None and idx not in chosen: chosen.append(idx)
+    primary=chosen[:max(1,rows-3)]
+    result=[]; rest=[]
+    for i in primary:
+        first=wrapped[i][0]
+        if len(wrapped[i])>1: first=first[:max(1,cols-3)]+'...'
+        result.append(first)
+    for i,parts in enumerate(wrapped):
+        if i not in primary or len(parts)>1: rest.extend(parts)
+    slots=rows-len(result)-1
+    if slots>0 and rest:
+        pages=(len(rest)+slots-1)//slots
+        page=int(now//3)%pages
+        result.append(f'-- details {page+1}/{pages} --')
+        result.extend(rest[page*slots:(page+1)*slots])
+    return result[:rows]
