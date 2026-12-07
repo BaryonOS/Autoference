@@ -636,11 +636,26 @@ def score(m,ref):
 def pareto(rows):
     return [r for r in rows if not any((o['gen']>=r['gen'] and o['prefill']>=r['prefill'] and (o['gen']>r['gen'] or o['prefill']>r['prefill']) ) for o in rows)]
 
+def bounded_model_view(history,limit,rng):
+    # History is already sorted by the measured objective. Retain the best
+    # quartile, recent quartile and a uniform sample of other configurations.
+    # This is a cost control for fitting, not deletion or scientific pruning.
+    groups={}
+    for h in history: groups.setdefault(h['key'],[]).append(h)
+    ids=list(groups)
+    if len(ids)<=limit: return history
+    best=ids[:limit//4]
+    recent=sorted(ids,key=lambda k:max((r.get('id') or 0) for r in groups[k]),reverse=True)[:limit//4]
+    keep=list(dict.fromkeys(best+recent)); chosen=set(keep)
+    others=[k for k in ids if k not in chosen]
+    keep+=rng.sample(others,min(len(others),limit-len(keep)))
+    return [r for k in keep for r in groups[k][:4]]
+
 class Search:
     # Protected 20-slot initial mix; every block includes exploration.
     def __init__(self,space,topo,base,rng,seed=74123,backend='auto',hypotheses=None):
         from optimizer import ModelSearch
-        self.space=space; self.topo=topo; self.base=base; self.rng=rng; self.policy=[]; self.interactions=set(); self.model=ModelSearch(space,seed,backend); self.hypotheses=list(hypotheses or []); self.last_strategy=None; self.seeded=0; self.exploit_count=0; self.last_diagnostics={}
+        self.space=space; self.topo=topo; self.base=base; self.rng=rng; self.policy=[]; self.interactions=set(); self.model=ModelSearch(space,seed,backend); self.hypotheses=list(hypotheses or []); self.last_strategy=None; self.seeded=0; self.exploit_count=0; self.last_diagnostics={}; self.interaction_seen=set(); self.interaction_keys=()
     def mode(self):
         if not self.policy:
             blocks=[['exploit','interaction','novelty','random','exploit'],['verify','exploit','novelty','interaction','random'],['exploit','interaction','exploit','novelty','random'],['exploit','novelty','verify','interaction','exploit']]
@@ -713,8 +728,16 @@ class Search:
             # Do not silently relabel a failed verification as novelty.
             return None,mode
         refine_numeric(self.space,good,self.rng)
-        keys=[k for k,v in self.space.items() if len(v)>1]; pool=[]; surrogate=Surrogate(self.space,good)
-        for h in good: self.interactions.update(self.pairs(h['config'],keys))
+        keys=[k for k,v in self.space.items() if len(v)>1]; pool=[]
+        if tuple(keys)!=self.interaction_keys:
+            self.interaction_keys=tuple(keys); self.interaction_seen.clear(); self.interactions.clear()
+        for h in good:
+            if h['key'] not in self.interaction_seen:
+                self.interactions.update(self.pairs(h['config'],keys)); self.interaction_seen.add(h['key'])
+        # Bounded deterministic model view for multi-day runs. Every valid
+        # observation remains in SQLite, coverage and duplicate exclusion.
+        model_rows=bounded_model_view(good,512,self.rng)
+        surrogate=Surrogate(self.space,model_rows)
         def add(c,strategy):
             c=norm(c,self.topo)
             if not admit(c,excluded['screen']): return False
@@ -748,7 +771,7 @@ class Search:
                 c=self.hypotheses.pop(0)
                 if add(c,'legacy_hypothesis'): self.seeded+=1; return pick(pool[-1][1],'legacy_hypothesis')
             unique=len({h['key'] for h in good})
-            for c in self.model.proposals(good,self.base,deadline=deadline) if not out_of_time() else []:
+            for c in self.model.proposals(model_rows,self.base,deadline=deadline) if not out_of_time() else []:
                 if out_of_time(): break
                 add(c,'optuna_tpe' if unique>=4 else 'optuna_startup')
             if pool and unique>=4 and self.exploit_count%2==1 and not plateau:

@@ -1097,7 +1097,7 @@ def main():
             replay=validate_config(json.loads(a.replay_config.expanduser().read_text()),searchspace,topo,base)
             if key(replay) in unsafe_keys or runner.valid(replay)[1]: raise RuntimeError('Replayconfig onveilig of eerder geblokkeerd')
         ui.phase('reference',detail='Measuring admitted reference profiles')
-        first_budget=sched.estimate_screen(base,measured_for_scheduling(previous),False)['required_seconds'] if previous else 170.
+        first_budget=max(60.,sched.estimate_screen(base,measured_for_scheduling(previous),False)['required_seconds']) if previous else 170.
         first_budget=min(first_budget,max(0.,sched.remaining(end,wall,CLEANUP)-2))
         if first_budget<60: raise RuntimeError('Insufficient authorized time for the minimum initial reference allowance')
         reference=runner.execute(base,'reference','reference:'+profiles[0]['id'],first_budget)
@@ -1145,6 +1145,7 @@ def main():
         verified={x['key'] for x in previous if x['phase'] in ('verify','final')}
         excluded={'screen':seen,'verify':verified}
         progress=research.ResearchProgress(); progress.observe(history)
+        budget_blocked=set()
         last_checkpoint=time.monotonic(); last_drift=0; last_periodic_final=0
         last_checkpoint_execution=0
         exploration_end='replay_requested' if replay else 'budget_or_bounded_search'
@@ -1211,6 +1212,7 @@ def main():
             selection_deadline=min(end-CLEANUP-2,time.monotonic()+20.)
             def valid(c):
                 if key(c) in unsafe_keys: reason='prior_unsafe_veto'
+                elif key(c) in budget_blocked: reason='previous_projected_cost_exceeds_remaining_budget'
                 else: reason=runner.valid(c,ss)[1]
                 if not reason:
                     # Cheap static screening admission is followed by a
@@ -1235,6 +1237,7 @@ def main():
             available=sched.remaining(end,wall,CLEANUP)
             if available<final_reserve+per+2:
                 progress.by_strategy[category]['budget_rejected']+=1
+                budget_blocked.add(ck)
                 progress.progress(category,False)
                 if time.monotonic()-last_checkpoint>=30: checkpoint('candidate_cost_exceeds_remaining_budget')
                 continue
@@ -1249,7 +1252,7 @@ def main():
             useful=x['status']=='ok' and guard_measurement_valid(x['data'].get('guard'))
             progress.progress(category,useful)
             if useful:
-                history.extend(history_rows([x])); progress.observe(history)
+                history.extend(history_rows([x])); progress.observe(history); budget_blocked.clear()
             if (progress.physical_executions-last_drift>=6 and not runner.stop_all
                     and sched.remaining(end,wall,CLEANUP)>final_reserve+base_screen['required_seconds']+2):
                 last_drift=progress.physical_executions
@@ -1313,7 +1316,7 @@ def main():
         manifest['optimizer']=search.model.metadata(); manifest['search_space_final']=dict(searchspace); manifest['legacy_hypotheses']=imported; manifest['tested_parameter_pairs']=len(search.interactions); manifest['policy']='35/20/20/15/10 protected proposal-round mix; feasible independent design fallback; actual executions and coverage reported separately'; status='safety_stop' if runner.stop_all else 'completed'; reason='Veiligheidsbewaking beëindigde de sessie' if runner.stop_all else None
         return 2 if runner.stop_all else 0
     except KeyboardInterrupt: status='interrupted'; manifest['exploration_end_reason']='user_interruption'; reason='Ctrl+C: eigen service wordt door watchdog beëindigd.'; ui.emit('failure',status='interrupted',reason=reason); return 130
-    except Exception as e: status='blocked'; reason=str(e); ui.emit('failure',status='failed',reason=reason); note('STOP: '+reason); manifest['exception_type']=type(e).__name__; return 2
+    except Exception as e: status='blocked'; manifest.setdefault('exploration_end_reason','blocked_before_or_during_research'); reason=str(e); ui.emit('failure',status='failed',reason=reason); note('STOP: '+reason); manifest['exception_type']=type(e).__name__; return 2
     finally:
         try:
             ui.phase('report',detail='Writing final manifest and research reports')

@@ -79,7 +79,7 @@ class SessionBudgetTests(unittest.TestCase):
         self.assertIn('Insufficient execution time',output)
         for choice in ('2. Quick','3. Initial','4. Custom','5. Extended','6. Long-duration','7. Resume'): self.assertNotIn(choice,output)
         result,_=self.menu(a,['d','','3'])
-        self.assertEqual(result,('adaptive',45,None))
+        self.assertEqual(result,('initial',45,None))
         result,output=self.menu(settings(mode='guided',deadline='21:58'),['1'])
         self.assertIsNone(result)
         self.assertIn('Insufficient execution time',output)
