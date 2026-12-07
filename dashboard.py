@@ -122,7 +122,9 @@ class Dashboard:
             state['stage']='Live preflight'; state['experiment_active']=True; state.pop('guard',None); state.pop('guard_final',None)
             state.pop('request',None); state.pop('last_request',None); state.pop('quality',None); state.pop('work',None)
         elif kind=='result':
-            counts=dict(old['counts']); status=payload['status']; counts[status]=counts.get(status,0)+1
+            counts=dict(old['counts']); status=payload['status']
+            if status=='ok' and payload.get('guard_valid') is not True: status='ok_unverified'
+            counts[status]=counts.get(status,0)+1
             state['counts']=counts; state['completed']=old['completed']+1
             state['guard_final']=payload.get('guard'); state['last_result']=dict(payload)
             state['stage']='Experiment '+status; state['experiment_active']=False; state.pop('request',None)
@@ -442,7 +444,7 @@ def fit_lines(lines,width,height,now):
     Text fallback always emits every line; this is only a terminal viewport.
     No truncation or paging changes the stored structured state.
     """
-    cols=max(8,width-4); rows=max(1,height-2)
+    cols=max(1,width-4); rows=max(1,height-2)
     wrapped=[textwrap.wrap(line,width=cols,replace_whitespace=False,drop_whitespace=False) or [''] for line in lines]
     all_lines=[part for group in wrapped for part in group]
     if len(all_lines)<=rows: return all_lines
@@ -468,6 +470,6 @@ def fit_lines(lines,width,height,now):
     if slots>0 and rest:
         pages=(len(rest)+slots-1)//slots
         page=int(now//3)%pages
-        result.append(f'-- details {page+1}/{pages} --')
+        result.append(f'-- details {page+1}/{pages} --'[:cols])
         result.extend(rest[page*slots:(page+1)*slots])
     return result[:rows]

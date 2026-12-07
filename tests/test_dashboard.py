@@ -34,7 +34,7 @@ class DashboardTests(unittest.TestCase):
         result(5,'timeout',9000)
         result(6,'skipped')
         self.assertEqual(d.state['completed'],6)
-        self.assertEqual(d.state['counts'],{'unsafe':1,'ok':3,'timeout':1,'skipped':1})
+        self.assertEqual(d.state['counts'],{'unsafe':1,'ok':2,'ok_unverified':1,'timeout':1,'skipped':1})
         self.assertEqual(d.state['reference']['id'],3)
         self.assertEqual(d.state['best']['gen']['id'],4)
         self.assertAlmostEqual(ui.relative(d.state['best']['gen']['metrics'],d.state['reference']['metrics'])['gen'],20.)

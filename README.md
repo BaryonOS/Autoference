@@ -64,6 +64,8 @@ Version 0.1.4 adds [integrated admission and capability detection](docs/architec
 
 Version 0.1.5 fixes [runtime evidence logging](docs/architecture/runtime-evidence-v015.md) for the reviewed llama.cpp revision. The original safety veto is retained; a documented narrow local retry review is available for the specific earlier instrumentation abort.
 
+Version 0.1.6 adds an optional [live research dashboard](docs/live-dashboard.md) with Rich when locally installed, a standard-library text fallback, and `--no-dashboard` for unrendered runs. It is local-only and does not change the scientific qualification or safety rules.
+
 ## Safety and quality
 
 The watchdog operates in a separate process; model execution requires a successful cgroup probe and verified memory/CPU limits. The runner stops or rejects candidates on missing telemetry, unsafe estimates, deadline violations, relevant resource pressure, or incompatible runtime semantics. It terminates only its own processes. GPU memory is estimated and monitored but is not hard-capped by CPU cgroups. Unknown driver, kernel, firmware, or hardware faults cannot be eliminated by application-level controls.
