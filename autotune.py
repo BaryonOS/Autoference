@@ -20,7 +20,7 @@ def handle(sig,frame):
 
 def parse():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('mode',nargs='?',choices=['quick','adaptive','resume','plan-only'],default='adaptive')
+    p.add_argument('mode',nargs='?',choices=['guided','quick','adaptive','resume','plan-only'],default='guided',help='Guided setup (default), or an explicit benchmark/inspection mode')
     p.add_argument('--server',type=P,default=None,help='Path to existing llama-server')
     p.add_argument('--model',type=P,default=None,help='Existing GGUF or first shard; never download')
     p.add_argument('--model-root',type=P,action='append',default=[],help='Additional model search roots')
@@ -52,13 +52,137 @@ def budget(a):
     # No new inference after the reserved cleanup/report window.
     return start,start+seconds,wall+seconds,cutoff.isoformat(),minutes
 
+def server_candidates():
+    """Find existing executables in bounded conventional locations, without installation."""
+    home=P.home()
+    paths=[home / root / 'build/bin/llama-server' for root in
+           ('ai/llama.cpp','llama.cpp','projects/llama.cpp','src/llama.cpp','Downloads/llama.cpp')]
+    paths.append(home/'.local/bin/llama-server')
+    hit=shutil.which('llama-server')
+    if hit: paths.append(P(hit))
+    out=[]; seen=set()
+    for path in paths:
+        try:
+            path=path.resolve()
+            if path.is_file() and os.access(path,os.X_OK) and path not in seen:
+                seen.add(path); out.append(path)
+        except OSError: continue
+    return out
+
 def path_server(a):
-    path=a.server or P('~/ai/llama.cpp/build/bin/llama-server').expanduser()
-    if not path.expanduser().is_file() and a.server is None:
-        hit=shutil.which('llama-server'); path=P(hit) if hit else path
-    path=path.expanduser().resolve()
-    if not path.is_file() or not os.access(path,os.X_OK): raise RuntimeError('Geen uitvoerbare lokale llama-server: '+str(path))
+    choices=server_candidates() if a.server is None else [a.server]
+    if not choices: raise RuntimeError('No local llama-server found. Run python3 autotune.py for guided setup.')
+    path=choices[0].expanduser().resolve()
+    if not path.is_file() or not os.access(path,os.X_OK):
+        raise RuntimeError('No executable llama-server at '+str(path)+'. Run python3 autotune.py for guided setup.')
     return path
+
+def model_roots(a):
+    home=P.home()
+    paths=list(a.model_root)+[home/'ai',home/'.cache/huggingface/hub',home/'.cache/llama.cpp',home/'models',home/'Downloads',home/'Documents']
+    if os.environ.get('HF_HOME'): paths.append(P(os.environ['HF_HOME']).expanduser()/'hub')
+    if os.environ.get('HF_HUB_CACHE'): paths.append(P(os.environ['HF_HUB_CACHE']).expanduser())
+    if os.environ.get('XDG_CACHE_HOME'): paths.append(P(os.environ['XDG_CACHE_HOME']).expanduser()/'huggingface/hub')
+    return list(dict.fromkeys(paths))
+
+def choose_discovered(title, options, describe, pattern):
+    """Explicit selection; a file picker is optional, never installed automatically."""
+    note(title)
+    for i,x in enumerate(options,1): note(f'  {i}. {describe(x)}')
+    note('  P. Choose another file (file picker if available, or paste its path)')
+    note('  Q. Cancel')
+    while True:
+        reply=input('Choice'+(' [1]' if len(options)==1 else '')+': ').strip().lower()
+        if not reply and len(options)==1: reply='1'
+        if reply=='q': return None
+        if reply=='p':
+            picker=shutil.which('zenity') if os.environ.get('DISPLAY') or os.environ.get('WAYLAND_DISPLAY') else None
+            if picker:
+                command=[picker,'--file-selection','--title='+title,'--filename='+str(P.home())+'/']
+                if pattern=='*.gguf': command+=['--file-filter=GGUF models | *.gguf']
+                try:
+                    result=subprocess.run(command,capture_output=True,text=True,timeout=120)
+                    if result.returncode==0 and result.stdout.strip(): return P(result.stdout.strip())
+                except (OSError,subprocess.TimeoutExpired): pass
+            value=input('Paste the complete file path (drag the file into the terminal if supported; Enter cancels): ').strip()
+            if not value: return None
+            # A terminal may shell-quote a dragged path. Do not execute it.
+            try:
+                tokens=shlex.split(value)
+                if len(tokens)==1: value=tokens[0]
+            except ValueError: pass
+            return P(value).expanduser()
+        if reply.isdecimal() and 1<=int(reply)<=len(options):
+            item=options[int(reply)-1]
+            return P(item['path']) if isinstance(item,dict) else P(item)
+        note('Select one of the displayed choices.')
+
+def guided_plan_blocker(manifest):
+    if manifest.get('status')!='plan_only': return manifest.get('reason') or 'The plan did not complete.'
+    if manifest.get('preflight_blocker'): return str(manifest['preflight_blocker'])
+    if manifest.get('active_processes'): return 'Another inference, benchmark or download process is active.'
+    if manifest.get('baseline_blocker'): return str(manifest['baseline_blocker'])
+    if not manifest.get('baseline_allocation_estimate') or not manifest.get('allocation_plan',{}).get('admissible'):
+        return 'No verified static allocation plan for the primary reference.'
+    return None
+
+def guided_start(a):
+    if not sys.stdin.isatty():
+        note('Guided setup requires an interactive terminal. For scripts, specify plan-only, quick or adaptive explicitly.')
+        return 2
+    if a.legacy_root or a.reference_config or a.replay_config:
+        note('Advanced import/reference/replay options require an explicit mode. Guided setup does not import historical benchmarks.')
+        return 2
+    budget(a)
+    note('Autoference '+VERSION+' — guided local setup')
+    note('No downloads or model loading during the plan. Context and precision stay fixed.')
+    server=a.server or choose_discovered('Choose the local llama-server executable',server_candidates(),str,'llama-server')
+    if server is None: return 0
+    a.server=server; server=path_server(a)
+    if a.model: model=a.model.expanduser()
+    else:
+        models,_=discover(model_roots(a),time.monotonic()+90)
+        def describe(x):
+            p=P(x['path']); loc=x.get('snapshots',[])
+            identity=('; snapshots: '+', '.join(z['revision'][:12] for z in loc)) if loc else ''
+            aliases=f"; {len(x.get('alias_paths',[]))} additional paths to the same files"
+            return f"{p.name} ({x['bytes']/G:.2f} GiB, {x['shards']} shard(s){identity}{aliases}) — {p.parent}"
+        model=choose_discovered('Choose the GGUF model',models,describe,'*.gguf')
+        if model is None: return 0
+    model=model.expanduser().absolute()
+    if not model.is_file(): raise RuntimeError('Model file does not exist: '+str(model))
+    out=a.output.expanduser().resolve(); out.mkdir(mode=0o700,parents=True,exist_ok=True)
+    plan_out=out/('guided-plan-'+secrets.token_hex(6)); plan_out.mkdir(mode=0o700)
+    common=['--server',str(server),'--model',str(model),'--context',str(a.context),'--kv-cache',a.kv_cache,
+            '--seed',str(a.seed),'--optimizer',a.optimizer,'--deadline',a.deadline,'--extra-reserve-gib',str(a.extra_reserve_gib)]
+    if a.cpu_only: common.append('--cpu-only')
+    if a.minutes is not None: common+=['--minutes',str(a.minutes)]
+    for root in a.model_root: common+=['--model-root',str(root)]
+    command=[sys.executable,str(ROOT/'autotune.py')]
+    note(f'Context: {a.context:,} tokens; K/V precision: {a.kv_cache}. Running inspection only.')
+    completed=subprocess.run(command+['plan-only','--output',str(plan_out)]+common)
+    manifests=list(plan_out.glob('*/manifest.json'))
+    if completed.returncode or len(manifests)!=1:
+        note('Inspection did not complete successfully. No benchmark was started. Reports: '+str(plan_out))
+        return 2
+    manifest=json.loads(manifests[0].read_text())
+    note('Plan report: '+str(manifests[0].with_name('report.md')))
+    blocked=guided_plan_blocker(manifest)
+    if blocked:
+        note('STOP: '+blocked+' No benchmark started.')
+        return 2
+    note('Static plan passed. Runtime memory and isolation checks will run again before loading.')
+    note('  1. Finish without inference (default)')
+    note('  2. Quick benchmark (up to 10 minutes by default)')
+    note('  3. Adaptive benchmark (up to 45 minutes by default)')
+    while True:
+        choice=input('Choice [1]: ').strip()
+        if choice in ('','1','q','Q'): return 0
+        if choice in ('2','3'): break
+        note('Enter 1, 2 or 3.')
+    mode='quick' if choice=='2' else 'adaptive'
+    return subprocess.run(command+[mode,'--output',str(out)]+common).returncode
+
 
 def filehash(path,deadline):
     h=hashlib.sha256()
@@ -440,7 +564,12 @@ class Runner:
         return {'id':id,'status':status,'config':c,'key':key(c),'data':d,'phase':phase,'category':category}
 
 def main():
-    a=parse(); started,end,wall,cutoff,minutes=budget(a); output=a.output.expanduser().resolve(); output.mkdir(mode=0o700,parents=True,exist_ok=True)
+    a=parse()
+    if a.mode=='guided' and not a.list_models:
+        try: return guided_start(a)
+        except (KeyboardInterrupt,EOFError): note('Cancelled.'); return 130
+        except (RuntimeError,ValueError,OSError) as exc: note('STOP: '+str(exc)); return 2
+    started,end,wall,cutoff,minutes=budget(a); output=a.output.expanduser().resolve(); output.mkdir(mode=0o700,parents=True,exist_ok=True)
     # Single local owner lock across different output folders; never touch existing benchmarks.
     lockdir=P.home()/'.cache'/'universal-inference-autotuner'; lockdir.mkdir(mode=0o700,parents=True,exist_ok=True)
     lock=open(lockdir/'run.lock','a+');
@@ -452,8 +581,8 @@ def main():
     try:
         if os.geteuid()==0 and a.mode!='plan-only' and not a.list_models: raise RuntimeError('Start als gewone ingelogde gebruiker, niet met sudo/root.')
         if end-time.monotonic()<60 and a.mode!='plan-only' and not a.list_models: raise RuntimeError('Onvoldoende tijd vóór 21:45/deadline.')
-        scan_end=max(time.monotonic()+5,min(end-30,time.monotonic()+90)) if a.mode!='plan-only' else min(time.monotonic()+90,max(end,time.monotonic()+5))
-        roots=a.model_root+[P('~/ai').expanduser(),P('~/.cache/huggingface/hub').expanduser(),P('~/.cache/llama.cpp').expanduser(),P('~/models').expanduser()]
+        scan_end=max(time.monotonic()+5,min(end-30,time.monotonic()+90)) if a.mode!='plan-only' and not a.list_models else time.monotonic()+90
+        roots=model_roots(a)
         candidates,excluded=discover(roots,scan_end); manifest['model_candidates']=candidates; manifest['excluded_models']=excluded
         if a.list_models:
             note(json.dumps(candidates,indent=2)); status='inventory_only'; return 0
