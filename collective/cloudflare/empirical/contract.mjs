@@ -18,6 +18,69 @@ const REASONS = Object.freeze({
   qualified: [null],
 });
 
+// Source-bound v6 screening wire field coverage, not a second local projector.
+// Local catalog.py / native projection still own actual capability and admission.
+// A declared field set/digest is a claim; C02.2 must verify the public definition.
+const V6_REQUIRED = ["affinity", "threads", "threads_batch", "batch", "ubatch",
+  "flash", "repack", "gpu_layers", "kv_offload", "load_mode"];
+const V6_OPTIONAL = ["poll", "poll_batch", "cpu_moe", "n_cpu_moe", "moe_cache",
+  "host_buffer", "op_offload", "lazy_mode", "speculative", "draft_max",
+  "draft_ubatch", "draft_threads"];
+const CPU_NEUTRAL = ["cpu_moe", "n_cpu_moe", "moe_cache", "host_buffer"];
+
+function validateV6Screen(c, p) {
+  const i = c.inference, h = c.hardware, fields = i.parameter_fields;
+  need(i.prompt_tokens === 512 && i.generated_tokens === 64
+    && isDigest(i.parameter_set_sha256), "invalid_v6_screen_definition");
+  need(Array.isArray(fields) && fields.length <= V6_REQUIRED.length + V6_OPTIONAL.length
+    && V6_REQUIRED.every(k => fields.includes(k))
+    && fields.every((k, n) => one(k, V6_REQUIRED) || one(k, V6_OPTIONAL))
+    && fields.every((k, n) => n === 0 || fields[n - 1] < k), "invalid_v6_field_set");
+  exact(p, fields);
+  const has = k => Object.hasOwn(p, k);
+  const x = i.execution;
+  exact(x, ["kind", "accelerator_class_sha256", "link_class_sha256"]);
+  if (x.kind === "cpu") {
+    need(x.accelerator_class_sha256 === null && x.link_class_sha256 === null
+      && p.gpu_layers === 0 && p.kv_offload === false
+      && CPU_NEUTRAL.every(k => !has(k)), "noncanonical_cpu_execution");
+  } else {
+    need(x.kind === "gpu" && h.accelerator === "discrete-gpu"
+      && isDigest(x.accelerator_class_sha256) && isDigest(x.link_class_sha256)
+      && p.gpu_layers > 0, "invalid_v6_gpu_execution");
+  }
+  exact(p.affinity, ["scope", "cache_class_sha256"]);
+  const affinity = p.affinity;
+  need(one(affinity.scope, ["all", "physical", "l3-all", "l3-physical"])
+    && (one(affinity.scope, ["all", "physical"])
+      ? affinity.cache_class_sha256 === null : isDigest(affinity.cache_class_sha256)),
+    "invalid_public_affinity_class");
+  need(integer(p.threads_batch, 1, h.threads)
+    && one(p.flash, ["on", "off", "auto"]) && (i.kv_precision !== "q8_0" || p.flash === "on")
+    && typeof p.repack === "boolean" && one(p.load_mode, ["mmap", "none", "dio"]),
+    "invalid_v6_core_parameters");
+  need(["poll", "poll_batch"].every(k => !has(k) || one(p[k], [0, 25, 50]))
+    && ["cpu_moe", "host_buffer", "op_offload"].every(k => !has(k) || typeof p[k] === "boolean")
+    && (!has("n_cpu_moe") || (integer(p.n_cpu_moe, 0, 65536)
+      && (!p.cpu_moe || p.n_cpu_moe === 0)))
+    && (!has("moe_cache") || (has("cpu_moe") && integer(p.moe_cache, 0, h.vram_mib)
+      && (p.cpu_moe || p.moe_cache === 0)))
+    && (!has("lazy_mode") || (one(p.lazy_mode, ["off", "auto", "on"])
+      && (p.load_mode === "mmap" || p.lazy_mode === "off"))), "invalid_v6_conditional_parameters");
+  if (has("speculative")) {
+    need(one(p.speculative, ["none", "draft-mtp"]) && integer(p.draft_max, 1, 32),
+      "invalid_v6_speculative_parameters");
+    const draft = p.speculative === "draft-mtp";
+    need((draft || p.draft_max === 1)
+      && (!has("draft_ubatch") || (draft ? integer(p.draft_ubatch, 32, p.ubatch) : p.draft_ubatch === 32))
+      && (!has("draft_threads") || (draft ? integer(p.draft_threads, 1, h.threads) : p.draft_threads === 0)),
+      "noncanonical_v6_draft_parameters");
+  } else {
+    need(["draft_max", "draft_ubatch", "draft_threads"].every(k => !has(k)),
+      "draft_without_declared_capability");
+  }
+}
+
 // Accept only parsed JSON values, not a request, raw log, or local manifest.
 // All strings are enums or declared public/minimized content references.
 // Admission must separately verify those references and privacy/lineage.
@@ -30,6 +93,7 @@ export function validate(record) {
   need(one(c.domain, ["cpu-compute", "ai-inference", "policy-transition"]), "unsupported_domain");
   const transition = c.domain === "policy-transition";
   const ai = c.domain === "ai-inference";
+  const v6 = ai && c.inference?.schema === "inference-v6-screen-v1";
   const h = c.hardware, e = c.environment, w = c.workload;
   exact(h, ["cpu_isa", "cores", "threads", "memory_mib", "accelerator", "vram_mib"]);
   need(one(h.cpu_isa, ["x86_64", "aarch64", "riscv64"])
@@ -52,14 +116,16 @@ export function validate(record) {
   if (ai) {
     const i = c.inference;
     exact(i, ["schema", "public_model_sha256", "context_capacity", "prompt_tokens",
-      "generated_tokens", "kv_precision"]);
-    need(i.schema === "inference-preview-v1" && e.runtime === "llama-cpp"
+      "generated_tokens", "kv_precision",
+      ...(v6 ? ["execution", "parameter_set_sha256", "parameter_fields"] : [])]);
+    need((i.schema === "inference-preview-v1" || v6) && e.runtime === "llama-cpp"
       && isDigest(i.public_model_sha256)
       && integer(i.context_capacity, 524288, 16777216)
       && integer(i.prompt_tokens, 1, i.context_capacity)
       && integer(i.generated_tokens, 1, i.context_capacity - i.prompt_tokens)
       && one(i.kv_precision, ["q8_0", "f16"]), "invalid_inference_context");
-    exact(p, ["threads", "batch", "ubatch", "gpu_layers", "kv_offload"]);
+    if (v6) validateV6Screen(c, p);
+    else exact(p, ["threads", "batch", "ubatch", "gpu_layers", "kv_offload"]);
     need(integer(p.threads, 1, h.threads) && integer(p.batch, 1, i.context_capacity)
       && integer(p.ubatch, 1, p.batch) && integer(p.gpu_layers, 0, 65536)
       && typeof p.kv_offload === "boolean"
@@ -112,6 +178,7 @@ export function validate(record) {
   }
 
   const measured = one(a.status, ["screened", "unqualified", "qualified"]);
+  if (v6) need(!measured || a.status === "screened", "v6_screen_is_not_final");
   if (measured) {
     const expectedQuality = a.status === "qualified" ? "passed"
       : a.status === "unqualified" ? "failed" : "unknown";
@@ -127,10 +194,14 @@ export function validate(record) {
       && (a.metric.uncertainty === null || integer(a.metric.uncertainty, 0, MAX_METRIC)),
       "invalid_measurement");
     if (ai) {
-      exact(a.occupancy, ["prompt_tokens", "generated_tokens"]);
+      exact(a.occupancy, ["prompt_tokens", "generated_tokens",
+        ...(v6 ? ["total_prompt_tokens", "cached_tokens", "stream_token_count"] : [])]);
       need(a.occupancy.prompt_tokens === c.inference.prompt_tokens
         && a.occupancy.generated_tokens === c.inference.generated_tokens,
         "workload_occupancy_mismatch");
+      if (v6) need(a.occupancy.total_prompt_tokens === 512
+        && a.occupancy.cached_tokens === 0 && a.occupancy.stream_token_count === 64,
+        "invalid_v6_cold_occupancy");
     } else {
       need(a.occupancy === null, "inference_fields_forbidden");
     }

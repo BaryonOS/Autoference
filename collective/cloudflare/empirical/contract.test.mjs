@@ -187,3 +187,48 @@ test("comparison identity separates VM from bare metal and prefill from decode",
     r => {r.attempt.metric.unit = "prompt_tokens_per_second_milli";},
   ]);
 });
+
+test("v6 cold-screen extension preserves declared complete effective field coverage without local identities", async () => {
+  const v6 = () => structuredClone(data.vectors[3].record);
+  const initial = await identity(v6());
+  assert.equal(validate(v6()).attempt.status, "screened");
+
+  const cpuOnly = v6();
+  Object.assign(cpuOnly.context.inference.execution, {
+    kind:"cpu", accelerator_class_sha256:null, link_class_sha256:null,
+  });
+  Object.assign(cpuOnly.parameters, {affinity:{scope:"physical",cache_class_sha256:null},
+    gpu_layers:0,kv_offload:false});
+  for (const k of ["cpu_moe","n_cpu_moe","moe_cache","host_buffer"]) delete cpuOnly.parameters[k];
+  cpuOnly.context.inference.parameter_fields = Object.keys(cpuOnly.parameters).sort();
+  cpuOnly.context.inference.parameter_set_sha256 = "6".repeat(64);
+  assert.notEqual((await identity(cpuOnly)).context, initial.context);
+  cpuOnly.parameters.host_buffer = true;
+  cpuOnly.context.inference.parameter_fields = Object.keys(cpuOnly.parameters).sort();
+  assert.throws(() => validate(cpuOnly)); // Must project CPU-neutral fields out locally.
+
+  rejects(v6, [
+    r => {delete r.parameters.threads_batch;},
+    r => {delete r.parameters.poll;},
+    r => {r.context.inference.parameter_fields.reverse();},
+    r => {r.context.inference.parameter_fields.push("threads");},
+    r => {r.parameters.draft_device = "cpu";},
+    r => {r.parameters.affinity = "l3_0";},
+    r => {r.parameters.affinity.cache_class_sha256 = "/sys/devices";},
+    r => {r.context.inference.execution.pci = "0000:01:00.0";},
+    r => {r.context.inference.execution.accelerator_class_sha256 = null;},
+    r => {r.parameters.flash = "off";},
+    r => {r.parameters.poll = 7;},
+    r => {r.parameters.n_cpu_moe = 2;},
+    r => {r.parameters.cpu_moe = false;},
+    r => {r.parameters.load_mode = "dio"; r.parameters.lazy_mode = "on";},
+    r => {r.parameters.speculative = "none";},
+    r => {r.parameters.draft_threads = 0;},
+    r => {r.context.inference.prompt_tokens = 1024;},
+    r => {r.attempt.occupancy.cached_tokens = 1;},
+    r => {r.attempt.occupancy.stream_token_count = 63;},
+    r => {r.attempt.status = "qualified"; r.attempt.quality = "passed";},
+    r => {r.attempt.status = "unqualified"; r.attempt.quality = "failed";
+      r.attempt.reason = "quality_failed";},
+  ]);
+});
