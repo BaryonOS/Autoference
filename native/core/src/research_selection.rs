@@ -201,6 +201,12 @@ pub fn dominates(a: &Prediction, b: &Prediction) -> Option<bool> {
     if !a.eligible(&a.scope) || !b.eligible(&a.scope) {
         return None;
     }
+    Some(dominates_eligible(a, b))
+}
+
+// Internal fast path: both predictions have already been validated against
+// the same objective scope. Avoid rebuilding scope validation for each pair.
+fn dominates_eligible(a: &Prediction, b: &Prediction) -> bool {
     let mut strict = false;
     for ((x, y), metric) in a.intervals.iter().zip(&b.intervals).zip(&a.scope.metrics) {
         let (worst, best) = match metric.direction {
@@ -208,11 +214,11 @@ pub fn dominates(a: &Prediction, b: &Prediction) -> Option<bool> {
             Direction::Minimize => (y.lower, x.upper),
         };
         if worst < best {
-            return Some(false);
+            return false;
         }
         strict |= worst > best;
     }
-    Some(strict)
+    strict
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -322,7 +328,7 @@ pub fn select(
         // cost-only tie-break among nondominated feasible alternatives.
         let best = affordable.iter().enumerate().filter(|(i, (_, _, p))| {
             !affordable.iter().enumerate().any(|(j, (_, _, q))|
-                *i != j && dominates(q, p) == Some(true))
+                *i != j && dominates_eligible(q, p))
         }).min_by_key(|(_, (_, upper, _))| *upper);
         let Some((_, (key, upper, _))) = best else { break; };
         let key = (*key).clone();
@@ -462,5 +468,24 @@ mod tests {
         let duplicates = [candidate(settings(false, 2), 1, None),
             candidate(settings(false, 8), 2, None)];
         assert!(select(&d, &s, &duplicates, &[], &b, 7).is_none());
+    }
+
+    #[test]
+    fn guided_selection_refuses_incomparable_predictions_and_preserves_tradeoffs() {
+        let d = domain();
+        let ai = scope("inference", "tokens/s");
+        let io = scope("storage", "bytes/s");
+        let b = Budget { unit: "ms".into(), total: 4, protected: 0, max_choices: 1 };
+        let candidates = vec![
+            candidate(settings(true, 2), 1, Some(prediction(&io, 1000.0, 1.0))),
+            candidate(settings(true, 4), 2, Some(prediction(&ai, 20.0, 10.0))),
+            candidate(settings(true, 6), 3, Some(prediction(&ai, 10.0, 5.0))),
+            candidate(settings(true, 8), 1, Some(prediction(&ai, 100.0, 25.0))),
+        ];
+        let chosen = select(&d, &ai, &candidates, &[], &b, 17).unwrap();
+        assert_eq!(chosen.len(), 1);
+        assert_eq!(chosen[0].kind, SelectionKind::Guided);
+        assert_eq!(chosen[0].settings, settings(true, 4));
+        assert_eq!(chosen[0].estimated_upper_cost, 2);
     }
 }

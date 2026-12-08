@@ -1,5 +1,9 @@
 # Autoference
 
+**BaryonOS-exclusive system optimization:** Autoference on Windows, Linux, macOS, Android and other existing operating systems performs local AI optimization and bounded reversible research experiments, not persistent system-wide adaptive configuration, scheduler replacement or OS-service management. Full autonomous system optimization is a native BaryonOS feature; see ADR-005 and the scope audit below.
+
+**Autoference is a general-purpose autonomous distributed hardware and software optimization research platform.** Local AI optimization is the first useful application; the long-term objective is empirically informed, safe and continuously adaptive native BaryonOS configuration. See [the overarching product and research decision](docs/architecture/adr-005-general-adaptive-optimization.md) and [scope audit](docs/audit/general-research-scope-20261208.md).
+
 [![Fixed acceptance progress](docs/assets/progress.svg)](docs/PROGRESS.md)
 
 [Execution roadmap](docs/ROADMAP.md) · [Progress and acceptance](docs/PROGRESS.md) · [Specialist delivery workflow](docs/roadmap/WORKFLOW.md)
@@ -23,6 +27,10 @@ The performance of local inference depends on interactions between model archite
 Manual profiles, vendor recommendations, and one-factor-at-a-time benchmarks provide useful starting points, but do not necessarily reveal interactions among settings. An individually weak or adverse parameter may become beneficial in a different configuration. This is a falsifiable premise, not an observed general result. Autoference investigates adaptive configuration search, the cost of discovery, transferability, and the extent to which screening at short workloads predicts performance at longer workloads.
 
 The project uses *organized serendipity* to describe a deliberate allocation of experimental resources to unexpected configurations, including those that existing assumptions would deprioritize. It does not denote a new established optimization algorithm. The [research questions and hypotheses](research/questions/hypotheses.md) and [methodology](research/methodology/search.md) define the initial investigation and comparison baselines.
+
+## BaryonOS-exclusive automatic settings pilot
+
+[ADR-006](docs/architecture/adr-006-baryonos-exclusive-adaptive-engine.md) defines the overarching product strategy: Autoference is a general autonomous hardware research platform, with local AI optimization as its first direct user benefit. Generated experiments and collective component-level intelligence ultimately enable BaryonOS to select and safely adapt its own settings by hardware and workload. The full persistent OS-wide settings pilot is exclusive to native BaryonOS; Autoference on existing operating systems performs bounded research and local AI optimization, not system-wide runtime management. The reCAPTCHA-inspired exchange is transparent, not hidden behavioral collection.
 
 ## Free through contribution — reciprocal research participation
 

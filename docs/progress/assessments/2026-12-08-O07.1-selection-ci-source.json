@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-08",
+  "task": "O07.1",
+  "source_commit": "46f1e33242e44c07c0e20d534c2747e8af755c33",
+  "status": "in_progress",
+  "summary": "Initial portable selection slice passed exact-head Linux/Windows/macOS, software/research and CodeQL; ECC 2 success/2 neutral. Rubric v2 is now on main. Reconcile main and add guided non-comparability/Pareto regression; updated head requires fresh checks and protected queue. No physical or production evidence; no score proposal.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/55",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48164762260",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48164762124",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48164762220",
+    "native/core/src/research_selection.rs"
+  ]
+}
