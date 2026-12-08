@@ -1,5 +1,9 @@
 # Autoference
 
+[![Fixed acceptance progress](docs/assets/progress.svg)](docs/PROGRESS.md)
+
+[Execution roadmap](docs/ROADMAP.md) · [Progress and acceptance](docs/PROGRESS.md) · [Specialist delivery workflow](docs/roadmap/WORKFLOW.md)
+
 ## Autoference Essential (development)
 
 The native Rust/Tauri 2 development application includes local preferences, partial hardware and installed-model metadata discovery, read-only scientific knowledge inventory, native scientific contract tests and unsigned desktop development package verification. It does not yet provide verified model recommendations, model installation, inference, guarded profile activation or operational research services. See [native foundation and platform status](docs/architecture/essential-native-foundation.md) and the [persistent development handover](docs/development/essential-handover.md). The existing Python research installation and Orbitaal TUI remain independent.

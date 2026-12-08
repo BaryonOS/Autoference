@@ -1,0 +1,1952 @@
+{
+  "schema_version": 1,
+  "rubric_version": 1,
+  "assessment_date": "2026-12-08",
+  "source_commit": "cfc963bb3b1bc68e4e40c0725fe115e7d456e3a3",
+  "scope": "Fixed 100 weighted acceptance points for the intended Autoference Essential application, collective research service, supported platform targets and portable generated-workload interface. Not elapsed effort, security score or proof of universal speedup. Actual BaryonOS OS integration is a separate project; 100 points does not claim it.",
+  "assessment": "Initial source-bound assessment. Main cfc963bb contains C7/C8 and protected queue foundations; #46 is open on observed head 7c18382733049f2f4841f42daea24a7fc0d0a418. Only narrowly scoped, merged and evidenced software foundations are accepted. Physical execution, production research and independent review remain open.",
+  "tracks": [
+    {
+      "id": "F",
+      "title": "Foundation, contracts and integration",
+      "points": 7,
+      "ownership": "Portable contract boundaries, shared schemas, integration policy and CI; coordinate shared files with their current owner; do not implement another track's runtime.",
+      "gates": [
+        {
+          "id": "F01",
+          "title": "Portable native application foundation",
+          "points": 2,
+          "status": "accepted",
+          "evidence": [
+            "https://github.com/BaryonOS/Autoference/pull/25",
+            "https://github.com/BaryonOS/Autoference/actions/runs/48154113585"
+          ],
+          "tasks": [
+            {
+              "id": "F01.1",
+              "title": "Rust/Tauri scaffold and native IPC",
+              "depends_on": [],
+              "work": "Preserve Rust portable core and Tauri presentation adapter; keep Python research engine independent.",
+              "acceptance": "Locked native builds on Linux, Windows and macOS; actual Linux WebView IPC; no execution or transmission by default.",
+              "mode": "code",
+              "status": "done",
+              "evidence": [
+                "https://github.com/BaryonOS/Autoference/pull/25",
+                "https://github.com/BaryonOS/Autoference/actions/runs/48154113585"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "F02",
+          "title": "Versioned scientific contract parity foundation",
+          "points": 2,
+          "status": "accepted",
+          "evidence": [
+            "https://github.com/BaryonOS/Autoference/pull/31",
+            "https://github.com/BaryonOS/Autoference/actions/runs/48154113585"
+          ],
+          "tasks": [
+            {
+              "id": "F02.1",
+              "title": "Identity, projection and qualification fixtures",
+              "depends_on": [],
+              "work": "Preserve existing v6 scientific identities and cross-language contract fixtures.",
+              "acceptance": "Rust matches Python-generated identity and qualification fixtures for the implemented scope; unsupported evidence abstains.",
+              "mode": "code",
+              "status": "done",
+              "evidence": [
+                "https://github.com/BaryonOS/Autoference/pull/31",
+                "https://github.com/BaryonOS/Autoference/actions/runs/48154113585",
+                "https://github.com/BaryonOS/Autoference/blob/cfc963bb3b1bc68e4e40c0725fe115e7d456e3a3/native/contracts/src/qualification.rs"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "F03",
+          "title": "Protected baseline verification",
+          "points": 1,
+          "status": "accepted",
+          "evidence": [
+            "https://github.com/BaryonOS/Autoference/pull/30",
+            "https://github.com/BaryonOS/Autoference/actions/runs/48153249370",
+            "https://github.com/BaryonOS/Autoference/actions/runs/48153249520",
+            "https://github.com/BaryonOS/Autoference/actions/runs/48153249603"
+          ],
+          "tasks": [
+            {
+              "id": "F03.1",
+              "title": "Required CI and merge-group checks",
+              "depends_on": [],
+              "work": "Preserve locked native, Python and CodeQL baseline verification and merge-group support.",
+              "acceptance": "Actual protected integration has successful native, software and CodeQL merge-group checks; this does not establish automatic enqueue or comprehensive security coverage.",
+              "mode": "code",
+              "status": "done",
+              "evidence": [
+                "https://github.com/BaryonOS/Autoference/pull/30",
+                "https://github.com/BaryonOS/Autoference/actions/runs/48153249370",
+                "https://github.com/BaryonOS/Autoference/actions/runs/48153249520",
+                "https://github.com/BaryonOS/Autoference/actions/runs/48153249603"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "F04",
+          "title": "Parallel delivery and reproducible integration",
+          "points": 2,
+          "status": "open",
+          "evidence": [],
+          "tasks": [
+            {
+              "id": "F04.1",
+              "title": "Acceptance register and specialist coordination",
+              "depends_on": [
+                "F03.1"
+              ],
+              "work": "Integrate the fixed rubric, task DAG, generated views and per-task assessments; define central acceptance ownership and preserve handover files.",
+              "acceptance": "Progress checker verifies IDs, weights, dependencies, evidence references, generated views and assessment format; no accepted points for partial work.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "F04.2",
+              "title": "Remove CI policy drift",
+              "depends_on": [
+                "F03.1"
+              ],
+              "work": "Reconcile packaging and collective path filters with automatic merge admission, including renamed files; maintain one authoritative policy or consistency tests.",
+              "acceptance": "Tests catch workflow/controller filter and required-job divergence; actual current-head and merge-group checks still enforce protection.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "F04.3",
+              "title": "Repository integration and recovery workflow",
+              "depends_on": [
+                "F04.1",
+                "F04.2"
+              ],
+              "work": "Document and test exact-head checks, queue holds, retries, conflict handling and trusted-main queue-token scope; review dual Rust lockfile and contract generation options without sacrificing portability.",
+              "acceptance": "Authorized dry run and one real protected enqueue with downstream checks; demonstrate no bypass and no duplicate controller; record remaining manual gates.",
+              "mode": "review",
+              "status": "open",
+              "evidence": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "H",
+      "title": "Hardware and resource characterization",
+      "points": 9,
+      "ownership": "native/core hardware/discovery and platform-specific probes; provide read-only capabilities and measured resource envelopes to R, M and O; never start inference.",
+      "gates": [
+        {
+          "id": "H01",
+          "title": "Bounded desktop inventory",
+          "points": 2,
+          "status": "accepted",
+          "evidence": [
+            "https://github.com/BaryonOS/Autoference/pull/25",
+            "https://github.com/BaryonOS/Autoference/actions/runs/48154113585"
+          ],
+          "tasks": [
+            {
+              "id": "H01.1",
+              "title": "CPU, RAM and GPU inventory",
+              "depends_on": [],
+              "work": "Retain aggregate native inventory and separation of static capabilities from transient resources.",
+              "acceptance": "Bounded desktop inventory and unavailable states tested; no device identifier or admission claim.",
+              "mode": "code",
+              "status": "done",
+              "evidence": [
+                "https://github.com/BaryonOS/Autoference/pull/25",
+                "https://github.com/BaryonOS/Autoference/actions/runs/48154113585",
+                "https://github.com/BaryonOS/Autoference/blob/cfc963bb3b1bc68e4e40c0725fe115e7d456e3a3/native/core/src/hardware.rs"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "H02",
+          "title": "Execution topology and backend mapping",
+          "points": 2,
+          "status": "open",
+          "evidence": [],
+          "tasks": [
+            {
+              "id": "H02.1",
+              "title": "CPU and memory topology",
+              "depends_on": [
+                "H01.1"
+              ],
+              "work": "Add CPU ISA, physical/core/cache/NUMA/CCD or heterogeneous-core topology and supported memory information; report unknown rather than guess.",
+              "acceptance": "Fixtures for homogeneous, heterogeneous and NUMA CPUs; physical evidence distinguishes observed topology from inference; privacy projection excludes serials.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "H02.2",
+              "title": "Accelerator topology and runtime capability mapping",
+              "depends_on": [
+                "H01.1"
+              ],
+              "work": "Map GPU/iGPU/NPU vendor and architecture, dedicated/unified memory, supported backends, driver/runtime versions, PCIe/link characteristics and multi-device placement constraints.",
+              "acceptance": "Test missing/duplicate devices, shared memory, unsupported backends and transient probe loss; stable scientific identity stays unchanged on admission fluctuation.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            }
+          ]
+        },
+        {
+          "id": "H03",
+          "title": "Resource admission and calibration",
+          "points": 2,
+          "status": "open",
+          "evidence": [],
+          "tasks": [
+            {
+              "id": "H03.1",
+              "title": "Resource envelope",
+              "depends_on": [
+                "H01.1",
+                "H02.2"
+              ],
+              "work": "Implement current host/device memory, disk, CPU reserve, pressure, thermal and power/availability snapshots with timestamps and unknown states.",
+              "acceptance": "Deterministic tests cover reservations, insufficient resources, stale/missing telemetry, integrated memory and CPU-only fallback.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "H03.2",
+              "title": "Allocation estimates and calibration",
+              "depends_on": [
+                "H03.1",
+                "M01.1"
+              ],
+              "work": "Port reviewed GGUF/KV/MoE allocation geometry and runtime-specific evidence reconciliation; retain current Python protocol and model revision restrictions.",
+              "acceptance": "Cross-language vectors, boundary and overflow tests; no admission on unverified estimates; calibration consumes only authorized owned-test telemetry.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            }
+          ]
+        },
+        {
+          "id": "H04",
+          "title": "Measured component characterization",
+          "points": 2,
+          "status": "open",
+          "evidence": [],
+          "tasks": [
+            {
+              "id": "H04.1",
+              "title": "Bounded generated microbenchmarks",
+              "depends_on": [
+                "H02.1",
+                "H03.1",
+                "R02.1"
+              ],
+              "work": "Implement versioned CPU/cache/memory and device-transfer microbenchmark definitions, limits and capability-aware execution contracts.",
+              "acceptance": "Deterministic workload identity, cancellation, interference and resource-limit tests; no actual user activity collected.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "H04.2",
+              "title": "Physical characterization and privacy projection",
+              "depends_on": [
+                "H04.1",
+                "R05.1"
+              ],
+              "work": "Measure bandwidth, latency, throughput and power where available on authorized reference hardware; derive minimized transferable component features.",
+              "acceptance": "Repeatable physical measurements, uncertainty and unavailable signals recorded; verify no identifying fingerprints are exported.",
+              "mode": "physical",
+              "status": "open",
+              "evidence": []
+            }
+          ]
+        },
+        {
+          "id": "H05",
+          "title": "Discover non-default local AI installations",
+          "points": 1,
+          "status": "open",
+          "evidence": [],
+          "tasks": [
+            {
+              "id": "H05.1",
+              "title": "Safe custom discovery and stale inventory recovery",
+              "depends_on": [
+                "H01.1",
+                "M01.1"
+              ],
+              "work": "Support bounded native user-approved model roots, runtime paths and loopback endpoints; distinguish installed, reachable and verified; do not follow arbitrary private trees.",
+              "acceptance": "Test custom directories/ports, missing or malicious responses, symlink boundaries, remote proxies and stale cache invalidation.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "M",
+      "title": "Model advice and model management",
+      "points": 10,
+      "ownership": "native/models plus model metadata/identity and app-owned storage interfaces; coordinate file ownership with R and UI with U; no execution or scientific qualification authority.",
+      "gates": [
+        {
+          "id": "M01",
+          "title": "Local model metadata and content inspection foundation",
+          "points": 2,
+          "status": "accepted",
+          "evidence": [
+            "https://github.com/BaryonOS/Autoference/pull/32",
+            "https://github.com/BaryonOS/Autoference/pull/39",
+            "https://github.com/BaryonOS/Autoference/pull/41",
+            "https://github.com/BaryonOS/Autoference/actions/runs/48154113585"
+          ],
+          "tasks": [
+            {
+              "id": "M01.1",
+              "title": "Local provider inventory and GGUF identity",
+              "depends_on": [],
+              "work": "Retain bounded Ollama/LM Studio/generic metadata, GGUF inspection and approved ordered-file observation.",
+              "acceptance": "Provider and parser regression tests, bounded content hashing and explicit unknown state; no immutable activation proof.",
+              "mode": "code",
+              "status": "done",
+              "evidence": [
+                "https://github.com/BaryonOS/Autoference/pull/32",
+                "https://github.com/BaryonOS/Autoference/pull/38",
+                "https://github.com/BaryonOS/Autoference/pull/39",
+                "https://github.com/BaryonOS/Autoference/pull/41",
+                "https://github.com/BaryonOS/Autoference/actions/runs/48154113585"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "M02",
+          "title": "Bounded public catalogue metadata transport",
+          "points": 1,
+          "status": "accepted",
+          "evidence": [
+            "https://github.com/BaryonOS/Autoference/pull/43",
+            "https://github.com/BaryonOS/Autoference/pull/44",
+            "https://github.com/BaryonOS/Autoference/actions/runs/48152009499"
+          ],
+          "tasks": [
+            {
+              "id": "M02.1",
+              "title": "Authorized catalogue and pinned revision metadata",
+              "depends_on": [],
+              "work": "Retain one-use public metadata request plans, TLS verification and bounded exact revision projection.",
+              "acceptance": "Isolated TLS and metadata fixtures pass, no arbitrary URLs/redirects or personal inventory sent; no real artifact download.",
+              "mode": "code",
+              "status": "done",
+              "evidence": [
+                "https://github.com/BaryonOS/Autoference/pull/40",
+                "https://github.com/BaryonOS/Autoference/pull/43",
+                "https://github.com/BaryonOS/Autoference/pull/44",
+                "https://github.com/BaryonOS/Autoference/actions/runs/48152009499"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "M03",
+          "title": "Verified staging and durable journal foundation",
+          "points": 2,
+          "status": "accepted",
+          "evidence": [
+            "https://github.com/BaryonOS/Autoference/pull/44",
+            "https://github.com/BaryonOS/Autoference/pull/45",
+            "https://github.com/BaryonOS/Autoference/actions/runs/48154113585"
+          ],
+          "tasks": [
+            {
+              "id": "M03.1",
+              "title": "Pinned staging and resume primitives",
+              "depends_on": [],
+              "work": "Retain exact manifest/part digests, bounded prefix readback and app-owned SQLite generation-checked checkpoint journal.",
+              "acceptance": "Synthetic staging and journal tests for cancellation, corruption, resume, stale writer and nondestructive discard; not installed-model evidence.",
+              "mode": "code",
+              "status": "done",
+              "evidence": [
+                "https://github.com/BaryonOS/Autoference/pull/44",
+                "https://github.com/BaryonOS/Autoference/pull/45",
+                "https://github.com/BaryonOS/Autoference/actions/runs/48154113585"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "M04",
+          "title": "Actual model transfer and durable recovery",
+          "points": 2,
+          "status": "open",
+          "evidence": [],
+          "tasks": [
+            {
+              "id": "M04.1",
+              "title": "Private file ownership and journal binding",
+              "depends_on": [
+                "M03.1"
+              ],
+              "work": "Acquire exclusive app-owned quarantine paths using OS-safe file semantics; bind verified prefix checkpoints to the journal and reconcile crashes without touching external assets.",
+              "acceptance": "Concurrent/resume/crash tests cover stale physical writers, symlink/reparse attacks, file locks, full disk, and fail-closed mismatched prefixes.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "M04.2",
+              "title": "Pinned artifact transfer",
+              "depends_on": [
+                "M02.1",
+                "M04.1"
+              ],
+              "work": "Implement approved provider download with bounded redirects to verified hosts, exact revision/digest/range, cancellation, backpressure and quota checks; separate public metadata from transfer.",
+              "acceptance": "Local TLS/range/redirect tests and approved real public small-model transfer verify integrity and resumability; no arbitrary execution or private credentials in logs.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "M04.3",
+              "title": "Atomic publication and install recovery",
+              "depends_on": [
+                "M04.2",
+                "M01.1"
+              ],
+              "work": "Verify complete ordered shards, model content identity and storage; atomically publish app-owned model and recover interrupted publication.",
+              "acceptance": "Fault injection before/after rename and DB commit, corrupted parts and missing shards; an incomplete artifact is never visible as installed.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            }
+          ]
+        },
+        {
+          "id": "M05",
+          "title": "Owned model lifecycle and reuse",
+          "points": 1,
+          "status": "open",
+          "evidence": [],
+          "tasks": [
+            {
+              "id": "M05.1",
+              "title": "Reuse, import, placement and removal",
+              "depends_on": [
+                "M04.3",
+                "H05.1"
+              ],
+              "work": "Provide content-based deduplication, user-selected storage, import/reuse of existing models, ownership classification, license/provenance display and safe removal.",
+              "acceptance": "Test same content at multiple paths, external/borrowed assets, in-use models, storage migration and non-destructive rollback; never delete externally owned assets.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            }
+          ]
+        },
+        {
+          "id": "M06",
+          "title": "Usable evidence-based model advisor",
+          "points": 2,
+          "status": "open",
+          "evidence": [],
+          "tasks": [
+            {
+              "id": "M06.1",
+              "title": "Cold-start shortlist and catalogue coverage",
+              "depends_on": [
+                "M02.1",
+                "H01.1"
+              ],
+              "work": "Extend bounded local/public catalogue selection and normalize task, language, modality, representation, storage, license and context; distinguish plausible, verified and incompatible.",
+              "acceptance": "Fixture and UX contract tests handle no matching evidence, ambiguous choices and unknown compatibility; hypotheses never authorize execution.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "M06.2",
+              "title": "Runtime and memory compatibility evidence",
+              "depends_on": [
+                "M06.1",
+                "H03.2",
+                "R01.1"
+              ],
+              "work": "Produce trusted native candidate evidence from actual model identity, runtime capabilities and live envelope; compare installed reuse with better alternatives.",
+              "acceptance": "Negative tests reject invalid provenance, impossible memory, unsupported model/runtime and unverified renderer assertions.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "M06.3",
+              "title": "Qualified recommendation and decision explanation",
+              "depends_on": [
+                "M06.2",
+                "O03.2",
+                "R05.1"
+              ],
+              "work": "Connect existing conservative advisor to real evidence and quality rubrics; show uncertainty, resource cost and reasons for abstaining; expose compatible alternatives.",
+              "acceptance": "Actual authorized reference workload confirms model recommendation/abstention, no fabricated metrics, no automatic download or activation from metadata.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "R",
+      "title": "Native runtime, inference and independent safety",
+      "points": 13,
+      "ownership": "Native runtime/guard/adapters and owned processes; one reference Linux llama.cpp backend first; define safe portable interfaces without assuming equivalent OS protection.",
+      "gates": [
+        {
+          "id": "R01",
+          "title": "Native runtime contract and verified executable lifecycle",
+          "points": 2,
+          "status": "open",
+          "evidence": [],
+          "tasks": [
+            {
+              "id": "R01.1",
+              "title": "Runtime identity, flags and adapter contract",
+              "depends_on": [
+                "F02.1",
+                "H01.1",
+                "M01.1"
+              ],
+              "work": "Define a minimal native adapter for a pinned, reviewed llama.cpp runtime: identity, known capability/flag projection, model handles, owned execution and typed errors.",
+              "acceptance": "Fixtures reject unknown flags, incompatible versions and external executable substitution; no process starts from inventory.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "R01.2",
+              "title": "Owned launch, loopback and readiness fixtures",
+              "depends_on": [
+                "R01.1"
+              ],
+              "work": "Implement verified process launch, owned endpoint selection, bounded readiness and logs using fake executable/server fixtures only until guard admission exists.",
+              "acceptance": "Tests cover wrong binary, port race, malformed readiness, child ownership, timeout and cleanup; production launch remains disabled until R02.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            }
+          ]
+        },
+        {
+          "id": "R02",
+          "title": "Independent native supervisor and enforcement",
+          "points": 3,
+          "status": "open",
+          "evidence": [],
+          "tasks": [
+            {
+              "id": "R02.1",
+              "title": "Guard protocol and independent process ownership",
+              "depends_on": [
+                "R01.1",
+                "H01.1"
+              ],
+              "work": "Design/implement native independent watchdog, immutable budget/stop token, ownership identity, monotonic deadlines and parent-death cleanup; fake workload first.",
+              "acceptance": "Supervisor independent of UI and optimizer, termination only of owned processes, cancellation and parent crash regression tests.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "R02.2",
+              "title": "Linux resource enforcement and fail-closed telemetry",
+              "depends_on": [
+                "R02.1",
+                "H03.1",
+                "R01.2"
+              ],
+              "work": "Implement reviewed cgroup/systemd-equivalent enforcement, limits and reserve checks; monitor GPU/thermal/pressure and refuse missing safety evidence.",
+              "acceptance": "Fault-injection tests and authorized Linux enforcement checks distinguish hard CPU/RAM limits from estimated/monitored VRAM; no root or global setting changes.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "R02.3",
+              "title": "Safety admission and emergency stop",
+              "depends_on": [
+                "R02.2",
+                "H03.2"
+              ],
+              "work": "Connect verified model/runtime identity and dynamic resource envelope to a fresh admission decision; expose independent cancel, pause/stop, and safe fallback.",
+              "acceptance": "Adversarial fixtures block admission on unknown/stale data, out-of-budget, revoked approval, competing owned workload or corrupted config.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            }
+          ]
+        },
+        {
+          "id": "R03",
+          "title": "Native inference and measurement interface",
+          "points": 2,
+          "status": "open",
+          "evidence": [],
+          "tasks": [
+            {
+              "id": "R03.1",
+              "title": "Bounded streaming and cancellation",
+              "depends_on": [
+                "R01.2",
+                "R02.1"
+              ],
+              "work": "Implement reviewed native inference HTTP/SSE or runtime interface, token accounting, bounded request/response, cancellation and backpressure against fake runtime.",
+              "acceptance": "Tests cover fragmentation, invalid events, long streams, disconnect, cancel and timeout; no arbitrary remote endpoints.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "R03.2",
+              "title": "Guarded runtime execution and measurement",
+              "depends_on": [
+                "R03.1",
+                "R02.3"
+              ],
+              "work": "Connect actual authorized native execution to verified runtime, supervisor and measurement events; separate readiness, prefill, generation and shutdown.",
+              "acceptance": "Software end-to-end harness verifies launch, stream, measurement, cancel and owned cleanup; physical performance not claimed.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            }
+          ]
+        },
+        {
+          "id": "R04",
+          "title": "Session lifecycle, resource policy and recovery",
+          "points": 2,
+          "status": "open",
+          "evidence": [],
+          "tasks": [
+            {
+              "id": "R04.1",
+              "title": "Single local task controller and resource scheduling",
+              "depends_on": [
+                "R02.1",
+                "R03.1"
+              ],
+              "work": "Define shared typed job state machine for inference/benchmark ownership, conflict handling, progress, pause/resume and resource priority; avoid simultaneous unsafe workloads.",
+              "acceptance": "Deterministic concurrency and UI-restart tests; cancellation is idempotent and status reflects backend truth.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "R04.2",
+              "title": "Crash, suspend and restart recovery",
+              "depends_on": [
+                "R04.1",
+                "R02.3"
+              ],
+              "work": "Persist minimum owned-job recovery state; reconcile stale workers, suspend/resume, power loss, occupied ports and abrupt termination without killing other processes.",
+              "acceptance": "Fault injection and owned-process cleanup tests; no automatic unsafe restart; previous qualified configuration remains available.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            }
+          ]
+        },
+        {
+          "id": "R05",
+          "title": "Physical reference runtime and safety proof",
+          "points": 2,
+          "status": "open",
+          "evidence": [],
+          "tasks": [
+            {
+              "id": "R05.1",
+              "title": "Authorized Linux reference hardware acceptance",
+              "depends_on": [
+                "R02.3",
+                "R03.2",
+                "R04.2",
+                "M01.1"
+              ],
+              "work": "Run native model inference using a verified existing GGUF and runtime on explicitly approved physical Linux hardware; exercise reserve, abort, CPU and supported GPU paths, allocation telemetry and cleanup.",
+              "acceptance": "Capture reproducible source/runtime/model identities, exact hardware profile, measurements, negative tests and actual no-Python execution; GPU support only for tested backends.",
+              "mode": "physical",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "R05.2",
+              "title": "Independent physical safety review",
+              "depends_on": [
+                "R05.1"
+              ],
+              "work": "Review resource admission, watchdog failures, unavailable sensors, interference, long-run stability and limitations; resolve critical findings.",
+              "acceptance": "Independent scoped review and repeated authorized failures/cleanup; publish residual risks and supported configuration boundaries.",
+              "mode": "review",
+              "status": "open",
+              "evidence": []
+            }
+          ]
+        },
+        {
+          "id": "R06",
+          "title": "Additional runtime integrations",
+          "points": 2,
+          "status": "open",
+          "evidence": [],
+          "tasks": [
+            {
+              "id": "R06.1",
+              "title": "External runtime ownership and adapter boundaries",
+              "depends_on": [
+                "R01.1",
+                "H05.1"
+              ],
+              "work": "Define capabilities and explicit user-controlled integrations for Ollama/LM Studio and generic local API; distinguish provider-reported metadata, actual locality and control authority.",
+              "acceptance": "Tests refuse remote/proxied or unsupported execution, unknown options and changes to external processes.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "R06.2",
+              "title": "Validated additional adapters",
+              "depends_on": [
+                "R06.1",
+                "R03.2",
+                "R05.2"
+              ],
+              "work": "Add only reviewed native runtime adapters with supported configuration mapping, lifecycle and local execution proof; separate support levels for metadata, chat and optimization.",
+              "acceptance": "Contract/negative tests plus authorized physical reference evidence for each claimed inference/optimization adapter; unverified adapters abstain.",
+              "mode": "physical",
+              "status": "open",
+              "evidence": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "O",
+      "title": "Autonomous optimization and scientific validation",
+      "points": 15,
+      "ownership": "Scientific measurement, local learning, experiment policy, qualified profiles and empirical studies; native consumer path Rust-first; maintain Python research provenance and compatibility.",
+      "gates": [
+        {
+          "id": "O01",
+          "title": "Existing independent research engine baseline",
+          "points": 2,
+          "status": "accepted",
+          "evidence": [
+            "https://github.com/BaryonOS/Autoference/actions/runs/48154113517",
+            "https://github.com/BaryonOS/Autoference/blob/cfc963bb3b1bc68e4e40c0725fe115e7d456e3a3/research/provenance/import-verification.md"
+          ],
+          "tasks": [
+            {
+              "id": "O01.1",
+              "title": "Preserved Python scientific baseline",
+              "depends_on": [],
+              "work": "Retain imported provenance, optional Optuna and fallback, guarded benchmark, persistent sessions and regression suite.",
+              "acceptance": "Existing software and research verification passes on reference main; physical performance and general quality are not accepted.",
+              "mode": "code",
+              "status": "done",
+              "evidence": [
+                "https://github.com/BaryonOS/Autoference/actions/runs/48154113517",
+                "https://github.com/BaryonOS/Autoference/blob/cfc963bb3b1bc68e4e40c0725fe115e7d456e3a3/optimizer.py",
+                "https://github.com/BaryonOS/Autoference/blob/cfc963bb3b1bc68e4e40c0725fe115e7d456e3a3/docs/architecture/persistent-research-v019.md"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "O02",
+          "title": "Native historical evidence learning",
+          "points": 2,
+          "status": "open",
+          "evidence": [],
+          "tasks": [
+            {
+              "id": "O02.1",
+              "title": "Reconcile native historical learning PR",
+              "depends_on": [
+                "F02.1",
+                "O01.1"
+              ],
+              "work": "Continue the existing owner and PR #46; verify historical source lineage, effective-config deduplication, held-out evaluation, abstention and bounded local presentation.",
+              "acceptance": "Current-head checks and protected merge; historical proposals are untested hypotheses, not current-device admission or empirical collective learning.",
+              "mode": "code",
+              "status": "in_progress",
+              "evidence": [
+                "https://github.com/BaryonOS/Autoference/pull/46"
+              ]
+            },
+            {
+              "id": "O02.2",
+              "title": "Native compatible evidence lookup and reuse",
+              "depends_on": [
+                "O02.1",
+                "R01.1"
+              ],
+              "work": "Bind explicit authorized compatible resume/reuse to current measurement identity, read-only verified source evidence and reproducible local hypothesis selection.",
+              "acceptance": "Cross-language and malformed-record tests; preserve old evidence and reject stale/unknown/fixture/predecessor data; no implicit reuse or execution.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            }
+          ]
+        },
+        {
+          "id": "O03",
+          "title": "Native scientific measurement and quality protocols",
+          "points": 3,
+          "status": "open",
+          "evidence": [],
+          "tasks": [
+            {
+              "id": "O03.1",
+              "title": "Native benchmark protocol and measurement parity",
+              "depends_on": [
+                "F02.1",
+                "R03.1"
+              ],
+              "work": "Implement deterministic generated cold/warm workloads, repetition, real token occupancy, timing, resource evidence and manifest semantics; retain v6 fixed context/KV protocol.",
+              "acceptance": "Python-generated vectors and fake runtime tests verify phase/metric identity, missing counters, timeout and invalid observations.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "O03.2",
+              "title": "Quality and numerical non-inferiority protocol",
+              "depends_on": [
+                "F02.1",
+                "O03.1"
+              ],
+              "work": "Retain seven smoke checks; define separate versioned task/language/modality, numerical/reference comparison and tolerances with repeatability and held-out examples; separate alternative contexts/quantizations.",
+              "acceptance": "Golden positive/negative vectors and preregistered evaluation rules; no claim that smoke checks establish general equivalence.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "O03.3",
+              "title": "Reference, occupancy and objective validation",
+              "depends_on": [
+                "O03.2",
+                "R05.1"
+              ],
+              "work": "On approved hardware validate reference, realistic short/long occupancy, TTFT, prefill, generation, stability and quality bounds; energy only when measured.",
+              "acceptance": "Reproducible physical evidence, exact model/runtime/workload, independent repeats and explicit limitations; retain separate comparability domains.",
+              "mode": "physical",
+              "status": "open",
+              "evidence": []
+            }
+          ]
+        },
+        {
+          "id": "O04",
+          "title": "Adaptive native experiment engine",
+          "points": 3,
+          "status": "open",
+          "evidence": [],
+          "tasks": [
+            {
+              "id": "O04.1",
+              "title": "Native search and protected exploration",
+              "depends_on": [
+                "F02.1",
+                "O02.2",
+                "O03.1"
+              ],
+              "work": "Implement bounded conditional candidate domain, canonical attempt deduplication including negative/aborted states, conservative kernel baseline and protected novelty/random exploration; port behavior selectively rather than reimplement every algorithm.",
+              "acceptance": "Synthetic domain tests verify inactive flags, no duplicates, interactions, unknown parameter refusal, seed repeatability and exploration budget.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "O04.2",
+              "title": "Budget-aware multi-fidelity scheduling",
+              "depends_on": [
+                "O04.1",
+                "R04.1"
+              ],
+              "work": "Implement cost-aware candidate selection, short-screen versus full validation, fixed deadlines, minimum reserve, stopping criteria and user-configurable performance/energy/responsiveness objectives under distinct protocols.",
+              "acceptance": "Deterministic simulations show no budget overrun, correct promotion to longer workloads and no removal of independent exploration.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "O04.3",
+              "title": "Guarded native optimization session",
+              "depends_on": [
+                "O04.2",
+                "R03.2",
+                "O03.2"
+              ],
+              "work": "Connect search, supervisor, reference/qualification, transactional experiment records and progress; preserve original Python paths and native no-Python requirement.",
+              "acceptance": "Software integration tests for unsafe/missing evidence, crash, cancellation, exhausted search, compatible resume and negative results; no unqualified activation.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            }
+          ]
+        },
+        {
+          "id": "O05",
+          "title": "Durable best-known profiles and activation",
+          "points": 3,
+          "status": "open",
+          "evidence": [],
+          "tasks": [
+            {
+              "id": "O05.1",
+              "title": "Native source lineage and profile store",
+              "depends_on": [
+                "O02.2",
+                "O03.2"
+              ],
+              "work": "Implement native verified candidate/reference lineage, transactional qualification and best-known profile indexing using shared scientific schema; store independent objective scopes and negative results.",
+              "acceptance": "Cross-language parity, tampered evidence, conflict, interrupted transaction, version migration and incumbent protection tests.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "O05.2",
+              "title": "Reversible local activation and rollback",
+              "depends_on": [
+                "O05.1",
+                "R02.3",
+                "R04.2"
+              ],
+              "work": "Require current compatibility, admission and fresh guarded validation before activating profile; retain incumbent and previous qualified settings; quarantine invalidated evidence.",
+              "acceptance": "Fault-injection and concurrency tests prove worse/unknown candidate cannot replace incumbent; fallback only to still-eligible profile.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "O05.3",
+              "title": "Physical end-to-end local optimization",
+              "depends_on": [
+                "O04.3",
+                "O05.2",
+                "O03.3",
+                "R05.2"
+              ],
+              "work": "Run native optimizer on approved reference hardware, persist observations, activate only qualified profile, restart and verify recovery.",
+              "acceptance": "Actual measured reference and candidate outcomes including negative findings, verified quality/guard, durable best-known profile and rollback; report no improvement if evidence does not establish one.",
+              "mode": "physical",
+              "status": "open",
+              "evidence": []
+            }
+          ]
+        },
+        {
+          "id": "O06",
+          "title": "Scientific comparison and reproducible evidence",
+          "points": 2,
+          "status": "open",
+          "evidence": [],
+          "tasks": [
+            {
+              "id": "O06.1",
+              "title": "Matched-budget comparative study",
+              "depends_on": [
+                "O05.3"
+              ],
+              "work": "Compare native optimizer against manual, random, one-factor and current research baseline at paired seeds and matched elapsed/compute budgets; assess fidelity rank transfer, search cost, quality and energy.",
+              "acceptance": "Preregistered or prospectively dated protocol, independent runs and uncertainty; retain all eligible attempts and negative outcomes, no guaranteed speedup claim.",
+              "mode": "physical",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "O06.2",
+              "title": "Reproducible corpus, export and independent replication",
+              "depends_on": [
+                "O06.1",
+                "C02.1"
+              ],
+              "work": "Validate minimized scientific dataset export, versioned provenance, reproducible figures and independent reference replay/replication; review alternative TPE/BOHB/SMAC/trees only when justified.",
+              "acceptance": "Rights-cleared export and independent scoped review with limitations; no synthetic/predecessor evidence admitted, no unsupported performance claims.",
+              "mode": "review",
+              "status": "open",
+              "evidence": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C",
+      "title": "Collective infrastructure and machine learning",
+      "points": 12,
+      "ownership": "collective/cloudflare, collective/learning, hosted contracts, training and publication; separate from application client L; no live activation before S approval.",
+      "gates": [
+        {
+          "id": "C01",
+          "title": "Closed synthetic collective learning foundation",
+          "points": 2,
+          "status": "accepted",
+          "evidence": [
+            "https://github.com/BaryonOS/Autoference/pull/33",
+            "https://github.com/BaryonOS/Autoference/actions/runs/48145651508",
+            "https://github.com/BaryonOS/Autoference/actions/runs/48145651130"
+          ],
+          "tasks": [
+            {
+              "id": "C01.1",
+              "title": "Fixture-only end-to-end cycle",
+              "depends_on": [],
+              "work": "Retain ingestion/lease/outbox, training/evaluation, signed R2-compatible artifacts, promotion/rollback, local workerd and Rust wire checks.",
+              "acceptance": "Closed fixture integration and local workerd verification passed; live Worker remains deny-all; no empirical input or production model.",
+              "mode": "code",
+              "status": "done",
+              "evidence": [
+                "https://github.com/BaryonOS/Autoference/pull/33",
+                "https://github.com/BaryonOS/Autoference/actions/runs/48145651508",
+                "https://github.com/BaryonOS/Autoference/actions/runs/48145651130",
+                "https://github.com/BaryonOS/Autoference/blob/cfc963bb3b1bc68e4e40c0725fe115e7d456e3a3/docs/architecture/collective-closed-loop.md"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "C02",
+          "title": "Empirical wire schema and scientific admission",
+          "points": 2,
+          "status": "open",
+          "evidence": [],
+          "tasks": [
+            {
+              "id": "C02.1",
+              "title": "Canonical real experiment and compatibility schema",
+              "depends_on": [
+                "F02.1",
+                "C01.1"
+              ],
+              "work": "Define versioned minimized experiment, component, model/runtime/workload, attempt/outcome, objective and provenance schema; distinct exploratory cells and justified replication.",
+              "acceptance": "Cross-language vectors and negative tests distinguish unknown/failed/aborted/qualified, fixture and predecessor records; no persistent device IDs or prompts.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "C02.2",
+              "title": "Server-side eligibility and abuse resistance",
+              "depends_on": [
+                "C02.1",
+                "S01.1"
+              ],
+              "work": "Validate empirical lineage/compatibility, receipt idempotence, plausibility, contribution rate/budget and quarantine; design poisoning and rare-profile safeguards without claiming cryptographic device attestation.",
+              "acceptance": "Adversarial tests reject malformed/replayed/impossible/out-of-scope records, preserve negative evidence and cannot promote unqualified results.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            }
+          ]
+        },
+        {
+          "id": "C03",
+          "title": "Durable hosted coordination and storage",
+          "points": 2,
+          "status": "open",
+          "evidence": [],
+          "tasks": [
+            {
+              "id": "C03.1",
+              "title": "Production-role storage and transaction design",
+              "depends_on": [
+                "C02.1",
+                "C01.1"
+              ],
+              "work": "Implement separate reviewed D1 schema/migrations, R2 immutable evidence/artefact naming, queue/outbox, leases/expiry and exact-cell deduplication; retain fixture/live separation.",
+              "acceptance": "Emulated actual runtime API tests for concurrency, retries, duplicate receipts, crash, lease expiry, quota and invalidation; deny-all production remains.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "C03.2",
+              "title": "Complementary experiment allocation",
+              "depends_on": [
+                "C03.1",
+                "C02.2"
+              ],
+              "work": "Select compatible unexplored cells by expected information value and cost; avoid redundant physical tests, support justified validation and bounded retry.",
+              "acceptance": "Simulated parallel clients prove no concurrent duplicate exploration, recovery from lost lease, negative-result retention and safe offline reconciliation.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            }
+          ]
+        },
+        {
+          "id": "C04",
+          "title": "Empirical learning and independent model evaluation",
+          "points": 2,
+          "status": "open",
+          "evidence": [],
+          "tasks": [
+            {
+              "id": "C04.1",
+              "title": "Scalable component-level feature and training pipeline",
+              "depends_on": [
+                "C02.1",
+                "C01.1"
+              ],
+              "work": "Define hierarchical CPU/GPU/memory/runtime/model interactions, robust outcome features and immutable training snapshots; implement bounded baseline and cold-start abstention.",
+              "acceptance": "Synthetic and reviewed offline tests cover sparse, unseen, imbalanced and malformed strata; no synthetic model labeled empirical.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "C04.2",
+              "title": "Independent holdout, uncertainty and model comparison",
+              "depends_on": [
+                "C04.1",
+                "C02.2"
+              ],
+              "work": "Use grouped disjoint train/calibration/evaluation, drift and negative-transfer checks; compare kernel baseline, appropriate alternatives and discovery cost; freeze evaluation cohorts.",
+              "acceptance": "Tests prevent leakage and overfitting, require fallback-inclusive metrics and calibrated abstention; reject poorer or unverifiable candidates.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "C04.3",
+              "title": "Durable retraining orchestration",
+              "depends_on": [
+                "C04.2",
+                "C03.1"
+              ],
+              "work": "Trigger bounded training on eligible dataset changes, with immutable snapshots, separate executor/evaluator roles, retry/backoff, pause, budgets and recovery.",
+              "acceptance": "Offline end-to-end orchestration across process restart; no recurring production compute before verified terms, limits and approval.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            }
+          ]
+        },
+        {
+          "id": "C05",
+          "title": "Authenticated recommendation and model publication",
+          "points": 2,
+          "status": "open",
+          "evidence": [],
+          "tasks": [
+            {
+              "id": "C05.1",
+              "title": "Production-format artifact signing and trust",
+              "depends_on": [
+                "C04.2",
+                "S01.1"
+              ],
+              "work": "Implement versioned declarative model/profile artifacts, signatures and key rotation/revocation, immutable manifests and independent release authorization.",
+              "acceptance": "Tamper, wrong-key, replay, stale-version and incompatible-artifact tests; signatures do not confer execution authority.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "C05.2",
+              "title": "Atomic promotion, invalidation and rollback",
+              "depends_on": [
+                "C05.1",
+                "C04.3"
+              ],
+              "work": "Integrate evaluation gate, transactional active pointer, earlier eligible model fallback, evidence invalidation and exact qualified profile lookup.",
+              "acceptance": "Failure/concurrency tests preserve incumbent on worse or incomplete training; stale/invalid snapshots never knowingly returned.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            }
+          ]
+        },
+        {
+          "id": "C06",
+          "title": "Authorized real collective service and ongoing training",
+          "points": 2,
+          "status": "open",
+          "evidence": [],
+          "tasks": [
+            {
+              "id": "C06.1",
+              "title": "Verified cloud and compute operating boundary",
+              "depends_on": [
+                "C03.2",
+                "C05.2",
+                "S03.2",
+                "S04.1"
+              ],
+              "work": "Verify actual Cloudflare resources, isolation, migration, access/logging/retention, request and spend controls and eligible compute-host terms; choose bounded automatic retraining path.",
+              "acceptance": "Document live settings and costs, least-privilege review, synthetic canary and kill switches; no participant collection or paid upgrade without approval.",
+              "mode": "review",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "C06.2",
+              "title": "Approved empirical pilot and production training",
+              "depends_on": [
+                "C06.1",
+                "L02.2",
+                "L03.2",
+                "O05.3"
+              ],
+              "work": "After separate explicit approval, activate controlled eligible ingestion, bounded real training and independent publication; demonstrate durable receipts and real model version changes.",
+              "acceptance": "Live approved pilot evidence distinguishes real from fixture data, verifies automatic eligible trigger, independent evaluation, signed publish/rollback and outage handling.",
+              "mode": "activation",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "C06.3",
+              "title": "Operational reliability and scale",
+              "depends_on": [
+                "C06.2"
+              ],
+              "work": "Monitor aggregate service health, backpressure, storage/compute quotas, abuse and drift; perform controlled incident, backup/restore and key rotation exercise.",
+              "acceptance": "Reviewed operational evidence and runbook, no identifying analytics, no unbounded production runner use; verify training stays disabled on policy failure.",
+              "mode": "review",
+              "status": "open",
+              "evidence": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "L",
+      "title": "Collective application integration",
+      "points": 8,
+      "ownership": "Native Rust application-side collective client; shared versioned contracts only; no Cloudflare/hosted backend duplication; UI via U, consent policy via S.",
+      "gates": [
+        {
+          "id": "L01",
+          "title": "Verified local collective knowledge client",
+          "points": 2,
+          "status": "open",
+          "evidence": [],
+          "tasks": [
+            {
+              "id": "L01.1",
+              "title": "Portable native wire and signed artifact verification",
+              "depends_on": [
+                "C02.1",
+                "C05.1",
+                "F02.1"
+              ],
+              "work": "Implement versioned Rust request/response and artifact verification, pinned trust, expiry/compatibility and safe refusal of unknown fields or remote execution.",
+              "acceptance": "Cross-language positive/negative vectors, bad signature, key rotation/revocation and stale artifact tests; synthetic transport only initially.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "L01.2",
+              "title": "Local cache, exact lookup and cold-start fallback",
+              "depends_on": [
+                "L01.1",
+                "O02.2"
+              ],
+              "work": "Cache eligible signed profiles/predictions with bounded storage, freshness and invalidation; distinguish exact matches from uncertain transferable advice; retain local fallback.",
+              "acceptance": "Offline/restart/drift tests refuse incompatible or withdrawn evidence; cached advice cannot bypass native guard or quality.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            }
+          ]
+        },
+        {
+          "id": "L02",
+          "title": "Contribution preparation, synchronization and deduplication",
+          "points": 2,
+          "status": "open",
+          "evidence": [],
+          "tasks": [
+            {
+              "id": "L02.1",
+              "title": "Native scientific contribution projection and preview",
+              "depends_on": [
+                "C02.1",
+                "O03.1",
+                "S01.2"
+              ],
+              "work": "Project only eligible Autoference-executed observations into reviewed schema; local preview shows exactly transmitted fields; reject prohibited identifiers/content.",
+              "acceptance": "Golden vectors, malicious records and rare-combination policy tests; no transmission in fixture mode.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "L02.2",
+              "title": "Durable outbox, claim and receipt protocol",
+              "depends_on": [
+                "L02.1",
+                "C03.2",
+                "L01.1"
+              ],
+              "work": "Implement bounded local outbox and temporary experiment claim, idempotent retry/receipt, expiry/offline reconciliation and privacy-aware error handling.",
+              "acceptance": "Fixture integration proves duplicate suppression, crash/retry, receipt mismatch and withdrawal cancellation; no permanent device ID.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            }
+          ]
+        },
+        {
+          "id": "L03",
+          "title": "Participation lifecycle and local controls",
+          "points": 2,
+          "status": "open",
+          "evidence": [],
+          "tasks": [
+            {
+              "id": "L03.1",
+              "title": "Versioned participation and withdrawal UX contract",
+              "depends_on": [
+                "S01.1"
+              ],
+              "work": "Implement offline native authorization/terms state, explicit preview, version changes, withdrawal and local asset preservation; no permanent nonparticipating official mode and no current enforcement.",
+              "acceptance": "State transition tests for decline, revoke, expiry, outage, in-flight request and preserved incumbent; no actual upload before approval.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "L03.2",
+              "title": "Reviewed authorization and transport boundary",
+              "depends_on": [
+                "L03.1",
+                "L02.1",
+                "S03.2",
+                "C05.1"
+              ],
+              "work": "Bind real client authorization to reviewed terms and transport policy, separate public metadata requests from research, verify server identity and revoke pending data safely.",
+              "acceptance": "Synthetic end-to-end refusal before approval and after withdrawal; real endpoint configuration stays disabled until explicit pilot authorization.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            }
+          ]
+        },
+        {
+          "id": "L04",
+          "title": "Integrated collective-guided local optimization",
+          "points": 2,
+          "status": "open",
+          "evidence": [],
+          "tasks": [
+            {
+              "id": "L04.1",
+              "title": "Native optimization consumes declarative knowledge",
+              "depends_on": [
+                "L01.2",
+                "L02.2",
+                "O04.3",
+                "O05.2"
+              ],
+              "work": "Integrate compatible exact profiles, uncertain predictions and complementary proposals with protected local search; no remote execution or unsafe automatic promotion.",
+              "acceptance": "Closed loop fixture tests verify local guard, qualification, budget, independent exploration, stale/offline behavior and incumbent preservation.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "L04.2",
+              "title": "Approved cross-system empirical benefit study",
+              "depends_on": [
+                "L04.1",
+                "C06.2",
+                "O06.1",
+                "L03.2"
+              ],
+              "work": "On independently authorized compatible reference systems compare collective-guided and local cold start under matched budgets and fixed quality/safety target.",
+              "acceptance": "Real traceable contributions, fewer redundant attempts or measured null/negative effect, held-out hardware strata and reproducible independent evaluation; no claimed benefit without evidence.",
+              "mode": "physical",
+              "status": "open",
+              "evidence": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "U",
+      "title": "Orbitaal, onboarding and user experience",
+      "points": 7,
+      "ownership": "essential/frontend and presentation-only Tauri interfaces in coordination with native owners; shared Orbitaal tokens; no scientific policy in TypeScript.",
+      "gates": [
+        {
+          "id": "U01",
+          "title": "Bilingual native presentation foundation",
+          "points": 1,
+          "status": "accepted",
+          "evidence": [
+            "https://github.com/BaryonOS/Autoference/pull/25",
+            "https://github.com/BaryonOS/Autoference/pull/38",
+            "https://github.com/BaryonOS/Autoference/actions/runs/48154113585"
+          ],
+          "tasks": [
+            {
+              "id": "U01.1",
+              "title": "Orbitaal shell and local status",
+              "depends_on": [],
+              "work": "Retain lightweight bilingual shell, device/preferences/knowledge views, keyboard and reduced-motion baseline.",
+              "acceptance": "Real Linux WebView IPC and locked TypeScript compile; no completed onboarding/accessibility claim.",
+              "mode": "code",
+              "status": "done",
+              "evidence": [
+                "https://github.com/BaryonOS/Autoference/pull/25",
+                "https://github.com/BaryonOS/Autoference/pull/38",
+                "https://github.com/BaryonOS/Autoference/actions/runs/48154113585"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "U02",
+          "title": "User-first onboarding and model manager",
+          "points": 2,
+          "status": "open",
+          "evidence": [],
+          "tasks": [
+            {
+              "id": "U02.1",
+              "title": "Guided goal and device onboarding",
+              "depends_on": [
+                "U01.1",
+                "H01.1"
+              ],
+              "work": "Design native user task flow, save language/preferences, show detected/unknown states and next actionable step; prioritize plain language and safe defaults.",
+              "acceptance": "Keyboard/screen-reader semantic tests and screenshot checks across sizes; no automatic permission or execution from preferences.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "U02.2",
+              "title": "Model choice, transfer and recovery UI",
+              "depends_on": [
+                "U02.1",
+                "M04.3",
+                "M06.1"
+              ],
+              "work": "Connect verified model inventory, shortlist, explicit transfer preview, progress/cancel/resume, storage/location and error recovery; distinguish external from owned models.",
+              "acceptance": "End-to-end fixture UI tests for unavailable evidence, insufficient space, failed/resumed transfer, safe deletion and no misleading recommendation.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "U02.3",
+              "title": "Verified recommendation onboarding integration",
+              "depends_on": [
+                "U02.2",
+                "M06.3"
+              ],
+              "work": "Present verified and provisional candidates, explain tradeoffs and allow explicit model selection; connect local readiness without starting inference silently.",
+              "acceptance": "Native app task test from clean preferences through selected verified model, with actionable refusal and accurate provenance.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            }
+          ]
+        },
+        {
+          "id": "U03",
+          "title": "Local AI and external application use",
+          "points": 2,
+          "status": "open",
+          "evidence": [],
+          "tasks": [
+            {
+              "id": "U03.1",
+              "title": "Local chat and runtime status",
+              "depends_on": [
+                "U01.1",
+                "R03.1",
+                "R04.1"
+              ],
+              "work": "Build minimal text chat UI with bounded streaming, cancellation, model/session selection, context/resource state and clear local execution status; no prompt contribution.",
+              "acceptance": "Fake backend tests for incremental tokens, cancel, errors, safe text rendering, no logging/sync of conversation content.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "U03.2",
+              "title": "Native chat integration and optional local API",
+              "depends_on": [
+                "U03.1",
+                "R03.2",
+                "R04.2"
+              ],
+              "work": "Connect guarded runtime; define explicitly enabled authenticated loopback API for other apps with request limits, locality and access controls; no default listener.",
+              "acceptance": "Native task and negative API tests, revoked token, remote binding refusal and controlled shutdown; physical chat supported only after R05.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            }
+          ]
+        },
+        {
+          "id": "U04",
+          "title": "Optimization, participation and accessible support",
+          "points": 2,
+          "status": "open",
+          "evidence": [],
+          "tasks": [
+            {
+              "id": "U04.1",
+              "title": "Optimization and research controls",
+              "depends_on": [
+                "U01.1",
+                "O04.2",
+                "L03.1"
+              ],
+              "work": "Provide budget, pause/cancel, active versus experimental profile, uncertainty, reasons for refusal and exact contribution preview/withdrawal; keep advanced research detail optional.",
+              "acceptance": "Fixture task tests verify no activation from UI status, honest progress, persistent user preferences and clear error recovery.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "U04.2",
+              "title": "End-to-end accessibility, usability and diagnostics",
+              "depends_on": [
+                "U04.1",
+                "U02.3",
+                "U03.2",
+                "O05.3",
+                "L04.1"
+              ],
+              "work": "Unify Orbitaal tokens, remove duplicate manual IPC mapping where justified, test keyboard, screen reader, contrast, responsive layout and redacted diagnostic export; independent representative user task review.",
+              "acceptance": "Document native screenshots/task tests and human usability findings; a nontechnical user can install, choose, use and stop local AI; repair blockers.",
+              "mode": "review",
+              "status": "open",
+              "evidence": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S",
+      "title": "Security, privacy and governance",
+      "points": 8,
+      "ownership": "Threat model, data minimization, security checks and independent legal/ethical/rights decisions; code implementation may proceed offline; no unilateral production authorization.",
+      "gates": [
+        {
+          "id": "S01",
+          "title": "Threat model and privacy-by-design controls",
+          "points": 2,
+          "status": "open",
+          "evidence": [],
+          "tasks": [
+            {
+              "id": "S01.1",
+              "title": "Threat and data-purpose inventory",
+              "depends_on": [
+                "F02.1",
+                "C01.1"
+              ],
+              "work": "Review native IPC/runtime/file ownership, update chain, external services, abuse/poisoning, rare hardware fingerprinting and data flows; specify prohibited fields and trust boundaries.",
+              "acceptance": "Source-linked threat model, minimization matrix, residual risks and owners; no device ID, user behavior, prompts or raw private paths.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "S01.2",
+              "title": "Privacy projection and withdrawal policy",
+              "depends_on": [
+                "S01.1",
+                "C02.1"
+              ],
+              "work": "Define field-level allowlist, re-identification and aggregation tests, retention/deletion/withdrawal semantics, IP/log handling and local-only diagnostics.",
+              "acceptance": "Reviewed synthetic privacy tests with rare combinations, no hidden analytics, no false anonymity claims; unresolved policy explicitly blocks production.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            }
+          ]
+        },
+        {
+          "id": "S02",
+          "title": "Secure development and independent technical review",
+          "points": 2,
+          "status": "open",
+          "evidence": [],
+          "tasks": [
+            {
+              "id": "S02.1",
+              "title": "Language-complete static and dependency controls",
+              "depends_on": [
+                "F03.1"
+              ],
+              "work": "Extend existing security checks to Rust, TypeScript and JavaScript with supported CodeQL or equivalent tooling, lock/SBOM/license and fuzzing strategy; keep existing Python/Actions checks.",
+              "acceptance": "Current CI evidence per language, dependency audit and negative test coverage; no unsupported CodeQL language assumption or invented scan result.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "S02.2",
+              "title": "Independent technical security and safety audit",
+              "depends_on": [
+                "S02.1",
+                "R05.2",
+                "M04.3",
+                "C05.2",
+                "L04.1"
+              ],
+              "work": "Review runtime/IPC isolation, parser/filesystem attacks, supply chain, hosted/client auth, abuse, secrets and rollback; scope independent human review and targeted adversarial tests.",
+              "acceptance": "Resolve critical/high findings or explicitly reviewed residual risk before release; automated review does not substitute for independent review.",
+              "mode": "review",
+              "status": "open",
+              "evidence": []
+            }
+          ]
+        },
+        {
+          "id": "S03",
+          "title": "Rights-cleared participation and legal/ethical release approval",
+          "points": 2,
+          "status": "open",
+          "evidence": [],
+          "tasks": [
+            {
+              "id": "S03.1",
+              "title": "Independent terms, licensing and research review",
+              "depends_on": [
+                "S01.2"
+              ],
+              "work": "Obtain independent legal, privacy, ethical and rights assessment of ADR-004/CR-001, reciprocal participation, lawful basis, withdrawal, source-available licensing and existing MIT rights; verify compute service terms.",
+              "acceptance": "Record review outcomes and required changes; preserve original rights, no coercive quotas, no activation or restrictions from draft documents.",
+              "mode": "review",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "S03.2",
+              "title": "Explicit maintainer approval and policy version",
+              "depends_on": [
+                "S03.1",
+                "S02.2",
+                "L03.1"
+              ],
+              "work": "Resolve review conditions, record reviewed versioned terms, approved purposes, roles, data/retention policy, cost boundary and permitted pilot scope; distinguish operational approval from code merge.",
+              "acceptance": "Independent approvals and explicit maintainer authorization recorded without private data; block production if unresolved; no consent inferred from repository visibility.",
+              "mode": "review",
+              "status": "open",
+              "evidence": []
+            }
+          ]
+        },
+        {
+          "id": "S04",
+          "title": "Operational security and incident readiness",
+          "points": 2,
+          "status": "open",
+          "evidence": [],
+          "tasks": [
+            {
+              "id": "S04.1",
+              "title": "Service security and release trust controls",
+              "depends_on": [
+                "S01.2",
+                "C05.1",
+                "S02.1"
+              ],
+              "work": "Define least-privilege cloud and CI identities, signing-key rotation, secrets, logging/retention, quotas, backup/restore and incident/kill-switch procedures.",
+              "acceptance": "Staging security configuration and fail-closed tests; real cloud verification before activation; no secret values committed.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "S04.2",
+              "title": "Release threat closure and incident exercise",
+              "depends_on": [
+                "S04.1",
+                "S03.2",
+                "C06.3",
+                "P02.2"
+              ],
+              "work": "Verify approved live security posture, release/update revocation, response to poisoning and key compromise, withdrawal and recovery with independent review.",
+              "acceptance": "Recorded incident exercise and verified controls; explicit supported scope and unresolved risks, no blanket security claim.",
+              "mode": "review",
+              "status": "open",
+              "evidence": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "P",
+      "title": "Platform support, packages and maintainable releases",
+      "points": 6,
+      "ownership": "Packaging, release builds, update chain, platform evidence matrix and maintenance; platform native safety requires R/H coordination; no store publication or paid account without approval.",
+      "gates": [
+        {
+          "id": "P01",
+          "title": "Unsigned development package baseline",
+          "points": 1,
+          "status": "accepted",
+          "evidence": [
+            "https://github.com/BaryonOS/Autoference/pull/34",
+            "https://github.com/BaryonOS/Autoference/actions/runs/48126373692",
+            "https://github.com/BaryonOS/Autoference/actions/runs/48152008962"
+          ],
+          "tasks": [
+            {
+              "id": "P01.1",
+              "title": "Desktop development bundle verification",
+              "depends_on": [],
+              "work": "Retain Debian/MSI/macOS app development packages and Linux extracted-window smoke.",
+              "acceptance": "Existing package workflows passed; no signed release, Windows/macOS installation or physical runtime claim.",
+              "mode": "code",
+              "status": "done",
+              "evidence": [
+                "https://github.com/BaryonOS/Autoference/pull/34",
+                "https://github.com/BaryonOS/Autoference/pull/44",
+                "https://github.com/BaryonOS/Autoference/actions/runs/48126373692",
+                "https://github.com/BaryonOS/Autoference/actions/runs/48152008962"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "P02",
+          "title": "Signed reference desktop release and update recovery",
+          "points": 2,
+          "status": "open",
+          "evidence": [],
+          "tasks": [
+            {
+              "id": "P02.1",
+              "title": "Reproducible release and installation pipeline",
+              "depends_on": [
+                "P01.1",
+                "S02.1"
+              ],
+              "work": "Add pinned reproducible builds, SBOM, checksums, signed artifacts, least-privilege installation, update trust/rollback and package-affecting CI coverage; keep test releases distinct.",
+              "acceptance": "Software tests for corrupted/signature/replayed updates and install/uninstall preservation; no credentials or public release until approval.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "P02.2",
+              "title": "Reference platform installation and maintenance acceptance",
+              "depends_on": [
+                "P02.1",
+                "R05.2",
+                "O05.3",
+                "U02.3",
+                "U03.2"
+              ],
+              "work": "On clean approved Linux reference environment install, start, update, rollback, recover and uninstall actual packaged app, measure settled idle overhead and real task cost.",
+              "acceptance": "Physical installed-package evidence, no Python dependency, supported runtime/device scope, redacted support/known-issues guide and approved signing workflow.",
+              "mode": "physical",
+              "status": "open",
+              "evidence": []
+            }
+          ]
+        },
+        {
+          "id": "P03",
+          "title": "Windows, macOS and desktop architecture support",
+          "points": 2,
+          "status": "open",
+          "evidence": [],
+          "tasks": [
+            {
+              "id": "P03.1",
+              "title": "Windows native runtime and package acceptance",
+              "depends_on": [
+                "R02.1",
+                "R03.1",
+                "P01.1"
+              ],
+              "work": "Implement Windows-specific verified owned-process/Job Object-equivalent limits and telemetry, supported GPU backend, install/update/suspend/recovery; test x86-64 and ARM64 separately.",
+              "acceptance": "Authorized target-platform evidence for every claimed architecture and backend; compilation is not safety or runtime support.",
+              "mode": "physical",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "P03.2",
+              "title": "macOS and Linux ARM64 target acceptance",
+              "depends_on": [
+                "R02.1",
+                "R03.1",
+                "P01.1"
+              ],
+              "work": "Implement macOS-specific owned process/resource/lifecycle and unified-memory admission; test Intel/Apple Silicon and Linux ARM64 separately, including actual packages and supported backend.",
+              "acceptance": "Authorized native hardware, package/update/recovery and bounded inference evidence for each claimed target; record unavailable mechanisms and refusals.",
+              "mode": "physical",
+              "status": "open",
+              "evidence": []
+            }
+          ]
+        },
+        {
+          "id": "P04",
+          "title": "Mobile and ChromeOS support boundaries",
+          "points": 1,
+          "status": "open",
+          "evidence": [],
+          "tasks": [
+            {
+              "id": "P04.1",
+              "title": "Android, iOS/iPadOS and ChromeOS reference paths",
+              "depends_on": [
+                "R01.1",
+                "R02.1",
+                "P02.1"
+              ],
+              "work": "Define and implement separate native lifecycle, permissions, thermal/memory/storage and supported local inference for each intended target; validate ChromeOS Android/Linux route separately; no assumed parity.",
+              "acceptance": "Actual target-device installation, lifecycle, inference, safety and recovery evidence for claimed targets; if targets are deferred, require explicit rubric scope revision rather than awarding points.",
+              "mode": "physical",
+              "status": "open",
+              "evidence": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "W",
+      "title": "Generated workload research and portable BaryonOS interface",
+      "points": 5,
+      "ownership": "ADR-003 generated scenarios, workload contracts, domain-specific evaluation and portable interface; do not modify BaryonOS repository or use real application activity.",
+      "gates": [
+        {
+          "id": "W01",
+          "title": "Autonomous generated workload core",
+          "points": 2,
+          "status": "open",
+          "evidence": [],
+          "tasks": [
+            {
+              "id": "W01.1",
+              "title": "Versioned workload registry and generator",
+              "depends_on": [
+                "F02.1",
+                "H01.1"
+              ],
+              "work": "Define domain/scenario identity, deterministic seeds, metrics, capability and resource contracts for generated CPU/cache/memory, wakeup/IPC and responsiveness probes.",
+              "acceptance": "Fixture tests distinguish generated physical workload from synthetic fixture; no personal application traces, prompts or behavior.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "W01.2",
+              "title": "Guarded initial physical workload research",
+              "depends_on": [
+                "W01.1",
+                "H04.1",
+                "R05.2",
+                "O05.2"
+              ],
+              "work": "Connect initial probes to independent supervisor, transient interference detection and domain-specific qualified profile store; compare static/adaptive policies.",
+              "acceptance": "Approved physical reference measurements, matched workload budgets, overhead, reproducibility and safe rollback; no cross-domain claims.",
+              "mode": "physical",
+              "status": "open",
+              "evidence": []
+            }
+          ]
+        },
+        {
+          "id": "W02",
+          "title": "Mixed-load and adaptive policy validation",
+          "points": 2,
+          "status": "open",
+          "evidence": [],
+          "tasks": [
+            {
+              "id": "W02.1",
+              "title": "Mixed workload and scheduling policies",
+              "depends_on": [
+                "W01.1",
+                "R04.1",
+                "O04.2"
+              ],
+              "work": "Implement generated mixed workloads, deterministic transitions and safe policy selection under responsiveness, energy, thermal and resource limits; no user activity observation.",
+              "acceptance": "Simulation and negative tests enforce domain eligibility, bounded transitions, pause and rollback; preserve independent incumbent.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "W02.2",
+              "title": "Expanded domain evidence",
+              "depends_on": [
+                "W02.1",
+                "W01.2",
+                "H04.2"
+              ],
+              "work": "Add reviewed supported graphics/GPU, storage and audio/video probes incrementally; evaluate component transfer, held-out scenarios and representativeness.",
+              "acceptance": "Authorized domain-specific physical evidence, actual occupancy and overhead, unsupported domains abstain; no cross-OS proof.",
+              "mode": "physical",
+              "status": "open",
+              "evidence": []
+            }
+          ]
+        },
+        {
+          "id": "W03",
+          "title": "Portable predictive consumer contract",
+          "points": 1,
+          "status": "open",
+          "evidence": [],
+          "tasks": [
+            {
+              "id": "W03.1",
+              "title": "BaryonOS-facing declarative interface",
+              "depends_on": [
+                "W01.1",
+                "C02.1",
+                "L01.1"
+              ],
+              "work": "Define versioned portable workload/profile/recommendation consumer contract for future BaryonOS integration, with local validation, uncertainty and revocation semantics; no OS code edits.",
+              "acceptance": "Cross-language contract fixtures reject foreign domain/unsafe policies; separate native BaryonOS integration and physical validation remain an explicit follow-on.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
