@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-08",
+  "task": "H05.1",
+  "source_commit": "38b34807b5d38203b19babef936d96d54681248a",
+  "status": "in_progress",
+  "summary": "Initial custom loopback discovery software slice: one-use trusted native selection, numeric loopback only, existing bounded fixed metadata transport and parsers, monotonic 30-second in-memory freshness and replace-on-refresh/invalidation. Four regression tests authored, not run locally. Native selection/UI binding, secure custom model roots and runtime paths, platform verification and current-head CI remain outstanding. No live endpoint, verified locality, physical or production claim.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/38b34807b5d38203b19babef936d96d54681248a/native/models/src/custom_discovery.rs",
+    "https://github.com/BaryonOS/Autoference/blob/38b34807b5d38203b19babef936d96d54681248a/native/models/src/lib.rs",
+    "docs/development/track-h-h05.1-handover.md"
+  ]
+}
