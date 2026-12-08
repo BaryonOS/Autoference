@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-08",
+  "task": "M04.2",
+  "source_commit": "f7dd960d525f6e89a3d05c6a8183dad0c0f1e4d5",
+  "status": "in_progress",
+  "summary": "Original #75 offline policy head passed all three PR workflows and six added Linux regressions. Auto-merge enabled; newer head 921c024df534a5f98eff92e785e16800d758910a incorporates main and needs exact-head verification. No actual transfer, TLS wire fixture, merge or task-done claim in this assessment.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/75",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48168337287",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48168337561",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48168337263"
+  ]
+}
