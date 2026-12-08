@@ -121,6 +121,29 @@ impl PinnedModelManifest {
     pub fn parts(&self) -> &[ArtifactSpec] { &self.parts }
     pub fn total_bytes(&self) -> u64 { self.total_bytes }
 
+    /// Local transfer-plan identity, not scientific model-content identity.
+    /// Bind the complete validated canonical manifest, not just one shard.
+    /// V1: domain and NUL, length-prefixed ASCII repository/revision, part
+    /// count, then each sorted filename, u64 size, length-prefixed SHA-256.
+    /// All integer fields and lengths are unsigned 64-bit big-endian.
+    pub fn plan_sha256(&self) -> String {
+        fn field(hash: &mut Sha256, value: &str) {
+            hash.update((value.len() as u64).to_be_bytes());
+            hash.update(value.as_bytes());
+        }
+        let mut hash = Sha256::new();
+        hash.update(b"autoference:model-transfer-plan:v1\0");
+        field(&mut hash, &self.repository);
+        field(&mut hash, &self.revision);
+        hash.update((self.parts.len() as u64).to_be_bytes());
+        for part in &self.parts {
+            field(&mut hash, &part.filename);
+            hash.update(part.bytes.to_be_bytes());
+            field(&mut hash, &part.expected_sha256);
+        }
+        format!("{:x}", hash.finalize())
+    }
+
     /// The caller previews exactly this manifest and storage requirement,
     /// obtains fresh approval, verifies destination ownership and independently
     /// measures free storage. Unknown storage fails closed. For now require the
@@ -148,19 +171,22 @@ pub struct AuthorizedModelTransfer { manifest: PinnedModelManifest }
 
 /// A single-use ticket for one artifact of the explicitly approved revision.
 pub struct ArtifactTicket {
+    plan_sha256: String,
     repository: String,
     revision: String,
     spec: ArtifactSpec,
 }
 impl AuthorizedModelTransfer {
     pub fn into_tickets(self) -> Vec<ArtifactTicket> {
+        let plan_sha256 = self.manifest.plan_sha256();
         let PinnedModelManifest { repository, revision, parts, .. } = self.manifest;
         parts.into_iter().map(|spec| ArtifactTicket {
-            repository: repository.clone(), revision: revision.clone(), spec,
+            plan_sha256: plan_sha256.clone(), repository: repository.clone(), revision: revision.clone(), spec,
         }).collect()
     }
 }
 impl ArtifactTicket {
+    pub fn plan_sha256(&self) -> &str { &self.plan_sha256 }
     pub fn repository(&self) -> &str { &self.repository }
     pub fn revision(&self) -> &str { &self.revision }
     pub fn spec(&self) -> &ArtifactSpec { &self.spec }
@@ -171,6 +197,7 @@ impl ArtifactTicket {
 /// journal, verify the pinned exact response range, and obtain fresh approval.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ResumeCheckpoint {
+    pub plan_sha256: String,
     pub repository: String,
     pub revision: String,
     pub spec: ArtifactSpec,
@@ -275,7 +302,8 @@ pub fn stage_artifact<R: Read, P: FnMut(u64,u64)>(
         StagingMode::Fresh if initial.bytes == 0 => 0,
         StagingMode::Fresh => return Err(StageError::InvalidStagingFile),
         StagingMode::Resume(checkpoint) => {
-            if checkpoint.repository != ticket.repository || checkpoint.revision != ticket.revision
+            if checkpoint.plan_sha256 != ticket.plan_sha256
+                || checkpoint.repository != ticket.repository || checkpoint.revision != ticket.revision
                 || checkpoint.spec != ticket.spec || checkpoint.offset == 0
                 || checkpoint.offset >= ticket.spec.bytes || checkpoint.offset != initial.bytes
                 || !lower_hex(&checkpoint.prefix_sha256, 64)
@@ -369,7 +397,8 @@ mod tests {
         manifest(vec![spec("model.gguf", HELLO, 5)]).unwrap().authorize(true,budget()).unwrap().into_tickets().pop().unwrap()
     }
     fn checkpoint() -> ResumeCheckpoint {
-        ResumeCheckpoint { repository: "fixture/model".to_owned(), revision: "a".repeat(40),
+        ResumeCheckpoint { plan_sha256: ticket().plan_sha256().to_owned(),
+            repository: "fixture/model".to_owned(), revision: "a".repeat(40),
             spec: spec("model.gguf", HELLO,5), offset: 2, prefix_sha256: HE.to_owned() }
     }
     fn stage(file: File, data: &[u8], mode: StagingMode) -> Result<StagedArtifact, StageError> {
@@ -382,6 +411,34 @@ mod tests {
         assert_eq!(m.total_bytes(),10);
         assert_eq!(m.parts()[0].filename,"model-00001-of-00002.gguf");
         assert!(PinnedModelManifest::new("fixture/model".to_owned(),"main".to_owned(),m.parts().to_vec()).is_err());
+    }
+    #[test]
+    fn complete_plan_identity_matches_independent_v1_vector() {
+        let a = spec("model-00001-of-00002.gguf",HELLO,5);
+        let b = spec("model-00002-of-00002.gguf",WORLD,5);
+        let m = manifest(vec![b.clone(),a.clone()]).unwrap();
+        let digest = "3ac3e473c3f15ca3a30d77908b5130c67fa15afac178843c364bdbca55dd76ea";
+        assert_eq!(m.plan_sha256(),digest);
+        assert_eq!(manifest(vec![a.clone(),b.clone()]).unwrap().plan_sha256(),digest);
+        let changed = PinnedModelManifest::new("fixture/model".to_owned(),"b".repeat(40),vec![a.clone(),b.clone()]).unwrap();
+        assert_ne!(changed.plan_sha256(),digest);
+        let renamed = PinnedModelManifest::new("another/model".to_owned(),"a".repeat(40),vec![a.clone(),b.clone()]).unwrap();
+        assert_ne!(renamed.plan_sha256(),digest);
+        let mut other = b.clone();
+        other.bytes += 1;
+        assert_ne!(manifest(vec![a.clone(),other]).unwrap().plan_sha256(),digest);
+        let mut other = b;
+        other.expected_sha256 = "e".repeat(64);
+        assert_ne!(manifest(vec![a,other]).unwrap().plan_sha256(),digest);
+        assert!(m.authorize(true,budget()).unwrap().into_tickets().iter().all(|t|t.plan_sha256()==digest));
+    }
+    #[test]
+    fn resume_refuses_a_checkpoint_from_another_complete_plan() {
+        let f = Fixture::new();
+        let mut checkpoint = checkpoint();
+        checkpoint.plan_sha256 = "e".repeat(64);
+        assert!(matches!(stage(f.file(b"he"),b"llo",StagingMode::Resume(checkpoint)),Err(StageError::ResumeMismatch)));
+        assert_eq!(fs::read(f.dir.join("private-stage")).unwrap(),b"he");
     }
     #[test]
     fn refuses_paths_executables_reserved_names_and_invalid_shards() {
