@@ -25,6 +25,9 @@ jobs:
         run: rustc --version --verbose
       - name: Portable core and storage tests
         run: cargo test --locked --manifest-path native/Cargo.toml
+      - name: Isolated catalogue HTTPS certificate and response fixtures
+        if: runner.os == 'Linux'
+        run: python3 tools/essential_catalogue_tls_fixture.py
       - name: Compile locked TypeScript presentation
         working-directory: essential
         shell: bash

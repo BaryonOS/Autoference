@@ -326,3 +326,6 @@ mod tests {
 }
 
 pub mod catalogue;
+
+#[cfg(any(target_os = "linux", target_os = "windows", target_os = "macos"))]
+pub mod catalogue_https;

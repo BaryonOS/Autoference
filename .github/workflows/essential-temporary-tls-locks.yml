@@ -1,0 +1,30 @@
+name: Essential temporary TLS lock generation
+on:
+  push:
+    branches: [essential/c6-catalogue-https]
+permissions:
+  contents: read
+jobs:
+  generate-locks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Resolve Cargo locks and print the exact patch
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustc --version --verbose
+          cargo --version
+          host="$(rustc -vV | sed -n 's/^host: //p')"
+          cargo metadata --format-version 1 --manifest-path native/Cargo.toml --filter-platform "$host" >/dev/null
+          cargo metadata --format-version 1 --manifest-path essential/src-tauri/Cargo.toml --filter-platform "$host" >/dev/null
+          echo AUTOFERENCE_LOCK_PATCH_BEGIN
+          git --no-pager diff --no-color --no-ext-diff -- native/Cargo.lock essential/src-tauri/Cargo.lock
+          echo AUTOFERENCE_LOCK_PATCH_END
+      - name: Preliminary locked native model tests
+        run: cargo test --locked --manifest-path native/Cargo.toml -p autoference-models
+      - name: Preliminary isolated TLS test
+        run: python3 tools/essential_catalogue_tls_fixture.py
