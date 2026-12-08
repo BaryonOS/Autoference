@@ -2,6 +2,7 @@
 import math
 import time
 from collections import Counter
+from catalog import learning_config
 
 QUALITY_NAMES=('arithmetic','instruction','rust','logic','refactor','recall','tool_use')
 QUALITY_LIMITS=dict.fromkeys(QUALITY_NAMES,100.)
@@ -29,8 +30,8 @@ def estimate_validation(config,rows):
     Unknown quality stages reserve their existing request limits.
     """
     valid=[r for r in rows if r.get('status')=='ok']
-    same=[r for r in valid if compatible(config,r['config'])]
-    exact=[r for r in same if r['config']==config]
+    same=[r for r in valid if compatible(config,learning_config(r))]
+    exact=[r for r in same if learning_config(r)==config]
     source=exact or same
     rates=[]; samples={}
     quality={k:[] for k in QUALITY_NAMES}

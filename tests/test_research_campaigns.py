@@ -12,7 +12,8 @@ from pathlib import Path
 from catalog import key
 from database import Database, SCHEMA_VERSION
 from optimizer import Surrogate
-from research_campaign import measurement_identity, valid_screen_observation
+from research_campaign import (measurement_identity,legacy_measurement_identity,identity_consistent,
+    valid_screen_observation,gpu_execution_identity,campaign_storage_signature)
 from research_session import resume_rows
 
 
@@ -183,6 +184,62 @@ os._exit(0)
         self.assertEqual([x['status'] for x in db.rows(rid='crash')],['ok','abandoned'])
         self.assertEqual(db.checkpoints('crash')[0]['data'],{'sequence_fixture':1})
         self.assertEqual(db.campaign_for_run('crash'),'campaign')
+
+    def test_cpu_and_mtp_resume_across_gpu_admission_change(self):
+        db=self.open(); old=manifest('old','0.1.7')
+        card={'pci':'0000:01:00.0','vendor':'0x1002','device':'0x731f','driver':'amdgpu',
+              'vram_total':8*1024**3,'engine_device':'Vulkan1','device_local_verified':True,
+              'link_width':'16','link_speed':'16 GT/s'}
+        old['initial_telemetry']['gpus']=[card]; old['safe_gpu']=card
+        old['measurement_identity']=legacy_measurement_identity(old)
+        new=copy.deepcopy(old); new.update(signature='new',version='0.1.9',safe_gpu=None)
+        new.pop('measurement_identity')
+        new['initial_telemetry']['gpus'][0]['link_speed']='2.5 GT/s'
+        new['discovered_gpu']=dict(card,link_speed='2.5 GT/s')
+        self.assertEqual(identity_consistent(old),measurement_identity(new))
+        db.new_run('old','old',old,'legacy',old['measurement_identity']['signature'])
+        cpu=self.insert(db,'old','old',data=sample({'gpu_layers':0,'kv_offload':False}))
+        hybrid=sample({'gpu_layers':1,'kv_offload':True})
+        hybrid['preflight']={'gpus':[card]}
+        gpu=self.insert(db,'old','old',data=hybrid)
+        mtp=sample({'gpu_layers':0,'kv_offload':False,'speculative':'draft-mtp'})
+        mtp['evidence']['mtp_acceptance_verified']=True
+        cpu_mtp=self.insert(db,'old','old',data=mtp)
+        mtp['evidence']['mtp_acceptance_verified']=False
+        self.insert(db,'old','old',data=mtp)
+        gm=sample({'gpu_layers':1,'kv_offload':True,'speculative':'draft-mtp'})
+        gm['preflight']={'gpus':[card]}
+        gm['evidence']['mtp_acceptance_verified']=True
+        gpu_mtp=self.insert(db,'old','old',data=gm)
+        db.end_run('old','completed')
+        rows,provenance=resume_rows(db,{},new,campaign_id='legacy')
+        self.assertEqual({x['id'] for x in rows},{cpu,gpu,cpu_mtp,gpu_mtp})
+        self.assertEqual({x['id'] for x in rows if x['resume_timing_eligible']},{cpu,cpu_mtp})
+        self.assertEqual(campaign_storage_signature(db,'legacy',new),old['measurement_identity']['signature'])
+        # No proven runtime mapping: keep only CPU observations, never hybrid.
+        new['discovered_gpu']=None
+        rows,_=resume_rows(db,{},new,campaign_id='legacy')
+        self.assertEqual({x['id'] for x in rows},{cpu,cpu_mtp})
+        new['discovered_gpu']=dict(card,engine_device='Vulkan2')
+        rows,_=resume_rows(db,{},new,campaign_id='legacy')
+        self.assertEqual({x['id'] for x in rows},{cpu,cpu_mtp})
+        # A stable hardware identity change cannot be bypassed.
+        new['initial_telemetry']['gpus'][0]['device']='changed'
+        with self.assertRaises(RuntimeError): resume_rows(db,{},new,campaign_id='legacy')
+
+    def test_projection_is_separate_from_original_evidence(self):
+        db=self.open(); m=manifest('same')
+        db.new_run('old','same',m); i=self.insert(db,'old','same',data=sample({'gpu_layers':0,'kv_offload':False}))
+        db.end_run('old','completed')
+        before=db.rows(rid='old')
+        def project(config):
+            return dict(config,cpu_moe=False),{'schema':'inactive-gpu-fields-v1','changes':[{'parameter':'cpu_moe'}]}
+        rows,provenance=resume_rows(db,{'same':None},m,'old',configuration_projection=project)
+        self.assertTrue(valid_screen_observation(rows[0]))
+        self.assertEqual(rows[0]['learning_config']['cpu_moe'],False)
+        self.assertNotIn('cpu_moe',rows[0]['config'])
+        self.assertEqual(provenance[0]['configuration_projections'][0]['experiment_id'],i)
+        self.assertEqual(db.rows(rid='old'),before)
 
     def test_performance_without_timing_informs_surrogate(self):
         space={'batch':[32,64]}

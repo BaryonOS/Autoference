@@ -1,6 +1,7 @@
 """Prospective independent fidelity selection; no change to final qualification."""
 import math
 from scheduling import compatible, finite_positive
+from catalog import learning_config
 from research_campaign import valid_screen_observation, valid_cold_request
 
 LEVELS=(2048,8192)
@@ -20,7 +21,7 @@ def plan(config,rows,context,available):
     counts={n:0 for n in LEVELS}
     samples=[]
     for row in rows:
-        if not row.get('resume_timing_eligible',True) or not compatible(config,row['config']) or not valid_screen_observation(row):
+        if not row.get('resume_timing_eligible',True) or not compatible(config,learning_config(row)) or not valid_screen_observation(row):
             continue
         for m in row['data']['screen']+row['data'].get('long',[]):
             for n in (512,*LEVELS):

@@ -515,7 +515,7 @@ def history_rows(rows):
     out=[]
     for x in rows:
         if not campaigns.valid_screen_observation(x): continue
-        out.append({'config':x['config'],'key':x['key'],'metrics':x['data']['metrics'],'phase':x['phase'],'repeats':len(x['data'].get('screen',[])),'duration':x['data'].get('screen_cost',x['data'].get('elapsed',0)) if x.get('resume_timing_eligible',True) else None,'long':[m for m in x['data'].get('long',[]) if any(campaigns.valid_cold_request(m,n) for n in fidelity.LEVELS)],'id':x.get('id')})
+        out.append({'config':research.learning_config(x),'key':research.learning_key(x),'metrics':x['data']['metrics'],'phase':x['phase'],'repeats':len(x['data'].get('screen',[])),'duration':x['data'].get('screen_cost',x['data'].get('elapsed',0)) if x.get('resume_timing_eligible',True) else None,'long':[m for m in x['data'].get('long',[]) if any(campaigns.valid_cold_request(m,n) for n in fidelity.LEVELS)],'id':x.get('id')})
     return out
 
 def quality_pass(x):
@@ -1162,19 +1162,22 @@ def main():
             requested_run=getattr(a,'resume_run',None)
             requested_campaign=getattr(a,'resume_campaign',None)
             def configuration_allowed(config):
-                try: validate_config(config,searchspace,topo,base)
-                except (RuntimeError,ValueError,TypeError,KeyError): return False
-                return True
+                from catalog import project_configuration
+                return project_configuration(config,searchspace,topo)
             previous,provenance=research.resume_rows(db,compatible_signatures,manifest,requested_run,
-                campaign_id=requested_campaign,configuration_allowed=configuration_allowed,deadline=end-CLEANUP-2)
+                campaign_id=requested_campaign,configuration_projection=configuration_allowed,deadline=end-CLEANUP-2)
             if not previous: raise RuntimeError('No verified compatible local observations to resume; start a fresh initial session instead.')
             source_kind='compatible_warm_start'
             if requested_campaign:
                 campaign_id=requested_campaign; source_kind='resume_campaign'
             elif requested_run:
                 linked=db.campaign_for_run(requested_run)
-                if linked and db.campaign(linked)['measurement_signature']==measurement_key:
+                if linked and campaigns.campaign_storage_signature(db,linked,manifest) is not None:
                     campaign_id=linked; source_kind='resume_run'
+        if source_kind in ('resume_run','resume_campaign'):
+            measurement_key=campaigns.campaign_storage_signature(db,campaign_id,manifest)
+            if measurement_key is None: raise RuntimeError('Campaign identity changed before membership transaction')
+        manifest['campaign_storage_signature']=measurement_key
         manifest['same_protocol_resume_enabled']=a.mode=='resume'
         manifest['resume_sources']=provenance
         manifest['research_policy']=research.POLICY
@@ -1242,8 +1245,8 @@ def main():
         ui.phase('reference','stopped' if runner.stop_all else 'complete','Reference phase ended; unavailable profiles are not measured')
         ui.phase('exploration',detail='Model-guided and protected exploratory candidate selection')
         history=history_rows(previous+current)
-        seen={x['key'] for x in previous if x['status'] in ('ok','unsafe','error','timeout') and x['phase'] in ('screen','verify','final')}|unsafe_keys|reference_keys
-        verified={x['key'] for x in previous if x['phase'] in ('verify','final')}
+        seen={research.learning_key(x) for x in previous if x['status'] in ('ok','unsafe','error','timeout') and x['phase'] in ('screen','verify','final')}|unsafe_keys|reference_keys
+        verified={research.learning_key(x) for x in previous if x['phase'] in ('verify','final')}
         excluded={'screen':seen,'verify':verified}
         progress=research.ResearchProgress(); progress.observe(history)
         budget_blocked=set()
@@ -1285,7 +1288,7 @@ def main():
             for row in current:
                 if row['phase']=='final': final_attempts.setdefault(row['key'],[]).append(row)
             def pending_candidate(row):
-                ck=row['key']; prior=final_attempts.get(ck,[])
+                ck=research.learning_key(row); prior=final_attempts.get(ck,[])
                 return (row['phase'] in ('screen','verify','final') and ck not in reference_keys
                         and ck not in unsafe_keys and ck not in qualified_keys
                         and (not prior or (len(prior)<2 and sched.retryable(prior[-1])))
@@ -1297,8 +1300,8 @@ def main():
                           key=lambda x:score(x['data']['metrics'],ref),default=None)
             final_reserve=35.
             if primary_pending: final_reserve+=sched.estimate_validation(base,valid_rows)['required_seconds']
-            if promising and promising['key'] not in qualified_keys:
-                final_reserve+=sched.estimate_validation(promising['config'],valid_rows)['required_seconds']
+            if promising and research.learning_key(promising) not in qualified_keys:
+                final_reserve+=sched.estimate_validation(research.learning_config(promising),valid_rows)['required_seconds']
             elif not any(k!=refkey for k in qualified_keys):
                 final_reserve+=sched.estimate_validation(base,valid_rows)['required_seconds']
             base_screen=sched.estimate_screen(base,valid_rows,False)
@@ -1309,13 +1312,13 @@ def main():
                 final_reserve=0.
             # Long sessions periodically qualify a promising new result rather
             # than deferring all mandatory work until the final minutes.
-            if (not primary_pending and promising and promising['key'] not in qualified_keys
+            if (not primary_pending and promising and research.learning_key(promising) not in qualified_keys
                     and progress.physical_executions-last_periodic_final>=8 and a.mode!='quick'):
-                prior=[x for x in current if x['phase']=='final' and x['key']==promising['key']]
+                prior=[x for x in current if x['phase']=='final' and x['key']==research.learning_key(promising)]
                 if not prior or (len(prior)<2 and sched.retryable(prior[-1])):
                     ui.phase('final',detail='Periodic independent candidate qualification')
                     last_periodic_final=progress.physical_executions
-                    r=execute_final(runner,promising['config'],current,manifest,run,
+                    r=execute_final(runner,research.learning_config(promising),current,manifest,run,
                         'Periodic qualification of a new promising candidate',reserve_seconds=base_screen['required_seconds']+35)
                     if r:
                         if r['status']=='ok': history.extend(history_rows([r]))

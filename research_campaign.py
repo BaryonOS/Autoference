@@ -5,7 +5,9 @@ import math
 import re
 import statistics
 
-IDENTITY_VERSION='measurement-identity-v1'
+IDENTITY_VERSION='measurement-identity-v2'
+LEGACY_IDENTITY_VERSION='measurement-identity-v1'
+GPU_IDENTITY_VERSION='gpu-execution-identity-v1'
 VERSIONS={'0.1.7','0.1.8','0.1.9'}
 PROTOCOL='native-sse-cold512-gen64-v6-evidence-log4'
 CPU_FIELDS={'vendor_id','cpu family','model','model name','stepping','microcode',
@@ -29,7 +31,7 @@ def stable_cpu(info):
             fields[name]=' '.join(sorted(value.split())) if name in ('flags','bugs','Features') else value
     return fields if ('model name' in fields or 'CPU part' in fields) else None
 
-def measurement_identity(meta):
+def _identity(meta,legacy=False):
     """Return no identity if required recorded evidence is missing.
 
     Known v6 releases use the same cold 512-token, 64-output protocol.
@@ -53,35 +55,115 @@ def measurement_identity(meta):
         for g in snap['gpus']:
             if not g['pci'] or not g['vendor'] or not g['device']:
                 return None
-            devices.append({k:g.get(k) for k in ('pci','vendor','device','driver','vram_total','link_width','link_speed')})
-        mapped=meta['safe_gpu']
-        if mapped is not None:
-            if not mapped.get('engine_device') or not mapped.get('pci') or not mapped.get('driver'):
-                return None
-            mapped={k:mapped[k] for k in ('pci','engine_device','driver')}
+            fields=('pci','vendor','device','driver','vram_total')
+            if legacy: fields+=('link_width','link_speed')
+            devices.append({k:g.get(k) for k in fields})
+        mapped=None
+        if legacy:
+            mapped=meta['safe_gpu']
+            if mapped is not None:
+                if not mapped.get('engine_device') or not mapped.get('pci') or not mapped.get('driver'):
+                    return None
+                mapped={k:mapped[k] for k in ('pci','engine_device','driver')}
         parts={
             'model':{'sha256':model},
             'engine':{'binary_sha256':binary,'version':meta['server_version'],
                       'build_options':platform.get('cmake_options',{})},
             'hardware':{'cpu':cpu,'affinity':hw['affinity'],'cores':hw['cores'],
                         'l3':hw['l3'],'memory_total_bytes':snap['mem_total'],
-                        'gpus':sorted(devices,key=lambda g:g['pci']),'mapped_gpu':mapped},
+                        'gpus':sorted(devices,key=lambda g:g['pci']),**({'mapped_gpu':mapped} if legacy else {})},
             'environment':{'kernel':platform['kernel'],'os_release':platform['os_release']},
             'workload':{'protocol':protocol,'context_capacity':context,
                         'screen_prompt_tokens':512,'generated_tokens':64,'cache':'cold',
                         'kv_precision':precision,'evidence_logging':meta['runtime_evidence_logging']}}
         component_digests={k:digest(v) for k,v in parts.items()}
-        return {'schema':IDENTITY_VERSION,'signature':digest([IDENTITY_VERSION,component_digests]),
+        schema=LEGACY_IDENTITY_VERSION if legacy else IDENTITY_VERSION
+        return {'schema':schema,'signature':digest([schema,component_digests]),
                 'components':component_digests}
     except (KeyError,TypeError,AttributeError,ValueError,OverflowError):
         return None
 
+def measurement_identity(meta):
+    """Stable common measurement identity; GPU mapping is execution-class evidence."""
+    return _identity(meta)
+
+def legacy_measurement_identity(meta):
+    # Reconstruct v1 exactly, never rewrite its original stored digest.
+    return _identity(meta,legacy=True)
+
 def identity_consistent(meta):
     identity=measurement_identity(meta)
     stored=meta.get('measurement_identity')
-    if stored is not None and stored!=identity:
-        return None
+    if stored is not None:
+        if not isinstance(stored,dict): return None
+        expected=legacy_measurement_identity(meta) if stored.get('schema')==LEGACY_IDENTITY_VERSION else identity
+        if stored!=expected or expected is None: return None
     return identity
+
+def gpu_execution_identity(gpu):
+    """Require a proven PCI/runtime mapping; distinguish device from resource state."""
+    if not isinstance(gpu,dict): return None
+    keys=('pci','vendor','device','driver','engine_device')
+    if any(not isinstance(gpu.get(k),str) or not gpu[k] for k in keys): return None
+    if type(gpu.get('vram_total')) is not int or gpu['vram_total']<=0: return None
+    return {'schema':GPU_IDENTITY_VERSION,**{k:gpu[k] for k in keys},
+            'vram_total':gpu['vram_total'],'device_local_verified':gpu.get('device_local_verified') is True}
+
+def gpu_link(gpu):
+    if not isinstance(gpu,dict): return None
+    fields={k:gpu.get(k) for k in ('link_width','link_speed')}
+    return fields if all(isinstance(v,str) and v for v in fields.values()) else None
+
+def observed_gpu_identity(meta,row=None):
+    mapped=meta.get('discovered_gpu',meta.get('safe_gpu'))
+    ident=gpu_execution_identity(mapped)
+    if ident is None: return None,None
+    if row is None: return ident,gpu_link(mapped)
+    data=row['data']
+    # Old releases stored only the initial mapping, with per-run preflight
+    # telemetry. New executions must agree with the recorded mapping as well.
+    live=next((g for g in data.get('preflight',{}).get('gpus',[])
+               if g.get('pci')==ident['pci']),None)
+    if not live or any(live.get(k)!=ident[k] for k in ('pci','vendor','device','driver','vram_total')):
+        return None,None
+    recorded=data.get('gpu_execution_identity')
+    if recorded is not None and recorded!=ident: return None,None
+    return ident,gpu_link(live)
+
+def compatible_execution(old,new,row):
+    """Separate common identity from per-configuration device identity."""
+    config=row['config']
+    n=config.get('gpu_layers')
+    if type(n) is not int or n<0: return False,False
+    if not n:
+        # Validated CPU placement (and, for MTP, acceptance evidence) is
+        # required by valid_screen_observation. A transient GPU admission
+        # result cannot change CPU-only measurement identity.
+        return True,True
+    prior,link=observed_gpu_identity(old,row)
+    current,current_link=observed_gpu_identity(new)
+    if prior is None or prior!=current: return False,False
+    # Preserve performance observations across proven same-device mapping;
+    # only transfer durations if link conditions were actually recorded alike.
+    return True,bool(link is not None and link==current_link)
+
+def campaign_storage_signature(db,cid,manifest):
+    """Allow a verified legacy v1 campaign anchor without mutating its identity."""
+    campaign=db.campaign(cid)
+    if campaign is None: return None
+    current=identity_consistent(manifest)
+    expected=current['signature'] if current else 'exact:'+manifest['signature']
+    stored=campaign['measurement_signature']
+    if stored==expected: return stored
+    if current is None: return None
+    origin=campaign.get('metadata',{}).get('origin_session_id')
+    if not origin or db.campaign_for_run(origin)!=cid: return None
+    run=db.run(origin)
+    if not run or run['metadata'].get('signature')!=run['signature']: return None
+    meta=run['metadata']; legacy=legacy_measurement_identity(meta)
+    if legacy and legacy['signature']==stored and identity_consistent(meta)==current:
+        return stored
+    return None
 
 def presentation_profile(meta):
     """Timing is more sensitive to display overhead than native throughput."""
