@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "rubric_version": 1,
+  "rubric_version": 2,
   "assessment_date": "2026-12-08",
-  "source_commit": "d7930c4cc24e3797e2325610e289c3985bf646cd",
-  "scope": "Fixed 100 weighted acceptance points for the intended Autoference Essential application, collective research service, supported platform targets and portable generated-workload interface. Not elapsed effort, security score or proof of universal speedup. Actual BaryonOS OS integration is a separate project; 100 points does not claim it.",
-  "assessment": "Initial source-bound assessment. Main d7930c4c includes C7/C8 and #46 native historical learning. Its exact-head and merge-group checks passed; O02.1 is done within that narrow scope, while O02 remains open pending current compatible evidence reuse. The roadmap PR #47 is active, not accepted. Only narrowly scoped, merged and evidenced software foundations are accepted. Physical execution, production research and independent review remain open.",
+  "source_commit": "84a16e7fc3a5ada14546d15ae71f579dada076e8",
+  "scope": "Fixed 100 weighted acceptance points for Autoference as the general-purpose autonomous distributed hardware/software optimization research platform, its immediately useful native Essential AI application, collective empirical knowledge lifecycle, multi-domain workload and adaptive-policy research, and a verified portable BaryonOS consumer interface/reference harness. Actual native BaryonOS integration, OS policy enforcement and per-device OS validation belong to the separate BaryonOS project and are explicitly not claimed by 100/100 here. No elapsed-effort percentage, universal hardware guarantee or security score.",
+  "assessment": "Rubric v2 supersedes the merged inference-centered v1 after the maintainer's scope clarification. Previously accepted gates and completed tasks remain intact; F04.1 is done after #47 protected integration and successful CI. The denominator stays 100; changed weights express broader scope, not a development regression. Source main 84a16e7f includes #46 and #47. No physical or production acceptance is inferred. See ADR-005 and the scope traceability audit.",
   "tracks": [
     {
       "id": "F",
@@ -108,9 +108,12 @@
               "work": "Integrate the fixed rubric, task DAG, generated views and per-task assessments; define central acceptance ownership and preserve handover files.",
               "acceptance": "Progress checker verifies IDs, weights, dependencies, evidence references, generated views and assessment format; no accepted points for partial work.",
               "mode": "code",
-              "status": "in_progress",
+              "status": "done",
               "evidence": [
-                "https://github.com/BaryonOS/Autoference/pull/47"
+                "https://github.com/BaryonOS/Autoference/pull/47",
+                "https://github.com/BaryonOS/Autoference/actions/runs/48157458222",
+                "https://github.com/BaryonOS/Autoference/actions/runs/48158251951",
+                "https://github.com/BaryonOS/Autoference/actions/runs/48159075912"
               ]
             },
             {
@@ -146,7 +149,7 @@
       "id": "H",
       "title": "Hardware and resource characterization",
       "points": 9,
-      "ownership": "native/core hardware/discovery and platform-specific probes; provide read-only capabilities and measured resource envelopes to R, M and O; never start inference.",
+      "ownership": "Portable hardware capabilities, component/topology representation, resource envelopes and physical characterization; share versioned minimized features with W/O/C, never infer authority to change hardware.",
       "gates": [
         {
           "id": "H01",
@@ -187,7 +190,7 @@
               "depends_on": [
                 "H01.1"
               ],
-              "work": "Add CPU ISA, physical/core/cache/NUMA/CCD or heterogeneous-core topology and supported memory information; report unknown rather than guess.",
+              "work": "Add CPU ISA, physical/core/cache/NUMA/CCD or heterogeneous-core topology and supported memory information; report unknown rather than guess. Normalize CPU/cache/memory-controller/channel topology and component feature units for conditional effects; distinguish measured, reported and unknown characteristics.",
               "acceptance": "Fixtures for homogeneous, heterogeneous and NUMA CPUs; physical evidence distinguishes observed topology from inference; privacy projection excludes serials.",
               "mode": "code",
               "status": "open",
@@ -199,7 +202,7 @@
               "depends_on": [
                 "H01.1"
               ],
-              "work": "Map GPU/iGPU/NPU vendor and architecture, dedicated/unified memory, supported backends, driver/runtime versions, PCIe/link characteristics and multi-device placement constraints.",
+              "work": "Map GPU/iGPU/NPU vendor and architecture, dedicated/unified memory, supported backends, driver/runtime versions, PCIe/link characteristics and multi-device placement constraints. Include storage/I/O topology, accelerators, interconnect and relevant firmware/driver version classes, supported power/thermal capabilities and uncertainty.",
               "acceptance": "Test missing/duplicate devices, shared memory, unsupported backends and transient probe loss; stable scientific identity stays unchanged on admission fluctuation.",
               "mode": "code",
               "status": "open",
@@ -268,9 +271,10 @@
               "title": "Physical characterization and privacy projection",
               "depends_on": [
                 "H04.1",
-                "R05.1"
+                "W04.2",
+                "R02.4"
               ],
-              "work": "Measure bandwidth, latency, throughput and power where available on authorized reference hardware; derive minimized transferable component features.",
+              "work": "Measure component bandwidth, latency, throughput, interconnect transfer, sustained thermal/power behavior and uncertainty on authorized reference hardware with workload-only preflight; derive privacy-minimized transferable features without waiting for AI acceptance.",
               "acceptance": "Repeatable physical measurements, uncertainty and unavailable signals recorded; verify no identifying fingerprints are exported.",
               "mode": "physical",
               "status": "open",
@@ -518,7 +522,7 @@
       "id": "R",
       "title": "Native runtime, inference and independent safety",
       "points": 13,
-      "ownership": "Native runtime/guard/adapters and owned processes; one reference Linux llama.cpp backend first; define safe portable interfaces without assuming equivalent OS protection.",
+      "ownership": "Independent native supervisor, generic owned-workload enforcement, runtime adapters and inference execution. Share safety primitives with W; first Linux llama.cpp path must not block general workload research.",
       "gates": [
         {
           "id": "R01",
@@ -566,11 +570,11 @@
               "id": "R02.1",
               "title": "Guard protocol and independent process ownership",
               "depends_on": [
-                "R01.1",
+                "F02.1",
                 "H01.1"
               ],
-              "work": "Design/implement native independent watchdog, immutable budget/stop token, ownership identity, monotonic deadlines and parent-death cleanup; fake workload first.",
-              "acceptance": "Supervisor independent of UI and optimizer, termination only of owned processes, cancellation and parent crash regression tests.",
+              "work": "Implement domain-neutral independent native supervisor protocol: owned-process identity, immutable budget/stop token, monotonic deadlines, parent-death cleanup and bounded state; fake workloads initially. Coordinate W and retain Python guard.",
+              "acceptance": "Independent of UI/optimizer or AI model; tests cover parent crash, ownership, cancellation, deadline and termination of only owned processes.",
               "mode": "code",
               "status": "open",
               "evidence": []
@@ -580,11 +584,10 @@
               "title": "Linux resource enforcement and fail-closed telemetry",
               "depends_on": [
                 "R02.1",
-                "H03.1",
-                "R01.2"
+                "H03.1"
               ],
-              "work": "Implement reviewed cgroup/systemd-equivalent enforcement, limits and reserve checks; monitor GPU/thermal/pressure and refuse missing safety evidence.",
-              "acceptance": "Fault-injection tests and authorized Linux enforcement checks distinguish hard CPU/RAM limits from estimated/monitored VRAM; no root or global setting changes.",
+              "work": "Implement reusable Linux owned-workload enforcement using reviewed cgroup/systemd-equivalent limits, CPU/RAM reserves and fail-closed pressure/thermal telemetry; separate accelerator telemetry. No inference process required.",
+              "acceptance": "Software fault-injection tests distinguish hard limits from monitored estimates; missing safety evidence fails closed, no root or global changes.",
               "mode": "code",
               "status": "open",
               "evidence": []
@@ -599,6 +602,18 @@
               "work": "Connect verified model/runtime identity and dynamic resource envelope to a fresh admission decision; expose independent cancel, pause/stop, and safe fallback.",
               "acceptance": "Adversarial fixtures block admission on unknown/stale data, out-of-budget, revoked approval, competing owned workload or corrupted config.",
               "mode": "code",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "R02.4",
+              "title": "Physical generic owned-workload safety acceptance",
+              "depends_on": [
+                "R02.2"
+              ],
+              "work": "On separately approved Linux reference hardware prove resource admission, owned-process isolation, deadlines, pressure/thermal refusal, abort and recovery using small generated non-AI workloads.",
+              "acceptance": "Source-bound physical positive/negative evidence, actual limits and owned cleanup; missing safety evidence blocks work; no inference required.",
+              "mode": "physical",
               "status": "open",
               "evidence": []
             }
@@ -688,7 +703,8 @@
                 "R02.3",
                 "R03.2",
                 "R04.2",
-                "M01.1"
+                "M01.1",
+                "R02.4"
               ],
               "work": "Run native model inference using a verified existing GGUF and runtime on explicitly approved physical Linux hardware; exercise reserve, abort, CPU and supported GPU paths, allocation telemetry and cleanup.",
               "acceptance": "Capture reproducible source/runtime/model identities, exact hardware profile, measurements, negative tests and actual no-Python execution; GPU support only for tested backends.",
@@ -750,9 +766,9 @@
     },
     {
       "id": "O",
-      "title": "Autonomous optimization and scientific validation",
+      "title": "Shared scientific optimization and inference validation",
       "points": 15,
-      "ownership": "Scientific measurement, local learning, experiment policy, qualified profiles and empirical studies; native consumer path Rust-first; maintain Python research provenance and compatibility.",
+      "ownership": "Portable search, objective/qualification and incumbent persistence primitives shared with W; native inference-specific measurement/adapters and comparative studies. Preserve independent Python research engine and v6 provenance.",
       "gates": [
         {
           "id": "O01",
@@ -882,9 +898,10 @@
               "depends_on": [
                 "F02.1",
                 "O02.2",
-                "O03.1"
+                "O03.1",
+                "O07.1"
               ],
-              "work": "Implement bounded conditional candidate domain, canonical attempt deduplication including negative/aborted states, conservative kernel baseline and protected novelty/random exploration; port behavior selectively rather than reimplement every algorithm.",
+              "work": "Implement bounded conditional candidate domain, canonical attempt deduplication including negative/aborted states, conservative kernel baseline and protected novelty/random exploration; port behavior selectively rather than reimplement every algorithm. Specialize shared O07.1 primitives rather than build a second generic optimizer.",
               "acceptance": "Synthetic domain tests verify inactive flags, no duplicates, interactions, unknown parameter refusal, seed repeatability and exploration budget.",
               "mode": "code",
               "status": "open",
@@ -931,9 +948,10 @@
               "title": "Native source lineage and profile store",
               "depends_on": [
                 "O02.2",
-                "O03.2"
+                "O03.2",
+                "O07.2"
               ],
-              "work": "Implement native verified candidate/reference lineage, transactional qualification and best-known profile indexing using shared scientific schema; store independent objective scopes and negative results.",
+              "work": "Implement native verified candidate/reference lineage, transactional qualification and best-known profile indexing using shared scientific schema; store independent objective scopes and negative results. Reuse shared domain-qualified incumbent/evidence transactions; preserve v6 records unchanged.",
               "acceptance": "Cross-language parity, tampered evidence, conflict, interrupted transaction, version migration and incumbent protection tests.",
               "mode": "code",
               "status": "open",
@@ -1003,6 +1021,54 @@
               "evidence": []
             }
           ]
+        },
+        {
+          "id": "O07",
+          "title": "Domain-neutral scientific search and incumbent mechanisms",
+          "points": 2,
+          "status": "open",
+          "evidence": [],
+          "tasks": [
+            {
+              "id": "O07.1",
+              "title": "Reusable candidate selection and constrained objectives",
+              "depends_on": [
+                "F02.1",
+                "O01.1"
+              ],
+              "work": "Implement shared bounded candidate-selection, active-parameter projection, protected exploration, cost/uncertainty and multi-objective/Pareto primitives independent of AI model, KV cache, runtime or Tauri; use typed domain constraints and retain Python baseline.",
+              "acceptance": "Inference and non-AI fixture tests verify incomparable metrics, unknown bounds, conditional settings, reproducible seeds and separate objectives; no domain-specific authority or duplicate optimizer.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "O07.2",
+              "title": "General qualified evidence and incumbent contract",
+              "depends_on": [
+                "F02.1",
+                "W04.1"
+              ],
+              "work": "Extend shared scientific store to versioned domain/workload/policy/metric scopes and transactional qualified incumbents, negative results, provenance, invalidation and recovery. Preserve v6; share storage with W.",
+              "acceptance": "Migration/rollback, cross-domain collision, negative evidence, worse-candidate and concurrent promotion tests; model-less observations are valid only in declared non-AI protocols.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "O07.3",
+              "title": "Interaction-aware experimental selection",
+              "depends_on": [
+                "O07.1",
+                "W07.1"
+              ],
+              "work": "Support domain applicability filters, isolated controls, randomized or blocked factorial/fractional designs, interaction coverage, adaptive follow-up, cost-aware selection and justified replication. Avoid unrelated benchmarks.",
+              "acceptance": "Reproducible simulation validates coverage, confounder handling, separate exploration/replication identities and retained negative outcomes; no causal claims from correlations or selected winners.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            }
+          ]
         }
       ]
     },
@@ -1010,7 +1076,7 @@
       "id": "C",
       "title": "Collective infrastructure and machine learning",
       "points": 12,
-      "ownership": "collective/cloudflare, collective/learning, hosted contracts, training and publication; separate from application client L; no live activation before S approval.",
+      "ownership": "Existing collective infrastructure, empirical data contracts, component/parameter effects and interaction knowledge, training/evaluation/publication and operational coordination; no duplicate backend or unauthorized live activation.",
       "gates": [
         {
           "id": "C01",
@@ -1049,13 +1115,13 @@
           "tasks": [
             {
               "id": "C02.1",
-              "title": "Canonical real experiment and compatibility schema",
+              "title": "Domain-neutral empirical envelope and inference extension",
               "depends_on": [
                 "F02.1",
                 "C01.1"
               ],
-              "work": "Define versioned minimized experiment, component, model/runtime/workload, attempt/outcome, objective and provenance schema; distinct exploratory cells and justified replication.",
-              "acceptance": "Cross-language vectors and negative tests distinguish unknown/failed/aborted/qualified, fixture and predecessor records; no persistent device IDs or prompts.",
+              "work": "Define a versioned minimized common experiment envelope for hardware/software components, domain, generator/workload, effective parameters, policy, protocol/objective, outcome, attempts and provenance. Preserve existing inference v1 schema as an explicit domain extension (model/context/KV required there, never invented for non-AI). Coordinate F/W/O, content-based exploration keys and separate replication identities.",
+              "acceptance": "Cross-language vectors include model-less workloads, inference and policy transition examples; reject domain confusion, fixture/predecessor records, prohibited identifiers and invalid outcomes; preserve existing v1 interpretation.",
               "mode": "code",
               "status": "open",
               "evidence": []
@@ -1069,6 +1135,20 @@
               ],
               "work": "Validate empirical lineage/compatibility, receipt idempotence, plausibility, contribution rate/budget and quarantine; design poisoning and rare-profile safeguards without claiming cryptographic device attestation.",
               "acceptance": "Adversarial tests reject malformed/replayed/impossible/out-of-scope records, preserve negative evidence and cannot promote unqualified results.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "C02.3",
+              "title": "General domain and transition wire conformance",
+              "depends_on": [
+                "C02.1",
+                "W04.1",
+                "S01.1"
+              ],
+              "work": "Integrate versioned domain/workload/metric and adaptive-policy transition definitions into common empirical wire; distinguish steady-state measurements, generated transitions, observed associations and controlled effect evidence.",
+              "acceptance": "Schema and parity tests cover non-AI workloads, malformed transition graphs, incompatible domains, inactive fields and missing provenance without forcing model fields or weakening AI qualification.",
               "mode": "code",
               "status": "open",
               "evidence": []
@@ -1124,8 +1204,8 @@
                 "C02.1",
                 "C01.1"
               ],
-              "work": "Define hierarchical CPU/GPU/memory/runtime/model interactions, robust outcome features and immutable training snapshots; implement bounded baseline and cold-start abstention.",
-              "acceptance": "Synthetic and reviewed offline tests cover sparse, unseen, imbalanced and malformed strata; no synthetic model labeled empirical.",
+              "work": "Define hierarchical CPU/GPU/memory/runtime/model interactions, robust outcome features and immutable training snapshots; implement bounded baseline and cold-start abstention. Use versioned domain-specific targets, component/parameter interactions, applicability, feasibility, cost and negative outcomes. Retain rare/older hardware and abstention; coordinate C07.",
+              "acceptance": "Synthetic and reviewed offline tests cover sparse, unseen, imbalanced and malformed strata; no synthetic model labeled empirical. Tests distinguish target semantics; failed work is not zero throughput; no fixture/predecessor data mislabeled empirical.",
               "mode": "code",
               "status": "open",
               "evidence": []
@@ -1137,7 +1217,7 @@
                 "C04.1",
                 "C02.2"
               ],
-              "work": "Use grouped disjoint train/calibration/evaluation, drift and negative-transfer checks; compare kernel baseline, appropriate alternatives and discovery cost; freeze evaluation cohorts.",
+              "work": "Use grouped disjoint train/calibration/evaluation, drift and negative-transfer checks; compare kernel baseline, appropriate alternatives and discovery cost; freeze evaluation cohorts. Hold out complete hardware families, software/runtime/driver/firmware, workload and temporal strata. Evaluate exact match versus conditional component predictors, rare hardware coverage, negative transfer, feasibility, cost and predictive utility; never equate sample count with independent devices.",
               "acceptance": "Tests prevent leakage and overfitting, require fallback-inclusive metrics and calibrated abstention; reject poorer or unverifiable candidates.",
               "mode": "code",
               "status": "open",
@@ -1150,8 +1230,23 @@
                 "C04.2",
                 "C03.1"
               ],
-              "work": "Trigger bounded training on eligible dataset changes, with immutable snapshots, separate executor/evaluator roles, retry/backoff, pause, budgets and recovery.",
+              "work": "Trigger bounded training on eligible dataset changes, with immutable snapshots, separate executor/evaluator roles, retry/backoff, pause, budgets and recovery. Use immutable dataset digests and automatic bounded event/schedule-based retraining with independent evaluation/promotion and durable model history; choose actual compute host only after applicable service terms, quotas and cost review.",
               "acceptance": "Offline end-to-end orchestration across process restart; no recurring production compute before verified terms, limits and approval.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "C04.4",
+              "title": "Cross-domain conditional prediction and effect integration",
+              "depends_on": [
+                "C04.1",
+                "C07.2",
+                "C02.3",
+                "O07.3"
+              ],
+              "work": "Integrate conditional component and parameter-interaction features with versioned workload and policy observations. Learn separate feasibility, performance, cost and uncertainty; exact profile, nearest capability and component-level predictors without pooling incompatible metrics.",
+              "acceptance": "Held-out software fixtures and approved evidence evaluation show applicability, unseen-combination prediction/abstention, rare-hardware inclusion and separation of measured association from independently supported causal effect.",
               "mode": "code",
               "status": "open",
               "evidence": []
@@ -1185,8 +1280,21 @@
                 "C05.1",
                 "C04.3"
               ],
-              "work": "Integrate evaluation gate, transactional active pointer, earlier eligible model fallback, evidence invalidation and exact qualified profile lookup.",
+              "work": "Integrate evaluation gate, transactional active pointer, earlier eligible model fallback, evidence invalidation and exact qualified profile lookup. Distinguish experimental, evaluated/validated and production artifacts; promotion requires predeclared improved or non-inferior predictive usefulness, preserved safety and acceptable operational overhead, not merely completed training.",
               "acceptance": "Failure/concurrency tests preserve incumbent on worse or incomplete training; stale/invalid snapshots never knowingly returned.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "C05.3",
+              "title": "General-domain evaluated artifact publication",
+              "depends_on": [
+                "C05.2",
+                "C04.4"
+              ],
+              "work": "Extend existing training/evaluation and signed publication to compatible non-AI and policy artifacts with domain-scoped model states, independent promotion rules, provenance and rollback.",
+              "acceptance": "Fixture lifecycle proves no incompatible or inferior artifact promotion, exact scope and revocation; no real empirical/production claim.",
               "mode": "code",
               "status": "open",
               "evidence": []
@@ -1239,6 +1347,88 @@
               "work": "Monitor aggregate service health, backpressure, storage/compute quotas, abuse and drift; perform controlled incident, backup/restore and key rotation exercise.",
               "acceptance": "Reviewed operational evidence and runbook, no identifying analytics, no unbounded production runner use; verify training stays disabled on policy failure.",
               "mode": "review",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "C06.4",
+              "title": "Separately approved multi-domain empirical operation",
+              "depends_on": [
+                "C06.1",
+                "C05.3",
+                "C07.3",
+                "L02.3",
+                "L04.3",
+                "W06.4",
+                "W07.3",
+                "S03.3"
+              ],
+              "work": "After explicit additional purpose/domain approval, integrate qualified generated workload and adaptive-policy observations into the same actual contribution, training, independent evaluation and production artifact lifecycle; avoid a second backend.",
+              "acceptance": "Authorized live evidence includes genuine non-AI and transition observations, correct eligibility, automatic bounded retraining, signed version/promotion/rollback and no widened collection without authorization.",
+              "mode": "activation",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "C06.5",
+              "title": "Collective cross-domain discovery and generalization evidence",
+              "depends_on": [
+                "C06.4",
+                "W07.3",
+                "L04.3"
+              ],
+              "work": "Evaluate cumulative general-domain knowledge against local-only, exact-profile and component-aware policies on unseen supported hardware/software/workload/temporal strata including older/rare hardware. Matched budgets and qualified targets; account for distributed and local overhead.",
+              "acceptance": "Independently reviewed prospective evaluation with predefined useful improvement or non-inferiority/abstention margins, all negative findings and actual cost; keep benefit claims/criterion open when the prespecified gate is not met.",
+              "mode": "physical",
+              "status": "open",
+              "evidence": []
+            }
+          ]
+        },
+        {
+          "id": "C07",
+          "title": "Persistent general component and interaction knowledge",
+          "points": 2,
+          "status": "open",
+          "evidence": [],
+          "tasks": [
+            {
+              "id": "C07.1",
+              "title": "General scientific knowledge-store model",
+              "depends_on": [
+                "C02.3",
+                "C03.1"
+              ],
+              "work": "Extend existing scientific contracts to normalized component capabilities/topology, software classes, workload/parameter definitions, exact experiment identities, negative findings, qualified per-objective profiles, policy/transition observations, model and evidence versions. No persistent IDs or raw user traces.",
+              "acceptance": "Migration and transaction fixtures prove domain isolation, cumulative unique-cell history, justified replication, reversible invalidation and retention of best-qualified profiles.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "C07.2",
+              "title": "Conditional effects, interactions and bottlenecks",
+              "depends_on": [
+                "C07.1",
+                "W07.1",
+                "O07.1"
+              ],
+              "work": "Represent applicability, effect direction/magnitude/units/uncertainty, conditions, bottlenecks, component×component and parameter×parameter/component interactions, workload-dependent reversals and evidence grade (observation, association, controlled effect, hypothesis). Link claims to versioned evidence; no causal labels without suitable controlled design.",
+              "acceptance": "Fixtures query effects by component, workload and software context, retain conflicting/negative findings and distinguish conditional association from supported causal estimate. Missing/rare evidence abstains rather than excluding hardware.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "C07.3",
+              "title": "Portable component knowledge lookup and provenance",
+              "depends_on": [
+                "C07.2",
+                "C05.1"
+              ],
+              "work": "Expose bounded versioned declarative exact and transferable component/policy knowledge queries via existing contracts; compatibility, uncertainty, scope, provenance, freshness and invalidation, no executable recommendations.",
+              "acceptance": "Conformance tests cover unseen combinations, expired/withdrawn/revoked evidence, unknown capability, offline snapshots and preserved qualified incumbent; no automatic execution.",
+              "mode": "code",
               "status": "open",
               "evidence": []
             }
@@ -1316,7 +1506,7 @@
                 "O03.1",
                 "S01.2"
               ],
-              "work": "Project only eligible Autoference-executed observations into reviewed schema; local preview shows exactly transmitted fields; reject prohibited identifiers/content.",
+              "work": "Project only eligible Autoference-executed observations into reviewed schema; local preview shows exactly transmitted fields; reject prohibited identifiers/content. Once properly authorized, submissions of eligible results are automatic within versioned scope, not per-experiment manual approval; local compute authorization is independent.",
               "acceptance": "Golden vectors, malicious records and rare-combination policy tests; no transmission in fixture mode.",
               "mode": "code",
               "status": "open",
@@ -1332,6 +1522,22 @@
               ],
               "work": "Implement bounded local outbox and temporary experiment claim, idempotent retry/receipt, expiry/offline reconciliation and privacy-aware error handling.",
               "acceptance": "Fixture integration proves duplicate suppression, crash/retry, receipt mismatch and withdrawal cancellation; no permanent device ID.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "L02.3",
+              "title": "General generated-workload contribution projection",
+              "depends_on": [
+                "L02.1",
+                "C02.3",
+                "W04.3",
+                "S01.2",
+                "S01.3"
+              ],
+              "work": "Extend same native projection/outbox to approved generated non-AI and transition evidence, without assuming model fields, device IDs or actual user activity. Auto-contribution stays bounded by approved scope and withdrawal.",
+              "acceptance": "Cross-language end-to-end fixtures verify minimized general-domain records, novelty versus replication, negative outcomes, receipt deduplication and refusal of actual user activity or unapproved domains.",
               "mode": "code",
               "status": "open",
               "evidence": []
@@ -1411,6 +1617,22 @@
               "mode": "physical",
               "status": "open",
               "evidence": []
+            },
+            {
+              "id": "L04.3",
+              "title": "General research consumes collective knowledge",
+              "depends_on": [
+                "L01.3",
+                "L02.3",
+                "C07.2",
+                "W04.3",
+                "O07.3"
+              ],
+              "work": "Connect existing native collective cache/claim/receipt mechanism to domain-neutral workload planner, exact compatible profile and conditional predictions; schedule only relevant generated tests within independently authorized resource/time limits.",
+              "acceptance": "Closed fixture integration shows cumulative domain knowledge, unique cell coverage, offline fallback, protected exploration and qualified incumbent preservation; no server-issued execution or actual user-behavior input.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
             }
           ]
         }
@@ -1463,7 +1685,7 @@
                 "U01.1",
                 "H01.1"
               ],
-              "work": "Design native user task flow, save language/preferences, show detected/unknown states and next actionable step; prioritize plain language and safe defaults.",
+              "work": "Design native user task flow, save language/preferences, show detected/unknown states and next actionable step; prioritize plain language and safe defaults. Explain immediate local AI utility, transparent reciprocal research, general hardware/software research purpose and BaryonOS as eventual consumer without presenting future benefits as measured.",
               "acceptance": "Keyboard/screen-reader semantic tests and screenshot checks across sizes; no automatic permission or execution from preferences.",
               "mode": "code",
               "status": "open",
@@ -1550,7 +1772,7 @@
                 "O04.2",
                 "L03.1"
               ],
-              "work": "Provide budget, pause/cancel, active versus experimental profile, uncertainty, reasons for refusal and exact contribution preview/withdrawal; keep advanced research detail optional.",
+              "work": "Provide budget, pause/cancel, active versus experimental profile, uncertainty, reasons for refusal and exact contribution preview/withdrawal; keep advanced research detail optional. Distinguish private user AI activity from generated research tasks; expose authorized compute/energy/time budgets and cumulative contribution/eligibility status without tracking personal use.",
               "acceptance": "Fixture task tests verify no activation from UI status, honest progress, persistent user preferences and clear error recovery.",
               "mode": "code",
               "status": "open",
@@ -1569,6 +1791,20 @@
               "work": "Unify Orbitaal tokens, remove duplicate manual IPC mapping where justified, test keyboard, screen reader, contrast, responsive layout and redacted diagnostic export; independent representative user task review.",
               "acceptance": "Document native screenshots/task tests and human usability findings; a nontechnical user can install, choose, use and stop local AI; repair blockers.",
               "mode": "review",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "U04.3",
+              "title": "General research participation and control UI",
+              "depends_on": [
+                "U04.1",
+                "W04.3",
+                "L04.3"
+              ],
+              "work": "Present generated domains, approved resource/time limits, meaningful coverage, active versus experimental policy, contribution eligibility/withdrawal and fallback. Keep ordinary users free from technical parameters; distinguish research from private local AI.",
+              "acceptance": "Native task and accessibility tests show clear authorization, stop/withdrawal, no invented progress, no personal usage recording and appropriate no-novel-work behavior.",
+              "mode": "code",
               "status": "open",
               "evidence": []
             }
@@ -1614,6 +1850,19 @@
               "mode": "code",
               "status": "open",
               "evidence": []
+            },
+            {
+              "id": "S01.3",
+              "title": "General workload and adaptive-controller trust model",
+              "depends_on": [
+                "S01.1",
+                "W01.1"
+              ],
+              "work": "Assess generated workload correctness, non-AI payload minimization, transient technical signals, policy actuation and controller overhead, OS privilege boundary, safe overrides, critical-service protection and rare-profile re-identification. Prohibit actual application history and arbitrary kernel/hardware control.",
+              "acceptance": "Threat model maps each domain to authorized owned resources, technical signals, blocked parameters and independent enforcement; no research use of personal traces.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
             }
           ]
         },
@@ -1651,6 +1900,22 @@
               "mode": "review",
               "status": "open",
               "evidence": []
+            },
+            {
+              "id": "S02.3",
+              "title": "Independent general research and portable controller review",
+              "depends_on": [
+                "S01.3",
+                "S02.1",
+                "W06.3",
+                "W03.2",
+                "L02.3"
+              ],
+              "work": "Review domain-neutral runner, workload generators, transition actuator, portable snapshot consumer and general contribution boundary; least privilege, safety, correctness/security invariants, user overrides, privacy and attack recovery.",
+              "acceptance": "Independent scoped review, resolved release-blocking findings and documented platform-specific residual risks before live general-domain activation; no native BaryonOS acceptance implied.",
+              "mode": "review",
+              "status": "open",
+              "evidence": []
             }
           ]
         },
@@ -1667,7 +1932,7 @@
               "depends_on": [
                 "S01.2"
               ],
-              "work": "Obtain independent legal, privacy, ethical and rights assessment of ADR-004/CR-001, reciprocal participation, lawful basis, withdrawal, source-available licensing and existing MIT rights; verify compute service terms.",
+              "work": "Obtain independent legal, privacy, ethical and rights assessment of ADR-004/CR-001, reciprocal participation, lawful basis, withdrawal, source-available licensing and existing MIT rights; verify compute service terms. Assess transparent reciprocal utility, automatic eligible contribution under informed authorization (not per-test upload), no forced quotas or redundant work, fair treatment of rare/resource-limited hardware and additional purpose scope of general workload research.",
               "acceptance": "Record review outcomes and required changes; preserve original rights, no coercive quotas, no activation or restrictions from draft documents.",
               "mode": "review",
               "status": "open",
@@ -1683,6 +1948,20 @@
               ],
               "work": "Resolve review conditions, record reviewed versioned terms, approved purposes, roles, data/retention policy, cost boundary and permitted pilot scope; distinguish operational approval from code merge.",
               "acceptance": "Independent approvals and explicit maintainer authorization recorded without private data; block production if unresolved; no consent inferred from repository visibility.",
+              "mode": "review",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "S03.3",
+              "title": "General-domain purpose and activation approval",
+              "depends_on": [
+                "S03.2",
+                "S02.3",
+                "S01.3"
+              ],
+              "work": "Verify general-domain payload/purpose, participant disclosure and independent safety/privacy/legal/ethical review; obtain explicit maintainer approval for the specific expanded pilot. Do not silently extend AI-only authorization.",
+              "acceptance": "Versioned approved scope and independent review, renewed authorization where necessary, withdrawal and local fallback verified; block operation if unresolved.",
               "mode": "review",
               "status": "open",
               "evidence": []
@@ -2052,9 +2331,9 @@
     },
     {
       "id": "W",
-      "title": "Generated workload research and portable BaryonOS interface",
+      "title": "General research engine, generated workloads and adaptive policy",
       "points": 5,
-      "ownership": "ADR-003 generated scenarios, workload contracts, domain-specific evaluation and portable interface; do not modify BaryonOS repository or use real application activity.",
+      "ownership": "Domain-neutral workload/policy orchestration, generated scenarios, controller evaluation, portable BaryonOS interface and conformance harness. Reuse F/H/R/O/C/L contracts and mechanisms; no competing implementations or BaryonOS repository changes.",
       "gates": [
         {
           "id": "W01",
