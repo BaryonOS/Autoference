@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-08",
+  "task": "R01.2",
+  "source_commit": "480f3c9bf28249e15dfdc42c654a248e71b366bd",
+  "status": "in_progress",
+  "summary": "Fake test-executable identity checks reuse merged R01.1; child-held ephemeral IPv4 loopback listener, fixed private AFR1 frame and AFP1 peer proof, monotonic deadline, capped discarded stdout logs, shared exact-child cleanup. Regression cases authored for wrong binary, occupied port, malformed readiness, wrong peer, unrelated-child survival, timeout and log overflow. No local Rust toolchain, exact-head CI pending. No production execution, cryptographic authentication, physical resource isolation or score change. R01.1 expanded merge-group CodeQL upload failure remains documented; separately reviewed fixture work only.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/480f3c9bf28249e15dfdc42c654a248e71b366bd/native/core/src/runtime/readiness.rs",
+    "https://github.com/BaryonOS/Autoference/blob/480f3c9bf28249e15dfdc42c654a248e71b366bd/native/core/tests/runtime_launch_fixture.rs",
+    "https://github.com/BaryonOS/Autoference/blob/480f3c9bf28249e15dfdc42c654a248e71b366bd/native/core/tests/support/owned_child.rs",
+    "https://github.com/BaryonOS/Autoference/blob/480f3c9bf28249e15dfdc42c654a248e71b366bd/docs/architecture/essential-owned-runtime-readiness.md"
+  ]
+}

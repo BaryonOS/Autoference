@@ -38,7 +38,7 @@ def build_manifest(root: Path, artifact: Path, source_commit: str, target: str) 
         raise ValueError("Expected a complete lowercase source commit SHA")
     if target != TARGET:
         raise ValueError("Unsupported development manifest target")
-    if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._+-]{0,199}\.deb", artifact.name) is None:
+    if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 ._+-]{0,199}\.deb", artifact.name) is None:
         raise ValueError("Expected a safe Debian package basename")
     package = file_record(artifact)
     if package["size_bytes"] == 0:

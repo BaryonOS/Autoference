@@ -1,6 +1,9 @@
 //! Portable application boundary with no execution or transmission authority.
 #![forbid(unsafe_code)]
 
+/// Bounded scientific candidate selection, without execution authority.
+pub mod research_selection;
+
 pub mod advisor;
 pub mod discovery;
 pub mod hardware;
@@ -8,7 +11,7 @@ pub mod gguf;
 pub mod local_model;
 pub mod model_cache;
 pub mod requirements;
-pub mod research_selection;
+pub mod participation;
 pub mod supervision;
 
 pub use autoference_contracts::historical_learning;

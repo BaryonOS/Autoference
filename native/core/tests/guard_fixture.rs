@@ -7,7 +7,7 @@ use autoference_core::supervision::{
     ControllerEvent, GuardBudget, StopReason, StopToken, START_FRAME_LEN, STOP_FRAME_LEN,
 };
 use std::io::{self, BufRead, Read, Write};
-use std::process::{self, Child, Command, Stdio};
+use std::process::{self, Command, Stdio};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, TryRecvError};
 use std::thread;
 use std::time::{Duration, Instant};
@@ -32,33 +32,9 @@ fn role_command(role: &str) -> Command {
     command
 }
 
-/// Only a handle returned from our own spawn can be terminated. Never reuse
-/// a PID after reaping; a successful terminal record requires observed reaping.
-struct OwnedChild(Child);
-
-impl OwnedChild {
-    fn terminate(&mut self) -> io::Result<()> {
-        if self.0.try_wait()?.is_some() {
-            return Ok(());
-        }
-        match self.0.kill() {
-            Ok(()) => self.0.wait().map(|_| ()),
-            Err(error) => {
-                if self.0.try_wait()?.is_some() {
-                    Ok(())
-                } else {
-                    Err(error)
-                }
-            }
-        }
-    }
-}
-
-impl Drop for OwnedChild {
-    fn drop(&mut self) {
-        let _ = self.terminate();
-    }
-}
+#[path = "support/owned_child.rs"]
+mod owned_child;
+use owned_child::OwnedChild;
 
 enum Input {
     Start([u8; START_FRAME_LEN]),

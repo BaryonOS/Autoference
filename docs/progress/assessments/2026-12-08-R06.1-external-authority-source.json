@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-08",
+  "task": "R06.1",
+  "source_commit": "ffcab15dc71ed91a4d979643f886608365b45128",
+  "status": "in_progress",
+  "summary": "Portable non-actuating external runtime policy/fixture slice. Strict existing provider IDs; separate reported metadata, endpoint, execution locality and external ownership. Affirmative metadata intent returns only requirement for existing H native approval; remote/proxy, unverified/unsupported execution, unknown options and all listed external mutations refuse. Four synthetic tests authored, CI pending. H05.1 custom roots/runtime/UI scope remains incomplete; R01.1 expanded scan reconciliation pending. No production transport, external process control, physical proof or score change.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/ffcab15dc71ed91a4d979643f886608365b45128/native/core/src/runtime/external.rs",
+    "https://github.com/BaryonOS/Autoference/blob/ffcab15dc71ed91a4d979643f886608365b45128/docs/architecture/essential-external-runtime-boundary.md"
+  ]
+}
