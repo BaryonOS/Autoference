@@ -30,7 +30,7 @@ fn application_status() -> Value {
             KnowledgeState::NoEligibleProfile => "no_eligible_profile",
             KnowledgeState::CandidateForLocalValidation => "candidate_for_local_validation",
         },
-        "private_mode": status.private_mode,
+        "development_mode": status.development_mode,
         "research_transmission_enabled": status.research_transmission_enabled,
         "inference_enabled": status.inference_enabled,
     })

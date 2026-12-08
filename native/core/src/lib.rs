@@ -64,7 +64,7 @@ pub struct NativeStatus {
     pub local_ai_discovery: DiscoveryState,
     pub admission: ResourceAdmission,
     pub knowledge: KnowledgeState,
-    pub private_mode: bool,
+    pub development_mode: bool,
     pub research_transmission_enabled: bool,
     pub inference_enabled: bool,
 }
@@ -79,7 +79,7 @@ impl NativeStatus {
             local_ai_discovery: DiscoveryState::NotInspected,
             admission: ResourceAdmission::Unknown,
             knowledge: KnowledgeState::Unavailable,
-            private_mode: true,
+            development_mode: true,
             research_transmission_enabled: false,
             inference_enabled: false,
         }
@@ -93,7 +93,7 @@ mod tests {
     #[test]
     fn startup_neither_infers_nor_transmits() {
         let status = NativeStatus::current();
-        assert!(status.private_mode);
+        assert!(status.development_mode);
         assert!(!status.research_transmission_enabled);
         assert!(!status.inference_enabled);
         assert_eq!(status.admission, ResourceAdmission::Unknown);

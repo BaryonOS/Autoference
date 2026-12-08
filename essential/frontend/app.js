@@ -12,7 +12,7 @@ const messages = {
     connected: "Native status received. No execution authorization.",
     unavailable: "Native status is unavailable. No discovery conclusion can be drawn.",
     not_inspected: "Not inspected", unavailable_value: "Not connected",
-    private: "Private mode — external contribution disabled", unknown: "Unknown",
+    private: "Development build — external contribution disabled", unknown: "Unknown",
   },
   nl: {
     subtitle: "Lokale AI voor iedereen. Samen leren. Individueel optimaliseren.",
@@ -26,7 +26,7 @@ const messages = {
     connected: "Native status ontvangen. Geen uitvoeringstoestemming.",
     unavailable: "Native status niet beschikbaar. Geen conclusie over detectie mogelijk.",
     not_inspected: "Niet onderzocht", unavailable_value: "Niet verbonden",
-    private: "Privémodus — externe bijdrage uitgeschakeld", unknown: "Onbekend",
+    private: "Ontwikkelversie — externe bijdrage uitgeschakeld", unknown: "Onbekend",
   },
 };
 const el = (id) => document.getElementById(id);
@@ -45,7 +45,7 @@ function paint() {
   el("discovery").textContent = state?.hardware_discovery === "not_inspected" ? t.not_inspected : t.unknown;
   el("models").textContent = state?.local_ai_discovery === "not_inspected" ? t.not_inspected : t.unknown;
   el("knowledge").textContent = state?.knowledge === "unavailable" ? t.unavailable_value : t.unknown;
-  el("privacy").textContent = state?.private_mode === true && state?.research_transmission_enabled === false ? t.private : t.unknown;
+  el("privacy").textContent = state?.development_mode === true && state?.research_transmission_enabled === false ? t.private : t.unknown;
 }
 async function refresh() {
   el("refresh").disabled = true;
@@ -55,7 +55,7 @@ async function refresh() {
   try {
     const status = await window.__TAURI__.core.invoke("application_status");
     if (status.schema !== "essential-status-v1" || status.inference_enabled !== false ||
-        status.research_transmission_enabled !== false || status.private_mode !== true) {
+        status.research_transmission_enabled !== false || status.development_mode !== true) {
       throw new Error("Unrecognized or unexpected native status");
     }
     state = status;
