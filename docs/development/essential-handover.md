@@ -1,6 +1,6 @@
 # Essential application — persistent development handover
 
-Checkpoint: 2026-12-08. Last verified main: `5c82d2f836b2bcfe301b1330f2bccb798224f3b0` (PR #36 handover squash merge; includes PR #34). Reconcile against current main, branch refs, open PRs, CI and this ledger before starting any slice. This document records observed evidence, not a completion claim.
+Checkpoint: 2026-12-08. Last verified main: `cb887d3b1e250df7bd22bf30beda3f61b810cd6b` (PR #37 advisor policy squash merge; includes #34 and #36). Reconcile against current main, branch refs, open PRs, CI and this ledger before starting any slice. This document records observed evidence, not a completion claim.
 
 ## Objective and binding decisions
 
@@ -17,6 +17,7 @@ Essential owns application UX, discovery, model management, native supervision/o
 | [#31](https://github.com/BaryonOS/Autoference/pull/31) | `534fb476c28c984cf567e536b249365d60b125dd` | Native scientific identity/projection, qualification and Python-generated comparison tests; not an activation path. |
 | [#32](https://github.com/BaryonOS/Autoference/pull/32) | `ed94d21a450850650c18d63f63086bf1d757008e` | Bounded fixed-loopback Ollama, LM Studio and OpenAI-compatible metadata inspection; offline Hub metadata parser. No verified recommendation or execution. |
 | [#34](https://github.com/BaryonOS/Autoference/pull/34) | `3cded962fdc596395b4a3589d4a29cc17d03a935` | Locked unsigned Debian, MSI, macOS app development packages, release binary settings, Linux extracted-package window smoke and overhead probe. |
+| [#37](https://github.com/BaryonOS/Autoference/pull/37) | `cb887d3b1e250df7bd22bf30beda3f61b810cd6b` | Evidence-gated Rust advisor policy; six regression tests; all eight current-head CI checks passed. Not yet connected to runtime/UI or verified model acquisition. |
 
 Separate track: [#33](https://github.com/BaryonOS/Autoference/pull/33), merged at `64f53d586afb8fc80df0cd45c83f69f960d97b89`, provides a closed fixture-only collective lifecycle and Rust wire interoperability; [contract ledger](../architecture/collective-closed-loop.md). Do not duplicate its backend or mistake synthetic fixtures for actual participant data.
 
@@ -32,7 +33,7 @@ Latest packaging log measurements (not the older b0436ef checkpoint):
 
 ## Work in progress and ownership
 
-[#36](https://github.com/BaryonOS/Autoference/pull/36) is merged at `5c82d2f836b2bcfe301b1330f2bccb798224f3b0`; all seven required CI contexts plus aggregate CodeQL succeeded, CodeRabbit was skipped, no unresolved review threads. [#37](https://github.com/BaryonOS/Autoference/pull/37) is open draft on `essential/c1-model-advisor-policy`. Initial head `c2bf1ee128104faca7a47cfdc60685ec1e5e7422` implemented the [C1 pure Rust advisor policy](../architecture/essential-model-advisor.md) with six fixture tests; at readback macOS native, Python verification and CodeQL were successful, Linux and Windows native were running. Its updated head integrates #36 without rewriting history and requires fresh CI. Read current PR head from GitHub (do not embed a commit's own hash in itself). No runtime/UI integration or actual model advice verified. #26–29 and #35 are independent Dependabot updates. Do not start duplicate work; reconcile this ledger after each slice.
+[#36](https://github.com/BaryonOS/Autoference/pull/36) is merged at `5c82d2f836b2bcfe301b1330f2bccb798224f3b0`; all seven required CI contexts plus aggregate CodeQL succeeded, CodeRabbit was skipped, no unresolved review threads. #37 merged following eight successful checks on `2bb947eb55adc7deaa112f99fa7a33babbcb0c92` and no review threads. [#38](https://github.com/BaryonOS/Autoference/pull/38) is the independent C2 draft on `essential/c2-reported-model-characteristics`: bounded Ollama and LM Studio reported characteristics, explicit unknowns, bilingual inventory presentation, two synthetic regression tests. Initial head `426a3d955488c024fd22048a8cc826ae2a279278`; native CI was still in progress at readback. Its updated head reconciles #37 without rewriting history. Obtain its current SHA and CI directly from GitHub. No actual model recommendation, download or execution verified. #26–29 and #35 are independent Dependabot updates. Do not start duplicate work; reconcile this ledger after each slice.
 
 ## Remaining implementation, in dependency order
 
@@ -44,7 +45,7 @@ Latest packaging log measurements (not the older b0436ef checkpoint):
 6. **Collective application client:** versioned compatible lookup, verified snapshots, complementary suggestions, contribution preparation/validation, participation/withdrawal, bounded pending data and offline recovery. Closed synthetic staging only until reviewed approval; no production transmission or enforcement.
 7. **Platform completion:** explicit architecture evidence for Linux and Windows x86-64/ARM64, macOS Intel/Apple Silicon, Android/iOS/iPadOS, ChromeOS supported environments and future native BaryonOS. Verify native lifecycle, permissions, thermal/memory/storage and installation separately. No store publication or developer memberships without authorization.
 
-**Exact next action:** reconcile and complete protected verification of #37 on the updated head, then integrate only if the required tests and review gates pass. Independently extend `native/models/src/lib.rs` and bounded native model metadata acquisition using documented provider fields, model/revision identity and safe local GGUF inspection; distinguish provider-reported characteristics from independently verified model evidence. Add bounded public catalogue transport with reviewed TLS and reproducible dependency locks, then connect candidate evidence, native recommendations and the Tauri UI in tested slices. Existing `ModelHint` records are not sufficient to assert suitability. Do not assign unsupported scores.
+**Exact next action:** finish protected CI and review gates of #38 on its reconciled head. Implement bounded local GGUF metadata parsing and independently verified model identity, distinguishing reported metadata from evidence and without executing untrusted model contents. Add explicit public catalogue requests, reviewed HTTPS/TLS transport and reproducible dependency locks; an official comprehensive Ollama remote search API was not verified, so retain the documented public library fallback rather than inventing one. Connect actual qualified evidence, native recommendations and the Tauri UI in tested slices. Existing `ModelHint` records do not establish suitability; do not assign unsupported scores.
 
 ## Verification and release gates
 
