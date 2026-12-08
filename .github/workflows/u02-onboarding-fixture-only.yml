@@ -27,7 +27,7 @@ jobs:
       - name: Linux WebView and accessibility test dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev xvfb xauth at-spi2-core libatk-bridge2.0-0 python3-pyatspi xdotool openbox dbus-x11
+          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev xvfb xauth at-spi2-core libatk-bridge2.0-0 python3-pyatspi xdotool openbox dbus-x11 scrot
       - name: Compile locked TypeScript
         working-directory: source/essential
         run: |
@@ -40,6 +40,7 @@ jobs:
       - name: Native WebView keyboard accessibility and persistence
         run: |
           export HOME="$RUNNER_TEMP/u02-session"
+          export U02_DIAGNOSTIC_IMAGE="$RUNNER_TEMP/u02-native-failure.png"
           mkdir -p "$HOME"
           xvfb-run -a -s '-screen 0 1280x900x24' dbus-run-session -- bash -euc '
             openbox >/dev/null 2>&1 &
@@ -48,3 +49,11 @@ jobs:
             gsettings set org.gnome.desktop.interface toolkit-accessibility true
             /usr/bin/python3 verification/tools/essential_native_onboarding_probe.py source/essential/src-tauri/target/debug/autoference-essential
           '
+      - name: Retain isolated native failure screenshot
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: u02-native-fixture-failure
+          path: ${{ runner.temp }}/u02-native-failure.png
+          if-no-files-found: warn
+          retention-days: 7

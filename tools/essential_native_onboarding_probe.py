@@ -42,6 +42,7 @@ def wait_for(label, predicate, timeout=15):
         except (RuntimeError, LookupError):
             pass
         time.sleep(0.12)
+    diagnostic()
     raise AssertionError("Timed out: " + label)
 
 
@@ -82,13 +83,42 @@ def has_state(obj, state):
 
 
 def content(obj):
-    if obj.name:
-        return obj.name
+    # WebKit may expose text in a paragraph's Text interface or in its name.
+    parts = [obj.name or ""]
     try:
         interface = obj.queryText()
-        return interface.getText(0, interface.characterCount)
+        count = min(interface.characterCount, 2000)
+        parts.append(interface.getText(0, count))
     except NotImplementedError:
-        return ""
+        pass
+    return tuple(" ".join(part.split()) for part in parts if part)
+
+
+def diagnostic():
+    desktop = pyatspi.Registry.getDesktop(0)
+    print("Fixture accessibility applications:", desktop.childCount, flush=True)
+    for i in range(desktop.childCount):
+        obj = desktop.getChildAtIndex(i)
+        print("Fixture app:", repr(obj.name), "children:", obj.childCount, flush=True)
+    owned = root()
+    if owned is None:
+        return
+    # The disposable virtual desktop contains only generated test UI.
+    # Exclude non-static hardware/model values and raw logs.
+    for i, obj in enumerate(nodes(owned)):
+        if i >= 140:
+            break
+        try:
+            kind = role(obj)
+            names = content(obj)
+            if kind in {"heading", "push button", "button", "combo box", "link", "paragraph", "text", "static", "status bar", "list item", "label"}:
+                allowed = ("preferences", "device", "native application", "local ai", "autoference", "onboarding", "skip to content", "app language", "unknown", "main use", "needs", "onderzoek", "voorkeur", "apparaat")
+                safe = [part[:240] for part in names if any(word in part.lower() for word in allowed)]
+                print("AT-SPI", kind, repr(safe), "focused:", has_state(obj, pyatspi.STATE_FOCUSED), flush=True)
+            else:
+                print("AT-SPI", kind, "children:", obj.childCount, flush=True)
+        except Exception as exc:
+            print("AT-SPI diagnostic error:", type(exc).__name__, flush=True)
 
 
 def find(name, roles=None):
@@ -97,7 +127,10 @@ def find(name, roles=None):
         return None
     for obj in nodes(app):
         try:
-            if (roles is None or role(obj) in roles) and content(obj) == name:
+            if roles is None:
+                if any(name in part for part in content(obj)):
+                    return obj
+            elif role(obj) in roles and name in content(obj):
                 return obj
         except Exception:
             continue
@@ -123,6 +156,7 @@ def tab_to(name, roles=None):
             return
         key("Tab")
         time.sleep(0.09)
+    diagnostic()
     raise AssertionError("Keyboard focus did not reach: " + name)
 
 
@@ -146,8 +180,9 @@ def close_owned(process, window):
 
 @contextlib.contextmanager
 def app(binary, env):
-    proc = subprocess.Popen([str(binary)], env=env, stdout=subprocess.DEVNULL,
-                            stderr=subprocess.DEVNULL, start_new_session=True)
+    log = tempfile.TemporaryFile()
+    proc = subprocess.Popen([str(binary)], env=env, stdout=log,
+                            stderr=subprocess.STDOUT, start_new_session=True)
     try:
         win = command("xdotool", "search", "--sync", "--onlyvisible",
                       "--name", "^" + TITLE + "$", timeout=35).splitlines()
@@ -155,6 +190,16 @@ def app(binary, env):
         command("xdotool", "windowactivate", "--sync", win[0])
         wait_for("Autoference accessibility root", root, timeout=35)
         yield proc, win[0]
+    except BaseException:
+        for line in os.pread(log.fileno(), 1024 * 1024, 0).decode(errors="replace").splitlines():
+            if line.startswith(("essential-runtime-ipc:", "essential-knowledge-ipc:", "essential-hardware-ipc:")):
+                print("Owned startup marker:", line, flush=True)
+        # Capture only the one disposable test application's window.
+        if "win" in locals() and len(win) == 1:
+            subprocess.run(["scrot", "--window", win[0],
+                            os.environ["U02_DIAGNOSTIC_IMAGE"]],
+                           check=False, timeout=10)
+        raise
     finally:
         if proc.poll() is None:
             os.killpg(proc.pid, signal.SIGTERM)
@@ -163,6 +208,7 @@ def app(binary, env):
             except subprocess.TimeoutExpired:
                 os.killpg(proc.pid, signal.SIGKILL)
                 proc.wait(timeout=5)
+        log.close()
 
 
 def read_needs(path):
@@ -184,7 +230,8 @@ def main():
     with tempfile.TemporaryDirectory(prefix="essential-native-u02-") as directory:
         root_dir = pathlib.Path(directory)
         env = dict(os.environ, HOME=str(root_dir / "home"), PATH="/usr/bin:/bin",
-                   NO_AT_BRIDGE="0", GTK_MODULES="atk-bridge")
+                   NO_AT_BRIDGE="0", GTK_MODULES="atk-bridge",
+                   AUTOFERENCE_STARTUP_PROBE="1")
         pathlib.Path(env["HOME"]).mkdir()
         for key_name in ("XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME"):
             value = root_dir / key_name
