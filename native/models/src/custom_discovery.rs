@@ -12,6 +12,14 @@ pub enum SelectionError {
     InvalidEndpoint,
 }
 
+pub(super) fn allowed_endpoint(endpoint: SocketAddr) -> bool {
+    match endpoint {
+        SocketAddr::V4(address) => *address.ip() == Ipv4Addr::LOCALHOST && address.port() != 0,
+        SocketAddr::V6(address) => *address.ip() == Ipv6Addr::LOCALHOST && address.port() != 0
+            && address.scope_id() == 0 && address.flowinfo() == 0,
+    }
+}
+
 /// The trusted native caller must obtain a fresh affirmative decision for the
 /// exact provider and endpoint. This is not a renderer-controlled URL parser.
 pub struct AuthorizedLoopbackInspection {
@@ -28,13 +36,7 @@ impl AuthorizedLoopbackInspection {
         if !affirmative {
             return Err(SelectionError::NotAuthorized);
         }
-        let allowed = match endpoint {
-            SocketAddr::V4(address) => *address.ip() == Ipv4Addr::LOCALHOST
-                && address.port() != 0,
-            SocketAddr::V6(address) => *address.ip() == Ipv6Addr::LOCALHOST
-                && address.port() != 0 && address.scope_id() == 0 && address.flowinfo() == 0,
-        };
-        if !allowed {
+        if !allowed_endpoint(endpoint) {
             return Err(SelectionError::InvalidEndpoint);
         }
         Ok(Self { provider, endpoint })
@@ -77,6 +79,27 @@ impl MetadataObservation {
     }
 }
 
+/// A single in-memory observation slot. Refresh always replaces the prior
+/// result, even if the request fails. Selection changes must invalidate it.
+#[derive(Default)]
+pub struct MetadataSlot {
+    observation: Option<MetadataObservation>,
+}
+
+impl MetadataSlot {
+    pub fn refresh(&mut self, selection: AuthorizedLoopbackInspection) {
+        self.observation = Some(selection.inspect());
+    }
+
+    pub fn current(&self) -> Option<&Inventory> {
+        self.observation.as_ref()?.current()
+    }
+
+    pub fn invalidate(&mut self) {
+        self.observation = None;
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -108,12 +131,17 @@ mod tests {
         assert_eq!(first.current_at(start).unwrap().models.len(), 1);
         assert!(first.current_at(start + METADATA_MAX_AGE).is_none());
         let next = MetadataObservation {
-            started_at: start + METADATA_MAX_AGE,
+            started_at: start + Duration::from_secs(1),
             inventory: Inventory::unavailable(Provider::OpenAiCompatible, "unavailable"),
         };
-        let observed = next.current_at(start + METADATA_MAX_AGE).unwrap();
+        let mut slot = MetadataSlot { observation: Some(first) };
+        assert!(slot.observation.as_ref().unwrap().current_at(start + Duration::from_secs(1)).is_some());
+        slot.observation = Some(next);
+        let observed = slot.observation.as_ref().unwrap().current_at(start + Duration::from_secs(1)).unwrap();
         assert_eq!(observed.state, "unavailable");
         assert!(observed.models.is_empty());
+        slot.invalidate();
+        assert!(slot.current().is_none());
     }
 
     #[cfg(any(target_os = "linux", target_os = "windows", target_os = "macos"))]
