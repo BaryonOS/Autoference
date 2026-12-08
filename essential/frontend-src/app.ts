@@ -97,6 +97,12 @@ const messages: Record<Language, Messages> = {
     model_loaded_unknown: "Loaded state unknown",
     model_bytes: "Reported model size",
     model_kind: "Reported model type",
+    model_kind_llm: "Language model", model_kind_embedding: "Embedding model",
+    model_kind_decision: "Decision model",
+    model_parameters: "Reported parameters", model_context: "Reported maximum context",
+    model_bits: "Reported bits per weight", model_vision: "Reported image input",
+    model_tools: "Reported tool use", model_yes: "Yes", model_no: "No",
+    model_characteristics_caution: "Provider metadata, not verified compatibility or quality evidence.",
     model_compatibility: "Compatibility not verified",
     openai_compatible: "OpenAI-compatible endpoint (unidentified)",
     no_verified_recommendation: "No model recommendation yet: runtime compatibility, model suitability and memory admission have not been verified.",
@@ -197,6 +203,12 @@ const messages: Record<Language, Messages> = {
     model_loaded_unknown: "Laadstatus onbekend",
     model_bytes: "Gerapporteerde modelgrootte",
     model_kind: "Gerapporteerd modeltype",
+    model_kind_llm: "Taalmodel", model_kind_embedding: "Embeddingmodel",
+    model_kind_decision: "Beslismodel",
+    model_parameters: "Gerapporteerde parameters", model_context: "Gerapporteerde maximale context",
+    model_bits: "Gerapporteerde bits per gewicht", model_vision: "Gerapporteerde beeldinvoer",
+    model_tools: "Gerapporteerd toolgebruik", model_yes: "Ja", model_no: "Nee",
+    model_characteristics_caution: "Metadata van de dienst, geen geverifieerd compatibiliteits- of kwaliteitsbewijs.",
     model_compatibility: "Compatibiliteit niet geverifieerd",
     openai_compatible: "OpenAI-compatibel endpoint (niet geïdentificeerd)",
     no_verified_recommendation: "Nog geen modelaanbeveling: runtimecompatibiliteit, modelgeschiktheid en geheugenbudget zijn niet geverifieerd.",
@@ -257,7 +269,10 @@ interface ServiceModels {
   schema: "essential-local-models-v1"; scope: string; inference_enabled: false; download_enabled: false;
   services: {provider: string; state: string; truncated: boolean;
     models: {name: string; size_bytes: number | null; architecture: string | null;
-      quantization: string | null; format: string | null; kind: string; loaded: boolean | null}[]}[];
+      quantization: string | null; format: string | null; kind: string; loaded: boolean | null;
+      parameters_reported?: string | null; max_context_tokens?: number | null;
+      bits_per_weight_reported?: string | null; vision_reported?: boolean | null;
+      tool_use_reported?: boolean | null}[]}[];
 }
 declare global {
   interface Window { __TAURI__?: { core: { invoke<T>(command: string, args?: Record<string,unknown>): Promise<T> } } }
@@ -328,6 +343,10 @@ function paintModels(): void {
       service.provider==="ollama"?"Ollama":service.provider==="lm_studio"?"LM Studio":t("unknown");
     const state=document.createElement("p"); state.textContent=t(service.state)+(service.truncated?" · "+t("service_truncated"):"");
     card.append(title,state);
+    if (service.models.length>0) {
+      const caution=document.createElement("p"); caution.textContent=t("model_characteristics_caution");
+      card.append(caution);
+    }
     if (service.state==="metadata_responded" && service.models.length===0) {
       const empty=document.createElement("p"); empty.textContent=t("service_empty");card.append(empty);
     }
@@ -335,11 +354,26 @@ function paintModels(): void {
       const entry=document.createElement("div"); entry.className="model-entry";
       const name=document.createElement("strong"); name.textContent=model.name;
       const metadata=document.createElement("p");
-      metadata.textContent=t("model_bytes")+": "+memory(model.size_bytes)+" · "+
-        [model.architecture,model.quantization,model.format].filter(Boolean).join(" / ");
+      metadata.textContent=[
+        t("model_bytes")+": "+memory(model.size_bytes),
+        [model.architecture,model.quantization,model.format].filter(Boolean).join(" / ")
+      ].filter(Boolean).join(" · ");
+      const details=document.createElement("p");
+      const kind=["llm","embedding","decision"].includes(model.kind)?t("model_kind_"+model.kind):t("unknown");
+      const yesNo=(value: boolean | null | undefined): string => t(value===true?"model_yes":value===false?"model_no":"unknown");
+      const context=typeof model.max_context_tokens==="number"&&Number.isSafeInteger(model.max_context_tokens)&&model.max_context_tokens>0
+        ?new Intl.NumberFormat(language).format(model.max_context_tokens):t("unknown");
+      details.textContent=[
+        t("model_kind")+": "+kind,
+        t("model_parameters")+": "+(model.parameters_reported??t("unknown")),
+        t("model_context")+": "+context,
+        t("model_bits")+": "+(model.bits_per_weight_reported??t("unknown")),
+        t("model_vision")+": "+yesNo(model.vision_reported),
+        t("model_tools")+": "+yesNo(model.tool_use_reported),
+      ].join(" · ");
       const state=document.createElement("p");
       state.textContent=t(model.loaded===true?"model_loaded":model.loaded===false?"model_not_loaded":"model_loaded_unknown")+" · "+t("model_compatibility");
-      entry.append(name,metadata,state);card.append(entry);
+      entry.append(name,metadata,details,state);card.append(entry);
     }
     list.append(card);
   }

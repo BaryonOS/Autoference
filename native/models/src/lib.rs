@@ -18,7 +18,17 @@ fn label(value: &Value) -> Option<String> {
     if text.is_empty() || text.chars().count()>256 || text.chars().any(char::is_control) {return None;}
     Some(text.to_owned())
 }
-fn size(value: &Value) -> Option<u64> {value.as_u64().filter(|n|*n>0)}
+fn size(value: &Value) -> Option<u64> {value.as_u64().filter(|n|*n>0 && *n<=9_007_199_254_740_991)}
+fn context_tokens(value: &Value) -> Option<u64> {
+    value.as_u64().filter(|n|*n>0 && *n<=u32::MAX as u64)
+}
+/// Preserve provider-reported numeric precision as a bounded display value.
+/// Do not infer bit width from a model name or use this as a memory estimate.
+fn bits_per_weight(value: &Value) -> Option<String> {
+    let n=value.as_number()?;
+    let bits=n.as_f64()?;
+    (bits.is_finite() && bits>0.0 && bits<=64.0).then(||n.to_string())
+}
 fn digest(value: &Value) -> Option<String> {
     label(value).filter(|v|v.len()==64 && v.bytes().all(|b|b.is_ascii_digit()||(b'a'..=b'f').contains(&b)))
 }
@@ -34,13 +44,22 @@ pub struct ModelHint {
     pub kind: &'static str,
     pub loaded: Option<bool>,
     pub revision: Option<String>,
+    pub parameters_reported: Option<String>,
+    pub max_context_tokens: Option<u64>,
+    pub bits_per_weight_reported: Option<String>,
+    pub vision_reported: Option<bool>,
+    pub tool_use_reported: Option<bool>,
 }
 impl ModelHint {
     pub fn to_json(&self) -> Value {
         json!({"provider":self.provider.id(),"name":self.name,"size_bytes":self.size_bytes,
             "architecture":self.architecture,"quantization":self.quantization,
             "format":self.format,"kind":self.kind,"loaded":self.loaded,
-            "revision_reported":self.revision.is_some(),"compatibility":"not_verified"})
+            "revision_reported":self.revision.is_some(),"compatibility":"not_verified",
+            "characteristics_source":"provider_reported",
+            "parameters_reported":self.parameters_reported,"max_context_tokens":self.max_context_tokens,
+            "bits_per_weight_reported":self.bits_per_weight_reported,
+            "vision_reported":self.vision_reported,"tool_use_reported":self.tool_use_reported})
     }
 }
 
@@ -78,7 +97,9 @@ pub fn parse_ollama(tags:&Value,running:Option<&Value>)->Option<Inventory> {
         let loaded=revision.as_ref().and_then(|d|running_valid.map(|v|v.iter().any(|m|digest(&m["digest"]).as_ref()==Some(d))));
         result.models.push(ModelHint {provider:Provider::Ollama,name,size_bytes:size(&item["size"]),
             architecture:label(&item["details"]["family"]),quantization:label(&item["details"]["quantization_level"]),
-            format:label(&item["details"]["format"]),kind:"unknown",loaded,revision});
+            format:label(&item["details"]["format"]),kind:"unknown",loaded,revision,
+            parameters_reported:label(&item["details"]["parameter_size"]),max_context_tokens:None,
+            bits_per_weight_reported:None,vision_reported:None,tool_use_reported:None});
     }
     Some(result)
 }
@@ -94,7 +115,12 @@ pub fn parse_lm_studio(value:&Value)->Option<Inventory> {
         };
         result.models.push(ModelHint {provider:Provider::LmStudio,name,size_bytes:size(&item["size_bytes"]),
             architecture:label(&item["architecture"]),quantization:label(&item["quantization"]["name"]),
-            format:None,kind,loaded:item["loaded_instances"].as_array().map(|a|!a.is_empty()),revision:None});
+            format:label(&item["format"]).filter(|s|matches!(s.as_str(),"gguf"|"mlx")),kind,
+            loaded:item["loaded_instances"].as_array().map(|a|!a.is_empty()),revision:None,
+            parameters_reported:label(&item["params_string"]),max_context_tokens:context_tokens(&item["max_context_length"]),
+            bits_per_weight_reported:bits_per_weight(&item["quantization"]["bits_per_weight"]),
+            vision_reported:if kind=="llm" {item["capabilities"]["vision"].as_bool()} else {None},
+            tool_use_reported:if kind=="llm" {item["capabilities"]["trained_for_tool_use"].as_bool()} else {None}});
     }
     Some(result)
 }
@@ -110,7 +136,9 @@ pub fn parse_openai_compatible(value:&Value)->Option<Inventory> {
         if item["object"].as_str()!=Some("model") {result.truncated=true;continue;}
         let Some(name)=label(&item["id"]) else {result.truncated=true;continue;};
         result.models.push(ModelHint {provider:Provider::OpenAiCompatible,name,size_bytes:None,
-            architecture:None,quantization:None,format:None,kind:"unknown",loaded:None,revision:None});
+            architecture:None,quantization:None,format:None,kind:"unknown",loaded:None,revision:None,
+            parameters_reported:None,max_context_tokens:None,bits_per_weight_reported:None,
+            vision_reported:None,tool_use_reported:None});
     }
     Some(result)
 }
@@ -236,6 +264,57 @@ mod tests {
         assert_eq!(generic.models[0].size_bytes,None);
         assert_eq!(generic.models[0].to_json()["compatibility"],"not_verified");
     }
+    #[test]
+    fn documented_reported_characteristics_never_become_qualified_evidence() {
+        let ollama=parse_ollama(&json!({"models":[{"name":"fixture","size":100,
+            "details":{"parameter_size":"26B-A4B","format":"gguf","quantization_level":"Q4_K_M"},
+            "max_context_length":999,"capabilities":{"vision":true}}]}),None).unwrap();
+        let o=&ollama.models[0];
+        assert_eq!(o.parameters_reported.as_deref(),Some("26B-A4B"));
+        assert_eq!(o.max_context_tokens,None);
+        assert_eq!(o.vision_reported,None);
+        let lm=parse_lm_studio(&json!({"models":[{
+            "key":"fixture","type":"llm","format":"gguf","params_string":"26B-A4B",
+            "quantization":{"name":"Q4_K_M","bits_per_weight":4.5},"max_context_length":262144,
+            "capabilities":{"vision":true,"trained_for_tool_use":false},
+            "loaded_instances":[{"id":"private-id","config":{"context_length":4096}}],
+            "description":"private description","path":"/private/path"
+        }]})).unwrap();
+        let m=&lm.models[0];
+        assert_eq!(m.max_context_tokens,Some(262144));
+        assert_eq!(m.bits_per_weight_reported.as_deref(),Some("4.5"));
+        assert_eq!(m.vision_reported,Some(true));
+        assert_eq!(m.tool_use_reported,Some(false));
+        assert_eq!(m.format.as_deref(),Some("gguf"));
+        assert_eq!(m.to_json()["characteristics_source"],"provider_reported");
+        assert_eq!(m.to_json()["compatibility"],"not_verified");
+        let text=lm.to_json().to_string();
+        for secret in ["private-id","private description","/private/path","4096"] {
+            assert!(!text.contains(secret));
+        }
+    }
+
+    #[test]
+    fn malformed_optional_fields_stay_unknown_and_embedding_capabilities_are_not_assumed() {
+        let lm=parse_lm_studio(&json!({"models":[
+            {"key":"invalid","type":"llm","size_bytes":9007199254740992u64,"format":"unexpected",
+             "params_string":"bad\nlabel","max_context_length":0,
+             "quantization":{"bits_per_weight":-2},"capabilities":{"vision":"true","trained_for_tool_use":1}},
+            {"key":"embedding","type":"embedding","max_context_length":2048,
+             "capabilities":{"vision":true,"trained_for_tool_use":true}}
+        ]})).unwrap();
+        let m=&lm.models[0];
+        assert_eq!(m.size_bytes,None);
+        assert_eq!(m.format,None);
+        assert_eq!(m.parameters_reported,None);
+        assert_eq!(m.max_context_tokens,None);
+        assert_eq!(m.bits_per_weight_reported,None);
+        assert_eq!(m.vision_reported,None);
+        assert_eq!(m.tool_use_reported,None);
+        assert_eq!(lm.models[1].vision_reported,None);
+        assert_eq!(lm.models[1].tool_use_reported,None);
+    }
+
     #[test]
     fn hub_never_confuses_catalogue_metadata_with_download_permission() {
         assert!(parse_hub_metadata(&json!({"id":"../unsafe"})).is_none());
