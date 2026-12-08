@@ -2,6 +2,7 @@
 //! No adapter, measurement, admission, process, policy or transmission authority.
 
 pub mod productivity;
+pub mod media;
 
 /// Structural parser/planner limit, not a physical resource recommendation.
 pub const MAX_PHASES: usize = 64;

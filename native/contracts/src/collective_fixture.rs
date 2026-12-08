@@ -5,6 +5,9 @@ use serde_json::Value;
 mod bundle;
 pub use bundle::UnverifiedFixtureBundle;
 
+mod signature;
+pub use signature::{check_manifest_signature, ManifestSignatureCheck};
+
 pub const SCHEMA: &str = "collective-hosted-fixture-v1";
 const FIELDS: [&str; 11] = [
     "schema", "source", "production_eligible", "manifest", "artifact",

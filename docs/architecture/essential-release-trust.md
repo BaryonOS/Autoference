@@ -1,0 +1,19 @@
+# Essential release trust: development-test contract
+
+P02.1, software-only, 2026-12-08. This is a proposed fixture contract, not a production update format, trusted key, signed release, installer or privileged executor. The native structural checker is compiled by the integration test only. It reuses the shared integer-only canonical JSON and SHA-256 implementation; no dependency or lockfile change and no independently implemented Ed25519 provider.
+
+## Test envelope and limits
+
+Exactly eleven canonical JSON fields: schema, channel, package, target, version, source_commit, artifact_sha256, artifact_size_bytes, sequence, issued_at, expires_at. Require the exact canonical byte representation (reject duplicate keys, floats and alternative encodings); fixed development-test channel, Essential package and Linux x86-64 target. Bounds: 4096 manifest bytes, 64 MiB fixture artifact, positive sequence and timestamps up to signed 64-bit max, expiry after issue and at most seven days later. These are deliberately narrow fixture limits, not product policy. Version is three non-leading-zero unsigned 32-bit components. Sequence, not version, determines replay eligibility.
+
+Detached Ed25519 signs the exact bytes prefixed by ASCII autoference:essential:release-test:v1 followed by one NUL byte. The public fixture key is never a trust root and no production verifier may accept this schema or channel. The independent Python/OpenSSL test checks known canonical bytes and digest, positive signature, altered signature, changed manifest sequence, wrong domain and missing domain. The test private key was generated temporarily and discarded; no credentials were committed.
+
+The Rust preflight only checks structural validity, independently supplied time, an independently supplied high-water mark and bounded streaming artifact bytes. It cannot verify signatures, establish a trusted clock, authenticate durable state, bind a file handle to installation, activate, schedule or grant authority. Unknown or invalid time, expired or future metadata, non-increasing sequence, wrong scope, size/hash mismatch and read failure refuse or error.
+
+## Future integration gates
+
+Coordinate one reviewed portable signature verifier and locked dependencies with L/C/M/F (see #68 and #51); avoid a parallel crypto provider. Production trust roots, revocation/rotation, authenticated metadata, channel/target-specific durable monotonic state, crash-safe staged install and recovery require a separate reviewed contract and negative tests. Explicit authorized rollback to a previously qualified installed version must never decrease the replay high-water mark. Do not equate replay preflight with rollback implementation. Bind actual build provenance and SBOM to signed production artifacts only after approval. No network, updater, autostart, daemon, host policy or activation in this slice. ADR-005/006 and qualified-incumbent constraints remain unchanged.
+
+## Evidence
+
+Local OpenSSL 3.5.5 and Python unittest: four fixture tests passed for source blobs 7b6bb6f466a56d2f16e602b74cfc2b97551bedc4 (test) and d9c4ea18358b5316be0c8e4b788e1f3a1deb52ed (vector). No local Rust toolchain; six proposed native integration tests require actual current-head CI. Independent verification, physical and production evidence remain absent.
