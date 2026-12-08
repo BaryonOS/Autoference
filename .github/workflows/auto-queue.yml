@@ -45,9 +45,7 @@ jobs:
           persist-credentials: false
       - name: Mint repository-scoped queue token
         id: app
-        if: >-
-          ${{ vars.AUTOQUEUE_ENABLED == 'true' &&
-          (github.event_name != 'workflow_dispatch' || inputs.dry_run == false) }}
+        # Mint the actual installation token for dry-run authentication testing too.
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ vars.AUTOQUEUE_APP_CLIENT_ID }}
@@ -56,9 +54,10 @@ jobs:
           repositories: Autoference
           permission-contents: write
           permission-pull-requests: write
+          permission-merge-queues: write
           permission-actions: read
       - name: Reconcile current pull requests
         env:
-          GH_TOKEN: ${{ steps.app.outputs.token || github.token }}
-          AUTOQUEUE_APPLY: ${{ steps.app.outputs.token != '' && vars.AUTOQUEUE_ENABLED == 'true' }}
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          AUTOQUEUE_APPLY: ${{ steps.app.outputs.token != '' && vars.AUTOQUEUE_ENABLED == 'true' && (github.event_name != 'workflow_dispatch' || inputs.dry_run == false) }}
         run: python3 tools/auto_queue.py

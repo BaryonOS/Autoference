@@ -311,6 +311,7 @@ def main():
         github = GitHub(os.environ.get("GH_TOKEN"))
         apply = os.environ.get("AUTOQUEUE_APPLY") == "true"
         prs = github.pages("/pulls", state="open", base=BASE, sort="created", direction="asc")
+        print("Repository read access confirmed; mode: " + ("apply" if apply else "dry run"))
         failed = False
         for pr in prs:
             number = pr.get("number")

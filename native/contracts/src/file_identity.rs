@@ -21,19 +21,20 @@ pub struct ContentIdentity {
     pub shard_sha256: Vec<String>,
     pub total_bytes: u64,
 }
-#[derive(Clone,Debug,Eq,PartialEq)]
-struct Stamp {
+/// Opaque transient ordinary-mutation check; never a persistent identity.
+#[derive(Clone,Eq,PartialEq)]
+pub struct FileStamp {
     len: u64,
     modified: SystemTime,
     #[cfg(unix)]
     change: (i64,i64),
 }
-fn stamp(file:&File)->Result<Stamp,IdentityError>{
+fn stamp(file:&File)->Result<FileStamp,IdentityError>{
     let m=file.metadata().map_err(|_|IdentityError::Io)?;
     if !m.is_file() || m.len()==0 {return Err(IdentityError::InvalidInput);}
     #[cfg(unix)]
     use std::os::unix::fs::MetadataExt;
-    Ok(Stamp{len:m.len(),modified:m.modified().map_err(|_|IdentityError::MetadataUnavailable)?,
+    Ok(FileStamp{len:m.len(),modified:m.modified().map_err(|_|IdentityError::MetadataUnavailable)?,
         #[cfg(unix)]
         change:(m.ctime(),m.ctime_nsec())})
 }
@@ -47,9 +48,15 @@ fn hex(bytes:impl AsRef<[u8]>)->String{
     for b in bytes.as_ref(){write!(&mut out,"{b:02x}").expect("String formatting is infallible");}
     out
 }
-fn unchanged(file:&File,expected:&Stamp)->Result<(),IdentityError>{
+fn unchanged(file:&File,expected:&FileStamp)->Result<(),IdentityError>{
     if &stamp(file)?!=expected {return Err(IdentityError::Changed);}
     Ok(())
+}
+
+impl FileStamp {
+    pub fn capture(file: &File) -> Result<Self, IdentityError> { stamp(file) }
+    pub fn byte_len(&self) -> u64 { self.len }
+    pub fn verify(&self, file: &File) -> Result<(), IdentityError> { unchanged(file, self) }
 }
 
 /// Hash ordered, already opened regular files with bounded memory and a caller
