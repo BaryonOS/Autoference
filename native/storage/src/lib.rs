@@ -3,6 +3,7 @@
 #![forbid(unsafe_code)]
 
 pub mod preferences;
+pub mod model_journal;
 
 use rusqlite::{Connection, OpenFlags};
 use std::io::ErrorKind;
