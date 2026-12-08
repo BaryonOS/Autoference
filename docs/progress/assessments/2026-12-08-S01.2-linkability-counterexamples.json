@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-08",
+  "task": "S01.2",
+  "source_commit": "1839889538b8186f509bb68b6f8336192849241c",
+  "status": "open",
+  "summary": "Independent preparatory synthetic counterexamples for rare joint profiles, digest linkage, aggregate differencing and scientific incompatibility. Four equivalent local standalone Python assertions passed; checked-in unittest exact-head CI pending. No actual privacy projector or approved retention/withdrawal/allowlist, C02.1 incomplete; no task completion, independent review, empirical/production or score claim.",
+  "evidence": [
+    "docs/architecture/security-privacy-linkability-fixtures.md",
+    "tests/test_privacy_linkability_fixtures.py",
+    "docs/development/security-privacy-handover.md",
+    "https://github.com/BaryonOS/Autoference/blob/1839889538b8186f509bb68b6f8336192849241c/docs/architecture/collective-empirical-preview.md"
+  ]
+}
