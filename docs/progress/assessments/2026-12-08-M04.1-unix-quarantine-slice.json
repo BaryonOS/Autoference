@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-08",
+  "task": "M04.1",
+  "source_commit": "84a16e7fc3a5ada14546d15ae71f579dada076e8",
+  "status": "in_progress",
+  "summary": "Initial source slice adds Linux/macOS descriptor-relative private quarantine acquisition, nonblocking exclusive locking, prefix observation and lock retention through existing bounded staging. Four regression cases added; not locally executed. Actual journal binding, crash/full-disk tests, Windows reparse safety, trusted native directory wiring and exact-head CI remain open.",
+  "evidence": [
+    "native/models/src/model_staging/owned.rs",
+    "docs/architecture/essential-model-quarantine.md",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48159075885"
+  ]
+}

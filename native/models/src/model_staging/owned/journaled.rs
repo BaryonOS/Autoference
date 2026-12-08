@@ -1,0 +1,604 @@
+//! Native Unix journal adapter. The artifact lock covers prefix readback,
+//! generation acquisition, every durable checkpoint and the final commit.
+use super::*;
+use autoference_storage::model_journal::{self as journal, Checkpoint, JournalError, JournalKey, Session, State};
+use rustix::{fs::{open,mkdirat}, io::Errno};
+use std::path::{Path, PathBuf};
+
+const ROOT: &str = "model-quarantine-v1";
+const DB: &str = "model-stage.sqlite3";
+const SIDECARS: [&str;3] = ["model-stage.sqlite3-journal", "model-stage.sqlite3-wal", "model-stage.sqlite3-shm"];
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum BindingError {
+    Ownership(OwnershipError),
+    Journal(JournalError),
+    UnsafeJournal,
+    RecoveryRequired,
+}
+impl From<OwnershipError> for BindingError {
+    fn from(error: OwnershipError) -> Self { Self::Ownership(error) }
+}
+impl From<StageError> for BindingError {
+    fn from(error: StageError) -> Self { OwnershipError::from(error).into() }
+}
+impl From<JournalError> for BindingError {
+    fn from(error: JournalError) -> Self { Self::Journal(error) }
+}
+
+/// The directory must have been selected by trusted native application
+/// code, not by a renderer or a model provider. A canonical path is needed
+/// by SQLite; descriptor checks preserve the app-owned directory boundary.
+/// This does not sandbox a malicious same-UID process or filesystem.
+pub struct JournaledQuarantine {
+    root: PrivateQuarantine,
+    path: PathBuf,
+}
+
+fn open_directory(path: &Path) -> Result<File, BindingError> {
+    Ok(File::from(open(path, OFlags::RDONLY | OFlags::DIRECTORY | OFlags::NOFOLLOW
+        | OFlags::CLOEXEC, Mode::empty()).map_err(|_|BindingError::UnsafeJournal)?))
+}
+fn key(ticket: &ArtifactTicket) -> Result<JournalKey, JournalError> {
+    JournalKey::new(ticket.plan_sha256().into(), ticket.spec().expected_sha256.clone(), ticket.spec().bytes)
+}
+fn mode(ticket: &ArtifactTicket, cp: &Checkpoint) -> Result<StagingMode, BindingError> {
+    match (cp.offset, &cp.prefix_sha256) {
+        (0,None) => Ok(StagingMode::Fresh),
+        (offset,Some(digest)) if offset>0 && offset<ticket.spec().bytes => Ok(StagingMode::Resume(ResumeCheckpoint {
+            plan_sha256:ticket.plan_sha256().into(), repository:ticket.repository().into(),
+            revision:ticket.revision().into(), spec:ticket.spec().clone(), offset, prefix_sha256:digest.clone(),
+        })),
+        _ => Err(BindingError::RecoveryRequired),
+    }
+}
+
+impl JournaledQuarantine {
+    /// Provision one fixed child below a trusted, already private native app
+    /// data directory. No renderer path and no chmod/repair of existing
+    /// directories; reject symlinks, mismatched ownership or device boundaries.
+    pub fn provision(parent: &Path) -> Result<Self, BindingError> {
+        if !parent.is_absolute() { return Err(BindingError::UnsafeJournal); }
+        let parent_fd=open_directory(parent)?;
+        let parent_stat=private_directory(&parent_fd)?;
+        let canonical=std::fs::canonicalize(parent).map_err(|_|BindingError::UnsafeJournal)?;
+        let canonical_stat=private_directory(&open_directory(&canonical)?)?;
+        if !same_inode(&parent_stat,&canonical_stat) { return Err(BindingError::UnsafeJournal); }
+        match mkdirat(&parent_fd,ROOT,Mode::from_raw_mode(0o700)) {
+            Ok(()) | Err(Errno::EXIST) => {},
+            Err(_) => return Err(BindingError::UnsafeJournal),
+        }
+        let fd=openat(&parent_fd,ROOT,OFlags::RDONLY|OFlags::DIRECTORY|
+            OFlags::NOFOLLOW|OFlags::CLOEXEC,Mode::empty()).map_err(|_|BindingError::UnsafeJournal)?;
+        let file=File::from(fd);
+        let stat=private_directory(&file)?;
+        if stat.st_dev!=parent_stat.st_dev { return Err(BindingError::UnsafeJournal); }
+        fsync(&file).map_err(|_|BindingError::UnsafeJournal)?;
+        fsync(&parent_fd).map_err(|_|BindingError::UnsafeJournal)?;
+        let owner=Self {root:PrivateQuarantine::from_directory(file)?,path:canonical.join(ROOT)};
+        owner.journal_path(false)?;
+        Ok(owner)
+    }
+
+    pub fn from_trusted_directory(path: &Path) -> Result<Self, BindingError> {
+        if !path.is_absolute() { return Err(BindingError::UnsafeJournal); }
+        let root = PrivateQuarantine::from_directory(open_directory(path)?)?;
+        let path = std::fs::canonicalize(path).map_err(|_|BindingError::UnsafeJournal)?;
+        let owner = Self { root, path };
+        owner.journal_path(false)?;
+        Ok(owner)
+    }
+
+    fn checked_leaf(&self, name: &str, directory: &Stat) -> Result<bool, BindingError> {
+        match statat(&self.root.directory,name,AtFlags::SYMLINK_NOFOLLOW) {
+            Ok(stat) if private_artifact(&stat,directory,u64::MAX) => Ok(true),
+            Err(Errno::NOENT) => Ok(false),
+            _ => Err(BindingError::UnsafeJournal),
+        }
+    }
+
+    fn journal_path(&self, create: bool) -> Result<(PathBuf,bool), BindingError> {
+        let directory=private_directory(&self.root.directory)?;
+        let current=private_directory(&open_directory(&self.path)?)?;
+        if !same_inode(&directory,&current) { return Err(BindingError::UnsafeJournal); }
+        let mut exists=self.checked_leaf(DB,&directory)?;
+        for sidecar in SIDECARS {
+            if self.checked_leaf(sidecar,&directory)? && !exists {
+                return Err(BindingError::UnsafeJournal);
+            }
+        }
+        if create && !exists {
+            match openat(&self.root.directory,DB,OFlags::RDWR | OFlags::CREATE |
+                OFlags::EXCL | OFlags::NOFOLLOW | OFlags::CLOEXEC,Mode::from_raw_mode(0o600)) {
+                Ok(fd) => {
+                    let file=File::from(fd);
+                    self.root.validate(DB,&file,u64::MAX)?;
+                    file.sync_all().map_err(|_|BindingError::UnsafeJournal)?;
+                    fsync(&self.root.directory).map_err(|_|BindingError::UnsafeJournal)?;
+                }
+                Err(Errno::EXIST) => {},
+                Err(_) => return Err(BindingError::UnsafeJournal),
+            }
+            exists=self.checked_leaf(DB,&directory)?;
+            if !exists { return Err(BindingError::UnsafeJournal); }
+        }
+        Ok((self.path.join(DB),exists))
+    }
+
+    fn database_identity(&self) -> Result<Stat, BindingError> {
+        let (_,exists)=self.journal_path(false)?;
+        if !exists { return Err(BindingError::UnsafeJournal); }
+        let stat=statat(&self.root.directory,DB,AtFlags::SYMLINK_NOFOLLOW)
+            .map_err(|_|BindingError::UnsafeJournal)?;
+        let directory=private_directory(&self.root.directory)?;
+        if !private_artifact(&stat,&directory,u64::MAX) { return Err(BindingError::UnsafeJournal); }
+        Ok(stat)
+    }
+
+    fn verify_database(&self, expected: &Stat) -> Result<(), BindingError> {
+        if !same_inode(expected,&self.database_identity()?) {
+            return Err(BindingError::UnsafeJournal);
+        }
+        Ok(())
+    }
+
+    /// Requires a new explicitly approved artifact ticket. Fresh never
+    /// opens or replaces an existing stage; failure leaves the owned bytes.
+    pub fn begin(&self,ticket: ArtifactTicket,deadline: Instant,cancel: &AtomicBool)
+        -> Result<JournaledStage<'_>,BindingError> {
+        self.journal_path(false)?;
+        let key=key(&ticket)?;
+        let mut stage=self.root.acquire(ticket,StagingMode::Fresh)?;
+        stage.observe_prefix(deadline,cancel)?;
+        let (path,_)=self.journal_path(true)?;
+        check(deadline,cancel)?;
+        let database=self.database_identity()?;
+        let session=journal::begin(&path,key,true)?;
+        self.verify_database(&database)?;
+        Ok(JournaledStage { owner:self,stage,session,offset:0,database })
+    }
+
+    /// Resume is separately authorized by a new ticket. Acquire the actual
+    /// file lock before consulting the journal. Empty pending prefixes are
+    /// resumable; missing records, orphan bytes and changed prefixes are not.
+    pub fn resume(&self,ticket: ArtifactTicket,deadline: Instant,cancel: &AtomicBool)
+        -> Result<JournaledStage<'_>,BindingError> {
+        check(deadline,cancel)?;
+        let key=key(&ticket)?;
+        let mut stage=self.root.acquire_impl(ticket,StagingMode::Fresh,false)?;
+        let (path,exists)=self.journal_path(false)?;
+        if !exists { return Err(BindingError::RecoveryRequired); }
+        let database=self.database_identity()?;
+        let entry=journal::load_for_recovery(&path,&key,true)?.ok_or(BindingError::RecoveryRequired)?;
+        self.verify_database(&database)?;
+        if entry.state!=State::Pending { return Err(BindingError::RecoveryRequired); }
+        stage.mode=mode(&stage.ticket,&entry.checkpoint)?;
+        stage.observe_prefix(deadline,cancel)?;
+        check(deadline,cancel)?;
+        self.verify_database(&database)?;
+        let session=journal::resume(&path,key,&entry.checkpoint,true)?;
+        self.verify_database(&database)?;
+        Ok(JournaledStage { owner:self,stage,session,offset:entry.checkpoint.offset,database })
+    }
+
+    /// Recover an empty, already owned orphan left before the initial journal
+    /// transaction. The new ticket is explicit authorization. A pre-existing
+    /// journal record (including discarded/verified) is never overwritten.
+    pub fn recover_empty_orphan(&self,ticket: ArtifactTicket,deadline: Instant,cancel: &AtomicBool)
+        -> Result<JournaledStage<'_>,BindingError> {
+        check(deadline,cancel)?;
+        let key=key(&ticket)?;
+        let mut stage=self.root.acquire_impl(ticket,StagingMode::Fresh,false)?;
+        stage.observe_prefix(deadline,cancel)?;
+        stage.file.sync_all().map_err(|_|StageError::Io)?;
+        fsync(&self.root.directory).map_err(|_|StageError::Io)?;
+        let (path,_)=self.journal_path(true)?;
+        let database=self.database_identity()?;
+        check(deadline,cancel)?;
+        let session=journal::begin(&path,key,true)?;
+        self.verify_database(&database)?;
+        Ok(JournaledStage {owner:self,stage,session,offset:0,database})
+    }
+
+    /// Acquire a bounded, exact recovery preview under the physical lock.
+    /// No tail bytes are discarded until the separately affirmative confirm
+    /// step. The non-cloneable preview owns the same locked file; dropping it
+    /// releases the lock and makes no truncation.
+    pub fn prepare_pending_tail(&self,ticket: ArtifactTicket,deadline: Instant,cancel: &AtomicBool)
+        -> Result<PendingTailRecovery<'_>,BindingError> {
+        check(deadline,cancel)?;
+        let key=key(&ticket)?;
+        let mut stage=self.root.acquire_impl(ticket,StagingMode::Fresh,false)?;
+        let (path,exists)=self.journal_path(false)?;
+        if !exists { return Err(BindingError::RecoveryRequired); }
+        let database=self.database_identity()?;
+        let entry=journal::load_for_recovery(&path,&key,true)?.ok_or(BindingError::RecoveryRequired)?;
+        self.verify_database(&database)?;
+        if entry.state!=State::Pending { return Err(BindingError::RecoveryRequired); }
+        let before=stamp(&stage.file)?;
+        if before.bytes<=entry.checkpoint.offset || before.bytes>=stage.ticket.spec().bytes {
+            return Err(BindingError::RecoveryRequired);
+        }
+        verify_prefix_for_tail(&mut stage,&entry.checkpoint,&before,deadline,cancel)?;
+        Ok(PendingTailRecovery { owner:self,stage,key,entry,database,before })
+    }
+
+    /// Recover a complete, still-pending artifact after interruption before
+    /// the final journal commit. Require both the old prefix and exact full
+    /// digest, sync and read back under the exclusive lock. No truncation,
+    /// network, publication, deletion, or recovery of an incomplete tail.
+    pub fn recover_complete(&self,ticket: ArtifactTicket,deadline: Instant,cancel: &AtomicBool)
+        -> Result<StagedArtifact,BindingError> {
+        check(deadline,cancel)?;
+        let key=key(&ticket)?;
+        let mut stage=self.root.acquire_impl(ticket,StagingMode::Fresh,false)?;
+        let (path,exists)=self.journal_path(false)?;
+        if !exists { return Err(BindingError::RecoveryRequired); }
+        let database=self.database_identity()?;
+        let entry=journal::load_for_recovery(&path,&key,true)?.ok_or(BindingError::RecoveryRequired)?;
+        self.verify_database(&database)?;
+        if entry.state!=State::Pending { return Err(BindingError::RecoveryRequired); }
+        let spec=stage.ticket.spec().clone();
+        stage.file.sync_all().map_err(|_|StageError::Io)?;
+        let before=stamp(&stage.file)?;
+        if before.bytes!=spec.bytes { return Err(BindingError::RecoveryRequired); }
+        let mut buffer=vec![0;CHUNK];
+        if let Some(prefix)=entry.checkpoint.prefix_sha256.as_deref() {
+            if digest_prefix(&mut stage.file,entry.checkpoint.offset,&mut buffer,deadline,cancel)?!=prefix {
+                return Err(StageError::ResumeMismatch.into());
+            }
+        }
+        if digest_prefix(&mut stage.file,spec.bytes,&mut buffer,deadline,cancel)?!=spec.expected_sha256
+            || stamp(&stage.file)?!=before {
+            return Err(StageError::HashMismatch.into());
+        }
+        stage.root.validate(&stage.name,&stage.file,spec.bytes)?;
+        stage.file.seek(SeekFrom::Start(0)).map_err(|_|StageError::Io)?;
+        check(deadline,cancel)?;
+        self.verify_database(&database)?;
+        let session=journal::resume(&path,key,&entry.checkpoint,true)?;
+        self.verify_database(&database)?;
+        session.mark_verified(spec.bytes,&spec.expected_sha256)?;
+        self.verify_database(&database)?;
+        Ok(StagedArtifact { file:stage.file,spec })
+    }
+}
+
+fn verify_prefix_for_tail(stage:&mut LockedStage<'_>,cp:&Checkpoint,before:&Stamp,
+    deadline:Instant,cancel:&AtomicBool) -> Result<(),BindingError> {
+    check(deadline,cancel)?;
+    if &stamp(&stage.file)?!=before { return Err(StageError::Changed.into()); }
+    if let Some(prefix)=cp.prefix_sha256.as_deref() {
+        let mut buffer=vec![0;CHUNK];
+        if digest_prefix(&mut stage.file,cp.offset,&mut buffer,deadline,cancel)?!=prefix {
+            return Err(StageError::ResumeMismatch.into());
+        }
+    }
+    if &stamp(&stage.file)?!=before { return Err(StageError::Changed.into()); }
+    stage.root.validate(&stage.name,&stage.file,stage.ticket.spec().bytes)?;
+    Ok(())
+}
+
+/// The exact observed tail and checkpoint are held with the exclusive
+/// physical lock while the native caller previews the discarded byte count.
+/// Confirmation cannot apply to a different generation, inode or file stamp.
+pub struct PendingTailRecovery<'a> {
+    owner: &'a JournaledQuarantine,
+    stage: LockedStage<'a>,
+    key: JournalKey,
+    entry: journal::Entry,
+    database: Stat,
+    before: Stamp,
+}
+impl<'a> PendingTailRecovery<'a> {
+    pub fn discarded_bytes(&self) -> u64 { self.before.bytes-self.entry.checkpoint.offset }
+    pub fn resume_offset(&self) -> u64 { self.entry.checkpoint.offset }
+
+    pub fn confirm(self,affirmative:bool,deadline:Instant,cancel:&AtomicBool)
+        -> Result<JournaledStage<'a>,BindingError> {
+        if !affirmative { return Err(JournalError::NotAuthorized.into()); }
+        let Self {owner,mut stage,key,entry,database,before}=self;
+        let cp=&entry.checkpoint;
+        check(deadline,cancel)?;
+        owner.verify_database(&database)?;
+        let (path,_)=owner.journal_path(false)?;
+        let current=journal::load_for_recovery(&path,&key,true)?.ok_or(BindingError::RecoveryRequired)?;
+        if current!=entry { return Err(JournalError::Conflict.into()); }
+        verify_prefix_for_tail(&mut stage,cp,&before,deadline,cancel)?;
+        owner.verify_database(&database)?;
+        let session=journal::resume(&path,key,cp,true)?;
+        owner.verify_database(&database)?;
+        session.ensure_current()?;
+        check(deadline,cancel)?;
+        stage.file.set_len(cp.offset).map_err(|_|StageError::Io)?;
+        stage.file.sync_all().map_err(|_|StageError::Io)?;
+        stage.mode=mode(&stage.ticket,cp)?;
+        stage.observe_prefix(deadline,cancel)?;
+        Ok(JournaledStage {owner,stage,session,offset:cp.offset,database})
+    }
+}
+
+/// No mutable file or journal lease is exposed to the transport. The
+/// returned StagedArtifact retains the same locked descriptor, not an
+/// installation or execution authorization.
+pub struct JournaledStage<'a> {
+    owner: &'a JournaledQuarantine,
+    stage: LockedStage<'a>,
+    session: Session,
+    offset: u64,
+    database: Stat,
+}
+impl JournaledStage<'_> {
+    pub fn ticket(&self) -> &ArtifactTicket { &self.stage.ticket }
+    pub fn offset(&self) -> u64 { self.offset }
+
+    pub fn stage<R:Read,P:FnMut(u64,u64)>(self,source:&mut R,deadline:Instant,cancel:&AtomicBool,progress:P)
+        -> Result<StagedArtifact,BindingError> {
+        self.stage_with_interval(source,deadline,cancel,progress,CHECKPOINT_INTERVAL)
+    }
+
+    fn stage_with_interval<R:Read,P:FnMut(u64,u64)>(self,source:&mut R,deadline:Instant,cancel:&AtomicBool,progress:P,interval:u64)
+        -> Result<StagedArtifact,BindingError> {
+        self.stage_with_writer(source,deadline,cancel,progress,interval,&mut |file,bytes| file.write_all(bytes))
+    }
+
+    fn stage_with_writer<R:Read,P:FnMut(u64,u64)>(self,source:&mut R,deadline:Instant,cancel:&AtomicBool,
+        progress:P,interval:u64,write_chunk:&mut dyn FnMut(&mut File,&[u8])->std::io::Result<()>)
+        -> Result<StagedArtifact,BindingError> {
+        let Self { owner,stage,mut session,database,.. }=self;
+        owner.verify_database(&database)?;
+        session.ensure_current()?;
+        let mut rejected=None;
+        let result=stage.stage_with_writer(source,deadline,cancel,progress,|cp| {
+            let committed=owner.verify_database(&database).and_then(|_|{
+                session.checkpoint(Checkpoint { offset:cp.offset,prefix_sha256:Some(cp.prefix_sha256.clone()) })?;
+                owner.verify_database(&database)
+            });
+            match committed { Ok(())=>true, Err(error)=>{ rejected=Some(error); false } }
+        },interval,write_chunk);
+        if let Some(error)=rejected { return Err(error); }
+        let verified=result?;
+        owner.verify_database(&database)?;
+        session.mark_verified(verified.spec().bytes,&verified.spec().expected_sha256)?;
+        owner.verify_database(&database)?;
+        Ok(verified)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use super::super::tests::{Fixture,ticket,deadline,sha};
+    use std::{fs,io::Cursor,os::unix::fs::{symlink,PermissionsExt}};
+    fn entry(owner:&JournaledQuarantine) -> journal::Entry {
+        journal::load(&owner.path.join(DB),&key(&ticket()).unwrap()).unwrap().unwrap()
+    }
+    #[test]
+    fn exact_checkpoint_resumes_and_commits_under_same_lock() {
+        let f=Fixture::new();
+        let q=JournaledQuarantine::from_trusted_directory(&f.root).unwrap();
+        let c=AtomicBool::new(false);
+        let s=q.begin(ticket(),deadline(),&c).unwrap();
+        assert!(matches!(q.resume(ticket(),deadline(),&c),Err(BindingError::Ownership(OwnershipError::LockUnavailable))));
+        assert!(s.stage_with_interval(&mut Cursor::new(b"abc"),deadline(),&c,|_,_|{},2).is_err());
+        let e=entry(&q);
+        assert_eq!(e.checkpoint,Checkpoint {offset:3,prefix_sha256:Some(sha(b"abc"))});
+        let s=q.resume(ticket(),deadline(),&c).unwrap();
+        assert_eq!(s.offset(),3);
+        let verified=s.stage(&mut Cursor::new(b"def"),deadline(),&c,|_,_|{}).unwrap();
+        assert_eq!(entry(&q).state,State::VerifiedBytes);
+        assert!(matches!(q.resume(ticket(),deadline(),&c),Err(BindingError::Ownership(OwnershipError::LockUnavailable))));
+        drop(verified);
+    }
+    #[test]
+    fn empty_pending_resume_and_unjournaled_tail_fail_closed() {
+        let f=Fixture::new();
+        let q=JournaledQuarantine::from_trusted_directory(&f.root).unwrap();
+        let c=AtomicBool::new(false);
+        drop(q.begin(ticket(),deadline(),&c).unwrap());
+        let s=q.resume(ticket(),deadline(),&c).unwrap();
+        assert_eq!(s.offset(),0);
+        assert!(s.stage(&mut Cursor::new(b"abc"),deadline(),&c,|_,_|{}).is_err());
+        assert_eq!(entry(&q).checkpoint,Checkpoint::empty());
+        assert!(q.resume(ticket(),deadline(),&c).is_err());
+        assert!(q.recover_complete(ticket(),deadline(),&c).is_err());
+        assert_eq!(fs::read(f.root.join(leaf(&ticket()))).unwrap(),b"abc");
+    }
+    #[test]
+    fn complete_pending_bytes_are_reverified_after_interruption() {
+        let f=Fixture::new();
+        let q=JournaledQuarantine::from_trusted_directory(&f.root).unwrap();
+        let c=AtomicBool::new(false);
+        let mut s=q.begin(ticket(),deadline(),&c).unwrap();
+        s.stage.file.write_all(b"abcdef").unwrap();
+        s.stage.file.sync_all().unwrap();
+        drop(s);
+        let v=q.recover_complete(ticket(),deadline(),&c).unwrap();
+        assert_eq!(v.spec().expected_sha256,sha(b"abcdef"));
+        assert_eq!(entry(&q).state,State::VerifiedBytes);
+    }
+    #[test]
+    fn stale_generation_never_records_verified_bytes() {
+        let f=Fixture::new();
+        let q=JournaledQuarantine::from_trusted_directory(&f.root).unwrap();
+        let c=AtomicBool::new(false);
+        let s=q.begin(ticket(),deadline(),&c).unwrap();
+        // Exercise the underlying CAS independently of cooperative locking.
+        drop(journal::resume(&q.path.join(DB),key(&ticket()).unwrap(),&Checkpoint::empty(),true).unwrap());
+        assert!(matches!(s.stage(&mut Cursor::new(b"abcdef"),deadline(),&c,|_,_|{}),
+            Err(BindingError::Journal(JournalError::Conflict))));
+        assert_eq!(entry(&q).state,State::Pending);
+        assert_eq!(fs::metadata(f.root.join(leaf(&ticket()))).unwrap().len(),0);
+        let s=q.resume(ticket(),deadline(),&c).unwrap();
+        assert!(s.stage(&mut Cursor::new(b"abcdef"),deadline(),&c,|_,_|{}).is_ok());
+    }
+    #[test]
+    fn journal_and_sidecar_links_never_touch_external_bytes() {
+        let f=Fixture::new();
+        let external=f.parent.join("external");
+        fs::write(&external,b"external").unwrap();
+        fs::set_permissions(&external,fs::Permissions::from_mode(0o600)).unwrap();
+        symlink(&external,f.root.join(DB)).unwrap();
+        assert!(JournaledQuarantine::from_trusted_directory(&f.root).is_err());
+        fs::remove_file(f.root.join(DB)).unwrap();
+        fs::hard_link(&external,f.root.join(SIDECARS[0])).unwrap();
+        assert!(JournaledQuarantine::from_trusted_directory(&f.root).is_err());
+        assert_eq!(fs::read(&external).unwrap(),b"external");
+    }
+
+    #[test]
+    fn provision_fixed_child_and_reject_symlink_or_existing_nonprivate_root() {
+        let f=Fixture::new();
+        let q=JournaledQuarantine::provision(&f.parent).unwrap();
+        assert_eq!(q.path,fs::canonicalize(&f.parent).unwrap().join(ROOT));
+        assert!(JournaledQuarantine::provision(&f.parent).is_ok());
+        let other=Fixture::new();
+        symlink(&other.root,other.parent.join(ROOT)).unwrap();
+        assert!(JournaledQuarantine::provision(&other.parent).is_err());
+        let third=Fixture::new();
+        fs::create_dir(third.parent.join(ROOT)).unwrap();
+        fs::set_permissions(third.parent.join(ROOT),fs::Permissions::from_mode(0o755)).unwrap();
+        assert!(JournaledQuarantine::provision(&third.parent).is_err());
+    }
+
+    #[test]
+    fn orphan_recovery_requires_empty_owned_file_and_new_ticket() {
+        let f=Fixture::new();
+        let q=JournaledQuarantine::from_trusted_directory(&f.root).unwrap();
+        let c=AtomicBool::new(false);
+        drop(q.root.acquire(ticket(),StagingMode::Fresh).unwrap());
+        assert!(q.resume(ticket(),deadline(),&c).is_err());
+        let s=q.recover_empty_orphan(ticket(),deadline(),&c).unwrap();
+        assert_eq!(s.offset(),0);
+        drop(s);
+        assert!(q.recover_empty_orphan(ticket(),deadline(),&c).is_err());
+        let s=q.resume(ticket(),deadline(),&c).unwrap();
+        assert!(s.stage(&mut Cursor::new(b"abcdef"),deadline(),&c,|_,_|{}).is_ok());
+    }
+
+    #[test]
+    fn injected_storage_full_preserves_checkpoint_and_requires_explicit_tail_recovery() {
+        let f=Fixture::new();
+        let q=JournaledQuarantine::from_trusted_directory(&f.root).unwrap();
+        let c=AtomicBool::new(false);
+        let s=q.begin(ticket(),deadline(),&c).unwrap();
+        let result=s.stage_with_writer(&mut Cursor::new(b"abcdef"),deadline(),&c,|_,_|{},2,
+            &mut |file,bytes| {
+                file.write_all(&bytes[..2])?;
+                Err(std::io::Error::from(std::io::ErrorKind::StorageFull))
+            });
+        assert!(matches!(result,Err(BindingError::Ownership(OwnershipError::Staging(StageError::Io)))));
+        assert_eq!(entry(&q).checkpoint,Checkpoint::empty());
+        assert_eq!(entry(&q).state,State::Pending);
+        let path=f.root.join(leaf(&ticket()));
+        assert_eq!(fs::read(&path).unwrap(),b"ab");
+        assert!(q.resume(ticket(),deadline(),&c).is_err());
+        let preview=q.prepare_pending_tail(ticket(),deadline(),&c).unwrap();
+        assert_eq!(preview.discarded_bytes(),2);
+        assert_eq!(preview.resume_offset(),0);
+        assert!(preview.confirm(false,deadline(),&c).is_err());
+        assert_eq!(fs::read(&path).unwrap(),b"ab");
+        let s=q.prepare_pending_tail(ticket(),deadline(),&c).unwrap().confirm(true,deadline(),&c).unwrap();
+        assert_eq!(s.offset(),0);
+        assert!(s.stage(&mut Cursor::new(b"abcdef"),deadline(),&c,|_,_|{}).is_ok());
+        assert_eq!(entry(&q).state,State::VerifiedBytes);
+    }
+
+    #[test]
+    fn altered_durable_prefix_cannot_be_truncated_or_recovered() {
+        let f=Fixture::new();
+        let q=JournaledQuarantine::from_trusted_directory(&f.root).unwrap();
+        let c=AtomicBool::new(false);
+        let s=q.begin(ticket(),deadline(),&c).unwrap();
+        assert!(s.stage_with_interval(&mut Cursor::new(b"abc"),deadline(),&c,|_,_|{},2).is_err());
+        let path=f.root.join(leaf(&ticket()));
+        fs::write(&path,b"xxxz").unwrap();
+        assert!(q.prepare_pending_tail(ticket(),deadline(),&c).is_err());
+        assert_eq!(fs::read(&path).unwrap(),b"xxxz");
+        assert_eq!(entry(&q).checkpoint.offset,3);
+    }
+
+    #[test]
+    fn changed_tail_after_preview_is_not_discarded() {
+        let f=Fixture::new();
+        let q=JournaledQuarantine::from_trusted_directory(&f.root).unwrap();
+        let c=AtomicBool::new(false);
+        let s=q.begin(ticket(),deadline(),&c).unwrap();
+        assert!(s.stage_with_interval(&mut Cursor::new(b"abc"),deadline(),&c,|_,_|{},2).is_err());
+        let path=f.root.join(leaf(&ticket()));
+        fs::write(&path,b"abcx").unwrap();
+        let preview=q.prepare_pending_tail(ticket(),deadline(),&c).unwrap();
+        assert_eq!(preview.discarded_bytes(),1);
+        assert!(matches!(q.resume(ticket(),deadline(),&c),Err(BindingError::Ownership(OwnershipError::LockUnavailable))));
+        // Same-UID test mutator deliberately ignores cooperative locking.
+        fs::write(&path,b"abcxy").unwrap();
+        assert!(preview.confirm(true,deadline(),&c).is_err());
+        assert_eq!(fs::read(&path).unwrap(),b"abcxy");
+        assert_eq!(entry(&q).checkpoint.offset,3);
+    }
+
+    #[test]
+    fn changed_database_identity_is_rejected_before_physical_writes() {
+        let f=Fixture::new();
+        let q=JournaledQuarantine::from_trusted_directory(&f.root).unwrap();
+        let c=AtomicBool::new(false);
+        let s=q.begin(ticket(),deadline(),&c).unwrap();
+        fs::rename(q.path.join(DB),q.path.join("old.sqlite3")).unwrap();
+        fs::copy(q.path.join("old.sqlite3"),q.path.join(DB)).unwrap();
+        assert!(matches!(s.stage(&mut Cursor::new(b"abcdef"),deadline(),&c,|_,_|{}),
+            Err(BindingError::UnsafeJournal)));
+        assert_eq!(fs::metadata(f.root.join(leaf(&ticket()))).unwrap().len(),0);
+        assert_eq!(entry(&q).state,State::Pending);
+    }
+
+    // Child process only. The parent invokes this exact ignored test with a
+    // freshly created, dedicated fixture directory. exit skips Rust drops.
+    #[test]
+    #[ignore = "subprocess fixture invoked by abrupt_exit_releases_lock_and_preserves_durable_prefix"]
+    fn crash_child_fixture() {
+        let path=std::env::var_os("AUTOFERENCE_TEST_QUARANTINE_CRASH_CHILD").expect("parent fixture");
+        let q=JournaledQuarantine::from_trusted_directory(Path::new(&path)).unwrap();
+        let c=AtomicBool::new(false);
+        let mut s=q.begin(ticket(),deadline(),&c).unwrap();
+        s.stage.file.write_all(b"abc").unwrap();
+        s.stage.file.sync_all().unwrap();
+        s.session.checkpoint(Checkpoint {offset:3,prefix_sha256:Some(sha(b"abc"))}).unwrap();
+        s.stage.file.write_all(b"x").unwrap();
+        s.stage.file.sync_all().unwrap();
+        std::process::exit(73);
+    }
+
+    #[test]
+    fn abrupt_exit_releases_lock_and_preserves_durable_prefix() {
+        use std::process::{Command,Stdio};
+        use std::time::Duration;
+        let f=Fixture::new();
+        let q=JournaledQuarantine::from_trusted_directory(&f.root).unwrap();
+        let mut child=Command::new(std::env::current_exe().unwrap())
+            .args(["--exact","model_staging::owned::journaled::tests::crash_child_fixture","--ignored","--nocapture"])
+            .env("AUTOFERENCE_TEST_QUARANTINE_CRASH_CHILD",&f.root)
+            .stdout(Stdio::null()).stderr(Stdio::null()).spawn().unwrap();
+        let until=Instant::now()+Duration::from_secs(15);
+        let status=loop {
+            if let Some(status)=child.try_wait().unwrap() { break status; }
+            if Instant::now()>=until {
+                let _=child.kill();
+                let _=child.wait();
+                panic!("owned crash fixture exceeded deadline");
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        };
+        assert_eq!(status.code(),Some(73));
+        let c=AtomicBool::new(false);
+        assert_eq!(entry(&q).checkpoint.offset,3);
+        assert!(q.resume(ticket(),deadline(),&c).is_err());
+        assert_eq!(fs::read(f.root.join(leaf(&ticket()))).unwrap(),b"abcx");
+        let preview=q.prepare_pending_tail(ticket(),deadline(),&c).unwrap();
+        assert_eq!(preview.discarded_bytes(),1);
+        assert_eq!(preview.resume_offset(),3);
+        let s=preview.confirm(true,deadline(),&c).unwrap();
+        assert_eq!(s.offset(),3);
+        assert!(s.stage(&mut Cursor::new(b"def"),deadline(),&c,|_,_|{}).is_ok());
+        assert_eq!(entry(&q).state,State::VerifiedBytes);
+    }
+}
