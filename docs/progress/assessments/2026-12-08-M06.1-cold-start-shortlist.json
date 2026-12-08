@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-08",
+  "task": "M06.1",
+  "source_commit": "84a16e7fc3a5ada14546d15ae71f579dada076e8",
+  "status": "in_progress",
+  "summary": "Adds fixed explicitly previewed public catalogue page scopes, bounded card language/license and repository-size projection, normalized local/public hypotheses with separate storage and context semantics and unverified presentation contract. Seven regression cases added, not locally executed. Exact-head software tests and review required; no live request, runtime qualification, download or application UI integration claimed.",
+  "evidence": [
+    "native/models/src/catalogue.rs",
+    "native/models/src/shortlist.rs",
+    "docs/architecture/essential-model-shortlist.md"
+  ]
+}
