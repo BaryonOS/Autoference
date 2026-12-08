@@ -1,0 +1,17 @@
+{
+  "date": "2026-12-08",
+  "task": "C02.1",
+  "source_commit": "592f6347ffe7ebe266caf7de006f6e1719b78e5b",
+  "status": "in_progress",
+  "summary": "Reconciled pending rubric v2 (#48): add synthetic policy-transition vector and strict domain-scoped, owned-workload-only policy reference. Static inactive fields refused; transition metric separate from throughput and missing outcomes. Initial exact-head staging, learning, software and CodeQL workflows passed; native matrix still in progress at observation, Linux/Windows portable test steps passed. New transition vector hashes generated with Python; revised-head tests pending. Full W-backed transition conformance, shared/native contract alignment, registry and privacy review remain open; no operational or formal acceptance claim.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/59",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48165116178",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48165116252",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48165116499",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48165116316",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48165116317",
+    "collective/cloudflare/empirical/vectors.json",
+    "docs/architecture/collective-empirical-preview.md"
+  ]
+}

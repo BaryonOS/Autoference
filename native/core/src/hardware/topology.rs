@@ -1,5 +1,9 @@
 //! Local, reported CPU/memory topology. No physical measurement, identity or admission authority.
 //! Linux masks are observations of the OS-visible online topology, not a physical attestation.
+mod features;
+pub use features::{EdacControllerClass, EdacMemoryObservation, IsaExtension, MemoryTechnology,
+    NumaNodeClass, ProcessIsaObservation, ReportedDimmClass};
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum TopologySource {
     #[default]
@@ -35,6 +39,8 @@ pub struct CpuMemoryTopology {
     pub source: TopologySource,
     /// Build target ISA architecture, not evidence of every CPU's ISA extensions.
     pub target_architecture: &'static str,
+    /// A finite process/build-context feature check, never a per-core feature map.
+    pub process_isa: Option<ProcessIsaObservation>,
     pub online_logical_cpus: Option<usize>,
     /// Sorted group sizes, restricted to online logical CPUs. No local CPU IDs.
     pub core_thread_counts: Option<Vec<usize>>,
@@ -44,6 +50,10 @@ pub struct CpuMemoryTopology {
     pub capacity_classes: Option<Vec<CapacityClass>>,
     /// Includes zero for reported online nodes without online logical CPUs.
     pub numa_thread_counts: Option<Vec<usize>>,
+    /// Same reported node groups with independently observed capacity, when available.
+    pub numa_nodes: Option<Vec<NumaNodeClass>>,
+    /// Registered EDAC controller/DIMM observations, not physical channel counts.
+    pub edac_memory: Option<EdacMemoryObservation>,
     pub caches: Option<Vec<CacheClass>>,
     /// These characteristics must remain unknown until a supported probe exists.
     pub memory_channels: Option<usize>,
@@ -53,16 +63,16 @@ pub struct CpuMemoryTopology {
 /// Explicit, bounded, read-only local probe. Not called by the existing startup inventory.
 pub fn inspect() -> CpuMemoryTopology {
     #[cfg(target_os = "linux")]
-    {
-        linux::probe(linux::read_attribute)
-    }
+    let mut topology = linux::probe(linux::read_attribute);
     #[cfg(not(target_os = "linux"))]
-    {
-        CpuMemoryTopology {
-            target_architecture: std::env::consts::ARCH,
-            ..Default::default()
-        }
-    }
+    let mut topology = CpuMemoryTopology {
+        target_architecture: std::env::consts::ARCH,
+        ..Default::default()
+    };
+    topology.process_isa = features::process_isa();
+    #[cfg(target_os = "linux")]
+    { topology.edac_memory = features::edac_memory(); }
+    topology
 }
 
 #[cfg(any(target_os = "linux", test))]
@@ -170,7 +180,7 @@ mod linux {
     fn numa(
         read: &impl Fn(&str) -> Option<String>,
         online: &BTreeSet<u32>,
-    ) -> Option<Vec<usize>> {
+    ) -> Option<Vec<NumaNodeClass>> {
         let nodes = id_list(&read("node/online")?)?;
         if nodes.is_empty() {
             return None;
@@ -182,7 +192,9 @@ mod linux {
             if members.iter().any(|cpu| !assigned.insert(*cpu)) {
                 return None;
             }
-            sizes.push(members.len());
+            let reported_total_bytes = read(&format!("node/node{node}/meminfo"))
+                .and_then(|value| features::numa_total_bytes(&value, *node));
+            sizes.push(NumaNodeClass { online_threads: members.len(), reported_total_bytes });
         }
         if &assigned != online || id_list(&read("node/online")?)? != nodes {
             return None;
@@ -272,6 +284,7 @@ mod linux {
         if online.is_empty() {
             return unknown;
         }
+        let numa_nodes = numa(&read, &online);
         let result = CpuMemoryTopology {
             source: TopologySource::LinuxSysfsReported,
             online_logical_cpus: Some(online.len()),
@@ -281,7 +294,8 @@ mod linux {
                 Some("core_siblings_list"), "physical_package_id"),
             die_thread_counts: topology_groups(&read, &online, "die_cpus_list", None, "die_id"),
             capacity_classes: capacities(&read, &online),
-            numa_thread_counts: numa(&read, &online),
+            numa_thread_counts: numa_nodes.as_ref().map(|nodes| nodes.iter().map(|node| node.online_threads).collect()),
+            numa_nodes,
             caches: caches(&read, &online),
             ..unknown.clone()
         };
@@ -360,8 +374,15 @@ mod linux {
             f.insert("node/node0/cpulist".into(), "0-1".into());
             f.insert("node/node1/cpulist".into(), "2-3".into());
             f.insert("node/node2/cpulist".into(), "".into());
+            f.insert("node/node0/meminfo".into(), "Node 0 MemTotal: 1024 kB".into());
+            f.insert("node/node2/meminfo".into(), "Node 2 MemTotal: 2048 kB".into());
             let t = observe(&f);
             assert_eq!(t.numa_thread_counts, Some(vec![0, 2, 2]));
+            assert_eq!(t.numa_nodes, Some(vec![
+                NumaNodeClass { online_threads: 0, reported_total_bytes: Some(2 * 1024 * 1024) },
+                NumaNodeClass { online_threads: 2, reported_total_bytes: None },
+                NumaNodeClass { online_threads: 2, reported_total_bytes: Some(1024 * 1024) },
+            ]));
             assert_eq!(t.capacity_classes, Some(vec![
                 CapacityClass { relative_capacity: 512, online_threads: 2 },
                 CapacityClass { relative_capacity: 1024, online_threads: 2 },

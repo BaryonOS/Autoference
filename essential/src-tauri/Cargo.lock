@@ -128,7 +128,9 @@ dependencies = [
 name = "autoference-models"
 version = "0.1.0"
 dependencies = [
+ "autoference-storage",
  "reqwest",
+ "rustix",
  "serde_json",
  "sha2",
 ]

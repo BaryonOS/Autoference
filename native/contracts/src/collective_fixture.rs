@@ -34,13 +34,49 @@ fn finite_nonnegative(value: &Value) -> Option<f64> {
     let x=value.as_f64()?;
     (x.is_finite() && x>=0.0).then_some(x)
 }
+// serde_json validates the complete JSON grammar, but Value silently
+// collapses duplicate object keys. On valid JSON every colon outside a
+// string is exactly one object member. The parsed tree contains one member
+// per distinct decoded key. Equality therefore rejects duplicates at any
+// depth, including escape-equivalent keys and overwritten subtrees.
+// Call only after the existing wire-size bound; serde_json retains its
+// standard nesting limit. This does not reimplement JSON decoding.
+fn parse_unique_json(bytes: &[u8]) -> Option<Value> {
+    let value: Value = serde_json::from_slice(bytes).ok()?;
+    let (mut inside, mut escaped, mut separators) = (false, false, 0usize);
+    for &byte in bytes {
+        if inside {
+            if escaped {
+                escaped = false;
+            } else if byte == b'\\' {
+                escaped = true;
+            } else if byte == b'"' {
+                inside = false;
+            }
+        } else if byte == b'"' {
+            inside = true;
+        } else if byte == b':' {
+            separators += 1;
+        }
+    }
+
+    fn members(value: &Value) -> usize {
+        match value {
+            Value::Object(object) => object.len() + object.values().map(members).sum::<usize>(),
+            Value::Array(array) => array.iter().map(members).sum(),
+            _ => 0,
+        }
+    }
+    (separators == members(&value)).then_some(value)
+}
+
 impl FixtureRecommendation {
     /// Structural fixture-only parsing. Signed bundle verification and fresh
     /// local safety/quality checks are separate prerequisites; this type never
     /// grants execution authority.
     pub fn parse(bytes: &[u8]) -> Option<Self> {
         if bytes.len()>4096 { return None; }
-        let value:Value=serde_json::from_slice(bytes).ok()?;
+        let value = parse_unique_json(bytes)?;
         let obj=value.as_object()?;
         if obj.len()!=FIELDS.len()||!FIELDS.iter().all(|k|obj.contains_key(*k))
             || value["schema"].as_str()!=Some(SCHEMA)
@@ -80,6 +116,33 @@ mod tests {
             let mut altered=good.clone(); altered[field]=bad;
             assert!(FixtureRecommendation::parse(&serde_json::to_vec(&altered).unwrap()).is_none());
         }
+    }
+    #[test]
+    fn rejects_duplicate_keys_without_rejecting_escaped_strings() {
+        for valid in [
+            r#"{"a":1,"nested":[{"a":2},{"a":3}]}"#,
+            r#"{"key:":"value: \" \\","b":{"\u0061":1}}"#,
+            r#"[{"a":0},{"a":1}]"#,
+        ] {
+            assert!(parse_unique_json(valid.as_bytes()).is_some(), "{valid}");
+        }
+        for invalid in [
+            r#"{"a":1,"a":1}"#,
+            r#"{"a":{"hidden":1},"a":0}"#,
+            r#"{"a":0,"\u0061":1}"#,
+            r#"{"nested":[{"a":0,"a":1}]}"#,
+            r#"{"a":"unterminated}"#,
+            r#"{"a":1} {"b":2}"#,
+        ] {
+            assert!(parse_unique_json(invalid.as_bytes()).is_none(), "{invalid}");
+        }
+        let good = json!({"schema":SCHEMA,"source":"generated_fixture","production_eligible":false,
+          "manifest":"a".repeat(64),"artifact":"b".repeat(64),"configuration":[4,30,15,2,0,1],
+          "prediction":10.0,"lower":8.0,"upper":12.0,"distance":0.2,"requires_local_authorization":true});
+        let raw = good.to_string();
+        let duplicate = format!(r#"{{"production_eligible":true,{}"#, &raw[1..]);
+        assert!(FixtureRecommendation::parse(raw.as_bytes()).is_some());
+        assert!(FixtureRecommendation::parse(duplicate.as_bytes()).is_none());
     }
     #[test]
     fn consume_workerd_generated_wire_when_requested() {
