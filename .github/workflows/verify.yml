@@ -16,7 +16,7 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -31,6 +31,8 @@ jobs:
         run: python3 -m venv .venv
       - name: Install package and verification dependencies
         run: |
+          printf '%s\n' 'pip==26.3 --hash=sha256:f3b60b20ffaadd4415ed7957212a38ac63fa4c5fa375bd0f4a797777940fad13' > "$RUNNER_TEMP/autoference-pip.txt"
+          .venv/bin/python -m pip install --only-binary=:all: --require-hashes -r "$RUNNER_TEMP/autoference-pip.txt"
           .venv/bin/python -m pip install '.[verification]'
           if [ '${{ matrix.optimizer }}' = 'optuna' ]; then
             .venv/bin/python -m pip install '.[optimizer,dashboard]'
@@ -45,6 +47,22 @@ jobs:
           .venv/bin/python -m compileall -q *.py tests tools
           .venv/bin/python tools/run_tests.py
           .venv/bin/python tools/verify_repository.py
+      - name: Audit locked dependencies and resolved Python environments
+        if: matrix.optimizer == 'optuna'
+        timeout-minutes: 9
+        run: |
+          scanner="$RUNNER_TEMP/osv-scanner"
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 120 \
+            'https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_linux_amd64' --output "$scanner"
+          printf '%s  %s\n' 'fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8' "$scanner" | sha256sum --check --strict
+          chmod 700 "$scanner"
+          "$scanner" --version
+          python3 -m venv "$RUNNER_TEMP/orbitaal-audit"
+          "$RUNNER_TEMP/orbitaal-audit/bin/python" -m pip install --only-binary=:all: --require-hashes -r "$RUNNER_TEMP/autoference-pip.txt"
+          "$RUNNER_TEMP/orbitaal-audit/bin/python" -m pip install -r requirements-orbitaal-graphics.txt
+          "$RUNNER_TEMP/orbitaal-audit/bin/python" -m pip check
+          .venv/bin/python tools/dependency_audit.py --scanner "$scanner" \
+            --python .venv/bin/python --python "$RUNNER_TEMP/orbitaal-audit/bin/python"
       - name: Measure synthetic dashboard software overhead
         run: .venv/bin/python tools/measure_dashboard_overhead.py
       - name: Validate full citation format
