@@ -349,13 +349,8 @@ def load_legacy_hypotheses(root,deadline,s,base,topo):
     return import_hypotheses(root.expanduser(),deadline,s,base,topo)
 
 def validate_config(obj,space,topo,base):
-    if not isinstance(obj,dict) or set(obj)!=set(space): raise RuntimeError('Config moet exact de lokaal ontdekte parameters bevatten')
-    for k,v in obj.items():
-        if k in ('threads','threads_batch','draft_threads'):
-            if type(v) is not int or v< (0 if k=='draft_threads' else 1) or v>len(topo['affinity']['all']): raise RuntimeError('Ongeldig threadaantal')
-        elif not numeric_contains(space,k,v): raise RuntimeError('Ongeldige parameter: '+k)
-    if norm(obj,topo)!=obj: raise RuntimeError('Configuratie niet canoniek of conditioneel ongeldig')
-    return obj
+    from catalog import project_configuration
+    return project_configuration(obj,space,topo)[0]
 
 def reference_profiles(a,s,topo,model,est,cap,gpu):
     """Fixed named comparators; explicit selection is never silently replaced."""
@@ -367,8 +362,11 @@ def reference_profiles(a,s,topo,model,est,cap,gpu):
             if checks[0]%32==0: ui.emit('reference_checks',evaluated=checks[0],admitted=checks[0]-checks[1],rejected=checks[1])
         return result
     for i,path in enumerate(a.reference_config):
-        cfg=validate_config(json.loads(path.expanduser().read_text()),s,topo,cpu)
-        profiles.append({'id':f'user_{i+1}','kind':'user_approved','config':cfg})
+        from catalog import project_configuration
+        original=json.loads(path.expanduser().read_text())
+        cfg,projection=project_configuration(original,s,topo)
+        profiles.append({'id':f'user_{i+1}','kind':'user_approved','config':cfg,
+                         'original_config':original,'configuration_projection':projection})
     profiles.append({'id':'cpu_only','kind':'conservative_cpu','config':cpu})
     low=cpu
     if est.get('architecture')=='qwen4exp':
@@ -777,6 +775,10 @@ def reviewed_unsafe_keys(rows,signature,searchspace,base,topo,output,manifest,re
         old=found[0]; d=old['data']; prior=P(output)/rid
         prior_manifest=json.loads((prior/'manifest.json').read_text())
         old_protocol='native-sse-cold512-gen64-v5-admission-'+manifest['kv_cache']
+        from catalog import project_configuration
+        try: projected,projection=project_configuration(old['config'],searchspace,topo)
+        except (RuntimeError,ValueError,TypeError,KeyError):
+            projected=None; projection=None
         same=(prior_manifest.get('version')=='0.1.4' and prior_manifest.get('protocol')==old_protocol
               and prior_manifest.get('signature')==old['signature']
               and prior_manifest.get('model',{}).get('sha256') and prior_manifest['model']['sha256']==manifest['model']['sha256']
@@ -785,7 +787,7 @@ def reviewed_unsafe_keys(rows,signature,searchspace,base,topo,output,manifest,re
               and prior_manifest.get('kv_cache')==manifest.get('kv_cache')
               and revision_matches(prior_manifest.get('server_version',''),QWEN4EXP_REVIEWED)
               and revision_matches(manifest.get('server_version',''),QWEN4EXP_REVIEWED)
-              and old['config']==base and d.get('config')==base and old['key']==key(base)
+              and projected==base and d.get('config')==old['config'] and old['key']==key(old['config'])
               and manifest.get('runtime_evidence_logging',{}).get('level')==4)
         if not same: raise RuntimeError('Instrumentation review identity, protocol or primary configuration does not match')
         expected='Qwen4Exp initialization allocation evidence failed: Qwen4Exp regular/indexer cache allocation logs missing or ambiguous'
@@ -816,7 +818,8 @@ def reviewed_unsafe_keys(rows,signature,searchspace,base,topo,output,manifest,re
         manifest['instrumentation_retry_review']={'prior_run_id':rid,'prior_experiment_id':ident,
             'prior_status_unchanged':'unsafe','reason':'Missing instrumentation evidence at verbosity 3; no observed OOM in reviewed record; not a successful measurement',
             'original_log_sha256':hashlib.sha256(raw).hexdigest(),'scope':'explicit authorization for this run only',
-            'configuration_key':key(base)}
+            'configuration_key':key(base),'original_configuration_key':old['key'],
+            'configuration_projection':projection}
         note('Explicit instrumentation review accepted for '+request+'; original unsafe record retained.')
     unsafe=set()
     for old in rows:
@@ -826,6 +829,12 @@ def reviewed_unsafe_keys(rows,signature,searchspace,base,topo,output,manifest,re
         # normalization projects it onto a different current domain.
         if old['signature']==signature or (isinstance(old.get('config'),dict) and old['key']==key(old['config'])):
             unsafe.add(old['key'])
+        # Also veto the strictly reviewed equivalent current representation.
+        try:
+            if old['key']==key(old['config']):
+                equivalent=validate_config(old['config'],searchspace,topo,base)
+                unsafe.add(key(equivalent))
+        except (RuntimeError,ValueError,TypeError,KeyError): pass
         if old['signature']!=signature:
             c=hypothesis(old,searchspace,base,topo)
             if c is not None: unsafe.add(key(c))
