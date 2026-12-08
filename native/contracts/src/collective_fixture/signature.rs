@@ -1,6 +1,7 @@
 //! Linux reference authentication of fixture manifest bytes only.
-//! No trust provisioning, freshness, production eligibility, or execution authority.
-use super::UnverifiedFixtureBundle;
+//! Includes a fixture-only signed validity check. No trust provisioning,
+//! production eligibility, revocation proof, or execution authority.
+use super::{bundle::MAX_SAFE_SECOND, FixtureRecommendation, UnverifiedFixtureBundle};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ManifestSignatureCheck {
@@ -27,6 +28,53 @@ pub fn check_manifest_signature(bundle: &UnverifiedFixtureBundle,
         let _ = (bundle, independently_pinned_spki);
         ManifestSignatureCheck::Unsupported
     }
+}
+
+/// Result of a fixture-only authentication, local request and time check.
+/// No result grants execution, local safety/quality qualification, current
+/// server eligibility, revocation status, or production trust.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum FixtureFreshnessCheck {
+    AuthenticatedConsistentWithinWindow,
+    Untrusted,
+    Unsupported,
+    MissingSignedValidity,
+    InvalidLocalTime,
+    NotYetValid,
+    Expired,
+    RequestOrPredictionMismatch,
+}
+
+/// Versioned v2 fixture semantics. The time must originate in an independently
+/// reliable local clock, never a response, receipt timestamp, or caller's
+/// cached old sample. Pass None when no reliable current time is available.
+/// Recheck before each use. Cache rollback/revocation is a separate concern.
+/// Untimed v1 can authenticate historically but never passes this function.
+pub fn check_fresh_fixture_recommendation(
+    bundle: &UnverifiedFixtureBundle,
+    independently_pinned_spki: &str,
+    local_request: &[f64; 6],
+    recommendation: &FixtureRecommendation,
+    trusted_local_now: Option<u64>,
+) -> FixtureFreshnessCheck {
+    use FixtureFreshnessCheck::*;
+    match check_manifest_signature(bundle, independently_pinned_spki) {
+        ManifestSignatureCheck::Refused => return Untrusted,
+        ManifestSignatureCheck::Unsupported => return Unsupported,
+        ManifestSignatureCheck::Authenticated => {}
+    }
+    let Some((issued, expires)) = bundle.signed_validity() else {
+        return MissingSignedValidity;
+    };
+    let Some(now) = trusted_local_now.filter(|now| *now <= MAX_SAFE_SECOND) else {
+        return InvalidLocalTime;
+    };
+    if now < issued { return NotYetValid; }
+    if now >= expires { return Expired; }
+    if !bundle.matches_recommendation_for(local_request, recommendation) {
+        return RequestOrPredictionMismatch;
+    }
+    AuthenticatedConsistentWithinWindow
 }
 
 #[cfg(target_os = "linux")]
