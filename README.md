@@ -1,5 +1,7 @@
 # Autoference
 
+**Autoference is a general-purpose autonomous distributed hardware and software optimization research platform.** Local AI optimization is the first useful application; the long-term objective is empirically informed, safe and continuously adaptive native BaryonOS configuration. See [the overarching product and research decision](docs/architecture/adr-005-general-adaptive-optimization.md) and [scope audit](docs/audit/general-research-scope-20261208.md).
+
 [![Fixed acceptance progress](docs/assets/progress.svg)](docs/PROGRESS.md)
 
 [Execution roadmap](docs/ROADMAP.md) · [Progress and acceptance](docs/PROGRESS.md) · [Specialist delivery workflow](docs/roadmap/WORKFLOW.md)

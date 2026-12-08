@@ -1,5 +1,7 @@
 # Research and development roadmap
 
+[ADR-005](docs/architecture/adr-005-general-adaptive-optimization.md) clarifies the general research purpose: AI is the initial consumer domain, not the boundary. Domain-neutral scientific primitives, generated multi-domain workload research, component effects and adaptive-policy evaluation are parallel foundational obligations. The [scope audit](docs/audit/general-research-scope-20261208.md) maps these requirements to the revised execution register. See [GR-P1](research/protocols/general-adaptive-optimization-v1.md) for prospective research questions.
+
 The fixed product acceptance rubric and chronological specialist task graph are maintained in [docs/ROADMAP.md](docs/ROADMAP.md), [docs/PROGRESS.md](docs/PROGRESS.md) and [docs/progress.json](docs/progress.json). This document retains the research direction and methodology; it does not duplicate the fixed progress score.
 
 ## Consumer application track

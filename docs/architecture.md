@@ -1,5 +1,7 @@
 # Architecture and compatibility
 
+[ADR-005](architecture/adr-005-general-adaptive-optimization.md) defines the overarching general research architecture and portable BaryonOS consumer boundary. This document describes the existing inference implementation and its extensions; it is not the scope limit for the shared research engine.
+
 ## Native consumer application boundary
 
 The initial separate Rust core, Tauri adapter and read-only local exploration contract are described in [Essential native foundation](architecture/essential-native-foundation.md). The Python engine remains the sole authority for research evidence and independent execution. No inference or hosted service is enabled by the consumer scaffold.
