@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-08",
+  "task": "L01.1",
+  "source_commit": "4b9325b1b9481c93eec4fff9de17c165a4f12986",
+  "status": "in_progress",
+  "summary": "Prior head passed nine Rust fixture tests and required software/native/CodeQL; Linux package manifest failed on actual Tauri basename containing a space. Existing P-owned fix is in main; branch merge brings corrected manifest into #82 without duplicate changes. Fresh exact-head verification required. No task acceptance.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/82",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48170171127",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48170171583",
+    "https://github.com/BaryonOS/Autoference/pull/79",
+    "https://github.com/BaryonOS/Autoference/blob/0cc2e066ab8a7655350255c72d0118cab8a26e0c/tools/essential_release_manifest.py"
+  ]
+}
