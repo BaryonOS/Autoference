@@ -1,0 +1,167 @@
+//! Domain-neutral, local owned-workload supervision protocol (v1).
+//! Pure contract: no process, filesystem, network or OS-policy authority.
+//! A trusted independent supervisor establishes its own monotonic deadline;
+//! renderer, optimizer and workload messages cannot extend the budget.
+
+use std::time::{Duration, Instant};
+
+pub const START_FRAME_LEN: usize = 44;
+pub const STOP_FRAME_LEN: usize = 36;
+const START_MAGIC: &[u8; 4] = b"AFG1";
+const STOP_MAGIC: &[u8; 4] = b"STOP";
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ProtocolError {
+    InvalidFrame,
+    InvalidBudget,
+    InvalidToken,
+    DeadlineOverflow,
+}
+
+/// Ephemeral local capability, provisioned by a trusted caller. This type
+/// validates shape, not entropy or channel authenticity. Never log or persist it.
+pub struct StopToken([u8; 32]);
+
+impl StopToken {
+    pub fn from_bytes(bytes: [u8; 32]) -> Result<Self, ProtocolError> {
+        if bytes == [0; 32] {
+            return Err(ProtocolError::InvalidToken);
+        }
+        Ok(Self(bytes))
+    }
+
+    pub fn stop_frame(&self) -> [u8; STOP_FRAME_LEN] {
+        let mut frame = [0; STOP_FRAME_LEN];
+        frame[..4].copy_from_slice(STOP_MAGIC);
+        frame[4..].copy_from_slice(&self.0);
+        frame
+    }
+}
+
+/// A single immutable, bounded relative budget. The maximum is supplied by
+/// trusted local policy, not by an untrusted request or a remote recommendation.
+pub struct GuardBudget {
+    millis: u64,
+    token: StopToken,
+}
+
+impl GuardBudget {
+    pub fn new(millis: u64, token: StopToken, ceiling: Duration) -> Result<Self, ProtocolError> {
+        let duration = Duration::from_millis(millis);
+        if duration.is_zero() || duration > ceiling {
+            return Err(ProtocolError::InvalidBudget);
+        }
+        Ok(Self { millis, token })
+    }
+
+    pub fn start_frame(&self) -> [u8; START_FRAME_LEN] {
+        let mut frame = [0; START_FRAME_LEN];
+        frame[..4].copy_from_slice(START_MAGIC);
+        frame[4..12].copy_from_slice(&self.millis.to_be_bytes());
+        frame[12..].copy_from_slice(&self.token.0);
+        frame
+    }
+
+    pub fn decode(frame: &[u8], ceiling: Duration) -> Result<Self, ProtocolError> {
+        if frame.len() != START_FRAME_LEN || &frame[..4] != START_MAGIC {
+            return Err(ProtocolError::InvalidFrame);
+        }
+        let mut millis = [0; 8];
+        millis.copy_from_slice(&frame[4..12]);
+        let mut token = [0; 32];
+        token.copy_from_slice(&frame[12..]);
+        Self::new(u64::from_be_bytes(millis), StopToken::from_bytes(token)?, ceiling)
+    }
+
+    /// The receiving supervisor supplies its own monotonic clock, not a
+    /// serialized wall-clock timestamp or a clock value from the controller.
+    pub fn begin(self, now: Instant) -> Result<GuardSession, ProtocolError> {
+        let deadline = now
+            .checked_add(Duration::from_millis(self.millis))
+            .ok_or(ProtocolError::DeadlineOverflow)?;
+        Ok(GuardSession { deadline, token: self.token })
+    }
+}
+
+/// Events from a bounded, private controller channel. Neither the wire frame
+/// nor a channel disconnect authorizes any action on an unowned process.
+pub enum ControllerEvent {
+    Stop([u8; STOP_FRAME_LEN]),
+    ControllerLost,
+    ProtocolFault,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum StopReason {
+    Cancelled,
+    ControllerLost,
+    Deadline,
+    ProtocolFault,
+}
+
+pub struct GuardSession {
+    deadline: Instant,
+    token: StopToken,
+}
+
+impl GuardSession {
+    pub fn remaining(&self, now: Instant) -> Duration {
+        self.deadline.saturating_duration_since(now)
+    }
+
+    /// Returns a terminal decision; the independent process owner must perform
+    /// and verify cleanup. A wrong token fails closed instead of being ignored.
+    pub fn stop_reason(&self, now: Instant, event: Option<ControllerEvent>) -> Option<StopReason> {
+        if now >= self.deadline {
+            return Some(StopReason::Deadline);
+        }
+        match event? {
+            ControllerEvent::ControllerLost => Some(StopReason::ControllerLost),
+            ControllerEvent::ProtocolFault => Some(StopReason::ProtocolFault),
+            ControllerEvent::Stop(frame) => {
+                if frame == self.token.stop_frame() {
+                    Some(StopReason::Cancelled)
+                } else {
+                    Some(StopReason::ProtocolFault)
+                }
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn token() -> StopToken {
+        StopToken::from_bytes([7; 32]).unwrap()
+    }
+
+    #[test]
+    fn exact_version_and_bounded_budget() {
+        let ceiling = Duration::from_secs(2);
+        let frame = GuardBudget::new(1000, token(), ceiling).unwrap().start_frame();
+        assert!(GuardBudget::decode(&frame, ceiling).is_ok());
+        assert!(GuardBudget::decode(&frame[..43], ceiling).is_err());
+        let mut wrong = frame;
+        wrong[3] = b'2';
+        assert!(matches!(GuardBudget::decode(&wrong, ceiling), Err(ProtocolError::InvalidFrame)));
+        assert!(matches!(GuardBudget::new(0, token(), ceiling), Err(ProtocolError::InvalidBudget)));
+        assert!(matches!(GuardBudget::new(2001, token(), ceiling), Err(ProtocolError::InvalidBudget)));
+        assert!(matches!(StopToken::from_bytes([0; 32]), Err(ProtocolError::InvalidToken)));
+    }
+
+    #[test]
+    fn immutable_deadline_and_stop_decisions() {
+        let start = Instant::now();
+        let limit = Duration::from_secs(1);
+        let session = GuardBudget::new(1000, token(), limit).unwrap().begin(start).unwrap();
+        assert_eq!(session.remaining(start), limit);
+        assert_eq!(session.stop_reason(start, None), None);
+        assert_eq!(session.stop_reason(start, Some(ControllerEvent::Stop(token().stop_frame()))), Some(StopReason::Cancelled));
+        assert_eq!(session.stop_reason(start, Some(ControllerEvent::Stop([0; STOP_FRAME_LEN]))), Some(StopReason::ProtocolFault));
+        assert_eq!(session.stop_reason(start, Some(ControllerEvent::ControllerLost)), Some(StopReason::ControllerLost));
+        assert_eq!(session.stop_reason(start + limit, None), Some(StopReason::Deadline));
+        assert_eq!(session.remaining(start + limit), Duration::ZERO);
+    }
+}

@@ -1,0 +1,17 @@
+# Native owned-workload supervision — R02.1 protocol and independent process fixtures
+
+Status: first software-only, reviewable slice; not production execution, platform safety acceptance or full task completion.
+
+## Contract and scope
+
+The portable core exports a domain-neutral versioned local protocol: an exact 44-byte start frame (AFG1, unsigned big-endian milliseconds, 32-byte ephemeral stop capability), an exact 36-byte stop frame (STOP, capability), a trusted local duration ceiling and an immutable monotonic deadline established by the receiving supervisor. All-zero capabilities, unknown frame versions, malformed or over-budget requests are rejected. A mismatched or truncated stop fails closed; controller channel loss and deadline expiry are explicit terminal reasons. No message can extend a session. The token is not logged, persisted or a device identity. Entropy generation, trusted channel creation and authorization remain obligations of the future native supervisor.
+
+The independent process fixture is built only by Rust tests. It starts a fixed idle leaf child from its own test executable, not an arbitrary command. The supervisor retains the actual Child handle; it never accepts PIDs, addresses or command lines. The parent holds a private control-pipe endpoint; EOF signals parent loss. The fixture closes worker stdio and reports REAPED only after successful wait or observed exit. Cancellation, wrong/truncated stop, controller crash, monotonic deadline and refusal are exercised in real software process fixtures. An unrelated idle fixture checks that cancellation does not terminate another process. A finite worker lifetime provides a test-only fallback. No runtime/model, network, OS policy, privilege changes or empirical research collection occur.
+
+The fixture is not the final supervisor service. Pipe EOF assumes exclusive controller endpoint ownership; supervisor death, descendants, PID/job/cgroup containment, persistent recovery, platform resource enforcement, reserve/thermal/pressure telemetry, secure token provisioning, workload authorization, bounded cleanup failures and actual production lifecycle remain unimplemented or unverified. A child handle alone does not guarantee descendant containment or bounded termination of an arbitrary process. Do not connect this fixture to renderer or production admission. The independent Python guard remains unchanged.
+
+## Dependencies and next slices
+
+Main at 84a16e7fc3a5ada14546d15ae71f579dada076e8 still requires R01.1 before full R02.1 acceptance. PR #48 proposes ADR-005 and domain-neutral R02.1 with F02.1/H01.1 prerequisites. Under the existing specialist workflow, this independent protocol/fixture slice can be reviewed without runtime integration. The proposed scope and BaryonOS-exclusive system-policy boundary in #48/#49 are preserved, not treated as merged rubric changes. Coordinate the shared contract with F/W/P and keep non-AI workloads free of model assumptions. R01.1 remains separately eligible; R02.2, R01.2 and execution/physical acceptance retain their dependency and authorization gates.
+
+Verification planned: cargo test --locked --manifest-path native/Cargo.toml, existing protected native and software workflows, and python3 tools/progress.py --check. No local Rust toolchain or checkout was available in this session; no passing test or platform guarantee is claimed before actual CI evidence.
