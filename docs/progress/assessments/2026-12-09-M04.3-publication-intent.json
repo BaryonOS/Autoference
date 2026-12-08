@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-09",
+  "task": "M04.3",
+  "source_commit": "b2bbd6cc8fcde9455999a6f7bcde442f5f462340",
+  "status": "in_progress",
+  "summary": "Independent publication intent and recovery journal: exact shared content/plan binding, durable generation-checked intent and record, conservative recovery from two observed locations. Five source tests; remote CI pending. No actual rename, installation, runtime authority, physical crash or acceptance claim.",
+  "evidence": [
+    "native/storage/src/model_journal/publication.rs",
+    "https://github.com/BaryonOS/Autoference/commit/b2bbd6cc8fcde9455999a6f7bcde442f5f462340",
+    "https://github.com/BaryonOS/Autoference/pull/151",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48187673427",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48187673441",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48187673562"
+  ]
+}
