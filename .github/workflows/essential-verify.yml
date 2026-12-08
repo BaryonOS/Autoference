@@ -63,3 +63,22 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           cargo metadata --locked --format-version 1 --manifest-path essential/src-tauri/Cargo.toml --filter-platform "$(rustc -vV | sed -n 's/^host: //p')" | python3 -c 'import json,sys; print("Resolved packages for Linux target (including build/dev dependencies):",len(json.load(sys.stdin)["resolve"]["nodes"]))'
+      - name: Generate deterministic locked build-input SBOM
+        if: runner.os == 'Linux'
+        run: |
+          evidence="$RUNNER_TEMP/essential-build-input-evidence"
+          mkdir -p "$evidence"
+          source="$(git rev-parse HEAD)"
+          python3 tools/essential_release_sbom.py --root . --source-commit "$source" > "$evidence/build-inputs.cdx.json"
+          python3 tools/essential_release_sbom.py --root . --source-commit "$source" > "$RUNNER_TEMP/essential-build-input-repeat.json"
+          cmp "$evidence/build-inputs.cdx.json" "$RUNNER_TEMP/essential-build-input-repeat.json"
+          (cd "$evidence" && sha256sum build-inputs.cdx.json > SHA256SUMS && cat SHA256SUMS)
+          python3 -c 'import json,sys; print("Locked build-input components (excluding root):",len(json.load(open(sys.argv[1]))["components"]))' "$evidence/build-inputs.cdx.json"
+      - name: Upload development build-input evidence
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: essential-build-input-sbom-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/essential-build-input-evidence
+          if-no-files-found: error
+          retention-days: 7

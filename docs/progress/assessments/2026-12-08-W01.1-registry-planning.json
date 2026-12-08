@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-08",
+  "task": "W01.1",
+  "source_commit": "e258f2faf4fd3ad06034014678e22935ef9f8c7a",
+  "status": "in_progress",
+  "summary": "Initial dependency-free Rust registry and scenario planning slice. Seven software unit tests supplied but not executed locally (Rust toolchain unavailable); native CI pending. No empirical measurements, independent admission, canonical wire identity, runner or BaryonOS/third-party policy actuation. Baseline CI only is verified; next verify actual PR-head CI and coordinate integration. No score or done proposal.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/e258f2faf4fd3ad06034014678e22935ef9f8c7a/native/core/src/workload.rs",
+    "https://github.com/BaryonOS/Autoference/blob/e258f2faf4fd3ad06034014678e22935ef9f8c7a/docs/architecture/generated-workload-registry-v1.md",
+    "https://github.com/BaryonOS/Autoference/blob/e258f2faf4fd3ad06034014678e22935ef9f8c7a/docs/development/track-w-handover.md"
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-08",
+  "task": "P02.1",
+  "source_commit": "84a16e7fc3a5ada14546d15ae71f579dada076e8",
+  "status": "in_progress",
+  "summary": "First unsigned Linux development package metadata slice: deterministic manifest and SHA-256 checksums bind the observed package, target, source commit and lockfile bytes; negative software fixtures and an actual-package CI observation step are added. No current-head test results yet, signing, installed SBOM, reproducibility proof, updater, installation or physical acceptance. Package path parity requires track F coordination.",
+  "evidence": [
+    "tools/essential_release_manifest.py",
+    "tests/test_essential_release_manifest.py",
+    ".github/workflows/essential-package-verify.yml",
+    "docs/development/platform-handover.md"
+  ]
+}
