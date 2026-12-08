@@ -287,6 +287,9 @@ impl GeneratedItem {
     }
 }
 
+/// Prospective experimental policy declarations, never actuation authority.
+pub mod policy_fixture;
+
 impl Scenario {
     pub fn validate(self) -> Result<ValidatedScenario, PlanError> {
         if self.version != SCENARIO_VERSION {

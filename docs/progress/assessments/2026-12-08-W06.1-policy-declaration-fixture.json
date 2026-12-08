@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-08",
+  "task": "W06.1",
+  "source_commit": "6bc21406e93cd2fa696a83548d61912e3e395044",
+  "status": "open",
+  "summary": "Independent prospective policy declaration and refusal fixture; full W06.1 remains dependency-blocked on W04.1/R02.1. Typed experiment-only static/threshold/predictive dimensions, checked cost/time/worker bounds, denied persistent or privileged controls, independent evidence and restoration refusal branches. Five Rust tests supplied; exact-head CI pending. No actuator, real authorization, physical/production evidence or score change.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/6bc21406e93cd2fa696a83548d61912e3e395044/native/core/src/workload/policy_fixture.rs",
+    "https://github.com/BaryonOS/Autoference/blob/6bc21406e93cd2fa696a83548d61912e3e395044/docs/architecture/experimental-policy-declaration-fixtures-v1.md",
+    "https://github.com/BaryonOS/Autoference/pull/95"
+  ]
+}
