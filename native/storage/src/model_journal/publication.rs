@@ -208,6 +208,37 @@ mod tests {
         PublicationKey{plan_sha256:"a".repeat(64),model_sha256:"b".repeat(64),bytes:20,shards:2}
     }
     #[test]
+    fn binds_shared_observer_without_new_identity_algorithm() {
+        use autoference_core::local_model::AuthorizedLocalSelection;
+        use std::{fs::File,time::{Duration,Instant},sync::atomic::AtomicBool};
+        fn u32b(v:&mut Vec<u8>,n:u32){v.extend(n.to_le_bytes());}
+        fn u64b(v:&mut Vec<u8>,n:u64){v.extend(n.to_le_bytes());}
+        fn string(v:&mut Vec<u8>,s:&str){u64b(v,s.len() as u64);v.extend(s.as_bytes());}
+        // Same single-tensor fixture and independent golden vector as the
+        // existing core observer test. No real model weights or execution.
+        let mut bytes=b"GGUF".to_vec();
+        u32b(&mut bytes,3);u64b(&mut bytes,1);u64b(&mut bytes,3);
+        string(&mut bytes,"general.architecture");u32b(&mut bytes,8);string(&mut bytes,"llama");
+        string(&mut bytes,"llama.context_length");u32b(&mut bytes,4);u32b(&mut bytes,4096);
+        string(&mut bytes,"llama.block_count");u32b(&mut bytes,4);u32b(&mut bytes,1);
+        string(&mut bytes,"a");u32b(&mut bytes,1);u64b(&mut bytes,32);
+        u32b(&mut bytes,2);u64b(&mut bytes,0);
+        bytes.resize((bytes.len()+31)&!31,0);bytes.resize(bytes.len()+18,0);
+        let f=Fixture::new();let model=f.dir.join("fixture.gguf");
+        fs::write(&model,&bytes).unwrap();
+        let observed=AuthorizedLocalSelection::from_open_files(true,vec![File::open(&model).unwrap()],1024)
+            .unwrap().observe(Instant::now()+Duration::from_secs(5),&AtomicBool::new(false)).unwrap();
+        let k=PublicationKey::from_observation(&"a".repeat(64),&observed).unwrap();
+        assert_eq!(k.model_sha256,"aea5c06bae48286f8ef37e3662b87560c0996a790f5e02b7d8dd1cb0f4a4b325");
+        assert_eq!(k.bytes,210);assert_eq!(k.shards,1);
+        assert!(PublicationKey::from_observation("bad",&observed).is_err());
+        let mut invalid=observed;invalid.identity.total_bytes+=1;
+        assert!(PublicationKey::from_observation(&"a".repeat(64),&invalid).is_err());
+        let p=prepare(&f.path,&k,true).unwrap();
+        assert_eq!(load(&f.path,&k).unwrap(),Some(p));
+        assert_eq!(fs::read(&model).unwrap(),bytes);
+    }
+    #[test]
     fn intent_is_durable_and_missing_or_declined_does_not_create() {
         let f=Fixture::new();let k=key();
         assert_eq!(load(&f.path,&k).unwrap(),None);
