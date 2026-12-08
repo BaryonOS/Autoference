@@ -15,7 +15,7 @@ from playwright.sync_api import expect, sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 FIXTURE = r"""
-window.__fixture = {calls: [], saveFails: false, hardwareUnavailable: false, modelResponse: null, modelDelay: 0};
+window.__fixture = {calls: [], saveFails: false, hardwareUnavailable: false, modelResponse: null, holdModelResponse: false, releaseModel: null};
 window.__TAURI__ = {core: {invoke: async (command, args) => {
   const f = window.__fixture;
   f.calls.push(command);
@@ -44,7 +44,7 @@ window.__TAURI__ = {core: {invoke: async (command, args) => {
       sessionStorage.setItem("u02-test-requirements", JSON.stringify(args.request));
       return needs(saved());
     case "inspect_local_models":
-      if (f.modelDelay) await new Promise(resolve => setTimeout(resolve, f.modelDelay));
+      if (f.holdModelResponse) await new Promise(resolve => {f.releaseModel = resolve});
       return f.modelResponse || {schema:"essential-local-models-v1",
         scope:"fixed_loopback_metadata", services:[], inference_enabled:false,
         download_enabled:false};
@@ -188,6 +188,8 @@ def probe(page, url, output):
 def probe_shortlist(page, url, output):
     """Presentation fixtures, not a local service or a scientific result."""
     page.goto(url)
+    page.evaluate("localStorage.removeItem('autoference.ui-language.v1')")
+    page.reload()
     expect(page.locator("#guide-goal-state")).to_have_text("No saved preferences yet.")
     values = {"task": "coding", "language": "nl", "priority": "balanced",
               "modality": "text", "storage": "15", "responsiveness": "high"}
@@ -233,8 +235,30 @@ def probe_shortlist(page, url, output):
     expect(page.locator(".model-hypothesis")).to_have_count(0)
     assert page.evaluate("window.__fixture.calls.filter(c=>c==='inspect_local_models').length") == 1
 
-    # Malformed authority and unavailable metadata must not render hypotheses.
+    # A reply arriving after a preference change must not revive stale evidence.
+    page.evaluate("window.__fixture.holdModelResponse = true")
+    page.get_by_role("button", name="Check local services").press("Enter")
+    page.wait_for_function("typeof window.__fixture.releaseModel === 'function'")
+    open_panel(page, "Your needs", "#needs-title")
+    page.locator("#needs-task").select_option("analysis")
+    page.get_by_role("button", name="Save preferences").press("Enter")
+    expect(page.locator("#needs-state")).to_have_text("Preferences saved on this device.")
+    open_panel(page, "Local AI", "#runtimes-title")
+    page.evaluate("window.__fixture.holdModelResponse = false; window.__fixture.releaseModel()")
+    expect(page.locator("#shortlist-state")).to_have_text(
+        "Preferences changed. Save them and check local services again to refresh hypotheses.")
+    expect(page.locator(".model-hypothesis")).to_have_count(0)
+    assert page.evaluate("window.__fixture.calls.filter(c=>c==='inspect_local_models').length") == 2
+
+    # Malformed authority, mismatched identities and unavailable metadata must not render hypotheses.
     response["shortlist"]["execution_authorized"] = True
+    page.evaluate("(response) => {window.__fixture.modelResponse = response}", response)
+    page.get_by_role("button", name="Check local services").press("Enter")
+    expect(page.locator("#shortlist-state")).to_have_text(
+        "The metadata hypotheses are unavailable or invalid; no recommendation.")
+    expect(page.locator(".model-hypothesis")).to_have_count(0)
+    response["shortlist"]["execution_authorized"] = False
+    response["shortlist"]["entries"][0]["name"] = "different identity"
     page.evaluate("(response) => {window.__fixture.modelResponse = response}", response)
     page.get_by_role("button", name="Check local services").press("Enter")
     expect(page.locator("#shortlist-state")).to_have_text(

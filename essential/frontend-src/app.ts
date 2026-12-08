@@ -532,7 +532,7 @@ function paintCaches(): void {
 type ReportedFit = "reported_match" | "unknown" | "reported_mismatch";
 type ModelHypothesis = "plausible" | "needs_evidence" | "reported_incompatible";
 type ShortlistEntry = {
-  source: string; name: string; hypothesis: ModelHypothesis;
+  hypothesis: ModelHypothesis;
   task_fit: ReportedFit; language_fit: ReportedFit; modality_fit: ReportedFit;
   storage_fit: ReportedFit; context_fit: ReportedFit;
 };
@@ -564,7 +564,7 @@ function readLocalShortlist(value: unknown): {reason:string; entries:Map<string,
     const key = shortlistKey(raw.source,raw.name);
     if (entries.has(key)) return null;
     entries.set(key,{
-      source:raw.source,name:raw.name,hypothesis:raw.hypothesis,task_fit:raw.task_fit,
+      hypothesis:raw.hypothesis,task_fit:raw.task_fit,
       language_fit:raw.language_fit,modality_fit:raw.modality_fit,storage_fit:raw.storage_fit,
       context_fit:raw.context_fit
     });
@@ -582,6 +582,13 @@ function paintShortlist(): Map<string,ShortlistEntry> {
         needsState === "needs_unavailable" ? "shortlist_preferences_unavailable" : "shortlist_preferences_missing";
     } else if (localModels.shortlist_state === "available") {
       result = readLocalShortlist(localModels.shortlist);
+      if (result) {
+        const entries = result.entries;
+        const keys = localModels.services.flatMap(service =>
+          service.models.map(model => shortlistKey(service.provider,model.name)));
+        if (entries.size !== keys.length || new Set(keys).size !== keys.length ||
+            keys.some(key => !entries.has(key))) result = null;
+      }
       message = result ? "shortlist_"+result.reason : "shortlist_unavailable";
     } else if (typeof localModels.shortlist_state === "string" &&
         ["preferences_missing","preferences_unavailable","metadata_unavailable","unavailable"].includes(localModels.shortlist_state) &&
