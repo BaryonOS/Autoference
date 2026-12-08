@@ -1,0 +1,231 @@
+"""Isolated Linux native WebView onboarding and accessibility probe.
+
+Run only on a disposable software-test desktop (Xvfb and private D-Bus session).
+No model load, inference, service scan, research data or actual user profile.
+Requires python3-pyatspi, xdotool and a window manager in the test environment.
+"""
+import contextlib
+import os
+import pathlib
+import signal
+import sqlite3
+import subprocess
+import sys
+import tempfile
+import time
+
+import pyatspi
+
+
+TITLE = "Autoference Essential"
+NEEDS = (
+    ("Main use", 3, "coding"),
+    ("Preferred AI language", 2, "nl"),
+    ("Speed or quality", 2, "balanced"),
+    ("Required input", 1, "text"),
+    ("Model storage budget", 2, "15"),
+    ("Device responsiveness", 1, "high"),
+)
+
+
+def command(*args, env=None, timeout=10):
+    return subprocess.check_output(args, env=env, text=True, timeout=timeout).strip()
+
+
+def wait_for(label, predicate, timeout=15):
+    until = time.monotonic() + timeout
+    while time.monotonic() < until:
+        try:
+            result = predicate()
+            if result:
+                return result
+        except (RuntimeError, LookupError):
+            pass
+        time.sleep(0.12)
+    raise AssertionError("Timed out: " + label)
+
+
+def nodes(root):
+    pending = [root]
+    for _ in range(900):
+        if not pending:
+            return
+        obj = pending.pop()
+        if obj is None:
+            continue
+        try:
+            if obj.getState().contains(pyatspi.STATE_DEFUNCT):
+                continue
+            children = [obj.getChildAtIndex(i) for i in range(obj.childCount)]
+        except Exception:
+            continue
+        yield obj
+        pending.extend(reversed(children))
+    raise AssertionError("Accessibility tree exceeded fixture bound")
+
+
+def root():
+    desktop = pyatspi.Registry.getDesktop(0)
+    for i in range(desktop.childCount):
+        app = desktop.getChildAtIndex(i)
+        if app and "autoference" in (app.name or "").lower():
+            return app
+    return None
+
+
+def role(obj):
+    return obj.getRoleName().lower()
+
+
+def has_state(obj, state):
+    return obj.getState().contains(state)
+
+
+def content(obj):
+    if obj.name:
+        return obj.name
+    try:
+        interface = obj.queryText()
+        return interface.getText(0, interface.characterCount)
+    except NotImplementedError:
+        return ""
+
+
+def find(name, roles=None):
+    app = root()
+    if app is None:
+        return None
+    for obj in nodes(app):
+        try:
+            if (roles is None or role(obj) in roles) and content(obj) == name:
+                return obj
+        except Exception:
+            continue
+    return None
+
+
+def visible_text(name):
+    return wait_for(name, lambda: find(name))
+
+
+def key(*keys):
+    command("xdotool", "key", "--clearmodifiers", *keys)
+
+
+def focused(name, roles=None):
+    obj = find(name, roles)
+    return obj is not None and has_state(obj, pyatspi.STATE_FOCUSED)
+
+
+def tab_to(name, roles=None):
+    for _ in range(45):
+        if focused(name, roles):
+            return
+        key("Tab")
+        time.sleep(0.09)
+    raise AssertionError("Keyboard focus did not reach: " + name)
+
+
+def activate(name):
+    tab_to(name, {"push button", "button"})
+    key("Return")
+
+
+def select(name, index):
+    tab_to(name, {"combo box", "list box"})
+    # WebKit's native HTML select uses the actual keyboard, not injected DOM/IPC.
+    key("space", "Home", *(["Down"] * index), "Return")
+    time.sleep(0.2)
+
+
+def close_owned(process, window):
+    command("xdotool", "windowclose", window)
+    process.wait(timeout=15)
+    assert process.returncode == 0, "Application did not close normally"
+
+
+@contextlib.contextmanager
+def app(binary, env):
+    proc = subprocess.Popen([str(binary)], env=env, stdout=subprocess.DEVNULL,
+                            stderr=subprocess.DEVNULL, start_new_session=True)
+    try:
+        win = command("xdotool", "search", "--sync", "--onlyvisible",
+                      "--name", "^" + TITLE + "$", timeout=35).splitlines()
+        assert len(win) == 1, "Expected a single owned test window"
+        command("xdotool", "windowactivate", "--sync", win[0])
+        wait_for("Autoference accessibility root", root, timeout=35)
+        yield proc, win[0]
+    finally:
+        if proc.poll() is None:
+            os.killpg(proc.pid, signal.SIGTERM)
+            try:
+                proc.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                os.killpg(proc.pid, signal.SIGKILL)
+                proc.wait(timeout=5)
+
+
+def read_needs(path):
+    if not path.is_file():
+        return None
+    try:
+        with sqlite3.connect(path.as_uri() + "?mode=ro", uri=True, timeout=0.25) as db:
+            return db.execute(
+                "SELECT task, language, priority, modality, storage, responsiveness "
+                "FROM needs WHERE singleton=1"
+            ).fetchone()
+    except sqlite3.Error:
+        return None
+
+
+def main():
+    binary = pathlib.Path(sys.argv[1]).resolve(strict=True)
+    assert os.environ.get("DISPLAY") and os.environ.get("DBUS_SESSION_BUS_ADDRESS")
+    with tempfile.TemporaryDirectory(prefix="essential-native-u02-") as directory:
+        root_dir = pathlib.Path(directory)
+        env = dict(os.environ, HOME=str(root_dir / "home"), PATH="/usr/bin:/bin",
+                   NO_AT_BRIDGE="0", GTK_MODULES="atk-bridge")
+        pathlib.Path(env["HOME"]).mkdir()
+        for key_name in ("XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME"):
+            value = root_dir / key_name
+            value.mkdir()
+            env[key_name] = str(value)
+        # Fresh application-owned configuration only; never use real user data.
+        prefs = pathlib.Path(env["XDG_CONFIG_HOME"]) / "org.baryonos.autoference" / "preferences-v1.sqlite3"
+        expected = tuple(item[2] for item in NEEDS)
+        with app(binary, env) as (proc, window):
+            visible_text("No saved preferences yet.")
+            assert not prefs.exists(), "Initial rendering wrote AI preferences"
+            tab_to("Skip to content", {"link"})
+            key("Return")
+            activate("Choose or update your preferences")
+            wait_for("Preferences heading focused", lambda: focused("Your needs", {"heading"}))
+            for label, index, _ in NEEDS:
+                select(label, index)
+            assert not prefs.exists(), "Editing choices wrote native preferences"
+            activate("Save preferences")
+            visible_text("Preferences saved on this device.")
+            wait_for("Native SQLite preferences", lambda: read_needs(prefs) == expected)
+            print("Native WebView: accessible keyboard form, explicit save and exact SQLite choices passed.", flush=True)
+            activate("Next: review device")
+            wait_for("Device heading focused", lambda: focused("Device", {"heading"}))
+            activate("Next: view local AI options")
+            wait_for("Local AI heading focused", lambda: focused("Local AI", {"heading"}))
+            tab_to("App language", {"combo box", "list box"})
+            key("space", "Home", "Down", "Return")
+            visible_text("App-taal op dit apparaat opgeslagen.")
+            close_owned(proc, window)
+        with app(binary, env) as (proc, window):
+            visible_text("Opgeslagen voorkeuren geladen.")
+            visible_text("App-taal op dit apparaat opgeslagen.")
+            visible_text("Waarom Autoference bestaat")
+            assert read_needs(prefs) == expected
+            activate("Bekijk apparaatinformatie")
+            wait_for("Dutch device heading focused", lambda: focused("Apparaat", {"heading"}))
+            print("Native WebView: Dutch interface and native preferences survived normal process restart.", flush=True)
+            close_owned(proc, window)
+    print("Software-only Linux WebView accessibility and persistence probe passed.")
+
+
+if __name__ == "__main__":
+    main()
