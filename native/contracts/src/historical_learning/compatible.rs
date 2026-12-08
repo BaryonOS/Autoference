@@ -19,6 +19,7 @@ pub enum Refusal {
 /// Metadata and linkage must come from the trusted local engine snapshot.
 /// The selected run is supplied by the separately authorized caller, not
 /// inferred from historical recency, renderer data or remote advice.
+#[derive(Clone, Copy)]
 pub struct Source<'a> {
     pub run_id: &'a str,
     pub status: &'a str,
@@ -173,6 +174,8 @@ pub struct CpuArtifacts<'a> {
 /// evidence is never proof that a configuration is unexplored.
 pub struct CompatibleRun {
     pub cells: BTreeMap<String, Vec<u64>>,
+    /// Original source run for every accepted experiment ID; local only.
+    pub source_runs: BTreeMap<u64, String>,
     pub rejected_rows: usize,
     pub analysis: Report,
 }
@@ -197,6 +200,94 @@ pub fn verify_current_cpu(metadata: &str, observed: &CpuArtifacts<'_>) -> Result
         return Err(Refusal::Incompatible);
     }
     Ok(())
+}
+
+/// One exact source declaration from the selected run's recorded, flattened
+/// resume provenance. Not permission to recursively expand that source.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct AuthorizedSource {
+    run_id: String,
+    signature: String,
+    ids: Vec<u64>,
+}
+impl AuthorizedSource {
+    pub fn run_id(&self)->&str {&self.run_id}
+    pub fn signature(&self)->&str {&self.signature}
+    pub fn ids(&self)->&[u64] {&self.ids}
+}
+
+/// Verify the selected local run before resolving any inherited IDs. The
+/// trusted native caller must have authorized this exact run. The previously
+/// recorded source list is bounded, nonrecursive and independently checked.
+pub fn flattened_sources(selected:Option<&str>,current_metadata:&str,
+    observed:&CpuArtifacts<'_>,source:Source<'_>,deadline:Instant)
+    ->Result<Vec<AuthorizedSource>,Refusal> {
+    if Instant::now()>=deadline{return Err(Refusal::Deadline);}
+    if selected!=Some(source.run_id)||!valid_run_id(source.run_id){
+        return Err(Refusal::NotSelected);
+    }
+    if source.metadata.len()>MAX_FIELD{return Err(Refusal::Limit);}
+    if source.status!="completed"||crate::hash(&json!(source.signature)).is_none(){
+        return Err(Refusal::InvalidEvidence);
+    }
+    verify_current_cpu(current_metadata,observed)?;
+    let current:Value=serde_json::from_str(current_metadata).map_err(|_|Refusal::Incompatible)?;
+    let prior:Value=serde_json::from_str(source.metadata).map_err(|_|Refusal::InvalidEvidence)?;
+    if prior["session_id"].as_str()!=Some(source.run_id)
+        || prior["signature"].as_str()!=Some(source.signature)
+        || !matches!(prior["mode"].as_str(),Some("quick"|"initial"|"adaptive"|"extended"|"long"|"custom"|"resume"))
+        || !compatible_scope(&current,&prior)
+        || !valid_domain(&prior["search_space"],&prior["numeric_bounds"])
+        || current["search_space"]!=prior["search_space"]
+        || current["numeric_bounds"]!=prior["numeric_bounds"]
+        || current["hardware"]["affinity"]!=prior["hardware"]["affinity"]
+    {return Err(Refusal::Incompatible);}
+    let Some(list)=prior.get("resume_sources").filter(|v|!v.is_null()) else {
+        return Ok(Vec::new());
+    };
+    let list=list.as_array().ok_or(Refusal::InvalidEvidence)?;
+    if list.len()>32{return Err(Refusal::Limit);}
+    let identity=verified_scope(&current).ok_or(Refusal::Incompatible)?;
+    let mut runs=BTreeSet::new();
+    let mut all_ids=BTreeSet::new();
+    let mut result=Vec::new();
+    for entry in list {
+        if Instant::now()>=deadline{return Err(Refusal::Deadline);}
+        let rid=entry["run_id"].as_str().ok_or(Refusal::InvalidEvidence)?;
+        let signature=crate::hash(&entry["signature"]).ok_or(Refusal::InvalidEvidence)?;
+        if !valid_run_id(rid)||rid==source.run_id||!runs.insert(rid)
+            || entry["measurement_identity"]!=identity
+        {return Err(Refusal::InvalidEvidence);}
+        let raw=entry["experiment_ids"].as_array().ok_or(Refusal::InvalidEvidence)?;
+        if raw.is_empty(){return Err(Refusal::InvalidEvidence);}
+        if raw.len()>MAX_ROWS || all_ids.len().saturating_add(raw.len())>MAX_ROWS {
+            return Err(Refusal::Limit);
+        }
+        let mut ids=Vec::with_capacity(raw.len());
+        for v in raw {
+            let id=v.as_u64().filter(|n|*n>0&&*n<=i64::MAX as u64)
+                .ok_or(Refusal::InvalidEvidence)?;
+            if !all_ids.insert(id){return Err(Refusal::InvalidEvidence);}
+            ids.push(id);
+        }
+        ids.sort_unstable();
+        result.push(AuthorizedSource{run_id:rid.to_owned(),signature:signature.to_owned(),ids});
+    }
+    result.sort_by(|a,b|a.run_id.cmp(&b.run_id));
+    if Instant::now()>=deadline{return Err(Refusal::Deadline);}
+    Ok(result)
+}
+
+/// Reuse the same source/current projection and guard evidence gate as direct
+/// lookup, but only after verifying the exact recorded inherited ID and source.
+pub fn inherited_cpu_screen_cell(current_metadata:&str,authorized:&AuthorizedSource,
+    source:Source<'_>,evidence:Evidence<'_>,deadline:Instant)
+    ->Result<CompatibleCell,Refusal> {
+    if source.run_id!=authorized.run_id()||source.signature!=authorized.signature()
+        || evidence.run_id!=source.run_id||evidence.row.signature!=source.signature
+        || authorized.ids.binary_search(&evidence.experiment_id).is_err()
+    {return Err(Refusal::NotSelected);}
+    cpu_screen_cell(Some(source.run_id),current_metadata,source,evidence,"combined",deadline)
 }
 
 /// Reuse the existing validated historical regression and deterministic
@@ -280,7 +371,8 @@ pub fn analyze_direct_cpu_run(
     if matches!(analysis.state,"learning_incompatible"|"learning_limit")
         || analysis.eligible_rows != accepted.len()
     { return Err(Refusal::InvalidEvidence); }
-    Ok(CompatibleRun {cells,rejected_rows:rows.len()-accepted.len(),analysis})
+    let source_runs=cells.values().flatten().map(|id|(*id,source.run_id.to_owned())).collect();
+    Ok(CompatibleRun {cells,source_runs,rejected_rows:rows.len()-accepted.len(),analysis})
 }
 
 #[cfg(test)]
@@ -479,4 +571,43 @@ mod tests {
         let (current,prior,row)=fixture();
         assert!(matches!(direct(&current,&prior,&[0],&[row]),Err(Refusal::InvalidEvidence)));
     }
+    #[test]
+    fn flattened_sources_are_exact_nonrecursive_and_bound_to_original_identity() {
+        let (current,mut prior,mut row)=fixture();
+        prior["resume_sources"]=json!([{
+            "run_id":"original","signature":"e".repeat(64),
+            "measurement_identity":current["measurement_identity"],"experiment_ids":[9,7]
+        }]);
+        let current_text=current.to_string();
+        let prior_text=prior.to_string();
+        let deadline=Instant::now()+Duration::from_secs(2);
+        let selected=Source{run_id:"local-run",status:"completed",
+            signature:"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            metadata:&prior_text};
+        let sources=flattened_sources(Some("local-run"),&current_text,&observed(),selected,deadline).unwrap();
+        assert_eq!(sources.len(),1);
+        assert_eq!(sources[0].ids(),&[7,9]);
+        let mut original=current.clone();
+        original["session_id"]=json!("original");
+        original["signature"]=json!("e".repeat(64));
+        original["resume_sources"]=json!([{"run_id":"unrelated","experiment_ids":[99]}]);
+        let original_text=original.to_string();
+        row.signature="e".repeat(64);
+        let source=Source{run_id:"original",status:"completed",signature:&row.signature,metadata:&original_text};
+        assert_eq!(inherited_cpu_screen_cell(&current_text,&sources[0],source,
+            Evidence{run_id:"original",experiment_id:7,row:&row},deadline).unwrap().experiment_id,7);
+        assert_eq!(inherited_cpu_screen_cell(&current_text,&sources[0],source,
+            Evidence{run_id:"original",experiment_id:99,row:&row},deadline),Err(Refusal::NotSelected));
+        let mut malformed=prior;
+        for ids in [json!([7,7]),json!([0]),json!([true]),json!([i64::MAX as u64+1])] {
+            malformed["resume_sources"][0]["experiment_ids"]=ids;
+            assert!(flattened_sources(Some("local-run"),&current_text,&observed(),
+                Source{metadata:&malformed.to_string(),..selected},deadline).is_err());
+        }
+        malformed["resume_sources"][0]["experiment_ids"]=json!([7]);
+        malformed["resume_sources"][0]["run_id"]=json!("local-run");
+        assert!(flattened_sources(Some("local-run"),&current_text,&observed(),
+            Source{metadata:&malformed.to_string(),..selected},deadline).is_err());
+    }
+
 }
