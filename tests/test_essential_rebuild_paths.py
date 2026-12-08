@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from tools.essential_rebuild_paths import REMAPPED, compare, remap_flag
+from tools.essential_rebuild_paths import AMBIENT_FLAGS, REMAPPED, build_flag, compare, remap_flag
 
 
 def executable_bytes(*chunks):
@@ -37,6 +37,13 @@ class BuildPathTests(unittest.TestCase):
         self.assertEqual(remap_flag(self.a), f"--remap-path-prefix={self.a}={REMAPPED}")
         self.assertEqual(remap_flag(self.b).rsplit("=", 1)[1], REMAPPED)
         self.assertNotIn("\x1f", remap_flag(self.a))
+
+    def test_ambient_compiler_flag_sources_are_not_replaced(self):
+        self.assertEqual(build_flag(self.a, {}), remap_flag(self.a))
+        for name in AMBIENT_FLAGS:
+            for value in ("", "-C opt-level=1"):
+                with self.subTest(name=name, value=value), self.assertRaises(ValueError):
+                    build_flag(self.a, {name: value})
 
     def test_counts_hashes_and_no_path_disclosure(self):
         first = executable_bytes(f"{self.a}/src/a.rs".encode(), f"{self.a}/src/b.rs".encode(),

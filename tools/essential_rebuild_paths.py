@@ -6,11 +6,14 @@ or rewriting them, and report counts rather than actual filesystem paths.
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import stat
 
 REMAPPED = "/autoference-source"
 MAX_BINARY = 64 * 1024 * 1024
+AMBIENT_FLAGS = ("RUSTFLAGS", "CARGO_ENCODED_RUSTFLAGS", "CARGO_BUILD_RUSTFLAGS",
+                 "CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUSTFLAGS")
 
 
 def checkout_root(path):
@@ -29,6 +32,14 @@ def checkout_root(path):
 def remap_flag(path):
     # One argument for CARGO_ENCODED_RUSTFLAGS, including spaces in the prefix.
     return f"--remap-path-prefix={checkout_root(path)}={REMAPPED}"
+
+
+def build_flag(path, environ):
+    # Cargo chooses one flag source by precedence. Never silently replace an
+    # already specified compiler flag source in this controlled CI trial.
+    if any(name in environ for name in AMBIENT_FLAGS):
+        raise ValueError("Ambient Rust compiler flags are not supported in this trial")
+    return remap_flag(path)
 
 
 def observe(path, prefixes):
@@ -68,7 +79,7 @@ def main():
     args = parser.parse_args()
     try:
         if args.command == "flag":
-            print(remap_flag(args.root))
+            print(build_flag(args.root, os.environ))
         else:
             print(json.dumps(compare(args.first, args.second, args.first_root, args.second_root),
                              indent=2, sort_keys=True))
