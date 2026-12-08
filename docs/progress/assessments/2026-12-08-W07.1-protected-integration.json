@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-08",
+  "task": "W07.1",
+  "source_commit": "41f533be04c0a4f432655798fac4174b726a566c",
+  "status": "in_progress",
+  "summary": "Protected integration of W07.1 #91 verified, all exact-head native/research/expanded CodeQL and merge-group workflows succeeded. Typed applicability and bounded study planning source on main; explicit productivity applicability extension pending separate verification. Actual canonical identity, scientific review and physical work remain separate. No formal acceptance or score change.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/91",
+    "https://github.com/BaryonOS/Autoference/commit/41f533be04c0a4f432655798fac4174b726a566c",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48173064954",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48173064979",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48173064980"
+  ]
+}

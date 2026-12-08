@@ -72,6 +72,21 @@ pub fn applicability(factor: Factor, workload: Workload) -> Applicability {
     use Component as C;
     use Dimension as D;
     use Workload as W;
+    // W05.1's headless compute proxies have explicit CPU hypotheses.
+    // Memory/cache placement is not assumed irrelevant merely because the
+    // initial generated units are small; leave it unreviewed until a study
+    // establishes an applicable placement definition.
+    if matches!(workload, W::OfficeLayout | W::BrowserLayout
+        | W::BrowserImageDecode | W::DevelopmentCompileLink) {
+        return match (factor.dimension, factor.component) {
+            (D::OwnedWorkerCount | D::OwnedCpuPlacement, C::Cpu) =>
+                Applicability::Relevant(OWNED),
+            (D::OwnedCpuPlacement, C::Cache) |
+            (D::OwnedMemoryPlacement, C::Memory | C::Cache) =>
+                Applicability::Unreviewed,
+            _ => Applicability::Irrelevant,
+        };
+    }
     let generated = matches!(workload, W::CpuInteger | W::CacheAccess | W::MemoryAccess
         | W::Wakeup | W::IpcEcho | W::Responsiveness);
     if !generated && workload != W::InferenceV6 {
@@ -367,4 +382,30 @@ mod tests {
             assert!(!plan.same_declared_scope(&other));
         }
     }
+    #[test]
+    fn merged_productivity_hypotheses_abstain_on_unreviewed_placement() {
+        for workload in [Workload::OfficeLayout, Workload::BrowserLayout,
+            Workload::BrowserImageDecode, Workload::DevelopmentCompileLink] {
+            let workers = factor(Dimension::OwnedWorkerCount, Component::Cpu);
+            let placement = factor(Dimension::OwnedCpuPlacement, Component::Cpu);
+            assert!(matches!(applicability(workers, workload), Applicability::Relevant(req)
+                if req.contains(&Requirement::IndependentSupervisor)
+                    && req.contains(&Requirement::ReversibleScope)));
+            assert!(matches!(applicability(placement, workload), Applicability::Relevant(_)));
+            assert_eq!(applicability(factor(Dimension::OwnedMemoryPlacement, Component::Memory), workload),
+                Applicability::Unreviewed);
+            assert_eq!(applicability(factor(Dimension::OwnedCpuPlacement, Component::Cache), workload),
+                Applicability::Unreviewed);
+            assert_eq!(applicability(factor(Dimension::InferenceThreads, Component::Cpu), workload),
+                Applicability::Irrelevant);
+            let mut s = study();
+            s.scope.workload = workload;
+            s.scope.metric = Metric::CompletionLatencyNs;
+            s.factors = vec![workers];
+            assert_eq!(s.clone().plan().unwrap().trials().len(), 8);
+            s.factors.push(factor(Dimension::OwnedMemoryPlacement, Component::Memory));
+            assert_eq!(s.plan(), Err(StudyError::Applicability));
+        }
+    }
+
 }
