@@ -61,6 +61,8 @@ pub struct ThermalObservation {
     pub storage_millidegrees_celsius: Option<i32>,
 }
 
+/// Host and accelerator power may describe overlapping measurement scopes;
+/// these values must not be added without an established measurement boundary.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct PowerObservation {
     pub host_milliwatts: Option<u64>,
@@ -319,6 +321,10 @@ mod tests {
     fn unverified_or_stale_mapping_never_establishes_accelerator_capacity() {
         let now = Instant::now();
         let mut s = snapshot(now);
+        s.selected_accelerator_memory = timed(now, AcceleratorMemory::Unverified);
+        let fresh_unverified = s.project_capacity(now, AGE, reserves(), MemoryPath::SelectedAccelerator);
+        assert_eq!(fresh_unverified.accelerator, AcceleratorBudget::Unknown);
+        assert_eq!(fresh_unverified.compare_memory(0, 0), CapacityComparison::Unknown);
         for value in [AcceleratorMemory::Unverified, AcceleratorMemory::UnifiedWithHost] {
             s.selected_accelerator_memory = timed(now, value);
             let p = s.project_capacity(now + AGE, AGE, reserves(), MemoryPath::SelectedAccelerator);
