@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-08",
+  "task": "S01.1",
+  "source_commit": "292d9323d0ea5fc4c71fef1196e90fc3576fbe5e",
+  "status": "done",
+  "summary": "Done proposal: merged source-linked threat/data-purpose inventory with trust boundaries, minimization matrix, residual risks and owners. Exact PR head, successful software/native/CodeQL and actual protected merge-group workflows verified; merge commit is in main. Documentation/source inspection only, no independent security/privacy review, physical or production claim. No formal score/register change.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/61",
+    "https://github.com/BaryonOS/Autoference/commit/292d9323d0ea5fc4c71fef1196e90fc3576fbe5e",
+    "https://github.com/BaryonOS/Autoference/blob/292d9323d0ea5fc4c71fef1196e90fc3576fbe5e/docs/architecture/security-threat-and-data-inventory.md",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48165341766",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48165341925",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48165341884",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48166211733",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48166211736",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48166211561"
+  ]
+}
