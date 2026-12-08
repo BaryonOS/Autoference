@@ -1,0 +1,140 @@
+"""CI-only cross-language test vectors from authoritative Python functions."""
+import copy
+import hashlib
+import json
+import pathlib
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT), str(ROOT / "tests")]
+import autotune
+import research_campaign
+import scheduling
+from catalog import CPU_NEUTRAL_GPU_FIELDS, baseline, norm, numeric_bounds, project_configuration, space
+from gguf import memory_estimate
+from hardware import G
+from knowledge_contract import local_exploration_key
+from research_campaign import measurement_identity, legacy_measurement_identity, identity_consistent
+from test_v011 import H, T
+from test_qwen4exp import fixture, VERSION, CTX
+from test_research_campaigns import manifest
+from test_validation_scheduling import trial, measurement
+
+
+def vectors():
+    model = fixture()
+    domain = space(H, T, model, memory_estimate(model, CTX, "q8_0", VERSION, H), 100 * G, None, CTX)
+    cpu = norm(baseline(domain, T), T)
+    meta = manifest("fixture")
+    cases = []
+
+    def add(name, m, c=cpu, s=domain, topo=T, objective="gen"):
+        try:
+            projected = project_configuration(c, s, topo)[0]
+        except (RuntimeError, ValueError):
+            projected = None
+        try:
+            key = local_exploration_key(m, c, s, topo, objective)
+        except (RuntimeError, ValueError):
+            key = None
+        cases.append(dict(name=name, meta=copy.deepcopy(m), config=copy.deepcopy(c), space=dict(s),
+                          bounds=numeric_bounds(s), topology=topo, objective=objective,
+                          v2=measurement_identity(m), v1=legacy_measurement_identity(m),
+                          consistent=identity_consistent(m), projected=projected, key=key))
+
+    add("baseline", meta)
+    alternate = copy.deepcopy(meta)
+    alternate["hardware"]["cpuinfo"] = "model name : Synthetic CPU\ncpu MHz : 4999\nflags : b a"
+    alternate["safe_gpu"] = None
+    add("volatile_clock_and_policy", alternate)
+    add("neutral_cpu_fields", meta, dict(cpu, **CPU_NEUTRAL_GPU_FIELDS))
+    add("nonneutral_cpu_field", meta, dict(cpu, cpu_moe=True))
+    add("unknown_field", meta, dict(cpu, unexpected=1))
+    add("different_objective", meta, objective="prefill")
+    changed = copy.deepcopy(meta)
+    changed["context"] *= 2
+    add("context_change", changed)
+    changed = copy.deepcopy(meta)
+    changed["platform_inventory"]["os_release"] = "Nederlandse test é 😀"
+    add("unicode_environment", changed)
+    changed = copy.deepcopy(meta)
+    changed["measurement_identity"] = legacy_measurement_identity(changed)
+    add("verified_legacy", changed)
+    changed["measurement_identity"]["signature"] = "0" * 64
+    add("tampered_legacy", changed)
+    changed = copy.deepcopy(meta)
+    changed.pop("initial_telemetry")
+    add("missing_evidence", changed)
+    card = dict(pci="0000:01:00.0", vendor="0x1002", device="0x731f", driver="amdgpu",
+                vram_total=8 * G, engine_device="Vulkan1", device_local_verified=True,
+                link_width="16", link_speed="16 GT/s")
+    gpu_meta = copy.deepcopy(meta)
+    gpu_meta["initial_telemetry"]["gpus"] = [card]
+    gpu_meta["safe_gpu"] = card
+    gpu_meta["discovered_gpu"] = card
+    gpu_topology = {"affinity": {"all": [0, 1, 2]}}
+    gpu_config = dict(affinity="all", threads=2, threads_batch=3, batch=128, ubatch=32,
+                      gpu_layers=1, kv_offload=True)
+    gpu_space = {k: [v] for k, v in gpu_config.items()}
+    add("hybrid", gpu_meta, gpu_config, gpu_space, gpu_topology)
+    changed = copy.deepcopy(gpu_meta)
+    changed["safe_gpu"] = None
+    add("transient_admission", changed, gpu_config, gpu_space, gpu_topology)
+    changed = copy.deepcopy(gpu_meta)
+    changed["discovered_gpu"] = dict(card, link_speed="2.5 GT/s")
+    add("different_link", changed, gpu_config, gpu_space, gpu_topology)
+    changed = copy.deepcopy(gpu_meta)
+    changed["discovered_gpu"] = None
+    add("missing_mapping", changed, gpu_config, gpu_space, gpu_topology)
+    values = [{}, {"z": "é😀", "a": "\n\x7f"}, [None, False, True, 0, -1, 2**64-1],
+              {"control": "\b\f\r\t", "quote": '"', "slash": "\\"}]
+    digests = []
+    for value in values:
+        canonical = json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False)
+        digests.append(dict(value=value, canonical=canonical, sha256=hashlib.sha256(canonical.encode()).hexdigest()))
+    qualification = []
+    reference = trial(1, cpu, phase="final", nquality=len(scheduling.QUALITY_NAMES))
+    candidate = trial(2, cpu, phase="final", nquality=len(scheduling.QUALITY_NAMES))
+
+    def check(name, row, ref=reference):
+        qualification.append(dict(name=name, candidate=copy.deepcopy(row), reference=copy.deepcopy(ref),
+            quality=autotune.quality_pass(row), screen=research_campaign.valid_screen_observation(row),
+            final=autotune.final_validation_pass(row, ref),
+            pair=autotune.final_validation_pass(ref, ref) and autotune.final_validation_pass(row, ref)))
+
+    check("valid_final", candidate)
+    for name, change in (
+        ("wrong_status", lambda r: r.update(status="unsafe")),
+        ("wrong_phase", lambda r: r.update(phase="screen")),
+        ("bad_key", lambda r: r.update(key="tampered")),
+        ("quality_missing", lambda r: r["data"]["quality"].pop()),
+        ("quality_duplicate", lambda r: r["data"]["quality"][-1].update(name=scheduling.QUALITY_NAMES[0])),
+        ("quality_failed", lambda r: r["data"]["quality"][0].update(status="fail")),
+        ("guard_cleanup", lambda r: r["data"]["guard"].update(cleanup_confirmed=False)),
+        ("guard_returncode", lambda r: r["data"]["guard"].update(watchdog_returncode=1)),
+        ("context_unverified", lambda r: r["data"]["evidence"].update(context_verified=False)),
+        ("runtime_mismatch", lambda r: r["data"]["evidence"].update(runtime_mismatches=["fixture"])),
+        ("token_count_wrong", lambda r: r["data"]["screen"][0].update(stream_token_count=63)),
+        ("screen_repeat_missing", lambda r: r["data"]["screen"].pop()),
+        ("screen_metric_tampered", lambda r: r["data"]["metrics"].update(gen=999)),
+        ("long_missing", lambda r: r["data"]["long"].pop()),
+        ("long_wrong_context", lambda r: r["data"]["long"].append(measurement(512))),
+        ("final_metric_tampered", lambda r: r["data"]["final_metrics"].update(gen=999)),
+        ("spread_tampered", lambda r: r["data"]["spread"].update(gen=[0,999])),
+    ):
+        changed = copy.deepcopy(candidate)
+        change(changed)
+        check(name, changed)
+    changed = copy.deepcopy(reference)
+    changed["data"]["quality"][0]["status"] = "fail"
+    check("bad_reference", candidate, changed)
+    changed = copy.deepcopy(reference)
+    changed["data"]["guard"]["cleanup_confirmed"] = False
+    check("reference_guard_failure", candidate, changed)
+    return dict(cases=cases, digests=digests, qualification=qualification)
+
+
+if __name__ == "__main__":
+    destination = pathlib.Path(sys.argv[1])
+    with destination.open("x", encoding="utf-8") as file:
+        json.dump(vectors(), file, allow_nan=False)

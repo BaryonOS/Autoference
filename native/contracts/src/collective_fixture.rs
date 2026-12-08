@@ -1,0 +1,87 @@
+//! Closed synthetic recommendation wire parser; not a collective identity,
+//! signature verifier, or permission to apply a configuration.
+use serde_json::Value;
+
+pub const SCHEMA: &str = "collective-hosted-fixture-v1";
+const FIELDS: [&str; 11] = [
+    "schema", "source", "production_eligible", "manifest", "artifact",
+    "configuration", "prediction", "lower", "upper", "distance",
+    "requires_local_authorization",
+];
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct FixtureRecommendation {
+    pub manifest: String,
+    pub artifact: String,
+    pub configuration: [f64; 6],
+    pub prediction: f64,
+    pub lower: f64,
+    pub upper: f64,
+    pub distance: f64,
+}
+fn digest(value: &Value) -> Option<String> {
+    let text=value.as_str()?;
+    (text.len()==64 && text.bytes().all(|c| c.is_ascii_digit()||(b'a'..=b'f').contains(&c)))
+        .then(||text.to_owned())
+}
+fn finite_nonnegative(value: &Value) -> Option<f64> {
+    let x=value.as_f64()?;
+    (x.is_finite() && x>=0.0).then_some(x)
+}
+impl FixtureRecommendation {
+    /// Structural fixture-only parsing. Signed bundle verification and fresh
+    /// local safety/quality checks are separate prerequisites; this type never
+    /// grants execution authority.
+    pub fn parse(bytes: &[u8]) -> Option<Self> {
+        if bytes.len()>4096 { return None; }
+        let value:Value=serde_json::from_slice(bytes).ok()?;
+        let obj=value.as_object()?;
+        if obj.len()!=FIELDS.len()||!FIELDS.iter().all(|k|obj.contains_key(*k))
+            || value["schema"].as_str()!=Some(SCHEMA)
+            || value["source"].as_str()!=Some("generated_fixture")
+            || value["production_eligible"].as_bool()!=Some(false)
+            || value["requires_local_authorization"].as_bool()!=Some(true) { return None; }
+        let features=value["configuration"].as_array()?;
+        if features.len()!=6 { return None; }
+        let mut configuration=[0.0;6];
+        for (index,v) in features.iter().enumerate() {
+            let x=finite_nonnegative(v)?;
+            if x>10000.0 {return None;}
+            configuration[index]=x;
+        }
+        let prediction=finite_nonnegative(&value["prediction"])?;
+        let lower=finite_nonnegative(&value["lower"])?;
+        let upper=finite_nonnegative(&value["upper"])?;
+        let distance=finite_nonnegative(&value["distance"])?;
+        if lower>prediction||prediction>upper {return None;}
+        Some(Self {manifest:digest(&value["manifest"])?,artifact:digest(&value["artifact"])?,
+            configuration,prediction,lower,upper,distance})
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+    #[test]
+    fn rejects_nonfixture_and_executable_or_malformed_fields() {
+        let good=json!({"schema":SCHEMA,"source":"generated_fixture","production_eligible":false,
+          "manifest":"a".repeat(64),"artifact":"b".repeat(64),"configuration":[4,30,15,2,0,1],
+          "prediction":10.0,"lower":8.0,"upper":12.0,"distance":0.2,"requires_local_authorization":true});
+        assert!(FixtureRecommendation::parse(&serde_json::to_vec(&good).unwrap()).is_some());
+        for (field,bad) in [("production_eligible",json!(true)),("requires_local_authorization",json!(false)),
+          ("source",json!("empirical")),("command",json!("disallowed")),("manifest",json!("bad")),("lower",json!(11))] {
+            let mut altered=good.clone(); altered[field]=bad;
+            assert!(FixtureRecommendation::parse(&serde_json::to_vec(&altered).unwrap()).is_none());
+        }
+    }
+    #[test]
+    fn consume_workerd_generated_wire_when_requested() {
+        if let Some(path)=std::env::var_os("AUTOFERENCE_FIXTURE_WIRE") {
+            let bytes=std::fs::read(path).expect("fixture wire output");
+            let parsed=FixtureRecommendation::parse(&bytes).expect("valid generated workerd recommendation");
+            assert!(parsed.upper>=parsed.prediction);
+            assert_eq!(parsed.configuration.len(),6);
+        }
+    }
+}

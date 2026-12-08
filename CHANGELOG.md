@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — closed collective development loop
+
+- Add a fixture-only HTTP service, D1-compatible migration and durable coordination ledger, canonical content-based claims and receipts, explicit repetition reasons, negative result retention and evidence invalidation.
+- Connect bounded Queue wake-ups, immutable dataset snapshots, automatic training eligibility, separate logical evaluation, signed immutable model publication, generation-guarded activation, quarantine and rollback.
+- Add strict fixture profile/recommendation retrieval, verified offline cache and withdrawal lifecycle, local Workerd integration, and native Rust wire parsing. Live participant collection, cloud migrations, production credentials and production training remain disabled.
+
 ## Unreleased — Essential native foundation (development)
 
 - Add a portable Rust core and restricted Tauri status-only development shell, with desktop compile checks.
