@@ -6,6 +6,7 @@ use std::{
     fs::{File, Metadata},
     os::unix::{ffi::OsStrExt, fs::MetadataExt},
     path::{Path, PathBuf},
+    time::Instant,
 };
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -58,12 +59,23 @@ fn open_confined(
     Ok(file)
 }
 
+// Cooperative freshness cutoff only: an in-progress kernel I/O operation
+// cannot be preempted by this check.
+fn check_age(started_at: Instant) -> Result<(), PathSelectionError> {
+    if started_at.elapsed() >= super::super::METADATA_MAX_AGE {
+        Err(PathSelectionError::Unavailable)
+    } else {
+        Ok(())
+    }
+}
+
 pub(super) fn scan(
     root: &File, max_entries: usize, max_depth: usize,
 ) -> Result<ModelTreeHint, PathSelectionError> {
     if max_entries == 0 || max_entries > 2048 || max_depth > 8 {
         return Err(PathSelectionError::InvalidSelection);
     }
+    let started_at = Instant::now();
     let root_stamp = DirectoryStamp::from_file(root)?;
     let root_filesystem = filesystem(root)?;
     let mut pending = vec![(PathBuf::new(), 0usize, root_stamp)];
@@ -71,6 +83,7 @@ pub(super) fn scan(
     let mut hint = ModelTreeHint::default();
 
     while let Some((relative, depth, expected)) = pending.pop() {
+        check_age(started_at)?;
         let file = match open_confined(root, &relative,
             OFlags::RDONLY | OFlags::DIRECTORY, root_filesystem) {
             Ok(file) => file,
@@ -87,6 +100,7 @@ pub(super) fn scan(
         let mut entries = Dir::read_from(&file).map_err(|_| PathSelectionError::Unavailable)?;
         let mut exhausted = false;
         while let Some(entry) = entries.read() {
+            check_age(started_at)?;
             let entry = match entry {
                 Ok(value) => value,
                 Err(_) => {
@@ -182,11 +196,13 @@ pub(super) fn scan(
     // traversal, not all possible concurrent filesystem races. No atomic
     // inventory, hard I/O timeout or immutable file identity is established.
     for (relative, expected) in inspected {
+        check_age(started_at)?;
         let file = open_confined(root, &relative,
             OFlags::PATH | OFlags::DIRECTORY, root_filesystem)?;
         if DirectoryStamp::from_file(&file)? != expected {
             return Err(PathSelectionError::Unavailable);
         }
     }
+    check_age(started_at)?;
     Ok(hint)
 }
