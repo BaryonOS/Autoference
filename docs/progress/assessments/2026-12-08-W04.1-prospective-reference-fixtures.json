@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-08",
+  "task": "W04.1",
+  "source_commit": "011dacc5e6d2d285375db40555df31e1ddb1d67a",
+  "status": "open",
+  "summary": "Independent prospective reference-only fixture slice permitted by delivery workflow while W01.1 #65 is queued; full W04.1 remains dependency-blocked/open. Thirteen vectors exercise existing canonical digest, expected hashes calculated with Python stdlib in local shell; actual repository Python and Rust test runs not yet verified. No production schema, canonical projection, empirical admission, metric qualification, physical evidence or formal acceptance. Coordinate F/C/O/R/L after W01.1 integration.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/011dacc5e6d2d285375db40555df31e1ddb1d67a/native/contracts/tests/fixtures/w04_1_scenario_identity.json",
+    "https://github.com/BaryonOS/Autoference/blob/011dacc5e6d2d285375db40555df31e1ddb1d67a/native/contracts/tests/w04_1_scenario_identity.rs",
+    "https://github.com/BaryonOS/Autoference/blob/011dacc5e6d2d285375db40555df31e1ddb1d67a/tests/test_w04_1_scenario_identity.py",
+    "https://github.com/BaryonOS/Autoference/blob/011dacc5e6d2d285375db40555df31e1ddb1d67a/docs/architecture/w04-1-scenario-reference-fixtures.md"
+  ]
+}
