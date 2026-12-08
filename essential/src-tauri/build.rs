@@ -10,6 +10,7 @@ fn main() {
                 "load_requirements",
                 "save_requirements",
                 "inspect_local_models",
+                "analyze_local_learning",
             ]),
         ),
     )
