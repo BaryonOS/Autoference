@@ -7,3 +7,7 @@ Branch: track-r/r06-1-external-runtime-boundaries. Pure portable policy module n
 Next: verify exact-head CI/review and protected queue, address actual failures. Coordinate eventual H/R trusted native integration after H05.1's remaining criteria and R01.1 scan evidence; no unmerged dependency treated as complete. R06.2 physical approval and execution gates remain. No production service, local inference or score change. Local cargo/rustc/gh unavailable; actual queue admission must be verified, never inferred from auto-merge. Keep #83 handover and assessments intact.
 
 Source implementation commit: ffcab15dc71ed91a4d979643f886608365b45128; append-only source assessment: docs/progress/assessments/2026-12-08-R06.1-external-authority-source.json. Exact-head CI and actual queue admission not yet verified.
+
+## Protected integration checkpoint
+
+#89 head 1925eea4cc4ccbd48f398a8979dadeec7418c838 passed native 48170868123, research 48170868093, CodeQL 48170868368; queue admission 22:04:02Z, merged 22:12:05Z as d1ec69080d9ef6881e1bba0ca4be854d8ba599a1. Merge-group native 48172280256, research 48172280327, expanded CodeQL 48172280308 all succeeded. External policy source blob b46cc570cf1f82665fb6944a90d86761aa96a196 matches main. H05.1's remaining trusted selection/acquisition and UI binding still block full R06.1; no production or physical claim. Append-only in-progress protected slice assessment added.

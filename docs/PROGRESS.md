@@ -4,8 +4,8 @@
 
 **Current score: 15/100 (15%).**
 
-Assessment: 2026-12-08 at source commit [41f533be](https://github.com/BaryonOS/Autoference/commit/41f533be04c0a4f432655798fac4174b726a566c).
-Rubric v2 is unchanged. Track F reconciliation only: F04.2 and F04.3 are proposed done and F04 accepted on merged implementation, exact-head and protected merge-group evidence (#51, #72, #86) and maintainer-authorized read-only live dry run 48169525897. The #72 expanded CodeQL group Rust upload failed after queue-ref removal; #86 subsequently passed all four language jobs at exact head and protected group under the nine-context ruleset. Optional automatic controller eligible-head traversal and live App enqueue remain unproven; no automation activation or physical, independent security, or production acceptance is inferred. Other tracks retain their previous states and weights; this is not a repository-wide reassessment.
+Assessment: 2026-12-08 at source commit [2d742a01](https://github.com/BaryonOS/Autoference/commit/2d742a013e5caaea47fac51316dc903b1c3d66d7).
+Rubric v2 is unchanged. Track S reconciliation only: S01.1 and S02.1 are proposed done on merged threat inventory and verified language/dependency controls (#61, #66, #70, #77, #94, #109). Historical failed Rust group report uploads remain recorded; corrected nine-context protection and #94 and #109 exact protected groups succeeded. All S gates remain open, including independent security/privacy/rights reviews and release disposition of the chrono INFO notice (#73). S01.2/S01.3 preparatory slices do not establish full task completion; C02.1/W01.1 remain open. No score, weight or other-track state change; prior F reconciliation remains intact.
 
 Fixed 100 weighted acceptance points for Autoference as the general-purpose autonomous distributed hardware/software optimization research platform, its immediately useful native Essential AI application, collective empirical knowledge lifecycle, multi-domain workload and adaptive-policy research, and a verified portable BaryonOS consumer interface/reference harness. Actual native BaryonOS integration, OS policy enforcement and per-device OS validation belong to the separate BaryonOS project and are explicitly not claimed by 100/100 here. No elapsed-effort percentage, universal hardware guarantee or security score. Permanent system-wide configuration and runtime OS policy enforcement are BaryonOS-exclusive. Autoference on third-party operating systems performs local AI optimization and authorized, bounded, reversible controlled experiments only; it must not become a persistent third-party system optimizer, scheduler replacement or general OS-service manager.
 
@@ -21,10 +21,10 @@ Accepted gates receive their full fixed weight; open gates receive zero. Impleme
 | C — Collective infrastructure and machine learning | 1 | 14 | 1/7 | 1/21 |
 | L — Collective application integration | 0 | 6 | 0/4 | 0/11 |
 | U — Orbitaal, onboarding and user experience | 1 | 5 | 1/4 | 1/9 |
-| S — Security, privacy and governance | 0 | 7 | 0/4 | 0/11 |
+| S — Security, privacy and governance | 0 | 7 | 0/4 | 2/11 |
 | P — Platform support, packages and maintainable releases | 1 | 4 | 1/4 | 1/19 |
 | W — General research engine, generated workloads and adaptive policy | 0 | 18 | 0/8 | 0/23 |
-| **Total** | **15** | **100** | **12/59** | **15/149** |
+| **Total** | **15** | **100** | **12/59** | **17/149** |
 
 ## Active and eligible next tasks
 
@@ -43,9 +43,8 @@ This is a derived queue, not a reservation. Reconcile live main, PRs and ownersh
 | O07.1 | O | code | ready | Reusable candidate selection and constrained objectives |
 | C02.1 | C | code | ready | Domain-neutral empirical envelope and inference extension |
 | L01.1 | L | code | ready | Native verified fixture client and trust boundary |
+| L03.1 | L | code | ready | Versioned participation and withdrawal UX contract |
 | U02.1 | U | code | ready | Guided goal and device onboarding |
-| S01.1 | S | code | ready | Threat and data-purpose inventory |
-| S02.1 | S | code | ready | Language-complete static and dependency controls |
 | P02.1 | P | code | ready | Reproducible release and installation pipeline |
 | W01.1 | W | code | ready | General workload registry and scenario grammar |
 

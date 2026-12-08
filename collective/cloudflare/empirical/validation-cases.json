@@ -745,6 +745,285 @@
         ]
       },
       "remove": []
+    },
+    {
+      "name": "v6-combined-paired-components",
+      "base": 3,
+      "accepted": true,
+      "set": {
+        "context.workload.objective": "inference-combined-screen-max-v1",
+        "attempt.metric": {
+          "kind": "v6-cold-screen-rate-pair-v1",
+          "samples": 3,
+          "decode": {
+            "unit": "generated_tokens_per_second_milli",
+            "value": 32123,
+            "uncertainty": 200
+          },
+          "prefill": {
+            "unit": "prompt_tokens_per_second_milli",
+            "value": 550000,
+            "uncertainty": null
+          }
+        }
+      },
+      "remove": [],
+      "same_context": false,
+      "same_cell": false
+    },
+    {
+      "name": "v6-combined-scalar-refused",
+      "base": 3,
+      "accepted": false,
+      "set": {
+        "context.workload.objective": "inference-combined-screen-max-v1"
+      },
+      "remove": []
+    },
+    {
+      "name": "combined-narrow-preview-refused",
+      "base": 1,
+      "accepted": false,
+      "set": {
+        "context.workload.objective": "inference-combined-screen-max-v1",
+        "attempt.metric": {
+          "kind": "v6-cold-screen-rate-pair-v1",
+          "samples": 3,
+          "decode": {
+            "unit": "generated_tokens_per_second_milli",
+            "value": 32123,
+            "uncertainty": 200
+          },
+          "prefill": {
+            "unit": "prompt_tokens_per_second_milli",
+            "value": 550000,
+            "uncertainty": null
+          }
+        }
+      },
+      "remove": []
+    },
+    {
+      "name": "paired-rate-decode-only-refused",
+      "base": 3,
+      "accepted": false,
+      "set": {
+        "attempt.metric": {
+          "kind": "v6-cold-screen-rate-pair-v1",
+          "samples": 3,
+          "decode": {
+            "unit": "generated_tokens_per_second_milli",
+            "value": 32123,
+            "uncertainty": 200
+          },
+          "prefill": {
+            "unit": "prompt_tokens_per_second_milli",
+            "value": 550000,
+            "uncertainty": null
+          }
+        }
+      },
+      "remove": []
+    },
+    {
+      "name": "combined-cpu-refused",
+      "base": 0,
+      "accepted": false,
+      "set": {
+        "context.workload.objective": "inference-combined-screen-max-v1",
+        "attempt.metric": {
+          "kind": "v6-cold-screen-rate-pair-v1",
+          "samples": 3,
+          "decode": {
+            "unit": "generated_tokens_per_second_milli",
+            "value": 32123,
+            "uncertainty": 200
+          },
+          "prefill": {
+            "unit": "prompt_tokens_per_second_milli",
+            "value": 550000,
+            "uncertainty": null
+          }
+        }
+      },
+      "remove": []
+    },
+    {
+      "name": "combined-missing-prefill",
+      "base": 3,
+      "accepted": false,
+      "set": {
+        "context.workload.objective": "inference-combined-screen-max-v1",
+        "attempt.metric": {
+          "kind": "v6-cold-screen-rate-pair-v1",
+          "samples": 3,
+          "decode": {
+            "unit": "generated_tokens_per_second_milli",
+            "value": 32123,
+            "uncertainty": 200
+          }
+        }
+      },
+      "remove": []
+    },
+    {
+      "name": "combined-swapped-unit",
+      "base": 3,
+      "accepted": false,
+      "set": {
+        "context.workload.objective": "inference-combined-screen-max-v1",
+        "attempt.metric": {
+          "kind": "v6-cold-screen-rate-pair-v1",
+          "samples": 3,
+          "decode": {
+            "unit": "prompt_tokens_per_second_milli",
+            "value": 32123,
+            "uncertainty": 200
+          },
+          "prefill": {
+            "unit": "prompt_tokens_per_second_milli",
+            "value": 550000,
+            "uncertainty": null
+          }
+        }
+      },
+      "remove": []
+    },
+    {
+      "name": "combined-zero-component",
+      "base": 3,
+      "accepted": false,
+      "set": {
+        "context.workload.objective": "inference-combined-screen-max-v1",
+        "attempt.metric": {
+          "kind": "v6-cold-screen-rate-pair-v1",
+          "samples": 3,
+          "decode": {
+            "unit": "generated_tokens_per_second_milli",
+            "value": 32123,
+            "uncertainty": 200
+          },
+          "prefill": {
+            "unit": "prompt_tokens_per_second_milli",
+            "value": 0,
+            "uncertainty": null
+          }
+        }
+      },
+      "remove": []
+    },
+    {
+      "name": "combined-fractional-sample-count",
+      "base": 3,
+      "accepted": false,
+      "set": {
+        "context.workload.objective": "inference-combined-screen-max-v1",
+        "attempt.metric": {
+          "kind": "v6-cold-screen-rate-pair-v1",
+          "samples": 1.5,
+          "decode": {
+            "unit": "generated_tokens_per_second_milli",
+            "value": 32123,
+            "uncertainty": 200
+          },
+          "prefill": {
+            "unit": "prompt_tokens_per_second_milli",
+            "value": 550000,
+            "uncertainty": null
+          }
+        }
+      },
+      "remove": []
+    },
+    {
+      "name": "combined-foreign-score-refused",
+      "base": 3,
+      "accepted": false,
+      "set": {
+        "context.workload.objective": "inference-combined-screen-max-v1",
+        "attempt.metric": {
+          "kind": "v6-cold-screen-rate-pair-v1",
+          "samples": 3,
+          "decode": {
+            "unit": "generated_tokens_per_second_milli",
+            "value": 32123,
+            "uncertainty": 200
+          },
+          "prefill": {
+            "unit": "prompt_tokens_per_second_milli",
+            "value": 550000,
+            "uncertainty": null
+          },
+          "combined_score": 132920
+        }
+      },
+      "remove": []
+    },
+    {
+      "name": "combined-component-sample-count-refused",
+      "base": 3,
+      "accepted": false,
+      "set": {
+        "context.workload.objective": "inference-combined-screen-max-v1",
+        "attempt.metric": {
+          "kind": "v6-cold-screen-rate-pair-v1",
+          "samples": 3,
+          "decode": {
+            "unit": "generated_tokens_per_second_milli",
+            "value": 32123,
+            "uncertainty": 200
+          },
+          "prefill": {
+            "unit": "prompt_tokens_per_second_milli",
+            "value": 550000,
+            "uncertainty": null,
+            "samples": 2
+          }
+        }
+      },
+      "remove": []
+    },
+    {
+      "name": "combined-final-claim-refused",
+      "base": 3,
+      "accepted": false,
+      "set": {
+        "context.workload.objective": "inference-combined-screen-max-v1",
+        "attempt.metric": {
+          "kind": "v6-cold-screen-rate-pair-v1",
+          "samples": 3,
+          "decode": {
+            "unit": "generated_tokens_per_second_milli",
+            "value": 32123,
+            "uncertainty": 200
+          },
+          "prefill": {
+            "unit": "prompt_tokens_per_second_milli",
+            "value": 550000,
+            "uncertainty": null
+          }
+        },
+        "attempt.status": "qualified",
+        "attempt.quality": "passed"
+      },
+      "remove": []
+    },
+    {
+      "name": "combined-aborted-without-performance",
+      "base": 3,
+      "accepted": true,
+      "set": {
+        "context.workload.objective": "inference-combined-screen-max-v1",
+        "attempt.status": "aborted",
+        "attempt.reason": "deadline",
+        "attempt.metric": null,
+        "attempt.occupancy": null,
+        "attempt.quality": "unknown",
+        "attempt.safety": "unknown"
+      },
+      "remove": [],
+      "same_context": false,
+      "same_cell": false
     }
   ]
 }

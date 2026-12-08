@@ -642,7 +642,7 @@ Ownership: Native Rust application-side collective client; shared versioned cont
 
 #### L03.1 — Versioned participation and withdrawal UX contract
 
-- State: waiting; mode: code; wave: 2; prerequisites: S01.1.
+- State: ready; mode: code; wave: 2; prerequisites: S01.1.
 - Deliver: Implement offline native authorization/terms state, explicit preview, version changes, withdrawal and local asset preservation; no permanent nonparticipating official mode and no current enforcement.
 - Accept when: State transition tests for decline, revoke, expiry, outage, in-flight request and preserved incumbent; no actual upload before approval.
 
@@ -747,9 +747,10 @@ Ownership: Threat model, data minimization, security checks and independent lega
 
 #### S01.1 — Threat and data-purpose inventory
 
-- State: ready; mode: code; wave: 1; prerequisites: F02.1, C01.1.
+- State: done; mode: code; wave: 1; prerequisites: F02.1, C01.1.
 - Deliver: Review native IPC/runtime/file ownership, update chain, external services, abuse/poisoning, rare hardware fingerprinting and data flows; specify prohibited fields and trust boundaries.
 - Accept when: Source-linked threat model, minimization matrix, residual risks and owners; no device ID, user behavior, prompts or raw private paths.
+- Evidence: https://github.com/BaryonOS/Autoference/pull/61 https://github.com/BaryonOS/Autoference/commit/292d9323d0ea5fc4c71fef1196e90fc3576fbe5e https://github.com/BaryonOS/Autoference/blob/292d9323d0ea5fc4c71fef1196e90fc3576fbe5e/docs/architecture/security-threat-and-data-inventory.md https://github.com/BaryonOS/Autoference/actions/runs/48165341766 https://github.com/BaryonOS/Autoference/actions/runs/48165341925 https://github.com/BaryonOS/Autoference/actions/runs/48165341884 https://github.com/BaryonOS/Autoference/actions/runs/48166211733 https://github.com/BaryonOS/Autoference/actions/runs/48166211736 https://github.com/BaryonOS/Autoference/actions/runs/48166211561
 
 #### S01.2 — Privacy projection and withdrawal policy
 
@@ -767,9 +768,10 @@ Ownership: Threat model, data minimization, security checks and independent lega
 
 #### S02.1 — Language-complete static and dependency controls
 
-- State: ready; mode: code; wave: 1; prerequisites: F03.1.
+- State: done; mode: code; wave: 1; prerequisites: F03.1.
 - Deliver: Extend existing security checks to Rust, TypeScript and JavaScript with supported CodeQL or equivalent tooling, lock/SBOM/license and fuzzing strategy; keep existing Python/Actions checks.
 - Accept when: Current CI evidence per language, dependency audit and negative test coverage; no unsupported CodeQL language assumption or invented scan result.
+- Evidence: https://github.com/BaryonOS/Autoference/pull/66 https://github.com/BaryonOS/Autoference/pull/70 https://github.com/BaryonOS/Autoference/pull/94 https://github.com/BaryonOS/Autoference/commit/1839889538b8186f509bb68b6f8336192849241c https://github.com/BaryonOS/Autoference/actions/runs/48170040844 https://github.com/BaryonOS/Autoference/actions/runs/48167244199 https://github.com/BaryonOS/Autoference/actions/runs/48172948281 https://github.com/BaryonOS/Autoference/actions/runs/48172948676 https://github.com/BaryonOS/Autoference/actions/runs/48174426064 https://github.com/BaryonOS/Autoference/actions/runs/48174425947 https://github.com/BaryonOS/Autoference/actions/runs/48174426112
 
 #### S02.2 — Independent technical security and safety audit
 

@@ -158,7 +158,7 @@ impl PinnedModelManifest {
         {
             return Err(StageError::InsufficientStorage);
         }
-        Ok(AuthorizedModelTransfer { manifest: self })
+        Ok(AuthorizedModelTransfer { manifest: self, reserve_bytes: storage.reserve_bytes })
     }
 }
 
@@ -169,7 +169,7 @@ pub struct StorageBudget {
     pub authorized_additional_bytes: u64,
 }
 
-pub struct AuthorizedModelTransfer { manifest: PinnedModelManifest }
+pub struct AuthorizedModelTransfer { manifest: PinnedModelManifest, reserve_bytes: u64 }
 
 /// A single-use ticket for one artifact of the explicitly approved revision.
 pub struct ArtifactTicket {
@@ -177,6 +177,7 @@ pub struct ArtifactTicket {
     repository: String,
     revision: String,
     spec: ArtifactSpec,
+    reserve_bytes: u64,
 }
 impl AuthorizedModelTransfer {
     pub fn into_tickets(self) -> Vec<ArtifactTicket> {
@@ -184,6 +185,7 @@ impl AuthorizedModelTransfer {
         let PinnedModelManifest { repository, revision, parts, .. } = self.manifest;
         parts.into_iter().map(|spec| ArtifactTicket {
             plan_sha256: plan_sha256.clone(), repository: repository.clone(), revision: revision.clone(), spec,
+            reserve_bytes: self.reserve_bytes,
         }).collect()
     }
 }
@@ -192,6 +194,9 @@ impl ArtifactTicket {
     pub fn repository(&self) -> &str { &self.repository }
     pub fn revision(&self) -> &str { &self.revision }
     pub fn spec(&self) -> &ArtifactSpec { &self.spec }
+    /// The separately approved free-space floor persists with this ticket.
+    /// This is a policy input, never a current capacity observation.
+    pub fn reserve_bytes(&self) -> u64 { self.reserve_bytes }
 }
 
 /// A resume checkpoint is an expected local staging record, not a remote

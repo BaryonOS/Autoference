@@ -3,7 +3,7 @@
   "preview_schema": "collective-empirical-preview-v1",
   "status": "unapproved_review_only",
   "transmission_authorized": false,
-  "source_commit": "ae7effad4a8c80a7e7c317d720fd130ebbd9d316",
+  "source_commit": "7beb79b97baf9007f100fccf814d5bc89291a5b3",
   "groups": [
     {
       "id": "structure",
@@ -11,6 +11,8 @@
       "paths": [
         "attempt",
         "attempt.metric",
+        "attempt.metric.decode",
+        "attempt.metric.prefill",
         "attempt.occupancy",
         "context",
         "context.environment",
@@ -109,7 +111,7 @@
     },
     {
       "id": "coded_outcome_joint_risk",
-      "purpose": "Scientific outcome, scoped replication and metric/occupancy evidence. Exact values, repeated attempts and release differencing can link records; preserve unmeasured/aborted/invalid distinctions and do not infer independent devices.",
+      "purpose": "Scientific outcome, scoped replication and metric/occupancy evidence. Exact values, repeated attempts and release differencing can link records; preserve unmeasured/aborted/invalid distinctions and do not infer independent devices. Paired v6 prefill/decode rates share the sample count; retain measured values and separately reported or absent uncertainty, never invent a combined score. Joint rates and their uncertainty can increase fingerprinting and linkage risk; no field is approved for export.",
       "paths": [
         "attempt.ordinal",
         "attempt.purpose",
@@ -117,6 +119,13 @@
         "attempt.reason",
         "attempt.safety",
         "attempt.status",
+        "attempt.metric.kind",
+        "attempt.metric.decode.unit",
+        "attempt.metric.decode.value",
+        "attempt.metric.decode.uncertainty",
+        "attempt.metric.prefill.unit",
+        "attempt.metric.prefill.value",
+        "attempt.metric.prefill.uncertainty",
         "attempt.metric.samples",
         "attempt.metric.uncertainty",
         "attempt.metric.unit",
