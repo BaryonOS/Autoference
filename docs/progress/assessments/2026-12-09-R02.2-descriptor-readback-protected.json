@@ -1,0 +1,22 @@
+{
+  "date": "2026-12-09",
+  "task": "R02.2",
+  "source_commit": "26774e6ad1b22bc16765288415007456bae75d3f",
+  "status": "in_progress",
+  "summary": "Exact #141 head passed native, research, expanded CodeQL, collective staging and unsigned development packaging PR workflows; admitted 2026-12-08T23:10:13Z, merged 23:25:01Z. All three group workflows succeeded; no unresolved review threads observed. Linux job 147889792172 explicitly passed six retained-descriptor tests (non-cgroup refusal, bounded fields/link rejection, cancellation/expiry/removal, replaced directory name, fixed readback, unstable scope/limits). Native matrix succeeded. scope.rs blob identical on head, integration and inspected main 6a6085dac59801318250c9a41ba43b7d08834bd5. Ordinary-directory software fixtures, not physical cgroup enforcement or ownership. R02.2 remains in progress.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/141",
+    "https://github.com/BaryonOS/Autoference/commit/26774e6ad1b22bc16765288415007456bae75d3f",
+    "https://github.com/BaryonOS/Autoference/blob/9b65f6c90ec5d3371bf60b49be42428d1bbce6c9/native/core/src/supervision/linux_limits/scope.rs",
+    "https://github.com/BaryonOS/Autoference/blob/26774e6ad1b22bc16765288415007456bae75d3f/native/core/src/supervision/linux_limits/scope.rs",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48182759055",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48182758964",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48182759180",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48182759240",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48182759134",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48185024194",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48185024195",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48185024420",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48182758964/job/147889792172"
+  ]
+}
