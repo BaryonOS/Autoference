@@ -15,6 +15,12 @@ The distributed utility/knowledge-generation strategy is analogous to the mainta
 
 The future official application is intended to be free of monetary payment through informed reciprocal participation, not a permanent nonparticipating optimization edition. Following reviewed lawful activation, eligible novel and scientifically valid negative results are automatically contributed within approved scope without per-experiment upload prompts. Authorization of compute remains separately bounded. No quotas, forced redundant experiments, advertisements, data sales, artificial degradation or permanent device IDs. Existing MIT recipients, offline resilience, withdrawal and local assets remain protected; no licence transition, access restriction, collection or live training is authorized here. ADR-004/CR-001 control conflicts and legal/ethical/security/privacy gates.
 
+## BaryonOS-exclusive system optimization
+
+Permanent product boundary: Autoference on existing operating systems provides portable research, autonomous generated experiments, component-level discovery, collective contributions and direct local AI optimization, including validated AI inference profiles. Supported settings may be changed only for specifically authorized, bounded, temporary, reversible controlled experiments, with independent safety and verified restoration. Autoference must not become a general-purpose persistent third-party OS optimization controller, system-wide adaptive configuration service, scheduler replacement, OS-service manager or continuous third-party OS policy enforcer. This is a strategic and architectural exclusion, not deferred implementation. Full autonomous system configuration and continuous adaptive OS policy enforcement are exclusively native BaryonOS functionality, through its kernel, drivers, system services and capability-controlled interfaces, with independent per-domain validation. Autoference may provide portable, declarative predictive knowledge and a bounded reference consumer/harness, never native BaryonOS actuation or third-party persistent policy control.
+
+Comprehensive optimization of third-party OS internals would introduce excessive platform-specific complexity, permissions, compatibility and maintenance risk. Concentrate portability on scientific workloads, component intelligence, direct local AI optimization and verified knowledge exchange. The four responsibilities are distinct: Autoference experimentation and local AI; Collective Hardware Knowledge (empirical results and relationships); Collective Machine Learning (validated predictive intelligence); BaryonOS Adaptive Engine (native autonomous system configuration and adaptation). Neither the research engine nor a signed predictor grants persistent OS authority.
+
 ## Architecture and ownership
 
 | Layer | Authority and role |
@@ -22,7 +28,8 @@ The future official application is intended to be free of monetary payment throu
 | Essential (U/M/L) | Native consumer experience, model management, approved local research controls and transport; no scientific or remote execution authority |
 | Shared research core (W/O/F) | Domain-neutral workload registry, experiment identity, conditional parameter applicability, reusable search/qualification/store primitives, generated scenario planning |
 | Hardware and supervision (H/R) | Measured/reported capabilities, transient resource envelopes and independent owned-workload enforcement; AI runtime adapters are domain-specific |
-| Collective knowledge and training (C) | Existing backend and storage, eligibility, cumulative observations, conditional component knowledge, independent evaluation and signed publication |
+| Collective Hardware Knowledge (C) | Existing backend/storage, eligible cumulative empirical results, conditional component effects, interactions and qualified profiles |
+| Collective Machine Learning (C) | Versioned feature/training pipelines, separate evaluation, calibrated predictive models and signed publication; no execution authority |
 | Portable prediction and policy interface (W/L) | Versioned declarative offline snapshots/reference consumer, compatibility, uncertainty, invalidation; no executable recommendations |
 | Future BaryonOS native consumer | Independently authorized and validated OS-native controller and capability-mediated actuation; separate repository and acceptance responsibility |
 
