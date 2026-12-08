@@ -2,6 +2,8 @@
 #![forbid(unsafe_code)]
 use serde_json::{json, Value};
 
+pub mod model_staging;
+
 const MAX_MODELS: usize = 256;
 const MAX_BODY: usize = 2 * 1024 * 1024;
 
