@@ -1,0 +1,19 @@
+{
+  "date": "2026-12-09",
+  "task": "L01.1",
+  "source_commit": "11f365e58f3a92950eeea54c13e283b6076286c9",
+  "status": "in_progress",
+  "summary": "PR #142 actually merged via protected queue at 23:54:38Z, after initial group inventory mismatch and GitHub-regenerated all-nine-green group. Current main ancestry and L-only nine-path group diff verified; C publisher blobs already integrated. Historical exact-head staging actual legacy and timed Workerd passed 13 Rust tests. Current package path policy is broader than old head, so do not equate older CI with current package proof. Follow-up implements bounded caller-opened local fixture file input, removes unbounded smoke-test read and exercises actual Workerd files, no new path authority/dependencies/transport service. New tests authored and require fresh exact-head staging/native/software/CodeQL and current package matrix. No formal task/gate/score acceptance or live authority.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/142",
+    "https://github.com/BaryonOS/Autoference/commit/11f365e58f3a92950eeea54c13e283b6076286c9",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48185317647",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48185317623",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48185317547",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48185317605",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48188847973",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48189873561",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48189873679",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48189873686"
+  ]
+}
