@@ -124,7 +124,7 @@ def reassemble(source, root, epoch):
     set_stage_times(stage, epoch)
     candidate = root / "candidate.deb"
     run_dpkg(["--root-owner-group", "--deb-format=2.0", "--uniform-compression",
-              "--compression=gzip", "--compression-level=9", "--threads-max=1",
+              "-Zgzip", "-z9", "--threads-max=1",
               "--build", stage, candidate], epoch)
     after_hash, after_inventory, timestamps = inspect(candidate, root / "after", epoch)
     if after_inventory != before_inventory:

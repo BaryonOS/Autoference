@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-08",
+  "task": "P02.1",
+  "source_commit": "fd46e53386bc5a59039f8a8507bf7a183a20bb9d",
+  "status": "in_progress",
+  "summary": "Initial #146 exact-head Ubuntu software CI failed during dpkg-deb candidate construction (exit 2; stderr suppressed). Use documented compatible -Zgzip and -z9 options, preserving the original assembly policy. Five corrected local unprivileged tests passed; fresh CI required. #132 admitted to the protected queue; genuine package-helper path-coverage finding remains open for coordinated F/P correction.",
+  "evidence": [
+    "tools/essential_package_reassembly.py",
+    "docs/development/platform-package-reassembly-handover.md",
+    "https://github.com/BaryonOS/Autoference/pull/146",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48183571887",
+    "https://github.com/BaryonOS/Autoference/pull/132"
+  ]
+}
