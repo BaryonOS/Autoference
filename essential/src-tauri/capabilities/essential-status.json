@@ -1,12 +1,16 @@
 {
   "identifier": "essential-status",
-  "description": "Read-only application status, local incumbent inventory and bounded runtime hints.",
+  "description": "Bounded local inventory and explicit finite local application preferences; no inference or transmission.",
   "windows": [
     "main"
   ],
   "permissions": [
     "allow-application-status",
     "allow-local-knowledge-summary",
-    "allow-local-runtime-inventory"
+    "allow-local-runtime-inventory",
+    "allow-hardware-inventory",
+    "allow-model-cache-inventory",
+    "allow-load-requirements",
+    "allow-save-requirements"
   ]
 }

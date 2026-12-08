@@ -2,6 +2,8 @@
 //! Stored incumbents are not evidence of present compatibility or activation.
 #![forbid(unsafe_code)]
 
+pub mod preferences;
+
 use rusqlite::{Connection, OpenFlags};
 use std::io::ErrorKind;
 use std::path::Path;

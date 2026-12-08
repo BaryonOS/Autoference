@@ -7,3 +7,4 @@ publish = false
 
 [dependencies]
 rusqlite = { version = "=0.43.0", features = ["bundled", "hooks"] }
+autoference-core = { path = "../core" }

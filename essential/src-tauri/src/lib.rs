@@ -97,10 +97,97 @@ async fn local_runtime_inventory() -> Value {
     }
 }
 
+#[tauri::command]
+async fn hardware_inventory() -> Value {
+    match tauri::async_runtime::spawn_blocking(autoference_core::hardware::inspect).await {
+        Ok(info) => {
+            #[cfg(debug_assertions)]
+            if std::env::var_os("AUTOFERENCE_STARTUP_PROBE").as_deref() == Some(std::ffi::OsStr::new("1")) {
+                eprintln!("essential-hardware-ipc:{}", info.source);
+            }
+            json!({
+                "schema": "essential-hardware-v1",
+                "source": info.source,
+                "capabilities": {
+                    "cpu_models": info.cpu_models, "logical_cpus": info.logical_cpus,
+                    "physical_cores": info.physical_cores, "ram_total_bytes": info.ram_total_bytes,
+                    "gpu_state": info.gpu_state,
+                    "gpus": info.gpus.iter().map(|g| json!({
+                        "vendor": g.vendor, "model": g.model, "dedicated_memory_bytes": g.dedicated_memory_bytes
+                    })).collect::<Vec<_>>(),
+                },
+                "resources": {
+                    "ram_available_bytes": info.ram_available_bytes,
+                    "gpu_used_dedicated_memory_bytes": info.gpus.iter().map(|g| g.used_dedicated_memory_bytes).collect::<Vec<_>>(),
+                    "admission": "unknown"
+                }
+            })
+        }
+        Err(_) => json!({"schema":"essential-hardware-v1","source":"unavailable"}),
+    }
+}
+
+#[tauri::command]
+async fn model_cache_inventory(app: tauri::AppHandle) -> Value {
+    let hints = match app.path().home_dir() {
+        Ok(home) => tauri::async_runtime::spawn_blocking(move || autoference_core::model_cache::inventory(&home)).await.unwrap_or_default(),
+        Err(_) => Vec::new(),
+    };
+    json!({"schema":"essential-model-cache-v1",
+        "scope": if hints.is_empty() {"unavailable"} else {"default_desktop_cache_hints"},
+        "hints":hints.iter().map(|h| json!({
+            "provider":h.provider,"state":h.state,"entries":h.entries,"truncated":h.truncated
+        })).collect::<Vec<_>>()})
+}
+
+fn needs_json(result: autoference_storage::preferences::Load) -> Value {
+    use autoference_storage::preferences::Load;
+    let (state, requirements) = match result {
+        Load::Missing => ("missing", Value::Null),
+        Load::Unavailable => ("unavailable", Value::Null),
+        Load::Loaded(needs) => ("loaded", json!({
+            "task": needs.task, "language": needs.language, "priority": needs.priority,
+            "modality": needs.modality, "storage": needs.storage, "responsiveness": needs.responsiveness,
+        })),
+    };
+    json!({"schema":"essential-requirements-v1","state":state,"requirements":requirements})
+}
+
+fn preferences_path(app: &tauri::AppHandle) -> Option<std::path::PathBuf> {
+    app.path().app_config_dir().ok().map(|p|p.join("preferences-v1.sqlite3"))
+}
+
+#[tauri::command]
+async fn load_requirements(app: tauri::AppHandle) -> Value {
+    use autoference_storage::preferences::Load;
+    let result = match preferences_path(&app) {
+        Some(path) => tauri::async_runtime::spawn_blocking(move || autoference_storage::preferences::load(&path))
+            .await.unwrap_or(Load::Unavailable),
+        None => Load::Unavailable,
+    };
+    needs_json(result)
+}
+
+#[tauri::command]
+async fn save_requirements(app: tauri::AppHandle, request: Value) -> Result<Value, &'static str> {
+    use autoference_core::requirements::{Requirements,FIELDS};
+    let fields = request.as_object().filter(|v|v.len()==FIELDS.len()).ok_or("invalid_preferences")?;
+    let mut values = [""; 6];
+    for (i,key) in FIELDS.iter().enumerate() {
+        values[i] = fields.get(*key).and_then(Value::as_str).ok_or("invalid_preferences")?;
+    }
+    let needs = Requirements::parse(values).ok_or("invalid_preferences")?;
+    let path = preferences_path(&app).ok_or("preferences_unavailable")?;
+    tauri::async_runtime::spawn_blocking(move || {
+        autoference_storage::preferences::save(&path,&needs).map_err(|_|"preferences_unavailable")?;
+        Ok(needs_json(autoference_storage::preferences::Load::Loaded(needs)))
+    }).await.map_err(|_|"preferences_unavailable")?
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![application_status, local_knowledge_summary, local_runtime_inventory])
+        .invoke_handler(tauri::generate_handler![application_status, local_knowledge_summary, local_runtime_inventory, hardware_inventory, model_cache_inventory, load_requirements, save_requirements])
         .run(tauri::generate_context!())
         .expect("Autoference Essential startup failed");
 }

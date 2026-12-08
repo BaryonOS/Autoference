@@ -5,6 +5,10 @@ fn main() {
                 "application_status",
                 "local_knowledge_summary",
                 "local_runtime_inventory",
+                "hardware_inventory",
+                "model_cache_inventory",
+                "load_requirements",
+                "save_requirements",
             ]),
         ),
     )
