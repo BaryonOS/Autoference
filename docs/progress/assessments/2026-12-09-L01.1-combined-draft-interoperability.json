@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-09",
+  "task": "L01.1",
+  "source_commit": "c1ce211264392d986f54d501f88c3dc3e6e97ad6",
+  "status": "in_progress",
+  "summary": "Draft-only combined native/Workerd test stack: exact C #143 source blobs and existing L source, disjoint paths and merge-base equality checked against current main. C issuer and native freshness dependencies not treated as merged. Prior staging missing-export failure retained; combined tests pending. No production trust, physical evidence, acceptance or score change.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/142",
+    "https://github.com/BaryonOS/Autoference/pull/143",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48183526779",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48182954901",
+    "https://github.com/BaryonOS/Autoference/commit/c1ce211264392d986f54d501f88c3dc3e6e97ad6"
+  ]
+}
