@@ -1,6 +1,7 @@
 //! GR-P1 prospective component applicability and bounded factorial designs.
 //! No actuation, selection authority, empirical admission or causal conclusion.
 use super::{mix, DeclaredEnvironment, Metric, Workload, SCENARIO_VERSION};
+use crate::research_selection::Direction;
 
 pub const MAX_FACTORS: usize = 3;
 pub const MAX_ATTEMPTS: u64 = 256;
@@ -72,12 +73,12 @@ pub fn applicability(factor: Factor, workload: Workload) -> Applicability {
     use Component as C;
     use Dimension as D;
     use Workload as W;
-    // W05.1's headless compute proxies have explicit CPU hypotheses.
-    // Memory/cache placement is not assumed irrelevant merely because the
-    // initial generated units are small; leave it unreviewed until a study
-    // establishes an applicable placement definition.
+    // The W05.1/W05.2 headless compute proxies have explicit CPU hypotheses.
+    // Cache and memory placement remain unreviewed, not permanently excluded
+    // because generated units are small. No native GPU/media support is inferred.
     if matches!(workload, W::OfficeLayout | W::BrowserLayout
-        | W::BrowserImageDecode | W::DevelopmentCompileLink) {
+        | W::BrowserImageDecode | W::DevelopmentCompileLink)
+        || workload.media_proxy().is_some() {
         return match (factor.dimension, factor.component) {
             (D::OwnedWorkerCount | D::OwnedCpuPlacement, C::Cpu) =>
                 Applicability::Relevant(OWNED),
@@ -192,6 +193,90 @@ pub struct StudyPlan {
     declared_total: Cost,
 }
 
+/// Prospective control declarations only; none is evidence that a condition
+/// was satisfied or that an actual run may proceed.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Confounder {
+    GeneratedInput,
+    Environment,
+    WarmupCooldown,
+    Carryover,
+    Interference,
+    ThermalState,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ControlMethod {
+    FixedWithinBlock,
+    PredeclaredBlocking,
+    StopOrCensorAndRetain,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct Control {
+    pub confounder: Confounder,
+    pub method: ControlMethod,
+}
+
+const REQUIRED_CONFOUNDERS: [Confounder; 6] = [
+    Confounder::GeneratedInput, Confounder::Environment, Confounder::WarmupCooldown,
+    Confounder::Carryover, Confounder::Interference, Confounder::ThermalState,
+];
+
+fn valid_controls(controls: &[Control]) -> bool {
+    if controls.len() != REQUIRED_CONFOUNDERS.len() { return false; }
+    REQUIRED_CONFOUNDERS.iter().all(|required| {
+        let mut matching = controls.iter().filter(|c| c.confounder == *required);
+        let Some(control) = matching.next() else { return false; };
+        if matching.next().is_some() { return false; }
+        match control.confounder {
+            Confounder::GeneratedInput | Confounder::WarmupCooldown =>
+                control.method == ControlMethod::FixedWithinBlock,
+            Confounder::Environment => matches!(control.method,
+                ControlMethod::FixedWithinBlock | ControlMethod::PredeclaredBlocking),
+            Confounder::Carryover | Confounder::Interference | Confounder::ThermalState =>
+                control.method == ControlMethod::StopOrCensorAndRetain,
+        }
+    })
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Estimand {
+    SinglePairedDifference,
+    FactorialMainAndInteractionContrasts,
+}
+
+/// Local prospective analysis declaration. References must eventually resolve
+/// to the independently reviewed protocol/uncertainty/multiplicity definitions.
+/// Planned per-cell attempts are not an assertion of adequate sample size or
+/// independent devices. Missing/negative/aborted outcomes are retained, never
+/// converted into performance zeros. The independent supervisor always wins.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct AnalysisDeclaration {
+    pub scope: Scope,
+    pub analysis_reference: [u8; 32],
+    pub direction: Direction,
+    pub margin_units: u64,
+    pub estimand: Estimand,
+    pub planned_attempts_per_cell: u32,
+    pub uncertainty_reference: [u8; 32],
+    pub multiplicity_reference: Option<[u8; 32]>,
+    pub controls: Vec<Control>,
+}
+
+/// A structural pairing of a prospective plan and analysis declaration, not
+/// empirical qualification, independent review, or actual preregistration.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct DeclaredStudyPlan {
+    plan: StudyPlan,
+    analysis: AnalysisDeclaration,
+}
+
+impl DeclaredStudyPlan {
+    pub fn plan(&self) -> &StudyPlan { &self.plan }
+    pub fn analysis(&self) -> &AnalysisDeclaration { &self.analysis }
+}
+
 impl StudyRequest {
     /// Bounded prospective full two-level factorial within each block/repeat.
     /// No hidden exclusion based on previous effects; no actual execution.
@@ -200,6 +285,8 @@ impl StudyRequest {
         if self.scope.scenario_version != SCENARIO_VERSION
             || self.scope.generator_version != definition.generator_version
             || !definition.metrics.contains(&self.scope.metric)
+            || (self.scope.workload.media_proxy().is_some()
+                && self.scope.environment != DeclaredEnvironment::SoftwareFixture)
             || self.scope.comparable_reference == [0; 32]
         {
             return Err(StudyError::Scope);
@@ -264,6 +351,27 @@ impl StudyPlan {
 
     pub fn declared_total(&self) -> Cost {
         self.declared_total
+    }
+
+    /// Bind the prospective analysis declaration to this exact planned scope,
+    /// margin and replication count. Existing plan() remains a structural
+    /// design helper; neither path authorizes a confirmatory experiment.
+    pub fn with_analysis(self, analysis: AnalysisDeclaration) -> Result<DeclaredStudyPlan, StudyError> {
+        let request = &self.request;
+        let multiple = request.factors.len() > 1;
+        if analysis.scope != request.scope
+            || analysis.analysis_reference != request.analysis_reference
+            || analysis.margin_units != request.margin_units
+            || analysis.planned_attempts_per_cell != u32::from(request.blocks) * u32::from(request.replicates_per_cell)
+            || analysis.uncertainty_reference == [0; 32]
+            || analysis.multiplicity_reference == Some([0; 32])
+            || (multiple && (analysis.estimand != Estimand::FactorialMainAndInteractionContrasts
+                || analysis.multiplicity_reference.is_none()))
+            || (!multiple && analysis.estimand != Estimand::SinglePairedDifference)
+            || !valid_controls(&analysis.controls) {
+            return Err(StudyError::Analysis);
+        }
+        Ok(DeclaredStudyPlan { plan: self, analysis })
     }
 
     /// Reject mismatched declared scope. Actual evidence qualification,
@@ -408,4 +516,91 @@ mod tests {
         }
     }
 
+
+    #[test]
+    fn headless_media_hypotheses_require_fixture_scope_and_abstain_on_placement() {
+        for workload in [Workload::MediaFrameComposite, Workload::GameSimulation,
+            Workload::MediaAssetChunk, Workload::AudioBlock, Workload::VideoLuma] {
+            let workers = factor(Dimension::OwnedWorkerCount, Component::Cpu);
+            assert!(matches!(applicability(workers, workload), Applicability::Relevant(req)
+                if req.contains(&Requirement::IndependentSupervisor)
+                    && req.contains(&Requirement::ReversibleScope)));
+            assert_eq!(applicability(factor(Dimension::OwnedMemoryPlacement, Component::Memory), workload),
+                Applicability::Unreviewed);
+            assert_eq!(applicability(factor(Dimension::InferenceDevicePlacement, Component::Accelerator), workload),
+                Applicability::Irrelevant);
+            let mut s = study();
+            s.scope.workload = workload;
+            s.scope.metric = Metric::CompletionLatencyNs;
+            s.factors = vec![workers];
+            assert_eq!(s.clone().plan().unwrap().trials().len(), 8);
+            for environment in [DeclaredEnvironment::BareMetal, DeclaredEnvironment::VirtualMachine] {
+                let mut other = s.clone(); other.scope.environment = environment;
+                assert_eq!(other.plan(), Err(StudyError::Scope));
+            }
+            s.factors.push(factor(Dimension::OwnedMemoryPlacement, Component::Memory));
+            assert_eq!(s.plan(), Err(StudyError::Applicability));
+        }
+    }
+
+    fn analysis(plan: &StudyPlan) -> AnalysisDeclaration {
+        let request = plan.request();
+        AnalysisDeclaration {
+            scope: request.scope, analysis_reference: request.analysis_reference,
+            direction: Direction::Minimize, margin_units: request.margin_units,
+            estimand: Estimand::FactorialMainAndInteractionContrasts,
+            planned_attempts_per_cell: u32::from(request.blocks) * u32::from(request.replicates_per_cell),
+            uncertainty_reference: [3; 32], multiplicity_reference: Some([4; 32]),
+            controls: vec![
+                Control { confounder: Confounder::GeneratedInput, method: ControlMethod::FixedWithinBlock },
+                Control { confounder: Confounder::Environment, method: ControlMethod::PredeclaredBlocking },
+                Control { confounder: Confounder::WarmupCooldown, method: ControlMethod::FixedWithinBlock },
+                Control { confounder: Confounder::Carryover, method: ControlMethod::StopOrCensorAndRetain },
+                Control { confounder: Confounder::Interference, method: ControlMethod::StopOrCensorAndRetain },
+                Control { confounder: Confounder::ThermalState, method: ControlMethod::StopOrCensorAndRetain },
+            ],
+        }
+    }
+
+    #[test]
+    fn declared_analysis_matches_scope_repeats_and_margin_and_retains_confounder_rules() {
+        let plan = study().plan().unwrap();
+        let declaration = analysis(&plan);
+        let bound = plan.clone().with_analysis(declaration.clone()).unwrap();
+        assert_eq!(bound.plan(), &plan);
+        assert_eq!(bound.analysis(), &declaration);
+        let mut reversed = declaration.clone(); reversed.controls.reverse();
+        assert!(plan.clone().with_analysis(reversed).is_ok());
+        let mut bad = declaration.clone(); bad.scope.metric = Metric::ElapsedNs;
+        assert_eq!(plan.clone().with_analysis(bad), Err(StudyError::Analysis));
+        let mut bad = declaration.clone(); bad.analysis_reference = [7;32];
+        assert_eq!(plan.clone().with_analysis(bad), Err(StudyError::Analysis));
+        let mut bad = declaration.clone(); bad.margin_units += 1;
+        assert_eq!(plan.clone().with_analysis(bad), Err(StudyError::Analysis));
+        let mut bad = declaration.clone(); bad.planned_attempts_per_cell += 1;
+        assert_eq!(plan.clone().with_analysis(bad), Err(StudyError::Analysis));
+        let mut bad = declaration.clone(); bad.controls.pop();
+        assert_eq!(plan.clone().with_analysis(bad), Err(StudyError::Analysis));
+        let mut bad = declaration.clone(); bad.controls[5] = bad.controls[0];
+        assert_eq!(plan.clone().with_analysis(bad), Err(StudyError::Analysis));
+        let mut bad = declaration; bad.controls[5].method = ControlMethod::PredeclaredBlocking;
+        assert_eq!(plan.with_analysis(bad), Err(StudyError::Analysis));
+    }
+
+    #[test]
+    fn factorial_analysis_requires_uncertainty_and_multiplicity_and_interactions() {
+        let plan = study().plan().unwrap();
+        let mut bad = analysis(&plan); bad.uncertainty_reference = [0;32];
+        assert_eq!(plan.clone().with_analysis(bad), Err(StudyError::Analysis));
+        let mut bad = analysis(&plan); bad.multiplicity_reference = None;
+        assert_eq!(plan.clone().with_analysis(bad), Err(StudyError::Analysis));
+        let mut bad = analysis(&plan); bad.estimand = Estimand::SinglePairedDifference;
+        assert_eq!(plan.with_analysis(bad), Err(StudyError::Analysis));
+        let mut request = study(); request.factors.pop();
+        let plan = request.plan().unwrap();
+        let mut declaration = analysis(&plan);
+        declaration.estimand = Estimand::SinglePairedDifference;
+        declaration.multiplicity_reference = None;
+        assert!(plan.with_analysis(declaration).is_ok());
+    }
 }
