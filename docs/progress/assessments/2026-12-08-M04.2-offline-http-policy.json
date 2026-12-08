@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-08",
+  "task": "M04.2",
+  "source_commit": "43e852012086111142ce19077af146b99c81d9e3",
+  "status": "in_progress",
+  "summary": "Independent interface/fixture slice: pinned GET URL, bounded exact-host redirect policy, strict final byte length, range, MIME and revision response validation. Six source regression cases; new exact-head CI required. M04.1 still blocks actual transfer integration; no TLS request, artifact download, storage or empirical evidence claimed.",
+  "evidence": [
+    "native/models/src/hub_artifacts/transfer.rs",
+    "docs/architecture/essential-artifact-transfer-policy.md",
+    "https://github.com/BaryonOS/Autoference/pull/52"
+  ]
+}
