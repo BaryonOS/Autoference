@@ -1,7 +1,7 @@
 //! One-use custom installation hints from already acquired native handles.
 //! This is not a trusted picker, content verification, execution, or admission.
 use super::RUNTIMES;
-use std::{fs::File, time::{Duration, Instant}};
+use std::{fs::File, sync::Arc, time::{Duration, Instant}};
 
 const MAX_AGE: Duration = Duration::from_secs(30);
 
@@ -29,30 +29,92 @@ impl<T> FreshHint<T> {
     }
 }
 
-/// A single in-memory file/directory hint slot. Replacing a selection, including
-/// a failed inspection, cannot retain a previous successful observation.
+/// A one-use, process-local refresh token. It is not a user authorization,
+/// stable identifier, renderer input, serializable credential or execution
+/// capability. Holding it does not permit any filesystem or network access.
+#[must_use = "a refresh ticket must accompany its specific native job"]
+pub struct RefreshTicket(Arc<()>);
+
+/// Native presentation state for observations produced off the UI thread.
+/// Each start discards prior observations, and only the currently pending
+/// ticket from this exact slot can publish a completion. A failed, cancelled
+/// or superseded selection must never resurrect old results.
+///
+/// T should be an existing expiring observation type. The caller must still
+/// check its freshness (e.g. FreshHint::current or MetadataObservation::current)
+/// and preserve the separate trusted selection/authorization boundary.
+pub struct SelectionRefresh<T> {
+    pending: Option<Arc<()>>,
+    observation: Option<T>,
+}
+
+impl<T> Default for SelectionRefresh<T> {
+    fn default() -> Self { Self { pending: None, observation: None } }
+}
+
+impl<T> SelectionRefresh<T> {
+    /// Call synchronously when the native selection/refresh starts, before
+    /// dispatching blocking work. Move the ticket with that particular job.
+    pub fn begin(&mut self) -> RefreshTicket {
+        self.invalidate();
+        let identity = Arc::new(());
+        self.pending = Some(Arc::clone(&identity));
+        RefreshTicket(identity)
+    }
+
+    /// Consume the ticket and result. Ok(false) means the completion belongs
+    /// to another or invalidated refresh; even its error is discarded.
+    /// No superseded completion changes the active selection's state.
+    pub fn finish<E>(&mut self, ticket: RefreshTicket, result: Result<T, E>)
+        -> Result<bool, E>
+    {
+        if !self.pending.as_ref().is_some_and(|p| Arc::ptr_eq(p, &ticket.0)) {
+            return Ok(false);
+        }
+        self.invalidate();
+        self.observation = Some(result?);
+        Ok(true)
+    }
+
+    /// This does not evaluate the observation's own age or compatibility.
+    pub fn observation(&self) -> Option<&T> { self.observation.as_ref() }
+
+    pub fn invalidate(&mut self) {
+        self.pending = None;
+        self.observation = None;
+    }
+}
+
+/// A single in-memory file/directory hint slot. Asynchronous callers must
+/// begin before dispatching work and finish with the returned one-use ticket.
 pub struct FreshHintSlot<T> {
-    observation: Option<FreshHint<T>>,
+    refresh: SelectionRefresh<FreshHint<T>>,
 }
 
 impl<T> Default for FreshHintSlot<T> {
-    fn default() -> Self { Self { observation: None } }
+    fn default() -> Self { Self { refresh: SelectionRefresh::default() } }
 }
 
 impl<T> FreshHintSlot<T> {
+    /// Synchronous replacement only. Do not use for late worker results.
     pub fn replace(&mut self, result: Result<FreshHint<T>, SelectionError>) -> Result<(), SelectionError> {
-        self.observation = None;
-        self.observation = Some(result?);
-        Ok(())
+        let ticket = self.begin_refresh();
+        self.finish_refresh(ticket, result).map(|_| ())
+    }
+
+    pub fn begin_refresh(&mut self) -> RefreshTicket { self.refresh.begin() }
+
+    pub fn finish_refresh(&mut self, ticket: RefreshTicket, result: Result<FreshHint<T>, SelectionError>)
+        -> Result<bool, SelectionError>
+    {
+        self.refresh.finish(ticket, result)
     }
 
     pub fn current(&self) -> Option<&T> {
-        self.observation.as_ref()?.current()
+        self.refresh.observation()?.current()
     }
 
-    pub fn invalidate(&mut self) {
-        self.observation = None;
-    }
+    pub fn invalidate(&mut self) { self.refresh.invalidate(); }
 }
 
 /// A trusted native caller must obtain a fresh affirmative decision and acquire
@@ -245,6 +307,63 @@ mod tests {
         slot.replace(Ok(FreshHint { started: Instant::now(), hint: 8 })).unwrap();
         slot.invalidate();
         assert_eq!(slot.current(), None);
+    }
+
+    fn hint(value: u32) -> FreshHint<u32> {
+        FreshHint { started: Instant::now(), hint: value }
+    }
+
+    #[test]
+    fn late_success_and_failure_cannot_replace_newer_selection() {
+        let mut slot = FreshHintSlot::default();
+        slot.replace(Ok(hint(1))).unwrap();
+        let old_success = slot.begin_refresh();
+        assert_eq!(slot.current(), None);
+        let old_failure = slot.begin_refresh();
+        let newest = slot.begin_refresh();
+        assert_eq!(slot.finish_refresh(newest, Ok(hint(4))), Ok(true));
+        assert_eq!(slot.finish_refresh(old_success, Ok(hint(2))), Ok(false));
+        assert_eq!(slot.finish_refresh(old_failure, Err(SelectionError::Unavailable)), Ok(false));
+        assert_eq!(slot.current(), Some(&4));
+    }
+
+    #[test]
+    fn invalidation_discards_in_flight_completion_and_new_failure_clears_state() {
+        let mut slot = FreshHintSlot::default();
+        let pending = slot.begin_refresh();
+        slot.invalidate();
+        assert_eq!(slot.finish_refresh(pending, Ok(hint(1))), Ok(false));
+        assert_eq!(slot.current(), None);
+        let old = slot.begin_refresh();
+        let next = slot.begin_refresh();
+        assert_eq!(slot.finish_refresh(next, Err(SelectionError::Unavailable)), Err(SelectionError::Unavailable));
+        assert_eq!(slot.finish_refresh(old, Ok(hint(2))), Ok(false));
+        assert_eq!(slot.current(), None);
+    }
+
+    #[test]
+    fn a_foreign_ticket_cannot_modify_another_slot() {
+        let mut a = SelectionRefresh::<u32>::default();
+        let mut b = SelectionRefresh::<u32>::default();
+        let foreign = a.begin();
+        let own = b.begin();
+        assert_eq!(b.finish(foreign, Ok::<_, SelectionError>(99)), Ok(false));
+        assert_eq!(b.observation(), None);
+        assert_eq!(b.finish(own, Ok::<_, SelectionError>(7)), Ok(true));
+        assert_eq!(b.observation(), Some(&7));
+        assert_eq!(a.observation(), None);
+    }
+
+    #[test]
+    fn completing_a_refresh_never_restamps_an_expired_hint() {
+        let mut slot = FreshHintSlot::default();
+        let ticket = slot.begin_refresh();
+        let started = Instant::now();
+        let observation = FreshHint { started, hint: 9 };
+        assert_eq!(slot.finish_refresh(ticket, Ok(observation)), Ok(true));
+        let retained = slot.refresh.observation().unwrap();
+        assert_eq!(retained.started, started);
+        assert_eq!(retained.current_at(started + MAX_AGE), None);
     }
 
     #[cfg(target_os = "linux")]
