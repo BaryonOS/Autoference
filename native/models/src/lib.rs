@@ -178,29 +178,43 @@ mod desktop {
         serde_json::from_slice(&bytes).map_err(|_|"invalid_response")
     }
 
-    pub fn inspect()->Vec<Inventory> {
-        let providers=[Provider::Ollama,Provider::LmStudio,Provider::OpenAiCompatible];
+    fn inspect_at(client:&Client,provider:Provider,address:std::net::SocketAddr)->Inventory {
+        // Only fixed metadata paths, an already validated numeric loopback
+        // endpoint, no redirects/proxy/credentials or arbitrary URLs.
+        let base=format!("http://{address}");
+        match provider {
+            Provider::Ollama=>match get(client,&format!("{base}/api/tags")) {
+                Ok(tags)=> {
+                    let running=get(client,&format!("{base}/api/ps")).ok();
+                    parse_ollama(&tags,running.as_ref()).unwrap_or_else(||Inventory::unavailable(provider,"invalid_response"))
+                }
+                Err(state)=>Inventory::unavailable(provider,state)
+            },
+            Provider::LmStudio=>match get(client,&format!("{base}/api/v1/models")) {
+                Ok(data)=>parse_lm_studio(&data).unwrap_or_else(||Inventory::unavailable(provider,"invalid_response")),
+                Err(state)=>Inventory::unavailable(provider,state)
+            },
+            Provider::OpenAiCompatible=>match get(client,&format!("{base}/v1/models")) {
+                Ok(data)=>parse_openai_compatible(&data).unwrap_or_else(||Inventory::unavailable(provider,"invalid_response")),
+                Err(state)=>Inventory::unavailable(provider,state)
+            },
+        }
+    }
+
+    pub(super) fn inspect_custom(provider:Provider,address:std::net::SocketAddr)->Inventory {
         let Ok(client)=client() else {
-            return providers.into_iter().map(|p|Inventory::unavailable(p,"unavailable")).collect();
+            return Inventory::unavailable(provider,"unavailable");
         };
-        // Closed endpoints: no URLs, ports, credentials or arbitrary requests
-        // supplied by the renderer. No prompts, downloads or model loading.
-        let ollama=match get(&client,"http://127.0.0.1:11434/api/tags") {
-            Ok(tags)=> {
-                let running=get(&client,"http://127.0.0.1:11434/api/ps").ok();
-                parse_ollama(&tags,running.as_ref()).unwrap_or_else(||Inventory::unavailable(Provider::Ollama,"invalid_response"))
-            }
-            Err(state)=>Inventory::unavailable(Provider::Ollama,state)
+        inspect_at(&client,provider,address)
+    }
+
+    pub fn inspect()->Vec<Inventory> {
+        let providers=[(Provider::Ollama,11434),(Provider::LmStudio,1234),(Provider::OpenAiCompatible,8080)];
+        let Ok(client)=client() else {
+            return providers.into_iter().map(|(p,_)|Inventory::unavailable(p,"unavailable")).collect();
         };
-        let lm=match get(&client,"http://127.0.0.1:1234/api/v1/models") {
-            Ok(data)=>parse_lm_studio(&data).unwrap_or_else(||Inventory::unavailable(Provider::LmStudio,"invalid_response")),
-            Err(state)=>Inventory::unavailable(Provider::LmStudio,state)
-        };
-        let generic=match get(&client,"http://127.0.0.1:8080/v1/models") {
-            Ok(data)=>parse_openai_compatible(&data).unwrap_or_else(||Inventory::unavailable(Provider::OpenAiCompatible,"invalid_response")),
-            Err(state)=>Inventory::unavailable(Provider::OpenAiCompatible,state)
-        };
-        vec![ollama,lm,generic]
+        providers.into_iter().map(|(provider,port)|
+            inspect_at(&client,provider,std::net::SocketAddr::from(([127,0,0,1],port)))).collect()
     }
     #[cfg(test)]
     mod tests {
@@ -332,3 +346,5 @@ pub mod catalogue_https;
 
 pub mod model_staging;
 pub mod hub_artifacts;
+
+pub mod custom_discovery;
