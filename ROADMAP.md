@@ -1,5 +1,7 @@
 # Research and development roadmap
 
+The fixed product acceptance rubric and chronological specialist task graph are maintained in [docs/ROADMAP.md](docs/ROADMAP.md), [docs/PROGRESS.md](docs/PROGRESS.md) and [docs/progress.json](docs/progress.json). This document retains the research direction and methodology; it does not duplicate the fixed progress score.
+
 ## Consumer application track
 
 The native Rust/Tauri application and shared local exploration interface are developed alongside ADR-002 P0, not after it. See [native foundation](docs/architecture/essential-native-foundation.md). The local qualified-profile store, native read-only inventory, preferences, partial hardware/model metadata discovery and scientific identity/qualification contract tests are implemented. Unsigned desktop development packages have been generated and the extracted Linux package has passed a window-mapping test. Verified recommendations, full evidence-lineage parity, guarded activation/rollback, model management, native inference and production distribution remain gated. All new consumer backend functionality is Rust-first, with TypeScript/HTML/CSS presentation and no production Python requirement. See the [persistent development handover](docs/development/essential-handover.md) for verified integration state and next actions; no physical inference or cross-platform safety is implied.
