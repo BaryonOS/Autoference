@@ -1,0 +1,35 @@
+name: Collective learning development and validation
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'collective/learning/**'
+      - 'tests/test_collective_learning.py'
+      - '.github/workflows/collective-learning.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'collective/learning/**'
+      - 'tests/test_collective_learning.py'
+      - '.github/workflows/collective-learning.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: collective-learning-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  fixture-training:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Train and evaluate generated fixtures
+        run: python3 -m collective.learning.baseline --output "$RUNNER_TEMP/fixture-model.json"
+      - name: Learning and privacy-boundary tests
+        run: python3 -m unittest discover -s tests -p test_collective_learning.py -v
+      - name: Verify the fixture snapshot is readable and marked non-production
+        run: |
+          python3 -c 'import json,sys; from collective.learning.baseline import verify_snapshot; verify_snapshot(json.load(open(sys.argv[1], encoding="utf-8")))' "$RUNNER_TEMP/fixture-model.json"
