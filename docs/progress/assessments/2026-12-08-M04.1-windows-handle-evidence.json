@@ -1,14 +1,22 @@
 {
   "date": "2026-12-08",
   "task": "M04.1",
-  "source_commit": "b495059bd9bd36c1513b9cb7b44301af609c595d",
+  "source_commit": "b3fd5d2015684578021d809166be638163e6b033",
   "status": "in_progress",
-  "summary": "Proposed narrow Windows read-only handle evidence helper: fixed NTFS local volume, 128-bit file identity, single link, non-reparse, current-user owner and conservative DACL. Two portable and two Windows native source tests; exact-head CI and independent unsafe boundary review pending. No new registry package/version; lock coordination #114. No actual staging, journal or acceptance claim.",
+  "summary": "Narrow Windows read-only handle evidence helper: fixed NTFS local volume, 128-bit file identity, single link, non-reparse, current-user owner and conservative DACL. Exact source b3fd5d2 projects initialized SID/ACE fields only. All five applicable exact-head workflows succeeded; Windows helper regression log inspected. CodeRabbit completed automated review of this source; sole reported issue was this assessment's base-versus-implementation reference, corrected in the following documentation commit. No independent physical/security acceptance, staging, journal or write admission claim.",
   "evidence": [
     "native/windows-fs/src/native.rs",
     "native/windows-fs/src/policy.rs",
     "docs/architecture/essential-windows-file-inspection.md",
     "https://github.com/BaryonOS/Autoference/pull/100",
-    "https://github.com/BaryonOS/Autoference/pull/114"
+    "https://github.com/BaryonOS/Autoference/pull/114",
+    "https://github.com/BaryonOS/Autoference/commit/b3fd5d2015684578021d809166be638163e6b033",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48178863315",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48178863080",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48178863251",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48178863146",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48178863127",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48178863315/job/147876101685",
+    "https://github.com/BaryonOS/Autoference/pull/121#discussion_r4848981252"
   ]
 }
