@@ -23,7 +23,8 @@ CREATE TABLE IF NOT EXISTS staging_results(
 );
 CREATE UNIQUE INDEX IF NOT EXISTS staging_unique_exploration ON staging_results(cell) WHERE eligibility='fixture';
 CREATE TABLE IF NOT EXISTS staging_events(
-  sequence INTEGER PRIMARY KEY, receipt TEXT NOT NULL UNIQUE REFERENCES staging_results(receipt)
+  sequence INTEGER PRIMARY KEY, receipt TEXT NOT NULL REFERENCES staging_results(receipt),
+  kind TEXT NOT NULL DEFAULT 'observation' CHECK(kind IN ('observation','invalidation')), UNIQUE(receipt,kind)
 );
 CREATE TABLE IF NOT EXISTS staging_signal(
   singleton INTEGER PRIMARY KEY CHECK(singleton=1), last_sent INTEGER NOT NULL DEFAULT 0, last_consumed INTEGER NOT NULL DEFAULT 0, sent_at INTEGER NOT NULL DEFAULT 0
@@ -31,7 +32,7 @@ CREATE TABLE IF NOT EXISTS staging_signal(
 INSERT OR IGNORE INTO staging_signal VALUES(1,0,0,0);
 CREATE TABLE IF NOT EXISTS staging_snapshots(
   dataset TEXT PRIMARY KEY, body TEXT NOT NULL, rows INTEGER NOT NULL, holdout TEXT NOT NULL,
-  created INTEGER NOT NULL, CHECK(json_valid(body))
+  created INTEGER NOT NULL, revision INTEGER NOT NULL, CHECK(json_valid(body))
 );
 CREATE TABLE IF NOT EXISTS staging_jobs(
   job TEXT PRIMARY KEY, dataset TEXT NOT NULL REFERENCES staging_snapshots(dataset),
@@ -60,3 +61,28 @@ CREATE TABLE IF NOT EXISTS staging_control(
   publication_paused INTEGER NOT NULL CHECK(publication_paused IN(0,1))
 );
 INSERT OR IGNORE INTO staging_control VALUES(1,0,0,0);
+
+-- Raw result payloads remain immutable; invalidation is separate provenance.
+CREATE TABLE IF NOT EXISTS staging_invalidations(
+  receipt TEXT PRIMARY KEY REFERENCES staging_results(receipt),
+  reason TEXT NOT NULL CHECK(reason IN('fixture_integrity','fixture_drift','fixture_provenance'))
+);
+CREATE TABLE IF NOT EXISTS staging_snapshot_members(
+  dataset TEXT NOT NULL REFERENCES staging_snapshots(dataset),
+  receipt TEXT NOT NULL REFERENCES staging_results(receipt),
+  PRIMARY KEY(dataset,receipt)
+);
+CREATE INDEX IF NOT EXISTS staging_snapshot_receipt ON staging_snapshot_members(receipt);
+CREATE TABLE IF NOT EXISTS staging_profiles(
+  profile TEXT PRIMARY KEY REFERENCES staging_results(receipt),
+  context TEXT NOT NULL, cell TEXT NOT NULL REFERENCES staging_cells(cell),
+  score REAL NOT NULL CHECK(score>0)
+);
+CREATE INDEX IF NOT EXISTS staging_profiles_context ON staging_profiles(context,score);
+CREATE TABLE IF NOT EXISTS staging_best_profiles(
+  context TEXT PRIMARY KEY, profile TEXT REFERENCES staging_profiles(profile)
+);
+CREATE TABLE IF NOT EXISTS staging_profile_history(
+  event TEXT PRIMARY KEY, context TEXT NOT NULL, previous TEXT, current TEXT,
+  reason TEXT NOT NULL
+);

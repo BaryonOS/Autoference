@@ -16,6 +16,7 @@ export function closedService({ledger,queue,orchestrator,credential,now}) {
       const path=new URL(request.url).pathname;
       await ledger.ready();
       if(request.method==="GET"&&path==="/v1/capabilities")return respond({schema:SCHEMA,mode:"closed_fixture",empirical_ingestion:false,remote_execution:false});
+      if(request.method==="GET"&&path==="/v1/protocols")return respond({schema:SCHEMA,protocols:["kernel-fixture-v1"],source:"generated_fixture",production_eligible:false});
       if(request.method==="GET"&&path==="/v1/status")return respond(await ledger.status());
       need(request.method==="POST","method_not_allowed",405);
       const body=await boundedJson(request);
@@ -29,6 +30,9 @@ export function closedService({ledger,queue,orchestrator,credential,now}) {
         return respond({...receipt,wake});
       }
       if(path==="/v1/receipts"){exact(body,["attempt","lease"]);return respond({receipt:await ledger.receipt(body.attempt,body.lease)});}
+      if(path==="/v1/availability"){exact(body,["descriptor"]);return respond(await ledger.availability(body.descriptor,now()));}
+      if(path==="/v1/profiles"){exact(body,["descriptor"]);return respond({profile:await ledger.profile(body.descriptor)});}
+      if(path==="/v1/snapshots"){exact(body,["manifest"]);return respond(await orchestrator.snapshot(body.manifest));}
       if(path==="/v1/recommendations"){exact(body,["descriptor"]);return respond({recommendation:await orchestrator.recommendation(normalize(body.descriptor))});}
       if(path==="/v1/suggestions"){exact(body,["groups"]);need(Array.isArray(body.groups)&&body.groups.length<=4&&body.groups.every(g=>Number.isInteger(g)&&g>=12&&g<32),"invalid_fixture_groups");return respond({suggestion:await ledger.suggest(body.groups)});}
       return respond({error:"not_found"},404);

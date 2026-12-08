@@ -92,28 +92,57 @@ export class Orchestrator {
     for(const r of candidates){try{await this.verifyManifest(r.manifest);previous=r.manifest;break;}catch{/* abstain from invalid artifacts */}}
     return this.ledger.invalidate(old.manifest,previous,old);
   }
+  async invalidateEvidence(receipt,reason){
+    await this.ledger.invalidateEvidence(receipt,reason);
+    const old=await this.ledger.active();
+    if(old.manifest)return;
+    const candidates=await this.ledger.all(`SELECT h.current AS manifest FROM staging_history h JOIN staging_models m
+      ON h.current=m.manifest WHERE m.state='eligible' ORDER BY h.generation DESC`);
+    for(const r of candidates){
+      try{await this.verifyManifest(r.manifest);}
+      catch{continue;}
+      if(await this.ledger.restore(r.manifest,old))break;
+    }
+  }
+  async snapshot(id){
+    need(isDigest(id),"invalid_manifest");
+    const r=await this.ledger.one("SELECT state FROM staging_models WHERE manifest=?",id);
+    need(r?.state==="eligible","model_not_eligible",404);
+    const m=await this.verifyManifest(id);
+    return {schema:SCHEMA,manifest_id:id,
+      envelope:await readArtifact(this.archive,"manifests/"+id,id),
+      model:await readArtifact(this.archive,"models/"+m.artifact,m.artifact)};
+  }
   async recommendation(raw) {
     const current=await this.ledger.active();
     if(!current.manifest||current.state!=="eligible")return null;
     const m=await this.verifyManifest(current.manifest);
     const model=JSON.parse(await readArtifact(this.archive,"models/"+m.artifact,m.artifact));
-    const x=raw.x;
-    need(Array.isArray(x)&&x.length===6&&x.every(v=>Number.isFinite(v)&&v>=0&&v<=10000),"invalid_fixture_vector");
-    need(model.source==="generated_fixture"&&model.production_eligible===false&&model.k===8&&
-      Array.isArray(model.scale)&&model.scale.length===6&&Array.isArray(model.training)&&
-      model.training.length>=8&&model.training.length<=LIMITS.cells,"invalid_model");
-    const ns=model.training.map(r=>({d:Math.sqrt(x.reduce((s,v,i)=>s+((v-r.x[i])/Math.max(1,model.scale[i][1]-model.scale[i][0]))**2,0)/6),y:r.y}))
-      .sort((a,b)=>a.d-b.d||a.y-b.y).slice(0,8);
-    const d=ns[0].d,cal=model.calibration;
-    if(!Number.isFinite(d)||!cal||d>cal.max_nearest_distance)return null;
-    const ws=ns.map(n=>Math.exp(-(n.d-d)/.23));
-    const score=ns.reduce((s,n,i)=>s+ws[i]*n.y,0)/ws.reduce((a,b)=>a+b,0);
-    if(!Number.isFinite(score)||!Number.isFinite(cal.absolute_error_radius))return null;
+    const prediction=predictFixture(model,raw.x);
+    if(!prediction)return null;
+    // Re-read the authoritative pointer; never knowingly deliver an invalidated
+    // or superseded model after asynchronous archive verification.
+    const latest=await this.ledger.active();
+    if(latest.generation!==current.generation||latest.manifest!==current.manifest||latest.state!=="eligible")return null;
     return {schema:SCHEMA,source:"generated_fixture",production_eligible:false,
-      manifest:current.manifest,artifact:m.artifact,configuration:[...x],
-      prediction:score,lower:Math.max(0,score-cal.absolute_error_radius),upper:score+cal.absolute_error_radius,
-      distance:d,requires_local_authorization:true};
+      manifest:current.manifest,artifact:m.artifact,configuration:[...raw.x],...prediction,
+      requires_local_authorization:true};
   }
+}
+export function predictFixture(model,x){
+  need(Array.isArray(x)&&x.length===6&&x.every(v=>Number.isFinite(v)&&v>=0&&v<=10000),"invalid_fixture_vector");
+  need(model.source==="generated_fixture"&&model.production_eligible===false&&model.k===8&&
+    Array.isArray(model.scale)&&model.scale.length===6&&Array.isArray(model.training)&&
+    model.training.length>=8&&model.training.length<=LIMITS.cells,"invalid_model");
+  const ns=model.training.map(r=>({d:Math.sqrt(x.reduce((s,v,i)=>s+((v-r.x[i])/Math.max(1,model.scale[i][1]-model.scale[i][0]))**2,0)/6),y:r.y}))
+    .sort((a,b)=>a.d-b.d||a.y-b.y).slice(0,8);
+  const d=ns[0].d,cal=model.calibration;
+  if(!Number.isFinite(d)||!cal||d>cal.max_nearest_distance)return null;
+  const ws=ns.map(n=>Math.exp(-(n.d-d)/.23));
+  const score=ns.reduce((s,n,i)=>s+ws[i]*n.y,0)/ws.reduce((a,b)=>a+b,0);
+  if(!Number.isFinite(score)||!Number.isFinite(cal.absolute_error_radius))return null;
+
+  return {prediction:score,lower:Math.max(0,score-cal.absolute_error_radius),upper:score+cal.absolute_error_radius,distance:d};
 }
 export async function consume(batch,ledger,now){
   // At-least-once delivery: queue messages contain a wake-up pointer only.

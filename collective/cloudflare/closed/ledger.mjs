@@ -50,7 +50,23 @@ export class Ledger {
       this.p(`UPDATE staging_attempts SET receipt=?,state=CASE WHEN ? IN('failed','interrupted') THEN 'review' ELSE 'complete' END
         WHERE attempt=? AND state='leased' AND EXISTS(SELECT 1 FROM staging_results WHERE receipt=? AND attempt=?)`,
         receipt,outcome,attempt,receipt,attempt),
-      this.p(`INSERT OR IGNORE INTO staging_events(receipt) SELECT receipt FROM staging_results WHERE receipt=? AND eligibility='fixture'`,receipt)
+      this.p(`INSERT OR IGNORE INTO staging_events(receipt) SELECT receipt FROM staging_results WHERE receipt=? AND eligibility='fixture'`,receipt),
+      this.p(`INSERT OR IGNORE INTO staging_profiles
+        SELECT r.receipt,c.context,c.cell,json_extract(r.payload,'$.target') FROM staging_results r
+        JOIN staging_cells c ON c.cell=r.cell WHERE r.receipt=? AND r.eligibility='fixture' AND r.outcome='ok'`,receipt),
+      this.p(`INSERT OR IGNORE INTO staging_profile_history
+        SELECT p.profile,p.context,b.profile,p.profile,'fixture_improvement' FROM staging_profiles p
+        LEFT JOIN staging_best_profiles b ON b.context=p.context
+        LEFT JOIN staging_profiles old ON old.profile=b.profile WHERE p.profile=?
+        AND NOT EXISTS(SELECT 1 FROM staging_invalidations WHERE receipt=p.profile)
+        AND (old.profile IS NULL OR p.score>old.score)`,receipt),
+      this.p(`INSERT INTO staging_best_profiles(context,profile)
+        SELECT p.context,p.profile FROM staging_profiles p WHERE p.profile=?
+        AND NOT EXISTS(SELECT 1 FROM staging_invalidations WHERE receipt=p.profile)
+        ON CONFLICT(context) DO UPDATE SET profile=excluded.profile
+        WHERE staging_best_profiles.profile IS NULL OR
+        (SELECT score FROM staging_profiles WHERE profile=excluded.profile)>
+        (SELECT score FROM staging_profiles WHERE profile=staging_best_profiles.profile)`,receipt)
     ]);
     const result=await this.one(`SELECT r.receipt,r.payload,r.eligibility FROM staging_results r
       JOIN staging_attempts a ON a.attempt=r.attempt WHERE r.attempt=? AND a.lease_hash=?`,attempt,leaseHash);
@@ -86,8 +102,12 @@ export class Ledger {
     if((await this.control()).training_paused)return null;
     const active=await this.one("SELECT job FROM staging_jobs WHERE state IN('pending','running','evaluated')");
     if(active)return active.job;
-    const results=await this.all("SELECT payload FROM staging_results WHERE eligibility='fixture' ORDER BY cell");
+    const results=await this.all(`SELECT r.receipt,r.payload,
+      (SELECT COALESCE(MAX(sequence),0) FROM staging_events) AS revision
+      FROM staging_results r WHERE r.eligibility='fixture'
+      AND NOT EXISTS(SELECT 1 FROM staging_invalidations i WHERE i.receipt=r.receipt) ORDER BY r.cell`);
     const rows=results.map(r=>JSON.parse(r.payload));
+    const revision=results[0]?.revision??0;
     need(rows.length<=LIMITS.cells,"cell_budget_exceeded",503);
     const holdout=rows.filter(x=>x.split!=="train");
     const holdoutComplete=[8,9,10,11].every(g=>holdout.filter(x=>x.group===g).length===18);
@@ -96,23 +116,34 @@ export class Ledger {
     const body=canonical({schema:SCHEMA,source:"generated_fixture",rows});
     need(bytes(body).length<=LIMITS.snapshotBytes,"snapshot_budget_exceeded",503);
     const dataset=await sha(body), holdoutKey=await hash(holdout);
-    const previous=await this.one("SELECT rows,holdout FROM staging_snapshots ORDER BY rowid DESC LIMIT 1");
-    if(previous&&(previous.holdout!==holdoutKey||rows.length-previous.rows<LIMITS.minNew))return null;
+    const previous=await this.one("SELECT dataset,rows,holdout,revision FROM staging_snapshots ORDER BY revision DESC LIMIT 1");
+    if(previous){
+      // An altered holdout requires a new reviewed evaluation cohort; do not
+      // silently change the target against which models are compared.
+      if(previous.holdout!==holdoutKey)return null;
+      const invalidated=await this.one(`SELECT COUNT(*) AS n FROM staging_snapshot_members m
+        JOIN staging_invalidations i ON i.receipt=m.receipt WHERE m.dataset=?`,previous.dataset);
+      if(!invalidated.n&&rows.length-previous.rows<LIMITS.minNew)return null;
+    }
     const job=await hash({dataset,spec:MODEL_SPEC});
     const result=await this.batch([
-      this.p(`INSERT OR IGNORE INTO staging_snapshots SELECT ?,?,?,?,?
+      this.p(`INSERT OR IGNORE INTO staging_snapshots SELECT ?,?,?,?,?,?
         WHERE (SELECT training_paused FROM staging_control)=0
         AND NOT EXISTS(SELECT 1 FROM staging_jobs WHERE state IN('pending','running','evaluated'))
         AND (SELECT COUNT(*) FROM staging_jobs WHERE created>=? AND created<?)<?
         AND NOT EXISTS(SELECT 1 FROM staging_snapshots WHERE dataset=?)
-        AND COALESCE((SELECT MAX(rows) FROM staging_snapshots),0)<=?`,
-        dataset,body,rows.length,holdoutKey,now,Math.floor(now/86400)*86400,(Math.floor(now/86400)+1)*86400,LIMITS.jobsPerDay,dataset,rows.length-LIMITS.minNew),
+        AND (SELECT COALESCE(MAX(sequence),0) FROM staging_events)=?
+        AND COALESCE((SELECT MAX(revision) FROM staging_snapshots),0)=?`,
+        dataset,body,rows.length,holdoutKey,now,revision,Math.floor(now/86400)*86400,(Math.floor(now/86400)+1)*86400,LIMITS.jobsPerDay,dataset,revision,previous?.revision??0),
+      this.p(`INSERT OR IGNORE INTO staging_snapshot_members(dataset,receipt)
+        SELECT ?,j.value FROM json_each(?) j WHERE EXISTS(SELECT 1 FROM staging_snapshots WHERE dataset=?)`,
+        dataset,canonical(results.map(r=>r.receipt)),dataset),
       this.p(`INSERT OR IGNORE INTO staging_jobs(job,dataset,spec,state,created)
         SELECT ?,?,?,'pending',? FROM staging_snapshots WHERE dataset=?
         AND NOT EXISTS(SELECT 1 FROM staging_jobs WHERE state IN('pending','running','evaluated')) RETURNING job`,
         job,dataset,MODEL_SPEC,now,dataset)
     ]);
-    return result[1].results?.[0]?.job??null;
+    return result[2].results?.[0]?.job??null;
   }
   async claimJob(now) {
     tick(now);
@@ -180,9 +211,67 @@ export class Ledger {
     ]);
     return !!r[0].results?.length;
   }
+
+  async availability(raw,now){
+    tick(now);const i=await identity(raw);
+    const r=await this.one(`SELECT COUNT(*) AS attempts,
+      COALESCE(MAX(CASE WHEN state='leased' AND expires>? THEN 1 ELSE 0 END),0) AS reserved,
+      COALESCE(MAX(CASE WHEN state IN('complete','review') THEN 1 ELSE 0 END),0) AS reviewed
+      FROM staging_attempts WHERE cell=?`,now,i.cell);
+    return {schema:SCHEMA,cell:i.cell,available:!r.reserved&&!r.reviewed&&r.attempts<2,
+      attempts:r.attempts,production_eligible:false};
+  }
+  async profile(raw){
+    const i=await identity(raw);
+    const p=await this.one(`SELECT p.profile,p.context,p.score,r.payload FROM staging_best_profiles b
+      JOIN staging_profiles p ON p.profile=b.profile JOIN staging_results r ON r.receipt=p.profile
+      WHERE b.context=? AND NOT EXISTS(SELECT 1 FROM staging_invalidations WHERE receipt=p.profile)`,i.context);
+    if(!p)return null;
+    return {schema:SCHEMA,source:"generated_fixture",production_eligible:false,profile:p.profile,
+      context:p.context,configuration:JSON.parse(p.payload).x,score:p.score,
+      qualification_scope:"deterministic_fixture_only",requires_local_authorization:true};
+  }
+  async invalidateEvidence(receipt,reason){
+    need(isDigest(receipt)&&["fixture_integrity","fixture_drift","fixture_provenance"].includes(reason),"invalid_invalidation");
+    const r=await this.one("SELECT receipt FROM staging_results WHERE receipt=? AND eligibility='fixture'",receipt);
+    need(r,"unknown_eligible_receipt",404);
+    await this.batch([
+      this.p("INSERT OR IGNORE INTO staging_invalidations VALUES(?,?)",receipt,reason),
+      this.p("INSERT OR IGNORE INTO staging_events(receipt,kind) VALUES(?,'invalidation')",receipt),
+      this.p(`INSERT OR IGNORE INTO staging_profile_history
+        SELECT 'invalidate:'||?,b.context,b.profile,
+        (SELECT p.profile FROM staging_profiles p WHERE p.context=b.context
+          AND NOT EXISTS(SELECT 1 FROM staging_invalidations i WHERE i.receipt=p.profile)
+          ORDER BY p.score DESC,p.profile LIMIT 1),'fixture_invalidation'
+        FROM staging_best_profiles b WHERE b.profile=?`,receipt,receipt),
+      this.p(`UPDATE staging_best_profiles SET profile=(SELECT current FROM staging_profile_history WHERE event='invalidate:'||?)
+        WHERE profile=?`,receipt,receipt),
+      this.p(`UPDATE staging_jobs SET state='failed',reason='evidence_invalidated',lease_hash=NULL,expires=NULL
+        WHERE state IN('pending','running','evaluated') AND dataset IN(SELECT dataset FROM staging_snapshot_members WHERE receipt=?)`,receipt),
+      this.p(`UPDATE staging_models SET state='quarantined' WHERE job IN(SELECT job FROM staging_jobs
+        WHERE dataset IN(SELECT dataset FROM staging_snapshot_members WHERE receipt=?))`,receipt),
+      this.p(`INSERT INTO staging_history SELECT generation+1,manifest,NULL,'fixture_evidence_invalidated'
+        FROM staging_active WHERE manifest IN(SELECT manifest FROM staging_models WHERE state='quarantined')`),
+      this.p(`UPDATE staging_active SET manifest=NULL,generation=generation+1
+        WHERE manifest IN(SELECT manifest FROM staging_models WHERE state='quarantined')`)
+    ]);
+  }
+  async restore(manifest,old){
+    need(isDigest(manifest)&&old.manifest===null,"restore_requires_empty_pointer",409);
+    const r=await this.batch([
+      this.p(`UPDATE staging_active SET manifest=?,generation=generation+1 WHERE generation=? AND manifest IS NULL
+        AND (SELECT publication_paused FROM staging_control)=0
+        AND EXISTS(SELECT 1 FROM staging_models WHERE manifest=? AND state='eligible') RETURNING generation`,manifest,old.generation,manifest),
+      this.p(`INSERT INTO staging_history SELECT generation,NULL,manifest,'verified_fixture_restore'
+        FROM staging_active WHERE generation=? AND manifest=?`,old.generation+1,manifest)
+    ]);
+    return !!r[0].results?.length;
+  }
   async status(){
     const counts=await this.one(`SELECT (SELECT COUNT(*) FROM staging_cells) AS cells,
-      (SELECT COUNT(*) FROM staging_results WHERE eligibility='fixture') AS eligible,
+      (SELECT COUNT(*) FROM staging_results r WHERE eligibility='fixture'
+        AND NOT EXISTS(SELECT 1 FROM staging_invalidations i WHERE i.receipt=r.receipt)) AS eligible,
+      (SELECT COUNT(*) FROM staging_invalidations) AS invalidated,
       (SELECT COUNT(*) FROM staging_results WHERE eligibility='review') AS review,
       (SELECT COUNT(*) FROM staging_jobs) AS jobs`);
     return {schema:SCHEMA,source:"generated_fixture",production_eligible:false,...counts,

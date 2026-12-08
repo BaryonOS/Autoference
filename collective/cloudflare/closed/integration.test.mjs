@@ -119,15 +119,32 @@ test("complete autonomous loop: repeated evidence updates, training, rejection, 
   const interrupted=await h.drive();assert.equal(interrupted.published,false);
   assert.equal((await h.ledger.active()).manifest,active2);
   const retried=await h.drive();assert.equal(retried.trained,true);
-  const active3=(await h.ledger.active()).manifest;
-  assert.ok([active1,active2].includes(active3)||retried.published);
-  assert.ok((await h.ledger.all("SELECT * FROM staging_models")).some(x=>x.manifest===active1));
-  assert.equal(await h.orchestrator.rollback(),true);
-  const rolled=await h.ledger.active();assert.notEqual(rolled.manifest,active3);
-  assert.equal((await h.ledger.one("SELECT state FROM staging_models WHERE manifest=?",active3)).state,"quarantined");
-  if(rolled.manifest)await h.orchestrator.verifyManifest(rolled.manifest);
+  assert.equal(retried.published,false);
+  assert.equal((await h.ledger.active()).manifest,active2);
+  assert.equal((await h.ledger.one("SELECT state FROM staging_jobs ORDER BY created DESC LIMIT 1")).state,"rejected");
+  // A fourth distinct snapshot can improve; the fifth is blocked by the daily budget.
+  h.setTime(1300);
+  for(const row of fixtures([18]))await h.ingest(row);
+  const fourth=await h.drive();assert.equal(fourth.trained,true);assert.equal(fourth.published,true);
+  const active4=fourth.status.active.manifest;assert.notEqual(active4,active2);
+  h.setTime(1400);for(const row of fixtures([19]))await h.ingest(row);
+  assert.equal((await h.drive()).trained,false);
+  assert.equal((await h.ledger.status()).jobs,LIMITS.jobsPerDay);
+  assert.equal((await h.ledger.active()).manifest,active4);
+  // Invalidating a training observation quarantines every dependent model,
+  // restores an unaffected predecessor and retains the original result.
+  const source=await h.ledger.one("SELECT receipt,payload FROM staging_results WHERE json_extract(payload,'$.group')=16 AND outcome='ok' LIMIT 1");
+  await h.orchestrator.invalidateEvidence(source.receipt,"fixture_integrity");
+  assert.equal((await h.ledger.active()).manifest,active1);
+  assert.equal((await h.ledger.one("SELECT state FROM staging_models WHERE manifest=?",active4)).state,"quarantined");
+  assert.equal((await h.ledger.one("SELECT payload FROM staging_results WHERE receipt=?",source.receipt)).payload,source.payload);
+  assert.equal((await h.ledger.status()).invalidated,1);
+  h.setTime(86400+1);
+  const recovered=await h.drive();assert.equal(recovered.trained,true);
+  const latest=await h.ledger.one("SELECT body FROM staging_snapshots ORDER BY revision DESC LIMIT 1");
+  assert.ok(!JSON.parse(latest.body).rows.some(x=>JSON.stringify(x)===JSON.stringify(JSON.parse(source.payload))));
   const rows=await h.ledger.all("SELECT payload FROM staging_results WHERE eligibility='fixture'");
-  assert.equal(rows.length,252);assert.ok(rows.every(r=>JSON.parse(r.payload).source==="generated_fixture"));
+  assert.equal(rows.length,288);assert.ok(rows.every(r=>JSON.parse(r.payload).source==="generated_fixture"));
 });
 
 test("publication interruption, tampered archive, bounded participation and offline fallback",async t=>{
@@ -177,4 +194,18 @@ test("expired executor recovery, bounded daily jobs, pause and negative evidence
   await h.ledger.reconcile(h.clock());assert.equal((await h.ledger.one("SELECT state FROM staging_jobs WHERE job=?",job.job)).state,"failed");
   assert.equal(await h.ledger.claimJob(h.clock()),null);
   assert.equal((await h.ledger.status()).review,1);
+});
+
+test("exact known profile dominates inferior observations and survives evidence invalidation",async t=>{
+  const h=setup(t),rows=fixtures([16]).filter(r=>r.outcome==="ok").sort((a,b)=>a.target-b.target);
+  const first=await h.ingest(rows[0]),best=await h.ingest(rows.at(-1)),worse=await h.ingest(rows[1]);
+  const d=descriptor(rows[0]);
+  const current=(await h.http("profiles",{descriptor:d})).json.profile;
+  assert.equal(current.profile,best.receipt.receipt);assert.equal(current.qualification_scope,"deterministic_fixture_only");
+  assert.equal((await h.http("availability",{descriptor:d})).json.available,false);
+  h.restart();assert.equal((await h.ledger.profile(d)).profile,current.profile);
+  await h.orchestrator.invalidateEvidence(best.receipt.receipt,"fixture_drift");
+  assert.equal((await h.ledger.profile(d)).profile,worse.receipt.receipt);
+  assert.equal((await h.ledger.one("SELECT COUNT(*) AS n FROM staging_profile_history")).n,3);
+  assert.equal((await h.ledger.status()).eligible,2);
 });
