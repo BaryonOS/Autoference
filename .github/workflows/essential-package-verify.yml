@@ -1,0 +1,74 @@
+name: Essential unsigned development packages
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/essential-package-verify.yml'
+      - 'essential/package.json'
+      - 'essential/package-lock.json'
+      - 'essential/src-tauri/tauri.package-dev.conf.json'
+      - 'tools/essential_package_probe.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            bundle: deb
+          - os: windows-latest
+            bundle: msi
+          - os: macos-latest
+            bundle: app
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Linux WebView and package smoke dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 update
+          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev xvfb xauth xdotool
+      - name: Locked development dependencies
+        working-directory: essential
+        shell: bash
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Build unsigned native development package
+        working-directory: essential
+        shell: bash
+        run: |
+          npm run tauri -- --version
+          npm run tauri -- build --ci --no-sign --config src-tauri/tauri.package-dev.conf.json --bundles "${{ matrix.bundle }}" -- --locked
+          git diff --exit-code -- src-tauri/Cargo.lock
+      - name: Inspect Debian package and launch extracted executable
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          shopt -s nullglob
+          packages=(essential/src-tauri/target/release/bundle/deb/*.deb)
+          test "${#packages[@]}" -eq 1
+          xvfb-run -a python3 tools/essential_package_probe.py "${packages[0]}"
+      - name: Inspect Windows MSI
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $files = @(Get-ChildItem essential/src-tauri/target/release/bundle/msi -Filter *.msi -File)
+          if ($files.Count -ne 1) { throw "Expected one development MSI" }
+          $files | Select-Object Name, Length
+          Get-Item essential/src-tauri/target/release/autoference-essential.exe | Select-Object Name, Length
+      - name: Inspect macOS application bundle
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          shopt -s nullglob
+          apps=(essential/src-tauri/target/release/bundle/macos/*.app)
+          test "${#apps[@]}" -eq 1
+          plutil -lint "${apps[0]}/Contents/Info.plist"
+          test -x "${apps[0]}/Contents/MacOS/autoference-essential"
+          du -sk "${apps[0]}"
+          ls -l "${apps[0]}/Contents/MacOS/autoference-essential"
