@@ -2,7 +2,7 @@
 
 ## Consumer application track
 
-The native Rust/Tauri application and shared local exploration interface are developed alongside ADR-002 P0, not after it. See [native foundation](docs/architecture/essential-native-foundation.md). The local qualified-profile store is available; native integration, reviewed activation rules and verified discovery/runtime adapters remain next; no physical inference or package support is implied.
+The native Rust/Tauri application and shared local exploration interface are developed alongside ADR-002 P0, not after it. See [native foundation](docs/architecture/essential-native-foundation.md). The local qualified-profile store is available. The first native Rust inventory and desktop executable hints are under verification; scientific compatibility and qualification parity, guarded activation/rollback, full hardware and runtime discovery, model management, inference and distribution remain gated. All new consumer backend functionality is Rust-first, with TypeScript/HTML/CSS presentation and no production Python requirement. No physical inference or package support is implied.
 
 This is a prioritized research plan, not a claim of implementation or delivery dates.
 

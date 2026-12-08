@@ -5,12 +5,16 @@ on:
     paths:
       - 'collective/cloudflare/**'
       - 'tests/test_cloudflare_staging.py'
+      - 'collective/learning/closed_executor.py'
+      - 'native/contracts/src/collective_fixture.rs'
       - '.github/workflows/collective-staging-verify.yml'
   push:
     branches: [main]
     paths:
       - 'collective/cloudflare/**'
       - 'tests/test_cloudflare_staging.py'
+      - 'collective/learning/closed_executor.py'
+      - 'native/contracts/src/collective_fixture.rs'
       - '.github/workflows/collective-staging-verify.yml'
   workflow_dispatch:
 permissions:
@@ -18,7 +22,7 @@ permissions:
 jobs:
   offline:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -26,4 +30,18 @@ jobs:
       - run: node --version && node --test collective/cloudflare/worker.test.mjs
       - name: Closed autonomous research loop (SQLite D1 port, local archive, independent subprocess evaluation)
         run: node --test collective/cloudflare/closed/integration.test.mjs
+      - name: Resolve test-only simulator lock for review
+        run: |
+          npm install --prefix collective/cloudflare/closed --package-lock-only --ignore-scripts --no-audit --no-fund
+          node -e 'const b=require("fs").readFileSync("collective/cloudflare/closed/package-lock.json").toString("base64"); for(let i=0;i<b.length;i+=1000) console.log("AUTOFERENCE_LOCK_"+i+" "+b.slice(i,i+1000))'
+      - name: Local Cloudflare workerd integration
+        env:
+          AUTOFERENCE_FIXTURE_WIRE: ${{ runner.temp }}/collective-fixture-wire.json
+        run: |
+          npm ci --prefix collective/cloudflare/closed --ignore-scripts --no-audit --no-fund
+          node --test collective/cloudflare/closed/workerd.test.mjs
+      - name: Native Rust parses the actual generated recommendation wire
+        env:
+          AUTOFERENCE_FIXTURE_WIRE: ${{ runner.temp }}/collective-fixture-wire.json
+        run: cargo test --locked --manifest-path native/Cargo.toml -p autoference-contracts collective_fixture
       - run: python3 -m unittest discover -s tests -p test_cloudflare_staging.py -v

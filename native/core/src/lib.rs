@@ -1,6 +1,11 @@
 //! Portable application boundary with no execution or transmission authority.
 #![forbid(unsafe_code)]
 
+pub mod discovery;
+pub mod hardware;
+pub mod model_cache;
+pub mod requirements;
+
 use std::thread::available_parallelism;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
