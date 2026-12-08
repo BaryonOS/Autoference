@@ -3,15 +3,15 @@
   "task": "S01.3",
   "source_commit": "041446bdf003a23662ded703234091c89d4ad681",
   "status": "in_progress",
-  "summary": "Current sixteen-entry registry mapped to owned resources, technical signals, blocked parameters and required independent enforcement. Actual #131 protected group verified all nine W01.1 registry tests and four CodeQL languages after historical #65 group Rust upload failure. W owner retains formal reconciliation. New exact review-only inventory test authored; its hosted CI and protected integration pending. No new runtime or independent/physical/production acceptance.",
+  "summary": "Current sixteen-entry registry mapped to owned resources, technical signals, blocked parameters and required independent enforcement. Actual #131 protected group verified all nine W01.1 registry tests and four CodeQL languages after historical #65 group Rust upload failure. W owner retains formal reconciliation. New exact review-only inventory test authored; its hosted CI and protected integration pending. No new runtime or independent/physical/production acceptance. Initial #186 software CI 48191621357 failed in both variants because progress.py rejects job-specific and comment-anchor evidence URLs; use permitted run/PR references, preserving job 147896963466 and comment 7535193693 in the linked handover. Corrected head requires fresh CI; no checker weakening.",
   "evidence": [
     "docs/architecture/security-workload-review-inventory.json",
     "docs/architecture/security-general-workload-trust-model.md",
     "native/core/tests/security_workload_review_inventory.rs",
     "https://github.com/BaryonOS/Autoference/pull/131",
-    "https://github.com/BaryonOS/Autoference/actions/runs/48184824821/job/147896963466",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48184824821",
     "https://github.com/BaryonOS/Autoference/actions/runs/48184824804",
     "https://github.com/BaryonOS/Autoference/actions/runs/48184824661",
-    "https://github.com/BaryonOS/Autoference/pull/131#issuecomment-7535193693"
+    "https://github.com/BaryonOS/Autoference/actions/runs/48191621357"
   ]
 }
