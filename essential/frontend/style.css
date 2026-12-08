@@ -1,0 +1,37 @@
+/* Initial Orbitaal ds-1.1 role mapping from orbitaal_tui/tokens.json.
+   Not a full design-system integration or accepted visual implementation. */
+:root { color-scheme: dark; --bg: #070912; --panel: #0D1020; --surface: #12162A;
+  --border: #232A47; --strong-border: #7882A8; --text: #EEF1F8;
+  --secondary: #A9B2CB; --silver: #C9D3E6; --focus: #EEF1F8; }
+@media (prefers-color-scheme: light) {
+  :root { color-scheme: light; --bg: #E4E9F2; --panel: #EDF0F7; --surface: #FBFCFE;
+    --border: #D8DEE9; --strong-border: #6B7590; --text: #111726;
+    --secondary: #424B62; --silver: #5B667F; --focus: #111726; }
+}
+@media (prefers-contrast: more) {
+  :root { color-scheme: dark; --bg: #000; --panel: #000; --surface: #000;
+    --border: #FFF; --strong-border: #FFF; --text: #FFF;
+    --secondary: #FFF; --silver: #FFF; --focus: #FFE34D; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 1rem/1.55 Inter, system-ui, sans-serif; }
+main { max-width: 62rem; margin: auto; padding: clamp(1rem, 5vw, 3rem); }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 1.25rem; margin-block-end: 2rem; }
+.brand { display: block; max-width: min(100%, 12rem); height: auto; border-radius: .5rem; }
+.eyebrow { font-size: .75rem; letter-spacing: .12em; color: var(--silver); }
+h1 { font-size: clamp(1.65rem, 4vw, 2.4rem); line-height: 1.2; margin: .25rem 0; }
+h2 { font-size: 1.2rem; margin: 0; }
+p { color: var(--secondary); }
+section { border: 1px solid var(--border); border-radius: 1rem; padding: clamp(1rem, 4vw, 2rem); background: var(--panel); }
+.section-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
+dl { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); margin: 1.5rem 0; }
+dt, dd { margin: 0; padding: .65rem .25rem; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+dt { color: var(--secondary); }
+button, select { font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--strong-border); border-radius: .4rem; padding: .55rem .85rem; min-height: 44px; }
+button:not(:disabled) { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+@media (max-width: 420px) {
+  dl { grid-template-columns: 1fr; }
+  dt { border-bottom: 0; padding-bottom: 0; }
+  dd { padding-top: .2rem; }
+}

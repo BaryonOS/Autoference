@@ -1,0 +1,10 @@
+{
+  "identifier": "essential-status",
+  "description": "Only the local, read-only application status command.",
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "allow-application-status"
+  ]
+}

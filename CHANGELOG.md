@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — Essential native foundation (development)
+
+- Add a portable Rust core and restricted Tauri status-only development shell, with desktop compile checks.
+- Add an explicit read-only local exploration index over existing research records using existing compatibility and projection logic. No scheduling, promotion, transmission or existing database schema changes. The remaining P0 implementation and physical/platform verification are pending.
+
 ## Unreleased 0.1.9 — Persistent research sessions and campaigns
 
 - Correct the physically reproduced transient GPU availability/CPU reference schema regression. Preserve typed inactive GPU fields, original evidence and equivalent safety vetoes; separate stable measurement identity and live GPU admission, record rejection telemetry, and revalidate a previously discovered GPU between experiments. Add an isolated acceptance continuation helper without reinstalling or repeating historical preparation. Physical validation remains pending.

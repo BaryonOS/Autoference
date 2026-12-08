@@ -20,4 +20,4 @@ verification = ["jsonschema==4.26.0", "PyYAML==6.0.4"]
 Repository = "https://github.com/BaryonOS/Autoference"
 
 [tool.setuptools]
-py-modules = ["autotune", "adapter", "catalog", "dashboard", "database", "exec_checked", "gguf", "guard", "hardware", "legacy", "optimizer", "scheduling", "research_session", "research_campaign", "research_fidelity", "memory_calibration", "local_knowledge"]
+py-modules = ["autotune", "adapter", "catalog", "dashboard", "database", "exec_checked", "gguf", "guard", "hardware", "legacy", "optimizer", "scheduling", "research_session", "research_campaign", "research_fidelity", "memory_calibration", "local_knowledge", "knowledge_contract"]
