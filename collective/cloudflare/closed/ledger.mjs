@@ -63,13 +63,21 @@ export class Ledger {
       JOIN staging_attempts a ON a.attempt=r.attempt WHERE a.attempt=? AND a.lease_hash=?`,attempt,await sha(lease));
     return r||null;
   }
-  async flush(queue) {
+  async flush(queue,now) {
+    tick(now);
     const r=await this.one("SELECT COALESCE(MAX(sequence),0) AS seq FROM staging_events");
-    const s=await this.one("SELECT last_sent FROM staging_signal");
-    if(r.seq<=s.last_sent)return false;
+    const s=await this.one("SELECT * FROM staging_signal");
+    if(r.seq<=s.last_consumed)return false;
+    // Coalesce wake-ups while an earlier message is outstanding. A lost
+    // notification can be regenerated after the bounded wake lease.
+    if(s.last_sent>s.last_consumed&&now-s.sent_at<60)return false;
     await queue.send({schema:SCHEMA,kind:"evidence-changed",sequence:r.seq});
-    await this.run("UPDATE staging_signal SET last_sent=MAX(last_sent,?) WHERE singleton=1",r.seq);
+    await this.run("UPDATE staging_signal SET last_sent=MAX(last_sent,?),sent_at=? WHERE singleton=1",r.seq,now);
     return true;
+  }
+  async acknowledgeWake(sequence) {
+    need(Number.isSafeInteger(sequence)&&sequence>0,"invalid_event");
+    await this.run("UPDATE staging_signal SET last_consumed=MAX(last_consumed,MIN(?,last_sent)) WHERE singleton=1",sequence);
   }
   async reconcile(now) {
     tick(now);

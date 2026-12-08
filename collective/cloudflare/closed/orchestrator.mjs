@@ -4,7 +4,7 @@ import {SCHEMA,MODEL_SPEC,LIMITS,need,canonical,bytes,sha,hash,hex,isDigest} fro
 export async function putImmutable(archive,key,body,limit=LIMITS.artifactBytes) {
   need(typeof body==="string"&&bytes(body).length<=limit,"archive_budget");
   const existing=await archive.get(key);
-  if(existing){need(await existing.text()===body,"archive_collision",503);return;}
+  if(existing){need(existing.size<=limit&&await existing.text()===body,"archive_collision",503);return;}
   await archive.put(key,body,{onlyIf:{etagDoesNotMatch:"*"},httpMetadata:{contentType:"application/json"}});
   const stored=await archive.get(key);
   need(stored&&await stored.text()===body,"archive_integrity_failure",503);
@@ -37,9 +37,9 @@ export class Orchestrator {
   constructor(ledger,archive,executor,evaluator,publisher) {
     this.ledger=ledger;this.archive=archive;this.executor=executor;this.evaluator=evaluator;this.publisher=publisher;
   }
-  async train(now){
+  async train(clock){
     const l=this.ledger;
-    const job=await l.claimJob(now);if(!job)return false;
+    const job=await l.claimJob(clock());if(!job)return false;
     try {
       // Provider-independent role ports. CI executes two distinct subprocesses.
       const candidate=await this.executor.train(job.body,job.dataset);
@@ -48,9 +48,9 @@ export class Orchestrator {
       const report=await this.evaluator.evaluate(job.body,job.dataset,candidate);
       need(reportValid(report)||report?.accepted===0&&report?.production_eligible===false,"invalid_evaluation");
       await putImmutable(this.archive,"models/"+artifact,candidate);
-      await l.evaluated(job.job,job.lease,now,artifact,report);
+      await l.evaluated(job.job,job.lease,clock(),artifact,report);
       return true;
-    } catch(e) {await l.fail(job.job,job.lease,now);return false;}
+    } catch(e) {await l.fail(job.job,job.lease,clock());return false;}
   }
   async verifyManifest(id) {
     const raw=await readArtifact(this.archive,"manifests/"+id,id);
@@ -122,7 +122,21 @@ export async function consume(batch,ledger,now){
   for(const message of batch.messages){
     const m=message.body;
     if(!m||m.schema!==SCHEMA||m.kind!=="evidence-changed"||!Number.isSafeInteger(m.sequence)||m.sequence<=0){message.ack();continue;}
-    try{await ledger.reconcile(now);message.ack();}
+    try{await ledger.reconcile(now);await ledger.acknowledgeWake(m.sequence);message.ack();}
     catch{if((message.attempts??1)>=3)message.ack();else message.retry({delaySeconds:Math.min(60,2**(message.attempts??1))});}
   }
+}
+
+/** One bounded coordinator turn. The executor can run outside the Worker.
+ * Reconciliation is independent of the queue, so losing a wake cannot lose work.
+ * No infinite polling loop, no network/credential configuration here.
+ */
+export async function advance({ledger,orchestrator,queue,clock}) {
+  await ledger.flush(queue,clock()).catch(()=>false);
+  await ledger.reconcile(clock());
+  let trained=false,published=false;
+  const job=await ledger.one("SELECT state FROM staging_jobs WHERE state IN('pending','running','evaluated')");
+  if(job?.state==="pending")trained=await orchestrator.train(clock);
+  if(job?.state==="evaluated"||trained)published=await orchestrator.publish();
+  return {trained,published,status:await ledger.status()};
 }

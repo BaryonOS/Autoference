@@ -26,9 +26,9 @@ CREATE TABLE IF NOT EXISTS staging_events(
   sequence INTEGER PRIMARY KEY, receipt TEXT NOT NULL UNIQUE REFERENCES staging_results(receipt)
 );
 CREATE TABLE IF NOT EXISTS staging_signal(
-  singleton INTEGER PRIMARY KEY CHECK(singleton=1), last_sent INTEGER NOT NULL DEFAULT 0
+  singleton INTEGER PRIMARY KEY CHECK(singleton=1), last_sent INTEGER NOT NULL DEFAULT 0, last_consumed INTEGER NOT NULL DEFAULT 0, sent_at INTEGER NOT NULL DEFAULT 0
 );
-INSERT OR IGNORE INTO staging_signal VALUES(1,0);
+INSERT OR IGNORE INTO staging_signal VALUES(1,0,0,0);
 CREATE TABLE IF NOT EXISTS staging_snapshots(
   dataset TEXT PRIMARY KEY, body TEXT NOT NULL, rows INTEGER NOT NULL, holdout TEXT NOT NULL,
   created INTEGER NOT NULL, CHECK(json_valid(body))

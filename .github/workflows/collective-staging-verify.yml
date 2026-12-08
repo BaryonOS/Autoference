@@ -24,4 +24,6 @@ jobs:
         with:
           persist-credentials: false
       - run: node --version && node --test collective/cloudflare/worker.test.mjs
+      - name: Closed autonomous research loop (SQLite D1 port, local archive, independent subprocess evaluation)
+        run: node --test collective/cloudflare/closed/integration.test.mjs
       - run: python3 -m unittest discover -s tests -p test_cloudflare_staging.py -v

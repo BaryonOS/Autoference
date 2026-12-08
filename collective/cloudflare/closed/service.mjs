@@ -25,7 +25,7 @@ export function closedService({ledger,queue,orchestrator,credential,now}) {
         const receipt=await ledger.submit(body.contribution,body.attempt,body.lease,now());
         // A failed send must not roll back or discard an already committed observation.
         // Reconcile/flush can be retried by the trusted local coordinator.
-        let wake=false;try{wake=await ledger.flush(queue);}catch{/* durable ledger retains event */}
+        let wake=false;try{wake=await ledger.flush(queue,now());}catch{/* durable ledger retains event */}
         return respond({...receipt,wake});
       }
       if(path==="/v1/receipts"){exact(body,["attempt","lease"]);return respond({receipt:await ledger.receipt(body.attempt,body.lease)});}
