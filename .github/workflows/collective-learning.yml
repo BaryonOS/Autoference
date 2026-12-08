@@ -5,12 +5,14 @@ on:
     paths:
       - 'collective/learning/**'
       - 'tests/test_collective_learning.py'
+      - 'tests/test_collective_pipeline.py'
       - '.github/workflows/collective-learning.yml'
   push:
     branches: [main]
     paths:
       - 'collective/learning/**'
       - 'tests/test_collective_learning.py'
+      - 'tests/test_collective_pipeline.py'
       - '.github/workflows/collective-learning.yml'
   workflow_dispatch:
 permissions:
@@ -29,7 +31,11 @@ jobs:
       - name: Train and evaluate generated fixtures
         run: python3 -m collective.learning.baseline --output "$RUNNER_TEMP/fixture-model.json"
       - name: Learning and privacy-boundary tests
-        run: python3 -m unittest discover -s tests -p test_collective_learning.py -v
+        run: python3 -m unittest discover -s tests -p 'test_collective*.py' -v
       - name: Verify the fixture snapshot is readable and marked non-production
         run: |
           python3 -c 'import json,sys; from collective.learning.baseline import verify_snapshot; verify_snapshot(json.load(open(sys.argv[1], encoding="utf-8")))' "$RUNNER_TEMP/fixture-model.json"
+      - name: Verify persistent collective reference pipeline across process restart
+        run: |
+          python3 -m collective.learning.pipeline --db "$RUNNER_TEMP/collective.fixture.sqlite3"
+          python3 -m collective.learning.pipeline --db "$RUNNER_TEMP/collective.fixture.sqlite3"
