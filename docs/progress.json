@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
   "rubric_version": 2,
-  "assessment_date": "2026-12-08",
-  "source_commit": "2d742a013e5caaea47fac51316dc903b1c3d66d7",
+  "assessment_date": "2026-12-09",
+  "source_commit": "7beb79b97baf9007f100fccf814d5bc89291a5b3",
   "scope": "Fixed 100 weighted acceptance points for Autoference as the general-purpose autonomous distributed hardware/software optimization research platform, its immediately useful native Essential AI application, collective empirical knowledge lifecycle, multi-domain workload and adaptive-policy research, and a verified portable BaryonOS consumer interface/reference harness. Actual native BaryonOS integration, OS policy enforcement and per-device OS validation belong to the separate BaryonOS project and are explicitly not claimed by 100/100 here. No elapsed-effort percentage, universal hardware guarantee or security score. Permanent system-wide configuration and runtime OS policy enforcement are BaryonOS-exclusive. Autoference on third-party operating systems performs local AI optimization and authorized, bounded, reversible controlled experiments only; it must not become a persistent third-party system optimizer, scheduler replacement or general OS-service manager.",
-  "assessment": "Rubric v2 is unchanged. Track S reconciliation only: S01.1 and S02.1 are proposed done on merged threat inventory and verified language/dependency controls (#61, #66, #70, #77, #94, #109). Historical failed Rust group report uploads remain recorded; corrected nine-context protection and #94 and #109 exact protected groups succeeded. All S gates remain open, including independent security/privacy/rights reviews and release disposition of the chrono INFO notice (#73). S01.2/S01.3 preparatory slices do not establish full task completion; C02.1/W01.1 remain open. No score, weight or other-track state change; prior F reconciliation remains intact.",
+  "assessment": "Rubric v2 is unchanged. Track S reconciliation only: S01.1 and S02.1 are proposed done on merged threat inventory and verified language/dependency controls (#61, #66, #70, #77, #94, #109). Historical failed Rust group report uploads remain recorded; corrected nine-context protection and #94 and #109 exact protected groups succeeded. All S gates remain open, including independent security/privacy/rights reviews and release disposition of the chrono INFO notice (#73). S01.2/S01.3 preparatory slices do not establish full task completion; C02.1/W01.1 remain open. No score, weight or other-track state change; prior F reconciliation remains intact. Track R task-only reconciliation: R01.1, R01.2 and R02.1 are proposed done on already merged, source-bound software/fixture assessments (#56, #64, #83, #89, #114). Earlier Rust CodeQL merge-group SARIF upload failures are preserved and reconciled with later successful protected scans on unchanged implementations. All R gates stay open pending separate reviewed acceptance; R02.2, R03.1 formal merge-evidence assessment, R04.1 and R06.1 remain open in the register. No score, weight or other-track state change.",
   "tracks": [
     {
       "id": "F",
@@ -582,8 +582,18 @@
               "work": "Define a minimal native adapter for a pinned, reviewed llama.cpp runtime: identity, known capability/flag projection, model handles, owned execution and typed errors.",
               "acceptance": "Fixtures reject unknown flags, incompatible versions and external executable substitution; no process starts from inventory.",
               "mode": "code",
-              "status": "open",
-              "evidence": []
+              "status": "done",
+              "evidence": [
+                "docs/progress/assessments/2026-12-08-R01.1-fresh-protected-scan.json",
+                "https://github.com/BaryonOS/Autoference/pull/64",
+                "https://github.com/BaryonOS/Autoference/commit/13f32268b06a12cd520eb720a4e2e1ef22482520",
+                "https://github.com/BaryonOS/Autoference/blob/d1ec69080d9ef6881e1bba0ca4be854d8ba599a1/native/core/src/runtime.rs",
+                "https://github.com/BaryonOS/Autoference/actions/runs/48166628934",
+                "https://github.com/BaryonOS/Autoference/actions/runs/48167997624",
+                "https://github.com/BaryonOS/Autoference/pull/89",
+                "https://github.com/BaryonOS/Autoference/actions/runs/48172280308",
+                "https://github.com/BaryonOS/Autoference/actions/runs/48172280256"
+              ]
             },
             {
               "id": "R01.2",
@@ -594,8 +604,22 @@
               "work": "Implement verified process launch, owned endpoint selection, bounded readiness and logs using fake executable/server fixtures only until guard admission exists.",
               "acceptance": "Tests cover wrong binary, port race, malformed readiness, child ownership, timeout and cleanup; production launch remains disabled until R02.",
               "mode": "code",
-              "status": "open",
-              "evidence": []
+              "status": "done",
+              "evidence": [
+                "docs/progress/assessments/2026-12-08-R01.2-protected-integration.json",
+                "https://github.com/BaryonOS/Autoference/pull/83",
+                "https://github.com/BaryonOS/Autoference/commit/3300355041cc53964205403e33fa9605c34330c6",
+                "https://github.com/BaryonOS/Autoference/blob/55c5611de29b5b02711f31d00a07f39f2a183582/native/core/tests/runtime_launch_fixture.rs",
+                "https://github.com/BaryonOS/Autoference/actions/runs/48169897523",
+                "https://github.com/BaryonOS/Autoference/actions/runs/48170469767",
+                "https://github.com/BaryonOS/Autoference/actions/runs/48170469712",
+                "https://github.com/BaryonOS/Autoference/actions/runs/48170469813",
+                "https://github.com/BaryonOS/Autoference/actions/runs/48171266065",
+                "https://github.com/BaryonOS/Autoference/actions/runs/48171266155",
+                "https://github.com/BaryonOS/Autoference/actions/runs/48171265854",
+                "https://github.com/BaryonOS/Autoference/actions/runs/48172280308",
+                "https://github.com/BaryonOS/Autoference/actions/runs/48172280256"
+              ]
             }
           ]
         },
@@ -616,8 +640,19 @@
               "work": "Implement domain-neutral independent native supervisor protocol: owned-process identity, immutable budget/stop token, monotonic deadlines, parent-death cleanup and bounded state; fake workloads initially. Coordinate W and retain Python guard.",
               "acceptance": "Independent of UI/optimizer or AI model; tests cover parent crash, ownership, cancellation, deadline and termination of only owned processes.",
               "mode": "code",
-              "status": "open",
-              "evidence": []
+              "status": "done",
+              "evidence": [
+                "docs/progress/assessments/2026-12-08-R02.1-protected-merge-evidence.json",
+                "https://github.com/BaryonOS/Autoference/pull/56",
+                "https://github.com/BaryonOS/Autoference/commit/15ee015e574abef7e589d760f13c18a6f16e8570",
+                "https://github.com/BaryonOS/Autoference/blob/15ee015e574abef7e589d760f13c18a6f16e8570/native/core/src/supervision.rs",
+                "https://github.com/BaryonOS/Autoference/actions/runs/48166785420",
+                "https://github.com/BaryonOS/Autoference/actions/runs/48166785712",
+                "https://github.com/BaryonOS/Autoference/actions/runs/48166785779",
+                "https://github.com/BaryonOS/Autoference/actions/runs/48167652047",
+                "https://github.com/BaryonOS/Autoference/actions/runs/48167651894",
+                "https://github.com/BaryonOS/Autoference/actions/runs/48167652035"
+              ]
             },
             {
               "id": "R02.2",
