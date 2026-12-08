@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-08",
+  "task": "M04.2",
+  "source_commit": "f1b22f8dbbd833c6db6249e997ac42ec6a892fb4",
+  "status": "in_progress",
+  "summary": "Bounded-body and isolated TLS/range/readback fixture #113 merged 22:43:43Z following actual protected queue admission 22:31:53Z and three successful merge-group workflows. This is verified software integration only; live public small-model transfer, quota admission, completed M04.1 and formal M04.2 acceptance remain outstanding.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/113",
+    "https://github.com/BaryonOS/Autoference/commit/f1b22f8dbbd833c6db6249e997ac42ec6a892fb4",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48175896459",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48178119169",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48178119186",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48178119193"
+  ]
+}
