@@ -96,6 +96,15 @@
           <dt data-i18n="combined">Combined objective</dt><dd id="combined-count">—</dd>
         </dl>
         <p class="notice" data-i18n="qualification">Stored incumbents are not verified for this environment. Native scientific qualification, guarded activation and rollback are not available yet.</p>
+        <h3 data-i18n="learning_title">Learn from local research</h3>
+        <p data-i18n="learning_intro">Analyze the latest completed local Autoference session. No model is loaded, experiment started or data transmitted.</p>
+        <label for="learning-execution"><span data-i18n="learning_scope">Historical execution scope</span>
+          <select id="learning-execution"><option value="cpu" data-i18n="learning_cpu">CPU only</option><option value="hybrid" data-i18n="learning_hybrid">GPU / hybrid</option></select>
+        </label>
+        <button id="learn-local" type="button" data-i18n="learning_run">Train and evaluate local predictor</button>
+        <p id="learning-state" role="status" aria-live="polite">—</p>
+        <dl id="learning-details"></dl>
+        <p class="notice" data-i18n="learning_caution">Historical cold-screen predictions do not establish current compatibility, model quality or permission to execute. The stored incumbent is unchanged.</p>
       </section>
       <section id="runtimes" data-panel hidden aria-labelledby="runtimes-title">
         <h2 id="runtimes-title" tabindex="-1" data-i18n="runtimes">Local AI</h2>

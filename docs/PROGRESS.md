@@ -4,8 +4,8 @@
 
 **Current score: 18/100 (18%).**
 
-Assessment: 2026-12-08 at source commit [cfc963bb](https://github.com/BaryonOS/Autoference/commit/cfc963bb3b1bc68e4e40c0725fe115e7d456e3a3).
-Initial source-bound assessment. Main cfc963bb contains C7/C8 and protected queue foundations; #46 is open on observed head 7c18382733049f2f4841f42daea24a7fc0d0a418. Only narrowly scoped, merged and evidenced software foundations are accepted. Physical execution, production research and independent review remain open.
+Assessment: 2026-12-08 at source commit [d7930c4c](https://github.com/BaryonOS/Autoference/commit/d7930c4cc24e3797e2325610e289c3985bf646cd).
+Initial source-bound assessment. Main d7930c4c includes C7/C8 and #46 native historical learning. Its exact-head and merge-group checks passed; O02.1 is done within that narrow scope, while O02 remains open pending current compatible evidence reuse. The roadmap PR #47 is active, not accepted. Only narrowly scoped, merged and evidenced software foundations are accepted. Physical execution, production research and independent review remain open.
 
 Fixed 100 weighted acceptance points for the intended Autoference Essential application, collective research service, supported platform targets and portable generated-workload interface. Not elapsed effort, security score or proof of universal speedup. Actual BaryonOS OS integration is a separate project; 100 points does not claim it.
 
@@ -17,14 +17,14 @@ Accepted gates receive their full fixed weight; open gates receive zero. Impleme
 | H — Hardware and resource characterization | 2 | 9 | 1/5 | 1/8 |
 | M — Model advice and model management | 5 | 10 | 3/6 | 3/10 |
 | R — Native runtime, inference and independent safety | 0 | 13 | 0/6 | 0/13 |
-| O — Autonomous optimization and scientific validation | 2 | 15 | 1/6 | 1/14 |
+| O — Autonomous optimization and scientific validation | 2 | 15 | 1/6 | 2/14 |
 | C — Collective infrastructure and machine learning | 2 | 12 | 1/6 | 1/13 |
-| L — Collective application integration | 0 | 8 | 0/4 | 0/8 |
+| L — Collective application integration | 0 | 8 | 0/4 | 0/9 |
 | U — Orbitaal, onboarding and user experience | 1 | 7 | 1/4 | 1/8 |
 | S — Security, privacy and governance | 0 | 8 | 0/4 | 0/8 |
-| P — Platform support, packages and maintainable releases | 1 | 6 | 1/4 | 1/6 |
+| P — Platform support, packages and maintainable releases | 1 | 6 | 1/4 | 1/19 |
 | W — Generated workload research and portable BaryonOS interface | 0 | 5 | 0/3 | 0/5 |
-| **Total** | **18** | **100** | **11/52** | **11/99** |
+| **Total** | **18** | **100** | **11/52** | **12/113** |
 
 ## Active and eligible next tasks
 
@@ -32,8 +32,7 @@ This is a derived queue, not a reservation. Reconcile live main, PRs and ownersh
 
 | ID | Track | Mode | State | Task |
 |---|---|---|---|---|
-| O02.1 | O | code | in progress | Reconcile native historical learning PR |
-| F04.1 | F | code | ready | Acceptance register and specialist coordination |
+| F04.1 | F | code | in progress | Acceptance register and specialist coordination |
 | F04.2 | F | code | ready | Remove CI policy drift |
 | H02.1 | H | code | ready | CPU and memory topology |
 | H02.2 | H | code | ready | Accelerator topology and runtime capability mapping |
@@ -42,9 +41,11 @@ This is a derived queue, not a reservation. Reconcile live main, PRs and ownersh
 | M06.1 | M | code | ready | Cold-start shortlist and catalogue coverage |
 | R01.1 | R | code | ready | Runtime identity, flags and adapter contract |
 | C02.1 | C | code | ready | Canonical real experiment and compatibility schema |
+| L01.1 | L | code | ready | Native verified fixture client and trust boundary |
 | U02.1 | U | code | ready | Guided goal and device onboarding |
 | S01.1 | S | code | ready | Threat and data-purpose inventory |
 | S02.1 | S | code | ready | Language-complete static and dependency controls |
+| P02.1 | P | code | ready | Reproducible release and installation pipeline |
 | W01.1 | W | code | ready | Versioned workload registry and generator |
 
 ## Fixed acceptance register

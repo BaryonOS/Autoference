@@ -11,20 +11,21 @@ Wave numbers are the longest prerequisite chain, not dates, effort or an obligat
 | Wave | Task IDs |
 |---:|---|
 | 0 | F01.1, F02.1, F03.1, H01.1, M01.1, M02.1, M03.1, O01.1, C01.1, U01.1, P01.1 |
-| 1 | F04.1, F04.2, H02.1, H02.2, H05.1, M04.1, M06.1, R01.1, O02.1, C02.1, U02.1, S01.1, S02.1, W01.1 |
-| 2 | F04.3, H03.1, M04.2, R01.2, R02.1, R06.1, O02.2, C02.2, C03.1, C04.1, L03.1, S01.2, P02.1 |
-| 3 | H03.2, H04.1, M04.3, R02.2, R03.1, C03.2, C04.2, S03.1, P04.1 |
-| 4 | M05.1, M06.2, R02.3, R04.1, O03.1, C04.3, C05.1, U02.2, P03.1, P03.2 |
-| 5 | R03.2, R04.2, O03.2, O04.1, C05.2, L01.1, L02.1, U03.1, S04.1 |
-| 6 | R05.1, O04.2, O05.1, L01.2, L02.2, U03.2, W03.1 |
+| 1 | F04.1, F04.2, H02.1, H02.2, H05.1, M04.1, M06.1, R01.1, O02.1, C02.1, L01.1, U02.1, S01.1, S02.1, P02.1, W01.1 |
+| 2 | F04.3, H03.1, M04.2, R01.2, R02.1, R06.1, O02.2, C02.2, C03.1, C04.1, L03.1, S01.2, W03.1 |
+| 3 | H03.2, H04.1, M04.3, R02.2, R03.1, C03.2, C04.2, L01.2, S03.1, P04.1, P04.3, P04.6 |
+| 4 | M05.1, M06.2, R02.3, R04.1, O03.1, C04.3, C05.1, U02.2, P03.1, P03.4, P03.7 |
+| 5 | R03.2, R04.2, O03.2, O04.1, C05.2, L01.3, L02.1, U03.1, S04.1 |
+| 6 | R05.1, O04.2, O05.1, L02.2, U03.2 |
 | 7 | H04.2, M06.3, R05.2, O03.3, O04.3, O05.2, U04.1, W02.1 |
-| 8 | R06.2, O05.3, L04.1, U02.3, W01.2 |
+| 8 | R06.2, O05.3, L04.1, U02.3, P03.2, P03.3, P03.5, P03.6, P03.8, P04.2, P04.4, P04.5, P04.7, W01.2 |
 | 9 | O06.1, U04.2, S02.2, P02.2, W02.2 |
 | 10 | O06.2, S03.2 |
 | 11 | C06.1, L03.2 |
 | 12 | C06.2 |
 | 13 | C06.3, L04.2 |
 | 14 | S04.2 |
+| 15 | P02.3 |
 
 ## Specialist work packages
 
@@ -65,9 +66,10 @@ Ownership: Portable contract boundaries, shared schemas, integration policy and 
 
 #### F04.1 — Acceptance register and specialist coordination
 
-- State: ready; mode: code; wave: 1; prerequisites: F03.1.
+- State: in progress; mode: code; wave: 1; prerequisites: F03.1.
 - Deliver: Integrate the fixed rubric, task DAG, generated views and per-task assessments; define central acceptance ownership and preserve handover files.
 - Accept when: Progress checker verifies IDs, weights, dependencies, evidence references, generated views and assessment format; no accepted points for partial work.
+- Evidence: https://github.com/BaryonOS/Autoference/pull/47
 
 #### F04.2 — Remove CI policy drift
 
@@ -334,10 +336,10 @@ Ownership: Scientific measurement, local learning, experiment policy, qualified 
 
 #### O02.1 — Reconcile native historical learning PR
 
-- State: in progress; mode: code; wave: 1; prerequisites: F02.1, O01.1.
+- State: done; mode: code; wave: 1; prerequisites: F02.1, O01.1.
 - Deliver: Continue the existing owner and PR #46; verify historical source lineage, effective-config deduplication, held-out evaluation, abstention and bounded local presentation.
 - Accept when: Current-head checks and protected merge; historical proposals are untested hypotheses, not current-device admission or empirical collective learning.
-- Evidence: https://github.com/BaryonOS/Autoference/pull/46
+- Evidence: https://github.com/BaryonOS/Autoference/pull/46 https://github.com/BaryonOS/Autoference/actions/runs/48155258236 https://github.com/BaryonOS/Autoference/actions/runs/48155309115 https://github.com/BaryonOS/Autoference/blob/d7930c4cc24e3797e2325610e289c3985bf646cd/docs/development/essential-local-learning.md
 
 #### O02.2 — Native compatible evidence lookup and reuse
 
@@ -520,17 +522,23 @@ Ownership: Native Rust application-side collective client; shared versioned cont
 
 ### L01 — Verified local collective knowledge client (2 points; open)
 
-#### L01.1 — Portable native wire and signed artifact verification
+#### L01.1 — Native verified fixture client and trust boundary
 
-- State: waiting; mode: code; wave: 5; prerequisites: C02.1, C05.1, F02.1.
-- Deliver: Implement versioned Rust request/response and artifact verification, pinned trust, expiry/compatibility and safe refusal of unknown fields or remote execution.
-- Accept when: Cross-language positive/negative vectors, bad signature, key rotation/revocation and stale artifact tests; synthetic transport only initially.
+- State: ready; mode: code; wave: 1; prerequisites: C01.1, F02.1.
+- Deliver: Extend the existing structural Rust fixture parser into a bounded native client with independent signed-bundle verification, expiry, trust, refusal and local-only fixture transport; use the existing hosted fixture wire rather than duplicate backend code.
+- Accept when: Actual generated Workerd fixture wire and positive/negative vectors verify signatures, wrong keys, stale bundles and unknown executable fields; no production evidence or authority.
 
 #### L01.2 — Local cache, exact lookup and cold-start fallback
 
-- State: waiting; mode: code; wave: 6; prerequisites: L01.1, O02.2.
+- State: waiting; mode: code; wave: 3; prerequisites: L01.1, O02.2.
 - Deliver: Cache eligible signed profiles/predictions with bounded storage, freshness and invalidation; distinguish exact matches from uncertain transferable advice; retain local fallback.
 - Accept when: Offline/restart/drift tests refuse incompatible or withdrawn evidence; cached advice cannot bypass native guard or quality.
+
+#### L01.3 — Production-format wire and artifact integration
+
+- State: waiting; mode: code; wave: 5; prerequisites: L01.1, C02.1, C05.1.
+- Deliver: Adapt the verified native client to the reviewed empirical-format schema, production trust and key rotation/revocation contracts; preserve fixture/live separation.
+- Accept when: Cross-language production-format fixture vectors reject stale, incompatible, invalidly signed or executable content; no live transmission before approval.
 
 ### L02 — Contribution preparation, synchronization and deduplication (2 points; open)
 
@@ -542,7 +550,7 @@ Ownership: Native Rust application-side collective client; shared versioned cont
 
 #### L02.2 — Durable outbox, claim and receipt protocol
 
-- State: waiting; mode: code; wave: 6; prerequisites: L02.1, C03.2, L01.1.
+- State: waiting; mode: code; wave: 6; prerequisites: L02.1, C03.2, L01.3.
 - Deliver: Implement bounded local outbox and temporary experiment claim, idempotent retry/receipt, expiry/offline reconciliation and privacy-aware error handling.
 - Accept when: Fixture integration proves duplicate suppression, crash/retry, receipt mismatch and withdrawal cancellation; no permanent device ID.
 
@@ -564,7 +572,7 @@ Ownership: Native Rust application-side collective client; shared versioned cont
 
 #### L04.1 — Native optimization consumes declarative knowledge
 
-- State: waiting; mode: code; wave: 8; prerequisites: L01.2, L02.2, O04.3, O05.2.
+- State: waiting; mode: code; wave: 8; prerequisites: L01.2, L01.3, L02.2, O04.3, O05.2.
 - Deliver: Integrate compatible exact profiles, uncertain predictions and complementary proposals with protected local search; no remote execution or unsafe automatic promotion.
 - Accept when: Closed loop fixture tests verify local guard, qualification, budget, independent exploration, stale/offline behavior and incumbent preservation.
 
@@ -572,7 +580,7 @@ Ownership: Native Rust application-side collective client; shared versioned cont
 
 - State: waiting; mode: physical; wave: 13; prerequisites: L04.1, C06.2, O06.1, L03.2.
 - Deliver: On independently authorized compatible reference systems compare collective-guided and local cold start under matched budgets and fixed quality/safety target.
-- Accept when: Real traceable contributions, fewer redundant attempts or measured null/negative effect, held-out hardware strata and reproducible independent evaluation; no claimed benefit without evidence.
+- Accept when: Traceable empirical contributions, predeclared useful improvement in qualified discovery cost or attainment on at least one held-out supported class at matched budgets, and independent reproducible evaluation. Report all null/negative findings; if the predefined benefit is not demonstrated, retain the criterion open and review scope rather than claim success.
 
 ## U — Orbitaal, onboarding and user experience (7 points)
 
@@ -712,7 +720,7 @@ Ownership: Packaging, release builds, update chain, platform evidence matrix and
 
 #### P02.1 — Reproducible release and installation pipeline
 
-- State: waiting; mode: code; wave: 2; prerequisites: P01.1, S02.1.
+- State: ready; mode: code; wave: 1; prerequisites: P01.1.
 - Deliver: Add pinned reproducible builds, SBOM, checksums, signed artifacts, least-privilege installation, update trust/rollback and package-affecting CI coverage; keep test releases distinct.
 - Accept when: Software tests for corrupted/signature/replayed updates and install/uninstall preservation; no credentials or public release until approval.
 
@@ -722,27 +730,105 @@ Ownership: Packaging, release builds, update chain, platform evidence matrix and
 - Deliver: On clean approved Linux reference environment install, start, update, rollback, recover and uninstall actual packaged app, measure settled idle overhead and real task cost.
 - Accept when: Physical installed-package evidence, no Python dependency, supported runtime/device scope, redacted support/known-issues guide and approved signing workflow.
 
+#### P02.3 — Approved official reference release and maintenance
+
+- State: waiting; mode: activation; wave: 15; prerequisites: P02.2, L04.2, U04.2, S04.2.
+- Deliver: Prepare versioned rights-cleared official application distribution, signed release artifacts, source/terms, support and security reporting, update/revocation policy and reproducible release evidence. Publish only within the reviewed supported scope after explicit maintainer approval.
+- Accept when: Approved release and update trust chain independently verified, actual installable artifacts and rollback path, documented collective participation and tested operational service; no unapproved store, paid account or external publication.
+
 ### P03 — Windows, macOS and desktop architecture support (2 points; open)
 
-#### P03.1 — Windows native runtime and package acceptance
+#### P03.1 — Windows native safety and lifecycle adapter
 
-- State: waiting; mode: physical; wave: 4; prerequisites: R02.1, R03.1, P01.1.
-- Deliver: Implement Windows-specific verified owned-process/Job Object-equivalent limits and telemetry, supported GPU backend, install/update/suspend/recovery; test x86-64 and ARM64 separately.
-- Accept when: Authorized target-platform evidence for every claimed architecture and backend; compilation is not safety or runtime support.
+- State: waiting; mode: code; wave: 4; prerequisites: R02.1, R03.1, P01.1.
+- Deliver: Implement Windows-specific verified owned-process/Job Object-equivalent limits, telemetry, GPU backend and MSI lifecycle; coordinate shared runtime contract with R.
+- Accept when: Fake and native software tests of ownership, permission, resource and cleanup failures; no physical support claim.
 
-#### P03.2 — macOS and Linux ARM64 target acceptance
+#### P03.2 — Windows x86-64 acceptance
 
-- State: waiting; mode: physical; wave: 4; prerequisites: R02.1, R03.1, P01.1.
-- Deliver: Implement macOS-specific owned process/resource/lifecycle and unified-memory admission; test Intel/Apple Silicon and Linux ARM64 separately, including actual packages and supported backend.
-- Accept when: Authorized native hardware, package/update/recovery and bounded inference evidence for each claimed target; record unavailable mechanisms and refusals.
+- State: waiting; mode: physical; wave: 8; prerequisites: P03.1, R03.2, O05.2, P02.1.
+- Deliver: On explicitly authorized Windows x86-64 hardware validate the installed package, native runtime and independent resource enforcement, supported accelerator path, guarded optimization/profile rollback, approved fixture client, update/uninstall, suspend/resume and crash recovery. Test the actual MSI and supported device matrix.
+- Accept when: Source-bound physical tests with exact platform/architecture/backend, user authorization, actual measurements and negative safety cases; unknown/unsupported configurations abstain; build alone is insufficient.
+
+#### P03.3 — Windows ARM64 acceptance
+
+- State: waiting; mode: physical; wave: 8; prerequisites: P03.1, R03.2, O05.2, P02.1.
+- Deliver: On explicitly authorized Windows ARM64 hardware validate the installed package, native runtime and independent resource enforcement, supported accelerator path, guarded optimization/profile rollback, approved fixture client, update/uninstall, suspend/resume and crash recovery. Do not infer ARM support from x86 or emulation.
+- Accept when: Source-bound physical tests with exact platform/architecture/backend, user authorization, actual measurements and negative safety cases; unknown/unsupported configurations abstain; build alone is insufficient.
+
+#### P03.4 — macOS native safety and lifecycle adapter
+
+- State: waiting; mode: code; wave: 4; prerequisites: R02.1, R03.1, P01.1.
+- Deliver: Implement reviewed macOS owned-process and resource/lifecycle enforcement, unified-memory admission and packaging/update integration; document unavailable mechanisms.
+- Accept when: Native software and negative tests distinguish limits from monitoring; no physical support claim.
+
+#### P03.5 — macOS Intel acceptance
+
+- State: waiting; mode: physical; wave: 8; prerequisites: P03.4, R03.2, O05.2, P02.1.
+- Deliver: On explicitly authorized macOS Intel hardware validate the installed package, native runtime and independent resource enforcement, supported accelerator path, guarded optimization/profile rollback, approved fixture client, update/uninstall, suspend/resume and crash recovery. Verify the actual signed distribution path when separately authorized.
+- Accept when: Source-bound physical tests with exact platform/architecture/backend, user authorization, actual measurements and negative safety cases; unknown/unsupported configurations abstain; build alone is insufficient.
+
+#### P03.6 — macOS Apple Silicon acceptance
+
+- State: waiting; mode: physical; wave: 8; prerequisites: P03.4, R03.2, O05.2, P02.1.
+- Deliver: On explicitly authorized macOS Apple Silicon hardware validate the installed package, native runtime and independent resource enforcement, supported accelerator path, guarded optimization/profile rollback, approved fixture client, update/uninstall, suspend/resume and crash recovery. Validate unified memory and supported Metal/runtime path independently.
+- Accept when: Source-bound physical tests with exact platform/architecture/backend, user authorization, actual measurements and negative safety cases; unknown/unsupported configurations abstain; build alone is insufficient.
+
+#### P03.7 — Linux ARM64 adapter and package
+
+- State: waiting; mode: code; wave: 4; prerequisites: R02.1, R03.1, P01.1.
+- Deliver: Resolve architecture-specific runtime packaging, topology, backend and Linux resource enforcement for ARM64; reuse portable contracts rather than fork.
+- Accept when: Target builds and software tests; explicitly refuse unsupported instructions or accelerator paths.
+
+#### P03.8 — Linux ARM64 acceptance
+
+- State: waiting; mode: physical; wave: 8; prerequisites: P03.7, R03.2, O05.2, P02.1.
+- Deliver: On explicitly authorized Linux ARM64 hardware validate the installed package, native runtime and independent resource enforcement, supported accelerator path, guarded optimization/profile rollback, approved fixture client, update/uninstall, suspend/resume and crash recovery. Validate actual target package and independent enforcement.
+- Accept when: Source-bound physical tests with exact platform/architecture/backend, user authorization, actual measurements and negative safety cases; unknown/unsupported configurations abstain; build alone is insufficient.
 
 ### P04 — Mobile and ChromeOS support boundaries (1 points; open)
 
-#### P04.1 — Android, iOS/iPadOS and ChromeOS reference paths
+#### P04.1 — Android native adapter
 
-- State: waiting; mode: physical; wave: 3; prerequisites: R01.1, R02.1, P02.1.
-- Deliver: Define and implement separate native lifecycle, permissions, thermal/memory/storage and supported local inference for each intended target; validate ChromeOS Android/Linux route separately; no assumed parity.
-- Accept when: Actual target-device installation, lifecycle, inference, safety and recovery evidence for claimed targets; if targets are deferred, require explicit rubric scope revision rather than awarding points.
+- State: waiting; mode: code; wave: 3; prerequisites: R01.1, R02.1, P02.1.
+- Deliver: Implement Android native lifecycle, permission, thermal/memory/storage and supported local inference path using the portable contracts. Account for background execution and OS restrictions; no store publication or unsupported parity.
+- Accept when: Target builds and native software tests verify permission denial, process/lifecycle interruptions, data isolation, resource refusal and recovery; define exact supported scope.
+
+#### P04.2 — Android device acceptance
+
+- State: waiting; mode: physical; wave: 8; prerequisites: P04.1, R03.2, O05.2.
+- Deliver: On authorized Android target hardware verify installation, actual supported local inference/optimization, guard/lifecycle, memory/thermal limits, interruption, recovery and collective fixture/offline behavior within the reviewed scope.
+- Accept when: Physical target evidence for the claimed route, clear unsupported features and independently reviewed platform safety. A deferred target requires explicit rubric scope revision, not acceptance by compilation.
+
+#### P04.3 — iOS and iPadOS native adapter
+
+- State: waiting; mode: code; wave: 3; prerequisites: R01.1, R02.1, P02.1.
+- Deliver: Implement iOS/iPadOS native lifecycle, permission, thermal/memory/storage and supported local inference path using the portable contracts. Account for background execution and OS restrictions; no store publication or unsupported parity.
+- Accept when: Target builds and native software tests verify permission denial, process/lifecycle interruptions, data isolation, resource refusal and recovery; define exact supported scope.
+
+#### P04.4 — iPhone acceptance
+
+- State: waiting; mode: physical; wave: 8; prerequisites: P04.3, R03.2, O05.2.
+- Deliver: On authorized iOS target hardware verify installation, actual supported local inference/optimization, guard/lifecycle, memory/thermal limits, interruption, recovery and collective fixture/offline behavior within the reviewed scope.
+- Accept when: Physical target evidence for the claimed route, clear unsupported features and independently reviewed platform safety. A deferred target requires explicit rubric scope revision, not acceptance by compilation.
+
+#### P04.5 — iPad acceptance
+
+- State: waiting; mode: physical; wave: 8; prerequisites: P04.3, R03.2, O05.2.
+- Deliver: On authorized iPadOS target hardware verify installation, actual supported local inference/optimization, guard/lifecycle, memory/thermal limits, interruption, recovery and collective fixture/offline behavior within the reviewed scope.
+- Accept when: Physical target evidence for the claimed route, clear unsupported features and independently reviewed platform safety. A deferred target requires explicit rubric scope revision, not acceptance by compilation.
+
+#### P04.6 — ChromeOS supported route
+
+- State: waiting; mode: code; wave: 3; prerequisites: R01.1, R02.1, P02.1.
+- Deliver: Implement ChromeOS Android/Linux native lifecycle, permission, thermal/memory/storage and supported local inference path using the portable contracts. Account for background execution and OS restrictions; no store publication or unsupported parity.
+- Accept when: Target builds and native software tests verify permission denial, process/lifecycle interruptions, data isolation, resource refusal and recovery; define exact supported scope.
+
+#### P04.7 — ChromeOS device acceptance
+
+- State: waiting; mode: physical; wave: 8; prerequisites: P04.6, R03.2, O05.2.
+- Deliver: On authorized ChromeOS target hardware verify installation, actual supported local inference/optimization, guard/lifecycle, memory/thermal limits, interruption, recovery and collective fixture/offline behavior within the reviewed scope.
+- Accept when: Physical target evidence for the claimed route, clear unsupported features and independently reviewed platform safety. A deferred target requires explicit rubric scope revision, not acceptance by compilation.
 
 ## W — Generated workload research and portable BaryonOS interface (5 points)
 
@@ -780,6 +866,6 @@ Ownership: ADR-003 generated scenarios, workload contracts, domain-specific eval
 
 #### W03.1 — BaryonOS-facing declarative interface
 
-- State: waiting; mode: code; wave: 6; prerequisites: W01.1, C02.1, L01.1.
+- State: waiting; mode: code; wave: 2; prerequisites: W01.1, C02.1, L01.1.
 - Deliver: Define versioned portable workload/profile/recommendation consumer contract for future BaryonOS integration, with local validation, uncertainty and revocation semantics; no OS code edits.
 - Accept when: Cross-language contract fixtures reject foreign domain/unsafe policies; separate native BaryonOS integration and physical validation remain an explicit follow-on.

@@ -32,6 +32,8 @@ impl Inventory {
     }
 }
 
+pub mod historical_learning;
+
 /// No database creation, migration, recovery, mutation or raw record export.
 /// A successful inventory is only a snapshot of stored incumbent pointers.
 pub fn inspect(path: &Path) -> Inventory {

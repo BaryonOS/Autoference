@@ -9,6 +9,8 @@ pub mod local_model;
 pub mod model_cache;
 pub mod requirements;
 
+pub use autoference_contracts::historical_learning;
+
 use std::thread::available_parallelism;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

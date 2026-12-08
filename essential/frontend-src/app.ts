@@ -12,6 +12,23 @@ const messages: Record<Language, Messages> = {
     boundary: "This development build cannot start inference, optimize a configuration or transmit research data.",
     platform: "Process platform", parallelism: "Available parallelism",
     knowledge_intro: "Inspect the existing research profile index.",
+    learning_title: "Learn from local research",
+    learning_intro: "Analyze the latest completed local Autoference session. No model is loaded, experiment started or data transmitted.",
+    learning_scope: "Historical execution scope", learning_cpu: "CPU only", learning_hybrid: "GPU / hybrid",
+    learning_run: "Train and evaluate local predictor",
+    learning_no_session: "No completed local research session.",
+    learning_insufficient: "Too few distinct eligible configurations for separate training, calibration and evaluation.",
+    learning_incompatible: "The latest session has incompatible or unverified scientific evidence.",
+    learning_limit: "The session exceeds bounded analysis limits. No partial dataset was used.",
+    learning_deadline: "Analysis reached its time limit; no prediction retained.",
+    learning_validated: "Historical predictor passed its provisional held-out comparison.",
+    learning_abstained: "The predictor did not pass its held-out comparison; no hypothesis recommended.",
+    learning_cells: "Unique eligible configurations", learning_rows: "Eligible recorded measurements",
+    learning_split: "Train / calibrate / evaluate", learning_mae: "Predictor / median baseline error",
+    learning_coverage: "Predicted evaluation configurations", learning_interval: "Observed interval coverage",
+    learning_hypothesis: "Untested historical configuration hypothesis",
+    learning_no_hypothesis: "No supported untested hypothesis within the bounded historical search.",
+    learning_caution: "Historical cold-screen predictions do not establish current compatibility, model quality or permission to execute. The stored incumbent is unchanged.",
     runtime_intro: "Check known executables without starting them.",
     knowledge_scope: "Only the existing default desktop profile index is inspected. No database is created or changed by the application.",
     generation: "Generation", prefill: "Prompt processing", combined: "Combined objective",
@@ -118,6 +135,23 @@ const messages: Record<Language, Messages> = {
     boundary: "Deze ontwikkelversie kan geen inferentie starten, configuratie optimaliseren of onderzoeksgegevens verzenden.",
     platform: "Procesplatform", parallelism: "Beschikbare paralleliteit",
     knowledge_intro: "Bekijk de bestaande onderzoeksprofielindex.",
+    learning_title: "Leren van lokaal onderzoek",
+    learning_intro: "Analyseer de laatst afgeronde lokale Autoference-sessie. Er wordt geen model geladen, experiment gestart of data verzonden.",
+    learning_scope: "Historische uitvoeringsvorm", learning_cpu: "Alleen CPU", learning_hybrid: "GPU / hybride",
+    learning_run: "Lokale voorspeller trainen en evalueren",
+    learning_no_session: "Geen afgeronde lokale onderzoekssessie.",
+    learning_insufficient: "Te weinig unieke geschikte configuraties voor gescheiden training, kalibratie en evaluatie.",
+    learning_incompatible: "De laatste sessie heeft incompatibel of niet-geverifieerd wetenschappelijk bewijs.",
+    learning_limit: "De sessie overschrijdt de analyselimieten. Geen gedeeltelijke dataset gebruikt.",
+    learning_deadline: "De analyse heeft de tijdslimiet bereikt; geen voorspelling behouden.",
+    learning_validated: "Historische voorspeller voldoet aan de voorlopige vergelijking op achtergehouden gegevens.",
+    learning_abstained: "De voorspeller voldoet niet aan de vergelijking op achtergehouden gegevens; geen hypothese aanbevolen.",
+    learning_cells: "Unieke geschikte configuraties", learning_rows: "Geschikte vastgelegde metingen",
+    learning_split: "Training / kalibratie / evaluatie", learning_mae: "Voorspelfout model / mediaanreferentie",
+    learning_coverage: "Voorspelde evaluatieconfiguraties", learning_interval: "Waargenomen intervaldekking",
+    learning_hypothesis: "Nog niet geteste historische configuratiehypothese",
+    learning_no_hypothesis: "Geen onderbouwde ongeteste hypothese binnen de begrensde historische zoekruimte.",
+    learning_caution: "Historische cold-screenvoorspellingen bewijzen geen actuele compatibiliteit, modelkwaliteit of toestemming voor uitvoering. Het opgeslagen beste profiel blijft ongewijzigd.",
     runtime_intro: "Controleer bekende uitvoerbare bestanden zonder ze te starten.",
     knowledge_scope: "Alleen de bestaande standaardprofielindex op desktop wordt bekeken. De applicatie maakt of wijzigt geen database.",
     generation: "Generatie", prefill: "Promptverwerking", combined: "Gecombineerd doel",
@@ -233,6 +267,15 @@ interface Knowledge {
   compatibility_verified: false;
   activation_enabled: false;
 }
+interface LearningReport {
+  schema:"essential-local-learning-v1"; state:string; scope:"cpu"|"hybrid";
+  source:"latest_completed_local_session"; objective:"cold_screen_combined";
+  eligible_rows:number; unique_cells:number;
+  evaluation:{training:number;calibration:number;evaluated:number;predicted:number;
+    kernel_mae_with_fallback:number;median_mae:number;interval_coverage:number|null;accepted:boolean}|null;
+  hypothesis:{parameter:string;value:number;prediction:number;lower:number;upper:number}|null;
+  compatibility_verified:false;activation_enabled:false;research_transmission_enabled:false;
+}
 const runtimeNames = {
   llama_cpp: "llama.cpp", ollama: "Ollama", lm_studio: "LM Studio CLI",
   jan: "Jan", gpt4all: "GPT4All", open_webui: "Open WebUI",
@@ -286,6 +329,9 @@ let language: Language = "en";
 let connection = "pending";
 let status: Status | null = null;
 let knowledge: Knowledge | null = null;
+let localLearning:LearningReport|null=null;
+let learningState="unknown";
+let learningBusy=false;
 let inventory: RuntimeInventory | null = null;
 let hardware: Hardware | null = null;
 let caches: CacheInventory | null = null;
@@ -298,6 +344,48 @@ const t = (key: string) => messages[language][key] ?? messages[language].unknown
 function memory(bytes: number | null | undefined): string {
   return typeof bytes === "number" && Number.isFinite(bytes) && bytes >= 0
     ? new Intl.NumberFormat(language, {maximumFractionDigits: 2}).format(bytes / 1073741824) + " GiB" : t("unknown");
+}
+function paintLearning():void{
+  element("learning-state").textContent=t(learningState);
+  const list=element("learning-details");list.replaceChildren();
+  const report=localLearning;if(!report)return;
+  const number=(n:number|null):string=>typeof n==="number"&&Number.isFinite(n)
+    ?new Intl.NumberFormat(language,{maximumFractionDigits:2}).format(n):t("unknown");
+  const add=(name:string,value:string):void=>{
+    const term=document.createElement("dt");term.textContent=t(name);
+    const description=document.createElement("dd");description.textContent=value;
+    list.append(term,description);
+  };
+  add("learning_scope",t(report.scope==="cpu"?"learning_cpu":"learning_hybrid"));
+  add("learning_rows",number(report.eligible_rows));add("learning_cells",number(report.unique_cells));
+  if(report.evaluation){
+    const e=report.evaluation;
+    add("learning_split",[e.training,e.calibration,e.evaluated].map(number).join(" / "));
+    add("learning_mae",number(e.kernel_mae_with_fallback)+" / "+number(e.median_mae));
+    add("learning_coverage",number(e.predicted)+" / "+number(e.evaluated));
+    add("learning_interval",e.interval_coverage===null?t("unknown"):number(e.interval_coverage*100)+"%");
+  }
+  if(report.hypothesis){
+    const h=report.hypothesis;
+    add("learning_hypothesis",h.parameter+" = "+number(h.value)+" · "+number(h.prediction)+" ["+number(h.lower)+" – "+number(h.upper)+"]");
+  }else if(report.evaluation?.accepted){add("learning_hypothesis",t("learning_no_hypothesis"));}
+}
+async function analyzeLearning():Promise<void>{
+  if(learningBusy)return;learningBusy=true;
+  const button=element("learn-local") as HTMLButtonElement;
+  const scope=element("learning-execution") as HTMLSelectElement;
+  button.disabled=true;scope.disabled=true;
+  localLearning=null;learningState="pending";paintLearning();
+  try{
+    const bridge=window.__TAURI__?.core;if(!bridge)throw new Error("Native bridge unavailable");
+    const result=await bridge.invoke<LearningReport>("analyze_local_learning",{scope:scope.value});
+    if(result.schema!=="essential-local-learning-v1"||result.scope!==scope.value||
+      result.source!=="latest_completed_local_session"||result.objective!=="cold_screen_combined"||
+      result.compatibility_verified!==false||result.activation_enabled!==false||
+      result.research_transmission_enabled!==false)throw new Error("Unexpected learning response");
+    localLearning=result;learningState=result.state;
+  }catch{learningState="unavailable";}
+  finally{learningBusy=false;button.disabled=false;scope.disabled=false;paintLearning();}
 }
 function paintHardware(): void {
   const cap = hardware?.capabilities, res = hardware?.resources;
@@ -416,7 +504,7 @@ function paint(): void {
     value.textContent = t(hint.binary_found ? "found" : "not_found");
     rows.append(label, value);
   }
-  paintHardware(); paintCaches(); paintModels();
+  paintHardware(); paintCaches(); paintModels(); paintLearning();
   element("needs-state").textContent = t(needsState);
   for (const name of views) element(name).hidden = view !== name;
   document.querySelectorAll<HTMLElement>("nav [data-view]").forEach(node => {
@@ -506,6 +594,8 @@ document.querySelectorAll<HTMLButtonElement>("[data-view]").forEach(button => {
 });
 element("refresh").addEventListener("click", () => { void refresh(); });
 element("inspect-models").addEventListener("click", () => { void inspectModels(); });
+element("learn-local").addEventListener("click",()=>{void analyzeLearning();});
+element("learning-execution").addEventListener("change",()=>{localLearning=null;learningState="unknown";paintLearning();});
 void refresh();
 void loadNeeds();
 export {};

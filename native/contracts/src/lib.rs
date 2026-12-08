@@ -9,6 +9,7 @@ mod projection;
 pub mod qualification;
 pub mod file_identity;
 pub mod collective_fixture;
+pub mod historical_learning;
 pub use projection::project_configuration;
 
 const MAX_CANONICAL: usize = 8 * 1024 * 1024;

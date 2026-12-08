@@ -2,9 +2,9 @@
   "schema_version": 1,
   "rubric_version": 1,
   "assessment_date": "2026-12-08",
-  "source_commit": "cfc963bb3b1bc68e4e40c0725fe115e7d456e3a3",
+  "source_commit": "d7930c4cc24e3797e2325610e289c3985bf646cd",
   "scope": "Fixed 100 weighted acceptance points for the intended Autoference Essential application, collective research service, supported platform targets and portable generated-workload interface. Not elapsed effort, security score or proof of universal speedup. Actual BaryonOS OS integration is a separate project; 100 points does not claim it.",
-  "assessment": "Initial source-bound assessment. Main cfc963bb contains C7/C8 and protected queue foundations; #46 is open on observed head 7c18382733049f2f4841f42daea24a7fc0d0a418. Only narrowly scoped, merged and evidenced software foundations are accepted. Physical execution, production research and independent review remain open.",
+  "assessment": "Initial source-bound assessment. Main d7930c4c includes C7/C8 and #46 native historical learning. Its exact-head and merge-group checks passed; O02.1 is done within that narrow scope, while O02 remains open pending current compatible evidence reuse. The roadmap PR #47 is active, not accepted. Only narrowly scoped, merged and evidenced software foundations are accepted. Physical execution, production research and independent review remain open.",
   "tracks": [
     {
       "id": "F",
@@ -108,8 +108,10 @@
               "work": "Integrate the fixed rubric, task DAG, generated views and per-task assessments; define central acceptance ownership and preserve handover files.",
               "acceptance": "Progress checker verifies IDs, weights, dependencies, evidence references, generated views and assessment format; no accepted points for partial work.",
               "mode": "code",
-              "status": "open",
-              "evidence": []
+              "status": "in_progress",
+              "evidence": [
+                "https://github.com/BaryonOS/Autoference/pull/47"
+              ]
             },
             {
               "id": "F04.2",
@@ -795,9 +797,12 @@
               "work": "Continue the existing owner and PR #46; verify historical source lineage, effective-config deduplication, held-out evaluation, abstention and bounded local presentation.",
               "acceptance": "Current-head checks and protected merge; historical proposals are untested hypotheses, not current-device admission or empirical collective learning.",
               "mode": "code",
-              "status": "in_progress",
+              "status": "done",
               "evidence": [
-                "https://github.com/BaryonOS/Autoference/pull/46"
+                "https://github.com/BaryonOS/Autoference/pull/46",
+                "https://github.com/BaryonOS/Autoference/actions/runs/48155258236",
+                "https://github.com/BaryonOS/Autoference/actions/runs/48155309115",
+                "https://github.com/BaryonOS/Autoference/blob/d7930c4cc24e3797e2325610e289c3985bf646cd/docs/development/essential-local-learning.md"
               ]
             },
             {
@@ -1255,14 +1260,13 @@
           "tasks": [
             {
               "id": "L01.1",
-              "title": "Portable native wire and signed artifact verification",
+              "title": "Native verified fixture client and trust boundary",
               "depends_on": [
-                "C02.1",
-                "C05.1",
+                "C01.1",
                 "F02.1"
               ],
-              "work": "Implement versioned Rust request/response and artifact verification, pinned trust, expiry/compatibility and safe refusal of unknown fields or remote execution.",
-              "acceptance": "Cross-language positive/negative vectors, bad signature, key rotation/revocation and stale artifact tests; synthetic transport only initially.",
+              "work": "Extend the existing structural Rust fixture parser into a bounded native client with independent signed-bundle verification, expiry, trust, refusal and local-only fixture transport; use the existing hosted fixture wire rather than duplicate backend code.",
+              "acceptance": "Actual generated Workerd fixture wire and positive/negative vectors verify signatures, wrong keys, stale bundles and unknown executable fields; no production evidence or authority.",
               "mode": "code",
               "status": "open",
               "evidence": []
@@ -1276,6 +1280,20 @@
               ],
               "work": "Cache eligible signed profiles/predictions with bounded storage, freshness and invalidation; distinguish exact matches from uncertain transferable advice; retain local fallback.",
               "acceptance": "Offline/restart/drift tests refuse incompatible or withdrawn evidence; cached advice cannot bypass native guard or quality.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "L01.3",
+              "title": "Production-format wire and artifact integration",
+              "depends_on": [
+                "L01.1",
+                "C02.1",
+                "C05.1"
+              ],
+              "work": "Adapt the verified native client to the reviewed empirical-format schema, production trust and key rotation/revocation contracts; preserve fixture/live separation.",
+              "acceptance": "Cross-language production-format fixture vectors reject stale, incompatible, invalidly signed or executable content; no live transmission before approval.",
               "mode": "code",
               "status": "open",
               "evidence": []
@@ -1309,7 +1327,7 @@
               "depends_on": [
                 "L02.1",
                 "C03.2",
-                "L01.1"
+                "L01.3"
               ],
               "work": "Implement bounded local outbox and temporary experiment claim, idempotent retry/receipt, expiry/offline reconciliation and privacy-aware error handling.",
               "acceptance": "Fixture integration proves duplicate suppression, crash/retry, receipt mismatch and withdrawal cancellation; no permanent device ID.",
@@ -1367,6 +1385,7 @@
               "title": "Native optimization consumes declarative knowledge",
               "depends_on": [
                 "L01.2",
+                "L01.3",
                 "L02.2",
                 "O04.3",
                 "O05.2"
@@ -1387,7 +1406,7 @@
                 "L03.2"
               ],
               "work": "On independently authorized compatible reference systems compare collective-guided and local cold start under matched budgets and fixed quality/safety target.",
-              "acceptance": "Real traceable contributions, fewer redundant attempts or measured null/negative effect, held-out hardware strata and reproducible independent evaluation; no claimed benefit without evidence.",
+              "acceptance": "Traceable empirical contributions, predeclared useful improvement in qualified discovery cost or attainment on at least one held-out supported class at matched budgets, and independent reproducible evaluation. Report all null/negative findings; if the predefined benefit is not demonstrated, retain the criterion open and review scope rather than claim success.",
               "mode": "physical",
               "status": "open",
               "evidence": []
@@ -1754,8 +1773,7 @@
               "id": "P02.1",
               "title": "Reproducible release and installation pipeline",
               "depends_on": [
-                "P01.1",
-                "S02.1"
+                "P01.1"
               ],
               "work": "Add pinned reproducible builds, SBOM, checksums, signed artifacts, least-privilege installation, update trust/rollback and package-affecting CI coverage; keep test releases distinct.",
               "acceptance": "Software tests for corrupted/signature/replayed updates and install/uninstall preservation; no credentials or public release until approval.",
@@ -1778,6 +1796,21 @@
               "mode": "physical",
               "status": "open",
               "evidence": []
+            },
+            {
+              "id": "P02.3",
+              "title": "Approved official reference release and maintenance",
+              "depends_on": [
+                "P02.2",
+                "L04.2",
+                "U04.2",
+                "S04.2"
+              ],
+              "work": "Prepare versioned rights-cleared official application distribution, signed release artifacts, source/terms, support and security reporting, update/revocation policy and reproducible release evidence. Publish only within the reviewed supported scope after explicit maintainer approval.",
+              "acceptance": "Approved release and update trust chain independently verified, actual installable artifacts and rollback path, documented collective participation and tested operational service; no unapproved store, paid account or external publication.",
+              "mode": "activation",
+              "status": "open",
+              "evidence": []
             }
           ]
         },
@@ -1790,28 +1823,117 @@
           "tasks": [
             {
               "id": "P03.1",
-              "title": "Windows native runtime and package acceptance",
+              "title": "Windows native safety and lifecycle adapter",
               "depends_on": [
                 "R02.1",
                 "R03.1",
                 "P01.1"
               ],
-              "work": "Implement Windows-specific verified owned-process/Job Object-equivalent limits and telemetry, supported GPU backend, install/update/suspend/recovery; test x86-64 and ARM64 separately.",
-              "acceptance": "Authorized target-platform evidence for every claimed architecture and backend; compilation is not safety or runtime support.",
-              "mode": "physical",
+              "work": "Implement Windows-specific verified owned-process/Job Object-equivalent limits, telemetry, GPU backend and MSI lifecycle; coordinate shared runtime contract with R.",
+              "acceptance": "Fake and native software tests of ownership, permission, resource and cleanup failures; no physical support claim.",
+              "mode": "code",
               "status": "open",
               "evidence": []
             },
             {
               "id": "P03.2",
-              "title": "macOS and Linux ARM64 target acceptance",
+              "title": "Windows x86-64 acceptance",
+              "depends_on": [
+                "P03.1",
+                "R03.2",
+                "O05.2",
+                "P02.1"
+              ],
+              "work": "On explicitly authorized Windows x86-64 hardware validate the installed package, native runtime and independent resource enforcement, supported accelerator path, guarded optimization/profile rollback, approved fixture client, update/uninstall, suspend/resume and crash recovery. Test the actual MSI and supported device matrix.",
+              "acceptance": "Source-bound physical tests with exact platform/architecture/backend, user authorization, actual measurements and negative safety cases; unknown/unsupported configurations abstain; build alone is insufficient.",
+              "mode": "physical",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "P03.3",
+              "title": "Windows ARM64 acceptance",
+              "depends_on": [
+                "P03.1",
+                "R03.2",
+                "O05.2",
+                "P02.1"
+              ],
+              "work": "On explicitly authorized Windows ARM64 hardware validate the installed package, native runtime and independent resource enforcement, supported accelerator path, guarded optimization/profile rollback, approved fixture client, update/uninstall, suspend/resume and crash recovery. Do not infer ARM support from x86 or emulation.",
+              "acceptance": "Source-bound physical tests with exact platform/architecture/backend, user authorization, actual measurements and negative safety cases; unknown/unsupported configurations abstain; build alone is insufficient.",
+              "mode": "physical",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "P03.4",
+              "title": "macOS native safety and lifecycle adapter",
               "depends_on": [
                 "R02.1",
                 "R03.1",
                 "P01.1"
               ],
-              "work": "Implement macOS-specific owned process/resource/lifecycle and unified-memory admission; test Intel/Apple Silicon and Linux ARM64 separately, including actual packages and supported backend.",
-              "acceptance": "Authorized native hardware, package/update/recovery and bounded inference evidence for each claimed target; record unavailable mechanisms and refusals.",
+              "work": "Implement reviewed macOS owned-process and resource/lifecycle enforcement, unified-memory admission and packaging/update integration; document unavailable mechanisms.",
+              "acceptance": "Native software and negative tests distinguish limits from monitoring; no physical support claim.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "P03.5",
+              "title": "macOS Intel acceptance",
+              "depends_on": [
+                "P03.4",
+                "R03.2",
+                "O05.2",
+                "P02.1"
+              ],
+              "work": "On explicitly authorized macOS Intel hardware validate the installed package, native runtime and independent resource enforcement, supported accelerator path, guarded optimization/profile rollback, approved fixture client, update/uninstall, suspend/resume and crash recovery. Verify the actual signed distribution path when separately authorized.",
+              "acceptance": "Source-bound physical tests with exact platform/architecture/backend, user authorization, actual measurements and negative safety cases; unknown/unsupported configurations abstain; build alone is insufficient.",
+              "mode": "physical",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "P03.6",
+              "title": "macOS Apple Silicon acceptance",
+              "depends_on": [
+                "P03.4",
+                "R03.2",
+                "O05.2",
+                "P02.1"
+              ],
+              "work": "On explicitly authorized macOS Apple Silicon hardware validate the installed package, native runtime and independent resource enforcement, supported accelerator path, guarded optimization/profile rollback, approved fixture client, update/uninstall, suspend/resume and crash recovery. Validate unified memory and supported Metal/runtime path independently.",
+              "acceptance": "Source-bound physical tests with exact platform/architecture/backend, user authorization, actual measurements and negative safety cases; unknown/unsupported configurations abstain; build alone is insufficient.",
+              "mode": "physical",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "P03.7",
+              "title": "Linux ARM64 adapter and package",
+              "depends_on": [
+                "R02.1",
+                "R03.1",
+                "P01.1"
+              ],
+              "work": "Resolve architecture-specific runtime packaging, topology, backend and Linux resource enforcement for ARM64; reuse portable contracts rather than fork.",
+              "acceptance": "Target builds and software tests; explicitly refuse unsupported instructions or accelerator paths.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "P03.8",
+              "title": "Linux ARM64 acceptance",
+              "depends_on": [
+                "P03.7",
+                "R03.2",
+                "O05.2",
+                "P02.1"
+              ],
+              "work": "On explicitly authorized Linux ARM64 hardware validate the installed package, native runtime and independent resource enforcement, supported accelerator path, guarded optimization/profile rollback, approved fixture client, update/uninstall, suspend/resume and crash recovery. Validate actual target package and independent enforcement.",
+              "acceptance": "Source-bound physical tests with exact platform/architecture/backend, user authorization, actual measurements and negative safety cases; unknown/unsupported configurations abstain; build alone is insufficient.",
               "mode": "physical",
               "status": "open",
               "evidence": []
@@ -1827,14 +1949,98 @@
           "tasks": [
             {
               "id": "P04.1",
-              "title": "Android, iOS/iPadOS and ChromeOS reference paths",
+              "title": "Android native adapter",
               "depends_on": [
                 "R01.1",
                 "R02.1",
                 "P02.1"
               ],
-              "work": "Define and implement separate native lifecycle, permissions, thermal/memory/storage and supported local inference for each intended target; validate ChromeOS Android/Linux route separately; no assumed parity.",
-              "acceptance": "Actual target-device installation, lifecycle, inference, safety and recovery evidence for claimed targets; if targets are deferred, require explicit rubric scope revision rather than awarding points.",
+              "work": "Implement Android native lifecycle, permission, thermal/memory/storage and supported local inference path using the portable contracts. Account for background execution and OS restrictions; no store publication or unsupported parity.",
+              "acceptance": "Target builds and native software tests verify permission denial, process/lifecycle interruptions, data isolation, resource refusal and recovery; define exact supported scope.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "P04.2",
+              "title": "Android device acceptance",
+              "depends_on": [
+                "P04.1",
+                "R03.2",
+                "O05.2"
+              ],
+              "work": "On authorized Android target hardware verify installation, actual supported local inference/optimization, guard/lifecycle, memory/thermal limits, interruption, recovery and collective fixture/offline behavior within the reviewed scope.",
+              "acceptance": "Physical target evidence for the claimed route, clear unsupported features and independently reviewed platform safety. A deferred target requires explicit rubric scope revision, not acceptance by compilation.",
+              "mode": "physical",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "P04.3",
+              "title": "iOS and iPadOS native adapter",
+              "depends_on": [
+                "R01.1",
+                "R02.1",
+                "P02.1"
+              ],
+              "work": "Implement iOS/iPadOS native lifecycle, permission, thermal/memory/storage and supported local inference path using the portable contracts. Account for background execution and OS restrictions; no store publication or unsupported parity.",
+              "acceptance": "Target builds and native software tests verify permission denial, process/lifecycle interruptions, data isolation, resource refusal and recovery; define exact supported scope.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "P04.4",
+              "title": "iPhone acceptance",
+              "depends_on": [
+                "P04.3",
+                "R03.2",
+                "O05.2"
+              ],
+              "work": "On authorized iOS target hardware verify installation, actual supported local inference/optimization, guard/lifecycle, memory/thermal limits, interruption, recovery and collective fixture/offline behavior within the reviewed scope.",
+              "acceptance": "Physical target evidence for the claimed route, clear unsupported features and independently reviewed platform safety. A deferred target requires explicit rubric scope revision, not acceptance by compilation.",
+              "mode": "physical",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "P04.5",
+              "title": "iPad acceptance",
+              "depends_on": [
+                "P04.3",
+                "R03.2",
+                "O05.2"
+              ],
+              "work": "On authorized iPadOS target hardware verify installation, actual supported local inference/optimization, guard/lifecycle, memory/thermal limits, interruption, recovery and collective fixture/offline behavior within the reviewed scope.",
+              "acceptance": "Physical target evidence for the claimed route, clear unsupported features and independently reviewed platform safety. A deferred target requires explicit rubric scope revision, not acceptance by compilation.",
+              "mode": "physical",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "P04.6",
+              "title": "ChromeOS supported route",
+              "depends_on": [
+                "R01.1",
+                "R02.1",
+                "P02.1"
+              ],
+              "work": "Implement ChromeOS Android/Linux native lifecycle, permission, thermal/memory/storage and supported local inference path using the portable contracts. Account for background execution and OS restrictions; no store publication or unsupported parity.",
+              "acceptance": "Target builds and native software tests verify permission denial, process/lifecycle interruptions, data isolation, resource refusal and recovery; define exact supported scope.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "P04.7",
+              "title": "ChromeOS device acceptance",
+              "depends_on": [
+                "P04.6",
+                "R03.2",
+                "O05.2"
+              ],
+              "work": "On authorized ChromeOS target hardware verify installation, actual supported local inference/optimization, guard/lifecycle, memory/thermal limits, interruption, recovery and collective fixture/offline behavior within the reviewed scope.",
+              "acceptance": "Physical target evidence for the claimed route, clear unsupported features and independently reviewed platform safety. A deferred target requires explicit rubric scope revision, not acceptance by compilation.",
               "mode": "physical",
               "status": "open",
               "evidence": []

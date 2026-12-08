@@ -207,10 +207,42 @@ async fn inspect_local_models() -> Result<Value, &'static str> {
     }).await.map_err(|_|"inspection_unavailable")
 }
 
+/// Explicit, bounded native historical learning. No renderer path or SQL.
+#[tauri::command]
+async fn analyze_local_learning(app: tauri::AppHandle,scope:String)->Result<Value,&'static str>{
+    use autoference_core::historical_learning::{Execution,Report};
+    use std::sync::atomic::{AtomicBool,Ordering};
+    let scope=Execution::parse(&scope).ok_or("invalid_learning_scope")?;
+    static ACTIVE:AtomicBool=AtomicBool::new(false);
+    if ACTIVE.compare_exchange(false,true,Ordering::AcqRel,Ordering::Acquire).is_err(){return Err("learning_busy");}
+    struct Release;
+    impl Drop for Release{fn drop(&mut self){ACTIVE.store(false,Ordering::Release);}}
+    let release=Release;
+    let path=if cfg!(any(target_os="linux",target_os="macos",target_os="windows")){
+        app.path().home_dir().ok().map(|p|p.join("ai").join("autotuner-results").join("experiments.sqlite3"))
+    }else{None};
+    let report=tauri::async_runtime::spawn_blocking(move||{
+        let _release=release;
+        match path{Some(path)=>autoference_storage::historical_learning::analyze_latest_completed(&path,scope),
+            None=>Report::unavailable("unsupported")}
+    }).await.map_err(|_|"learning_unavailable")?;
+    let evaluation=report.evaluation.as_ref().map(|e|json!({
+        "training":e.training,"calibration":e.calibration,"evaluated":e.evaluated,"predicted":e.predicted,
+        "kernel_mae_with_fallback":e.kernel_mae_with_fallback,"median_mae":e.median_mae,
+        "interval_coverage":e.interval_coverage,"accepted":e.accepted}));
+    let hypothesis=report.hypothesis.as_ref().map(|h|json!({"parameter":h.parameter,"value":h.value,
+        "prediction":h.prediction,"lower":h.lower,"upper":h.upper}));
+    Ok(json!({"schema":"essential-local-learning-v1","state":report.state,"scope":scope.id(),
+        "source":"latest_completed_local_session","objective":"cold_screen_combined",
+        "eligible_rows":report.eligible_rows,"unique_cells":report.unique_cells,"evaluation":evaluation,
+        "hypothesis":hypothesis,"compatibility_verified":false,"activation_enabled":false,
+        "research_transmission_enabled":false}))
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![application_status, local_knowledge_summary, local_runtime_inventory, hardware_inventory, model_cache_inventory, load_requirements, save_requirements, inspect_local_models])
+        .invoke_handler(tauri::generate_handler![application_status, local_knowledge_summary, local_runtime_inventory, hardware_inventory, model_cache_inventory, load_requirements, save_requirements, inspect_local_models, analyze_local_learning])
         .run(tauri::generate_context!())
         .expect("Autoference Essential startup failed");
 }
