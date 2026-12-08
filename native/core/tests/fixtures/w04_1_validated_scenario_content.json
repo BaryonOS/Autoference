@@ -1,0 +1,42 @@
+{
+  "kind": "software-fixture",
+  "content": {
+    "schema": "workload-scenario-content-v1",
+    "scenario_version": 1,
+    "family": "component",
+    "seed": "18446744073709551615",
+    "replicate": 0,
+    "environment_intent": "software-fixture",
+    "warmup_ms": "2",
+    "cooldown_ms": "3",
+    "inference_extension_required": false,
+    "phases": [
+      {
+        "domain": "cpu-compute",
+        "workload": "cpu-integer",
+        "generator_version": 1,
+        "backend": "portable-generated",
+        "output_check": "integer-transform",
+        "depends_on": [],
+        "start_ms": "0",
+        "duration_ms": "20",
+        "max_units": 4,
+        "workers": 1,
+        "working_set_bytes": "0",
+        "locality": {
+          "kind": "none"
+        },
+        "arrival": {
+          "kind": "fixed-work"
+        }
+      }
+    ],
+    "envelope": {
+      "max_elapsed_ms": "100",
+      "max_workers": 2,
+      "max_working_set_bytes": "64",
+      "max_work_units": "16"
+    }
+  },
+  "sha256": "70991c19110a0b9d2bab1c6d5b04c2d8c63d499d8d40c641ca38c1b5b150adbc"
+}

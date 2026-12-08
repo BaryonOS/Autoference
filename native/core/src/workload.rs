@@ -418,6 +418,8 @@ impl ValidatedScenario {
     }
 }
 
+pub mod identity;
+
 /// SplitMix64 finalizer, fixed wrapping integer operations; not a security RNG.
 fn mix(mut value: u64) -> u64 {
     value = (value ^ (value >> 30)).wrapping_mul(0xbf58476d1ce4e5b9);
