@@ -52,7 +52,7 @@ The software includes conditional CPU threading and affinity, GPU-layer placemen
 
 ## Installation and use
 
-Requirements: Linux, Python 3.10 or later, existing compatible GGUF model files and llama-server binary, and a functioning systemd user manager with cgroup v2 for actual inference experiments. No Python dependencies are required for the fallback; Optuna 4.8.0 is an optional tested integration. A checkout alone is sufficient:
+Requirements: Linux, Python 3.10 or later, existing compatible GGUF model files and llama-server binary, and a functioning systemd user manager with cgroup v2 for actual inference experiments. No Python dependencies are required for the fallback; Optuna is an optional integration pinned in `pyproject.toml`; the historical import tests below used Optuna 4.8.0. A checkout alone is sufficient:
 
 **First installation:** copy the following two lines into a terminal. They place Autoference in your home directory and open its guided setup; no manual model or server paths are required when discovery finds them.
 
