@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { validate, identity, parseCanonical } from "./contract.mjs";
-import { canonical } from "../closed/contracts.mjs";
+import { canonical, hash } from "../closed/contracts.mjs";
 
 const data = JSON.parse(await readFile(new URL("./vectors.json", import.meta.url), "utf8"));
 const cpu = () => structuredClone(data.vectors[0].record);
@@ -269,4 +269,34 @@ test("shared native and hosted structural preview validation cases", async () =>
       assert.throws(() => parseCanonical(bytes), undefined, fixture.name);
     }
   }
+});
+
+test("W04.1 declared scenario fixture reference belongs to a record, not a comparison cell", async () => {
+  const vector = JSON.parse(await readFile(new URL(
+    "../../../native/core/tests/fixtures/w04_1_validated_scenario_content.json",
+    import.meta.url), "utf8"));
+  assert.equal(vector.kind, "software-fixture");
+  assert.equal(vector.content.seed, "18446744073709551615");
+  assert.equal(await hash(vector.content), vector.sha256);
+  const initial = await identity(cpu());
+  const first = cpu();
+  first.attempt.public_scenario_content = {schema: vector.content.schema, sha256: vector.sha256};
+  const firstIds = await identity(first);
+  const repeatContent = structuredClone(vector.content);
+  repeatContent.replicate = 1;
+  const repeat = structuredClone(first);
+  repeat.attempt.purpose = "confirmatory";
+  repeat.attempt.ordinal = 1;
+  repeat.attempt.public_scenario_content.sha256 = await hash(repeatContent);
+  assert.notEqual(repeat.attempt.public_scenario_content.sha256, vector.sha256);
+  const repeatIds = await identity(repeat);
+  assert.equal(firstIds.context, initial.context);
+  assert.equal(firstIds.cell, initial.cell);
+  assert.equal(repeatIds.context, firstIds.context);
+  assert.equal(repeatIds.cell, firstIds.cell);
+  assert.notEqual(firstIds.record, initial.record);
+  assert.notEqual(repeatIds.record, firstIds.record);
+  // Changing the fixed comparison definition remains a different cell.
+  repeat.context.workload.scenario_sha256 = repeat.attempt.public_scenario_content.sha256;
+  assert.notEqual((await identity(repeat)).cell, repeatIds.cell);
 });
