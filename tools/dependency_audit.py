@@ -2,6 +2,7 @@
 """CI-only advisory scans of explicit public lockfiles and resolved Python packages."""
 
 import argparse
+import json
 from pathlib import Path
 import re
 import subprocess
@@ -16,6 +17,76 @@ LOCKFILES = (
     "collective/cloudflare/closed/package-lock.json",
 )
 PIN = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]*==[A-Za-z0-9][A-Za-z0-9_.!+\-]*")
+
+
+def report_failed(result, lock, root):
+    """Report every finding; only a specific reviewed INFO notice is nonblocking."""
+    if result.returncode not in (0, 1):
+        print(f"Advisory scanner failed (exit {result.returncode})", file=sys.stderr)
+        return True
+    try:
+        report = json.loads(result.stdout)
+        sources = report["results"]
+        if not isinstance(sources, list) or len(sources) != 1:
+            raise ValueError("Expected one scanned lockfile")
+        source = sources[0]
+        origin = source["source"]
+        path = Path(origin["path"])
+        if (origin["type"] != "lockfile" or
+                lock.resolve() not in {(root / path).resolve(), (Path("/") / path).resolve()}):
+            raise ValueError("Unexpected scanned source")
+        packages = source["packages"]
+        if not isinstance(packages, list) or not packages:
+            raise ValueError("Empty scan")
+        if report.get("experimental_generic_findings"):
+            raise ValueError("Unclassified scan findings")
+        findings = 0
+        failed = False
+        for row in packages:
+            package = row["package"]
+            name, version, ecosystem = (package[k] for k in ("name", "version", "ecosystem"))
+            if not all(isinstance(v, str) and v for v in (name, version, ecosystem)):
+                raise ValueError("Unidentified package")
+            vulnerabilities = row.get("vulnerabilities", [])
+            if not isinstance(vulnerabilities, list):
+                raise ValueError("Invalid advisory inventory")
+            if row.get("license_violations") or package.get("deprecated"):
+                failed = True
+            for advisory in vulnerabilities:
+                identifier = advisory["id"]
+                if not isinstance(identifier, str) or not identifier:
+                    raise ValueError("Missing advisory identity")
+                findings += 1
+                # Issue 73: RustSec explicitly classifies this as unmaintained,
+                # not an exploitable vulnerability. No scanner-side suppression.
+                # Any changed package, version, severity, alias or classification
+                # fails closed, and release risk remains independently gated.
+                affected = advisory.get("affected", [])
+                known_info = (
+                    lock == root / "essential/src-tauri/Cargo.lock"
+                    and (name, version, ecosystem) == ("chrono", "0.4.45", "crates.io")
+                    and identifier == "RUSTSEC-2026-0543"
+                    and not advisory.get("severity") and not advisory.get("aliases")
+                    and len(affected) == 1
+                    and affected[0]["package"]["name"] == name
+                    and affected[0]["package"]["ecosystem"] == ecosystem
+                    and not affected[0].get("severity")
+                    and affected[0]["database_specific"]["informational"] == "unmaintained"
+                    and affected[0]["database_specific"].get("cvss") is None
+                    and all(group["ids"] == [identifier] for group in row.get("groups", []))
+                )
+                print(json.dumps({"advisory": identifier, "package": name,
+                                  "version": version,
+                                  "decision": "INFO: unmaintained; release review issue #73"
+                                  if known_info else "BLOCK"}))
+                failed |= not known_info
+        print(f"Audited {len(packages)} packages; {findings} advisory record(s).")
+        # A nonzero vulnerability exit must have findings, and a clean exit
+        # must not conceal reported findings.
+        return failed or ((result.returncode == 1) != (findings > 0))
+    except (ValueError, KeyError, TypeError, AttributeError):
+        print("Advisory report missing, malformed or inconsistent", file=sys.stderr)
+        return True
 
 
 def audit(root, scanner, python_envs, run=subprocess.run):
@@ -46,8 +117,9 @@ def audit(root, scanner, python_envs, run=subprocess.run):
         for lock in locks:
             try:
                 result = run([str(scanner), "scan", "source", f"--config={config}",
-                              f"--lockfile={lock}"], cwd=root, timeout=60, check=False)
-                failed |= result.returncode != 0
+                              f"--lockfile={lock}", "--format=json", "--all-packages"],
+                             cwd=root, timeout=60, check=False, capture_output=True, text=True)
+                failed |= report_failed(result, lock, root)
             except (OSError, subprocess.TimeoutExpired) as exc:
                 print(f"Advisory scan did not complete: {type(exc).__name__}", file=sys.stderr)
                 failed = True

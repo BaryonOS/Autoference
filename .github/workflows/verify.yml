@@ -31,6 +31,8 @@ jobs:
         run: python3 -m venv .venv
       - name: Install package and verification dependencies
         run: |
+          printf '%s\n' 'pip==26.3 --hash=sha256:f3b60b20ffaadd4415ed7957212a38ac63fa4c5fa375bd0f4a797777940fad13' > "$RUNNER_TEMP/autoference-pip.txt"
+          .venv/bin/python -m pip install --only-binary=:all: --require-hashes -r "$RUNNER_TEMP/autoference-pip.txt"
           .venv/bin/python -m pip install '.[verification]'
           if [ '${{ matrix.optimizer }}' = 'optuna' ]; then
             .venv/bin/python -m pip install '.[optimizer,dashboard]'
@@ -56,6 +58,7 @@ jobs:
           chmod 700 "$scanner"
           "$scanner" --version
           python3 -m venv "$RUNNER_TEMP/orbitaal-audit"
+          "$RUNNER_TEMP/orbitaal-audit/bin/python" -m pip install --only-binary=:all: --require-hashes -r "$RUNNER_TEMP/autoference-pip.txt"
           "$RUNNER_TEMP/orbitaal-audit/bin/python" -m pip install -r requirements-orbitaal-graphics.txt
           "$RUNNER_TEMP/orbitaal-audit/bin/python" -m pip check
           .venv/bin/python tools/dependency_audit.py --scanner "$scanner" \

@@ -1,5 +1,7 @@
 """Network-free refusal and coverage tests for the CI advisory scan wrapper."""
 
+import copy
+import json
 from pathlib import Path
 import subprocess
 import tempfile
@@ -19,6 +21,48 @@ class DependencyAuditTests(unittest.TestCase):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text("fixture", encoding="utf-8")
 
+    def report(self, path, vulnerabilities=None, name="pkg", version="1", ecosystem="PyPI"):
+        row = {"package": {"name": name, "version": version, "ecosystem": ecosystem}}
+        if vulnerabilities:
+            row["vulnerabilities"] = vulnerabilities
+            row["groups"] = [{"ids": [v["id"]]} for v in vulnerabilities]
+        return json.dumps({"results": [{"source": {"path": str(path), "type": "lockfile"},
+                                        "packages": [row]}]})
+
+    def test_only_exact_source_confirmed_info_is_nonblocking(self):
+        path = self.root / "essential/src-tauri/Cargo.lock"
+        advisory = {"id": "RUSTSEC-2026-0543", "affected": [{
+            "package": {"name": "chrono", "ecosystem": "crates.io"},
+            "database_specific": {"informational": "unmaintained", "cvss": None}}]}
+
+        def result(advisories, version="0.4.45", code=1):
+            return subprocess.CompletedProcess([], code, stdout=self.report(
+                path, advisories, "chrono", version, "crates.io"))
+
+        self.assertFalse(audit.report_failed(result([advisory]), path, self.root))
+        for field, value in (("id", "UNKNOWN"), ("severity", [{"score": "CVSS"}]),
+                             ("aliases", ["CVE-unknown"])):
+            altered = copy.deepcopy(advisory)
+            altered[field] = value
+            self.assertTrue(audit.report_failed(result([altered]), path, self.root))
+        altered = copy.deepcopy(advisory)
+        altered["affected"][0]["database_specific"]["informational"] = "unsound"
+        self.assertTrue(audit.report_failed(result([altered]), path, self.root))
+        self.assertTrue(audit.report_failed(result([advisory], "0.4.46"), path, self.root))
+        self.assertTrue(audit.report_failed(result([advisory], code=0), path, self.root))
+        self.assertTrue(audit.report_failed(result([advisory, {"id": "CVE-unknown"}]), path, self.root))
+        self.assertTrue(audit.report_failed(result([advisory]), self.root / audit.LOCKFILES[0], self.root))
+
+    def test_clean_result_requires_nonempty_consistent_report(self):
+        path = self.root / audit.LOCKFILES[0]
+        good = subprocess.CompletedProcess([], 0, stdout=self.report(path))
+        self.assertFalse(audit.report_failed(good, path, self.root))
+        for output in ("", "{}", '{"results":[]}', '{"results":[null]}'):
+            self.assertTrue(audit.report_failed(subprocess.CompletedProcess([], 0, stdout=output),
+                                                path, self.root))
+        self.assertTrue(audit.report_failed(subprocess.CompletedProcess([], 1, stdout=good.stdout),
+                                            path, self.root))
+
     def test_explicit_sources_and_no_suppressions(self):
         scanned = []
 
@@ -37,7 +81,8 @@ class DependencyAuditTests(unittest.TestCase):
                 scanned.append(lock.read_text(encoding="utf-8").strip())
             else:
                 scanned.append(str(lock.relative_to(self.root)))
-            return subprocess.CompletedProcess(args, 0)
+            self.assertEqual(args[5:], ["--format=json", "--all-packages"])
+            return subprocess.CompletedProcess(args, 0, stdout=self.report(lock))
 
         self.assertEqual(audit.audit(self.root, "/scanner",
                                      ["/env1/python", "/env2/python"], run), 0)
@@ -47,8 +92,8 @@ class DependencyAuditTests(unittest.TestCase):
         for failure in (1, 127, 128, subprocess.TimeoutExpired("scanner", 60), OSError()):
             with self.subTest(failure=failure):
                 run = Mock(side_effect=[subprocess.CompletedProcess([], 0, stdout="pkg==1\n"),
-                    failure if isinstance(failure, BaseException) else subprocess.CompletedProcess([], failure),
-                    *[subprocess.CompletedProcess([], 0) for _ in range(4)]])
+                    failure if isinstance(failure, BaseException) else subprocess.CompletedProcess([], failure, stdout="{}"),
+                    *[subprocess.CompletedProcess([], 0, stdout="{}") for _ in range(4)]])
                 self.assertEqual(audit.audit(self.root, "/scanner", ["/python"], run), 1)
                 self.assertEqual(run.call_count, 6)
 
