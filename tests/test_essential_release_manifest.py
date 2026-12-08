@@ -23,7 +23,7 @@ class EssentialReleaseManifestTests(unittest.TestCase):
             path = self.root / relative
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(relative.encode("ascii"))
-        self.package = self.root / "autoference-essential_0.1.0_amd64.deb"
+        self.package = self.root / "Autoference Essential_0.1.0_amd64.deb"
         self.package.write_bytes(b"synthetic package bytes")
         self.commit = "a" * 40
         self.expected = self.root / "manifest.json"
@@ -70,8 +70,9 @@ class EssentialReleaseManifestTests(unittest.TestCase):
                 self.manifest(source_commit=commit)
         with self.assertRaises(ValueError):
             self.manifest(target="aarch64-unknown-linux-gnu")
-        with self.assertRaises(ValueError):
-            self.manifest(artifact=self.root / "bad name.deb")
+        for name in ("bad\nname.deb", "bad\\name.deb", "-bad.deb", " bad.deb"):
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                self.manifest(artifact=self.root / name)
 
     def test_missing_empty_and_nonregular_inputs_rejected(self):
         self.package.write_bytes(b"")
