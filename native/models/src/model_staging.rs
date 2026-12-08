@@ -12,6 +12,7 @@ use std::time::{Instant, SystemTime};
 const MAX_PARTS: usize = 128;
 const CHUNK: usize = 256 * 1024;
 const PROGRESS_INTERVAL: u64 = 4 * 1024 * 1024;
+const CHECKPOINT_INTERVAL: u64 = 64 * 1024 * 1024;
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ArtifactSpec {
@@ -36,6 +37,7 @@ pub enum StageError {
     InsufficientStorage,
     InvalidStagingFile,
     ResumeMismatch,
+    CheckpointRejected,
     SourceTooShort,
     SourceTooLong,
     HashMismatch,
@@ -141,7 +143,7 @@ impl PinnedModelManifest {
             hash.update(part.bytes.to_be_bytes());
             field(&mut hash, &part.expected_sha256);
         }
-        format!("{:x}", hash.finalize())
+        digest_hex(hash)
     }
 
     /// The caller previews exactly this manifest and storage requirement,
@@ -259,10 +261,10 @@ fn read_chunk<R: Read>(source: &mut R, out: &mut [u8], deadline: Instant, cancel
     }
 }
 
-fn digest_prefix(file: &mut File, bytes: u64, buffer: &mut [u8], deadline: Instant, cancel: &AtomicBool) -> Result<String, StageError> {
-    if file.seek(SeekFrom::Start(0)).map_err(|_| StageError::Io)? != 0 { return Err(StageError::Io); }
+fn readback_range(file: &mut File, start: u64, bytes: u64, buffer: &mut [u8], hash: &mut Sha256,
+                  deadline: Instant, cancel: &AtomicBool) -> Result<(), StageError> {
+    if file.seek(SeekFrom::Start(start)).map_err(|_| StageError::Io)? != start { return Err(StageError::Io); }
     let mut remaining = bytes;
-    let mut hash = Sha256::new();
     while remaining > 0 {
         let want = remaining.min(buffer.len() as u64) as usize;
         let n = read_chunk(file, &mut buffer[..want], deadline, cancel)?;
@@ -271,10 +273,20 @@ fn digest_prefix(file: &mut File, bytes: u64, buffer: &mut [u8], deadline: Insta
         remaining -= n as u64;
     }
     check(deadline, cancel)?;
+    Ok(())
+}
+
+fn digest_hex(hash: Sha256) -> String {
     use std::fmt::Write as _;
     let mut hex = String::with_capacity(64);
     for b in hash.finalize() { write!(&mut hex, "{b:02x}").expect("String formatting is infallible"); }
-    Ok(hex)
+    hex
+}
+
+fn digest_prefix(file: &mut File, bytes: u64, buffer: &mut [u8], deadline: Instant, cancel: &AtomicBool) -> Result<String, StageError> {
+    let mut hash = Sha256::new();
+    readback_range(file,0,bytes,buffer,&mut hash,deadline,cancel)?;
+    Ok(digest_hex(hash))
 }
 
 /// Stage a bounded stream into an already exclusively acquired private
@@ -288,16 +300,51 @@ fn digest_prefix(file: &mut File, bytes: u64, buffer: &mut [u8], deadline: Insta
 /// Deadlines/cancellation are cooperative between blocking I/O operations.
 pub fn stage_artifact<R: Read, P: FnMut(u64,u64)>(
     ticket: ArtifactTicket,
-    mut file: File,
+    file: File,
     source: &mut R,
     mode: StagingMode,
     deadline: Instant,
     cancel: &AtomicBool,
     mut progress: P,
 ) -> Result<StagedArtifact, StageError> {
+    stage_internal(ticket,file,source,mode,deadline,cancel,&mut progress,None,CHECKPOINT_INTERVAL)
+}
+
+/// Like stage_artifact, but emit durable, plan-bound prefix evidence at most
+/// once per 64 MiB of new data (plus at most one chunk of overshoot).
+/// The trusted callback must persist the exact checkpoint transactionally,
+/// returning true only after success. A rejected checkpoint stops writes;
+/// unjournaled bytes remain quarantined. No automatic cleanup or resume.
+/// Progress alone is NOT durable evidence. The final complete-file digest
+/// is still independently re-read; the caller records completion separately.
+pub fn stage_artifact_with_checkpoints<R: Read, P: FnMut(u64,u64), C: FnMut(&ResumeCheckpoint)->bool>(
+    ticket: ArtifactTicket,
+    file: File,
+    source: &mut R,
+    mode: StagingMode,
+    deadline: Instant,
+    cancel: &AtomicBool,
+    mut progress: P,
+    mut checkpoint: C,
+) -> Result<StagedArtifact, StageError> {
+    stage_internal(ticket,file,source,mode,deadline,cancel,&mut progress,Some(&mut checkpoint),CHECKPOINT_INTERVAL)
+}
+
+fn stage_internal<R: Read, P: FnMut(u64,u64)>(
+    ticket: ArtifactTicket,
+    mut file: File,
+    source: &mut R,
+    mode: StagingMode,
+    deadline: Instant,
+    cancel: &AtomicBool,
+    progress: &mut P,
+    mut persist_checkpoint: Option<&mut dyn FnMut(&ResumeCheckpoint)->bool>,
+    checkpoint_interval: u64,
+) -> Result<StagedArtifact, StageError> {
     check(deadline, cancel)?;
     let initial = stamp(&file)?;
     let mut buffer = vec![0u8; CHUNK];
+    let mut readback_hash = Sha256::new();
     let offset = match mode {
         StagingMode::Fresh if initial.bytes == 0 => 0,
         StagingMode::Fresh => return Err(StageError::InvalidStagingFile),
@@ -310,7 +357,8 @@ pub fn stage_artifact<R: Read, P: FnMut(u64,u64)>(
             {
                 return Err(StageError::ResumeMismatch);
             }
-            if digest_prefix(&mut file, checkpoint.offset, &mut buffer, deadline, cancel)? != checkpoint.prefix_sha256
+            readback_range(&mut file,0,checkpoint.offset,&mut buffer,&mut readback_hash,deadline,cancel)?;
+            if digest_hex(readback_hash.clone()) != checkpoint.prefix_sha256
                 || stamp(&file)? != initial
             {
                 return Err(StageError::ResumeMismatch);
@@ -324,6 +372,7 @@ pub fn stage_artifact<R: Read, P: FnMut(u64,u64)>(
     let total = ticket.spec.bytes;
     let mut done = offset;
     let mut last_reported = offset;
+    let mut durable_offset = offset;
     progress(done, total);
     while done < total {
         let want = (total-done).min(CHUNK as u64) as usize;
@@ -335,6 +384,31 @@ pub fn stage_artifact<R: Read, P: FnMut(u64,u64)>(
         if done - last_reported >= PROGRESS_INTERVAL {
             progress(done, total);
             last_reported = done;
+        }
+        // Independent, incremental readback: each newly checkpointed byte
+        // is re-read once. Existing resumed prefix is fully re-read above.
+        // Changes to older bytes are caught on resume or final full readback,
+        // not an immutable-file guarantee; exclusive ownership is mandatory.
+        if done < total && done-durable_offset>=checkpoint_interval {
+            if let Some(callback) = persist_checkpoint.as_deref_mut() {
+                check(deadline,cancel)?;
+                file.sync_all().map_err(|_|StageError::Io)?;
+                let before = stamp(&file)?;
+                if before.bytes!=done { return Err(StageError::Changed); }
+                readback_range(&mut file,durable_offset,done-durable_offset,&mut buffer,&mut readback_hash,deadline,cancel)?;
+                if stamp(&file)?!=before || file.seek(SeekFrom::End(0)).map_err(|_|StageError::Io)?!=done {
+                    return Err(StageError::Changed);
+                }
+                check(deadline,cancel)?;
+                let evidence = ResumeCheckpoint {
+                    plan_sha256:ticket.plan_sha256.clone(), repository:ticket.repository.clone(),
+                    revision:ticket.revision.clone(), spec:ticket.spec.clone(), offset:done,
+                    prefix_sha256:digest_hex(readback_hash.clone()),
+                };
+                if !callback(&evidence) { return Err(StageError::CheckpointRejected); }
+                durable_offset = done;
+                check(deadline,cancel)?;
+            }
         }
     }
     if read_chunk(source, &mut buffer[..1], deadline, cancel)? != 0 {
@@ -490,6 +564,45 @@ mod tests {
         assert!(matches!(stage(f.file(b"he"),b"llo",StagingMode::Resume(wrong)),Err(StageError::ResumeMismatch)));
         let f=Fixture::new();
         assert!(matches!(stage(f.file(b"he"),b"llo",StagingMode::Fresh),Err(StageError::InvalidStagingFile)));
+    }
+    struct TwoByteReads<'a>(Cursor<&'a [u8]>);
+    impl Read for TwoByteReads<'_> {
+        fn read(&mut self,out:&mut [u8])->std::io::Result<usize> {
+            let count=out.len().min(2);
+            self.0.read(&mut out[..count])
+        }
+    }
+    #[test]
+    fn durable_checkpoint_rechecks_bytes_and_full_plan_before_callback() {
+        let f=Fixture::new();
+        let mut saved=Vec::new();
+        let plan=ticket().plan_sha256().to_owned();
+        let result=stage_internal(ticket(),f.file(b""),&mut TwoByteReads(Cursor::new(&b"hello"[..])),
+            StagingMode::Fresh,Instant::now()+Duration::from_secs(5),&AtomicBool::new(false),
+            &mut |_,_|{},Some(&mut |cp:&ResumeCheckpoint|{saved.push(cp.clone());true}),2).unwrap();
+        assert_eq!(saved.iter().map(|cp|cp.offset).collect::<Vec<_>>(),vec![2,4]);
+        assert_eq!(saved[0].prefix_sha256,HE);
+        assert!(saved.iter().all(|cp|cp.plan_sha256==plan));
+        let mut bytes=Vec::new();
+        result.into_file().read_to_end(&mut bytes).unwrap();
+        assert_eq!(bytes,b"hello");
+        // Resume independently verifies the prior prefix and continues the
+        // incremental digest over newly durable bytes, not just the suffix.
+        let f=Fixture::new();
+        let mut resumed=Vec::new();
+        stage_internal(ticket(),f.file(b"he"),&mut TwoByteReads(Cursor::new(&b"llo"[..])),
+            StagingMode::Resume(saved[0].clone()),Instant::now()+Duration::from_secs(5),&AtomicBool::new(false),
+            &mut |_,_|{},Some(&mut |cp:&ResumeCheckpoint|{resumed.push(cp.clone());true}),2).unwrap();
+        assert_eq!(resumed,vec![saved[1].clone()]);
+    }
+    #[test]
+    fn rejected_durable_checkpoint_stops_additional_writes_without_cleanup() {
+        let f=Fixture::new();
+        let result=stage_internal(ticket(),f.file(b""),&mut TwoByteReads(Cursor::new(&b"hello"[..])),
+            StagingMode::Fresh,Instant::now()+Duration::from_secs(5),&AtomicBool::new(false),
+            &mut |_,_|{},Some(&mut |cp:&ResumeCheckpoint|{assert_eq!(cp.offset,2);false}),2);
+        assert!(matches!(result,Err(StageError::CheckpointRejected)));
+        assert_eq!(fs::read(f.dir.join("private-stage")).unwrap(),b"he");
     }
     #[test]
     fn cancelled_or_expired_transfer_never_writes() {
