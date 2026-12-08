@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-08",
+  "task": "R02.2",
+  "source_commit": "f6f4024dc214ba50c8594b564cbe13417bf23051",
+  "status": "in_progress",
+  "summary": "#120 exact head cc48543875197365de3c7a925b3447b41a510510 passed all required PR native/research/expanded CodeQL; six named Linux-limit/host-policy fault-injection tests confirmed in Linux job 147869182846; protected queue admission 22:42:31Z, all three merge-group workflows passed, merged 22:54:30Z at f6f4024dc214ba50c8594b564cbe13417bf23051. Pure readback policy only; actual delegated cgroup ownership, resource enforcement, H03.1/H03.2, independent containment, physical and production gates remain open. No score change.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/120",
+    "https://github.com/BaryonOS/Autoference/commit/f6f4024dc214ba50c8594b564cbe13417bf23051",
+    "https://github.com/BaryonOS/Autoference/blob/f6f4024dc214ba50c8594b564cbe13417bf23051/native/core/src/supervision/linux_limits.rs",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48176883716",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48176883697",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48176883639",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48179729472",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48179729363",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48179729588"
+  ]
+}

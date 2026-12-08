@@ -4,6 +4,9 @@
 //! obtain the observations from a stable, newly owned delegated cgroup and
 //! verified H-owned resource envelope. No filesystem, process or OS writes.
 
+#[cfg(target_os = "linux")]
+pub mod scope_readback;
+
 use std::collections::{BTreeMap, BTreeSet};
 use std::time::{Duration, Instant};
 
