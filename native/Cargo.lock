@@ -20,6 +20,7 @@ dependencies = [
 name = "autoference-core"
 version = "0.1.0"
 dependencies = [
+ "autoference-contracts",
  "sysinfo",
 ]
 
