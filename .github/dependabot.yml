@@ -1,0 +1,79 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Amsterdam
+    open-pull-requests-limit: 2
+    commit-message:
+      prefix: "chore(actions)"
+    groups:
+      # CodeQL init and analyze must remain on the same release.
+      codeql-action:
+        patterns:
+          - "github/codeql-action*"
+      other-actions-minor-patch:
+        patterns:
+          - "*"
+        exclude-patterns:
+          - "github/codeql-action*"
+        update-types:
+          - minor
+          - patch
+
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+      day: tuesday
+      time: "06:00"
+      timezone: Europe/Amsterdam
+    open-pull-requests-limit: 2
+    commit-message:
+      prefix: "chore(python)"
+    groups:
+      python-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
+
+  - package-ecosystem: cargo
+    directory: /native
+    schedule:
+      interval: weekly
+      day: wednesday
+      time: "06:00"
+      timezone: Europe/Amsterdam
+    open-pull-requests-limit: 2
+    commit-message:
+      prefix: "chore(cargo)"
+    groups:
+      native-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
+
+  - package-ecosystem: cargo
+    directory: /essential/src-tauri
+    schedule:
+      interval: weekly
+      day: thursday
+      time: "06:00"
+      timezone: Europe/Amsterdam
+    open-pull-requests-limit: 2
+    commit-message:
+      prefix: "chore(cargo)"
+    groups:
+      tauri-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
