@@ -74,6 +74,12 @@ def probe(page, url, output):
         "Partial device information available; not a safety check.")
     assert set(page.evaluate("window.__fixture.calls")) == READ_ONLY
     assert page.get_by_role("list", name="Set up local AI in three steps").count() == 1
+    expect(page.get_by_role("heading", name="Why Autoference exists")).to_be_visible()
+    expect(page.locator('[data-i18n="research_purpose"]')).to_contain_text("not your personal activity")
+    expect(page.locator('[data-i18n="research_exchange"]')).to_contain_text(
+        "does not activate participation restrictions or research transmission")
+    expect(page.locator('[data-i18n="research_boundary"]')).to_contain_text(
+        "not continuous system-wide tuning")
     page.keyboard.press("Tab")
     expect(page.locator(".skip")).to_be_focused()
     page.keyboard.press("Enter")
@@ -122,6 +128,11 @@ def probe(page, url, output):
     expect(page.locator("#guide-goal-state")).to_have_text("Opgeslagen voorkeuren geladen.")
     expect(page.locator("html")).to_have_attribute("lang", "nl")
     expect(page.get_by_role("combobox", name="App-taal")).to_have_value("nl")
+    expect(page.get_by_role("heading", name="Waarom Autoference bestaat")).to_be_visible()
+    expect(page.locator('[data-i18n="research_purpose"]')).to_contain_text(
+        "niet je persoonlijke activiteiten")
+    expect(page.locator('[data-i18n="research_boundary"]')).to_contain_text(
+        "Deze toekomstige voordelen zijn nog niet aangetoond.")
     assert set(page.evaluate("window.__fixture.calls")) == READ_ONLY
     capture(page, output, "overview-nl")
     page.evaluate("window.__fixture.hardwareUnavailable = true")
