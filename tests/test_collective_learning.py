@@ -67,3 +67,28 @@ class CollectiveLearningTests(unittest.TestCase):
                 with self.assertRaises(FileExistsError):
                     b.main()
             self.assertEqual(original,output.read_bytes())
+
+
+class CollectiveEmpiricalPreviewVectorTests(unittest.TestCase):
+    def test_independent_integer_json_canonical_vectors(self):
+        import hashlib
+        import json
+        path = (Path(__file__).resolve().parents[1] /
+                "collective/cloudflare/empirical/vectors.json")
+        data = json.loads(path.read_text(encoding="utf-8"))
+        self.assertIs(data["synthetic_contract_vectors_only"], True)
+        for vector in data["vectors"]:
+            row = vector["record"]
+            schema = row["schema"]
+            inputs = {
+                "context": {"schema": schema, "kind": "context", "context": row["context"]},
+                "cell": {"schema": schema, "kind": "cell", "context": row["context"],
+                         "parameters": row["parameters"]},
+                "record": {"schema": schema, "kind": "record", "record": row},
+            }
+            actual = {
+                key: hashlib.sha256(json.dumps(value, sort_keys=True,
+                    ensure_ascii=True, separators=(",", ":"), allow_nan=False).encode("utf-8")).hexdigest()
+                for key, value in inputs.items()
+            }
+            self.assertEqual(actual, vector["expected"])

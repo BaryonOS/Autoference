@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-08",
+  "task": "M04.1",
+  "source_commit": "d3edbbb12879689b6740b453234fdee8706cacd3",
+  "status": "in_progress",
+  "summary": "Unix adapter binds physical exclusive file ownership to existing CAS journal and durable prefix verification; complete pending byte recovery and fail-closed unknown/tail behavior. Five new regression cases require exact-head CI. Prior head native/software/CodeQL passed; Windows, trusted app directory wiring and physical crash/full-disk evidence remain open. No formal acceptance proposed.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/52",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48163761201",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48163761086",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48163761121",
+    "native/models/src/model_staging/owned/journaled.rs"
+  ]
+}

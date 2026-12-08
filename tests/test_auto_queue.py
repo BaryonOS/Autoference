@@ -153,5 +153,93 @@ class AutoQueueTests(unittest.TestCase):
             self.assertEqual(gh.mutations, [])
 
 
+    def test_exact_head_run_rejects_wrong_event_repository_branch_or_pr(self):
+        for change in (
+            {"event": "workflow_dispatch"},
+            {"event": "merge_group"},
+            {"head_sha": "c" * 40},
+            {"head_repository": {"full_name": "other/Autoference"}},
+            {"head_branch": "feature/other"},
+            {"pull_requests": [{"number": 8, "base": {"ref": "main"}}]},
+            {"pull_requests": [{"number": 7, "base": {"ref": "other"}}]},
+        ):
+            with self.subTest(change=change):
+                self.assertIsNone(q.latest_success([dict(run(), **change)], detail(), None))
+
+    def test_hold_conflict_or_review_appearing_after_checks_blocks_enqueue(self):
+        for change in (
+            {"labels": {"nodes": [{"name": q.HOLD}], "pageInfo": {"hasNextPage": False}}},
+            {"mergeable": "CONFLICTING"},
+            {"reviewDecision": "CHANGES_REQUESTED"},
+            {"reviewThreads": {"nodes": [{"isResolved": False}],
+                               "pageInfo": {"hasNextPage": False}}},
+            {"timelineItems": {"nodes": [{"createdAt": "2026-12-08T12:05:00Z",
+                                         "beforeCommit": {"oid": HEAD}}]}},
+        ):
+            with self.subTest(change=change):
+                gh = Fake()
+                gh.latest = dict(detail(), **change)
+                self.assertNotEqual(q.reconcile_one(gh, listed(), True), "enqueued")
+                self.assertEqual(gh.mutations, [])
+
+    def test_optional_workflow_requires_latest_successful_jobs(self):
+        optional = "essential-package-verify.yml"
+        jobs = q.OPTIONAL[optional][1]
+
+        class PackageFake(Fake):
+            def __init__(self):
+                super().__init__()
+                self.package_runs = []
+                self.package_jobs = []
+
+            def pages(self, suffix, field=None, **params):
+                if suffix.endswith("/files"):
+                    return [{"filename": "native/Cargo.lock", "status": "modified"}]
+                if suffix == "/actions/workflows/" + optional + "/runs":
+                    self.assert_request(params)
+                    return self.package_runs
+                if suffix == "/actions/runs/99/jobs":
+                    if params != {"filter": "latest"}:
+                        raise AssertionError(params)
+                    return self.package_jobs
+                # native/Cargo.lock also triggers staging verification.
+                if suffix == "/actions/workflows/collective-staging-verify.yml/runs":
+                    return [run(98)]
+                if suffix == "/actions/runs/98/jobs":
+                    return [{"name": "offline", "status": "completed", "conclusion": "success"}]
+                return super().pages(suffix, field, **params)
+
+            def assert_request(self, params):
+                if params != {"event": "pull_request", "head_sha": HEAD}:
+                    raise AssertionError(params)
+
+        good_jobs = [{"name": name, "status": "completed", "conclusion": "success"}
+                     for name in sorted(jobs)]
+        for runs, actual_jobs in (
+            ([], good_jobs),
+            ([run(99, conclusion="failure")], good_jobs),
+            ([run(99)], good_jobs[:-1]),
+            ([run(99)], [dict(good_jobs[0], conclusion="skipped"), *good_jobs[1:]]),
+        ):
+            gh = PackageFake()
+            gh.package_runs, gh.package_jobs = runs, actual_jobs
+            self.assertNotEqual(q.reconcile_one(gh, listed(), True), "enqueued")
+            self.assertEqual(gh.mutations, [])
+        gh = PackageFake()
+        gh.package_runs, gh.package_jobs = [run(99)], good_jobs
+        self.assertEqual(q.reconcile_one(gh, listed(), True), "enqueued")
+
+    def test_queue_mutation_without_entry_is_not_success(self):
+        class Unconfirmed(Fake):
+            def graphql(self, query, variables):
+                self.mutations.append((query, variables))
+                return {"enqueuePullRequest": {"mergeQueueEntry": None}}
+
+        gh = Unconfirmed()
+        with self.assertRaisesRegex(q.ApiError, "enqueue not confirmed"):
+            q.reconcile_one(gh, listed(), True)
+        self.assertEqual(gh.mutations, [(q.ENQUEUE, {"id": "test-pr", "head": HEAD})])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-08",
+  "task": "M04.1",
+  "source_commit": "b70d8cfcb7752583e634f6bfcbd77d2182f27d30",
+  "status": "in_progress",
+  "summary": "Prior Unix ownership/journal head passed native, software and CodeQL; nine owned/journaled regression cases verified in Linux logs. Adds fixed-child provisioning, database identity and pre-write generation checks, explicit empty-orphan and tail rollback, injected StorageFull and abrupt process exit fixtures. New exact-head tests pending. Windows staging, real disk/power-failure evidence and application wiring remain open.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/52",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48165805764",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48165805770",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48165805959",
+    "native/models/src/model_staging/owned/journaled.rs"
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-08",
+  "task": "C02.1",
+  "source_commit": "84a16e7fc3a5ada14546d15ae71f579dada076e8",
+  "status": "in_progress",
+  "summary": "First offline empirical-format preview: strict nested allowlist, separate CPU/inference descriptors and occupancy, domain-separated context/cell/record keys, coded outcome and replication claims. Two fabricated vectors generated with Python standard-library hashing. Node/Python/Rust regression tests authored; no exact-head checks yet observed. Full effective parameter/compatibility registries, native validation and cross-track/privacy review remain pending. No empirical admission, physical execution, production activation or score proposal.",
+  "evidence": [
+    "collective/cloudflare/empirical/contract.mjs",
+    "collective/cloudflare/empirical/vectors.json",
+    "docs/architecture/collective-empirical-preview.md",
+    "native/contracts/tests/collective_empirical_vectors.rs"
+  ]
+}

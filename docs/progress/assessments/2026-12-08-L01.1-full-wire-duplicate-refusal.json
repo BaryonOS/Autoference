@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-08",
+  "task": "L01.1",
+  "source_commit": "541951cf2b601f6e4d6cdc6a0338a999e0ba97d1",
+  "status": "in_progress",
+  "summary": "Applied duplicate-key refusal throughout the fixture wire on a draft explicitly stacked on queued #57; digest-recomputed nested malicious vectors added. #57 exact head and merge group workflows passed, actual admission observed, merge not yet established. Initial #68 staging/software runs passed; new full-wire tests pending. No new dependencies, no signed trust/expiry or production acceptance.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/541951cf2b601f6e4d6cdc6a0338a999e0ba97d1/native/contracts/src/collective_fixture/bundle.rs",
+    "https://github.com/BaryonOS/Autoference/pull/57",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48166099701",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48167085587",
+    "https://github.com/BaryonOS/Autoference/pull/68"
+  ]
+}
