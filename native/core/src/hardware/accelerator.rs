@@ -1,5 +1,5 @@
 //! Local accelerator observations, separated from transient resource samples.
-//! No backend support, physical device identity, admission or placement is inferred.
+//! No backend support, physical device identity, admission or peer access is inferred.
 use super::component_io::{GraphicsIpVersion, NumericVersion, SensorInterfaces};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -48,11 +48,26 @@ pub struct AcceleratorObservation {
     pub resources: AcceleratorResources,
 }
 
+/// Pairwise relations among rows of one local inventory snapshot only. These
+/// are kernel-reported placement hints, not peer-memory access, isolation,
+/// bandwidth, compatible backends, or permission to schedule work.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ReportedPlacementRelation {
+    pub first_index: usize,
+    pub second_index: usize,
+    pub same_reported_numa_node: Option<bool>,
+    pub same_reported_pci_root: Option<bool>,
+    pub same_reported_iommu_group: Option<bool>,
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct AcceleratorInventory {
     pub source: AcceleratorSource,
     /// None means unavailable; an empty observed list is not proof of absent hardware.
     pub devices: Option<Vec<AcceleratorObservation>>,
+    /// Local snapshot indices, never stable identifiers or scientific identity.
+    /// None means unavailable; Some(empty) means fewer than two observed rows.
+    pub reported_placement: Option<Vec<ReportedPlacementRelation>>,
 }
 
 impl AcceleratorInventory {
@@ -80,12 +95,49 @@ pub fn inspect() -> AcceleratorInventory {
 #[cfg(any(target_os = "linux", test))]
 mod linux {
     use super::*;
-    use std::{collections::BTreeMap, path::PathBuf};
+    use std::{collections::BTreeMap, path::{Path, PathBuf}};
 
-    // Local, temporary kernel object keys are discarded by projection. Never persist them.
+    // Local, temporary kernel object keys and group labels are discarded by
+    // projection. Neither the labels nor their hashes are persisted/exported.
+    #[derive(Clone, Default)]
+    struct PlacementFacts {
+        numa: Option<u32>,
+        pci_root: Option<(u16, u8)>,
+        iommu: Option<u32>,
+    }
+
     struct RawNode {
         key: PathBuf,
         row: AcceleratorObservation,
+        placement: PlacementFacts,
+    }
+
+    fn same<T: Eq>(left: &Option<T>, right: &Option<T>) -> Option<bool> {
+        Some(left.as_ref()? == right.as_ref()?)
+    }
+
+    fn group_number(value: &str) -> Option<u32> {
+        let v = value.trim();
+        if v.is_empty() || v.len() > 10 || !v.bytes().all(|b| b.is_ascii_digit()) {
+            return None;
+        }
+        v.parse::<u32>().ok().filter(|n| *n <= i32::MAX as u32)
+    }
+
+    // Only the canonical sysfs root component, not a guessed PCI bus or
+    // physical root-complex identity. Unrecognized or ambiguous layouts abstain.
+    fn pci_root(key: &Path) -> Option<(u16, u8)> {
+        let mut roots = key.strip_prefix("/sys/devices").ok()?.components().filter_map(|c| {
+            let name = c.as_os_str().to_str()?.strip_prefix("pci")?;
+            let (domain, bus) = name.split_once(':')?;
+            if domain.len() != 4 || bus.len() != 2 ||
+                !domain.bytes().chain(bus.bytes()).all(|b| b.is_ascii_hexdigit()) {
+                return None;
+            }
+            Some((u16::from_str_radix(domain, 16).ok()?, u8::from_str_radix(bus, 16).ok()?))
+        });
+        let root = roots.next()?;
+        roots.next().is_none().then_some(root)
     }
 
     fn agree<T: PartialEq>(left: Option<T>, right: Option<T>) -> Option<T> {
@@ -93,13 +145,13 @@ mod linux {
     }
 
     fn normalize(nodes: Vec<RawNode>) -> Option<AcceleratorInventory> {
-        let mut distinct: BTreeMap<PathBuf, AcceleratorObservation> = BTreeMap::new();
-        for RawNode { key, mut row } in nodes {
+        let mut distinct: BTreeMap<PathBuf, (AcceleratorObservation, PlacementFacts)> = BTreeMap::new();
+        for RawNode { key, mut row, placement } in nodes {
             let graphics = row.capabilities.graphics_interface;
             let compute = row.capabilities.compute_interface;
             row.capabilities.graphics_interface = false;
             row.capabilities.compute_interface = false;
-            if let Some(previous) = distinct.get_mut(&key) {
+            if let Some((previous, previous_placement)) = distinct.get_mut(&key) {
                 let mut static_facts = previous.capabilities.clone();
                 static_facts.graphics_interface = false;
                 static_facts.compute_interface = false;
@@ -120,17 +172,35 @@ mod linux {
                     row.resources.current_link_transfers_per_second_million);
                 previous.resources.current_link_lanes = agree(
                     previous.resources.current_link_lanes, row.resources.current_link_lanes);
+                previous_placement.numa = agree(previous_placement.numa, placement.numa);
+                previous_placement.pci_root = agree(previous_placement.pci_root, placement.pci_root);
+                previous_placement.iommu = agree(previous_placement.iommu, placement.iommu);
             } else {
                 row.capabilities.graphics_interface = graphics;
                 row.capabilities.compute_interface = compute;
-                distinct.insert(key, row);
+                distinct.insert(key, (row, placement));
             }
         }
-        let mut devices: Vec<_> = distinct.into_values().collect();
-        devices.sort_by(|a, b| a.capabilities.cmp(&b.capabilities));
+        let mut rows: Vec<_> = distinct.into_values().collect();
+        rows.sort_by(|a, b| a.0.capabilities.cmp(&b.0.capabilities));
+        let mut relations = Vec::new();
+        // Enumeration is bounded by the existing 64-node sysfs budget.
+        // Indices refer to this returned order only; equal capability rows
+        // need not have the same ordering on subsequent inspections.
+        for (first_index, (_, a)) in rows.iter().enumerate() {
+            for (second_index, (_, b)) in rows.iter().enumerate().skip(first_index + 1) {
+                relations.push(ReportedPlacementRelation {
+                    first_index, second_index,
+                    same_reported_numa_node: same(&a.numa, &b.numa),
+                    same_reported_pci_root: same(&a.pci_root, &b.pci_root),
+                    same_reported_iommu_group: same(&a.iommu, &b.iommu),
+                });
+            }
+        }
         Some(AcceleratorInventory {
             source: AcceleratorSource::LinuxClassPartial,
-            devices: Some(devices),
+            devices: Some(rows.into_iter().map(|(row, _)| row).collect()),
+            reported_placement: Some(relations),
         })
     }
 
@@ -192,6 +262,15 @@ mod linux {
             Some(label.to_owned())
         }
 
+        fn iommu_group(key: &Path) -> Option<u32> {
+            let group = fs::canonicalize(key.join("iommu_group")).ok()?;
+            let relative = group.strip_prefix("/sys/kernel/iommu_groups").ok()?;
+            let mut parts = relative.components();
+            let label = parts.next()?.as_os_str().to_str()?;
+            if parts.next().is_some() { return None; }
+            group_number(label)
+        }
+
         fn read_node(path: &Path, graphics: bool) -> Option<RawNode> {
             // Fixed class paths only; no caller-supplied path, no serial/device UUID access.
             let key = fs::canonicalize(path.join("device")).ok()?;
@@ -235,10 +314,15 @@ mod linux {
                 current_link_transfers_per_second_million: pci_attr("current_link_speed").and_then(|v| link_rate(&v)),
                 current_link_lanes: pci_attr("current_link_width").and_then(|v| link_lanes(&v)),
             };
+            let placement = PlacementFacts {
+                numa: pci_attr("numa_node").as_deref().and_then(group_number),
+                pci_root: if is_pci { pci_root(&key) } else { None },
+                iommu: iommu_group(&key),
+            };
             if fs::canonicalize(path.join("device")).ok()? != key {
                 return None;
             }
-            Some(RawNode { key, row: AcceleratorObservation { capabilities, resources } })
+            Some(RawNode { key, row: AcceleratorObservation { capabilities, resources }, placement })
         }
 
         fn class_nodes(path: &str, graphics: bool, nodes: &mut Vec<RawNode>) -> Option<bool> {
@@ -286,6 +370,7 @@ mod linux {
         fn node(key: &str, graphics: bool, used: Option<u64>) -> RawNode {
             RawNode {
                 key: key.into(),
+                placement: PlacementFacts::default(),
                 row: AcceleratorObservation {
                     capabilities: AcceleratorCapabilities {
                         graphics_interface: graphics,
@@ -356,6 +441,63 @@ mod linux {
             let mut second = node("a", true, None);
             second.row.capabilities.pci_product = Some(0x5678);
             assert!(normalize(vec![node("a", true, None), second]).is_none());
+        }
+
+        #[test]
+        fn placement_relations_are_snapshot_local_and_do_not_expose_group_labels() {
+            let mut a = node("local-a", true, Some(1));
+            let mut b = node("local-b", true, Some(2));
+            let mut c = node("local-c", true, None);
+            a.placement = PlacementFacts { numa: Some(12345), pci_root: Some((0, 0)), iommu: Some(98765) };
+            b.placement = PlacementFacts { numa: Some(12345), pci_root: Some((0, 1)), iommu: Some(54321) };
+            c.placement = PlacementFacts { numa: None, pci_root: Some((0, 1)), iommu: None };
+            let report = normalize(vec![a, b, c]).unwrap();
+            assert_eq!(report.reported_placement.as_ref().unwrap(), &[
+                ReportedPlacementRelation { first_index: 0, second_index: 1,
+                    same_reported_numa_node: Some(true), same_reported_pci_root: Some(false),
+                    same_reported_iommu_group: Some(false) },
+                ReportedPlacementRelation { first_index: 0, second_index: 2,
+                    same_reported_numa_node: None, same_reported_pci_root: Some(false),
+                    same_reported_iommu_group: None },
+                ReportedPlacementRelation { first_index: 1, second_index: 2,
+                    same_reported_numa_node: None, same_reported_pci_root: Some(true),
+                    same_reported_iommu_group: None },
+            ]);
+            for label in ["local-a", "local-b", "local-c", "12345", "98765", "54321"] {
+                assert!(!format!("{report:?}").contains(label));
+            }
+        }
+
+        #[test]
+        fn conflicting_alias_placement_abstains_without_changing_capabilities() {
+            let mut a = node("a", true, Some(1));
+            let mut alias = node("a", true, Some(2));
+            let mut b = node("b", true, Some(1));
+            a.placement = PlacementFacts { numa: Some(1), pci_root: Some((0, 0)), iommu: Some(2) };
+            alias.placement = PlacementFacts { numa: Some(2), pci_root: Some((0, 0)), iommu: None };
+            b.placement = PlacementFacts { numa: Some(1), pci_root: Some((0, 0)), iommu: Some(2) };
+            let baseline = normalize(vec![node("a", true, None), node("b", true, None)]).unwrap();
+            let report = normalize(vec![a, alias, b]).unwrap();
+            assert_eq!(report.capability_observations(), baseline.capability_observations());
+            assert_eq!(report.reported_placement.unwrap(), vec![ReportedPlacementRelation {
+                first_index: 0, second_index: 1, same_reported_numa_node: None,
+                same_reported_pci_root: Some(true), same_reported_iommu_group: None,
+            }]);
+            assert_eq!(AcceleratorInventory::default().reported_placement, None);
+            assert_eq!(normalize(vec![]).unwrap().reported_placement, Some(vec![]));
+        }
+
+        #[test]
+        fn placement_parsers_reject_unknown_and_ambiguous_values() {
+            assert_eq!(group_number("42\n"), Some(42));
+            for invalid in ["-1", "+1", "", "1 2", "2147483648", "42949672960"] {
+                assert_eq!(group_number(invalid), None);
+            }
+            assert_eq!(pci_root(Path::new("/sys/devices/pci0000:ff/0000:ff:01.0")), Some((0, 255)));
+            for invalid in ["/other/pci0000:00", "/sys/devices/virtual/card0",
+                "/sys/devices/pci0000:gg/device", "/sys/devices/pci0000:00/pci0000:01/device"] {
+                assert_eq!(pci_root(Path::new(invalid)), None);
+            }
         }
 
         #[test]

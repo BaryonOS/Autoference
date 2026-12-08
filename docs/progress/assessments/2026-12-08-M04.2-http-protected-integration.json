@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-08",
+  "task": "M04.2",
+  "source_commit": "412d555444d7daf4b5991c43ca5d268d2b4df9e7",
+  "status": "in_progress",
+  "summary": "Offline HTTP policy #75 merged through actual protected queue. Exact current head native, software and four-language CodeQL succeeded; merge-group native/software passed, Rust SARIF publication failed after queue ref deletion (known S/F race), other language jobs passed. No actual TLS transfer, storage quota integration or task acceptance claimed.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/75",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48169989942",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48169989659",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48169989663",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48170826590",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48170826769",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48170826826"
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-08",
+  "task": "O03.1",
+  "source_commit": "1839889538b8186f509bb68b6f8336192849241c",
+  "status": "open",
+  "summary": "Independent v6 workload text/phase/count fixture slice while R03.1 remains open. Four text digests calculated using Python hashlib from existing generator formula; authored one Python actual-generator parity test and five Rust tests. No local cargo or repository test execution, actual tokenization, measurement/timing, guard, physical or production claim. Full O03.1 waits for runtime integration.",
+  "evidence": [
+    "native/contracts/src/qualification/v6_workload.rs",
+    "native/contracts/tests/fixtures/o03_1_v6_prompt_text.json",
+    "tests/test_o03_1_v6_prompt.py",
+    "docs/development/track-o-o03.1-handover.md"
+  ]
+}

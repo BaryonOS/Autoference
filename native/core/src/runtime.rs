@@ -459,3 +459,6 @@ mod tests {
         assert!(matches!(plan.observe(deadline(), &cancel), Err(RuntimeError::Model(_))));
     }
 }
+
+/// Read-only external integration policy; no provider execution or control.
+pub mod external;

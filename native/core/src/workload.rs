@@ -2,6 +2,7 @@
 //! No adapter, measurement, admission, process, policy or transmission authority.
 
 pub mod productivity;
+pub mod media;
 
 /// Structural parser/planner limit, not a physical resource recommendation.
 pub const MAX_PHASES: usize = 64;
@@ -201,6 +202,8 @@ pub enum Locality {
     Scattered,
 }
 
+pub mod io_fixture;
+
 /// Distinct measurement regimes. Fixed time still has a finite work cap.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Arrival {
@@ -262,6 +265,9 @@ pub enum PlanError {
     ExistingProtocol,
 }
 
+/// Prospective applicability and controlled study planning only.
+pub mod study;
+
 /// A structurally checked plan. It conveys no authorization or admission.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ValidatedScenario(Scenario);
@@ -280,6 +286,9 @@ impl GeneratedItem {
         self.expected_output == observed
     }
 }
+
+/// Prospective experimental policy declarations, never actuation authority.
+pub mod policy_fixture;
 
 impl Scenario {
     pub fn validate(self) -> Result<ValidatedScenario, PlanError> {
@@ -465,6 +474,8 @@ impl ValidatedScenario {
         Ok(GeneratedItem { operand, expected_output, word_index, release_ms })
     }
 }
+
+pub mod identity;
 
 /// SplitMix64 finalizer, fixed wrapping integer operations; not a security RNG.
 fn mix(mut value: u64) -> u64 {

@@ -27,6 +27,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
         pass
 
     def do_GET(self):
+        if self.path.startswith("/artifact-"):
+            self.artifact()
+            return
         if (self.headers.get("Accept") != "application/json"
                 or self.headers.get("Accept-Encoding") != "identity"
                 or any(self.headers.get(name) is not None for name in ("Authorization", "Cookie", "Referer", "Proxy-Authorization"))):
@@ -76,6 +79,48 @@ class Handler(http.server.BaseHTTPRequestHandler):
             pass  # Rejection may close the connection without reading the body.
 
 
+    def artifact(self):
+        if (self.headers.get("Accept") != "application/octet-stream"
+                or self.headers.get("Accept-Encoding") != "identity"
+                or any(self.headers.get(name) is not None for name in ("Authorization", "Cookie", "Referer", "Proxy-Authorization"))):
+            self.send_error(400)
+            return
+        fresh = self.path in ("/artifact-valid", "/artifact-short")
+        if self.headers.get("Range") != (None if fresh else "bytes=2-"):
+            self.send_error(400)
+            return
+        if self.path in ("/artifact-redirect", "/artifact-denied-redirect"):
+            self.send_response(302)
+            self.send_header("Location", "https://cdn-lfs-us-1.hf.co/fixture?signature=synthetic"
+                             if self.path == "/artifact-redirect" else "https://unapproved.invalid/file")
+            self.send_header("Content-Length", "0")
+            self.send_header("Connection", "close")
+            self.end_headers()
+            self.close_connection = True
+            return
+        if self.path not in ("/artifact-valid", "/artifact-short", "/artifact-resume",
+                             "/artifact-range-mismatch", "/artifact-ignore-range",
+                             "/artifact-wrong-mime", "/artifact-compressed"):
+            self.send_error(404)
+            return
+        status = 200 if fresh or self.path == "/artifact-ignore-range" else 206
+        body = b"hello" if status == 200 else b"llo"
+        self.send_response(status)
+        self.send_header("Content-Type", "text/html" if self.path == "/artifact-wrong-mime" else "application/octet-stream")
+        if self.path == "/artifact-compressed":
+            self.send_header("Content-Encoding", "gzip")
+        if status == 206:
+            self.send_header("Content-Range", "bytes 1-3/5" if self.path == "/artifact-range-mismatch" else "bytes 2-4/5")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("X-Repo-Commit", "a" * 40)
+        self.send_header("Connection", "close")
+        self.end_headers()
+        try:
+            self.wfile.write(body[:2] if self.path == "/artifact-short" else body)
+        except (BrokenPipeError, ConnectionResetError, ssl.SSLError):
+            pass
+        self.close_connection = True
+
 def main():
     with tempfile.TemporaryDirectory(prefix="autoference-catalogue-tls-") as directory:
         d = Path(directory)
@@ -97,9 +142,11 @@ def main():
         try:
             env = dict(os.environ, AUTOFERENCE_CATALOGUE_TLS_CA=str(d / "ca.pem"),
                        AUTOFERENCE_CATALOGUE_TLS_PORT=str(server.server_port))
-            subprocess.run(["cargo", "test", "--locked", "--manifest-path", str(ROOT / "native/Cargo.toml"),
-                            "-p", "autoference-models", "verifies_loopback_tls_certificate_hostname_and_response_boundaries",
-                            "--", "--ignored"], cwd=ROOT, env=env, check=True, timeout=180)
+            for test_name in ("verifies_loopback_tls_certificate_hostname_and_response_boundaries",
+                              "verifies_artifact_loopback_tls_range_redirect_and_readback"):
+                subprocess.run(["cargo", "test", "--locked", "--manifest-path", str(ROOT / "native/Cargo.toml"),
+                                "-p", "autoference-models", test_name, "--", "--ignored"],
+                               cwd=ROOT, env=env, check=True, timeout=180)
         finally:
             server.shutdown()
             server.server_close()

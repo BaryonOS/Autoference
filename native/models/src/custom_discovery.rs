@@ -3,6 +3,8 @@ use super::{Inventory, Provider};
 use std::net::{Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::time::{Duration, Instant};
 
+pub mod selected_path;
+
 /// A conservative in-memory presentation freshness bound, not an admission TTL.
 const METADATA_MAX_AGE: Duration = Duration::from_secs(30);
 

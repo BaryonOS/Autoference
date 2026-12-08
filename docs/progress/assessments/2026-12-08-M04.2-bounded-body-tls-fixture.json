@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-08",
+  "task": "M04.2",
+  "source_commit": "4219af4db130222be15d75112047614cb745948f",
+  "status": "in_progress",
+  "summary": "Independent body reader and isolated TLS artifact range/readback fixture; strict bounded pull-based streaming, sanitized terminal failures, exact fresh/resume response. Four ordinary tests and one isolated TLS fixture proposed, actual CI pending. No public request, live storage reserve/ownership binding, installation, or full acceptance.",
+  "evidence": [
+    "native/models/src/hub_artifacts/transfer/body.rs",
+    "native/models/src/hub_artifacts/transfer/tls_fixture.rs",
+    "tools/essential_catalogue_tls_fixture.py",
+    "https://github.com/BaryonOS/Autoference/pull/75",
+    "https://github.com/BaryonOS/Autoference/pull/88"
+  ]
+}

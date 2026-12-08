@@ -1,0 +1,9 @@
+# Track O — O03.1 independent v6 workload fixture handover
+
+Checkpoint: 2026-12-08, main `1839889538b8186f509bb68b6f8336192849241c`. R03.1 remains a prerequisite; native runtime streaming, cancellation, backpressure and guarded execution are not claimed. F02.1 is done. O03.1 is an independent fixture/contract slice permitted by WORKFLOW.md, not completed task acceptance. O02.2 #104 and O07.1 #55 are separate; O03.2 #60 is merged with evidence follow-up #107.
+
+`native/contracts/src/qualification/v6_workload.rs` ports the existing Python v6 deterministic ASCII benchmark text, exact warm-up/mandatory cold request plan, optional independent fidelity/prefix comparison, bounded actual-token prefix and fail-closed count checks. Fixed context minimum and seed/top-k match v6. No model, KV precision, timing aggregation, workload admission, network, physical experiment, runtime authority, OS settings or Python behavior change. It does not duplicate W's generic scenario registry; this is the inference-specific v6 adapter primitive.
+
+Four prompt hash vectors calculated locally with Python hashlib using the existing adapter text formula, then independently checked by the new Python test against actual Server.bench_prompt with a fake tokenizer and by Rust against the same vectors. Five Rust tests and one Python test authored; local cargo unavailable, current-head CI and review pending. Hashes describe generated input text, not actual tokenization or physical evidence. Missing counters or invalid occupancy abstain; missing timing, resource evidence, timeout/cancellation and real tokenizer/guard integration remain unresolved in O03.1/R03.1. No source or score acceptance claim.
+
+Next: verify exact-head CI and review, protected queue only. Later integrate the reviewed streaming adapter, actual token/timing/resource observation and persistent manifest semantics after R03.1, preserving all independent safety and fixed v6 gates.
