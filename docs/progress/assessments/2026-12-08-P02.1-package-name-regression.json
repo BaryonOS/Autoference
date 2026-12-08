@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-08",
+  "task": "P02.1",
+  "source_commit": "1a03d169bfb9234c068cf3f9eafee1efa18aafaf",
+  "status": "in_progress",
+  "summary": "Initial head: seven manifest tests passed in both software CI legs; native and CodeQL workflows succeeded; Windows/macOS package jobs succeeded. Linux real development package built and extracted window mapped but manifest generation failed because actual Tauri filename contains an interior space. New correction permits safe interior spaces and tests the actual filename; corrected head remains pending, no queue or acceptance claim.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/63",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48165538004",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48165537962",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48165538076",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48165537950"
+  ]
+}
