@@ -71,12 +71,12 @@ fn reparse(meta:&Metadata)->bool {meta.file_attributes()&FILE_ATTRIBUTE_REPARSE_
 fn ordinary_directory(file:&File)->bool {
     file.metadata().is_ok_and(|meta|meta.is_dir()&&!reparse(&meta))
 }
-fn open_directory(path:&Path)->Result<File,ProbeError> {
+fn open_directory(path:&Path,read_control:bool)->Result<File,ProbeError> {
     // Metadata-only access does not participate in Windows share-access
     // accounting. Request directory-list read access (without enumerating)
     // so the no-delete share policy actually participates. No write/delete
     // access or creation is requested.
-    let f=OpenOptions::new().access_mode(FILE_READ_ATTRIBUTES|FILE_LIST_DIRECTORY|READ_CONTROL)
+    let f=OpenOptions::new().access_mode(FILE_READ_ATTRIBUTES|FILE_LIST_DIRECTORY|if read_control {READ_CONTROL} else {0})
         .share_mode(FILE_SHARE_READ|FILE_SHARE_WRITE)
         .custom_flags(FILE_FLAG_OPEN_REPARSE_POINT|FILE_FLAG_BACKUP_SEMANTICS)
         .open(path).map_err(|_|ProbeError::UnsafeDirectory)?;
@@ -100,7 +100,7 @@ impl WindowsQuarantineProbe {
         let chain=path_chain(path)?;
         let mut ancestors=Vec::with_capacity(chain.len());
         // Hold each opened ancestor before opening its next literal child.
-        for component in &chain {ancestors.push(open_directory(component)?);}
+        for component in &chain {ancestors.push(open_directory(component,false)?);}
         let path=chain.last().ok_or(ProbeError::UnsupportedPath)?.clone();
         let probe=Self{path,ancestors};
         probe.check_directories()?;
@@ -115,11 +115,14 @@ impl WindowsQuarantineProbe {
     /// stage identities. This remains observation only; no write authority.
     pub fn probe_private_stage<'a>(&'a self,ticket:&ArtifactTicket)->Result<ExclusiveStageProbe<'a>,ProbeError> {
         use autoference_windows_fs::{inspect_private,ObjectKind};
-        let root=self.ancestors.last().ok_or(ProbeError::UnsafeDirectory)?;
-        let before=inspect_private(root,ObjectKind::Directory).map_err(|_|ProbeError::UnsafeDirectory)?;
+        self.check_directories()?;
+        // Request READ_CONTROL only for this optional private observation.
+        // Existing callers and unrelated ancestors retain the old access mask.
+        let root=open_directory(&self.path,true)?;
+        let before=inspect_private(&root,ObjectKind::Directory).map_err(|_|ProbeError::UnsafeDirectory)?;
         let stage=self.probe_stage(ticket)?;
         let identity=inspect_private(&stage._file,ObjectKind::StageFile).map_err(|_|ProbeError::UnsafeStage)?;
-        let after=inspect_private(root,ObjectKind::Directory).map_err(|_|ProbeError::UnsafeDirectory)?;
+        let after=inspect_private(&root,ObjectKind::Directory).map_err(|_|ProbeError::UnsafeDirectory)?;
         if !before.same_object(&after) || !after.same_volume(&identity) ||
             identity.bytes()!=stage.observed_bytes {
             return Err(ProbeError::UnsafeStage);
@@ -237,6 +240,13 @@ mod tests {
         let alias=f.0.join("external-alias");
         fs::write(&p,b"keep").unwrap();
         fs::hard_link(&p,&alias).unwrap();
+        // Establish that the ordinary probe succeeds and the held file
+        // itself is refused for multiple links, not merely a broad root ACL.
+        let probe=root.probe_stage(&t).unwrap();
+        assert!(matches!(autoference_windows_fs::inspect_private(&probe._file,
+            autoference_windows_fs::ObjectKind::StageFile),
+            Err(autoference_windows_fs::InspectError::UnsafeObject)));
+        drop(probe);
         assert!(root.probe_private_stage(&t).is_err());
         assert_eq!(fs::read(&alias).unwrap(),b"keep");
         assert_eq!(fs::read(&p).unwrap(),b"keep");
