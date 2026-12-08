@@ -645,9 +645,10 @@ Ownership: Native Rust application-side collective client; shared versioned cont
 
 #### L03.1 — Versioned participation and withdrawal UX contract
 
-- State: ready; mode: code; wave: 2; prerequisites: S01.1.
+- State: done; mode: code; wave: 2; prerequisites: S01.1.
 - Deliver: Implement offline native authorization/terms state, explicit preview, version changes, withdrawal and local asset preservation; no permanent nonparticipating official mode and no current enforcement.
 - Accept when: State transition tests for decline, revoke, expiry, outage, in-flight request and preserved incumbent; no actual upload before approval.
+- Evidence: https://github.com/BaryonOS/Autoference/pull/74 https://github.com/BaryonOS/Autoference/pull/116 https://github.com/BaryonOS/Autoference/pull/136 https://github.com/BaryonOS/Autoference/commit/12b7ee792da595710b0d462e161a39d43965e53d https://github.com/BaryonOS/Autoference/blob/6a6085dac59801318250c9a41ba43b7d08834bd5/native/core/src/participation.rs https://github.com/BaryonOS/Autoference/blob/6a6085dac59801318250c9a41ba43b7d08834bd5/native/storage/src/participation.rs https://github.com/BaryonOS/Autoference/blob/6a6085dac59801318250c9a41ba43b7d08834bd5/native/storage/tests/participation_preserves_incumbent.rs https://github.com/BaryonOS/Autoference/actions/runs/48179362656 https://github.com/BaryonOS/Autoference/actions/runs/48179362337 https://github.com/BaryonOS/Autoference/actions/runs/48179362368 https://github.com/BaryonOS/Autoference/actions/runs/48183727712 https://github.com/BaryonOS/Autoference/actions/runs/48183727624 https://github.com/BaryonOS/Autoference/actions/runs/48183727755
 
 #### L03.2 — Reviewed authorization and transport boundary
 
