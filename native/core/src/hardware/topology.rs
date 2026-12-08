@@ -42,7 +42,7 @@ pub struct CpuMemoryTopology {
     /// OS-reported die groups; not assumed to be AMD CCDs or any vendor-specific unit.
     pub die_thread_counts: Option<Vec<usize>>,
     pub capacity_classes: Option<Vec<CapacityClass>>,
-    /// Includes zero for reported memory-only NUMA nodes.
+    /// Includes zero for reported online nodes without online logical CPUs.
     pub numa_thread_counts: Option<Vec<usize>>,
     pub caches: Option<Vec<CacheClass>>,
     /// These characteristics must remain unknown until a supported probe exists.
@@ -129,21 +129,21 @@ mod linux {
             let prefix = format!("cpu/cpu{cpu}/topology/");
             // Kernel defaults may expose singleton masks on unsupported architectures.
             // A non-negative reported package/die ID is required before using the mask.
-            read(&format!("{prefix}{known_id}"))?.trim().parse::<u32>().ok()?;
+            let id = read(&format!("{prefix}{known_id}"))?.trim().parse::<u32>().ok()?;
             let value = read(&format!("{prefix}{attribute}"))
                 .or_else(|| fallback.and_then(|name| read(&format!("{prefix}{name}"))))?;
             let group = online_members(&value, online)?;
             if !group.contains(cpu) {
                 return None;
             }
-            groups.insert(*cpu, group);
+            groups.insert(*cpu, (group, id));
         }
-        for group in groups.values() {
-            if group.iter().any(|member| groups.get(member) != Some(group)) {
+        for entry in groups.values() {
+            if entry.0.iter().any(|member| groups.get(member) != Some(entry)) {
                 return None;
             }
         }
-        let unique: BTreeSet<_> = groups.into_values().collect();
+        let unique: BTreeSet<_> = groups.into_values().map(|(group, _)| group).collect();
         let mut sizes: Vec<_> = unique.iter().map(BTreeSet::len).collect();
         sizes.sort_unstable();
         Some(sizes)
