@@ -7,6 +7,7 @@ use std::fmt::Write;
 
 mod projection;
 pub mod qualification;
+pub mod collective_fixture;
 pub use projection::project_configuration;
 
 const MAX_CANONICAL: usize = 8 * 1024 * 1024;
