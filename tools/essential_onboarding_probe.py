@@ -1,0 +1,186 @@
+"""Fixture-only onboarding interaction and responsive screenshot probe.
+
+Build with the locked TypeScript toolchain first. Run with an installed
+Playwright Python package and Chromium. This optional developer probe does not
+modify CI, launch Tauri, inspect real services, or exercise physical hardware.
+"""
+import argparse
+import functools
+import http.server
+import pathlib
+import threading
+
+from playwright.sync_api import expect, sync_playwright
+
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+FIXTURE = r"""
+window.__fixture = {calls: [], saveFails: false, hardwareUnavailable: false};
+window.__TAURI__ = {core: {invoke: async (command, args) => {
+  const f = window.__fixture;
+  f.calls.push(command);
+  const saved = () => JSON.parse(sessionStorage.getItem("u02-test-requirements") || "null");
+  const needs = (value) => ({schema:"essential-requirements-v1",
+    state:value ? "loaded" : "missing", requirements:value});
+  switch (command) {
+    case "application_status": return {schema:"essential-status-v1", os:"fixture",
+      architecture:"fixture", available_parallelism:4, development_mode:true,
+      research_transmission_enabled:false, inference_enabled:false};
+    case "local_knowledge_summary": return {schema:"essential-local-knowledge-inventory-v1",
+      state:"missing", counts:null, compatibility_verified:false, activation_enabled:false};
+    case "local_runtime_inventory": return {schema:"essential-runtime-inventory-v1",
+      scope:"desktop_path_only", truncated:false, hints:[]};
+    case "hardware_inventory": return f.hardwareUnavailable ?
+      {schema:"essential-hardware-v1", source:"unavailable"} :
+      {schema:"essential-hardware-v1", source:"desktop_native_partial",
+       capabilities:{cpu_models:["Fixture CPU"], logical_cpus:4, physical_cores:null,
+         ram_total_bytes:8589934592, gpu_state:"unknown", gpus:[]},
+       resources:{ram_available_bytes:null, gpu_used_dedicated_memory_bytes:[], admission:"unknown"}};
+    case "model_cache_inventory": return {schema:"essential-model-cache-v1",
+      scope:"default_desktop_cache_hints", hints:[]};
+    case "load_requirements": return needs(saved());
+    case "save_requirements":
+      if (f.saveFails) throw new Error("fixture save failure");
+      sessionStorage.setItem("u02-test-requirements", JSON.stringify(args.request));
+      return needs(saved());
+    case "inspect_local_models": return {schema:"essential-local-models-v1",
+      scope:"fixed_loopback_metadata", services:[], inference_enabled:false,
+      download_enabled:false};
+    default: throw new Error("Unexpected IPC command: " + command);
+  }
+}}};
+"""
+READ_ONLY = {"application_status", "local_knowledge_summary", "local_runtime_inventory",
+             "hardware_inventory", "model_cache_inventory", "load_requirements"}
+
+
+def capture(page, output, label):
+    for width in (320, 768, 1440):
+        page.set_viewport_size({"width": width, "height": 900})
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (
+            label, width, "horizontal overflow")
+        page.screenshot(path=str(output / f"{label}-{width}.png"), full_page=True)
+
+
+def open_panel(page, name, heading):
+    page.get_by_role("button", name=name, exact=True).press("Enter")
+    expect(page.locator(heading)).to_be_focused()
+
+
+def probe(page, url, output):
+    page.goto(url)
+    expect(page.locator("#guide-goal-state")).to_have_text("No saved preferences yet.")
+    expect(page.locator("#guide-device-state")).to_have_text(
+        "Partial device information available; not a safety check.")
+    assert set(page.evaluate("window.__fixture.calls")) == READ_ONLY
+    assert page.get_by_role("list", name="Set up local AI in three steps").count() == 1
+    page.keyboard.press("Tab")
+    expect(page.locator(".skip")).to_be_focused()
+    page.keyboard.press("Enter")
+    expect(page.locator("#content")).to_be_focused()
+    capture(page, output, "overview-en")
+
+    open_panel(page, "Choose or update your preferences", "#needs-title")
+    expect(page.locator('nav [data-view="needs"]')).to_have_attribute("aria-current", "page")
+    assert not page.locator("#overview").is_visible()
+    page.keyboard.press("Tab")
+    expect(page.get_by_role("combobox", name="Main use")).to_be_focused()
+    page.get_by_role("button", name="Save preferences", exact=True).press("Enter")
+    assert "save_requirements" not in page.evaluate("window.__fixture.calls")
+    values = {"task": "coding", "language": "nl", "priority": "balanced",
+              "modality": "text", "storage": "15", "responsiveness": "high"}
+    for field, value in values.items():
+        page.locator("#needs-" + field).select_option(value)
+    expect(page.locator("#needs-state")).to_have_text("Preferences changed but not saved.")
+    page.evaluate("window.__fixture.saveFails = true")
+    page.get_by_role("button", name="Save preferences", exact=True).press("Enter")
+    expect(page.locator("#needs-state")).to_have_text(
+        "Preferences could not be saved. Your choices remain here; try saving again.")
+    for field, value in values.items():
+        expect(page.locator("#needs-" + field)).to_have_value(value)
+    page.evaluate("window.__fixture.saveFails = false")
+    page.get_by_role("button", name="Save preferences", exact=True).press("Enter")
+    expect(page.locator("#needs-state")).to_have_text("Preferences saved on this device.")
+    assert set(page.evaluate("window.__fixture.calls")) == READ_ONLY | {"save_requirements"}
+    capture(page, output, "needs-en")
+
+    open_panel(page, "Next: review device", "#device-title")
+    expect(page.locator("#physical-cores")).to_have_text("Unknown")
+    expect(page.locator("#ram-available")).to_have_text("Unknown")
+    capture(page, output, "device-en")
+    open_panel(page, "Next: view local AI options", "#runtimes-title")
+    assert "inspect_local_models" not in page.evaluate("window.__fixture.calls")
+    page.get_by_role("button", name="Check local services").press("Enter")
+    expect(page.locator("#model-service-state")).to_have_text("Default loopback endpoints inspected")
+    assert set(page.evaluate("window.__fixture.calls")) == READ_ONLY | {
+        "save_requirements", "inspect_local_models"}
+
+    page.get_by_role("combobox", name="App language").select_option("nl")
+    expect(page.locator("html")).to_have_attribute("lang", "nl")
+    expect(page.locator("#language-state")).to_have_text("App-taal op dit apparaat opgeslagen.")
+    page.reload()
+    expect(page.locator("#guide-goal-state")).to_have_text("Opgeslagen voorkeuren geladen.")
+    expect(page.locator("html")).to_have_attribute("lang", "nl")
+    expect(page.get_by_role("combobox", name="App-taal")).to_have_value("nl")
+    assert set(page.evaluate("window.__fixture.calls")) == READ_ONLY
+    capture(page, output, "overview-nl")
+    page.evaluate("window.__fixture.hardwareUnavailable = true")
+    page.get_by_role("button", name="Apparaat controleren").press("Enter")
+    expect(page.locator("#guide-device-state")).to_have_text(
+        "Apparaatinformatie ontbreekt of is onbekend. Je kunt deze wel bekijken.")
+    open_panel(page, "Bekijk apparaatinformatie", "#device-title")
+    expect(page.locator("#ram-total")).to_have_text("Onbekend")
+    capture(page, output, "device-unknown-nl")
+    open_panel(page, "Volgende: bekijk lokale AI-opties", "#runtimes-title")
+    assert "inspect_local_models" not in page.evaluate("window.__fixture.calls")
+    page.evaluate("""() => {
+      const original = Storage.prototype.setItem;
+      Storage.prototype.setItem = function(key, value) {
+        if (key === "autoference.ui-language.v1") throw new Error("fixture storage denial");
+        return original.call(this, key, value);
+      };
+    }""")
+    page.get_by_role("combobox", name="App-taal").select_option("en")
+    expect(page.locator("#language-state")).to_have_text(
+        "Language changed for this session; it could not be saved.")
+    assert set(page.evaluate("window.__fixture.calls")) == READ_ONLY
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--chromium", help="Path to a local Chromium executable")
+    parser.add_argument("--output", type=pathlib.Path, required=True,
+                        help="Directory for generated fixture screenshots")
+    args = parser.parse_args()
+    args.output.mkdir(parents=True, exist_ok=True)
+    if not (ROOT / "essential/frontend/app.js").is_file():
+        raise SystemExit("Build the TypeScript frontend before running this probe")
+    handler = functools.partial(http.server.SimpleHTTPRequestHandler,
+                                directory=str(ROOT / "essential/frontend"))
+    with http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        url = f"http://127.0.0.1:{server.server_port}/"
+        try:
+            with sync_playwright() as playwright:
+                browser = playwright.chromium.launch(executable_path=args.chromium)
+                try:
+                    context = browser.new_context(viewport={"width": 1440, "height": 900})
+                    # Only the ephemeral fixture origin is permitted.
+                    context.route("**/*", lambda route: route.continue_()
+                                  if route.request.url.startswith(url) else route.abort())
+                    context.add_init_script(FIXTURE)
+                    page = context.new_page()
+                    probe(page, url, args.output)
+                    context.close()
+                finally:
+                    browser.close()
+        finally:
+            server.shutdown()
+            thread.join()
+    print("Fixture onboarding interaction, semantic role/focus, persistence and responsive checks passed.")
+    print("Screenshots are fixture output; inspect them visually. No native or physical evidence.")
+
+
+if __name__ == "__main__":
+    main()

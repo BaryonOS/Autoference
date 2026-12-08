@@ -35,7 +35,30 @@ const messages: Record<Language, Messages> = {
     qualification: "Stored incumbents are not verified for this environment. Native scientific qualification, guarded activation and rollback are not available yet.",
     runtime_scope: "Desktop PATH hints only. Running services are not contacted.",
     runtime_caution: "A found executable does not prove installation health, compatibility, manageability or optimization support. Nothing is executed or modified.",
-    language: "Language", session_language: "Language applies to the current session.",
+    language: "App language",
+    language_local: "Choose the app language. This setting stays on this device.",
+    language_saved: "App language saved on this device.",
+    language_session_only: "Language changed for this session; it could not be saved.",
+    guide_title: "Set up local AI in three steps",
+    guide_intro: "Tell us what you want to do, review what this device reports, and optionally look for existing local AI.",
+    guide_goal: "Choose your goal",
+    guide_device: "Review this device",
+    guide_ai: "Check existing local AI (optional)",
+    guide_goal_action: "Choose or update your preferences",
+    guide_device_action: "Review device information",
+    guide_ai_action: "View local AI options",
+    guide_device_partial: "Partial device information available; not a safety check.",
+    guide_device_unknown: "Device information is unavailable or unknown. You can still review it.",
+    guide_ai_not_checked: "Local services have not been checked.",
+    guide_ai_checking: "Checking local service metadata…",
+    guide_ai_checked: "Metadata scan completed; compatibility is not verified.",
+    guide_ai_unavailable: "Local service metadata is unavailable or unsupported.",
+    guide_continue_device: "Next: review device",
+    guide_continue_ai: "Next: view local AI options",
+    guide_device_review: "Review the available information. Unknown values do not mean the hardware is absent. Continuing does not approve any workload.",
+    needs_loading: "Loading local preferences…",
+    needs_dirty: "Preferences changed but not saved.",
+    needs_save_failed: "Preferences could not be saved. Your choices remain here; try saving again.",
     participation: "Research participation",
     policy: "Free through contribution is the intended future official product policy. Reviewed terms, participation enforcement and contribution transmission are not activated in this build. Existing MIT rights and local assets are unchanged.",
     refresh: "Check device", pending: "Checking the native application…",
@@ -158,7 +181,30 @@ const messages: Record<Language, Messages> = {
     qualification: "Opgeslagen voorkeursprofielen zijn niet voor deze omgeving geverifieerd. Native wetenschappelijke kwalificatie, beveiligde activatie en rollback zijn nog niet beschikbaar.",
     runtime_scope: "Alleen aanwijzingen uit desktop-PATH. Draaiende diensten worden niet benaderd.",
     runtime_caution: "Een gevonden uitvoerbaar bestand bewijst geen werkende installatie, compatibiliteit, beheerbaarheid of optimalisatieondersteuning. Er wordt niets gestart of gewijzigd.",
-    language: "Taal", session_language: "De taal geldt voor de huidige sessie.",
+    language: "App-taal",
+    language_local: "Kies de app-taal. Deze instelling blijft op dit apparaat.",
+    language_saved: "App-taal op dit apparaat opgeslagen.",
+    language_session_only: "Taal gewijzigd voor deze sessie; opslaan is niet gelukt.",
+    guide_title: "Lokale AI voorbereiden in drie stappen",
+    guide_intro: "Geef aan wat je wilt doen, bekijk wat dit apparaat meldt en zoek eventueel naar bestaande lokale AI.",
+    guide_goal: "Kies je doel",
+    guide_device: "Bekijk dit apparaat",
+    guide_ai: "Controleer bestaande lokale AI (optioneel)",
+    guide_goal_action: "Kies of wijzig je voorkeuren",
+    guide_device_action: "Bekijk apparaatinformatie",
+    guide_ai_action: "Bekijk lokale AI-opties",
+    guide_device_partial: "Gedeeltelijke apparaatinformatie beschikbaar; geen veiligheidscontrole.",
+    guide_device_unknown: "Apparaatinformatie ontbreekt of is onbekend. Je kunt deze wel bekijken.",
+    guide_ai_not_checked: "Lokale diensten zijn nog niet gecontroleerd.",
+    guide_ai_checking: "Metadata van lokale diensten controleren…",
+    guide_ai_checked: "Metadatascan afgerond; compatibiliteit is niet geverifieerd.",
+    guide_ai_unavailable: "Metadata van lokale diensten is niet beschikbaar of wordt niet ondersteund.",
+    guide_continue_device: "Volgende: bekijk het apparaat",
+    guide_continue_ai: "Volgende: bekijk lokale AI-opties",
+    guide_device_review: "Bekijk de beschikbare informatie. Onbekende waarden betekenen niet dat hardware ontbreekt. Doorgaan geeft geen toestemming voor uitvoering.",
+    needs_loading: "Lokale voorkeuren laden…",
+    needs_dirty: "Voorkeuren gewijzigd maar niet opgeslagen.",
+    needs_save_failed: "Voorkeuren konden niet worden opgeslagen. Je keuzes blijven hier staan; probeer het opnieuw.",
     participation: "Onderzoeksdeelname",
     policy: "Gratis door bij te dragen is het beoogde beleid van de toekomstige officiële applicatie. Goedgekeurde voorwaarden, verplichte deelname en gegevensverzending zijn in deze versie niet geactiveerd. Bestaande MIT-rechten en lokale bestanden blijven ongewijzigd.",
     refresh: "Apparaat controleren", pending: "Native applicatie controleren…",
@@ -325,7 +371,18 @@ const element = (id: string): HTMLElement => {
   if (!node) throw new Error("Missing presentation element");
   return node;
 };
+// Only a presentation preference is persisted by the webview. AI requirements
+// continue to use the native, validated local preferences contract.
+const languageKey = "autoference.ui-language.v1";
 let language: Language = "en";
+let languageState = "language_local";
+try {
+  const saved = window.localStorage.getItem(languageKey);
+  if (saved === "en" || saved === "nl") {
+    language = saved;
+    languageState = "language_saved";
+  }
+} catch { languageState = "language_session_only"; }
 let connection = "pending";
 let status: Status | null = null;
 let knowledge: Knowledge | null = null;
@@ -335,7 +392,8 @@ let learningBusy=false;
 let inventory: RuntimeInventory | null = null;
 let hardware: Hardware | null = null;
 let caches: CacheInventory | null = null;
-let needsState = "unknown";
+let needsState = "needs_loading";
+let deviceReviewed = false;
 let localModels: ServiceModels | null = null;
 let modelServiceState = "unknown";
 let view: View = "overview";
@@ -479,6 +537,36 @@ async function inspectModels(): Promise<void> {
   } catch {modelServiceState="unavailable";}
   finally {button.disabled=false;paint();}
 }
+function savedNeeds(): boolean {
+  return needsState === "needs_loaded" || needsState === "needs_saved";
+}
+function nextGuideView(): View {
+  return !savedNeeds() ? "needs" : !deviceReviewed ? "device" : "runtimes";
+}
+function paintGuide(): void {
+  // Presentation of observed state only: neither these steps nor any
+  // preference or displayed hardware value confer execution authority.
+  const next = nextGuideView();
+  element("guide-goal-state").textContent = t(needsState);
+  element("guide-device-state").textContent = t(connection === "pending" ? "pending" :
+    hardware?.source === "desktop_native_partial" && hardware.capabilities ?
+      "guide_device_partial" : "guide_device_unknown");
+  element("guide-ai-state").textContent = t(modelServiceState === "unknown" ? "guide_ai_not_checked" :
+    modelServiceState === "pending" ? "guide_ai_checking" :
+    modelServiceState === "fixed_loopback_metadata" ? "guide_ai_checked" : "guide_ai_unavailable");
+  element("guide-next").textContent = t(next === "needs" ? "guide_goal_action" :
+    next === "device" ? "guide_device_action" : "guide_ai_action");
+  element("needs-next").hidden = !savedNeeds();
+  (element("review-device") as HTMLButtonElement).disabled = connection === "pending";
+  (element("language") as HTMLSelectElement).value = language;
+  const state = element("language-state");
+  if (state.textContent !== t(languageState)) state.textContent = t(languageState);
+}
+function showView(next: View): void {
+  view = next;
+  paint();
+  element(view + "-title").focus();
+}
 function paint(): void {
   document.documentElement.lang = language;
   document.querySelectorAll<HTMLElement>("[data-i18n]").forEach(node => {
@@ -505,7 +593,8 @@ function paint(): void {
     rows.append(label, value);
   }
   paintHardware(); paintCaches(); paintModels(); paintLearning();
-  element("needs-state").textContent = t(needsState);
+  if (element("needs-state").textContent !== t(needsState)) element("needs-state").textContent = t(needsState);
+  paintGuide();
   for (const name of views) element(name).hidden = view !== name;
   document.querySelectorAll<HTMLElement>("nav [data-view]").forEach(node => {
     if (node.dataset.view === view) node.setAttribute("aria-current", "page");
@@ -516,6 +605,7 @@ async function refresh(): Promise<void> {
   const button = element("refresh") as HTMLButtonElement;
   button.disabled = true;
   connection = "pending";
+  deviceReviewed = false;
   status = null; knowledge = null; inventory = null; hardware = null; caches = null;
   paint();
   try {
@@ -548,8 +638,16 @@ async function refresh(): Promise<void> {
 }
 function loadForm(response: NeedsResponse): void {
   if (response.schema !== "essential-requirements-v1") throw new Error("Unexpected preferences response");
-  if (response.state === "loaded" && response.requirements) {
-    for (const field of fields) (element("needs-" + field) as HTMLSelectElement).value = response.requirements[field];
+  if (response.state === "loaded") {
+    const requirements = response.requirements;
+    if (!requirements) throw new Error("Missing preferences");
+    // Reject malformed display data without partially changing the form.
+    for (const field of fields) {
+      const input = element("needs-" + field) as HTMLSelectElement;
+      if (!requirements[field] || !Array.from(input.options).some(option => option.value === requirements[field]))
+        throw new Error("Invalid preference value");
+    }
+    for (const field of fields) (element("needs-" + field) as HTMLSelectElement).value = requirements[field];
     needsState = "needs_loaded";
   } else needsState = response.state === "missing" ? "needs_missing" : "needs_unavailable";
 }
@@ -558,7 +656,7 @@ function disableNeeds(disabled: boolean): void {
   for (const field of fields) (element("needs-" + field) as HTMLSelectElement).disabled = disabled;
 }
 async function loadNeeds(): Promise<void> {
-  disableNeeds(true);
+  disableNeeds(true); needsState = "needs_loading"; paint();
   try {
     const bridge = window.__TAURI__?.core;
     if (!bridge) throw new Error("Native bridge unavailable");
@@ -566,8 +664,13 @@ async function loadNeeds(): Promise<void> {
   } catch { needsState = "needs_unavailable"; }
   finally { disableNeeds(false); paint(); }
 }
+element("requirements-form").addEventListener("change", () => {
+  needsState = "needs_dirty";
+  paint();
+});
 element("requirements-form").addEventListener("submit", async event => {
   event.preventDefault();
+  if ((element("save-needs") as HTMLButtonElement).disabled) return;
   const request = Object.fromEntries(fields.map(field => [field,(element("needs-" + field) as HTMLSelectElement).value]));
   disableNeeds(true); needsState = "needs_saving"; paint();
   try {
@@ -576,21 +679,29 @@ element("requirements-form").addEventListener("submit", async event => {
     const response = await bridge.invoke<NeedsResponse>("save_requirements",{request});
     if (response.state !== "loaded") throw new Error("Preferences were not saved");
     loadForm(response); needsState = "needs_saved";
-  } catch { needsState = "needs_unavailable"; }
+  } catch { needsState = "needs_save_failed"; }
   finally { disableNeeds(false); paint(); }
 });
 element("language").addEventListener("change", event => {
   language = (event.target as HTMLSelectElement).value === "nl" ? "nl" : "en";
+  try {
+    window.localStorage.setItem(languageKey, language);
+    languageState = window.localStorage.getItem(languageKey) === language ? "language_saved" : "language_session_only";
+  } catch { languageState = "language_session_only"; }
   paint();
 });
 document.querySelectorAll<HTMLButtonElement>("[data-view]").forEach(button => {
   button.addEventListener("click", () => {
     const next = button.dataset.view as View;
     if (!views.includes(next)) return;
-    view = next;
-    paint();
-    element(view + "-title").focus();
+    showView(next);
   });
+});
+element("guide-next").addEventListener("click", () => showView(nextGuideView()));
+element("needs-next").addEventListener("click", () => showView("device"));
+element("review-device").addEventListener("click", () => {
+  deviceReviewed = true;
+  showView("runtimes");
 });
 element("refresh").addEventListener("click", () => { void refresh(); });
 element("inspect-models").addEventListener("click", () => { void inspectModels(); });
