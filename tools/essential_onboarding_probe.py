@@ -59,6 +59,23 @@ def capture(page, output, label):
         page.set_viewport_size({"width": width, "height": 900})
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (
             label, width, "horizontal overflow")
+        # A select can clip its selected label even when the document fits.
+        # Check all requirement options with the rendered font and a conservative
+        # reserve for the native dropdown indicator; screenshots remain necessary.
+        clipped = page.locator("#requirements-form select:visible").evaluate_all("""selects => {
+          const canvas = document.createElement("canvas");
+          const ctx = canvas.getContext("2d");
+          return selects.flatMap(select => {
+            const style = getComputedStyle(select);
+            ctx.font = [style.fontWeight, style.fontSize, style.fontFamily].join(" ");
+            const budget = select.clientWidth - parseFloat(style.paddingLeft)
+              - parseFloat(style.paddingRight) - 18;
+            return [...select.options].filter(option =>
+              ctx.measureText(option.textContent || "").width > budget
+            ).map(option => select.id + ": " + option.value);
+          });
+        }""")
+        assert not clipped, (label, width, "option text exceeds width budget", clipped)
         page.screenshot(path=str(output / f"{label}-{width}.png"), full_page=True)
 
 
@@ -118,6 +135,11 @@ def probe(page, url, output):
     assert "inspect_local_models" not in page.evaluate("window.__fixture.calls")
     page.get_by_role("button", name="Check local services").press("Enter")
     expect(page.locator("#model-service-state")).to_have_text("Default loopback endpoints inspected")
+    capture(page, output, "local-ai-en")
+    open_panel(page, "Overview", "#overview-title")
+    expect(page.locator("#guide-device-state")).to_contain_text("Reviewed this session.")
+    expect(page.locator("#guide-ai-state")).to_have_text(
+        "Metadata scan completed; compatibility is not verified.")
     assert set(page.evaluate("window.__fixture.calls")) == READ_ONLY | {
         "save_requirements", "inspect_local_models"}
 
@@ -135,6 +157,10 @@ def probe(page, url, output):
         "Deze toekomstige voordelen zijn nog niet aangetoond.")
     assert set(page.evaluate("window.__fixture.calls")) == READ_ONLY
     capture(page, output, "overview-nl")
+    open_panel(page, "Jouw wensen", "#needs-title")
+    expect(page.locator("#needs-responsiveness")).to_have_value("high")
+    capture(page, output, "needs-nl")
+    open_panel(page, "Overzicht", "#overview-title")
     page.evaluate("window.__fixture.hardwareUnavailable = true")
     page.get_by_role("button", name="Apparaat controleren").press("Enter")
     expect(page.locator("#guide-device-state")).to_have_text(

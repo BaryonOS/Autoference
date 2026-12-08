@@ -52,6 +52,7 @@ const messages: Record<Language, Messages> = {
     guide_device_action: "Review device information",
     guide_ai_action: "View local AI options",
     guide_device_partial: "Partial device information available; not a safety check.",
+    guide_reviewed: "Reviewed this session.",
     guide_device_unknown: "Device information is unavailable or unknown. You can still review it.",
     guide_ai_not_checked: "Local services have not been checked.",
     guide_ai_checking: "Checking local service metadata…",
@@ -126,9 +127,9 @@ const messages: Record<Language, Messages> = {
     option_modality_voice: "Voice",
     need_storage: "Model storage budget",
     need_responsiveness: "Device responsiveness",
-    option_responsiveness_high: "Keep my device responsive",
+    option_responsiveness_high: "Keep device responsive",
     option_responsiveness_balanced: "Balanced",
-    option_responsiveness_dedicated: "AI can use more resources",
+    option_responsiveness_dedicated: "More resources for AI",
     services_title: "Running local services and models",
     services_intro: "Check the documented default loopback endpoints. Only metadata requests are sent; no models are started or loaded.",
     inspect_models: "Check local services",
@@ -202,6 +203,7 @@ const messages: Record<Language, Messages> = {
     guide_device_action: "Bekijk apparaatinformatie",
     guide_ai_action: "Bekijk lokale AI-opties",
     guide_device_partial: "Gedeeltelijke apparaatinformatie beschikbaar; geen veiligheidscontrole.",
+    guide_reviewed: "Deze sessie bekeken.",
     guide_device_unknown: "Apparaatinformatie ontbreekt of is onbekend. Je kunt deze wel bekijken.",
     guide_ai_not_checked: "Lokale diensten zijn nog niet gecontroleerd.",
     guide_ai_checking: "Metadata van lokale diensten controleren…",
@@ -276,9 +278,9 @@ const messages: Record<Language, Messages> = {
     option_modality_voice: "Spraak",
     need_storage: "Opslagbudget voor modellen",
     need_responsiveness: "Reactievermogen apparaat",
-    option_responsiveness_high: "Mijn apparaat moet soepel blijven",
+    option_responsiveness_high: "Apparaat soepel houden",
     option_responsiveness_balanced: "Gebalanceerd",
-    option_responsiveness_dedicated: "AI mag meer resources gebruiken",
+    option_responsiveness_dedicated: "Meer ruimte voor AI",
     services_title: "Draaiende lokale diensten en modellen",
     services_intro: "Controleer de gedocumenteerde standaard-loopbackendpoints. Er worden alleen metadata opgevraagd; geen modellen gestart of geladen.",
     inspect_models: "Lokale diensten controleren",
@@ -558,7 +560,7 @@ function paintGuide(): void {
   element("guide-goal-state").textContent = t(needsState);
   element("guide-device-state").textContent = t(connection === "pending" ? "pending" :
     hardware?.source === "desktop_native_partial" && hardware.capabilities ?
-      "guide_device_partial" : "guide_device_unknown");
+      "guide_device_partial" : "guide_device_unknown") + (deviceReviewed ? " " + t("guide_reviewed") : "");
   element("guide-ai-state").textContent = t(modelServiceState === "unknown" ? "guide_ai_not_checked" :
     modelServiceState === "pending" ? "guide_ai_checking" :
     modelServiceState === "fixed_loopback_metadata" ? "guide_ai_checked" : "guide_ai_unavailable");

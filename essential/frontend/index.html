@@ -43,18 +43,14 @@
         <h2 id="overview-title" tabindex="-1" data-i18n="welcome">Your local AI starts here</h2>
         <p data-i18n="intro">Check what this device already has before choosing or downloading a model.</p>
         <p class="notice" data-i18n="boundary">This development build cannot start inference, optimize a configuration or transmit research data.</p>
-        <dl>
-          <dt data-i18n="platform">Process platform</dt><dd id="platform">—</dd>
-          <dt data-i18n="parallelism">Available parallelism</dt><dd id="threads">—</dd>
-        </dl>
         <h3 id="guide-title" data-i18n="guide_title">Set up local AI in three steps</h3>
         <p data-i18n="guide_intro">Tell us what you want to do, review what this device reports, and optionally look for existing local AI.</p>
+        <button id="guide-next" type="button">Choose or update your preferences</button>
         <ol class="guide-steps" aria-labelledby="guide-title">
           <li><strong data-i18n="guide_goal">Choose your goal</strong><span id="guide-goal-state">—</span></li>
           <li><strong data-i18n="guide_device">Review this device</strong><span id="guide-device-state">—</span></li>
           <li><strong data-i18n="guide_ai">Check existing local AI (optional)</strong><span id="guide-ai-state">—</span></li>
         </ol>
-        <button id="guide-next" type="button">Choose or update your preferences</button>
         <h3 data-i18n="research_purpose_title">Why Autoference exists</h3>
         <p data-i18n="research_purpose">Helping you choose and safely optimize local AI is the first intended benefit. The broader research studies hardware and software using controlled generated tests, not your personal activity.</p>
         <p data-i18n="research_exchange">The future official app is intended to be free through informed reciprocal research participation. Only eligible research results within approved terms would be contributed. This build does not activate participation restrictions or research transmission.</p>
@@ -63,6 +59,10 @@
       <section id="device" data-panel hidden aria-labelledby="device-title">
         <h2 id="device-title" tabindex="-1" data-i18n="device">Device</h2>
         <p id="hardware-state" role="status">—</p>
+        <dl>
+          <dt data-i18n="platform">Process platform</dt><dd id="platform">—</dd>
+          <dt data-i18n="parallelism">Available parallelism</dt><dd id="threads">—</dd>
+        </dl>
         <h3 data-i18n="capabilities">Hardware capabilities</h3>
         <dl>
           <dt data-i18n="cpu_model">CPU model</dt><dd id="cpu-model">—</dd>
@@ -88,7 +88,7 @@
           <label for="needs-priority"><span data-i18n="need_priority">Speed or quality</span><select name="priority" id="needs-priority" required><option value="" data-i18n="choose">Choose…</option><option value="speed" data-i18n="option_priority_speed">Speed</option><option value="balanced" data-i18n="option_priority_balanced">Balanced</option><option value="quality" data-i18n="option_priority_quality">Quality</option></select></label>
           <label for="needs-modality"><span data-i18n="need_modality">Required input</span><select name="modality" id="needs-modality" required><option value="" data-i18n="choose">Choose…</option><option value="text" data-i18n="option_modality_text">Text</option><option value="vision" data-i18n="option_modality_vision">Images and text</option><option value="voice" data-i18n="option_modality_voice">Voice</option></select></label>
           <label for="needs-storage"><span data-i18n="need_storage">Model storage budget</span><select name="storage" id="needs-storage" required><option value="" data-i18n="choose">Choose…</option><option value="5">5 GiB</option><option value="15">15 GiB</option><option value="30">30 GiB</option><option value="60">60 GiB</option><option value="120">120 GiB</option></select></label>
-          <label for="needs-responsiveness"><span data-i18n="need_responsiveness">Device responsiveness</span><select name="responsiveness" id="needs-responsiveness" required><option value="" data-i18n="choose">Choose…</option><option value="high" data-i18n="option_responsiveness_high">Keep my device responsive</option><option value="balanced" data-i18n="option_responsiveness_balanced">Balanced</option><option value="dedicated" data-i18n="option_responsiveness_dedicated">AI can use more resources</option></select></label>
+          <label for="needs-responsiveness"><span data-i18n="need_responsiveness">Device responsiveness</span><select name="responsiveness" id="needs-responsiveness" required><option value="" data-i18n="choose">Choose…</option><option value="high" data-i18n="option_responsiveness_high">Keep device responsive</option><option value="balanced" data-i18n="option_responsiveness_balanced">Balanced</option><option value="dedicated" data-i18n="option_responsiveness_dedicated">More resources for AI</option></select></label>
           <button id="save-needs" type="submit" data-i18n="save_needs">Save preferences</button>
         </form>
         <p id="needs-state" role="status" aria-live="polite">—</p>
