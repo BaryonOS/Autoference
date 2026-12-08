@@ -7,6 +7,9 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "tests")]
+import autotune
+import research_campaign
+import scheduling
 from catalog import CPU_NEUTRAL_GPU_FIELDS, baseline, norm, numeric_bounds, project_configuration, space
 from gguf import memory_estimate
 from hardware import G
@@ -15,6 +18,7 @@ from research_campaign import measurement_identity, legacy_measurement_identity,
 from test_v011 import H, T
 from test_qwen4exp import fixture, VERSION, CTX
 from test_research_campaigns import manifest
+from test_validation_scheduling import trial, measurement
 
 
 def vectors():
@@ -88,7 +92,46 @@ def vectors():
     for value in values:
         canonical = json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False)
         digests.append(dict(value=value, canonical=canonical, sha256=hashlib.sha256(canonical.encode()).hexdigest()))
-    return dict(cases=cases, digests=digests)
+    qualification = []
+    reference = trial(1, cpu, phase="final", nquality=len(scheduling.QUALITY_NAMES))
+    candidate = trial(2, cpu, phase="final", nquality=len(scheduling.QUALITY_NAMES))
+
+    def check(name, row, ref=reference):
+        qualification.append(dict(name=name, candidate=copy.deepcopy(row), reference=copy.deepcopy(ref),
+            quality=autotune.quality_pass(row), screen=research_campaign.valid_screen_observation(row),
+            final=autotune.final_validation_pass(row, ref),
+            pair=autotune.final_validation_pass(ref, ref) and autotune.final_validation_pass(row, ref)))
+
+    check("valid_final", candidate)
+    for name, change in (
+        ("wrong_status", lambda r: r.update(status="unsafe")),
+        ("wrong_phase", lambda r: r.update(phase="screen")),
+        ("bad_key", lambda r: r.update(key="tampered")),
+        ("quality_missing", lambda r: r["data"]["quality"].pop()),
+        ("quality_duplicate", lambda r: r["data"]["quality"][-1].update(name=scheduling.QUALITY_NAMES[0])),
+        ("quality_failed", lambda r: r["data"]["quality"][0].update(status="fail")),
+        ("guard_cleanup", lambda r: r["data"]["guard"].update(cleanup_confirmed=False)),
+        ("guard_returncode", lambda r: r["data"]["guard"].update(watchdog_returncode=1)),
+        ("context_unverified", lambda r: r["data"]["evidence"].update(context_verified=False)),
+        ("runtime_mismatch", lambda r: r["data"]["evidence"].update(runtime_mismatches=["fixture"])),
+        ("token_count_wrong", lambda r: r["data"]["screen"][0].update(stream_token_count=63)),
+        ("screen_repeat_missing", lambda r: r["data"]["screen"].pop()),
+        ("screen_metric_tampered", lambda r: r["data"]["metrics"].update(gen=999)),
+        ("long_missing", lambda r: r["data"]["long"].pop()),
+        ("long_wrong_context", lambda r: r["data"]["long"].append(measurement(512))),
+        ("final_metric_tampered", lambda r: r["data"]["final_metrics"].update(gen=999)),
+        ("spread_tampered", lambda r: r["data"]["spread"].update(gen=[0,999])),
+    ):
+        changed = copy.deepcopy(candidate)
+        change(changed)
+        check(name, changed)
+    changed = copy.deepcopy(reference)
+    changed["data"]["quality"][0]["status"] = "fail"
+    check("bad_reference", candidate, changed)
+    changed = copy.deepcopy(reference)
+    changed["data"]["guard"]["cleanup_confirmed"] = False
+    check("reference_guard_failure", candidate, changed)
+    return dict(cases=cases, digests=digests, qualification=qualification)
 
 
 if __name__ == "__main__":

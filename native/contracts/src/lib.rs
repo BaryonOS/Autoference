@@ -6,6 +6,7 @@ use sha2::{Digest, Sha256};
 use std::fmt::Write;
 
 mod projection;
+pub mod qualification;
 pub use projection::project_configuration;
 
 const MAX_CANONICAL: usize = 8 * 1024 * 1024;
@@ -258,6 +259,15 @@ mod tests {
                 .unwrap_or(Value::Null),case["projected"],"{name}: projection");
             let key = local_exploration_key(meta,&case["config"],&case["space"],&case["bounds"],&case["topology"],case["objective"].as_str().unwrap());
             assert_eq!(key.as_deref(),case["key"].as_str(),"{name}: key");
+        }
+        for case in data["qualification"].as_array().unwrap() {
+            let name=case["name"].as_str().unwrap();
+            let row=&case["candidate"];
+            let reference=&case["reference"];
+            assert_eq!(qualification::quality_pass(row),case["quality"].as_bool().unwrap(),"{name}: quality");
+            assert_eq!(qualification::valid_screen_observation(row),case["screen"].as_bool().unwrap(),"{name}: screen");
+            assert_eq!(qualification::final_validation_pass(row,reference),case["final"].as_bool().unwrap(),"{name}: final");
+            assert_eq!(qualification::qualified_pair(row,reference),case["pair"].as_bool().unwrap(),"{name}: pair");
         }
         for case in data["digests"].as_array().unwrap() {
             assert_eq!(canonical_json(&case["value"]).as_deref(),case["canonical"].as_str());
