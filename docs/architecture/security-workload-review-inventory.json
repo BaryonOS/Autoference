@@ -1,0 +1,223 @@
+{
+  "schema": "security-workload-review-inventory-v1",
+  "status": "review_only_no_authority",
+  "source_commit": "041446bdf003a23662ded703234091c89d4ad681",
+  "execution_authorized": false,
+  "transmission_authorized": false,
+  "persistent_os_policy_authorized": false,
+  "groups": [
+    {
+      "id": "cpu",
+      "workloads": [
+        {
+          "workload": "CpuInteger",
+          "domain": "Cpu",
+          "backend": "PortableGenerated",
+          "output_check": "IntegerTransform"
+        }
+      ],
+      "owned_resources": "Owned generated integer workers and bounded scratch; deterministic operands and expected transform.",
+      "technical_signals": "Own work count/time and current aggregate CPU, memory, pressure and thermal reserves.",
+      "blocked_parameters": "No global scheduler, core state, clock, voltage, firmware or unrelated process changes.",
+      "independent_enforcement": "R/H/W: independently verified owned process scope, admission, budget, deadline and correctness."
+    },
+    {
+      "id": "cache",
+      "workloads": [
+        {
+          "workload": "CacheAccess",
+          "domain": "Cache",
+          "backend": "PortableGenerated",
+          "output_check": "MemoryReadback"
+        }
+      ],
+      "owned_resources": "Private bounded working set and immutable generated initial words.",
+      "technical_signals": "Own bounded access count/latency; aggregate reserve and thermal/pressure.",
+      "blocked_parameters": "No unrelated cache flush, raw addresses, controller or firmware changes.",
+      "independent_enforcement": "R/H/W: independent allocation bound, owned scope, correct readback and cleanup."
+    },
+    {
+      "id": "memory",
+      "workloads": [
+        {
+          "workload": "MemoryAccess",
+          "domain": "Memory",
+          "backend": "PortableGenerated",
+          "output_check": "MemoryReadback"
+        }
+      ],
+      "owned_resources": "Private bounded generated buffer and index/readback.",
+      "technical_signals": "Own allocation, readback and current aggregate RAM reserve/pressure.",
+      "blocked_parameters": "No global swap, raw physical memory, unrelated mappings or memory-controller tuning.",
+      "independent_enforcement": "R/H/W: independent hard memory bound, pressure stop and owned cleanup."
+    },
+    {
+      "id": "scheduling",
+      "workloads": [
+        {
+          "workload": "Wakeup",
+          "domain": "Scheduling",
+          "backend": "PortableGenerated",
+          "output_check": "ReleaseToken"
+        }
+      ],
+      "owned_resources": "Owned generated periodic release workers and tokens.",
+      "technical_signals": "Own release-to-run latency and deadline misses; current aggregate contention only.",
+      "blocked_parameters": "No actual app activity, arbitrary PID control, global priority or scheduler replacement.",
+      "independent_enforcement": "R/W: independent owned process, deadline, fairness and stop."
+    },
+    {
+      "id": "ipc",
+      "workloads": [
+        {
+          "workload": "IpcEcho",
+          "domain": "Ipc",
+          "backend": "PortableGenerated",
+          "output_check": "IpcEcho"
+        }
+      ],
+      "owned_resources": "Owned bounded endpoint and generated echo tokens; no real connection in registry.",
+      "technical_signals": "Own queue count/size/latency and current aggregate reserves.",
+      "blocked_parameters": "No arbitrary destinations, unrelated sockets, packet capture, remote commands or service reconfiguration.",
+      "independent_enforcement": "R/W: independently authenticate and bind owned endpoint, bounded queues and cancellation."
+    },
+    {
+      "id": "responsiveness",
+      "workloads": [
+        {
+          "workload": "Responsiveness",
+          "domain": "Responsiveness",
+          "backend": "PortableGenerated",
+          "output_check": "ReleaseToken"
+        }
+      ],
+      "owned_resources": "Owned generated releases and background test workers only.",
+      "technical_signals": "Own latency distribution, deadline misses and transient aggregate pressure.",
+      "blocked_parameters": "No keyboard/window history, actual app hooks, critical service changes or persistent policy.",
+      "independent_enforcement": "R/W/O: independent mixed-load bounds, stop, fairness and comparison."
+    },
+    {
+      "id": "inference",
+      "workloads": [
+        {
+          "workload": "InferenceV6",
+          "domain": "AiInference",
+          "backend": "ExistingInferenceV6",
+          "output_check": "ExistingInferenceQualityGate"
+        }
+      ],
+      "owned_resources": "Descriptor only; separately authorized owned model/runtime and generated protocol input.",
+      "technical_signals": "Own verified context/KV/placement, rates and independent safety evidence.",
+      "blocked_parameters": "No personal prompts, raw model paths, arbitrary flags, unrelated service control or bypass of v6 quality.",
+      "independent_enforcement": "M/R/O/H: separate owned runtime and model identity, context/KV, independent supervisor and qualification."
+    },
+    {
+      "id": "office",
+      "workloads": [
+        {
+          "workload": "OfficeLayout",
+          "domain": "OfficeProductivity",
+          "backend": "PortableGenerated",
+          "output_check": "GeneratedProxyChecksum"
+        }
+      ],
+      "owned_resources": "Generated layout data and owned bounded buffers/reference checksum.",
+      "technical_signals": "Own work/completion latency and aggregate reserve.",
+      "blocked_parameters": "No user documents, app launch/history or content capture.",
+      "independent_enforcement": "W/R: independent input correctness, scratch/worker bounds, deadline and cleanup."
+    },
+    {
+      "id": "browser",
+      "workloads": [
+        {
+          "workload": "BrowserLayout",
+          "domain": "BrowserLike",
+          "backend": "PortableGenerated",
+          "output_check": "GeneratedProxyChecksum"
+        },
+        {
+          "workload": "BrowserImageDecode",
+          "domain": "BrowserLike",
+          "backend": "PortableGenerated",
+          "output_check": "GeneratedProxyChecksum"
+        }
+      ],
+      "owned_resources": "Generated boxes and synthetic bounded RLE pixels; private scratch.",
+      "technical_signals": "Own correct work, completion and aggregate reserve.",
+      "blocked_parameters": "No real browser history, network navigation, cookies, user images or arbitrary remote codecs.",
+      "independent_enforcement": "W/R: independent bounded parser, owned allocation and supervision."
+    },
+    {
+      "id": "development",
+      "workloads": [
+        {
+          "workload": "DevelopmentCompileLink",
+          "domain": "Development",
+          "backend": "PortableGenerated",
+          "output_check": "GeneratedProxyChecksum"
+        }
+      ],
+      "owned_resources": "Generated expressions and bounded symbolic instruction buffer.",
+      "technical_signals": "Own correct work/completion and aggregate pressure.",
+      "blocked_parameters": "No user repository, system compiler invocation, arbitrary executable, filesystem traversal or network.",
+      "independent_enforcement": "W/R: independent correctness, bounded interpreter and owned resources."
+    },
+    {
+      "id": "gaming",
+      "workloads": [
+        {
+          "workload": "GameSimulation",
+          "domain": "Gaming",
+          "backend": "HeadlessMediaFixture",
+          "output_check": "GeneratedProxyChecksum"
+        },
+        {
+          "workload": "MediaAssetChunk",
+          "domain": "Gaming",
+          "backend": "HeadlessMediaFixture",
+          "output_check": "GeneratedProxyChecksum"
+        }
+      ],
+      "owned_resources": "Headless fixture only: generated game state/asset bytes, owned bounded memory; no game process or disk asset.",
+      "technical_signals": "Own generated checksums; declared pacing for simulation only, asset work/completion and aggregate reserve. No real frame or storage metric inferred.",
+      "blocked_parameters": "No user game activity, input capture, display injection, arbitrary assets, raw disks or driver policy.",
+      "independent_enforcement": "W/R/H: actual owned target, independent correctness/limits/cleanup and separate future hardware evidence; native intent refuses."
+    },
+    {
+      "id": "graphics",
+      "workloads": [
+        {
+          "workload": "MediaFrameComposite",
+          "domain": "Graphics",
+          "backend": "HeadlessMediaFixture",
+          "output_check": "GeneratedProxyChecksum"
+        }
+      ],
+      "owned_resources": "Headless fixture only: generated in-memory frame composition and checksum.",
+      "technical_signals": "Declared release/deadline and caller completion classification; own bounded output, not measured display frames.",
+      "blocked_parameters": "No user display, screenshots, GPU reset, driver/firmware, overlay or global frame policy.",
+      "independent_enforcement": "W/R/H: independent buffer ownership, timing origin, telemetry, correct output and actual target admission; native intent refuses."
+    },
+    {
+      "id": "media",
+      "workloads": [
+        {
+          "workload": "AudioBlock",
+          "domain": "Media",
+          "backend": "HeadlessMediaFixture",
+          "output_check": "GeneratedProxyChecksum"
+        },
+        {
+          "workload": "VideoLuma",
+          "domain": "Media",
+          "backend": "HeadlessMediaFixture",
+          "output_check": "GeneratedProxyChecksum"
+        }
+      ],
+      "owned_resources": "Headless fixture only: generated sample/pixel blocks, bounded buffers and checksum.",
+      "technical_signals": "Declared phase pacing and completion classifications, own work and transient reserve; no measured codec/device activity.",
+      "blocked_parameters": "No microphone, camera, media library, personal recordings, codecs with arbitrary input or audio service policy.",
+      "independent_enforcement": "W/R/H: independent owned target, timing/correctness, buffer cap, deadline and cleanup; native intent refuses."
+    }
+  ]
+}
