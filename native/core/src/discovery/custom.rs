@@ -32,6 +32,7 @@ impl<T> FreshHint<T> {
 /// A one-use, process-local refresh token. It is not a user authorization,
 /// stable identifier, renderer input, serializable credential or execution
 /// capability. Holding it does not permit any filesystem or network access.
+#[must_use = "a refresh ticket must accompany its specific native job"]
 pub struct RefreshTicket(Arc<()>);
 
 /// Native presentation state for observations produced off the UI thread.
@@ -357,12 +358,12 @@ mod tests {
     fn completing_a_refresh_never_restamps_an_expired_hint() {
         let mut slot = FreshHintSlot::default();
         let ticket = slot.begin_refresh();
-        let expired = FreshHint {
-            started: Instant::now().checked_sub(MAX_AGE).unwrap(),
-            hint: 9,
-        };
-        assert_eq!(slot.finish_refresh(ticket, Ok(expired)), Ok(true));
-        assert_eq!(slot.current(), None);
+        let started = Instant::now();
+        let observation = FreshHint { started, hint: 9 };
+        assert_eq!(slot.finish_refresh(ticket, Ok(observation)), Ok(true));
+        let retained = slot.refresh.observation().unwrap();
+        assert_eq!(retained.started, started);
+        assert_eq!(retained.current_at(started + MAX_AGE), None);
     }
 
     #[cfg(target_os = "linux")]
