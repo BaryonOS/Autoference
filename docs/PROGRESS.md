@@ -2,29 +2,29 @@
 
 ![Fixed acceptance progress](assets/progress.svg)
 
-**Current score: 18/100 (18%).**
+**Current score: 14/100 (14%).**
 
-Assessment: 2026-12-08 at source commit [d7930c4c](https://github.com/BaryonOS/Autoference/commit/d7930c4cc24e3797e2325610e289c3985bf646cd).
-Initial source-bound assessment. Main d7930c4c includes C7/C8 and #46 native historical learning. Its exact-head and merge-group checks passed; O02.1 is done within that narrow scope, while O02 remains open pending current compatible evidence reuse. The roadmap PR #47 is active, not accepted. Only narrowly scoped, merged and evidenced software foundations are accepted. Physical execution, production research and independent review remain open.
+Assessment: 2026-12-08 at source commit [84a16e7f](https://github.com/BaryonOS/Autoference/commit/84a16e7fc3a5ada14546d15ae71f579dada076e8).
+Rubric v2 supersedes the merged inference-centered v1 after the maintainer's scope clarification. Previously accepted gates and completed tasks remain intact; F04.1 is done after #47 protected integration and successful CI. The denominator stays 100; changed weights express broader scope, not a development regression. Source main 84a16e7f includes #46 and #47. No physical or production acceptance is inferred. See ADR-005 and the scope traceability audit. This scope boundary is permanent, not a temporary limitation.
 
-Fixed 100 weighted acceptance points for the intended Autoference Essential application, collective research service, supported platform targets and portable generated-workload interface. Not elapsed effort, security score or proof of universal speedup. Actual BaryonOS OS integration is a separate project; 100 points does not claim it.
+Fixed 100 weighted acceptance points for Autoference as the general-purpose autonomous distributed hardware/software optimization research platform, its immediately useful native Essential AI application, collective empirical knowledge lifecycle, multi-domain workload and adaptive-policy research, and a verified portable BaryonOS consumer interface/reference harness. Actual native BaryonOS integration, OS policy enforcement and per-device OS validation belong to the separate BaryonOS project and are explicitly not claimed by 100/100 here. No elapsed-effort percentage, universal hardware guarantee or security score. Permanent system-wide configuration and runtime OS policy enforcement are BaryonOS-exclusive. Autoference on third-party operating systems performs local AI optimization and authorized, bounded, reversible controlled experiments only; it must not become a persistent third-party system optimizer, scheduler replacement or general OS-service manager.
 
 Accepted gates receive their full fixed weight; open gates receive zero. Implementation status is separate from acceptance. Regressions may reopen a gate. The generator verifies structure, evidence references and consistency, not technical sufficiency, independent reviews or physical test results.
 
 | Track | Accepted | Weight | Gates accepted | Tasks done |
 |---|---:|---:|---:|---:|
-| F — Foundation, contracts and integration | 5 | 7 | 3/4 | 3/6 |
-| H — Hardware and resource characterization | 2 | 9 | 1/5 | 1/8 |
-| M — Model advice and model management | 5 | 10 | 3/6 | 3/10 |
-| R — Native runtime, inference and independent safety | 0 | 13 | 0/6 | 0/13 |
-| O — Autonomous optimization and scientific validation | 2 | 15 | 1/6 | 2/14 |
-| C — Collective infrastructure and machine learning | 2 | 12 | 1/6 | 1/13 |
-| L — Collective application integration | 0 | 8 | 0/4 | 0/9 |
-| U — Orbitaal, onboarding and user experience | 1 | 7 | 1/4 | 1/8 |
-| S — Security, privacy and governance | 0 | 8 | 0/4 | 0/8 |
-| P — Platform support, packages and maintainable releases | 1 | 6 | 1/4 | 1/19 |
-| W — Generated workload research and portable BaryonOS interface | 0 | 5 | 0/3 | 0/5 |
-| **Total** | **18** | **100** | **11/52** | **12/113** |
+| F — Foundation, contracts and integration | 5 | 6 | 3/4 | 4/6 |
+| H — Hardware and resource characterization | 2 | 10 | 1/5 | 1/8 |
+| M — Model advice and model management | 3 | 8 | 3/6 | 3/10 |
+| R — Native runtime, inference and independent safety | 0 | 10 | 0/6 | 0/14 |
+| O — Shared scientific optimization and inference validation | 1 | 12 | 1/7 | 2/17 |
+| C — Collective infrastructure and machine learning | 1 | 14 | 1/7 | 1/21 |
+| L — Collective application integration | 0 | 6 | 0/4 | 0/11 |
+| U — Orbitaal, onboarding and user experience | 1 | 5 | 1/4 | 1/9 |
+| S — Security, privacy and governance | 0 | 7 | 0/4 | 0/11 |
+| P — Platform support, packages and maintainable releases | 1 | 4 | 1/4 | 1/19 |
+| W — General research engine, generated workloads and adaptive policy | 0 | 18 | 0/8 | 0/23 |
+| **Total** | **14** | **100** | **11/59** | **13/149** |
 
 ## Active and eligible next tasks
 
@@ -32,7 +32,6 @@ This is a derived queue, not a reservation. Reconcile live main, PRs and ownersh
 
 | ID | Track | Mode | State | Task |
 |---|---|---|---|---|
-| F04.1 | F | code | in progress | Acceptance register and specialist coordination |
 | F04.2 | F | code | ready | Remove CI policy drift |
 | H02.1 | H | code | ready | CPU and memory topology |
 | H02.2 | H | code | ready | Accelerator topology and runtime capability mapping |
@@ -40,14 +39,16 @@ This is a derived queue, not a reservation. Reconcile live main, PRs and ownersh
 | M04.1 | M | code | ready | Private file ownership and journal binding |
 | M06.1 | M | code | ready | Cold-start shortlist and catalogue coverage |
 | R01.1 | R | code | ready | Runtime identity, flags and adapter contract |
+| R02.1 | R | code | ready | Guard protocol and independent process ownership |
 | O03.2 | O | code | ready | Quality and numerical non-inferiority protocol |
-| C02.1 | C | code | ready | Canonical real experiment and compatibility schema |
+| O07.1 | O | code | ready | Reusable candidate selection and constrained objectives |
+| C02.1 | C | code | ready | Domain-neutral empirical envelope and inference extension |
 | L01.1 | L | code | ready | Native verified fixture client and trust boundary |
 | U02.1 | U | code | ready | Guided goal and device onboarding |
 | S01.1 | S | code | ready | Threat and data-purpose inventory |
 | S02.1 | S | code | ready | Language-complete static and dependency controls |
 | P02.1 | P | code | ready | Reproducible release and installation pipeline |
-| W01.1 | W | code | ready | Versioned workload registry and generator |
+| W01.1 | W | code | ready | General workload registry and scenario grammar |
 
 ## Fixed acceptance register
 
@@ -56,55 +57,62 @@ This is a derived queue, not a reservation. Reconcile live main, PRs and ownersh
 | F01 | Portable native application foundation | 2 | accepted |
 | F02 | Versioned scientific contract parity foundation | 2 | accepted |
 | F03 | Protected baseline verification | 1 | accepted |
-| F04 | Parallel delivery and reproducible integration | 2 | open |
+| F04 | Parallel delivery and reproducible integration | 1 | open |
 | H01 | Bounded desktop inventory | 2 | accepted |
-| H02 | Execution topology and backend mapping | 2 | open |
+| H02 | Execution topology and backend mapping | 3 | open |
 | H03 | Resource admission and calibration | 2 | open |
 | H04 | Measured component characterization | 2 | open |
 | H05 | Discover non-default local AI installations | 1 | open |
-| M01 | Local model metadata and content inspection foundation | 2 | accepted |
+| M01 | Local model metadata and content inspection foundation | 1 | accepted |
 | M02 | Bounded public catalogue metadata transport | 1 | accepted |
-| M03 | Verified staging and durable journal foundation | 2 | accepted |
+| M03 | Verified staging and durable journal foundation | 1 | accepted |
 | M04 | Actual model transfer and durable recovery | 2 | open |
 | M05 | Owned model lifecycle and reuse | 1 | open |
 | M06 | Usable evidence-based model advisor | 2 | open |
-| R01 | Native runtime contract and verified executable lifecycle | 2 | open |
+| R01 | Native runtime contract and verified executable lifecycle | 1 | open |
 | R02 | Independent native supervisor and enforcement | 3 | open |
 | R03 | Native inference and measurement interface | 2 | open |
-| R04 | Session lifecycle, resource policy and recovery | 2 | open |
+| R04 | Session lifecycle, resource policy and recovery | 1 | open |
 | R05 | Physical reference runtime and safety proof | 2 | open |
-| R06 | Additional runtime integrations | 2 | open |
-| O01 | Existing independent research engine baseline | 2 | accepted |
-| O02 | Native historical evidence learning | 2 | open |
-| O03 | Native scientific measurement and quality protocols | 3 | open |
-| O04 | Adaptive native experiment engine | 3 | open |
+| R06 | Additional runtime integrations | 1 | open |
+| O01 | Existing independent research engine baseline | 1 | accepted |
+| O02 | Native historical evidence learning | 1 | open |
+| O03 | Native scientific measurement and quality protocols | 2 | open |
+| O04 | Adaptive native experiment engine | 2 | open |
 | O05 | Durable best-known profiles and activation | 3 | open |
-| O06 | Scientific comparison and reproducible evidence | 2 | open |
-| C01 | Closed synthetic collective learning foundation | 2 | accepted |
+| O06 | Scientific comparison and reproducible evidence | 1 | open |
+| O07 | Domain-neutral scientific search and incumbent mechanisms | 2 | open |
+| C01 | Closed synthetic collective learning foundation | 1 | accepted |
 | C02 | Empirical wire schema and scientific admission | 2 | open |
 | C03 | Durable hosted coordination and storage | 2 | open |
-| C04 | Empirical learning and independent model evaluation | 2 | open |
+| C04 | Empirical learning and independent model evaluation | 3 | open |
 | C05 | Authenticated recommendation and model publication | 2 | open |
 | C06 | Authorized real collective service and ongoing training | 2 | open |
+| C07 | Persistent general component and interaction knowledge | 2 | open |
 | L01 | Verified local collective knowledge client | 2 | open |
-| L02 | Contribution preparation, synchronization and deduplication | 2 | open |
-| L03 | Participation lifecycle and local controls | 2 | open |
+| L02 | Contribution preparation, synchronization and deduplication | 1 | open |
+| L03 | Participation lifecycle and local controls | 1 | open |
 | L04 | Integrated collective-guided local optimization | 2 | open |
 | U01 | Bilingual native presentation foundation | 1 | accepted |
-| U02 | User-first onboarding and model manager | 2 | open |
-| U03 | Local AI and external application use | 2 | open |
+| U02 | User-first onboarding and model manager | 1 | open |
+| U03 | Local AI and external application use | 1 | open |
 | U04 | Optimization, participation and accessible support | 2 | open |
 | S01 | Threat model and privacy-by-design controls | 2 | open |
 | S02 | Secure development and independent technical review | 2 | open |
 | S03 | Rights-cleared participation and legal/ethical release approval | 2 | open |
-| S04 | Operational security and incident readiness | 2 | open |
+| S04 | Operational security and incident readiness | 1 | open |
 | P01 | Unsigned development package baseline | 1 | accepted |
-| P02 | Signed reference desktop release and update recovery | 2 | open |
-| P03 | Windows, macOS and desktop architecture support | 2 | open |
+| P02 | Signed reference desktop release and update recovery | 1 | open |
+| P03 | Windows, macOS and desktop architecture support | 1 | open |
 | P04 | Mobile and ChromeOS support boundaries | 1 | open |
 | W01 | Autonomous generated workload core | 2 | open |
 | W02 | Mixed-load and adaptive policy validation | 2 | open |
-| W03 | Portable predictive consumer contract | 1 | open |
+| W03 | Portable predictive consumer contract | 2 | open |
+| W04 | Domain-neutral autonomous research core and experiment coverage | 2 | open |
+| W05 | Representative generated workload families | 3 | open |
+| W06 | Controlled adaptive-policy and transition research | 3 | open |
+| W07 | Component effects, interaction coverage and research validity | 2 | open |
+| W08 | Portable BaryonOS consumer conformance and handoff | 2 | open |
 
 ## Accepted foundation evidence
 
