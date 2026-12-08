@@ -1,0 +1,5 @@
+# Track S — S04.1 inert staging fixture
+
+Checkpoint: 2026-12-09, main `7beb79b97baf9007f100fccf814d5bc89291a5b3`. S01.1 and S02.1 formally done after #125; S01.2/C05.1 remain open, so full S04.1 is not eligible. Separate offline fixture allowed under WORKFLOW.md: [control review](../architecture/security-inert-staging-controls.md) and `tests/test_security_inert_staging_contract.py` enforce the current declared closed-development boundary only. No live cloud interaction, secret, config change, independent review, backup, rotation or activation. Coordinate C05.1 #143 (timed signing fixture) and P/L/F; no duplicate implementation.
+
+Branch `security/s04-1-inert-staging-controls`: verify actual exact-head CI/review and protected queue, then merge and append evidence. #134 corrected paired-rate inventory head `cf7a6ad29c90e004eaa075bf1233acd9666c1fcb` has successful software run 48184196594; native and CodeQL were in progress at inspection. #137 draft while recovering historical failed group with preceding #134; do not re-enqueue unchanged failing group. Reconcile current states. No score/register change. Full S04.1 and independent production review remain gated.
