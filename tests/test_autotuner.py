@@ -93,7 +93,9 @@ class UnitTests(unittest.TestCase):
         excluded={'screen':{key(b)},'verify':set()}; old=[]
         for _ in range(12):
             c,mode=engine.choose(old,excluded,lambda c:True,{'gen':10,'prefill':10})
-            self.assertIsNotNone(c); self.assertNotIn(key(c),excluded['screen']); excluded['screen'].add(key(c)); self.assertLessEqual(c['threads'],len(topo['affinity'][c['affinity']])); self.assertLessEqual(c['ubatch'],c['batch'])
+            if c is None:
+                self.assertEqual(mode,'verify'); continue
+            self.assertNotIn(key(c),excluded['screen']); excluded['screen'].add(key(c)); self.assertLessEqual(c['threads'],len(topo['affinity'][c['affinity']])); self.assertLessEqual(c['ubatch'],c['batch'])
     def test_pareto(self): self.assertEqual(len(pareto([{'gen':10,'prefill':2},{'gen':2,'prefill':10},{'gen':1,'prefill':1}])),2)
     def test_sqlite_recovery(self):
         p=self.p/'db.sqlite'; db=Database(p); db.new_run('a','s',{}); id=db.start('a','s','screen','random','c',{}); db.close(); db=Database(p); db.recover(); self.assertEqual(db.rows(sig='s')[0]['status'],'abandoned'); db.finish(id,'ok',{'metrics':{'gen':1}}); db.close(); db=Database(p); self.assertEqual(db.rows(sig='s')[0]['data']['metrics']['gen'],1); self.assertEqual(db.rows(sig='different'),[]); db.close()
@@ -124,7 +126,7 @@ class UnitTests(unittest.TestCase):
     def test_watchdog_stop_request(self):
         s,c=self.run_guard(self.guard_cfg(3),stop=True); self.assertEqual(s['state'],'stopped'); self.assertEqual(len(c),1)
     def test_watchdog_parent_gone(self):
-        cfg=self.guard_cfg(3); cfg['parent_identity']='invalid'; s,c=self.run_guard(cfg); self.assertEqual(s['state'],'interrupted'); self.assertEqual(len(c),1)
+        cfg=self.guard_cfg(3); cfg['parent_identity']='invalid'; s,c=self.run_guard(cfg); self.assertEqual(s['state'],'interrupted'); self.assertEqual(len(c),0)
     def test_watchdog_block_before_launch(self):
         s,c=self.run_guard(self.guard_cfg(3),lambda:dict(self.fake_snapshot(),mem_available=1*G)); self.assertEqual(s['state'],'unsafe'); self.assertEqual(len(c),0)
     def test_api_protocol(self):

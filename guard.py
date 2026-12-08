@@ -80,19 +80,30 @@ def supervise(cfg,launch=None,telemetry=snapshot,check=safety,stopper=stop_unit,
                 if proc and proc.poll() is None and unit_state(cfg['unit']) not in ('inactive','failed'): return 'Cgroup-geheugentelemetrie verloren'
         return None
     try:
-        now=clock(); remaining=cfg['deadline_mono']-now
-        if remaining<2 or time.time()>=cfg['deadline_wall']: raise RuntimeError('Deadline verstreken vóór start')
+        remaining=min(cfg['deadline_mono']-clock(),cfg['deadline_wall']-time.time())
+        if remaining<2: raise RuntimeError('Deadline verstreken vóór start')
         base=telemetry(); r=check(base,gpu_pci=cfg.get('gpu_pci'),pre=True)
         if cfg.get('minimum_ram',0)> (base.get('mem_available') or 0): r='Extra RAM-reserve onderschreden vóór start'
         if check_processes and active_processes(): r='Bestaand inference/downloadproces verschenen vóór start'
         if r: write('unsafe',r); return status
         with open(cfg['log_file'],'ab',buffering=0) as log, open(cfg['telemetry_file'],'a',buffering=1) as tel:
+            # Preflight and file setup consumed part of the authorization.
+            # Clamp the independent systemd fallback to both current endpoints.
+            remaining=min(cfg['deadline_mono']-clock(),cfg['deadline_wall']-time.time())
+            if remaining<2:
+                write('timeout','Independent deadline before service launch'); return status
+            if STOP or P(cfg['stop_file']).exists():
+                write('stopped','Stopverzoek'); return status
+            if identity(cfg['parent_pid'])!=cfg['parent_identity']:
+                write('interrupted','Ouderproces verdwenen'); return status
             proc=(launch or (lambda:subprocess.Popen(systemd_command(cfg,remaining),stdout=log,stderr=subprocess.STDOUT,start_new_session=True)))()
             write('running'); next_process_check=0
             while True:
-                if STOP or P(cfg['stop_file']).exists(): write('stopped','Stopverzoek'); break
-                if identity(cfg['parent_pid'])!=cfg['parent_identity']: write('interrupted','Ouderproces verdwenen'); break
+                # A late stop request must never turn a timeout into a valid
+                # normal termination. Parent loss is likewise not a success.
                 if clock()>=cfg['deadline_mono'] or time.time()>=cfg['deadline_wall']: write('timeout','Onafhankelijke deadline'); break
+                if identity(cfg['parent_pid'])!=cfg['parent_identity']: write('interrupted','Ouderproces verdwenen'); break
+                if STOP or P(cfg['stop_file']).exists(): write('stopped','Stopverzoek'); break
                 if proc.poll() is not None:
                     status['returncode']=proc.returncode
                     write('exited' if proc.returncode==0 else 'error',f'Proces exit {proc.returncode}'); break

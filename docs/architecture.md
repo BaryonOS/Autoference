@@ -45,3 +45,7 @@ The [source-specific allocation specification](architecture/qwen4exp-memory.md) 
 ## Integrated admission (0.1.4)
 
 The [source-specific correction](architecture/memory-admission-v014.md) covers multiline capability blocks, separate host/device/staging accounting, bounded static reference selection and remaining uncertainty. No physical safety threshold is lowered.
+
+## Persistent research sessions and campaigns (0.1.9)
+
+[The local research architecture](architecture/persistent-research-v019.md) defines explicit multi-day budgets, bounded adaptive selection, campaign/session membership, checkpoint persistence, compatibility and the versioned backend data contract. The original measurements and independent guard remain authoritative. Reconstruction is not deterministic process or optimizer continuation.

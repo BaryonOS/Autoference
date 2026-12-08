@@ -175,9 +175,10 @@ class AuditTests(unittest.TestCase):
         hybrid=profiles[1]['config']
         profiles.append({'id':'unmeasured','kind':'user_approved','primary':False,'config':dict(b,batch=1024),'key':key(dict(b,batch=1024)),'blocker':'budget'})
         def record(i,c,phase,rate):
-            def row(n): return {'gen':rate,'prefill':rate*2,'ttft':.1,'wall':1.,'total_prompt_tokens':n}
-            data={'metrics':row(512),'screen':[row(512),row(512)],'long':[row(2048),row(8192)],
-                  'final_metrics':row(8192),'quality':[{'status':'pass'}]*7,
+            def row(n): return {'gen':rate,'prefill':rate*2,'ttft':.1,'wall':1.,'total_prompt_tokens':n,
+                'prompt_tokens':n,'cached_tokens':0,'generated_tokens':64,'stream_token_count':64,'token_ids_sha256':'c'*64}
+            data={'config':c,'metrics':row(512),'screen':[row(512),row(512)],'long':[row(2048),row(8192)],
+                  'final_metrics':row(8192),'quality':[{'name':name,'status':'pass'} for name in autotune.sched.QUALITY_NAMES],
                   'evidence':{'context_verified':True,'gpu_placement_verified':True,'kv_precision_log_evidence':True,'kv_placement_verified':True},
                   'guard':{'state':'stopped','supervisor_valid':True,'cleanup_confirmed':True,'watchdog_returncode':0},
                   'spread':{'gen':[rate,rate],'prefill':[rate*2,rate*2]},'replay_command':'fixture','elapsed':1.}

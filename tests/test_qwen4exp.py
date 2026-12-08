@@ -228,7 +228,7 @@ class Qwen4ExpTests(unittest.TestCase):
             calls.clear()
             with patch('autotune.sys.stdin.isatty',return_value=True),patch('autotune.subprocess.run',side_effect=run),patch('builtins.input',return_value='3'):
                 self.assertEqual(guided_start(a),0)
-            self.assertEqual([x[2] for x in calls],['plan-only','adaptive'])
+            self.assertEqual([x[2] for x in calls],['plan-only','initial'])
             self.assertNotIn('--legacy-root',calls[-1])
             calls.clear(); manifest['baseline_blocker']='RAM'
             with patch('autotune.sys.stdin.isatty',return_value=True),patch('autotune.subprocess.run',side_effect=run),patch('builtins.input',return_value='3'):

@@ -9,6 +9,10 @@ This is a prioritized research plan, not a claim of implementation or delivery d
 5. **Optimization comparisons.** Evaluate BOHB, SMAC, formal QD/MAP-Elites, Sobol sampling, calibrated uncertainty, empirical bottleneck selection and transfer learning against the current approach. Compare discovery cost, not just winning score.
 6. **Archival publication.** Freeze immutable versioned software and reviewed datasets, validate citation metadata, verify rights and obtain approval before registering a DOI or external archival service. Seek independent replication; publish negative findings and methodological limitations.
 
+## Persistent local research (0.1.9 development)
+
+See [the persistent research architecture](docs/architecture/persistent-research-v019.md). Explicit budgets, bounded adaptive selection, campaign membership and compatible reconstruction are software work; long-duration physical reliability, calibration against actual allocation telemetry, multi-fidelity rank transfer, independent replication and fully bounded accumulation/reporting remain empirical or engineering gates. No collective service is needed.
+
 ## Parallel long-term research track: collective learning (proposed)
 
 This track does not change the priorities or release gates for initial local validation. Its binding requirements and unresolved decisions are defined in [CR-001](docs/architecture/reciprocal-research-participation.md), with the [architectural decision](docs/architecture/adr-001-reciprocal-participation.md), [research register](research/questions/collective-learning.md) and [prospective protocol](research/protocols/collective-learning-v1.md).

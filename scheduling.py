@@ -90,6 +90,15 @@ def estimate_validation(config,rows):
 def remaining(end,wall,cleanup,clock=time.monotonic,wall_clock=time.time):
     return max(0.,min(end-clock(),wall-wall_clock())-cleanup)
 
+def estimate_screen(config,rows,extended=False):
+    """Workload-cost allowance; no scientific inference from unseen timing."""
+    plan=estimate_validation(config,rows); stages=plan['stages_seconds']
+    names=['initialization','warmup','screen_512_1','verification','cleanup']
+    if extended: names+=['screen_512_2','cold_2048']
+    else: names+=['screen_512_2']  # sufficient for named references too
+    cost=sum(stages[k] for k in names)
+    return {'required_seconds':math.ceil(max(40.,cost*1.25+8.)), 'basis':plan['basis'], 'stages_seconds':{k:stages[k] for k in names}}
+
 def decision(config,rows,available,reserve=0.,purpose='final'):
     estimate=estimate_validation(config,rows)
     need=estimate['required_seconds']
@@ -138,6 +147,8 @@ def criteria(row,reference,guard_valid):
 def retryable(row):
     """Only a successful, safely closed but incomplete workload is retryable."""
     if not row or row.get('status')!='ok': return False
+    from adapter import guard_measurement_valid
+    if not guard_measurement_valid(row['data'].get('guard')): return False
     d=row['data']; q=d.get('quality',[])
     if any(x.get('status') not in ('pass','not_run') for x in q): return False
     if any(d.get('evidence',{}).get(k) is not True for k in ('context_verified','gpu_placement_verified','kv_precision_log_evidence','kv_placement_verified')): return False

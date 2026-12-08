@@ -47,3 +47,7 @@ The initial same-day 21:45 local cutoff described above was specific to the orig
 ## Validation scheduling revision (0.1.8)
 
 The [workload-aware scheduling correction](../../docs/architecture/validation-scheduling-v018.md) changes the allocation of authorized time, not the v6 measurement workload or the qualification criteria. The scheduling revision participates in the resume signature. Incomplete prior experiments remain unqualified; no predecessor results are imported.
+
+## Persistent research revision (0.1.9)
+
+[The persistent research specification](../../docs/architecture/persistent-research-v019.md) supersedes the earlier temporary maximum duration. It does not change the v6 short measurement protocol or the independent 512/2,048/8,192 qualification weights. Local compatibility requires recorded model, binary, hardware, driver environment, workload and canonical configuration evidence, with separate policy and presentation metadata. Historical observations remain historical; an incomplete final cannot be retroactively qualified. No physical benchmark is asserted.
