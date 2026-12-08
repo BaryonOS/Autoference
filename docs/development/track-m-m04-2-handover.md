@@ -1,0 +1,3 @@
+# Track M — M04.2 offline protocol handover
+
+2026-12-08. Base 43e852012086111142ce19077af146b99c81d9e3 (M06.1 #54 integrated). M04.1 #52 is not accepted. Per WORKFLOW.md, this independent interface/fixture slice may proceed without claiming its integration dependency completed. Branch track-m/m04-2-pinned-http-policy; pure response policy and six source regression cases, no dependency change, no network/physical action. Verify exact-head software checks and protect integration separately. Do not connect real transport to unaccepted storage ownership. Exact next step: reconcile #52, then implement the reviewed native transport and fixture TLS/range tests; approved real public small-model transfer is a separate acceptance requirement. No task-done or score claim.
