@@ -1,0 +1,27 @@
+name: Collective staging verification
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'collective/cloudflare/**'
+      - 'tests/test_cloudflare_staging.py'
+      - '.github/workflows/collective-staging-verify.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'collective/cloudflare/**'
+      - 'tests/test_cloudflare_staging.py'
+      - '.github/workflows/collective-staging-verify.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - run: node --version && node --test collective/cloudflare/worker.test.mjs
+      - run: python3 -m unittest discover -s tests -p test_cloudflare_staging.py -v
