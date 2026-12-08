@@ -12,6 +12,7 @@
     "allow-model-cache-inventory",
     "allow-load-requirements",
     "allow-save-requirements",
-    "allow-inspect-local-models"
+    "allow-inspect-local-models",
+    "allow-analyze-local-learning"
   ]
 }
