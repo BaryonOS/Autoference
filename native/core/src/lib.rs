@@ -97,6 +97,9 @@ impl NativeStatus {
     }
 }
 
+// Read-only runtime planning; no execution authority.
+pub mod runtime;
+
 #[cfg(test)]
 mod tests {
     use super::*;
