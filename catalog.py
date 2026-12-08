@@ -268,7 +268,7 @@ def space(helptext,topo,model,estimate,cap,gpu,ctx):
             'n_cpu_moe':(0,model['layers'],1),
             'batch':(32,max(512,min(ctx,cap//(2*1024**2))),32),
             'ubatch':(32,max(128,min(ctx,cap//(16*1024**2))),32),
-            'moe_cache':(0,max(256,(gpu or {}).get('vram_total',0)//1024**2),32),
+            'moe_cache':(0,max(256,vram_budget(dict(gpu,vram_used=0))//1024**2 if gpu else 0),32),
             'draft_max':(1,32,1),
             'draft_ubatch':(32,max(64,min(ctx,cap//(16*1024**2))),32)}
     for k,(lo,hi,step) in limits.items():

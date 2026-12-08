@@ -213,9 +213,13 @@ os._exit(0)
         gpu_mtp=self.insert(db,'old','old',data=gm)
         db.end_run('old','completed')
         rows,provenance=resume_rows(db,{},new,campaign_id='legacy')
-        self.assertEqual({x['id'] for x in rows},{cpu,gpu,cpu_mtp,gpu_mtp})
-        self.assertEqual({x['id'] for x in rows if x['resume_timing_eligible']},{cpu,cpu_mtp})
+        self.assertEqual({x['id'] for x in rows},{cpu,cpu_mtp})
         self.assertEqual(campaign_storage_signature(db,'legacy',new),old['measurement_identity']['signature'])
+        # Same proven device and link: eligible evidence, even while admission is closed.
+        new['discovered_gpu']=dict(card)
+        rows,_=resume_rows(db,{},new,campaign_id='legacy')
+        self.assertEqual({x['id'] for x in rows},{cpu,gpu,cpu_mtp,gpu_mtp})
+        self.assertTrue(all(x['resume_timing_eligible'] for x in rows))
         # No proven runtime mapping: keep only CPU observations, never hybrid.
         new['discovered_gpu']=None
         rows,_=resume_rows(db,{},new,campaign_id='legacy')

@@ -127,7 +127,7 @@ def observed_gpu_identity(meta,row=None):
     if not live or any(live.get(k)!=ident[k] for k in ('pci','vendor','device','driver','vram_total')):
         return None,None
     recorded=data.get('gpu_execution_identity')
-    if recorded is not None and recorded!=ident: return None,None
+    if (recorded is not None or 'discovered_gpu' in meta) and recorded!=ident: return None,None
     return ident,gpu_link(live)
 
 def compatible_execution(old,new,row):
@@ -143,9 +143,10 @@ def compatible_execution(old,new,row):
     prior,link=observed_gpu_identity(old,row)
     current,current_link=observed_gpu_identity(new)
     if prior is None or prior!=current: return False,False
-    # Preserve performance observations across proven same-device mapping;
-    # only transfer durations if link conditions were actually recorded alike.
-    return True,bool(link is not None and link==current_link)
+    # PCIe link width and speed can affect hybrid throughput as well as time.
+    # An unrecorded or changed link is not pooled as a comparable measurement.
+    comparable=bool(link is not None and link==current_link)
+    return comparable,comparable
 
 def campaign_storage_signature(db,cid,manifest):
     """Allow a verified legacy v1 campaign anchor without mutating its identity."""

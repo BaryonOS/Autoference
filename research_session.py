@@ -33,7 +33,7 @@ def resumed_seed(seed,provenance):
     if not provenance: return seed
     return int(hashlib.sha256(json.dumps([seed,provenance],sort_keys=True).encode()).hexdigest()[:8],16)
 
-def resume_rows(db,compatible,manifest,requested=None,*,campaign_id=None,configuration_allowed=None,configuration_projection=None,deadline=None):
+def resume_rows(db,compatible,manifest,requested=None,*,campaign_id=None,configuration_allowed=None,configuration_projection=None,diagnostics=None,deadline=None):
     """Reuse only eligible evidence in the explicitly authorized local scope.
 
     A campaign/session resume includes its previously authorized, recorded
@@ -42,6 +42,9 @@ def resume_rows(db,compatible,manifest,requested=None,*,campaign_id=None,configu
     from research_campaign import (VERSIONS, identity_consistent, presentation_profile,
         valid_screen_observation,compatible_execution,campaign_storage_signature)
     import time
+    if diagnostics is None: diagnostics={}
+    diagnostics['schema']='resume-compatibility-v2'
+    diagnostics['runs']={}
     def check_time():
         if deadline is not None and time.monotonic()>=deadline:
             raise RuntimeError('Authorized resume preparation budget expired')
@@ -58,16 +61,25 @@ def resume_rows(db,compatible,manifest,requested=None,*,campaign_id=None,configu
         check_time()
         if not run: return None
         sig=run['signature']; meta=run['metadata']
-        if run['status']=='running' or meta.get('signature')!=sig or meta.get('version') not in VERSIONS:
+        report=diagnostics['runs'].setdefault(run['id'],{})
+        def reject(reason):
+            report['run_rejection']=reason
             return None
-        if any(meta.get(k)!=manifest.get(k) for k in ('protocol','context','kv_cache','server_sha256')): return None
-        if not meta.get('server_sha256') or not meta.get('model',{}).get('sha256') or meta['model']['sha256']!=manifest.get('model',{}).get('sha256'): return None
+        if run['status']=='running' or meta.get('signature')!=sig or meta.get('version') not in VERSIONS:
+            return reject('source status, signature or reviewed version incompatible')
+        differences=[k for k in ('protocol','context','kv_cache','server_sha256') if meta.get(k)!=manifest.get(k)]
+        if differences: return reject('different '+', '.join(differences))
+        if not meta.get('server_sha256') or not meta.get('model',{}).get('sha256') or meta['model']['sha256']!=manifest.get('model',{}).get('sha256'):
+            return reject('missing or different model/runtime content identity')
         old_identity=identity_consistent(meta)
-        if meta.get('measurement_identity') is not None and old_identity is None: return None
+        if meta.get('measurement_identity') is not None and old_identity is None:
+            return reject('stored measurement identity inconsistent')
         exact=sig in compatible and (not compatible[sig] or meta.get('version')==compatible[sig])
         comparable=bool(current_identity and old_identity and current_identity==old_identity)
-        if not exact and not comparable: return None
-        if current_identity and old_identity and not comparable: return None
+        if (not exact and not comparable) or (current_identity and old_identity and not comparable):
+            differences=[k for k,v in (current_identity or {}).get('components',{}).items()
+                         if v!=(old_identity or {}).get('components',{}).get(k)]
+            return reject('measurement identity incompatible: '+(', '.join(differences) or 'insufficient verified identity'))
         # Even an exact old full signature cannot transfer unknown or
         # explicitly different presentation overhead into a timing estimate.
         old_presentation=presentation_profile(meta)
@@ -75,6 +87,7 @@ def resume_rows(db,compatible,manifest,requested=None,*,campaign_id=None,configu
         reason=('exact full signature' if exact and not compatible[sig] else
                 'reviewed v0.1.7 scheduler-only identity' if exact else
                 'reviewed v6 measurement identity; policy or presentation may differ')
+        report['compatibility']=reason
         return old_identity,timing,reason
 
     direct=[db.run(requested)] if requested else db.runs(campaign_id)
@@ -121,14 +134,18 @@ def resume_rows(db,compatible,manifest,requested=None,*,campaign_id=None,configu
                 rejected['configuration_not_allowed']+=1; continue
             if configuration_projection is not None:
                 try: projected,audit=configuration_projection(row['config'])
-                except (RuntimeError,ValueError,TypeError,KeyError):
-                    rejected['configuration_projection_rejected']+=1; continue
+                except (RuntimeError,ValueError,TypeError,KeyError) as exc:
+                    rejected['configuration_projection_rejected']+=1
+                    examples=diagnostics['runs'][run['id']].setdefault('configuration_rejection_examples',[])
+                    if len(examples)<5: examples.append({'experiment_id':row['id'],'reason':str(exc)})
+                    continue
                 if audit.get('changes'):
                     row['learning_config']=projected; row['learning_key']=key(projected)
                     row['configuration_projection']=audit
                     projections.append({'experiment_id':row['id'],**audit})
             row['resume_timing_eligible']=bool(timing and link_timing)
             source.append(row)
+        diagnostics['runs'][run['id']].update(accepted_count=len(source),rejected_counts=dict(rejected))
         if source:
             rows.extend(source); provenance.append({'run_id':run['id'],'signature':sig,'version':meta.get('version'),
                 'experiment_ids':[x['id'] for x in source],'compatibility':reason,

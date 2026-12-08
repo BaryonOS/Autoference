@@ -65,6 +65,7 @@ class GPUAdmissionTests(unittest.TestCase):
                 self.assertTrue(runner.refresh_gpu(force=True))
             states=[json.loads(line) for line in (root/'capability-transitions.jsonl').read_text().splitlines()]
             self.assertEqual([x['admitted'] for x in states],[False,True,False,False,True])
+            self.assertEqual(states[2]['observed']['devices'][0]['busy'],50)
 
     def test_no_mapping_does_not_authorize_unverified_new_device(self):
         import time
