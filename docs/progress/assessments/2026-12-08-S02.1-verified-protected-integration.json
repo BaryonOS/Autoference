@@ -1,0 +1,25 @@
+{
+  "date": "2026-12-08",
+  "task": "S02.1",
+  "source_commit": "1839889538b8186f509bb68b6f8336192849241c",
+  "status": "done",
+  "summary": "Done proposal for software controls only: merged #66/#70 and exact protected #94 group with successful all-four-language CodeQL, native target graph checks, software and actual dependency audit, negative tests and documented lock/SBOM/licence/fuzzing strategy. Corrected ruleset requires both new contexts; historical failed uploads retained. Chrono INFO #73 remains visible and independent release disposition remains open. No independent audit, physical, production or score claim.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/66",
+    "https://github.com/BaryonOS/Autoference/pull/70",
+    "https://github.com/BaryonOS/Autoference/pull/94",
+    "https://github.com/BaryonOS/Autoference/commit/1839889538b8186f509bb68b6f8336192849241c",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48170040844",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48167244199",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48172948281",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48172948676",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48174426064",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48174425947",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48174426112",
+    "docs/architecture/security-dependency-controls.md",
+    "docs/architecture/security-codeql-coverage.md",
+    "tools/dependency_audit.py",
+    "tests/test_dependency_audit.py",
+    "docs/development/security-handover.md"
+  ]
+}
