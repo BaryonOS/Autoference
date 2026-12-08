@@ -153,14 +153,21 @@ jobs:
           dpkg-deb --extract "${second[0]}" "$repeat/second-extracted"
           hash_file() { sha256sum -- "$1" | cut -d ' ' -f1; }
           hash_tar() { dpkg-deb "$1" "$2" | sha256sum | cut -d ' ' -f1; }
+          first_package="$(hash_file "${first[0]}")"
+          second_package="$(hash_file "${second[0]}")"
+          first_control="$(hash_tar --ctrl-tarfile "${first[0]}")"
+          second_control="$(hash_tar --ctrl-tarfile "${second[0]}")"
+          first_data="$(hash_tar --fsys-tarfile "${first[0]}")"
+          second_data="$(hash_tar --fsys-tarfile "${second[0]}")"
+          first_executable="$(hash_file "$repeat/first-extracted/usr/bin/autoference-essential")"
+          second_executable="$(hash_file "$repeat/second-extracted/usr/bin/autoference-essential")"
           python3 - "$metadata/rebuild.json" "$source" \
-            "$(hash_file "${first[0]}")" "$(hash_file "${second[0]}")" \
-            "$(hash_tar --ctrl-tarfile "${first[0]}")" "$(hash_tar --ctrl-tarfile "${second[0]}")" \
-            "$(hash_tar --fsys-tarfile "${first[0]}")" "$(hash_tar --fsys-tarfile "${second[0]}")" \
-            "$(hash_file "$repeat/first-extracted/usr/bin/autoference-essential")" \
-            "$(hash_file "$repeat/second-extracted/usr/bin/autoference-essential")" <<'PY'
-          import json, pathlib, sys
+            "$first_package" "$second_package" "$first_control" "$second_control" \
+            "$first_data" "$second_data" "$first_executable" "$second_executable" <<'PY'
+          import json, pathlib, re, sys
           path, source, *hashes = sys.argv[1:]
+          if len(hashes) != 8 or not all(re.fullmatch(r"[0-9a-f]{64}", digest) for digest in hashes):
+              raise ValueError("Invalid or missing rebuild digest")
           names = ("package", "control_tar", "data_tar", "executable")
           pairs = {name: {"first_sha256": hashes[2*i], "second_sha256": hashes[2*i+1],
                           "equal": hashes[2*i] == hashes[2*i+1]} for i, name in enumerate(names)}
