@@ -54,6 +54,14 @@ jobs:
           cargo test --locked --manifest-path native/Cargo.toml -p autoference-storage reads_engine_contract_without_mutation -- --ignored
       - name: Tauri compile check (no inference or packages)
         run: cargo check --locked --manifest-path essential/src-tauri/Cargo.toml
+      - name: Target dependency and feature evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          host="$(rustc -vV | sed -n 's/^host: //p' | tr -d '\r')"
+          test -n "$host"
+          echo "Essential dependency graph for $host (normal/build edges, dev excluded)"
+          cargo tree --locked --manifest-path essential/src-tauri/Cargo.toml --target "$host" --edges normal,build --format '{p} features={f}'
       - name: Actual Linux webview startup and IPC smoke
         if: runner.os == 'Linux'
         run: |
