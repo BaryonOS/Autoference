@@ -1,6 +1,6 @@
 # Essential application — persistent development handover
 
-Checkpoint: 2026-12-08. Last observed main: `878a96fa45bd206af8bb84241773498c74434f95` (includes #39, #29 and #27). Reconcile against current main, branch refs, open PRs, CI and this ledger before starting any slice. This document records observed evidence, not a completion claim.
+Checkpoint: 2026-12-08. Last observed main: `289ef78e89edc32fed185b43ba9a7c4bc9e70b00` (includes #39 and #40, plus independent dependency updates). Reconcile against current main, branch refs, open PRs, CI and this ledger before starting any slice. This document records observed evidence, not a completion claim.
 
 ## Objective and binding decisions
 
@@ -20,6 +20,7 @@ Essential owns application UX, discovery, model management, native supervision/o
 | [#37](https://github.com/BaryonOS/Autoference/pull/37) | `cb887d3b1e250df7bd22bf30beda3f61b810cd6b` | Evidence-gated Rust advisor policy; six regression tests; all eight current-head CI checks passed. Not yet connected to runtime/UI or verified model acquisition. |
 | [#38](https://github.com/BaryonOS/Autoference/pull/38) | `f4e7e13787d9da6d274eddae73d8fd47bbee044c` | Bounded local provider-reported characteristics and bilingual Orbitaal inventory. Two regression tests; eight current-head CI checks passed. Not qualified compatibility evidence. |
 | [#39](https://github.com/BaryonOS/Autoference/pull/39) | `2c60378628616925e07f0ec0c806e8c4b68181af` | Bounded native GGUF inspection and ordered content identity; eight checks passed on final PR head `7437eaeef5f74effc429ea8bdebf83d038a42126`, CodeRabbit skipped. Not admission or immutable snapshot proof. |
+| [#40](https://github.com/BaryonOS/Autoference/pull/40) | `289ef78e89edc32fed185b43ba9a7c4bc9e70b00` | Public Hub request preview and explicit one-use authorization marker, bounded offline metadata projection; initial head had eight successful checks. No transport, TLS or recommendation. |
 
 Separate track: [#33](https://github.com/BaryonOS/Autoference/pull/33), merged at `64f53d586afb8fc80df0cd45c83f69f960d97b89`, provides a closed fixture-only collective lifecycle and Rust wire interoperability; [contract ledger](../architecture/collective-closed-loop.md). Do not duplicate its backend or mistake synthetic fixtures for actual participant data.
 
@@ -35,7 +36,7 @@ Latest packaging log measurements (not the older b0436ef checkpoint):
 
 ## Work in progress and ownership
 
-#36–39 merged; see the integration table. [#40](https://github.com/BaryonOS/Autoference/pull/40) is ready for review on `essential/c4-public-catalogue-boundary`, observed head `f9a4bb1ccff13c2c085321f0c9c1a789e2b353cd`; reconcile its actual current checks and integration. C4 adds the fixed public catalogue request policy and offline response projection only. #26, #27, #29 and #35 are separate dependency updates; #28 remains open at observation. C5 on `essential/c5-local-model-observation` joins C3 structure inspection and scientific content hashing over explicitly approved ordered open files. See [C5 scope and limits](../architecture/essential-local-model-observation.md). Six synthetic tests, CI pending, no physical or local compilation claim. No production transport, acquisition UI, immutable snapshot, verified recommendation or execution. Do not duplicate open work.
+#36–40 merged; see the integration table. #26, #27, #29 and #35 are separate merged dependency updates; #28 remains open at observation. [#41](https://github.com/BaryonOS/Autoference/pull/41) (C5) on `essential/c5-local-model-observation` joins C3 structure inspection and scientific content hashing over explicitly approved ordered open files. See [C5 scope and limits](../architecture/essential-local-model-observation.md). Six synthetic tests, initial head `935b583e9abff601442300a4067034652edb8da5`; reconcile the new head and CI after integration of #40. No physical or local compilation claim. No production transport, acquisition UI, immutable snapshot, verified recommendation or execution. Do not duplicate open work.
 
 ## Remaining implementation, in dependency order
 
@@ -47,7 +48,7 @@ Latest packaging log measurements (not the older b0436ef checkpoint):
 6. **Collective application client:** versioned compatible lookup, verified snapshots, complementary suggestions, contribution preparation/validation, participation/withdrawal, bounded pending data and offline recovery. Closed synthetic staging only until reviewed approval; no production transmission or enforcement.
 7. **Platform completion:** explicit architecture evidence for Linux and Windows x86-64/ARM64, macOS Intel/Apple Silicon, Android/iOS/iPadOS, ChromeOS supported environments and future native BaryonOS. Verify native lifecycle, permissions, thermal/memory/storage and installation separately. No store publication or developer memberships without authorization.
 
-**Exact next action:** verify and integrate #40 and the C5 branch through protected review and merge queue; reconcile the persistent handover. Continue with trusted native file selection/snapshot acquisition, complete topology and architecture metadata parity, verified transport and reproducible TLS dependency locks; connect qualified evidence and the advisor UI before enabling any model recommendation or execution. Preserve all remaining implementation and release gates.
+**Exact next action:** verify and integrate #41 through protected review and merge queue; reconcile the persistent handover. Continue with trusted native file selection/snapshot acquisition, complete topology and architecture metadata parity, verified transport and reproducible TLS dependency locks; connect qualified evidence and the advisor UI before enabling any model recommendation or execution. Preserve all remaining implementation and release gates.
 
 ## Verification and release gates
 

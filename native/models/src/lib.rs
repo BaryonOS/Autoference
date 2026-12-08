@@ -324,3 +324,5 @@ mod tests {
         assert_eq!(model["compatibility"],"not_verified");
     }
 }
+
+pub mod catalogue;
