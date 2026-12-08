@@ -2,6 +2,9 @@
 //! signature verifier, or permission to apply a configuration.
 use serde_json::Value;
 
+mod bundle;
+pub use bundle::UnverifiedFixtureBundle;
+
 pub const SCHEMA: &str = "collective-hosted-fixture-v1";
 const FIELDS: [&str; 11] = [
     "schema", "source", "production_eligible", "manifest", "artifact",
