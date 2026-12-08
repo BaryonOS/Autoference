@@ -1,6 +1,6 @@
 # Autoference Essential: native foundation (Stage A, first slice)
 
-Status: implementation in review; not a functional AI consumer application or a release. The scientific engine, watchdog, CLI and Orbitaal TUI remain authoritative and unchanged. ADR-002 P0 remains an initial-stage requirement.
+Status: historical foundation and incremental implementation ledger; not a functional AI consumer application or a production release. The [persistent Essential handover](../development/essential-handover.md) supersedes older status and platform-evidence statements with the latest verified checkpoint. The scientific engine, watchdog, CLI and Orbitaal TUI remain authoritative and unchanged. ADR-002 P0 remains an initial-stage requirement.
 
 ## Boundaries and ownership
 
