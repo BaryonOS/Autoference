@@ -90,6 +90,16 @@ class RuntimeEvidenceTests(unittest.TestCase):
             self.assertNotIn(key(self.c),review([row],RUN+':1'))
             self.assertEqual(row,before)
             self.assertEqual(manifest['instrumentation_retry_review']['original_log_sha256'],hashlib.sha256(original.encode()).hexdigest())
+            from catalog import CPU_NEUTRAL_GPU_FIELDS
+            reduced={k:v for k,v in self.c.items() if k not in CPU_NEUTRAL_GPU_FIELDS}
+            if reduced!=self.c:
+                equivalent=copy.deepcopy(row)
+                equivalent.update(config=reduced,key=key(reduced))
+                equivalent['data']['config']=reduced
+                self.assertIn(key(self.c),review([equivalent]))
+                self.assertNotIn(key(self.c),review([equivalent],RUN+':1'))
+                self.assertEqual(equivalent['config'],reduced)
+                self.assertIn(key(self.c),review([equivalent,dict(row,id=2)],RUN+':1'))
             other=dict(copy.deepcopy(row),id=2)
             self.assertIn(key(self.c),review([row,other],RUN+':1'))
             for field,value in (('server_sha256','changed'),('context',CTX+256),('kv_cache','f16')):
