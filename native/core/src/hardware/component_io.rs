@@ -198,34 +198,74 @@ mod linux {
         Some(versions)
     }
 
-    pub(in crate::hardware) fn sensor_interfaces(device: &Path) -> Option<SensorInterfaces> {
-        let root = device.join("hwmon");
-        let mut result = SensorInterfaces::default();
-        let mut seen = BTreeSet::new();
-        for entry in entries(&root)? {
-            if !entry.file_name().to_str().is_some_and(|s| s.strip_prefix("hwmon")
-                .is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit())
-                    && n.parse::<u16>().is_ok())) { continue; }
-            let path = fs::canonicalize(entry.path()).ok()?;
-            if !path.starts_with(device) || !seen.insert(path.clone()) || seen.len() > 16 { return None; }
-            let names: Vec<_> = entries(&path)?.into_iter().map(|entry| entry.file_name()).collect();
-            let counts = sensor_counts(names.iter().filter_map(|s| s.to_str()));
-            result.temperature += counts.temperature;
-            result.power += counts.power;
-            result.energy += counts.energy;
-        }
-        (!seen.is_empty()).then_some(result)
-    }
+    // Class entry and canonical target are both retained only for this
+    // inspection. Comparing the target set alone misses an entry swap.
+    type Member = (PathBuf, PathBuf);
 
-    fn block_paths() -> Option<Vec<PathBuf>> {
-        let mut paths = BTreeSet::new();
-        for entry in entries(Path::new("/sys/block"))? {
-            let path = fs::canonicalize(entry.path()).ok()?;
-            if !path.starts_with("/sys/devices") || !paths.insert(path) || paths.len() > 128 {
+    fn members(
+        root: &Path, accept: impl Fn(&fs::DirEntry) -> bool, permitted: &Path, max: usize,
+    ) -> Option<Vec<Member>> {
+        let mut result = Vec::new();
+        let mut seen = BTreeSet::new();
+        for entry in entries(root)? {
+            if !accept(&entry) { continue; }
+            let target = fs::canonicalize(entry.path()).ok()?;
+            if !target.starts_with(permitted) || !seen.insert(target.clone()) || seen.len() > max {
                 return None;
             }
+            result.push((entry.path(), target));
         }
-        Some(paths.into_iter().collect())
+        result.sort();
+        Some(result)
+    }
+
+    fn consistent<T>(
+        mut membership: impl FnMut() -> Option<Vec<Member>>,
+        mut read: impl FnMut(&Path, &Path) -> Option<T>,
+    ) -> Option<Vec<T>> {
+        let before = membership()?;
+        let mut result = Vec::with_capacity(before.len());
+        for (entry, target) in &before {
+            result.push(read(entry, target)?);
+        }
+        if membership()? != before { return None; }
+        Some(result)
+    }
+
+    fn names(path: &Path) -> Option<Vec<std::ffi::OsString>> {
+        let mut names: Vec<_> = entries(path)?.into_iter().map(|entry| entry.file_name()).collect();
+        names.sort();
+        Some(names)
+    }
+
+    pub(in crate::hardware) fn sensor_interfaces(device: &Path) -> Option<SensorInterfaces> {
+        let root = device.join("hwmon");
+        let membership = || members(&root, |entry| {
+            entry.file_name().to_str().is_some_and(|s| s.strip_prefix("hwmon")
+                .is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit())
+                    && n.parse::<u16>().is_ok()))
+        }, device, 16);
+        let counts = consistent(membership, |entry, target| {
+            if fs::canonicalize(entry).ok()?.as_path() != target { return None; }
+            let before = names(target)?;
+            let counts = sensor_counts(before.iter().filter_map(|s| s.to_str()));
+            if names(target)? != before || fs::canonicalize(entry).ok()?.as_path() != target {
+                return None;
+            }
+            Some(counts)
+        })?;
+        if counts.is_empty() { return None; }
+        let mut result = SensorInterfaces::default();
+        for count in counts {
+            result.temperature += count.temperature;
+            result.power += count.power;
+            result.energy += count.energy;
+        }
+        Some(result)
+    }
+
+    fn block_members() -> Option<Vec<Member>> {
+        members(Path::new("/sys/block"), |_| true, Path::new("/sys/devices"), 128)
     }
 
     fn bus(path: &Path) -> Option<ReportedBus> {
@@ -239,18 +279,79 @@ mod linux {
     }
 
     pub(super) fn block_devices() -> Option<Vec<BlockDeviceObservation>> {
-        let paths = block_paths()?;
-        let mut result = Vec::new();
-        for path in &paths {
+        let mut result = consistent(block_members, |entry, path| {
+            if fs::canonicalize(entry).ok()?.as_path() != path { return None; }
             let kind = if path.starts_with("/sys/devices/virtual") {
                 BlockObjectKind::VirtualKernelObject
             } else { BlockObjectKind::DeviceKernelObject };
-            result.push(block_observation(kind, bus(path), |name| attribute(path, name)));
-        }
-        if block_paths()? != paths { return None; }
+            let observation = block_observation(kind, bus(path), |name| attribute(path, name));
+            if fs::canonicalize(entry).ok()?.as_path() != path { return None; }
+            Some(observation)
+        })?;
         result.sort();
         Some(result)
     }
+    #[cfg(test)]
+    mod membership_tests {
+        use super::*;
+
+        fn pair(entry: &str, target: &str) -> Member {
+            (PathBuf::from(entry), PathBuf::from(target))
+        }
+
+        #[test]
+        fn membership_rejects_retargeting_even_if_target_set_is_unchanged() {
+            let before = vec![pair("a", "x"), pair("b", "y")];
+            let after = vec![pair("a", "y"), pair("b", "x")];
+            let mut snapshots = [before, after].into_iter();
+            assert!(consistent(|| snapshots.next(), |_, _| Some(1)).is_none());
+        }
+
+        #[test]
+        fn membership_refuses_add_remove_probe_loss_and_unavailable_readback() {
+            let before = vec![pair("a", "x")];
+            for after in [Some(vec![]), Some(vec![pair("a", "x"), pair("b", "y")]), None] {
+                let mut snapshots = [Some(before.clone()), after].into_iter();
+                assert!(consistent(|| snapshots.next().flatten(), |_, _| Some(1)).is_none());
+            }
+            assert!(consistent(|| Some(before.clone()), |_, _| None::<u8>).is_none());
+            assert_eq!(consistent(|| Some(before.clone()), |_, _| Some(1)), Some(vec![1]));
+            assert_eq!(consistent(|| Some(vec![]), |_, _| Some(1)), Some(vec![]));
+        }
+
+        #[test]
+        fn sensor_membership_is_confined_and_rejects_duplicate_targets() {
+            use std::{os::unix::fs::symlink, time::{SystemTime, UNIX_EPOCH}};
+            struct Temp(PathBuf);
+            impl Drop for Temp {
+                fn drop(&mut self) { let _ = fs::remove_dir_all(&self.0); }
+            }
+            let root = std::env::temp_dir().join(format!("autoference-hwmon-members-{}-{}",
+                std::process::id(), SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos()));
+            fs::create_dir(&root).unwrap();
+            let _cleanup = Temp(root.clone());
+            let root = root.canonicalize().unwrap();
+            let device = root.join("device");
+            let hwmon = device.join("hwmon");
+            let one = hwmon.join("hwmon0");
+            fs::create_dir_all(&one).unwrap();
+            fs::write(one.join("temp1_input"), b"fixture").unwrap();
+            fs::write(one.join("power1_input"), b"fixture").unwrap();
+            fs::write(one.join("power1_average"), b"fixture").unwrap();
+            assert_eq!(sensor_interfaces(&device), Some(SensorInterfaces {
+                temperature: 1, power: 1, energy: 0,
+            }));
+            let alias = hwmon.join("hwmon1");
+            symlink(&one, &alias).unwrap();
+            assert!(sensor_interfaces(&device).is_none());
+            fs::remove_file(&alias).unwrap();
+            let outside = root.join("outside");
+            fs::create_dir(&outside).unwrap();
+            symlink(&outside, &alias).unwrap();
+            assert!(sensor_interfaces(&device).is_none());
+        }
+    }
+
 }
 
 #[cfg(test)]
