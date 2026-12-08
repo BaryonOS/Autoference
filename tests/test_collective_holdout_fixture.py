@@ -39,6 +39,8 @@ class FrozenHoldoutTests(unittest.TestCase):
         self.assertIs(result["production_eligible"], False)
         data = json.loads(self.cohort.canonical_text)
         self.assertEqual(data["sha256"], b.digest(data["payload"]))
+        self.assertEqual(result["cohort_sha256"], data["sha256"])
+        self.assertEqual(result["model_sha256"], b.digest(self.model))
         self.assertEqual(len(data["payload"]["evaluation"]),
                          sum(r.split == "evaluation" for r in self.rows))
 

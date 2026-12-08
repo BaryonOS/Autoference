@@ -4,6 +4,7 @@ Use the existing synthetic kernel, target strata and calibration unchanged.
 Fixture context/group identities are not independent devices or hardware families.
 """
 from dataclasses import dataclass
+import json
 import statistics
 
 from . import baseline as b
@@ -93,6 +94,8 @@ class FrozenFixtureCohort:
         return {
             "schema": SCHEMA, "source": "generated_fixture",
             "production_eligible": False, "scope": scope,
+            "cohort_sha256": json.loads(self.canonical_text)["sha256"],
+            "model_sha256": b.digest(model),
             "evaluation": report,
             "median_mae_all": median_mae,
             "kernel_with_median_fallback_mae_all": kernel_mae,
