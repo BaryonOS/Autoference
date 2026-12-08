@@ -156,9 +156,150 @@ pub fn parse_millidegrees_celsius(input: &str) -> Option<i32> {
     value.parse().ok()
 }
 
+/// Borrowed aggregate source observations from a single explicitly associated
+/// Linux host scope. Timestamps must be the beginning of each acquisition,
+/// not parsing or publication time. This interface performs no acquisition.
+#[derive(Default)]
+pub struct HostTextSamples<'a> {
+    pub meminfo: Option<super::Timed<&'a str>>,
+    pub memory_pressure: Option<super::Timed<&'a str>>,
+    pub io_pressure: Option<super::Timed<&'a str>>,
+    pub vmstat: Option<super::Timed<&'a str>>,
+    pub page_size_bytes: Option<super::Timed<u64>>,
+}
+
+fn project_text<T>(
+    sample: Option<super::Timed<&str>>, now: std::time::Instant,
+    parse: impl FnOnce(&str) -> Option<T>,
+) -> Option<super::Timed<T>> {
+    let sample = sample?;
+    if sample.observed_at > now { return None; }
+    Some(super::Timed { observed_at: sample.observed_at, value: parse(sample.value)? })
+}
+
+/// Pure projection of supplied source text into the existing timed contract.
+/// A composite sample uses the oldest contributing timestamp; a future
+/// input cannot be concealed by combining it with an older one. Missing or
+/// malformed sources remain unavailable. The caller must establish source
+/// scope and freshness policy independently. No device, disk or thread
+/// association, safety decision, admission, live acquisition or export.
+pub fn project_host_text(
+    samples: HostTextSamples<'_>, now: std::time::Instant,
+) -> super::ResourceSnapshot {
+    use super::{PressureObservation, ResourceSnapshot, Timed};
+    let host_memory = project_text(samples.meminfo, now, parse_meminfo);
+    let memory = project_text(samples.memory_pressure, now, parse_psi_avg10);
+    let io = project_text(samples.io_pressure, now, |text| parse_psi_avg10(text)?.full);
+    let pressure = match (memory, io) {
+        (None, None) => None,
+        (memory, io) => {
+            let observed_at = match (&memory, &io) {
+                (Some(a), Some(b)) => a.observed_at.min(b.observed_at),
+                (Some(a), None) => a.observed_at,
+                (None, Some(b)) => b.observed_at,
+                (None, None) => unreachable!(),
+            };
+            Some(Timed {
+                observed_at,
+                value: PressureObservation {
+                    memory_some: memory.as_ref().and_then(|v| v.value.some),
+                    memory_full: memory.as_ref().and_then(|v| v.value.full),
+                    io_full: io.map(|v| v.value),
+                },
+            })
+        }
+    };
+    let swap_traffic = samples.page_size_bytes
+        .filter(|page| page.observed_at <= now)
+        .and_then(|page| {
+            let mut traffic = project_text(samples.vmstat, now, |text| {
+                parse_swap_traffic(text, page.value)
+            })?;
+            traffic.observed_at = traffic.observed_at.min(page.observed_at);
+            Some(traffic)
+        });
+    ResourceSnapshot { host_memory, pressure, swap_traffic, ..Default::default() }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn timed<T>(value: T, observed_at: std::time::Instant) -> super::super::Timed<T> {
+        super::super::Timed { value, observed_at }
+    }
+
+    #[test]
+    fn host_projection_retains_independent_and_oldest_composite_times() {
+        use std::time::{Duration, Instant};
+        let start = Instant::now();
+        let later = start + Duration::from_secs(2);
+        let snapshot = project_host_text(HostTextSamples {
+            meminfo: Some(timed("MemTotal: 10 kB\nMemAvailable: 4 kB", later)),
+            memory_pressure: Some(timed("some avg10=1.00\nfull avg10=0.25", start)),
+            io_pressure: Some(timed("full avg10=0.50", later)),
+            vmstat: Some(timed("pswpin 2\npswpout 3", later)),
+            page_size_bytes: Some(timed(4096, start)),
+        }, later);
+        assert_eq!(snapshot.host_memory.as_ref().unwrap().observed_at, later);
+        let pressure = snapshot.pressure.unwrap();
+        assert_eq!(pressure.observed_at, start);
+        assert_eq!(pressure.value.memory_some.unwrap().get(), 100);
+        assert_eq!(pressure.value.io_full.unwrap().get(), 50);
+        assert!(pressure.fresh(later, Duration::from_secs(2)).is_none());
+        let swap = snapshot.swap_traffic.unwrap();
+        assert_eq!(swap.observed_at, start);
+        assert_eq!(swap.value.input_bytes, 8192);
+        assert!(snapshot.selected_accelerator_memory.is_none());
+        assert!(snapshot.disk.is_none());
+        assert!(snapshot.eligible_logical_threads.is_none());
+        assert!(snapshot.thermal.is_none());
+        assert!(snapshot.power.is_none());
+    }
+
+    #[test]
+    fn future_sources_cannot_be_hidden_by_an_older_composite_timestamp() {
+        use std::time::{Duration, Instant};
+        let now = Instant::now();
+        let future = now + Duration::from_secs(1);
+        let snapshot = project_host_text(HostTextSamples {
+            meminfo: Some(timed("MemTotal: 10 kB\nMemAvailable: 4 kB", future)),
+            memory_pressure: Some(timed("some avg10=1.00", future)),
+            io_pressure: Some(timed("full avg10=0.50", now)),
+            vmstat: Some(timed("pswpin 0\npswpout 0", now)),
+            page_size_bytes: Some(timed(4096, future)),
+        }, now);
+        assert!(snapshot.host_memory.is_none());
+        assert!(snapshot.swap_traffic.is_none());
+        let pressure = snapshot.pressure.unwrap();
+        assert_eq!(pressure.observed_at, now);
+        assert!(pressure.value.memory_some.is_none());
+        assert_eq!(pressure.value.io_full.unwrap().get(), 50);
+        let snapshot = project_host_text(HostTextSamples {
+            memory_pressure: Some(timed("full avg10=0.25", now)),
+            io_pressure: Some(timed("full avg10=0.50", future)),
+            vmstat: Some(timed("pswpin 0\npswpout 0", future)),
+            page_size_bytes: Some(timed(4096, now)),
+            ..Default::default()
+        }, now);
+        assert!(snapshot.swap_traffic.is_none());
+        assert!(snapshot.pressure.unwrap().value.io_full.is_none());
+    }
+
+    #[test]
+    fn missing_malformed_or_unprojectable_sources_do_not_create_zero_samples() {
+        let now = std::time::Instant::now();
+        assert_eq!(project_host_text(HostTextSamples::default(), now),
+            super::super::ResourceSnapshot::default());
+        let snapshot = project_host_text(HostTextSamples {
+            meminfo: Some(timed("MemFree: 1 kB", now)),
+            memory_pressure: Some(timed("some avg10=NaN", now)),
+            io_pressure: Some(timed("some avg10=1.00", now)),
+            vmstat: Some(timed("pswpin 0\npswpout 0", now)),
+            ..Default::default()
+        }, now);
+        assert_eq!(snapshot, super::super::ResourceSnapshot::default());
+    }
 
     #[test]
     fn memory_uses_exact_binary_units_and_preserves_zero_available() {
