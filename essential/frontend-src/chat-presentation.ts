@@ -20,6 +20,7 @@ const labels = {
     cancel_failed: "Stop request failed. Try again.",
     incomplete: "The displayed response may be incomplete.",
     stop: "Stop local task",
+    response: "Local response",
   },
   nl: {
     unavailable: "Lokale chat is nog niet beschikbaar in deze versie.",
@@ -38,6 +39,7 @@ const labels = {
     cancel_failed: "Stopverzoek mislukt. Probeer opnieuw.",
     incomplete: "Het weergegeven antwoord is mogelijk onvolledig.",
     stop: "Lokale taak stoppen",
+    response: "Lokaal antwoord",
   },
 } as const;
 const phases = [
@@ -48,6 +50,14 @@ const phases = [
 type Phase = typeof phases[number];
 const terminal = new Set<Phase>(["cancelled", "refused", "completed", "failed", "recovery_required"]);
 const stoppable = new Set<Phase>(["awaiting_admission", "starting", "running", "draining_complete"]);
+// Reject delayed lower-stage presentation updates for the same attempt.
+// This is not a native lifecycle validator; only native observations can
+// advance the displayed status. Initial reconnect may observe any phase.
+const stage: Record<Phase, number> = {
+  awaiting_admission: 0, starting: 1, running: 2, draining_complete: 3,
+  draining_cancel: 4, draining_fault: 5, cancelled: 6, refused: 6,
+  completed: 6, failed: 6, recovery_required: 6,
+};
 // Presentation memory limit in UTF-16 code units, not a model/token budget.
 // Drop whole chunks after the limit; never claim an altered native outcome.
 const maxDisplayUnits = 1_048_576;
@@ -120,9 +130,12 @@ export class LocalChatPresentation {
       observation.sealed = true;
       observation.incomplete = true;
     } else {
-      observation.phase = value as Phase;
-      observation.sealed = terminal.has(observation.phase);
-      if (observation.sealed && observation.phase === "completed" && !observation.endSeen) {
+      const next = value as Phase;
+      if (observation.phase !== null && stage[next] < stage[observation.phase]) return;
+      observation.phase = next;
+      observation.sealed = terminal.has(next);
+      if (observation.sealed &&
+          (next === "completed" ? !observation.endSeen : this.text.length > 0)) {
         observation.incomplete = true;
       }
     }
@@ -189,7 +202,8 @@ export class LocalChatPresentation {
     const detail = details.join(" ");
     if (this.detail.textContent !== detail) this.detail.textContent = detail;
     this.response.hidden = this.text.length === 0;
-    this.stop.textContent = copy.stop;
+    this.response.setAttribute("aria-label", copy.response);
+    if (this.stop.textContent !== copy.stop) this.stop.textContent = copy.stop;
     this.stop.hidden = !observation;
     this.stop.disabled = !this.canStop(observation);
   }

@@ -279,7 +279,12 @@ def probe_shortlist(page, url, output):
 def probe_chat(page, url, output):
     """Read-only production view plus an explicitly isolated synthetic view."""
     page.goto(url)
+    page.evaluate("localStorage.removeItem('autoference.ui-language.v1')")
+    page.reload()
     expect(page.locator("#guide-goal-state")).to_have_text("No saved preferences yet.")
+    expect(page.locator("#guide-device-state")).to_have_text(
+        "Partial device information available; not a safety check.")
+    assert set(page.evaluate("window.__fixture.calls")) == READ_ONLY
     open_panel(page, "Local AI", "#runtimes-title")
     expect(page.locator("[data-chat-status]")).to_have_text("Local chat is not available in this build.")
     expect(page.locator("[data-chat-stop]")).to_be_disabled()
@@ -323,6 +328,9 @@ def probe_chat(page, url, output):
     }""")
     expect(response).to_have_text("Hello <img src=x onerror=alert(1)> 🌱")
     expect(response.locator("img")).to_have_count(0)
+    expect(page.get_by_role("region", name="Local response")).to_be_visible()
+    response.focus()
+    expect(response).to_be_focused()
     capture(page, output, "chat-stream-fixture-en")
     page.evaluate("""() => {
       const f = window.__chatTest;
@@ -344,8 +352,17 @@ def probe_chat(page, url, output):
       f.current.phase("draining_cancel");
     }""")
     expect(status).to_have_text("Stopping — waiting for native cleanup.")
+    page.evaluate("""() => {
+      const current = window.__chatTest.current;
+      current.phase("running");
+      current.phase("draining_complete");
+      current.event({kind:"chunk",content:"late"});
+    }""")
+    expect(status).to_have_text("Stopping — waiting for native cleanup.")
+    expect(response).to_have_text("Hello <img src=x onerror=alert(1)> 🌱")
     page.evaluate('window.__chatTest.current.phase("cancelled")')
     expect(status).to_have_text("Task cancelled.")
+    expect(detail).to_have_text("The displayed response may be incomplete.")
     page.evaluate("""() => {
       const f = window.__chatTest;
       const previous = f.current;
