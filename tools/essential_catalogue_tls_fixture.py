@@ -11,6 +11,9 @@ import threading
 ROOT = Path(__file__).resolve().parents[1]
 LIMIT = 256 * 1024
 BODY = json.dumps([{"id": "fixture/model", "private": False, "disabled": False}]).encode()
+REVISION = {"id": "fixture/model", "sha": "a" * 40, "private": False, "disabled": False, "gated": False,
+            "siblings": [{"rfilename": "model.gguf", "size": 5,
+                          "lfs": {"size": 5, "sha256": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"}}]}
 
 
 def openssl(*args, cwd):
@@ -42,6 +45,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
             encoding = "gzip"
         elif self.path in ("/large", "/chunked"):
             body = b"x" * (LIMIT + 1)
+        elif self.path == "/revision-valid":
+            body = json.dumps(REVISION).encode()
+        elif self.path == "/revision-mismatch":
+            body = json.dumps(dict(REVISION, sha="b" * 40)).encode()
+        elif self.path == "/revision-large":
+            body = b"x" * (1024 * 1024 + 1)
         elif self.path != "/valid":
             self.send_error(404)
             return
