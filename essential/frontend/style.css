@@ -66,3 +66,9 @@ label { display: flex; flex-wrap: wrap; align-items: center; justify-content: sp
   dd { padding-top: .2rem; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
+
+#requirements-form label { align-items: flex-start; }
+#requirements-form select { width: min(100%, 22rem); }
+#save-needs { margin-block-start: 1.5rem; }
+.gpu-card { background: var(--surface); padding: 1rem; border: 1px solid var(--border); border-radius: .5rem; margin-block: .6rem; overflow-wrap: anywhere; }
+.gpu-card p { margin: .4rem 0 0; }

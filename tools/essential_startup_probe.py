@@ -42,7 +42,8 @@ def main():
                     data = os.pread(log.fileno(), 1024 * 1024, 0)
                     if process.poll() is not None:
                         raise RuntimeError("Essential exited before native IPC")
-                    if b"essential-runtime-ipc:desktop_path_only" in data and b"essential-knowledge-ipc:stored_unverified" in data:
+                    if (b"essential-runtime-ipc:desktop_path_only" in data and b"essential-knowledge-ipc:stored_unverified" in data
+                            and b"essential-hardware-ipc:desktop_native_partial" in data):
                         break
                     time.sleep(.1)
                 else:
