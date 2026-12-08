@@ -262,7 +262,7 @@ impl JournaledQuarantine {
         self.verify_database(&database)?;
         session.mark_verified(spec.bytes,&spec.expected_sha256)?;
         self.verify_database(&database)?;
-        Ok(StagedArtifact { file:stage.file,spec })
+        Ok(StagedArtifact { file:stage.file,spec,plan_sha256:stage.ticket.plan_sha256 })
     }
 }
 
