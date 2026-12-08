@@ -360,3 +360,6 @@ mod tests{
         assert_eq!(analyze("x","bad","{}",&[],Execution::Hybrid,Instant::now()).state,"learning_deadline");
     }
 }
+
+/// Explicit compatible local evidence projection; no execution authority.
+pub mod compatible;
