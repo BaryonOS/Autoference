@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-08",
+  "task": "H05.1",
+  "source_commit": "246e69addf270e7eed7caf953b7d136e52df7f5d",
+  "status": "in_progress",
+  "summary": "Initial custom endpoint slice #58 merged at 62a01a5c833b332274c7b0815c1f83184a60c696 after successful exact-head and merge-group verification. Continuation observes explicitly approved already-open model directory/runtime file handles; bounded direct Linux GGUF entries, no child opening/links/recursion, mode-bit hints and expiring in-memory observations. Four fixture tests authored. Native picker/acquisition, supported nested-root handling, UI integration and continuation CI/queue remain pending; no verified installation, execution, physical or production claim.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/58",
+    "https://github.com/BaryonOS/Autoference/commit/62a01a5c833b332274c7b0815c1f83184a60c696",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48165040748",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48165040950",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48165040922",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48165989647",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48165989839",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48165990086",
+    "https://github.com/BaryonOS/Autoference/blob/246e69addf270e7eed7caf953b7d136e52df7f5d/native/core/src/discovery/custom.rs"
+  ]
+}

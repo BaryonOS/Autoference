@@ -2,7 +2,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-const MAX_ENTRIES: usize = 2048;
+pub(crate) const MAX_ENTRIES: usize = 2048;
 const MAX_DEPTH: usize = 8;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CacheHint {
