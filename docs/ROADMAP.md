@@ -62,7 +62,7 @@ Ownership: Portable contract boundaries, shared schemas, integration policy and 
 - Accept when: Actual protected integration has successful native, software and CodeQL merge-group checks; this does not establish automatic enqueue or comprehensive security coverage.
 - Evidence: https://github.com/BaryonOS/Autoference/pull/30 https://github.com/BaryonOS/Autoference/actions/runs/48153249370 https://github.com/BaryonOS/Autoference/actions/runs/48153249520 https://github.com/BaryonOS/Autoference/actions/runs/48153249603
 
-### F04 — Parallel delivery and reproducible integration (1 points; open)
+### F04 — Parallel delivery and reproducible integration (1 points; accepted)
 
 #### F04.1 — Acceptance register and specialist coordination
 
@@ -73,15 +73,17 @@ Ownership: Portable contract boundaries, shared schemas, integration policy and 
 
 #### F04.2 — Remove CI policy drift
 
-- State: ready; mode: code; wave: 1; prerequisites: F03.1.
+- State: done; mode: code; wave: 1; prerequisites: F03.1.
 - Deliver: Reconcile packaging and collective path filters with automatic merge admission, including renamed files; maintain one authoritative policy or consistency tests.
 - Accept when: Tests catch workflow/controller filter and required-job divergence; actual current-head and merge-group checks still enforce protection.
+- Evidence: https://github.com/BaryonOS/Autoference/pull/51 https://github.com/BaryonOS/Autoference/commit/f687843888b2d4648276c1a510179a6aba9a59d8 https://github.com/BaryonOS/Autoference/actions/runs/48163611640 https://github.com/BaryonOS/Autoference/actions/runs/48163611543 https://github.com/BaryonOS/Autoference/actions/runs/48163611533 https://github.com/BaryonOS/Autoference/actions/runs/48163611546 https://github.com/BaryonOS/Autoference/actions/runs/48163611452 https://github.com/BaryonOS/Autoference/actions/runs/48165202915 https://github.com/BaryonOS/Autoference/actions/runs/48165202928 https://github.com/BaryonOS/Autoference/actions/runs/48165202920
 
 #### F04.3 — Repository integration and recovery workflow
 
-- State: waiting; mode: review; wave: 2; prerequisites: F04.1, F04.2.
+- State: done; mode: review; wave: 2; prerequisites: F04.1, F04.2.
 - Deliver: Document and test exact-head checks, queue holds, retries, conflict handling and trusted-main queue-token scope; review dual Rust lockfile and contract generation options without sacrificing portability.
 - Accept when: Authorized dry run and one real protected enqueue with downstream checks; demonstrate no bypass and no duplicate controller; record remaining manual gates.
+- Evidence: https://github.com/BaryonOS/Autoference/pull/72 https://github.com/BaryonOS/Autoference/commit/3c4097e55d5e9b5301bc1879b92e6049823ee79c https://github.com/BaryonOS/Autoference/actions/runs/48167257743 https://github.com/BaryonOS/Autoference/actions/runs/48167257739 https://github.com/BaryonOS/Autoference/actions/runs/48167258021 https://github.com/BaryonOS/Autoference/actions/runs/48169525897 https://github.com/BaryonOS/Autoference/pull/51 https://github.com/BaryonOS/Autoference/actions/runs/48165202915 https://github.com/BaryonOS/Autoference/actions/runs/48165202928 https://github.com/BaryonOS/Autoference/actions/runs/48165202920 https://github.com/BaryonOS/Autoference/pull/86 https://github.com/BaryonOS/Autoference/commit/06e9bb3aa56f60947c30d8d192ea51c184aacc64 https://github.com/BaryonOS/Autoference/actions/runs/48170858772 https://github.com/BaryonOS/Autoference/actions/runs/48170858721 https://github.com/BaryonOS/Autoference/actions/runs/48170858768 https://github.com/BaryonOS/Autoference/actions/runs/48172114386 https://github.com/BaryonOS/Autoference/actions/runs/48172114312 https://github.com/BaryonOS/Autoference/actions/runs/48172114621 https://github.com/BaryonOS/Autoference/blob/06e9bb3aa56f60947c30d8d192ea51c184aacc64/docs/progress/assessments/2026-12-08-F04.3-live-dry-run-and-integration.json
 
 ## H — Hardware and resource characterization (10 points)
 

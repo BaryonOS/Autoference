@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-08",
+  "task": "C03.1",
+  "source_commit": "4219af4db130222be15d75112047614cb745948f",
+  "status": "in_progress",
+  "summary": "Independent prospective archive naming fixture slice; C02.1 remains open. Reuses immutable conditional writes and digest verification in a separate local Workerd fixture bucket. No actual runtime result yet, production authority, or completion claimed.",
+  "evidence": [
+    "collective/cloudflare/empirical/archive-reference.mjs",
+    "collective/cloudflare/closed/workerd.test.mjs",
+    "docs/development/collective-storage-handover.md"
+  ]
+}

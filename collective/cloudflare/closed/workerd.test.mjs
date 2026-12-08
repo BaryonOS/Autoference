@@ -7,7 +7,8 @@ import {join} from "node:path";
 import {fileURLToPath} from "node:url";
 import {fixtures,token,sha} from "./contracts.mjs";
 import {Ledger} from "./ledger.mjs";
-import {Orchestrator,advance,putImmutable} from "./orchestrator.mjs";
+import {Orchestrator,advance,putImmutable,readArtifact} from "./orchestrator.mjs";
+import {archiveObjectKey} from "../empirical/archive-reference.mjs";
 import {LocalExecutor,LocalEvaluator,FixtureSigner} from "./test_ports.mjs";
 import {FixtureClient} from "./client.mjs";
 import {verifierFromSpki} from "./signature.mjs";
@@ -24,7 +25,7 @@ test("local workerd bindings: real Worker HTTP, D1 batch, Queue consumption, R2 
   const options={modulesRoot,modules:moduleNames.map(name=>({type:"ESModule",path:join(modulesRoot,name)})),
     compatibilityDate:"2026-07-30",cf:false,host:"127.0.0.1",
     bindings:{RESEARCH_COLLECTION_ENABLED:"false",STAGING_MODE:"fixture-only",STAGING_CREDENTIAL:credential,STAGING_VERIFY_KEY:spki},
-    d1Databases:{RESEARCH_DB:"autoference-fixture-d1"},r2Buckets:{RESEARCH_ARCHIVE:"autoference-fixture-r2"},
+    d1Databases:{RESEARCH_DB:"autoference-fixture-d1"},r2Buckets:{RESEARCH_ARCHIVE:"autoference-fixture-r2",PRODUCTION_ROLE_FIXTURE_ARCHIVE:"autoference-production-role-fixture-r2"},
     queueProducers:{RESEARCH_QUEUE:{queueName:"autoference-fixture-queue"}},
     queueConsumers:{"autoference-fixture-queue":{maxBatchSize:32,maxBatchTimeout:1,maxRetries:2}},
     resourcePersistencePath:join(dir,"state")};
@@ -37,6 +38,33 @@ test("local workerd bindings: real Worker HTTP, D1 batch, Queue consumption, R2 
   const sql=readFileSync(new URL("./schema.sql",import.meta.url),"utf8").replace(/^--.*$/gm,"").split(";").map(x=>x.trim()).filter(Boolean);
   await db.batch(sql.map(x=>db.prepare(x)));
   const archive=await mf.getR2Bucket("RESEARCH_ARCHIVE"),queue=await mf.getQueueProducer("RESEARCH_QUEUE");
+  await t.test("prospective archive naming: isolated local R2, immutable bytes and domain separation", async ()=>{
+    const isolated=await mf.getR2Bucket("PRODUCTION_ROLE_FIXTURE_ARCHIVE");
+    const body=JSON.stringify({source:"generated_fixture",production_eligible:false,label:"archive-fixture"});
+    const digest=await sha(body);
+    const key=archiveObjectKey("evidence",digest);
+    assert.equal(key,"empirical-v1/evidence/"+digest);
+    const keys=["evidence","dataset","model","manifest"].map(kind=>archiveObjectKey(kind,digest));
+    assert.equal(new Set(keys).size,4);
+    for(const kind of ["../evidence","__proto__","Evidence","evidence/extra",null]) {
+      assert.throws(()=>archiveObjectKey(kind,digest));
+    }
+    for(const invalid of ["../"+digest,digest.toUpperCase(),digest.slice(1),digest+"\n",null]) {
+      assert.throws(()=>archiveObjectKey("evidence",invalid));
+    }
+    // Concurrent identical writes may race but must resolve to identical bytes.
+    await Promise.all([putImmutable(isolated,key,body),putImmutable(isolated,key,body)]);
+    assert.equal(await readArtifact(isolated,key,digest),body);
+    await assert.rejects(putImmutable(isolated,key,"different"),{code:"archive_collision"});
+    assert.equal(await readArtifact(isolated,key,digest),body);
+    assert.equal(await archive.get(key),null);
+    assert.equal(await isolated.get(keys[1]),null);
+    const corruptKey=keys[2];
+    await isolated.put(corruptKey,"corrupt fixture");
+    await assert.rejects(readArtifact(isolated,corruptKey,digest),{code:"artifact_integrity_failure"});
+    await assert.rejects(putImmutable(isolated,keys[3],"oversized",4),{code:"archive_budget"});
+    assert.equal(await isolated.get(keys[3]),null);
+  });
   const ledger=new Ledger(db),executor=new LocalExecutor(dir),evaluator=new LocalEvaluator(executor);
   const orchestrator=new Orchestrator(ledger,archive,executor,evaluator,signer),clock=()=>Math.floor(Date.now()/1000);
   async function http(path,body,auth=true){

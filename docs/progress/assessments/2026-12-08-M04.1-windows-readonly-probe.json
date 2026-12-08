@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-08",
+  "task": "M04.1",
+  "source_commit": "d1ec69080d9ef6881e1bba0ca4be854d8ba599a1",
+  "status": "in_progress",
+  "summary": "Independent Windows read-only path and sharing probe: literal drive path chain, no-follow reparse refusal, retained ancestor handles and exclusive existing-stage observation. Five Windows-only source regression tests; actual CI pending. No write, ACL/owner, link count, volume identity or journal admission proof. #82 shared-lock coordination before reviewed platform helper.",
+  "evidence": [
+    "native/models/src/model_staging/windows_probe.rs",
+    "docs/architecture/essential-windows-quarantine-probe.md",
+    "https://github.com/BaryonOS/Autoference/pull/52",
+    "https://github.com/BaryonOS/Autoference/pull/82"
+  ]
+}

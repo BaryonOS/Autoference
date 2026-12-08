@@ -29,6 +29,32 @@ impl<T> FreshHint<T> {
     }
 }
 
+/// A single in-memory file/directory hint slot. Replacing a selection, including
+/// a failed inspection, cannot retain a previous successful observation.
+pub struct FreshHintSlot<T> {
+    observation: Option<FreshHint<T>>,
+}
+
+impl<T> Default for FreshHintSlot<T> {
+    fn default() -> Self { Self { observation: None } }
+}
+
+impl<T> FreshHintSlot<T> {
+    pub fn replace(&mut self, result: Result<FreshHint<T>, SelectionError>) -> Result<(), SelectionError> {
+        self.observation = None;
+        self.observation = Some(result?);
+        Ok(())
+    }
+
+    pub fn current(&self) -> Option<&T> {
+        self.observation.as_ref()?.current()
+    }
+
+    pub fn invalidate(&mut self) {
+        self.observation = None;
+    }
+}
+
 /// A trusted native caller must obtain a fresh affirmative decision and acquire
 /// the exact approved directory handle without escaping the selection boundary.
 /// The observer never accepts a path or opens child entries.
@@ -207,6 +233,18 @@ mod tests {
         let observation = FreshHint { started, hint: 7 };
         assert_eq!(observation.current_at(started), Some(&7));
         assert_eq!(observation.current_at(started + MAX_AGE), None);
+    }
+
+    #[test]
+    fn failed_replacement_and_selection_change_never_reuse_old_success() {
+        let mut slot = FreshHintSlot::default();
+        slot.replace(Ok(FreshHint { started: Instant::now(), hint: 7 })).unwrap();
+        assert_eq!(slot.current(), Some(&7));
+        assert_eq!(slot.replace(Err(SelectionError::Unavailable)), Err(SelectionError::Unavailable));
+        assert_eq!(slot.current(), None);
+        slot.replace(Ok(FreshHint { started: Instant::now(), hint: 8 })).unwrap();
+        slot.invalidate();
+        assert_eq!(slot.current(), None);
     }
 
     #[cfg(target_os = "linux")]

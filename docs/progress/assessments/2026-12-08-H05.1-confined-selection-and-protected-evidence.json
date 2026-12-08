@@ -1,0 +1,19 @@
+{
+  "date": "2026-12-08",
+  "task": "H05.1",
+  "source_commit": "35b4cff477da207085883954ccf35342f5d42403",
+  "status": "in_progress",
+  "summary": "Initial handle-discovery continuation #80 merged at bdc2cd31b89dc87418aba4c2569463e9693dc0e9 after successful exact-head and merge-group workflows. New source provides bounded Linux openat2 metadata-only descendant selection beneath an already authorized native local directory anchor and a stale-hint replacement slot; six regression fixtures authored. Existing Rustix dependency reused, no lock edits. Native picker/anchor acquisition, nested traversal, UI integration and current exact-head CI/merge pending; no installation integrity, physical locality or formal acceptance claim.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/80",
+    "https://github.com/BaryonOS/Autoference/commit/bdc2cd31b89dc87418aba4c2569463e9693dc0e9",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48170812934",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48170812783",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48170812686",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48172275788",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48172275390",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48172275646",
+    "https://github.com/BaryonOS/Autoference/blob/35b4cff477da207085883954ccf35342f5d42403/native/models/src/custom_discovery/selected_path.rs",
+    "https://github.com/BaryonOS/Autoference/blob/35b4cff477da207085883954ccf35342f5d42403/native/core/src/discovery/custom.rs"
+  ]
+}
