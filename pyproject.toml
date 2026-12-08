@@ -13,7 +13,7 @@ dependencies = []
 
 [project.optional-dependencies]
 optimizer = ["optuna==5.1.0"]
-dashboard = ["rich>=13.9,<15"]
+dashboard = ["rich>=13.9,<16"]
 verification = ["jsonschema==4.26.0", "PyYAML==6.0.4"]
 
 [project.urls]

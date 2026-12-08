@@ -7,6 +7,7 @@ use std::fmt::Write;
 
 mod projection;
 pub mod qualification;
+pub mod file_identity;
 pub mod collective_fixture;
 pub use projection::project_configuration;
 
