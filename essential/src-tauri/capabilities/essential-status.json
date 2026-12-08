@@ -11,6 +11,7 @@
     "allow-hardware-inventory",
     "allow-model-cache-inventory",
     "allow-load-requirements",
-    "allow-save-requirements"
+    "allow-save-requirements",
+    "allow-inspect-local-models"
   ]
 }
