@@ -33,6 +33,7 @@ name = "autoference-models"
 version = "0.1.0"
 dependencies = [
  "autoference-storage",
+ "autoference-windows-fs",
  "reqwest",
  "rustix",
  "serde_json",
@@ -46,6 +47,13 @@ version = "0.1.0"
 dependencies = [
  "autoference-core",
  "rusqlite",
+]
+
+[[package]]
+name = "autoference-windows-fs"
+version = "0.1.0"
+dependencies = [
+ "windows-sys",
 ]
 
 [[package]]
