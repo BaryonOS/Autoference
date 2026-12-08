@@ -84,6 +84,8 @@ Potential future OS domains include scheduling, memory allocation/locality, IPC 
 
 AI inference results are evidence about the tested inference domain, not proof of optimal kernel, driver, scheduler, IPC, storage or UI policy. Each OS domain requires its own compatible measurements, objective, safety rules, applicability validation and promotion gates. The BaryonOS module remains a proposed integration, not implemented OS behavior or an authorization to change another repository.
 
+[ADR-003](adr-003-autonomous-workload-research.md) and [AW-P1](../../research/protocols/autonomous-workload-v1.md) specify autonomous generated workload research, domain-specific measurement and transition-policy validation as the path toward this future integration. The research engine must not record actual user behavior. Real measurements of generated tasks and simulated result fixtures remain distinct.
+
 ## 7. Development and verification gates
 
 P0 foundation: versioned knowledge-store contract, normalized context and canonical exploration identities, transactional results/incumbent persistence, idempotence, local lookup and fallback, quality/provenance eligibility, and privacy boundaries. Build and test a local/offline reference implementation now; no network dependency for existing private operation.
