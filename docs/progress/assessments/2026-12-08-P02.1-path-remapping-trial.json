@@ -1,0 +1,23 @@
+{
+  "date": "2026-12-08",
+  "task": "P02.1",
+  "source_commit": "c15e3db16126611bc07d5b7dfaa0ad7e154e9b83",
+  "status": "in_progress",
+  "summary": "Protected integration of #102 and #112 verified: all three group workflows succeeded for each and 7/7 and 4/4 changed blobs matched integrated source. Prospective Linux compiler path-remapping trial connected to repeat-build workflow and bound path-count evidence to original executable digests; seven updated local Python tests and CLI guard passed. Exact-head package/native/security CI pending; no actual remapping effectiveness, causal or release acceptance claim.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/102",
+    "https://github.com/BaryonOS/Autoference/pull/112",
+    "https://github.com/BaryonOS/Autoference/commit/c15e3db16126611bc07d5b7dfaa0ad7e154e9b83",
+    "https://github.com/BaryonOS/Autoference/commit/841afeaa6e43fee70d6bd247cef4fcb31e37745a",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48179467880",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48179467870",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48179467928",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48179156650",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48179156621",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48179156634",
+    ".github/workflows/essential-package-verify.yml",
+    "tools/essential_rebuild_paths.py",
+    "tests/test_essential_rebuild_paths.py",
+    "docs/development/platform-build-path-handover.md"
+  ]
+}
