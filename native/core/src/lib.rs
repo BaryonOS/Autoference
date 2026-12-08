@@ -107,6 +107,9 @@ impl NativeStatus {
 // Read-only runtime planning; no execution authority.
 pub mod runtime;
 
+/// Local task lifecycle bookkeeping, never OS scheduling or execution authority.
+pub mod task_controller;
+
 #[cfg(test)]
 mod tests {
     use super::*;
