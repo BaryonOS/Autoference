@@ -1,0 +1,88 @@
+"""Network-free refusal and coverage tests for the CI advisory scan wrapper."""
+
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+from unittest.mock import Mock
+
+from tools import dependency_audit as audit
+
+
+class DependencyAuditTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        for name in audit.LOCKFILES:
+            path = self.root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("fixture", encoding="utf-8")
+
+    def test_explicit_sources_and_no_suppressions(self):
+        scanned = []
+
+        def run(args, **kwargs):
+            if args[1:4] == ["-m", "pip", "list"]:
+                self.assertIn("--exclude", args)
+                name = "pytest" if args[0] == "/env1/python" else "rich"
+                return subprocess.CompletedProcess(args, 0, stdout=f"{name}==8.1.0\n")
+            config = Path(args[3].removeprefix("--config="))
+            lock = Path(args[4].removeprefix("--lockfile="))
+            self.assertEqual(config.read_text(encoding="utf-8"),
+                             "# No advisory or package suppression.\n")
+            self.assertEqual(kwargs["timeout"], 60)
+            self.assertEqual(args[1:3], ["scan", "source"])
+            if lock.name == "requirements.txt":
+                scanned.append(lock.read_text(encoding="utf-8").strip())
+            else:
+                scanned.append(str(lock.relative_to(self.root)))
+            return subprocess.CompletedProcess(args, 0)
+
+        self.assertEqual(audit.audit(self.root, "/scanner",
+                                     ["/env1/python", "/env2/python"], run), 0)
+        self.assertEqual(scanned, [*audit.LOCKFILES, "pytest==8.1.0", "rich==8.1.0"])
+
+    def test_scanner_failure_or_timeout_is_not_success(self):
+        for failure in (1, 127, 128, subprocess.TimeoutExpired("scanner", 60), OSError()):
+            with self.subTest(failure=failure):
+                run = Mock(side_effect=[subprocess.CompletedProcess([], 0, stdout="pkg==1\n"),
+                    failure if isinstance(failure, BaseException) else subprocess.CompletedProcess([], failure),
+                    *[subprocess.CompletedProcess([], 0) for _ in range(4)]])
+                self.assertEqual(audit.audit(self.root, "/scanner", ["/python"], run), 1)
+                self.assertEqual(run.call_count, 6)
+
+    def test_missing_or_symlink_lock_refuses_before_subprocess(self):
+        lock = self.root / audit.LOCKFILES[0]
+        lock.unlink()
+        run = Mock()
+        with self.assertRaises(ValueError):
+            audit.audit(self.root, "/scanner", ["/python"], run)
+        lock.symlink_to(self.root / audit.LOCKFILES[1])
+        with self.assertRaises(ValueError):
+            audit.audit(self.root, "/scanner", ["/python"], run)
+        run.assert_not_called()
+
+    def test_empty_or_private_python_inventory_refuses_before_scan(self):
+        for output in ("", "pkg @ file:///private/path\n", "pkg==https://example.invalid\n"):
+            with self.subTest(output=output):
+                run = Mock(return_value=subprocess.CompletedProcess([], 0, stdout=output))
+                with self.assertRaises(ValueError):
+                    audit.audit(self.root, "/scanner", ["/python"], run)
+                run.assert_called_once()
+
+    def test_missing_python_environment_refuses(self):
+        run = Mock()
+        with self.assertRaises(ValueError):
+            audit.audit(self.root, "/scanner", [], run)
+        run.assert_not_called()
+
+    def test_tracked_lockfiles_have_explicit_coverage(self):
+        tracked = subprocess.check_output(["git", "ls-files", "-z"], cwd=audit.ROOT)
+        paths = {p.decode() for p in tracked.split(b"\0") if p
+                 and Path(p.decode()).name in {"Cargo.lock", "package-lock.json"}}
+        self.assertEqual(paths, set(audit.LOCKFILES))
+
+
+if __name__ == "__main__":
+    unittest.main()
