@@ -262,6 +262,9 @@ pub enum PlanError {
     ExistingProtocol,
 }
 
+/// Prospective applicability and controlled study planning only.
+pub mod study;
+
 /// A structurally checked plan. It conveys no authorization or admission.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ValidatedScenario(Scenario);
