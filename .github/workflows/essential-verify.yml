@@ -8,6 +8,27 @@ on:
 permissions:
   contents: read
 jobs:
+  # Draft-only runner lock resolution. Remove before merge.
+  resolve-locks:
+    if: github.event_name == 'pull_request' && github.head_ref == 'essential/a2-scientific-contracts'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Resolve native contracts lock
+        run: |
+          cargo generate-lockfile --manifest-path native/Cargo.toml
+          python3 - <<'PY'
+          import base64, pathlib
+          name='native/Cargo.lock'
+          encoded=base64.b64encode(pathlib.Path(name).read_bytes()).decode('ascii')
+          print('LOCK_BEGIN '+name)
+          for i in range(0,len(encoded),1000):
+              print('LOCK_CHUNK '+encoded[i:i+1000])
+          print('LOCK_END '+name)
+          PY
   native:
     strategy:
       fail-fast: false
@@ -21,6 +42,8 @@ jobs:
           persist-credentials: false
       - name: Toolchain identity
         run: rustc --version --verbose
+      - name: Resolve native contracts lock (draft only)
+        run: cargo generate-lockfile --manifest-path native/Cargo.toml
       - name: Portable core and storage tests
         run: cargo test --locked --manifest-path native/Cargo.toml
       - name: Compile locked TypeScript presentation
@@ -30,6 +53,12 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
           npm run build
           node --check frontend/app.js
+      - name: Python-generated native scientific identity vectors
+        if: runner.os == 'Linux'
+        run: |
+          export AUTOFERENCE_IDENTITY_VECTORS="$RUNNER_TEMP/essential-identity-vectors.json"
+          python3 tools/essential_identity_vectors.py "$AUTOFERENCE_IDENTITY_VECTORS"
+          cargo test --locked --manifest-path native/Cargo.toml -p autoference-contracts matches_python_contract_vectors -- --ignored
       - name: Linux WebView build and smoke dependencies
         if: runner.os == 'Linux'
         run: |
