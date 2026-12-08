@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-08",
+  "task": "W07.1",
+  "source_commit": "d4761c1f77fea05951c3da7ef3d8562d770f5f9f",
+  "status": "in_progress",
+  "summary": "Independent prospective controlled study-design slice based on merged W01.1. Typed relevance and requirements, deterministic bounded full-factorial blocks/repeats, checked declared costs and comparison scope. Four source-level Rust tests supplied; exact-head CI pending, no physical experiments, actual control, causal claim, formal acceptance or score change. W04.1 fixture #78 now merged; canonical comparison identity and O/F integration remain outstanding.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/d4761c1f77fea05951c3da7ef3d8562d770f5f9f/native/core/src/workload/study.rs",
+    "https://github.com/BaryonOS/Autoference/blob/d4761c1f77fea05951c3da7ef3d8562d770f5f9f/docs/architecture/controlled-study-design-v1.md",
+    "https://github.com/BaryonOS/Autoference/pull/65",
+    "https://github.com/BaryonOS/Autoference/pull/78"
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-08",
+  "task": "H02.1",
+  "source_commit": "e08fb21ab748cd993a8a324e35e9569e58a90ef8",
+  "status": "in_progress",
+  "summary": "Continuation #71 merged through the protected merge queue at the source commit; original PR head passed all three workflows and the exact merge-group integration passed software/research, Linux/macOS/Windows native and CodeQL workflows (ten reported check runs successful). Main ancestry and topology source verified. No physical topology attestation or approved collective export; task not accepted, no score change.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/71",
+    "https://github.com/BaryonOS/Autoference/commit/e08fb21ab748cd993a8a324e35e9569e58a90ef8",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48167254656",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48167254674",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48167254565",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48168678247",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48168677881",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48168678001",
+    "https://github.com/BaryonOS/Autoference/blob/e08fb21ab748cd993a8a324e35e9569e58a90ef8/native/core/src/hardware/topology/features.rs"
+  ]
+}
