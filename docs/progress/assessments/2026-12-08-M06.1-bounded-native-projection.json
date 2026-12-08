@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-08",
+  "task": "M06.1",
+  "source_commit": "f6f4024dc214ba50c8594b564cbe13417bf23051",
+  "status": "in_progress",
+  "summary": "Defensive shortlist projection reuses existing bounded catalogue validators for directly constructed native hints, normalizes valid declarations and refuses malformed/oversize optional fields and false revision syntax. Two source regression tests; actual CI pending. No new authority, qualification or formal acceptance change.",
+  "evidence": [
+    "native/models/src/catalogue.rs",
+    "native/models/src/shortlist.rs",
+    "docs/architecture/essential-model-shortlist.md",
+    "https://github.com/BaryonOS/Autoference/pull/54"
+  ]
+}
