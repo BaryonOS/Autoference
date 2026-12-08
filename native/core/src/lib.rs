@@ -1,6 +1,8 @@
 //! Portable application boundary with no execution or transmission authority.
 #![forbid(unsafe_code)]
 
+pub mod discovery;
+
 use std::thread::available_parallelism;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
