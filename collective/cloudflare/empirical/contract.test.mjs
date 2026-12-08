@@ -1,0 +1,91 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { validate, identity } from "./contract.mjs";
+
+const data = JSON.parse(await readFile(new URL("./vectors.json", import.meta.url), "utf8"));
+const cpu = () => structuredClone(data.vectors[0].record);
+const ai = () => structuredClone(data.vectors[1].record);
+const rejects = (make, mutations) => {
+  for (const change of mutations) {
+    const row = make();
+    change(row);
+    assert.throws(() => validate(row));
+  }
+};
+
+test("offline empirical-format canonical vectors; fabricated test records only", async () => {
+  assert.equal(data.synthetic_contract_vectors_only, true);
+  for (const vector of data.vectors) {
+    assert.deepEqual(await identity(vector.record), vector.expected);
+    assert.deepEqual(await identity(JSON.parse(JSON.stringify(vector.record))), vector.expected);
+  }
+  const reordered = Object.fromEntries(Object.entries(cpu()).reverse());
+  assert.deepEqual(await identity(reordered), data.vectors[0].expected);
+});
+
+test("context and cell identity distinguish parameters and declared workloads, not attempts", async () => {
+  const initial = await identity(cpu());
+  const repeat = cpu();
+  Object.assign(repeat.attempt, {purpose: "confirmatory", ordinal: 1});
+  const repeated = await identity(repeat);
+  assert.equal(repeated.context, initial.context);
+  assert.equal(repeated.cell, initial.cell);
+  assert.notEqual(repeated.record, initial.record);
+  const changed = cpu();
+  changed.parameters.workers = 8;
+  const other = await identity(changed);
+  assert.equal(other.context, initial.context);
+  assert.notEqual(other.cell, initial.cell);
+  changed.context.workload.scenario_sha256 = "9".repeat(64);
+  assert.notEqual((await identity(changed)).context, initial.context);
+});
+
+test("negative, aborted and unknown outcomes never become zero performance", async () => {
+  for (const [status, reason, safety, quality] of [
+    ["failed", "execution_error", "unknown", "unknown"],
+    ["aborted", "safety_stop", "failed", "unknown"],
+    ["rejected", "resource_refusal", "unknown", "unknown"],
+    ["unknown", "not_run", "unknown", "unknown"],
+  ]) {
+    const row = ai();
+    Object.assign(row.attempt, {status, reason, safety, quality, metric: null, occupancy: null});
+    if (status === "unknown") row.attempt.evidence_sha256 = null;
+    assert.equal(validate(row).attempt.status, status);
+    assert.equal((await identity(row)).cell, data.vectors[1].expected.cell);
+    row.attempt.metric = {unit: "tokens_per_second_milli", value: 0, samples: 1, uncertainty: null};
+    assert.throws(() => validate(row));
+  }
+  const negative = cpu();
+  Object.assign(negative.attempt, {status: "unqualified", reason: "quality_failed", quality: "failed"});
+  assert.equal(validate(negative).attempt.status, "unqualified");
+  const screened = cpu();
+  Object.assign(screened.attempt, {status: "screened", quality: "unknown"});
+  assert.equal(validate(screened).attempt.status, "screened");
+});
+
+test("strict nested allowlist refuses fixture/predecessor, identifiers and unsupported shapes", () => {
+  rejects(cpu, [
+    r => {r.source = "generated_fixture";}, r => {r.source = "predecessor";},
+    r => {r.schema = "collective-hosted-fixture-v1";},
+    r => {r.context.hardware.serial = "test";}, r => {r.context.device_id = "test";},
+    r => {r.context.workload.prompt = "test";}, r => {r.attempt.raw_log = "test";},
+    r => {r.context.environment.hostname = "test";}, r => {r.parameters.command = "test";},
+    r => {r.context.hardware.cores = 999999;}, r => {r.parameters.workers = true;},
+    r => {r.context.inference = {};}, r => {r.context.domain = "arbitrary";},
+    r => {r.attempt.purpose = "confirmatory";}, r => {r.attempt.ordinal = 1;},
+    r => {r.attempt.quality = "unknown";}, r => {r.attempt.safety = "failed";},
+    r => {r.attempt.status = "__proto__";}, r => {r.attempt.evidence_sha256 = null;},
+    r => {r.attempt.metric.value = 0;}, r => {r.attempt.metric.value = 1.5;},
+    r => {r.attempt.metric.value = Number.MAX_SAFE_INTEGER + 1;},
+    r => {r.attempt.metric.unit = "tokens_per_second_milli";},
+  ]);
+  rejects(ai, [
+    r => {r.context.inference.context_capacity = 4096;},
+    r => {r.context.inference.prompt_tokens = 524288;},
+    r => {r.context.inference.public_model_sha256 = "/private/model";},
+    r => {r.attempt.occupancy.prompt_tokens = 1024;},
+    r => {r.parameters.gpu_layers = 0;}, r => {r.parameters.ubatch = 1024;},
+    r => {r.context.hardware.accelerator = "none"; r.context.hardware.vram_mib = 0;},
+  ]);
+});

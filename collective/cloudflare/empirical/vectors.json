@@ -1,0 +1,127 @@
+{
+  "synthetic_contract_vectors_only": true,
+  "vectors": [
+    {
+      "record": {
+        "schema": "collective-empirical-preview-v1",
+        "source": "autoference",
+        "context": {
+          "domain": "cpu-compute",
+          "hardware": {
+            "cpu_isa": "x86_64",
+            "cores": 8,
+            "threads": 16,
+            "memory_mib": 32768,
+            "accelerator": "none",
+            "vram_mib": 0
+          },
+          "environment": {
+            "platform": "linux",
+            "runtime": "owned-generated",
+            "build_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "compatibility_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          },
+          "workload": {
+            "scenario_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "protocol_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "objective": "throughput-max-v1"
+          },
+          "inference": null
+        },
+        "parameters": {
+          "workers": 4,
+          "working_set_kib": 8192
+        },
+        "attempt": {
+          "purpose": "exploration",
+          "ordinal": 0,
+          "status": "qualified",
+          "reason": null,
+          "safety": "passed",
+          "quality": "passed",
+          "metric": {
+            "unit": "operations_per_second_milli",
+            "value": 123456,
+            "samples": 3,
+            "uncertainty": null
+          },
+          "occupancy": null,
+          "release_commit": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "evidence_sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "expected": {
+        "context": "4f80c852bc725e567fc1916fccfbe1d8d72008c4854843e1ca69f1114a30ca45",
+        "cell": "a5b4ef23065445fc89c37959f53a2c55a6882c1ffa2620038ef9a9e60fee98fb",
+        "record": "d0021d5f83c2b2c9365afb47008f6f6cff640c6c5a4f59381fa92fcc277f0296"
+      }
+    },
+    {
+      "record": {
+        "schema": "collective-empirical-preview-v1",
+        "source": "autoference",
+        "context": {
+          "domain": "ai-inference",
+          "hardware": {
+            "cpu_isa": "x86_64",
+            "cores": 8,
+            "threads": 16,
+            "memory_mib": 32768,
+            "accelerator": "discrete-gpu",
+            "vram_mib": 16384
+          },
+          "environment": {
+            "platform": "linux",
+            "runtime": "llama-cpp",
+            "build_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "compatibility_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          },
+          "workload": {
+            "scenario_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "protocol_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "objective": "throughput-max-v1"
+          },
+          "inference": {
+            "public_model_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "context_capacity": 524288,
+            "prompt_tokens": 512,
+            "generated_tokens": 64,
+            "kv_precision": "q8_0"
+          }
+        },
+        "parameters": {
+          "threads": 8,
+          "batch": 512,
+          "ubatch": 128,
+          "gpu_layers": 20,
+          "kv_offload": true
+        },
+        "attempt": {
+          "purpose": "exploration",
+          "ordinal": 0,
+          "status": "qualified",
+          "reason": null,
+          "safety": "passed",
+          "quality": "passed",
+          "metric": {
+            "unit": "tokens_per_second_milli",
+            "value": 32123,
+            "samples": 3,
+            "uncertainty": 200
+          },
+          "occupancy": {
+            "prompt_tokens": 512,
+            "generated_tokens": 64
+          },
+          "release_commit": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "evidence_sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "expected": {
+        "context": "0e6ea45e8b0b7cd0185d18290dd51a40c78ed27e818595ce47c6edebf9c0141a",
+        "cell": "246f888989f9f9bfa4ef6771e5e2ed0915f685d4508a44aff9acc237a9e678de",
+        "record": "0d78a183babacf04d293fbc9b2526b53737634f143fe794640c48c8b3b15f1d8"
+      }
+    }
+  ]
+}

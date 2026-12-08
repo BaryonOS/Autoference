@@ -1,0 +1,127 @@
+// Offline C02.1 wire preview. Structural validation is not empirical admission.
+// Never import this into the deployed deny-all Worker or fixture ingestion path.
+import { exact, need, isDigest, canonical, sha } from "../closed/contracts.mjs";
+
+export const SCHEMA = "collective-empirical-preview-v1";
+const one = (value, choices) => choices.includes(value);
+const integer = (value, low, high) =>
+  Number.isSafeInteger(value) && value >= low && value <= high;
+const digestFields = (object, fields) => fields.every(k => isDigest(object[k]));
+const MAX_METRIC = Number.MAX_SAFE_INTEGER;
+const REASONS = Object.freeze({
+  unknown: ["not_run"],
+  failed: ["execution_error", "measurement_invalid", "cleanup_unverified"],
+  aborted: ["deadline", "safety_stop", "user_stop", "contaminated"],
+  rejected: ["unsupported", "resource_refusal", "protocol_mismatch"],
+  screened: [null],
+  unqualified: ["quality_failed"],
+  qualified: [null],
+});
+
+// Accept only parsed JSON values, not a request, raw log, or local manifest.
+// All strings are enums or declared public/minimized content references.
+// Admission must separately verify those references and privacy/lineage.
+export function validate(record) {
+  exact(record, ["schema", "source", "context", "parameters", "attempt"]);
+  need(record.schema === SCHEMA && record.source === "autoference",
+    "unsupported_source_or_schema");
+  const { context: c, parameters: p, attempt: a } = record;
+  exact(c, ["domain", "hardware", "environment", "workload", "inference"]);
+  need(one(c.domain, ["cpu-compute", "ai-inference"]), "unsupported_domain");
+  const h = c.hardware, e = c.environment, w = c.workload;
+  exact(h, ["cpu_isa", "cores", "threads", "memory_mib", "accelerator", "vram_mib"]);
+  need(one(h.cpu_isa, ["x86_64", "aarch64", "riscv64"])
+    && integer(h.cores, 1, 65536) && integer(h.threads, h.cores, 65536)
+    && integer(h.memory_mib, 1, 1073741824)
+    && one(h.accelerator, ["none", "integrated-gpu", "discrete-gpu"])
+    && integer(h.vram_mib, 0, 1073741824)
+    && (h.accelerator !== "none" || h.vram_mib === 0)
+    && (h.accelerator !== "discrete-gpu" || h.vram_mib > 0),
+    "invalid_capability");
+  exact(e, ["platform", "runtime", "build_sha256", "compatibility_sha256"]);
+  need(one(e.platform, ["linux", "windows", "macos", "baryonos"])
+    && digestFields(e, ["build_sha256", "compatibility_sha256"]), "invalid_environment");
+  exact(w, ["scenario_sha256", "protocol_sha256", "objective"]);
+  need(digestFields(w, ["scenario_sha256", "protocol_sha256"])
+    && w.objective === "throughput-max-v1", "invalid_workload");
+  const ai = c.domain === "ai-inference";
+  if (ai) {
+    const i = c.inference;
+    exact(i, ["public_model_sha256", "context_capacity", "prompt_tokens",
+      "generated_tokens", "kv_precision"]);
+    need(e.runtime === "llama-cpp" && isDigest(i.public_model_sha256)
+      && integer(i.context_capacity, 524288, 16777216)
+      && integer(i.prompt_tokens, 1, i.context_capacity)
+      && integer(i.generated_tokens, 1, i.context_capacity - i.prompt_tokens)
+      && one(i.kv_precision, ["q8_0", "f16"]), "invalid_inference_context");
+    exact(p, ["threads", "batch", "ubatch", "gpu_layers", "kv_offload"]);
+    need(integer(p.threads, 1, h.threads) && integer(p.batch, 1, i.context_capacity)
+      && integer(p.ubatch, 1, p.batch) && integer(p.gpu_layers, 0, 65536)
+      && typeof p.kv_offload === "boolean"
+      && (p.gpu_layers !== 0 || !p.kv_offload)
+      && (h.accelerator !== "none" || p.gpu_layers === 0),
+      "invalid_effective_parameters");
+  } else {
+    need(c.inference === null && e.runtime === "owned-generated", "inference_fields_forbidden");
+    exact(p, ["workers", "working_set_kib"]);
+    need(integer(p.workers, 1, h.threads)
+      && integer(p.working_set_kib, 1, h.memory_mib * 1024),
+      "invalid_effective_parameters");
+  }
+
+  exact(a, ["purpose", "ordinal", "status", "reason", "safety", "quality",
+    "metric", "occupancy", "release_commit", "evidence_sha256"]);
+  need(one(a.purpose, ["exploration", "reference", "confirmatory", "drift"])
+    && integer(a.ordinal, a.purpose === "exploration" ? 0 : 1,
+      a.purpose === "exploration" ? 0 : 65535), "invalid_replication");
+  need(typeof a.release_commit === "string" && /^[a-f0-9]{40}$/.test(a.release_commit),
+    "invalid_release");
+  need(typeof a.status === "string" && Object.hasOwn(REASONS, a.status)
+    && one(a.reason, REASONS[a.status]), "invalid_outcome");
+  need(one(a.safety, ["passed", "failed", "unknown"])
+    && one(a.quality, ["passed", "failed", "unknown"]), "invalid_check_state");
+  if (a.status === "unknown") {
+    need(a.safety === "unknown" && a.quality === "unknown"
+      && a.evidence_sha256 === null, "unobserved_attempt");
+  } else {
+    need(isDigest(a.evidence_sha256), "missing_evidence_reference");
+  }
+
+  const measured = one(a.status, ["screened", "unqualified", "qualified"]);
+  if (measured) {
+    const expectedQuality = a.status === "qualified" ? "passed"
+      : a.status === "unqualified" ? "failed" : "unknown";
+    need(a.safety === "passed" && a.quality === expectedQuality, "inconsistent_qualification");
+    exact(a.metric, ["unit", "value", "samples", "uncertainty"]);
+    need(a.metric.unit === (ai ? "tokens_per_second_milli" : "operations_per_second_milli")
+      && integer(a.metric.value, 1, MAX_METRIC)
+      && integer(a.metric.samples, 1, 65535)
+      && (a.metric.uncertainty === null || integer(a.metric.uncertainty, 0, MAX_METRIC)),
+      "invalid_measurement");
+    if (ai) {
+      exact(a.occupancy, ["prompt_tokens", "generated_tokens"]);
+      need(a.occupancy.prompt_tokens === c.inference.prompt_tokens
+        && a.occupancy.generated_tokens === c.inference.generated_tokens,
+        "workload_occupancy_mismatch");
+    } else {
+      need(a.occupancy === null, "inference_fields_forbidden");
+    }
+  } else {
+    need(a.metric === null && a.occupancy === null, "unmeasured_is_not_zero");
+  }
+  return record;
+}
+
+// Domain-separated content identities, not participant IDs or admission receipts.
+// Serialize all three inputs before awaiting to avoid mutable-input drift.
+export async function identity(record) {
+  validate(record);
+  const { context, parameters } = record;
+  const inputs = [
+    { schema: SCHEMA, kind: "context", context },
+    { schema: SCHEMA, kind: "cell", context, parameters },
+    { schema: SCHEMA, kind: "record", record },
+  ].map(canonical);
+  const [contextKey, cell, recordKey] = await Promise.all(inputs.map(sha));
+  return { context: contextKey, cell, record: recordKey };
+}
