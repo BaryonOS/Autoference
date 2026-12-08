@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-08",
+  "task": "W04.1",
+  "source_commit": "6e258e6b9d133c667550601979815199167ba7dc",
+  "status": "in_progress",
+  "summary": "Protected integration of #95 verified on actual PR head and merge-group; all applicable observed PR checks and the three merge-group workflows succeeded. Validated scenario content and metric projection integrated; full effective parameter/policy/objective/qualification and C/O comparison contract remain open. No physical, production or formal score claim.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/95",
+    "https://github.com/BaryonOS/Autoference/commit/6e258e6b9d133c667550601979815199167ba7dc",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48176442596",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48176442477",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48176442291"
+  ]
+}
