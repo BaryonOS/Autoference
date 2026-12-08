@@ -351,3 +351,5 @@ pub mod catalogue_https;
 
 pub mod model_staging;
 pub mod hub_artifacts;
+
+pub mod shortlist;
