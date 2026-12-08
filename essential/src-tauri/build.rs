@@ -1,7 +1,16 @@
 fn main() {
     tauri_build::try_build(
-        tauri_build::Attributes::new()
-            .app_manifest(tauri_build::AppManifest::new().commands(&["application_status"])),
+        tauri_build::Attributes::new().app_manifest(
+            tauri_build::AppManifest::new().commands(&[
+                "application_status",
+                "local_knowledge_summary",
+                "local_runtime_inventory",
+                "hardware_inventory",
+                "model_cache_inventory",
+                "load_requirements",
+                "save_requirements",
+            ]),
+        ),
     )
     .expect("Tauri build configuration failed");
 }

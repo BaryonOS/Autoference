@@ -3,7 +3,9 @@
   "version": "0.1.0",
   "identifier": "org.baryonos.autoference",
   "build": {
-    "frontendDist": "../frontend"
+    "frontendDist": "../frontend",
+    "beforeBuildCommand": "npm run build",
+    "beforeDevCommand": "npm run build"
   },
   "app": {
     "withGlobalTauri": true,

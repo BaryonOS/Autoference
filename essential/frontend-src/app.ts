@@ -1,0 +1,395 @@
+// Presentation only. All inspection and storage operations are native commands.
+type Language = "en" | "nl";
+type View = "overview" | "device" | "needs" | "knowledge" | "runtimes" | "settings";
+type Messages = Record<string, string>;
+const messages: Record<Language, Messages> = {
+  en: {
+    skip: "Skip to content", subtitle: "Learn collectively. Optimize individually.",
+    overview: "Overview", knowledge: "Local knowledge", runtimes: "Local AI", settings: "Settings",
+    development: "Development build · offline research boundary",
+    start: "GETTING STARTED", welcome: "Your local AI starts here",
+    intro: "Check what this device already has before choosing or downloading a model.",
+    boundary: "This development build cannot start inference, optimize a configuration or transmit research data.",
+    platform: "Process platform", parallelism: "Available parallelism",
+    knowledge_intro: "Inspect the existing research profile index.",
+    runtime_intro: "Check known executables without starting them.",
+    knowledge_scope: "Only the existing default desktop profile index is inspected. No database is created or changed by the application.",
+    generation: "Generation", prefill: "Prompt processing", combined: "Combined objective",
+    qualification: "Stored incumbents are not verified for this environment. Native scientific qualification, guarded activation and rollback are not available yet.",
+    runtime_scope: "Desktop PATH hints only. Running services are not contacted.",
+    runtime_caution: "A found executable does not prove installation health, compatibility, manageability or optimization support. Nothing is executed or modified.",
+    language: "Language", session_language: "Language applies to the current session.",
+    participation: "Research participation",
+    policy: "Free through contribution is the intended future official product policy. Reviewed terms, participation enforcement and contribution transmission are not activated in this build. Existing MIT rights and local assets are unchanged.",
+    refresh: "Check device", pending: "Checking the native application…",
+    connected: "Native inspection completed.", failed: "Some native inspection results are unavailable. No absence or compatibility conclusion can be drawn.",
+    unknown: "Unknown", missing: "Default database not found", not_initialized: "Profile index not initialized",
+    unsupported_schema: "Unsupported schema — no profile access", unavailable: "Unavailable",
+    empty: "No stored incumbent pointers", stored_unverified: "Stored incumbents found — not verified for use",
+    desktop_path_only: "Limited desktop PATH scan", truncated: "Scan limited to the first 64 PATH entries",
+    unsupported: "Inspection not supported on this platform",
+    found: "Executable found", not_found: "Not detected in this scan",
+    device: "Device",
+    needs: "Your needs",
+    device_intro: "Inspect CPU, memory and graphics.",
+    needs_intro: "Tell us what you want to use AI for.",
+    capabilities: "Hardware capabilities",
+    cpu_model: "CPU model",
+    physical_cores: "Physical cores",
+    logical_cpus: "Logical CPUs",
+    ram_total: "Total RAM",
+    graphics: "Graphics",
+    resources: "Current resources",
+    ram_available: "Available RAM",
+    hardware_caution: "Hardware discovery is not a safety check. Available memory is a snapshot, not an authorized budget. Missing GPU memory may mean shared memory or unavailable information.",
+    desktop_native_partial: "Partial native desktop inventory",
+    partial: "Partial inventory",
+    dedicated_memory: "Dedicated memory",
+    used_memory: "Used dedicated memory (snapshot)",
+    needs_privacy: "Choose your preferences. These stay on your device and are never research observations.",
+    needs_caution: "Saving preferences does not install a model, authorize research or start inference. Model recommendations are not available in this build.",
+    choose: "Choose…",
+    save_needs: "Save preferences",
+    needs_missing: "No saved preferences yet.",
+    needs_loaded: "Saved preferences loaded.",
+    needs_saved: "Preferences saved on this device.",
+    needs_unavailable: "Local preferences are unavailable or invalid.",
+    needs_saving: "Saving local preferences…",
+    cache_title: "Known model locations",
+    default_desktop_cache_hints: "Default desktop model-cache hints",
+    directory_hint: "Directory found",
+    cache_not_found: "Not detected at this location",
+    cache_entries: "matching entries",
+    cache_truncated: "Scan incomplete",
+    cache_caution: "Counts are directory-entry hints, not verified or unique installed models. Custom paths and linked directories may be missed.",
+    need_task: "Main use",
+    option_task_general: "Everyday questions",
+    option_task_writing: "Writing and translation",
+    option_task_coding: "Programming",
+    option_task_study: "Learning and studying",
+    option_task_analysis: "Analysis and reasoning",
+    need_language: "Preferred AI language",
+    option_language_en: "English",
+    option_language_nl: "Dutch",
+    option_language_multilingual: "Multiple languages",
+    need_priority: "Speed or quality",
+    option_priority_speed: "Speed",
+    option_priority_balanced: "Balanced",
+    option_priority_quality: "Quality",
+    need_modality: "Required input",
+    option_modality_text: "Text",
+    option_modality_vision: "Images and text",
+    option_modality_voice: "Voice",
+    need_storage: "Model storage budget",
+    need_responsiveness: "Device responsiveness",
+    option_responsiveness_high: "Keep my device responsive",
+    option_responsiveness_balanced: "Balanced",
+    option_responsiveness_dedicated: "AI can use more resources",
+  },
+  nl: {
+    skip: "Naar inhoud", subtitle: "Samen leren. Individueel optimaliseren.",
+    overview: "Overzicht", knowledge: "Lokale kennis", runtimes: "Lokale AI", settings: "Instellingen",
+    development: "Ontwikkelversie · offline onderzoeksgrens",
+    start: "AAN DE SLAG", welcome: "Hier begint jouw lokale AI",
+    intro: "Controleer eerst wat dit apparaat al heeft voordat je een model kiest of downloadt.",
+    boundary: "Deze ontwikkelversie kan geen inferentie starten, configuratie optimaliseren of onderzoeksgegevens verzenden.",
+    platform: "Procesplatform", parallelism: "Beschikbare paralleliteit",
+    knowledge_intro: "Bekijk de bestaande onderzoeksprofielindex.",
+    runtime_intro: "Controleer bekende uitvoerbare bestanden zonder ze te starten.",
+    knowledge_scope: "Alleen de bestaande standaardprofielindex op desktop wordt bekeken. De applicatie maakt of wijzigt geen database.",
+    generation: "Generatie", prefill: "Promptverwerking", combined: "Gecombineerd doel",
+    qualification: "Opgeslagen voorkeursprofielen zijn niet voor deze omgeving geverifieerd. Native wetenschappelijke kwalificatie, beveiligde activatie en rollback zijn nog niet beschikbaar.",
+    runtime_scope: "Alleen aanwijzingen uit desktop-PATH. Draaiende diensten worden niet benaderd.",
+    runtime_caution: "Een gevonden uitvoerbaar bestand bewijst geen werkende installatie, compatibiliteit, beheerbaarheid of optimalisatieondersteuning. Er wordt niets gestart of gewijzigd.",
+    language: "Taal", session_language: "De taal geldt voor de huidige sessie.",
+    participation: "Onderzoeksdeelname",
+    policy: "Gratis door bij te dragen is het beoogde beleid van de toekomstige officiële applicatie. Goedgekeurde voorwaarden, verplichte deelname en gegevensverzending zijn in deze versie niet geactiveerd. Bestaande MIT-rechten en lokale bestanden blijven ongewijzigd.",
+    refresh: "Apparaat controleren", pending: "Native applicatie controleren…",
+    connected: "Native inspectie afgerond.", failed: "Een deel van de native inspectie is niet beschikbaar. Er kan geen afwezigheid of compatibiliteit worden vastgesteld.",
+    unknown: "Onbekend", missing: "Standaarddatabase niet gevonden", not_initialized: "Profielindex niet geïnitialiseerd",
+    unsupported_schema: "Schema niet ondersteund — geen profieltoegang", unavailable: "Niet beschikbaar",
+    empty: "Geen opgeslagen verwijzingen naar voorkeursprofielen", stored_unverified: "Voorkeursprofielen gevonden — niet geverifieerd voor gebruik",
+    desktop_path_only: "Beperkte desktop-PATH-scan", truncated: "Scan beperkt tot de eerste 64 PATH-vermeldingen",
+    unsupported: "Inspectie niet ondersteund op dit platform",
+    found: "Uitvoerbaar bestand gevonden", not_found: "Niet gedetecteerd tijdens deze scan",
+    device: "Apparaat",
+    needs: "Jouw wensen",
+    device_intro: "Bekijk processor, geheugen en grafische hardware.",
+    needs_intro: "Geef aan waarvoor je AI wilt gebruiken.",
+    capabilities: "Hardwarecapaciteiten",
+    cpu_model: "Processormodel",
+    physical_cores: "Fysieke cores",
+    logical_cpus: "Logische CPU's",
+    ram_total: "Totaal RAM",
+    graphics: "Grafische hardware",
+    resources: "Actuele resources",
+    ram_available: "Beschikbaar RAM",
+    hardware_caution: "Hardwaredetectie is geen veiligheidscontrole. Beschikbaar geheugen is een momentopname, geen toegestaan budget. Onbekend GPU-geheugen kan gedeeld geheugen of ontbrekende informatie betekenen.",
+    desktop_native_partial: "Gedeeltelijke native desktopinventarisatie",
+    partial: "Gedeeltelijke inventarisatie",
+    dedicated_memory: "Eigen videogeheugen",
+    used_memory: "Gebruikt eigen videogeheugen (momentopname)",
+    needs_privacy: "Kies je voorkeuren. Deze blijven op je apparaat en worden nooit als onderzoekswaarnemingen gebruikt.",
+    needs_caution: "Voorkeuren opslaan installeert geen model, geeft geen onderzoekstoestemming en start geen inferentie. Modelaanbevelingen zijn nog niet beschikbaar.",
+    choose: "Kies…",
+    save_needs: "Voorkeuren opslaan",
+    needs_missing: "Nog geen opgeslagen voorkeuren.",
+    needs_loaded: "Opgeslagen voorkeuren geladen.",
+    needs_saved: "Voorkeuren op dit apparaat opgeslagen.",
+    needs_unavailable: "Lokale voorkeuren zijn niet beschikbaar of ongeldig.",
+    needs_saving: "Lokale voorkeuren opslaan…",
+    cache_title: "Bekende modellocaties",
+    default_desktop_cache_hints: "Aanwijzingen uit standaard desktopmodelcaches",
+    directory_hint: "Map gevonden",
+    cache_not_found: "Niet gedetecteerd op deze locatie",
+    cache_entries: "passende vermeldingen",
+    cache_truncated: "Scan onvolledig",
+    cache_caution: "Aantallen zijn aanwijzingen uit mapvermeldingen, geen geverifieerde of unieke geïnstalleerde modellen. Aangepaste paden en gekoppelde mappen kunnen ontbreken.",
+    need_task: "Belangrijkste toepassing",
+    option_task_general: "Dagelijkse vragen",
+    option_task_writing: "Schrijven en vertalen",
+    option_task_coding: "Programmeren",
+    option_task_study: "Leren en studeren",
+    option_task_analysis: "Analyse en redeneren",
+    need_language: "Gewenste AI-taal",
+    option_language_en: "Engels",
+    option_language_nl: "Nederlands",
+    option_language_multilingual: "Meerdere talen",
+    need_priority: "Snelheid of kwaliteit",
+    option_priority_speed: "Snelheid",
+    option_priority_balanced: "Gebalanceerd",
+    option_priority_quality: "Kwaliteit",
+    need_modality: "Benodigde invoer",
+    option_modality_text: "Tekst",
+    option_modality_vision: "Afbeeldingen en tekst",
+    option_modality_voice: "Spraak",
+    need_storage: "Opslagbudget voor modellen",
+    need_responsiveness: "Reactievermogen apparaat",
+    option_responsiveness_high: "Mijn apparaat moet soepel blijven",
+    option_responsiveness_balanced: "Gebalanceerd",
+    option_responsiveness_dedicated: "AI mag meer resources gebruiken",
+  },
+};
+interface Status {
+  schema: "essential-status-v1";
+  os: string;
+  architecture: string;
+  available_parallelism: number | null;
+  development_mode: true;
+  research_transmission_enabled: false;
+  inference_enabled: false;
+}
+type KnowledgeState = "missing" | "not_initialized" | "unsupported_schema" | "unavailable" | "empty" | "stored_unverified";
+interface Knowledge {
+  schema: "essential-local-knowledge-inventory-v1";
+  state: KnowledgeState;
+  counts: Record<"gen" | "prefill" | "combined", number> | null;
+  compatibility_verified: false;
+  activation_enabled: false;
+}
+const runtimeNames = {
+  llama_cpp: "llama.cpp", ollama: "Ollama", lm_studio: "LM Studio CLI",
+  jan: "Jan", gpt4all: "GPT4All", open_webui: "Open WebUI",
+} as const;
+type RuntimeId = keyof typeof runtimeNames;
+interface RuntimeInventory {
+  schema: "essential-runtime-inventory-v1";
+  scope: "desktop_path_only" | "unavailable" | "unsupported";
+  truncated: boolean;
+  hints: {runtime: RuntimeId; binary_found: boolean}[];
+}
+interface Hardware {
+  schema: "essential-hardware-v1";
+  source: string;
+  capabilities?: {cpu_models: string[]; logical_cpus: number | null; physical_cores: number | null;
+    ram_total_bytes: number | null; gpu_state: string;
+    gpus: {vendor: string | null; model: string | null; dedicated_memory_bytes: number | null}[]};
+  resources?: {ram_available_bytes: number | null; gpu_used_dedicated_memory_bytes: (number | null)[]; admission: "unknown"};
+}
+interface CacheInventory {
+  schema: "essential-model-cache-v1";
+  scope: string;
+  hints: {provider: string; state: string; entries: number; truncated: boolean}[];
+}
+const cacheNames: Record<string,string> = {ollama:"Ollama",hugging_face:"Hugging Face",lm_studio:"LM Studio",jan:"Jan",gpt4all:"GPT4All"};
+const fields = ["task","language","priority","modality","storage","responsiveness"] as const;
+type Requirements = Record<typeof fields[number],string>;
+interface NeedsResponse {
+  schema: "essential-requirements-v1";
+  state: "loaded" | "missing" | "unavailable";
+  requirements: Requirements | null;
+}
+declare global {
+  interface Window { __TAURI__?: { core: { invoke<T>(command: string, args?: Record<string,unknown>): Promise<T> } } }
+}
+const element = (id: string): HTMLElement => {
+  const node = document.getElementById(id);
+  if (!node) throw new Error("Missing presentation element");
+  return node;
+};
+let language: Language = "en";
+let connection = "pending";
+let status: Status | null = null;
+let knowledge: Knowledge | null = null;
+let inventory: RuntimeInventory | null = null;
+let hardware: Hardware | null = null;
+let caches: CacheInventory | null = null;
+let needsState = "unknown";
+let view: View = "overview";
+const views: View[] = ["overview", "device", "needs", "knowledge", "runtimes", "settings"];
+const t = (key: string) => messages[language][key] ?? messages[language].unknown;
+function memory(bytes: number | null | undefined): string {
+  return typeof bytes === "number" && Number.isFinite(bytes) && bytes >= 0
+    ? new Intl.NumberFormat(language, {maximumFractionDigits: 2}).format(bytes / 1073741824) + " GiB" : t("unknown");
+}
+function paintHardware(): void {
+  const cap = hardware?.capabilities, res = hardware?.resources;
+  element("hardware-state").textContent = t(hardware?.source ?? "unknown");
+  element("cpu-model").textContent = cap?.cpu_models?.join(" / ") || t("unknown");
+  element("physical-cores").textContent = String(cap?.physical_cores ?? t("unknown"));
+  element("logical-cpus").textContent = String(cap?.logical_cpus ?? t("unknown"));
+  element("ram-total").textContent = memory(cap?.ram_total_bytes);
+  element("ram-available").textContent = memory(res?.ram_available_bytes);
+  element("gpu-state").textContent = t(cap?.gpu_state ?? "unknown");
+  const list = element("gpu-list"); list.replaceChildren();
+  for (const [i,gpu] of (cap?.gpus ?? []).entries()) {
+    const item = document.createElement("article");
+    item.className = "gpu-card";
+    const title = document.createElement("strong");
+    title.textContent = [gpu.vendor,gpu.model].filter(Boolean).join(" / ") || t("unknown");
+    const detail = document.createElement("p");
+    detail.textContent = t("dedicated_memory") + ": " + memory(gpu.dedicated_memory_bytes) + " · " +
+      t("used_memory") + ": " + memory(res?.gpu_used_dedicated_memory_bytes?.[i]);
+    item.append(title,detail); list.append(item);
+  }
+}
+function paintCaches(): void {
+  element("cache-state").textContent = t(caches?.scope ?? "unknown");
+  const list = element("cache-list"); list.replaceChildren();
+  for (const h of caches?.hints ?? []) {
+    if (!Object.prototype.hasOwnProperty.call(cacheNames,h.provider)) continue;
+    const label = document.createElement("dt"); label.textContent = cacheNames[h.provider];
+    const value = document.createElement("dd");
+    value.textContent = t(h.state === "not_found" ? "cache_not_found" : h.state) +
+      (h.state === "directory_hint" ? " · " + h.entries + " " + t("cache_entries") : "") +
+      (h.truncated ? " · " + t("cache_truncated") : "");
+    list.append(label,value);
+  }
+}
+function paint(): void {
+  document.documentElement.lang = language;
+  document.querySelectorAll<HTMLElement>("[data-i18n]").forEach(node => {
+    node.textContent = t(node.dataset.i18n ?? "unknown");
+  });
+  element("navigation").setAttribute("aria-label", language === "nl" ? "Applicatie" : "Application");
+  element("bridge").textContent = t(connection);
+  element("platform").textContent = status ? status.os + " / " + status.architecture : t("unknown");
+  element("threads").textContent = String(status?.available_parallelism ?? t("unknown"));
+  element("knowledge-state").textContent = t(knowledge?.state ?? "unknown");
+  for (const key of ["gen", "prefill", "combined"] as const) {
+    element(key + "-count").textContent = String(knowledge?.counts?.[key] ?? "—");
+  }
+  element("runtime-state").textContent = t(inventory?.scope ?? "unknown") +
+    (inventory?.truncated ? " — " + t("truncated") : "");
+  const rows = element("runtime-list");
+  rows.replaceChildren();
+  for (const hint of inventory?.hints ?? []) {
+    if (!Object.prototype.hasOwnProperty.call(runtimeNames, hint.runtime)) continue;
+    const label = document.createElement("dt");
+    label.textContent = runtimeNames[hint.runtime];
+    const value = document.createElement("dd");
+    value.textContent = t(hint.binary_found ? "found" : "not_found");
+    rows.append(label, value);
+  }
+  paintHardware(); paintCaches();
+  element("needs-state").textContent = t(needsState);
+  for (const name of views) element(name).hidden = view !== name;
+  document.querySelectorAll<HTMLElement>("nav [data-view]").forEach(node => {
+    if (node.dataset.view === view) node.setAttribute("aria-current", "page");
+    else node.removeAttribute("aria-current");
+  });
+}
+async function refresh(): Promise<void> {
+  const button = element("refresh") as HTMLButtonElement;
+  button.disabled = true;
+  connection = "pending";
+  status = null; knowledge = null; inventory = null; hardware = null; caches = null;
+  paint();
+  try {
+    const bridge = window.__TAURI__?.core;
+    if (!bridge) throw new Error("Native bridge unavailable");
+    const s = await bridge.invoke<Status>("application_status");
+    if (s.schema !== "essential-status-v1" || s.inference_enabled !== false ||
+        s.research_transmission_enabled !== false || s.development_mode !== true) throw new Error("Unexpected native status");
+    status = s;
+    const k = await bridge.invoke<Knowledge>("local_knowledge_summary");
+    if (k.schema !== "essential-local-knowledge-inventory-v1" ||
+        k.compatibility_verified !== false || k.activation_enabled !== false) throw new Error("Unexpected knowledge response");
+    knowledge = k;
+    const r = await bridge.invoke<RuntimeInventory>("local_runtime_inventory");
+    if (r.schema !== "essential-runtime-inventory-v1" || !Array.isArray(r.hints)) throw new Error("Unexpected inventory response");
+    inventory = r;
+    const h = await bridge.invoke<Hardware>("hardware_inventory");
+    if (h.schema !== "essential-hardware-v1") throw new Error("Unexpected hardware response");
+    hardware = h;
+    const c = await bridge.invoke<CacheInventory>("model_cache_inventory");
+    if (c.schema !== "essential-model-cache-v1" || !Array.isArray(c.hints)) throw new Error("Unexpected cache response");
+    caches = c;
+    connection = "connected";
+  } catch {
+    connection = "failed";
+  } finally {
+    button.disabled = false;
+    paint();
+  }
+}
+function loadForm(response: NeedsResponse): void {
+  if (response.schema !== "essential-requirements-v1") throw new Error("Unexpected preferences response");
+  if (response.state === "loaded" && response.requirements) {
+    for (const field of fields) (element("needs-" + field) as HTMLSelectElement).value = response.requirements[field];
+    needsState = "needs_loaded";
+  } else needsState = response.state === "missing" ? "needs_missing" : "needs_unavailable";
+}
+function disableNeeds(disabled: boolean): void {
+  (element("save-needs") as HTMLButtonElement).disabled = disabled;
+  for (const field of fields) (element("needs-" + field) as HTMLSelectElement).disabled = disabled;
+}
+async function loadNeeds(): Promise<void> {
+  disableNeeds(true);
+  try {
+    const bridge = window.__TAURI__?.core;
+    if (!bridge) throw new Error("Native bridge unavailable");
+    loadForm(await bridge.invoke<NeedsResponse>("load_requirements"));
+  } catch { needsState = "needs_unavailable"; }
+  finally { disableNeeds(false); paint(); }
+}
+element("requirements-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  const request = Object.fromEntries(fields.map(field => [field,(element("needs-" + field) as HTMLSelectElement).value]));
+  disableNeeds(true); needsState = "needs_saving"; paint();
+  try {
+    const bridge = window.__TAURI__?.core;
+    if (!bridge) throw new Error("Native bridge unavailable");
+    const response = await bridge.invoke<NeedsResponse>("save_requirements",{request});
+    if (response.state !== "loaded") throw new Error("Preferences were not saved");
+    loadForm(response); needsState = "needs_saved";
+  } catch { needsState = "needs_unavailable"; }
+  finally { disableNeeds(false); paint(); }
+});
+element("language").addEventListener("change", event => {
+  language = (event.target as HTMLSelectElement).value === "nl" ? "nl" : "en";
+  paint();
+});
+document.querySelectorAll<HTMLButtonElement>("[data-view]").forEach(button => {
+  button.addEventListener("click", () => {
+    const next = button.dataset.view as View;
+    if (!views.includes(next)) return;
+    view = next;
+    paint();
+    element(view + "-title").focus();
+  });
+});
+element("refresh").addEventListener("click", () => { void refresh(); });
+void refresh();
+void loadNeeds();
+export {};
