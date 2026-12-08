@@ -8,8 +8,8 @@ use std::fmt::Write;
 const ARTIFACT_BYTES: usize = 262_144;
 const WIRE_BYTES: usize = 4 * ARTIFACT_BYTES + 1024;
 const MAX_ROWS: usize = 1024;
-// Proposed fixture-only manifest revision; the existing outer wire and
-// model spec are unchanged. Coordinate this contract with the publisher.
+// C/L-agreed fixture-only manifest revision; the existing outer wire and
+// model spec are unchanged. Publisher issuance remains a separate slice.
 const TIMED_MANIFEST_SCHEMA: &str = "collective-hosted-fixture-manifest-v2";
 pub(super) const MAX_SAFE_SECOND: u64 = 9_007_199_254_740_991;
 const MAX_FIXTURE_VALIDITY_SECONDS: u64 = 3600;
@@ -393,7 +393,7 @@ mod tests {
     }
 
     #[test]
-    fn proposed_timed_manifest_requires_bounded_integer_interval_and_exact_fields() {
+    fn timed_manifest_requires_bounded_integer_interval_and_exact_fields() {
         let (mut manifest, model) = fixture_values();
         manifest["schema"] = json!(TIMED_MANIFEST_SCHEMA);
         manifest["issued_at"] = json!(100);

@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-08",
+  "task": "L03.1",
+  "source_commit": "a58cefa2d197042f846b55fe8e8d062f5b3d5812",
+  "status": "in_progress",
+  "summary": "Record #74 actual protected merge and precise CI limitations; add existing-engine-fixture integration regression for unchanged stored incumbent inventory and database bytes through decline, outage, expiry, withdrawal and restart. New test not yet executed. #74 exact-head software/native/CodeQL passed; merge-group software/native passed, Rust SARIF upload failed after queue ref deletion, post-merge CodeQL cancelled. No formal acceptance, independent review, live or physical evidence.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/a58cefa2d197042f846b55fe8e8d062f5b3d5812/native/storage/tests/participation_preserves_incumbent.rs",
+    "https://github.com/BaryonOS/Autoference/pull/74",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48169917823",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48170743840",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48170743849"
+  ]
+}

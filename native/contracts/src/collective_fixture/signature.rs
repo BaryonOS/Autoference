@@ -1,5 +1,5 @@
 //! Linux reference authentication of fixture manifest bytes only.
-//! Includes a proposed fixture-only signed validity check. No trust provisioning,
+//! Includes a fixture-only signed validity check. No trust provisioning,
 //! production eligibility, revocation proof, or execution authority.
 use super::{bundle::MAX_SAFE_SECOND, FixtureRecommendation, UnverifiedFixtureBundle};
 
@@ -45,7 +45,7 @@ pub enum FixtureFreshnessCheck {
     RequestOrPredictionMismatch,
 }
 
-/// Proposed v2 fixture semantics. The time must originate in an independently
+/// Versioned v2 fixture semantics. The time must originate in an independently
 /// reliable local clock, never a response, receipt timestamp, or caller's
 /// cached old sample. Pass None when no reliable current time is available.
 /// Recheck before each use. Cache rollback/revocation is a separate concern.
