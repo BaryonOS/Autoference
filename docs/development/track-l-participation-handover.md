@@ -1,0 +1,8 @@
+# Track L — participation lifecycle handover
+
+2026-12-08. L03.1 offline fixture state/UX contract slice. Inspected main `43e852012086111142ce19077af146b99c81d9e3`. Prerequisite S01.1 threat/data inventory is merged through PR #61 at `292d9323d0ea5fc4c71fef1196e90fc3576fbe5e`, with successful merge-group software/native/CodeQL; its fixed-register task remains open and independent review is not claimed. Source inventory B1/B5/T06/T07, ADR-004 and CR-001 justify only the offline simulation, not operational authority.
+
+- Source: `native/core/src/participation.rs` and one additive module declaration in `native/core/src/lib.rs`. Coordination posted to U #62, S #66 and F #72. No change to existing UI, storage, lockfiles, workflows, legal terms or network.
+- Explicit version/digest-bound preview; process-local tickets; decline, withdrawal, expiry, version change, outage, in-flight refusal and clock rollback; restart defaults to refusal. The fixture state cannot mutate an incumbent/model/user asset, enforce a licence or authorize compute or actual research transmission. The fixture TTL is a software-test bound, not a product entitlement or policy. Actual notice and exact payload rendering, durable reviewed authorization and real send cancellation belong to U/L02/L03.2/S review.
+- Rust tests added; not locally executed (no Rust toolchain). Obtain fresh exact-head CI and protected integration evidence, inspect review threads and enqueue only the completed fixture slice. No independent review, physical, live, or formal score claim. L03.1 remains in progress.
+- Separate active L01.1 handover: `docs/development/track-l-handover.md`, #57 merged; #68 duplicate-key follow-up remains separately owned. Do not mix PR scopes or edit the shared register.

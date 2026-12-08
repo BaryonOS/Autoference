@@ -8,6 +8,7 @@ pub mod gguf;
 pub mod local_model;
 pub mod model_cache;
 pub mod requirements;
+pub mod participation;
 
 pub use autoference_contracts::historical_learning;
 
