@@ -2,6 +2,9 @@
 #![forbid(unsafe_code)]
 
 pub mod discovery;
+pub mod hardware;
+pub mod model_cache;
+pub mod requirements;
 
 use std::thread::available_parallelism;
 
