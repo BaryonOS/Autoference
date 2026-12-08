@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:autoference:collective-hosted-fixture-v1:recommendation",
+  "title": "Closed fixture recommendation (never production evidence)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "source",
+    "production_eligible",
+    "manifest",
+    "artifact",
+    "configuration",
+    "prediction",
+    "lower",
+    "upper",
+    "distance",
+    "requires_local_authorization"
+  ],
+  "properties": {
+    "schema": {
+      "const": "collective-hosted-fixture-v1"
+    },
+    "source": {
+      "const": "generated_fixture"
+    },
+    "production_eligible": {
+      "const": false
+    },
+    "manifest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "artifact": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "configuration": {
+      "type": "array",
+      "minItems": 6,
+      "maxItems": 6,
+      "items": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 10000
+      }
+    },
+    "prediction": {
+      "type": "number",
+      "minimum": 0
+    },
+    "lower": {
+      "type": "number",
+      "minimum": 0
+    },
+    "upper": {
+      "type": "number",
+      "minimum": 0
+    },
+    "distance": {
+      "type": "number",
+      "minimum": 0
+    },
+    "requires_local_authorization": {
+      "const": true
+    }
+  }
+}

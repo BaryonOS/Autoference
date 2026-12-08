@@ -8,7 +8,7 @@ import {Ledger} from "./ledger.mjs";
 import {Orchestrator,consume,advance,promotion} from "./orchestrator.mjs";
 import {closedService} from "./service.mjs";
 import {FixtureClient} from "./client.mjs";
-import {LocalD1,FileArchive,TestQueue,LocalExecutor,LocalEvaluator,FixtureSigner} from "./test_ports.mjs";
+import {LocalD1,FileArchive,TestQueue,LocalExecutor,LocalEvaluator,FixtureSigner,LocalClientStore} from "./test_ports.mjs";
 
 const descriptor=row=>{const {outcome,target,...rest}=row;return rest;};
 function setup(t){
@@ -161,13 +161,24 @@ test("publication interruption, tampered archive, bounded participation and offl
   let rec=null;
   for(const row of fixtures([10,11])){const r=await h.http("recommendations",{descriptor:descriptor(row)});assert.equal(r.status,200);if(r.json.recommendation){rec=r.json.recommendation;break;}}
   assert.ok(rec&&rec.manifest===active.manifest&&rec.requires_local_authorization);
-  const client=new FixtureClient();client.retain(rec);
+  const bundle=(await h.http("snapshots",{manifest:active.manifest})).json;
+  const storage=new LocalClientStore(join(h.dir,"client.json"));
+  const client=new FixtureClient(storage);await client.retain(rec,bundle,h.signer);
+  await assert.rejects(client.retain({...rec,prediction:rec.prediction+1},bundle,h.signer));
+  await assert.rejects(client.retain(rec,{...bundle,model:"tampered"},h.signer));
   const item={contribution:fixtures([16])[0],attempt:token(),lease:token()};
   assert.throws(()=>client.enqueue(item,h.clock()));
   client.authorize(h.clock(),30);client.enqueue(item,h.clock());
   assert.equal(await client.flush(async()=>{throw Error("offline");},h.clock),0);
-  assert.equal(client.pending.length,1);client.withdraw();
-  assert.equal(await client.flush(async()=>assert.fail("withdrawn transmission"),h.clock),0);
+  assert.equal(client.pending.length,1);
+  const reopened=new FixtureClient(storage);await reopened.restore(h.signer,h.clock);
+  assert.equal(reopened.pending.length,1);assert.deepEqual(reopened.cached,rec);
+  reopened.withdraw();
+  const afterWithdrawal=new FixtureClient(storage);await afterWithdrawal.restore(h.signer,h.clock);
+  assert.equal(afterWithdrawal.pending.length,0);
+  assert.equal(await afterWithdrawal.flush(async()=>assert.fail("withdrawn transmission"),h.clock),0);
+  assert.deepEqual(afterWithdrawal.cached,rec);
+  client.withdraw();
   assert.deepEqual(client.cached,rec);
   client.authorize(h.clock(),1);client.enqueue(item,h.clock());h.setTime(h.clock()+1);
   assert.equal(await client.flush(async()=>assert.fail("expired transmission"),h.clock),0);

@@ -1,6 +1,6 @@
 // Explicit local-only adapters for integration tests, not cloud emulators.
 import {DatabaseSync} from "node:sqlite";
-import {readFileSync,writeFileSync,mkdirSync,existsSync,unlinkSync,statSync} from "node:fs";
+import {readFileSync,writeFileSync,mkdirSync,existsSync,unlinkSync,statSync,renameSync} from "node:fs";
 import {join} from "node:path";
 import {execFileSync} from "node:child_process";
 import {randomUUID,generateKeyPairSync,sign,verify} from "node:crypto";
@@ -66,4 +66,14 @@ export class FixtureSigner {
   constructor(pair=generateKeyPairSync("ed25519")){this.pair=pair;}
   async sign(message){return sign(null,Buffer.from(message),this.pair.privateKey).toString("base64url");}
   async verify(message,signature){return typeof signature==="string"&&signature.length<128&&verify(null,Buffer.from(message),this.pair.publicKey,Buffer.from(signature,"base64url"));}
+}
+
+export class LocalClientStore {
+  constructor(path){this.path=path;}
+  load(){return existsSync(this.path)?JSON.parse(readFileSync(this.path,"utf8")):null;}
+  save(value){
+    const temp=this.path+"."+randomUUID()+".tmp";
+    try{writeFileSync(temp,JSON.stringify(value),{flag:"wx",mode:0o600});renameSync(temp,this.path);}
+    finally{if(existsSync(temp))unlinkSync(temp);}
+  }
 }
