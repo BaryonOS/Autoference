@@ -1,0 +1,19 @@
+{
+  "date": "2026-12-08",
+  "task": "M04.1",
+  "source_commit": "831197d67241f50861c7d882ad94b1e5f210b2f2",
+  "status": "in_progress",
+  "summary": "Merged Unix acquisition/journal/recovery slice #52 after actual protected queue admission; all five exact-head workflows passed; 16 Linux regression tests verified, including injected StorageFull and abrupt process exit. Merge-group native/software succeeded; CodeQL completed / failure at observation. Windows ACL/reparse/handle acquisition, independent physical disk/power-failure and application integration evidence remain open. No score or full task acceptance proposed.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/52",
+    "https://github.com/BaryonOS/Autoference/commit/831197d67241f50861c7d882ad94b1e5f210b2f2",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48167874642",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48167874701",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48167874514",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48167874567",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48167874503",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48168888317",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48168888425",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48168888428"
+  ]
+}
