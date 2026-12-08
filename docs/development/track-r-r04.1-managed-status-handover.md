@@ -1,0 +1,7 @@
+# Track R — R04.1 managed task status
+
+Base main 041446bdf003a23662ded703234091c89d4ad681; #127 corrected portable controller and #114 bounded stream protected integration previously verified. R03.1 done proposal on main; competing register reconciliation #171 deferred. #172 leaf membership and #179 protected evidence PRs ongoing. U #170 adds its presentation module near top of app lib.rs; this slice keeps U code untouched and inserts only the read-only status command/managed state at the existing builder boundary. Reuse the one existing core controller; no second executor or new dependencies.
+
+Branch track-r/r04-1-managed-task-status. New essential/src-tauri/src/task_status.rs, additive local job label in native/core/src/task_controller.rs and Tauri-managed state + read-only local_task_status command. Three software tests. No authority to reserve, launch, mutate, pause, cancel or report backend events via IPC. Execution/control explicitly false. No actual GUI or native runtime validation claimed.
+
+Next: exact-head software/native/CodeQL and applicable package/collective workflows, inspect source/review, protected queue and actual integration. Coordinate schema consumption with U; future trusted native guard-backed worker must use this instance. R04.1 remains partial until the real backend lifecycle boundary is verified; R04.2 actual recovery requires R02.3, no premature register change. Continue R02.2 scope ownership/enforcement and preserve H telemetry ownership. No physical or production work.

@@ -274,10 +274,18 @@ async fn analyze_local_learning(app: tauri::AppHandle,scope:String)->Result<Valu
         "research_transmission_enabled":false}))
 }
 
+mod task_status;
+
+#[tauri::command]
+fn local_task_status(controller: tauri::State<'_, autoference_core::task_controller::TaskController>) -> Value {
+    task_status::status_json(controller.inner().snapshot())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![application_status, local_knowledge_summary, local_runtime_inventory, hardware_inventory, model_cache_inventory, load_requirements, save_requirements, inspect_local_models, analyze_local_learning])
+        .manage(autoference_core::task_controller::TaskController::default())
+        .invoke_handler(tauri::generate_handler![local_task_status, application_status, local_knowledge_summary, local_runtime_inventory, hardware_inventory, model_cache_inventory, load_requirements, save_requirements, inspect_local_models, analyze_local_learning])
         .run(tauri::generate_context!())
         .expect("Autoference Essential startup failed");
 }
