@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-08",
+  "task": "S01.3",
+  "source_commit": "41f533be04c0a4f432655798fac4174b726a566c",
+  "status": "open",
+  "summary": "Preparatory source-bound general workload and adaptive-controller threat model mapped all eleven existing registry workloads and prospective domains to owned resources, technical signals, blocked parameters and independent enforcement. W01.1 registry merged but owner assessment remains in progress; no full prerequisite or done claim. No runtime or physical test, production data, or score change. Delta review and separate evidence reconciliation required.",
+  "evidence": [
+    "docs/architecture/security-general-workload-trust-model.md",
+    "docs/development/security-workload-handover.md",
+    "https://github.com/BaryonOS/Autoference/blob/41f533be04c0a4f432655798fac4174b726a566c/native/core/src/workload.rs",
+    "https://github.com/BaryonOS/Autoference/blob/41f533be04c0a4f432655798fac4174b726a566c/native/core/src/workload/study.rs",
+    "https://github.com/BaryonOS/Autoference/blob/41f533be04c0a4f432655798fac4174b726a566c/docs/progress/assessments/2026-12-08-W01.1-protected-integration.json"
+  ]
+}
