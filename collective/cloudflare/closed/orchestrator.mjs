@@ -1,0 +1,128 @@
+import {SCHEMA,MODEL_SPEC,LIMITS,need,canonical,bytes,sha,hash,hex,isDigest} from "./contracts.mjs";
+
+// Archive is an R2-compatible port. Conditional creation prevents overwrites.
+export async function putImmutable(archive,key,body,limit=LIMITS.artifactBytes) {
+  need(typeof body==="string"&&bytes(body).length<=limit,"archive_budget");
+  const existing=await archive.get(key);
+  if(existing){need(await existing.text()===body,"archive_collision",503);return;}
+  await archive.put(key,body,{onlyIf:{etagDoesNotMatch:"*"},httpMetadata:{contentType:"application/json"}});
+  const stored=await archive.get(key);
+  need(stored&&await stored.text()===body,"archive_integrity_failure",503);
+}
+export async function readArtifact(archive,key,digest) {
+  need(isDigest(digest),"invalid_digest");
+  const object=await archive.get(key);
+  need(object&&object.size<=LIMITS.artifactBytes,"artifact_unavailable",503);
+  const content=await object.text();
+  need(bytes(content).length<=LIMITS.artifactBytes&&await sha(content)===digest,"artifact_integrity_failure",503);
+  return content;
+}
+function reportValid(r) {
+  return r&&r.source==="generated_fixture"&&r.production_eligible===false&&
+    Number.isInteger(r.evaluated)&&r.evaluated>0&&Number.isInteger(r.accepted)&&r.accepted>=0&&r.accepted<=r.evaluated&&
+    r.abstained===r.evaluated-r.accepted&&Number.isFinite(r.fallback_mae)&&r.fallback_mae>=0&&
+    Number.isFinite(r.median_mae_all)&&r.median_mae_all>=0&&
+    Number.isFinite(r.empirical_interval_coverage_accepted)&&r.empirical_interval_coverage_accepted>=0&&r.empirical_interval_coverage_accepted<=1;
+}
+export function promotion(candidate,old) {
+  if(!reportValid(candidate)||candidate.accepted===0||candidate.fallback_mae>=candidate.median_mae_all||
+    candidate.empirical_interval_coverage_accepted<.5)return false;
+  if(!old)return true;
+  // Same frozen evaluation cohort. Conservative fixture-only comparison.
+  return reportValid(old)&&candidate.evaluated===old.evaluated&&candidate.accepted>=old.accepted&&
+    candidate.empirical_interval_coverage_accepted+1e-12>=old.empirical_interval_coverage_accepted&&
+    candidate.fallback_mae<old.fallback_mae-1e-6;
+}
+export class Orchestrator {
+  constructor(ledger,archive,executor,evaluator,publisher) {
+    this.ledger=ledger;this.archive=archive;this.executor=executor;this.evaluator=evaluator;this.publisher=publisher;
+  }
+  async train(now){
+    const l=this.ledger;
+    const job=await l.claimJob(now);if(!job)return false;
+    try {
+      // Provider-independent role ports. CI executes two distinct subprocesses.
+      const candidate=await this.executor.train(job.body,job.dataset);
+      need(typeof candidate==="string"&&bytes(candidate).length<=LIMITS.artifactBytes,"invalid_candidate");
+      const artifact=await sha(candidate);
+      const report=await this.evaluator.evaluate(job.body,job.dataset,candidate);
+      need(reportValid(report)||report?.accepted===0&&report?.production_eligible===false,"invalid_evaluation");
+      await putImmutable(this.archive,"models/"+artifact,candidate);
+      await l.evaluated(job.job,job.lease,now,artifact,report);
+      return true;
+    } catch(e) {await l.fail(job.job,job.lease,now);return false;}
+  }
+  async verifyManifest(id) {
+    const raw=await readArtifact(this.archive,"manifests/"+id,id);
+    const envelope=JSON.parse(raw);
+    need(envelope.manifest?.schema===SCHEMA&&envelope.manifest.production_eligible===false&&
+      envelope.manifest.source==="generated_fixture"&&envelope.manifest.spec===MODEL_SPEC&&
+      isDigest(envelope.manifest.artifact)&&isDigest(envelope.manifest.dataset)&&
+      await this.publisher.verify(canonical(envelope.manifest),envelope.signature),"untrusted_manifest",503);
+    await readArtifact(this.archive,"models/"+envelope.manifest.artifact,envelope.manifest.artifact);
+    return envelope.manifest;
+  }
+  async publish(){
+    const l=this.ledger;if((await l.control()).publication_paused)return false;
+    const job=await l.one("SELECT * FROM staging_jobs WHERE state='evaluated' LIMIT 1");if(!job)return false;
+    const old=await l.active(), report=JSON.parse(job.report);
+    if(old.manifest)await this.verifyManifest(old.manifest);
+    if(!promotion(report,old.report?JSON.parse(old.report):null)){await l.reject(job.job,"fixture_promotion_gate");return false;}
+    await readArtifact(this.archive,"models/"+job.artifact,job.artifact);
+    const snapshot=await l.one("SELECT holdout FROM staging_snapshots WHERE dataset=?",job.dataset);
+    if(old.manifest){
+      const previous=await this.verifyManifest(old.manifest);
+      need(previous.holdout===snapshot.holdout,"evaluation_cohort_changed",503);
+    }
+    const manifest={schema:SCHEMA,spec:MODEL_SPEC,source:"generated_fixture",production_eligible:false,
+      dataset:job.dataset,artifact:job.artifact,holdout:snapshot.holdout,evaluation:report,previous:old.manifest,
+      requires_local_authorization:true};
+    const content=canonical(manifest),signature=await this.publisher.sign(content);
+    need(await this.publisher.verify(content,signature),"signature_failure",503);
+    const envelope=canonical({manifest,signature}),id=await sha(envelope);
+    await putImmutable(this.archive,"manifests/"+id,envelope);
+    await this.verifyManifest(id);
+    return l.promote(job.job,id,old);
+  }
+  async rollback(){
+    const old=await this.ledger.active();if(!old.manifest)return false;
+    const candidates=await this.ledger.all(`SELECT h.current AS manifest FROM staging_history h JOIN staging_models m
+      ON h.current=m.manifest WHERE h.current<>? AND m.state='eligible' ORDER BY h.generation DESC`,old.manifest);
+    let previous=null;
+    for(const r of candidates){try{await this.verifyManifest(r.manifest);previous=r.manifest;break;}catch{/* abstain from invalid artifacts */}}
+    return this.ledger.invalidate(old.manifest,previous,old);
+  }
+  async recommendation(raw) {
+    const current=await this.ledger.active();
+    if(!current.manifest||current.state!=="eligible")return null;
+    const m=await this.verifyManifest(current.manifest);
+    const model=JSON.parse(await readArtifact(this.archive,"models/"+m.artifact,m.artifact));
+    const x=raw.x;
+    need(Array.isArray(x)&&x.length===6&&x.every(v=>Number.isFinite(v)&&v>=0&&v<=10000),"invalid_fixture_vector");
+    need(model.source==="generated_fixture"&&model.production_eligible===false&&model.k===8&&
+      Array.isArray(model.scale)&&model.scale.length===6&&Array.isArray(model.training)&&
+      model.training.length>=8&&model.training.length<=LIMITS.cells,"invalid_model");
+    const ns=model.training.map(r=>({d:Math.sqrt(x.reduce((s,v,i)=>s+((v-r.x[i])/Math.max(1,model.scale[i][1]-model.scale[i][0]))**2,0)/6),y:r.y}))
+      .sort((a,b)=>a.d-b.d||a.y-b.y).slice(0,8);
+    const d=ns[0].d,cal=model.calibration;
+    if(!Number.isFinite(d)||!cal||d>cal.max_nearest_distance)return null;
+    const ws=ns.map(n=>Math.exp(-(n.d-d)/.23));
+    const score=ns.reduce((s,n,i)=>s+ws[i]*n.y,0)/ws.reduce((a,b)=>a+b,0);
+    if(!Number.isFinite(score)||!Number.isFinite(cal.absolute_error_radius))return null;
+    return {schema:SCHEMA,source:"generated_fixture",production_eligible:false,
+      manifest:current.manifest,artifact:m.artifact,configuration:[...x],
+      prediction:score,lower:Math.max(0,score-cal.absolute_error_radius),upper:score+cal.absolute_error_radius,
+      distance:d,requires_local_authorization:true};
+  }
+}
+export async function consume(batch,ledger,now){
+  // At-least-once delivery: queue messages contain a wake-up pointer only.
+  // Durable results are always authoritative, even if a notification is lost.
+  need(batch.messages.length<=LIMITS.maxQueueBatch,"queue_batch_budget");
+  for(const message of batch.messages){
+    const m=message.body;
+    if(!m||m.schema!==SCHEMA||m.kind!=="evidence-changed"||!Number.isSafeInteger(m.sequence)||m.sequence<=0){message.ack();continue;}
+    try{await ledger.reconcile(now);message.ack();}
+    catch{if((message.attempts??1)>=3)message.ack();else message.retry({delaySeconds:Math.min(60,2**(message.attempts??1))});}
+  }
+}
