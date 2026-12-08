@@ -1,0 +1,76 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {Miniflare} from "miniflare";
+import {mkdtempSync,rmSync,readFileSync,writeFileSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {fileURLToPath} from "node:url";
+import {fixtures,token,sha} from "./contracts.mjs";
+import {Ledger} from "./ledger.mjs";
+import {Orchestrator,advance,putImmutable} from "./orchestrator.mjs";
+import {LocalExecutor,LocalEvaluator,FixtureSigner} from "./test_ports.mjs";
+import {FixtureClient} from "./client.mjs";
+import {verifierFromSpki} from "./signature.mjs";
+
+const descriptor=row=>{const {outcome,target,...rest}=row;return rest;};
+test("local workerd bindings: real Worker HTTP, D1 batch, Queue consumption, R2 immutable publication", {timeout:90000}, async t=>{
+  const dir=mkdtempSync(join(tmpdir(),"autoference-workerd-"));
+  const signer=new FixtureSigner(),credential=token();
+  const spki=signer.pair.publicKey.export({format:"der",type:"spki"}).toString("base64url");
+  const options={modules:true,scriptPath:fileURLToPath(new URL("./staging-worker.mjs",import.meta.url)),
+    compatibilityDate:"2026-07-30",cf:false,host:"127.0.0.1",
+    bindings:{RESEARCH_COLLECTION_ENABLED:"false",STAGING_MODE:"fixture-only",STAGING_CREDENTIAL:credential,STAGING_VERIFY_KEY:spki},
+    d1Databases:{RESEARCH_DB:"autoference-fixture-d1"},r2Buckets:{RESEARCH_ARCHIVE:"autoference-fixture-r2"},
+    queueProducers:{RESEARCH_QUEUE:"autoference-fixture-queue"},
+    queueConsumers:{"autoference-fixture-queue":{maxBatchSize:32,maxBatchTimeout:1,maxRetries:2}},
+    d1Persist:join(dir,"d1"),r2Persist:join(dir,"r2")};
+  const mf=new Miniflare(options);
+  t.after(async()=>{await mf.dispose();rmSync(dir,{recursive:true,force:true});});
+  await mf.ready;
+  const db=await mf.getD1Database("RESEARCH_DB");
+  const sql=readFileSync(new URL("./schema.sql",import.meta.url),"utf8").replace(/^--.*$/gm,"").split(";").map(x=>x.trim()).filter(Boolean);
+  await db.batch(sql.map(x=>db.prepare(x)));
+  const archive=await mf.getR2Bucket("RESEARCH_ARCHIVE"),queue=await mf.getQueueProducer("RESEARCH_QUEUE");
+  const ledger=new Ledger(db),executor=new LocalExecutor(dir),evaluator=new LocalEvaluator(executor);
+  const orchestrator=new Orchestrator(ledger,archive,executor,evaluator,signer),clock=()=>Math.floor(Date.now()/1000);
+  async function http(path,body,auth=true){
+    const res=await mf.dispatchFetch("http://fixture.invalid/v1/"+path,{method:body===undefined?"GET":"POST",
+      headers:{"Content-Type":"application/json",...(auth?{Authorization:"Bearer "+credential}:{})},
+      ...(body===undefined?{}:{body:JSON.stringify(body)})});
+    return {status:res.status,json:await res.json()};
+  }
+  assert.equal((await http("capabilities",undefined,false)).status,401);
+  assert.equal((await http("capabilities")).json.mode,"closed_fixture");
+  const rows=fixtures(Array.from({length:12},(_,i)=>i));
+  for(const row of rows){
+    const c=await http("claims",{descriptor:descriptor(row)});assert.equal(c.status,200);assert.ok(c.json.reservation);
+    const r=c.json.reservation;
+    const out=await http("contributions",{contribution:row,attempt:r.attempt,lease:r.lease});
+    assert.equal(out.status,200,JSON.stringify(out.json));
+  }
+  // Await a bounded actual local Queue delivery, not a simulated acknowledgement.
+  let acknowledged=false;
+  for(let i=0;i<30;i++){
+    if((await ledger.one("SELECT last_consumed FROM staging_signal")).last_consumed>0){acknowledged=true;break;}
+    await new Promise(resolve=>setTimeout(resolve,200));
+  }
+  assert.equal(acknowledged,true,"workerd queue consumer did not acknowledge a wake");
+  const first=await advance({ledger,orchestrator,queue,clock});
+  assert.equal(first.trained,true);assert.equal(first.published,true);
+  const id=first.status.active.manifest;assert.ok(id);
+  const bundle=(await http("snapshots",{manifest:id})).json;
+  let rec=null;
+  for(const row of fixtures([10,11])){
+    const r=await http("recommendations",{descriptor:descriptor(row)});assert.equal(r.status,200);
+    if(r.json.recommendation){rec=r.json.recommendation;break;}
+  }
+  assert.ok(rec);const verifier=await verifierFromSpki(spki);
+  const client=new FixtureClient();await client.retain(rec,bundle,verifier);
+  const same=await archive.get("manifests/"+id);assert.equal(await sha(await same.text()),id);
+  await assert.rejects(putImmutable(archive,"manifests/"+id,"different"));
+  assert.equal((await advance({ledger,orchestrator,queue,clock})).trained,false);
+  // Optional CI-only non-production wire fixture for the Rust parser.
+  if(process.env.AUTOFERENCE_FIXTURE_WIRE)writeFileSync(process.env.AUTOFERENCE_FIXTURE_WIRE,JSON.stringify(rec),{flag:"wx",mode:0o600});
+  await mf.setOptions({...options,bindings:{...options.bindings,STAGING_MODE:"disabled"}});
+  assert.equal((await http("capabilities")).status,503);
+});

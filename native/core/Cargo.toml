@@ -6,3 +6,6 @@ license = "MIT"
 publish = false
 
 [dependencies]
+
+[target.'cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))'.dependencies]
+sysinfo = { version = "=0.40.5", default-features = false, features = ["system", "gpu"] }

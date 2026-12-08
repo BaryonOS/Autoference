@@ -8,35 +8,122 @@
   <script type="module" src="app.js"></script>
 </head>
 <body>
-  <main>
-    <header>
-      <img src="assets/original-logo.webp" alt="BaryonOS" class="brand">
-      <div>
+  <a class="skip" href="#content" data-i18n="skip">Skip to content</a>
+  <div class="workspace">
+    <aside class="rail">
+      <header>
+        <div class="brand-frame"><img src="assets/original-logo.webp" alt="BaryonOS" class="brand"></div>
         <p class="eyebrow">BARYONOS / AUTOFERENCE</p>
-        <h1>Autoference Essential</h1>
-        <p id="subtitle">Local AI for everyone. Learn collectively. Optimize individually.</p>
+        <h1>Essential</h1>
+        <p data-i18n="subtitle">Learn collectively. Optimize individually.</p>
+      </header>
+      <nav aria-label="Application" id="navigation">
+        <button type="button" data-view="overview" aria-current="page" data-i18n="overview">Overview</button>
+        <button type="button" data-view="device" data-i18n="device">Device</button>
+        <button type="button" data-view="needs" data-i18n="needs">Your needs</button>
+        <button type="button" data-view="knowledge" data-i18n="knowledge">Local knowledge</button>
+        <button type="button" data-view="runtimes" data-i18n="runtimes">Local AI</button>
+        <button type="button" data-view="settings" data-i18n="settings">Settings</button>
+      </nav>
+      <p class="build-label" data-i18n="development">Development build · offline research boundary</p>
+    </aside>
+    <main id="content" tabindex="-1">
+      <div class="toolbar">
+        <p id="bridge" role="status" aria-live="polite" data-i18n="pending">Checking the native application…</p>
+        <button id="refresh" type="button" data-i18n="refresh">Check device</button>
       </div>
-    </header>
-    <section aria-labelledby="status-title">
-      <div class="section-top">
-        <h2 id="status-title">Application status</h2>
-        <label><span id="language-label">Language</span>
+      <section id="overview" data-panel aria-labelledby="overview-title">
+        <p class="eyebrow" data-i18n="start">GETTING STARTED</p>
+        <h2 id="overview-title" tabindex="-1" data-i18n="welcome">Your local AI starts here</h2>
+        <p data-i18n="intro">Check what this device already has before choosing or downloading a model.</p>
+        <p class="notice" data-i18n="boundary">This development build cannot start inference, optimize a configuration or transmit research data.</p>
+        <dl>
+          <dt data-i18n="platform">Process platform</dt><dd id="platform">—</dd>
+          <dt data-i18n="parallelism">Available parallelism</dt><dd id="threads">—</dd>
+        </dl>
+        <div class="cards">
+          <button type="button" class="tile" data-view="device"><strong data-i18n="device">Device</strong><span data-i18n="device_intro">Inspect CPU, memory and graphics.</span></button>
+          <button type="button" class="tile" data-view="needs"><strong data-i18n="needs">Your needs</strong><span data-i18n="needs_intro">Tell us what you want to use AI for.</span></button>
+          <button type="button" class="tile" data-view="knowledge">
+            <strong data-i18n="knowledge">Local knowledge</strong>
+            <span data-i18n="knowledge_intro">Inspect the existing research profile index.</span>
+          </button>
+          <button type="button" class="tile" data-view="runtimes">
+            <strong data-i18n="runtimes">Local AI</strong>
+            <span data-i18n="runtime_intro">Check known executables without starting them.</span>
+          </button>
+        </div>
+      </section>
+      <section id="device" data-panel hidden aria-labelledby="device-title">
+        <h2 id="device-title" tabindex="-1" data-i18n="device">Device</h2>
+        <p id="hardware-state" role="status">—</p>
+        <h3 data-i18n="capabilities">Hardware capabilities</h3>
+        <dl>
+          <dt data-i18n="cpu_model">CPU model</dt><dd id="cpu-model">—</dd>
+          <dt data-i18n="physical_cores">Physical cores</dt><dd id="physical-cores">—</dd>
+          <dt data-i18n="logical_cpus">Logical CPUs</dt><dd id="logical-cpus">—</dd>
+          <dt data-i18n="ram_total">Total RAM</dt><dd id="ram-total">—</dd>
+        </dl>
+        <h3 data-i18n="graphics">Graphics</h3>
+        <p id="gpu-state">—</p>
+        <div id="gpu-list"></div>
+        <h3 data-i18n="resources">Current resources</h3>
+        <dl><dt data-i18n="ram_available">Available RAM</dt><dd id="ram-available">—</dd></dl>
+        <p class="notice" data-i18n="hardware_caution">Hardware discovery is not a safety check. Available memory is a snapshot, not an authorized budget. Missing GPU memory may mean shared memory or unavailable information.</p>
+      </section>
+      <section id="needs" data-panel hidden aria-labelledby="needs-title">
+        <h2 id="needs-title" tabindex="-1" data-i18n="needs">Your needs</h2>
+        <p data-i18n="needs_privacy">Choose your preferences. These stay on your device and are never research observations.</p>
+        <form id="requirements-form">
+          <label for="needs-task"><span data-i18n="need_task">Main use</span><select name="task" id="needs-task" required><option value="" data-i18n="choose">Choose…</option><option value="general" data-i18n="option_task_general">Everyday questions</option><option value="writing" data-i18n="option_task_writing">Writing and translation</option><option value="coding" data-i18n="option_task_coding">Programming</option><option value="study" data-i18n="option_task_study">Learning and studying</option><option value="analysis" data-i18n="option_task_analysis">Analysis and reasoning</option></select></label>
+          <label for="needs-language"><span data-i18n="need_language">Preferred AI language</span><select name="language" id="needs-language" required><option value="" data-i18n="choose">Choose…</option><option value="en" data-i18n="option_language_en">English</option><option value="nl" data-i18n="option_language_nl">Dutch</option><option value="multilingual" data-i18n="option_language_multilingual">Multiple languages</option></select></label>
+          <label for="needs-priority"><span data-i18n="need_priority">Speed or quality</span><select name="priority" id="needs-priority" required><option value="" data-i18n="choose">Choose…</option><option value="speed" data-i18n="option_priority_speed">Speed</option><option value="balanced" data-i18n="option_priority_balanced">Balanced</option><option value="quality" data-i18n="option_priority_quality">Quality</option></select></label>
+          <label for="needs-modality"><span data-i18n="need_modality">Required input</span><select name="modality" id="needs-modality" required><option value="" data-i18n="choose">Choose…</option><option value="text" data-i18n="option_modality_text">Text</option><option value="vision" data-i18n="option_modality_vision">Images and text</option><option value="voice" data-i18n="option_modality_voice">Voice</option></select></label>
+          <label for="needs-storage"><span data-i18n="need_storage">Model storage budget</span><select name="storage" id="needs-storage" required><option value="" data-i18n="choose">Choose…</option><option value="5">5 GiB</option><option value="15">15 GiB</option><option value="30">30 GiB</option><option value="60">60 GiB</option><option value="120">120 GiB</option></select></label>
+          <label for="needs-responsiveness"><span data-i18n="need_responsiveness">Device responsiveness</span><select name="responsiveness" id="needs-responsiveness" required><option value="" data-i18n="choose">Choose…</option><option value="high" data-i18n="option_responsiveness_high">Keep my device responsive</option><option value="balanced" data-i18n="option_responsiveness_balanced">Balanced</option><option value="dedicated" data-i18n="option_responsiveness_dedicated">AI can use more resources</option></select></label>
+          <button id="save-needs" type="submit" data-i18n="save_needs">Save preferences</button>
+        </form>
+        <p id="needs-state" role="status" aria-live="polite">—</p>
+        <p class="notice" data-i18n="needs_caution">Saving preferences does not install a model, authorize research or start inference. Model recommendations are not available in this build.</p>
+      </section>
+      <section id="knowledge" data-panel hidden aria-labelledby="knowledge-title">
+        <h2 id="knowledge-title" tabindex="-1" data-i18n="knowledge">Local knowledge</h2>
+        <p data-i18n="knowledge_scope">Only the existing default desktop profile index is inspected. No database is created or changed by the application.</p>
+        <p id="knowledge-state" role="status" data-i18n="unknown">Unknown</p>
+        <dl>
+          <dt data-i18n="generation">Generation</dt><dd id="gen-count">—</dd>
+          <dt data-i18n="prefill">Prompt processing</dt><dd id="prefill-count">—</dd>
+          <dt data-i18n="combined">Combined objective</dt><dd id="combined-count">—</dd>
+        </dl>
+        <p class="notice" data-i18n="qualification">Stored incumbents are not verified for this environment. Native scientific qualification, guarded activation and rollback are not available yet.</p>
+      </section>
+      <section id="runtimes" data-panel hidden aria-labelledby="runtimes-title">
+        <h2 id="runtimes-title" tabindex="-1" data-i18n="runtimes">Local AI</h2>
+        <p data-i18n="runtime_scope">Desktop PATH hints only. This does not inspect installed models or contact running services.</p>
+        <p id="runtime-state" role="status" data-i18n="unknown">Unknown</p>
+        <dl id="runtime-list"></dl>
+        <h3 data-i18n="cache_title">Known model locations</h3>
+        <p id="cache-state" role="status">—</p>
+        <dl id="cache-list"></dl>
+        <p data-i18n="cache_caution">Counts are directory-entry hints, not verified or unique installed models. Custom paths and linked directories may be missed.</p>
+        <h3 data-i18n="services_title">Running local services and models</h3>
+        <p data-i18n="services_intro">Check the documented default loopback endpoints. This sends only metadata requests and does not start or load models.</p>
+        <button id="inspect-models" type="button" data-i18n="inspect_models">Check local services</button>
+        <p id="model-service-state" role="status" aria-live="polite">—</p>
+        <div id="model-service-list"></div>
+        <p class="notice" data-i18n="no_verified_recommendation">No model recommendation yet: runtime compatibility, model suitability and memory admission have not been verified.</p>
+        <p class="notice" data-i18n="runtime_caution">A found executable does not prove installation health, compatibility, manageability or optimization support. Nothing is executed or modified.</p>
+      </section>
+      <section id="settings" data-panel hidden aria-labelledby="settings-title">
+        <h2 id="settings-title" tabindex="-1" data-i18n="settings">Settings</h2>
+        <label><span data-i18n="language">Language</span>
           <select id="language"><option value="en">English</option><option value="nl">Nederlands</option></select>
         </label>
-      </div>
-      <p id="stage">Development foundation — not a local inference application yet.</p>
-      <p id="bridge" role="status" aria-live="polite">Checking native application boundary…</p>
-      <dl>
-        <dt id="platform-label">Process platform</dt><dd id="platform">—</dd>
-        <dt id="threads-label">Available parallelism</dt><dd id="threads">—</dd>
-        <dt id="discovery-label">Hardware discovery</dt><dd id="discovery">—</dd>
-        <dt id="models-label">Existing local AI</dt><dd id="models">—</dd>
-        <dt id="knowledge-label">Local knowledge</dt><dd id="knowledge">—</dd>
-        <dt id="privacy-label">Research participation</dt><dd id="privacy">—</dd>
-      </dl>
-      <p id="note">No models are downloaded, no inference is started and no research data is transmitted.</p>
-      <button id="refresh" type="button">Refresh status</button>
-    </section>
-  </main>
+        <p data-i18n="session_language">Language applies to the current session.</p>
+        <h3 data-i18n="participation">Research participation</h3>
+        <p data-i18n="policy">Free through contribution is the intended future official product policy. Reviewed terms, participation enforcement and contribution transmission are not activated in this build. Existing MIT rights and local assets are unchanged.</p>
+      </section>
+    </main>
+  </div>
 </body>
 </html>

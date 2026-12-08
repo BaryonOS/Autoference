@@ -2,7 +2,7 @@
 
 ## Consumer application track
 
-The native Rust/Tauri application and shared local exploration interface are developed alongside ADR-002 P0, not after it. See [native foundation](docs/architecture/essential-native-foundation.md). The local qualified-profile store is available; native integration, reviewed activation rules and verified discovery/runtime adapters remain next; no physical inference or package support is implied.
+The native Rust/Tauri application and shared local exploration interface are developed alongside ADR-002 P0, not after it. See [native foundation](docs/architecture/essential-native-foundation.md). The local qualified-profile store, native read-only inventory, preferences, partial hardware/model metadata discovery and scientific identity/qualification contract tests are implemented. Unsigned desktop development packages have been generated and the extracted Linux package has passed a window-mapping test. Verified recommendations, full evidence-lineage parity, guarded activation/rollback, model management, native inference and production distribution remain gated. All new consumer backend functionality is Rust-first, with TypeScript/HTML/CSS presentation and no production Python requirement. See the [persistent development handover](docs/development/essential-handover.md) for verified integration state and next actions; no physical inference or cross-platform safety is implied.
 
 This is a prioritized research plan, not a claim of implementation or delivery dates.
 
@@ -18,6 +18,8 @@ This is a prioritized research plan, not a claim of implementation or delivery d
 See [the persistent research architecture](docs/architecture/persistent-research-v019.md). Explicit budgets, bounded adaptive selection, campaign membership and compatible reconstruction are software work; long-duration physical reliability, calibration against actual allocation telemetry, multi-fidelity rank transfer, independent replication and fully bounded accumulation/reporting remain empirical or engineering gates. No collective service is needed.
 
 ## Foundational development track: collective adaptive optimization
+
+Closed fixture integration is implemented and tested; see the [implementation and verification ledger](docs/architecture/collective-closed-loop.md). The next independent engineering steps are review of the real scientific wire schema and provenance, production-role transport, real cloud acceptance within verified allowances, and native client integration. The independent assessments and approval boundary remain unchanged.
 
 [ADR-002](docs/architecture/adr-002-collective-adaptive-optimization.md) makes the collective knowledge architecture a current development priority, alongside local safety and physical validation. This is not a hosted deployment or a change to initial local release gates.
 
