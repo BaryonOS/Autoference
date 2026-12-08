@@ -1,0 +1,21 @@
+{
+  "date": "2026-12-08",
+  "task": "R03.1",
+  "source_commit": "13234fea0ca55cc8ca8ec3d02c0587a541b20882",
+  "status": "done",
+  "summary": "Narrow software stream task done proposal. #114 exact reconciled head cca66011b453c86c4633a3f8ae3036dbf5557656 passed native/research/expanded CodeQL/unsigned packaging/collective staging; actual protected admission 22:50:54Z, merge 22:59:42Z as 13234fea0ca55cc8ca8ec3d02c0587a541b20882; all three merge-group workflows passed. Integrated stream.rs blob matches head. Named seven codec and two finite loopback regressions verified in Linux logs; native test steps on all three platforms passed. Covers fragmented bytes/UTF-8, strict event/token accounting, bounded request/response, single-event backpressure, invalid/long streams, premature disconnect, cancellation and timeout. No arbitrary remote endpoints, actual production transport/model, measured performance, guard admission or gate/score acceptance. R03.2 remains blocked on R02.3.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/114",
+    "https://github.com/BaryonOS/Autoference/commit/13234fea0ca55cc8ca8ec3d02c0587a541b20882",
+    "https://github.com/BaryonOS/Autoference/blob/13234fea0ca55cc8ca8ec3d02c0587a541b20882/native/core/src/runtime/stream.rs",
+    "https://github.com/BaryonOS/Autoference/blob/13234fea0ca55cc8ca8ec3d02c0587a541b20882/native/core/tests/runtime_stream_fixture.rs",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48179435398",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48179435377",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48179435356",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48179435301",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48179435218",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48180738063",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48180738115",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48180738039"
+  ]
+}

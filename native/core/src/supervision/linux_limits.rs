@@ -4,6 +4,10 @@
 //! obtain the observations from a stable, newly owned delegated cgroup and
 //! verified H-owned resource envelope. No filesystem, process or OS writes.
 
+/// Read-only, descriptor-bound Linux cgroup-v2 acquisition.
+#[cfg(target_os = "linux")]
+pub mod scope;
+
 use std::collections::{BTreeMap, BTreeSet};
 use std::time::{Duration, Instant};
 
@@ -29,6 +33,7 @@ pub enum Field {
     PidsCurrent,
     PidsEvents,
     CgroupEvents,
+    CgroupType,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
