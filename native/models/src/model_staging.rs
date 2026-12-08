@@ -224,6 +224,8 @@ pub enum StagingMode {
 pub struct StagedArtifact {
     file: File,
     spec: ArtifactSpec,
+    // Preserve the full authorized transfer-plan binding across readback.
+    plan_sha256: String,
 }
 impl StagedArtifact {
     pub fn spec(&self) -> &ArtifactSpec { &self.spec }
@@ -447,7 +449,7 @@ fn stage_internal_with_writer<R: Read, P: FnMut(u64,u64)>(
     if file.seek(SeekFrom::Start(0)).map_err(|_| StageError::Io)? != 0 { return Err(StageError::Io); }
     progress(total, total);
     check(deadline, cancel)?;
-    Ok(StagedArtifact { file, spec: ticket.spec })
+    Ok(StagedArtifact { file, spec: ticket.spec, plan_sha256: ticket.plan_sha256 })
 }
 
 #[cfg(test)]
@@ -652,3 +654,5 @@ pub mod owned;
 
 #[cfg(target_os = "windows")]
 pub mod windows_probe;
+
+pub mod complete_set;
