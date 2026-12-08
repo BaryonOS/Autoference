@@ -11,14 +11,14 @@ Wave numbers are the longest prerequisite chain, not dates, effort or an obligat
 | Wave | Task IDs |
 |---:|---|
 | 0 | F01.1, F02.1, F03.1, H01.1, M01.1, M02.1, M03.1, O01.1, C01.1, U01.1, P01.1 |
-| 1 | F04.1, F04.2, H02.1, H02.2, H05.1, M04.1, M06.1, R01.1, O02.1, C02.1, L01.1, U02.1, S01.1, S02.1, P02.1, W01.1 |
+| 1 | F04.1, F04.2, H02.1, H02.2, H05.1, M04.1, M06.1, R01.1, O02.1, O03.2, C02.1, L01.1, U02.1, S01.1, S02.1, P02.1, W01.1 |
 | 2 | F04.3, H03.1, M04.2, R01.2, R02.1, R06.1, O02.2, C02.2, C03.1, C04.1, L03.1, S01.2, W03.1 |
-| 3 | H03.2, H04.1, M04.3, R02.2, R03.1, C03.2, C04.2, L01.2, S03.1, P04.1, P04.3, P04.6 |
+| 3 | H03.2, H04.1, M04.3, R02.2, R03.1, O05.1, C03.2, C04.2, L01.2, S03.1, P04.1, P04.3, P04.6 |
 | 4 | M05.1, M06.2, R02.3, R04.1, O03.1, C04.3, C05.1, U02.2, P03.1, P03.4, P03.7 |
-| 5 | R03.2, R04.2, O03.2, O04.1, C05.2, L01.3, L02.1, U03.1, S04.1 |
-| 6 | R05.1, O04.2, O05.1, L02.2, U03.2 |
-| 7 | H04.2, M06.3, R05.2, O03.3, O04.3, O05.2, U04.1, W02.1 |
-| 8 | R06.2, O05.3, L04.1, U02.3, P03.2, P03.3, P03.5, P03.6, P03.8, P04.2, P04.4, P04.5, P04.7, W01.2 |
+| 5 | R03.2, R04.2, O04.1, C05.2, L01.3, L02.1, U03.1, S04.1 |
+| 6 | R05.1, O04.2, O05.2, L02.2, U03.2 |
+| 7 | H04.2, M06.3, R05.2, O03.3, O04.3, U04.1, P03.2, P03.3, P03.5, P03.6, P03.8, P04.2, P04.4, P04.5, P04.7, W02.1 |
+| 8 | R06.2, O05.3, L04.1, U02.3, W01.2 |
 | 9 | O06.1, U04.2, S02.2, P02.2, W02.2 |
 | 10 | O06.2, S03.2 |
 | 11 | C06.1, L03.2 |
@@ -357,13 +357,13 @@ Ownership: Scientific measurement, local learning, experiment policy, qualified 
 
 #### O03.2 — Quality and numerical non-inferiority protocol
 
-- State: waiting; mode: code; wave: 5; prerequisites: F02.1, O03.1.
+- State: ready; mode: code; wave: 1; prerequisites: F02.1, O01.1.
 - Deliver: Retain seven smoke checks; define separate versioned task/language/modality, numerical/reference comparison and tolerances with repeatability and held-out examples; separate alternative contexts/quantizations.
 - Accept when: Golden positive/negative vectors and preregistered evaluation rules; no claim that smoke checks establish general equivalence.
 
 #### O03.3 — Reference, occupancy and objective validation
 
-- State: waiting; mode: physical; wave: 7; prerequisites: O03.2, R05.1.
+- State: waiting; mode: physical; wave: 7; prerequisites: O03.1, O03.2, R05.1.
 - Deliver: On approved hardware validate reference, realistic short/long occupancy, TTFT, prefill, generation, stability and quality bounds; energy only when measured.
 - Accept when: Reproducible physical evidence, exact model/runtime/workload, independent repeats and explicit limitations; retain separate comparability domains.
 
@@ -391,13 +391,13 @@ Ownership: Scientific measurement, local learning, experiment policy, qualified 
 
 #### O05.1 — Native source lineage and profile store
 
-- State: waiting; mode: code; wave: 6; prerequisites: O02.2, O03.2.
+- State: waiting; mode: code; wave: 3; prerequisites: O02.2, O03.2.
 - Deliver: Implement native verified candidate/reference lineage, transactional qualification and best-known profile indexing using shared scientific schema; store independent objective scopes and negative results.
 - Accept when: Cross-language parity, tampered evidence, conflict, interrupted transaction, version migration and incumbent protection tests.
 
 #### O05.2 — Reversible local activation and rollback
 
-- State: waiting; mode: code; wave: 7; prerequisites: O05.1, R02.3, R04.2.
+- State: waiting; mode: code; wave: 6; prerequisites: O05.1, R02.3, R04.2.
 - Deliver: Require current compatibility, admission and fresh guarded validation before activating profile; retain incumbent and previous qualified settings; quarantine invalidated evidence.
 - Accept when: Fault-injection and concurrency tests prove worse/unknown candidate cannot replace incumbent; fallback only to still-eligible profile.
 
@@ -746,13 +746,13 @@ Ownership: Packaging, release builds, update chain, platform evidence matrix and
 
 #### P03.2 — Windows x86-64 acceptance
 
-- State: waiting; mode: physical; wave: 8; prerequisites: P03.1, R03.2, O05.2, P02.1.
+- State: waiting; mode: physical; wave: 7; prerequisites: P03.1, R03.2, O05.2, P02.1.
 - Deliver: On explicitly authorized Windows x86-64 hardware validate the installed package, native runtime and independent resource enforcement, supported accelerator path, guarded optimization/profile rollback, approved fixture client, update/uninstall, suspend/resume and crash recovery. Test the actual MSI and supported device matrix.
 - Accept when: Source-bound physical tests with exact platform/architecture/backend, user authorization, actual measurements and negative safety cases; unknown/unsupported configurations abstain; build alone is insufficient.
 
 #### P03.3 — Windows ARM64 acceptance
 
-- State: waiting; mode: physical; wave: 8; prerequisites: P03.1, R03.2, O05.2, P02.1.
+- State: waiting; mode: physical; wave: 7; prerequisites: P03.1, R03.2, O05.2, P02.1.
 - Deliver: On explicitly authorized Windows ARM64 hardware validate the installed package, native runtime and independent resource enforcement, supported accelerator path, guarded optimization/profile rollback, approved fixture client, update/uninstall, suspend/resume and crash recovery. Do not infer ARM support from x86 or emulation.
 - Accept when: Source-bound physical tests with exact platform/architecture/backend, user authorization, actual measurements and negative safety cases; unknown/unsupported configurations abstain; build alone is insufficient.
 
@@ -764,13 +764,13 @@ Ownership: Packaging, release builds, update chain, platform evidence matrix and
 
 #### P03.5 — macOS Intel acceptance
 
-- State: waiting; mode: physical; wave: 8; prerequisites: P03.4, R03.2, O05.2, P02.1.
+- State: waiting; mode: physical; wave: 7; prerequisites: P03.4, R03.2, O05.2, P02.1.
 - Deliver: On explicitly authorized macOS Intel hardware validate the installed package, native runtime and independent resource enforcement, supported accelerator path, guarded optimization/profile rollback, approved fixture client, update/uninstall, suspend/resume and crash recovery. Verify the actual signed distribution path when separately authorized.
 - Accept when: Source-bound physical tests with exact platform/architecture/backend, user authorization, actual measurements and negative safety cases; unknown/unsupported configurations abstain; build alone is insufficient.
 
 #### P03.6 — macOS Apple Silicon acceptance
 
-- State: waiting; mode: physical; wave: 8; prerequisites: P03.4, R03.2, O05.2, P02.1.
+- State: waiting; mode: physical; wave: 7; prerequisites: P03.4, R03.2, O05.2, P02.1.
 - Deliver: On explicitly authorized macOS Apple Silicon hardware validate the installed package, native runtime and independent resource enforcement, supported accelerator path, guarded optimization/profile rollback, approved fixture client, update/uninstall, suspend/resume and crash recovery. Validate unified memory and supported Metal/runtime path independently.
 - Accept when: Source-bound physical tests with exact platform/architecture/backend, user authorization, actual measurements and negative safety cases; unknown/unsupported configurations abstain; build alone is insufficient.
 
@@ -782,7 +782,7 @@ Ownership: Packaging, release builds, update chain, platform evidence matrix and
 
 #### P03.8 — Linux ARM64 acceptance
 
-- State: waiting; mode: physical; wave: 8; prerequisites: P03.7, R03.2, O05.2, P02.1.
+- State: waiting; mode: physical; wave: 7; prerequisites: P03.7, R03.2, O05.2, P02.1.
 - Deliver: On explicitly authorized Linux ARM64 hardware validate the installed package, native runtime and independent resource enforcement, supported accelerator path, guarded optimization/profile rollback, approved fixture client, update/uninstall, suspend/resume and crash recovery. Validate actual target package and independent enforcement.
 - Accept when: Source-bound physical tests with exact platform/architecture/backend, user authorization, actual measurements and negative safety cases; unknown/unsupported configurations abstain; build alone is insufficient.
 
@@ -796,7 +796,7 @@ Ownership: Packaging, release builds, update chain, platform evidence matrix and
 
 #### P04.2 — Android device acceptance
 
-- State: waiting; mode: physical; wave: 8; prerequisites: P04.1, R03.2, O05.2.
+- State: waiting; mode: physical; wave: 7; prerequisites: P04.1, R03.2, O05.2.
 - Deliver: On authorized Android target hardware verify installation, actual supported local inference/optimization, guard/lifecycle, memory/thermal limits, interruption, recovery and collective fixture/offline behavior within the reviewed scope.
 - Accept when: Physical target evidence for the claimed route, clear unsupported features and independently reviewed platform safety. A deferred target requires explicit rubric scope revision, not acceptance by compilation.
 
@@ -808,13 +808,13 @@ Ownership: Packaging, release builds, update chain, platform evidence matrix and
 
 #### P04.4 — iPhone acceptance
 
-- State: waiting; mode: physical; wave: 8; prerequisites: P04.3, R03.2, O05.2.
+- State: waiting; mode: physical; wave: 7; prerequisites: P04.3, R03.2, O05.2.
 - Deliver: On authorized iOS target hardware verify installation, actual supported local inference/optimization, guard/lifecycle, memory/thermal limits, interruption, recovery and collective fixture/offline behavior within the reviewed scope.
 - Accept when: Physical target evidence for the claimed route, clear unsupported features and independently reviewed platform safety. A deferred target requires explicit rubric scope revision, not acceptance by compilation.
 
 #### P04.5 — iPad acceptance
 
-- State: waiting; mode: physical; wave: 8; prerequisites: P04.3, R03.2, O05.2.
+- State: waiting; mode: physical; wave: 7; prerequisites: P04.3, R03.2, O05.2.
 - Deliver: On authorized iPadOS target hardware verify installation, actual supported local inference/optimization, guard/lifecycle, memory/thermal limits, interruption, recovery and collective fixture/offline behavior within the reviewed scope.
 - Accept when: Physical target evidence for the claimed route, clear unsupported features and independently reviewed platform safety. A deferred target requires explicit rubric scope revision, not acceptance by compilation.
 
@@ -826,7 +826,7 @@ Ownership: Packaging, release builds, update chain, platform evidence matrix and
 
 #### P04.7 — ChromeOS device acceptance
 
-- State: waiting; mode: physical; wave: 8; prerequisites: P04.6, R03.2, O05.2.
+- State: waiting; mode: physical; wave: 7; prerequisites: P04.6, R03.2, O05.2.
 - Deliver: On authorized ChromeOS target hardware verify installation, actual supported local inference/optimization, guard/lifecycle, memory/thermal limits, interruption, recovery and collective fixture/offline behavior within the reviewed scope.
 - Accept when: Physical target evidence for the claimed route, clear unsupported features and independently reviewed platform safety. A deferred target requires explicit rubric scope revision, not acceptance by compilation.
 

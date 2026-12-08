@@ -46,3 +46,13 @@ class ProgressTests(unittest.TestCase):
         changed["tracks"][0]["gates"][0]["tasks"][0]["evidence"] = []
         with self.assertRaises(ValueError):
             progress.validate(changed)
+
+    def test_started_task_requires_finished_prerequisites(self):
+        changed = copy.deepcopy(self.data)
+        tasks = [t for k in changed["tracks"] for g in k["gates"] for t in g["tasks"]]
+        by_id = {t["id"]: t for t in tasks}
+        waiting = next((t for t in tasks if t["status"] == "open" and any(by_id[d]["status"] != "done" for d in t["depends_on"])), None)
+        if waiting is not None:
+            waiting["status"] = "in_progress"
+            with self.assertRaises(ValueError):
+                progress.validate(changed)

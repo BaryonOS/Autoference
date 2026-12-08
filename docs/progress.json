@@ -845,7 +845,7 @@
               "title": "Quality and numerical non-inferiority protocol",
               "depends_on": [
                 "F02.1",
-                "O03.1"
+                "O01.1"
               ],
               "work": "Retain seven smoke checks; define separate versioned task/language/modality, numerical/reference comparison and tolerances with repeatability and held-out examples; separate alternative contexts/quantizations.",
               "acceptance": "Golden positive/negative vectors and preregistered evaluation rules; no claim that smoke checks establish general equivalence.",
@@ -857,6 +857,7 @@
               "id": "O03.3",
               "title": "Reference, occupancy and objective validation",
               "depends_on": [
+                "O03.1",
                 "O03.2",
                 "R05.1"
               ],

@@ -40,6 +40,7 @@ This is a derived queue, not a reservation. Reconcile live main, PRs and ownersh
 | M04.1 | M | code | ready | Private file ownership and journal binding |
 | M06.1 | M | code | ready | Cold-start shortlist and catalogue coverage |
 | R01.1 | R | code | ready | Runtime identity, flags and adapter contract |
+| O03.2 | O | code | ready | Quality and numerical non-inferiority protocol |
 | C02.1 | C | code | ready | Canonical real experiment and compatibility schema |
 | L01.1 | L | code | ready | Native verified fixture client and trust boundary |
 | U02.1 | U | code | ready | Guided goal and device onboarding |

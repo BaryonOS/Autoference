@@ -78,7 +78,7 @@ def validate(data, root=ROOT):
 
     for t in tasks:
         level(t["id"])
-        require(t["status"] != "done" or all(by_id[d]["status"] == "done" for d in t["depends_on"]), "Done task has unfinished prerequisite: " + t["id"])
+        require(t["status"] == "open" or all(by_id[d]["status"] == "done" for d in t["depends_on"]), "Started task has unfinished prerequisite: " + t["id"])
     return tasks, by_id, levels
 
 
