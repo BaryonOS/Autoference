@@ -1,0 +1,21 @@
+{
+  "date": "2026-12-09",
+  "task": "O03.1",
+  "source_commit": "d36a1d0a34c01203c9a1e48a814a3f878c2d1f27",
+  "status": "in_progress",
+  "summary": "Protected integration of #145 verified. Initial native/collective compile failure from digest array formatting corrected without changing Python hash semantics. Four final exact-head workflows, six named synthetic Rust tests and all three merge-group workflows succeeded; both measurement source blobs match main. Native cold-stream measurement and v6 objective arithmetic integrated. Actual independently guarded runtime transport, tokenizer/resource/cleanup evidence and warm/speculative integration remain open; no physical, production or score claim.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/145",
+    "https://github.com/BaryonOS/Autoference/commit/d36a1d0a34c01203c9a1e48a814a3f878c2d1f27",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48183525691",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48183831909",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48183831713",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48183831806",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48183831763",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48185426293",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48185426262",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48185426246",
+    "https://github.com/BaryonOS/Autoference/blob/d36a1d0a34c01203c9a1e48a814a3f878c2d1f27/native/core/src/inference_measurement.rs",
+    "https://github.com/BaryonOS/Autoference/blob/d36a1d0a34c01203c9a1e48a814a3f878c2d1f27/native/contracts/src/qualification/v6_measurement.rs"
+  ]
+}
