@@ -22,6 +22,17 @@ See [the persistent research architecture](docs/architecture/persistent-research
 - **P2 — component-level prediction:** evaluate transferable hardware interactions, uncertainty, quality-qualified attainment and discovery cost; preserve independent exploration and all eligible negative evidence.
 - **P3 — future BaryonOS consumer:** portable predictive knowledge interface and independently validated OS-domain policies for install-time and runtime adaptation; no changes to BaryonOS are authorized here.
 
+## Foundational development track: autonomous workloads and adaptive policies
+
+[ADR-003](docs/architecture/adr-003-autonomous-workload-research.md) and [AW-P1](research/protocols/autonomous-workload-v1.md) define generated, reproducible scenarios that run without human application use or behavioral data collection. Develop incrementally without blocking existing AI optimization.
+
+- **P0 — shared contracts and runner foundation:** domain/workload/parameter and metric definitions, autonomous workload generation, privacy boundary, independently supervised resource limits and ADR-002 incumbent persistence. Rust is the proposed portable workload-core direction, not a rewrite mandate.
+- **P1 — initial physical research capability:** bounded CPU/cache/memory, wakeup/IPC and mixed-load probes; deterministic workload transitions, static/adaptive comparisons, controller overhead and safe rollback. Physical execution requires separate local authorization.
+- **P2 — workload and platform expansion:** supported graphics/GPU, storage, audio/video and capability-aware OS adapters, held-out scenarios, representativeness and component-transfer validation.
+- **P3 — native BaryonOS:** domain-specific kernel/service/driver/UI benchmarks and validated install-time/runtime adaptation. No dependency on a completed desktop; no cross-OS performance claim without native evidence.
+
+## Hosted programme governance and evaluation
+
 The hosted programme remains subject to its existing governance and release gates. Its binding requirements and unresolved decisions are defined in [CR-001](docs/architecture/reciprocal-research-participation.md), with the [architectural decision](docs/architecture/adr-001-reciprocal-participation.md), [research register](research/questions/collective-learning.md) and [prospective protocol](research/protocols/collective-learning-v1.md).
 
 - **Governance and privacy design:** establish data-purpose inventory, minimization, re-identification threat model, rights and withdrawal, voluntary hosted access assessment, independent legal/ethical/security review and stewardship options. No data collection or access rules are approved at this stage.
