@@ -297,6 +297,34 @@ mod tests {
             temperature: 2, power: 1, energy: 1,
         });
     }
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn graphics_ip_fixture_abstains_on_missing_or_escaping_attributes() {
+        use std::{fs, path::PathBuf, time::{SystemTime, UNIX_EPOCH}};
+        struct Temp(PathBuf);
+        impl Drop for Temp {
+            fn drop(&mut self) { let _ = fs::remove_dir_all(&self.0); }
+        }
+        let root = std::env::temp_dir().join(format!("autoference-gc-fixture-{}-{}",
+            std::process::id(), SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos()));
+        fs::create_dir(&root).unwrap();
+        let _cleanup = Temp(root.clone());
+        let root = root.canonicalize().unwrap();
+        let die = root.join("ip_discovery/die/0");
+        let instance = die.join("11/0");
+        fs::create_dir_all(&instance).unwrap();
+        std::os::unix::fs::symlink("11", die.join("GC")).unwrap();
+        for (name, value) in [("major", "11"), ("minor", "0"), ("revision", "3")] {
+            fs::write(instance.join(name), value).unwrap();
+        }
+        assert_eq!(graphics_ip(&root), Some(vec![GraphicsIpVersion { major: 11, minor: 0, revision: 3 }]));
+        fs::remove_file(instance.join("minor")).unwrap();
+        assert_eq!(graphics_ip(&root), None);
+        fs::remove_file(die.join("GC")).unwrap();
+        std::os::unix::fs::symlink(&root, die.join("GC")).unwrap();
+        assert_eq!(graphics_ip(&root), None);
+    }
+
     #[test]
     fn numeric_versions_exclude_arbitrary_labels_and_overflow() {
         assert_eq!(version("1.02.3\n"), Some(NumericVersion { major: 1, minor: Some(2), patch: Some(3) }));
