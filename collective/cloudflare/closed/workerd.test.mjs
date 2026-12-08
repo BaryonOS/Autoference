@@ -118,7 +118,7 @@ async function runFixture(t,timed=false){
     assert.equal(manifest.expires_at,expiry);
     assert.equal(rec.manifest,id);assert.equal(rec.artifact,manifest.artifact);
     assert.deepEqual(rec.configuration,requested);
-    const expected=predictFixture(model,requested);
+    const expected=predictFixture(model,requested);assert.ok(expected);
     for(const k of ["prediction","lower","upper","distance"])
       assert.ok(Math.abs(rec[k]-expected[k])<=1e-10);
     for(const [now,current] of [[issue-1,false],[issue,true],[expiry-1,true],[expiry,false]]){
@@ -141,6 +141,24 @@ async function runFixture(t,timed=false){
     const envelope=canonical(changed);
     await assert.rejects(verifyBundle({...bundle,envelope,manifest_id:await sha(envelope)},verifier),
       {code:"untrusted_manifest"});
+    // A correctly signed but invalid interval is still refused.
+    const malformedIntervals=[
+      {...manifest,issued_at:-1},
+      {...manifest,expires_at:issue},
+      {...manifest,expires_at:issue+3601},
+      {...manifest,expires_at:Number.MAX_SAFE_INTEGER+1},
+      {...manifest,issued_at:issue+0.5},
+    ];
+    const missingExpiry={...manifest};delete missingExpiry.expires_at;
+    malformedIntervals.push(missingExpiry);
+    for(const bad of malformedIntervals){
+      const signed=canonical({manifest:bad,signature:await signer.sign(canonical(bad))});
+      await assert.rejects(verifyBundle({...bundle,envelope:signed,manifest_id:await sha(signed)},verifier));
+      assert.equal(manifestCurrent(bad,issue),false);
+    }
+    const legacyWithTimes={...manifest,schema:SCHEMA};
+    const invalidLegacy=canonical({manifest:legacyWithTimes,signature:await signer.sign(canonical(legacyWithTimes))});
+    await assert.rejects(verifyBundle({...bundle,envelope:invalidLegacy,manifest_id:await sha(invalidLegacy)},verifier));
     // A rehashed alternate lexical form cannot bypass the signed canonical wire.
     const ambiguous=bundle.envelope.replace('"issued_at":'+issue,'"issued_at":'+issue+'.0');
     assert.notEqual(ambiguous,bundle.envelope);

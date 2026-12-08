@@ -127,11 +127,12 @@ export class Orchestrator {
     const bundle={schema:SCHEMA,manifest_id:id,
       envelope:await readArtifact(this.archive,"manifests/"+id,id),
       model:await readArtifact(this.archive,"models/"+m.artifact,m.artifact)};
-    // Historical signature verification is separate from current delivery.
-    if(m.schema===TIMED_MANIFEST_SCHEMA)
-      need(typeof clock==="function"&&manifestCurrent(m,clock()),"fixture_manifest_not_current",409);
     const latest=await this.ledger.one("SELECT state FROM staging_models WHERE manifest=?",id);
     need(latest?.state==="eligible","model_not_eligible",404);
+    // Historical verification is separate from current delivery. Check the
+    // trusted clock after the last asynchronous read, immediately before return.
+    if(m.schema===TIMED_MANIFEST_SCHEMA)
+      need(typeof clock==="function"&&manifestCurrent(m,clock()),"fixture_manifest_not_current",409);
     return bundle;
   }
   async recommendation(raw,clock) {
