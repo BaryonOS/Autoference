@@ -182,6 +182,6 @@ mod tests {
             conn.execute("INSERT INTO experiments VALUES(?1,'selected','bad','screen','random','unsafe','{}','{}','{}')",[i as i64+1]).unwrap();
         }
         assert!(matches!(lookup(&conn,"selected"),Err(LookupError::Limit)));
-        assert_eq!(conn.query_row("SELECT COUNT(*) FROM experiments",[],|r|r.get::<_,usize>(0)).unwrap(),MAX_ROWS+1);
+        assert_eq!(conn.query_row("SELECT COUNT(*) FROM experiments",[],|r|r.get::<_,i64>(0)).unwrap(),(MAX_ROWS+1) as i64);
     }
 }
