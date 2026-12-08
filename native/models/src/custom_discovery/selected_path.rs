@@ -1,7 +1,59 @@
 //! Metadata-only acquisition beneath an already approved native directory handle.
 //! No picker, renderer path authority, execution, content read or installation.
 
-use std::{fs::File, path::Path};
+use std::{fs::File, path::Path, time::Instant};
+
+#[cfg(target_os = "linux")]
+mod tree;
+
+/// One bounded traversal of an already authorized model directory. Counts
+/// directory entries, not distinct files or verified/installed models.
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct ModelTreeHint {
+    pub regular_gguf_entries: usize,
+    pub visited_entries: usize,
+    /// Links, inaccessible entries, changed types or unsupported objects
+    /// were excluded. No file contents or names are returned.
+    pub incomplete: bool,
+    pub truncated: bool,
+}
+
+pub struct ModelTreeObservation {
+    started_at: Instant,
+    hint: ModelTreeHint,
+}
+
+impl ModelTreeObservation {
+    pub fn current(&self) -> Option<&ModelTreeHint> {
+        (Instant::now().checked_duration_since(self.started_at)? < super::METADATA_MAX_AGE)
+            .then_some(&self.hint)
+    }
+}
+
+/// A separate explicit approval must cover inspecting the selected directory
+/// and its descendants. The trusted native caller owns initial acquisition
+/// and must not supply a broad private root or a remote filesystem.
+/// Never execute/open model contents, follow links, cross mounts, or persist
+/// names. Unsupported platforms abstain. Blocking I/O belongs off the UI thread.
+pub fn inspect_model_tree(
+    affirmative: bool,
+    directory: File,
+) -> Result<ModelTreeObservation, PathSelectionError> {
+    if !affirmative {
+        return Err(PathSelectionError::NotAuthorized);
+    }
+    let started_at = Instant::now();
+    #[cfg(target_os = "linux")]
+    {
+        let hint = tree::scan(&directory, 2048, 8)?;
+        Ok(ModelTreeObservation { started_at, hint })
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = (directory, started_at);
+        Err(PathSelectionError::UnsupportedPlatform)
+    }
+}
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum SelectionKind {
@@ -59,7 +111,7 @@ mod linux {
     const MAX_COMPONENTS: usize = 16;
     const MAX_COMPONENT_BYTES: usize = 255;
 
-    fn valid_relative(path: &Path) -> bool {
+    pub(super) fn valid_relative(path: &Path) -> bool {
         // Validate the actual Unix bytes before Path can normalize components.
         let bytes = path.as_os_str().as_bytes();
         !bytes.is_empty() && bytes.len() <= MAX_PATH_BYTES
@@ -83,12 +135,17 @@ mod linux {
         )
     }
 
-    fn filesystem(file: &File) -> Result<u32, PathSelectionError> {
+    pub(super) fn filesystem(file: &File) -> Result<u32, PathSelectionError> {
         let magic = fstatfs(file).map_err(|_| PathSelectionError::Unavailable)?.f_type as u32;
         if !supported_filesystem(magic) {
             return Err(PathSelectionError::UnsupportedFilesystem);
         }
         Ok(magic)
+    }
+
+    pub(super) fn confined_resolve() -> ResolveFlags {
+        ResolveFlags::BENEATH | ResolveFlags::NO_SYMLINKS |
+            ResolveFlags::NO_MAGICLINKS | ResolveFlags::NO_XDEV
     }
 
     pub(super) fn acquire(
@@ -109,8 +166,7 @@ mod linux {
         }
         let fd = openat2(
             &anchor, relative, flags, Mode::empty(),
-            ResolveFlags::BENEATH | ResolveFlags::NO_SYMLINKS |
-                ResolveFlags::NO_MAGICLINKS | ResolveFlags::NO_XDEV,
+            confined_resolve(),
         ).map_err(|_| PathSelectionError::Unavailable)?;
         let file = File::from(fd);
         let meta = file.metadata().map_err(|_| PathSelectionError::Unavailable)?;
@@ -224,6 +280,68 @@ mod linux {
             let observed = acquire_selected_handle(true, anchor, Path::new("runtime"),
                 SelectionKind::RuntimeFile).unwrap();
             assert_eq!(observed.metadata().unwrap().len(), 8);
+        }
+
+        #[test]
+        fn nested_walk_counts_only_confined_regular_model_entries() {
+            let fixture = Temp::new();
+            fs::create_dir(fixture.0.join("chosen")).unwrap();
+            fs::create_dir(fixture.0.join("chosen/nested")).unwrap();
+            fs::create_dir(fixture.0.join("other")).unwrap();
+            fs::write(fixture.0.join("chosen/direct.gguf"), b"fixture").unwrap();
+            fs::write(fixture.0.join("chosen/nested/nested.GGUF"), b"fixture").unwrap();
+            fs::write(fixture.0.join("other/private.gguf"), b"fixture").unwrap();
+            fs::write(fixture.0.join("chosen/ordinary.txt"), b"ignored").unwrap();
+            symlink("../other", fixture.0.join("chosen/escape")).unwrap();
+            symlink("../other/private.gguf", fixture.0.join("chosen/alias.gguf")).unwrap();
+            let _socket = UnixListener::bind(fixture.0.join("chosen/special.gguf")).unwrap();
+            let selected = acquire_selected_handle(true, fixture.anchor(), Path::new("chosen"),
+                SelectionKind::ModelDirectory).unwrap();
+            let observation = inspect_model_tree(true, selected).unwrap();
+            let hint = observation.current().unwrap();
+            assert_eq!(hint.regular_gguf_entries, 2);
+            assert_eq!(hint.visited_entries, 7);
+            assert!(hint.incomplete);
+            assert!(!hint.truncated);
+            let debug = format!("{hint:?}");
+            for name in ["chosen", "private.gguf", "nested.GGUF", "escape"] {
+                assert!(!debug.contains(name));
+            }
+        }
+
+        #[test]
+        fn tree_bounds_are_global_and_depth_is_explicit() {
+            let fixture = Temp::new();
+            fs::create_dir(fixture.0.join("a")).unwrap();
+            fs::create_dir(fixture.0.join("a/b")).unwrap();
+            fs::write(fixture.0.join("a/b/hidden.gguf"), b"fixture").unwrap();
+            fs::write(fixture.0.join("a/visible.gguf"), b"fixture").unwrap();
+            let result = super::super::tree::scan(&fixture.anchor(), 2048, 1).unwrap();
+            assert_eq!(result.regular_gguf_entries, 1);
+            assert!(result.truncated);
+            let result = super::super::tree::scan(&fixture.anchor(), 2, 8).unwrap();
+            assert_eq!(result.visited_entries, 2);
+            assert!(result.truncated);
+            assert!(result.regular_gguf_entries <= 1);
+        }
+
+        #[test]
+        fn tree_authorization_and_selected_handle_survive_root_rename() {
+            let fixture = Temp::new();
+            fs::create_dir(fixture.0.join("chosen")).unwrap();
+            fs::write(fixture.0.join("chosen/original.gguf"), b"fixture").unwrap();
+            let selected = acquire_selected_handle(true, fixture.anchor(), Path::new("chosen"),
+                SelectionKind::ModelDirectory).unwrap();
+            assert!(matches!(inspect_model_tree(false, fixture.anchor()),
+                Err(PathSelectionError::NotAuthorized)));
+            fs::rename(fixture.0.join("chosen"), fixture.0.join("old")).unwrap();
+            fs::create_dir(fixture.0.join("chosen")).unwrap();
+            fs::write(fixture.0.join("chosen/replacement-one.gguf"), b"fixture").unwrap();
+            fs::write(fixture.0.join("chosen/replacement-two.gguf"), b"fixture").unwrap();
+            let observation = inspect_model_tree(true, selected).unwrap();
+            assert_eq!(observation.current().unwrap().regular_gguf_entries, 1);
+            let invalid = File::open(fixture.0.join("old/original.gguf")).unwrap();
+            assert!(matches!(inspect_model_tree(true, invalid), Err(PathSelectionError::InvalidSelection)));
         }
 
         #[test]
