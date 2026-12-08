@@ -1,6 +1,7 @@
 //! Portable application boundary with no execution or transmission authority.
 #![forbid(unsafe_code)]
 
+pub mod advisor;
 pub mod discovery;
 pub mod hardware;
 pub mod model_cache;
