@@ -1,0 +1,21 @@
+{
+  "date": "2026-12-08",
+  "task": "H02.2",
+  "source_commit": "19325dcda9d3a23ca29bf5368cce1dee2a2744f2",
+  "status": "in_progress",
+  "summary": "Initial component/I/O continuation #76 merged; exact PR-head software/native/CodeQL passed, merge-group software/native passed, Rust CodeQL SARIF upload failed because the temporary queue ref no longer existed. Subsequent descendant #80/#87 group CodeQL passed; retain failure. New source adds snapshot-local bounded accelerator NUMA/PCI-root/IOMMU group equality without raw group labels or stable identity; three fixture tests authored, exact continuation CI and protected merge pending. No peer access, runtime/backend, dedicated/unified memory, physical or production acceptance claim.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/76",
+    "https://github.com/BaryonOS/Autoference/commit/1af95b1c675f1b90b7a55e3d3bc5b5585c96fa7e",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48169170670",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48169170676",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48169170435",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48169992436",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48169990675",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48169990354",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48170738722",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48172275646",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48172203498",
+    "https://github.com/BaryonOS/Autoference/blob/19325dcda9d3a23ca29bf5368cce1dee2a2744f2/native/core/src/hardware/accelerator.rs"
+  ]
+}
