@@ -11,6 +11,8 @@ pub mod gguf;
 pub mod local_model;
 pub mod model_cache;
 pub mod requirements;
+/// Linux AArch64 runtime target observations, not execution authority.
+pub mod platform_linux_arm64;
 pub mod participation;
 pub mod supervision;
 
