@@ -89,3 +89,41 @@ test("strict nested allowlist refuses fixture/predecessor, identifiers and unsup
     r => {r.context.hardware.accelerator = "none"; r.context.hardware.vram_mib = 0;},
   ]);
 });
+
+test("generated policy transition references cannot become OS-wide controls", async () => {
+  const transition = () => structuredClone(data.vectors[2].record);
+  const initial = await identity(transition());
+  const staticBaseline = transition();
+  staticBaseline.context.policy.mode = "static";
+  staticBaseline.context.policy.definition_sha256 = "9".repeat(64);
+  staticBaseline.parameters = {};
+  assert.equal(validate(staticBaseline).context.policy.mode, "static");
+  assert.notEqual((await identity(staticBaseline)).cell, initial.cell);
+  staticBaseline.parameters.sample_interval_ms = 100;
+  assert.throws(() => validate(staticBaseline));
+  const measuredZero = transition();
+  measuredZero.attempt.metric.value = 0;
+  assert.equal(validate(measuredZero).attempt.metric.value, 0);
+  measuredZero.attempt.status = "aborted";
+  measuredZero.attempt.reason = "deadline";
+  assert.throws(() => validate(measuredZero));
+
+  rejects(transition, [
+    r => {delete r.context.policy;},
+    r => {r.context.policy.scope = "persistent-host-policy";},
+    r => {r.context.policy.command = "test";},
+    r => {r.context.policy.mode = "oracle";},
+    r => {r.context.policy.definition_sha256 = "private-path";},
+    r => {r.context.workload.objective = "throughput-max-v1";},
+    r => {r.attempt.metric.unit = "tokens_per_second_milli";},
+    r => {r.parameters.min_residence_ms = 1;},
+    r => {r.parameters.sample_interval_ms = 0;},
+    r => {r.parameters.hysteresis_milli = 1001;},
+    r => {r.context.inference = {};},
+    r => {r.context.domain = "cpu-compute";},
+    r => {r.parameters.scheduler = "test";},
+    r => {r.context.policy.mode = "static";},
+  ]);
+  rejects(cpu, [r => {r.context.policy = null;}]);
+  rejects(ai, [r => {r.context.policy = transition().context.policy;}]);
+});

@@ -26,8 +26,10 @@ export function validate(record) {
   need(record.schema === SCHEMA && record.source === "autoference",
     "unsupported_source_or_schema");
   const { context: c, parameters: p, attempt: a } = record;
-  exact(c, ["domain", "hardware", "environment", "workload", "inference"]);
-  need(one(c.domain, ["cpu-compute", "ai-inference"]), "unsupported_domain");
+  exact(c, ["domain", "hardware", "environment", "workload", "inference"], ["policy"]);
+  need(one(c.domain, ["cpu-compute", "ai-inference", "policy-transition"]), "unsupported_domain");
+  const transition = c.domain === "policy-transition";
+  need(Object.hasOwn(c, "policy") === transition, "policy_domain_mismatch");
   const h = c.hardware, e = c.environment, w = c.workload;
   exact(h, ["cpu_isa", "cores", "threads", "memory_mib", "accelerator", "vram_mib"]);
   need(one(h.cpu_isa, ["x86_64", "aarch64", "riscv64"])
@@ -43,7 +45,8 @@ export function validate(record) {
     && digestFields(e, ["build_sha256", "compatibility_sha256"]), "invalid_environment");
   exact(w, ["scenario_sha256", "protocol_sha256", "objective"]);
   need(digestFields(w, ["scenario_sha256", "protocol_sha256"])
-    && w.objective === "throughput-max-v1", "invalid_workload");
+    && w.objective === (transition ? "transition-settling-min-v1" : "throughput-max-v1"),
+    "invalid_workload");
   const ai = c.domain === "ai-inference";
   if (ai) {
     const i = c.inference;
@@ -63,10 +66,28 @@ export function validate(record) {
       "invalid_effective_parameters");
   } else {
     need(c.inference === null && e.runtime === "owned-generated", "inference_fields_forbidden");
-    exact(p, ["workers", "working_set_kib"]);
-    need(integer(p.workers, 1, h.threads)
-      && integer(p.working_set_kib, 1, h.memory_mib * 1024),
-      "invalid_effective_parameters");
+    if (transition) {
+      // Only a reference to a registered, declarative owned-workload policy.
+      // No OS-wide controls, actuation commands or privileged settings.
+      const policy = c.policy;
+      exact(policy, ["scope", "mode", "definition_sha256"]);
+      need(policy.scope === "owned-generated-workload"
+        && one(policy.mode, ["static", "threshold", "predictive"])
+        && isDigest(policy.definition_sha256), "invalid_policy_scope");
+      if (policy.mode === "static") {
+        exact(p, []); // No inactive controller fields in a static baseline.
+      } else {
+        exact(p, ["sample_interval_ms", "min_residence_ms", "hysteresis_milli"]);
+        need(integer(p.sample_interval_ms, 1, 3600000)
+          && integer(p.min_residence_ms, p.sample_interval_ms, 3600000)
+          && integer(p.hysteresis_milli, 0, 1000), "invalid_policy_parameters");
+      }
+    } else {
+      exact(p, ["workers", "working_set_kib"]);
+      need(integer(p.workers, 1, h.threads)
+        && integer(p.working_set_kib, 1, h.memory_mib * 1024),
+        "invalid_effective_parameters");
+    }
   }
 
   exact(a, ["purpose", "ordinal", "status", "reason", "safety", "quality",
@@ -93,8 +114,10 @@ export function validate(record) {
       : a.status === "unqualified" ? "failed" : "unknown";
     need(a.safety === "passed" && a.quality === expectedQuality, "inconsistent_qualification");
     exact(a.metric, ["unit", "value", "samples", "uncertainty"]);
-    need(a.metric.unit === (ai ? "tokens_per_second_milli" : "operations_per_second_milli")
-      && integer(a.metric.value, 1, MAX_METRIC)
+    const unit = ai ? "tokens_per_second_milli"
+      : transition ? "settling_time_ms" : "operations_per_second_milli";
+    need(a.metric.unit === unit
+      && integer(a.metric.value, transition ? 0 : 1, MAX_METRIC)
       && integer(a.metric.samples, 1, 65535)
       && (a.metric.uncertainty === null || integer(a.metric.uncertainty, 0, MAX_METRIC)),
       "invalid_measurement");

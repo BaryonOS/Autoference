@@ -122,6 +122,67 @@
         "cell": "246f888989f9f9bfa4ef6771e5e2ed0915f685d4508a44aff9acc237a9e678de",
         "record": "0d78a183babacf04d293fbc9b2526b53737634f143fe794640c48c8b3b15f1d8"
       }
+    },
+    {
+      "record": {
+        "schema": "collective-empirical-preview-v1",
+        "source": "autoference",
+        "context": {
+          "domain": "policy-transition",
+          "hardware": {
+            "cpu_isa": "x86_64",
+            "cores": 8,
+            "threads": 16,
+            "memory_mib": 32768,
+            "accelerator": "none",
+            "vram_mib": 0
+          },
+          "environment": {
+            "platform": "linux",
+            "runtime": "owned-generated",
+            "build_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "compatibility_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          },
+          "workload": {
+            "scenario_sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+            "protocol_sha256": "6666666666666666666666666666666666666666666666666666666666666666",
+            "objective": "transition-settling-min-v1"
+          },
+          "inference": null,
+          "policy": {
+            "scope": "owned-generated-workload",
+            "mode": "threshold",
+            "definition_sha256": "7777777777777777777777777777777777777777777777777777777777777777"
+          }
+        },
+        "parameters": {
+          "sample_interval_ms": 100,
+          "min_residence_ms": 500,
+          "hysteresis_milli": 100
+        },
+        "attempt": {
+          "purpose": "exploration",
+          "ordinal": 0,
+          "status": "qualified",
+          "reason": null,
+          "safety": "passed",
+          "quality": "passed",
+          "metric": {
+            "unit": "settling_time_ms",
+            "value": 420,
+            "samples": 3,
+            "uncertainty": 15
+          },
+          "occupancy": null,
+          "release_commit": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "evidence_sha256": "8888888888888888888888888888888888888888888888888888888888888888"
+        }
+      },
+      "expected": {
+        "context": "85a2d356ae5458143c30e31ad439308fbc1d462da86323b874e8e564cbd221e8",
+        "cell": "a74d3f65636504d613b1e6554b9a349cb90d073d1930df91242f40a888b42b35",
+        "record": "fb07f1373e3edcfc5ea5c46d0929c0abba82c1ec785105f7ca86a6fe7c6d07b2"
+      }
     }
   ]
 }
