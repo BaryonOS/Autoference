@@ -26,10 +26,10 @@ export function validate(record) {
   need(record.schema === SCHEMA && record.source === "autoference",
     "unsupported_source_or_schema");
   const { context: c, parameters: p, attempt: a } = record;
-  exact(c, ["domain", "hardware", "environment", "workload", "inference"], ["policy"]);
+  exact(c, ["domain", "hardware", "environment", "workload", "inference"]);
   need(one(c.domain, ["cpu-compute", "ai-inference", "policy-transition"]), "unsupported_domain");
   const transition = c.domain === "policy-transition";
-  need(Object.hasOwn(c, "policy") === transition, "policy_domain_mismatch");
+  const ai = c.domain === "ai-inference";
   const h = c.hardware, e = c.environment, w = c.workload;
   exact(h, ["cpu_isa", "cores", "threads", "memory_mib", "accelerator", "vram_mib"]);
   need(one(h.cpu_isa, ["x86_64", "aarch64", "riscv64"])
@@ -40,19 +40,21 @@ export function validate(record) {
     && (h.accelerator !== "none" || h.vram_mib === 0)
     && (h.accelerator !== "discrete-gpu" || h.vram_mib > 0),
     "invalid_capability");
-  exact(e, ["platform", "runtime", "build_sha256", "compatibility_sha256"]);
+  exact(e, ["platform", "runtime", "execution_class", "build_sha256", "compatibility_sha256"]);
   need(one(e.platform, ["linux", "windows", "macos", "baryonos"])
+    && one(e.execution_class, ["bare-metal", "virtual-machine"])
     && digestFields(e, ["build_sha256", "compatibility_sha256"]), "invalid_environment");
   exact(w, ["scenario_sha256", "protocol_sha256", "objective"]);
   need(digestFields(w, ["scenario_sha256", "protocol_sha256"])
-    && w.objective === (transition ? "transition-settling-min-v1" : "throughput-max-v1"),
+    && (ai ? one(w.objective, ["inference-decode-max-v1", "inference-prefill-max-v1"])
+      : w.objective === (transition ? "transition-settling-min-v1" : "throughput-max-v1")),
     "invalid_workload");
-  const ai = c.domain === "ai-inference";
   if (ai) {
     const i = c.inference;
-    exact(i, ["public_model_sha256", "context_capacity", "prompt_tokens",
+    exact(i, ["schema", "public_model_sha256", "context_capacity", "prompt_tokens",
       "generated_tokens", "kv_precision"]);
-    need(e.runtime === "llama-cpp" && isDigest(i.public_model_sha256)
+    need(i.schema === "inference-preview-v1" && e.runtime === "llama-cpp"
+      && isDigest(i.public_model_sha256)
       && integer(i.context_capacity, 524288, 16777216)
       && integer(i.prompt_tokens, 1, i.context_capacity)
       && integer(i.generated_tokens, 1, i.context_capacity - i.prompt_tokens)
@@ -69,15 +71,16 @@ export function validate(record) {
     if (transition) {
       // Only a reference to a registered, declarative owned-workload policy.
       // No OS-wide controls, actuation commands or privileged settings.
-      const policy = c.policy;
+      exact(p, ["policy"], ["sample_interval_ms", "min_residence_ms", "hysteresis_milli"]);
+      const policy = p.policy;
       exact(policy, ["scope", "mode", "definition_sha256"]);
       need(policy.scope === "owned-generated-workload"
         && one(policy.mode, ["static", "threshold", "predictive"])
         && isDigest(policy.definition_sha256), "invalid_policy_scope");
       if (policy.mode === "static") {
-        exact(p, []); // No inactive controller fields in a static baseline.
+        exact(p, ["policy"]); // No inactive controller fields in a static baseline.
       } else {
-        exact(p, ["sample_interval_ms", "min_residence_ms", "hysteresis_milli"]);
+        exact(p, ["policy", "sample_interval_ms", "min_residence_ms", "hysteresis_milli"]);
         need(integer(p.sample_interval_ms, 1, 3600000)
           && integer(p.min_residence_ms, p.sample_interval_ms, 3600000)
           && integer(p.hysteresis_milli, 0, 1000), "invalid_policy_parameters");
@@ -114,7 +117,9 @@ export function validate(record) {
       : a.status === "unqualified" ? "failed" : "unknown";
     need(a.safety === "passed" && a.quality === expectedQuality, "inconsistent_qualification");
     exact(a.metric, ["unit", "value", "samples", "uncertainty"]);
-    const unit = ai ? "tokens_per_second_milli"
+    const unit = ai
+      ? (w.objective === "inference-decode-max-v1"
+        ? "generated_tokens_per_second_milli" : "prompt_tokens_per_second_milli")
       : transition ? "settling_time_ms" : "operations_per_second_milli";
     need(a.metric.unit === unit
       && integer(a.metric.value, transition ? 0 : 1, MAX_METRIC)
@@ -130,7 +135,11 @@ export function validate(record) {
       need(a.occupancy === null, "inference_fields_forbidden");
     }
   } else {
-    need(a.metric === null && a.occupancy === null, "unmeasured_is_not_zero");
+    need(a.metric === null && a.occupancy === null && a.quality === "unknown",
+      "unmeasured_is_not_qualified");
+    if (a.status === "rejected") need(a.safety === "unknown", "unexecuted_safety_claim");
+    if (a.reason === "safety_stop") need(a.safety === "failed", "inconsistent_safety_stop");
+    if (a.reason === "cleanup_unverified") need(a.safety !== "passed", "cleanup_unverified");
   }
   return record;
 }

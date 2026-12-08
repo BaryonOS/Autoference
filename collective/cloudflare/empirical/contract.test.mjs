@@ -95,11 +95,13 @@ test("generated policy transition references cannot become OS-wide controls", as
   const transition = () => structuredClone(data.vectors[2].record);
   const initial = await identity(transition());
   const staticBaseline = transition();
-  staticBaseline.context.policy.mode = "static";
-  staticBaseline.context.policy.definition_sha256 = "9".repeat(64);
-  staticBaseline.parameters = {};
-  assert.equal(validate(staticBaseline).context.policy.mode, "static");
-  assert.notEqual((await identity(staticBaseline)).cell, initial.cell);
+  staticBaseline.parameters = {policy: {
+    ...staticBaseline.parameters.policy, mode: "static", definition_sha256: "9".repeat(64),
+  }};
+  assert.equal(validate(staticBaseline).parameters.policy.mode, "static");
+  const staticKey = await identity(staticBaseline);
+  assert.equal(staticKey.context, initial.context);
+  assert.notEqual(staticKey.cell, initial.cell);
   staticBaseline.parameters.sample_interval_ms = 100;
   assert.throws(() => validate(staticBaseline));
   const measuredZero = transition();
@@ -110,11 +112,11 @@ test("generated policy transition references cannot become OS-wide controls", as
   assert.throws(() => validate(measuredZero));
 
   rejects(transition, [
-    r => {delete r.context.policy;},
-    r => {r.context.policy.scope = "persistent-host-policy";},
-    r => {r.context.policy.command = "test";},
-    r => {r.context.policy.mode = "oracle";},
-    r => {r.context.policy.definition_sha256 = "private-path";},
+    r => {delete r.parameters.policy;},
+    r => {r.parameters.policy.scope = "persistent-host-policy";},
+    r => {r.parameters.policy.command = "test";},
+    r => {r.parameters.policy.mode = "oracle";},
+    r => {r.parameters.policy.definition_sha256 = "private-path";},
     r => {r.context.workload.objective = "throughput-max-v1";},
     r => {r.attempt.metric.unit = "tokens_per_second_milli";},
     r => {r.parameters.min_residence_ms = 1;},
@@ -123,10 +125,11 @@ test("generated policy transition references cannot become OS-wide controls", as
     r => {r.context.inference = {};},
     r => {r.context.domain = "cpu-compute";},
     r => {r.parameters.scheduler = "test";},
-    r => {r.context.policy.mode = "static";},
+    r => {r.parameters.policy.mode = "static";},
   ]);
-  rejects(cpu, [r => {r.context.policy = null;}]);
-  rejects(ai, [r => {r.context.policy = transition().context.policy;}]);
+  rejects(cpu, [r => {r.parameters.policy = null;}]);
+  rejects(ai, [r => {r.parameters.policy = transition().parameters.policy;}]);
+  rejects(transition, [r => {r.context.policy = r.parameters.policy;}]);
 });
 
 test("canonical byte parser rejects duplicates and ambiguous cross-language number spelling", async () => {
@@ -152,4 +155,35 @@ test("canonical byte parser rejects duplicates and ambiguous cross-language numb
   assert.throws(() => parseCanonical(new Uint8Array([0xff])));
   assert.throws(() => parseCanonical(new Uint8Array(4097)));
   assert.throws(() => parseCanonical(raw));
+});
+
+test("comparison identity separates VM from bare metal and prefill from decode", async () => {
+  const virtual = cpu();
+  virtual.context.environment.execution_class = "virtual-machine";
+  assert.notEqual((await identity(virtual)).context, data.vectors[0].expected.context);
+  const prefill = ai();
+  prefill.context.workload.objective = "inference-prefill-max-v1";
+  prefill.attempt.metric.unit = "prompt_tokens_per_second_milli";
+  assert.notEqual((await identity(prefill)).context, data.vectors[1].expected.context);
+  prefill.attempt.metric.unit = "generated_tokens_per_second_milli";
+  assert.throws(() => validate(prefill));
+  rejects(cpu, [
+    r => {r.context.environment.execution_class = "software-fixture";},
+    r => {delete r.context.environment.execution_class;},
+    r => {r.context.environment.measurement_signature = "a".repeat(64);},
+    r => {r.context.workload.objective = "inference-decode-max-v1";},
+    r => {Object.assign(r.attempt, {status:"rejected", reason:"resource_refusal",
+      metric:null, occupancy:null, safety:"passed", quality:"unknown"});},
+    r => {Object.assign(r.attempt, {status:"aborted", reason:"safety_stop",
+      metric:null, occupancy:null, safety:"passed", quality:"unknown"});},
+    r => {Object.assign(r.attempt, {status:"failed", reason:"execution_error",
+      metric:null, occupancy:null, quality:"passed"});},
+  ]);
+  rejects(ai, [
+    r => {r.context.inference.schema = "local-exploration-v1";},
+    r => {r.context.workload.objective = "throughput-max-v1";},
+    r => {r.context.workload.objective = "inference-combined-max-v1";},
+    r => {r.context.inference.local_exploration_key = "private";},
+    r => {r.attempt.metric.unit = "prompt_tokens_per_second_milli";},
+  ]);
 });
