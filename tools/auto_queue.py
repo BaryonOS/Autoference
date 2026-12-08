@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Trusted-main merge-queue reconciliation. No PR code, artifacts or direct merges."""
 from datetime import datetime
-import fnmatch
 import json
 import os
 import re
@@ -24,18 +23,21 @@ OPTIONAL = {
     "essential-package-verify.yml": (
         (".github/workflows/essential-package-verify.yml", "essential/package.json",
          "essential/package-lock.json", "essential/src-tauri/tauri.package-dev.conf.json",
-         "tools/essential_package_probe.py"),
+         "essential/src-tauri/Cargo.toml", "essential/src-tauri/Cargo.lock",
+         "essential/src-tauri/tauri.conf.json", "native/Cargo.lock",
+         "native/**/Cargo.toml", "tools/essential_package_probe.py"),
         {"package (ubuntu-24.04, deb)", "package (windows-latest, msi)", "package (macos-latest, app)"},
     ),
     "collective-staging-verify.yml": (
-        ("collective/cloudflare/**", "tests/test_cloudflare_staging.py",
-         "collective/learning/closed_executor.py", "native/contracts/src/collective_fixture.rs",
+        ("collective/cloudflare/**", "collective/learning/**",
+         "tests/test_cloudflare_staging.py", "native/contracts/**",
+         "native/Cargo.toml", "native/Cargo.lock",
          ".github/workflows/collective-staging-verify.yml"),
         {"offline"},
     ),
     "collective-learning.yml": (
-        ("collective/learning/**", "tests/test_collective_learning.py",
-         "tests/test_collective_pipeline.py", ".github/workflows/collective-learning.yml"),
+        ("collective/learning/**", "tests/test_collective*.py",
+         ".github/workflows/collective-learning.yml"),
         {"fixture-training"},
     ),
     "orbitaal-verify.yml": (
@@ -177,12 +179,25 @@ def block_reason(pr):
 
 
 def path_matches(path, pattern):
-    if pattern.endswith("/**"):
-        return path.startswith(pattern[:-2])
-    if "/" in pattern:
-        folder, name = pattern.rsplit("/", 1)
-        return "/" in path and path.rsplit("/", 1)[0] == folder and fnmatch.fnmatchcase(path.rsplit("/", 1)[1], name)
-    return "/" not in path and fnmatch.fnmatchcase(path, pattern)
+    # Deliberately support only the positive path-glob subset in our workflows.
+    # A single ** segment spans directory levels (including zero in the middle);
+    # a single * never crosses a slash. Unsupported policy syntax must abstain.
+    parts = pattern.split("/")
+    if parts.count("**") > 1 or any(
+        p != "**" and ("**" in p or not re.fullmatch(r"[A-Za-z0-9._*-]+", p))
+        for p in parts
+    ):
+        raise ApiError("unsupported workflow path pattern")
+    expression = []
+    for i, part in enumerate(parts):
+        last = i == len(parts) - 1
+        if part == "**":
+            expression.append(r"(?:[^/]+/)*[^/]+" if last else r"(?:[^/]+/)*")
+        else:
+            expression.append(re.escape(part).replace(r"\*", "[^/]*"))
+            if not last:
+                expression.append("/")
+    return re.fullmatch("".join(expression), path) is not None
 
 
 def workflows_for(files, expected_count):

@@ -4,15 +4,13 @@ on:
     branches: [main]
     paths:
       - 'collective/learning/**'
-      - 'tests/test_collective_learning.py'
-      - 'tests/test_collective_pipeline.py'
+      - 'tests/test_collective*.py'
       - '.github/workflows/collective-learning.yml'
   push:
     branches: [main]
     paths:
       - 'collective/learning/**'
-      - 'tests/test_collective_learning.py'
-      - 'tests/test_collective_pipeline.py'
+      - 'tests/test_collective*.py'
       - '.github/workflows/collective-learning.yml'
   workflow_dispatch:
 permissions:
