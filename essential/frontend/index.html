@@ -8,35 +8,76 @@
   <script type="module" src="app.js"></script>
 </head>
 <body>
-  <main>
-    <header>
-      <img src="assets/original-logo.webp" alt="BaryonOS" class="brand">
-      <div>
+  <a class="skip" href="#content" data-i18n="skip">Skip to content</a>
+  <div class="workspace">
+    <aside class="rail">
+      <header>
+        <div class="brand-frame"><img src="assets/original-logo.webp" alt="BaryonOS" class="brand"></div>
         <p class="eyebrow">BARYONOS / AUTOFERENCE</p>
-        <h1>Autoference Essential</h1>
-        <p id="subtitle">Local AI for everyone. Learn collectively. Optimize individually.</p>
+        <h1>Essential</h1>
+        <p data-i18n="subtitle">Learn collectively. Optimize individually.</p>
+      </header>
+      <nav aria-label="Application" id="navigation">
+        <button type="button" data-view="overview" aria-current="page" data-i18n="overview">Overview</button>
+        <button type="button" data-view="knowledge" data-i18n="knowledge">Local knowledge</button>
+        <button type="button" data-view="runtimes" data-i18n="runtimes">Local AI</button>
+        <button type="button" data-view="settings" data-i18n="settings">Settings</button>
+      </nav>
+      <p class="build-label" data-i18n="development">Development build · offline research boundary</p>
+    </aside>
+    <main id="content" tabindex="-1">
+      <div class="toolbar">
+        <p id="bridge" role="status" aria-live="polite" data-i18n="pending">Checking the native application…</p>
+        <button id="refresh" type="button" data-i18n="refresh">Check device</button>
       </div>
-    </header>
-    <section aria-labelledby="status-title">
-      <div class="section-top">
-        <h2 id="status-title">Application status</h2>
-        <label><span id="language-label">Language</span>
+      <section id="overview" data-panel aria-labelledby="overview-title">
+        <p class="eyebrow" data-i18n="start">GETTING STARTED</p>
+        <h2 id="overview-title" tabindex="-1" data-i18n="welcome">Your local AI starts here</h2>
+        <p data-i18n="intro">Check what this device already has before choosing or downloading a model.</p>
+        <p class="notice" data-i18n="boundary">This development build cannot start inference, optimize a configuration or transmit research data.</p>
+        <dl>
+          <dt data-i18n="platform">Process platform</dt><dd id="platform">—</dd>
+          <dt data-i18n="parallelism">Available parallelism</dt><dd id="threads">—</dd>
+        </dl>
+        <div class="cards">
+          <button type="button" class="tile" data-view="knowledge">
+            <strong data-i18n="knowledge">Local knowledge</strong>
+            <span data-i18n="knowledge_intro">Inspect the existing research profile index.</span>
+          </button>
+          <button type="button" class="tile" data-view="runtimes">
+            <strong data-i18n="runtimes">Local AI</strong>
+            <span data-i18n="runtime_intro">Check known executables without starting them.</span>
+          </button>
+        </div>
+      </section>
+      <section id="knowledge" data-panel hidden aria-labelledby="knowledge-title">
+        <h2 id="knowledge-title" tabindex="-1" data-i18n="knowledge">Local knowledge</h2>
+        <p data-i18n="knowledge_scope">Only the existing default desktop profile index is inspected. No database is created or changed by the application.</p>
+        <p id="knowledge-state" role="status" data-i18n="unknown">Unknown</p>
+        <dl>
+          <dt data-i18n="generation">Generation</dt><dd id="gen-count">—</dd>
+          <dt data-i18n="prefill">Prompt processing</dt><dd id="prefill-count">—</dd>
+          <dt data-i18n="combined">Combined objective</dt><dd id="combined-count">—</dd>
+        </dl>
+        <p class="notice" data-i18n="qualification">Stored incumbents are not verified for this environment. Native scientific qualification, guarded activation and rollback are not available yet.</p>
+      </section>
+      <section id="runtimes" data-panel hidden aria-labelledby="runtimes-title">
+        <h2 id="runtimes-title" tabindex="-1" data-i18n="runtimes">Local AI</h2>
+        <p data-i18n="runtime_scope">Desktop PATH hints only. This does not inspect installed models or contact running services.</p>
+        <p id="runtime-state" role="status" data-i18n="unknown">Unknown</p>
+        <dl id="runtime-list"></dl>
+        <p class="notice" data-i18n="runtime_caution">A found executable does not prove installation health, compatibility, manageability or optimization support. Nothing is executed or modified.</p>
+      </section>
+      <section id="settings" data-panel hidden aria-labelledby="settings-title">
+        <h2 id="settings-title" tabindex="-1" data-i18n="settings">Settings</h2>
+        <label><span data-i18n="language">Language</span>
           <select id="language"><option value="en">English</option><option value="nl">Nederlands</option></select>
         </label>
-      </div>
-      <p id="stage">Development foundation — not a local inference application yet.</p>
-      <p id="bridge" role="status" aria-live="polite">Checking native application boundary…</p>
-      <dl>
-        <dt id="platform-label">Process platform</dt><dd id="platform">—</dd>
-        <dt id="threads-label">Available parallelism</dt><dd id="threads">—</dd>
-        <dt id="discovery-label">Hardware discovery</dt><dd id="discovery">—</dd>
-        <dt id="models-label">Existing local AI</dt><dd id="models">—</dd>
-        <dt id="knowledge-label">Local knowledge</dt><dd id="knowledge">—</dd>
-        <dt id="privacy-label">Research participation</dt><dd id="privacy">—</dd>
-      </dl>
-      <p id="note">No models are downloaded, no inference is started and no research data is transmitted.</p>
-      <button id="refresh" type="button">Refresh status</button>
-    </section>
-  </main>
+        <p data-i18n="session_language">Language applies to the current session.</p>
+        <h3 data-i18n="participation">Research participation</h3>
+        <p data-i18n="policy">Free through contribution is the intended future official product policy. Reviewed terms, participation enforcement and contribution transmission are not activated in this build. Existing MIT rights and local assets are unchanged.</p>
+      </section>
+    </main>
+  </div>
 </body>
 </html>

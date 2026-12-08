@@ -78,7 +78,12 @@ async fn local_knowledge_summary(app: tauri::AppHandle) -> Value {
 #[tauri::command]
 async fn local_runtime_inventory() -> Value {
     match tauri::async_runtime::spawn_blocking(autoference_core::discovery::runtime_inventory).await {
-        Ok(result) => json!({
+        Ok(result) => {
+            #[cfg(debug_assertions)]
+            if std::env::var_os("AUTOFERENCE_STARTUP_PROBE").as_deref() == Some(std::ffi::OsStr::new("1")) {
+                eprintln!("essential-runtime-ipc:{}", result.scope);
+            }
+            json!({
             "schema": "essential-runtime-inventory-v1",
             "scope": result.scope,
             "truncated": result.truncated,
@@ -86,7 +91,8 @@ async fn local_runtime_inventory() -> Value {
                 "runtime": hint.runtime,
                 "binary_found": hint.binary_found,
             })).collect::<Vec<_>>(),
-        }),
+        })
+        },
         Err(_) => json!({"schema":"essential-runtime-inventory-v1","scope":"unavailable","truncated":false,"hints":[]}),
     }
 }
