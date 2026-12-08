@@ -100,6 +100,8 @@ test("complete autonomous loop: repeated evidence updates, training, rejection, 
   h.executor.failNext=true;
   const failed=await h.drive();assert.equal(failed.trained,false);assert.equal(failed.status.active.manifest,active1);
   h.restart();
+  assert.equal((await h.drive()).trained,false);
+  h.setTime(h.clock()+5);
   const second=await h.drive();assert.equal(second.trained,true);assert.equal(second.published,true);
   const active2=second.status.active.manifest;assert.notEqual(active2,active1);
   assert.equal((await h.orchestrator.verifyManifest(active2)).previous,active1);
@@ -118,6 +120,8 @@ test("complete autonomous loop: repeated evidence updates, training, rejection, 
   h.archive.failNext=true;
   const interrupted=await h.drive();assert.equal(interrupted.published,false);
   assert.equal((await h.ledger.active()).manifest,active2);
+  assert.equal((await h.drive()).trained,false);
+  h.setTime(h.clock()+5);
   const retried=await h.drive();assert.equal(retried.trained,true);
   assert.equal(retried.published,false);
   assert.equal((await h.ledger.active()).manifest,active2);
@@ -153,10 +157,12 @@ test("publication interruption, tampered archive, bounded participation and offl
   await h.ledger.reconcile(h.clock());
   assert.equal(await h.orchestrator.train(h.clock),true);
   h.archive.failNext=true;
-  await assert.rejects(h.orchestrator.publish());
+  await assert.rejects(h.orchestrator.publish(h.clock));
   assert.equal((await h.ledger.active()).manifest,null);
   h.restart();
-  assert.equal(await h.orchestrator.publish(),true);
+  assert.equal(await h.orchestrator.publish(h.clock),false);
+  h.setTime(h.clock()+LIMITS.publicationBackoff);
+  assert.equal(await h.orchestrator.publish(h.clock),true);
   const active=await h.ledger.active(),m=await h.orchestrator.verifyManifest(active.manifest);
   let rec=null;
   for(const row of fixtures([10,11])){const r=await h.http("recommendations",{descriptor:descriptor(row)});assert.equal(r.status,200);if(r.json.recommendation){rec=r.json.recommendation;break;}}
@@ -219,4 +225,24 @@ test("exact known profile dominates inferior observations and survives evidence 
   assert.equal((await h.ledger.profile(d)).profile,worse.receipt.receipt);
   assert.equal((await h.ledger.one("SELECT COUNT(*) AS n FROM staging_profile_history")).n,3);
   assert.equal((await h.ledger.status()).eligible,2);
+});
+
+test("request budget and publication retry ceiling fail closed",async t=>{
+  const h=setup(t);
+  await h.ledger.run("UPDATE staging_request_budget SET window=?,used=?",Math.floor(h.clock()/60),LIMITS.requestsPerMinute);
+  assert.equal((await h.http("capabilities")).status,429);
+  h.setTime(h.clock()+60);
+  assert.equal((await h.http("capabilities")).status,200);
+  for(const row of fixtures(Array.from({length:12},(_,i)=>i)))await h.ingest(row);
+  await h.ledger.reconcile(h.clock());
+  assert.equal(await h.orchestrator.train(h.clock),true);
+  for(let i=0;i<LIMITS.publicationTries;i++){
+    h.archive.failNext=true;
+    await assert.rejects(h.orchestrator.publish(h.clock));
+    assert.equal((await h.ledger.active()).manifest,null);
+    h.setTime(h.clock()+LIMITS.publicationBackoff*(i+1));
+  }
+  assert.equal(await h.orchestrator.publish(h.clock),false);
+  assert.equal((await h.ledger.one("SELECT state FROM staging_jobs")).state,"failed");
+  assert.equal((await h.drive()).trained,false);
 });

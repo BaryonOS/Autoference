@@ -15,6 +15,7 @@ export function closedService({ledger,queue,orchestrator,credential,now}) {
       need(mismatch===0,"denied",401);
       const path=new URL(request.url).pathname;
       await ledger.ready();
+      need(await ledger.allowRequest(now()),"fixture_request_budget",429);
       if(request.method==="GET"&&path==="/v1/capabilities")return respond({schema:SCHEMA,mode:"closed_fixture",empirical_ingestion:false,remote_execution:false});
       if(request.method==="GET"&&path==="/v1/protocols")return respond({schema:SCHEMA,protocols:["kernel-fixture-v1"],source:"generated_fixture",production_eligible:false});
       if(request.method==="GET"&&path==="/v1/status")return respond(await ledger.status());

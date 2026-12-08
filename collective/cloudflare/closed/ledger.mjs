@@ -8,6 +8,21 @@ export class Ledger {
   async run(sql,...args){return this.p(sql,...args).run();}
   async batch(statements){return this.db.batch(statements);}
   async ready(){need((await this.one("SELECT version FROM staging_schema")).version===1,"schema_mismatch",503);}
+  async allowRequest(now){
+    const window=Math.floor(tick(now)/60);
+    const r=await this.one(`UPDATE staging_request_budget SET used=CASE WHEN window=? THEN used+1 ELSE 1 END,window=?
+      WHERE singleton=1 AND (window<? OR (window=? AND used<?)) RETURNING used`,
+      window,window,window,window,LIMITS.requestsPerMinute);
+    return !!r;
+  }
+  async recordQueueFailure(sequence,attempts){
+    need(Number.isSafeInteger(sequence)&&sequence>0&&Number.isInteger(attempts)&&attempts>=3&&attempts<=100,"invalid_queue_failure");
+    await this.run(`INSERT INTO staging_queue_failures(sequence,attempts) VALUES(?,?)
+      ON CONFLICT(sequence) DO UPDATE SET attempts=MAX(attempts,excluded.attempts)`,sequence,attempts);
+  }
+  async recoverQueueFailures(){
+    await this.run("UPDATE staging_queue_failures SET recovered=1 WHERE recovered=0");
+  }
   async control(){return this.one("SELECT * FROM staging_control WHERE singleton=1");}
   async pause({ingestion,training,publication}) {
     for(const v of [ingestion,training,publication]) need(typeof v==="boolean","invalid_pause");
@@ -149,8 +164,8 @@ export class Ledger {
     tick(now);
     const lease=token(),leaseHash=await sha(lease);
     const r=await this.one(`UPDATE staging_jobs SET state='running',tries=tries+1,lease_hash=?,expires=?
-      WHERE job=(SELECT job FROM staging_jobs WHERE state='pending' ORDER BY created,job LIMIT 1)
-      AND tries<? AND (SELECT training_paused FROM staging_control)=0 RETURNING job,dataset,tries`,leaseHash,now+LIMITS.trainingLease,LIMITS.trainingTries);
+      WHERE job=(SELECT job FROM staging_jobs WHERE state='pending' AND retry_after<=? ORDER BY created,job LIMIT 1)
+      AND tries<? AND (SELECT training_paused FROM staging_control)=0 RETURNING job,dataset,tries`,leaseHash,now+LIMITS.trainingLease,now,LIMITS.trainingTries);
     if(!r)return null;
     const s=await this.one("SELECT body,holdout FROM staging_snapshots WHERE dataset=?",r.dataset);
     need(await sha(s.body)===r.dataset,"snapshot_corruption",503);
@@ -166,34 +181,49 @@ export class Ledger {
   async fail(job,lease,now) {
     tick(now);
     await this.run(`UPDATE staging_jobs SET state=CASE WHEN tries>=? THEN 'failed' ELSE 'pending' END,
-      reason='executor_failure',lease_hash=NULL,expires=NULL WHERE job=? AND state='running' AND lease_hash=? AND expires>?`,
-      LIMITS.trainingTries,job,await sha(lease),now);
+      reason='executor_failure',retry_after=?+5*tries,lease_hash=NULL,expires=NULL WHERE job=? AND state='running' AND lease_hash=? AND expires>?`,
+      LIMITS.trainingTries,now,job,await sha(lease),now);
   }
   async active() {
     return this.one(`SELECT a.generation,a.manifest,m.artifact,m.report,m.state FROM staging_active a
       LEFT JOIN staging_models m ON m.manifest=a.manifest WHERE a.singleton=1`);
   }
-  async reject(job,reason) {
-    await this.run("UPDATE staging_jobs SET state='rejected',reason=? WHERE job=? AND state='evaluated'",reason,job);
+  async startPublication(now){
+    tick(now);
+    await this.run(`UPDATE staging_jobs SET state='failed',reason='publication_retry_exhausted'
+      WHERE state='evaluated' AND publication_tries>=? AND publish_after<=?`,LIMITS.publicationTries,now);
+    return this.one(`UPDATE staging_jobs SET publication_tries=publication_tries+1,
+      publish_after=?+?*(publication_tries+1)
+      WHERE state='evaluated' AND publish_after<=? AND publication_tries<?
+      AND (SELECT publication_paused FROM staging_control)=0 RETURNING *`,
+      now,LIMITS.publicationBackoff,now,LIMITS.publicationTries);
   }
-  async promote(job,manifest,old) {
+  async publicationFailure(job,attempt){
+    await this.run(`UPDATE staging_jobs SET state=CASE WHEN publication_tries>=? THEN 'failed' ELSE 'evaluated' END,
+      reason='publication_failure' WHERE job=? AND state='evaluated' AND publication_tries=?`,
+      LIMITS.publicationTries,job,attempt);
+  }
+  async reject(job,reason,attempt) {
+    await this.run("UPDATE staging_jobs SET state='rejected',reason=? WHERE job=? AND state='evaluated' AND publication_tries=?",reason,job,attempt);
+  }
+  async promote(job,manifest,old,attempt) {
     // All writes are guarded by the same generation. A stale promoter cannot
     // replace a newer pointer. No model history is overwritten.
     const r=await this.batch([
       this.p(`INSERT OR IGNORE INTO staging_models(manifest,artifact,job,report,state)
-        SELECT ?,artifact,job,report,'eligible' FROM staging_jobs WHERE job=? AND state='evaluated'
+        SELECT ?,artifact,job,report,'eligible' FROM staging_jobs WHERE job=? AND state='evaluated' AND publication_tries=?
         AND (SELECT publication_paused FROM staging_control)=0 AND (SELECT generation FROM staging_active)=?`,
-        manifest,job,old.generation),
+        manifest,job,attempt,old.generation),
       this.p(`UPDATE staging_active SET manifest=?,generation=generation+1 WHERE singleton=1 AND generation=?
         AND (SELECT publication_paused FROM staging_control)=0
         AND EXISTS(SELECT 1 FROM staging_models WHERE manifest=? AND job=? AND state='eligible')
-        AND EXISTS(SELECT 1 FROM staging_jobs WHERE job=? AND state='evaluated') RETURNING generation`,
-        manifest,old.generation,manifest,job,job),
+        AND EXISTS(SELECT 1 FROM staging_jobs WHERE job=? AND state='evaluated' AND publication_tries=?) RETURNING generation`,
+        manifest,old.generation,manifest,job,job,attempt),
       this.p(`INSERT INTO staging_history SELECT generation,?,manifest,'qualified_fixture_promotion' FROM staging_active
-        WHERE generation=? AND manifest=? AND EXISTS(SELECT 1 FROM staging_jobs WHERE job=? AND state='evaluated')`,
-        old.manifest,old.generation+1,manifest,job),
-      this.p(`UPDATE staging_jobs SET state='published',manifest=? WHERE job=? AND state='evaluated'
-        AND EXISTS(SELECT 1 FROM staging_active WHERE generation=? AND manifest=?)`,manifest,job,old.generation+1,manifest)
+        WHERE generation=? AND manifest=? AND EXISTS(SELECT 1 FROM staging_jobs WHERE job=? AND state='evaluated' AND publication_tries=?)`,
+        old.manifest,old.generation+1,manifest,job,attempt),
+      this.p(`UPDATE staging_jobs SET state='published',manifest=?,reason=NULL WHERE job=? AND state='evaluated' AND publication_tries=?
+        AND EXISTS(SELECT 1 FROM staging_active WHERE generation=? AND manifest=?)`,manifest,job,attempt,old.generation+1,manifest)
     ]);
     return !!r[1].results?.length;
   }
@@ -273,7 +303,13 @@ export class Ledger {
         AND NOT EXISTS(SELECT 1 FROM staging_invalidations i WHERE i.receipt=r.receipt)) AS eligible,
       (SELECT COUNT(*) FROM staging_invalidations) AS invalidated,
       (SELECT COUNT(*) FROM staging_results WHERE eligibility='review') AS review,
-      (SELECT COUNT(*) FROM staging_jobs) AS jobs`);
+      (SELECT COUNT(*) FROM staging_jobs) AS jobs,
+      (SELECT COUNT(*) FROM staging_jobs WHERE state='pending') AS training_pending,
+      (SELECT COUNT(*) FROM staging_jobs WHERE state='running') AS training_running,
+      (SELECT COUNT(*) FROM staging_jobs WHERE state='evaluated') AS publication_pending,
+      (SELECT COUNT(*) FROM staging_jobs WHERE state='rejected') AS rejected_models,
+      (SELECT COUNT(*) FROM staging_jobs WHERE state='failed') AS failed_jobs,
+      (SELECT COUNT(*) FROM staging_queue_failures WHERE recovered=0) AS unreconciled_queue_failures`);
     return {schema:SCHEMA,source:"generated_fixture",production_eligible:false,...counts,
       active:await this.active(),control:await this.control()};
   }

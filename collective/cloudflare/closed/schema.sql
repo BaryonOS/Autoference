@@ -37,7 +37,8 @@ CREATE TABLE IF NOT EXISTS staging_snapshots(
 CREATE TABLE IF NOT EXISTS staging_jobs(
   job TEXT PRIMARY KEY, dataset TEXT NOT NULL REFERENCES staging_snapshots(dataset),
   spec TEXT NOT NULL, state TEXT NOT NULL CHECK(state IN ('pending','running','evaluated','published','rejected','failed')),
-  tries INTEGER NOT NULL DEFAULT 0, lease_hash TEXT, expires INTEGER,
+  tries INTEGER NOT NULL DEFAULT 0, retry_after INTEGER NOT NULL DEFAULT 0, lease_hash TEXT, expires INTEGER,
+  publication_tries INTEGER NOT NULL DEFAULT 0, publish_after INTEGER NOT NULL DEFAULT 0,
   created INTEGER NOT NULL, artifact TEXT, report TEXT, manifest TEXT, reason TEXT,
   UNIQUE(dataset,spec)
 );
@@ -85,4 +86,12 @@ CREATE TABLE IF NOT EXISTS staging_best_profiles(
 CREATE TABLE IF NOT EXISTS staging_profile_history(
   event TEXT PRIMARY KEY, context TEXT NOT NULL, previous TEXT, current TEXT,
   reason TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS staging_request_budget(
+  singleton INTEGER PRIMARY KEY CHECK(singleton=1), window INTEGER NOT NULL, used INTEGER NOT NULL
+);
+INSERT OR IGNORE INTO staging_request_budget VALUES(1,0,0);
+CREATE TABLE IF NOT EXISTS staging_queue_failures(
+  sequence INTEGER PRIMARY KEY, attempts INTEGER NOT NULL, recovered INTEGER NOT NULL DEFAULT 0
 );

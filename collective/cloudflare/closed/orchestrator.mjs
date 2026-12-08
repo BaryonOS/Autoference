@@ -1,4 +1,5 @@
-import {SCHEMA,MODEL_SPEC,LIMITS,need,canonical,bytes,sha,hash,hex,isDigest} from "./contracts.mjs";
+import {SCHEMA,MODEL_SPEC,LIMITS,need,canonical,bytes,sha,isDigest} from "./contracts.mjs";
+import {verifyBundle} from "./signature.mjs";
 
 // Archive is an R2-compatible port. Conditional creation prevents overwrites.
 export async function putImmutable(archive,key,body,limit=LIMITS.artifactBytes) {
@@ -7,7 +8,7 @@ export async function putImmutable(archive,key,body,limit=LIMITS.artifactBytes) 
   if(existing){need(existing.size<=limit&&await existing.text()===body,"archive_collision",503);return;}
   await archive.put(key,body,{onlyIf:{etagDoesNotMatch:"*"},httpMetadata:{contentType:"application/json"}});
   const stored=await archive.get(key);
-  need(stored&&await stored.text()===body,"archive_integrity_failure",503);
+  need(stored&&stored.size<=limit&&await stored.text()===body,"archive_integrity_failure",503);
 }
 export async function readArtifact(archive,key,digest) {
   need(isDigest(digest),"invalid_digest");
@@ -53,36 +54,38 @@ export class Orchestrator {
     } catch(e) {await l.fail(job.job,job.lease,clock());return false;}
   }
   async verifyManifest(id) {
-    const raw=await readArtifact(this.archive,"manifests/"+id,id);
-    const envelope=JSON.parse(raw);
-    need(envelope.manifest?.schema===SCHEMA&&envelope.manifest.production_eligible===false&&
-      envelope.manifest.source==="generated_fixture"&&envelope.manifest.spec===MODEL_SPEC&&
-      isDigest(envelope.manifest.artifact)&&isDigest(envelope.manifest.dataset)&&
-      await this.publisher.verify(canonical(envelope.manifest),envelope.signature),"untrusted_manifest",503);
-    await readArtifact(this.archive,"models/"+envelope.manifest.artifact,envelope.manifest.artifact);
-    return envelope.manifest;
+    const envelope=await readArtifact(this.archive,"manifests/"+id,id);
+    const parsed=JSON.parse(envelope);
+    need(isDigest(parsed.manifest?.artifact),"untrusted_manifest",503);
+    const model=await readArtifact(this.archive,"models/"+parsed.manifest.artifact,parsed.manifest.artifact);
+    return (await verifyBundle({schema:SCHEMA,manifest_id:id,envelope,model},this.publisher)).manifest;
   }
-  async publish(){
-    const l=this.ledger;if((await l.control()).publication_paused)return false;
-    const job=await l.one("SELECT * FROM staging_jobs WHERE state='evaluated' LIMIT 1");if(!job)return false;
-    const old=await l.active(), report=JSON.parse(job.report);
-    if(old.manifest)await this.verifyManifest(old.manifest);
-    if(!promotion(report,old.report?JSON.parse(old.report):null)){await l.reject(job.job,"fixture_promotion_gate");return false;}
-    await readArtifact(this.archive,"models/"+job.artifact,job.artifact);
-    const snapshot=await l.one("SELECT holdout FROM staging_snapshots WHERE dataset=?",job.dataset);
-    if(old.manifest){
-      const previous=await this.verifyManifest(old.manifest);
-      need(previous.holdout===snapshot.holdout,"evaluation_cohort_changed",503);
-    }
-    const manifest={schema:SCHEMA,spec:MODEL_SPEC,source:"generated_fixture",production_eligible:false,
-      dataset:job.dataset,artifact:job.artifact,holdout:snapshot.holdout,evaluation:report,previous:old.manifest,
-      requires_local_authorization:true};
-    const content=canonical(manifest),signature=await this.publisher.sign(content);
-    need(await this.publisher.verify(content,signature),"signature_failure",503);
-    const envelope=canonical({manifest,signature}),id=await sha(envelope);
-    await putImmutable(this.archive,"manifests/"+id,envelope);
-    await this.verifyManifest(id);
-    return l.promote(job.job,id,old);
+  async publish(clock){
+    const l=this.ledger;
+    const job=await l.startPublication(clock());if(!job)return false;
+    const attempt=job.publication_tries;
+    try{
+      const old=await l.active(), report=JSON.parse(job.report);
+      let previous=null;
+      if(old.manifest)previous=await this.verifyManifest(old.manifest);
+      if(!promotion(report,old.report?JSON.parse(old.report):null)){
+        await l.reject(job.job,"fixture_promotion_gate",attempt);return false;
+      }
+      await readArtifact(this.archive,"models/"+job.artifact,job.artifact);
+      const snapshot=await l.one("SELECT holdout FROM staging_snapshots WHERE dataset=?",job.dataset);
+      if(previous)need(previous.holdout===snapshot.holdout,"evaluation_cohort_changed",503);
+      const manifest={schema:SCHEMA,spec:MODEL_SPEC,source:"generated_fixture",production_eligible:false,
+        dataset:job.dataset,artifact:job.artifact,holdout:snapshot.holdout,evaluation:report,previous:old.manifest,
+        requires_local_authorization:true};
+      const content=canonical(manifest),signature=await this.publisher.sign(content);
+      need(await this.publisher.verify(content,signature),"signature_failure",503);
+      const envelope=canonical({manifest,signature}),id=await sha(envelope);
+      await putImmutable(this.archive,"manifests/"+id,envelope);
+      await this.verifyManifest(id);
+      const published=await l.promote(job.job,id,old,attempt);
+      if(!published)await l.publicationFailure(job.job,attempt);
+      return published;
+    }catch(error){await l.publicationFailure(job.job,attempt);throw error;}
   }
   async rollback(){
     const old=await this.ledger.active();if(!old.manifest)return false;
@@ -151,8 +154,9 @@ export async function consume(batch,ledger,now){
   for(const message of batch.messages){
     const m=message.body;
     if(!m||m.schema!==SCHEMA||m.kind!=="evidence-changed"||!Number.isSafeInteger(m.sequence)||m.sequence<=0){message.ack();continue;}
-    try{await ledger.reconcile(now);await ledger.acknowledgeWake(m.sequence);message.ack();}
-    catch{if((message.attempts??1)>=3)message.ack();else message.retry({delaySeconds:Math.min(60,2**(message.attempts??1))});}
+    try{await ledger.reconcile(now);await ledger.acknowledgeWake(m.sequence);await ledger.recoverQueueFailures();message.ack();}
+    catch{if((message.attempts??1)>=3){await ledger.recordQueueFailure(m.sequence,message.attempts);message.ack();}
+      else message.retry({delaySeconds:Math.min(60,2**(message.attempts??1))});}
   }
 }
 
@@ -163,9 +167,10 @@ export async function consume(batch,ledger,now){
 export async function advance({ledger,orchestrator,queue,clock}) {
   await ledger.flush(queue,clock()).catch(()=>false);
   await ledger.reconcile(clock());
-  let trained=false,published=false;
+  await ledger.recoverQueueFailures();
+  let trained=false,published=false,publicationFailed=false;
   const job=await ledger.one("SELECT state FROM staging_jobs WHERE state IN('pending','running','evaluated')");
   if(job?.state==="pending")trained=await orchestrator.train(clock);
-  if(job?.state==="evaluated"||trained)published=await orchestrator.publish();
-  return {trained,published,status:await ledger.status()};
+  if(job?.state==="evaluated"||trained){try{published=await orchestrator.publish(clock);}catch{publicationFailed=true;}}
+  return {trained,published,publicationFailed,status:await ledger.status()};
 }

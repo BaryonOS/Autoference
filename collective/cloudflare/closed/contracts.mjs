@@ -3,7 +3,8 @@ export const SCHEMA = "collective-hosted-fixture-v1";
 export const MODEL_SPEC = "kernel-fixture-v1";
 export const LIMITS = Object.freeze({requestBytes:4096, snapshotBytes:524288,
   artifactBytes:262144, cells:1024, attempts:2048, ttl:300,
-  trainingLease:600, trainingTries:2, jobsPerDay:4, minNew:12, maxQueueBatch:32});
+  trainingLease:600, trainingTries:2, jobsPerDay:4, minNew:12, maxQueueBatch:32,
+  publicationTries:3, publicationBackoff:10, requestsPerMinute:1024});
 export class Refusal extends Error {
   constructor(code,status=400) { super(code); this.code=code; this.status=status; }
 }
