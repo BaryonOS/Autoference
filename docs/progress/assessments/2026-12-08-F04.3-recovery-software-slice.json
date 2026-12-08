@@ -1,0 +1,17 @@
+{
+  "date": "2026-12-08",
+  "task": "F04.3",
+  "source_commit": "f4fb2969469c3d363676a9b7b954b31c0e609091",
+  "status": "in_progress",
+  "summary": "F04.1 done in rubric v2 and F04.2 merged with verified technical evidence. Add protected owner admission/recovery documentation, negative controller and trusted-main workflow tests, and source-bound lockfile/contract generation review. Actual #51 protected queue path verified; optional App installation-token live dry run not observed, so full F04.3 acceptance is pending. New-head verification and integration pending; no score change.",
+  "evidence": [
+    "docs/development/automatic-merge-queue.md",
+    "docs/development/foundation-handover.md",
+    "tests/test_auto_queue.py",
+    "tests/test_auto_queue_policy.py",
+    "https://github.com/BaryonOS/Autoference/pull/51",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48165202915",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48165202928",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48165202920"
+  ]
+}

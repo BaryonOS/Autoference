@@ -158,5 +158,49 @@ class WorkflowPolicyTests(unittest.TestCase):
                 q.path_matches("native/a/Cargo.toml", pattern)
 
 
+    def test_trusted_main_queue_workflow_and_token_scope(self):
+        workflow = load_workflow("auto-queue.yml")
+        self.assertEqual(set(workflow["on"]),
+                         {"workflow_run", "push", "schedule", "workflow_dispatch"})
+        self.assertEqual(workflow["on"]["push"], {"branches": [q.BASE]})
+        self.assertEqual(workflow["on"]["workflow_dispatch"]["inputs"]["dry_run"]["default"],
+                         "true")
+        self.assertEqual(workflow["permissions"],
+                         {"contents": "read", "actions": "read", "pull-requests": "read"})
+        self.assertEqual(workflow["concurrency"],
+                         {"group": "autoference-central-merge-queue",
+                          "cancel-in-progress": "false"})
+        self.assertEqual(set(workflow["jobs"]), {"reconcile"})
+        job = workflow["jobs"]["reconcile"]
+        self.assertEqual(job["environment"], "auto-queue")
+        self.assertNotIn("permissions", job)
+        self.assertEqual(" ".join(job["if"].split()),
+            "${{ github.repository == 'BaryonOS/Autoference' && "
+            "github.ref == 'refs/heads/main' && "
+            "(github.event_name != 'workflow_run' || "
+            "github.event.workflow_run.event == 'pull_request') && "
+            "(vars.AUTOQUEUE_ENABLED == 'true' || github.event_name == 'workflow_dispatch') }}")
+        checkout, mint, execute = job["steps"]
+        self.assertRegex(checkout["uses"], r"^actions/checkout@[0-9a-f]{40}$")
+        self.assertEqual(checkout["with"], {"ref": "${{ github.sha }}",
+                                           "persist-credentials": "false"})
+        self.assertRegex(mint["uses"], r"^actions/create-github-app-token@[0-9a-f]{40}$")
+        self.assertEqual(mint["id"], "app")
+        self.assertEqual(mint["with"], {
+            "client-id": "${{ vars.AUTOQUEUE_APP_CLIENT_ID }}",
+            "private-key": "${{ secrets.AUTOQUEUE_APP_PRIVATE_KEY }}",
+            "owner": "BaryonOS", "repositories": "Autoference",
+            "permission-contents": "write", "permission-pull-requests": "write",
+            "permission-merge-queues": "write", "permission-actions": "read",
+        })
+        self.assertEqual(execute["run"], "python3 tools/auto_queue.py")
+        self.assertEqual(execute["env"], {
+            "GH_TOKEN": "${{ steps.app.outputs.token }}",
+            "AUTOQUEUE_APPLY": "${{ steps.app.outputs.token != '' && "
+                "vars.AUTOQUEUE_ENABLED == 'true' && "
+                "(github.event_name != 'workflow_dispatch' || inputs.dry_run == false) }}",
+        })
+
+
 if __name__ == "__main__":
     unittest.main()
