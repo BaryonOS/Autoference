@@ -1,0 +1,22 @@
+{
+  "date": "2026-12-08",
+  "task": "F04.3",
+  "source_commit": "00b1700eab8bfeb9072b645ca5e191089775372a",
+  "status": "done",
+  "summary": "Technical acceptance proposal only: F04.3 recovery policy, negative controller/token-scope tests and lock/contract source review merged in #72. All exact-head workflows and protected group software/native passed. #72's combined four-language group CodeQL failed because Rust report upload could not find the temporary queue ref after merge; original required Actions/Python jobs and new JS/TS passed. Do not claim full expanded group success. Separately, #51 demonstrates a real protected enqueue with all three downstream workflows successful and no bypass actors. Maintainer-dispatched trusted-main live dry run 48169525897 succeeded with real scoped App token, repository read access, AUTOQUEUE_APPLY=false, and token revocation; all 14 listed PRs were excluded, so eligible-head traversal and App-token live enqueue remain unproven. Formal reviewed acceptance, register reconciliation, S02.1 coordination and any optional automation activation decision remain separate. No score change.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/51",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48165202915",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48165202928",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48165202920",
+    "https://github.com/BaryonOS/Autoference/pull/72",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48167257743",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48167257739",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48167258021",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48168002721",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48168002777",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48168002724",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48169525897",
+    "https://github.com/BaryonOS/Autoference/blob/3c4097e55d5e9b5301bc1879b92e6049823ee79c/docs/development/automatic-merge-queue.md"
+  ]
+}
