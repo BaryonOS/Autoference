@@ -186,8 +186,17 @@ impl LockedStage<'_> {
     }
 
     fn stage_with_interval<R: Read, P: FnMut(u64,u64), C: FnMut(&ResumeCheckpoint)->bool>(
+        self, source: &mut R, deadline: Instant, cancel: &AtomicBool,
+        progress: P, persist: C, interval: u64,
+    ) -> Result<StagedArtifact, OwnershipError> {
+        self.stage_with_writer(source,deadline,cancel,progress,persist,interval,
+            &mut |file,bytes| file.write_all(bytes))
+    }
+
+    fn stage_with_writer<R: Read, P: FnMut(u64,u64), C: FnMut(&ResumeCheckpoint)->bool>(
         mut self, source: &mut R, deadline: Instant, cancel: &AtomicBool,
         mut progress: P, mut persist: C, interval: u64,
+        write_chunk: &mut dyn FnMut(&mut File,&[u8])->std::io::Result<()>,
     ) -> Result<StagedArtifact, OwnershipError> {
         self.observe_prefix(deadline, cancel)?;
         let LockedStage { root, name, ticket, file, mode } = self;
@@ -200,8 +209,8 @@ impl LockedStage<'_> {
                     && same_inode(&entry, &initial)
                     && persist(checkpoint)
         };
-        let staged = stage_internal(ticket, file, source, mode, deadline, cancel,
-            &mut progress, Some(&mut callback), interval)?;
+        let staged = stage_internal_with_writer(ticket, file, source, mode, deadline, cancel,
+            &mut progress, Some(&mut callback), interval, write_chunk)?;
         root.validate(&name, &staged.file, expected)?;
         Ok(staged)
     }

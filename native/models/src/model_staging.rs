@@ -332,6 +332,22 @@ pub fn stage_artifact_with_checkpoints<R: Read, P: FnMut(u64,u64), C: FnMut(&Res
 
 fn stage_internal<R: Read, P: FnMut(u64,u64)>(
     ticket: ArtifactTicket,
+    file: File,
+    source: &mut R,
+    mode: StagingMode,
+    deadline: Instant,
+    cancel: &AtomicBool,
+    progress: &mut P,
+    persist_checkpoint: Option<&mut dyn FnMut(&ResumeCheckpoint)->bool>,
+    checkpoint_interval: u64,
+) -> Result<StagedArtifact, StageError> {
+    stage_internal_with_writer(ticket,file,source,mode,deadline,cancel,progress,
+        persist_checkpoint,checkpoint_interval,&mut |file,bytes| file.write_all(bytes))
+}
+
+// Private fault-injection seam. Production always supplies File::write_all.
+fn stage_internal_with_writer<R: Read, P: FnMut(u64,u64)>(
+    ticket: ArtifactTicket,
     mut file: File,
     source: &mut R,
     mode: StagingMode,
@@ -340,6 +356,7 @@ fn stage_internal<R: Read, P: FnMut(u64,u64)>(
     progress: &mut P,
     mut persist_checkpoint: Option<&mut dyn FnMut(&ResumeCheckpoint)->bool>,
     checkpoint_interval: u64,
+    write_chunk: &mut dyn FnMut(&mut File,&[u8])->std::io::Result<()>,
 ) -> Result<StagedArtifact, StageError> {
     check(deadline, cancel)?;
     let initial = stamp(&file)?;
@@ -379,7 +396,7 @@ fn stage_internal<R: Read, P: FnMut(u64,u64)>(
         let n = read_chunk(source, &mut buffer[..want], deadline, cancel)?;
         if n == 0 { return Err(StageError::SourceTooShort); }
         check(deadline, cancel)?;
-        file.write_all(&buffer[..n]).map_err(|_| StageError::Io)?;
+        write_chunk(&mut file,&buffer[..n]).map_err(|_| StageError::Io)?;
         done += n as u64;
         if done - last_reported >= PROGRESS_INTERVAL {
             progress(done, total);

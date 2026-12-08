@@ -70,10 +70,22 @@ pub struct Entry {
     pub checkpoint: Checkpoint,
 }
 
+fn ordinary_file(meta: &std::fs::Metadata) -> bool {
+    if !meta.is_file() || meta.file_type().is_symlink() { return false; }
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        // Reject every reparse tag, not only symbolic links. Full Windows
+        // directory/ACL/handle ownership remains a separate native boundary.
+        if meta.file_attributes() & 0x400 != 0 { return false; }
+    }
+    true
+}
+
 fn path_exists(path: &Path) -> Result<bool, JournalError> {
     if !path.is_absolute() { return Err(JournalError::Invalid); }
     match std::fs::symlink_metadata(path) {
-        Ok(m) if m.is_file() && !m.file_type().is_symlink() => Ok(true),
+        Ok(m) if ordinary_file(&m) => Ok(true),
         Ok(_) => Err(JournalError::Unavailable),
         Err(e) if e.kind() == ErrorKind::NotFound => Ok(false),
         Err(_) => Err(JournalError::Unavailable),
@@ -174,6 +186,15 @@ pub fn load(path: &Path, key: &JournalKey) -> Result<Option<Entry>, JournalError
     read_entry(&conn, key)
 }
 
+/// Recover SQLite's own interrupted transaction before inspecting a pending
+/// record. Requires a newly approved native caller already holding the
+/// exclusive artifact lock. Missing or invalid databases are never created.
+pub fn load_for_recovery(path: &Path, key: &JournalKey, affirmative: bool) -> Result<Option<Entry>, JournalError> {
+    if !affirmative { return Err(JournalError::NotAuthorized); }
+    let conn = open_writable(path, false)?;
+    read_entry(&conn, key)
+}
+
 /// A transient CAS lease tied to one open journal connection. It is not a
 /// filesystem lock or evidence that a worker is alive. The caller must acquire
 /// exclusive staging handles, verify their bytes and prevent parallel writes.
@@ -219,6 +240,17 @@ pub fn resume(path: &Path, key: JournalKey, observed: &Checkpoint, affirmative: 
 }
 
 impl Session {
+    /// Check the pending generation before physical writes begin. This does
+    /// not substitute for the independently acquired exclusive artifact lock.
+    pub fn ensure_current(&self) -> Result<(), JournalError> {
+        let entry = read_entry(&self.conn,&self.key)?.ok_or(JournalError::Conflict)?;
+        if entry.state != State::Pending || entry.generation != self.generation as u64
+            || entry.checkpoint.offset != self.offset {
+            return Err(JournalError::Conflict);
+        }
+        Ok(())
+    }
+
     /// Record only a strictly increasing, independently fsync'd and verified
     /// prefix checkpoint. A crash may leave extra unjournaled file bytes; the
     /// caller must not resume until it verifies/reconciles the exact prefix.
