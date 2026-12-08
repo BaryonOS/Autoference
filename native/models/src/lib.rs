@@ -2,6 +2,8 @@
 #![forbid(unsafe_code)]
 use serde_json::{json, Value};
 
+pub mod custom_discovery;
+
 const MAX_MODELS: usize = 256;
 const MAX_BODY: usize = 2 * 1024 * 1024;
 
@@ -202,6 +204,9 @@ mod desktop {
     }
 
     pub(super) fn inspect_custom(provider:Provider,address:std::net::SocketAddr)->Inventory {
+        if !custom_discovery::allowed_endpoint(address) {
+            return Inventory::unavailable(provider,"unavailable");
+        }
         let Ok(client)=client() else {
             return Inventory::unavailable(provider,"unavailable");
         };
@@ -346,5 +351,3 @@ pub mod catalogue_https;
 
 pub mod model_staging;
 pub mod hub_artifacts;
-
-pub mod custom_discovery;
