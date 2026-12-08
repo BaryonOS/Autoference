@@ -1,0 +1,17 @@
+{
+  "date": "2026-12-08",
+  "task": "M04.1",
+  "source_commit": "48ef7ab13051162e79df265a3eecc6f8b63f1676",
+  "status": "in_progress",
+  "summary": "Read-only Windows path/sharing probe #100 actually merged at d316103818365e8cd5a8255567db6dffb5c90c08 after all three merge-group workflows succeeded. Five actual Windows tests; no private ACL identity or write admission. #121 current head b3fd5d2015684578021d809166be638163e6b033 draft pending exact-head CI and independent FFI review. M04.1 remains incomplete.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/100",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48174973542",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48176390774",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48176390747",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48176390739",
+    "https://github.com/BaryonOS/Autoference/pull/121",
+    "https://github.com/BaryonOS/Autoference/pull/121#issuecomment-7533575447",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48177695410"
+  ]
+}
