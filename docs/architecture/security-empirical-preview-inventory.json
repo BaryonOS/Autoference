@@ -1,0 +1,139 @@
+{
+  "schema": "privacy-review-inventory-v1",
+  "preview_schema": "collective-empirical-preview-v1",
+  "status": "unapproved_review_only",
+  "transmission_authorized": false,
+  "source_commit": "ae7effad4a8c80a7e7c317d720fd130ebbd9d316",
+  "groups": [
+    {
+      "id": "structure",
+      "purpose": "Versioned envelope structure and domain-specific nullability; no arbitrary nested objects.",
+      "paths": [
+        "attempt",
+        "attempt.metric",
+        "attempt.occupancy",
+        "context",
+        "context.environment",
+        "context.hardware",
+        "context.inference",
+        "context.inference.execution",
+        "context.workload",
+        "parameters",
+        "parameters.affinity",
+        "parameters.policy"
+      ]
+    },
+    {
+      "id": "protocol_scope",
+      "purpose": "Describe declared schema, source and scientific domain/objective. Claims require verified lineage, not trust in a literal label.",
+      "paths": [
+        "schema",
+        "source",
+        "context.domain",
+        "context.inference.schema",
+        "context.workload.objective"
+      ]
+    },
+    {
+      "id": "public_definition_reference",
+      "purpose": "Resolve independently approved, public, versioned scientific definitions and source release. Never hash a private path, host manifest, local signature or unpublished model as a substitute.",
+      "paths": [
+        "context.environment.build_sha256",
+        "context.environment.compatibility_sha256",
+        "context.workload.protocol_sha256",
+        "context.workload.scenario_sha256",
+        "context.inference.public_model_sha256",
+        "context.inference.parameter_set_sha256",
+        "context.inference.execution.accelerator_class_sha256",
+        "context.inference.execution.link_class_sha256",
+        "parameters.affinity.cache_class_sha256",
+        "parameters.policy.definition_sha256",
+        "attempt.release_commit"
+      ]
+    },
+    {
+      "id": "exact_context_joint_risk",
+      "purpose": "Compatibility and comparable measurement context. Exact counts, capability combinations, runtime and model protocol may identify a rare class; withhold if not demonstrably necessary and approved.",
+      "paths": [
+        "context.hardware.cpu_isa",
+        "context.hardware.cores",
+        "context.hardware.threads",
+        "context.hardware.memory_mib",
+        "context.hardware.accelerator",
+        "context.hardware.vram_mib",
+        "context.environment.platform",
+        "context.environment.runtime",
+        "context.environment.execution_class",
+        "context.inference.context_capacity",
+        "context.inference.generated_tokens",
+        "context.inference.prompt_tokens",
+        "context.inference.kv_precision",
+        "context.inference.execution.kind",
+        "context.inference.parameter_fields"
+      ]
+    },
+    {
+      "id": "effective_parameter_joint_risk",
+      "purpose": "Reviewed typed experiment cell and applicable settings only; no commands, private identifiers or host-wide authority. Exact combinations can be linkable and cannot be generalized into incompatible cells.",
+      "paths": [
+        "parameters.affinity.scope",
+        "parameters.batch",
+        "parameters.cpu_moe",
+        "parameters.draft_max",
+        "parameters.draft_threads",
+        "parameters.draft_ubatch",
+        "parameters.flash",
+        "parameters.gpu_layers",
+        "parameters.host_buffer",
+        "parameters.hysteresis_milli",
+        "parameters.kv_offload",
+        "parameters.lazy_mode",
+        "parameters.load_mode",
+        "parameters.min_residence_ms",
+        "parameters.moe_cache",
+        "parameters.n_cpu_moe",
+        "parameters.op_offload",
+        "parameters.policy.mode",
+        "parameters.policy.scope",
+        "parameters.poll",
+        "parameters.poll_batch",
+        "parameters.repack",
+        "parameters.sample_interval_ms",
+        "parameters.speculative",
+        "parameters.threads",
+        "parameters.threads_batch",
+        "parameters.ubatch",
+        "parameters.workers",
+        "parameters.working_set_kib"
+      ]
+    },
+    {
+      "id": "coded_outcome_joint_risk",
+      "purpose": "Scientific outcome, scoped replication and metric/occupancy evidence. Exact values, repeated attempts and release differencing can link records; preserve unmeasured/aborted/invalid distinctions and do not infer independent devices.",
+      "paths": [
+        "attempt.ordinal",
+        "attempt.purpose",
+        "attempt.quality",
+        "attempt.reason",
+        "attempt.safety",
+        "attempt.status",
+        "attempt.metric.samples",
+        "attempt.metric.uncertainty",
+        "attempt.metric.unit",
+        "attempt.metric.value",
+        "attempt.occupancy.cached_tokens",
+        "attempt.occupancy.generated_tokens",
+        "attempt.occupancy.prompt_tokens",
+        "attempt.occupancy.stream_token_count",
+        "attempt.occupancy.total_prompt_tokens"
+      ]
+    },
+    {
+      "id": "minimized_evidence_reference",
+      "purpose": "Review a digest of a separately minimized, rights-cleared evidence projection, not raw logs, local manifests or arbitrary private hashes; unresolved provenance refuses.",
+      "paths": [
+        "attempt.evidence_sha256"
+      ]
+    }
+  ]
+}
