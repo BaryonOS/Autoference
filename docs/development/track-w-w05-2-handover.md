@@ -1,3 +1,5 @@
 # Track W — W05.2 media fixture handover
 
 Base `bdc2cd31b89dc87418aba4c2569463e9693dc0e9`. W01.1 #65, W04.1 fixture #78, W05.1 #85 are protected-merged. #85 merge-group native/research/expanded CodeQL all passed. W07.1 #91 queued, W04.1 validated reference #95 under revised CI. Independent pure media fixtures use existing mix; no registry variants, shared locks, executor, system or device access. Four source tests supplied; exact-head CI pending. After integration of #95, extend workload/metric/identity registry for the reviewed media definitions without duplicating projection; W04.2/R/H own supervised execution, resource/capability evidence. W05.4 physical comparison remains gated. No formal acceptance or score change.
+
+Source revision `3452e04b113d930b378b8ead88b4bd99764fc668`. Python stdlib arithmetic reproduced five reference values for seed zero, checked differentiation at seed one and ordinal one; added fifth Rust golden regression. This is not actual Rust test execution or hardware evidence. Source assessment added; exact-head CI and protected queue pending.

@@ -240,4 +240,13 @@ mod tests {
         let p = PacingPlan::new(MAX_PROXY_UNITS, MAX_PERIOD_NS, MAX_PERIOD_NS).unwrap();
         assert_eq!(p.window(MAX_PROXY_UNITS-1).unwrap().deadline_ns, u64::from(MAX_PROXY_UNITS)*MAX_PERIOD_NS);
     }
+    #[test]
+    fn independently_calculated_seed_zero_reference_values() {
+        let expected = [267630, 15280, 1061102, 64198931, 271691];
+        for (proxy, check) in PROXIES.into_iter().zip(expected) {
+            assert_eq!(proxy.expected(0, 0), Some(check));
+            assert_eq!(proxy.fixture(BackendIntent::HeadlessFixture, 0, 0), Some(check));
+        }
+    }
+
 }
