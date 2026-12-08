@@ -1,0 +1,7 @@
+# Track R — R02.2 timed host resource bridge
+
+Base main 7beb79b97baf9007f100fccf814d5bc89291a5b3; R02.2 #120 merged, #141 descriptor continuation enqueued but unmerged, #127 corrected controller enqueued but unmerged, #150 separate software-task reconciliation pending. H03.1 #119 merged interface; #138 swap telemetry pending at base. H03.1/H03.2 full acceptance and actual owned scope enforcement remain open.
+
+Branch track-r/r02-2-timed-host-resource-bridge; source native/core/src/supervision/linux_limits/host_resources.rs and additive reserved-count/module changes to linux_limits.rs. Reuse H per-field freshness and capacity projection, existing R CPU guard policy, full planned memory ceiling preflight, disk/CPU reserves, explicit accelerator refusal, separately timed existing swap baseline and running no-double-subtraction. No new dependency, actual telemetry reads, scope mutation, process authority, physical/production workload or full task acceptance. No shared register edit; #150 separately owns that reconciliation.
+
+Next: exact-head CI/review, protected queue and verified integration; coordinate the merged H swap field and actual resource acquisition before production admission. Reconcile #127/#141/#150 and avoid duplicate register edits. R02.3 waits for actual R02.2/H03.2; R03.2 waits R02.3, R04.2 waits R04.1/R02.3. No self-awarded points or background watcher.
