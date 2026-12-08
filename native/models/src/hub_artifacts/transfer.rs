@@ -276,3 +276,8 @@ mod tests {
         assert!(cdn_url(&long).is_err());
     }
 }
+
+pub mod body;
+
+#[cfg(test)]
+mod tls_fixture;
