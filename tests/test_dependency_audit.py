@@ -79,8 +79,10 @@ class DependencyAuditTests(unittest.TestCase):
             self.assertEqual(args[1:3], ["scan", "source"])
             if lock.name == "requirements.txt":
                 scanned.append(lock.read_text(encoding="utf-8").strip())
-            else:
-                scanned.append(str(lock.relative_to(self.root)))
+                self.assertEqual(args[5:], [])
+                return subprocess.CompletedProcess(args, 0, stdout="No issues found\n",
+                                                   stderr=f"Scanned {lock} file and found 1 package\n")
+            scanned.append(str(lock.relative_to(self.root)))
             self.assertEqual(args[5:], ["--format=json", "--all-packages"])
             return subprocess.CompletedProcess(args, 0, stdout=self.report(lock))
 
@@ -94,10 +96,26 @@ class DependencyAuditTests(unittest.TestCase):
                 return subprocess.CompletedProcess(args, 0, stdout="pkg==1\n")
             lock = Path(args[4].removeprefix("--lockfile="))
             self.assertTrue(lock.resolve().is_relative_to(self.root.resolve()))
+            if lock.name == "requirements.txt":
+                return subprocess.CompletedProcess(args, 0, stdout="No issues found\n",
+                                                   stderr=f"Scanned {lock} file and found 1 package\n")
             return subprocess.CompletedProcess(args, 0, stdout=self.report(
                 lock.relative_to(self.root)))
         self.assertEqual(audit.audit(self.root, "/scanner", ["/python"], run), 0)
         self.assertEqual(list(self.root.glob(".autoference-dependency-audit-*")), [])
+
+    def test_python_scan_requires_matching_count_source_and_success_exit(self):
+        lock = self.root / "requirements.txt"
+        def result(code=0, count=2, source=lock):
+            return subprocess.CompletedProcess([], code, stdout="No issues found\n",
+                                               stderr=f"Scanned {source} file and found {count} packages\n")
+        self.assertFalse(audit.python_report_failed(result(), lock, 2))
+        for bad in (result(code=1), result(code=128), result(code=129),
+                    result(count=0), result(count=1), result(source=self.root / "wrong.txt"),
+                    subprocess.CompletedProcess([], 0, stdout="", stderr=""),
+                    subprocess.CompletedProcess([], 0, stdout="",
+                                                stderr=result().stderr * 2)):
+            self.assertTrue(audit.python_report_failed(bad, lock, 2))
 
     def test_scanner_failure_or_timeout_is_not_success(self):
         for failure in (1, 127, 128, subprocess.TimeoutExpired("scanner", 60), OSError()):

@@ -96,6 +96,26 @@ def report_failed(result, lock, root):
         return True
 
 
+def python_report_failed(result, lock, expected):
+    """The pinned scanner's table output reports the resolved input count."""
+    # Unlike its Cargo/npm output, Python all-package JSON does not expose
+    # a single lockfile source. No advisory exception applies to Python.
+    output = (result.stdout or "") + "\n" + (result.stderr or "")
+    counts = re.findall(r"^Scanned (.+) file and found (\d+) packages?\s*$",
+                        output, re.MULTILINE)
+    matched = (len(counts) == 1 and Path(counts[0][0]).resolve() == lock.resolve()
+               and int(counts[0][1]) == expected)
+    # This is CI-only: the scanner sees only synthetic public package pins.
+    # Retain its complete findings, including any nonzero exit.
+    if result.stdout:
+        print(result.stdout, end="")
+    if result.stderr:
+        print(result.stderr, end="", file=sys.stderr)
+    if not matched:
+        print("Python audit inventory count or source mismatch", file=sys.stderr)
+    return result.returncode != 0 or not matched
+
+
 def audit(root, scanner, python_envs, run=subprocess.run):
     root = root.resolve()
     locks = [root / name for name in LOCKFILES]
@@ -107,6 +127,7 @@ def audit(root, scanner, python_envs, run=subprocess.run):
     with tempfile.TemporaryDirectory(prefix=".autoference-dependency-audit-", dir=root) as temp:
         config = Path(temp) / "osv-scanner.toml"
         config.write_text("# No advisory or package suppression.\n", encoding="utf-8")
+        python_counts = {}
         for index, python in enumerate(python_envs):
             installed = run([str(python), "-m", "pip", "list", "--format=freeze",
                              "--exclude", "autoference"], cwd=root,
@@ -119,14 +140,19 @@ def audit(root, scanner, python_envs, run=subprocess.run):
             requirements = directory / "requirements.txt"
             requirements.write_text("\n".join(sorted(pins)) + "\n", encoding="utf-8")
             locks.append(requirements)
+            python_counts[requirements] = len(pins)
         failed = False
         # Independently scan each input: a failed source cannot hide behind another.
         for lock in locks:
             try:
+                flags = ([] if lock in python_counts else ["--format=json", "--all-packages"])
                 result = run([str(scanner), "scan", "source", f"--config={config}",
-                              f"--lockfile={lock}", "--format=json", "--all-packages"],
+                              f"--lockfile={lock}", *flags],
                              cwd=root, timeout=60, check=False, capture_output=True, text=True)
-                failed |= report_failed(result, lock, root)
+                if lock in python_counts:
+                    failed |= python_report_failed(result, lock, python_counts[lock])
+                else:
+                    failed |= report_failed(result, lock, root)
             except (OSError, subprocess.TimeoutExpired) as exc:
                 print(f"Advisory scan did not complete: {type(exc).__name__}", file=sys.stderr)
                 failed = True
