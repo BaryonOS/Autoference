@@ -183,8 +183,10 @@ pub struct Phase {
     /// Relative to the end of scenario warmup.
     pub start_ms: u64,
     pub duration_ms: u64,
+    /// Total work cap across all workers, not a per-worker count.
     pub max_units: u32,
     pub workers: u16,
+    /// Total declared phase working set, shared or partitioned by its adapter.
     pub working_set_bytes: u64,
     pub locality: Locality,
     pub arrival: Arrival,
@@ -362,6 +364,22 @@ impl ValidatedScenario {
         Ok(())
     }
 
+    fn phase_seed(&self, phase_index: usize) -> u64 {
+        let tag = (u64::from(self.0.replicate) << 32) | phase_index as u64;
+        mix(self.0.seed.wrapping_add(0x9e3779b97f4a7c15) ^ tag)
+    }
+
+    /// The immutable initial value of a generated memory word. Repeated accesses
+    /// to the same index must expect the same value regardless of access order.
+    /// No allocation, memory access, or physical measurement occurs here.
+    pub fn initial_word(&self, phase_index: usize, word_index: u64) -> Result<u64, PlanError> {
+        let phase = self.0.phases.get(phase_index).ok_or(PlanError::Index)?;
+        if !phase.workload.is_memory() || word_index >= phase.working_set_bytes / 8 {
+            return Err(PlanError::Index);
+        }
+        Ok(mix(self.phase_seed(phase_index) ^ 0xd1b54a32d192ed03 ^ word_index))
+    }
+
     /// O(1) random access to a bounded input, no allocation of the working set.
     /// The inference descriptor deliberately delegates to the existing protocol.
     pub fn item(&self, phase_index: usize, ordinal: u32) -> Result<GeneratedItem, PlanError> {
@@ -372,9 +390,7 @@ impl ValidatedScenario {
         if phase.workload == Workload::InferenceV6 {
             return Err(PlanError::ExistingProtocol);
         }
-        let tag = (u64::from(self.0.replicate) << 32) | phase_index as u64;
-        let phase_seed = mix(self.0.seed.wrapping_add(0x9e3779b97f4a7c15) ^ tag);
-        let operand = mix(phase_seed.wrapping_add(u64::from(ordinal)));
+        let operand = mix(self.phase_seed(phase_index).wrapping_add(u64::from(ordinal)));
         let word_index = if phase.workload.is_memory() {
             let words = phase.working_set_bytes / 8;
             Some(match phase.locality {
@@ -390,7 +406,14 @@ impl ValidatedScenario {
             Arrival::Periodic { period_ms, .. } => Some(phase.start_ms + u64::from(ordinal) * period_ms),
             _ => None,
         };
-        let expected_output = if phase.workload == Workload::CpuInteger { mix(operand) } else { operand };
+        let (operand, expected_output) = match word_index {
+            Some(index) => {
+                let value = self.initial_word(phase_index, index)?;
+                (value, value)
+            }
+            None if phase.workload == Workload::CpuInteger => (operand, mix(operand)),
+            None => (operand, operand),
+        };
         Ok(GeneratedItem { operand, expected_output, word_index, release_ms })
     }
 }
@@ -487,6 +510,39 @@ mod tests {
         p.locality = Locality::Sequential;
         p.working_set_bytes = 31;
         assert_eq!(scenario(vec![p]).validate(), Err(PlanError::Locality));
+    }
+
+    #[test]
+    fn memory_readback_is_independent_of_access_order_and_worker() {
+        let mut p = phase(Workload::MemoryAccess);
+        p.working_set_bytes = 16;
+        p.workers = 2;
+        p.locality = Locality::Sequential;
+        let plan = scenario(vec![p]).validate().unwrap();
+        let first = plan.item(0, 0).unwrap();
+        let repeated = plan.item(0, 2).unwrap();
+        assert_eq!(first, repeated);
+        assert!(first.matches_output(plan.initial_word(0, 0).unwrap()));
+        assert_ne!(plan.initial_word(0, 0), plan.initial_word(0, 1));
+        assert_eq!(plan.initial_word(0, 2), Err(PlanError::Index));
+        assert_eq!(plan.initial_word(1, 0), Err(PlanError::Index));
+        let cpu = scenario(vec![phase(Workload::CpuInteger)]).validate().unwrap();
+        assert_eq!(cpu.initial_word(0, 0), Err(PlanError::Index));
+    }
+
+    #[test]
+    fn mixed_scenarios_require_distinct_domains_and_bounded_phase_count() {
+        let cpu = phase(Workload::CpuInteger);
+        let mut wakeup = phase(Workload::Wakeup);
+        wakeup.arrival = Arrival::Periodic { period_ms: 5, deadline_ms: 5 };
+        let mut s = scenario(vec![cpu.clone(), wakeup]);
+        s.family = ScenarioFamily::Mixed;
+        assert!(s.clone().validate().is_ok());
+        s.phases[1] = cpu.clone();
+        assert_eq!(s.validate(), Err(PlanError::Family));
+        let s = scenario(vec![cpu; MAX_PHASES + 1]);
+        assert_eq!(s.validate(), Err(PlanError::PhaseCount));
+        assert_eq!(scenario(vec![]).validate(), Err(PlanError::PhaseCount));
     }
 
     #[test]

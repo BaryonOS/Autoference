@@ -24,3 +24,7 @@ All eight hypotheses have status **open; untested on physical inference by this 
 ## Collective learning extension
 
 The [collective research register](collective-learning.md) adds RQ-09–RQ-22 / H-09–H-22 as a separate prospective domain, extending rather than replacing these eight original hypotheses. It addresses warm starts, coverage, hardware similarity, coordination, discovery efficiency, protected exploration, negative outcomes, privacy–utility and integrity validation, zero/sparse-history cold start, representation imbalance, drift-aware eligibility, calibration/abstention, and actual time, experimental cost and energy. The network is proposed, not implemented; no earlier experiment is retrospectively preregistered. The [collective evaluation protocol](../protocols/collective-learning-v1.md) does not modify the [current local protocol](../protocols/benchmark-v2.md).
+
+## General adaptive optimization extension
+
+[GR-P1](../protocols/general-adaptive-optimization-v1.md) defines prospective GR-H01–GR-H07 for domain-aware experimental coverage, component effects and causal distinction, unseen hardware transfer, representative generated workloads, dynamic policy comparisons, offline consumer overhead and cumulative collective cost. Existing inference and collective questions remain unchanged; no completed experiment is retrospectively preregistered.
