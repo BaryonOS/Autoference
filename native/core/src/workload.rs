@@ -201,6 +201,8 @@ pub enum Locality {
     Scattered,
 }
 
+pub mod io_fixture;
+
 /// Distinct measurement regimes. Fixed time still has a finite work cap.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Arrival {
