@@ -1,5 +1,9 @@
 # Research and development roadmap
 
+## Consumer application track
+
+The native Rust/Tauri application and shared local exploration interface are developed alongside ADR-002 P0, not after it. See [native foundation](docs/architecture/essential-native-foundation.md). The next dependency is the engine-owned transactional incumbent/evidence migration and verified discovery/runtime adapters; no physical inference or package support is implied.
+
 This is a prioritized research plan, not a claim of implementation or delivery dates.
 
 1. **Physical feasibility and instrumentation.** On explicitly authorized Linux hardware, verify cgroup enforcement, model identity, actual allocations, log and counter semantics, GPU placement, abort recovery and MTP. Retain negative results and refuse unsafe configurations. No performance claim until repeat measurements exist.

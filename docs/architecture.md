@@ -1,5 +1,9 @@
 # Architecture and compatibility
 
+## Native consumer application boundary
+
+The initial separate Rust core, Tauri adapter and read-only local exploration contract are described in [Essential native foundation](architecture/essential-native-foundation.md). The Python engine remains the sole authority for research evidence and independent execution. No inference or hosted service is enabled by the consumer scaffold.
+
 **Version:** 0.1.2 pre-benchmark audit revision of imported InferenceAutotuner 0.1.1. Statements about implementation refer to inspected source code; hardware validation is outstanding.
 
 ## Execution flow

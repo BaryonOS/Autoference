@@ -1,5 +1,9 @@
 # Autoference
 
+## Autoference Essential (development)
+
+A native Rust/Tauri 2 consumer foundation is under review. It does not yet execute inference, discover installed models, install models or expose research services. See [native foundation and platform status](docs/architecture/essential-native-foundation.md). The existing Python research installation and Orbitaal TUI remain independent.
+
 An open-source, hardware-agnostic research framework for autonomous AI inference optimization, experimental discovery, and reproducible performance benchmarking.
 
 ## Abstract
