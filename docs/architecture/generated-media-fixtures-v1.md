@@ -1,0 +1,7 @@
+# W05.2 — Generated media and frame-pacing fixture slice
+
+The headless fixtures generate bounded grayscale frame composition (8×8), fixed-step toy simulation (eight particles, eight steps), generated asset chunk traversal (128 bytes), synthetic signed audio gain/clipping (64 samples) and RGB-to-luma pixel processing (64 pixels). Independent reference formulas and bounded arrays verify deterministic checked work; no real media, GPU dispatch, display, game, codec, audio device, file, process, network or user input. Weighted correctness checks are not cryptographic identities or actual quality/performance outcomes.
+
+PacingPlan declares a finite relative schedule of at most 4096 frames/blocks. Period/deadline limits are structural fixture limits, not recommended real workloads. Classification requires an explicit observation and distinguishes unknown, dropped, late and invalid timestamps; it never creates elapsed times or guesses dropped frames. Native graphics/audio/video-codec paths explicitly abstain because this module does not implement those adapters (not a hardware discovery claim).
+
+This is a separately reviewable fixture module; integration into W01.1 scenario definitions, W04.1 identity/metric vocabulary and W04.2 supervised execution remains pending, as #95 and #91 are under separate integration. No physical or representative gaming/media evidence, no platform tuning, no external service, and no score change. W05.4 requires separate authorized reference comparison.
