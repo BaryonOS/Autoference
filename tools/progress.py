@@ -108,7 +108,7 @@ def views(data, root=ROOT):
     for i in range(max(levels.values()) + 1):
         ids = ", ".join(t["id"] for t in tasks if levels[t["id"]] == i)
         road.append(f"| {i} | {ids} |")
-    road.extend(["", "## Specialist work packages", "", "Each task is a bounded delivery assignment. A gate earns its full points only after every task and its required evidence are independently accepted by the central integration owner. One owner per task; do not duplicate open PRs.", ""])
+    road.extend(["", "## Specialist work packages", "", "Each task is a bounded delivery assignment. A gate earns its full points only after every task and its required evidence are accepted through the separate evidence-based reconciliation procedure. One owner per task; do not duplicate open PRs.", ""])
     for k in tracks:
         road.extend([f'## {k["id"]} — {k["title"]} ({k["points"]} points)', "", f'Ownership: {k["ownership"]}', ""])
         for g in k["gates"]:

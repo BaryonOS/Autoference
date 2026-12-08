@@ -14,6 +14,9 @@ pub use autoference_contracts::historical_learning;
 
 use std::thread::available_parallelism;
 
+/// Generated workload planning, without execution authority.
+pub mod workload;
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum DiscoveryState {
     NotInspected,
@@ -96,6 +99,9 @@ impl NativeStatus {
         }
     }
 }
+
+// Read-only runtime planning; no execution authority.
+pub mod runtime;
 
 #[cfg(test)]
 mod tests {
