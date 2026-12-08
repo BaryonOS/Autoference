@@ -84,9 +84,10 @@ fn inspect_snapshot(conn: &Connection) -> rusqlite::Result<Inventory> {
     if schema != (1, Some(1), Some(1)) {
         return Ok(Inventory::UnsupportedSchema);
     }
-    let total: u64 = conn.query_row(
+    let total: i64 = conn.query_row(
         "SELECT COUNT(*) FROM local_profile_incumbents", [], |r| r.get(0),
     )?;
+    let Ok(total) = u64::try_from(total) else { return Ok(Inventory::Unavailable); };
     let mut statement = conn.prepare(
         "SELECT p.objective, COUNT(*) FROM local_profile_incumbents i
          JOIN local_profiles p ON p.profile=i.profile AND p.context=i.context
@@ -96,7 +97,8 @@ fn inspect_snapshot(conn: &Connection) -> rusqlite::Result<Inventory> {
     let (mut generation, mut prefill, mut combined) = (0u64, 0u64, 0u64);
     while let Some(row) = rows.next()? {
         let objective: String = row.get(0)?;
-        let count: u64 = row.get(1)?;
+        let count: i64 = row.get(1)?;
+        let Ok(count) = u64::try_from(count) else { return Ok(Inventory::Unavailable); };
         match objective.as_str() {
             "gen" => generation = count,
             "prefill" => prefill = count,
