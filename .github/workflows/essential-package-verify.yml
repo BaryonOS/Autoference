@@ -223,8 +223,8 @@ jobs:
 
           # Keep the original rebuild report and hashes intact. Reassembly is
           # a separate packaging-only trial, not replacement release evidence.
-          python3 -m tools.essential_package_reassembly "${first[0]}" "${second[0]}" --epoch "$SOURCE_DATE_EPOCH" --rebuild-report "$metadata/rebuild.json" > "$metadata/reassembly.json.tmp"
-          mv "$metadata/reassembly.json.tmp" "$metadata/reassembly.json"
+          python3 -m tools.essential_package_reassembly "${first[0]}" "${second[0]}" --epoch "$SOURCE_DATE_EPOCH" --rebuild-report "$metadata/rebuild.json" > "$repeat/reassembly.json"
+          mv "$repeat/reassembly.json" "$metadata/reassembly.json"
           cat "$metadata/reassembly.json"
           (cd "$metadata" && sha256sum reassembly.json >> evidence-inputs.sha256 && sha256sum --check evidence-inputs.sha256)
       - name: Upload unsigned development evidence only
