@@ -133,6 +133,14 @@
         <p class="notice" data-i18n="shortlist_caution">These are local service reports, not verified compatibility, quality, ownership or installation evidence. No model is selected. Reported local size is not a download or memory estimate.</p>
         <div id="model-service-list"></div>
         <p class="notice" data-i18n="no_verified_recommendation">No model recommendation yet: runtime compatibility, model suitability and memory admission have not been verified.</p>
+        <article class="gpu-card" id="chat-presentation" aria-labelledby="chat-title">
+          <h3 id="chat-title" data-i18n="chat_title">Local chat</h3>
+          <p data-i18n="chat_privacy">Private AI conversation content is not research data. Chat requires a verified local model and guarded runtime; this build cannot accept or send prompts.</p>
+          <p data-chat-status role="status">Local chat is not available in this build.</p>
+          <p data-chat-detail role="status"></p>
+          <p data-chat-response class="chat-response" hidden></p>
+          <button type="button" data-chat-stop hidden disabled>Stop local task</button>
+        </article>
         <p class="notice" data-i18n="runtime_caution">A found executable does not prove installation health, compatibility, manageability or optimization support. Nothing is executed or modified.</p>
       </section>
       <section id="settings" data-panel hidden aria-labelledby="settings-title">

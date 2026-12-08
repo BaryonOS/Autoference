@@ -275,6 +275,122 @@ def probe_shortlist(page, url, output):
     print("Local unverified shortlist presentation fixtures passed.")
 
 
+
+def probe_chat(page, url, output):
+    """Read-only production view plus an explicitly isolated synthetic view."""
+    page.goto(url)
+    expect(page.locator("#guide-goal-state")).to_have_text("No saved preferences yet.")
+    open_panel(page, "Local AI", "#runtimes-title")
+    expect(page.locator("[data-chat-status]")).to_have_text("Local chat is not available in this build.")
+    expect(page.locator("[data-chat-stop]")).to_be_disabled()
+    expect(page.locator("#chat-presentation textarea")).to_have_count(0)
+    capture(page, output, "chat-unavailable-en")
+    page.locator("#language").select_option("nl")
+    expect(page.locator("[data-chat-status]")).to_have_text("Lokale chat is nog niet beschikbaar in deze versie.")
+    capture(page, output, "chat-unavailable-nl")
+    page.locator("#language").select_option("en")
+    initial_calls = page.evaluate("window.__fixture.calls.slice()")
+    initial_storage = page.evaluate("JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage)])")
+
+    # The fixture injects only observations into a separate instance of the
+    # actual component, never an application command or executable backend.
+    page.evaluate("""async () => {
+      const {LocalChatPresentation} = await import("./chat-presentation.js");
+      const original = document.querySelector("#chat-presentation");
+      const root = original.cloneNode(true);
+      original.replaceWith(root);
+      const view = new LocalChatPresentation(root, "en");
+      const f = window.__chatTest = {view, calls: 0};
+      f.cancel = () => {
+        f.calls++;
+        return new Promise((resolve, reject) => {f.resolve = resolve; f.reject = reject;});
+      };
+      f.current = view.observe(f.cancel);
+      f.current.phase("awaiting_admission");
+    }""")
+    status = page.locator("[data-chat-status]")
+    response = page.locator("[data-chat-response]")
+    detail = page.locator("[data-chat-detail]")
+    stop = page.get_by_role("button", name="Stop local task")
+    expect(status).to_have_text("Waiting for native admission.")
+    page.evaluate("""() => {
+      const f = window.__chatTest;
+      f.current.event({kind:"chunk", content:"must not be shown"});
+      f.current.phase("starting");
+      f.current.phase("running");
+      f.current.event({kind:"chunk", content:"Hello "});
+      f.current.event({kind:"chunk", content:"<img src=x onerror=alert(1)> 🌱"});
+    }""")
+    expect(response).to_have_text("Hello <img src=x onerror=alert(1)> 🌱")
+    expect(response.locator("img")).to_have_count(0)
+    capture(page, output, "chat-stream-fixture-en")
+    page.evaluate("""() => {
+      const f = window.__chatTest;
+      f.current.event({kind:"final_observed"});
+      f.current.event({kind:"end_marker"});
+    }""")
+    expect(status).to_have_text("Local task running.")
+    stop.press("Enter")
+    expect(detail).to_have_text("Stop requested — waiting for native status.")
+    expect(stop).to_be_disabled()
+    assert page.evaluate("window.__chatTest.calls") == 1
+    page.evaluate('window.__chatTest.reject(new Error("private fixture failure"))')
+    expect(detail).to_have_text("Stop request failed. Try again.")
+    stop.press("Enter")
+    assert page.evaluate("window.__chatTest.calls") == 2
+    page.evaluate("""() => {
+      const f = window.__chatTest;
+      f.resolve();
+      f.current.phase("draining_cancel");
+    }""")
+    expect(status).to_have_text("Stopping — waiting for native cleanup.")
+    page.evaluate('window.__chatTest.current.phase("cancelled")')
+    expect(status).to_have_text("Task cancelled.")
+    page.evaluate("""() => {
+      const f = window.__chatTest;
+      const previous = f.current;
+      f.current = f.view.observe(f.cancel);
+      f.current.phase("running");
+      previous.event({kind:"chunk",content:"stale"});
+      previous.phase("completed");
+      f.current.event({kind:"chunk", content:"new"});
+      f.current.event({kind:"chunk", content:"x".repeat(1048576)});
+    }""")
+    expect(status).to_have_text("Local task running.")
+    expect(response).to_have_text("new")
+    expect(detail).to_have_text("The displayed response may be incomplete.")
+    page.evaluate('window.__chatTest.current.phase("recovery_required")')
+    expect(status).to_have_text("Native recovery required; no new task is safe to start.")
+    expect(stop).to_be_disabled()
+    page.evaluate("""() => {
+      const f = window.__chatTest;
+      f.current = f.view.observe(f.cancel);
+      f.current.phase("running");
+      f.current.event({kind:"chunk",content:"partial"});
+      f.current.phase("draining_complete");
+    }""")
+    expect(status).to_have_text("Response ended — waiting for native cleanup.")
+    page.evaluate('window.__chatTest.current.phase("completed")')
+    expect(status).to_have_text("Task completed; cleanup confirmed.")
+    expect(detail).to_have_text("The displayed response may be incomplete.")
+    page.evaluate("""() => {
+      const f = window.__chatTest;
+      f.current = f.view.observe(f.cancel);
+      f.current.phase("running");
+      f.current.event({kind:"chunk",content:"partial"});
+      f.current.phase("failed");
+      f.current.phase("running");
+      f.view.setLanguage("nl");
+    }""")
+    expect(status).to_have_text("Taak mislukt.")
+    expect(response).to_have_text("partial")
+    page.evaluate("window.__chatTest.view.clear()")
+    expect(response).to_be_hidden()
+    assert page.evaluate("window.__fixture.calls") == initial_calls
+    assert page.evaluate("JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage)])") == initial_storage
+    print("Local chat presentation fixtures passed; no new IPC or storage.")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--chromium", help="Path to a local Chromium executable")
@@ -305,6 +421,9 @@ def main():
                     page = context.new_page()
                     # Separate tab/session for shortlist fixtures.
                     probe_shortlist(page, url, args.output)
+                    page.close()
+                    page = context.new_page()
+                    probe_chat(page, url, args.output)
                     context.close()
                 finally:
                     browser.close()

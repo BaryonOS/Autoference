@@ -3,6 +3,8 @@ use serde_json::{json, Value};
 use autoference_storage::Inventory;
 use tauri::Manager;
 
+pub mod chat_presentation;
+
 fn discovery(value: DiscoveryState) -> &'static str {
     match value {
         DiscoveryState::NotInspected => "not_inspected",
