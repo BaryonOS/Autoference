@@ -200,14 +200,12 @@ impl JournaledQuarantine {
         Ok(JournaledStage {owner:self,stage,session,offset:0,database})
     }
 
-    /// Explicitly roll back an incomplete, unjournaled tail to the last
-    /// durable checkpoint. Only the locked app-owned stage can be truncated;
-    /// missing or altered prefixes, complete artifacts and nonpending records
-    /// are rejected. The caller must preview the discarded byte count and
-    /// obtain separate affirmation; the normal resume path never truncates.
-    pub fn recover_pending_tail(&self,ticket: ArtifactTicket,affirmative: bool,
-        deadline: Instant,cancel: &AtomicBool) -> Result<JournaledStage<'_>,BindingError> {
-        if !affirmative { return Err(JournalError::NotAuthorized.into()); }
+    /// Acquire a bounded, exact recovery preview under the physical lock.
+    /// No tail bytes are discarded until the separately affirmative confirm
+    /// step. The non-cloneable preview owns the same locked file; dropping it
+    /// releases the lock and makes no truncation.
+    pub fn prepare_pending_tail(&self,ticket: ArtifactTicket,deadline: Instant,cancel: &AtomicBool)
+        -> Result<PendingTailRecovery<'_>,BindingError> {
         check(deadline,cancel)?;
         let key=key(&ticket)?;
         let mut stage=self.root.acquire_impl(ticket,StagingMode::Fresh,false)?;
@@ -217,29 +215,12 @@ impl JournaledQuarantine {
         let entry=journal::load_for_recovery(&path,&key,true)?.ok_or(BindingError::RecoveryRequired)?;
         self.verify_database(&database)?;
         if entry.state!=State::Pending { return Err(BindingError::RecoveryRequired); }
-        let cp=&entry.checkpoint;
         let before=stamp(&stage.file)?;
-        if before.bytes<=cp.offset || before.bytes>=stage.ticket.spec().bytes {
+        if before.bytes<=entry.checkpoint.offset || before.bytes>=stage.ticket.spec().bytes {
             return Err(BindingError::RecoveryRequired);
         }
-        if let Some(prefix)=cp.prefix_sha256.as_deref() {
-            let mut buffer=vec![0;CHUNK];
-            if digest_prefix(&mut stage.file,cp.offset,&mut buffer,deadline,cancel)?!=prefix {
-                return Err(StageError::ResumeMismatch.into());
-            }
-        }
-        if stamp(&stage.file)?!=before { return Err(StageError::Changed.into()); }
-        stage.root.validate(&stage.name,&stage.file,stage.ticket.spec().bytes)?;
-        self.verify_database(&database)?;
-        let session=journal::resume(&path,key,cp,true)?;
-        self.verify_database(&database)?;
-        session.ensure_current()?;
-        check(deadline,cancel)?;
-        stage.file.set_len(cp.offset).map_err(|_|StageError::Io)?;
-        stage.file.sync_all().map_err(|_|StageError::Io)?;
-        stage.mode=mode(&stage.ticket,cp)?;
-        stage.observe_prefix(deadline,cancel)?;
-        Ok(JournaledStage {owner:self,stage,session,offset:cp.offset,database})
+        verify_prefix_for_tail(&mut stage,&entry.checkpoint,&before,deadline,cancel)?;
+        Ok(PendingTailRecovery { owner:self,stage,key,entry,database,before })
     }
 
     /// Recover a complete, still-pending artifact after interruption before
@@ -280,6 +261,60 @@ impl JournaledQuarantine {
         session.mark_verified(spec.bytes,&spec.expected_sha256)?;
         self.verify_database(&database)?;
         Ok(StagedArtifact { file:stage.file,spec })
+    }
+}
+
+fn verify_prefix_for_tail(stage:&mut LockedStage<'_>,cp:&Checkpoint,before:&Stamp,
+    deadline:Instant,cancel:&AtomicBool) -> Result<(),BindingError> {
+    check(deadline,cancel)?;
+    if &stamp(&stage.file)?!=before { return Err(StageError::Changed.into()); }
+    if let Some(prefix)=cp.prefix_sha256.as_deref() {
+        let mut buffer=vec![0;CHUNK];
+        if digest_prefix(&mut stage.file,cp.offset,&mut buffer,deadline,cancel)?!=prefix {
+            return Err(StageError::ResumeMismatch.into());
+        }
+    }
+    if &stamp(&stage.file)?!=before { return Err(StageError::Changed.into()); }
+    stage.root.validate(&stage.name,&stage.file,stage.ticket.spec().bytes)?;
+    Ok(())
+}
+
+/// The exact observed tail and checkpoint are held with the exclusive
+/// physical lock while the native caller previews the discarded byte count.
+/// Confirmation cannot apply to a different generation, inode or file stamp.
+pub struct PendingTailRecovery<'a> {
+    owner: &'a JournaledQuarantine,
+    stage: LockedStage<'a>,
+    key: JournalKey,
+    entry: journal::Entry,
+    database: Stat,
+    before: Stamp,
+}
+impl<'a> PendingTailRecovery<'a> {
+    pub fn discarded_bytes(&self) -> u64 { self.before.bytes-self.entry.checkpoint.offset }
+    pub fn resume_offset(&self) -> u64 { self.entry.checkpoint.offset }
+
+    pub fn confirm(self,affirmative:bool,deadline:Instant,cancel:&AtomicBool)
+        -> Result<JournaledStage<'a>,BindingError> {
+        if !affirmative { return Err(JournalError::NotAuthorized.into()); }
+        let Self {owner,mut stage,key,entry,database,before}=self;
+        let cp=&entry.checkpoint;
+        check(deadline,cancel)?;
+        owner.verify_database(&database)?;
+        let (path,_)=owner.journal_path(false)?;
+        let current=journal::load_for_recovery(&path,&key,true)?.ok_or(BindingError::RecoveryRequired)?;
+        if current!=entry { return Err(JournalError::Conflict.into()); }
+        verify_prefix_for_tail(&mut stage,cp,&before,deadline,cancel)?;
+        owner.verify_database(&database)?;
+        let session=journal::resume(&path,key,cp,true)?;
+        owner.verify_database(&database)?;
+        session.ensure_current()?;
+        check(deadline,cancel)?;
+        stage.file.set_len(cp.offset).map_err(|_|StageError::Io)?;
+        stage.file.sync_all().map_err(|_|StageError::Io)?;
+        stage.mode=mode(&stage.ticket,cp)?;
+        stage.observe_prefix(deadline,cancel)?;
+        Ok(JournaledStage {owner,stage,session,offset:cp.offset,database})
     }
 }
 
@@ -458,9 +493,12 @@ mod tests {
         let path=f.root.join(leaf(&ticket()));
         assert_eq!(fs::read(&path).unwrap(),b"ab");
         assert!(q.resume(ticket(),deadline(),&c).is_err());
-        assert!(q.recover_pending_tail(ticket(),false,deadline(),&c).is_err());
+        let preview=q.prepare_pending_tail(ticket(),deadline(),&c).unwrap();
+        assert_eq!(preview.discarded_bytes(),2);
+        assert_eq!(preview.resume_offset(),0);
+        assert!(preview.confirm(false,deadline(),&c).is_err());
         assert_eq!(fs::read(&path).unwrap(),b"ab");
-        let s=q.recover_pending_tail(ticket(),true,deadline(),&c).unwrap();
+        let s=q.prepare_pending_tail(ticket(),deadline(),&c).unwrap().confirm(true,deadline(),&c).unwrap();
         assert_eq!(s.offset(),0);
         assert!(s.stage(&mut Cursor::new(b"abcdef"),deadline(),&c,|_,_|{}).is_ok());
         assert_eq!(entry(&q).state,State::VerifiedBytes);
@@ -475,8 +513,27 @@ mod tests {
         assert!(s.stage_with_interval(&mut Cursor::new(b"abc"),deadline(),&c,|_,_|{},2).is_err());
         let path=f.root.join(leaf(&ticket()));
         fs::write(&path,b"xxxz").unwrap();
-        assert!(q.recover_pending_tail(ticket(),true,deadline(),&c).is_err());
+        assert!(q.prepare_pending_tail(ticket(),deadline(),&c).is_err());
         assert_eq!(fs::read(&path).unwrap(),b"xxxz");
+        assert_eq!(entry(&q).checkpoint.offset,3);
+    }
+
+    #[test]
+    fn changed_tail_after_preview_is_not_discarded() {
+        let f=Fixture::new();
+        let q=JournaledQuarantine::from_trusted_directory(&f.root).unwrap();
+        let c=AtomicBool::new(false);
+        let s=q.begin(ticket(),deadline(),&c).unwrap();
+        assert!(s.stage_with_interval(&mut Cursor::new(b"abc"),deadline(),&c,|_,_|{},2).is_err());
+        let path=f.root.join(leaf(&ticket()));
+        fs::write(&path,b"abcx").unwrap();
+        let preview=q.prepare_pending_tail(ticket(),deadline(),&c).unwrap();
+        assert_eq!(preview.discarded_bytes(),1);
+        assert!(matches!(q.resume(ticket(),deadline(),&c),Err(BindingError::Ownership(OwnershipError::LockUnavailable))));
+        // Same-UID test mutator deliberately ignores cooperative locking.
+        fs::write(&path,b"abcxy").unwrap();
+        assert!(preview.confirm(true,deadline(),&c).is_err());
+        assert_eq!(fs::read(&path).unwrap(),b"abcxy");
         assert_eq!(entry(&q).checkpoint.offset,3);
     }
 
@@ -536,7 +593,10 @@ mod tests {
         assert_eq!(entry(&q).checkpoint.offset,3);
         assert!(q.resume(ticket(),deadline(),&c).is_err());
         assert_eq!(fs::read(f.root.join(leaf(&ticket()))).unwrap(),b"abcx");
-        let s=q.recover_pending_tail(ticket(),true,deadline(),&c).unwrap();
+        let preview=q.prepare_pending_tail(ticket(),deadline(),&c).unwrap();
+        assert_eq!(preview.discarded_bytes(),1);
+        assert_eq!(preview.resume_offset(),3);
+        let s=preview.confirm(true,deadline(),&c).unwrap();
         assert_eq!(s.offset(),3);
         assert!(s.stage(&mut Cursor::new(b"def"),deadline(),&c,|_,_|{}).is_ok());
         assert_eq!(entry(&q).state,State::VerifiedBytes);
