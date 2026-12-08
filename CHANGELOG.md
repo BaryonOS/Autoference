@@ -2,6 +2,8 @@
 
 ## Unreleased 0.1.9 — Persistent research sessions and campaigns
 
+- Correct the physically reproduced transient GPU availability/CPU reference schema regression. Preserve typed inactive GPU fields, original evidence and equivalent safety vetoes; separate stable measurement identity and live GPU admission, record rejection telemetry, and revalidate a previously discovered GPU between experiments. Add an isolated acceptance continuation helper without reinstalling or repeating historical preparation. Physical validation remains pending.
+
 - Support explicitly authorized extended, long-duration and custom budgets, including offset-bearing absolute deadlines and multi-day durations; retain independent deadlines, cleanup reserve and live admission.
 - Replace the adaptive attempt-count cap with bounded proposal rounds, measured workload allowances, validation reserves, strategy accounting and explicit stopping diagnostics. Limit model-fitting observations without deleting evidence.
 - Add local SQLite campaign membership and versioned checkpoints; reconstruct verified observations on explicit resume and preserve original signatures. Separate measurement identity from policy and presentation, and exclude display-sensitive historical timing when presentation profiles differ.

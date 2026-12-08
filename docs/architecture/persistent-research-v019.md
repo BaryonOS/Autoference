@@ -39,3 +39,69 @@ After a finished session, run `python3 -m memory_calibration --output-dir ~/ai/a
 ## Release acceptance
 
 See the [controlled local acceptance procedure](../release-acceptance-v019.md). The release candidate requires actual local acceptance and maintainer approval; green CI does not validate physical safety. The existing narrower 2,048/8,192-token independent fidelity remains in scope. No broader context protocol is enabled.
+
+## Dynamic capability compatibility correction
+
+The observed v0.1.9 acceptance failure was caused by the disappearance of
+`cpu_moe=false`, `host_buffer=true`, `moe_cache=0`, and `n_cpu_moe=0` from
+the CPU configuration schema when the dedicated GPU was not currently admitted.
+These four fields now remain present with neutral values when declared by the
+runtime/model, irrespective of GPU admission. The versioned
+`inactive-gpu-fields-v1` projection may add or omit only these exactly typed
+neutral fields for a CPU-only configuration with explicit disabled KV offload.
+All active/unknown/malformed fields still fail validation. Original reference
+JSON, experiment keys, configurations and evidence are not rewritten;
+projection audits retain original and effective keys. The equivalent
+representation is covered by historical unsafe vetoes and the narrow
+instrumentation review still requires all original identity and log evidence.
+
+Measurement identity v2 separates stable physical inventory, CPU topology,
+model and runtime/build identity, OS/kernel and workload from transient GPU
+admission and PCIe link conditions. Original v1 digests are validated using
+the original algorithm. Verified legacy campaign anchors retain their original
+database signature; no schema migration beyond the existing schema 1 is needed.
+CPU and CPU MTP observations require verified original evidence and compatible
+common identity; hybrid observations additionally require the proven same
+GPU mapping and recorded matching PCIe link conditions. MTP acceptance remains
+mandatory. Timing transfer additionally requires compatible presentation.
+A derived optimizer view can project neutral fields without rewriting raw
+records. A mismatch never authorizes execution or qualification.
+
+A discovered GPU is not an admitted GPU. The discovery inventory and initial
+admission are recorded separately from `gpu_admission_current`.
+`capability-transitions.jsonl` records admission changes and the actual
+temperature, activity, memory and connector telemetry used for the decision.
+The stable search domain is constructed from the discovered runtime mapping,
+not current availability; live candidate memory checks retain the same
+reserves. During adaptive research the originally mapped GPU is re-evaluated
+at experiment boundaries. Re-admission requires fresh binary hash, model
+stamps, runtime capability/version, unique device mapping, telemetry and all
+existing preflight safety checks. Full checks are rate limited and also
+periodically refreshed; they consume authorized time. A new, ambiguous or
+initially unmapped physical/runtime device requires a new session rather than
+an in-place change of measurement identity or optimizer domain. This is a
+deliberate conservative limitation, not permanent CPU-only mode for a known
+temporarily busy GPU. No actual inference is performed by software CI.
+
+### Continue a previously prepared acceptance directory
+
+From the exact reviewed corrected checkout, with the existing virtual
+environment and original backup/preparation/reference files intact:
+
+```sh
+python tools/continue_rc_acceptance.py \
+  --acceptance EXISTING_ACCEPTANCE_DIRECTORY \
+  --source ORIGINAL_RESULTS \
+  --historical-run HISTORICAL_RUN_ID \
+  --retry-run REVIEWED_INSTRUMENTATION_ABORT_RUN_ID
+```
+
+The helper checks the original and backup fingerprints and every existing
+historical row in the acceptance database, repeats only the static inspection,
+then requests a single local authorization for the 40-minute and subsequent
+20-minute campaign-resume sessions. It never rewrites the original reference
+or recalibrates admission, never automatically retries an unsafe result, and
+does not start the second session after a failed first session. Use
+`--inspect-only` for inspection without inference. New logs and summaries have
+unique names. Actual scientific and physical acceptance remains subject to
+inspection; passing the helper is not a hardware safety certificate.

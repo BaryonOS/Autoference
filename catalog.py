@@ -231,10 +231,15 @@ def space(helptext,topo,model,estimate,cap,gpu,ctx):
         # Do not reject CPU-MoE combinations based on full expert layer mass. Preflight each actual combination.
         layers=model['layers']; d['gpu_layers']=sorted(set([0,1,2,min(4,layers),min(8,layers),max(1,layers//4),max(1,layers//2),layers,layers+1]))
         if has(helptext,'--no-kv-offload'): d['kv_offload']=[False,True] # default on when no positive flag exists; clean environment and log verification
-        if model.get('expert_bytes') and has(helptext,'--cpu-moe'): d['cpu_moe']=[False,True]
-        if model.get('expert_bytes') and has(helptext,'--n-cpu-moe'): d['n_cpu_moe']=sorted(set([0,max(1,layers//2),max(1,layers-2),layers]))
-        if 'cpu_moe' in d and has(helptext,'--moe-cache-mib'): d['moe_cache']=[0,128,256]
-        if has(helptext,'--no-host'): d['host_buffer']=[True,False]
+    # The presence of these conditional fields is a runtime/model capability,
+    # not a claim that a GPU is currently admissible. CPU semantics stay fixed.
+    offload=bool(first(helptext,['--n-gpu-layers','--gpu-layers']))
+    if offload:
+        layers=model['layers']
+        if model.get('expert_bytes') and has(helptext,'--cpu-moe'): d['cpu_moe']=[False,True] if gpu else [False]
+        if model.get('expert_bytes') and has(helptext,'--n-cpu-moe'): d['n_cpu_moe']=sorted(set([0,max(1,layers//2),max(1,layers-2),layers])) if gpu else [0]
+        if 'cpu_moe' in d and has(helptext,'--moe-cache-mib'): d['moe_cache']=[0,128,256] if gpu else [0]
+        if has(helptext,'--no-host'): d['host_buffer']=[True,False] if gpu else [True]
     if has(helptext,'--no-op-offload'): d['op_offload']=[True,False]
     d['load_mode']=loading_modes(helptext)
     if 'mmap' not in d['load_mode']: raise RuntimeError('Explicit supported mmap loading mode not found')
@@ -263,7 +268,7 @@ def space(helptext,topo,model,estimate,cap,gpu,ctx):
             'n_cpu_moe':(0,model['layers'],1),
             'batch':(32,max(512,min(ctx,cap//(2*1024**2))),32),
             'ubatch':(32,max(128,min(ctx,cap//(16*1024**2))),32),
-            'moe_cache':(0,max(256,vram_budget(gpu)//1024**2),32),
+            'moe_cache':(0,max(256,vram_budget(dict(gpu,vram_used=0))//1024**2 if gpu else 0),32),
             'draft_max':(1,32,1),
             'draft_ubatch':(32,max(64,min(ctx,cap//(16*1024**2))),32)}
     for k,(lo,hi,step) in limits.items():
@@ -304,6 +309,66 @@ def annotate_catalog(helptext,s,model,est,gpu):
             if not item['detected'] and item['flags']: item['exclusion_reason']='Option declaration absent from local help. '+item['exclusion_reason']
             if item['status']=='candidate': item['status']='detected_not_admitted'
     return entries
+
+
+# Only these fields have a reviewed no-op representation in build_command
+# when the target is entirely CPU-resident. No draft or active field is removed.
+CONFIG_COMPATIBILITY='inactive-gpu-fields-v1'
+CPU_NEUTRAL_GPU_FIELDS={'cpu_moe':False,'host_buffer':True,'moe_cache':0,'n_cpu_moe':0}
+
+def cpu_configuration(c):
+    return (isinstance(c,dict) and type(c.get('gpu_layers')) is int
+            and c['gpu_layers']==0 and c.get('kv_offload') is False)
+
+def project_configuration(obj,space,topo):
+    """Validate an explicit configuration; return a separate auditable view."""
+    if not isinstance(obj,dict):
+        raise RuntimeError('Configuration must be a JSON object')
+    missing=sorted(set(space)-set(obj)); additional=sorted(set(obj)-set(space))
+    c=dict(obj); inactive=[]; changes=[]; incompatible={}
+    cpu=cpu_configuration(obj)
+    for k in CPU_NEUTRAL_GPU_FIELDS:
+        neutral=CPU_NEUTRAL_GPU_FIELDS[k]
+        if cpu and k in obj:
+            if type(obj[k]) is not type(neutral) or obj[k]!=neutral:
+                incompatible[k]='active or non-neutral value in CPU-only configuration'
+            else:
+                inactive.append(k)
+        if k in additional and cpu and k in inactive:
+            del c[k]; changes.append({'parameter':k,'action':'omit_inactive','value':neutral})
+        if k in missing and cpu and numeric_contains(space,k,neutral):
+            c[k]=neutral; inactive.append(k)
+            changes.append({'parameter':k,'action':'restore_inactive_default','value':neutral})
+    for k in sorted(set(space)&set(c)):
+        v=c[k]
+        if k in ('threads','threads_batch','draft_threads'):
+            if type(v) is not int or v<(0 if k=='draft_threads' else 1) or v>len(topo['affinity']['all']):
+                incompatible[k]='thread count outside current CPU domain'
+        elif not numeric_contains(space,k,v):
+            incompatible[k]='value outside current capability domain'
+    remaining_missing=sorted(set(space)-set(c))
+    remaining_additional=sorted(set(c)-set(space))
+    if not remaining_missing and not remaining_additional and not incompatible:
+        try:
+            canonical=norm(c,topo)
+            for k,v in c.items():
+                if type(canonical[k]) is not type(v) or canonical[k]!=v:
+                    incompatible[k]='not canonical under current conditional semantics'
+        except (KeyError,TypeError,ValueError):
+            incompatible['configuration']='invalid affinity or conditional semantics'
+    audit={'schema':CONFIG_COMPATIBILITY,'missing':missing,'additional':additional,
+           'conditionally_inactive':sorted(set(inactive)),'incompatible':incompatible,
+           'unresolved_missing':remaining_missing,'unresolved_additional':remaining_additional,
+           'changes':changes,'original_key':key(obj),'effective_key':key(c)}
+    if remaining_missing or remaining_additional or incompatible:
+        raise RuntimeError('Configuration compatibility rejected: '+json.dumps(audit,sort_keys=True))
+    return c,audit
+
+def learning_config(row):
+    return row.get('learning_config',row['config'])
+
+def learning_key(row):
+    return row.get('learning_key',row['key'])
 
 def baseline(space,topo):
     c={k:v[0] for k,v in space.items()}; c.update({'affinity':'all','threads':len(topo['affinity']['physical']),'threads_batch':len(topo['affinity']['all']),'batch':256,'ubatch':64,'gpu_layers':0,'flash':'on','repack':False})
