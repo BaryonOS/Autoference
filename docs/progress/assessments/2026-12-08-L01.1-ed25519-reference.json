@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-08",
+  "task": "L01.1",
+  "source_commit": "b54817b5621ea7068080d5bd7659264e49415834",
+  "status": "in_progress",
+  "summary": "Linux-only fixture signature reference using existing locked OpenSSL/base64 packages, canonical SPKI/signature and exact signed message, wrong-key/tamper/RFC known-answer vectors. Node v22.16.0 synthetic bundle signed and independently read back locally; not Workerd/physical/live evidence. Rust CI pending; require #68 strict wire and lock owner reconciliation before protected admission. No signed expiry, actual Workerd bundle or production trust.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/b54817b5621ea7068080d5bd7659264e49415834/native/contracts/src/collective_fixture/signature.rs",
+    "https://github.com/BaryonOS/Autoference/blob/b54817b5621ea7068080d5bd7659264e49415834/native/contracts/src/collective_fixture/fixtures/ed25519-node-vector.json",
+    "https://github.com/BaryonOS/Autoference/pull/68"
+  ]
+}
