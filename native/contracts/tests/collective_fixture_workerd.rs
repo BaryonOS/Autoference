@@ -3,7 +3,7 @@
 //! confers neither freshness nor local execution or production authority.
 #![cfg(target_os = "linux")]
 use autoference_contracts::collective_fixture::{
-    check_fresh_fixture_recommendation, check_manifest_signature, FixtureFreshnessCheck,
+    check_fixture_wire, check_manifest_signature, FixtureFreshnessCheck,
     FixtureRecommendation, ManifestSignatureCheck, UnverifiedFixtureBundle,
 };
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
@@ -53,7 +53,7 @@ fn collective_fixture_workerd_authenticates_actual_bundle_and_binds_original_req
     assert!(bundle.matches_recommendation_for(&local, &rec));
     // The actual v1 publisher does not sign a validity interval. Even an
     // authentic, locally consistent response must abstain for freshness.
-    assert_eq!(check_fresh_fixture_recommendation(&bundle, pin, &local, &rec, Some(1000)),
+    assert_eq!(check_fixture_wire(&rec_bytes, &bundle_bytes, pin, &local, Some(1000)),
         FixtureFreshnessCheck::MissingSignedValidity);
 
     let unrelated = PKey::generate_ed25519().expect("unrelated fixture key");
