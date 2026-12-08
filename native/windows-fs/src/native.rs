@@ -14,6 +14,7 @@ use windows_sys::Win32::{
         GetFinalPathNameByHandleW,GetDriveTypeW,GetVolumeInformationByHandleW,
         BY_HANDLE_FILE_INFORMATION,FILE_ID_INFO,FileIdInfo,FILE_TYPE_DISK},
     System::Threading::{GetCurrentProcess,GetCurrentThread,OpenProcessToken,OpenThreadToken},
+    System::Memory::LocalSize,
 };
 const MAX_SD:usize=128*1024;
 const REPARSE:u32=0x400;
@@ -124,9 +125,12 @@ fn check_private(handle:HANDLE,user:&[u8])->Result<(),InspectError> {
     }
     // SAFETY: OS-validated self-relative security descriptor, still owned.
     let len=unsafe {GetSecurityDescriptorLength(allocation.0)} as usize;
-    if !(20..=MAX_SD).contains(&len) {return Err(InspectError::NonPrivate);}
-    // SAFETY: GetSecurityDescriptorLength describes the contiguous
-    // self-relative allocation. It remains alive throughout the slice use.
+    // SAFETY: GetSecurityInfo returned an allocation compatible with
+    // LocalFree; LocalSize independently bounds the contiguous allocation.
+    let capacity=unsafe {LocalSize(allocation.0)};
+    if !(20..=MAX_SD).contains(&len)||len>capacity {return Err(InspectError::NonPrivate);}
+    // SAFETY: OS-validated self-relative descriptor, length independently
+    // bounded by its live allocation. The slice cannot outlive allocation.
     let bytes=unsafe {slice::from_raw_parts(allocation.0.cast::<u8>(),len)};
     let owner_off=offset_of(bytes,owner).ok_or(InspectError::NonPrivate)?;
     let acl_off=offset_of(bytes,acl.cast()).ok_or(InspectError::NonPrivate)?;

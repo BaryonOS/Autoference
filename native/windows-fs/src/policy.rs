@@ -98,3 +98,6 @@ mod tests {
         assert!(!private_acl(&bad,USER,USER));
     }
 }
+
+#[cfg(test)]
+mod security_tests;
