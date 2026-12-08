@@ -1,4 +1,4 @@
-name: U02.1 isolated browser verification
+name: U03.1 isolated presentation verification
 on:
   push:
     branches: [verify/u02-1-onboarding-fixtures]
@@ -11,11 +11,11 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: 96d6bf33f561230361ebe384febdba6ea9c82c6a
+          ref: bed76ffab5b25a29ee9852b569a4b9768cddcd21
           persist-credentials: false
-      - name: Confirm exact U02.2 PR head and register
+      - name: Confirm exact U03.1 PR head and register
         run: |
-          test "$(git rev-parse HEAD)" = "96d6bf33f561230361ebe384febdba6ea9c82c6a"
+          test "$(git rev-parse HEAD)" = "bed76ffab5b25a29ee9852b569a4b9768cddcd21"
           git rev-parse HEAD
           python3 tools/progress.py --check
       - name: Linux WebView and accessibility test dependencies
@@ -28,8 +28,8 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
           npm run build
           node --check frontend/app.js
-      - name: Native local shortlist presentation adapter tests
-        run: cargo test --locked --manifest-path essential/src-tauri/Cargo.toml --lib local_shortlist_tests
+      - name: Native local chat presentation adapter tests
+        run: cargo test --locked --manifest-path essential/src-tauri/Cargo.toml --lib chat_presentation::tests
       - name: Build exact native desktop application
         run: cargo build --locked --manifest-path essential/src-tauri/Cargo.toml
       - name: Native WebView keyboard accessibility and persistence
@@ -48,7 +48,7 @@ jobs:
         run: |
           python3 -m venv "$RUNNER_TEMP/u02-venv"
           "$RUNNER_TEMP/u02-venv/bin/python" -m pip install --disable-pip-version-check playwright==1.57.0 pyee==13.0.1 greenlet==3.5.1
-      - name: Bilingual onboarding and shortlist fixtures
+      - name: Bilingual onboarding, shortlist and local chat fixtures
         run: |
           google-chrome --version
           "$RUNNER_TEMP/u02-venv/bin/python" tools/essential_onboarding_probe.py --chromium "$(command -v google-chrome)" --output "$RUNNER_TEMP/u02-screenshots"
@@ -56,7 +56,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: u02-final-fixtures
+          name: u03-presentation-fixtures
           path: ${{ runner.temp }}/u02-screenshots
           if-no-files-found: warn
           retention-days: 7
