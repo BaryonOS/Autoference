@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-08",
+  "task": "M04.1",
+  "source_commit": "831197d67241f50861c7d882ad94b1e5f210b2f2",
+  "status": "in_progress",
+  "summary": "Post-merge CodeQL negative observation: merge-group Rust analysis extracted 40 files without extraction errors but SARIF upload failed because the queue ref was deleted after merge. Other three languages succeeded; main-push CodeQL cancelled. Known S/F queue gating race, not proven absence of security findings or a code defect. Preserve negative result and require current-main security verification; do not retry deleted ref or bypass checks.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/52",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48168888428",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48169881313",
+    "https://github.com/BaryonOS/Autoference/pull/70"
+  ]
+}
