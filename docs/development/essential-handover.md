@@ -1,6 +1,6 @@
 # Essential application — persistent development handover
 
-Checkpoint: 2026-12-08. Last observed main: `289ef78e89edc32fed185b43ba9a7c4bc9e70b00` (includes #39 and #40, plus independent dependency updates). Reconcile against current main, branch refs, open PRs, CI and this ledger before starting any slice. This document records observed evidence, not a completion claim.
+Checkpoint: 2026-12-08. Last observed main: `fb8a36f71ae02bbd378a725225b3925edf74e116` (includes #41 and #28). Reconcile against current main, branch refs, open PRs, CI and this ledger before starting any slice. This document records observed evidence, not a completion claim.
 
 ## Objective and binding decisions
 
@@ -21,6 +21,7 @@ Essential owns application UX, discovery, model management, native supervision/o
 | [#38](https://github.com/BaryonOS/Autoference/pull/38) | `f4e7e13787d9da6d274eddae73d8fd47bbee044c` | Bounded local provider-reported characteristics and bilingual Orbitaal inventory. Two regression tests; eight current-head CI checks passed. Not qualified compatibility evidence. |
 | [#39](https://github.com/BaryonOS/Autoference/pull/39) | `2c60378628616925e07f0ec0c806e8c4b68181af` | Bounded native GGUF inspection and ordered content identity; eight checks passed on final PR head `7437eaeef5f74effc429ea8bdebf83d038a42126`, CodeRabbit skipped. Not admission or immutable snapshot proof. |
 | [#40](https://github.com/BaryonOS/Autoference/pull/40) | `289ef78e89edc32fed185b43ba9a7c4bc9e70b00` | Public Hub request preview and explicit one-use authorization marker, bounded offline metadata projection; initial head had eight successful checks. No transport, TLS or recommendation. |
+| [#41](https://github.com/BaryonOS/Autoference/pull/41) | `fb8a36f71ae02bbd378a725225b3925edf74e116` | Approved ordered local GGUF handles, bounded topology checks and scientific digest observation. Final head `ee70444af31f6b254de19278c54bfb57919a6b92` passed eight checks and all three merge-group workflows; no immutable snapshot or activation proof. |
 
 Separate track: [#33](https://github.com/BaryonOS/Autoference/pull/33), merged at `64f53d586afb8fc80df0cd45c83f69f960d97b89`, provides a closed fixture-only collective lifecycle and Rust wire interoperability; [contract ledger](../architecture/collective-closed-loop.md). Do not duplicate its backend or mistake synthetic fixtures for actual participant data.
 
@@ -36,7 +37,12 @@ Latest packaging log measurements (not the older b0436ef checkpoint):
 
 ## Work in progress and ownership
 
-#36–40 merged; see the integration table. #26, #27, #29 and #35 are separate merged dependency updates; #28 remains open at observation. [#41](https://github.com/BaryonOS/Autoference/pull/41) (C5) on `essential/c5-local-model-observation` joins C3 structure inspection and scientific content hashing over explicitly approved ordered open files. See [C5 scope and limits](../architecture/essential-local-model-observation.md). Six synthetic tests, initial head `935b583e9abff601442300a4067034652edb8da5`; reconcile the new head and CI after integration of #40. The reconciled head `0e1a1d6e8cf8b3a1baacb0421ff794519dedb2f6` passed the portable workspace tests (Linux: 50 tests across four crates, two separately executed Python/SQLite fixture checks passed), but all three native jobs failed at the locked Tauri graph: the local autoference-contracts package entry was absent. The subsequent correction adds the missing local package entry using existing locked serde_json and sha2; fresh full CI required. No physical or local compilation claim. No production transport, acquisition UI, immutable snapshot, verified recommendation or execution. Do not duplicate open work.
+#26–29 and #35 are separate merged dependency updates. C5 #41 initially failed all native locked Tauri checks because its local contracts package entry was absent; the corrected head passed, and the protected merge group succeeded ([native 48148471232](https://github.com/BaryonOS/Autoference/actions/runs/48148471232), [research 48148471223](https://github.com/BaryonOS/Autoference/actions/runs/48148471223), [CodeQL 48148471213](https://github.com/BaryonOS/Autoference/actions/runs/48148471213)).
+
+- [#43 C6](https://github.com/BaryonOS/Autoference/pull/43), `essential/c6-catalogue-https`: bounded desktop HTTPS for a single authorized fixed public catalogue request, platform TLS 1.2+, certificate/hostname verification, no redirects/proxy/retry, strict response limits. Initial tested head `8745460fed8cf2aceda4eec5afdb04f32860d1c5` passed all eight checks. The read-only temporary resolver run [48147267994](https://github.com/BaryonOS/Autoference/actions/runs/48147267994) generated the two lockfiles and passed isolated TLS fixtures; its workflow was removed before PR integration. Reconcile C5's core-to-contracts lock dependency and missing Tauri package entry without changing the generated registry graph, then verify the actual new head. No production request or IPC exposure.
+- [#44 C7](https://github.com/BaryonOS/Autoference/pull/44), `essential/c7-pinned-model-staging`: pinned manifest, storage/authorization checks, one-use artifact staging and readback/prefix digest verification. Head `8d031fad6d22778dc0760b388d6bac94d57c89b9` passed eight checks; reconcile shared locks/manifest after C6. No path acquisition, transfer endpoint or installation.
+- [#45 C8](https://github.com/BaryonOS/Autoference/pull/45), `essential/c8-model-staging-journal`: app-owned SQLite checkpoint journal with generation-checked resume and non-destructive discard. Initial head `318c35c60571a57c5ba5880b2068dafbba3c49e3`; CI not yet observed at this checkpoint. No research database modifications or file deletion.
+- #42 is separately owned CI automation; do not duplicate or modify that track.
 
 ## Remaining implementation, in dependency order
 
@@ -48,7 +54,7 @@ Latest packaging log measurements (not the older b0436ef checkpoint):
 6. **Collective application client:** versioned compatible lookup, verified snapshots, complementary suggestions, contribution preparation/validation, participation/withdrawal, bounded pending data and offline recovery. Closed synthetic staging only until reviewed approval; no production transmission or enforcement.
 7. **Platform completion:** explicit architecture evidence for Linux and Windows x86-64/ARM64, macOS Intel/Apple Silicon, Android/iOS/iPadOS, ChromeOS supported environments and future native BaryonOS. Verify native lifecycle, permissions, thermal/memory/storage and installation separately. No store publication or developer memberships without authorization.
 
-**Exact next action:** verify and integrate #41 through protected review and merge queue; reconcile the persistent handover. Continue with trusted native file selection/snapshot acquisition, complete topology and architecture metadata parity, verified transport and reproducible TLS dependency locks; connect qualified evidence and the advisor UI before enabling any model recommendation or execution. Preserve all remaining implementation and release gates.
+**Exact next action:** validate the reconciled C6 head and integrate #43 through protected review and merge queue; reconcile C7's manifest and lock entries with C6, then integrate #44 and #45 after their current-head checks. Continue native manifest identity, trusted private file acquisition, transport of pinned artifacts and journal binding. Preserve all remaining implementation and release gates.
 
 ## Verification and release gates
 
