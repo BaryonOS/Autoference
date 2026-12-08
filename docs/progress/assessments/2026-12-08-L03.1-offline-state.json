@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-08",
+  "task": "L03.1",
+  "source_commit": "b24ca0bcaa8abcc9852782df03c47b797ee88898",
+  "status": "in_progress",
+  "summary": "Offline fixture lifecycle state/UX contract with version/digest-bound preview, explicit fixture acceptance/decline/withdrawal, expiry, outage, stale in-flight ticket refusal, restart/clock rollback and local asset preservation boundary. No storage, UI, transport, current licence enforcement or compute authority. S01.1 merged source inventory and green merge-group verified; register remains open. Rust regression tests not yet executed. Independent review and live/physical evidence not claimed.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/b24ca0bcaa8abcc9852782df03c47b797ee88898/native/core/src/participation.rs",
+    "https://github.com/BaryonOS/Autoference/pull/61",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48166211736"
+  ]
+}
