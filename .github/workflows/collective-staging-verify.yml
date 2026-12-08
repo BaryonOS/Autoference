@@ -30,10 +30,6 @@ jobs:
       - run: node --version && node --test collective/cloudflare/worker.test.mjs
       - name: Closed autonomous research loop (SQLite D1 port, local archive, independent subprocess evaluation)
         run: node --test collective/cloudflare/closed/integration.test.mjs
-      - name: Resolve test-only simulator lock for review
-        run: |
-          npm install --prefix collective/cloudflare/closed --package-lock-only --ignore-scripts --no-audit --no-fund
-          node -e 'const b=require("fs").readFileSync("collective/cloudflare/closed/package-lock.json").toString("base64"); for(let i=0;i<b.length;i+=1000) console.log("AUTOFERENCE_LOCK_"+i+" "+b.slice(i,i+1000))'
       - name: Local Cloudflare workerd integration
         env:
           AUTOFERENCE_FIXTURE_WIRE: ${{ runner.temp }}/collective-fixture-wire.json
