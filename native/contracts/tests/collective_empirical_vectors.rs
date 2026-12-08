@@ -145,9 +145,14 @@ fn w04_declared_scenario_fixture_reference_is_record_only() {
     let reference = digest(&content).unwrap();
     assert_ne!(reference, vector["sha256"].as_str().unwrap());
     let mut repeat = first.clone();
+    repeat["attempt"]["public_scenario_content"]["sha256"] = json!(reference);
+    // Isolate the declaration itself before changing purpose or ordinal.
+    let reference_only_ids = ids(&repeat);
+    assert_eq!(reference_only_ids.context, first_ids.context);
+    assert_eq!(reference_only_ids.cell, first_ids.cell);
+    assert_ne!(reference_only_ids.record, first_ids.record);
     repeat["attempt"]["purpose"] = json!("confirmatory");
     repeat["attempt"]["ordinal"] = json!(1);
-    repeat["attempt"]["public_scenario_content"]["sha256"] = json!(reference);
     let repeat_ids = ids(&repeat);
     assert_eq!(first_ids.context, initial.context);
     assert_eq!(first_ids.cell, initial.cell);

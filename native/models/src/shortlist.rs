@@ -1,7 +1,8 @@
 //! Cold-start metadata hypotheses, never independently qualified advice.
 //! No request, download, runtime or installation authority.
 use crate::{Inventory, ModelHint, MAX_MODELS};
-use crate::catalogue::{valid_public_id, GatingHint, HubCatalogueHint, HubCataloguePage, MAX_CATALOGUE_MODELS};
+use crate::catalogue::{bounded_repository_bytes, metadata_token, normalize_languages,
+    valid_public_id, valid_revision, valid_task, GatingHint, HubCatalogueHint, HubCataloguePage, MAX_CATALOGUE_MODELS};
 use crate::model_staging::PinnedModelManifest;
 use serde_json::{json, Value};
 use std::collections::BTreeSet;
@@ -150,7 +151,8 @@ fn local(model: &ModelHint, needs: Needs<'_>) -> Entry {
     use ReportedFit::*;
     let mut e = Entry::new(model.provider.id(), model.name.clone());
     e.access_reported = "local_provider_metadata";
-    e.revision_reported = model.revision.is_some();
+    e.revision_reported = model.provider == crate::Provider::Ollama
+        && model.revision.as_deref().is_some_and(|s| crate::model_staging::lower_hex(s, 64));
     e.task_reported = match model.kind {
         "llm" | "embedding" | "decision" => Some(model.kind.to_owned()),
         _ => None,
@@ -183,15 +185,18 @@ fn public(hint: &HubCatalogueHint, manifests: &[PinnedModelManifest], needs: Nee
         GatingHint::Gated | GatingHint::Automatic | GatingHint::Manual => "gated_reported",
         GatingHint::Unknown => "unknown",
     };
-    e.revision_reported = hint.revision_reported.is_some();
-    e.task_reported = hint.task_reported.clone();
-    e.languages_reported = hint.languages_reported.clone();
-    e.license_reported = hint.license_reported.clone();
-    e.repository_bytes_reported = hint.repository_bytes_reported;
-    match hint.task_reported.as_deref() {
+    let revision = hint.revision_reported.as_deref().filter(|s| valid_revision(s));
+    let task = hint.task_reported.as_deref().filter(|s| valid_task(s));
+    e.revision_reported = revision.is_some();
+    e.task_reported = task.map(str::to_owned);
+    e.languages_reported = hint.languages_reported.as_deref()
+        .and_then(|items| normalize_languages(items.iter().map(|s| Some(s.as_str()))));
+    e.license_reported = hint.license_reported.as_deref().and_then(|s| metadata_token(s, 64));
+    e.repository_bytes_reported = hint.repository_bytes_reported.filter(|n| bounded_repository_bytes(*n));
+    match task {
         Some("text-generation" | "text2text-generation" | "image-text-to-text" | "audio-text-to-text") => {
             if needs.task == "general" { e.task_fit = Match; }
-            e.modality_fit = match (needs.modality, hint.task_reported.as_deref()) {
+            e.modality_fit = match (needs.modality, task) {
                 ("text", Some("text-generation" | "text2text-generation" | "image-text-to-text")) => Match,
                 ("vision", Some("image-text-to-text")) => Match,
                 ("voice", Some("audio-text-to-text")) => Match,
@@ -210,7 +215,7 @@ fn public(hint: &HubCatalogueHint, manifests: &[PinnedModelManifest], needs: Nee
     // A public repo's aggregate storage, card, or name is not a particular
     // variant. Only one exact revision-bound manifest supplies expected bytes.
     let mut matches = manifests.iter().filter(|manifest| {
-        manifest.repository() == hint.id && Some(manifest.revision()) == hint.revision_reported.as_deref()
+        manifest.repository() == hint.id && Some(manifest.revision()) == revision
     });
     if let Some(manifest) = matches.next() {
         if matches.next().is_none() {
@@ -378,5 +383,53 @@ mod tests {
         assert_eq!(shortlist(needs(),&[],Some(&p),&[]),Err(ShortlistError::DuplicateIdentity));
         p.hints = vec![p.hints[0].clone(); MAX_CATALOGUE_MODELS+1];
         assert_eq!(shortlist(needs(),&[],Some(&p),&[]),Err(ShortlistError::InputLimit));
+    }
+
+    #[test]
+    fn directly_constructed_hints_cannot_bypass_bounded_metadata_projection() {
+        let mut p = page();
+        let hint = &mut p.hints[0];
+        hint.revision_reported = Some("not a revision".into());
+        hint.task_reported = Some("https://fixture.invalid/private".into());
+        hint.languages_reported = Some(vec!["en".into(), "nl\nprivate".into()]);
+        hint.license_reported = Some("https://fixture.invalid/private".into());
+        hint.repository_bytes_reported = Some(u64::MAX);
+        let r = shortlist(needs(), &[], Some(&p), &[manifest(10)]).unwrap();
+        let e = r.entries.iter().find(|e| e.name == "fixture/text").unwrap();
+        assert!(!e.revision_reported);
+        assert!(e.task_reported.is_none());
+        assert!(e.languages_reported.is_none());
+        assert!(e.license_reported.is_none());
+        assert!(e.repository_bytes_reported.is_none());
+        assert!(e.selected_artifact_bytes_expected.is_none());
+        assert_eq!(e.language_fit, ReportedFit::Unknown);
+        assert_eq!(e.modality_fit, ReportedFit::Unknown);
+        assert_eq!(e.hypothesis, Hypothesis::NeedsEvidence);
+        let json = r.to_json();
+        assert!(!json.to_string().contains("fixture.invalid"));
+        assert!(!json.to_string().contains("nl\\nprivate"));
+        assert_eq!(json["download_authorized"], false);
+        assert_eq!(json["execution_authorized"], false);
+    }
+
+    #[test]
+    fn direct_valid_metadata_normalizes_like_parser_and_excess_fields_stay_unknown() {
+        let mut p = page();
+        p.hints[0].languages_reported = Some(vec!["NL".into(), "en".into(), "nl".into()]);
+        p.hints[0].license_reported = Some("Apache-2.0".into());
+        let r = shortlist(needs(), &[], Some(&p), &[manifest(10)]).unwrap();
+        let e = r.entries.iter().find(|e| e.name == "fixture/text").unwrap();
+        assert_eq!(e.languages_reported, Some(vec!["en".into(), "nl".into()]));
+        assert_eq!(e.license_reported.as_deref(), Some("apache-2.0"));
+        assert_eq!(e.selected_artifact_bytes_expected, Some(10));
+        p.hints[0].languages_reported = Some(vec!["nl".into(); 33]);
+        p.hints[0].task_reported = Some("a".repeat(65));
+        p.hints[0].license_reported = Some("x".repeat(65));
+        p.hints[0].repository_bytes_reported = Some(0);
+        let r = shortlist(needs(), &[], Some(&p), &[]).unwrap();
+        let e = r.entries.iter().find(|e| e.name == "fixture/text").unwrap();
+        assert!(e.languages_reported.is_none() && e.task_reported.is_none()
+            && e.license_reported.is_none() && e.repository_bytes_reported.is_none());
+        assert_eq!(e.language_fit, ReportedFit::Unknown);
     }
 }

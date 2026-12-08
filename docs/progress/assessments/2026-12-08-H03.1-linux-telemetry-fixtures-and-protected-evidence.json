@@ -1,0 +1,19 @@
+{
+  "date": "2026-12-08",
+  "task": "H03.1",
+  "source_commit": "6b0605194737606a8a9bfac8c3308f0dcf096f83",
+  "status": "open",
+  "summary": "Initial resource fixture slice #119 merged at ae7effad4a8c80a7e7c317d720fd130ebbd9d316 with successful exact-head and protected merge-group workflows. Separately scoped continuation parses bounded aggregate Linux RAM, PSI avg10, cumulative swap pages using supplied page size, and signed millidegree temperature text; adds timed swap observation and seven deterministic fixtures. No live acquisition, R policy, verified advisor evidence, measured/physical or production claim. H02.2 prerequisite remains open; current-head CI and protected integration pending, no score change.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/119",
+    "https://github.com/BaryonOS/Autoference/commit/ae7effad4a8c80a7e7c317d720fd130ebbd9d316",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48176750552",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48176750384",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48176750401",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48179161046",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48179161073",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48179161054",
+    "https://github.com/BaryonOS/Autoference/blob/6b0605194737606a8a9bfac8c3308f0dcf096f83/native/core/src/hardware/resources/linux_text.rs",
+    "https://github.com/BaryonOS/Autoference/blob/6b0605194737606a8a9bfac8c3308f0dcf096f83/native/core/src/hardware/resources.rs"
+  ]
+}

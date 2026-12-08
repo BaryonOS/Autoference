@@ -4,6 +4,10 @@
 //! obtain the observations from a stable, newly owned delegated cgroup and
 //! verified H-owned resource envelope. No filesystem, process or OS writes.
 
+/// Read-only, descriptor-bound Linux cgroup-v2 acquisition.
+#[cfg(target_os = "linux")]
+pub mod scope;
+
 use std::collections::{BTreeMap, BTreeSet};
 use std::time::{Duration, Instant};
 
@@ -29,6 +33,7 @@ pub enum Field {
     PidsCurrent,
     PidsEvents,
     CgroupEvents,
+    CgroupType,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -58,6 +63,7 @@ pub struct CgroupBudget {
     cpu_period_us: u64,
     tasks_max: u32,
     allowed: BTreeSet<u32>,
+    reserved_cpu_count: usize,
 }
 
 fn cpu_set(ids: &[u32]) -> Result<BTreeSet<u32>, LimitRefusal> {
@@ -89,7 +95,10 @@ impl CgroupBudget {
         {
             return Err(LimitRefusal::InvalidBudget);
         }
-        Ok(Self { memory_max_bytes, cpu_quota_us, cpu_period_us, tasks_max, allowed })
+        Ok(Self {
+            memory_max_bytes, cpu_quota_us, cpu_period_us, tasks_max,
+            allowed, reserved_cpu_count: reserved.len(),
+        })
     }
 
     /// Check exact finite configured limits and current readbacks. cpu.max is
@@ -565,3 +574,6 @@ mod tests {
         assert_eq!(policy.check(&sample(now), now, Stage::BeforeLaunch, WorkloadDevice::AcceleratorRequested, None), Err(SafetyRefusal::AcceleratorUnverified));
     }
 }
+
+/// Bridge the shared H resource observations to the existing CPU safety policy.
+pub mod host_resources;

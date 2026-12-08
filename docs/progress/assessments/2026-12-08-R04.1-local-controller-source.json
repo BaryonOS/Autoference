@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-08",
+  "task": "R04.1",
+  "source_commit": "f403608e5dc2925a03dd7804b8553a050f3eff04",
+  "status": "in_progress",
+  "summary": "Initial portable one-local-task controller with mutex-serialized reservation, exact backend attempt correlation, observed bounded progress, explicit foreground conflict and clean background pause, fresh explicit resume, idempotent cancel, independent cleanup gate and recovery-required latch. Seven synthetic concurrency/lifecycle tests authored. No local compiler, exact-head CI pending. No actual execution/admission, IPC, process or OS authority; R03.1 integration and native backend wiring remain outstanding. No score change.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/f403608e5dc2925a03dd7804b8553a050f3eff04/native/core/src/task_controller.rs",
+    "https://github.com/BaryonOS/Autoference/blob/f403608e5dc2925a03dd7804b8553a050f3eff04/docs/architecture/essential-local-task-controller.md",
+    "https://github.com/BaryonOS/Autoference/blob/f403608e5dc2925a03dd7804b8553a050f3eff04/docs/development/track-r-r04.1-handover.md"
+  ]
+}

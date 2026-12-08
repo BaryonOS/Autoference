@@ -128,3 +128,6 @@ mod tests {
 
 /// Inference-specific v6 workload planning; no runtime authority.
 pub mod v6_workload;
+
+/// Bounded v6 measurement arithmetic; not guard or quality evidence.
+pub mod v6_measurement;

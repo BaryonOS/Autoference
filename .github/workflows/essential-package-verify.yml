@@ -4,15 +4,21 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/essential-package-verify.yml'
-      - 'essential/package.json'
-      - 'essential/package-lock.json'
-      - 'essential/src-tauri/tauri.package-dev.conf.json'
-      - 'essential/src-tauri/Cargo.toml'
-      - 'essential/src-tauri/Cargo.lock'
-      - 'essential/src-tauri/tauri.conf.json'
-      - 'native/Cargo.lock'
-      - 'native/**/Cargo.toml'
-      - 'tools/essential_package_probe.py'
+      - 'essential/**'
+      - 'native/**'
+      - 'LICENSE'
+      - 'tools/essential_package_*.py'
+      - 'tools/essential_release_*.py'
+      - 'tools/essential_rebuild_*.py'
+      - 'tools/essential_contract_fixture.py'
+      - 'tests/test_essential_package_*.py'
+      - 'tests/test_essential_release_*.py'
+      - 'tests/test_essential_rebuild_*.py'
+      - 'tests/test_local_knowledge.py'
+      - 'tests/test_v011.py'
+      - 'tests/test_qwen4exp.py'
+      - 'tests/test_research_campaigns.py'
+      - 'tests/test_validation_scheduling.py'
   workflow_dispatch:
 permissions:
   contents: read
@@ -76,6 +82,10 @@ jobs:
         shell: bash
         run: |
           npm run tauri -- --version
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            flags="$(python3 ../tools/essential_rebuild_paths.py flag "$(git rev-parse --show-toplevel)")"
+            export CARGO_ENCODED_RUSTFLAGS="$flags"
+          fi
           npm run tauri -- build --ci --no-sign --config src-tauri/tauri.package-dev.conf.json --bundles "${{ matrix.bundle }}" -- --locked
           git diff --exit-code -- package-lock.json src-tauri/Cargo.lock ../native/Cargo.lock
       - name: Inspect Debian package and launch extracted executable
@@ -108,6 +118,7 @@ jobs:
           {
             printf 'source_commit=%s\n' "$(git rev-parse HEAD)"
             printf 'source_date_epoch=%s\n' "$SOURCE_DATE_EPOCH"
+            printf 'rust_path_remap=%s\n' checkout-prefix-to-/autoference-source
             printf 'runner_image=%s\n' "${ImageOS:-unknown}"
             printf 'runner_image_version=%s\n' "${ImageVersion:-unknown}"
             rustc -vV
@@ -142,6 +153,8 @@ jobs:
           (
             cd "$repeat/source/essential"
             npm ci --ignore-scripts --no-audit --no-fund
+            flags="$(python3 ../tools/essential_rebuild_paths.py flag "$(git rev-parse --show-toplevel)")"
+            export CARGO_ENCODED_RUSTFLAGS="$flags"
             CARGO_TARGET_DIR="$PWD/src-tauri/target" npm run tauri -- build --ci --no-sign --config src-tauri/tauri.package-dev.conf.json --bundles deb -- --locked
             git diff --exit-code -- package-lock.json src-tauri/Cargo.lock ../native/Cargo.lock
           )
@@ -167,11 +180,15 @@ jobs:
           second_data="$(hash_file "$repeat/second-data.tar")"
           first_executable="$(hash_file "$repeat/first-extracted/usr/bin/autoference-essential")"
           second_executable="$(hash_file "$repeat/second-extracted/usr/bin/autoference-essential")"
-          python3 - "$metadata/rebuild.json" "$source" "$metadata/control-diff.json" "$metadata/data-diff.json" \
+          python3 -m tools.essential_rebuild_paths compare \
+            "$repeat/first-extracted/usr/bin/autoference-essential" \
+            "$repeat/second-extracted/usr/bin/autoference-essential" \
+            "$(git rev-parse --show-toplevel)" "$repeat/source" > "$metadata/executable-paths.json"
+          python3 - "$metadata/rebuild.json" "$source" "$metadata/control-diff.json" "$metadata/data-diff.json" "$metadata/executable-paths.json" \
             "$first_package" "$second_package" "$first_control" "$second_control" \
             "$first_data" "$second_data" "$first_executable" "$second_executable" <<'PY'
           import json, pathlib, re, sys
-          path, source, control_path, data_path, *hashes = sys.argv[1:]
+          path, source, control_path, data_path, executable_path, *hashes = sys.argv[1:]
           if len(hashes) != 8 or not all(re.fullmatch(r"[0-9a-f]{64}", digest) for digest in hashes):
               raise ValueError("Invalid or missing rebuild digest")
           names = ("package", "control_tar", "data_tar", "executable")
@@ -186,16 +203,22 @@ jobs:
                       or diagnostic["second_sha256"] != expected["second_sha256"]
                       or diagnostic["archive_byte_equal"] is not expected["equal"]):
                   raise ValueError("Archive diagnostic does not bind to original rebuild digests")
+          executable = json.loads(pathlib.Path(executable_path).read_text(encoding="utf-8"))
+          if (executable["scope"] != "unsigned-development-executable-path-probe-v1"
+                  or executable["first"]["sha256"] != pairs["executable"]["first_sha256"]
+                  or executable["second"]["sha256"] != pairs["executable"]["second_sha256"]):
+              raise ValueError("Executable path observation does not bind to original rebuild digests")
           report = {"scope": "same-runner-clean-directory-development-rebuild",
                     "source_commit": source, "components": pairs,
+                    "rust_path_remap": "checkout-prefix-to-/autoference-source",
                     "package_byte_equal": pairs["package"]["equal"]}
           pathlib.Path(path).write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
           print(json.dumps(report, indent=2, sort_keys=True))
           if not report["package_byte_equal"]:
               print("::warning::Repeat package bytes differ; reproducibility not established.")
           PY
-          cat "$metadata/control-diff.json" "$metadata/data-diff.json"
-          (cd "$metadata" && sha256sum rebuild.json control-diff.json data-diff.json >> evidence-inputs.sha256 && sha256sum --check evidence-inputs.sha256)
+          cat "$metadata/control-diff.json" "$metadata/data-diff.json" "$metadata/executable-paths.json"
+          (cd "$metadata" && sha256sum rebuild.json control-diff.json data-diff.json executable-paths.json >> evidence-inputs.sha256 && sha256sum --check evidence-inputs.sha256)
       - name: Upload unsigned development evidence only
         if: runner.os == 'Linux'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9

@@ -235,23 +235,26 @@ Ownership: Independent native supervisor, generic owned-workload enforcement, ru
 
 #### R01.1 — Runtime identity, flags and adapter contract
 
-- State: ready; mode: code; wave: 1; prerequisites: F02.1, H01.1, M01.1.
+- State: done; mode: code; wave: 1; prerequisites: F02.1, H01.1, M01.1.
 - Deliver: Define a minimal native adapter for a pinned, reviewed llama.cpp runtime: identity, known capability/flag projection, model handles, owned execution and typed errors.
 - Accept when: Fixtures reject unknown flags, incompatible versions and external executable substitution; no process starts from inventory.
+- Evidence: docs/progress/assessments/2026-12-08-R01.1-fresh-protected-scan.json https://github.com/BaryonOS/Autoference/pull/64 https://github.com/BaryonOS/Autoference/commit/13f32268b06a12cd520eb720a4e2e1ef22482520 https://github.com/BaryonOS/Autoference/blob/d1ec69080d9ef6881e1bba0ca4be854d8ba599a1/native/core/src/runtime.rs https://github.com/BaryonOS/Autoference/actions/runs/48166628934 https://github.com/BaryonOS/Autoference/actions/runs/48167997624 https://github.com/BaryonOS/Autoference/pull/89 https://github.com/BaryonOS/Autoference/actions/runs/48172280308 https://github.com/BaryonOS/Autoference/actions/runs/48172280256
 
 #### R01.2 — Owned launch, loopback and readiness fixtures
 
-- State: waiting; mode: code; wave: 2; prerequisites: R01.1.
+- State: done; mode: code; wave: 2; prerequisites: R01.1.
 - Deliver: Implement verified process launch, owned endpoint selection, bounded readiness and logs using fake executable/server fixtures only until guard admission exists.
 - Accept when: Tests cover wrong binary, port race, malformed readiness, child ownership, timeout and cleanup; production launch remains disabled until R02.
+- Evidence: docs/progress/assessments/2026-12-08-R01.2-protected-integration.json https://github.com/BaryonOS/Autoference/pull/83 https://github.com/BaryonOS/Autoference/commit/3300355041cc53964205403e33fa9605c34330c6 https://github.com/BaryonOS/Autoference/blob/55c5611de29b5b02711f31d00a07f39f2a183582/native/core/tests/runtime_launch_fixture.rs https://github.com/BaryonOS/Autoference/actions/runs/48169897523 https://github.com/BaryonOS/Autoference/actions/runs/48170469767 https://github.com/BaryonOS/Autoference/actions/runs/48170469712 https://github.com/BaryonOS/Autoference/actions/runs/48170469813 https://github.com/BaryonOS/Autoference/actions/runs/48171266065 https://github.com/BaryonOS/Autoference/actions/runs/48171266155 https://github.com/BaryonOS/Autoference/actions/runs/48171265854 https://github.com/BaryonOS/Autoference/actions/runs/48172280308 https://github.com/BaryonOS/Autoference/actions/runs/48172280256
 
 ### R02 — Independent native supervisor and enforcement (3 points; open)
 
 #### R02.1 — Guard protocol and independent process ownership
 
-- State: ready; mode: code; wave: 1; prerequisites: F02.1, H01.1.
+- State: done; mode: code; wave: 1; prerequisites: F02.1, H01.1.
 - Deliver: Implement domain-neutral independent native supervisor protocol: owned-process identity, immutable budget/stop token, monotonic deadlines, parent-death cleanup and bounded state; fake workloads initially. Coordinate W and retain Python guard.
 - Accept when: Independent of UI/optimizer or AI model; tests cover parent crash, ownership, cancellation, deadline and termination of only owned processes.
+- Evidence: docs/progress/assessments/2026-12-08-R02.1-protected-merge-evidence.json https://github.com/BaryonOS/Autoference/pull/56 https://github.com/BaryonOS/Autoference/commit/15ee015e574abef7e589d760f13c18a6f16e8570 https://github.com/BaryonOS/Autoference/blob/15ee015e574abef7e589d760f13c18a6f16e8570/native/core/src/supervision.rs https://github.com/BaryonOS/Autoference/actions/runs/48166785420 https://github.com/BaryonOS/Autoference/actions/runs/48166785712 https://github.com/BaryonOS/Autoference/actions/runs/48166785779 https://github.com/BaryonOS/Autoference/actions/runs/48167652047 https://github.com/BaryonOS/Autoference/actions/runs/48167651894 https://github.com/BaryonOS/Autoference/actions/runs/48167652035
 
 #### R02.2 — Linux resource enforcement and fail-closed telemetry
 
@@ -275,7 +278,7 @@ Ownership: Independent native supervisor, generic owned-workload enforcement, ru
 
 #### R03.1 — Bounded streaming and cancellation
 
-- State: waiting; mode: code; wave: 3; prerequisites: R01.2, R02.1.
+- State: ready; mode: code; wave: 3; prerequisites: R01.2, R02.1.
 - Deliver: Implement reviewed native inference HTTP/SSE or runtime interface, token accounting, bounded request/response, cancellation and backpressure against fake runtime.
 - Accept when: Tests cover fragmentation, invalid events, long streams, disconnect, cancel and timeout; no arbitrary remote endpoints.
 
@@ -351,7 +354,7 @@ Ownership: Portable search, objective/qualification and incumbent persistence pr
 
 #### O02.2 — Native compatible evidence lookup and reuse
 
-- State: waiting; mode: code; wave: 2; prerequisites: O02.1, R01.1.
+- State: ready; mode: code; wave: 2; prerequisites: O02.1, R01.1.
 - Deliver: Bind explicit authorized compatible resume/reuse to current measurement identity, read-only verified source evidence and reproducible local hypothesis selection.
 - Accept when: Cross-language and malformed-record tests; preserve old evidence and reject stale/unknown/fixture/predecessor data; no implicit reuse or execution.
 
@@ -642,7 +645,7 @@ Ownership: Native Rust application-side collective client; shared versioned cont
 
 #### L03.1 — Versioned participation and withdrawal UX contract
 
-- State: waiting; mode: code; wave: 2; prerequisites: S01.1.
+- State: ready; mode: code; wave: 2; prerequisites: S01.1.
 - Deliver: Implement offline native authorization/terms state, explicit preview, version changes, withdrawal and local asset preservation; no permanent nonparticipating official mode and no current enforcement.
 - Accept when: State transition tests for decline, revoke, expiry, outage, in-flight request and preserved incumbent; no actual upload before approval.
 
@@ -747,9 +750,10 @@ Ownership: Threat model, data minimization, security checks and independent lega
 
 #### S01.1 — Threat and data-purpose inventory
 
-- State: ready; mode: code; wave: 1; prerequisites: F02.1, C01.1.
+- State: done; mode: code; wave: 1; prerequisites: F02.1, C01.1.
 - Deliver: Review native IPC/runtime/file ownership, update chain, external services, abuse/poisoning, rare hardware fingerprinting and data flows; specify prohibited fields and trust boundaries.
 - Accept when: Source-linked threat model, minimization matrix, residual risks and owners; no device ID, user behavior, prompts or raw private paths.
+- Evidence: https://github.com/BaryonOS/Autoference/pull/61 https://github.com/BaryonOS/Autoference/commit/292d9323d0ea5fc4c71fef1196e90fc3576fbe5e https://github.com/BaryonOS/Autoference/blob/292d9323d0ea5fc4c71fef1196e90fc3576fbe5e/docs/architecture/security-threat-and-data-inventory.md https://github.com/BaryonOS/Autoference/actions/runs/48165341766 https://github.com/BaryonOS/Autoference/actions/runs/48165341925 https://github.com/BaryonOS/Autoference/actions/runs/48165341884 https://github.com/BaryonOS/Autoference/actions/runs/48166211733 https://github.com/BaryonOS/Autoference/actions/runs/48166211736 https://github.com/BaryonOS/Autoference/actions/runs/48166211561
 
 #### S01.2 — Privacy projection and withdrawal policy
 
@@ -767,9 +771,10 @@ Ownership: Threat model, data minimization, security checks and independent lega
 
 #### S02.1 — Language-complete static and dependency controls
 
-- State: ready; mode: code; wave: 1; prerequisites: F03.1.
+- State: done; mode: code; wave: 1; prerequisites: F03.1.
 - Deliver: Extend existing security checks to Rust, TypeScript and JavaScript with supported CodeQL or equivalent tooling, lock/SBOM/license and fuzzing strategy; keep existing Python/Actions checks.
 - Accept when: Current CI evidence per language, dependency audit and negative test coverage; no unsupported CodeQL language assumption or invented scan result.
+- Evidence: https://github.com/BaryonOS/Autoference/pull/66 https://github.com/BaryonOS/Autoference/pull/70 https://github.com/BaryonOS/Autoference/pull/94 https://github.com/BaryonOS/Autoference/commit/1839889538b8186f509bb68b6f8336192849241c https://github.com/BaryonOS/Autoference/actions/runs/48170040844 https://github.com/BaryonOS/Autoference/actions/runs/48167244199 https://github.com/BaryonOS/Autoference/actions/runs/48172948281 https://github.com/BaryonOS/Autoference/actions/runs/48172948676 https://github.com/BaryonOS/Autoference/actions/runs/48174426064 https://github.com/BaryonOS/Autoference/actions/runs/48174425947 https://github.com/BaryonOS/Autoference/actions/runs/48174426112
 
 #### S02.2 — Independent technical security and safety audit
 

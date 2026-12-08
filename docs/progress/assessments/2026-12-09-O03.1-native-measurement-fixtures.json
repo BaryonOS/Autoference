@@ -1,0 +1,21 @@
+{
+  "date": "2026-12-09",
+  "task": "O03.1",
+  "source_commit": "6ace371615792676660412996437c20b7316b128",
+  "status": "in_progress",
+  "summary": "Protected integration of #117 verified, all exact-head and merge-group workflows passed, five Rust tests and Python workload parity passed. R03.1 #114 protected merge and all group workflows succeeded; uses its existing cold codec for a bounded v6 software measurement record with Python token digest, timing/rates and mandatory phase aggregation. Six additional tests authored, exact-head CI pending. No actual model, transport, guard/resource, warm/MTP or physical evidence; full task remains open.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/117",
+    "https://github.com/BaryonOS/Autoference/commit/6ace371615792676660412996437c20b7316b128",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48176069534",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48176069483",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48178367428",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48178367441",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48178367501",
+    "https://github.com/BaryonOS/Autoference/pull/114",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48180738063",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48180738039",
+    "native/contracts/src/qualification/v6_measurement.rs",
+    "native/core/src/inference_measurement.rs"
+  ]
+}

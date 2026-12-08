@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-08",
+  "task": "H02.2",
+  "source_commit": "3faca412ea428ae9dc97e97a4d0f1dd5025ca56d",
+  "status": "in_progress",
+  "summary": "Placement #105 merged after successful exact-head and merge-group CI. Independent continuation requires bounded before/after Linux accelerator class membership agreement and matching per-member observations; four regression fixtures authored. Observed hotplug changes fail closed without returned kernel paths. No atomic hotplug proof, physical memory classification, verified backend/runtime or admission, physical or production claim. Current-head CI and protected integration pending; no acceptance or score change.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/105",
+    "https://github.com/BaryonOS/Autoference/commit/448a3d8a9af74272ee190588e2b2e04ce9e2b6ee",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48175150146",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48175150068",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48175150084",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48176824351",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48176824535",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48176824527",
+    "https://github.com/BaryonOS/Autoference/blob/3faca412ea428ae9dc97e97a4d0f1dd5025ca56d/native/core/src/hardware/accelerator.rs"
+  ]
+}

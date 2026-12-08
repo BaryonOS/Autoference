@@ -22,11 +22,13 @@ REQUIRED = {
 }
 OPTIONAL = {
     "essential-package-verify.yml": (
-        (".github/workflows/essential-package-verify.yml", "essential/package.json",
-         "essential/package-lock.json", "essential/src-tauri/tauri.package-dev.conf.json",
-         "essential/src-tauri/Cargo.toml", "essential/src-tauri/Cargo.lock",
-         "essential/src-tauri/tauri.conf.json", "native/Cargo.lock",
-         "native/**/Cargo.toml", "tools/essential_package_probe.py"),
+        (".github/workflows/essential-package-verify.yml", "essential/**", "native/**", "LICENSE",
+         "tools/essential_package_*.py", "tools/essential_release_*.py",
+         "tools/essential_rebuild_*.py", "tools/essential_contract_fixture.py",
+         "tests/test_essential_package_*.py", "tests/test_essential_release_*.py",
+         "tests/test_essential_rebuild_*.py", "tests/test_local_knowledge.py",
+         "tests/test_v011.py", "tests/test_qwen4exp.py", "tests/test_research_campaigns.py",
+         "tests/test_validation_scheduling.py"),
         {"package (ubuntu-24.04, deb)", "package (windows-latest, msi)", "package (macos-latest, app)"},
     ),
     "collective-staging-verify.yml": (

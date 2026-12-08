@@ -285,10 +285,15 @@ test("W04.1 declared scenario fixture reference belongs to a record, not a compa
   const repeatContent = structuredClone(vector.content);
   repeatContent.replicate = 1;
   const repeat = structuredClone(first);
-  repeat.attempt.purpose = "confirmatory";
-  repeat.attempt.ordinal = 1;
   repeat.attempt.public_scenario_content.sha256 = await hash(repeatContent);
   assert.notEqual(repeat.attempt.public_scenario_content.sha256, vector.sha256);
+  // Isolate the declaration itself before changing purpose or ordinal.
+  const referenceOnlyIds = await identity(repeat);
+  assert.equal(referenceOnlyIds.context, firstIds.context);
+  assert.equal(referenceOnlyIds.cell, firstIds.cell);
+  assert.notEqual(referenceOnlyIds.record, firstIds.record);
+  repeat.attempt.purpose = "confirmatory";
+  repeat.attempt.ordinal = 1;
   const repeatIds = await identity(repeat);
   assert.equal(firstIds.context, initial.context);
   assert.equal(firstIds.cell, initial.cell);

@@ -1,0 +1,321 @@
+//! Explicit, bounded native reuse of a selected completed CPU run and its recorded lineage.
+//! No fallback to latest, database mutation, launch, admission or IPC surface.
+use autoference_core::historical_learning::{
+    compatible::{self, CompatibleRun, CpuArtifacts, Evidence, Refusal, Source},
+    Report, StoredRow, MAX_BYTES, MAX_FIELD, MAX_ROWS,
+};
+use autoference_core::runtime::{CpuReferencePlan, KvPrecision, RuntimeError, RuntimeObservation, REFERENCE_CONTEXT};
+use rusqlite::{Connection, OpenFlags, OptionalExtension};
+use std::{collections::{BTreeMap,BTreeSet},path::Path};
+use std::sync::{Arc, atomic::{AtomicBool, Ordering}};
+use std::time::{Duration, Instant};
+
+#[derive(Debug)]
+pub enum LookupError {
+    NotAuthorized,
+    Cancelled,
+    Deadline,
+    Missing,
+    UnsupportedSchema,
+    InvalidSnapshot,
+    Limit,
+    Runtime(RuntimeError),
+    Evidence(Refusal),
+}
+
+fn check(deadline:Instant,cancel:&AtomicBool)->Result<(),LookupError> {
+    if cancel.load(Ordering::Acquire) { return Err(LookupError::Cancelled); }
+    if Instant::now()>=deadline { return Err(LookupError::Deadline); }
+    Ok(())
+}
+
+fn valid_run_id(run_id:&str)->bool {
+    !run_id.is_empty() && run_id.len()<=128
+        && run_id.bytes().all(|b|b.is_ascii_alphanumeric() || b"-_".contains(&b))
+}
+
+/// The trusted native caller must separately obtain affirmative reuse
+/// authorization for this precise source run, resolve an approved engine DB
+/// and establish current environment/topology independently of the source.
+/// Consume the existing authorized open-file plan for fresh content observation.
+/// Neither this result nor a historical hypothesis can authorize inference.
+pub fn analyze_selected_cpu(
+    path:&Path, affirmative:bool, run_id:&str, current_metadata:&str,
+    plan:CpuReferencePlan, deadline:Instant, cancel:&Arc<AtomicBool>,
+)->Result<CompatibleRun,LookupError> {
+    if !affirmative || !valid_run_id(run_id) { return Err(LookupError::NotAuthorized); }
+    check(deadline,cancel)?;
+    if current_metadata.len()>MAX_FIELD {return Err(LookupError::Limit);}
+    let observation=plan.observe(deadline,cancel).map_err(LookupError::Runtime)?;
+    let artifacts=artifact_binding(&observation);
+    compatible::verify_current_cpu(current_metadata,&artifacts).map_err(LookupError::Evidence)?;
+    let lookup_deadline=deadline.min(Instant::now()+Duration::from_secs(5));
+    check(lookup_deadline,cancel)?;
+    match path.metadata() {
+        Ok(meta) if meta.is_file()=>(),
+        Err(e) if e.kind()==std::io::ErrorKind::NotFound=>return Err(LookupError::Missing),
+        _=>return Err(LookupError::InvalidSnapshot),
+    }
+    let sql_error=|_:rusqlite::Error| {
+        check(lookup_deadline,cancel).err().unwrap_or(LookupError::InvalidSnapshot)
+    };
+    let mut conn=Connection::open_with_flags(path,OpenFlags::SQLITE_OPEN_READ_ONLY|OpenFlags::SQLITE_OPEN_NO_MUTEX)
+        .map_err(sql_error)?;
+    conn.busy_timeout(Duration::from_millis(250)).map_err(sql_error)?;
+    conn.execute_batch("PRAGMA query_only=ON; PRAGMA trusted_schema=OFF;").map_err(sql_error)?;
+    let cancellation=Arc::clone(cancel);
+    conn.progress_handler(1000,Some(move||cancellation.load(Ordering::Acquire)||Instant::now()>=lookup_deadline))
+        .map_err(sql_error)?;
+    let tx=conn.unchecked_transaction().map_err(sql_error)?;
+    let result=read_snapshot(&tx,run_id,current_metadata,&artifacts,lookup_deadline,cancel)?;
+    check(lookup_deadline,cancel)?;
+    tx.commit().map_err(sql_error)?;
+    check(lookup_deadline,cancel)?;
+    Ok(result)
+}
+
+fn artifact_binding(observation:&RuntimeObservation)->CpuArtifacts<'_> {
+    CpuArtifacts {
+        model_sha256:&observation.model.identity.model_sha256,
+        binary_sha256:&observation.binary_sha256,
+        context_capacity:u64::from(REFERENCE_CONTEXT),
+        kv_precision:match observation.config.precision {KvPrecision::Q8_0=>"q8_0",KvPrecision::F16=>"f16"},
+    }
+}
+
+struct OwnedSource {
+    run_id:String,
+    status:String,
+    signature:String,
+    metadata:String,
+}
+impl OwnedSource {
+    fn borrowed(&self)->Source<'_>{
+        Source{run_id:&self.run_id,status:&self.status,signature:&self.signature,metadata:&self.metadata}
+    }
+}
+fn read_source(conn:&Connection,run_id:&str,deadline:Instant,cancel:&AtomicBool)
+    ->Result<OwnedSource,LookupError> {
+    let sql_error=|_:rusqlite::Error|check(deadline,cancel).err().unwrap_or(LookupError::InvalidSnapshot);
+    check(deadline,cancel)?;
+    let count:i64=conn.query_row("SELECT COUNT(*) FROM runs WHERE id=?1",[run_id],|r|r.get(0)).map_err(sql_error)?;
+    if count==0{return Err(LookupError::Missing);}
+    if count!=1{return Err(LookupError::InvalidSnapshot);}
+    let source:Option<(Option<String>,Option<String>,Option<String>)>=conn.query_row(
+        "SELECT CASE WHEN length(CAST(status AS BLOB))<=128 THEN status END,
+         CASE WHEN length(CAST(signature AS BLOB))<=64 THEN signature END,
+         CASE WHEN length(CAST(metadata AS BLOB))<=?2 THEN metadata END
+         FROM runs WHERE id=?1",
+        rusqlite::params![run_id,MAX_FIELD as i64],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?)))
+        .optional().map_err(sql_error)?;
+    let Some((Some(status),Some(signature),Some(metadata)))=source else{return Err(LookupError::InvalidSnapshot);};
+    if status!="completed"{return Err(LookupError::InvalidSnapshot);}
+    Ok(OwnedSource{run_id:run_id.to_owned(),status,signature,metadata})
+}
+
+const ROW_FIELDS:&str="id, CASE WHEN length(CAST(signature AS BLOB))<=64 THEN signature END,
+         CASE WHEN length(CAST(phase AS BLOB))<=128 THEN phase END,
+         CASE WHEN length(CAST(category AS BLOB))<=128 THEN category END,
+         CASE WHEN length(CAST(status AS BLOB))<=128 THEN status END,
+         CASE WHEN length(CAST(config_key AS BLOB))<=?2 THEN config_key END,
+         CASE WHEN length(CAST(config AS BLOB))<=?2 THEN config END,
+         CASE WHEN length(CAST(data AS BLOB))<=?2 THEN data END";
+
+fn read_row(row:&rusqlite::Row<'_>,bytes:&mut usize)->Result<(u64,StoredRow),LookupError>{
+    let id:i64=row.get(0).map_err(|_|LookupError::InvalidSnapshot)?;
+    let id=u64::try_from(id).ok().filter(|id|*id>0).ok_or(LookupError::InvalidSnapshot)?;
+    let mut values=Vec::with_capacity(7);
+    for i in 1..8 {
+        let Some(s)=row.get::<_,Option<String>>(i).map_err(|_|LookupError::InvalidSnapshot)? else {
+            return Err(LookupError::InvalidSnapshot);
+        };
+        *bytes=bytes.checked_add(s.len()).filter(|n|*n<=MAX_BYTES).ok_or(LookupError::Limit)?;
+        values.push(s);
+    }
+    let mut v=values.into_iter();
+    Ok((id,StoredRow{signature:v.next().unwrap(),phase:v.next().unwrap(),category:v.next().unwrap(),
+        status:v.next().unwrap(),key:v.next().unwrap(),config:v.next().unwrap(),data:v.next().unwrap()}))
+}
+
+fn read_snapshot(
+    conn:&Connection,run_id:&str,current_metadata:&str,artifacts:&CpuArtifacts<'_>,
+    deadline:Instant,cancel:&AtomicBool,
+)->Result<CompatibleRun,LookupError> {
+    let sql_error=|_:rusqlite::Error|check(deadline,cancel).err().unwrap_or(LookupError::InvalidSnapshot);
+    check(deadline,cancel)?;
+    let version:i64=conn.query_row("PRAGMA user_version",[],|r|r.get(0)).map_err(sql_error)?;
+    if version!=1{return Err(LookupError::UnsupportedSchema);}
+    let tables:i64=conn.query_row(
+        "SELECT COUNT(*) FROM sqlite_schema WHERE type='table' AND name IN ('runs','experiments')",[],|r|r.get(0))
+        .map_err(sql_error)?;
+    if tables!=2{return Err(LookupError::InvalidSnapshot);}
+    let source=read_source(conn,run_id,deadline,cancel)?;
+    let mut bytes=current_metadata.len().checked_add(source.metadata.len()).ok_or(LookupError::Limit)?;
+    let mut stmt=conn.prepare(&format!("SELECT {ROW_FIELDS} FROM experiments WHERE run_id=?1 ORDER BY id LIMIT ?3"))
+        .map_err(sql_error)?;
+    let mut cursor=stmt.query(rusqlite::params![run_id,MAX_FIELD as i64,(MAX_ROWS+1) as i64]).map_err(sql_error)?;
+    let(mut ids,mut rows)=(Vec::new(),Vec::new());
+    while let Some(row)=cursor.next().map_err(sql_error)? {
+        check(deadline,cancel)?;
+        if rows.len()>=MAX_ROWS{return Err(LookupError::Limit);}
+        let(id,record)=read_row(row,&mut bytes)?;
+        ids.push(id);rows.push(record);
+    }
+    drop(cursor);
+    drop(stmt);
+    let lineage=compatible::flattened_sources(Some(run_id),current_metadata,artifacts,source.borrowed(),deadline)
+        .map_err(LookupError::Evidence)?;
+    if lineage.is_empty(){
+        let report=compatible::analyze_direct_cpu_run(Some(run_id),current_metadata,artifacts,
+            source.borrowed(),&ids,&rows,deadline).map_err(LookupError::Evidence)?;
+        check(deadline,cancel)?;
+        return Ok(report);
+    }
+    let total=ids.len().checked_add(lineage.iter().map(|r|r.ids().len()).sum::<usize>())
+        .filter(|n|*n<=MAX_ROWS).ok_or(LookupError::Limit)?;
+    let mut report=CompatibleRun{cells:BTreeMap::new(),source_runs:BTreeMap::new(),
+        rejected_rows:0,analysis:Report::unavailable("learning_inherited_attempts_incomplete")};
+    let mut seen=BTreeSet::new();
+    for (id,row) in ids.into_iter().zip(rows.iter()){
+        check(deadline,cancel)?;
+        if !seen.insert(id)||row.signature!=source.signature{return Err(LookupError::InvalidSnapshot);}
+        let cell=compatible::cpu_screen_cell(Some(run_id),current_metadata,source.borrowed(),
+            Evidence{run_id,experiment_id:id,row},"combined",deadline);
+        retain_cell(&mut report,run_id,cell)?;
+    }
+    // Query only the exact authorized IDs. No recursion, scan of unrelated
+    // experiments or fallback to another session when a referenced row is absent.
+    let mut stmt=conn.prepare(&format!("SELECT {ROW_FIELDS} FROM experiments WHERE run_id=?1 AND id=?3 LIMIT 2"))
+        .map_err(sql_error)?;
+    for authorization in &lineage {
+        let original=read_source(conn,authorization.run_id(),deadline,cancel)?;
+        if original.signature!=authorization.signature(){return Err(LookupError::InvalidSnapshot);}
+        bytes=bytes.checked_add(original.metadata.len()).filter(|n|*n<=MAX_BYTES).ok_or(LookupError::Limit)?;
+        for &id in authorization.ids() {
+            check(deadline,cancel)?;
+            if !seen.insert(id){return Err(LookupError::InvalidSnapshot);}
+            let mut cursor=stmt.query(rusqlite::params![original.run_id,MAX_FIELD as i64,id as i64]).map_err(sql_error)?;
+            let Some(row)=cursor.next().map_err(sql_error)? else{return Err(LookupError::Missing);};
+            let (actual,row)=read_row(row,&mut bytes)?;
+            if actual!=id||row.signature!=original.signature||cursor.next().map_err(sql_error)?.is_some(){
+                return Err(LookupError::InvalidSnapshot);
+            }
+            let cell=compatible::inherited_cpu_screen_cell(current_metadata,authorization,original.borrowed(),
+                Evidence{run_id:&original.run_id,experiment_id:id,row:&row},deadline);
+            retain_cell(&mut report,&original.run_id,cell)?;
+        }
+    }
+    if seen.len()!=total||report.source_runs.len()+report.rejected_rows!=total{
+        return Err(LookupError::InvalidSnapshot);
+    }
+    for ids in report.cells.values_mut(){ids.sort_unstable();}
+    // The historical authorizations list positive observations, not the
+    // complete prior attempt set. Never propose a new candidate from it.
+    report.analysis.eligible_rows=report.source_runs.len();
+    report.analysis.unique_cells=report.cells.len();
+    check(deadline,cancel)?;
+    Ok(report)
+}
+
+fn retain_cell(report:&mut CompatibleRun,run_id:&str,
+    cell:Result<compatible::CompatibleCell,Refusal>)->Result<(),LookupError>{
+    match cell{
+        Ok(cell)=>{
+            if report.source_runs.insert(cell.experiment_id,run_id.to_owned()).is_some(){
+                return Err(LookupError::InvalidSnapshot);
+            }
+            report.cells.entry(cell.key).or_default().push(cell.experiment_id);
+        }
+        Err(Refusal::InvalidEvidence)=>report.rejected_rows+=1,
+        Err(error)=>return Err(LookupError::Evidence(error)),
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn db()->Connection {
+        let conn=Connection::open_in_memory().unwrap();
+        conn.execute_batch("PRAGMA user_version=1;
+            CREATE TABLE runs(id TEXT PRIMARY KEY,signature TEXT,status TEXT,metadata TEXT);
+            CREATE TABLE experiments(id INTEGER PRIMARY KEY,run_id TEXT,signature TEXT,
+                phase TEXT,category TEXT,status TEXT,config_key TEXT,config TEXT,data TEXT);
+            INSERT INTO runs VALUES('selected','bad','completed','{}');
+            INSERT INTO runs VALUES('other','bad','completed','{}');").unwrap();
+        conn
+    }
+    fn lookup(conn:&Connection,id:&str)->Result<CompatibleRun,LookupError> {
+        read_snapshot(conn,id,"{}", &CpuArtifacts{model_sha256:"invalid",binary_sha256:"invalid",
+            context_capacity:524288,kv_precision:"q8_0"},Instant::now()+Duration::from_secs(2),
+            &AtomicBool::new(false))
+    }
+    #[test]
+    fn absent_selection_never_falls_back_and_malformed_source_is_unchanged() {
+        let conn=db();
+        assert!(matches!(lookup(&conn,"missing"),Err(LookupError::Missing)));
+        assert!(matches!(lookup(&conn,"selected"),Err(LookupError::Evidence(_))));
+        assert_eq!(conn.query_row("SELECT COUNT(*) FROM runs",[],|r|r.get::<_,i64>(0)).unwrap(),2);
+        assert_eq!(conn.query_row("SELECT metadata FROM runs WHERE id='selected'",[],|r|r.get::<_,String>(0)).unwrap(),"{}");
+    }
+    #[test]
+    fn refuses_running_unknown_schema_and_excess_rows() {
+        let conn=db();
+        conn.execute("UPDATE runs SET status='running' WHERE id='selected'",[]).unwrap();
+        assert!(matches!(lookup(&conn,"selected"),Err(LookupError::InvalidSnapshot)));
+        conn.execute("UPDATE runs SET status='completed' WHERE id='selected'",[]).unwrap();
+        conn.execute_batch("PRAGMA user_version=2;").unwrap();
+        assert!(matches!(lookup(&conn,"selected"),Err(LookupError::UnsupportedSchema)));
+        conn.execute_batch("PRAGMA user_version=1;").unwrap();
+        for i in 0..=MAX_ROWS {
+            conn.execute("INSERT INTO experiments VALUES(?1,'selected','bad','screen','random','unsafe','{}','{}','{}')",[i as i64+1]).unwrap();
+        }
+        assert!(matches!(lookup(&conn,"selected"),Err(LookupError::Limit)));
+        assert_eq!(conn.query_row("SELECT COUNT(*) FROM experiments",[],|r|r.get::<_,i64>(0)).unwrap(),(MAX_ROWS+1) as i64);
+    }
+    // Synthetic positive fixture; the component digests were independently
+    // computed from research_campaign.py's v2 canonical identity formula.
+    const IDENTITY:&str=r#"{"components":{"engine":"78a4d16fcbbc5ff53a62383f9bd147fa0678df783037283bd2e15157a223e57b","environment":"a2019f4351ba7fbf125bdbce45a9e44d47fe0b6a9b51ddc7a4cc9314cffee6f9","hardware":"002478fdf1b9f21fba883628a4ccbc04ef152fb0ffc8a081af3ae5c4c9749d74","model":"b42a19aa08c8eda5b54ff7dedca16546a342bfe20da65c1377403feb7a74a960","workload":"e46147defa6856f9df2e359c717e1f921b69c9241b4621d2ca4d6b20a0b7684a"},"schema":"measurement-identity-v2","signature":"7a80a0cdaa411dfb87087ea2740d6f143f3701f2df2b8a1a20f6181aeb381a79"}"#;
+    const META:&str=r#"{"version":"0.1.9","signature":"@SIGNATURE@","session_id":"@RUN@","mode":"adaptive","protocol":"native-sse-cold512-gen64-v6-evidence-log4-q8_0","kv_cache":"q8_0","context":524288,"server_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","server_version":"fixture-engine","model":{"sha256":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"},"hardware":{"cpuinfo":"model name : Synthetic CPU\nflags : a b","affinity":{"all":[0,1,2]},"cores":[[0],[1],[2]],"l3":[]},"platform_inventory":{"kernel":"fixture","os_release":"fixture","cmake_options":{}},"initial_telemetry":{"mem_total":68719476736,"gpus":[]},"safe_gpu":null,"runtime_evidence_logging":{"level":4},"search_space":{"affinity":["all"],"threads":[2],"threads_batch":[2],"batch":[128],"ubatch":[32],"gpu_layers":[0],"kv_offload":[false]},"numeric_bounds":{},"measurement_identity":{"components":{"engine":"78a4d16fcbbc5ff53a62383f9bd147fa0678df783037283bd2e15157a223e57b","environment":"a2019f4351ba7fbf125bdbce45a9e44d47fe0b6a9b51ddc7a4cc9314cffee6f9","hardware":"002478fdf1b9f21fba883628a4ccbc04ef152fb0ffc8a081af3ae5c4c9749d74","model":"b42a19aa08c8eda5b54ff7dedca16546a342bfe20da65c1377403feb7a74a960","workload":"e46147defa6856f9df2e359c717e1f921b69c9241b4621d2ca4d6b20a0b7684a"},"schema":"measurement-identity-v2","signature":"7a80a0cdaa411dfb87087ea2740d6f143f3701f2df2b8a1a20f6181aeb381a79"},"resume_sources":@RESUME@}"#;
+    const CONFIG:&str=r#"{"affinity":"all","batch":128,"gpu_layers":0,"kv_offload":false,"threads":2,"threads_batch":2,"ubatch":32}"#;
+    const DATA:&str=r#"{"config":{"affinity":"all","batch":128,"gpu_layers":0,"kv_offload":false,"threads":2,"threads_batch":2,"ubatch":32},"physical_execution_started":true,"metrics":{"gen":25,"prefill":100,"ttft":5,"wall":8},"screen":[{"gen":25,"prefill":100,"ttft":5,"wall":8,"prompt_tokens":512,"total_prompt_tokens":512,"cached_tokens":0,"generated_tokens":64,"stream_token_count":64,"token_ids_sha256":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"}],"evidence":{"context_verified":true,"gpu_placement_verified":true,"kv_precision_log_evidence":true,"kv_placement_verified":true},"guard":{"state":"stopped","supervisor_valid":true,"cleanup_confirmed":true,"watchdog_returncode":0}}"#;
+    fn manifest(run:&str,signature:&str,resume:&str)->String{
+        META.replace("@RUN@",run).replace("@SIGNATURE@",signature).replace("@RESUME@",resume)
+    }
+
+    #[test]
+    fn flattened_lookup_reads_exact_original_ids_without_hypothesis_or_mutation(){
+        let conn=db();
+        let selected_sig="d".repeat(64);
+        let original_sig="e".repeat(64);
+        let other_sig="f".repeat(64);
+        let resume=format!(r#"[{{"run_id":"original","signature":"{original_sig}","measurement_identity":{IDENTITY},"experiment_ids":[2]}}]"#);
+        let nested=format!(r#"[{{"run_id":"other","signature":"{other_sig}","measurement_identity":{IDENTITY},"experiment_ids":[4]}}]"#);
+        let selected=manifest("selected",&selected_sig,&resume);
+        let original=manifest("original",&original_sig,&nested);
+        let other=manifest("other",&other_sig,"[]");
+        conn.execute("UPDATE runs SET signature=?1,metadata=?2 WHERE id='selected'",rusqlite::params![selected_sig,selected]).unwrap();
+        conn.execute("UPDATE runs SET signature=?1,metadata=?2 WHERE id='other'",rusqlite::params![other_sig,other]).unwrap();
+        conn.execute("INSERT INTO runs VALUES('original',?1,'completed',?2)",rusqlite::params![original_sig,original]).unwrap();
+        for (id,run,sig) in [(1_i64,"selected",&selected_sig),(2,"original",&original_sig),
+            (3,"original",&original_sig),(4,"other",&other_sig)]{
+            conn.execute("INSERT INTO experiments VALUES(?1,?2,?3,'screen','random','ok',?4,?4,?5)",
+                rusqlite::params![id,run,sig,CONFIG,DATA]).unwrap();
+        }
+        let current=manifest("current",&selected_sig,"[]");
+        let binary="a".repeat(64);let model="b".repeat(64);
+        let artifacts=CpuArtifacts{model_sha256:&model,binary_sha256:&binary,context_capacity:524288,kv_precision:"q8_0"};
+        let cancel=AtomicBool::new(false);
+        let read=||read_snapshot(&conn,"selected",&current,&artifacts,Instant::now()+Duration::from_secs(2),&cancel);
+        let r=read().unwrap();
+        assert_eq!(r.source_runs,BTreeMap::from([(1,"selected".to_owned()),(2,"original".to_owned())]));
+        assert_eq!(r.cells.values().next().unwrap(),&vec![1,2]);
+        assert_eq!(r.analysis.state,"learning_inherited_attempts_incomplete");
+        assert!(r.analysis.hypothesis.is_none()&&r.analysis.evaluation.is_none());
+        assert_eq!(r.rejected_rows,0);
+        assert_eq!(conn.query_row("SELECT COUNT(*) FROM experiments",[],|r|r.get::<_,i64>(0)).unwrap(),4);
+        conn.execute("UPDATE experiments SET run_id='other' WHERE id=2",[]).unwrap();
+        assert!(matches!(read(),Err(LookupError::Missing)));
+    }
+
+}

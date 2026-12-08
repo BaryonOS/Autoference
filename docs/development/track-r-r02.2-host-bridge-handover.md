@@ -1,0 +1,15 @@
+# Track R — R02.2 timed host resource bridge
+
+Base main 7beb79b97baf9007f100fccf814d5bc89291a5b3; R02.2 #120 merged, #141 descriptor continuation enqueued but unmerged, #127 corrected controller enqueued but unmerged, #150 separate software-task reconciliation pending. H03.1 #119 merged interface; #138 swap telemetry pending at base. H03.1/H03.2 full acceptance and actual owned scope enforcement remain open.
+
+Branch track-r/r02-2-timed-host-resource-bridge; source native/core/src/supervision/linux_limits/host_resources.rs and additive reserved-count/module changes to linux_limits.rs. Reuse H per-field freshness and capacity projection, existing R CPU guard policy, full planned memory ceiling preflight, disk/CPU reserves, explicit accelerator refusal, separately timed existing swap baseline and running no-double-subtraction. No new dependency, actual telemetry reads, scope mutation, process authority, physical/production workload or full task acceptance. No shared register edit; #150 separately owns that reconciliation.
+
+Next: exact-head CI/review, protected queue and verified integration; coordinate the merged H swap field and actual resource acquisition before production admission. Reconcile #127/#141/#150 and avoid duplicate register edits. R02.3 waits for actual R02.2/H03.2; R03.2 waits R02.3, R04.2 waits R04.1/R02.3. No self-awarded points or background watcher.
+
+Source implementation commit: 4d34a7ee663e8d941c99fda4627e890914e6baac; append-only source assessment: docs/progress/assessments/2026-12-09-R02.2-timed-host-resource-source.json. Exact-head tests and queue admission not yet verified.
+
+## H03.1 merged swap integration
+
+#138 merged at c4b730d3ab1307b5c043a23516574f40f814b19c, present on reconciled main f411710026dcd5998e5678eb12554c28d7bc9e81. Consume H's actual Timed<SwapTraffic> field directly, remove temporary separate swap parameter, retain original observation timestamp and existing R counter policy. The original source assessment remains append-only. Fresh exact-head CI required; no claim of actual resource acquisition or full H03.1/R02.2 acceptance.
+
+Updated integration source: 10ab168f434d8a956a2e33e373e242c336dc46c5; append-only assessment docs/progress/assessments/2026-12-09-R02.2-merged-h-swap-bridge.json. No current-head CI or queue admission verified yet.

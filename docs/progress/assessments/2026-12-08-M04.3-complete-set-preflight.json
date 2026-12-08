@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-08",
+  "task": "M04.3",
+  "source_commit": "d604bb07907619bfc3bd0fae0f48ef1383d4b07c",
+  "status": "in_progress",
+  "summary": "Independent software preflight: bind staged handles to the whole approved plan, reject missing/duplicate/foreign-plan parts, re-read exact per-part digests and transient stamps, retain canonical order. Three source regressions; exact-head CI pending. No atomic publication, installed state, scientific identity or completion claim.",
+  "evidence": [
+    "native/models/src/model_staging/complete_set.rs",
+    "docs/architecture/essential-model-complete-set.md",
+    "https://github.com/BaryonOS/Autoference/commit/d604bb07907619bfc3bd0fae0f48ef1383d4b07c",
+    "https://github.com/BaryonOS/Autoference/pull/128"
+  ]
+}

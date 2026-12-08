@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-08",
+  "task": "L01.1",
+  "source_commit": "871dae7c625f24c15fb6fe20f1d3c71580a4c871",
+  "status": "in_progress",
+  "summary": "Actual signed v1 Workerd snapshot interoperability PR #106 merged through protected queue; all exact-head workflows and merge-group software/native/CodeQL succeeded, ancestry verified. C/L agreed closed fixture-only v2 signed validity contract; #126 initial staging tests passed for synthetic signed v2. Native final integration and actual C-owned timed Workerd output remain outstanding. No production trust or acceptance.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/106",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48176548602",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48179060550",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48179058825",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48179058935",
+    "https://github.com/BaryonOS/Autoference/pull/123",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48180711464"
+  ]
+}

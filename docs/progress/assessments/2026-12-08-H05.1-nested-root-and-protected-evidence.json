@@ -1,0 +1,19 @@
+{
+  "date": "2026-12-08",
+  "task": "H05.1",
+  "source_commit": "71105809067df6d84a985e1add68e97cf851dc89",
+  "status": "in_progress",
+  "summary": "Confined path slice #115 merged after successful exact-head and merge-group verification. Continuation adds separately approved bounded Linux nested model-directory observation using root-anchored openat2 and directory iteration, metadata-only candidate handles, change revalidation, entry/depth and cooperative freshness limits; four fixtures authored. No private names/paths, content read, verified installation/runtime, native picker/UI integration or physical/production claim. Current-head CI and protected merge pending; no acceptance or score change.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/115",
+    "https://github.com/BaryonOS/Autoference/commit/64c75d5e3ed32b8cb77b242834debc824ab247ed",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48175944815",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48175944713",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48175944632",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48177677902",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48177677904",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48177678009",
+    "https://github.com/BaryonOS/Autoference/blob/71105809067df6d84a985e1add68e97cf851dc89/native/models/src/custom_discovery/selected_path.rs",
+    "https://github.com/BaryonOS/Autoference/blob/71105809067df6d84a985e1add68e97cf851dc89/native/models/src/custom_discovery/selected_path/tree.rs"
+  ]
+}

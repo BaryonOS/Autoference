@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-08",
+  "task": "R02.2",
+  "source_commit": "f6f4024dc214ba50c8594b564cbe13417bf23051",
+  "status": "in_progress",
+  "summary": "Initial Linux limit/CPU safety policy slice #120 merged through protected queue at 22:54:30Z, exact head cc48543875197365de3c7a925b3447b41a510510 all required PR native/research/expanded CodeQL passed; actual admission 22:42:31Z; merge-group native/research/expanded CodeQL all passed. Integrated linux_limits.rs blob matches exact PR head. Six named fault-injection tests passed on Linux logs; full native test jobs also passed on Windows/macOS. H03.1 live envelope, owned scope creation/identity/membership, actual enforcement/cleanup and separate accelerator/physical proof remain outstanding. No full R02.2 acceptance or score change.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/120",
+    "https://github.com/BaryonOS/Autoference/commit/f6f4024dc214ba50c8594b564cbe13417bf23051",
+    "https://github.com/BaryonOS/Autoference/blob/f6f4024dc214ba50c8594b564cbe13417bf23051/native/core/src/supervision/linux_limits.rs",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48176883716",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48176883697",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48176883639",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48179729472",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48179729363",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48179729588"
+  ]
+}

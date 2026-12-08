@@ -1,0 +1,185 @@
+//! v6 measurement arithmetic for the bounded cold non-speculative path.
+//! Software observations only; never guard, context-allocation or quality proof.
+use super::{final_metrics, median, positive, valid_cold_request, METRICS};
+use super::v6_workload::{self, Cache, Counters, Phase, Request};
+use serde_json::{json, Value};
+use sha2::{Digest, Sha256};
+use std::fmt::Write as _;
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Refusal {
+    Counts,
+    Timing,
+    Phase,
+}
+
+/// Provider-reported durations and independently observed monotonic durations.
+/// Seconds are used for first meaningful SSE chunk and wall time, milliseconds
+/// for native evaluation. As in Python v6, TTFT is first content/token chunk,
+/// not a guarantee of the first physical accelerator token.
+#[derive(Clone, Copy, Debug)]
+pub struct Timing {
+    pub native_prompt_ms: f64,
+    pub native_generation_ms: f64,
+    pub first_chunk_seconds: f64,
+    pub wall_seconds: f64,
+}
+
+#[derive(Clone, Debug)]
+pub struct ColdSample {
+    request: Request,
+    record: Value,
+}
+
+/// Exactly Python's hashlib.sha256(json.dumps(token_ids).encode()) for bounded
+/// signed-32-bit-domain nonnegative IDs. Do not substitute compact canonical
+/// JSON (the v6 token digest deliberately retains comma-space separators).
+fn token_digest(ids: &[u32]) -> Option<String> {
+    if ids.is_empty() || ids.len() > 64 || ids.iter().any(|&v| v > i32::MAX as u32) {
+        return None;
+    }
+    let mut text = String::from("[");
+    for (i,id) in ids.iter().enumerate() {
+        if i != 0 { text.push_str(", "); }
+        write!(&mut text,"{id}").ok()?;
+    }
+    text.push(']');
+    let mut digest = String::with_capacity(64);
+    for byte in Sha256::digest(text.as_bytes()) {
+        write!(&mut digest, "{byte:02x}").ok()?;
+    }
+    Some(digest)
+}
+
+impl ColdSample {
+    /// Only a complete bounded cold request may be converted. Input counters
+    /// are trusted adapter observations, not renderer assertions. Legacy
+    /// normalization of missing optional native counters belongs to R03.1.
+    /// No raw IDs, token text, source path or user data retained in the record.
+    pub fn from_observation(
+        request: Request, counts: Counters, ids: &[u32], timing: Timing,
+    ) -> Result<Self,Refusal> {
+        if request.cache()!=Cache::Cold || !request.accepts_counts(counts)
+            || ids.len()!=request.generated_tokens() as usize
+        { return Err(Refusal::Counts); }
+        let digest=token_digest(ids).ok_or(Refusal::Counts)?;
+        if [timing.native_prompt_ms,timing.native_generation_ms,
+            timing.first_chunk_seconds,timing.wall_seconds].iter()
+            .any(|v|!v.is_finite()||*v<=0.0)
+            || timing.first_chunk_seconds>timing.wall_seconds
+        { return Err(Refusal::Timing); }
+        let prompt=u64::from(request.prompt_tokens());
+        let generated=u64::from(request.generated_tokens());
+        let prefill=prompt as f64*1000.0/timing.native_prompt_ms;
+        let gen=generated as f64*1000.0/timing.native_generation_ms;
+        if !prefill.is_finite()||prefill<=0.0||!gen.is_finite()||gen<=0.0 {
+            return Err(Refusal::Timing);
+        }
+        let record=json!({
+            "gen":gen,"prefill":prefill,"ttft":timing.first_chunk_seconds,
+            "wall":timing.wall_seconds,"prompt_tokens":prompt,
+            "cached_tokens":0,"total_prompt_tokens":prompt,
+            "generated_tokens":generated,"stream_token_count":ids.len(),
+            "token_ids_sha256":digest,"draft_n":0,"draft_n_accepted":0,
+            "acceptance_rate":null,
+            "timings":{"prompt_n":prompt,"predicted_n":generated,"cache_n":0,
+                "prompt_ms":timing.native_prompt_ms,"predicted_ms":timing.native_generation_ms}
+        });
+        if generated==64 && !valid_cold_request(&record,prompt) {
+            return Err(Refusal::Counts);
+        }
+        Ok(Self{request,record})
+    }
+
+    pub fn request(&self)->Request {self.request}
+    pub fn record(&self)->&Value {&self.record}
+}
+
+/// A measurement-only aggregate, not a complete engine row or qualification.
+/// Only the mandatory sequence is accepted here; independent fidelity and
+/// optional prefix measurements remain separately scoped. Reuse the existing
+/// v6 weighting implementation rather than creating a second objective.
+pub fn summarize(phase:Phase,samples:&[ColdSample])->Result<Value,Refusal> {
+    let required=v6_workload::required_requests(phase);
+    if samples.len()!=required.len() ||
+        samples.iter().zip(required.iter()).any(|(s,r)|s.request!=*r)
+    {return Err(Refusal::Phase);}
+    // The warm-up is validated but deliberately excluded from all objectives.
+    let screen:Vec<_>=samples.iter().skip(1).filter(|s|s.request.prompt_tokens()==512)
+        .map(|s|s.record.clone()).collect();
+    let long:Vec<_>=samples.iter().skip(1).filter(|s|s.request.prompt_tokens()!=512)
+        .map(|s|s.record.clone()).collect();
+    let mut metrics=serde_json::Map::new();
+    let mut spread=serde_json::Map::new();
+    for key in METRICS {
+        let values:Vec<_>=screen.iter().map(|s|positive(&s[key]))
+            .collect::<Option<_>>().ok_or(Refusal::Timing)?;
+        let lo=values.iter().copied().fold(f64::INFINITY,f64::min);
+        let hi=values.iter().copied().fold(f64::NEG_INFINITY,f64::max);
+        metrics.insert(key.into(),json!(median(values).ok_or(Refusal::Timing)?));
+        spread.insert(key.into(),json!([lo,hi]));
+    }
+    let mut result=json!({"screen":screen,"long":long,"metrics":metrics,"spread":spread});
+    if phase==Phase::Final {
+        let [gen,prefill,ttft,wall]=final_metrics(&result).ok_or(Refusal::Timing)?;
+        result["final_metrics"]=json!({"gen":gen,"prefill":prefill,"ttft":ttft,"wall":wall});
+    }
+    Ok(result)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn sample(request:Request,rate:f64)->ColdSample {
+        let p=u64::from(request.prompt_tokens());
+        let g=u64::from(request.generated_tokens());
+        ColdSample::from_observation(request,Counters{
+            evaluated_prompt:Some(p),cached_prompt:Some(0),generated:Some(g),
+            streamed:Some(g),truncated:Some(false),..Counters::default()
+        },&(0..g as u32).collect::<Vec<_>>(),Timing{
+            native_prompt_ms:p as f64*1000.0/rate,native_generation_ms:g as f64*1000.0/rate,
+            first_chunk_seconds:0.1,wall_seconds:1.0,
+        }).unwrap()
+    }
+    #[test]
+    fn exact_python_token_digest_and_rates() {
+        let s=sample(v6_workload::required_requests(Phase::Screen)[1],32.0);
+        assert_eq!(s.record()["token_ids_sha256"],"ccf91e2b960f51464b77d855d580f583fe4e1cf0472832315bad6d855cf732f6");
+        assert_eq!(s.record()["gen"].as_f64(),Some(32.0));
+        assert_eq!(s.record()["prefill"].as_f64(),Some(32.0));
+        assert!(valid_cold_request(s.record(),512));
+        assert_eq!(token_digest(&[0,7,i32::MAX as u32]).as_deref(),
+            Some("432d784c55df4483726092642f3817221bc49c8a758c0afe3fe39f45608c2787"));
+    }
+
+    #[test]
+    fn final_summary_requires_every_phase_and_excludes_warmup() {
+        let requests=v6_workload::required_requests(Phase::Final);
+        let samples:Vec<_>=requests.iter().copied().zip([1000.0,20.0,40.0,60.0,90.0])
+            .map(|(r,v)|sample(r,v)).collect();
+        let data=summarize(Phase::Final,&samples).unwrap();
+        assert_eq!(data["metrics"]["gen"].as_f64(),Some(30.0));
+        assert_eq!(data["spread"]["gen"],json!([20.0,40.0]));
+        let expected=(0.2*30.0_f64.ln()+0.3*60.0_f64.ln()+0.5*90.0_f64.ln()).exp();
+        assert!((data["final_metrics"]["gen"].as_f64().unwrap()-expected).abs()<1e-9);
+        assert!(summarize(Phase::Final,&samples[..4]).is_err());
+        assert!(summarize(Phase::Screen,&samples).is_err());
+        assert!(data.get("guard").is_none());
+    }
+
+    #[test]
+    fn refuses_missing_counters_warm_cache_and_nonfinite_timing() {
+        let r=v6_workload::required_requests(Phase::Screen)[1];
+        let counts=Counters{evaluated_prompt:Some(512),cached_prompt:Some(0),generated:Some(64),
+            streamed:Some(64),truncated:Some(false),..Counters::default()};
+        let ids=vec![0;64];
+        let timing=Timing{native_prompt_ms:1.0,native_generation_ms:1.0,
+            first_chunk_seconds:0.01,wall_seconds:0.1};
+        assert!(matches!(ColdSample::from_observation(r,Counters{cached_prompt:None,..counts},&ids,timing),Err(Refusal::Counts)));
+        assert!(matches!(ColdSample::from_observation(r,counts,&ids[..63],timing),Err(Refusal::Counts)));
+        assert!(matches!(ColdSample::from_observation(r,counts,&ids,Timing{native_prompt_ms:f64::NAN,..timing}),Err(Refusal::Timing)));
+        assert!(matches!(ColdSample::from_observation(r,counts,&ids,Timing{first_chunk_seconds:2.0,..timing}),Err(Refusal::Timing)));
+        let warm=v6_workload::optional_prefix(Phase::Final).unwrap()[2];
+        assert!(matches!(ColdSample::from_observation(warm,counts,&ids,timing),Err(Refusal::Counts)));
+    }
+}
