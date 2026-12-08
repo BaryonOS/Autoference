@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-08",
+  "task": "L01.1",
+  "source_commit": "cc9e6ff01f6b53c48110926dd71b23f2501d1484",
+  "status": "in_progress",
+  "summary": "Authored strict actual timed Workerd native consumer regression using independent test issue/expiry, public pin and original request. C #143 draft export matches agreed schema; #126 and #143 remain unmerged dependencies. No timed test execution claim; missing timed exports must fail when staging is configured. #126/#136 prior green exact-head CI followed by shared S/C inventory merge-group failure; no retry or bypass. No production authority or score acceptance.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/cc9e6ff01f6b53c48110926dd71b23f2501d1484/native/contracts/tests/collective_fixture_workerd.rs",
+    "https://github.com/BaryonOS/Autoference/pull/143",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48182614088",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48182780992",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48182811293"
+  ]
+}

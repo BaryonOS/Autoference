@@ -3,7 +3,7 @@
 //! confers neither freshness nor local execution or production authority.
 #![cfg(target_os = "linux")]
 use autoference_contracts::collective_fixture::{
-    check_fresh_fixture_recommendation, check_manifest_signature, FixtureFreshnessCheck,
+    check_fixture_wire, check_manifest_signature, FixtureFreshnessCheck,
     FixtureRecommendation, ManifestSignatureCheck, UnverifiedFixtureBundle,
 };
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
@@ -53,7 +53,7 @@ fn collective_fixture_workerd_authenticates_actual_bundle_and_binds_original_req
     assert!(bundle.matches_recommendation_for(&local, &rec));
     // The actual v1 publisher does not sign a validity interval. Even an
     // authentic, locally consistent response must abstain for freshness.
-    assert_eq!(check_fresh_fixture_recommendation(&bundle, pin, &local, &rec, Some(1000)),
+    assert_eq!(check_fixture_wire(&rec_bytes, &bundle_bytes, pin, &local, Some(1000)),
         FixtureFreshnessCheck::MissingSignedValidity);
 
     let unrelated = PKey::generate_ed25519().expect("unrelated fixture key");
@@ -94,4 +94,68 @@ fn collective_fixture_workerd_authenticates_actual_bundle_and_binds_original_req
     changed["manifest_id"] = json!(hash(envelope.as_bytes()));
     changed["envelope"] = json!(envelope);
     assert!(UnverifiedFixtureBundle::parse(&serde_json::to_vec(&changed).unwrap()).is_none());
+}
+
+
+#[test]
+fn collective_fixture_workerd_timed_wire_refuses_stale_and_untrusted_responses() {
+    // When staging CI supplies the base fixture prefix, require every timed
+    // export as well. A missing C-owned timed export is a test failure, not
+    // a silent skip or a substitute synthetic vector.
+    let Some(mut prefix) = std::env::var_os("AUTOFERENCE_FIXTURE_WIRE") else { return; };
+    prefix.push(".timed");
+    let rec_bytes = read_fixture(&prefix, "", 4096);
+    let bundle_bytes = read_fixture(&prefix, ".bundle.json", MAX_BUNDLE);
+    let pin_bytes = read_fixture(&prefix, ".spki", 59);
+    let request_bytes = read_fixture(&prefix, ".request.json", 4096);
+    let clock_bytes = read_fixture(&prefix, ".clock.json", 256);
+    let pin = std::str::from_utf8(&pin_bytes).expect("independent fixture public pin");
+    let local: [f64; 6] = serde_json::from_slice(&request_bytes).expect("original local request");
+    // This clock vector is produced separately by the local issuer harness
+    // before publication. Never derive expected boundary times from the bundle.
+    let clock: Value = serde_json::from_slice(&clock_bytes).expect("independent fixture clock");
+    assert_eq!(clock.as_object().expect("clock object").len(), 2);
+    let issued = clock["issued_at"].as_u64().expect("independent issue second");
+    let expiry = clock["expires_at"].as_u64().expect("independent expiry second");
+    assert!(issued > 0 && expiry > issued && expiry - issued <= 3600);
+    assert!(expiry <= 9_007_199_254_740_991);
+
+    use FixtureFreshnessCheck::*;
+    let check = |now| check_fixture_wire(&rec_bytes, &bundle_bytes, pin, &local, now);
+    assert_eq!(check(None), InvalidLocalTime);
+    assert_eq!(check(Some(issued - 1)), NotYetValid);
+    assert_eq!(check(Some(issued)), AuthenticatedConsistentWithinWindow);
+    assert_eq!(check(Some(expiry - 1)), AuthenticatedConsistentWithinWindow);
+    assert_eq!(check(Some(expiry)), Expired);
+
+    let wrong = URL_SAFE_NO_PAD.encode(
+        PKey::generate_ed25519().expect("unrelated fixture key").public_key_to_der().unwrap(),
+    );
+    assert_eq!(check_fixture_wire(&rec_bytes, &bundle_bytes, &wrong, &local, Some(issued)), Untrusted);
+    let mut different_query = local;
+    different_query[0] += 1.0;
+    assert_eq!(check_fixture_wire(&rec_bytes, &bundle_bytes, pin, &different_query, Some(issued)),
+        RequestOrPredictionMismatch);
+
+    let mut foreign: Value = serde_json::from_slice(&rec_bytes).expect("actual recommendation");
+    foreign["command"] = json!("disallowed");
+    assert_eq!(check_fixture_wire(&serde_json::to_vec(&foreign).unwrap(), &bundle_bytes,
+        pin, &local, Some(issued)), MalformedRecommendation);
+
+    // Change one signed time to another structurally admissible value and
+    // recompute the public outer digest; a fresh-looking interval must not
+    // authenticate. Keep the original signature and exact other JSON bytes.
+    let mut changed: Value = serde_json::from_slice(&bundle_bytes).expect("actual signed bundle");
+    let envelope = changed["envelope"].as_str().expect("signed envelope");
+    let (before, after) = if expiry - issued > 1 {
+        (format!("\"expires_at\":{expiry}"), format!("\"expires_at\":{}", expiry - 1))
+    } else {
+        (format!("\"issued_at\":{issued}"), format!("\"issued_at\":{}", issued - 1))
+    };
+    assert!(envelope.contains(&before));
+    let envelope = envelope.replacen(&before, &after, 1);
+    changed["manifest_id"] = json!(hash(envelope.as_bytes()));
+    changed["envelope"] = json!(envelope);
+    assert_eq!(check_fixture_wire(&rec_bytes, &serde_json::to_vec(&changed).unwrap(),
+        pin, &local, Some(issued)), Untrusted);
 }

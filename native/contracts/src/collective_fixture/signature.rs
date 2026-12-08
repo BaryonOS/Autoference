@@ -43,6 +43,8 @@ pub enum FixtureFreshnessCheck {
     NotYetValid,
     Expired,
     RequestOrPredictionMismatch,
+    MalformedRecommendation,
+    MalformedBundle,
 }
 
 /// Versioned v2 fixture semantics. The time must originate in an independently
@@ -75,6 +77,29 @@ pub fn check_fresh_fixture_recommendation(
         return RequestOrPredictionMismatch;
     }
     AuthenticatedConsistentWithinWindow
+}
+
+/// Single fail-closed entry point for locally supplied closed-fixture bytes.
+/// Both existing bounded parsers must succeed before authentication and time
+/// checks. The pin, original request and reliable current time are independent
+/// local inputs; neither response controls them. No I/O, network, storage,
+/// execution authority or production trust is introduced here.
+pub fn check_fixture_wire(
+    recommendation_wire: &[u8],
+    bundle_wire: &[u8],
+    independently_pinned_spki: &str,
+    local_request: &[f64; 6],
+    trusted_local_now: Option<u64>,
+) -> FixtureFreshnessCheck {
+    let Some(recommendation) = FixtureRecommendation::parse(recommendation_wire) else {
+        return FixtureFreshnessCheck::MalformedRecommendation;
+    };
+    let Some(bundle) = UnverifiedFixtureBundle::parse(bundle_wire) else {
+        return FixtureFreshnessCheck::MalformedBundle;
+    };
+    check_fresh_fixture_recommendation(
+        &bundle, independently_pinned_spki, local_request, &recommendation, trusted_local_now,
+    )
 }
 
 #[cfg(target_os = "linux")]

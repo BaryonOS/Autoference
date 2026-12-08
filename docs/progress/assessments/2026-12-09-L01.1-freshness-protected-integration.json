@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-09",
+  "task": "L01.1",
+  "source_commit": "7bc2a0f1a16b01d21d656ce72a4c3899c7f8a029",
+  "status": "in_progress",
+  "summary": "Native signed freshness #126 actually merged after regenerated protected merge-group software/native/CodeQL succeeded; prior shared inventory failure preserved. #142 combined draft exact head e16bc3bc11a9ae1922f7d4f119910a34bc8da3cf passed actual legacy and timed Workerd tests plus eleven native unit tests; C issuer still separate integration dependency. No full L01.1 acceptance or production trust.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/126",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48182614088",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48183718625",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48183718695",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48183718874",
+    "https://github.com/BaryonOS/Autoference/pull/142",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48184821319"
+  ]
+}

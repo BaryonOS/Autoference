@@ -426,7 +426,7 @@ mod tests {
     #[cfg(target_os = "linux")]
     #[test]
     fn signed_fixture_validity_refuses_stale_future_legacy_wrong_key_and_tamper() {
-        use super::super::{check_fresh_fixture_recommendation, FixtureFreshnessCheck::*};
+        use super::super::{check_fixture_wire, check_fresh_fixture_recommendation, FixtureFreshnessCheck::*};
         use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
         use openssl::{pkey::PKey, sign::Signer};
 
@@ -467,6 +467,34 @@ mod tests {
         let wrong = URL_SAFE_NO_PAD.encode(PKey::generate_ed25519().unwrap().public_key_to_der().unwrap());
         assert_eq!(check_fresh_fixture_recommendation(&bundle, &wrong, &local, &rec, Some(120)), Untrusted);
         assert_eq!(check_fresh_fixture_recommendation(&bundle, &pin, &[2.0; 6], &rec, Some(120)), RequestOrPredictionMismatch);
+
+
+        // The raw client entry point is the same parser/authentication/time
+        // path, not a bypass based on manually constructed Rust values.
+        let rec_wire = json!({
+            "schema":SCHEMA, "source":"generated_fixture", "production_eligible":false,
+            "manifest":rec.manifest, "artifact":rec.artifact, "configuration":local,
+            "prediction":rec.prediction, "lower":rec.lower, "upper":rec.upper,
+            "distance":rec.distance, "requires_local_authorization":true
+        });
+        let rec_bytes = serde_json::to_vec(&rec_wire).unwrap();
+        let bundle_bytes = serde_json::to_vec(&raw).unwrap();
+        assert_eq!(check_fixture_wire(&rec_bytes, &bundle_bytes, &pin, &local, Some(120)),
+            AuthenticatedConsistentWithinWindow);
+        assert_eq!(check_fixture_wire(&rec_bytes, &bundle_bytes, &pin, &local, Some(160)), Expired);
+        assert_eq!(check_fixture_wire(&rec_bytes, &bundle_bytes, &wrong, &local, Some(120)), Untrusted);
+        assert_eq!(check_fixture_wire(&rec_bytes, &bundle_bytes, &pin, &local, None), InvalidLocalTime);
+        assert_eq!(check_fixture_wire(&rec_bytes, &bundle_bytes, &pin, &[2.0; 6], Some(120)),
+            RequestOrPredictionMismatch);
+        assert_eq!(check_fixture_wire(&rec_bytes, b"{}", &pin, &local, Some(120)), MalformedBundle);
+        assert_eq!(check_fixture_wire(&rec_bytes, &vec![b' '; WIRE_BYTES + 1], &pin, &local, Some(120)),
+            MalformedBundle);
+        assert_eq!(check_fixture_wire(&vec![b' '; 4097], &bundle_bytes, &pin, &local, Some(120)),
+            MalformedRecommendation);
+        let mut executable = rec_wire;
+        executable["command"] = json!("disallowed");
+        assert_eq!(check_fixture_wire(&serde_json::to_vec(&executable).unwrap(), &bundle_bytes,
+            &pin, &local, Some(120)), MalformedRecommendation);
 
         let mut changed = raw;
         let envelope = changed["envelope"].as_str().unwrap()
