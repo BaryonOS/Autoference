@@ -22,6 +22,8 @@ pub struct GpuHint {
     pub used_dedicated_memory_bytes: Option<u64>,
 }
 
+pub mod accelerator;
+
 #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
 fn label(text: &str) -> Option<String> {
     let value: String = text.trim().chars().filter(|c| !c.is_control()).take(160).collect();

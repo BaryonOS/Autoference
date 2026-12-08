@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-08",
+  "task": "F04.2",
+  "source_commit": "84a16e7fc3a5ada14546d15ae71f579dada076e8",
+  "status": "in_progress",
+  "summary": "Source inspection confirmed packaging filter drift and collective dependency/test-trigger gaps. Implement aligned policy and YAML-derived consistency tests, recursive manifest glob and rename regressions on the F04.2 branch. Base main verification succeeded; new-head software tests, review and protected merge-group evidence remain pending. No changes to the acceptance score.",
+  "evidence": [
+    "tools/auto_queue.py",
+    "tests/test_auto_queue_policy.py",
+    "docs/development/automatic-merge-queue.md",
+    "docs/development/foundation-handover.md"
+  ]
+}

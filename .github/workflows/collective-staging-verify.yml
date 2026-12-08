@@ -4,17 +4,21 @@ on:
     branches: [main]
     paths:
       - 'collective/cloudflare/**'
+      - 'collective/learning/**'
       - 'tests/test_cloudflare_staging.py'
-      - 'collective/learning/closed_executor.py'
-      - 'native/contracts/src/collective_fixture.rs'
+      - 'native/contracts/**'
+      - 'native/Cargo.toml'
+      - 'native/Cargo.lock'
       - '.github/workflows/collective-staging-verify.yml'
   push:
     branches: [main]
     paths:
       - 'collective/cloudflare/**'
+      - 'collective/learning/**'
       - 'tests/test_cloudflare_staging.py'
-      - 'collective/learning/closed_executor.py'
-      - 'native/contracts/src/collective_fixture.rs'
+      - 'native/contracts/**'
+      - 'native/Cargo.toml'
+      - 'native/Cargo.lock'
       - '.github/workflows/collective-staging-verify.yml'
   workflow_dispatch:
 permissions:
