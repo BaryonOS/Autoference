@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-09",
+  "task": "R02.2",
+  "source_commit": "10ab168f434d8a956a2e33e373e242c336dc46c5",
+  "status": "in_progress",
+  "summary": "After H03.1 #138 protected integration at c4b730d3ab1307b5c043a23516574f40f814b19c, ordinary non-force main merge updates #155 to consume H ResourceSnapshot.swap_traffic (Timed<SwapTraffic>) directly. Remove temporary separate R argument, preserve original H timestamp and cumulative counter bytes; existing CPU safety and H capacity arithmetic unchanged. Six fixture regressions updated for actual merged interface. Exact-head tests pending; no actual resource acquisition, verified topology, scope ownership/enforcement, physical workload or production authority. No score change.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/138",
+    "https://github.com/BaryonOS/Autoference/commit/c4b730d3ab1307b5c043a23516574f40f814b19c",
+    "https://github.com/BaryonOS/Autoference/blob/10ab168f434d8a956a2e33e373e242c336dc46c5/native/core/src/supervision/linux_limits/host_resources.rs",
+    "https://github.com/BaryonOS/Autoference/blob/10ab168f434d8a956a2e33e373e242c336dc46c5/docs/architecture/essential-timed-host-resource-bridge.md"
+  ]
+}

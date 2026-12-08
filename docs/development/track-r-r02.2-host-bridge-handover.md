@@ -11,3 +11,5 @@ Source implementation commit: 4d34a7ee663e8d941c99fda4627e890914e6baac; append-o
 ## H03.1 merged swap integration
 
 #138 merged at c4b730d3ab1307b5c043a23516574f40f814b19c, present on reconciled main f411710026dcd5998e5678eb12554c28d7bc9e81. Consume H's actual Timed<SwapTraffic> field directly, remove temporary separate swap parameter, retain original observation timestamp and existing R counter policy. The original source assessment remains append-only. Fresh exact-head CI required; no claim of actual resource acquisition or full H03.1/R02.2 acceptance.
+
+Updated integration source: 10ab168f434d8a956a2e33e373e242c336dc46c5; append-only assessment docs/progress/assessments/2026-12-09-R02.2-merged-h-swap-bridge.json. No current-head CI or queue admission verified yet.
