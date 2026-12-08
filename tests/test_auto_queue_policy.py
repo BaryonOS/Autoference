@@ -64,6 +64,21 @@ class WorkflowPolicyTests(unittest.TestCase):
                               workflow["on"]["merge_group"]["types"])
                 self.assertEqual(job_names(workflow), required_jobs)
 
+    def test_codeql_retains_all_authored_language_contexts(self):
+        workflow = load_workflow("codeql.yml")
+        required = {"actions", "python", "rust", "javascript-typescript"}
+        analysis = workflow["jobs"]["analyze"]
+        self.assertEqual(set(analysis["strategy"]["matrix"]["language"]), required)
+        self.assertEqual(q.REQUIRED["codeql.yml"],
+                         {f"analyze ({language})" for language in required})
+        init, analyze = [step for step in analysis["steps"]
+                         if step.get("uses", "").startswith("github/codeql-action/")]
+        self.assertEqual(init["with"]["build-mode"], "none")
+        self.assertEqual(init["with"]["languages"], "${{ matrix.language }}")
+        self.assertEqual(init["uses"].split("@")[1], analyze["uses"].split("@")[1])
+        self.assertEqual(workflow["permissions"],
+                         {"contents": "read", "security-events": "write"})
+
     def test_controller_matches_conditional_workflows(self):
         for filename, (patterns, required_jobs) in q.OPTIONAL.items():
             with self.subTest(workflow=filename):
