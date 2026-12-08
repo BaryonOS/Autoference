@@ -45,11 +45,11 @@ pub enum StageError {
     Io,
 }
 
-fn lower_hex(value: &str, len: usize) -> bool {
+pub(crate) fn lower_hex(value: &str, len: usize) -> bool {
     value.len() == len && value.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
 
-fn safe_filename(name: &str) -> bool {
+pub(crate) fn safe_filename(name: &str) -> bool {
     let Some(stem) = name.strip_suffix(".gguf") else { return false; };
     if stem.is_empty() || name.len() > 200 || !stem.as_bytes()[0].is_ascii_alphanumeric()
         || !stem.as_bytes()[stem.len()-1].is_ascii_alphanumeric()

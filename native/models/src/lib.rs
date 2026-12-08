@@ -3,6 +3,7 @@
 use serde_json::{json, Value};
 
 pub mod model_staging;
+pub mod hub_artifacts;
 
 const MAX_MODELS: usize = 256;
 const MAX_BODY: usize = 2 * 1024 * 1024;
