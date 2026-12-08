@@ -1,0 +1,454 @@
+//! R04.1: one local owned-task controller, not an OS scheduler.
+//! Pure in-memory lifecycle and conflict handling. The trusted native owner
+//! must independently obtain fresh admission and enforce cleanup; neither a
+//! reservation nor a UI status grants process/resource authority.
+use crate::ResourceAdmission;
+use std::sync::{Arc, Mutex, MutexGuard};
+
+const MAX_PROGRESS_UNITS: u32 = 1_000_000;
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct JobId(u64);
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum JobKind {
+    LocalInference,
+    InferenceBenchmark,
+    GeneratedExperiment,
+}
+
+impl JobKind {
+    fn background(self) -> bool {
+        self != Self::LocalInference
+    }
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum DrainReason {
+    Cancel,
+    Pause,
+    Complete,
+    Fault,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Outcome {
+    Cancelled,
+    Refused,
+    Completed,
+    Failed,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum JobPhase {
+    AwaitingAdmission,
+    Starting,
+    Running,
+    Draining(DrainReason),
+    Paused,
+    Terminal(Outcome),
+    RecoveryRequired,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct JobSnapshot {
+    pub id: JobId,
+    pub kind: JobKind,
+    pub phase: JobPhase,
+    pub completed_units: u32,
+    pub planned_units: u32,
+}
+
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct ControllerSnapshot {
+    pub active: Option<JobSnapshot>,
+    pub paused: Option<JobSnapshot>,
+    pub last_terminal: Option<JobSnapshot>,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ControllerError {
+    Poisoned,
+    InvalidProgress,
+    IdExhausted,
+    Busy,
+    BackgroundBusyCanPause,
+    PausedJobExists,
+    RecoveryRequired,
+    StaleJob,
+    InvalidTransition,
+    UnsupportedPause,
+}
+
+/// An in-process backend correlation handle, not a guard or admission
+/// capability. No public constructor or serialized token. The Arc allocation
+/// prevents delayed events from another controller or prior attempt matching
+/// a reused numerical UI ID. Never persist or send it to the renderer.
+#[derive(Clone)]
+pub struct BackendTicket {
+    id: JobId,
+    identity: Arc<()>,
+}
+
+impl BackendTicket {
+    pub fn id(&self) -> JobId {
+        self.id
+    }
+}
+
+/// Only a trusted native backend observing the actual admission/owned
+/// workload may report these events. This contract does not authenticate
+/// evidence or independently establish it.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum BackendEvent {
+    Admission(ResourceAdmission),
+    RunningObserved,
+    Progress(u32),
+    WorkComplete,
+    Fault,
+    CleanupObserved { confirmed: bool },
+    OwnershipLost,
+}
+
+struct Active {
+    snapshot: JobSnapshot,
+    identity: Arc<()>,
+}
+
+#[derive(Default)]
+struct State {
+    next_id: u64,
+    active: Option<Active>,
+    paused: Option<JobSnapshot>,
+    last_terminal: Option<JobSnapshot>,
+}
+
+impl State {
+    fn allocate(&mut self, kind: JobKind, planned_units: u32) -> Result<BackendTicket, ControllerError> {
+        if planned_units == 0 || planned_units > MAX_PROGRESS_UNITS {
+            return Err(ControllerError::InvalidProgress);
+        }
+        let next = self.next_id.checked_add(1).ok_or(ControllerError::IdExhausted)?;
+        let identity = Arc::new(());
+        let id = JobId(next);
+        self.next_id = next;
+        self.active = Some(Active {
+            snapshot: JobSnapshot {
+                id, kind, phase: JobPhase::AwaitingAdmission, completed_units: 0, planned_units,
+            },
+            identity: Arc::clone(&identity),
+        });
+        Ok(BackendTicket { id, identity })
+    }
+
+    fn release(&mut self, phase: JobPhase) {
+        let mut snapshot = self.active.take().expect("active entry under controller lock").snapshot;
+        snapshot.phase = phase;
+        if phase == JobPhase::Paused {
+            self.paused = Some(snapshot);
+        } else {
+            self.last_terminal = Some(snapshot);
+        }
+    }
+
+    fn check_idle(&self, requested: JobKind) -> Result<(), ControllerError> {
+        if let Some(active) = &self.active {
+            if active.snapshot.phase == JobPhase::RecoveryRequired {
+                return Err(ControllerError::RecoveryRequired);
+            }
+            if requested == JobKind::LocalInference && active.snapshot.kind.background()
+                && self.paused.is_none()
+                && matches!(active.snapshot.phase, JobPhase::AwaitingAdmission | JobPhase::Starting | JobPhase::Running)
+            {
+                return Err(ControllerError::BackgroundBusyCanPause);
+            }
+            return Err(ControllerError::Busy);
+        }
+        Ok(())
+    }
+}
+
+/// Share this controller instance between trusted native tasks and successive
+/// UI sessions. No worker/thread creation, task queue, autonomous preemption,
+/// OS-wide monitoring, disk persistence or implicit resume.
+#[derive(Default)]
+pub struct TaskController {
+    state: Mutex<State>,
+}
+
+impl TaskController {
+    fn lock(&self) -> Result<MutexGuard<'_, State>, ControllerError> {
+        self.state.lock().map_err(|_| ControllerError::Poisoned)
+    }
+
+    pub fn snapshot(&self) -> Result<ControllerSnapshot, ControllerError> {
+        let state = self.lock()?;
+        Ok(ControllerSnapshot {
+            active: state.active.as_ref().map(|a| a.snapshot),
+            paused: state.paused,
+            last_terminal: state.last_terminal,
+        })
+    }
+
+    /// Reserve one local slot, initially awaiting separate fresh admission.
+    /// A foreground request may suggest a user-directed background pause,
+    /// never automatically preempt, queue, start or allocate OS resources.
+    pub fn reserve(&self, kind: JobKind, planned_units: u32) -> Result<BackendTicket, ControllerError> {
+        let mut state = self.lock()?;
+        state.check_idle(kind)?;
+        if state.paused.is_some() && kind.background() {
+            return Err(ControllerError::PausedJobExists);
+        }
+        state.allocate(kind, planned_units)
+    }
+
+    /// Explicit new attempt after a clean pause. Old tickets and progress
+    /// cannot authorize reuse of a previous workload or admission decision.
+    pub fn resume(&self, id: JobId) -> Result<BackendTicket, ControllerError> {
+        let mut state = self.lock()?;
+        state.check_idle(JobKind::InferenceBenchmark)?;
+        let paused = state.paused.filter(|s| s.id == id).ok_or(ControllerError::StaleJob)?;
+        let ticket = state.allocate(paused.kind, paused.planned_units)?;
+        state.paused = None;
+        Ok(ticket)
+    }
+
+    /// Idempotent cancellation of this exact current/parked/last terminal job.
+    /// Cancellation of a started workload does not release the active slot
+    /// until independent cleanup is actually confirmed.
+    pub fn cancel(&self, id: JobId) -> Result<(), ControllerError> {
+        let mut state = self.lock()?;
+        if let Some(active) = state.active.as_mut().filter(|a| a.snapshot.id == id) {
+            match active.snapshot.phase {
+                JobPhase::AwaitingAdmission => state.release(JobPhase::Terminal(Outcome::Cancelled)),
+                JobPhase::Starting | JobPhase::Running | JobPhase::Draining(DrainReason::Pause | DrainReason::Complete) => {
+                    active.snapshot.phase = JobPhase::Draining(DrainReason::Cancel);
+                }
+                JobPhase::Draining(DrainReason::Cancel | DrainReason::Fault) => {}
+                JobPhase::RecoveryRequired => return Err(ControllerError::RecoveryRequired),
+                _ => return Err(ControllerError::InvalidTransition),
+            }
+            return Ok(());
+        }
+        if state.paused.is_some_and(|s| s.id == id) {
+            let mut snapshot = state.paused.take().unwrap();
+            snapshot.phase = JobPhase::Terminal(Outcome::Cancelled);
+            state.last_terminal = Some(snapshot);
+            return Ok(());
+        }
+        if state.last_terminal.is_some_and(|s| s.id == id) {
+            return Ok(());
+        }
+        Err(ControllerError::StaleJob)
+    }
+
+    /// Pause means controlled stop and cleanup, not suspending a process
+    /// while holding scarce resources. Only background jobs may be parked.
+    pub fn pause(&self, id: JobId) -> Result<(), ControllerError> {
+        let mut state = self.lock()?;
+        if state.paused.is_some_and(|s| s.id == id) {
+            return Ok(());
+        }
+        if state.paused.is_some() {
+            return Err(ControllerError::PausedJobExists);
+        }
+        let active = state.active.as_mut().filter(|a| a.snapshot.id == id).ok_or(ControllerError::StaleJob)?;
+        if !active.snapshot.kind.background() {
+            return Err(ControllerError::UnsupportedPause);
+        }
+        match active.snapshot.phase {
+            JobPhase::AwaitingAdmission => state.release(JobPhase::Paused),
+            JobPhase::Starting | JobPhase::Running => active.snapshot.phase = JobPhase::Draining(DrainReason::Pause),
+            JobPhase::Draining(DrainReason::Pause) => {}
+            JobPhase::RecoveryRequired => return Err(ControllerError::RecoveryRequired),
+            _ => return Err(ControllerError::InvalidTransition),
+        }
+        Ok(())
+    }
+
+    pub fn report(&self, ticket: &BackendTicket, event: BackendEvent) -> Result<(), ControllerError> {
+        let mut state = self.lock()?;
+        let active = state.active.as_mut().filter(|a| {
+            a.snapshot.id == ticket.id && Arc::ptr_eq(&a.identity, &ticket.identity)
+        }).ok_or(ControllerError::StaleJob)?;
+        let phase = active.snapshot.phase;
+        if phase == JobPhase::RecoveryRequired {
+            return Err(ControllerError::RecoveryRequired);
+        }
+        match (phase, event) {
+            (JobPhase::AwaitingAdmission, BackendEvent::Admission(ResourceAdmission::Admitted)) => {
+                active.snapshot.phase = JobPhase::Starting;
+            }
+            (JobPhase::AwaitingAdmission, BackendEvent::Admission(ResourceAdmission::Unknown | ResourceAdmission::Rejected)) => {
+                state.release(JobPhase::Terminal(Outcome::Refused));
+            }
+            (JobPhase::Starting, BackendEvent::RunningObserved) => {
+                active.snapshot.phase = JobPhase::Running;
+            }
+            (JobPhase::Running, BackendEvent::Progress(units)) => {
+                if units < active.snapshot.completed_units || units > active.snapshot.planned_units {
+                    return Err(ControllerError::InvalidProgress);
+                }
+                active.snapshot.completed_units = units;
+            }
+            (JobPhase::Running, BackendEvent::WorkComplete) => {
+                active.snapshot.phase = JobPhase::Draining(DrainReason::Complete);
+            }
+            (JobPhase::Starting | JobPhase::Running | JobPhase::Draining(_), BackendEvent::Fault) => {
+                active.snapshot.phase = JobPhase::Draining(DrainReason::Fault);
+            }
+            (JobPhase::Draining(reason), BackendEvent::CleanupObserved { confirmed: true }) => {
+                let terminal = match reason {
+                    DrainReason::Cancel => JobPhase::Terminal(Outcome::Cancelled),
+                    DrainReason::Pause => JobPhase::Paused,
+                    DrainReason::Complete => JobPhase::Terminal(Outcome::Completed),
+                    DrainReason::Fault => JobPhase::Terminal(Outcome::Failed),
+                };
+                state.release(terminal);
+            }
+            (_, BackendEvent::CleanupObserved { confirmed: false } | BackendEvent::OwnershipLost) => {
+                active.snapshot.phase = JobPhase::RecoveryRequired;
+            }
+            _ => return Err(ControllerError::InvalidTransition),
+        }
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::Barrier;
+    use std::thread;
+
+    fn start(controller: &TaskController, kind: JobKind) -> BackendTicket {
+        let ticket = controller.reserve(kind, 10).unwrap();
+        controller.report(&ticket, BackendEvent::Admission(ResourceAdmission::Admitted)).unwrap();
+        controller.report(&ticket, BackendEvent::RunningObserved).unwrap();
+        ticket
+    }
+
+    #[test]
+    fn concurrent_reservations_cannot_overlap() {
+        let controller = Arc::new(TaskController::default());
+        let barrier = Arc::new(Barrier::new(3));
+        let workers: Vec<_> = [JobKind::InferenceBenchmark, JobKind::GeneratedExperiment]
+            .into_iter().map(|kind| {
+                let c = Arc::clone(&controller);
+                let b = Arc::clone(&barrier);
+                thread::spawn(move || {
+                    b.wait();
+                    c.reserve(kind, 10).is_ok()
+                })
+            }).collect();
+        barrier.wait();
+        let outcomes: Vec<_> = workers.into_iter().map(|w| w.join().unwrap()).collect();
+        assert_eq!(outcomes.iter().filter(|&&won| won).count(), 1);
+        assert_eq!(controller.snapshot().unwrap().active.unwrap().phase, JobPhase::AwaitingAdmission);
+    }
+
+    #[test]
+    fn ui_restart_reads_backend_state_and_cancel_is_idempotent() {
+        let controller = Arc::new(TaskController::default());
+        let first_view = Arc::clone(&controller);
+        let ticket = start(&controller, JobKind::LocalInference);
+        controller.report(&ticket, BackendEvent::Progress(3)).unwrap();
+        drop(first_view);
+        let second_view = Arc::clone(&controller);
+        assert_eq!(second_view.snapshot().unwrap().active.unwrap().completed_units, 3);
+        second_view.cancel(ticket.id()).unwrap();
+        second_view.cancel(ticket.id()).unwrap();
+        assert_eq!(controller.snapshot().unwrap().active.unwrap().phase, JobPhase::Draining(DrainReason::Cancel));
+        assert!(matches!(controller.reserve(JobKind::InferenceBenchmark, 10), Err(ControllerError::Busy)));
+        controller.report(&ticket, BackendEvent::CleanupObserved { confirmed: true }).unwrap();
+        second_view.cancel(ticket.id()).unwrap();
+        assert_eq!(controller.snapshot().unwrap().last_terminal.unwrap().phase, JobPhase::Terminal(Outcome::Cancelled));
+    }
+
+    #[test]
+    fn foreground_pause_waits_for_cleanup_and_resume_requires_new_admission() {
+        let controller = TaskController::default();
+        let old = start(&controller, JobKind::InferenceBenchmark);
+        controller.report(&old, BackendEvent::Progress(4)).unwrap();
+        assert!(matches!(controller.reserve(JobKind::LocalInference, 10), Err(ControllerError::BackgroundBusyCanPause)));
+        controller.pause(old.id()).unwrap();
+        controller.pause(old.id()).unwrap();
+        assert!(matches!(controller.reserve(JobKind::LocalInference, 10), Err(ControllerError::Busy)));
+        controller.report(&old, BackendEvent::CleanupObserved { confirmed: true }).unwrap();
+        assert_eq!(controller.snapshot().unwrap().paused.unwrap().completed_units, 4);
+        let foreground = start(&controller, JobKind::LocalInference);
+        assert_eq!(controller.pause(foreground.id()), Err(ControllerError::PausedJobExists));
+        assert!(matches!(controller.resume(old.id()), Err(ControllerError::Busy)));
+        controller.report(&foreground, BackendEvent::WorkComplete).unwrap();
+        controller.report(&foreground, BackendEvent::CleanupObserved { confirmed: true }).unwrap();
+        let resumed = controller.resume(old.id()).unwrap();
+        assert_ne!(resumed.id(), old.id());
+        let active = controller.snapshot().unwrap().active.unwrap();
+        assert_eq!(active.phase, JobPhase::AwaitingAdmission);
+        assert_eq!(active.completed_units, 0);
+        assert_eq!(controller.report(&old, BackendEvent::RunningObserved), Err(ControllerError::StaleJob));
+        assert_eq!(controller.report(&resumed, BackendEvent::RunningObserved), Err(ControllerError::InvalidTransition));
+    }
+
+    #[test]
+    fn stale_or_foreign_tickets_and_invalid_progress_do_not_change_state() {
+        let first = TaskController::default();
+        let second = TaskController::default();
+        let a = start(&first, JobKind::LocalInference);
+        let b = start(&second, JobKind::LocalInference);
+        assert_eq!(a.id(), b.id());
+        assert_eq!(first.report(&b, BackendEvent::Fault), Err(ControllerError::StaleJob));
+        assert_eq!(first.pause(a.id()), Err(ControllerError::UnsupportedPause));
+        first.report(&a, BackendEvent::Progress(4)).unwrap();
+        for bad in [3, 11] {
+            assert_eq!(first.report(&a, BackendEvent::Progress(bad)), Err(ControllerError::InvalidProgress));
+        }
+        assert_eq!(first.snapshot().unwrap().active.unwrap().completed_units, 4);
+        assert_eq!(first.report(&a, BackendEvent::CleanupObserved { confirmed: true }), Err(ControllerError::InvalidTransition));
+    }
+
+    #[test]
+    fn cancellation_before_admission_and_late_completion_fail_closed() {
+        let controller = TaskController::default();
+        let pending = controller.reserve(JobKind::LocalInference, 1).unwrap();
+        controller.cancel(pending.id()).unwrap();
+        assert_eq!(controller.report(&pending, BackendEvent::Admission(ResourceAdmission::Admitted)), Err(ControllerError::StaleJob));
+        let running = start(&controller, JobKind::LocalInference);
+        controller.report(&running, BackendEvent::WorkComplete).unwrap();
+        controller.cancel(running.id()).unwrap();
+        controller.report(&running, BackendEvent::CleanupObserved { confirmed: true }).unwrap();
+        assert_eq!(controller.snapshot().unwrap().last_terminal.unwrap().phase, JobPhase::Terminal(Outcome::Cancelled));
+        for decision in [ResourceAdmission::Unknown, ResourceAdmission::Rejected] {
+            let ticket = controller.reserve(JobKind::LocalInference, 1).unwrap();
+            controller.report(&ticket, BackendEvent::Admission(decision)).unwrap();
+            assert_eq!(controller.snapshot().unwrap().last_terminal.unwrap().phase, JobPhase::Terminal(Outcome::Refused));
+        }
+    }
+
+    #[test]
+    fn unverified_cleanup_or_ownership_loss_blocks_all_new_work() {
+        for failure in [BackendEvent::CleanupObserved { confirmed: false }, BackendEvent::OwnershipLost] {
+            let controller = TaskController::default();
+            let ticket = start(&controller, JobKind::GeneratedExperiment);
+            controller.cancel(ticket.id()).unwrap();
+            controller.report(&ticket, failure).unwrap();
+            assert_eq!(controller.snapshot().unwrap().active.unwrap().phase, JobPhase::RecoveryRequired);
+            assert!(matches!(controller.reserve(JobKind::LocalInference, 1), Err(ControllerError::RecoveryRequired)));
+            assert_eq!(controller.cancel(ticket.id()), Err(ControllerError::RecoveryRequired));
+            assert_eq!(controller.report(&ticket, BackendEvent::CleanupObserved { confirmed: true }), Err(ControllerError::RecoveryRequired));
+        }
+    }
+
+    #[test]
+    fn fault_during_cleanup_cannot_be_relabelled_success_or_pause() {
+        let controller = TaskController::default();
+        let ticket = start(&controller, JobKind::GeneratedExperiment);
+        controller.pause(ticket.id()).unwrap();
+        controller.report(&ticket, BackendEvent::Fault).unwrap();
+        controller.cancel(ticket.id()).unwrap();
+        controller.report(&ticket, BackendEvent::CleanupObserved { confirmed: true }).unwrap();
+        let view = controller.snapshot().unwrap();
+        assert!(view.active.is_none() && view.paused.is_none());
+        assert_eq!(view.last_terminal.unwrap().phase, JobPhase::Terminal(Outcome::Failed));
+    }
+}
