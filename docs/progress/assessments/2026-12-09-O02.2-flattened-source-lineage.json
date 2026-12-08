@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-09",
+  "task": "O02.2",
+  "source_commit": "d8f5b52f58646666a5c6172ce7e483901737b7a1",
+  "status": "in_progress",
+  "summary": "Protected integration of #130 verified: four exact-head workflows, four named tests and rebuilt merge-group workflows all passed, source blobs match main. Initial combined group privacy inventory failure remains recorded. Follow-up resolves only selected run's bounded flattened source signatures, identity and exact IDs, preserves original accepted lineage and abstains from hypotheses when inherited attempt history is incomplete. Two tests authored, fresh CI pending. No full task, hybrid/campaign, physical, production or score claim.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/130",
+    "https://github.com/BaryonOS/Autoference/commit/d8f5b52f58646666a5c6172ce7e483901737b7a1",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48181551730",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48183180996",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48183736667",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48183736623",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48183736653",
+    "native/contracts/src/historical_learning/compatible.rs",
+    "native/storage/src/historical_learning/selected.rs"
+  ]
+}
