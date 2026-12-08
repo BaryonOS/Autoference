@@ -1,5 +1,5 @@
 import {SCHEMA,MODEL_SPEC,LIMITS,need,canonical,bytes,sha,isDigest} from "./contracts.mjs";
-import {verifyBundle} from "./signature.mjs";
+import {verifyBundle,TIMED_MANIFEST_SCHEMA,MAX_FIXTURE_VALIDITY_SECONDS,manifestCurrent} from "./signature.mjs";
 
 // Archive is an R2-compatible port. Conditional creation prevents overwrites.
 export async function putImmutable(archive,key,body,limit=LIMITS.artifactBytes) {
@@ -35,8 +35,12 @@ export function promotion(candidate,old) {
     candidate.fallback_mae<old.fallback_mae-1e-6;
 }
 export class Orchestrator {
-  constructor(ledger,archive,executor,evaluator,publisher) {
+  constructor(ledger,archive,executor,evaluator,publisher,fixtureValiditySeconds=null) {
+    // Opt-in closed test issuer; the read-only Workerd adapter has no signing key.
+    need(fixtureValiditySeconds===null||(Number.isSafeInteger(fixtureValiditySeconds)
+      &&fixtureValiditySeconds>0&&fixtureValiditySeconds<=MAX_FIXTURE_VALIDITY_SECONDS),"invalid_fixture_validity");
     this.ledger=ledger;this.archive=archive;this.executor=executor;this.evaluator=evaluator;this.publisher=publisher;
+    this.fixtureValiditySeconds=fixtureValiditySeconds;
   }
   async train(clock){
     const l=this.ledger;
@@ -77,11 +81,19 @@ export class Orchestrator {
       const manifest={schema:SCHEMA,spec:MODEL_SPEC,source:"generated_fixture",production_eligible:false,
         dataset:job.dataset,artifact:job.artifact,holdout:snapshot.holdout,evaluation:report,previous:old.manifest,
         requires_local_authorization:true};
+      if(this.fixtureValiditySeconds!==null){
+        const issued=clock();
+        Object.assign(manifest,{schema:TIMED_MANIFEST_SCHEMA,issued_at:issued,
+          expires_at:issued+this.fixtureValiditySeconds});
+        need(manifestCurrent(manifest,issued),"invalid_fixture_validity");
+      }
       const content=canonical(manifest),signature=await this.publisher.sign(content);
       need(await this.publisher.verify(content,signature),"signature_failure",503);
       const envelope=canonical({manifest,signature}),id=await sha(envelope);
       await putImmutable(this.archive,"manifests/"+id,envelope);
       await this.verifyManifest(id);
+      if(manifest.schema===TIMED_MANIFEST_SCHEMA)
+        need(manifestCurrent(manifest,clock()),"fixture_manifest_not_current",409);
       const published=await l.promote(job.job,id,old,attempt);
       if(!published)await l.publicationFailure(job.job,attempt);
       return published;
@@ -107,16 +119,23 @@ export class Orchestrator {
       if(await this.ledger.restore(r.manifest,old))break;
     }
   }
-  async snapshot(id){
+  async snapshot(id,clock){
     need(isDigest(id),"invalid_manifest");
     const r=await this.ledger.one("SELECT state FROM staging_models WHERE manifest=?",id);
     need(r?.state==="eligible","model_not_eligible",404);
     const m=await this.verifyManifest(id);
-    return {schema:SCHEMA,manifest_id:id,
+    const bundle={schema:SCHEMA,manifest_id:id,
       envelope:await readArtifact(this.archive,"manifests/"+id,id),
       model:await readArtifact(this.archive,"models/"+m.artifact,m.artifact)};
+    const latest=await this.ledger.one("SELECT state FROM staging_models WHERE manifest=?",id);
+    need(latest?.state==="eligible","model_not_eligible",404);
+    // Historical verification is separate from current delivery. Check the
+    // trusted clock after the last asynchronous read, immediately before return.
+    if(m.schema===TIMED_MANIFEST_SCHEMA)
+      need(typeof clock==="function"&&manifestCurrent(m,clock()),"fixture_manifest_not_current",409);
+    return bundle;
   }
-  async recommendation(raw) {
+  async recommendation(raw,clock) {
     const current=await this.ledger.active();
     if(!current.manifest||current.state!=="eligible")return null;
     const m=await this.verifyManifest(current.manifest);
@@ -127,6 +146,8 @@ export class Orchestrator {
     // or superseded model after asynchronous archive verification.
     const latest=await this.ledger.active();
     if(latest.generation!==current.generation||latest.manifest!==current.manifest||latest.state!=="eligible")return null;
+    if(m.schema===TIMED_MANIFEST_SCHEMA&&
+      (typeof clock!=="function"||!manifestCurrent(m,clock())))return null;
     return {schema:SCHEMA,source:"generated_fixture",production_eligible:false,
       manifest:current.manifest,artifact:m.artifact,configuration:[...raw.x],...prediction,
       requires_local_authorization:true};

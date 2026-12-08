@@ -5,16 +5,16 @@ import {mkdtempSync,rmSync,readFileSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {fileURLToPath} from "node:url";
-import {fixtures,token,sha} from "./contracts.mjs";
+import {fixtures,token,sha,canonical,SCHEMA} from "./contracts.mjs";
 import {Ledger} from "./ledger.mjs";
-import {Orchestrator,advance,putImmutable,readArtifact} from "./orchestrator.mjs";
+import {Orchestrator,advance,putImmutable,readArtifact,predictFixture} from "./orchestrator.mjs";
 import {archiveObjectKey} from "../empirical/archive-reference.mjs";
 import {LocalExecutor,LocalEvaluator,FixtureSigner} from "./test_ports.mjs";
 import {FixtureClient} from "./client.mjs";
-import {verifierFromSpki} from "./signature.mjs";
+import {verifierFromSpki,verifyBundle,manifestCurrent,TIMED_MANIFEST_SCHEMA} from "./signature.mjs";
 
 const descriptor=row=>{const {outcome,target,...rest}=row;return rest;};
-test("local workerd bindings: real Worker HTTP, D1 batch, Queue consumption, R2 immutable publication", {timeout:90000}, async t=>{
+async function runFixture(t,timed=false){
   const dir=mkdtempSync(join(tmpdir(),"autoference-workerd-"));
   const signer=new FixtureSigner(),credential=token();
   const spki=signer.pair.publicKey.export({format:"der",type:"spki"}).toString("base64url");
@@ -38,7 +38,7 @@ test("local workerd bindings: real Worker HTTP, D1 batch, Queue consumption, R2 
   const sql=readFileSync(new URL("./schema.sql",import.meta.url),"utf8").replace(/^--.*$/gm,"").split(";").map(x=>x.trim()).filter(Boolean);
   await db.batch(sql.map(x=>db.prepare(x)));
   const archive=await mf.getR2Bucket("RESEARCH_ARCHIVE"),queue=await mf.getQueueProducer("RESEARCH_QUEUE");
-  await t.test("prospective archive naming: isolated local R2, immutable bytes and domain separation", async ()=>{
+  if(!timed)await t.test("prospective archive naming: isolated local R2, immutable bytes and domain separation", async ()=>{
     const isolated=await mf.getR2Bucket("PRODUCTION_ROLE_FIXTURE_ARCHIVE");
     const body=JSON.stringify({source:"generated_fixture",production_eligible:false,label:"archive-fixture"});
     const digest=await sha(body);
@@ -66,7 +66,9 @@ test("local workerd bindings: real Worker HTTP, D1 batch, Queue consumption, R2 
     assert.equal(await isolated.get(keys[3]),null);
   });
   const ledger=new Ledger(db),executor=new LocalExecutor(dir),evaluator=new LocalEvaluator(executor);
-  const orchestrator=new Orchestrator(ledger,archive,executor,evaluator,signer),clock=()=>Math.floor(Date.now()/1000);
+  const lifetime=600;
+  const orchestrator=new Orchestrator(ledger,archive,executor,evaluator,signer,timed?lifetime:null),
+    clock=()=>Math.floor(Date.now()/1000);
   async function http(path,body,auth=true){
     const res=await mf.dispatchFetch("http://fixture.invalid/v1/"+path,{method:body===undefined?"GET":"POST",
       headers:{"Content-Type":"application/json",...(auth?{Authorization:"Bearer "+credential}:{})},
@@ -89,33 +91,101 @@ test("local workerd bindings: real Worker HTTP, D1 batch, Queue consumption, R2 
     await new Promise(resolve=>setTimeout(resolve,200));
   }
   assert.equal(acknowledged,true,"workerd queue consumer did not acknowledge a wake");
-  const first=await advance({ledger,orchestrator,queue,clock});
+  // Select the independent test clock before the issuer runs, never from the
+  // returned manifest. No simulated clock is installed in the Worker.
+  const issue=clock(),expiry=issue+lifetime;
+  const first=await advance({ledger,orchestrator,queue,clock:timed?()=>issue:clock});
   assert.equal(first.trained,true);assert.equal(first.published,true);
   const id=first.status.active.manifest;assert.ok(id);
   const bundle=(await http("snapshots",{manifest:id})).json;
-  let rec=null,requested=null;
+  let rec=null,requested=null,requestedDescriptor=null;
   for(const row of fixtures([10,11])){
     const request=descriptor(row), local=[...request.x];
     const r=await http("recommendations",{descriptor:request});assert.equal(r.status,200);
-    if(r.json.recommendation){rec=r.json.recommendation;requested=local;break;}
+    if(r.json.recommendation){rec=r.json.recommendation;requested=local;requestedDescriptor=request;break;}
   }
   assert.ok(requested);
   assert.ok(rec);const verifier=await verifierFromSpki(spki);
-  const client=new FixtureClient();await client.retain(rec,bundle,verifier);
+  const client=new FixtureClient();
+  if(!timed){
+    await client.retain(rec,bundle,verifier);
+    assert.equal(JSON.parse(bundle.envelope).manifest.schema,SCHEMA);
+    assert.equal(manifestCurrent(JSON.parse(bundle.envelope).manifest,issue),false);
+  }else{
+    const {manifest,model}=await verifyBundle(bundle,verifier);
+    assert.equal(manifest.schema,TIMED_MANIFEST_SCHEMA);
+    assert.equal(manifest.issued_at,issue);
+    assert.equal(manifest.expires_at,expiry);
+    assert.equal(rec.manifest,id);assert.equal(rec.artifact,manifest.artifact);
+    assert.deepEqual(rec.configuration,requested);
+    const expected=predictFixture(model,requested);assert.ok(expected);
+    for(const k of ["prediction","lower","upper","distance"])
+      assert.ok(Math.abs(rec[k]-expected[k])<=1e-10);
+    for(const [now,current] of [[issue-1,false],[issue,true],[expiry-1,true],[expiry,false]]){
+      assert.equal(manifestCurrent(manifest,now),current);
+      if(current){
+        assert.equal((await orchestrator.snapshot(id,()=>now)).manifest_id,id);
+        assert.equal((await orchestrator.recommendation(requestedDescriptor,()=>now)).manifest,id);
+      }else{
+        await assert.rejects(orchestrator.snapshot(id,()=>now),{code:"fixture_manifest_not_current"});
+        assert.equal(await orchestrator.recommendation(requestedDescriptor,()=>now),null);
+      }
+    }
+    await assert.rejects(orchestrator.snapshot(id),{code:"fixture_manifest_not_current"});
+    assert.equal(await orchestrator.recommendation(requestedDescriptor),null);
+    await assert.rejects(client.retain(rec,bundle,verifier),{code:"timed_fixture_requires_freshness"});
+    const wrongSigner=new FixtureSigner();
+    const wrongPin=wrongSigner.pair.publicKey.export({format:"der",type:"spki"}).toString("base64url");
+    await assert.rejects(verifyBundle(bundle,await verifierFromSpki(wrongPin)),{code:"untrusted_manifest"});
+    const changed=JSON.parse(bundle.envelope);changed.manifest.expires_at++;
+    const envelope=canonical(changed);
+    await assert.rejects(verifyBundle({...bundle,envelope,manifest_id:await sha(envelope)},verifier),
+      {code:"untrusted_manifest"});
+    // A correctly signed but invalid interval is still refused.
+    const malformedIntervals=[
+      {...manifest,issued_at:-1},
+      {...manifest,expires_at:issue},
+      {...manifest,expires_at:issue+3601},
+      {...manifest,expires_at:Number.MAX_SAFE_INTEGER+1},
+      {...manifest,issued_at:issue+0.5},
+    ];
+    const missingExpiry={...manifest};delete missingExpiry.expires_at;
+    malformedIntervals.push(missingExpiry);
+    for(const bad of malformedIntervals){
+      const signed=canonical({manifest:bad,signature:await signer.sign(canonical(bad))});
+      await assert.rejects(verifyBundle({...bundle,envelope:signed,manifest_id:await sha(signed)},verifier));
+      assert.equal(manifestCurrent(bad,issue),false);
+    }
+    const legacyWithTimes={...manifest,schema:SCHEMA};
+    const invalidLegacy=canonical({manifest:legacyWithTimes,signature:await signer.sign(canonical(legacyWithTimes))});
+    await assert.rejects(verifyBundle({...bundle,envelope:invalidLegacy,manifest_id:await sha(invalidLegacy)},verifier));
+    // A rehashed alternate lexical form cannot bypass the signed canonical wire.
+    const ambiguous=bundle.envelope.replace('"issued_at":'+issue,'"issued_at":'+issue+'.0');
+    assert.notEqual(ambiguous,bundle.envelope);
+    await assert.rejects(verifyBundle({...bundle,envelope:ambiguous,manifest_id:await sha(ambiguous)},verifier),
+      {code:"invalid_timed_manifest"});
+  }
   const same=await archive.get("manifests/"+id);assert.equal(await sha(await same.text()),id);
   await assert.rejects(putImmutable(archive,"manifests/"+id,"different"));
   assert.equal((await advance({ledger,orchestrator,queue,clock})).trained,false);
   // CI-only public fixtures. The pin and original local query originate in
   // the test harness, independently of the untrusted Worker response.
   // No credential, private key, real research data or network transport.
-  const wire=process.env.AUTOFERENCE_FIXTURE_WIRE;
+  const prefix=process.env.AUTOFERENCE_FIXTURE_WIRE;
+  const wire=prefix?(timed?prefix+".timed":prefix):null;
   if(wire){
     const options={flag:"wx",mode:0o600};
     writeFileSync(wire,JSON.stringify(rec),options);
     writeFileSync(wire+".bundle.json",JSON.stringify(bundle),options);
     writeFileSync(wire+".spki",spki,options);
     writeFileSync(wire+".request.json",JSON.stringify(requested),options);
+    if(timed)writeFileSync(wire+".clock.json",JSON.stringify({issued_at:issue,expires_at:expiry}),options);
   }
   await mf.setOptions(convert({...options,bindings:{...options.bindings,STAGING_MODE:"disabled"}}));
   assert.equal((await http("capabilities")).status,503);
-});
+}
+
+test("local workerd bindings: real Worker HTTP, D1 batch, Queue consumption, R2 immutable publication",
+  {timeout:90000},t=>runFixture(t));
+test("local workerd bindings: opt-in timed signed fixture issuance, current delivery and exact export",
+  {timeout:90000},t=>runFixture(t,true));

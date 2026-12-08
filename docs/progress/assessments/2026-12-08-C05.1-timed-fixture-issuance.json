@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-08",
+  "task": "C05.1",
+  "source_commit": "13234fea0ca55cc8ca8ec3d02c0587a541b20882",
+  "status": "in_progress",
+  "summary": "Independent closed fixture-only signed validity issuance slice coordinated with L #126. Reuses existing publisher/verification, preserves v1 default, adds opt-in bounded signed v2 interval and actual local Workerd export plus refusal tests. Authored, CI pending. No production trust, dependency completion or formal acceptance.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/126",
+    "https://github.com/BaryonOS/Autoference/pull/123",
+    "collective/cloudflare/closed/signature.mjs",
+    "collective/cloudflare/closed/orchestrator.mjs",
+    "collective/cloudflare/closed/workerd.test.mjs",
+    "docs/development/collective-timed-fixture-handover.md"
+  ]
+}
