@@ -8,6 +8,35 @@ use std::fmt::Write;
 const ARTIFACT_BYTES: usize = 262_144;
 const WIRE_BYTES: usize = 4 * ARTIFACT_BYTES + 1024;
 const MAX_ROWS: usize = 1024;
+// Proposed fixture-only manifest revision; the existing outer wire and
+// model spec are unchanged. Coordinate this contract with the publisher.
+const TIMED_MANIFEST_SCHEMA: &str = "collective-hosted-fixture-manifest-v2";
+pub(super) const MAX_SAFE_SECOND: u64 = 9_007_199_254_740_991;
+const MAX_FIXTURE_VALIDITY_SECONDS: u64 = 3600;
+const MANIFEST_FIELDS: [&str; 10] = [
+    "schema", "spec", "source", "production_eligible", "dataset", "artifact",
+    "holdout", "evaluation", "previous", "requires_local_authorization",
+];
+
+fn manifest_validity(manifest: &Value) -> Option<Option<(u64, u64)>> {
+    match manifest["schema"].as_str()? {
+        SCHEMA if exact(manifest, &MANIFEST_FIELDS) => Some(None),
+        TIMED_MANIFEST_SCHEMA => {
+            let object = manifest.as_object()?;
+            if object.len() != MANIFEST_FIELDS.len() + 2
+                || !MANIFEST_FIELDS.iter().all(|field| object.contains_key(*field))
+            { return None; }
+            let issued = manifest["issued_at"].as_u64()?;
+            let expires = manifest["expires_at"].as_u64()?;
+            let duration = expires.checked_sub(issued)?;
+            if expires > MAX_SAFE_SECOND || !(1..=MAX_FIXTURE_VALIDITY_SECONDS).contains(&duration) {
+                return None;
+            }
+            Some(Some((issued, expires)))
+        }
+        _ => None,
+    }
+}
 const FEATURES: [&str; 6] = [
     "cpu_cores", "memory_bandwidth_index", "accelerator_index",
     "threads", "offload_percent", "batch_index",
@@ -178,14 +207,15 @@ fn model(value: &Value, report: &Value) -> Option<FixtureModel> {
 }
 
 /// Parsed but explicitly **unverified** Workerd fixture snapshot.
-/// This exposes only the exact signed message, encoded signature and content
-/// identifiers for a later independent verifier. No trust/expiry inference.
+/// Exposes exact signed bytes, content identifiers and untrusted model shape.
+/// Any parsed validity interval is untrusted until signature verification.
 #[derive(Debug)]
 pub struct UnverifiedFixtureBundle {
     manifest_id: String,
     artifact: String,
     message: String,
     signature: String,
+    validity: Option<(u64, u64)>,
     model: FixtureModel,
 }
 
@@ -217,11 +247,8 @@ impl UnverifiedFixtureBundle {
             return None;
         }
         let manifest = &parsed_envelope["manifest"];
-        if !exact(manifest, &[
-            "schema", "spec", "source", "production_eligible", "dataset", "artifact",
-            "holdout", "evaluation", "previous", "requires_local_authorization",
-        ]) || manifest["schema"].as_str() != Some(SCHEMA)
-            || manifest["spec"].as_str() != Some("kernel-fixture-v1") || !fixture(manifest)
+        let validity = manifest_validity(manifest)?;
+        if manifest["spec"].as_str() != Some("kernel-fixture-v1") || !fixture(manifest)
             || manifest["requires_local_authorization"].as_bool() != Some(true) { return None; }
         digest(&manifest["dataset"])?;
         digest(&manifest["holdout"])?;
@@ -232,11 +259,12 @@ impl UnverifiedFixtureBundle {
         evaluation(report)?;
         let model_value = parse_unique_json(artifact_bytes.as_bytes())?;
         let model = model(&model_value, report)?;
-        Some(Self { manifest_id, artifact, message: message.to_owned(), signature: signature.to_owned(), model })
+        Some(Self { manifest_id, artifact, message: message.to_owned(), signature: signature.to_owned(), validity, model })
     }
 
     pub fn signed_message(&self) -> &[u8] { self.message.as_bytes() }
     pub fn encoded_signature(&self) -> &str { &self.signature }
+    pub(super) fn signed_validity(&self) -> Option<(u64, u64)> { self.validity }
 
     /// Content linkage only. A matching recommendation is still untrusted.
     pub fn matches_identifiers(&self, rec: &FixtureRecommendation) -> bool {
@@ -362,5 +390,91 @@ mod tests {
         let changed = json!({"schema":SCHEMA,"manifest_id":hash(envelope.as_bytes()),
             "envelope":envelope,"model":model});
         assert!(UnverifiedFixtureBundle::parse(changed.to_string().as_bytes()).is_none());
+    }
+
+    #[test]
+    fn proposed_timed_manifest_requires_bounded_integer_interval_and_exact_fields() {
+        let (mut manifest, model) = fixture_values();
+        manifest["schema"] = json!(TIMED_MANIFEST_SCHEMA);
+        manifest["issued_at"] = json!(100);
+        manifest["expires_at"] = json!(3700);
+        let (valid, _) = wire(manifest.clone(), model.clone());
+        assert_eq!(
+            UnverifiedFixtureBundle::parse(valid.to_string().as_bytes()).unwrap().signed_validity(),
+            Some((100, 3700))
+        );
+        for (field, value) in [
+            ("issued_at", json!(-1)),
+            ("issued_at", json!(100.0)),
+            ("expires_at", json!(99)),
+            ("expires_at", json!(100)),
+            ("expires_at", json!(3701)),
+            ("expires_at", json!(MAX_SAFE_SECOND + 1)),
+            ("command", json!("never")),
+            ("schema", json!(SCHEMA)),
+        ] {
+            let mut altered = manifest.clone();
+            altered[field] = value;
+            let (wire, _) = wire(altered, model.clone());
+            assert!(UnverifiedFixtureBundle::parse(wire.to_string().as_bytes()).is_none(), "{field}");
+        }
+        manifest.as_object_mut().unwrap().remove("expires_at");
+        let (missing, _) = wire(manifest, model);
+        assert!(UnverifiedFixtureBundle::parse(missing.to_string().as_bytes()).is_none());
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn signed_fixture_validity_refuses_stale_future_legacy_wrong_key_and_tamper() {
+        use super::super::{check_fresh_fixture_recommendation, FixtureFreshnessCheck::*};
+        use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
+        use openssl::{pkey::PKey, sign::Signer};
+
+        let key = PKey::generate_ed25519().unwrap();
+        let pin = URL_SAFE_NO_PAD.encode(key.public_key_to_der().unwrap());
+        let signed_wire = |manifest: Value, model: Value| {
+            let (mut raw, message) = wire(manifest, model);
+            let mut signer = Signer::new_without_digest(&key).unwrap();
+            let signature = URL_SAFE_NO_PAD.encode(signer.sign_oneshot_to_vec(message.as_bytes()).unwrap());
+            let envelope = format!("{{\"manifest\":{message},\"signature\":\"{signature}\"}}");
+            raw["manifest_id"] = json!(hash(envelope.as_bytes()));
+            raw["envelope"] = json!(envelope);
+            raw
+        };
+        let (legacy, model) = fixture_values();
+        let old = signed_wire(legacy.clone(), model.clone());
+        let old = UnverifiedFixtureBundle::parse(old.to_string().as_bytes()).unwrap();
+        let mut timed = legacy;
+        timed["schema"] = json!(TIMED_MANIFEST_SCHEMA);
+        timed["issued_at"] = json!(100);
+        timed["expires_at"] = json!(160);
+        let raw = signed_wire(timed, model);
+        let bundle = UnverifiedFixtureBundle::parse(raw.to_string().as_bytes()).unwrap();
+        let local = [1.0; 6];
+        let rec = FixtureRecommendation {
+            manifest: bundle.manifest_id.clone(), artifact: bundle.artifact.clone(),
+            configuration: local, prediction: 5.0, lower: 4.0, upper: 6.0, distance: 0.0,
+        };
+        let check = |now| check_fresh_fixture_recommendation(&bundle, &pin, &local, &rec, now);
+        assert_eq!(check(None), InvalidLocalTime);
+        assert_eq!(check(Some(MAX_SAFE_SECOND + 1)), InvalidLocalTime);
+        assert_eq!(check(Some(99)), NotYetValid);
+        assert_eq!(check(Some(100)), AuthenticatedConsistentWithinWindow);
+        assert_eq!(check(Some(159)), AuthenticatedConsistentWithinWindow);
+        assert_eq!(check(Some(160)), Expired);
+        assert_eq!(check(Some(10_000)), Expired);
+        assert_eq!(check_fresh_fixture_recommendation(&old, &pin, &local, &rec, Some(120)), MissingSignedValidity);
+        let wrong = URL_SAFE_NO_PAD.encode(PKey::generate_ed25519().unwrap().public_key_to_der().unwrap());
+        assert_eq!(check_fresh_fixture_recommendation(&bundle, &wrong, &local, &rec, Some(120)), Untrusted);
+        assert_eq!(check_fresh_fixture_recommendation(&bundle, &pin, &[2.0; 6], &rec, Some(120)), RequestOrPredictionMismatch);
+
+        let mut changed = raw;
+        let envelope = changed["envelope"].as_str().unwrap()
+            .replacen(r#""expires_at":160"#, r#""expires_at":260"#, 1);
+        assert_ne!(changed["envelope"].as_str().unwrap(), envelope);
+        changed["manifest_id"] = json!(hash(envelope.as_bytes()));
+        changed["envelope"] = json!(envelope);
+        let tampered = UnverifiedFixtureBundle::parse(changed.to_string().as_bytes()).unwrap();
+        assert_eq!(check_fresh_fixture_recommendation(&tampered, &pin, &local, &rec, Some(200)), Untrusted);
     }
 }
