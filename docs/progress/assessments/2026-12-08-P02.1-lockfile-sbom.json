@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-08",
+  "task": "P02.1",
+  "source_commit": "94a92afe446c965d96837b6f5b1f503d53aa5251",
+  "status": "in_progress",
+  "summary": "Independent lockfile-scope CycloneDX 1.5 build-input SBOM generator, archive checksums, deterministic serialization, fail-closed regression fixtures and Linux native CI evidence output. Distinct from unsigned package-byte manifest PR #63; no installed SBOM, reproducibility, signing, update, independent review or physical proof. Current-head CI pending.",
+  "evidence": [
+    "tools/essential_release_sbom.py",
+    "tests/test_essential_release_sbom.py",
+    ".github/workflows/essential-verify.yml",
+    "docs/architecture/essential-release-sbom.md",
+    "https://github.com/BaryonOS/Autoference/pull/63"
+  ]
+}
