@@ -29,6 +29,7 @@ name = "autoference-models"
 version = "0.1.0"
 dependencies = [
  "reqwest",
+ "rustix",
  "serde_json",
  "sha2",
  "tokio",

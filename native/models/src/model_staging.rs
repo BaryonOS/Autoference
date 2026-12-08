@@ -624,3 +624,6 @@ mod tests {
         assert_eq!(fs::metadata(f.dir.join("private-stage")).unwrap().len(),0);
     }
 }
+
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+pub mod owned;
