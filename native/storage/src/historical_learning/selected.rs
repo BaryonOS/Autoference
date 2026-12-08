@@ -59,7 +59,7 @@ pub fn analyze_selected_cpu(
     let sql_error=|_:rusqlite::Error| {
         check(lookup_deadline,cancel).err().unwrap_or(LookupError::InvalidSnapshot)
     };
-    let conn=Connection::open_with_flags(path,OpenFlags::SQLITE_OPEN_READ_ONLY|OpenFlags::SQLITE_OPEN_NO_MUTEX)
+    let mut conn=Connection::open_with_flags(path,OpenFlags::SQLITE_OPEN_READ_ONLY|OpenFlags::SQLITE_OPEN_NO_MUTEX)
         .map_err(sql_error)?;
     conn.busy_timeout(Duration::from_millis(250)).map_err(sql_error)?;
     conn.execute_batch("PRAGMA query_only=ON; PRAGMA trusted_schema=OFF;").map_err(sql_error)?;
