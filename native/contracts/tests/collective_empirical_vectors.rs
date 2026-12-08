@@ -1,6 +1,6 @@
 //! Offline synthetic vectors exercise the existing canonical digest, not a native
 //! admission parser or execution authority.
-use autoference_contracts::digest;
+use autoference_contracts::{canonical_json, digest};
 use serde_json::{json, Value};
 
 #[test]
@@ -22,5 +22,17 @@ fn collective_empirical_preview_identity_vectors() {
         ] {
             assert_eq!(digest(&value).as_deref(), vector["expected"][key].as_str());
         }
+    }
+}
+
+#[test]
+fn existing_native_integer_canonical_rules_distinguish_ambiguous_raw_json() {
+    for raw in [r#"{"n":1.0}"#, r#"{"n":1e0}"#] {
+        let value: Value = serde_json::from_str(raw).unwrap();
+        assert!(canonical_json(&value).is_none());
+    }
+    for raw in [r#"{"n":1,"n":1}"#, r#" {"n":1}"#] {
+        let value: Value = serde_json::from_str(raw).unwrap();
+        assert_ne!(canonical_json(&value).as_deref(), Some(raw));
     }
 }

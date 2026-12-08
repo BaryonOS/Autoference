@@ -1,6 +1,6 @@
 // Offline C02.1 wire preview. Structural validation is not empirical admission.
 // Never import this into the deployed deny-all Worker or fixture ingestion path.
-import { exact, need, isDigest, canonical, sha } from "../closed/contracts.mjs";
+import { exact, need, isDigest, canonical, sha, Refusal } from "../closed/contracts.mjs";
 
 export const SCHEMA = "collective-empirical-preview-v1";
 const one = (value, choices) => choices.includes(value);
@@ -132,6 +132,24 @@ export function validate(record) {
   } else {
     need(a.metric === null && a.occupancy === null, "unmeasured_is_not_zero");
   }
+  return record;
+}
+
+// Offline canonical bytes, not a transport/ingestion handler. Re-encoding
+// rejects duplicate keys, noncanonical number spellings, alternate escaping,
+// BOMs and whitespace before a typed preview can be handed to identity().
+export function parseCanonical(bytes) {
+  need(bytes instanceof Uint8Array && bytes.byteLength > 0
+    && bytes.byteLength <= 4096, "invalid_preview_size");
+  let raw, record;
+  try {
+    raw = new TextDecoder("utf-8", {fatal: true, ignoreBOM: true}).decode(bytes);
+    record = JSON.parse(raw);
+  } catch {
+    throw new Refusal("invalid_json");
+  }
+  validate(record);
+  need(raw === canonical(record), "noncanonical_preview");
   return record;
 }
 

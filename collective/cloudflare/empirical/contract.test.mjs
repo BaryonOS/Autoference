@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { validate, identity } from "./contract.mjs";
+import { validate, identity, parseCanonical } from "./contract.mjs";
+import { canonical } from "../closed/contracts.mjs";
 
 const data = JSON.parse(await readFile(new URL("./vectors.json", import.meta.url), "utf8"));
 const cpu = () => structuredClone(data.vectors[0].record);
@@ -126,4 +127,29 @@ test("generated policy transition references cannot become OS-wide controls", as
   ]);
   rejects(cpu, [r => {r.context.policy = null;}]);
   rejects(ai, [r => {r.context.policy = transition().context.policy;}]);
+});
+
+test("canonical byte parser rejects duplicates and ambiguous cross-language number spelling", async () => {
+  const encode = text => new TextEncoder().encode(text);
+  for (const vector of data.vectors) {
+    const row = parseCanonical(encode(canonical(vector.record)));
+    assert.deepEqual(row, vector.record);
+    assert.deepEqual(await identity(row), vector.expected);
+  }
+  const raw = canonical(cpu());
+  for (const altered of [
+    raw.replace('"workers":4', '"workers":4.0'),
+    raw.replace('"workers":4', '"workers":4e0'),
+    raw.replace('"workers":4', '"workers":4,"workers":4'),
+    raw.replace('"ordinal":0', '"ordinal":-0'),
+    raw + " ",
+    JSON.stringify(cpu()),
+    "\uFEFF" + raw,
+  ]) {
+    assert.notEqual(altered, raw);
+    assert.throws(() => parseCanonical(encode(altered)));
+  }
+  assert.throws(() => parseCanonical(new Uint8Array([0xff])));
+  assert.throws(() => parseCanonical(new Uint8Array(4097)));
+  assert.throws(() => parseCanonical(raw));
 });
