@@ -4,6 +4,7 @@ Reuse the closed synthetic kernel baseline. Names and values here are
 artificial target indices, not measured hardware, runtime or model metrics.
 """
 import json
+from dataclasses import dataclass
 
 from . import baseline as baseline
 
@@ -82,36 +83,25 @@ def study(strata):
     payload = {"schema": SCHEMA, "source": "generated_fixture",
                "production_eligible": False, "strata": result}
     # Immutable canonical text; a digest is integrity only, not authentication.
-    return baseline.canonical({"sha256": baseline.digest(payload), "payload": payload})
+    return FixtureStudy(baseline.canonical({"sha256": baseline.digest(payload), "payload": payload}))
 
 
-def recommend_fixture(study_text, scope, x):
-    """Use a locally built fixture study only. No fallback across target scopes."""
-    if type(study_text) is not str or len(study_text) > 2_000_000:
-        raise ValueError("Bounded local fixture study required")
-    document = json.loads(study_text)
-    payload = document["payload"]
-    if (set(document) != {"sha256", "payload"}
-            or document["sha256"] != baseline.digest(payload)
-            or baseline.canonical(document) != study_text
-            or payload.get("schema") != SCHEMA
-            or payload.get("source") != "generated_fixture"
-            or payload.get("production_eligible") is not False):
-        raise ValueError("Not a canonical fixture study")
-    if type(scope) is not str or scope not in SCOPES:
-        return None
-    stratum = payload["strata"].get(scope)
-    if stratum is None:
-        return None
-    if (stratum["domain"], stratum["target"]) != SCOPES[scope]:
-        raise ValueError("Target scope mismatch")
-    if stratum["status"] == "abstain_sparse" and stratum["snapshot"] is None:
-        return None
-    if stratum["status"] != "fitted":
-        raise ValueError("Unknown fixture status")
-    snapshot = baseline.verify_snapshot(stratum["snapshot"])
-    prediction = baseline.recommend(snapshot["payload"]["model"], x)
-    if prediction is None:
-        return None
-    return {**prediction, "scope": scope, "domain": stratum["domain"],
-            "target": stratum["target"]}
+@dataclass(frozen=True)
+class FixtureStudy:
+    """Immutable result of the local test builder, not a model import API."""
+
+    canonical_text: str
+
+    def recommend(self, scope, x):
+        """Use only the exact target in this local fixture study."""
+        if type(scope) is not str or scope not in SCOPES:
+            return None
+        stratum = json.loads(self.canonical_text)["payload"]["strata"].get(scope)
+        if stratum is None or stratum["status"] == "abstain_sparse":
+            return None
+        snapshot = baseline.verify_snapshot(stratum["snapshot"])
+        prediction = baseline.recommend(snapshot["payload"]["model"], x)
+        if prediction is None:
+            return None
+        return {**prediction, "scope": scope, "domain": stratum["domain"],
+                "target": stratum["target"]}
