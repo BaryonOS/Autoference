@@ -78,6 +78,8 @@ Use the complete eligible evidence (not only winning profiles) to improve config
 
 ## 6. BaryonOS integration direction
 
+[ADR-006](adr-006-baryonos-exclusive-adaptive-engine.md) specifies the complete product strategy, component-effect knowledge, autonomous generated research and exclusive native BaryonOS automatic settings pilot. The host applications research and optimize local AI; they do not permanently manage third-party operating systems.
+
 The eventual BaryonOS hardware adaptation module should detect capabilities during installation and select a safe, compatible initial policy; during runtime it should adapt to actual workload, memory/resource availability, thermal and power conditions, and relevant hardware or software changes. A versioned, portable prediction interface and knowledge snapshots should enable operation without a network dependency. Use bounded, reversible policy changes, trusted local enforcement, monitoring, hysteresis where needed, stable fallbacks and recovery.
 
 Potential future OS domains include scheduling, memory allocation/locality, IPC batching, GPU and I/O scheduling, rendering responsiveness, energy policy, local AI and hardware-supported security. The objective is the best achievable combination of responsiveness, performance, efficiency, safety and stability, subject to non-negotiable security and data-integrity constraints. Do not disable protective controls to improve a benchmark.

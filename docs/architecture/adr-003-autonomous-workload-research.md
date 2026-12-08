@@ -67,6 +67,8 @@ Use fast native scheduling/control mechanisms for fast decisions and a bounded h
 
 ## 6. Cross-platform and BaryonOS path
 
+[ADR-006](adr-006-baryonos-exclusive-adaptive-engine.md) clarifies the permanent product boundary: portable adapters and adaptive-policy research harnesses are for controlled experiments and local AI optimization; the complete persistent OS-wide automatic configuration and runtime settings pilot is exclusive to native BaryonOS. No third-party system-wide optimization daemon or scheduler replacement is in scope.
+
 Use portable workload definitions and separate capability-aware adapters for Linux, Windows, macOS, Android, iOS/iPadOS and eventually BaryonOS, subject to each platform's actual APIs, permissions and isolation. No promise of full parity, arbitrary system control or mobile background execution is made. Start with the existing supported Linux environment; additional platforms require explicit capability and equivalent safety evidence.
 
 Shared component measurements can inform hypotheses across operating systems. Host-OS scheduler, driver, compositor and power-policy results are not BaryonOS-native validation. As BaryonOS subsystems become available, develop native IPC, scheduling, memory, interrupt, driver, I/O, rendering and transition benchmarks independently of a finished desktop. Keep emulator/VM evidence separate from bare-metal evidence. The future native controller should be a bounded, isolated service with capability-controlled interfaces and independent enforcement, install-time safe defaults, runtime adaptation and offline fallback. This ADR does not modify or authorize changes to the separate BaryonOS repository.

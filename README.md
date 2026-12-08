@@ -28,6 +28,10 @@ Manual profiles, vendor recommendations, and one-factor-at-a-time benchmarks pro
 
 The project uses *organized serendipity* to describe a deliberate allocation of experimental resources to unexpected configurations, including those that existing assumptions would deprioritize. It does not denote a new established optimization algorithm. The [research questions and hypotheses](research/questions/hypotheses.md) and [methodology](research/methodology/search.md) define the initial investigation and comparison baselines.
 
+## BaryonOS-exclusive automatic settings pilot
+
+[ADR-006](docs/architecture/adr-006-baryonos-exclusive-adaptive-engine.md) defines the overarching product strategy: Autoference is a general autonomous hardware research platform, with local AI optimization as its first direct user benefit. Generated experiments and collective component-level intelligence ultimately enable BaryonOS to select and safely adapt its own settings by hardware and workload. The full persistent OS-wide settings pilot is exclusive to native BaryonOS; Autoference on existing operating systems performs bounded research and local AI optimization, not system-wide runtime management. The reCAPTCHA-inspired exchange is transparent, not hidden behavioral collection.
+
 ## Free through contribution — reciprocal research participation
 
 [ADR-004](docs/architecture/adr-004-mandatory-reciprocal-participation.md) adopts the intended product model: the future official Autoference research application is free of monetary charge because all its users knowingly contribute eligible, privacy-minimized scientific results to the collective knowledge base. The intended official product has no separate nonparticipating mode; acceptance of reviewed research terms is required before its optimization workflow and eligible results are contributed automatically within the authorized scope. Users may decline or withdraw, without losing previously obtained configurations or independently licensed software rights. No advertising, subscription or sale of user data is intended.
