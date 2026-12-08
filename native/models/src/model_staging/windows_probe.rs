@@ -9,6 +9,7 @@ use std::path::{Path,PathBuf};
 
 // Stable Win32 OpenOptions flags. No new dependency and no unsafe code.
 const FILE_READ_ATTRIBUTES:u32=0x80;
+const READ_CONTROL:u32=0x0002_0000;
 const FILE_LIST_DIRECTORY:u32=0x1;
 const FILE_SHARE_READ:u32=0x1;
 const FILE_SHARE_WRITE:u32=0x2;
@@ -75,7 +76,7 @@ fn open_directory(path:&Path)->Result<File,ProbeError> {
     // accounting. Request directory-list read access (without enumerating)
     // so the no-delete share policy actually participates. No write/delete
     // access or creation is requested.
-    let f=OpenOptions::new().access_mode(FILE_READ_ATTRIBUTES|FILE_LIST_DIRECTORY)
+    let f=OpenOptions::new().access_mode(FILE_READ_ATTRIBUTES|FILE_LIST_DIRECTORY|READ_CONTROL)
         .share_mode(FILE_SHARE_READ|FILE_SHARE_WRITE)
         .custom_flags(FILE_FLAG_OPEN_REPARSE_POINT|FILE_FLAG_BACKUP_SEMANTICS)
         .open(path).map_err(|_|ProbeError::UnsafeDirectory)?;
@@ -108,6 +109,23 @@ impl WindowsQuarantineProbe {
     fn check_directories(&self)->Result<(),ProbeError> {
         if self.ancestors.iter().all(ordinary_directory) {Ok(())}
         else {Err(ProbeError::UnsafeDirectory)}
+    }
+
+    /// Bind the existing exclusive read-only probe to the private root and
+    /// stage identities. This remains observation only; no write authority.
+    pub fn probe_private_stage<'a>(&'a self,ticket:&ArtifactTicket)->Result<ExclusiveStageProbe<'a>,ProbeError> {
+        use autoference_windows_fs::{inspect_private,ObjectKind};
+        let root=self.ancestors.last().ok_or(ProbeError::UnsafeDirectory)?;
+        let before=inspect_private(root,ObjectKind::Directory).map_err(|_|ProbeError::UnsafeDirectory)?;
+        let stage=self.probe_stage(ticket)?;
+        let identity=inspect_private(&stage._file,ObjectKind::StageFile).map_err(|_|ProbeError::UnsafeStage)?;
+        let after=inspect_private(root,ObjectKind::Directory).map_err(|_|ProbeError::UnsafeDirectory)?;
+        if !before.same_object(&after) || !after.same_volume(&identity) ||
+            identity.bytes()!=stage.observed_bytes {
+            return Err(ProbeError::UnsafeStage);
+        }
+        self.check_directories()?;
+        Ok(stage)
     }
 
     /// Probe an existing digest-named stage using exclusive Windows sharing.
@@ -209,6 +227,19 @@ mod tests {
         assert!(OpenOptions::new().write(true).open(&p).is_err());
         drop(probe);
         assert_eq!(fs::read(&p).unwrap(),b"abcd");
+    }
+    #[test]
+    fn private_probe_refuses_hardlinked_stage_without_mutation() {
+        let f=Fixture::new();
+        let root=WindowsQuarantineProbe::from_trusted_directory(&f.0).unwrap();
+        let t=ticket();
+        let p=f.0.join(stage_leaf(&t));
+        let alias=f.0.join("external-alias");
+        fs::write(&p,b"keep").unwrap();
+        fs::hard_link(&p,&alias).unwrap();
+        assert!(root.probe_private_stage(&t).is_err());
+        assert_eq!(fs::read(&alias).unwrap(),b"keep");
+        assert_eq!(fs::read(&p).unwrap(),b"keep");
     }
     #[test]
     fn ancestor_handles_refuse_ordinary_rename_while_held() {
