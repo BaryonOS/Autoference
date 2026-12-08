@@ -1,6 +1,8 @@
 //! AW-P1 workload definitions and deterministic input planning.
 //! No adapter, measurement, admission, process, policy or transmission authority.
 
+pub mod productivity;
+
 /// Structural parser/planner limit, not a physical resource recommendation.
 pub const MAX_PHASES: usize = 64;
 pub const SCENARIO_VERSION: u16 = 1;
@@ -14,6 +16,9 @@ pub enum Domain {
     Ipc,
     Responsiveness,
     AiInference,
+    OfficeProductivity,
+    BrowserLike,
+    Development,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -25,6 +30,10 @@ pub enum Workload {
     IpcEcho,
     Responsiveness,
     InferenceV6,
+    OfficeLayout,
+    BrowserLayout,
+    BrowserImageDecode,
+    DevelopmentCompileLink,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -61,6 +70,7 @@ pub enum Metric {
     DeadlineMisses,
     PrefillTokensPerSecond,
     DecodeTokensPerSecond,
+    CompletionLatencyNs,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -70,6 +80,7 @@ pub enum OutputCheck {
     ReleaseToken,
     IpcEcho,
     ExistingInferenceQualityGate,
+    GeneratedProxyChecksum,
 }
 
 /// Registry metadata; listed metrics are applicable, not available or measured.
@@ -84,7 +95,7 @@ pub struct Definition {
 }
 
 impl Workload {
-    pub const ALL: [Self; 7] = [
+    pub const ALL: [Self; 11] = [
         Self::CpuInteger,
         Self::CacheAccess,
         Self::MemoryAccess,
@@ -92,6 +103,10 @@ impl Workload {
         Self::IpcEcho,
         Self::Responsiveness,
         Self::InferenceV6,
+        Self::OfficeLayout,
+        Self::BrowserLayout,
+        Self::BrowserImageDecode,
+        Self::DevelopmentCompileLink,
     ];
 
     pub fn definition(self) -> Definition {
@@ -133,12 +148,29 @@ impl Workload {
                 &[M::ElapsedNs, M::PrefillTokensPerSecond, M::DecodeTokensPerSecond],
                 O::ExistingInferenceQualityGate,
             ),
+            Self::OfficeLayout | Self::BrowserLayout | Self::BrowserImageDecode
+            | Self::DevelopmentCompileLink => (
+                match self {
+                    Self::OfficeLayout => Domain::OfficeProductivity,
+                    Self::DevelopmentCompileLink => Domain::Development,
+                    _ => Domain::BrowserLike,
+                },
+                Backend::PortableGenerated,
+                &[C::IntegerCompute, C::AddressableMemory, C::MonotonicClock],
+                &[M::CorrectWork, M::ElapsedNs, M::CompletionLatencyNs, M::CorrectWorkPerSecond],
+                O::GeneratedProxyChecksum,
+            ),
         };
         Definition { domain, generator_version: 1, backend, capabilities, metrics, output_check }
     }
 
     fn is_memory(self) -> bool {
         matches!(self, Self::CacheAccess | Self::MemoryAccess)
+    }
+
+    fn is_productivity(self) -> bool {
+        matches!(self, Self::OfficeLayout | Self::BrowserLayout
+            | Self::BrowserImageDecode | Self::DevelopmentCompileLink)
     }
 }
 
@@ -156,6 +188,9 @@ pub enum ScenarioFamily {
     Scheduling,
     Inference,
     Mixed,
+    Office,
+    Browser,
+    Development,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -285,6 +320,12 @@ impl Scenario {
             } else if phase.locality != Locality::None {
                 return Err(PlanError::Locality);
             }
+            if phase.workload.is_productivity()
+                && phase.working_set_bytes < productivity::DECLARED_SCRATCH_PER_WORKER
+                    * u64::from(phase.workers)
+            {
+                return Err(PlanError::Budget);
+            }
             if matches!(phase.workload, Workload::Wakeup | Workload::Responsiveness)
                 && !matches!(phase.arrival, Arrival::Periodic { .. })
             {
@@ -306,6 +347,9 @@ impl Scenario {
                 ScenarioFamily::Scheduling => matches!(domain, Domain::Scheduling | Domain::Ipc | Domain::Responsiveness),
                 ScenarioFamily::Inference => domain == Domain::AiInference,
                 ScenarioFamily::Mixed => true,
+                ScenarioFamily::Office => domain == Domain::OfficeProductivity,
+                ScenarioFamily::Browser => domain == Domain::BrowserLike,
+                ScenarioFamily::Development => domain == Domain::Development,
             };
             if !belongs {
                 return Err(PlanError::Family);
@@ -412,6 +456,10 @@ impl ValidatedScenario {
                 (value, value)
             }
             None if phase.workload == Workload::CpuInteger => (operand, mix(operand)),
+            None if phase.workload.is_productivity() => (
+                operand, productivity::expected_output(phase.workload, operand)
+                    .ok_or(PlanError::InvalidPhase)?,
+            ),
             None => (operand, operand),
         };
         Ok(GeneratedItem { operand, expected_output, word_index, release_ms })
