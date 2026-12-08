@@ -16,6 +16,7 @@ import json
 
 G=1024**3
 ACTIVE=None
+_ORBITAAL=None
 INTERVAL=.5
 TEXT_INTERVAL=3.
 TAIL_LIMIT=128*1024
@@ -235,11 +236,24 @@ class Dashboard:
         self.stream.write('[Autoference dashboard: final]\n'+'\n'.join(lines)+'\n'); self.stream.flush()
         self.frames+=1
 
+def configure_orbitaal(path,session,metadata):
+    """Explicit, child-local opt-in. The normal CLI never configures this transport."""
+    global _ORBITAAL
+    if ACTIVE is not None or _ORBITAAL is not None:
+        raise RuntimeError('Presentation transport already configured')
+    _ORBITAAL=(path,session,dict(metadata))
+
+
 def start(mode,started,deadline=None,stream=None):
     global ACTIVE
     if mode=='off': return None
     try:
-        d=Dashboard(mode,started,deadline,stream); ACTIVE=d; d.start(); return d
+        if _ORBITAAL is not None:
+            from orbitaal_tui.transport import SnapshotDashboard
+            d=SnapshotDashboard(started,deadline,*_ORBITAAL,stream=stream)
+        else:
+            d=Dashboard(mode,started,deadline,stream)
+        ACTIVE=d; d.start(); return d
     except Exception:
         ACTIVE=None
         return None
