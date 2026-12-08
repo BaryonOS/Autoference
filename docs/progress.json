@@ -3,13 +3,13 @@
   "rubric_version": 2,
   "assessment_date": "2026-12-08",
   "source_commit": "84a16e7fc3a5ada14546d15ae71f579dada076e8",
-  "scope": "Fixed 100 weighted acceptance points for Autoference as the general-purpose autonomous distributed hardware/software optimization research platform, its immediately useful native Essential AI application, collective empirical knowledge lifecycle, multi-domain workload and adaptive-policy research, and a verified portable BaryonOS consumer interface/reference harness. Actual native BaryonOS integration, OS policy enforcement and per-device OS validation belong to the separate BaryonOS project and are explicitly not claimed by 100/100 here. No elapsed-effort percentage, universal hardware guarantee or security score.",
-  "assessment": "Rubric v2 supersedes the merged inference-centered v1 after the maintainer's scope clarification. Previously accepted gates and completed tasks remain intact; F04.1 is done after #47 protected integration and successful CI. The denominator stays 100; changed weights express broader scope, not a development regression. Source main 84a16e7f includes #46 and #47. No physical or production acceptance is inferred. See ADR-005 and the scope traceability audit.",
+  "scope": "Fixed 100 weighted acceptance points for Autoference as the general-purpose autonomous distributed hardware/software optimization research platform, its immediately useful native Essential AI application, collective empirical knowledge lifecycle, multi-domain workload and adaptive-policy research, and a verified portable BaryonOS consumer interface/reference harness. Actual native BaryonOS integration, OS policy enforcement and per-device OS validation belong to the separate BaryonOS project and are explicitly not claimed by 100/100 here. No elapsed-effort percentage, universal hardware guarantee or security score. Permanent system-wide configuration and runtime OS policy enforcement are BaryonOS-exclusive. Autoference on third-party operating systems performs local AI optimization and authorized, bounded, reversible controlled experiments only; it must not become a persistent third-party system optimizer, scheduler replacement or general OS-service manager.",
+  "assessment": "Rubric v2 supersedes the merged inference-centered v1 after the maintainer's scope clarification. Previously accepted gates and completed tasks remain intact; F04.1 is done after #47 protected integration and successful CI. The denominator stays 100; changed weights express broader scope, not a development regression. Source main 84a16e7f includes #46 and #47. No physical or production acceptance is inferred. See ADR-005 and the scope traceability audit. This scope boundary is permanent, not a temporary limitation.",
   "tracks": [
     {
       "id": "F",
       "title": "Foundation, contracts and integration",
-      "points": 7,
+      "points": 6,
       "ownership": "Portable contract boundaries, shared schemas, integration policy and CI; coordinate shared files with their current owner; do not implement another track's runtime.",
       "gates": [
         {
@@ -95,7 +95,7 @@
         {
           "id": "F04",
           "title": "Parallel delivery and reproducible integration",
-          "points": 2,
+          "points": 1,
           "status": "open",
           "evidence": [],
           "tasks": [
@@ -148,7 +148,7 @@
     {
       "id": "H",
       "title": "Hardware and resource characterization",
-      "points": 9,
+      "points": 10,
       "ownership": "Portable hardware capabilities, component/topology representation, resource envelopes and physical characterization; share versioned minimized features with W/O/C, never infer authority to change hardware.",
       "gates": [
         {
@@ -180,7 +180,7 @@
         {
           "id": "H02",
           "title": "Execution topology and backend mapping",
-          "points": 2,
+          "points": 3,
           "status": "open",
           "evidence": [],
           "tasks": [
@@ -309,13 +309,13 @@
     {
       "id": "M",
       "title": "Model advice and model management",
-      "points": 10,
+      "points": 8,
       "ownership": "native/models plus model metadata/identity and app-owned storage interfaces; coordinate file ownership with R and UI with U; no execution or scientific qualification authority.",
       "gates": [
         {
           "id": "M01",
           "title": "Local model metadata and content inspection foundation",
-          "points": 2,
+          "points": 1,
           "status": "accepted",
           "evidence": [
             "https://github.com/BaryonOS/Autoference/pull/32",
@@ -373,7 +373,7 @@
         {
           "id": "M03",
           "title": "Verified staging and durable journal foundation",
-          "points": 2,
+          "points": 1,
           "status": "accepted",
           "evidence": [
             "https://github.com/BaryonOS/Autoference/pull/44",
@@ -521,13 +521,13 @@
     {
       "id": "R",
       "title": "Native runtime, inference and independent safety",
-      "points": 13,
+      "points": 10,
       "ownership": "Independent native supervisor, generic owned-workload enforcement, runtime adapters and inference execution. Share safety primitives with W; first Linux llama.cpp path must not block general workload research.",
       "gates": [
         {
           "id": "R01",
           "title": "Native runtime contract and verified executable lifecycle",
-          "points": 2,
+          "points": 1,
           "status": "open",
           "evidence": [],
           "tasks": [
@@ -657,7 +657,7 @@
         {
           "id": "R04",
           "title": "Session lifecycle, resource policy and recovery",
-          "points": 2,
+          "points": 1,
           "status": "open",
           "evidence": [],
           "tasks": [
@@ -668,7 +668,7 @@
                 "R02.1",
                 "R03.1"
               ],
-              "work": "Define shared typed job state machine for inference/benchmark ownership, conflict handling, progress, pause/resume and resource priority; avoid simultaneous unsafe workloads.",
+              "work": "Define shared typed job state machine for inference/benchmark ownership, conflict handling, progress, pause/resume and resource priority; avoid simultaneous unsafe workloads. Permanent system-wide configuration and runtime OS policy enforcement are BaryonOS-exclusive. Autoference on third-party operating systems performs local AI optimization and authorized, bounded, reversible controlled experiments only; it must not become a persistent third-party system optimizer, scheduler replacement or general OS-service manager.",
               "acceptance": "Deterministic concurrency and UI-restart tests; cancellation is idempotent and status reflects backend truth.",
               "mode": "code",
               "status": "open",
@@ -681,7 +681,7 @@
                 "R04.1",
                 "R02.3"
               ],
-              "work": "Persist minimum owned-job recovery state; reconcile stale workers, suspend/resume, power loss, occupied ports and abrupt termination without killing other processes.",
+              "work": "Persist minimum owned-job recovery state; reconcile stale workers, suspend/resume, power loss, occupied ports and abrupt termination without killing other processes. Permanent system-wide configuration and runtime OS policy enforcement are BaryonOS-exclusive. Autoference on third-party operating systems performs local AI optimization and authorized, bounded, reversible controlled experiments only; it must not become a persistent third-party system optimizer, scheduler replacement or general OS-service manager.",
               "acceptance": "Fault injection and owned-process cleanup tests; no automatic unsafe restart; previous qualified configuration remains available.",
               "mode": "code",
               "status": "open",
@@ -729,7 +729,7 @@
         {
           "id": "R06",
           "title": "Additional runtime integrations",
-          "points": 2,
+          "points": 1,
           "status": "open",
           "evidence": [],
           "tasks": [
@@ -767,13 +767,13 @@
     {
       "id": "O",
       "title": "Shared scientific optimization and inference validation",
-      "points": 15,
+      "points": 12,
       "ownership": "Portable search, objective/qualification and incumbent persistence primitives shared with W; native inference-specific measurement/adapters and comparative studies. Preserve independent Python research engine and v6 provenance.",
       "gates": [
         {
           "id": "O01",
           "title": "Existing independent research engine baseline",
-          "points": 2,
+          "points": 1,
           "status": "accepted",
           "evidence": [
             "https://github.com/BaryonOS/Autoference/actions/runs/48154113517",
@@ -799,7 +799,7 @@
         {
           "id": "O02",
           "title": "Native historical evidence learning",
-          "points": 2,
+          "points": 1,
           "status": "open",
           "evidence": [],
           "tasks": [
@@ -839,7 +839,7 @@
         {
           "id": "O03",
           "title": "Native scientific measurement and quality protocols",
-          "points": 3,
+          "points": 2,
           "status": "open",
           "evidence": [],
           "tasks": [
@@ -888,7 +888,7 @@
         {
           "id": "O04",
           "title": "Adaptive native experiment engine",
-          "points": 3,
+          "points": 2,
           "status": "open",
           "evidence": [],
           "tasks": [
@@ -965,7 +965,7 @@
                 "R02.3",
                 "R04.2"
               ],
-              "work": "Require current compatibility, admission and fresh guarded validation before activating profile; retain incumbent and previous qualified settings; quarantine invalidated evidence.",
+              "work": "Require current compatibility, admission and fresh guarded validation before activating profile; retain incumbent and previous qualified settings; quarantine invalidated evidence. Permanent system-wide configuration and runtime OS policy enforcement are BaryonOS-exclusive. Autoference on third-party operating systems performs local AI optimization and authorized, bounded, reversible controlled experiments only; it must not become a persistent third-party system optimizer, scheduler replacement or general OS-service manager.",
               "acceptance": "Fault-injection and concurrency tests prove worse/unknown candidate cannot replace incumbent; fallback only to still-eligible profile.",
               "mode": "code",
               "status": "open",
@@ -991,7 +991,7 @@
         {
           "id": "O06",
           "title": "Scientific comparison and reproducible evidence",
-          "points": 2,
+          "points": 1,
           "status": "open",
           "evidence": [],
           "tasks": [
@@ -1075,13 +1075,13 @@
     {
       "id": "C",
       "title": "Collective infrastructure and machine learning",
-      "points": 12,
+      "points": 14,
       "ownership": "Existing collective infrastructure, empirical data contracts, component/parameter effects and interaction knowledge, training/evaluation/publication and operational coordination; no duplicate backend or unauthorized live activation.",
       "gates": [
         {
           "id": "C01",
           "title": "Closed synthetic collective learning foundation",
-          "points": 2,
+          "points": 1,
           "status": "accepted",
           "evidence": [
             "https://github.com/BaryonOS/Autoference/pull/33",
@@ -1193,7 +1193,7 @@
         {
           "id": "C04",
           "title": "Empirical learning and independent model evaluation",
-          "points": 2,
+          "points": 3,
           "status": "open",
           "evidence": [],
           "tasks": [
@@ -1439,7 +1439,7 @@
     {
       "id": "L",
       "title": "Collective application integration",
-      "points": 8,
+      "points": 6,
       "ownership": "Native Rust application-side collective client; shared versioned contracts only; no Cloudflare/hosted backend duplication; UI via U, consent policy via S.",
       "gates": [
         {
@@ -1494,7 +1494,7 @@
         {
           "id": "L02",
           "title": "Contribution preparation, synchronization and deduplication",
-          "points": 2,
+          "points": 1,
           "status": "open",
           "evidence": [],
           "tasks": [
@@ -1547,7 +1547,7 @@
         {
           "id": "L03",
           "title": "Participation lifecycle and local controls",
-          "points": 2,
+          "points": 1,
           "status": "open",
           "evidence": [],
           "tasks": [
@@ -1641,7 +1641,7 @@
     {
       "id": "U",
       "title": "Orbitaal, onboarding and user experience",
-      "points": 7,
+      "points": 5,
       "ownership": "essential/frontend and presentation-only Tauri interfaces in coordination with native owners; shared Orbitaal tokens; no scientific policy in TypeScript.",
       "gates": [
         {
@@ -1674,7 +1674,7 @@
         {
           "id": "U02",
           "title": "User-first onboarding and model manager",
-          "points": 2,
+          "points": 1,
           "status": "open",
           "evidence": [],
           "tasks": [
@@ -1723,7 +1723,7 @@
         {
           "id": "U03",
           "title": "Local AI and external application use",
-          "points": 2,
+          "points": 1,
           "status": "open",
           "evidence": [],
           "tasks": [
@@ -1772,7 +1772,7 @@
                 "O04.2",
                 "L03.1"
               ],
-              "work": "Provide budget, pause/cancel, active versus experimental profile, uncertainty, reasons for refusal and exact contribution preview/withdrawal; keep advanced research detail optional. Distinguish private user AI activity from generated research tasks; expose authorized compute/energy/time budgets and cumulative contribution/eligibility status without tracking personal use.",
+              "work": "Provide budget, pause/cancel, active versus experimental profile, uncertainty, reasons for refusal and exact contribution preview/withdrawal; keep advanced research detail optional. Distinguish private user AI activity from generated research tasks; expose authorized compute/energy/time budgets and cumulative contribution/eligibility status without tracking personal use. Permanent system-wide configuration and runtime OS policy enforcement are BaryonOS-exclusive. Autoference on third-party operating systems performs local AI optimization and authorized, bounded, reversible controlled experiments only; it must not become a persistent third-party system optimizer, scheduler replacement or general OS-service manager.",
               "acceptance": "Fixture task tests verify no activation from UI status, honest progress, persistent user preferences and clear error recovery.",
               "mode": "code",
               "status": "open",
@@ -1802,7 +1802,7 @@
                 "W04.3",
                 "L04.3"
               ],
-              "work": "Present generated domains, approved resource/time limits, meaningful coverage, active versus experimental policy, contribution eligibility/withdrawal and fallback. Keep ordinary users free from technical parameters; distinguish research from private local AI.",
+              "work": "Present generated domains, approved resource/time limits, meaningful coverage, active versus experimental policy, contribution eligibility/withdrawal and fallback. Keep ordinary users free from technical parameters; distinguish research from private local AI. Permanent system-wide configuration and runtime OS policy enforcement are BaryonOS-exclusive. Autoference on third-party operating systems performs local AI optimization and authorized, bounded, reversible controlled experiments only; it must not become a persistent third-party system optimizer, scheduler replacement or general OS-service manager.",
               "acceptance": "Native task and accessibility tests show clear authorization, stop/withdrawal, no invented progress, no personal usage recording and appropriate no-novel-work behavior.",
               "mode": "code",
               "status": "open",
@@ -1815,7 +1815,7 @@
     {
       "id": "S",
       "title": "Security, privacy and governance",
-      "points": 8,
+      "points": 7,
       "ownership": "Threat model, data minimization, security checks and independent legal/ethical/rights decisions; code implementation may proceed offline; no unilateral production authorization.",
       "gates": [
         {
@@ -1858,7 +1858,7 @@
                 "S01.1",
                 "W01.1"
               ],
-              "work": "Assess generated workload correctness, non-AI payload minimization, transient technical signals, policy actuation and controller overhead, OS privilege boundary, safe overrides, critical-service protection and rare-profile re-identification. Prohibit actual application history and arbitrary kernel/hardware control.",
+              "work": "Assess generated workload correctness, non-AI payload minimization, transient technical signals, policy actuation and controller overhead, OS privilege boundary, safe overrides, critical-service protection and rare-profile re-identification. Prohibit actual application history and arbitrary kernel/hardware control. Permanent system-wide configuration and runtime OS policy enforcement are BaryonOS-exclusive. Autoference on third-party operating systems performs local AI optimization and authorized, bounded, reversible controlled experiments only; it must not become a persistent third-party system optimizer, scheduler replacement or general OS-service manager.",
               "acceptance": "Threat model maps each domain to authorized owned resources, technical signals, blocked parameters and independent enforcement; no research use of personal traces.",
               "mode": "code",
               "status": "open",
@@ -1911,7 +1911,7 @@
                 "W03.2",
                 "L02.3"
               ],
-              "work": "Review domain-neutral runner, workload generators, transition actuator, portable snapshot consumer and general contribution boundary; least privilege, safety, correctness/security invariants, user overrides, privacy and attack recovery.",
+              "work": "Review domain-neutral runner, workload generators, transition actuator, portable snapshot consumer and general contribution boundary; least privilege, safety, correctness/security invariants, user overrides, privacy and attack recovery. Permanent system-wide configuration and runtime OS policy enforcement are BaryonOS-exclusive. Autoference on third-party operating systems performs local AI optimization and authorized, bounded, reversible controlled experiments only; it must not become a persistent third-party system optimizer, scheduler replacement or general OS-service manager.",
               "acceptance": "Independent scoped review, resolved release-blocking findings and documented platform-specific residual risks before live general-domain activation; no native BaryonOS acceptance implied.",
               "mode": "review",
               "status": "open",
@@ -1971,7 +1971,7 @@
         {
           "id": "S04",
           "title": "Operational security and incident readiness",
-          "points": 2,
+          "points": 1,
           "status": "open",
           "evidence": [],
           "tasks": [
@@ -2011,7 +2011,7 @@
     {
       "id": "P",
       "title": "Platform support, packages and maintainable releases",
-      "points": 6,
+      "points": 4,
       "ownership": "Packaging, release builds, update chain, platform evidence matrix and maintenance; platform native safety requires R/H coordination; no store publication or paid account without approval.",
       "gates": [
         {
@@ -2045,7 +2045,7 @@
         {
           "id": "P02",
           "title": "Signed reference desktop release and update recovery",
-          "points": 2,
+          "points": 1,
           "status": "open",
           "evidence": [],
           "tasks": [
@@ -2097,7 +2097,7 @@
         {
           "id": "P03",
           "title": "Windows, macOS and desktop architecture support",
-          "points": 2,
+          "points": 1,
           "status": "open",
           "evidence": [],
           "tasks": [
@@ -2109,8 +2109,8 @@
                 "R03.1",
                 "P01.1"
               ],
-              "work": "Implement Windows-specific verified owned-process/Job Object-equivalent limits, telemetry, GPU backend and MSI lifecycle; coordinate shared runtime contract with R.",
-              "acceptance": "Fake and native software tests of ownership, permission, resource and cleanup failures; no physical support claim.",
+              "work": "Implement Windows-specific verified owned-process/Job Object-equivalent limits, telemetry, GPU backend and MSI lifecycle; coordinate shared runtime contract with R. Optimization on these platforms is limited to local AI and controlled research; no persistent third-party OS adaptive system configuration.",
+              "acceptance": "Fake and native software tests of ownership, permission, resource and cleanup failures; no physical support claim. Reject system-wide persistent optimizer functionality.",
               "mode": "code",
               "status": "open",
               "evidence": []
@@ -2124,8 +2124,8 @@
                 "O05.2",
                 "P02.1"
               ],
-              "work": "On explicitly authorized Windows x86-64 hardware validate the installed package, native runtime and independent resource enforcement, supported accelerator path, guarded optimization/profile rollback, approved fixture client, update/uninstall, suspend/resume and crash recovery. Test the actual MSI and supported device matrix.",
-              "acceptance": "Source-bound physical tests with exact platform/architecture/backend, user authorization, actual measurements and negative safety cases; unknown/unsupported configurations abstain; build alone is insufficient.",
+              "work": "On explicitly authorized Windows x86-64 hardware validate the installed package, native runtime and independent resource enforcement, supported accelerator path, guarded optimization/profile rollback, approved fixture client, update/uninstall, suspend/resume and crash recovery. Test the actual MSI and supported device matrix. Optimization on these platforms is limited to local AI and controlled research; no persistent third-party OS adaptive system configuration.",
+              "acceptance": "Source-bound physical tests with exact platform/architecture/backend, user authorization, actual measurements and negative safety cases; unknown/unsupported configurations abstain; build alone is insufficient. Reject system-wide persistent optimizer functionality.",
               "mode": "physical",
               "status": "open",
               "evidence": []
@@ -2139,8 +2139,8 @@
                 "O05.2",
                 "P02.1"
               ],
-              "work": "On explicitly authorized Windows ARM64 hardware validate the installed package, native runtime and independent resource enforcement, supported accelerator path, guarded optimization/profile rollback, approved fixture client, update/uninstall, suspend/resume and crash recovery. Do not infer ARM support from x86 or emulation.",
-              "acceptance": "Source-bound physical tests with exact platform/architecture/backend, user authorization, actual measurements and negative safety cases; unknown/unsupported configurations abstain; build alone is insufficient.",
+              "work": "On explicitly authorized Windows ARM64 hardware validate the installed package, native runtime and independent resource enforcement, supported accelerator path, guarded optimization/profile rollback, approved fixture client, update/uninstall, suspend/resume and crash recovery. Do not infer ARM support from x86 or emulation. Optimization on these platforms is limited to local AI and controlled research; no persistent third-party OS adaptive system configuration.",
+              "acceptance": "Source-bound physical tests with exact platform/architecture/backend, user authorization, actual measurements and negative safety cases; unknown/unsupported configurations abstain; build alone is insufficient. Reject system-wide persistent optimizer functionality.",
               "mode": "physical",
               "status": "open",
               "evidence": []
@@ -2153,8 +2153,8 @@
                 "R03.1",
                 "P01.1"
               ],
-              "work": "Implement reviewed macOS owned-process and resource/lifecycle enforcement, unified-memory admission and packaging/update integration; document unavailable mechanisms.",
-              "acceptance": "Native software and negative tests distinguish limits from monitoring; no physical support claim.",
+              "work": "Implement reviewed macOS owned-process and resource/lifecycle enforcement, unified-memory admission and packaging/update integration; document unavailable mechanisms. Optimization on these platforms is limited to local AI and controlled research; no persistent third-party OS adaptive system configuration.",
+              "acceptance": "Native software and negative tests distinguish limits from monitoring; no physical support claim. Reject system-wide persistent optimizer functionality.",
               "mode": "code",
               "status": "open",
               "evidence": []
@@ -2168,8 +2168,8 @@
                 "O05.2",
                 "P02.1"
               ],
-              "work": "On explicitly authorized macOS Intel hardware validate the installed package, native runtime and independent resource enforcement, supported accelerator path, guarded optimization/profile rollback, approved fixture client, update/uninstall, suspend/resume and crash recovery. Verify the actual signed distribution path when separately authorized.",
-              "acceptance": "Source-bound physical tests with exact platform/architecture/backend, user authorization, actual measurements and negative safety cases; unknown/unsupported configurations abstain; build alone is insufficient.",
+              "work": "On explicitly authorized macOS Intel hardware validate the installed package, native runtime and independent resource enforcement, supported accelerator path, guarded optimization/profile rollback, approved fixture client, update/uninstall, suspend/resume and crash recovery. Verify the actual signed distribution path when separately authorized. Optimization on these platforms is limited to local AI and controlled research; no persistent third-party OS adaptive system configuration.",
+              "acceptance": "Source-bound physical tests with exact platform/architecture/backend, user authorization, actual measurements and negative safety cases; unknown/unsupported configurations abstain; build alone is insufficient. Reject system-wide persistent optimizer functionality.",
               "mode": "physical",
               "status": "open",
               "evidence": []
@@ -2183,8 +2183,8 @@
                 "O05.2",
                 "P02.1"
               ],
-              "work": "On explicitly authorized macOS Apple Silicon hardware validate the installed package, native runtime and independent resource enforcement, supported accelerator path, guarded optimization/profile rollback, approved fixture client, update/uninstall, suspend/resume and crash recovery. Validate unified memory and supported Metal/runtime path independently.",
-              "acceptance": "Source-bound physical tests with exact platform/architecture/backend, user authorization, actual measurements and negative safety cases; unknown/unsupported configurations abstain; build alone is insufficient.",
+              "work": "On explicitly authorized macOS Apple Silicon hardware validate the installed package, native runtime and independent resource enforcement, supported accelerator path, guarded optimization/profile rollback, approved fixture client, update/uninstall, suspend/resume and crash recovery. Validate unified memory and supported Metal/runtime path independently. Optimization on these platforms is limited to local AI and controlled research; no persistent third-party OS adaptive system configuration.",
+              "acceptance": "Source-bound physical tests with exact platform/architecture/backend, user authorization, actual measurements and negative safety cases; unknown/unsupported configurations abstain; build alone is insufficient. Reject system-wide persistent optimizer functionality.",
               "mode": "physical",
               "status": "open",
               "evidence": []
@@ -2197,8 +2197,8 @@
                 "R03.1",
                 "P01.1"
               ],
-              "work": "Resolve architecture-specific runtime packaging, topology, backend and Linux resource enforcement for ARM64; reuse portable contracts rather than fork.",
-              "acceptance": "Target builds and software tests; explicitly refuse unsupported instructions or accelerator paths.",
+              "work": "Resolve architecture-specific runtime packaging, topology, backend and Linux resource enforcement for ARM64; reuse portable contracts rather than fork. Optimization on these platforms is limited to local AI and controlled research; no persistent third-party OS adaptive system configuration.",
+              "acceptance": "Target builds and software tests; explicitly refuse unsupported instructions or accelerator paths. Reject system-wide persistent optimizer functionality.",
               "mode": "code",
               "status": "open",
               "evidence": []
@@ -2212,8 +2212,8 @@
                 "O05.2",
                 "P02.1"
               ],
-              "work": "On explicitly authorized Linux ARM64 hardware validate the installed package, native runtime and independent resource enforcement, supported accelerator path, guarded optimization/profile rollback, approved fixture client, update/uninstall, suspend/resume and crash recovery. Validate actual target package and independent enforcement.",
-              "acceptance": "Source-bound physical tests with exact platform/architecture/backend, user authorization, actual measurements and negative safety cases; unknown/unsupported configurations abstain; build alone is insufficient.",
+              "work": "On explicitly authorized Linux ARM64 hardware validate the installed package, native runtime and independent resource enforcement, supported accelerator path, guarded optimization/profile rollback, approved fixture client, update/uninstall, suspend/resume and crash recovery. Validate actual target package and independent enforcement. Optimization on these platforms is limited to local AI and controlled research; no persistent third-party OS adaptive system configuration.",
+              "acceptance": "Source-bound physical tests with exact platform/architecture/backend, user authorization, actual measurements and negative safety cases; unknown/unsupported configurations abstain; build alone is insufficient. Reject system-wide persistent optimizer functionality.",
               "mode": "physical",
               "status": "open",
               "evidence": []
@@ -2235,8 +2235,8 @@
                 "R02.1",
                 "P02.1"
               ],
-              "work": "Implement Android native lifecycle, permission, thermal/memory/storage and supported local inference path using the portable contracts. Account for background execution and OS restrictions; no store publication or unsupported parity.",
-              "acceptance": "Target builds and native software tests verify permission denial, process/lifecycle interruptions, data isolation, resource refusal and recovery; define exact supported scope.",
+              "work": "Implement Android native lifecycle, permission, thermal/memory/storage and supported local inference path using the portable contracts. Account for background execution and OS restrictions; no store publication or unsupported parity. Optimization on these platforms is limited to local AI and controlled research; no persistent third-party OS adaptive system configuration.",
+              "acceptance": "Target builds and native software tests verify permission denial, process/lifecycle interruptions, data isolation, resource refusal and recovery; define exact supported scope. Reject system-wide persistent optimizer functionality.",
               "mode": "code",
               "status": "open",
               "evidence": []
@@ -2249,8 +2249,8 @@
                 "R03.2",
                 "O05.2"
               ],
-              "work": "On authorized Android target hardware verify installation, actual supported local inference/optimization, guard/lifecycle, memory/thermal limits, interruption, recovery and collective fixture/offline behavior within the reviewed scope.",
-              "acceptance": "Physical target evidence for the claimed route, clear unsupported features and independently reviewed platform safety. A deferred target requires explicit rubric scope revision, not acceptance by compilation.",
+              "work": "On authorized Android target hardware verify installation, actual supported local inference/optimization, guard/lifecycle, memory/thermal limits, interruption, recovery and collective fixture/offline behavior within the reviewed scope. Optimization on these platforms is limited to local AI and controlled research; no persistent third-party OS adaptive system configuration.",
+              "acceptance": "Physical target evidence for the claimed route, clear unsupported features and independently reviewed platform safety. A deferred target requires explicit rubric scope revision, not acceptance by compilation. Reject system-wide persistent optimizer functionality.",
               "mode": "physical",
               "status": "open",
               "evidence": []
@@ -2263,8 +2263,8 @@
                 "R02.1",
                 "P02.1"
               ],
-              "work": "Implement iOS/iPadOS native lifecycle, permission, thermal/memory/storage and supported local inference path using the portable contracts. Account for background execution and OS restrictions; no store publication or unsupported parity.",
-              "acceptance": "Target builds and native software tests verify permission denial, process/lifecycle interruptions, data isolation, resource refusal and recovery; define exact supported scope.",
+              "work": "Implement iOS/iPadOS native lifecycle, permission, thermal/memory/storage and supported local inference path using the portable contracts. Account for background execution and OS restrictions; no store publication or unsupported parity. Optimization on these platforms is limited to local AI and controlled research; no persistent third-party OS adaptive system configuration.",
+              "acceptance": "Target builds and native software tests verify permission denial, process/lifecycle interruptions, data isolation, resource refusal and recovery; define exact supported scope. Reject system-wide persistent optimizer functionality.",
               "mode": "code",
               "status": "open",
               "evidence": []
@@ -2277,8 +2277,8 @@
                 "R03.2",
                 "O05.2"
               ],
-              "work": "On authorized iOS target hardware verify installation, actual supported local inference/optimization, guard/lifecycle, memory/thermal limits, interruption, recovery and collective fixture/offline behavior within the reviewed scope.",
-              "acceptance": "Physical target evidence for the claimed route, clear unsupported features and independently reviewed platform safety. A deferred target requires explicit rubric scope revision, not acceptance by compilation.",
+              "work": "On authorized iOS target hardware verify installation, actual supported local inference/optimization, guard/lifecycle, memory/thermal limits, interruption, recovery and collective fixture/offline behavior within the reviewed scope. Optimization on these platforms is limited to local AI and controlled research; no persistent third-party OS adaptive system configuration.",
+              "acceptance": "Physical target evidence for the claimed route, clear unsupported features and independently reviewed platform safety. A deferred target requires explicit rubric scope revision, not acceptance by compilation. Reject system-wide persistent optimizer functionality.",
               "mode": "physical",
               "status": "open",
               "evidence": []
@@ -2291,8 +2291,8 @@
                 "R03.2",
                 "O05.2"
               ],
-              "work": "On authorized iPadOS target hardware verify installation, actual supported local inference/optimization, guard/lifecycle, memory/thermal limits, interruption, recovery and collective fixture/offline behavior within the reviewed scope.",
-              "acceptance": "Physical target evidence for the claimed route, clear unsupported features and independently reviewed platform safety. A deferred target requires explicit rubric scope revision, not acceptance by compilation.",
+              "work": "On authorized iPadOS target hardware verify installation, actual supported local inference/optimization, guard/lifecycle, memory/thermal limits, interruption, recovery and collective fixture/offline behavior within the reviewed scope. Optimization on these platforms is limited to local AI and controlled research; no persistent third-party OS adaptive system configuration.",
+              "acceptance": "Physical target evidence for the claimed route, clear unsupported features and independently reviewed platform safety. A deferred target requires explicit rubric scope revision, not acceptance by compilation. Reject system-wide persistent optimizer functionality.",
               "mode": "physical",
               "status": "open",
               "evidence": []
@@ -2305,8 +2305,8 @@
                 "R02.1",
                 "P02.1"
               ],
-              "work": "Implement ChromeOS Android/Linux native lifecycle, permission, thermal/memory/storage and supported local inference path using the portable contracts. Account for background execution and OS restrictions; no store publication or unsupported parity.",
-              "acceptance": "Target builds and native software tests verify permission denial, process/lifecycle interruptions, data isolation, resource refusal and recovery; define exact supported scope.",
+              "work": "Implement ChromeOS Android/Linux native lifecycle, permission, thermal/memory/storage and supported local inference path using the portable contracts. Account for background execution and OS restrictions; no store publication or unsupported parity. Optimization on these platforms is limited to local AI and controlled research; no persistent third-party OS adaptive system configuration.",
+              "acceptance": "Target builds and native software tests verify permission denial, process/lifecycle interruptions, data isolation, resource refusal and recovery; define exact supported scope. Reject system-wide persistent optimizer functionality.",
               "mode": "code",
               "status": "open",
               "evidence": []
@@ -2319,8 +2319,8 @@
                 "R03.2",
                 "O05.2"
               ],
-              "work": "On authorized ChromeOS target hardware verify installation, actual supported local inference/optimization, guard/lifecycle, memory/thermal limits, interruption, recovery and collective fixture/offline behavior within the reviewed scope.",
-              "acceptance": "Physical target evidence for the claimed route, clear unsupported features and independently reviewed platform safety. A deferred target requires explicit rubric scope revision, not acceptance by compilation.",
+              "work": "On authorized ChromeOS target hardware verify installation, actual supported local inference/optimization, guard/lifecycle, memory/thermal limits, interruption, recovery and collective fixture/offline behavior within the reviewed scope. Optimization on these platforms is limited to local AI and controlled research; no persistent third-party OS adaptive system configuration.",
+              "acceptance": "Physical target evidence for the claimed route, clear unsupported features and independently reviewed platform safety. A deferred target requires explicit rubric scope revision, not acceptance by compilation. Reject system-wide persistent optimizer functionality.",
               "mode": "physical",
               "status": "open",
               "evidence": []
@@ -2332,8 +2332,8 @@
     {
       "id": "W",
       "title": "General research engine, generated workloads and adaptive policy",
-      "points": 5,
-      "ownership": "Domain-neutral workload/policy orchestration, generated scenarios, controller evaluation, portable BaryonOS interface and conformance harness. Reuse F/H/R/O/C/L contracts and mechanisms; no competing implementations or BaryonOS repository changes.",
+      "points": 18,
+      "ownership": "Domain-neutral workload/policy orchestration, generated scenarios, controller evaluation, portable BaryonOS interface and conformance harness. Reuse F/H/R/O/C/L contracts and mechanisms; no competing implementations or BaryonOS repository changes. Adaptive-policy experiments use controlled scenarios and owned workloads or explicitly supported, authorized, temporary reversible settings; only BaryonOS owns persistent system-wide adaptation.",
       "gates": [
         {
           "id": "W01",
@@ -2344,13 +2344,13 @@
           "tasks": [
             {
               "id": "W01.1",
-              "title": "Versioned workload registry and generator",
+              "title": "General workload registry and scenario grammar",
               "depends_on": [
                 "F02.1",
                 "H01.1"
               ],
-              "work": "Define domain/scenario identity, deterministic seeds, metrics, capability and resource contracts for generated CPU/cache/memory, wakeup/IPC and responsiveness probes.",
-              "acceptance": "Fixture tests distinguish generated physical workload from synthetic fixture; no personal application traces, prompts or behavior.",
+              "work": "Define a domain-extensible versioned workload registry with deterministic seeds, generated inputs, phase/dependency graphs, locality, intensity, concurrency, arrival patterns, correctness checks and applicable metrics. AI is one registered domain, not the common envelope. Coordinate F/O/R/H/C without replacing existing AI implementation.",
+              "acceptance": "Fixtures show inference and model-less generated workload definitions, deterministic work rather than generated performance numbers, explicit bare-metal/VM/fixture distinction and no actual user activity.",
               "mode": "code",
               "status": "open",
               "evidence": []
@@ -2361,11 +2361,12 @@
               "depends_on": [
                 "W01.1",
                 "H04.1",
-                "R05.2",
-                "O05.2"
+                "R02.4",
+                "W04.2",
+                "W04.3"
               ],
-              "work": "Connect initial probes to independent supervisor, transient interference detection and domain-specific qualified profile store; compare static/adaptive policies.",
-              "acceptance": "Approved physical reference measurements, matched workload budgets, overhead, reproducibility and safe rollback; no cross-domain claims.",
+              "work": "On explicitly authorized reference hardware, run initial generated CPU/cache/memory, wakeup/IPC and responsiveness probes through the shared supervisor and common scientific store. Physical workload authorization is independent from AI inference acceptance.",
+              "acceptance": "Actual generated-workload measurements with repeatability, resource/thermal limits, valid output, interference detection, negative outcomes and restoration; no requirement to run AI or record personal activities.",
               "mode": "physical",
               "status": "open",
               "evidence": []
@@ -2384,11 +2385,12 @@
               "title": "Mixed workload and scheduling policies",
               "depends_on": [
                 "W01.1",
-                "R04.1",
-                "O04.2"
+                "W04.2",
+                "O07.1",
+                "R02.1"
               ],
-              "work": "Implement generated mixed workloads, deterministic transitions and safe policy selection under responsiveness, energy, thermal and resource limits; no user activity observation.",
-              "acceptance": "Simulation and negative tests enforce domain eligibility, bounded transitions, pause and rollback; preserve independent incumbent.",
+              "work": "Compose simultaneous and transitioning generated workloads with independently parameterized intensities, working sets, arrivals, resource contention, idle/bursty phases and foreground/background deadlines. Controlled inputs, not observation of users. Compare isolated versus mixed contexts and prevent hidden scenario schedule leakage.",
+              "acceptance": "Deterministic software fixtures verify overlap, transitions, contention, phase timing, correctness, bounded budgets and no forced mutually exclusive modes.",
               "mode": "code",
               "status": "open",
               "evidence": []
@@ -2399,10 +2401,11 @@
               "depends_on": [
                 "W02.1",
                 "W01.2",
+                "W05.4",
                 "H04.2"
               ],
-              "work": "Add reviewed supported graphics/GPU, storage and audio/video probes incrementally; evaluate component transfer, held-out scenarios and representativeness.",
-              "acceptance": "Authorized domain-specific physical evidence, actual occupancy and overhead, unsupported domains abstain; no cross-OS proof.",
+              "work": "Evaluate generated isolated and mixed scenarios, including AI with gaming/graphics (requires separately verified AI adapter), compilation with interactive office/browser work, idle-to-active and memory/thermal pressure transitions; collect valid measurements and coverage gaps. Non-AI scenarios may run first.",
+              "acceptance": "Authorized physical evidence distinguishes transient/sustained effects and native/host proxies; measures tail latency, deadline misses, throughput, fairness, energy where available, and representativeness. Unsupported combinations remain open.",
               "mode": "physical",
               "status": "open",
               "evidence": []
@@ -2412,21 +2415,310 @@
         {
           "id": "W03",
           "title": "Portable predictive consumer contract",
-          "points": 1,
+          "points": 2,
           "status": "open",
           "evidence": [],
           "tasks": [
             {
               "id": "W03.1",
-              "title": "BaryonOS-facing declarative interface",
+              "title": "Portable declarative prediction and policy contract",
               "depends_on": [
                 "W01.1",
                 "C02.1",
-                "L01.1"
+                "L01.1",
+                "W04.1"
               ],
-              "work": "Define versioned portable workload/profile/recommendation consumer contract for future BaryonOS integration, with local validation, uncertainty and revocation semantics; no OS code edits.",
-              "acceptance": "Cross-language contract fixtures reject foreign domain/unsafe policies; separate native BaryonOS integration and physical validation remain an explicit follow-on.",
+              "work": "Define compact versioned portable contract for typed hardware/component capabilities, technical workload requirements, compatible profiles, conditional predictions, uncertainty, validity and revocation. Include safe policy parameter IDs and bounded values, not commands or kernel authority; no LLM/cloud requirement.",
+              "acceptance": "Cross-language fixtures reject foreign domains, unsupported IDs, out-of-bounds values, stale snapshots, incompatible environments and arbitrary executable content; no native BaryonOS implementation.",
               "mode": "code",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "W03.2",
+              "title": "Offline lightweight snapshot reference consumer",
+              "depends_on": [
+                "W03.1",
+                "C05.1"
+              ],
+              "work": "Implement bounded portable Rust reference consumer for verified versioned knowledge snapshots or compact declarative predictors, with local-only applicability, uncertainty/abstention, revocation history and known-safe fallback. Return declarative decisions only; do not control third-party OS settings or services.",
+              "acceptance": "Conformance tests cover no network, unknown hardware, corrupt/expired/revoked snapshots, version drift and limited resources; measure bounded CPU/memory/time overhead.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "W03.3",
+              "title": "BaryonOS-exclusive authority mapping",
+              "depends_on": [
+                "W03.1",
+                "W06.1"
+              ],
+              "work": "Specify future BaryonOS installation/first-boot/runtime mappings for scheduler/core selection, task priorities, memory/locality/cache, GPU, storage/I/O, IPC/batching, rendering/frame pacing, services, thermal/power, local AI and supported security capabilities. Define native capabilities, local enforcement, safe bounds and independent per-domain validation. No OS implementation in Autoference.",
+              "acceptance": "Source-linked conformance and negative cases; protect security/data integrity, accessibility and essential services; host/VM evidence never certifies BaryonOS policy.",
+              "mode": "review",
+              "status": "open",
+              "evidence": []
+            }
+          ]
+        },
+        {
+          "id": "W04",
+          "title": "Domain-neutral autonomous research core and experiment coverage",
+          "points": 2,
+          "status": "open",
+          "evidence": [],
+          "tasks": [
+            {
+              "id": "W04.1",
+              "title": "Common experiment identity and metric contracts",
+              "depends_on": [
+                "W01.1",
+                "F02.1"
+              ],
+              "work": "Define domain/workload-generator/scenario version, phase graph, effective seed/replicate plan, active parameters/policy, execution environment, metric/objective and qualification identities. Explicitly separate model-specific inference context from the general envelope and inactive/neutral parameters.",
+              "acceptance": "Shared vectors show stable equivalent keys, domain distinction, version changes, correct units, transition identity, no device identifier or fabricated model context.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "W04.2",
+              "title": "Reusable bounded generated-workload executor",
+              "depends_on": [
+                "W04.1",
+                "R02.2"
+              ],
+              "work": "Implement portable scenario executor and adapter boundary using independent supervisor, resource envelopes, deterministic generation, owned process/state, deadlines, cancellation, checked outputs and cleanup. No general host tuning authority.",
+              "acceptance": "Fake and bounded native software workloads verify determinism, output correctness, ownership, interruption, contamination, time/memory limits, missing telemetry and cleanup.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "W04.3",
+              "title": "Domain-aware autonomous planning and cumulative research",
+              "depends_on": [
+                "W04.2",
+                "O07.1",
+                "O07.2"
+              ],
+              "work": "Integrate common selection and scientific store with workload registry: parameter-to-domain applicability, relevant tests only, justified repeats, protected exploration, budgets, prior compatible evidence, negative outcomes and per-domain incumbent. Reuse O/R/H mechanisms.",
+              "acceptance": "Closed local fixture campaign restarts from compatible knowledge, avoids duplicate cells, retains qualified incumbent and negative evidence, skips unrelated tests, rejects unsafe candidates and respects stop/withdrawal.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            }
+          ]
+        },
+        {
+          "id": "W05",
+          "title": "Representative generated workload families",
+          "points": 3,
+          "status": "open",
+          "evidence": [],
+          "tasks": [
+            {
+              "id": "W05.1",
+              "title": "Office, browser-like and development scenarios",
+              "depends_on": [
+                "W01.1"
+              ],
+              "work": "Implement deterministic generated document-layout/productivity, browser-like compute/layout/image decode and compilation/linking scenarios with checked work units, latency and resource metrics. Use owned/licensed inputs, no personal documents/history.",
+              "acceptance": "Software tests show repeatable inputs, checked outputs, bounded intensity/concurrency and no actual user applications or data; label headless proxies.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "W05.2",
+              "title": "Gaming, graphics and media scenarios",
+              "depends_on": [
+                "W01.1"
+              ],
+              "work": "Implement supported generated frame-paced rendering, gaming-like simulation/asset streaming, audio deadlines and video/media encode/decode or processing primitives. Use licensed/synthetic media and explicit native/backend capabilities.",
+              "acceptance": "Deterministic scenarios and fixture tests for frame pacing, dropped deadlines, correct outputs and unsupported GPU/media paths; no games or personal media observed.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "W05.3",
+              "title": "Storage, networking, IPC and idle/background scenarios",
+              "depends_on": [
+                "W01.1"
+              ],
+              "work": "Implement owned scratch-file/storage and I/O, bounded local networking/IPC/scheduling, idle/background, CPU/cache/memory and sustained power/thermal scenario primitives; reuse H probes.",
+              "acceptance": "Deterministic correctness and bounds, no real user files, public network dependency or collection of unrelated processes; cleanup and unsupported metrics tested.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "W05.4",
+              "title": "Reference physical workload family coverage",
+              "depends_on": [
+                "W05.1",
+                "W05.2",
+                "W05.3",
+                "W04.3",
+                "W01.2"
+              ],
+              "work": "Execute supported workload families on authorized reference hardware and compare with separately designed rights-cleared reference workloads. Measure responsiveness, throughput, correctness, latency tails, energy/thermal where available; record proxy-only cases.",
+              "acceptance": "Per-family reproducible physical evidence, known coverage and missing capabilities, independent repetitions, privacy and resource safety. Unverified families remain open.",
+              "mode": "physical",
+              "status": "open",
+              "evidence": []
+            }
+          ]
+        },
+        {
+          "id": "W06",
+          "title": "Controlled adaptive-policy and transition research",
+          "points": 3,
+          "status": "open",
+          "evidence": [],
+          "tasks": [
+            {
+              "id": "W06.1",
+              "title": "Experimental policy parameter and authority registry",
+              "depends_on": [
+                "W04.1",
+                "R02.1"
+              ],
+              "work": "Define typed policy dimensions: detection intervals, thresholds, hysteresis, residence times, step bounds, resource reserves, scheduling hypotheses, switch/settling cost and rollback. Separate policy hypotheses from supported experimental actuators. On third-party OSs permit only owned workload controls or explicitly authorized supported temporary reversible settings; deny persistent/system-wide control, scheduler replacement, service management, firmware/privileged changes and security weakening.",
+              "acceptance": "Fixtures reject unknown/unbounded/privileged/persistent settings and verify capability checks, independent authorization, time scope and explicit restoration. Research definitions do not confer OS authority.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "W06.2",
+              "title": "Adaptive-policy experiment harness",
+              "depends_on": [
+                "W06.1",
+                "W02.1",
+                "O07.1"
+              ],
+              "work": "Compare static safe baselines, fixed policies, rules and predictive candidate policies using controlled generated workload transitions and overlapping phases. Evaluate candidate controller policies within the experimental harness only, without persistent third-party OS control or hidden future-schedule access.",
+              "acceptance": "Deterministic comparisons, policy version identity, latency/throughput/correctness/cost accounting and independent supervisor veto; no observation of actual user activity.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "W06.3",
+              "title": "Independent experiment actuation and restoration",
+              "depends_on": [
+                "W06.2",
+                "R02.2"
+              ],
+              "work": "Implement minimal bounded temporary supported experiment actuators with transaction, recovery journal, independent stop and restoration. Prefer owned-process controls; if a platform setting cannot be safely authorized, bounded and restored, do not change it. No third-party system optimizer, persistent service management or scheduler replacement.",
+              "acceptance": "Fault tests verify unauthorized/persistent/unsupported mutations refused; crash, expiry and cancellation restore supported experiment changes; protect unrelated processes, essential services, data integrity and security.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "W06.4",
+              "title": "Physical adaptive-policy comparison",
+              "depends_on": [
+                "W06.3",
+                "W02.2",
+                "R02.4"
+              ],
+              "work": "With separate approval, compare fixed/rule/predictive experimental policies over generated workload transitions; measure detection, settling, switching cost, oscillation, fairness, deadlines, tail latency, throughput, energy, correctness and controller overhead.",
+              "acceptance": "Source-bound repeated controlled physical evidence, held-out transitions, prespecified margins, restoration and safety proof. No claims of native BaryonOS behavior or third-party OS-wide optimization.",
+              "mode": "physical",
+              "status": "open",
+              "evidence": []
+            }
+          ]
+        },
+        {
+          "id": "W07",
+          "title": "Component effects, interaction coverage and research validity",
+          "points": 2,
+          "status": "open",
+          "evidence": [],
+          "tasks": [
+            {
+              "id": "W07.1",
+              "title": "Parameter applicability and controlled study design",
+              "depends_on": [
+                "W01.1",
+                "F02.1"
+              ],
+              "work": "Define typed applicability map linking component, parameter, domain, workload and safety requirements; specify GR-P1 controlled factorial/blocked designs, confounders, repeats and costs. Preserve independent exploration.",
+              "acceptance": "Fixtures distinguish relevant vs irrelevant tests, isolated effects vs interactions and incompatible evidence; prospective analysis/margin rules before physical confirmation.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "W07.2",
+              "title": "Conditional effects and controlled interaction analysis",
+              "depends_on": [
+                "W07.1",
+                "O07.3",
+                "C07.2"
+              ],
+              "work": "Derive effect direction/magnitude/units/uncertainty, conditional applicability, bottlenecks, parameter/component interactions and reversals from eligible domain-scoped evidence; distinguish association, controlled effect and hypothesis.",
+              "acceptance": "Reference statistical vectors, conflicting and negative observations, missing-data and confounding cases; no causal claim unsupported by controlled evidence.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "W07.3",
+              "title": "Physical general research and transfer evaluation",
+              "depends_on": [
+                "W07.2",
+                "W05.4",
+                "H04.2",
+                "W06.4"
+              ],
+              "work": "Conduct authorized matched-budget component and domain-selection studies, held-out workload and hardware-class comparison, including rare/older hardware where available. Use GR-P1 and independently reviewed prospective analysis.",
+              "acceptance": "Reproducible physical observations, uncertainty, practical margins, effect/interaction evidence, coverage and null/negative findings. No universal extrapolation or invented proof.",
+              "mode": "physical",
+              "status": "open",
+              "evidence": []
+            }
+          ]
+        },
+        {
+          "id": "W08",
+          "title": "Portable BaryonOS consumer conformance and handoff",
+          "points": 2,
+          "status": "open",
+          "evidence": [],
+          "tasks": [
+            {
+              "id": "W08.1",
+              "title": "Installation/runtime lifecycle reference scenarios",
+              "depends_on": [
+                "W03.2",
+                "W03.3"
+              ],
+              "work": "Define and exercise declarative consumer decisions in a mock/reference harness for installation/first boot, idle/interactive/mixed workloads, hardware replacement, driver/firmware/OS updates, resource pressure, user override, failed change and recovery. No third-party OS-wide actuation.",
+              "acceptance": "Fixtures verify safe initial/fallback policy, compatibility and invalidation on change, bounded decision, refusal and rollback contract; actual native BaryonOS enforcement remains separate.",
+              "mode": "code",
+              "status": "open",
+              "evidence": []
+            },
+            {
+              "id": "W08.2",
+              "title": "Independent portable interface and overhead evidence",
+              "depends_on": [
+                "W08.1",
+                "W06.4",
+                "W07.3",
+                "C07.3",
+                "S02.3"
+              ],
+              "work": "Validate portable snapshot/consumer semantics and performance overhead with actual reference harness measurements; publish explicit BaryonOS-native capability and per-domain acceptance handoff requirements. Separate hardware evidence from host OS-specific effects.",
+              "acceptance": "Independent conformance review, measured bounded CPU/memory/time cost, offline and unknown-hardware tests, failure/recovery cases, documented native BaryonOS proof obligations; no claim of OS implementation.",
+              "mode": "review",
               "status": "open",
               "evidence": []
             }
