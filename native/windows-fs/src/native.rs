@@ -6,9 +6,9 @@ use std::{ffi::c_void,fs::File,mem::size_of,os::windows::io::{AsRawHandle,FromRa
     ptr::null_mut,slice};
 use windows_sys::Win32::{
     Foundation::{GetLastError,LocalFree,ERROR_NO_TOKEN,HANDLE},
-    Security::{GetSecurityDescriptorControl,GetSecurityDescriptorLength,GetTokenInformation,
+    Security::{GetAce,GetAclInformation,GetSecurityDescriptorControl,GetSecurityDescriptorLength,GetTokenInformation,
         IsValidSecurityDescriptor,TokenUser,TOKEN_QUERY,TOKEN_USER,ACL,DACL_SECURITY_INFORMATION,
-        OWNER_SECURITY_INFORMATION},
+        OWNER_SECURITY_INFORMATION,ACL_SIZE_INFORMATION,ACL_REVISION_INFORMATION,AclSizeInformation,AclRevisionInformation},
     Security::Authorization::{GetSecurityInfo,SE_FILE_OBJECT},
     Storage::FileSystem::{GetFileInformationByHandle,GetFileInformationByHandleEx,GetFileType,
         GetFinalPathNameByHandleW,GetDriveTypeW,GetVolumeInformationByHandleW,
@@ -101,6 +101,77 @@ fn user_sid()->Result<Vec<u8>,InspectError> {
     Ok(sid.to_vec())
 }
 
+// Range checks use byte offsets without dereferencing OS pointers.
+fn within(base:*const c_void,len:usize,ptr:*const c_void,n:usize)->Option<usize> {
+    let offset=(ptr as usize).checked_sub(base as usize)?;
+    (offset.checked_add(n)?<=len).then_some(offset)
+}
+
+/// Copy the initialized fields of a SID only, never descriptor padding.
+/// SAFETY: sid must point to a SID returned by a successful Win32 query
+/// inside the live region described by base/len; its header is initialized.
+unsafe fn project_sid(base:*const c_void,len:usize,sid:*const c_void)->Result<Vec<u8>,InspectError> {
+    within(base,len,sid,8).ok_or(InspectError::NonPrivate)?;
+    // SAFETY: the documented SID header fits inside the live region.
+    let header=unsafe {slice::from_raw_parts(sid.cast::<u8>(),8)};
+    let count=usize::from(header[1]);
+    if header[0]!=1||count==0||count>15 {return Err(InspectError::NonPrivate);}
+    let n=8+4*count;
+    within(base,len,sid,n).ok_or(InspectError::NonPrivate)?;
+    // SAFETY: all SID fields are initialized on successful OS query;
+    // SID consists of its 8-byte header and count contiguous u32 values.
+    Ok(unsafe {slice::from_raw_parts(sid.cast::<u8>(),n)}.to_vec())
+}
+
+/// Project only the initialized access-allowed ACE fields into an owned,
+/// initialized ACL buffer. Free space reported by Windows is never read.
+/// SAFETY: acl must be a live OS-validated ACL in the supplied region.
+unsafe fn project_acl(base:*const c_void,len:usize,acl:*const ACL)->Result<Vec<u8>,InspectError> {
+    let offset=within(base,len,acl.cast(),size_of::<ACL>()).ok_or(InspectError::NonPrivate)?;
+    let mut sizes=ACL_SIZE_INFORMATION::default();
+    let mut revision=ACL_REVISION_INFORMATION::default();
+    // SAFETY: validated ACL header in the region and exact initialized
+    // output structs; both Win32 calls report success before use.
+    if unsafe {GetAclInformation(acl,(&mut sizes as *mut ACL_SIZE_INFORMATION).cast(),
+        size_of::<ACL_SIZE_INFORMATION>() as u32,AclSizeInformation)}==0 ||
+        unsafe {GetAclInformation(acl,(&mut revision as *mut ACL_REVISION_INFORMATION).cast(),
+        size_of::<ACL_REVISION_INFORMATION>() as u32,AclRevisionInformation)}==0 {
+        return Err(InspectError::NonPrivate);
+    }
+    let used=sizes.AclBytesInUse as usize;
+    let total=used.checked_add(sizes.AclBytesFree as usize).ok_or(InspectError::NonPrivate)?;
+    if !(1..=64).contains(&sizes.AceCount)||!matches!(revision.AclRevision,2|4) ||
+        used<8||total>u16::MAX as usize||total>len-offset {
+        return Err(InspectError::NonPrivate);
+    }
+    let mut projected=vec![revision.AclRevision as u8,0];
+    projected.extend_from_slice(&(used as u16).to_le_bytes());
+    projected.extend_from_slice(&(sizes.AceCount as u16).to_le_bytes());
+    projected.extend_from_slice(&[0,0]);
+    for index in 0..sizes.AceCount {
+        let mut ace:*mut c_void=null_mut();
+        // SAFETY: validated ACL and index below the returned count.
+        if unsafe {GetAce(acl,index,&mut ace)}==0 {return Err(InspectError::NonPrivate);}
+        let start=within(acl.cast(),used,ace,8).ok_or(InspectError::NonPrivate)?;
+        if start!=projected.len() {return Err(InspectError::NonPrivate);}
+        // SAFETY: initialized ACE_HEADER returned by GetAce; read no
+        // variable data or free bytes before validating type and size.
+        let header=unsafe {slice::from_raw_parts(ace.cast::<u8>(),4)};
+        let size=usize::from(u16::from_le_bytes([header[2],header[3]]));
+        if header[0]!=0||size<16||size%4!=0 {return Err(InspectError::NonPrivate);}
+        within(acl.cast(),used,ace,size).ok_or(InspectError::NonPrivate)?;
+        // SAFETY: ACCESS_ALLOWED_ACE starts with initialized header and
+        // mask, followed by its SID. Bounds and type were checked above.
+        let prefix=unsafe {slice::from_raw_parts(ace.cast::<u8>(),8)};
+        let sid=unsafe {project_sid(ace,size,ace.cast::<u8>().add(8).cast())}?;
+        if 8+sid.len()!=size {return Err(InspectError::NonPrivate);}
+        projected.extend_from_slice(prefix);
+        projected.extend_from_slice(&sid);
+    }
+    if projected.len()!=used {return Err(InspectError::NonPrivate);}
+    Ok(projected)
+}
+
 fn check_private(handle:HANDLE,user:&[u8])->Result<(),InspectError> {
     let mut owner:*mut c_void=null_mut();
     let mut acl:*mut ACL=null_mut();
@@ -129,14 +200,13 @@ fn check_private(handle:HANDLE,user:&[u8])->Result<(),InspectError> {
     // LocalFree; LocalSize independently bounds the contiguous allocation.
     let capacity=unsafe {LocalSize(allocation.0)};
     if !(20..=MAX_SD).contains(&len)||len>capacity {return Err(InspectError::NonPrivate);}
-    // SAFETY: OS-validated self-relative descriptor, length independently
-    // bounded by its live allocation. The slice cannot outlive allocation.
-    let bytes=unsafe {slice::from_raw_parts(allocation.0.cast::<u8>(),len)};
-    let owner_off=offset_of(bytes,owner).ok_or(InspectError::NonPrivate)?;
-    let acl_off=offset_of(bytes,acl.cast()).ok_or(InspectError::NonPrivate)?;
-    let owner=sid_at(bytes,owner_off).ok_or(InspectError::NonPrivate)?;
-    let acl=bytes.get(acl_off..).ok_or(InspectError::NonPrivate)?;
-    if !private_acl(acl,owner,user) {return Err(InspectError::NonPrivate);}
+    // A validated security descriptor can still contain unused ACL space
+    // and padding. Do not construct a byte slice of its entire allocation.
+    // SAFETY: both pointers come from this live, validated descriptor;
+    // projection bounds each documented SID and ACE before copying.
+    let owner=unsafe {project_sid(allocation.0,len,owner)}?;
+    let acl=unsafe {project_acl(allocation.0,len,acl)}?;
+    if !private_acl(&acl,&owner,user) {return Err(InspectError::NonPrivate);}
     Ok(())
 }
 
@@ -259,6 +329,24 @@ mod tests {
             .open(path).unwrap();
         f.write_all(b"fixture").unwrap();f.sync_all().unwrap();fixture_acl(&f,false);f
     }
+    #[test]
+    fn native_acl_projection_excludes_unused_space() {
+        use windows_sys::Win32::Security::{InitializeAcl,AddAccessAllowedAce};
+        let user=user_sid().unwrap();
+        let mut memory=[0xababababu32;128];
+        let acl=memory.as_mut_ptr().cast::<ACL>();
+        let len=size_of::<[u32;128]>();
+        // SAFETY: aligned, initialized test buffer of len bytes; Win32
+        // creates a valid ACL and copies the live user SID into one ACE.
+        assert_ne!(unsafe {InitializeAcl(acl,len as u32,2)},0);
+        assert_ne!(unsafe {AddAccessAllowedAce(acl,2,0x1f01ff,user.as_ptr().cast_mut().cast())},0);
+        // SAFETY: initialized, valid ACL in the live test buffer.
+        let projected=unsafe {project_acl(memory.as_ptr().cast(),len,acl)}.unwrap();
+        assert_eq!(projected.len(),16+user.len());
+        assert!(projected.len()<len);
+        assert!(private_acl(&projected,&user,&user));
+    }
+
     #[test]
     fn real_private_handle_identity_and_broad_acl_refusal() {
         let f=Fixture::new();
