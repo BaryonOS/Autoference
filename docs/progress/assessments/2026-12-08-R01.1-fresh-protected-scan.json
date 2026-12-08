@@ -1,0 +1,17 @@
+{
+  "date": "2026-12-08",
+  "task": "R01.1",
+  "source_commit": "d1ec69080d9ef6881e1bba0ca4be854d8ba599a1",
+  "status": "done",
+  "summary": "Narrow software task acceptance proposal: #64 exact head and merged source evidence in prior assessment; later #89 protected merge-group native/research/expanded CodeQL all passed, including Rust scan. Source comparison against 13f32268b06a12cd520eb720a4e2e1ef22482520 confirms runtime identity implementation unchanged apart from readiness/external module declarations. Earlier Rust SARIF publication failure remains recorded as failure, not retroactively cleared; fresh scan supplies source-bound reconciliation. Tests reject unknown flags, incompatible revision, wrong open-artifact digest and invalid model observation; no process starts from inventory. No production launch, physical or gate score claim.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/64",
+    "https://github.com/BaryonOS/Autoference/commit/13f32268b06a12cd520eb720a4e2e1ef22482520",
+    "https://github.com/BaryonOS/Autoference/blob/d1ec69080d9ef6881e1bba0ca4be854d8ba599a1/native/core/src/runtime.rs",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48166628934",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48167997624",
+    "https://github.com/BaryonOS/Autoference/pull/89",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48172280308",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48172280256"
+  ]
+}
