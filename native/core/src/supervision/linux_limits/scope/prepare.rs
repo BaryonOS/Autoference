@@ -51,12 +51,20 @@ pub enum CleanupState { NotCreated, Removed, RecoveryRequired }
 pub struct SetupFailure {
     pub error: SetupError,
     pub cleanup: CleanupState,
-    recovery: Option<PreparedScope>,
+    recovery: Option<RecoveryScope>,
 }
 
 impl SetupFailure {
     /// Retained only when the freshly created leaf's identity was established.
-    pub fn into_retained_scope(self) -> Option<PreparedScope> { self.recovery }
+    pub fn into_retained_scope(self) -> Option<RecoveryScope> { self.recovery }
+}
+
+/// Failed setup exposes cleanup only, never the successful observation API.
+pub struct RecoveryScope(PreparedScope);
+impl RecoveryScope {
+    pub fn remove_empty(&mut self, deadline: Instant) -> Result<(), SetupError> {
+        self.0.remove_empty(deadline)
+    }
 }
 
 fn refusal(error: SetupError) -> SetupFailure {
@@ -219,6 +227,20 @@ fn check_named_child(parent: &File, parent_stamp: Stamp, name: &str, child_stamp
     Ok(())
 }
 
+/// A successful descriptor-relative rmdir must leave the original name absent.
+/// The caller has already checked kernel emptiness and holds the exclusive
+/// delegation. This helper never recurses, follows links or removes a file.
+fn remove_verified_leaf(
+    parent: &File, parent_stamp: Stamp, name: &str, child_stamp: Stamp,
+) -> Result<(), SetupError> {
+    check_named_child(parent, parent_stamp, name, child_stamp)?;
+    unlinkat(parent, name, AtFlags::REMOVEDIR).map_err(|_| SetupError::CleanupFailed)?;
+    match open_leaf(parent, name) {
+        Err(Errno::NOENT) => Ok(()),
+        _ => Err(SetupError::CleanupFailed),
+    }
+}
+
 /// Both exact descriptors are retained. No public path, process attachment or
 /// execution capability. Dropping this handle does NOT confirm cleanup.
 pub struct PreparedScope {
@@ -268,12 +290,9 @@ impl PreparedScope {
         ensure_empty(&self.reader.scope, self.reader.stamp, deadline, &never_cancel)?;
         self.identity()?;
         check(deadline, &never_cancel)?;
-        unlinkat(&self.parent, self.name.as_str(), AtFlags::REMOVEDIR)
-            .map_err(|_| SetupError::CleanupFailed)?;
-        match open_leaf(&self.parent, &self.name) {
-            Err(Errno::NOENT) => { self.removed = true; Ok(()) }
-            _ => Err(SetupError::CleanupFailed),
-        }
+        remove_verified_leaf(&self.parent, self.parent_stamp, &self.name, self.reader.stamp)?;
+        self.removed = true;
+        Ok(())
     }
 }
 
@@ -381,7 +400,7 @@ pub fn prepare_empty_scope(
     };
     let target = PreparedScope { parent, parent_stamp, name, reader, removed: false };
     configure_new(target, budget, deadline, cleanup_deadline, cancel).map_err(|failure| SetupFailure {
-        error: failure.error, cleanup: failure.cleanup, recovery: failure.retained,
+        error: failure.error, cleanup: failure.cleanup, recovery: failure.retained.map(RecoveryScope),
     })
 }
 
@@ -417,9 +436,9 @@ mod tests {
     #[test]
     fn exact_finite_plan_and_fixed_nonce_derived_leaf_name() {
         assert_eq!(plan(&budget()), [
-            (Setting::MemorySwapMax, "0".into()), (Setting::MemoryMax, "4096".into()),
-            (Setting::CpuBurst, "0".into()), (Setting::CpuMax, "100000 100000".into()),
-            (Setting::CpuPlacement, "1,3".into()), (Setting::TasksMax, "32".into()),
+            (Setting::MemorySwapMax, "0".to_owned()), (Setting::MemoryMax, "4096".to_owned()),
+            (Setting::CpuBurst, "0".to_owned()), (Setting::CpuMax, "100000 100000".to_owned()),
+            (Setting::CpuPlacement, "1,3".to_owned()), (Setting::TasksMax, "32".to_owned()),
         ]);
         assert_eq!(leaf_name([0; 32]), Err(SetupError::InvalidNonce));
         assert_eq!(leaf_name([0xab; 32]).unwrap(), format!("autoference-{}", "ab".repeat(32)));
@@ -458,6 +477,26 @@ mod tests {
         assert_eq!(check_named_child(&parent, stamp, &name, child_stamp), Err(SetupError::ChildChanged));
         assert!(moved.is_dir());
     }
+    #[test]
+    fn exact_descriptor_removal_never_deletes_replacement_or_nonempty_directory() {
+        let fixture = Fixture::new();
+        let parent = fixture.open();
+        let stamp = Stamp::capture(&parent).unwrap();
+        let name = leaf_name([2; 32]).unwrap();
+        let child = match create_leaf(&parent, &name) { Ok(c) => c, Err(_) => panic!("fixture mkdir failed") };
+        let child_stamp = Stamp::capture(&child).unwrap();
+        let path = fixture.0.join(&name);
+        fs::write(path.join("sentinel"), b"owned fixture").unwrap();
+        assert_eq!(remove_verified_leaf(&parent, stamp, &name, child_stamp), Err(SetupError::CleanupFailed));
+        assert_eq!(fs::read(path.join("sentinel")).unwrap(), b"owned fixture");
+        fs::remove_file(path.join("sentinel")).unwrap();
+        remove_verified_leaf(&parent, stamp, &name, child_stamp).unwrap();
+        assert!(!path.exists());
+        fs::create_dir(&path).unwrap();
+        assert_eq!(remove_verified_leaf(&parent, stamp, &name, child_stamp), Err(SetupError::ChildChanged));
+        assert!(path.is_dir());
+    }
+
     #[test]
     fn public_setup_refuses_ordinary_directory_and_unapproved_requests_without_mutation() {
         let fixture = Fixture::new();
