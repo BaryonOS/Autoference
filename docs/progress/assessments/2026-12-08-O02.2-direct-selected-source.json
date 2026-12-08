@@ -1,0 +1,19 @@
+{
+  "date": "2026-12-08",
+  "task": "O02.2",
+  "source_commit": "ae112d06843ad63e7fc9a9cf13ef8264ab3dca58",
+  "status": "in_progress",
+  "summary": "Protected integration of #104 verified: four exact-head workflows, three protected merge-group workflows and named regression/Python vector tests passed. R01.1 #89 fresh expanded CodeQL/native/research passed with unchanged runtime source on main; owner done proposal is in #114. Follow-up adds explicit selected completed CPU run read-only SQLite snapshot, fresh authorized runtime/model artifact observation and filtered existing hypothesis analysis retaining all attempted cells. New tests authored; fresh CI required. Inherited/campaign/hybrid and full current manifest integration remain unsupported; no score or physical evidence.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/104",
+    "https://github.com/BaryonOS/Autoference/commit/ae112d06843ad63e7fc9a9cf13ef8264ab3dca58",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48175129679",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48176492879",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48176492937",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48176492337",
+    "https://github.com/BaryonOS/Autoference/pull/89",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48172280308",
+    "native/storage/src/historical_learning/selected.rs",
+    "native/contracts/src/historical_learning/compatible.rs"
+  ]
+}

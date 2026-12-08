@@ -1,7 +1,8 @@
 //! O02.2: bounded CPU-only compatibility projection for a single explicitly
 //! selected trusted engine record. No database access, consent minting, runtime
 //! admission, scheduling, training, promotion or contribution authority.
-use super::{synthetic, valid_domain, StoredRow, MAX_FIELD};
+use super::{synthetic, valid_domain, StoredRow, Report, Execution, MAX_FIELD, MAX_ROWS, MAX_BYTES};
+use std::collections::{BTreeMap, BTreeSet};
 use crate::{identity_consistent, local_exploration_key, project_configuration, qualification};
 use serde_json::{json, Value};
 use std::time::Instant;
@@ -159,6 +160,129 @@ pub fn cpu_screen_cell(
     Ok(CompatibleCell { key: now, experiment_id: evidence.experiment_id })
 }
 
+/// Exact artifact observations supplied by the native runtime boundary.
+ /// These fields are not an authentication or execution capability.
+pub struct CpuArtifacts<'a> {
+    pub model_sha256: &'a str,
+    pub binary_sha256: &'a str,
+    pub context_capacity: u64,
+    pub kv_precision: &'a str,
+}
+
+/// Historical combined-objective observations only. Empty or refused
+/// evidence is never proof that a configuration is unexplored.
+pub struct CompatibleRun {
+    pub cells: BTreeMap<String, Vec<u64>>,
+    pub rejected_rows: usize,
+    pub analysis: Report,
+}
+
+/// Bind the selected current manifest to freshly observed artifact bytes,
+/// the fixed reviewed CPU reference context and KV protocol. Hardware and
+/// software environment fields must still be independently supplied by the
+/// trusted native caller, never copied from the historical source or IPC.
+pub fn verify_current_cpu(metadata: &str, observed: &CpuArtifacts<'_>) -> Result<(), Refusal> {
+    if metadata.len() > MAX_FIELD { return Err(Refusal::Limit); }
+    let current: Value = serde_json::from_str(metadata).map_err(|_| Refusal::Incompatible)?;
+    if verified_scope(&current).is_none()
+        || !valid_domain(&current["search_space"], &current["numeric_bounds"])
+        || observed.context_capacity != 524_288
+        || current["context"].as_u64() != Some(observed.context_capacity)
+        || !matches!(observed.kv_precision, "q8_0" | "f16")
+        || current["kv_cache"].as_str() != Some(observed.kv_precision)
+        || current["model"]["sha256"].as_str() != Some(observed.model_sha256)
+        || current["server_sha256"].as_str() != Some(observed.binary_sha256)
+        || current["runtime_evidence_logging"]["level"].as_u64() != Some(4)
+    {
+        return Err(Refusal::Incompatible);
+    }
+    Ok(())
+}
+
+/// Reuse the existing validated historical regression and deterministic
+/// hypothesis generator, with only compatible positive screen rows admitted.
+/// All direct-run attempts, including failed ones, remain in its exclusion set.
+/// This deliberately refuses inherited lineage and changed candidate domains
+/// rather than infer a complete attempt set from incomplete evidence.
+/// The selected run and rows must be read from one trusted SQLite snapshot.
+pub fn analyze_direct_cpu_run(
+    selected_run: Option<&str>,
+    current_metadata: &str,
+    observed: &CpuArtifacts<'_>,
+    source: Source<'_>,
+    ids: &[u64],
+    rows: &[StoredRow],
+    deadline: Instant,
+) -> Result<CompatibleRun, Refusal> {
+    if Instant::now() >= deadline { return Err(Refusal::Deadline); }
+    if selected_run != Some(source.run_id) || !valid_run_id(source.run_id) {
+        return Err(Refusal::NotSelected);
+    }
+    if rows.len() > MAX_ROWS || ids.len() != rows.len()
+        || current_metadata.len() > MAX_FIELD || source.metadata.len() > MAX_FIELD
+    { return Err(Refusal::Limit); }
+    if ids.iter().any(|id| *id == 0) || ids.windows(2).any(|p| p[0] >= p[1])
+        || source.status != "completed" || crate::hash(&json!(source.signature)).is_none()
+    { return Err(Refusal::InvalidEvidence); }
+    verify_current_cpu(current_metadata, observed)?;
+    let current: Value = serde_json::from_str(current_metadata).map_err(|_| Refusal::Incompatible)?;
+    let prior: Value = serde_json::from_str(source.metadata).map_err(|_| Refusal::InvalidEvidence)?;
+    if prior["session_id"].as_str() != Some(source.run_id)
+        || prior["signature"].as_str() != Some(source.signature)
+        || !matches!(prior["mode"].as_str(), Some("quick" | "initial" | "adaptive" | "extended" | "long" | "custom" | "resume"))
+        || !compatible_scope(&current,&prior)
+        || !valid_domain(&prior["search_space"],&prior["numeric_bounds"])
+        || current["search_space"] != prior["search_space"]
+        || current["numeric_bounds"] != prior["numeric_bounds"]
+        || current["hardware"]["affinity"] != prior["hardware"]["affinity"]
+        || !matches!(prior.get("resume_sources"), None | Some(Value::Null))
+            && !prior["resume_sources"].as_array().is_some_and(|v| v.is_empty())
+    { return Err(Refusal::Incompatible); }
+
+    let mut bytes = current_metadata.len().checked_add(source.metadata.len()).ok_or(Refusal::Limit)?;
+    let mut accepted = BTreeSet::new();
+    let mut cells: BTreeMap<String,Vec<u64>> = BTreeMap::new();
+    for (index,(id,row)) in ids.iter().zip(rows).enumerate() {
+        if Instant::now() >= deadline { return Err(Refusal::Deadline); }
+        for field in [&row.signature,&row.phase,&row.category,&row.status,&row.key,&row.config,&row.data] {
+            bytes = bytes.checked_add(field.len()).ok_or(Refusal::Limit)?;
+            if field.len()>MAX_FIELD || bytes>MAX_BYTES { return Err(Refusal::Limit); }
+        }
+        // Every original row must remain linkable. Never silently omit a
+        // foreign row, malformed configuration or unknown attempt identity.
+        if row.signature != source.signature { return Err(Refusal::InvalidEvidence); }
+        let config: Value = serde_json::from_str(&row.config).map_err(|_| Refusal::InvalidEvidence)?;
+        let layers = config["gpu_layers"].as_u64().ok_or(Refusal::InvalidEvidence)?;
+        if layers != 0 { continue; } // separate hybrid execution domain
+        let projected = project_configuration(&config,&prior["search_space"],
+            &prior["numeric_bounds"],&prior["hardware"]).ok_or(Refusal::InvalidEvidence)?;
+        if !crate::projection::cpu_configuration(&projected) {
+            return Err(Refusal::InvalidEvidence);
+        }
+        match cpu_screen_cell(selected_run,current_metadata,
+            Source {run_id:source.run_id,status:source.status,signature:source.signature,metadata:source.metadata},
+            Evidence {run_id:source.run_id,experiment_id:*id,row},
+            "combined",deadline)
+        {
+            Ok(cell) => {
+                accepted.insert(index);
+                cells.entry(cell.key).or_default().push(cell.experiment_id);
+            }
+            Err(Refusal::InvalidEvidence) => {}, // attempt remains in original set
+            Err(error) => return Err(error),
+        }
+    }
+    let analysis = super::analyze_filtered(source.run_id,source.signature,source.metadata,
+        rows,Execution::Cpu,deadline,|index| accepted.contains(&index));
+    if Instant::now() >= deadline || analysis.state == "learning_deadline" {
+        return Err(Refusal::Deadline);
+    }
+    if matches!(analysis.state,"learning_incompatible"|"learning_limit")
+        || analysis.eligible_rows != accepted.len()
+    { return Err(Refusal::InvalidEvidence); }
+    Ok(CompatibleRun {cells,rejected_rows:rows.len()-accepted.len(),analysis})
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -300,5 +424,59 @@ mod tests {
             assert_eq!(compatible_scope(&current,&source),expected,
                 "{}",case["name"].as_str().unwrap());
         }
+    }
+
+    fn observed() -> CpuArtifacts<'static> {
+        CpuArtifacts {
+            model_sha256:"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            binary_sha256:"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            context_capacity:524288,kv_precision:"q8_0",
+        }
+    }
+
+    fn direct(current:&Value,prior:&Value,ids:&[u64],rows:&[StoredRow])
+        -> Result<CompatibleRun,Refusal> {
+        analyze_direct_cpu_run(Some("local-run"),&current.to_string(),&observed(),
+            Source {run_id:"local-run",status:"completed",
+                signature:"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+                metadata:&prior.to_string()},ids,rows,Instant::now()+Duration::from_secs(2))
+    }
+
+    #[test]
+    fn direct_lookup_binds_artifacts_and_preserves_negative_attempts() {
+        let (current,prior,row)=fixture();
+        assert_eq!(verify_current_cpu(&current.to_string(),&observed()),Ok(()));
+        let bad=CpuArtifacts {kv_precision:"f16",..observed()};
+        assert_eq!(verify_current_cpu(&current.to_string(),&bad),Err(Refusal::Incompatible));
+        let bad=CpuArtifacts {model_sha256:"different",..observed()};
+        assert_eq!(verify_current_cpu(&current.to_string(),&bad),Err(Refusal::Incompatible));
+        let (_,_,mut failed)=fixture();
+        failed.status="unsafe".into();
+        let (_,_,mut fixture_row)=fixture();
+        fixture_row.category="fixture".into();
+        let rows=[row,failed,fixture_row];
+        let first=direct(&current,&prior,&[1,2,3],&rows).unwrap();
+        let second=direct(&current,&prior,&[1,2,3],&rows).unwrap();
+        assert_eq!(first.cells,second.cells);
+        assert_eq!(first.cells.values().next().unwrap(),&vec![1]);
+        assert_eq!(first.rejected_rows,2);
+        assert_eq!(first.analysis.eligible_rows,1);
+        assert!(first.analysis.hypothesis.is_none());
+        assert_eq!(rows[1].status,"unsafe");
+    }
+
+    #[test]
+    fn direct_lookup_rejects_inherited_lineage_and_incomplete_attempts() {
+        let (current,mut prior,row)=fixture();
+        prior["resume_sources"]=json!([{"run_id":"another","experiment_ids":[9]}]);
+        assert!(matches!(direct(&current,&prior,&[1],&[row]),Err(Refusal::Incompatible)));
+        let (current,prior,mut row)=fixture();
+        row.config="{".into();
+        assert!(matches!(direct(&current,&prior,&[1],&[row]),Err(Refusal::InvalidEvidence)));
+        let (mut current,prior,row)=fixture();
+        current["search_space"]["batch"]=json!([128,256]);
+        assert!(matches!(direct(&current,&prior,&[1],&[row]),Err(Refusal::Incompatible)));
+        let (current,prior,row)=fixture();
+        assert!(matches!(direct(&current,&prior,&[0],&[row]),Err(Refusal::InvalidEvidence)));
     }
 }
