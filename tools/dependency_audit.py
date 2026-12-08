@@ -67,12 +67,14 @@ def report_failed(result, lock, root):
                     and (name, version, ecosystem) == ("chrono", "0.4.45", "crates.io")
                     and identifier == "RUSTSEC-2026-0543"
                     and not advisory.get("severity") and not advisory.get("aliases")
+                    and advisory.get("database_specific", {}).get("cvss") is None
                     and len(affected) == 1
                     and affected[0]["package"]["name"] == name
                     and affected[0]["package"]["ecosystem"] == ecosystem
                     and not affected[0].get("severity")
                     and affected[0]["database_specific"]["informational"] == "unmaintained"
                     and affected[0]["database_specific"].get("cvss") is None
+                    and not affected[0]["database_specific"].get("categories")
                     and all(group["ids"] == [identifier] for group in row.get("groups", []))
                 )
                 print(json.dumps({"advisory": identifier, "package": name,
@@ -84,8 +86,13 @@ def report_failed(result, lock, root):
         # A nonzero vulnerability exit must have findings, and a clean exit
         # must not conceal reported findings.
         return failed or ((result.returncode == 1) != (findings > 0))
-    except (ValueError, KeyError, TypeError, AttributeError):
-        print("Advisory report missing, malformed or inconsistent", file=sys.stderr)
+    except (ValueError, KeyError, TypeError, AttributeError) as exc:
+        # Report only fixed diagnostic codes, not arbitrary scanner data or paths.
+        known = {"Expected one scanned lockfile", "Unexpected scanned source",
+                 "Empty scan", "Unclassified scan findings", "Unidentified package",
+                 "Invalid advisory inventory", "Missing advisory identity"}
+        reason = str(exc) if type(exc) is ValueError and str(exc) in known else type(exc).__name__
+        print(f"Advisory report refused: {reason}", file=sys.stderr)
         return True
 
 
@@ -97,7 +104,7 @@ def audit(root, scanner, python_envs, run=subprocess.run):
             raise ValueError("Missing or unsafe audit lockfile")
     if not python_envs:
         raise ValueError("Missing resolved Python environment")
-    with tempfile.TemporaryDirectory(prefix="autoference-dependency-audit-") as temp:
+    with tempfile.TemporaryDirectory(prefix=".autoference-dependency-audit-", dir=root) as temp:
         config = Path(temp) / "osv-scanner.toml"
         config.write_text("# No advisory or package suppression.\n", encoding="utf-8")
         for index, python in enumerate(python_envs):

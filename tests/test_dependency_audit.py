@@ -88,6 +88,17 @@ class DependencyAuditTests(unittest.TestCase):
                                      ["/env1/python", "/env2/python"], run), 0)
         self.assertEqual(scanned, [*audit.LOCKFILES, "pytest==8.1.0", "rich==8.1.0"])
 
+    def test_generated_python_lockfiles_stay_in_checkout_and_are_removed(self):
+        def run(args, **kwargs):
+            if args[1:4] == ["-m", "pip", "list"]:
+                return subprocess.CompletedProcess(args, 0, stdout="pkg==1\n")
+            lock = Path(args[4].removeprefix("--lockfile="))
+            self.assertTrue(lock.resolve().is_relative_to(self.root.resolve()))
+            return subprocess.CompletedProcess(args, 0, stdout=self.report(
+                lock.relative_to(self.root)))
+        self.assertEqual(audit.audit(self.root, "/scanner", ["/python"], run), 0)
+        self.assertEqual(list(self.root.glob(".autoference-dependency-audit-*")), [])
+
     def test_scanner_failure_or_timeout_is_not_success(self):
         for failure in (1, 127, 128, subprocess.TimeoutExpired("scanner", 60), OSError()):
             with self.subTest(failure=failure):
