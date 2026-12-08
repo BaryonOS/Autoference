@@ -1,0 +1,17 @@
+{
+  "date": "2026-12-08",
+  "task": "M06.1",
+  "source_commit": "43e852012086111142ce19077af146b99c81d9e3",
+  "status": "done",
+  "summary": "Proposal limited to merged cold-start metadata shortlist and UX contract: all seven added fixtures passed exact-head Linux native tests; Linux/macOS/Windows native, software and CodeQL passed. Queue admission event 21:33:33Z and all three exact merge-group workflows succeeded; GitHub reports merged, merge commit verified on main. New remote page wire behavior and actual U presentation/qualified runtime evidence remain separate; no physical, production or score claim.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/54",
+    "https://github.com/BaryonOS/Autoference/commit/43e852012086111142ce19077af146b99c81d9e3",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48164617918",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48164618155",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48164618202",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48166620926",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48166621137",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48166621067"
+  ]
+}

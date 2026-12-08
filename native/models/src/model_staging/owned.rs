@@ -1,0 +1,340 @@
+//! Unix descriptor-relative quarantine acquisition. No renderer path, network,
+//! installation or deletion authority. A trusted native caller must supply a
+//! dedicated app-owned directory and bind every write to the model journal.
+use super::*;
+use rustix::fs::{flock, fstat, fsync, openat, statat, AtFlags, FileType, FlockOperation, Mode, OFlags, Stat};
+use rustix::process::geteuid;
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum OwnershipError {
+    UnsafeDirectory,
+    UnsafeArtifact,
+    LockUnavailable,
+    Io,
+    Staging(StageError),
+}
+
+impl From<StageError> for OwnershipError {
+    fn from(error: StageError) -> Self { Self::Staging(error) }
+}
+
+/// The directory must be a dedicated, native-app-owned quarantine, not a
+/// user-selected model root or provider cache. Ownership/mode checks do not
+/// authenticate the app's choice of directory or sandbox a malicious same-UID
+/// process. No directory is created, chmodded or removed here.
+pub struct PrivateQuarantine {
+    directory: File,
+}
+
+fn private_directory(file: &File) -> Result<Stat, OwnershipError> {
+    let stat = fstat(file).map_err(|_| OwnershipError::Io)?;
+    if FileType::from_raw_mode(stat.st_mode) != FileType::Directory
+        || stat.st_uid != geteuid().as_raw()
+        || stat.st_mode & 0o7777 != 0o700
+    {
+        return Err(OwnershipError::UnsafeDirectory);
+    }
+    Ok(stat)
+}
+
+fn private_artifact(stat: &Stat, directory: &Stat, maximum: u64) -> bool {
+    FileType::from_raw_mode(stat.st_mode) == FileType::RegularFile
+        && stat.st_uid == geteuid().as_raw()
+        && stat.st_mode & 0o7777 == 0o600
+        && stat.st_nlink == 1
+        && stat.st_dev == directory.st_dev
+        && u64::try_from(stat.st_size).is_ok_and(|bytes| bytes <= maximum)
+}
+
+fn same_inode(a: &Stat, b: &Stat) -> bool {
+    a.st_dev == b.st_dev && a.st_ino == b.st_ino
+}
+
+/// Only the complete manifest digest and expected artifact digest determine
+/// the local leaf name. Provider filenames never become filesystem paths.
+fn leaf(ticket: &ArtifactTicket) -> String {
+    format!("{}.{}.stage", ticket.plan_sha256(), ticket.spec().expected_sha256)
+}
+
+impl PrivateQuarantine {
+    pub fn from_directory(directory: File) -> Result<Self, OwnershipError> {
+        private_directory(&directory)?;
+        Ok(Self { directory })
+    }
+
+    fn validate(&self, name: &str, file: &File, maximum: u64) -> Result<(), OwnershipError> {
+        let directory = private_directory(&self.directory)?;
+        let handle = fstat(file).map_err(|_| OwnershipError::Io)?;
+        let entry = statat(&self.directory, name, AtFlags::SYMLINK_NOFOLLOW)
+            .map_err(|_| OwnershipError::UnsafeArtifact)?;
+        if !private_artifact(&handle, &directory, maximum)
+            || !private_artifact(&entry, &directory, maximum)
+            || !same_inode(&handle, &entry)
+        {
+            return Err(OwnershipError::UnsafeArtifact);
+        }
+        Ok(())
+    }
+
+    /// Consume one freshly authorized artifact ticket and acquire a nonblocking
+    /// exclusive OS lock before observing a resume prefix or writing bytes.
+    /// Fresh uses create-new; resume never creates, truncates or follows links.
+    /// Other app workers must use this same lock protocol.
+    pub fn acquire(
+        &self, ticket: ArtifactTicket, mode: StagingMode,
+    ) -> Result<LockedStage<'_>, OwnershipError> {
+        let create = matches!(&mode, StagingMode::Fresh);
+        self.acquire_impl(ticket, mode, create)
+    }
+
+    fn acquire_impl(
+        &self, ticket: ArtifactTicket, mode: StagingMode, create: bool,
+    ) -> Result<LockedStage<'_>, OwnershipError> {
+        let directory = private_directory(&self.directory)?;
+        let name = leaf(&ticket);
+        let flags = OFlags::RDWR | OFlags::NOFOLLOW | OFlags::CLOEXEC | OFlags::NONBLOCK;
+        if let StagingMode::Resume(checkpoint) = &mode {
+            if checkpoint.plan_sha256 != ticket.plan_sha256()
+                || checkpoint.repository != ticket.repository()
+                || checkpoint.revision != ticket.revision()
+                || &checkpoint.spec != ticket.spec()
+                || checkpoint.offset == 0 || checkpoint.offset >= ticket.spec().bytes
+                || !lower_hex(&checkpoint.prefix_sha256, 64)
+            {
+                return Err(StageError::ResumeMismatch.into());
+            }
+        }
+        if !create {
+            // Reject special files before opening; verify the opened inode
+            // again after the lock. The private root is the trust boundary.
+            let entry = statat(&self.directory, name.as_str(), AtFlags::SYMLINK_NOFOLLOW)
+                .map_err(|_| OwnershipError::UnsafeArtifact)?;
+            if !private_artifact(&entry, &directory, ticket.spec().bytes) {
+                return Err(OwnershipError::UnsafeArtifact);
+            }
+        }
+        let fd = if create {
+            openat(&self.directory, name.as_str(), flags | OFlags::CREATE | OFlags::EXCL,
+                Mode::from_raw_mode(0o600))
+        } else {
+            openat(&self.directory, name.as_str(), flags, Mode::empty())
+        }.map_err(|_| OwnershipError::UnsafeArtifact)?;
+        let file = File::from(fd);
+        flock(&file, FlockOperation::NonBlockingLockExclusive)
+            .map_err(|_| OwnershipError::LockUnavailable)?;
+        self.validate(&name, &file, ticket.spec().bytes)?;
+        if create {
+            if file.metadata().map_err(|_| OwnershipError::Io)?.len() != 0 {
+                return Err(OwnershipError::UnsafeArtifact);
+            }
+            file.sync_all().map_err(|_| OwnershipError::Io)?;
+            fsync(&self.directory).map_err(|_| OwnershipError::Io)?;
+        }
+        Ok(LockedStage { root: self, name, ticket, file, mode })
+    }
+}
+
+/// Non-cloneable staging handle. Drop closes the descriptor and releases its
+/// lock. The verified-byte return value retains the same locked descriptor.
+/// This is not a journal CAS lease and does not authorize an installation.
+pub struct LockedStage<'a> {
+    root: &'a PrivateQuarantine,
+    name: String,
+    ticket: ArtifactTicket,
+    file: File,
+    mode: StagingMode,
+}
+
+impl LockedStage<'_> {
+    /// Observe the exact expected prefix while holding the exclusive lock.
+    /// The caller must compare this result with its authenticated local journal
+    /// and acquire its CAS generation before starting a transfer.
+    pub fn observe_prefix(
+        &mut self, deadline: Instant, cancel: &AtomicBool,
+    ) -> Result<Option<ResumeCheckpoint>, OwnershipError> {
+        check(deadline, cancel)?;
+        self.root.validate(&self.name, &self.file, self.ticket.spec().bytes)?;
+        let before = stamp(&self.file)?;
+        match &self.mode {
+            StagingMode::Fresh if before.bytes == 0 => Ok(None),
+            StagingMode::Fresh => Err(StageError::InvalidStagingFile.into()),
+            StagingMode::Resume(checkpoint) => {
+                if before.bytes != checkpoint.offset {
+                    return Err(StageError::ResumeMismatch.into());
+                }
+                let mut buffer = vec![0; CHUNK];
+                let observed = digest_prefix(&mut self.file, checkpoint.offset, &mut buffer, deadline, cancel)?;
+                if observed != checkpoint.prefix_sha256 || stamp(&self.file)? != before {
+                    return Err(StageError::ResumeMismatch.into());
+                }
+                self.root.validate(&self.name, &self.file, self.ticket.spec().bytes)?;
+                Ok(Some(checkpoint.clone()))
+            }
+        }
+    }
+
+    /// Only a reviewed native journal adapter may invoke this boundary, after
+    /// obtaining its CAS generation under this same physical lock. Existing
+    /// staging re-verifies the prefix, enforces byte bounds, and reads back the
+    /// final digest. The callback must durably commit checkpoints; this method
+    /// does not itself open SQLite or mark verified/installed.
+    pub fn stage_with_checkpoints<R: Read, P: FnMut(u64,u64), C: FnMut(&ResumeCheckpoint)->bool>(
+        self, source: &mut R, deadline: Instant, cancel: &AtomicBool,
+        progress: P, persist: C,
+    ) -> Result<StagedArtifact, OwnershipError> {
+        self.stage_with_interval(source, deadline, cancel, progress, persist, CHECKPOINT_INTERVAL)
+    }
+
+    fn stage_with_interval<R: Read, P: FnMut(u64,u64), C: FnMut(&ResumeCheckpoint)->bool>(
+        self, source: &mut R, deadline: Instant, cancel: &AtomicBool,
+        progress: P, persist: C, interval: u64,
+    ) -> Result<StagedArtifact, OwnershipError> {
+        self.stage_with_writer(source,deadline,cancel,progress,persist,interval,
+            &mut |file,bytes| file.write_all(bytes))
+    }
+
+    fn stage_with_writer<R: Read, P: FnMut(u64,u64), C: FnMut(&ResumeCheckpoint)->bool>(
+        mut self, source: &mut R, deadline: Instant, cancel: &AtomicBool,
+        mut progress: P, mut persist: C, interval: u64,
+        write_chunk: &mut dyn FnMut(&mut File,&[u8])->std::io::Result<()>,
+    ) -> Result<StagedArtifact, OwnershipError> {
+        self.observe_prefix(deadline, cancel)?;
+        let LockedStage { root, name, ticket, file, mode } = self;
+        let expected = ticket.spec().bytes;
+        let initial = fstat(&file).map_err(|_| OwnershipError::Io)?;
+        let mut callback = |checkpoint: &ResumeCheckpoint| {
+                let Ok(directory) = private_directory(&root.directory) else { return false; };
+                let Ok(entry) = statat(&root.directory, name.as_str(), AtFlags::SYMLINK_NOFOLLOW) else { return false; };
+                private_artifact(&entry, &directory, expected)
+                    && same_inode(&entry, &initial)
+                    && persist(checkpoint)
+        };
+        let staged = stage_internal_with_writer(ticket, file, source, mode, deadline, cancel,
+            &mut progress, Some(&mut callback), interval, write_chunk)?;
+        root.validate(&name, &staged.file, expected)?;
+        Ok(staged)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::{fs, io::Cursor, os::unix::fs::{symlink, DirBuilderExt, PermissionsExt}, path::PathBuf};
+    use std::sync::atomic::AtomicU64;
+    use std::time::Duration;
+
+    static SEQ: AtomicU64 = AtomicU64::new(0);
+
+    pub(super) struct Fixture { pub(super) parent: PathBuf, pub(super) root: PathBuf }
+    impl Fixture {
+        pub(super) fn new() -> Self {
+            let parent = std::env::temp_dir().join(format!("autoference-owned-stage-{}-{}-{}",
+                std::process::id(), SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).unwrap().as_nanos(),
+                SEQ.fetch_add(1, Ordering::Relaxed)));
+            fs::DirBuilder::new().mode(0o700).create(&parent).unwrap();
+            let root = parent.join("quarantine");
+            fs::DirBuilder::new().mode(0o700).create(&root).unwrap();
+            Self { parent, root }
+        }
+        fn quarantine(&self) -> PrivateQuarantine {
+            PrivateQuarantine::from_directory(File::open(&self.root).unwrap()).unwrap()
+        }
+    }
+    impl Drop for Fixture {
+        fn drop(&mut self) { let _ = fs::remove_dir_all(&self.parent); }
+    }
+
+    pub(super) fn sha(bytes: &[u8]) -> String {
+        let mut hash = Sha256::new();
+        hash.update(bytes);
+        digest_hex(hash)
+    }
+    pub(super) fn ticket() -> ArtifactTicket {
+        PinnedModelManifest::new("example/fixture".into(), "a".repeat(40),
+            vec![ArtifactSpec { filename: "fixture.gguf".into(), bytes: 6, expected_sha256: sha(b"abcdef") }])
+            .unwrap().authorize(true, StorageBudget {
+                free_bytes: Some(100), reserve_bytes: 0, authorized_additional_bytes: 100,
+            }).unwrap().into_tickets().pop().unwrap()
+    }
+    fn checkpoint(bytes: &[u8]) -> ResumeCheckpoint {
+        let t = ticket();
+        ResumeCheckpoint {
+            plan_sha256: t.plan_sha256().into(), repository: t.repository().into(),
+            revision: t.revision().into(), spec: t.spec().clone(),
+            offset: bytes.len() as u64, prefix_sha256: sha(bytes),
+        }
+    }
+    pub(super) fn deadline() -> Instant { Instant::now() + Duration::from_secs(5) }
+
+    #[test]
+    fn exclusive_lock_precedes_resume_and_remains_with_verified_handle() {
+        let fixture = Fixture::new();
+        let root = fixture.quarantine();
+        let mut first = root.acquire(ticket(), StagingMode::Fresh).unwrap();
+        first.file.write_all(b"abc").unwrap();
+        first.file.sync_all().unwrap();
+        let cp = checkpoint(b"abc");
+        assert!(matches!(root.acquire(ticket(), StagingMode::Resume(cp.clone())),
+            Err(OwnershipError::LockUnavailable)));
+        drop(first);
+        let mut next = root.acquire(ticket(), StagingMode::Resume(cp.clone())).unwrap();
+        let cancel = AtomicBool::new(false);
+        assert_eq!(next.observe_prefix(deadline(), &cancel).unwrap(), Some(cp.clone()));
+        let staged = next.stage_with_checkpoints(&mut Cursor::new(b"def"), deadline(), &cancel,
+            |_,_| {}, |_| false).unwrap();
+        assert_eq!(staged.spec().expected_sha256, sha(b"abcdef"));
+        assert!(matches!(root.acquire(ticket(), StagingMode::Resume(cp)),
+            Err(OwnershipError::LockUnavailable)));
+        assert_eq!(fs::read(fixture.root.join(leaf(&ticket()))).unwrap(), b"abcdef");
+    }
+
+    #[test]
+    fn fresh_does_not_replace_and_resume_does_not_follow_links() {
+        let fixture = Fixture::new();
+        let root = fixture.quarantine();
+        let external = fixture.parent.join("external");
+        fs::write(&external, b"abc").unwrap();
+        fs::set_permissions(&external, fs::Permissions::from_mode(0o600)).unwrap();
+        let path = fixture.root.join(leaf(&ticket()));
+        symlink(&external, &path).unwrap();
+        assert!(root.acquire(ticket(), StagingMode::Fresh).is_err());
+        assert!(root.acquire(ticket(), StagingMode::Resume(checkpoint(b"abc"))).is_err());
+        fs::remove_file(&path).unwrap();
+        fs::hard_link(&external, &path).unwrap();
+        assert!(root.acquire(ticket(), StagingMode::Resume(checkpoint(b"abc"))).is_err());
+        assert_eq!(fs::read(&external).unwrap(), b"abc");
+    }
+
+    #[test]
+    fn mismatched_or_unjournaled_prefix_is_never_truncated() {
+        let fixture = Fixture::new();
+        let root = fixture.quarantine();
+        let mut first = root.acquire(ticket(), StagingMode::Fresh).unwrap();
+        first.file.write_all(b"abcx").unwrap();
+        first.file.sync_all().unwrap();
+        drop(first);
+        let cancel = AtomicBool::new(false);
+        for cp in [checkpoint(b"abc"), checkpoint(b"abcy")] {
+            let mut stage = root.acquire(ticket(), StagingMode::Resume(cp)).unwrap();
+            assert_eq!(stage.observe_prefix(deadline(), &cancel),
+                Err(OwnershipError::Staging(StageError::ResumeMismatch)));
+        }
+        assert_eq!(fs::read(fixture.root.join(leaf(&ticket()))).unwrap(), b"abcx");
+    }
+
+    #[test]
+    fn refuses_nonprivate_directory_and_nonprivate_file() {
+        let fixture = Fixture::new();
+        fs::set_permissions(&fixture.root, fs::Permissions::from_mode(0o755)).unwrap();
+        assert!(matches!(PrivateQuarantine::from_directory(File::open(&fixture.root).unwrap()),
+            Err(OwnershipError::UnsafeDirectory)));
+        fs::set_permissions(&fixture.root, fs::Permissions::from_mode(0o700)).unwrap();
+        let root = fixture.quarantine();
+        let path = fixture.root.join(leaf(&ticket()));
+        fs::write(&path, b"abc").unwrap();
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o644)).unwrap();
+        assert!(root.acquire(ticket(), StagingMode::Resume(checkpoint(b"abc"))).is_err());
+    }
+}
+
+pub mod journaled;
