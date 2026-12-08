@@ -232,3 +232,35 @@ test("v6 cold-screen extension preserves declared complete effective field cover
       r.attempt.reason = "quality_failed";},
   ]);
 });
+
+test("shared native and hosted structural preview validation cases", async () => {
+  const tests = JSON.parse(await readFile(new URL("./validation-cases.json", import.meta.url), "utf8"));
+  assert.equal(tests.kind, "synthetic-empirical-preview-validation-cases-v1");
+  function target(row, path) {
+    const keys = path.split(".");
+    const key = keys.pop();
+    for (const part of keys) {
+      assert.ok(Object.hasOwn(row, part));
+      row = row[part];
+    }
+    return [row, key];
+  }
+  for (const fixture of tests.cases) {
+    const row = structuredClone(data.vectors[fixture.base].record);
+    for (const [path, value] of Object.entries(fixture.set)) {
+      const [parent, key] = target(row, path);
+      parent[key] = value;
+    }
+    for (const path of fixture.remove) {
+      const [parent, key] = target(row, path);
+      assert.ok(Object.hasOwn(parent, key));
+      delete parent[key];
+    }
+    const bytes = new TextEncoder().encode(canonical(row));
+    if (fixture.accepted) {
+      assert.deepEqual(parseCanonical(bytes), row, fixture.name);
+    } else {
+      assert.throws(() => parseCanonical(bytes), undefined, fixture.name);
+    }
+  }
+});

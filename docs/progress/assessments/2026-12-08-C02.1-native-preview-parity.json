@@ -1,0 +1,19 @@
+{
+  "date": "2026-12-08",
+  "task": "C02.1",
+  "source_commit": "0cc2e066ab8a7655350255c72d0118cab8a26e0c",
+  "status": "in_progress",
+  "summary": "Reconciled actual protected integration of #59 and #84. #84 merge-group software/native passed, but Rust CodeQL report upload failed after temporary queue ref removal; final PR-head CodeQL was cancelled. Recorded verification gap and coordinated with F/S. Added a pure native offline structural preview parser reusing existing canonical digest plus shared synthetic positive/refusal cases and native byte-boundary tests; authored tests, exact-head CI pending. No dependency, execution, real evidence admission, independent privacy/scientific acceptance or score claim.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/59",
+    "https://github.com/BaryonOS/Autoference/pull/84",
+    "https://github.com/BaryonOS/Autoference/commit/3c51eefd75ae6f02919b6d9c256cf3410f7eb0d4",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48170891004",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48170891005",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48170891199",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48171966810",
+    "native/contracts/src/collective_empirical.rs",
+    "native/contracts/tests/collective_empirical_vectors.rs",
+    "collective/cloudflare/empirical/validation-cases.json"
+  ]
+}

@@ -1,0 +1,577 @@
+{
+  "kind": "synthetic-empirical-preview-validation-cases-v1",
+  "cases": [
+    {
+      "name": "fixture-source",
+      "base": 0,
+      "accepted": false,
+      "set": {
+        "source": "generated_fixture"
+      },
+      "remove": []
+    },
+    {
+      "name": "predecessor-source",
+      "base": 1,
+      "accepted": false,
+      "set": {
+        "source": "predecessor"
+      },
+      "remove": []
+    },
+    {
+      "name": "fixture-schema",
+      "base": 0,
+      "accepted": false,
+      "set": {
+        "schema": "collective-hosted-fixture-v1"
+      },
+      "remove": []
+    },
+    {
+      "name": "software-fixture-class",
+      "base": 0,
+      "accepted": false,
+      "set": {
+        "context.environment.execution_class": "software-fixture"
+      },
+      "remove": []
+    },
+    {
+      "name": "device-id",
+      "base": 0,
+      "accepted": false,
+      "set": {
+        "context.hardware.device_id": "test"
+      },
+      "remove": []
+    },
+    {
+      "name": "personal-prompt",
+      "base": 1,
+      "accepted": false,
+      "set": {
+        "context.inference.prompt": "test"
+      },
+      "remove": []
+    },
+    {
+      "name": "private-model-path",
+      "base": 1,
+      "accepted": false,
+      "set": {
+        "context.inference.public_model_sha256": "/private/test"
+      },
+      "remove": []
+    },
+    {
+      "name": "raw-log",
+      "base": 0,
+      "accepted": false,
+      "set": {
+        "attempt.raw_log": "test"
+      },
+      "remove": []
+    },
+    {
+      "name": "cpu-with-model",
+      "base": 0,
+      "accepted": false,
+      "set": {
+        "context.inference": {}
+      },
+      "remove": []
+    },
+    {
+      "name": "wrong-runtime",
+      "base": 0,
+      "accepted": false,
+      "set": {
+        "context.environment.runtime": "llama-cpp"
+      },
+      "remove": []
+    },
+    {
+      "name": "domain-confusion",
+      "base": 2,
+      "accepted": false,
+      "set": {
+        "context.domain": "cpu-compute"
+      },
+      "remove": []
+    },
+    {
+      "name": "wrong-objective",
+      "base": 1,
+      "accepted": false,
+      "set": {
+        "context.workload.objective": "throughput-max-v1"
+      },
+      "remove": []
+    },
+    {
+      "name": "combined-v6-not-single-metric",
+      "base": 3,
+      "accepted": false,
+      "set": {
+        "context.workload.objective": "inference-combined-max-v1"
+      },
+      "remove": []
+    },
+    {
+      "name": "missing-field",
+      "base": 0,
+      "accepted": false,
+      "set": {},
+      "remove": [
+        "context.environment.compatibility_sha256"
+      ]
+    },
+    {
+      "name": "wrong-unit",
+      "base": 1,
+      "accepted": false,
+      "set": {
+        "attempt.metric.unit": "prompt_tokens_per_second_milli"
+      },
+      "remove": []
+    },
+    {
+      "name": "positive-prefill",
+      "base": 1,
+      "accepted": true,
+      "set": {
+        "context.workload.objective": "inference-prefill-max-v1",
+        "attempt.metric.unit": "prompt_tokens_per_second_milli"
+      },
+      "remove": []
+    },
+    {
+      "name": "vm-claim",
+      "base": 0,
+      "accepted": true,
+      "set": {
+        "context.environment.execution_class": "virtual-machine"
+      },
+      "remove": []
+    },
+    {
+      "name": "bool-as-count",
+      "base": 0,
+      "accepted": false,
+      "set": {
+        "parameters.workers": true
+      },
+      "remove": []
+    },
+    {
+      "name": "fractional-measurement",
+      "base": 0,
+      "accepted": false,
+      "set": {
+        "attempt.metric.value": 1.5
+      },
+      "remove": []
+    },
+    {
+      "name": "unsafe-integer",
+      "base": 0,
+      "accepted": false,
+      "set": {
+        "attempt.metric.value": 9007199254740992
+      },
+      "remove": []
+    },
+    {
+      "name": "zero-throughput",
+      "base": 0,
+      "accepted": false,
+      "set": {
+        "attempt.metric.value": 0
+      },
+      "remove": []
+    },
+    {
+      "name": "zero-settling-measured",
+      "base": 2,
+      "accepted": true,
+      "set": {
+        "attempt.metric.value": 0
+      },
+      "remove": []
+    },
+    {
+      "name": "inference-small-capacity",
+      "base": 1,
+      "accepted": false,
+      "set": {
+        "context.inference.context_capacity": 4096
+      },
+      "remove": []
+    },
+    {
+      "name": "occupancy-overflow",
+      "base": 1,
+      "accepted": false,
+      "set": {
+        "context.inference.prompt_tokens": 524288
+      },
+      "remove": []
+    },
+    {
+      "name": "inconsistent-occupancy",
+      "base": 1,
+      "accepted": false,
+      "set": {
+        "attempt.occupancy.prompt_tokens": 1024
+      },
+      "remove": []
+    },
+    {
+      "name": "unjustified-repeat",
+      "base": 0,
+      "accepted": false,
+      "set": {
+        "attempt.purpose": "confirmatory"
+      },
+      "remove": []
+    },
+    {
+      "name": "explicit-repeat",
+      "base": 0,
+      "accepted": true,
+      "set": {
+        "attempt.purpose": "confirmatory",
+        "attempt.ordinal": 1
+      },
+      "remove": []
+    },
+    {
+      "name": "unknown",
+      "base": 0,
+      "accepted": true,
+      "set": {
+        "attempt.status": "unknown",
+        "attempt.reason": "not_run",
+        "attempt.metric": null,
+        "attempt.occupancy": null,
+        "attempt.quality": "unknown",
+        "attempt.safety": "unknown",
+        "attempt.evidence_sha256": null
+      },
+      "remove": []
+    },
+    {
+      "name": "failed",
+      "base": 0,
+      "accepted": true,
+      "set": {
+        "attempt.status": "failed",
+        "attempt.reason": "execution_error",
+        "attempt.metric": null,
+        "attempt.occupancy": null,
+        "attempt.quality": "unknown",
+        "attempt.safety": "unknown"
+      },
+      "remove": []
+    },
+    {
+      "name": "abort",
+      "base": 1,
+      "accepted": true,
+      "set": {
+        "attempt.status": "aborted",
+        "attempt.reason": "safety_stop",
+        "attempt.metric": null,
+        "attempt.occupancy": null,
+        "attempt.quality": "unknown",
+        "attempt.safety": "failed"
+      },
+      "remove": []
+    },
+    {
+      "name": "rejected",
+      "base": 2,
+      "accepted": true,
+      "set": {
+        "attempt.status": "rejected",
+        "attempt.reason": "resource_refusal",
+        "attempt.metric": null,
+        "attempt.occupancy": null,
+        "attempt.quality": "unknown",
+        "attempt.safety": "unknown"
+      },
+      "remove": []
+    },
+    {
+      "name": "unmeasured-zero",
+      "base": 0,
+      "accepted": false,
+      "set": {
+        "attempt.status": "failed",
+        "attempt.reason": "execution_error",
+        "attempt.metric": {
+          "unit": "operations_per_second_milli",
+          "value": 0,
+          "samples": 1,
+          "uncertainty": null
+        },
+        "attempt.occupancy": null,
+        "attempt.quality": "unknown",
+        "attempt.safety": "unknown"
+      },
+      "remove": []
+    },
+    {
+      "name": "failed-quality-pass",
+      "base": 0,
+      "accepted": false,
+      "set": {
+        "attempt.status": "failed",
+        "attempt.reason": "execution_error",
+        "attempt.metric": null,
+        "attempt.occupancy": null,
+        "attempt.quality": "passed",
+        "attempt.safety": "unknown"
+      },
+      "remove": []
+    },
+    {
+      "name": "safety-stop-contradiction",
+      "base": 0,
+      "accepted": false,
+      "set": {
+        "attempt.status": "aborted",
+        "attempt.reason": "safety_stop",
+        "attempt.metric": null,
+        "attempt.occupancy": null,
+        "attempt.quality": "unknown",
+        "attempt.safety": "passed"
+      },
+      "remove": []
+    },
+    {
+      "name": "cleanup-contradiction",
+      "base": 0,
+      "accepted": false,
+      "set": {
+        "attempt.status": "failed",
+        "attempt.reason": "cleanup_unverified",
+        "attempt.metric": null,
+        "attempt.occupancy": null,
+        "attempt.quality": "unknown",
+        "attempt.safety": "passed"
+      },
+      "remove": []
+    },
+    {
+      "name": "pre-execution-safety-claim",
+      "base": 0,
+      "accepted": false,
+      "set": {
+        "attempt.status": "rejected",
+        "attempt.reason": "resource_refusal",
+        "attempt.metric": null,
+        "attempt.occupancy": null,
+        "attempt.quality": "unknown",
+        "attempt.safety": "passed"
+      },
+      "remove": []
+    },
+    {
+      "name": "unqualified",
+      "base": 0,
+      "accepted": true,
+      "set": {
+        "attempt.status": "unqualified",
+        "attempt.reason": "quality_failed",
+        "attempt.quality": "failed"
+      },
+      "remove": []
+    },
+    {
+      "name": "unknown-quality-claim",
+      "base": 0,
+      "accepted": false,
+      "set": {
+        "attempt.quality": "unknown"
+      },
+      "remove": []
+    },
+    {
+      "name": "invalid-status",
+      "base": 0,
+      "accepted": false,
+      "set": {
+        "attempt.status": "__proto__"
+      },
+      "remove": []
+    },
+    {
+      "name": "os-policy",
+      "base": 2,
+      "accepted": false,
+      "set": {
+        "parameters.policy.scope": "persistent-host-policy"
+      },
+      "remove": []
+    },
+    {
+      "name": "static-inactive-fields",
+      "base": 2,
+      "accepted": false,
+      "set": {
+        "parameters.policy.mode": "static"
+      },
+      "remove": []
+    },
+    {
+      "name": "static-reference",
+      "base": 2,
+      "accepted": true,
+      "set": {
+        "parameters.policy.mode": "static"
+      },
+      "remove": [
+        "parameters.sample_interval_ms",
+        "parameters.min_residence_ms",
+        "parameters.hysteresis_milli"
+      ]
+    },
+    {
+      "name": "interval-inconsistent",
+      "base": 2,
+      "accepted": false,
+      "set": {
+        "parameters.min_residence_ms": 1
+      },
+      "remove": []
+    },
+    {
+      "name": "v6-cold-cache",
+      "base": 3,
+      "accepted": false,
+      "set": {
+        "attempt.occupancy.cached_tokens": 1
+      },
+      "remove": []
+    },
+    {
+      "name": "v6-final-claim",
+      "base": 3,
+      "accepted": false,
+      "set": {
+        "attempt.status": "qualified",
+        "attempt.quality": "passed"
+      },
+      "remove": []
+    },
+    {
+      "name": "v6-unqualified-final-claim",
+      "base": 3,
+      "accepted": false,
+      "set": {
+        "attempt.status": "unqualified",
+        "attempt.reason": "quality_failed",
+        "attempt.quality": "failed"
+      },
+      "remove": []
+    },
+    {
+      "name": "v6-missing-declared",
+      "base": 3,
+      "accepted": false,
+      "set": {},
+      "remove": [
+        "parameters.poll"
+      ]
+    },
+    {
+      "name": "v6-invalid-affinity",
+      "base": 3,
+      "accepted": false,
+      "set": {
+        "parameters.affinity": "l3_0"
+      },
+      "remove": []
+    },
+    {
+      "name": "v6-private-pci",
+      "base": 3,
+      "accepted": false,
+      "set": {
+        "context.inference.execution.pci": "0000:01:00.0"
+      },
+      "remove": []
+    },
+    {
+      "name": "v6-flash-kv",
+      "base": 3,
+      "accepted": false,
+      "set": {
+        "parameters.flash": "off"
+      },
+      "remove": []
+    },
+    {
+      "name": "v6-noncanonical-draft",
+      "base": 3,
+      "accepted": false,
+      "set": {
+        "parameters.speculative": "none"
+      },
+      "remove": []
+    },
+    {
+      "name": "v6-cpu-moe-conflict",
+      "base": 3,
+      "accepted": false,
+      "set": {
+        "parameters.n_cpu_moe": 1
+      },
+      "remove": []
+    },
+    {
+      "name": "v6-disabled-moe-cache",
+      "base": 3,
+      "accepted": false,
+      "set": {
+        "parameters.cpu_moe": false
+      },
+      "remove": []
+    },
+    {
+      "name": "v6-lazy-dio",
+      "base": 3,
+      "accepted": false,
+      "set": {
+        "parameters.load_mode": "dio",
+        "parameters.lazy_mode": "on"
+      },
+      "remove": []
+    },
+    {
+      "name": "v6-missing-accelerator-class",
+      "base": 3,
+      "accepted": false,
+      "set": {
+        "context.inference.execution.accelerator_class_sha256": null
+      },
+      "remove": []
+    },
+    {
+      "name": "v6-aborted",
+      "base": 3,
+      "accepted": true,
+      "set": {
+        "attempt.status": "aborted",
+        "attempt.reason": "deadline",
+        "attempt.metric": null,
+        "attempt.occupancy": null,
+        "attempt.quality": "unknown",
+        "attempt.safety": "unknown"
+      },
+      "remove": []
+    }
+  ]
+}

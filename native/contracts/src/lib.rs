@@ -10,6 +10,7 @@ pub mod qualification;
 pub mod reference_quality;
 pub mod file_identity;
 pub mod collective_fixture;
+pub mod collective_empirical;
 pub mod historical_learning;
 pub use projection::project_configuration;
 

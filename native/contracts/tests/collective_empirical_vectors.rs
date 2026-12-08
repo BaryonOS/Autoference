@@ -1,6 +1,6 @@
-//! Offline synthetic vectors exercise the existing canonical digest, not a native
-//! admission parser or execution authority.
-use autoference_contracts::{canonical_json, digest};
+//! Offline synthetic vectors exercise native structural and canonical parity.
+//! They are not verified empirical evidence or execution authority.
+use autoference_contracts::{canonical_json, digest, collective_empirical::UnverifiedPreview};
 use serde_json::{json, Value};
 
 #[test]
@@ -11,6 +11,12 @@ fn collective_empirical_preview_identity_vectors() {
     assert_eq!(data["synthetic_contract_vectors_only"], true);
     for vector in data["vectors"].as_array().unwrap() {
         let row = &vector["record"];
+        let canonical = canonical_json(row).unwrap();
+        let parsed = UnverifiedPreview::parse(canonical.as_bytes()).expect("valid preview shape");
+        let ids = parsed.identities().unwrap();
+        assert_eq!(ids.context, vector["expected"]["context"].as_str().unwrap());
+        assert_eq!(ids.cell, vector["expected"]["cell"].as_str().unwrap());
+        assert_eq!(ids.record, vector["expected"]["record"].as_str().unwrap());
         let schema = &row["schema"];
         let context = &row["context"];
         let parameters = &row["parameters"];
@@ -35,4 +41,68 @@ fn existing_native_integer_canonical_rules_distinguish_ambiguous_raw_json() {
         let value: Value = serde_json::from_str(raw).unwrap();
         assert_ne!(canonical_json(&value).as_deref(), Some(raw));
     }
+}
+
+fn changed_record(row: &mut Value, path: &str, value: Option<&Value>) {
+    let (parent, key) = path.rsplit_once('.').unwrap_or(("", path));
+    let mut node = row;
+    if !parent.is_empty() {
+        for part in parent.split('.') {
+            node = node.get_mut(part).expect("existing fixture parent");
+        }
+    }
+    let obj = node.as_object_mut().expect("object fixture parent");
+    if let Some(value) = value {
+        obj.insert(key.to_owned(), value.clone());
+    } else {
+        assert!(obj.remove(key).is_some());
+    }
+}
+
+#[test]
+fn shared_preview_validation_cases() {
+    let data: Value = serde_json::from_str(include_str!(
+        "../../../collective/cloudflare/empirical/vectors.json"
+    )).unwrap();
+    let tests: Value = serde_json::from_str(include_str!(
+        "../../../collective/cloudflare/empirical/validation-cases.json"
+    )).unwrap();
+    assert_eq!(tests["kind"], "synthetic-empirical-preview-validation-cases-v1");
+    for case in tests["cases"].as_array().unwrap() {
+        let mut row = data["vectors"][case["base"].as_u64().unwrap() as usize]["record"].clone();
+        for (path, value) in case["set"].as_object().unwrap() {
+            changed_record(&mut row, path, Some(value));
+        }
+        for path in case["remove"].as_array().unwrap() {
+            changed_record(&mut row, path.as_str().unwrap(), None);
+        }
+        // Sorted compact JSON for integer/ASCII inputs; fractional invalid cases
+        // must fail even when their JSON serialization is otherwise valid.
+        let bytes = serde_json::to_vec(&row).unwrap();
+        assert_eq!(UnverifiedPreview::parse(&bytes).is_some(),
+            case["accepted"].as_bool().unwrap(), "{}", case["name"]);
+    }
+}
+
+#[test]
+fn native_preview_rejects_noncanonical_bytes() {
+    let data: Value = serde_json::from_str(include_str!(
+        "../../../collective/cloudflare/empirical/vectors.json"
+    )).unwrap();
+    let raw = canonical_json(&data["vectors"][0]["record"]).unwrap();
+    for invalid in [
+        raw.replace(r#""workers":4"#, r#""workers":4.0"#),
+        raw.replace(r#""workers":4"#, r#""workers":4e0"#),
+        raw.replace(r#""workers":4"#, r#""workers":4,"workers":4"#),
+        raw.replace(r#""ordinal":0"#, r#""ordinal":-0"#),
+        format!(" {raw}"),
+        format!("\u{feff}{raw}"),
+        format!("{raw}\n"),
+    ] {
+        assert_ne!(invalid, raw);
+        assert!(UnverifiedPreview::parse(invalid.as_bytes()).is_none());
+    }
+    assert!(UnverifiedPreview::parse(&[0xff]).is_none());
+    assert!(UnverifiedPreview::parse(&[b' '; 4097]).is_none());
+    assert!(UnverifiedPreview::parse(b"").is_none());
 }
