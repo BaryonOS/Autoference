@@ -1,0 +1,157 @@
+"""Synthetic tests: no network or credentials."""
+import copy
+import unittest
+
+from tools import auto_queue as q
+
+HEAD = "a" * 40
+BASE = "b" * 40
+
+
+def listed():
+    return {"number": 7, "draft": False, "author_association": "MEMBER",
+            "user": {"login": "member", "type": "User"},
+            "head": {"repo": {"full_name": q.REPO}, "sha": HEAD, "ref": "feature/example"},
+            "base": {"ref": "main"}}
+
+
+def detail():
+    return {"id": "test-pr", "number": 7, "state": "OPEN", "isDraft": False,
+            "isCrossRepository": False, "isInMergeQueue": False, "isMergeQueueEnabled": True,
+            "baseRefName": "main", "baseRefOid": BASE, "headRefName": "feature/example",
+            "headRefOid": HEAD, "changedFiles": 1, "headRepository": {"nameWithOwner": q.REPO},
+            "mergeable": "MERGEABLE", "mergeStateStatus": "CLEAN", "reviewDecision": None,
+            "labels": {"nodes": [], "pageInfo": {"hasNextPage": False}},
+            "reviewThreads": {"nodes": [], "pageInfo": {"hasNextPage": False}},
+            "timelineItems": {"nodes": []}}
+
+
+def run(run_id=1, created="2026-12-08T12:00:00Z", conclusion="success"):
+    return {"id": run_id, "created_at": created, "status": "completed", "conclusion": conclusion,
+            "event": "pull_request", "head_sha": HEAD, "head_repository": {"full_name": q.REPO},
+            "head_branch": "feature/example", "pull_requests": [{"number": 7, "base": {"ref": "main"}}]}
+
+
+class Fake:
+    def __init__(self):
+        self.pr = detail()
+        self.latest = None
+        self.mutations = []
+        self.reads = 0
+
+    def detail(self, number):
+        self.reads += 1
+        return copy.deepcopy(self.latest if self.reads > 1 and self.latest else self.pr)
+
+    def get(self, suffix):
+        return listed()
+
+    def pages(self, suffix, field=None, **params):
+        if suffix.endswith("/files"):
+            return [{"filename": "README.md", "status": "modified"}]
+        if suffix.endswith("/runs"):
+            workflow = suffix.split("/")[-2]
+            return [run(list(q.REQUIRED).index(workflow) + 1)]
+        if suffix.endswith("/jobs"):
+            workflow = list(q.REQUIRED)[int(suffix.split("/")[-2]) - 1]
+            return [{"name": n, "status": "completed", "conclusion": "success"}
+                    for n in q.REQUIRED[workflow]]
+        raise AssertionError(suffix)
+
+    def graphql(self, query, variables):
+        self.mutations.append((query, variables))
+        return {"enqueuePullRequest": {"mergeQueueEntry": {"id": "entry", "position": 1}}}
+
+
+class AutoQueueTests(unittest.TestCase):
+    def test_trust_and_dependabot(self):
+        p = listed()
+        self.assertTrue(q.trusted(p))
+        p["head"]["repo"]["full_name"] = "stranger/Autoference"
+        self.assertFalse(q.trusted(p))
+        p = listed()
+        p["author_association"] = "CONTRIBUTOR"
+        self.assertFalse(q.trusted(p))
+        p["user"] = {"login": "dependabot[bot]", "type": "Bot"}
+        p["head"]["ref"] = "dependabot/pip/example"
+        self.assertTrue(q.trusted(p))
+        p["user"]["type"] = "User"
+        self.assertFalse(q.trusted(p))
+
+    def test_draft_conflict_pending_and_queue(self):
+        for key, value in [("isDraft", True), ("mergeable", "CONFLICTING"),
+                           ("mergeStateStatus", "BLOCKED"), ("isInMergeQueue", True),
+                           ("isMergeQueueEnabled", False), ("reviewDecision", "CHANGES_REQUESTED")]:
+            p = detail()
+            p[key] = value
+            self.assertIsNotNone(q.block_reason(p))
+
+    def test_review_hold_and_incomplete_data(self):
+        p = detail()
+        p["reviewThreads"]["nodes"] = [{"isResolved": False}]
+        self.assertIsNotNone(q.block_reason(p))
+        p = detail()
+        p["labels"]["nodes"] = [{"name": q.HOLD}]
+        self.assertIsNotNone(q.block_reason(p))
+        p = detail()
+        p["reviewThreads"]["pageInfo"]["hasNextPage"] = True
+        self.assertIsNotNone(q.block_reason(p))
+
+    def test_conditional_workflows_and_rename(self):
+        files = [{"filename": "renamed.txt", "previous_filename": "essential/package-lock.json", "status": "renamed"},
+                 {"filename": "collective/cloudflare/closed/package.json", "status": "modified"},
+                 {"filename": "tools/test_orbitaal_probe.py", "status": "modified"}]
+        result = q.workflows_for(files, 3)
+        self.assertIn("essential-package-verify.yml", result)
+        self.assertIn("collective-staging-verify.yml", result)
+        self.assertIn("orbitaal-verify.yml", result)
+        self.assertNotIn("collective-learning.yml", result)
+        self.assertFalse(q.path_matches("tools/nested/test_orbitaal.py", "tools/*orbitaal*.py"))
+        with self.assertRaises(q.ApiError):
+            q.workflows_for(files, 4)
+
+    def test_exact_head_latest_success(self):
+        p = detail()
+        old = run()
+        other = run(2)
+        other["head_sha"] = "c" * 40
+        self.assertEqual(q.latest_success([other, old], p, None), old)
+        new = run(3, "2026-12-08T12:01:00Z", "failure")
+        self.assertIsNone(q.latest_success([old, new], p, None))
+        new["status"] = "in_progress"
+        self.assertIsNone(q.latest_success([old, new], p, None))
+
+    def test_removed_queue_head_no_retry_on_old_ci(self):
+        p = detail()
+        removed = {"createdAt": "2026-12-08T12:05:00Z", "beforeCommit": {"oid": HEAD}}
+        fresh = run(2, "2026-12-08T12:10:00Z")
+        self.assertIsNone(q.latest_success([fresh], p, removed))
+        removed["beforeCommit"]["oid"] = "c" * 40
+        self.assertIsNone(q.latest_success([run()], p, removed))
+        self.assertEqual(q.latest_success([fresh], p, removed), fresh)
+
+    def test_missing_skipped_duplicate_jobs(self):
+        job = {"name": "native", "status": "completed", "conclusion": "success"}
+        self.assertTrue(q.jobs_pass([job], {"native"}))
+        self.assertFalse(q.jobs_pass([], {"native"}))
+        self.assertFalse(q.jobs_pass([dict(job, conclusion="skipped")], {"native"}))
+        self.assertFalse(q.jobs_pass([job, job], {"native"}))
+
+    def test_dry_run_and_exact_head_enqueue(self):
+        gh = Fake()
+        self.assertEqual(q.reconcile_one(gh, listed(), False), "eligible (dry run)")
+        self.assertEqual(gh.mutations, [])
+        gh = Fake()
+        self.assertEqual(q.reconcile_one(gh, listed(), True), "enqueued")
+        self.assertEqual(gh.mutations, [(q.ENQUEUE, {"id": "test-pr", "head": HEAD})])
+
+    def test_head_race_and_queue_race_no_mutation(self):
+        for change in ({"headRefOid": "c" * 40}, {"baseRefOid": "d" * 40}, {"isInMergeQueue": True}):
+            gh = Fake()
+            gh.latest = dict(detail(), **change)
+            self.assertNotEqual(q.reconcile_one(gh, listed(), True), "enqueued")
+            self.assertEqual(gh.mutations, [])
+
+
+if __name__ == "__main__":
+    unittest.main()

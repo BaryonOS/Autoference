@@ -1,0 +1,333 @@
+#!/usr/bin/env python3
+"""Trusted-main merge-queue reconciliation. No PR code, artifacts or direct merges."""
+from datetime import datetime
+import fnmatch
+import json
+import os
+import re
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+
+REPO = "BaryonOS/Autoference"
+BASE = "main"
+HOLD = "autoqueue:hold"
+TRUSTED = {"OWNER", "MEMBER", "COLLABORATOR"}
+SHA = re.compile(r"[0-9a-f]{40}\Z")
+REQUIRED = {
+    "verify.yml": {"verify (fallback)", "verify (optuna)"},
+    "codeql.yml": {"analyze (actions)", "analyze (python)"},
+    "essential-verify.yml": {"native (ubuntu-24.04)", "native (windows-latest)", "native (macos-latest)"},
+}
+OPTIONAL = {
+    "essential-package-verify.yml": (
+        (".github/workflows/essential-package-verify.yml", "essential/package.json",
+         "essential/package-lock.json", "essential/src-tauri/tauri.package-dev.conf.json",
+         "tools/essential_package_probe.py"),
+        {"package (ubuntu-24.04, deb)", "package (windows-latest, msi)", "package (macos-latest, app)"},
+    ),
+    "collective-staging-verify.yml": (
+        ("collective/cloudflare/**", "tests/test_cloudflare_staging.py",
+         "collective/learning/closed_executor.py", "native/contracts/src/collective_fixture.rs",
+         ".github/workflows/collective-staging-verify.yml"),
+        {"offline"},
+    ),
+    "collective-learning.yml": (
+        ("collective/learning/**", "tests/test_collective_learning.py",
+         "tests/test_collective_pipeline.py", ".github/workflows/collective-learning.yml"),
+        {"fixture-training"},
+    ),
+    "orbitaal-verify.yml": (
+        ("orbitaal_tui/**", "tests/test_orbitaal*.py", "tools/*orbitaal*.py",
+         "requirements-orbitaal.txt", "requirements-orbitaal-graphics.txt", "dashboard.py",
+         "docs/orbitaal-*.md", ".github/workflows/orbitaal-verify.yml"),
+        {"terminal", "engine-compatibility (baseline)", "engine-compatibility (persistent-pinned)"},
+    ),
+}
+
+PR_QUERY = """
+query($number:Int!) {
+  repository(owner:"BaryonOS",name:"Autoference") {
+    pullRequest(number:$number) {
+      id number state isDraft isCrossRepository isInMergeQueue isMergeQueueEnabled
+      baseRefName baseRefOid headRefName headRefOid changedFiles
+      headRepository { nameWithOwner }
+      mergeable mergeStateStatus reviewDecision
+      labels(first:100) { nodes { name } pageInfo { hasNextPage } }
+      reviewThreads(first:100) { nodes { isResolved } pageInfo { hasNextPage } }
+      timelineItems(last:1,itemTypes:[REMOVED_FROM_MERGE_QUEUE_EVENT]) {
+        nodes { ... on RemovedFromMergeQueueEvent { createdAt beforeCommit { oid } } }
+      }
+    }
+  }
+}
+"""
+ENQUEUE = """
+mutation($id:ID!,$head:GitObjectID!) {
+  enqueuePullRequest(input:{pullRequestId:$id,expectedHeadOid:$head,jump:false}) {
+    mergeQueueEntry { id position }
+  }
+}
+"""
+
+class ApiError(Exception):
+    """Only fixed messages; never print API bodies or credentials."""
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+class GitHub:
+    def __init__(self, token):
+        if not token:
+            raise ApiError("missing token")
+        self.token = token
+        self.opener = urllib.request.build_opener(NoRedirect())
+
+    def request(self, path, body=None):
+        data = None if body is None else json.dumps(body).encode()
+        req = urllib.request.Request(
+            "https://api.github.com" + path, data=data,
+            headers={"Authorization": "Bearer " + self.token,
+                     "Accept": "application/vnd.github+json",
+                     "X-GitHub-Api-Version": "2022-11-28",
+                     "Content-Type": "application/json",
+                     "User-Agent": "autoference-merge-queue"},
+        )
+        try:
+            with self.opener.open(req, timeout=20) as res:
+                raw = res.read(16 * 1024 * 1024 + 1)
+            if len(raw) > 16 * 1024 * 1024:
+                raise ApiError("oversized API response")
+            return json.loads(raw)
+        except urllib.error.HTTPError as exc:
+            raise ApiError("HTTP " + str(exc.code)) from None
+        except (OSError, ValueError):
+            raise ApiError("API unavailable or malformed response") from None
+
+    def get(self, suffix, **params):
+        query = urllib.parse.urlencode(params)
+        return self.request("/repos/" + REPO + suffix + ("?" + query if query else ""))
+
+    def pages(self, suffix, field=None, **params):
+        result = []
+        for page in range(1, 21):
+            payload = self.get(suffix, per_page=100, page=page, **params)
+            items = payload.get(field) if field and isinstance(payload, dict) else payload
+            if not isinstance(items, list):
+                raise ApiError("incomplete pagination")
+            result.extend(items)
+            if len(items) < 100:
+                return result
+        raise ApiError("pagination limit; abstain")
+
+    def graphql(self, query, variables):
+        res = self.request("/graphql", {"query": query, "variables": variables})
+        if not isinstance(res, dict) or res.get("errors") or not isinstance(res.get("data"), dict):
+            raise ApiError("GraphQL request rejected")
+        return res["data"]
+
+    def detail(self, number):
+        return self.graphql(PR_QUERY, {"number": number})["repository"]["pullRequest"]
+
+
+def trusted(pr):
+    head = pr.get("head") or {}
+    repo = head.get("repo") or {}
+    user = pr.get("user") or {}
+    if repo.get("full_name") != REPO or pr.get("base", {}).get("ref") != BASE:
+        return False
+    if pr.get("author_association") in TRUSTED and user.get("type") == "User":
+        return True
+    return (user.get("login") == "dependabot[bot]" and user.get("type") == "Bot"
+            and head.get("ref", "").startswith("dependabot/"))
+
+
+def block_reason(pr):
+    if not pr or pr.get("state") != "OPEN" or pr.get("isDraft") is not False:
+        return "closed or draft"
+    if pr.get("baseRefName") != BASE or pr.get("isCrossRepository") is not False:
+        return "wrong base or external contribution"
+    if (pr.get("headRepository") or {}).get("nameWithOwner") != REPO:
+        return "head repository unavailable"
+    if pr.get("isMergeQueueEnabled") is not True:
+        return "merge queue unavailable"
+    if pr.get("isInMergeQueue") is not False:
+        return "already queued or queue status unknown"
+    if pr.get("mergeable") != "MERGEABLE" or pr.get("mergeStateStatus") not in {
+        "CLEAN", "BEHIND", "HAS_HOOKS"
+    }:
+        return "merge status blocked or unknown"
+    if pr.get("reviewDecision") not in {None, "APPROVED"}:
+        return "review pending or changes requested"
+    for field in ("labels", "reviewThreads"):
+        conn = pr.get(field) or {}
+        if conn.get("pageInfo", {}).get("hasNextPage") is not False or not isinstance(conn.get("nodes"), list):
+            return "incomplete review or label evidence"
+    if any(label.get("name") == HOLD for label in pr["labels"]["nodes"]):
+        return "explicit hold"
+    if any(thread.get("isResolved") is not True for thread in pr["reviewThreads"]["nodes"]):
+        return "unresolved review thread"
+    if not SHA.fullmatch(pr.get("headRefOid") or "") or not SHA.fullmatch(pr.get("baseRefOid") or ""):
+        return "unverified commit identity"
+    return None
+
+
+def path_matches(path, pattern):
+    if pattern.endswith("/**"):
+        return path.startswith(pattern[:-2])
+    if "/" in pattern:
+        folder, name = pattern.rsplit("/", 1)
+        return "/" in path and path.rsplit("/", 1)[0] == folder and fnmatch.fnmatchcase(path.rsplit("/", 1)[1], name)
+    return "/" not in path and fnmatch.fnmatchcase(path, pattern)
+
+
+def workflows_for(files, expected_count):
+    if not isinstance(expected_count, int) or len(files) != expected_count or not files:
+        raise ApiError("changed-file evidence incomplete")
+    paths = []
+    for item in files:
+        if not isinstance(item.get("filename"), str):
+            raise ApiError("missing changed-file path")
+        paths.append(item["filename"])
+        if item.get("status") == "renamed" and not isinstance(item.get("previous_filename"), str):
+            raise ApiError("missing rename source")
+        if isinstance(item.get("previous_filename"), str):
+            paths.append(item["previous_filename"])
+    result = dict(REQUIRED)
+    for workflow, (patterns, jobs) in OPTIONAL.items():
+        if any(path_matches(path, pattern) for path in paths for pattern in patterns):
+            result[workflow] = jobs
+    return result
+
+
+def timestamp(value):
+    return datetime.fromisoformat(value.replace("Z", "+00:00"))
+
+
+def last_removal(pr):
+    conn = pr.get("timelineItems") or {}
+    nodes = conn.get("nodes")
+    if not isinstance(nodes, list) or len(nodes) > 1:
+        raise ApiError("incomplete queue history")
+    return nodes[0] if nodes else None
+
+
+def run_matches(run, pr):
+    # The latest actual PR-triggered run for this exact head is authoritative.
+    if (run.get("event") != "pull_request" or run.get("head_sha") != pr["headRefOid"]
+            or (run.get("head_repository") or {}).get("full_name") != REPO
+            or run.get("head_branch") != pr["headRefName"]):
+        return False
+    linked = run.get("pull_requests") or []
+    return not linked or any(p.get("number") == pr["number"] and
+                             p.get("base", {}).get("ref") == BASE for p in linked)
+
+
+def latest_success(runs, pr, removed):
+    matching = [run for run in runs if run_matches(run, pr)]
+    if not matching:
+        return None
+    run = max(matching, key=lambda x: (timestamp(x["created_at"]), x["id"]))
+    if run.get("status") != "completed" or run.get("conclusion") != "success":
+        return None
+    if removed:
+        # Never retry a removed head on its old green PR evidence. Reruns retain
+        # their original creation time. A new qualifying PR verification cycle
+        # is required; if the removed commit is the head itself, require a new head.
+        if (removed.get("beforeCommit") or {}).get("oid") == pr["headRefOid"]:
+            return None
+        if timestamp(run["created_at"]) <= timestamp(removed["createdAt"]):
+            return None
+    return run
+
+
+def jobs_pass(jobs, required):
+    for name in required:
+        matches = [j for j in jobs if j.get("name") == name]
+        if len(matches) != 1 or matches[0].get("status") != "completed" or matches[0].get("conclusion") != "success":
+            return False
+    return True
+
+
+def evidence(github, pr):
+    removed = last_removal(pr)
+    files = github.pages("/pulls/%d/files" % pr["number"])
+    for workflow, jobs in workflows_for(files, pr["changedFiles"]).items():
+        runs = github.pages("/actions/workflows/" + workflow + "/runs", "workflow_runs",
+                            event="pull_request", head_sha=pr["headRefOid"])
+        run = latest_success(runs, pr, removed)
+        if run is None:
+            return "waiting for current successful " + workflow
+        actual = github.pages("/actions/runs/%d/jobs" % run["id"], "jobs", filter="latest")
+        if not jobs_pass(actual, jobs):
+            return "missing or unsuccessful jobs in " + workflow
+    return None
+
+
+def reconcile_one(github, listed, apply):
+    if not trusted(listed) or listed.get("draft") is not False:
+        return "external/untrusted or draft"
+    n = listed["number"]
+    pr = github.detail(n)
+    reason = block_reason(pr)
+    if reason:
+        return reason
+    if pr["headRefOid"] != listed.get("head", {}).get("sha"):
+        return "head changed since listing"
+    reason = evidence(github, pr)
+    if reason:
+        return reason
+    # Freshly recheck trust, head/base identity, queue/removal state and reviews.
+    current_rest = github.get("/pulls/%d" % n)
+    current = github.detail(n)
+    if not trusted(current_rest) or current_rest.get("head", {}).get("sha") != pr["headRefOid"]:
+        return "trust or head changed"
+    reason = block_reason(current)
+    if reason:
+        return reason
+    if any(current[k] != pr[k] for k in ("id", "headRefOid", "baseRefOid", "headRefName", "changedFiles")):
+        return "identity changed during evaluation"
+    if last_removal(current) != last_removal(pr):
+        return "queue history changed"
+    if not apply:
+        return "eligible (dry run)"
+    # GitHub enforces current branch protection again. No merge or bypass API.
+    data = github.graphql(ENQUEUE, {"id": pr["id"], "head": pr["headRefOid"]})
+    entry = data["enqueuePullRequest"]["mergeQueueEntry"]
+    if not entry or not entry.get("id"):
+        raise ApiError("enqueue not confirmed")
+    return "enqueued"
+
+
+def main():
+    if os.environ.get("GITHUB_REPOSITORY") != REPO or os.environ.get("GITHUB_REF") != "refs/heads/main":
+        print("Refusing to run outside trusted repository/main")
+        return 1
+    try:
+        github = GitHub(os.environ.get("GH_TOKEN"))
+        apply = os.environ.get("AUTOQUEUE_APPLY") == "true"
+        prs = github.pages("/pulls", state="open", base=BASE, sort="created", direction="asc")
+        print("Repository read access confirmed; mode: " + ("apply" if apply else "dry run"))
+        failed = False
+        for pr in prs:
+            number = pr.get("number")
+            if not isinstance(number, int) or number <= 0:
+                raise ApiError("invalid PR identifier")
+            try:
+                result = reconcile_one(github, pr, apply)
+            except (ApiError, KeyError, TypeError, ValueError):
+                result = "API/evidence error; no further action for this PR"
+                failed = True
+            print("PR #%d: %s" % (number, result))
+        return int(failed)
+    except ApiError as exc:
+        print("Queue reconciliation failed: " + str(exc))
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
