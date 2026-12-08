@@ -1,6 +1,9 @@
 //! Portable application boundary with no execution or transmission authority.
 #![forbid(unsafe_code)]
 
+/// Windows Job Object observation policy, not execution authority.
+pub mod platform_windows;
+
 /// Bounded scientific candidate selection, without execution authority.
 pub mod research_selection;
 
