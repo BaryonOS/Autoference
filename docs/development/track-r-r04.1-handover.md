@@ -11,7 +11,3 @@ Source implementation commit: f403608e5dc2925a03dd7804b8553a050f3eff04; append-o
 ## Graphify review correction
 
 Exact head 2462d0bb9602627e397a892748de884d6b60d033 had a genuine P2 finding: numerical job IDs were instance-local and foreign IDs could affect another controller's matching job. Allocate IDs monotonically from one short process-local mutex across all instances; fail closed on overflow/poison; never persist IDs across native process restart. Retain the Arc-bound backend ticket. New regression exercises foreign cancel, pause, resume, parked job and controller drop/recreation. Fresh exact-head CI/review required before resolving the thread and admission. No production execution or score change.
-
-## Protected integration
-
-#127 corrected exact head 9caa5ead55c25ce15b09c678d176bf2df0be06fc all PR workflows passed (48182949050, 48182948897, 48182948946); Graphify foreign ID issue fixed and specific review thread resolved after regression. Actual admission 23:11:30Z, merge 23:25:01Z as 2d86f6ad692b13e6de76e042076cf398348abf2d; all protected group workflows 48185029027, 48185029234, 48185029095 successful. Integrated task_controller.rs blob matches head. Narrow R04.1 software-task done proposal, not actual backend execution or crash recovery. Separate register reconciliation after verified R03.1 assessment. No score/gate change.
