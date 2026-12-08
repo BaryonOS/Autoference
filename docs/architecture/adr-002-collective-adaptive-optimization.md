@@ -13,7 +13,7 @@ Autoference is the first research instrument for a collective adaptive hardware 
 
 The collective knowledge store is a foundational development priority **now**, not an optional feature to postpone until after the optimizer is mature. Design and implement its versioned data model, local/offline reference store, interfaces and tests alongside local optimization development. Support a future shared service through the same contracts; actual hosted deployment, external transmission and participation/access policy require the separate approvals and safeguards in CR-001. Existing local physical validation must continue without dependence on any service.
 
-The MIT software licence, complete local operation, voluntary and transparent participation in the hosted research programme, private-by-default behavior, and independent local execution authority in ADR-001 and CR-001 remain unchanged. Reciprocity concerns separately governed hosted services, not the right to use, modify or redistribute software. No hidden collection or mandatory contribution quota is introduced.
+[ADR-004](adr-004-mandatory-reciprocal-participation.md) supersedes the earlier two-mode product policy: the intended future official research application is free through informed, mandatory reciprocal contribution, subject to rights clearance and legal/privacy/security/ethical approval before activation. Existing MIT rights, current local software, safe offline operation, default-deny transmission before authorization and independent local execution authority remain unchanged. No hidden collection or mandatory contribution quota is introduced.
 
 This decision supersedes earlier *development sequencing* that treated the collective architecture solely as a deferred parallel programme. It does not authorize collection, service deployment, a change to participation rights, changes in the BaryonOS repository or relaxation of any scientific or safety gate.
 
@@ -90,7 +90,7 @@ AI inference results are evidence about the tested inference domain, not proof o
 
 P0 foundation: versioned knowledge-store contract, normalized context and canonical exploration identities, transactional results/incumbent persistence, idempotence, local lookup and fallback, quality/provenance eligibility, and privacy boundaries. Build and test a local/offline reference implementation now; no network dependency for existing private operation.
 
-P1: test declarative recommendation and claim/lease contracts offline, evidence admission, expiry, duplicate and conflict recovery, negative outcomes, invalidation, compatibility and drift handling. Develop the disabled-by-default participation interface and production service only under the separate CR-001 review and authorization gates.
+P1: test declarative recommendation and claim/lease contracts offline, evidence admission, expiry, duplicate and conflict recovery, negative outcomes, invalidation, compatibility and drift handling. Design the future official app's participation interface under ADR-004, with default-deny transmission before authorization. Develop and activate operational participation and the production service only under the separate CR-001 and ADR-004 review and authorization gates.
 
 P2: evaluate component-level transfer and predictive methods on approved evidence; measure time, energy, unique coverage, quality-qualified attainment, uncertainty and negative transfer. P3: define a portable consumer contract and independently validate BaryonOS-specific policies before any integration/activation.
 

@@ -5,7 +5,7 @@
 
 ## Common design
 
-The foundational requirements in [CR-001](../../docs/architecture/reciprocal-research-participation.md) are constraints, not outcomes to optimize away. A research-only comparator may simulate a disabled exploration policy offline; it must not remove protected exploration from production. Neither a speedup nor a positive contribution is required for voluntary participation. The local software and licence rights must not depend on research participation.
+The foundational requirements in [CR-001](../../docs/architecture/reciprocal-research-participation.md) are constraints, not outcomes to optimize away. A research-only comparator may simulate a disabled exploration policy offline; it must not remove protected exploration from production. Neither a speedup nor a positive result is required for participation. [ADR-004](../../docs/architecture/adr-004-mandatory-reciprocal-participation.md) specifies the intended mandatory reciprocal participation model for the future official application, subject to separate assessment and authorization. Existing MIT local software and licence rights must not be restricted; local-only comparison arms remain valid research controls.
 
 For each study, freeze the protocol, allowed features, evidence cutoff, model/engine and hardware strata, workloads, budget, outcome definition, minimum meaningful effect or non-inferiority margin, sample size, uncertainty and multiplicity plan before confirmatory testing. The comparator must use equal total experimental cost and unchanged local safety and quality constraints unless cost is the measured outcome at a fixed validated target. A pilot determines appropriate effect sizes; no universal numeric improvement or privacy threshold is adopted. A directional alternative requires a confidence interval supporting the preregistered practical margin, not merely a positive point estimate. An inadequate design or interval yields an inconclusive finding. Link actual future experiment IDs and dataset/model versions here; none are assigned at present.
 
@@ -30,7 +30,7 @@ For each study, freeze the protocol, allowed features, evidence cutoff, model/en
 
 ## Reciprocal participation governance questions
 
-The access model itself requires a separate ethical/legal assessment, not an experiment that silently imposes access conditions. Prospective, independently reviewed evaluations may examine whether alternative free hosted-access policies and voluntary contribution mechanisms affect willingness to participate, hardware representation, negative-result reporting, burden, abuse resistance and perceived autonomy. Do not recruit, survey, collect personal data or condition hosted access until separately authorized and assessed. No contribution frequency, minimum workload, renewal policy or legal basis is chosen here.
+The access model itself requires a separate ethical/legal assessment, not an experiment that silently imposes access conditions. Prospective, independently reviewed evaluations may examine whether the intended mandatory reciprocal official-product policy and lawful alternative access/contribution mechanisms affect willingness to participate, hardware representation, negative-result reporting, burden, abuse resistance and perceived autonomy. Do not recruit, survey, collect personal data or activate conditional official-app or hosted access until separately authorized and assessed. No contribution frequency, minimum workload, renewal policy or legal basis is chosen here.
 
 ## Status and limitations
 
