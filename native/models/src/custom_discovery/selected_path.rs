@@ -25,7 +25,11 @@ pub struct ModelTreeObservation {
 
 impl ModelTreeObservation {
     pub fn current(&self) -> Option<&ModelTreeHint> {
-        (Instant::now().checked_duration_since(self.started_at)? < super::METADATA_MAX_AGE)
+        self.current_at(Instant::now())
+    }
+
+    fn current_at(&self, now: Instant) -> Option<&ModelTreeHint> {
+        (now.checked_duration_since(self.started_at)? < super::METADATA_MAX_AGE)
             .then_some(&self.hint)
     }
 }
@@ -46,7 +50,11 @@ pub fn inspect_model_tree(
     #[cfg(target_os = "linux")]
     {
         let hint = tree::scan(&directory, 2048, 8)?;
-        Ok(ModelTreeObservation { started_at, hint })
+        let observation = ModelTreeObservation { started_at, hint };
+        if observation.current().is_none() {
+            return Err(PathSelectionError::Unavailable);
+        }
+        Ok(observation)
     }
     #[cfg(not(target_os = "linux"))]
     {
@@ -323,6 +331,18 @@ mod linux {
             assert_eq!(result.visited_entries, 2);
             assert!(result.truncated);
             assert!(result.regular_gguf_entries <= 1);
+        }
+
+        #[test]
+        fn tree_observation_expires_at_the_shared_metadata_freshness_boundary() {
+            let started_at = Instant::now();
+            let observation = ModelTreeObservation {
+                started_at,
+                hint: ModelTreeHint::default(),
+            };
+            assert!(observation.current_at(started_at).is_some());
+            assert!(observation.current_at(started_at +
+                super::super::super::METADATA_MAX_AGE).is_none());
         }
 
         #[test]
