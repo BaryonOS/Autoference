@@ -1,0 +1,17 @@
+{
+  "date": "2026-12-08",
+  "task": "W01.1",
+  "source_commit": "551ff62d4a6967f760852f80ff80ff2a496fb573",
+  "status": "in_progress",
+  "summary": "W01.1 #65 verified protected queue admission and merged 21:46:18Z. Nine tests passed on all platforms at exact head; native/research merge-group succeeded, seven configured required contexts passed. Additional Rust CodeQL merge-group report upload failed after temporary queue ref removed; S/F coordination #70. Merged implementation evidenced, pending complete security follow-up and separate formal reconciliation. No gate/score or physical/production claim.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/65",
+    "https://github.com/BaryonOS/Autoference/commit/551ff62d4a6967f760852f80ff80ff2a496fb573",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48166889939",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48166890006",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48166890068",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48168201218",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48168201225",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48168201133"
+  ]
+}

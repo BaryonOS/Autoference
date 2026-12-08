@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-08",
+  "task": "W05.1",
+  "source_commit": "0cc2e066ab8a7655350255c72d0118cab8a26e0c",
+  "status": "in_progress",
+  "summary": "Protected integration of #85 verified. Exact-head native, research and expanded CodeQL passed; actual queue admission and merge observed; all three merge-group workflows succeeded. Four deterministic headless generated productivity proxies and source-level output tests integrated. W04.2 runner/actual measurement and representative physical evidence remain open. No formal score change.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/85",
+    "https://github.com/BaryonOS/Autoference/commit/0cc2e066ab8a7655350255c72d0118cab8a26e0c",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48171574888",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48171574591",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48171574682"
+  ]
+}

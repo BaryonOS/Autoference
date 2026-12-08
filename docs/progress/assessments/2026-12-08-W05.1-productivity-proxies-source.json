@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-08",
+  "task": "W05.1",
+  "source_commit": "fa96b1f43f90089c5fd8ae6e66bb7b1f69767970",
+  "status": "in_progress",
+  "summary": "First bounded software slice from verified merged W01.1 source. Four registered office/browser/development generated proxy kernels with independent output references, finite unit limits, declared scratch/worker admission planning and four Rust unit tests. Local Python arithmetic sanity check of derived expressions only; actual Rust test execution, exact-head expanded CodeQL and integration pending. Headless proxies, no representative physical or production claim. W01.1 merge-group extra Rust report race separately escalated.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/fa96b1f43f90089c5fd8ae6e66bb7b1f69767970/native/core/src/workload.rs",
+    "https://github.com/BaryonOS/Autoference/blob/fa96b1f43f90089c5fd8ae6e66bb7b1f69767970/native/core/src/workload/productivity.rs",
+    "https://github.com/BaryonOS/Autoference/blob/fa96b1f43f90089c5fd8ae6e66bb7b1f69767970/docs/architecture/generated-productivity-proxies-v1.md",
+    "https://github.com/BaryonOS/Autoference/pull/65"
+  ]
+}

@@ -31,6 +31,10 @@ fn workload_id(value: Workload) -> Option<&'static str> {
         Workload::IpcEcho => "ipc-echo",
         Workload::Responsiveness => "responsiveness",
         Workload::InferenceV6 => "inference-v6",
+        Workload::OfficeLayout => "office-layout",
+        Workload::BrowserLayout => "browser-layout",
+        Workload::BrowserImageDecode => "browser-image-decode",
+        Workload::DevelopmentCompileLink => "development-compile-link",
         _ => return None,
     })
 }
@@ -45,6 +49,9 @@ fn domain_id(value: Domain) -> Option<&'static str> {
         Domain::Ipc => "ipc",
         Domain::Responsiveness => "responsiveness",
         Domain::AiInference => "ai-inference",
+        Domain::OfficeProductivity => "office-productivity",
+        Domain::BrowserLike => "browser-like",
+        Domain::Development => "development",
         _ => return None,
     })
 }
@@ -56,6 +63,9 @@ fn family_id(value: ScenarioFamily) -> Option<&'static str> {
         ScenarioFamily::Scheduling => "scheduling",
         ScenarioFamily::Inference => "inference",
         ScenarioFamily::Mixed => "mixed",
+        ScenarioFamily::Office => "office",
+        ScenarioFamily::Browser => "browser",
+        ScenarioFamily::Development => "development",
         _ => return None,
     })
 }
@@ -77,6 +87,7 @@ fn output_id(value: OutputCheck) -> Option<&'static str> {
         OutputCheck::ReleaseToken => "release-token",
         OutputCheck::IpcEcho => "ipc-echo",
         OutputCheck::ExistingInferenceQualityGate => "existing-inference-quality-gate",
+        OutputCheck::GeneratedProxyChecksum => "generated-proxy-checksum",
         _ => return None,
     })
 }
@@ -94,6 +105,7 @@ fn metric_id(value: Metric) -> Option<(&'static str, &'static str)> {
         Metric::DeadlineMisses => ("deadline-misses", "count"),
         Metric::PrefillTokensPerSecond => ("prefill-token-rate", "prompt_tokens_per_second"),
         Metric::DecodeTokensPerSecond => ("decode-token-rate", "generated_tokens_per_second"),
+        Metric::CompletionLatencyNs => ("completion-latency", "nanoseconds"),
         _ => return None,
     })
 }
@@ -253,4 +265,26 @@ mod tests {
         assert!(content.get("context_capacity").is_none());
         assert!(content.get("device_id").is_none());
     }
+    #[test]
+    fn merged_productivity_variants_have_distinct_content_and_metric_units() {
+        let cases = [
+            (Workload::OfficeLayout, ScenarioFamily::Office),
+            (Workload::BrowserLayout, ScenarioFamily::Browser),
+            (Workload::BrowserImageDecode, ScenarioFamily::Browser),
+            (Workload::DevelopmentCompileLink, ScenarioFamily::Development),
+        ];
+        let mut keys = std::collections::BTreeSet::new();
+        for (workload, family) in cases {
+            let mut s = scenario();
+            s.family = family;
+            s.phases = vec![phase(workload)];
+            s.phases[0].working_set_bytes = crate::workload::productivity::DECLARED_SCRATCH_PER_WORKER;
+            s.envelope.max_working_set_bytes = s.phases[0].working_set_bytes;
+            let plan = s.validate().unwrap();
+            assert!(keys.insert(scenario_content_reference(&plan).unwrap()));
+            assert_eq!(phase_metric(&plan, 0, Metric::CompletionLatencyNs).unwrap().unit, "nanoseconds");
+            assert!(phase_metric(&plan, 0, Metric::DecodeTokensPerSecond).is_none());
+        }
+    }
+
 }

@@ -3,12 +3,12 @@
   "task": "W04.1",
   "source_commit": "9593545ac45553c7fb0f66b37c2df9738b1d8d71",
   "status": "in_progress",
-  "summary": "Protected-merged #78 fixture reference verified; follow-up implements exact validated W01.1 scenario content projection with explicit versioned labels and full-range u64 decimal strings, existing F canonical digest, registry-applicable phase metric units and explicit inference extension requirement. Python stdlib computed the golden hash; repository CI pending. No new external package, only existing serde_json dependency edge in both lockfiles; F coordination recorded. No active/cell/policy/qualification or approved public definition resolution claim, no physical evidence, formal acceptance or score change.",
+  "summary": "Protected-merged #78 fixture reference verified; follow-up implements exact validated W01.1 scenario content projection with explicit versioned labels and full-range u64 decimal strings, existing F canonical digest, registry-applicable phase metric units and explicit inference extension requirement. Python stdlib computed the golden hash; repository CI pending. No new external package, only existing serde_json dependency edge in both lockfiles; F coordination recorded. No active/cell/policy/qualification or approved public definition resolution claim, no physical evidence, formal acceptance or score change. Initial Python vector succeeded, progress evidence validator refused the unmerged issue-comment URL; corrected to the permitted PR reference before integration. Actual coordination URL retained in handover.",
   "evidence": [
     "https://github.com/BaryonOS/Autoference/pull/78",
     "https://github.com/BaryonOS/Autoference/blob/9593545ac45553c7fb0f66b37c2df9738b1d8d71/native/core/src/workload/identity.rs",
     "https://github.com/BaryonOS/Autoference/blob/9593545ac45553c7fb0f66b37c2df9738b1d8d71/native/core/tests/fixtures/w04_1_validated_scenario_content.json",
     "https://github.com/BaryonOS/Autoference/blob/9593545ac45553c7fb0f66b37c2df9738b1d8d71/tests/test_w04_1_validated_scenario_content.py",
-    "https://github.com/BaryonOS/Autoference/pull/86#issuecomment-7532698521"
+    "https://github.com/BaryonOS/Autoference/pull/86"
   ]
 }
