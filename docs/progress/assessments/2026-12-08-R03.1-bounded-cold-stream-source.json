@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-08",
+  "task": "R03.1",
+  "source_commit": "f8c12435d01153ed26c4d1f44576302ee8521e28",
+  "status": "in_progress",
+  "summary": "Cold v6 typed bounded request/SSE decoder with object-only strict recognized fields, exact raw token accounting, single-event pull backpressure, finite byte/line/event bounds, deadline/cancellation and clean EOF requirements. Fake byte-source and owned loopback fixture tests authored for fragmentation, malformed/duplicate events, long streams, disconnect, cancel and timeout. Reuses existing pinned serde/serde_json packages with minimal direct lock edges. No production transport, real inference, model, physical workload or scientific measurement. Local Rust/gh unavailable; actual exact-head and merge-group CI required.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/f8c12435d01153ed26c4d1f44576302ee8521e28/native/core/src/runtime/stream.rs",
+    "https://github.com/BaryonOS/Autoference/blob/f8c12435d01153ed26c4d1f44576302ee8521e28/native/core/tests/runtime_stream_fixture.rs",
+    "https://github.com/BaryonOS/Autoference/blob/f8c12435d01153ed26c4d1f44576302ee8521e28/docs/architecture/essential-bounded-completion-stream.md",
+    "https://github.com/BaryonOS/Autoference/blob/f8c12435d01153ed26c4d1f44576302ee8521e28/native/core/Cargo.toml"
+  ]
+}

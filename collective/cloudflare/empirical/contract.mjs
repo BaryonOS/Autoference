@@ -8,6 +8,13 @@ const integer = (value, low, high) =>
   Number.isSafeInteger(value) && value >= low && value <= high;
 const digestFields = (object, fields) => fields.every(k => isDigest(object[k]));
 const MAX_METRIC = Number.MAX_SAFE_INTEGER;
+const COMBINED_SCREEN = "inference-combined-screen-max-v1";
+function rateComponent(metric, unit) {
+  exact(metric, ["unit", "value", "uncertainty"]);
+  need(metric.unit === unit && integer(metric.value, 1, MAX_METRIC)
+    && (metric.uncertainty === null || integer(metric.uncertainty, 0, MAX_METRIC)),
+    "invalid_rate_component");
+}
 const REASONS = Object.freeze({
   unknown: ["not_run"],
   failed: ["execution_error", "measurement_invalid", "cleanup_unverified"],
@@ -109,8 +116,9 @@ export function validate(record) {
     && one(e.execution_class, ["bare-metal", "virtual-machine"])
     && digestFields(e, ["build_sha256", "compatibility_sha256"]), "invalid_environment");
   exact(w, ["scenario_sha256", "protocol_sha256", "objective"]);
+  const combined = v6 && w.objective === COMBINED_SCREEN;
   need(digestFields(w, ["scenario_sha256", "protocol_sha256"])
-    && (ai ? one(w.objective, ["inference-decode-max-v1", "inference-prefill-max-v1"])
+    && (ai ? combined || one(w.objective, ["inference-decode-max-v1", "inference-prefill-max-v1"])
       : w.objective === (transition ? "transition-settling-min-v1" : "throughput-max-v1")),
     "invalid_workload");
   if (ai) {
@@ -183,16 +191,26 @@ export function validate(record) {
     const expectedQuality = a.status === "qualified" ? "passed"
       : a.status === "unqualified" ? "failed" : "unknown";
     need(a.safety === "passed" && a.quality === expectedQuality, "inconsistent_qualification");
-    exact(a.metric, ["unit", "value", "samples", "uncertainty"]);
-    const unit = ai
-      ? (w.objective === "inference-decode-max-v1"
-        ? "generated_tokens_per_second_milli" : "prompt_tokens_per_second_milli")
-      : transition ? "settling_time_ms" : "operations_per_second_milli";
-    need(a.metric.unit === unit
-      && integer(a.metric.value, transition ? 0 : 1, MAX_METRIC)
-      && integer(a.metric.samples, 1, 65535)
-      && (a.metric.uncertainty === null || integer(a.metric.uncertainty, 0, MAX_METRIC)),
-      "invalid_measurement");
+    if (combined) {
+      // Preserve the two same-screen rate components. Never derive a combined
+      // rank, invent paired uncertainty or claim final qualification here.
+      exact(a.metric, ["kind", "samples", "decode", "prefill"]);
+      need(a.metric.kind === "v6-cold-screen-rate-pair-v1"
+        && integer(a.metric.samples, 1, 65535), "invalid_rate_pair");
+      rateComponent(a.metric.decode, "generated_tokens_per_second_milli");
+      rateComponent(a.metric.prefill, "prompt_tokens_per_second_milli");
+    } else {
+      exact(a.metric, ["unit", "value", "samples", "uncertainty"]);
+      const unit = ai
+        ? (w.objective === "inference-decode-max-v1"
+          ? "generated_tokens_per_second_milli" : "prompt_tokens_per_second_milli")
+        : transition ? "settling_time_ms" : "operations_per_second_milli";
+      need(a.metric.unit === unit
+        && integer(a.metric.value, transition ? 0 : 1, MAX_METRIC)
+        && integer(a.metric.samples, 1, 65535)
+        && (a.metric.uncertainty === null || integer(a.metric.uncertainty, 0, MAX_METRIC)),
+        "invalid_measurement");
+    }
     if (ai) {
       exact(a.occupancy, ["prompt_tokens", "generated_tokens",
         ...(v6 ? ["total_prompt_tokens", "cached_tokens", "stream_token_count"] : [])]);

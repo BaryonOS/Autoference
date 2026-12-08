@@ -10,7 +10,7 @@ fn error(kind:ErrorKind,message:&'static str)->io::Error {io::Error::new(kind,me
 
 /// No prefetch or proportional allocation. The consumer controls read
 /// scheduling; the exact length and one-byte terminal probe are enforced.
-/// A failure poisons this response; a new request requires a new policy
+/// A non-interrupted failure poisons this response; a new request requires a new policy
 /// and independently observed locked checkpoint. Neither this adapter nor
 /// its public expectation is ownership or download authorization.
 /// Underlying blocking I/O must separately be bounded by a native timeout.
@@ -47,14 +47,20 @@ impl<'a,R:Read> BoundedBody<'a,R> {
         let want=if self.remaining==0 {1} else {
             self.remaining.min(out.len().min(MAX_READ) as u64) as usize
         };
-        // Do not retain reqwest or other source errors: they can contain
-        // ephemeral signed URLs and credentials. Do not retry Interrupted
-        // in this response, because its consumption state is unknown.
-        let n=self.source.read(&mut out[..want]).map_err(|e| {
-            let kind=if e.kind()==ErrorKind::TimedOut {ErrorKind::TimedOut} else {ErrorKind::Other};
+        // The Read contract guarantees no bytes were read on an error.
+        // Preserve only Interrupted as retryable; never retain source error
+        // text (which can include signed URLs). Recheck cancellation and
+        // deadline even when the underlying read returned an error.
+        let result=self.source.read(&mut out[..want]);
+        self.check()?;
+        let n=result.map_err(|e| {
+            let kind=match e.kind() {
+                ErrorKind::Interrupted=>ErrorKind::Interrupted,
+                ErrorKind::TimedOut=>ErrorKind::TimedOut,
+                _=>ErrorKind::Other,
+            };
             error(kind,"artifact response read failed")
         })?;
-        self.check()?;
         if n>want {return Err(error(ErrorKind::InvalidData,"invalid response read size"));}
         if self.remaining==0 {
             if n!=0 {return Err(error(ErrorKind::InvalidData,"artifact response exceeds expected bytes"));}
@@ -71,7 +77,7 @@ impl<R:Read> Read for BoundedBody<'_,R> {
         if out.is_empty() {return Ok(0);}
         if self.failed {return Err(error(ErrorKind::Other,"artifact response already failed"));}
         let result=self.read_once(out);
-        if result.is_err() {self.failed=true;}
+        if result.as_ref().is_err_and(|e|e.kind()!=ErrorKind::Interrupted) {self.failed=true;}
         result
     }
 }
@@ -131,7 +137,7 @@ mod tests {
         struct Fails;
         impl Read for Fails {
             fn read(&mut self,_:&mut [u8])->io::Result<usize>{
-                Err(io::Error::new(ErrorKind::Interrupted,"https://fixture.invalid/?secret=synthetic"))
+                Err(io::Error::new(ErrorKind::ConnectionReset,"https://fixture.invalid/?secret=synthetic"))
             }
         }
         let c=AtomicBool::new(false);
@@ -140,5 +146,50 @@ mod tests {
         assert!(!e.to_string().contains("secret"));
         assert_ne!(e.kind(),ErrorKind::Interrupted);
         assert!(r.read(&mut [0]).is_err());
+    }
+
+    #[test]
+    fn interrupted_data_and_terminal_reads_retry_without_consuming_budget() {
+        struct Interleaved {source:Cursor<&'static [u8]>,interrupt:bool}
+        impl Read for Interleaved {
+            fn read(&mut self,out:&mut [u8])->io::Result<usize>{
+                if self.interrupt {
+                    self.interrupt=false;
+                    return Err(io::Error::new(ErrorKind::Interrupted,"synthetic private URL"));
+                }
+                self.interrupt=true;
+                self.source.read(out)
+            }
+        }
+        let c=AtomicBool::new(false);
+        let source=Interleaved{source:Cursor::new(b"abc"),interrupt:true};
+        let mut reader=BoundedBody::new(source,expectation(3),deadline(),&c).unwrap();
+        let err=reader.read(&mut [0;3]).unwrap_err();
+        assert_eq!(err.kind(),ErrorKind::Interrupted);
+        assert!(!err.to_string().contains("private URL"));
+        assert_eq!(reader.remaining,3);
+        let mut bytes=[0;3];
+        assert_eq!(reader.read(&mut bytes).unwrap(),3);
+        assert_eq!(&bytes,b"abc");
+        assert_eq!(reader.read(&mut [0]).unwrap_err().kind(),ErrorKind::Interrupted);
+        assert_eq!(reader.read(&mut [0]).unwrap(),0);
+    }
+    #[test]
+    fn interruption_does_not_override_cancellation_or_expiry() {
+        struct Stops<'a>(&'a AtomicBool);
+        impl Read for Stops<'_> {
+            fn read(&mut self,_:&mut [u8])->io::Result<usize>{
+                self.0.store(true,Ordering::Release);
+                Err(io::Error::from(ErrorKind::Interrupted))
+            }
+        }
+        let c=AtomicBool::new(false);
+        let mut reader=BoundedBody::new(Stops(&c),expectation(3),deadline(),&c).unwrap();
+        assert_ne!(reader.read(&mut [0]).unwrap_err().kind(),ErrorKind::Interrupted);
+        c.store(false,Ordering::Release);
+        assert!(reader.read(&mut [0]).is_err());
+        let mut reader=BoundedBody::new(Cursor::new(b"abc"),expectation(3),deadline(),&c).unwrap();
+        reader.deadline=Instant::now();
+        assert_eq!(reader.read(&mut [0]).unwrap_err().kind(),ErrorKind::TimedOut);
     }
 }

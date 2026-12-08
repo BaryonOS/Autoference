@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-08",
+  "task": "R06.1",
+  "source_commit": "d1ec69080d9ef6881e1bba0ca4be854d8ba599a1",
+  "status": "in_progress",
+  "summary": "#89 exact head 1925eea4cc4ccbd48f398a8979dadeec7418c838 native/research/expanded CodeQL succeeded; actual queue admission 22:04:02Z, merged 22:12:05Z; all three merge-group workflows succeeded and external.rs source blob matches main. Portable refusal contract only, no real provider execution. H05.1 still has trusted custom acquisition/UI scope outstanding; no full R06.1 completion or R06.2 physical approval. No score change.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/89",
+    "https://github.com/BaryonOS/Autoference/commit/d1ec69080d9ef6881e1bba0ca4be854d8ba599a1",
+    "https://github.com/BaryonOS/Autoference/blob/d1ec69080d9ef6881e1bba0ca4be854d8ba599a1/native/core/src/runtime/external.rs",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48170868123",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48170868093",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48170868368",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48172280256",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48172280327",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48172280308"
+  ]
+}
