@@ -27,6 +27,11 @@
       "jurisdiction": "eu",
       "message_retention_seconds": 3600,
       "consumer_enabled": false
+    },
+    "RESEARCH_ARCHIVE": {
+      "type": "r2_bucket",
+      "bucket_name": "autoference-collective-dev",
+      "jurisdiction": "eu"
     }
   },
   "archive": {
@@ -34,7 +39,10 @@
     "name": "autoference-collective-dev",
     "jurisdiction": "eu",
     "public_access": false,
-    "provisioned": false
+    "provisioned": true,
+    "binding_verified": true,
+    "bucket_settings_verified": false,
+    "storage_class": "Standard"
   },
   "spending": {
     "paid_upgrade_authorized": false,

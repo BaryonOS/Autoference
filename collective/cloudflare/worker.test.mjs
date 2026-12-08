@@ -12,7 +12,7 @@ test("every method and route is disabled without reading input or touching bindi
   assert.equal(result.headers.get("cache-control"), "no-store");
   assert.deepEqual(await result.json(), {status:"disabled", research_collection:false});
   for (const method of ["GET","HEAD","POST","PUT","PATCH","DELETE","OPTIONS"]) {
-    for (const path of ["/","/healthz","/v1/contributions","/v1/claims","/v1/profiles","/unknown"]) {
+    for (const path of ["/","/healthz","/v1/contributions","/v1/claims","/v1/profiles","/v1/archive","/v1/models","/unknown"]) {
       const options = {method};
       if (!["GET","HEAD"].includes(method)) options.body = "synthetic input";
       const r = await worker.fetch(new Request("https://example.invalid"+path, options), forbidden);
@@ -35,5 +35,15 @@ test("deployment contract has no public ingress or scheduled execution", async (
   assert.equal(cfg.bindings.RESEARCH_QUEUE.consumer_enabled,false);
   assert.equal(cfg.empirical_ingestion_enabled,false);
   assert.equal(cfg.spending.paid_upgrade_authorized,false);
+  assert.deepEqual(cfg.bindings.RESEARCH_ARCHIVE, {
+    type: "r2_bucket", bucket_name: "autoference-collective-dev", jurisdiction: "eu"
+  });
+  assert.equal(cfg.archive.name,cfg.bindings.RESEARCH_ARCHIVE.bucket_name);
+  assert.equal(cfg.archive.jurisdiction,"eu");
+  assert.equal(cfg.archive.storage_class,"Standard");
   assert.equal(cfg.archive.public_access,false);
+  assert.equal(cfg.archive.provisioned,true);
+  assert.equal(cfg.archive.binding_verified,true);
+  assert.equal(cfg.archive.bucket_settings_verified,false);
+  assert.equal(cfg.spending.account_billing_verified,false);
 });

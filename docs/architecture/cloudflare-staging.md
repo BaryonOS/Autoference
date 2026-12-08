@@ -10,12 +10,20 @@ On 2026-12-08 the Cloudflare management API confirmed the following dedicated re
 | --- | --- | --- |
 | D1 | autoference-collective-dev | EU jurisdiction, replication disabled, zero application tables |
 | Queue | autoference-collective-dev | EU jurisdiction, retention 3600 seconds, one producer binding and zero consumers |
-| Worker | autoference-collective-dev | Version 1 deployed, workers.dev and previews disabled, no custom domains, no baryonos.org Worker routes, no schedules, no inbound service references |
-| R2 | autoference-collective-dev (planned) | Not created; the available API client cannot supply the required jurisdiction header |
+| Worker | autoference-collective-dev | Version 2 deployed, workers.dev and previews disabled, no custom domains, no baryonos.org Worker routes, no schedules, no inbound service references |
+| R2 | autoference-collective-dev | Maintainer-created bucket; EU-jurisdiction binding RESEARCH_ARCHIVE accepted and deployed in Worker version 2; direct bucket settings not independently verified |
 
-The deployed source is [worker.mjs](../../collective/cloudflare/worker.mjs); the [deployment contract](../../collective/cloudflare/deployment-contract.json) documents the intended settings without credentials, private account identifiers or deployment tokens. A binding is not evidence that a runtime path has been exercised. The source does not use either binding. The production/participant service is not activated.
+The deployed source is [worker.mjs](../../collective/cloudflare/worker.mjs); the [deployment contract](../../collective/cloudflare/deployment-contract.json) documents the intended settings without credentials, private account identifiers or deployment tokens. A binding is not evidence that a runtime path has been exercised. The source does not use any binding. The production/participant service is not activated.
 
-Worker observability, logs and traces are disabled at their effective enable switches to minimize metadata and avoid costs. This is a closed staging choice, not a production observability policy. Platform-level administrative, security and transport processing is not asserted absent. EU database and queue jurisdiction does not establish that all Worker execution or network metadata remain in the EU.
+Worker observability, logs and traces are disabled at their effective enable switches to minimize metadata and avoid costs. This is a closed staging choice, not a production observability policy. Platform-level administrative, security and transport processing is not asserted absent. EU database, queue and archive binding jurisdiction does not establish that all Worker execution or network metadata remain in the EU.
+
+## R2 archive boundary
+
+On 2026-12-08 the maintainer reported creating the dedicated bucket after selecting EU jurisdiction and Standard storage in the dashboard. The management API accepted the explicit EU R2 binding, deployed Worker version 2 at 100%, and returned the expected bucket name and jurisdiction on version readback. The Worker script ETag is unchanged. The earlier disabled version remains available for rollback.
+
+The connector cannot send the R2 jurisdiction header needed to inspect this bucket directly; the default-jurisdiction GET returned 404. The reported bucket creation and verified Worker binding must not be conflated with independently verified object access, storage class, public access, custom domains or lifecycle settings. The contract's Standard and private settings are required configuration; bucket_settings_verified remains false. Confirm those settings in the EU bucket dashboard before use.
+
+R2 is reserved for authorized immutable model snapshots, provenance manifests and reviewed knowledge archives; it is not the primary experiment coordinator or scientific relational store. No archive object was written, read, exported or published. No S3 credentials, public bucket access, CORS rule, event notification, queue consumer, or lifecycle deletion was created by this change. The Worker still rejects all requests without inspecting input or touching bindings. Real uploads and automatic model publication remain subject to the existing review and cost gates.
 
 ## Cost boundary
 
@@ -35,4 +43,4 @@ Production activation must satisfy [ADR-002](adr-002-collective-adaptive-optimiz
 
 ## Recovery
 
-To keep the environment inert, retain the disabled Worker version and disabled ingress. If staging resources must be removed, verify no additional versions, bindings, records, messages or dependents have been introduced; remove the dedicated Worker first, then its dedicated queue and database only after explicit deletion authorization. Never remove unrelated resources. Do not change the BaryonOS operating-system repository or existing local research behavior.
+To keep the environment inert, retain the disabled Worker version and disabled ingress. If staging resources must be removed, verify no additional versions, bindings, records, messages or dependents have been introduced; remove the dedicated Worker first, then its dedicated queue, database and archive bucket only after explicit deletion authorization. Verify archive retention and data preservation before any deletion. Never remove unrelated resources. Do not change the BaryonOS operating-system repository or existing local research behavior.
