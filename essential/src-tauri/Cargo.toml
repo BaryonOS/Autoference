@@ -14,5 +14,11 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 autoference-core = { path = "../../native/core" }
+autoference-storage = { path = "../../native/storage" }
 tauri = { version = "2", features = [] }
 serde_json = "1"
+autoference-models = { path = "../../native/models" }
+
+[profile.release]
+lto = "thin"
+strip = true

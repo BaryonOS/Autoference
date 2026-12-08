@@ -1,10 +1,17 @@
 {
   "identifier": "essential-status",
-  "description": "Only the local, read-only application status command.",
+  "description": "Bounded local inventory and explicit finite local application preferences; no inference or transmission.",
   "windows": [
     "main"
   ],
   "permissions": [
-    "allow-application-status"
+    "allow-application-status",
+    "allow-local-knowledge-summary",
+    "allow-local-runtime-inventory",
+    "allow-hardware-inventory",
+    "allow-model-cache-inventory",
+    "allow-load-requirements",
+    "allow-save-requirements",
+    "allow-inspect-local-models"
   ]
 }

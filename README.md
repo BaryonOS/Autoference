@@ -2,9 +2,13 @@
 
 ## Autoference Essential (development)
 
-A native Rust/Tauri 2 development foundation for the future official contribution-based research application is under review. It does not yet execute inference, discover installed models, install models or expose research services. See [native foundation and platform status](docs/architecture/essential-native-foundation.md). The existing Python research installation and Orbitaal TUI remain independent.
+The native Rust/Tauri 2 development application includes local preferences, partial hardware and installed-model metadata discovery, read-only scientific knowledge inventory, native scientific contract tests and unsigned desktop development package verification. It does not yet provide verified model recommendations, model installation, inference, guarded profile activation or operational research services. See [native foundation and platform status](docs/architecture/essential-native-foundation.md) and the [persistent development handover](docs/development/essential-handover.md). The existing Python research installation and Orbitaal TUI remain independent.
 
 A hardware-agnostic collaborative research project for autonomous AI inference optimization, experimental discovery and reproducible performance benchmarking. The existing research code is MIT-licensed; the intended future official application is free of monetary charge and contribution-based, with publicly inspectable source and a separately reviewed licensing transition.
+
+## Collective research development
+
+The [closed collective learning loop](docs/architecture/collective-closed-loop.md) exercises the entire fixture-only lifecycle through versioned ingestion, D1-compatible transactional coordination, Queue wake-ups, bounded training, separate logical evaluation, signed R2-compatible artifacts, transactional promotion and Rust recommendation parsing. The local Workerd test exercises actual runtime APIs with emulated bindings. No empirical participant uploads, live cloud data-plane processing, or production-trained model is authorized or operational.
 
 ## Abstract
 
