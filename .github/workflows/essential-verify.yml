@@ -8,6 +8,30 @@ on:
 permissions:
   contents: read
 jobs:
+  # Temporary draft-PR lockfile resolution. Remove this job after committing
+  # the resolved Cargo and npm locks; never merge an unlocked build.
+  resolve-locks:
+    if: github.event_name == 'pull_request' && github.head_ref == 'essential/a2-native-knowledge'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Resolve development locks (public dependency metadata only)
+        run: |
+          cargo generate-lockfile --manifest-path native/Cargo.toml
+          cargo generate-lockfile --manifest-path essential/src-tauri/Cargo.toml
+          npm --prefix essential install --package-lock-only --ignore-scripts --no-audit --no-fund
+          python3 - <<'PY'
+          import base64, pathlib
+          for name in ('native/Cargo.lock','essential/src-tauri/Cargo.lock','essential/package-lock.json'):
+              encoded=base64.b64encode(pathlib.Path(name).read_bytes()).decode('ascii')
+              print('LOCK_BEGIN '+name)
+              for i in range(0,len(encoded),1000):
+                  print('LOCK_CHUNK '+encoded[i:i+1000])
+              print('LOCK_END '+name)
+          PY
   native:
     strategy:
       fail-fast: false
@@ -21,14 +45,33 @@ jobs:
           persist-credentials: false
       - name: Toolchain identity
         run: rustc --version --verbose
-      - name: Portable core tests
-        run: cargo test --locked --manifest-path native/Cargo.toml
-      - name: Static frontend syntax
-        run: node --check essential/frontend/app.js
-      - name: Linux WebView build dependencies
+      - name: Portable core and storage tests
+        # Draft only until generated lockfiles are committed.
+        run: cargo test --manifest-path native/Cargo.toml
+      - name: Compile presentation (draft dependency resolution)
+        run: |
+          npm --prefix essential install --ignore-scripts --no-audit --no-fund
+          npm --prefix essential run build
+          node --check essential/frontend/app.js
+      - name: Linux WebView build and smoke dependencies
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev
+          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev xvfb xauth
+      - name: Engine-generated SQLite contract test
+        if: runner.os == 'Linux'
+        run: |
+          export AUTOFERENCE_CONTRACT_DB="$RUNNER_TEMP/essential-contract/experiments.sqlite3"
+          python3 tools/essential_contract_fixture.py "$AUTOFERENCE_CONTRACT_DB"
+          cargo test --manifest-path native/Cargo.toml -p autoference-storage reads_engine_contract_without_mutation -- --ignored
       - name: Tauri compile check (no inference or packages)
         run: cargo check --manifest-path essential/src-tauri/Cargo.toml
+      - name: Actual Linux webview startup and IPC smoke
+        if: runner.os == 'Linux'
+        run: |
+          cargo build --manifest-path essential/src-tauri/Cargo.toml
+          xvfb-run -a python3 tools/essential_startup_probe.py essential/src-tauri/target/debug/autoference-essential
+      - name: Resolved dependency footprint
+        if: runner.os == 'Linux'
+        run: |
+          cargo metadata --format-version 1 --manifest-path essential/src-tauri/Cargo.toml --filter-platform "$(rustc -vV | sed -n 's/^host: //p')" | python3 -c 'import json,sys; print("Resolved packages for Linux target (including build/dev dependencies):",len(json.load(sys.stdin)["resolve"]["nodes"]))'
