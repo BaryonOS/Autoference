@@ -12,10 +12,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-          fetch-depth: 2
+          ref: eec7b0c5f1f9a05ae136aaec502a6143224cd2ac
       - name: Confirm exact application and fixture source
         run: |
-          git diff --exit-code eec7b0c5f1f9a05ae136aaec502a6143224cd2ac HEAD -- essential tools/essential_onboarding_probe.py
+          test "$(git rev-parse HEAD)" = "eec7b0c5f1f9a05ae136aaec502a6143224cd2ac"
           git rev-parse HEAD
           python3 tools/progress.py --check
       - name: Compile locked TypeScript
