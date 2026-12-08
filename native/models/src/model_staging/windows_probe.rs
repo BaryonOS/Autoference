@@ -9,6 +9,7 @@ use std::path::{Path,PathBuf};
 
 // Stable Win32 OpenOptions flags. No new dependency and no unsafe code.
 const FILE_READ_ATTRIBUTES:u32=0x80;
+const FILE_LIST_DIRECTORY:u32=0x1;
 const FILE_SHARE_READ:u32=0x1;
 const FILE_SHARE_WRITE:u32=0x2;
 const FILE_FLAG_OPEN_REPARSE_POINT:u32=0x0020_0000;
@@ -27,7 +28,7 @@ pub enum ProbeError {
 }
 
 fn safe_component(value:&str)->bool {
-    if value.is_empty() || value=="." || value==".." || value.ends_with(['.',' '])
+    if value.is_empty() || value=="." || value==".." || (value.ends_with('.') || value.ends_with(' '))
         || value.encode_utf16().count()>255
         || value.chars().any(|c|c.is_control()||matches!(c,'/'|'\\'|':'|'<'|'>'|'"'|'|'|'?'|'*')) {
         return false;
@@ -70,9 +71,11 @@ fn ordinary_directory(file:&File)->bool {
     file.metadata().is_ok_and(|meta|meta.is_dir()&&!reparse(&meta))
 }
 fn open_directory(path:&Path)->Result<File,ProbeError> {
-    // Deny delete sharing on every ancestor while the probe is alive.
-    // Read attributes only; never request write/delete access or create.
-    let f=OpenOptions::new().access_mode(FILE_READ_ATTRIBUTES)
+    // Metadata-only access does not participate in Windows share-access
+    // accounting. Request directory-list read access (without enumerating)
+    // so the no-delete share policy actually participates. No write/delete
+    // access or creation is requested.
+    let f=OpenOptions::new().access_mode(FILE_READ_ATTRIBUTES|FILE_LIST_DIRECTORY)
         .share_mode(FILE_SHARE_READ|FILE_SHARE_WRITE)
         .custom_flags(FILE_FLAG_OPEN_REPARSE_POINT|FILE_FLAG_BACKUP_SEMANTICS)
         .open(path).map_err(|_|ProbeError::UnsafeDirectory)?;
