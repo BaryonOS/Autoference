@@ -12,10 +12,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-          ref: e143094f7f4695ccdbecacfba8ec21102d44c27a
+          ref: 1b2621c127a067d2bce9cfb494bd778b95d4f104
       - name: Confirm exact application and fixture source
         run: |
-          test "$(git rev-parse HEAD)" = "e143094f7f4695ccdbecacfba8ec21102d44c27a"
+          test "$(git rev-parse HEAD)" = "1b2621c127a067d2bce9cfb494bd778b95d4f104"
           git rev-parse HEAD
           python3 tools/progress.py --check
       - name: Compile locked TypeScript
