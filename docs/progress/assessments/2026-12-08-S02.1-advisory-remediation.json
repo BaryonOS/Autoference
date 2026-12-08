@@ -3,10 +3,9 @@
   "task": "S02.1",
   "source_commit": "1b711163762077c4757068093301da72eb544a95",
   "status": "in_progress",
-  "summary": "Actual initial OSV run failed as expected: pip 24.0.0 six advisories in both audited Python environments, chrono 0.4.45 RustSec informational unmaintained notice; native Cargo and both npm locks no issues. Pin CI pip 26.3 wheel and add exact JSON informational classification, all-package evidence and fail-closed regression fixtures; track release residual issue #73. New-head results pending.",
+  "summary": "Actual initial OSV run failed as expected: pip 24.0.0 six advisories in both audited Python environments, chrono 0.4.45 RustSec informational unmaintained notice; native Cargo and both npm locks no issues. Pin CI pip 26.3 wheel and add exact JSON informational classification, all-package evidence and fail-closed regression fixtures; track release residual issue #73. New-head results pending. The issue remains a tracking reference in prose, not a permitted fixed-register evidence URL.",
   "evidence": [
     "https://github.com/BaryonOS/Autoference/actions/runs/48166915719",
-    "https://github.com/BaryonOS/Autoference/issues/73",
     "tools/dependency_audit.py",
     "tests/test_dependency_audit.py",
     "docs/architecture/security-dependency-controls.md"
