@@ -12,27 +12,6 @@ on:
 permissions:
   contents: read
 jobs:
-  # Draft-only resolution; remove before merging.
-  resolve-package-lock:
-    if: github.event_name == 'pull_request' && github.head_ref == 'essential/e-desktop-package-verification'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-        with:
-          persist-credentials: false
-      - name: Resolve package development lock
-        working-directory: essential
-        run: |
-          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-          python3 - <<'PY'
-          import base64, pathlib
-          encoded=base64.b64encode(pathlib.Path("package-lock.json").read_bytes()).decode("ascii")
-          print("LOCK_BEGIN essential/package-lock.json")
-          for i in range(0,len(encoded),1000):
-              print("LOCK_CHUNK "+encoded[i:i+1000])
-          print("LOCK_END essential/package-lock.json")
-          PY
   package:
     strategy:
       fail-fast: false
@@ -55,10 +34,6 @@ jobs:
         run: |
           sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 update
           sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev xvfb xauth xdotool
-      - name: Resolve package development lock (draft only)
-        working-directory: essential
-        shell: bash
-        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
       - name: Locked development dependencies
         working-directory: essential
         shell: bash
