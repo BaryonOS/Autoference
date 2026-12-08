@@ -1,9 +1,11 @@
 //! W05.2 deterministic, headless software fixtures. No GPU, display, audio
 //! device, media codec, file, process, real application or clock access.
-//! These primitives are not yet integrated into the scenario executor.
-use super::mix;
+//! Registered scenario fixtures; supervised execution is still separate.
+use super::{mix, Arrival, Phase, ValidatedScenario, Workload};
 
 pub const MAX_PROXY_UNITS: u32 = 4096;
+/// Logical scratch budget per worker, not a measured physical footprint.
+pub const DECLARED_SCRATCH_PER_WORKER: u64 = 512;
 const MAX_PERIOD_NS: u64 = 1_000_000_000;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -86,6 +88,31 @@ impl PacingPlan {
             Observation::CompletedAt(_) => Completion::MissedDeadline,
         })
     }
+}
+
+/// Convert the existing millisecond scenario schedule without rounding.
+/// Standalone pacing plans may use nanoseconds; this projection is exact only
+/// for the scenario's existing millisecond representation.
+pub(super) fn phase_pacing(phase: &Phase) -> Option<PacingPlan> {
+    if phase.workload.media_proxy().is_none() || phase.workload == Workload::MediaAssetChunk {
+        return None;
+    }
+    let Arrival::Periodic { period_ms, deadline_ms } = phase.arrival else { return None; };
+    PacingPlan::new(phase.max_units, period_ms.checked_mul(1_000_000)?,
+        deadline_ms.checked_mul(1_000_000)?)
+}
+
+/// A phase-relative pacing plan; callers must subtract the actual phase start
+/// from their observed timestamps. This never reads time or proves execution.
+pub fn scenario_pacing(plan: &ValidatedScenario, phase_index: usize) -> Option<PacingPlan> {
+    phase_pacing(plan.manifest().phases.get(phase_index)?)
+}
+
+/// Run the already-defined bounded software unit for a scenario-generated
+/// operand. The ordinal is folded into the operand by the scenario planner;
+/// using ordinal zero here avoids adding a second, incompatible seed plan.
+pub fn fixture_output(workload: Workload, backend: BackendIntent, operand: u64) -> Option<u64> {
+    workload.media_proxy()?.fixture(backend, operand, 0)
 }
 
 fn unit_seed(seed: u64, ordinal: u32) -> Option<u64> {
@@ -247,6 +274,81 @@ mod tests {
             assert_eq!(proxy.expected(0, 0), Some(check));
             assert_eq!(proxy.fixture(BackendIntent::HeadlessFixture, 0, 0), Some(check));
         }
+    }
+
+    fn registered_scenario(workload: Workload, family: super::super::ScenarioFamily) -> super::super::Scenario {
+        use super::super::{DeclaredEnvironment, Envelope, Locality, Scenario, SCENARIO_VERSION};
+        let arrival = if workload == Workload::MediaAssetChunk {
+            Arrival::FixedWork
+        } else {
+            Arrival::Periodic { period_ms: 10, deadline_ms: 8 }
+        };
+        Scenario { version: SCENARIO_VERSION, family, seed: 17, replicate: 0,
+            environment: DeclaredEnvironment::SoftwareFixture, warmup_ms: 2, cooldown_ms: 3,
+            phases: vec![Phase { workload, generator_version: 1, depends_on: vec![],
+                start_ms: 5, duration_ms: 40, max_units: 4, workers: 2,
+                working_set_bytes: DECLARED_SCRATCH_PER_WORKER * 2, locality: Locality::None,
+                arrival }],
+            envelope: Envelope { max_elapsed_ms: 50, max_workers: 2,
+                max_working_set_bytes: DECLARED_SCRATCH_PER_WORKER * 2, max_work_units: 4 } }
+    }
+
+    #[test]
+    fn registered_media_units_bind_generated_output_and_canonical_identity() {
+        use super::super::{identity, Backend, Metric, ScenarioFamily};
+        let cases = [
+            (Workload::MediaFrameComposite, ScenarioFamily::GamingGraphics),
+            (Workload::GameSimulation, ScenarioFamily::GamingGraphics),
+            (Workload::MediaAssetChunk, ScenarioFamily::GamingGraphics),
+            (Workload::AudioBlock, ScenarioFamily::Media),
+            (Workload::VideoLuma, ScenarioFamily::Media),
+        ];
+        let mut keys = std::collections::BTreeSet::new();
+        for (workload, family) in cases {
+            let plan = registered_scenario(workload, family).validate().unwrap();
+            assert_eq!(workload.definition().backend, Backend::HeadlessMediaFixture);
+            let content = identity::scenario_content(&plan).unwrap();
+            assert_eq!(content["phases"][0]["backend"], "headless-media-fixture");
+            assert!(keys.insert(identity::scenario_content_reference(&plan).unwrap()));
+            for ordinal in 0..4 {
+                let item = plan.item(0, ordinal).unwrap();
+                assert!(item.matches_output(fixture_output(workload, BackendIntent::HeadlessFixture, item.operand).unwrap()));
+                assert!(fixture_output(workload, BackendIntent::NativeGraphics, item.operand).is_none());
+            }
+            assert!(identity::phase_metric(&plan, 0, Metric::DecodeTokensPerSecond).is_none());
+            assert_eq!(identity::phase_metric(&plan, 0, Metric::CompletionLatencyNs).unwrap().unit, "nanoseconds");
+            if workload == Workload::MediaAssetChunk {
+                assert!(scenario_pacing(&plan, 0).is_none());
+                assert!(identity::phase_metric(&plan, 0, Metric::DroppedUnits).is_none());
+            } else {
+                let p = scenario_pacing(&plan, 0).unwrap();
+                let w = p.window(2).unwrap();
+                assert_eq!(w.release_ns, 20_000_000);
+                assert_eq!(w.deadline_ns, 28_000_000);
+                assert_eq!(plan.item(0, 2).unwrap().release_ms, Some(25));
+                assert_eq!(p.classify(2, Observation::Dropped), Some(Completion::Dropped));
+                assert_eq!(identity::phase_metric(&plan, 0, Metric::DroppedUnits).unwrap().unit, "count");
+            }
+        }
+        assert!(fixture_output(Workload::InferenceV6, BackendIntent::HeadlessFixture, 0).is_none());
+    }
+
+    #[test]
+    fn registered_media_refuses_unproved_environment_and_invalid_pacing_budget() {
+        use super::super::{DeclaredEnvironment, PlanError, ScenarioFamily};
+        let s = registered_scenario(Workload::AudioBlock, ScenarioFamily::Media);
+        for environment in [DeclaredEnvironment::BareMetal, DeclaredEnvironment::VirtualMachine] {
+            let mut other = s.clone(); other.environment = environment;
+            assert_eq!(other.validate(), Err(PlanError::Environment));
+        }
+        let mut other = s.clone(); other.phases[0].arrival = Arrival::FixedWork;
+        assert_eq!(other.validate(), Err(PlanError::Arrival));
+        let mut other = s.clone(); other.phases[0].max_units = MAX_PROXY_UNITS + 1;
+        assert_eq!(other.validate(), Err(PlanError::Budget));
+        let mut other = s.clone(); other.phases[0].working_set_bytes -= 1;
+        assert_eq!(other.validate(), Err(PlanError::Budget));
+        let mut other = s; other.phases[0].arrival = Arrival::Periodic { period_ms: u64::MAX, deadline_ms: 1 };
+        assert_eq!(other.validate(), Err(PlanError::Arrival));
     }
 
 }

@@ -35,6 +35,11 @@ fn workload_id(value: Workload) -> Option<&'static str> {
         Workload::BrowserLayout => "browser-layout",
         Workload::BrowserImageDecode => "browser-image-decode",
         Workload::DevelopmentCompileLink => "development-compile-link",
+        Workload::MediaFrameComposite => "media-frame-composite",
+        Workload::GameSimulation => "game-simulation",
+        Workload::MediaAssetChunk => "media-asset-chunk",
+        Workload::AudioBlock => "audio-block",
+        Workload::VideoLuma => "video-luma",
         _ => return None,
     })
 }
@@ -52,6 +57,9 @@ fn domain_id(value: Domain) -> Option<&'static str> {
         Domain::OfficeProductivity => "office-productivity",
         Domain::BrowserLike => "browser-like",
         Domain::Development => "development",
+        Domain::Gaming => "gaming",
+        Domain::Graphics => "graphics",
+        Domain::Media => "media",
         _ => return None,
     })
 }
@@ -66,6 +74,8 @@ fn family_id(value: ScenarioFamily) -> Option<&'static str> {
         ScenarioFamily::Office => "office",
         ScenarioFamily::Browser => "browser",
         ScenarioFamily::Development => "development",
+        ScenarioFamily::GamingGraphics => "gaming-graphics",
+        ScenarioFamily::Media => "media",
         _ => return None,
     })
 }
@@ -75,6 +85,7 @@ fn backend_id(value: Backend) -> Option<&'static str> {
     Some(match value {
         Backend::PortableGenerated => "portable-generated",
         Backend::ExistingInferenceV6 => "existing-inference-v6",
+        Backend::HeadlessMediaFixture => "headless-media-fixture",
         _ => return None,
     })
 }
@@ -106,6 +117,7 @@ fn metric_id(value: Metric) -> Option<(&'static str, &'static str)> {
         Metric::PrefillTokensPerSecond => ("prefill-token-rate", "prompt_tokens_per_second"),
         Metric::DecodeTokensPerSecond => ("decode-token-rate", "generated_tokens_per_second"),
         Metric::CompletionLatencyNs => ("completion-latency", "nanoseconds"),
+        Metric::DroppedUnits => ("dropped-units", "count"),
         _ => return None,
     })
 }
