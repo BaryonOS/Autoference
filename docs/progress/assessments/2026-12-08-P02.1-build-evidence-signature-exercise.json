@@ -1,0 +1,19 @@
+{
+  "date": "2026-12-08",
+  "task": "P02.1",
+  "source_commit": "5a328f1ea4424bbf5e4d6ac08f5ced9e95bc0b88",
+  "status": "in_progress",
+  "summary": "Verified #132 protected integration and exact 7/7 source blobs; negative repeat-build evidence retained. #146 in actual protected queue and #154 qualified and ready, not yet integrated. Independent development-only ephemeral OpenSSL signature exercise binds regenerated exact manifest and lockfile SBOM; five local regression tests passed, including six refused signature alterations. No actual package exercise, production trust, physical evidence or formal acceptance.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/132",
+    "https://github.com/BaryonOS/Autoference/commit/f411710026dcd5998e5678eb12554c28d7bc9e81",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48183740093",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48183740181",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48183740306",
+    "https://github.com/BaryonOS/Autoference/pull/146",
+    "https://github.com/BaryonOS/Autoference/pull/154",
+    "tools/essential_release_evidence_fixture.py",
+    "tests/test_essential_release_evidence_fixture.py",
+    "docs/development/platform-build-evidence-signature-handover.md"
+  ]
+}
