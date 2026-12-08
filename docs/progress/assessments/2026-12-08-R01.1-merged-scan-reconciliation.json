@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-08",
+  "task": "R01.1",
+  "source_commit": "13f32268b06a12cd520eb720a4e2e1ef22482520",
+  "status": "in_progress",
+  "summary": "PR #64 exact head f75f88ee9955d7209a248dcbfc47556335e2eadf passed all eight prior required/aggregate checks; five named runtime identity/flag/substitution/model-observation regressions passed on Linux/Windows/macOS. Added to merge queue at 21:41:03Z and merged at 21:45:29Z as 13f32268b06a12cd520eb720a4e2e1ef22482520; integrated runtime blob matches head. Merge-group research/native passed. Expanded CodeQL matrix Rust analysis extracted 35 files without extraction errors but SARIF upload failed after GitHub removed temporary queue ref; aggregate merge-group CodeQL failed. No source finding inferred from that configuration error; fresh main/PR scan must be reconciled before full acceptance. R01.2 independently reviewed fixture slice may proceed without production execution. No score change.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/64",
+    "https://github.com/BaryonOS/Autoference/commit/13f32268b06a12cd520eb720a4e2e1ef22482520",
+    "https://github.com/BaryonOS/Autoference/blob/13f32268b06a12cd520eb720a4e2e1ef22482520/native/core/src/runtime.rs",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48166628934",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48166628935",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48166629143",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48167997577",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48167997887",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48167997624"
+  ]
+}
