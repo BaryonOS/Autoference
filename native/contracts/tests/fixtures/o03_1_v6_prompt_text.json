@@ -1,0 +1,26 @@
+[
+  {
+    "prompt_tokens": 64,
+    "records": 32,
+    "utf8_bytes": 5143,
+    "text_sha256": "5d6f2bd09836fcce3999a5bb389893f60824b6b503cb60f1a77e258734965ad5"
+  },
+  {
+    "prompt_tokens": 512,
+    "records": 50,
+    "utf8_bytes": 7987,
+    "text_sha256": "2dbfc8ac431401fd5f5e2c9f097a52820f2848cdcb44ed210fed2838be8568c5"
+  },
+  {
+    "prompt_tokens": 2048,
+    "records": 140,
+    "utf8_bytes": 22207,
+    "text_sha256": "aba867524ea7c614336f735f4491fff6a29c79635dec49ce5d463e8e1ccf6ec8"
+  },
+  {
+    "prompt_tokens": 8192,
+    "records": 501,
+    "utf8_bytes": 79245,
+    "text_sha256": "22b54806fde780f578b87bc24352ca56b18efd7215e41f1d143611df01688d23"
+  }
+]
