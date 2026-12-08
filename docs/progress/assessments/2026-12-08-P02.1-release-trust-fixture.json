@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-08",
+  "task": "P02.1",
+  "source_commit": "831197d67241f50861c7d882ad94b1e5f210b2f2",
+  "status": "in_progress",
+  "summary": "Test-only bounded native release metadata, replay preflight, artifact binding and independent offline Ed25519 vector. Four local OpenSSL/Python tests passed, native integration CI pending. No production verifier, trusted root, durable state, update/install activation or physical proof. #69 actual merge source matches; group Rust CodeQL SARIF upload failed after temporary queue ref deletion. #79 exact-head 13 checks passed and queue admission observed, merge pending. No score change.",
+  "evidence": [
+    "native/contracts/tests/support/release_test_manifest.rs",
+    "native/contracts/tests/release_update_contract.rs",
+    "native/contracts/tests/fixtures/release-test-v1.json",
+    "tests/test_essential_release_signature_fixture.py",
+    "docs/architecture/essential-release-trust.md",
+    "https://github.com/BaryonOS/Autoference/pull/69",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48168207279/job/147838742224",
+    "https://github.com/BaryonOS/Autoference/pull/79",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48168913578/job/147841221154"
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "artifact_hex": "6175746f666572656e63652072656c6561736520666978747572652076310a",
+  "manifest": "{\"artifact_sha256\":\"8e8c7730529c824765fb96aefcfa9a8a6b5cb70b6d7ffbe2943adfce1ff61754\",\"artifact_size_bytes\":31,\"channel\":\"development-test\",\"expires_at\":2000,\"issued_at\":1000,\"package\":\"autoference-essential\",\"schema\":\"autoference-essential-release-test-v1\",\"sequence\":2,\"source_commit\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"target\":\"x86_64-unknown-linux-gnu\",\"version\":\"0.1.0\"}",
+  "public_key_pem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAIC1b5NsT5Fp6Zy4DZj8u5POeNYez8uEpSPyh2ES4Xj4=\n-----END PUBLIC KEY-----\n",
+  "purpose": "generated-software-fixture-only-not-a-trusted-release-key",
+  "signature_hex": "7e8cdaba5d4eb1c2115e6318a47558106f405211f6237bb7439b1a69bebb9cf7bbf3bce0e6a115bc7284bffee380ba73da0ca0144ebfe20474c856b91f7c3c0d",
+  "signing_message_sha256": "de7a3d141bd89db305799bc93421e575e26b017672d738a9a24aba353f84fef6"
+}
