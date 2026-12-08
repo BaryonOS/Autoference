@@ -489,3 +489,6 @@ mod tests {
         assert_eq!(chosen[0].estimated_upper_cost, 2);
     }
 }
+
+/// Prospective balanced study selection; no execution authority.
+pub mod study;

@@ -254,6 +254,13 @@ fn propose(train:&[Cell],attempted:&BTreeSet<String>,model:&Model,space:&Value,b
 /// local user action. No automatic import, activation, export or current-device claim.
 pub fn analyze(run_id:&str,signature:&str,metadata:&str,rows:&[StoredRow],scope:Execution,
                deadline:Instant)->Report {
+    analyze_filtered(run_id,signature,metadata,rows,scope,deadline,|_|true)
+}
+
+/// Retain the original attempt set; restrict only which positive records can
+/// enter fitting. Existing historical-only behavior is unchanged.
+fn analyze_filtered(run_id:&str,signature:&str,metadata:&str,rows:&[StoredRow],scope:Execution,
+                    deadline:Instant,eligible:impl Fn(usize)->bool)->Report {
     let unavailable=Report::unavailable;
     if Instant::now()>=deadline{return unavailable("learning_deadline");}
     if rows.len()>MAX_ROWS||metadata.len()>MAX_FIELD{return unavailable("learning_limit");}
@@ -271,7 +278,7 @@ pub fn analyze(run_id:&str,signature:&str,metadata:&str,rows:&[StoredRow],scope:
     let mut cells:BTreeMap<String,(Value,Vec<f64>)>=BTreeMap::new();
     let mut eligible_rows=0;
     let mut all_attempts_known=true;
-    for r in rows{
+    for (index,r) in rows.iter().enumerate(){
         if Instant::now()>=deadline{return unavailable("learning_deadline");}
         for field in [&r.signature,&r.phase,&r.category,&r.status,&r.key,&r.config,&r.data]{
             if field.len()>MAX_FIELD{return unavailable("learning_limit");}
@@ -284,6 +291,7 @@ pub fn analyze(run_id:&str,signature:&str,metadata:&str,rows:&[StoredRow],scope:
         let Some(effective)=super::project_configuration(&config,space,bounds,topology) else{all_attempts_known=false;continue;};
         let Some(key)=super::canonical_json(&effective) else{return unavailable("learning_incompatible");};
         attempted.insert(key.clone());
+        if !eligible(index){continue;}
         if r.status!="ok"||r.category.to_ascii_lowercase().contains("fixture"){continue;}
         let Ok(data)=serde_json::from_str::<Value>(&r.data) else{return unavailable("learning_incompatible");};
         if synthetic(&data)||data["physical_execution_started"]!=Value::Bool(true){continue;}

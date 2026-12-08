@@ -8,7 +8,7 @@ use super::{
 };
 use crate::hardware::resources::{
     CapacityComparison, CapacityProjection, MemoryPath, ResourceReserves,
-    ResourceSnapshot, Timed,
+    ResourceSnapshot, SwapTraffic, Timed,
 };
 use std::time::{Duration, Instant};
 
@@ -55,7 +55,7 @@ pub struct SnapshotReadback {
 /// actual, independently acquired observations and select the scope.
 pub struct CpuPreflightReadback {
     pub observed: SnapshotReadback,
-    swap_baseline: Timed<SwapCounters>,
+    swap_baseline: Timed<SwapTraffic>,
     disk_reserve: u64,
     reserved_threads: u32,
     allowed_threads: u64,
@@ -79,15 +79,17 @@ fn within(comparison: CapacityComparison, field: HostField) -> Result<(), HostRe
     }
 }
 
+fn swap_counters(value: SwapTraffic) -> SwapCounters {
+    SwapCounters { input_bytes: value.input_bytes, output_bytes: value.output_bytes }
+}
+
 impl CpuReferenceSafety {
     /// Bridge independent H observation timestamps, without collapsing
     /// missing fields into zero or refreshing an old sample's timestamp.
-    /// Swap remains a separately timed existing R observation until H's
-    /// proposed swap_traffic field is actually integrated.
+    /// H owns the independently timed cumulative swap observation.
     fn monitor_snapshot(
         &self,
         snapshot: &ResourceSnapshot,
-        swap: Option<&Timed<SwapCounters>>,
         now: Instant,
         stage: Stage,
         device: WorkloadDevice,
@@ -99,7 +101,7 @@ impl CpuReferenceSafety {
         let ram = fresh(snapshot.host_memory.as_ref(), now, self.maximum_age, HostField::Memory)?;
         let pressure = fresh(snapshot.pressure.as_ref(), now, self.maximum_age, HostField::Pressure)?;
         let thermal = fresh(snapshot.thermal.as_ref(), now, self.maximum_age, HostField::Thermal)?;
-        let swap = fresh(swap, now, self.maximum_age, HostField::Swap)?;
+        let swap = fresh(snapshot.swap_traffic.as_ref(), now, self.maximum_age, HostField::Swap)?;
         let oldest = ram.observed_at.min(pressure.observed_at)
             .min(thermal.observed_at).min(swap.observed_at);
         let sample = HostSafetySample {
@@ -110,7 +112,7 @@ impl CpuReferenceSafety {
             memory_some_hundredths: pressure.value.memory_some.map(|p| p.get()),
             memory_full_hundredths: pressure.value.memory_full.map(|p| p.get()),
             io_full_hundredths: pressure.value.io_full.map(|p| p.get()),
-            swap: Some(swap.value),
+            swap: Some(swap_counters(swap.value)),
         };
         self.check(&sample, now, stage, device, preflight_swap)
             .map_err(HostResourceError::Safety)
@@ -155,13 +157,12 @@ impl CpuReferenceSafety {
     pub fn check_preflight_resources(
         &self,
         snapshot: &ResourceSnapshot,
-        swap: Option<&Timed<SwapCounters>>,
         budget: &CgroupBudget,
         disk: DiskBudget,
         device: WorkloadDevice,
         now: Instant,
     ) -> Result<CpuPreflightReadback, HostResourceError> {
-        let monitoring = self.monitor_snapshot(snapshot, swap, now, Stage::BeforeLaunch, device, None)?;
+        let monitoring = self.monitor_snapshot(snapshot, now, Stage::BeforeLaunch, device, None)?;
         let disk_reserve = MIN_DISK_RESERVE.max(disk.minimum_reserve_bytes);
         // Both counts were bounded to MAX_CPUS by CgroupBudget::new.
         let reserved_threads = budget.reserved_cpu_count as u32;
@@ -170,7 +171,7 @@ impl CpuReferenceSafety {
             snapshot, now, monitoring, disk_reserve, reserved_threads, allowed_threads,
             budget.memory_max_bytes, disk.additional_scratch_bytes,
         )?;
-        let swap_baseline = fresh(swap, now, self.maximum_age, HostField::Swap)?.clone();
+        let swap_baseline = fresh(snapshot.swap_traffic.as_ref(), now, self.maximum_age, HostField::Swap)?.clone();
         Ok(CpuPreflightReadback { observed, swap_baseline, disk_reserve, reserved_threads, allowed_threads })
     }
 
@@ -181,15 +182,14 @@ impl CpuReferenceSafety {
     pub fn check_running_resources(
         &self,
         snapshot: &ResourceSnapshot,
-        swap: Option<&Timed<SwapCounters>>,
         preflight: &CpuPreflightReadback,
         device: WorkloadDevice,
         now: Instant,
     ) -> Result<SnapshotReadback, HostResourceError> {
         let monitoring = self.monitor_snapshot(
-            snapshot, swap, now, Stage::Running, device, Some(preflight.swap_baseline.value),
+            snapshot, now, Stage::Running, device, Some(swap_counters(preflight.swap_baseline.value)),
         )?;
-        let swap = fresh(swap, now, self.maximum_age, HostField::Swap)?;
+        let swap = fresh(snapshot.swap_traffic.as_ref(), now, self.maximum_age, HostField::Swap)?;
         if swap.observed_at <= preflight.swap_baseline.observed_at {
             return Err(HostResourceError::SwapNotAdvanced);
         }
@@ -209,6 +209,10 @@ mod tests {
         Timed { observed_at: now, value }
     }
 
+    fn swap(now: Instant) -> Timed<SwapTraffic> {
+        timed(now, SwapTraffic { input_bytes: 100, output_bytes: 200 })
+    }
+
     fn snapshot(now: Instant) -> ResourceSnapshot {
         ResourceSnapshot {
             host_memory: Some(timed(now, ByteCapacity { total_bytes: 64 * GIB, available_bytes: 32 * GIB })),
@@ -223,12 +227,9 @@ mod tests {
                 cpu_millidegrees_celsius: Some(70_000),
                 ..Default::default()
             })),
+            swap_traffic: Some(swap(now)),
             ..Default::default()
         }
-    }
-
-    fn swap(now: Instant) -> Timed<SwapCounters> {
-        timed(now, SwapCounters { input_bytes: 100, output_bytes: 200 })
     }
 
     fn policy() -> CpuReferenceSafety {
@@ -244,10 +245,9 @@ mod tests {
     }
 
     fn preflight(
-        p: &CpuReferenceSafety, s: &ResourceSnapshot, swap: Option<&Timed<SwapCounters>>,
-        now: Instant,
+        p: &CpuReferenceSafety, s: &ResourceSnapshot, now: Instant,
     ) -> Result<CpuPreflightReadback, HostResourceError> {
-        p.check_preflight_resources(s, swap, &budget(16 * GIB), disk(), WorkloadDevice::CpuOnly, now)
+        p.check_preflight_resources(s, &budget(16 * GIB), disk(), WorkloadDevice::CpuOnly, now)
     }
 
     #[test]
@@ -255,21 +255,20 @@ mod tests {
         let now = Instant::now();
         let p = policy();
         let s = snapshot(now);
-        let sw = swap(now);
-        let observed = preflight(&p, &s, Some(&sw), now).unwrap();
+        let observed = preflight(&p, &s, now).unwrap();
         assert_eq!(observed.observed.capacity.disk.compare(6 * GIB), CapacityComparison::WithinReportedCapacity);
         assert_eq!(observed.observed.capacity.logical_threads.compare(2), CapacityComparison::WithinReportedCapacity);
         assert!(matches!(p.check_preflight_resources(
-            &s, Some(&sw), &budget(24 * GIB), disk(), WorkloadDevice::CpuOnly, now,
+            &s, &budget(24 * GIB), disk(), WorkloadDevice::CpuOnly, now,
         ), Err(HostResourceError::Capacity(HostField::Memory, CapacityComparison::Insufficient))));
         assert!(matches!(p.check_preflight_resources(
-            &s, Some(&sw), &budget(16 * GIB),
+            &s, &budget(16 * GIB),
             DiskBudget { additional_scratch_bytes: 6 * GIB + 1, ..disk() },
             WorkloadDevice::CpuOnly, now,
         ), Err(HostResourceError::Capacity(HostField::Disk, CapacityComparison::Insufficient))));
         let mut fewer = snapshot(now);
         fewer.eligible_logical_threads = Some(timed(now, 3));
-        assert!(matches!(preflight(&p, &fewer, Some(&sw), now),
+        assert!(matches!(preflight(&p, &fewer, now),
             Err(HostResourceError::Capacity(HostField::Threads, CapacityComparison::Insufficient))));
     }
 
@@ -277,21 +276,21 @@ mod tests {
     fn independent_observation_timestamps_cannot_be_refreshed_by_other_fields() {
         let now = Instant::now();
         let p = policy();
-        let sw = swap(now);
         let mut s = snapshot(now);
         s.pressure.as_mut().unwrap().observed_at = now - Duration::from_secs(2);
-        assert!(matches!(preflight(&p, &s, Some(&sw), now),
+        assert!(matches!(preflight(&p, &s, now),
             Err(HostResourceError::StaleOrFuture(HostField::Pressure))));
         let mut s = snapshot(now);
         s.thermal.as_mut().unwrap().observed_at = now + Duration::from_secs(1);
-        assert!(matches!(preflight(&p, &s, Some(&sw), now),
+        assert!(matches!(preflight(&p, &s, now),
             Err(HostResourceError::StaleOrFuture(HostField::Thermal))));
         let mut s = snapshot(now);
         s.disk.as_mut().unwrap().observed_at = now - Duration::from_secs(3);
-        assert!(matches!(preflight(&p, &s, Some(&sw), now),
+        assert!(matches!(preflight(&p, &s, now),
             Err(HostResourceError::StaleOrFuture(HostField::Disk))));
-        let old_swap = swap(now - Duration::from_secs(2));
-        assert!(matches!(preflight(&p, &snapshot(now), Some(&old_swap), now),
+        let mut s = snapshot(now);
+        s.swap_traffic = Some(swap(now - Duration::from_secs(2)));
+        assert!(matches!(preflight(&p, &s, now),
             Err(HostResourceError::StaleOrFuture(HostField::Swap))));
     }
 
@@ -299,28 +298,29 @@ mod tests {
     fn missing_invalid_and_partial_telemetry_refuses_instead_of_zero_filling() {
         let now = Instant::now();
         let p = policy();
-        let sw = swap(now);
-        assert!(matches!(preflight(&p, &snapshot(now), None, now),
+        let mut s = snapshot(now);
+        s.swap_traffic = None;
+        assert!(matches!(preflight(&p, &s, now),
             Err(HostResourceError::Missing(HostField::Swap))));
         let mut s = snapshot(now);
         s.disk = None;
-        assert!(matches!(preflight(&p, &s, Some(&sw), now),
+        assert!(matches!(preflight(&p, &s, now),
             Err(HostResourceError::Missing(HostField::Disk))));
         let mut s = snapshot(now);
         s.eligible_logical_threads = None;
-        assert!(matches!(preflight(&p, &s, Some(&sw), now),
+        assert!(matches!(preflight(&p, &s, now),
             Err(HostResourceError::Missing(HostField::Threads))));
         let mut s = snapshot(now);
         s.pressure.as_mut().unwrap().value.memory_full = None;
-        assert!(matches!(preflight(&p, &s, Some(&sw), now),
+        assert!(matches!(preflight(&p, &s, now),
             Err(HostResourceError::Safety(SafetyRefusal::MissingPressure))));
         let mut s = snapshot(now);
         s.host_memory.as_mut().unwrap().value.available_bytes = 65 * GIB;
-        assert!(matches!(preflight(&p, &s, Some(&sw), now),
+        assert!(matches!(preflight(&p, &s, now),
             Err(HostResourceError::Safety(SafetyRefusal::InvalidRam))));
         let mut s = snapshot(now);
         s.disk.as_mut().unwrap().value.total_bytes = 0;
-        assert!(matches!(preflight(&p, &s, Some(&sw), now),
+        assert!(matches!(preflight(&p, &s, now),
             Err(HostResourceError::Capacity(HostField::Disk, CapacityComparison::Unknown))));
     }
 
@@ -329,18 +329,15 @@ mod tests {
         let now = Instant::now();
         let later = now + Duration::from_secs(1);
         let p = policy();
-        let baseline = preflight(&p, &snapshot(now), Some(&swap(now)), now).unwrap();
+        let baseline = preflight(&p, &snapshot(now), now).unwrap();
         let mut running = snapshot(later);
         running.host_memory.as_mut().unwrap().value.available_bytes = 12 * GIB;
         running.disk.as_mut().unwrap().value.available_bytes = 3 * GIB;
         running.thermal.as_mut().unwrap().value.cpu_millidegrees_celsius = Some(80_000);
-        assert!(p.check_running_resources(
-            &running, Some(&swap(later)), &baseline, WorkloadDevice::CpuOnly, later,
-        ).is_ok());
+        assert!(p.check_running_resources(&running, &baseline, WorkloadDevice::CpuOnly, later).is_ok());
         running.host_memory.as_mut().unwrap().value.available_bytes = 8 * GIB;
-        assert!(matches!(p.check_running_resources(
-            &running, Some(&swap(later)), &baseline, WorkloadDevice::CpuOnly, later,
-        ), Err(HostResourceError::Safety(SafetyRefusal::RamReserve))));
+        assert!(matches!(p.check_running_resources(&running, &baseline, WorkloadDevice::CpuOnly, later),
+            Err(HostResourceError::Safety(SafetyRefusal::RamReserve))));
     }
 
     #[test]
@@ -348,19 +345,19 @@ mod tests {
         let now = Instant::now();
         let later = now + Duration::from_secs(1);
         let p = policy();
-        let sw = swap(now);
-        let baseline = preflight(&p, &snapshot(now), Some(&sw), now).unwrap();
-        let s = snapshot(later);
-        assert!(matches!(p.check_running_resources(&s, Some(&sw), &baseline, WorkloadDevice::CpuOnly, later),
+        let baseline = preflight(&p, &snapshot(now), now).unwrap();
+        let mut s = snapshot(later);
+        s.swap_traffic = Some(swap(now));
+        assert!(matches!(p.check_running_resources(&s, &baseline, WorkloadDevice::CpuOnly, later),
             Err(HostResourceError::SwapNotAdvanced)));
-        let reset = timed(later, SwapCounters { input_bytes: 99, output_bytes: 200 });
-        assert!(matches!(p.check_running_resources(&s, Some(&reset), &baseline, WorkloadDevice::CpuOnly, later),
+        s.swap_traffic = Some(timed(later, SwapTraffic { input_bytes: 99, output_bytes: 200 }));
+        assert!(matches!(p.check_running_resources(&s, &baseline, WorkloadDevice::CpuOnly, later),
             Err(HostResourceError::Safety(SafetyRefusal::SwapCounterRegression))));
         let limit = 64 * 1024 * 1024;
-        let at_limit = timed(later, SwapCounters { input_bytes: 100 + limit, output_bytes: 200 });
-        assert!(p.check_running_resources(&s, Some(&at_limit), &baseline, WorkloadDevice::CpuOnly, later).is_ok());
-        let excessive = timed(later, SwapCounters { input_bytes: 100 + limit, output_bytes: 201 });
-        assert!(matches!(p.check_running_resources(&s, Some(&excessive), &baseline, WorkloadDevice::CpuOnly, later),
+        s.swap_traffic = Some(timed(later, SwapTraffic { input_bytes: 100 + limit, output_bytes: 200 }));
+        assert!(p.check_running_resources(&s, &baseline, WorkloadDevice::CpuOnly, later).is_ok());
+        s.swap_traffic = Some(timed(later, SwapTraffic { input_bytes: 100 + limit, output_bytes: 201 }));
+        assert!(matches!(p.check_running_resources(&s, &baseline, WorkloadDevice::CpuOnly, later),
             Err(HostResourceError::Safety(SafetyRefusal::SwapActivity))));
     }
 
@@ -369,8 +366,7 @@ mod tests {
         let now = Instant::now();
         let p = policy();
         assert!(matches!(p.check_preflight_resources(
-            &snapshot(now), Some(&swap(now)), &budget(16 * GIB), disk(),
-            WorkloadDevice::AcceleratorRequested, now,
+            &snapshot(now), &budget(16 * GIB), disk(), WorkloadDevice::AcceleratorRequested, now,
         ), Err(HostResourceError::Safety(SafetyRefusal::AcceleratorUnverified))));
     }
 }

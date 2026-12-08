@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-08",
+  "task": "C04.1",
+  "source_commit": "ae7effad4a8c80a7e7c317d720fd130ebbd9d316",
+  "status": "in_progress",
+  "summary": "Independent synthetic target-stratum harness reuses existing bounded kernel; separates artificial target semantics, retains negative attempts and sparse strata, abstains on missing target and malformed input. Tests authored, CI pending. No C02.1 completion or empirical/production acceptance.",
+  "evidence": [
+    "collective/learning/strata_fixture.py",
+    "tests/test_collective_strata_fixture.py",
+    "docs/development/collective-learning-strata-handover.md"
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "date": "2026-12-08",
+  "task": "L03.1",
+  "source_commit": "12b7ee792da595710b0d462e161a39d43965e53d",
+  "status": "in_progress",
+  "summary": "Corrected read-only storage lifecycle fixture PR #116 merged; exact-head software/native/CodeQL and all merge-group workflows succeeded, actual engine-generated database test executed, Graphify finding corrected, main ancestry verified. Prior #74 SARIF upload failure remains recorded. Software evidence for refusal/withdrawal/expiry/outage and incumbent preservation available; separate S01.1 prerequisite/register reconciliation outstanding. No legal, independent policy, physical, live or score acceptance.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/74",
+    "https://github.com/BaryonOS/Autoference/pull/116",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48177133911",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48177134121",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48179362656",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48179362337",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48179362368",
+    "https://github.com/BaryonOS/Autoference/blob/12b7ee792da595710b0d462e161a39d43965e53d/native/storage/src/participation.rs"
+  ]
+}

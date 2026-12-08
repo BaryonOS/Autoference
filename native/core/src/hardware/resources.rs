@@ -3,6 +3,8 @@
 
 use std::time::{Duration, Instant};
 
+pub mod linux_text;
+
 /// Monotonic, process-local observation time. No persistent timestamp or
 /// identifying host/device information. Future or expired values are unknown.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -54,6 +56,14 @@ pub struct PressureObservation {
     pub io_full: Option<BasisPoints>,
 }
 
+/// Cumulative reported swap traffic in bytes, not a delta or activity judgment.
+/// Counter regression and workload-stage policy belong to the supervisor.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct SwapTraffic {
+    pub input_bytes: u64,
+    pub output_bytes: u64,
+}
+
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct ThermalObservation {
     pub cpu_millidegrees_celsius: Option<i32>,
@@ -81,6 +91,7 @@ pub struct ResourceSnapshot {
     /// Allowed logical threads, not the machine's installed CPU count.
     pub eligible_logical_threads: Option<Timed<u32>>,
     pub pressure: Option<Timed<PressureObservation>>,
+    pub swap_traffic: Option<Timed<SwapTraffic>>,
     pub thermal: Option<Timed<ThermalObservation>>,
     pub power: Option<Timed<PowerObservation>>,
 }
@@ -278,6 +289,7 @@ mod tests {
         assert_eq!(fresh(&s.thermal, now + AGE, AGE), None);
         assert_eq!(fresh(&s.thermal, now, Duration::ZERO), None);
         assert_eq!(fresh(&s.power, now, AGE), None);
+        assert_eq!(fresh(&s.swap_traffic, now, AGE), None);
         assert_eq!(fresh(&s.pressure, now, AGE), None);
     }
 

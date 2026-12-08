@@ -7,3 +7,7 @@ Branch track-r/r02-2-timed-host-resource-bridge; source native/core/src/supervis
 Next: exact-head CI/review, protected queue and verified integration; coordinate the merged H swap field and actual resource acquisition before production admission. Reconcile #127/#141/#150 and avoid duplicate register edits. R02.3 waits for actual R02.2/H03.2; R03.2 waits R02.3, R04.2 waits R04.1/R02.3. No self-awarded points or background watcher.
 
 Source implementation commit: 4d34a7ee663e8d941c99fda4627e890914e6baac; append-only source assessment: docs/progress/assessments/2026-12-09-R02.2-timed-host-resource-source.json. Exact-head tests and queue admission not yet verified.
+
+## H03.1 merged swap integration
+
+#138 merged at c4b730d3ab1307b5c043a23516574f40f814b19c, present on reconciled main f411710026dcd5998e5678eb12554c28d7bc9e81. Consume H's actual Timed<SwapTraffic> field directly, remove temporary separate swap parameter, retain original observation timestamp and existing R counter policy. The original source assessment remains append-only. Fresh exact-head CI required; no claim of actual resource acquisition or full H03.1/R02.2 acceptance.
