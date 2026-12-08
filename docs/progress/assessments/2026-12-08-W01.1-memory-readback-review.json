@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-08",
+  "task": "W01.1",
+  "source_commit": "3bc09d6ba1a5edb17a276271bc0c29ebdc73012c",
+  "status": "in_progress",
+  "summary": "Initial exact-head 0364e0e8ae3352929d4806051832805c908e7510 portable workspace test steps succeeded on Linux, Windows and macOS; research and CodeQL succeeded; Linux full job was running at observation. Own source review identified ambiguous memory readback; corrected revision 3bc09d6b reconciles rubric v2, defines immutable initial words and adds two regression tests. No current-revision CI completion, admission, execution, physical evidence or formal acceptance. PR #65 remains in development. Next verify actual head, mark ready and obtain protected queue admission.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/65",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48165911822",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48165911629",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48165911792",
+    "https://github.com/BaryonOS/Autoference/blob/3bc09d6ba1a5edb17a276271bc0c29ebdc73012c/native/core/src/workload.rs"
+  ]
+}

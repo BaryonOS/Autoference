@@ -16,7 +16,8 @@ TRUSTED = {"OWNER", "MEMBER", "COLLABORATOR"}
 SHA = re.compile(r"[0-9a-f]{40}\Z")
 REQUIRED = {
     "verify.yml": {"verify (fallback)", "verify (optuna)"},
-    "codeql.yml": {"analyze (actions)", "analyze (python)"},
+    "codeql.yml": {"analyze (actions)", "analyze (python)", "analyze (rust)",
+                   "analyze (javascript-typescript)"},
     "essential-verify.yml": {"native (ubuntu-24.04)", "native (windows-latest)", "native (macos-latest)"},
 }
 OPTIONAL = {

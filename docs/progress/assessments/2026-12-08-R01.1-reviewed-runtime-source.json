@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-08",
+  "task": "R01.1",
+  "source_commit": "5a62042720883fb61d4aafa5e18c52db6e8ae4d1",
+  "status": "in_progress",
+  "summary": "Reviewed source revision and trusted local raw artifact digest contract; typed allowlisted CPU reference projection, exact open-file rechecks and existing authorized model handle. Synthetic regression cases authored; local compiler unavailable, exact-head CI pending. No runtime probing, launch, immutable provenance, physical proof or formal acceptance. Continue R01.2 only after applicable merged prerequisites.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/5a62042720883fb61d4aafa5e18c52db6e8ae4d1/native/core/src/runtime.rs",
+    "https://github.com/BaryonOS/Autoference/blob/5a62042720883fb61d4aafa5e18c52db6e8ae4d1/docs/architecture/essential-reviewed-runtime-contract.md"
+  ]
+}

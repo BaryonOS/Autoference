@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-08",
+  "task": "S02.1",
+  "source_commit": "f4fb2969469c3d363676a9b7b954b31c0e609091",
+  "status": "in_progress",
+  "summary": "Coordinated language slice after F04.2 integration: add Rust and JavaScript/TypeScript CodeQL jobs, matching trusted controller contexts and explicit language non-regression checks; actual exact-head/merge-group scan and extraction evidence pending. Existing ruleset contexts unchanged; separate dependency slice #66 remains in progress.",
+  "evidence": [
+    ".github/workflows/codeql.yml",
+    "tools/auto_queue.py",
+    "tests/test_auto_queue_policy.py",
+    "docs/architecture/security-codeql-coverage.md",
+    "https://github.com/BaryonOS/Autoference/pull/51",
+    "https://github.com/BaryonOS/Autoference/pull/66"
+  ]
+}
