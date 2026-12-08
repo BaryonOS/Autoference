@@ -125,3 +125,6 @@ mod tests {
         }
     }
 }
+
+/// Inference-specific v6 workload planning; no runtime authority.
+pub mod v6_workload;
