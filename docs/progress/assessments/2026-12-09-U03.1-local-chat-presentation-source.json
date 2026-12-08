@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-09",
+  "task": "U03.1",
+  "source_commit": "d34ac53c7502efbdf0c270e414ac639b5276d234",
+  "status": "in_progress",
+  "summary": "Independent presentation slice of merged R03.1/R04.1 software contracts. Pure Rust phase/stream projection, bilingual unavailable production card, bounded text-only observer and synthetic cancellation/late-event/error fixtures. No runtime, prompt entry, new IPC, model selection, authority, local or hosted test result yet. Full prerequisites and integration remain open.",
+  "evidence": [
+    "docs/architecture/essential-local-chat-presentation.md",
+    "docs/development/track-u-handover.md",
+    "essential/src-tauri/src/chat_presentation.rs",
+    "essential/frontend-src/chat-presentation.ts",
+    "tools/essential_onboarding_probe.py",
+    "https://github.com/BaryonOS/Autoference/pull/114",
+    "https://github.com/BaryonOS/Autoference/pull/127"
+  ]
+}
