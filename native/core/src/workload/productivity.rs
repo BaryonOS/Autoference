@@ -231,7 +231,13 @@ mod tests {
 
     #[test]
     fn generated_work_matches_independent_reference() {
-        for workload in PROXIES {
+        // Independently calculated integer reference values for generator v1.
+        let golden = [
+            3734251034642501082_u64, 10568526701761949465,
+            115964167053, 13211,
+        ];
+        for (workload, expected) in PROXIES.into_iter().zip(golden) {
+            assert_eq!(proxy_output(workload, 0), Some(expected));
             for seed in [0, 1, 17, u64::MAX] {
                 assert_eq!(proxy_output(workload, seed), expected_output(workload, seed));
                 assert!(proxy_output(workload, seed).is_some());
