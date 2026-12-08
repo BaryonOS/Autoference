@@ -215,6 +215,9 @@ impl Fixture {
             std::process::id(), SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos(),
             NEXT.fetch_add(1, Ordering::Relaxed)));
         std::fs::create_dir(&dir).unwrap();
+        // macOS may expose the temporary directory through a parent symlink.
+        // Resolve only the newly created fixture directory; keep NOFOLLOW on reopen.
+        let dir = std::fs::canonicalize(dir).unwrap();
         let path = dir.join("state.sqlite3");
         Self { dir, path }
     }
