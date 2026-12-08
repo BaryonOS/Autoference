@@ -20,7 +20,7 @@ fn marker(path:&Path) {
 struct OwnedChild(Child);
 impl Drop for OwnedChild {
     fn drop(&mut self) {
-        if matches!(self.0.try_wait(),Ok(None)) {let _=self.0.kill();}
+        if !matches!(self.0.try_wait(),Ok(Some(_))) {let _=self.0.kill();}
         let _=self.0.wait();
     }
 }

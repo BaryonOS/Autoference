@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-08",
+  "task": "M04.1",
+  "source_commit": "de6255b07ae1963de6d1f647053c466c60bbc994",
+  "status": "in_progress",
+  "summary": "Negative exact-head macOS evidence: new process-contention fixture passed but existing post-drop immediate reacquisition test failed with LockUnavailable. Cause not proven. Production refusal unchanged; bounded test-only post-release retry on lock contention and robust owned-child cleanup proposed. Fresh exact-head verification required.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/commit/de6255b07ae1963de6d1f647053c466c60bbc994",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48183808428",
+    "native/models/src/model_staging/owned.rs",
+    "native/models/src/model_staging/owned/journaled/tests/process_contention.rs"
+  ]
+}

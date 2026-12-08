@@ -305,7 +305,20 @@ mod tests {
         assert!(matches!(root.acquire(ticket(), StagingMode::Resume(cp.clone())),
             Err(OwnershipError::LockUnavailable)));
         drop(first);
-        let mut next = root.acquire(ticket(), StagingMode::Resume(cp.clone())).unwrap();
+        // Parallel subprocess fixtures can briefly retain an inherited
+        // open descriptor until exec closes CLOEXEC handles. Production
+        // acquisition must remain nonblocking and fail closed. Only this
+        // post-release test retries LockUnavailable, with a hard bound;
+        // every other error and persistent lock retention still fail.
+        let until = Instant::now() + Duration::from_secs(2);
+        let mut next = loop {
+            match root.acquire(ticket(), StagingMode::Resume(cp.clone())) {
+                Ok(stage) => break stage,
+                Err(OwnershipError::LockUnavailable) if Instant::now() < until =>
+                    std::thread::sleep(Duration::from_millis(10)),
+                Err(error) => panic!("released stage did not reacquire: {error:?}"),
+            }
+        };
         let cancel = AtomicBool::new(false);
         assert_eq!(next.observe_prefix(deadline(), &cancel).unwrap(), Some(cp.clone()));
         let staged = next.stage_with_checkpoints(&mut Cursor::new(b"def"), deadline(), &cancel,
