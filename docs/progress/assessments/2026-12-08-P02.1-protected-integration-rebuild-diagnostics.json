@@ -1,0 +1,22 @@
+{
+  "date": "2026-12-08",
+  "task": "P02.1",
+  "source_commit": "b495059bd9bd36c1513b9cb7b44301af609c595d",
+  "status": "in_progress",
+  "summary": "Protected integration of #90 and #92 verified: each exact merge-group software/native/CodeQL run succeeded and all 7/7 and 4/4 owned blobs matched integrated source. #102 original head all ten CI checks passed; add actual rebuilt archive diagnostics with bounded streams and bind them to original digest evidence. Fresh package CI pending, no actual new rebuild result or production acceptance. #112 corrected native fixture CI pending.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/90",
+    "https://github.com/BaryonOS/Autoference/pull/92",
+    "https://github.com/BaryonOS/Autoference/commit/038ec1fe8003d0ae227cf212e7da86841d3c8216",
+    "https://github.com/BaryonOS/Autoference/commit/cf8ba54f64be1774ca902bae6df171479f5d9261",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48174895056",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48174895095",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48174895333",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48174891591",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48174891460",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48174891719",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48175009561",
+    ".github/workflows/essential-package-verify.yml",
+    "docs/development/platform-rebuild-diagnostic-handover.md"
+  ]
+}
