@@ -44,7 +44,11 @@ fn token_digest(ids: &[u32]) -> Option<String> {
         write!(&mut text,"{id}").ok()?;
     }
     text.push(']');
-    Some(format!("{:x}",Sha256::digest(text.as_bytes())))
+    let mut digest = String::with_capacity(64);
+    for byte in Sha256::digest(text.as_bytes()) {
+        write!(&mut digest, "{byte:02x}").ok()?;
+    }
+    Some(digest)
 }
 
 impl ColdSample {
