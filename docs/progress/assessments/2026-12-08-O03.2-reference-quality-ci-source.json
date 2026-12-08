@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-08",
+  "task": "O03.2",
+  "source_commit": "9c1fb02fba39e7dd87251e4ab3c3322c0486d030",
+  "status": "in_progress",
+  "summary": "Initial exact-head native matrix, software/research, CodeQL and named fixture tests passed; progress views/assessment regression passed, ECC 2 success/2 neutral. Review hardened plan binding with canonical full-plan digest and added negative regression. New head must be verified; no empirical or statistical non-inferiority proof, no score proposal.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/60",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48165257796",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48165257773",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48165257722",
+    "native/contracts/src/reference_quality.rs"
+  ]
+}

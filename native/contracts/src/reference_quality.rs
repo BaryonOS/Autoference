@@ -2,6 +2,7 @@
 //! A pass is a bounded software comparison result, never profile admission,
 //! general non-inferiority, evidence of physical execution or proof of registration.
 use std::collections::{BTreeMap, BTreeSet};
+use serde_json::json;
 
 pub const PROTOCOL: &str = "reference-quality-v1";
 const MAX_CASES: usize = 64;
@@ -102,6 +103,45 @@ pub struct Plan {
 }
 
 impl Plan {
+    /// Digest the entire declared plan using the shared canonical integer-only
+    /// JSON contract. Encode tolerance floats by exact IEEE 754 bit patterns.
+    /// This detects a changed plan, not dishonest evidence or registration.
+    pub fn fingerprint(&self) -> Option<String> {
+        if !self.valid() { return None; }
+        let cases: Vec<_> = self.held_out_cases.iter().map(|case| {
+            let rule = match &case.rule {
+                Rule::Exact { expected_label } => json!({
+                    "kind": "exact", "expected_label": expected_label
+                }),
+                Rule::Numeric { unit, dimensions, tolerance } => json!({
+                    "kind": "numeric", "unit": unit, "dimensions": dimensions,
+                    "absolute_f64_bits": tolerance.absolute.to_bits(),
+                    "relative_f64_bits": tolerance.relative.to_bits()
+                }),
+            };
+            json!({"id": case.id, "rule": rule})
+        }).collect();
+        let s = &self.scope;
+        let class = match s.class {
+            ComparisonClass::V6 => "v6",
+            ComparisonClass::Alternative => "alternative",
+        };
+        super::digest(&json!({
+            "schema": "reference-quality-plan-v1", "protocol": self.protocol,
+            "plan_id": self.plan_id,
+            "scope": {
+                "class": class, "model_sha256": s.model_sha256,
+                "weights_representation": s.weights_representation,
+                "kv_precision": s.kv_precision, "context_capacity": s.context_capacity,
+                "sampling_protocol": s.sampling_protocol, "task": s.task,
+                "language": s.language, "modality": s.modality,
+                "suite_version": s.suite_version
+            },
+            "tuning_case_ids": self.tuning_case_ids, "held_out_cases": cases,
+            "repeat_seeds": self.repeat_seeds
+        }))
+    }
+
     fn valid(&self) -> bool {
         if self.protocol != PROTOCOL || !id(&self.plan_id) || !self.scope.valid()
             || self.tuning_case_ids.len() > MAX_TUNING_CASES
@@ -145,15 +185,16 @@ pub struct Observation {
 pub struct Batch {
     pub protocol: String,
     pub plan_id: String,
+    pub plan_sha256: String,
     pub scope: Scope,
     pub observations: Vec<Observation>,
 }
 
 type Index<'a> = BTreeMap<(&'a str, usize), &'a Output>;
 
-fn index<'a>(plan: &Plan, batch: &'a Batch) -> Option<Index<'a>> {
+fn index<'a>(plan: &Plan, fingerprint: &str, batch: &'a Batch) -> Option<Index<'a>> {
     if batch.protocol != plan.protocol || batch.plan_id != plan.plan_id
-        || batch.scope != plan.scope
+        || batch.plan_sha256 != fingerprint || batch.scope != plan.scope
         || batch.observations.len() != plan.held_out_cases.len() * plan.repeat_seeds.len() {
         return None;
     }
@@ -199,8 +240,8 @@ fn within(reference: &Output, candidate: &Output, tolerance: Tolerance) -> bool 
 /// Repeats must meet the same numerical margin in both directions within each
 /// arm, and candidate outputs must meet the paired-reference margin.
 pub fn evaluate(plan: &Plan, reference: &Batch, candidate: &Batch) -> Verdict {
-    if !plan.valid() { return Verdict::InvalidPlan; }
-    let (Some(r), Some(c)) = (index(plan, reference), index(plan, candidate)) else {
+    let Some(fingerprint) = plan.fingerprint() else { return Verdict::InvalidPlan; };
+    let (Some(r), Some(c)) = (index(plan, &fingerprint, reference), index(plan, &fingerprint, candidate)) else {
         return Verdict::InvalidEvidence;
     };
     let n = plan.repeat_seeds.len();
@@ -271,8 +312,8 @@ mod tests {
             observations.push(Observation { case_id: "held-numeric-001".into(), repeat, seed: 42,
                 output: Output::Numeric(vec![0.0, 1.0]) });
         }
-        let batch = Batch { protocol: PROTOCOL.into(), plan_id: plan.plan_id.clone(), scope,
-            observations };
+        let batch = Batch { protocol: PROTOCOL.into(), plan_id: plan.plan_id.clone(),
+            plan_sha256: plan.fingerprint().unwrap(), scope, observations };
         (plan, batch)
     }
 
@@ -353,11 +394,27 @@ mod tests {
         p.scope.class = ComparisonClass::Alternative;
         let mut alternative = r.clone();
         alternative.scope = p.scope.clone();
+        alternative.plan_sha256 = p.fingerprint().unwrap();
         assert_eq!(evaluate(&p, &alternative, &alternative), Verdict::WithinDeclaredBounds);
         assert_eq!(evaluate(&p, &r, &alternative), Verdict::InvalidEvidence);
         if let Rule::Numeric { tolerance, .. } = &mut p.held_out_cases[1].rule {
             tolerance.relative = f64::INFINITY;
         }
         assert_eq!(evaluate(&p, &alternative, &alternative), Verdict::InvalidPlan);
+    }
+
+    #[test]
+    fn rejects_changed_plan_with_unchanged_id_and_batches() {
+        let (mut p, r) = fixture();
+        let frozen = p.fingerprint().unwrap();
+        assert_eq!(frozen, r.plan_sha256);
+        if let Rule::Numeric { tolerance, .. } = &mut p.held_out_cases[1].rule {
+            tolerance.relative = 0.1;
+        }
+        assert_ne!(p.fingerprint().unwrap(), frozen);
+        assert_eq!(evaluate(&p, &r, &r), Verdict::InvalidEvidence);
+        let (p, mut c) = fixture();
+        c.plan_sha256 = "0".repeat(64);
+        assert_eq!(evaluate(&p, &r, &c), Verdict::InvalidEvidence);
     }
 }

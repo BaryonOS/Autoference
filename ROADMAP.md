@@ -1,5 +1,10 @@
 # Research and development roadmap
 
+Permanent product boundary: Autoference on existing operating systems provides portable research, autonomous generated experiments, component-level discovery, collective contributions and direct local AI optimization, including validated AI inference profiles. Supported settings may be changed only for specifically authorized, bounded, temporary, reversible controlled experiments, with independent safety and verified restoration. Autoference must not become a general-purpose persistent third-party OS optimization controller, system-wide adaptive configuration service, scheduler replacement, OS-service manager or continuous third-party OS policy enforcer. This is a strategic and architectural exclusion, not deferred implementation. Full autonomous system configuration and continuous adaptive OS policy enforcement are exclusively native BaryonOS functionality, through its kernel, drivers, system services and capability-controlled interfaces, with independent per-domain validation. Autoference may provide portable, declarative predictive knowledge and a bounded reference consumer/harness, never native BaryonOS actuation or third-party persistent policy control.
+
+
+[ADR-005](docs/architecture/adr-005-general-adaptive-optimization.md) clarifies the general research purpose: AI is the initial consumer domain, not the boundary. Domain-neutral scientific primitives, generated multi-domain workload research, component effects and adaptive-policy evaluation are parallel foundational obligations. The [scope audit](docs/audit/general-research-scope-20261208.md) maps these requirements to the revised execution register. See [GR-P1](research/protocols/general-adaptive-optimization-v1.md) for prospective research questions.
+
 The fixed product acceptance rubric and chronological specialist task graph are maintained in [docs/ROADMAP.md](docs/ROADMAP.md), [docs/PROGRESS.md](docs/PROGRESS.md) and [docs/progress.json](docs/progress.json). This document retains the research direction and methodology; it does not duplicate the fixed progress score.
 
 ## Consumer application track
