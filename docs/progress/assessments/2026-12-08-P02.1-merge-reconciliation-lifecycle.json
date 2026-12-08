@@ -1,0 +1,17 @@
+{
+  "date": "2026-12-08",
+  "task": "P02.1",
+  "source_commit": "15909370a48d52fc8700a69264aee6ede1e8a7d7",
+  "status": "in_progress",
+  "summary": "PR #63 integrated through protected queue; all three merge-group workflows succeeded but actual merged manifest blob remained pre-fix and actual Linux package CI had failed for an interior space in the Tauri filename. This slice reapplies the correction and adds an unprivileged isolated Debian unpack/remove and unpack/purge preservation probe. Five local lifecycle fixture tests passed (Python 3.13.5, dpkg 1.22.22); GitHub blob equivalence and new-head actual package checks must be verified. No installed dependency, signing, update, physical, production or score acceptance.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/63",
+    "https://github.com/BaryonOS/Autoference/commit/15909370a48d52fc8700a69264aee6ede1e8a7d7",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48165537950",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48167462378",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48167462269",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48167462224",
+    "tools/essential_package_lifecycle.py",
+    "tests/test_essential_package_lifecycle.py"
+  ]
+}
