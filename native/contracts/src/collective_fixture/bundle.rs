@@ -3,6 +3,7 @@
 use super::{digest, finite_nonnegative, FixtureRecommendation, SCHEMA};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
+use std::fmt::Write;
 
 const ARTIFACT_BYTES: usize = 262_144;
 const WIRE_BYTES: usize = 4 * ARTIFACT_BYTES + 1024;
@@ -19,7 +20,12 @@ fn exact(value: &Value, fields: &[&str]) -> bool {
 }
 
 fn hash(bytes: &[u8]) -> String {
-    format!("{:x}", Sha256::digest(bytes))
+    let mut result = String::with_capacity(64);
+    for byte in Sha256::digest(bytes) {
+        // Same byte-level encoding as the existing native digest contract.
+        write!(result, "{byte:02x}").expect("writing to String cannot fail");
+    }
+    result
 }
 
 fn fixture(value: &Value) -> bool {
@@ -81,7 +87,43 @@ fn evaluation(value: &Value) -> Option<()> {
     Some(())
 }
 
-fn model(value: &Value, report: &Value) -> Option<()> {
+#[derive(Debug)]
+struct FixtureModel {
+    ranges: [(f64, f64); 6],
+    training: Vec<([f64; 6], f64)>,
+    radius: f64,
+    max_distance: f64,
+}
+
+impl FixtureModel {
+    // Match the existing Workerd kernel fixture predictor, not the empirical
+    // optimizer. Distances and scores are recomputed from bounded typed data.
+    fn prediction(&self, x: &[f64; 6]) -> Option<[f64; 4]> {
+        if !x.iter().all(|v| v.is_finite() && (0.0..=10_000.0).contains(v)) {
+            return None;
+        }
+        let mut neighbors: Vec<(f64, f64)> = self.training.iter().map(|(row, y)| {
+            let squared: f64 = x.iter().zip(row).zip(self.ranges)
+                .map(|((a, b), (lo, hi))| ((a - b) / (hi - lo).max(1.0)).powi(2))
+                .sum();
+            ((squared / 6.0).sqrt(), *y)
+        }).collect();
+        neighbors.sort_by(|a, b| a.0.total_cmp(&b.0).then_with(|| a.1.total_cmp(&b.1)));
+        let nearest = neighbors.first()?.0;
+        if nearest > self.max_distance { return None; }
+        let (mut weighted, mut weight) = (0.0, 0.0);
+        for (distance, y) in neighbors.into_iter().take(8) {
+            let w = (-(distance - nearest) / 0.23).exp();
+            weighted += w * y;
+            weight += w;
+        }
+        let score = weighted / weight;
+        let result = [score, (score - self.radius).max(0.0), score + self.radius, nearest];
+        result.iter().all(|v| v.is_finite()).then_some(result)
+    }
+}
+
+fn model(value: &Value, report: &Value) -> Option<FixtureModel> {
     if !exact(value, &[
         "schema", "source", "production_eligible", "features", "scale", "k",
         "training", "training_sha256", "median_baseline", "calibration",
@@ -108,12 +150,16 @@ fn model(value: &Value, report: &Value) -> Option<()> {
     let training = value["training"].as_array()?;
     if !(8..=MAX_ROWS).contains(&training.len())
         || count(&report["outcomes"]["train"]["ok"])? != training.len() as u64 { return None; }
+    let mut rows = Vec::with_capacity(training.len());
     for row in training {
-        if !exact(row, &["x", "y"]) || bounded(&row["y"])? == 0.0 { return None; }
+        if !exact(row, &["x", "y"]) { return None; }
+        let target = bounded(&row["y"])?;
+        if target == 0.0 { return None; }
         let features = vector(&row["x"])?;
         if !features.iter().zip(ranges).all(|(x, (lo, hi))| *x >= lo && *x <= hi) {
             return None;
         }
+        rows.push((features, target));
     }
     let calibration = &value["calibration"];
     if !exact(calibration, &["n", "groups", "absolute_error_radius", "max_nearest_distance", "method"])
@@ -124,9 +170,11 @@ fn model(value: &Value, report: &Value) -> Option<()> {
     let groups = count(&calibration["groups"])?;
     if n < 8 || groups < 2 || groups > n
         || count(&report["outcomes"]["calibration"]["ok"])? != n { return None; }
-    bounded(&calibration["absolute_error_radius"])?;
-    bounded(&calibration["max_nearest_distance"])?;
-    Some(())
+    Some(FixtureModel {
+        ranges, training: rows,
+        radius: bounded(&calibration["absolute_error_radius"])?,
+        max_distance: bounded(&calibration["max_nearest_distance"])?,
+    })
 }
 
 /// Parsed but explicitly **unverified** Workerd fixture snapshot.
@@ -138,6 +186,7 @@ pub struct UnverifiedFixtureBundle {
     artifact: String,
     message: String,
     signature: String,
+    model: FixtureModel,
 }
 
 impl UnverifiedFixtureBundle {
@@ -179,8 +228,8 @@ impl UnverifiedFixtureBundle {
         let report = &manifest["evaluation"];
         evaluation(report)?;
         let model_value: Value = serde_json::from_str(artifact_bytes).ok()?;
-        model(&model_value, report)?;
-        Some(Self { manifest_id, artifact, message: message.to_owned(), signature: signature.to_owned() })
+        let model = model(&model_value, report)?;
+        Some(Self { manifest_id, artifact, message: message.to_owned(), signature: signature.to_owned(), model })
     }
 
     pub fn signed_message(&self) -> &[u8] { self.message.as_bytes() }
@@ -189,6 +238,15 @@ impl UnverifiedFixtureBundle {
     /// Content linkage only. A matching recommendation is still untrusted.
     pub fn matches_identifiers(&self, rec: &FixtureRecommendation) -> bool {
         rec.manifest == self.manifest_id && rec.artifact == self.artifact
+    }
+
+    /// Check local request binding and independently recompute the fixture
+    /// prediction. This is consistency only: the bundle remains unverified.
+    pub fn matches_recommendation_for(&self, local: &[f64; 6], rec: &FixtureRecommendation) -> bool {
+        if !self.matches_identifiers(rec) || rec.configuration != *local { return false; }
+        let Some(expected) = self.model.prediction(local) else { return false; };
+        expected.iter().zip([rec.prediction, rec.lower, rec.upper, rec.distance])
+            .all(|(a, b)| b.is_finite() && b >= 0.0 && (a - b).abs() <= 1e-10)
     }
 }
 
@@ -245,6 +303,13 @@ mod tests {
             configuration: [1.0; 6], prediction: 5.0, lower: 4.0, upper: 6.0, distance: 0.0,
         };
         assert!(parsed.matches_identifiers(&rec));
+        assert!(parsed.matches_recommendation_for(&[1.0; 6], &rec));
+        rec.prediction = 5.01;
+        assert!(!parsed.matches_recommendation_for(&[1.0; 6], &rec));
+        rec.prediction = 5.0;
+        assert!(!parsed.matches_recommendation_for(&[2.0; 6], &rec));
+        rec.configuration = [10_000.0; 6];
+        assert!(!parsed.matches_recommendation_for(&[10_000.0; 6], &rec));
         rec.artifact = "f".repeat(64);
         assert!(!parsed.matches_identifiers(&rec));
     }
