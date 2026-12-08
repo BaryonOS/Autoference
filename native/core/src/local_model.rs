@@ -1,0 +1,343 @@
+//! Read-only observation of a user-authorized ordered set of already open files.
+//! This is not a trusted path picker, immutable snapshot, complete model
+//! verification, qualification or execution boundary.
+use crate::gguf::{self, FileLayout, InspectError};
+use autoference_contracts::file_identity::{digest_ordered_shards, ContentIdentity, FileStamp, IdentityError};
+use std::collections::BTreeSet;
+use std::fs::File;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Instant;
+
+const MAX_SHARDS: usize = 128;
+const MAX_TENSORS: u64 = 200_000;
+const MAX_TENSOR_NAME_BYTES: usize = 16 * 1024 * 1024;
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ObservationError {
+    NotAuthorized,
+    InvalidSelection,
+    ByteBudget,
+    Topology,
+    MetadataConflict,
+    AggregateLimit,
+    Deadline,
+    Cancelled,
+    Inspect(InspectError),
+    Identity(IdentityError),
+}
+
+impl From<IdentityError> for ObservationError {
+    fn from(error: IdentityError) -> Self {
+        match error {
+            IdentityError::Deadline => Self::Deadline,
+            IdentityError::Cancelled => Self::Cancelled,
+            IdentityError::Limit => Self::ByteBudget,
+            _ => Self::Identity(error),
+        }
+    }
+}
+
+impl From<InspectError> for ObservationError {
+    fn from(error: InspectError) -> Self {
+        match error {
+            InspectError::Deadline => Self::Deadline,
+            InspectError::Cancelled => Self::Cancelled,
+            _ => Self::Inspect(error),
+        }
+    }
+}
+
+/// A one-use in-memory selection of open handles. The native caller is
+/// responsible for obtaining a fresh affirmative decision, acquiring only
+/// approved local regular files, verifying the selection and scheduling I/O.
+/// No paths or file handles are returned by the resulting observation.
+pub struct AuthorizedLocalSelection {
+    files: Vec<File>,
+    max_bytes: u64,
+}
+
+impl AuthorizedLocalSelection {
+    pub fn from_open_files(
+        affirmative: bool,
+        files: Vec<File>,
+        max_bytes: u64,
+    ) -> Result<Self, ObservationError> {
+        if !affirmative {
+            return Err(ObservationError::NotAuthorized);
+        }
+        if files.is_empty() || files.len() > MAX_SHARDS || max_bytes == 0 {
+            return Err(ObservationError::InvalidSelection);
+        }
+        Ok(Self { files, max_bytes })
+    }
+
+    /// The same open handles are used for parsing and hashing, with transient
+    /// size and timestamp checks before/after both stages. Ordinary mutation
+    /// detection is NOT proof against hostile writes or an immutable snapshot.
+    /// No path is reopened; no model data is executed, persisted or transmitted.
+    /// Deadline/cancellation are cooperative between blocking OS I/O calls.
+    pub fn observe(
+        mut self,
+        deadline: Instant,
+        cancel: &AtomicBool,
+    ) -> Result<LocalModelObservation, ObservationError> {
+        check(deadline, cancel)?;
+        let mut stamps = Vec::with_capacity(self.files.len());
+        let mut total_bytes = 0u64;
+        for file in &self.files {
+            check(deadline, cancel)?;
+            let stamp = FileStamp::capture(file)?;
+            total_bytes = total_bytes.checked_add(stamp.byte_len()).ok_or(ObservationError::ByteBudget)?;
+            if total_bytes > self.max_bytes {
+                return Err(ObservationError::ByteBudget);
+            }
+            stamps.push(stamp);
+        }
+
+        let count = self.files.len() as u64;
+        let mut layouts: Vec<FileLayout> = Vec::with_capacity(self.files.len());
+        let mut names = BTreeSet::new();
+        let mut name_bytes = 0usize;
+        let mut tensor_count = 0u64;
+        let mut declared_total = None;
+        let mut context = None;
+        let mut blocks = None;
+
+        for (index, (file, stamp)) in self.files.iter_mut().zip(stamps.iter()).enumerate() {
+            check(deadline, cancel)?;
+            stamp.verify(file)?;
+            let details = gguf::inspect_details(file, deadline, Some(cancel))?;
+            stamp.verify(file)?;
+            let layout = details.layout;
+            if layout.file_bytes != stamp.byte_len() {
+                return Err(ObservationError::Identity(IdentityError::Changed));
+            }
+            match (layout.shard_index_reported, layout.shard_count_reported) {
+                (None, None) if count == 1 => {}
+                (Some(i), Some(n)) if i == index as u64 && n == count => {}
+                _ => return Err(ObservationError::Topology),
+            }
+            // Require a declared aggregate count in the first shard of a split
+            // model; subsequent shards may omit it but cannot contradict it.
+            if index == 0 && count > 1 && details.total_tensor_count_reported.is_none() {
+                return Err(ObservationError::Topology);
+            }
+            combine(&mut declared_total, details.total_tensor_count_reported)?;
+            combine(&mut context, layout.context_length_reported)?;
+            combine(&mut blocks, layout.block_count_reported)?;
+            if layouts.first().is_some_and(|first| first.architecture_reported != layout.architecture_reported || first.version != layout.version) {
+                return Err(ObservationError::MetadataConflict);
+            }
+            tensor_count = tensor_count.checked_add(layout.tensor_count).ok_or(ObservationError::AggregateLimit)?;
+            if tensor_count > MAX_TENSORS {
+                return Err(ObservationError::AggregateLimit);
+            }
+            for name in details.tensor_names {
+                check(deadline, cancel)?;
+                name_bytes = name_bytes.checked_add(name.len()).ok_or(ObservationError::AggregateLimit)?;
+                if name_bytes > MAX_TENSOR_NAME_BYTES {
+                    return Err(ObservationError::AggregateLimit);
+                }
+                if !names.insert(name) {
+                    return Err(ObservationError::Topology);
+                }
+            }
+            layouts.push(layout);
+        }
+        if declared_total.is_some_and(|total| total != tensor_count) || names.len() as u64 != tensor_count {
+            return Err(ObservationError::Topology);
+        }
+        // Do not retain potentially identifying/untrusted tensor names beyond
+        // the transient duplicate check.
+        drop(names);
+        verify_stamps(&self.files, &stamps, deadline, cancel)?;
+        let identity = digest_ordered_shards(&mut self.files, self.max_bytes, deadline, cancel)?;
+        verify_stamps(&self.files, &stamps, deadline, cancel)?;
+        if identity.total_bytes != total_bytes {
+            return Err(ObservationError::Identity(IdentityError::Changed));
+        }
+        check(deadline, cancel)?;
+        Ok(LocalModelObservation {
+            layouts,
+            identity,
+            tensor_count,
+            context_length_reported: context,
+            block_count_reported: blocks,
+        })
+    }
+}
+
+/// Observed bytes and declared structural metadata only. In particular, this
+/// does not establish immutable snapshot provenance, full architecture metadata
+/// or layer coverage, runtime suitability, quality, safety or qualification.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct LocalModelObservation {
+    pub layouts: Vec<FileLayout>,
+    pub identity: ContentIdentity,
+    pub tensor_count: u64,
+    pub context_length_reported: Option<u64>,
+    pub block_count_reported: Option<u64>,
+}
+
+fn combine(target: &mut Option<u64>, observed: Option<u64>) -> Result<(), ObservationError> {
+    if let Some(value) = observed {
+        if target.is_some_and(|old| old != value) {
+            return Err(ObservationError::MetadataConflict);
+        }
+        *target = Some(value);
+    }
+    Ok(())
+}
+
+fn check(deadline: Instant, cancel: &AtomicBool) -> Result<(), ObservationError> {
+    if cancel.load(Ordering::Acquire) {
+        return Err(ObservationError::Cancelled);
+    }
+    if Instant::now() >= deadline {
+        return Err(ObservationError::Deadline);
+    }
+    Ok(())
+}
+
+fn verify_stamps(files: &[File], stamps: &[FileStamp], deadline: Instant, cancel: &AtomicBool) -> Result<(), ObservationError> {
+    for (file, stamp) in files.iter().zip(stamps) {
+        check(deadline, cancel)?;
+        stamp.verify(file)?;
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs::{self, OpenOptions};
+    use std::io::Write;
+    use std::path::PathBuf;
+    use std::sync::atomic::AtomicU64;
+    use std::time::{Duration, SystemTime};
+
+    static SEQ: AtomicU64 = AtomicU64::new(0);
+    struct Fixture {
+        dir: PathBuf,
+        files: Vec<File>,
+    }
+    impl Fixture {
+        fn new(parts: &[Vec<u8>]) -> Self {
+            let dir = std::env::temp_dir().join(format!(
+                "autoference-local-model-{}-{}-{}",
+                std::process::id(),
+                SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).unwrap().as_nanos(),
+                SEQ.fetch_add(1, Ordering::Relaxed),
+            ));
+            fs::create_dir(&dir).unwrap();
+            let mut fixture = Self { dir, files: Vec::new() };
+            for (i, part) in parts.iter().enumerate() {
+                let path = fixture.dir.join(i.to_string());
+                let mut file = OpenOptions::new().create_new(true).write(true).open(&path).unwrap();
+                file.write_all(part).unwrap();
+                file.sync_all().unwrap();
+                drop(file);
+                fixture.files.push(File::open(path).unwrap());
+            }
+            fixture
+        }
+        fn take(&mut self) -> Vec<File> {
+            std::mem::take(&mut self.files)
+        }
+    }
+    impl Drop for Fixture {
+        fn drop(&mut self) {
+            self.files.clear();
+            let _ = fs::remove_dir_all(&self.dir);
+        }
+    }
+    fn u32b(v: &mut Vec<u8>, n: u32) { v.extend(n.to_le_bytes()); }
+    fn u64b(v: &mut Vec<u8>, n: u64) { v.extend(n.to_le_bytes()); }
+    fn string(v: &mut Vec<u8>, s: &str) { u64b(v, s.len() as u64); v.extend(s.as_bytes()); }
+    fn text(v: &mut Vec<u8>, k: &str, s: &str) { string(v, k); u32b(v, 8); string(v, s); }
+    fn integer(v: &mut Vec<u8>, k: &str, n: u32) { string(v, k); u32b(v, 4); u32b(v, n); }
+    fn model(arch: &str, context: u32, name: &str, shard: Option<(u32,u32,u32)>) -> Vec<u8> {
+        let mut v = b"GGUF".to_vec();
+        u32b(&mut v, 3);
+        u64b(&mut v, 1);
+        u64b(&mut v, if shard.is_some() {6} else {3});
+        text(&mut v, "general.architecture", arch);
+        integer(&mut v, &format!("{arch}.context_length"), context);
+        integer(&mut v, &format!("{arch}.block_count"), 1);
+        if let Some((index, count, total)) = shard {
+            integer(&mut v, "split.no", index);
+            integer(&mut v, "split.count", count);
+            integer(&mut v, "split.tensors.count", total);
+        }
+        string(&mut v, name);
+        u32b(&mut v, 1); u64b(&mut v, 32); u32b(&mut v, 2); u64b(&mut v, 0);
+        v.resize((v.len() + 31) & !31, 0);
+        v.resize(v.len() + 18, 0);
+        v
+    }
+    fn observe(parts: &[Vec<u8>]) -> Result<LocalModelObservation, ObservationError> {
+        let mut f = Fixture::new(parts);
+        AuthorizedLocalSelection::from_open_files(true, f.take(), 1024 * 1024)?
+            .observe(Instant::now() + Duration::from_secs(5), &AtomicBool::new(false))
+    }
+    #[test]
+    fn single_file_matches_independently_generated_python_digest() {
+        let observed = observe(&[model("llama", 4096, "a", None)]).unwrap();
+        assert_eq!(observed.identity.total_bytes, 210);
+        assert_eq!(observed.identity.model_sha256, "aea5c06bae48286f8ef37e3662b87560c0996a790f5e02b7d8dd1cb0f4a4b325");
+        assert_eq!(observed.tensor_count, 1);
+        assert_eq!(observed.context_length_reported, Some(4096));
+        assert_eq!(observed.block_count_reported, Some(1));
+    }
+    #[test]
+    fn ordered_shards_match_independently_generated_python_digest() {
+        let first = model("llama", 4096, "a", Some((0,2,2)));
+        let second = model("llama", 4096, "b", Some((1,2,2)));
+        let observed = observe(&[first.clone(), second.clone()]).unwrap();
+        assert_eq!(observed.identity.total_bytes, 612);
+        assert_eq!(observed.identity.model_sha256, "074bd787ea89d87166c92f6096fab49f19c78a2ff9f1709c62db59f2ecc72698");
+        assert_eq!(observed.tensor_count, 2);
+        assert_eq!(observe(&[second, first.clone()]), Err(ObservationError::Topology));
+        assert_eq!(observe(&[first]), Err(ObservationError::Topology));
+    }
+    #[test]
+    fn duplicate_names_inconsistent_metadata_and_incomplete_tensors_rejected() {
+        let first = model("llama", 4096, "a", Some((0,2,2)));
+        assert_eq!(observe(&[first.clone(), model("llama", 4096, "a", Some((1,2,2)))]), Err(ObservationError::Topology));
+        assert_eq!(observe(&[first.clone(), model("llama", 8192, "b", Some((1,2,2)))]), Err(ObservationError::MetadataConflict));
+        assert_eq!(observe(&[first, model("other", 4096, "b", Some((1,2,2)))]), Err(ObservationError::MetadataConflict));
+        assert_eq!(observe(&[model("llama", 4096, "a", Some((0,2,3))), model("llama", 4096, "b", Some((1,2,3)))]), Err(ObservationError::Topology));
+    }
+    #[test]
+    fn refuses_unauthorized_empty_and_over_budget_selection() {
+        let mut f = Fixture::new(&[model("llama", 4096, "a", None)]);
+        assert!(matches!(AuthorizedLocalSelection::from_open_files(false, f.take(), 1000), Err(ObservationError::NotAuthorized)));
+        assert!(matches!(AuthorizedLocalSelection::from_open_files(true, Vec::new(), 1000), Err(ObservationError::InvalidSelection)));
+        let mut f = Fixture::new(&[model("llama", 4096, "a", None)]);
+        let result = AuthorizedLocalSelection::from_open_files(true, f.take(), 209).unwrap()
+            .observe(Instant::now() + Duration::from_secs(5), &AtomicBool::new(false));
+        assert_eq!(result, Err(ObservationError::ByteBudget));
+    }
+    #[test]
+    fn checks_deadline_and_cancellation_before_inspection() {
+        for cancelled in [false, true] {
+            let mut f = Fixture::new(&[model("llama", 4096, "a", None)]);
+            let result = AuthorizedLocalSelection::from_open_files(true, f.take(), 1000).unwrap()
+                .observe(Instant::now(), &AtomicBool::new(cancelled));
+            assert_eq!(result, Err(if cancelled {ObservationError::Cancelled} else {ObservationError::Deadline}));
+        }
+    }
+    #[test]
+    fn rejects_ordinary_changes_between_stages() {
+        let mut f = Fixture::new(&[model("llama", 4096, "a", None)]);
+        let stamp = FileStamp::capture(&f.files[0]).unwrap();
+        let mut writer = OpenOptions::new().append(true).open(f.dir.join("0")).unwrap();
+        writer.write_all(b"changed").unwrap();
+        writer.sync_all().unwrap();
+        drop(writer);
+        assert_eq!(
+            verify_stamps(&f.take(), &[stamp], Instant::now() + Duration::from_secs(5), &AtomicBool::new(false)),
+            Err(ObservationError::Identity(IdentityError::Changed))
+        );
+    }
+}

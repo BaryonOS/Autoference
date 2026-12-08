@@ -76,6 +76,23 @@ impl AuthorizedRevisionQuery {
     pub fn into_query(self) -> HubRevisionQuery { self.query }
 }
 
+fn checked_selection(selected_names: &[String]) -> Result<BTreeMap<String,&str>, MetadataError> {
+    if selected_names.is_empty() || selected_names.len()>MAX_SELECTED {
+        return Err(MetadataError::InvalidSelection);
+    }
+    let mut selected = BTreeMap::new();
+    for name in selected_names {
+        if !safe_filename(name) || selected.insert(name.to_ascii_lowercase(),name.as_str()).is_some() {
+            return Err(MetadataError::InvalidSelection);
+        }
+    }
+    Ok(selected)
+}
+
+pub(crate) fn validate_selected_names(selected_names: &[String]) -> Result<(), MetadataError> {
+    checked_selection(selected_names).map(|_|())
+}
+
 /// Project only the explicitly selected variant's complete set of GGUF
 /// parts. The request's identity and public/active/ungated status must be
 /// explicit in the response. File and LFS sizes must agree, and the reported
@@ -89,15 +106,7 @@ pub fn parse_selected_manifest(
     selected_names: &[String],
 ) -> Result<PinnedModelManifest, MetadataError> {
     if body.len()>MAX_REVISION_METADATA_BYTES { return Err(MetadataError::ResponseTooLarge); }
-    if selected_names.is_empty() || selected_names.len()>MAX_SELECTED {
-        return Err(MetadataError::InvalidSelection);
-    }
-    let mut selected = BTreeMap::new();
-    for name in selected_names {
-        if !safe_filename(name) || selected.insert(name.to_ascii_lowercase(),name.as_str()).is_some() {
-            return Err(MetadataError::InvalidSelection);
-        }
-    }
+    let selected = checked_selection(selected_names)?;
     let data: Value = serde_json::from_slice(body).map_err(|_|MetadataError::InvalidJson)?;
     if !data.is_object() { return Err(MetadataError::InvalidShape); }
     if data["id"].as_str()!=Some(query.repository()) || data["sha"].as_str()!=Some(query.revision()) {

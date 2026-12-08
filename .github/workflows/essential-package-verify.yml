@@ -7,6 +7,11 @@ on:
       - 'essential/package.json'
       - 'essential/package-lock.json'
       - 'essential/src-tauri/tauri.package-dev.conf.json'
+      - 'essential/src-tauri/Cargo.toml'
+      - 'essential/src-tauri/Cargo.lock'
+      - 'essential/src-tauri/tauri.conf.json'
+      - 'native/Cargo.lock'
+      - 'native/**/Cargo.toml'
       - 'tools/essential_package_probe.py'
   workflow_dispatch:
 permissions:
