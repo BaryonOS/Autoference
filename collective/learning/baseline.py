@@ -124,7 +124,10 @@ def predict_raw(model, x):
     neighbors = sorted((distance(r["x"]), r["y"]) for r in model["training"])[:K]
     if not neighbors:
         raise ValueError("Empty model")
-    weights = [math.exp(-d / .23) for d,_ in neighbors]
+    # Shift log weights by the nearest distance to avoid underflow for
+    # far out-of-distribution vectors before the abstention check.
+    nearest = neighbors[0][0]
+    weights = [math.exp(-(d-nearest) / .23) for d,_ in neighbors]
     return (sum(w*y for w,(_,y) in zip(weights,neighbors))/sum(weights),
             neighbors[0][0])
 
