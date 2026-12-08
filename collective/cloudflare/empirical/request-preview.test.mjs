@@ -45,13 +45,14 @@ test("bounded ingress rejects invalid framing and media without granting authori
 
 test("byte boundary rejects ambiguous lexical forms and non-Autoference claims", async () => {
   for (const invalid of [
-    " " + raw, raw + "\n", "\uFEFF" + raw,
+    " " + raw, raw + "\n",
     raw.replace('"workers":4', '"workers":4.0'),
     raw.replace('"workers":4', '"workers":4,"workers":4'),
   ]) {
     assert.notEqual(invalid, raw);
     await rejects(request(bytes(invalid)), "noncanonical_preview");
   }
+  await rejects(request(bytes("\uFEFF" + raw)), "invalid_json");
   await rejects(request(new Uint8Array([0xff])), "invalid_json");
   await rejects(request(bytes("{")), "invalid_json");
   for (const source of ["predecessor", "generated_fixture", "external"]) {
