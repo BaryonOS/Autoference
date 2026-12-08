@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-08",
+  "task": "P02.1",
+  "source_commit": "4219af4db130222be15d75112047614cb745948f",
+  "status": "in_progress",
+  "summary": "Independent test-only SQLite release recovery reference: transactional monotonic replay high-water, durable pending state, exact qualified readback, explicit retained-version rollback, stale-generation and corrupt-state refusal. Five proposed native integration tests; local Rust compiler absent, CI required. Actual queue events for #90 and #92 verified; group software passed, native/security still in progress at checkpoint. #102 independent diagnostic local tests passed, CI ongoing. No task acceptance, production trust root or installer authority.",
+  "evidence": [
+    "native/storage/tests/release_recovery_fixture.rs",
+    "docs/development/platform-release-recovery-handover.md",
+    "https://github.com/BaryonOS/Autoference/pull/90",
+    "https://github.com/BaryonOS/Autoference/pull/92",
+    "https://github.com/BaryonOS/Autoference/pull/102",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48174895056",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48174891591"
+  ]
+}
