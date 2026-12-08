@@ -2,6 +2,7 @@
 //! No path discovery, weight decoding, inference, identity verification or execution.
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::{Read, Seek, SeekFrom};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Instant;
 
 const MAX_HEADER: u64 = 128 * 1024 * 1024;
@@ -15,6 +16,7 @@ const MAX_RETAINED_NAMES: usize = 16 * 1024 * 1024;
 pub enum InspectError {
     Io,
     Deadline,
+    Cancelled,
     UnsupportedFormat,
     UnsupportedValue,
     UnsupportedTensor,
@@ -40,6 +42,12 @@ pub struct FileLayout {
     pub shard_count_reported: Option<u64>,
 }
 
+pub(crate) struct InspectedFile {
+    pub(crate) layout: FileLayout,
+    pub(crate) tensor_names: BTreeSet<String>,
+    pub(crate) total_tensor_count_reported: Option<u64>,
+}
+
 type Result<T> = std::result::Result<T, InspectError>;
 
 struct Reader<'a, R> {
@@ -47,9 +55,11 @@ struct Reader<'a, R> {
     file_len: u64,
     position: u64,
     deadline: Instant,
+    cancel: Option<&'a AtomicBool>,
 }
 impl<R: Read + Seek> Reader<'_, R> {
     fn check(&self, n: u64) -> Result<u64> {
+        if self.cancel.is_some_and(|c| c.load(Ordering::Acquire)) { return Err(InspectError::Cancelled); }
         if Instant::now() >= self.deadline { return Err(InspectError::Deadline); }
         let end = self.position.checked_add(n).ok_or(InspectError::Limit)?;
         if end > MAX_HEADER { return Err(InspectError::Limit); }
@@ -156,10 +166,15 @@ fn remember(names: &mut BTreeSet<String>, bytes: &mut usize, name: String) -> Re
 /// cannot be interrupted by this function. Do not equate this with a digest,
 /// complete model validation, shard assembly, trusted metadata or admission.
 pub fn inspect<R: Read + Seek>(input: &mut R, deadline: Instant) -> Result<FileLayout> {
+    Ok(inspect_details(input, deadline, None)?.layout)
+}
+
+pub(crate) fn inspect_details<R: Read + Seek>(input: &mut R, deadline: Instant, cancel: Option<&AtomicBool>) -> Result<InspectedFile> {
+    if cancel.is_some_and(|c| c.load(Ordering::Acquire)) { return Err(InspectError::Cancelled); }
     if Instant::now()>=deadline { return Err(InspectError::Deadline); }
     let file_len=input.seek(SeekFrom::End(0)).map_err(|_| InspectError::Io)?;
     if input.seek(SeekFrom::Start(0)).map_err(|_| InspectError::Io)?!=0 { return Err(InspectError::Io); }
-    let mut r=Reader{input,file_len,position:0,deadline};
+    let mut r=Reader{input,file_len,position:0,deadline,cancel};
     let mut magic=[0;4]; r.read(&mut magic)?;
     if &magic!=b"GGUF" { return Err(InspectError::UnsupportedFormat); }
     let version=r.u32()?;
@@ -191,7 +206,7 @@ pub fn inspect<R: Read + Seek>(input: &mut R, deadline: Instant) -> Result<FileL
             if alignment==0 || alignment>4096 || !alignment.is_power_of_two() || alignment<8 {
                 return Err(InspectError::InvalidStructure);
             }
-        } else if key=="split.no" || key=="split.count" ||
+        } else if key=="split.no" || key=="split.count" || key=="split.tensors.count" ||
             key.ends_with(".context_length") || key.ends_with(".block_count") {
             numeric.insert(key.clone(),r.nonnegative_integer(kind)?);
         } else {
@@ -204,6 +219,8 @@ pub fn inspect<R: Read + Seek>(input: &mut R, deadline: Instant) -> Result<FileL
     let block_count_reported=numeric.get(&format!("{architecture}.block_count")).copied().filter(|n| *n>0);
     let shard_index_reported=numeric.get("split.no").copied();
     let shard_count_reported=numeric.get("split.count").copied();
+    let total_tensor_count_reported=numeric.get("split.tensors.count").copied();
+    if total_tensor_count_reported.is_some_and(|n| n<tensor_count) { return Err(InspectError::InvalidStructure); }
     match (shard_index_reported,shard_count_reported) {
         (None,None)=>{},
         (Some(index),Some(count)) if count>0 && count<=128 && index<count=>{},
@@ -246,16 +263,17 @@ pub fn inspect<R: Read + Seek>(input: &mut R, deadline: Instant) -> Result<FileL
     spans.sort_unstable();
     let mut previous_end=0;
     for (offset,end) in spans {
-        if Instant::now()>=deadline { return Err(InspectError::Deadline); }
+        r.check(0)?;
         if offset<previous_end { return Err(InspectError::InvalidStructure); }
         if data_start.checked_add(end).ok_or(InspectError::Limit)?>file_len {
             return Err(InspectError::Truncated);
         }
         previous_end=end;
     }
-    Ok(FileLayout{version,file_bytes:file_len,tensor_count,tensor_elements,tensor_bytes,tensor_type_counts,
+    r.check(0)?;
+    Ok(InspectedFile { layout: FileLayout{version,file_bytes:file_len,tensor_count,tensor_elements,tensor_bytes,tensor_type_counts,
         architecture_reported:architecture,context_length_reported,block_count_reported,
-        shard_index_reported,shard_count_reported})
+        shard_index_reported,shard_count_reported}, tensor_names: names, total_tensor_count_reported })
 }
 
 #[cfg(test)]
