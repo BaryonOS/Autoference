@@ -151,6 +151,24 @@ const messages: Record<Language, Messages> = {
     model_compatibility: "Compatibility not verified",
     openai_compatible: "OpenAI-compatible endpoint (unidentified)",
     no_verified_recommendation: "No model recommendation yet: runtime compatibility, model suitability and memory admission have not been verified.",
+    shortlist_title: "Model metadata hypotheses",
+    shortlist_caution: "These are local service reports, not verified compatibility, quality, ownership or installation evidence. No model is selected. Reported local size is not a download or memory estimate.",
+    shortlist_check: "Check local services after saving preferences to see unverified hypotheses.",
+    shortlist_stale: "Preferences changed. Save them and check local services again to refresh hypotheses.",
+    shortlist_preferences_missing: "Save your preferences and check local services again.",
+    shortlist_preferences_unavailable: "Saved preferences are unavailable; no hypotheses can be shown.",
+    shortlist_metadata_unavailable: "No usable local service metadata was received. This does not establish that no model exists.",
+    shortlist_unavailable: "The metadata hypotheses are unavailable or invalid; no recommendation.",
+    shortlist_insufficient_metadata: "Insufficient reported metadata; no recommendation.",
+    shortlist_no_matching_hints: "No matching hints in the inspected entries. Other models or services may exist.",
+    shortlist_unqualified_hypothesis: "One plausible metadata hypothesis. Not selected or verified.",
+    shortlist_ambiguous_hypotheses: "Several plausible metadata hypotheses. No ranking or selection.",
+    shortlist_plausible: "Plausible from reported metadata",
+    shortlist_needs_evidence: "Needs more evidence",
+    shortlist_reported_incompatible: "Reported mismatch — not a verified incompatibility finding",
+    shortlist_reported_match: "Reported match",
+    shortlist_unknown: "Unknown",
+    shortlist_reported_mismatch: "Reported mismatch",
     service_empty: "No model entries reported",
     service_truncated: "Inventory incomplete",
   },
@@ -302,6 +320,24 @@ const messages: Record<Language, Messages> = {
     model_compatibility: "Compatibiliteit niet geverifieerd",
     openai_compatible: "OpenAI-compatibel endpoint (niet geïdentificeerd)",
     no_verified_recommendation: "Nog geen modelaanbeveling: runtimecompatibiliteit, modelgeschiktheid en geheugenbudget zijn niet geverifieerd.",
+    shortlist_title: "Modelhypothesen uit metadata",
+    shortlist_caution: "Dit zijn meldingen van lokale diensten, geen bewijs van compatibiliteit, kwaliteit, eigendom of installatie. Er is geen model geselecteerd. De gemelde lokale omvang is geen schatting van download- of geheugengebruik.",
+    shortlist_check: "Sla je voorkeuren op en controleer lokale diensten om ongeverifieerde hypothesen te bekijken.",
+    shortlist_stale: "Voorkeuren gewijzigd. Sla ze op en controleer lokale diensten opnieuw voor actuele hypothesen.",
+    shortlist_preferences_missing: "Sla je voorkeuren op en controleer lokale diensten opnieuw.",
+    shortlist_preferences_unavailable: "Opgeslagen voorkeuren zijn niet beschikbaar; geen hypothesen.",
+    shortlist_metadata_unavailable: "Geen bruikbare metadata van lokale diensten ontvangen. Dit betekent niet dat er geen model bestaat.",
+    shortlist_unavailable: "Metadatahypothesen zijn niet beschikbaar of ongeldig; geen aanbeveling.",
+    shortlist_insufficient_metadata: "Onvoldoende gerapporteerde metadata; geen aanbeveling.",
+    shortlist_no_matching_hints: "Geen passende aanwijzingen in de bekeken vermeldingen. Er kunnen andere modellen of diensten bestaan.",
+    shortlist_unqualified_hypothesis: "Eén plausibele metadatahypothese. Niet geselecteerd of geverifieerd.",
+    shortlist_ambiguous_hypotheses: "Meerdere plausibele metadatahypothesen. Geen rangschikking of selectie.",
+    shortlist_plausible: "Plausibel op basis van gemelde metadata",
+    shortlist_needs_evidence: "Meer bewijs nodig",
+    shortlist_reported_incompatible: "Gemelde afwijking — geen bewezen incompatibiliteit",
+    shortlist_reported_match: "Gemelde overeenkomst",
+    shortlist_unknown: "Onbekend",
+    shortlist_reported_mismatch: "Gemelde afwijking",
     service_empty: "Geen modelvermeldingen gerapporteerd",
     service_truncated: "Inventarisatie onvolledig",
   },
@@ -366,6 +402,7 @@ interface NeedsResponse {
 }
 interface ServiceModels {
   schema: "essential-local-models-v1"; scope: string; inference_enabled: false; download_enabled: false;
+  shortlist_state?: unknown; shortlist?: unknown;
   services: {provider: string; state: string; truncated: boolean;
     models: {name: string; size_bytes: number | null; architecture: string | null;
       quantization: string | null; format: string | null; kind: string; loaded: boolean | null;
@@ -405,6 +442,9 @@ let caches: CacheInventory | null = null;
 let needsState = "needs_loading";
 let deviceReviewed = false;
 let localModels: ServiceModels | null = null;
+// Presentation-only revision: never show hypotheses computed for older preferences.
+let needsRevision = 0;
+let shortlistRevision: number | null = null;
 let modelServiceState = "unknown";
 let view: View = "overview";
 const views: View[] = ["overview", "device", "needs", "knowledge", "runtimes", "settings"];
@@ -489,8 +529,74 @@ function paintCaches(): void {
     list.append(label,value);
   }
 }
+type ReportedFit = "reported_match" | "unknown" | "reported_mismatch";
+type ModelHypothesis = "plausible" | "needs_evidence" | "reported_incompatible";
+type ShortlistEntry = {
+  source: string; name: string; hypothesis: ModelHypothesis;
+  task_fit: ReportedFit; language_fit: ReportedFit; modality_fit: ReportedFit;
+  storage_fit: ReportedFit; context_fit: ReportedFit;
+};
+const shortlistKey = (source: string, name: string): string => JSON.stringify([source,name]);
+const objectRecord = (value: unknown): value is Record<string,unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+const fit = (value: unknown): value is ReportedFit =>
+  value === "reported_match" || value === "unknown" || value === "reported_mismatch";
+const hypothesis = (value: unknown): value is ModelHypothesis =>
+  value === "plausible" || value === "needs_evidence" || value === "reported_incompatible";
+
+function readLocalShortlist(value: unknown): {reason:string; entries:Map<string,ShortlistEntry>} | null {
+  // Read only the existing Rust presentation contract. Any unexpected authority
+  // or malformed entry invalidates the entire optional shortlist.
+  if (!objectRecord(value) || value.selected !== null || value.qualified_recommendation !== false ||
+      value.catalogue_exhaustive !== false || value.download_authorized !== false ||
+      value.execution_authorized !== false || typeof value.reason !== "string" ||
+      !["insufficient_metadata","no_matching_hints","unqualified_hypothesis","ambiguous_hypotheses"].includes(value.reason) ||
+      !Array.isArray(value.entries) || value.entries.length > 3*256) return null;
+  const entries = new Map<string,ShortlistEntry>();
+  for (const raw of value.entries) {
+    if (!objectRecord(raw) || typeof raw.source !== "string" ||
+        !["ollama","lm_studio","openai_compatible"].includes(raw.source) ||
+        typeof raw.name !== "string" || !raw.name || [...raw.name].length > 256 ||
+        raw.compatibility !== "not_verified" || raw.license_verified !== false ||
+        raw.download_authorized !== false || raw.execution_authorized !== false ||
+        !hypothesis(raw.hypothesis) || !fit(raw.task_fit) || !fit(raw.language_fit) ||
+        !fit(raw.modality_fit) || !fit(raw.storage_fit) || !fit(raw.context_fit)) return null;
+    const key = shortlistKey(raw.source,raw.name);
+    if (entries.has(key)) return null;
+    entries.set(key,{
+      source:raw.source,name:raw.name,hypothesis:raw.hypothesis,task_fit:raw.task_fit,
+      language_fit:raw.language_fit,modality_fit:raw.modality_fit,storage_fit:raw.storage_fit,
+      context_fit:raw.context_fit
+    });
+  }
+  return {reason:value.reason,entries};
+}
+
+function paintShortlist(): Map<string,ShortlistEntry> {
+  const status = element("shortlist-state");
+  let message = "shortlist_check";
+  let result: ReturnType<typeof readLocalShortlist> = null;
+  if (localModels) {
+    if (shortlistRevision !== needsRevision || !savedNeeds()) {
+      message = savedNeeds() ? "shortlist_stale" :
+        needsState === "needs_unavailable" ? "shortlist_preferences_unavailable" : "shortlist_preferences_missing";
+    } else if (localModels.shortlist_state === "available") {
+      result = readLocalShortlist(localModels.shortlist);
+      message = result ? "shortlist_"+result.reason : "shortlist_unavailable";
+    } else if (typeof localModels.shortlist_state === "string" &&
+        ["preferences_missing","preferences_unavailable","metadata_unavailable","unavailable"].includes(localModels.shortlist_state) &&
+        localModels.shortlist === null) {
+      message = "shortlist_"+localModels.shortlist_state;
+    } else message = "shortlist_unavailable";
+  } else if (modelServiceState === "pending") message = "pending";
+  else if (modelServiceState !== "unknown") message = "shortlist_metadata_unavailable";
+  if (status.textContent !== t(message)) status.textContent = t(message);
+  return result?.entries ?? new Map();
+}
+
 function paintModels(): void {
   element("model-service-state").textContent=t(modelServiceState);
+  const shortlist=paintShortlist();
   const list=element("model-service-list"); list.replaceChildren();
   for (const service of localModels?.services ?? []) {
     const card=document.createElement("article"); card.className="gpu-card";
@@ -529,21 +635,38 @@ function paintModels(): void {
       ].join(" · ");
       const state=document.createElement("p");
       state.textContent=t(model.loaded===true?"model_loaded":model.loaded===false?"model_not_loaded":"model_loaded_unknown")+" · "+t("model_compatibility");
-      entry.append(name,metadata,details,state);card.append(entry);
+      entry.append(name,metadata,details,state);
+      const reported=shortlist.get(shortlistKey(service.provider,model.name));
+      if (reported) {
+        const summary=document.createElement("p");
+        summary.className="model-hypothesis";
+        summary.textContent=t("shortlist_"+reported.hypothesis);
+        const fits=document.createElement("p");
+        fits.textContent=[
+          [t("need_task"),reported.task_fit],[t("need_language"),reported.language_fit],
+          [t("need_modality"),reported.modality_fit],[t("need_storage"),reported.storage_fit],
+          [t("model_context"),reported.context_fit]
+        ].map(([label,value])=>label+": "+t("shortlist_"+value)).join(" · ");
+        entry.append(summary,fits);
+      }
+      card.append(entry);
     }
     list.append(card);
   }
 }
 async function inspectModels(): Promise<void> {
   const button=element("inspect-models") as HTMLButtonElement;
-  button.disabled=true;localModels=null;modelServiceState="pending";paint();
+  const revision=needsRevision;
+  button.disabled=true;localModels=null;shortlistRevision=null;modelServiceState="pending";paint();
   try {
     const bridge=window.__TAURI__?.core;
     if (!bridge) throw new Error("Native bridge unavailable");
     const response=await bridge.invoke<ServiceModels>("inspect_local_models");
     if (response.schema!=="essential-local-models-v1"||response.inference_enabled!==false||
         response.download_enabled!==false||!Array.isArray(response.services)) throw new Error("Unexpected model metadata");
-    localModels=response;modelServiceState=response.scope;
+    localModels=response;
+    shortlistRevision=revision;
+    modelServiceState=response.scope;
   } catch {modelServiceState="unavailable";}
   finally {button.disabled=false;paint();}
 }
@@ -672,9 +795,10 @@ async function loadNeeds(): Promise<void> {
     if (!bridge) throw new Error("Native bridge unavailable");
     loadForm(await bridge.invoke<NeedsResponse>("load_requirements"));
   } catch { needsState = "needs_unavailable"; }
-  finally { disableNeeds(false); paint(); }
+  finally { needsRevision++; disableNeeds(false); paint(); }
 }
 element("requirements-form").addEventListener("change", () => {
+  needsRevision++;
   needsState = "needs_dirty";
   paint();
 });
@@ -682,6 +806,7 @@ element("requirements-form").addEventListener("submit", async event => {
   event.preventDefault();
   if ((element("save-needs") as HTMLButtonElement).disabled) return;
   const request = Object.fromEntries(fields.map(field => [field,(element("needs-" + field) as HTMLSelectElement).value]));
+  needsRevision++;
   disableNeeds(true); needsState = "needs_saving"; paint();
   try {
     const bridge = window.__TAURI__?.core;
@@ -690,7 +815,7 @@ element("requirements-form").addEventListener("submit", async event => {
     if (response.state !== "loaded") throw new Error("Preferences were not saved");
     loadForm(response); needsState = "needs_saved";
   } catch { needsState = "needs_save_failed"; }
-  finally { disableNeeds(false); paint(); }
+  finally { needsRevision++; disableNeeds(false); paint(); }
 });
 element("language").addEventListener("change", event => {
   language = (event.target as HTMLSelectElement).value === "nl" ? "nl" : "en";
