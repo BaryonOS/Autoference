@@ -57,3 +57,44 @@ jobs:
           path: ${{ runner.temp }}/u02-native-failure.png
           if-no-files-found: warn
           retention-days: 7
+  shortlist-fixtures:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 6bbb0db969d72d34c624610a10c88b1a6b60dfb2
+          persist-credentials: false
+      - name: Confirm exact U02.2 PR head and register
+        run: |
+          test "$(git rev-parse HEAD)" = "6bbb0db969d72d34c624610a10c88b1a6b60dfb2"
+          git rev-parse HEAD
+          python3 tools/progress.py --check
+      - name: Locked TypeScript
+        working-directory: essential
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run build
+          node --check frontend/app.js
+      - name: Install native test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev
+      - name: Native local shortlist presentation adapter tests
+        run: cargo test --locked --manifest-path essential/src-tauri/Cargo.toml --lib local_shortlist_tests
+      - name: Install pinned fixture-only browser driver
+        run: |
+          python3 -m venv "$RUNNER_TEMP/u02-venv"
+          "$RUNNER_TEMP/u02-venv/bin/python" -m pip install --disable-pip-version-check playwright==1.57.0 pyee==13.0.1 greenlet==3.5.1
+      - name: Bilingual onboarding and shortlist fixtures
+        run: |
+          google-chrome --version
+          "$RUNNER_TEMP/u02-venv/bin/python" tools/essential_onboarding_probe.py --chromium "$(command -v google-chrome)" --output "$RUNNER_TEMP/u02-screenshots"
+      - name: Retain responsive fixture screenshots
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: u02-shortlist-fixtures
+          path: ${{ runner.temp }}/u02-screenshots
+          if-no-files-found: warn
+          retention-days: 7

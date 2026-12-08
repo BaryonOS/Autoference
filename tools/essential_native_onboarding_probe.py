@@ -130,8 +130,12 @@ def find(name, roles=None):
             if roles is None:
                 if any(name in part for part in content(obj)):
                     return obj
-            elif role(obj) in roles and name in content(obj):
-                return obj
+            elif role(obj) in roles:
+                names = content(obj)
+                # WebKitGTK exposes HTML selects as "label selected-value".
+                if name in names or (role(obj) in {"combo box", "list box"} and
+                                     any(part.startswith(name + " ") for part in names)):
+                    return obj
         except Exception:
             continue
     return None
@@ -168,8 +172,10 @@ def activate(name):
 def select(name, index):
     tab_to(name, {"combo box", "list box"})
     # WebKit's native HTML select uses the actual keyboard, not injected DOM/IPC.
-    key("space", "Home", *(["Down"] * index), "Return")
-    time.sleep(0.2)
+    key("space")
+    time.sleep(0.15)
+    key("Home", *(["Down"] * index), "Return")
+    time.sleep(0.25)
 
 
 def close_owned(process, window):
@@ -258,8 +264,7 @@ def main():
             wait_for("Device heading focused", lambda: focused("Device", {"heading"}))
             activate("Next: view local AI options")
             wait_for("Local AI heading focused", lambda: focused("Local AI", {"heading"}))
-            tab_to("App language", {"combo box", "list box"})
-            key("space", "Home", "Down", "Return")
+            select("App language", 1)
             visible_text("App-taal op dit apparaat opgeslagen.")
             close_owned(proc, window)
         with app(binary, env) as (proc, window):
