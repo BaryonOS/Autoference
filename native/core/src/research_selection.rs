@@ -2,6 +2,9 @@
 //! profile qualification, persistence or operating-system policy authority.
 use std::collections::{BTreeMap, BTreeSet};
 
+/// Prospective qualified-incumbent transition contract; no persistence authority.
+pub mod incumbent;
+
 const MAX_PARAMETERS: usize = 64;
 const MAX_LEVELS: usize = 256;
 const MAX_CANDIDATES: usize = 256;
@@ -183,15 +186,20 @@ pub struct Prediction {
 
 impl Prediction {
     fn eligible(&self, scope: &ObjectiveScope) -> bool {
-        scope.valid() && &self.scope == scope && self.intervals.len() == scope.metrics.len()
-            && self.intervals.iter().zip(&scope.metrics).all(|(v, m)| {
-                v.valid() && match m.limit {
-                    Some(Limit::AtLeast(x)) => v.lower >= x,
-                    Some(Limit::AtMost(x)) => v.upper <= x,
-                    None => true,
-                }
-            })
+        &self.scope == scope && intervals_eligible(scope, &self.intervals)
     }
+}
+
+// Shared arithmetic, not shared empirical/prediction admission authority.
+fn intervals_eligible(scope: &ObjectiveScope, intervals: &[Interval]) -> bool {
+    scope.valid() && intervals.len() == scope.metrics.len()
+        && intervals.iter().zip(&scope.metrics).all(|(v, m)| {
+            v.valid() && match m.limit {
+                Some(Limit::AtLeast(x)) => v.lower >= x,
+                Some(Limit::AtMost(x)) => v.upper <= x,
+                None => true,
+            }
+        })
 }
 
 /// Conservative interval dominance: worst case of a is no worse than best
@@ -207,8 +215,12 @@ pub fn dominates(a: &Prediction, b: &Prediction) -> Option<bool> {
 // Internal fast path: both predictions have already been validated against
 // the same objective scope. Avoid rebuilding scope validation for each pair.
 fn dominates_eligible(a: &Prediction, b: &Prediction) -> bool {
+    dominates_intervals(&a.scope, &a.intervals, &b.intervals)
+}
+
+fn dominates_intervals(scope: &ObjectiveScope, a: &[Interval], b: &[Interval]) -> bool {
     let mut strict = false;
-    for ((x, y), metric) in a.intervals.iter().zip(&b.intervals).zip(&a.scope.metrics) {
+    for ((x, y), metric) in a.iter().zip(b).zip(&scope.metrics) {
         let (worst, best) = match metric.direction {
             Direction::Maximize => (x.lower, y.upper),
             Direction::Minimize => (y.lower, x.upper),
