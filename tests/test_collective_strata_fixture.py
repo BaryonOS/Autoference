@@ -95,6 +95,8 @@ class CollectiveTargetStrataTests(unittest.TestCase):
         with self.assertRaises(dataclasses.FrozenInstanceError):
             study.canonical_text = b.canonical(document)
         self.assertEqual(study, s.study({self.cpu: self.rows}))
+        with self.assertRaises(ValueError):
+            s.FixtureStudy(study.canonical_text)
         x = next(r.x for r in self.rows if r.split == "train" and r.outcome == "ok")
         self.assertEqual(study.recommend(self.cpu, x)["target"],
                          "artificial_work_rate_index")

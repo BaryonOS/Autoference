@@ -6,7 +6,7 @@ artificial target indices, not measured hardware, runtime or model metrics.
 import json
 from dataclasses import dataclass
 
-from . import baseline as baseline
+from . import baseline
 
 SCHEMA = "collective-fixture-target-strata-v1"
 SCOPES = {
@@ -43,7 +43,7 @@ def _sufficient(counts):
     )
 
 
-def study(strata):
+def _build(strata):
     """Build bounded, deterministic snapshots only for exact artificial targets.
 
     A sparse stratum retains its evidence counts but has no fitted model.
@@ -83,14 +83,18 @@ def study(strata):
     payload = {"schema": SCHEMA, "source": "generated_fixture",
                "production_eligible": False, "strata": result}
     # Immutable canonical text; a digest is integrity only, not authentication.
-    return FixtureStudy(baseline.canonical({"sha256": baseline.digest(payload), "payload": payload}))
+    return baseline.canonical({"sha256": baseline.digest(payload), "payload": payload})
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, init=False)
 class FixtureStudy:
     """Immutable result of the local test builder, not a model import API."""
 
     canonical_text: str
+
+    def __init__(self, strata):
+        # Every ordinary constructor call uses the validated local builder.
+        object.__setattr__(self, "canonical_text", _build(strata))
 
     def recommend(self, scope, x):
         """Use only the exact target in this local fixture study."""
@@ -105,3 +109,7 @@ class FixtureStudy:
             return None
         return {**prediction, "scope": scope, "domain": stratum["domain"],
                 "target": stratum["target"]}
+
+
+def study(strata):
+    return FixtureStudy(strata)
