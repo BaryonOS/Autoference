@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-08",
+  "task": "W07.1",
+  "source_commit": "8d781cb702b3c0853db2f2c6c80e84f27ff953ae",
+  "status": "in_progress",
+  "summary": "Prospective applicability extension to four protected-merged W05.1 productivity proxies: owned CPU hypotheses, explicit unreviewed cache/memory placement and irrelevant inference-only hypotheses. One additional regression test supplied; actual head CI pending. No new actuator, qualification, physical evidence or formal acceptance.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/8d781cb702b3c0853db2f2c6c80e84f27ff953ae/native/core/src/workload/study.rs",
+    "https://github.com/BaryonOS/Autoference/pull/85",
+    "https://github.com/BaryonOS/Autoference/pull/91"
+  ]
+}
