@@ -29,7 +29,7 @@ Wave numbers are the longest prerequisite chain, not dates, effort or an obligat
 
 ## Specialist work packages
 
-Each task is a bounded delivery assignment. A gate earns its full points only after every task and its required evidence are independently accepted by the central integration owner. One owner per task; do not duplicate open PRs.
+Each task is a bounded delivery assignment. A gate earns its full points only after every task and its required evidence are accepted through the separate evidence-based reconciliation procedure. One owner per task; do not duplicate open PRs.
 
 ## F — Foundation, contracts and integration (6 points)
 
