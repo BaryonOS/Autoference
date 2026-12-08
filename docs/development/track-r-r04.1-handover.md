@@ -7,3 +7,7 @@ Branch track-r/r04-1-local-task-controller. Pure controller module native/core/s
 Next: verify exact-head CI/review for R04.1, #114 and #120 queue/merge evidence, append final assessments. R03.1 must be merged and acceptance clauses checked before full R04.1; actual backend wiring/admission and guard proof remain separate. R02.2 remains partial until H03.1 and actual owned enforcement; H03.2/R02.3/R04.2 remain gated. Local Rust/gh unavailable; use exact current-head hosted evidence and protected queue, no bypass or direct merge. No background watcher or claimed unattended work.
 
 Source implementation commit: f403608e5dc2925a03dd7804b8553a050f3eff04; append-only source assessment: docs/progress/assessments/2026-12-08-R04.1-local-controller-source.json. Exact-head tests and queue admission not yet verified.
+
+## Graphify review correction
+
+Exact head 2462d0bb9602627e397a892748de884d6b60d033 had a genuine P2 finding: numerical job IDs were instance-local and foreign IDs could affect another controller's matching job. Allocate IDs monotonically from one short process-local mutex across all instances; fail closed on overflow/poison; never persist IDs across native process restart. Retain the Arc-bound backend ticket. New regression exercises foreign cancel, pause, resume, parked job and controller drop/recreation. Fresh exact-head CI/review required before resolving the thread and admission. No production execution or score change.

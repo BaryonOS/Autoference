@@ -7,6 +7,9 @@ use std::sync::{Arc, Mutex, MutexGuard};
 
 const MAX_PROGRESS_UNITS: u32 = 1_000_000;
 
+// Unique only within this native process; never persist as recovery identity.
+static LAST_JOB_ID: Mutex<u64> = Mutex::new(0);
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct JobId(u64);
 
@@ -117,7 +120,6 @@ struct Active {
 
 #[derive(Default)]
 struct State {
-    next_id: u64,
     active: Option<Active>,
     paused: Option<JobSnapshot>,
     last_terminal: Option<JobSnapshot>,
@@ -128,10 +130,16 @@ impl State {
         if planned_units == 0 || planned_units > MAX_PROGRESS_UNITS {
             return Err(ControllerError::InvalidProgress);
         }
-        let next = self.next_id.checked_add(1).ok_or(ControllerError::IdExhausted)?;
+        // One monotonically increasing process-local sequence across all
+        // controller instances. No reuse after a controller is dropped.
+        // Lock order is per-controller State, then this short ID allocator.
+        let id = {
+            let mut last = LAST_JOB_ID.lock().map_err(|_| ControllerError::Poisoned)?;
+            let next = last.checked_add(1).ok_or(ControllerError::IdExhausted)?;
+            *last = next;
+            JobId(next)
+        };
         let identity = Arc::new(());
-        let id = JobId(next);
-        self.next_id = next;
         self.active = Some(Active {
             snapshot: JobSnapshot {
                 id, kind, phase: JobPhase::AwaitingAdmission, completed_units: 0, planned_units,
@@ -396,7 +404,7 @@ mod tests {
         let second = TaskController::default();
         let a = start(&first, JobKind::LocalInference);
         let b = start(&second, JobKind::LocalInference);
-        assert_eq!(a.id(), b.id());
+        assert_ne!(a.id(), b.id());
         assert_eq!(first.report(&b, BackendEvent::Fault), Err(ControllerError::StaleJob));
         assert_eq!(first.pause(a.id()), Err(ControllerError::UnsupportedPause));
         first.report(&a, BackendEvent::Progress(4)).unwrap();
@@ -405,6 +413,35 @@ mod tests {
         }
         assert_eq!(first.snapshot().unwrap().active.unwrap().completed_units, 4);
         assert_eq!(first.report(&a, BackendEvent::CleanupObserved { confirmed: true }), Err(ControllerError::InvalidTransition));
+    }
+
+    #[test]
+    fn foreign_controller_ids_cannot_cancel_pause_or_resume_unrelated_jobs() {
+        let first = TaskController::default();
+        let second = TaskController::default();
+        let a = start(&first, JobKind::GeneratedExperiment);
+        let b = start(&second, JobKind::GeneratedExperiment);
+        assert_ne!(a.id(), b.id());
+        assert_eq!(first.cancel(b.id()), Err(ControllerError::StaleJob));
+        assert_eq!(first.pause(b.id()), Err(ControllerError::StaleJob));
+        assert_eq!(first.snapshot().unwrap().active.unwrap().phase, JobPhase::Running);
+        assert_eq!(second.cancel(a.id()), Err(ControllerError::StaleJob));
+
+        first.pause(a.id()).unwrap();
+        second.pause(b.id()).unwrap();
+        first.report(&a, BackendEvent::CleanupObserved { confirmed: true }).unwrap();
+        second.report(&b, BackendEvent::CleanupObserved { confirmed: true }).unwrap();
+        assert_eq!(first.cancel(b.id()), Err(ControllerError::StaleJob));
+        assert_eq!(first.pause(b.id()), Err(ControllerError::PausedJobExists));
+        assert!(matches!(first.resume(b.id()), Err(ControllerError::StaleJob)));
+        assert_eq!(first.snapshot().unwrap().paused.unwrap().id, a.id());
+        let resumed = first.resume(a.id()).unwrap();
+        assert_ne!(resumed.id(), a.id());
+        assert_ne!(resumed.id(), b.id());
+        drop(second);
+        let third = TaskController::default();
+        let new = third.reserve(JobKind::LocalInference, 1).unwrap();
+        assert_ne!(new.id(), b.id());
     }
 
     #[test]
