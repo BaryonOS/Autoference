@@ -65,18 +65,29 @@ test("local workerd bindings: real Worker HTTP, D1 batch, Queue consumption, R2 
   assert.equal(first.trained,true);assert.equal(first.published,true);
   const id=first.status.active.manifest;assert.ok(id);
   const bundle=(await http("snapshots",{manifest:id})).json;
-  let rec=null;
+  let rec=null,requested=null;
   for(const row of fixtures([10,11])){
-    const r=await http("recommendations",{descriptor:descriptor(row)});assert.equal(r.status,200);
-    if(r.json.recommendation){rec=r.json.recommendation;break;}
+    const request=descriptor(row), local=[...request.x];
+    const r=await http("recommendations",{descriptor:request});assert.equal(r.status,200);
+    if(r.json.recommendation){rec=r.json.recommendation;requested=local;break;}
   }
+  assert.ok(requested);
   assert.ok(rec);const verifier=await verifierFromSpki(spki);
   const client=new FixtureClient();await client.retain(rec,bundle,verifier);
   const same=await archive.get("manifests/"+id);assert.equal(await sha(await same.text()),id);
   await assert.rejects(putImmutable(archive,"manifests/"+id,"different"));
   assert.equal((await advance({ledger,orchestrator,queue,clock})).trained,false);
-  // Optional CI-only non-production wire fixture for the Rust parser.
-  if(process.env.AUTOFERENCE_FIXTURE_WIRE)writeFileSync(process.env.AUTOFERENCE_FIXTURE_WIRE,JSON.stringify(rec),{flag:"wx",mode:0o600});
+  // CI-only public fixtures. The pin and original local query originate in
+  // the test harness, independently of the untrusted Worker response.
+  // No credential, private key, real research data or network transport.
+  const wire=process.env.AUTOFERENCE_FIXTURE_WIRE;
+  if(wire){
+    const options={flag:"wx",mode:0o600};
+    writeFileSync(wire,JSON.stringify(rec),options);
+    writeFileSync(wire+".bundle.json",JSON.stringify(bundle),options);
+    writeFileSync(wire+".spki",spki,options);
+    writeFileSync(wire+".request.json",JSON.stringify(requested),options);
+  }
   await mf.setOptions(convert({...options,bindings:{...options.bindings,STAGING_MODE:"disabled"}}));
   assert.equal((await http("capabilities")).status,503);
 });
