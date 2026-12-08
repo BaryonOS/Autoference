@@ -10,8 +10,10 @@ import research_fidelity as fidelity
 from hardware import G, M, topology, snapshot, preflight, reserve, active_processes, safety, platform_inventory
 from gguf import discover, model_info, memory_estimate, unchanged
 from catalog import register, space, baseline, norm, key, estimate_candidate, metrics, score, pareto, Search, numeric_bounds, numeric_contains, refine_numeric, draw_value, annotate_catalog
-from adapter import probe, detect_device, require_flags, build_command, free_port, GuardClient, Server, log_evidence, guard_measurement_valid, qwen4exp_allocation_evidence, runtime_evidence_logging, verify_evidence_verbosity
+from adapter import probe, discover_device, require_flags, build_command, free_port, GuardClient, Server, log_evidence, guard_measurement_valid, qwen4exp_allocation_evidence, runtime_evidence_logging, verify_evidence_verbosity
 from database import Database
+from catalog import has,vram_budget
+from research_campaign import gpu_execution_identity
 from guard import atomic
 from legacy import import_hypotheses,hypothesis
 ROOT=pathlib.Path(__file__).resolve().parent; P=pathlib.Path; VERSION='0.1.9'; TZ=ZoneInfo('Europe/Amsterdam')
@@ -840,17 +842,99 @@ def reviewed_unsafe_keys(rows,signature,searchspace,base,topo,output,manifest,re
             if c is not None: unsafe.add(key(c))
     return unsafe
 
+
+def gpu_admission(mapped,s):
+    """A discovered mapping is not authority to execute GPU work."""
+    ident=gpu_execution_identity(mapped)
+    if ident is None: return None,'No proven dedicated GPU mapping for this session'
+    matches=[g for g in s.get('gpus',[]) if g.get('pci')==ident['pci']]
+    if len(matches)!=1: return None,'GPU PCI device missing or ambiguous in live inventory'
+    live=matches[0]
+    if any(live.get(k)!=ident[k] for k in ('pci','vendor','device','driver','vram_total')):
+        return None,'GPU hardware identity changed'
+    if not isinstance(live.get('connectors'),list):
+        return None,'GPU display connector state unavailable'
+    if live['connectors']: return None,'GPU has an active display connector'
+    for k in ('vram_total','vram_used','gtt_total','gtt_used'):
+        if type(live.get(k)) is not int or live[k]<0:
+            return None,'Missing or invalid GPU memory telemetry: '+k
+    if live['vram_used']>live['vram_total'] or live['gtt_used']>live['gtt_total']:
+        return None,'Inconsistent GPU memory telemetry'
+    reason=safety(s,gpu_pci=ident['pci'],pre=True)
+    if reason: return None,reason
+    merged=dict(mapped,**live)
+    if vram_budget(merged)<=0: return None,'GPU allocation budget exhausted; VRAM reserve retained'
+    return merged,None
+
+def device_probe_args(helptext):
+    return ['--verbose','--list-devices'] if has(helptext,'--verbose') else '--list-devices'
+
+def record_gpu_admission(manifest,run,discovered,admitted,reason,stage):
+    state={'schema':'gpu-admission-v1','admitted':admitted is not None,
+           'device':gpu_execution_identity(discovered),'reason':reason or 'admitted',
+           'stage':stage,'timestamp':time.time()}
+    previous=manifest.get('gpu_admission_current')
+    manifest['gpu_admission_current']=state
+    if previous is None or any(previous.get(k)!=state[k] for k in ('admitted','device','reason')):
+        with open(run/'capability-transitions.jsonl','a',encoding='utf-8') as f:
+            f.write(json.dumps(state,sort_keys=True)+'\n'); f.flush(); os.fsync(f.fileno())
+        atomic(run/'manifest.json',manifest)
+    return state
+
 class Runner:
     def __init__(self,a,run,db,rid,sig,manifest,binary,helptext,model,topo,gpu,est,end,wall):
         self.a=a; self.run=run; self.db=db; self.rid=rid; self.sig=sig; self.manifest=manifest; self.binary=binary; self.help=helptext; self.model=model; self.topo=topo; self.gpu=gpu; self.est=est; self.end=end; self.wall=wall; self.stop_all=False
         self.resume_observations=[]
+        self.discovered_gpu=manifest.get('discovered_gpu',gpu)
+        self.last_gpu_probe=float('-inf')
+    def refresh_gpu(self,force=False):
+        """At an experiment boundary, re-admit only the originally proven mapping."""
+        if self.discovered_gpu is None: return False
+        previous=self.gpu
+        s=snapshot(); candidate,reason=gpu_admission(self.discovered_gpu,s)
+        if candidate is None:
+            self.gpu=None
+        elif previous is not None and not force:
+            self.gpu=candidate
+        elif sched.remaining(self.end,self.wall,CLEANUP)<45:
+            self.gpu=None; reason='Insufficient authorized budget for full GPU capability recheck'
+        elif not force and time.monotonic()-self.last_gpu_probe<60:
+            self.gpu=None; reason='GPU recheck rate limited pending complete capability verification'
+        else:
+            self.last_gpu_probe=time.monotonic()
+            self.gpu=None
+            deadline=min(self.end-CLEANUP-2,time.monotonic()+35)
+            def allowance(maximum):
+                left=min(deadline-time.monotonic(),self.wall-CLEANUP-time.time())
+                if left<2: raise RuntimeError('GPU capability recheck deadline')
+                return min(maximum,left)
+            try:
+                unchanged(self.model)
+                if active_processes(): raise RuntimeError('Other inference/download process active')
+                if filehash(self.binary,deadline)!=self.manifest.get('server_sha256'):
+                    raise RuntimeError('Runtime binary identity changed')
+                if probe(self.binary,'--help',timeout=allowance(10))!=self.help:
+                    raise RuntimeError('Runtime capability declarations changed')
+                if probe(self.binary,'--version',timeout=allowance(8))!=self.manifest.get('server_version'):
+                    raise RuntimeError('Runtime version changed')
+                text=probe(self.binary,device_probe_args(self.help),timeout=allowance(10))
+                mapped,diagnostic=discover_device(text,snapshot())
+                self.manifest['gpu_last_refresh_discovery']=diagnostic
+                if gpu_execution_identity(mapped)!=gpu_execution_identity(self.discovered_gpu):
+                    raise RuntimeError('Runtime GPU mapping identity changed: '+diagnostic['reason'])
+                candidate,reason=gpu_admission(mapped,snapshot())
+                if candidate is None: raise RuntimeError(reason)
+                if active_processes(): raise RuntimeError('Other inference/download process active')
+                self.gpu=candidate; reason=None
+            except (RuntimeError,ValueError,OSError) as exc:
+                reason='GPU capability recheck rejected: '+str(exc)
+        record_gpu_admission(self.manifest,self.run,self.discovered_gpu,self.gpu,reason,'experiment_boundary')
+        return (previous is None)!=(self.gpu is None)
     def cap(self,s): return max(0,int(s['mem_available']-reserve(s)-self.a.extra_reserve_gib*G))
     def valid(self,c,s=None):
-        s=s or snapshot(); live=next((g for g in s['gpus'] if self.gpu and g['pci']==self.gpu['pci']),None)
-        gpu=None
-        if live and all(live.get(k)==self.gpu.get(k) for k in ('pci','vendor','device','driver','vram_total')):
-            gpu=dict(self.gpu,**live)
-            if live.get('connectors'): gpu=None
+        s=s or snapshot()
+        gpu,reason=gpu_admission(self.gpu,s)
+        if c['gpu_layers'] and gpu is None: return None,reason
         return estimate_candidate(c,self.model,self.est,self.a.context,self.cap(s),gpu)
     def execute(self,c,phase,category,seconds,ref_metrics=None,strategy=None,display_reason=None,validation_schedule=None,fidelity_plan=None):
         # Budget includes service launch, requests and termination; independent watchdog has its own absolute limit.
@@ -866,10 +950,19 @@ class Runner:
             stage_name=name; stage_start=now
         if ui.enabled(): ui.emit('experiment',id=id,phase=phase,category=category,strategy=strategy or category,reason=display_reason or ui.reason_for(category,strategy),config=dict(c),seconds=seconds)
         try:
-            unchanged(self.model); pci=self.gpu['pci'] if c['gpu_layers'] else None
+            unchanged(self.model)
+            if c['gpu_layers']:
+                live,why=gpu_admission(self.gpu,snapshot())
+                if live is None:
+                    self.gpu=None
+                    record_gpu_admission(self.manifest,self.run,self.discovered_gpu,None,why,'launch')
+                    status='skipped'; raise RuntimeError(why)
+            pci=self.gpu['pci'] if c['gpu_layers'] else None
             s=preflight(self.run,self.topo,pci); cap=self.cap(s); alloc,r=self.valid(c,s)
             if r: status='skipped'; raise RuntimeError(r)
             d['allocation_estimate']=alloc; d['host_memory_limit']=cap; d['preflight']=s
+            if pci:
+                d['gpu_execution_identity']=gpu_execution_identity(self.gpu)
             ui.emit('telemetry',sample=s)
             port=free_port(); secret=secrets.token_hex(18); command=build_command(self.binary,self.help,self.model,c,self.a.context,self.gpu,port,secret,self.manifest.get('server_version','')); cpus=self.topo['affinity'][c['affinity']]
             d['command']=command; d['replay_command']='taskset -c '+','.join(map(str,cpus))+' '+shlex.join(command)
@@ -1069,22 +1162,39 @@ def main():
         manifest['runtime_evidence_logging']=runtime_evidence_logging(helptext,model,version)
         if est['train_context'] and a.context>est['train_context']: manifest['context_warning']='Aangevraagd contextvenster groter dan GGUF-trainingscontext; geen automatische RoPE-aanpassing of extrapolatiekwaliteitsclaim.'
         ui.phase('capabilities',detail='Mapping supported options and GPU capabilities')
-        gpu=None
-        if not a.cpu_only and not active and safety(snap,pre=True) is None:
-            if __import__('catalog').has(helptext,'--list-devices'):
-                try:
-                    device_args=['--verbose','--list-devices'] if __import__('catalog').has(helptext,'--verbose') else '--list-devices'
-                    devices=probe(binary,device_args,timeout=min(12,max(2,inspection_end-time.monotonic()))); (run/'llama-server-devices.txt').write_text(devices); gpu=detect_device(devices,snapshot())
-                    if gpu and safety(snapshot(),gpu_pci=gpu['pci'],pre=True): gpu=None
-                except Exception as e: manifest['gpu_probe_warning']=str(e)
-        manifest['safe_gpu']=gpu; cap=max(0,int(snap['mem_available']-reserve(snap)-a.extra_reserve_gib*G)); manifest['host_cap_initial']=cap
-        try: searchspace=space(helptext,topo,model,est,cap,gpu,a.context)
+        gpu=None; discovered_gpu=None
+        discovery={'schema':'gpu-discovery-v1','reason':'not probed'}
+        admission_reason=None
+        if a.cpu_only: admission_reason='CPU-only explicitly requested'
+        elif active: admission_reason='Other inference/download process active'
+        elif safety(snap,pre=True): admission_reason=safety(snap,pre=True)
+        elif not has(helptext,'--list-devices'): admission_reason='Runtime does not declare --list-devices'
+        else:
+            try:
+                devices=probe(binary,device_probe_args(helptext),timeout=min(12,max(2,inspection_end-time.monotonic())))
+                (run/'llama-server-devices.txt').write_text(devices)
+                discovered_gpu,discovery=discover_device(devices,snapshot())
+                if gpu_execution_identity(discovered_gpu) is None:
+                    admission_reason=discovery['reason'] if discovered_gpu is None else 'Incomplete stable GPU identity'
+                    discovered_gpu=None
+                else:
+                    gpu,admission_reason=gpu_admission(discovered_gpu,snapshot())
+            except (RuntimeError,ValueError,OSError) as e:
+                admission_reason='GPU capability probe failed: '+str(e); manifest['gpu_probe_warning']=str(e)
+                discovered_gpu=None
+        if discovered_gpu is None and discovery['reason']=='not probed': discovery['reason']=admission_reason
+        manifest['discovered_gpu']=discovered_gpu
+        manifest['gpu_discovery']=discovery
+        manifest['safe_gpu']=gpu
+        manifest['gpu_admission_initial']=record_gpu_admission(manifest,run,discovered_gpu,gpu,admission_reason,'initial')
+        cap=max(0,int(snap['mem_available']-reserve(snap)-a.extra_reserve_gib*G)); manifest['host_cap_initial']=cap
+        try: searchspace=space(helptext,topo,model,est,cap,discovered_gpu,a.context)
         except RuntimeError as exc:
             registry=annotate_catalog(helptext,{},model,est,gpu)
             atomic(run/'catalog.json',registry)
             manifest['parameter_exclusions']=[{'name':x['name'],'reason':x.get('exclusion_reason','')+'; entire search blocked: '+str(exc)} for x in registry if x.get('detected')]
             raise
-        registry=annotate_catalog(helptext,searchspace,model,est,gpu)
+        registry=annotate_catalog(helptext,searchspace,model,est,discovered_gpu)
         atomic(run/'catalog.json',registry)
         manifest['parameter_exclusions']=[{'name':x['name'],'reason':x.get('exclusion_reason','Outside approved domain'),
             'excluded_values':x.get('excluded_values',[])} for x in registry
@@ -1137,7 +1247,7 @@ def main():
         manifest['isolation_probe']=iso_status
         if iso_status.get('supervisor_valid') is not True or iso_status.get('state')!='exited' or iso_status.get('returncode')!=0 or not iso_status.get('cleanup_confirmed') or 'ISOLATION_OK' not in P(iso.cfg['log_file']).read_text(errors='replace'): raise RuntimeError('Cgroup-isolatieprobe niet geslaagd; geen model geladen. Zie isolation-probe/server.log.')
         ui.phase('isolation','complete','Isolation probe passed existing checks')
-        signature_payload={**({'presentation_mode':manifest['presentation']['mode'],'presentation_revision':1} if dash else {}),'model':model['sha256'],'binary':manifest['server_sha256'],'protocol':PROTOCOL+'-'+a.kv_cache,'scheduling_policy':sched.POLICY,'evidence_logging':manifest['runtime_evidence_logging'],'context':a.context,'cpus':topo['affinity'],'cpu':topo['cpuinfo'],'gpu':[(g['pci'],g['vendor'],g['device'],g['driver'],g['vram_total']) for g in snap['gpus']],'gpu_device':gpu['engine_device'] if gpu else None,'kernel':os.uname().release,'space':searchspace,'numeric_bounds':numeric_bounds(searchspace),'references':[(p['id'],p['config']) for p in profiles],'extra_reserve':a.extra_reserve_gib}
+        signature_payload={**({'presentation_mode':manifest['presentation']['mode'],'presentation_revision':1} if dash else {}),'model':model['sha256'],'binary':manifest['server_sha256'],'protocol':PROTOCOL+'-'+a.kv_cache,'scheduling_policy':sched.POLICY,'evidence_logging':manifest['runtime_evidence_logging'],'context':a.context,'cpus':topo['affinity'],'cpu':topo['cpuinfo'],'gpu':[(g['pci'],g['vendor'],g['device'],g['driver'],g['vram_total']) for g in snap['gpus']],'gpu_device':discovered_gpu['engine_device'] if discovered_gpu else None,'kernel':os.uname().release,'space':searchspace,'numeric_bounds':numeric_bounds(searchspace),'references':[(p['id'],p['config']) for p in profiles],'extra_reserve':a.extra_reserve_gib}
         signature=research.signature(signature_payload); manifest['signature']=signature
         # The v0.1.7 scheduler did not put its policy into the identity. Its
         # screening workload is unchanged; explicitly resumed exact identities
@@ -1262,6 +1372,7 @@ def main():
                   'authorized_budget_seconds':manifest['effective_budget_seconds'],
                   'resume_source_runs':[p['run_id'] for p in provenance],'last_experiment_id':current[-1]['id'] if current else None,
                   'remaining_seconds':sched.remaining(end,wall,CLEANUP),'research_progress':stats,'coverage':coverage,
+                  'gpu_admission':manifest.get('gpu_admission_current'),
                   'optimizer':search.model.metadata(),'next_policy_slots':list(reversed(search.policy)),
                   'scope':'reconstruct from durable compatible observations; not an exact RNG continuation'}
             seq=db.checkpoint(rid,signature,data)
@@ -1278,6 +1389,12 @@ def main():
         while not replay and not runner.stop_all and not INTERRUPTED:
             if a.mode=='quick' and progress.physical_executions>=4:
                 exploration_end='quick_functional_scope_completed'; break
+            # Refresh only between owned trials; never reset evidence or vetoes.
+            if runner.refresh_gpu():
+                budget_blocked.clear()
+                progress.progress('capability_refresh',True)
+                if runner.gpu is not None: note('Previously discovered GPU re-admitted after full capability verification.')
+                checkpoint('gpu_admission_transition')
             if progress.exhausted():
                 exploration_end=progress.stopping_reason(); break
             valid_rows=measured_for_scheduling(previous+current)
@@ -1292,7 +1409,8 @@ def main():
                 return (row['phase'] in ('screen','verify','final') and ck not in reference_keys
                         and ck not in unsafe_keys and ck not in qualified_keys
                         and (not prior or (len(prior)<2 and sched.retryable(prior[-1])))
-                        and campaigns.valid_screen_observation(row))
+                        and campaigns.valid_screen_observation(row)
+                        and (not research.learning_config(row)['gpu_layers'] or runner.gpu is not None))
             # Performance-compatible historical rows may have incompatible
             # duration evidence. Select by verified throughput, estimate cost
             # only from the separate timing-compatible view.
@@ -1404,7 +1522,10 @@ def main():
         if not runner.stop_all and not INTERRUPTED:
             ui.phase('final',detail='Selecting independent final-verification candidates')
             # Current-session plus identical historical observations, but new final tests required.
-            sortedhist=sorted([x for x in history if x['key'] not in reference_keys and x['key'] not in unsafe_keys],key=lambda x:score(x['metrics'],ref),reverse=True)
+            runner.refresh_gpu()
+            sortedhist=sorted([x for x in history if x['key'] not in reference_keys and x['key'] not in unsafe_keys
+                               and (not x['config']['gpu_layers'] or runner.gpu is not None)],
+                              key=lambda x:score(x['metrics'],ref),reverse=True)
             candidates2=[]; observed=set()
             for fn in (lambda x:score(x['metrics'],ref),lambda x:x['metrics']['gen'],lambda x:x['metrics']['prefill']):
                 if sortedhist:

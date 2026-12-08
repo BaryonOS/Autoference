@@ -14,8 +14,19 @@ def probe(binary,arg,timeout=12):
     if p.returncode: raise RuntimeError(f'{arg} exit {p.returncode}: {out[-2000:].decode(errors="replace")}')
     return out.decode(errors='replace')
 
-def detect_device(listtext,snap):
-    cards=[g for g in snap['gpus'] if g['vendor']=='0x1002' and g['driver']=='amdgpu' and not g['connectors'] and g['vram_total'] and g['vram_total']>=4*1024**3 and g['vram_used'] is not None and g['gtt_used'] is not None and g['gtt_total'] is not None]
+def discover_device(listtext,snap):
+    """Discover an unambiguous runtime mapping without granting admission."""
+    cards=[]; rejected=[]
+    for g in snap['gpus']:
+        why=[]
+        if g.get('vendor')!='0x1002' or g.get('driver')!='amdgpu': why.append('unreviewed vendor/driver')
+        if type(g.get('vram_total')) is not int or g['vram_total']<4*1024**3:
+            why.append('missing or insufficient dedicated VRAM capacity')
+        if not g.get('pci'): why.append('missing PCI identity')
+        if why: rejected.append({'pci':g.get('pci'),'reasons':why})
+        else: cards.append(g)
+    diagnostics={'schema':'gpu-discovery-v1','inventory_rejections':rejected,
+                 'candidate_pci':[g['pci'] for g in cards]}
     # Match exact Vulkan device identifier with reported total memory and AMD/Radeon name.
     candidates=[]
     for line in listtext.splitlines():
@@ -27,7 +38,10 @@ def detect_device(listtext,snap):
         match=[g for g in cards if abs(val-g['vram_total'])<g['vram_total']*.12]
         if len(match)==1: candidates.append(dict(match[0],engine_device=m[1],engine_description=m[2]))
     # Never infer device identity from index or a single unlabelled GPU.
-    if len(candidates)!=1: return None
+    diagnostics['matching_runtime_devices']=[{'pci':g['pci'],'engine_device':g['engine_device']} for g in candidates]
+    if len(candidates)!=1:
+        diagnostics['reason']='no unique reviewed Vulkan/PCI mapping' if not candidates else 'ambiguous reviewed Vulkan/PCI mapping'
+        return None,diagnostics
     result=candidates[0]
     idx=result['engine_device'].removeprefix('Vulkan')
     # The reviewed backend emits this line for physical-device enumeration.
@@ -35,6 +49,15 @@ def detect_device(listtext,snap):
     matches=re.findall(r'ggml_vulkan:\s*'+re.escape(idx)+r'\s*=\s*(.*?)\s*\|\s*uma:\s*([01])\s*\|',listtext,re.I)
     result['device_local_verified']=len(matches)==1 and matches[0][1]=='0' and matches[0][0].split(' (')[0].strip().lower() in result['engine_description'].lower()
     result['device_local_evidence']=matches[0][0]+' | uma: '+matches[0][1] if result['device_local_verified'] else 'No matching non-UMA enumeration evidence; retain full host duplication'
+    diagnostics['reason']='mapped'
+    return result,diagnostics
+
+def detect_device(listtext,snap):
+    """Legacy helper: retain the existing resource-telemetry restrictions."""
+    result,_=discover_device(listtext,snap)
+    if (result is None or result.get('connectors') or
+            any(result.get(k) is None for k in ('vram_used','gtt_used','gtt_total'))):
+        return None
     return result
 
 def require_flags(helptext):
