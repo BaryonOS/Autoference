@@ -1,6 +1,6 @@
 # Essential application — persistent development handover
 
-Checkpoint: 2026-12-08. Last verified main: `3cded962fdc596395b4a3589d4a29cc17d03a935` (PR #34 squash merge). Reconcile against current main, branch refs, open PRs, CI and this ledger before starting any slice. This document records observed evidence, not a completion claim.
+Checkpoint: 2026-12-08. Last verified main: `5c82d2f836b2bcfe301b1330f2bccb798224f3b0` (PR #36 handover squash merge; includes PR #34). Reconcile against current main, branch refs, open PRs, CI and this ledger before starting any slice. This document records observed evidence, not a completion claim.
 
 ## Objective and binding decisions
 
@@ -32,7 +32,7 @@ Latest packaging log measurements (not the older b0436ef checkpoint):
 
 ## Work in progress and ownership
 
-At the checkpoint there were no open application implementation PRs after #34. Open #26–29 are independent Dependabot updates, not application slices. Handover branch: `essential/persistent-development-handover`, based on the verified main above; its own current PR and head are determined from GitHub rather than embedding a self-referential commit hash. Do not start duplicate work on an active Essential branch. Reconcile this section after each slice and before context exhaustion.
+[#36](https://github.com/BaryonOS/Autoference/pull/36) is merged at `5c82d2f836b2bcfe301b1330f2bccb798224f3b0`; all seven required CI contexts plus aggregate CodeQL succeeded, CodeRabbit was skipped, no unresolved review threads. [#37](https://github.com/BaryonOS/Autoference/pull/37) is open draft on `essential/c1-model-advisor-policy`. Initial head `c2bf1ee128104faca7a47cfdc60685ec1e5e7422` implemented the [C1 pure Rust advisor policy](../architecture/essential-model-advisor.md) with six fixture tests; at readback macOS native, Python verification and CodeQL were successful, Linux and Windows native were running. Its updated head integrates #36 without rewriting history and requires fresh CI. Read current PR head from GitHub (do not embed a commit's own hash in itself). No runtime/UI integration or actual model advice verified. #26–29 and #35 are independent Dependabot updates. Do not start duplicate work; reconcile this ledger after each slice.
 
 ## Remaining implementation, in dependency order
 
@@ -44,7 +44,7 @@ At the checkpoint there were no open application implementation PRs after #34. O
 6. **Collective application client:** versioned compatible lookup, verified snapshots, complementary suggestions, contribution preparation/validation, participation/withdrawal, bounded pending data and offline recovery. Closed synthetic staging only until reviewed approval; no production transmission or enforcement.
 7. **Platform completion:** explicit architecture evidence for Linux and Windows x86-64/ARM64, macOS Intel/Apple Silicon, Android/iOS/iPadOS, ChromeOS supported environments and future native BaryonOS. Verify native lifecycle, permissions, thermal/memory/storage and installation separately. No store publication or developer memberships without authorization.
 
-**Exact next action:** inspect `native/models/src/lib.rs`, `native/core/src/requirements.rs`, `native/core/src/hardware.rs`, `native/storage/src/lib.rs`, and the Tauri IPC/presentation. Add a dependency-minimal, pure Rust advisor eligibility/ranking contract with explicit evidence provenance and uncertainty, tests for absent/contradictory evidence, and no authority to admit, execute or install. Then connect verified metadata acquisition, native recommendations and the UI in tested reviewable slices. The existing `ModelHint` records are not sufficient to assert model suitability; preserve that limitation rather than assigning unsupported scores.
+**Exact next action:** reconcile and complete protected verification of #37 on the updated head, then integrate only if the required tests and review gates pass. Independently extend `native/models/src/lib.rs` and bounded native model metadata acquisition using documented provider fields, model/revision identity and safe local GGUF inspection; distinguish provider-reported characteristics from independently verified model evidence. Add bounded public catalogue transport with reviewed TLS and reproducible dependency locks, then connect candidate evidence, native recommendations and the Tauri UI in tested slices. Existing `ModelHint` records are not sufficient to assert suitability. Do not assign unsupported scores.
 
 ## Verification and release gates
 
