@@ -129,6 +129,29 @@ pub struct CompletionAccounting {
     pub native_generation_ms: f64,
 }
 
+// Deserialize only JSON objects, never a positional representation of a
+// struct. The map deserializer preserves duplicate-field detection for the
+// recognized schema, including nested accounting fields.
+struct Object<T>(T);
+
+impl<'de, T: Deserialize<'de>> Deserialize<'de> for Object<T> {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        struct ObjectVisitor<T>(std::marker::PhantomData<T>);
+        impl<'de, T: Deserialize<'de>> serde::de::Visitor<'de> for ObjectVisitor<T> {
+            type Value = Object<T>;
+
+            fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                formatter.write_str("a JSON object")
+            }
+
+            fn visit_map<A: serde::de::MapAccess<'de>>(self, map: A) -> Result<Self::Value, A::Error> {
+                T::deserialize(serde::de::value::MapAccessDeserializer::new(map)).map(Object)
+            }
+        }
+        deserializer.deserialize_map(ObjectVisitor(std::marker::PhantomData))
+    }
+}
+
 #[derive(Deserialize)]
 struct WireEvent {
     stop: bool,
@@ -139,11 +162,11 @@ struct WireEvent {
     #[serde(default)]
     truncated: Option<bool>,
     #[serde(default)]
-    timings: Option<WireTimings>,
+    timings: Option<Object<WireTimings>>,
     #[serde(default)]
     tokens_predicted: Option<u32>,
     #[serde(default)]
-    usage: Option<WireUsage>,
+    usage: Option<Object<WireUsage>>,
     #[serde(default)]
     error: Option<serde::de::IgnoredAny>,
 }
@@ -213,7 +236,13 @@ impl CompletionStream {
     /// Passing an empty slice checks cancellation/deadline without reading.
     /// The trusted transport must separately bound blocking I/O.
     pub fn advance(&mut self, input: &[u8], cancel: &AtomicBool) -> Result<Advance, StreamError> {
-        self.advance_at(input, Instant::now(), cancel)
+        let step = self.advance_at(input, Instant::now(), cancel)?;
+        // Parsing itself may have consumed the remainder of the budget.
+        if let Err(error) = self.check(Instant::now(), cancel) {
+            self.fail();
+            return Err(error);
+        }
+        Ok(step)
     }
 
     fn check(&self, now: Instant, cancel: &AtomicBool) -> Result<(), StreamError> {
@@ -306,7 +335,8 @@ impl CompletionStream {
         }
         // Typed serde decoding rejects duplicate recognized fields, wrong
         // scalar types and invalid JSON; unknown upstream fields are ignored.
-        let wire: WireEvent = serde_json::from_slice(raw).map_err(|_| StreamError::InvalidEvent)?;
+        let Object(wire): Object<WireEvent> = serde_json::from_slice(raw)
+            .map_err(|_| StreamError::InvalidEvent)?;
         if wire.error.is_some() {
             return Err(StreamError::RuntimeReportedError);
         }
@@ -329,7 +359,7 @@ impl CompletionStream {
 
         // Match the existing cold, non-speculative v6 accounting: do not
         // double-count the final object's summary text or token list.
-        let timings = wire.timings.ok_or(StreamError::UnexpectedTerminal)?;
+        let Object(timings) = wire.timings.ok_or(StreamError::UnexpectedTerminal)?;
         if wire.truncated != Some(false)
             || timings.prompt_n != self.expected_prompt
             || timings.cache_n != 0
@@ -338,7 +368,7 @@ impl CompletionStream {
             || timings.draft_n != 0
             || timings.draft_n_accepted != 0
             || wire.tokens_predicted.is_some_and(|n| n != self.expected_output)
-            || wire.usage.is_some_and(|u| {
+            || wire.usage.is_some_and(|Object(u)| {
                 u.prompt_tokens != self.expected_prompt || u.completion_tokens != self.expected_output
             })
         {
@@ -509,6 +539,8 @@ mod tests {
             event(r#"{"stop":false,"tokens":[true]}"#),
             event(r#"{"stop":false,"tokens":[4294967295]}"#),
             event(r#"{"content":"missing stop"}"#),
+            event(r#"[false,"",[]]"#),
+            event(r#"{"stop":true,"timings":[3,1,0,0,0,1.5,2.5],"truncated":false}"#),
             event(r#"{"stop":false,"error":{"message":"untrusted"}}"#),
             "event: custom\n\n".to_owned(),
             "data: {\"stop\":false}\ndata: {}\n\n".to_owned(),
@@ -533,6 +565,7 @@ mod tests {
             valid.replace("\"truncated\":false", "\"truncated\":true"),
             valid.replace("\"prompt_ms\":1.5", "\"prompt_ms\":0"),
             valid.replace("\"completion_tokens\":1", "\"completion_tokens\":2"),
+            valid.replace("{\"prompt_tokens\":3,\"completion_tokens\":1}", "[3,1]"),
             valid.replace("\"prompt_n\":3", "\"prompt_n\":3,\"prompt_n\":3"),
         ] {
             let mut stream = decoder(1, start);
