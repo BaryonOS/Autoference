@@ -11,3 +11,5 @@ Checkpoint: 2026-12-08. Reconciled base main: 84a16e7fc3a5ada14546d15ae71f579dad
 ## Exact next action
 
 Submit and verify the current-head R02.1 fixture PR; address own CI/review/conflict feedback without duplicating central queue monitoring. In parallel start the eligible R01.1 pinned runtime adapter contract; then reconcile merged ADR/dependencies and continue R02.1 supervisor ownership/containment as permitted. Coordinate generic supervisor interface with W and platform owners, and shared contracts with F. Do not enable native inference, arbitrary process execution, third-party OS-wide policy enforcement or physical workloads. Future R02.2 must independently enforce resources and telemetry; no claims from these leaf-process fixtures alone.
+
+Source implementation commit: a3342d21579069f6e52c7a74ac5b101f59466871. Append-only source assessment: docs/progress/assessments/2026-12-08-R02.1-owned-workload-fixture-source.json. No current-head CI evidence yet.
