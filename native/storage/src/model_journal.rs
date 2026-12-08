@@ -110,7 +110,7 @@ fn check_schema(conn: &Connection) -> Result<(), JournalError> {
 fn open_writable(path: &Path, initialize: bool) -> Result<Connection, JournalError> {
     let exists = path_exists(path)?;
     if !exists && !initialize { return Err(JournalError::Unavailable); }
-    let flags = OpenFlags::SQLITE_OPEN_READ_WRITE | if initialize { OpenFlags::SQLITE_OPEN_CREATE } else { OpenFlags::empty() };
+    let flags = OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_NOFOLLOW | if initialize { OpenFlags::SQLITE_OPEN_CREATE } else { OpenFlags::empty() };
     let mut conn = Connection::open_with_flags(path, flags)?;
     configure(&conn, true)?;
     if initialize {
@@ -168,7 +168,7 @@ fn read_entry(conn: &Connection, key: &JournalKey) -> Result<Option<Entry>, Jour
 /// Inspect only one exact key. Missing DB is not initialized by read-back.
 pub fn load(path: &Path, key: &JournalKey) -> Result<Option<Entry>, JournalError> {
     if !path_exists(path)? { return Ok(None); }
-    let conn = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+    let conn = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NOFOLLOW)?;
     configure(&conn, false)?;
     check_schema(&conn)?;
     read_entry(&conn, key)
@@ -288,6 +288,7 @@ mod tests {
                 SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).unwrap().as_nanos(),
                 SEQ.fetch_add(1,Ordering::Relaxed)));
             std::fs::create_dir(&dir).unwrap();
+            let dir=std::fs::canonicalize(dir).unwrap();
             let path=dir.join("journal.sqlite3");
             Self { dir,path }
         }

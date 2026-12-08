@@ -83,9 +83,15 @@ impl PrivateQuarantine {
     pub fn acquire(
         &self, ticket: ArtifactTicket, mode: StagingMode,
     ) -> Result<LockedStage<'_>, OwnershipError> {
+        let create = matches!(&mode, StagingMode::Fresh);
+        self.acquire_impl(ticket, mode, create)
+    }
+
+    fn acquire_impl(
+        &self, ticket: ArtifactTicket, mode: StagingMode, create: bool,
+    ) -> Result<LockedStage<'_>, OwnershipError> {
         let directory = private_directory(&self.directory)?;
         let name = leaf(&ticket);
-        let fresh = matches!(&mode, StagingMode::Fresh);
         let flags = OFlags::RDWR | OFlags::NOFOLLOW | OFlags::CLOEXEC | OFlags::NONBLOCK;
         if let StagingMode::Resume(checkpoint) = &mode {
             if checkpoint.plan_sha256 != ticket.plan_sha256()
@@ -97,6 +103,8 @@ impl PrivateQuarantine {
             {
                 return Err(StageError::ResumeMismatch.into());
             }
+        }
+        if !create {
             // Reject special files before opening; verify the opened inode
             // again after the lock. The private root is the trust boundary.
             let entry = statat(&self.directory, name.as_str(), AtFlags::SYMLINK_NOFOLLOW)
@@ -105,7 +113,7 @@ impl PrivateQuarantine {
                 return Err(OwnershipError::UnsafeArtifact);
             }
         }
-        let fd = if fresh {
+        let fd = if create {
             openat(&self.directory, name.as_str(), flags | OFlags::CREATE | OFlags::EXCL,
                 Mode::from_raw_mode(0o600))
         } else {
@@ -115,7 +123,7 @@ impl PrivateQuarantine {
         flock(&file, FlockOperation::NonBlockingLockExclusive)
             .map_err(|_| OwnershipError::LockUnavailable)?;
         self.validate(&name, &file, ticket.spec().bytes)?;
-        if fresh {
+        if create {
             if file.metadata().map_err(|_| OwnershipError::Io)?.len() != 0 {
                 return Err(OwnershipError::UnsafeArtifact);
             }
@@ -171,23 +179,29 @@ impl LockedStage<'_> {
     /// final digest. The callback must durably commit checkpoints; this method
     /// does not itself open SQLite or mark verified/installed.
     pub fn stage_with_checkpoints<R: Read, P: FnMut(u64,u64), C: FnMut(&ResumeCheckpoint)->bool>(
+        self, source: &mut R, deadline: Instant, cancel: &AtomicBool,
+        progress: P, persist: C,
+    ) -> Result<StagedArtifact, OwnershipError> {
+        self.stage_with_interval(source, deadline, cancel, progress, persist, CHECKPOINT_INTERVAL)
+    }
+
+    fn stage_with_interval<R: Read, P: FnMut(u64,u64), C: FnMut(&ResumeCheckpoint)->bool>(
         mut self, source: &mut R, deadline: Instant, cancel: &AtomicBool,
-        progress: P, mut persist: C,
+        mut progress: P, mut persist: C, interval: u64,
     ) -> Result<StagedArtifact, OwnershipError> {
         self.observe_prefix(deadline, cancel)?;
         let LockedStage { root, name, ticket, file, mode } = self;
         let expected = ticket.spec().bytes;
         let initial = fstat(&file).map_err(|_| OwnershipError::Io)?;
-        let staged = stage_artifact_with_checkpoints(
-            ticket, file, source, mode, deadline, cancel, progress,
-            |checkpoint| {
+        let mut callback = |checkpoint: &ResumeCheckpoint| {
                 let Ok(directory) = private_directory(&root.directory) else { return false; };
                 let Ok(entry) = statat(&root.directory, name.as_str(), AtFlags::SYMLINK_NOFOLLOW) else { return false; };
                 private_artifact(&entry, &directory, expected)
                     && same_inode(&entry, &initial)
                     && persist(checkpoint)
-            },
-        )?;
+        };
+        let staged = stage_internal(ticket, file, source, mode, deadline, cancel,
+            &mut progress, Some(&mut callback), interval)?;
         root.validate(&name, &staged.file, expected)?;
         Ok(staged)
     }
@@ -202,9 +216,9 @@ mod tests {
 
     static SEQ: AtomicU64 = AtomicU64::new(0);
 
-    struct Fixture { parent: PathBuf, root: PathBuf }
+    pub(super) struct Fixture { pub(super) parent: PathBuf, pub(super) root: PathBuf }
     impl Fixture {
-        fn new() -> Self {
+        pub(super) fn new() -> Self {
             let parent = std::env::temp_dir().join(format!("autoference-owned-stage-{}-{}-{}",
                 std::process::id(), SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).unwrap().as_nanos(),
                 SEQ.fetch_add(1, Ordering::Relaxed)));
@@ -221,12 +235,12 @@ mod tests {
         fn drop(&mut self) { let _ = fs::remove_dir_all(&self.parent); }
     }
 
-    fn sha(bytes: &[u8]) -> String {
+    pub(super) fn sha(bytes: &[u8]) -> String {
         let mut hash = Sha256::new();
         hash.update(bytes);
         digest_hex(hash)
     }
-    fn ticket() -> ArtifactTicket {
+    pub(super) fn ticket() -> ArtifactTicket {
         PinnedModelManifest::new("example/fixture".into(), "a".repeat(40),
             vec![ArtifactSpec { filename: "fixture.gguf".into(), bytes: 6, expected_sha256: sha(b"abcdef") }])
             .unwrap().authorize(true, StorageBudget {
@@ -241,7 +255,7 @@ mod tests {
             offset: bytes.len() as u64, prefix_sha256: sha(bytes),
         }
     }
-    fn deadline() -> Instant { Instant::now() + Duration::from_secs(5) }
+    pub(super) fn deadline() -> Instant { Instant::now() + Duration::from_secs(5) }
 
     #[test]
     fn exclusive_lock_precedes_resume_and_remains_with_verified_handle() {
@@ -313,3 +327,5 @@ mod tests {
         assert!(root.acquire(ticket(), StagingMode::Resume(checkpoint(b"abc"))).is_err());
     }
 }
+
+pub mod journaled;
