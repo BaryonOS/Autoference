@@ -72,3 +72,7 @@ label { display: flex; flex-wrap: wrap; align-items: center; justify-content: sp
 #save-needs { margin-block-start: 1.5rem; }
 .gpu-card { background: var(--surface); padding: 1rem; border: 1px solid var(--border); border-radius: .5rem; margin-block: .6rem; overflow-wrap: anywhere; }
 .gpu-card p { margin: .4rem 0 0; }
+
+.model-entry { margin-block: .8rem; padding-block-start: .8rem; border-block-start: 1px solid var(--border); overflow-wrap: anywhere; }
+.model-entry p { margin: .25rem 0; }
+#model-service-list h3 { margin-block-start: 0; }

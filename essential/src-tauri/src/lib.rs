@@ -184,10 +184,33 @@ async fn save_requirements(app: tauri::AppHandle, request: Value) -> Result<Valu
     }).await.map_err(|_|"preferences_unavailable")?
 }
 
+#[tauri::command]
+async fn inspect_local_models() -> Result<Value, &'static str> {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    static ACTIVE: AtomicBool = AtomicBool::new(false);
+    if ACTIVE.compare_exchange(false,true,Ordering::AcqRel,Ordering::Acquire).is_err() {
+        return Err("inspection_busy");
+    }
+    struct Release;
+    impl Drop for Release {
+        fn drop(&mut self) { ACTIVE.store(false,Ordering::Release); }
+    }
+    let release=Release;
+    tauri::async_runtime::spawn_blocking(move || {
+        let _release=release;
+        let reports=autoference_models::inspect_local_services();
+        json!({"schema":"essential-local-models-v1",
+            "scope":if reports.is_empty() {"unsupported"} else {"fixed_loopback_metadata"},
+            "services":reports.iter().map(|r|r.to_json()).collect::<Vec<_>>(),
+            "recommendation":"insufficient_verified_evidence",
+            "inference_enabled":false,"download_enabled":false})
+    }).await.map_err(|_|"inspection_unavailable")
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![application_status, local_knowledge_summary, local_runtime_inventory, hardware_inventory, model_cache_inventory, load_requirements, save_requirements])
+        .invoke_handler(tauri::generate_handler![application_status, local_knowledge_summary, local_runtime_inventory, hardware_inventory, model_cache_inventory, load_requirements, save_requirements, inspect_local_models])
         .run(tauri::generate_context!())
         .expect("Autoference Essential startup failed");
 }

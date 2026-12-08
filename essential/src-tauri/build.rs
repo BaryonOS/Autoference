@@ -9,6 +9,7 @@ fn main() {
                 "model_cache_inventory",
                 "load_requirements",
                 "save_requirements",
+                "inspect_local_models",
             ]),
         ),
     )

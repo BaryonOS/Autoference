@@ -85,6 +85,23 @@ const messages: Record<Language, Messages> = {
     option_responsiveness_high: "Keep my device responsive",
     option_responsiveness_balanced: "Balanced",
     option_responsiveness_dedicated: "AI can use more resources",
+    services_title: "Running local services and models",
+    services_intro: "Check the documented default loopback endpoints. Only metadata requests are sent; no models are started or loaded.",
+    inspect_models: "Check local services",
+    fixed_loopback_metadata: "Default loopback endpoints inspected",
+    metadata_responded: "Metadata response received — service identity not independently verified",
+    authentication_required: "Authentication required — not inspected",
+    invalid_response: "Unrecognized metadata response",
+    model_loaded: "Reported loaded",
+    model_not_loaded: "Reported not loaded",
+    model_loaded_unknown: "Loaded state unknown",
+    model_bytes: "Reported model size",
+    model_kind: "Reported model type",
+    model_compatibility: "Compatibility not verified",
+    openai_compatible: "OpenAI-compatible endpoint (unidentified)",
+    no_verified_recommendation: "No model recommendation yet: runtime compatibility, model suitability and memory admission have not been verified.",
+    service_empty: "No model entries reported",
+    service_truncated: "Inventory incomplete",
   },
   nl: {
     skip: "Naar inhoud", subtitle: "Samen leren. Individueel optimaliseren.",
@@ -168,6 +185,23 @@ const messages: Record<Language, Messages> = {
     option_responsiveness_high: "Mijn apparaat moet soepel blijven",
     option_responsiveness_balanced: "Gebalanceerd",
     option_responsiveness_dedicated: "AI mag meer resources gebruiken",
+    services_title: "Draaiende lokale diensten en modellen",
+    services_intro: "Controleer de gedocumenteerde standaard-loopbackendpoints. Er worden alleen metadata opgevraagd; geen modellen gestart of geladen.",
+    inspect_models: "Lokale diensten controleren",
+    fixed_loopback_metadata: "Standaard-loopbackendpoints gecontroleerd",
+    metadata_responded: "Metadata ontvangen — dienstidentiteit niet onafhankelijk geverifieerd",
+    authentication_required: "Authenticatie vereist — niet geïnspecteerd",
+    invalid_response: "Onbekende metadatarespons",
+    model_loaded: "Volgens dienst geladen",
+    model_not_loaded: "Volgens dienst niet geladen",
+    model_loaded_unknown: "Laadstatus onbekend",
+    model_bytes: "Gerapporteerde modelgrootte",
+    model_kind: "Gerapporteerd modeltype",
+    model_compatibility: "Compatibiliteit niet geverifieerd",
+    openai_compatible: "OpenAI-compatibel endpoint (niet geïdentificeerd)",
+    no_verified_recommendation: "Nog geen modelaanbeveling: runtimecompatibiliteit, modelgeschiktheid en geheugenbudget zijn niet geverifieerd.",
+    service_empty: "Geen modelvermeldingen gerapporteerd",
+    service_truncated: "Inventarisatie onvolledig",
   },
 };
 interface Status {
@@ -219,6 +253,12 @@ interface NeedsResponse {
   state: "loaded" | "missing" | "unavailable";
   requirements: Requirements | null;
 }
+interface ServiceModels {
+  schema: "essential-local-models-v1"; scope: string; inference_enabled: false; download_enabled: false;
+  services: {provider: string; state: string; truncated: boolean;
+    models: {name: string; size_bytes: number | null; architecture: string | null;
+      quantization: string | null; format: string | null; kind: string; loaded: boolean | null}[]}[];
+}
 declare global {
   interface Window { __TAURI__?: { core: { invoke<T>(command: string, args?: Record<string,unknown>): Promise<T> } } }
 }
@@ -235,6 +275,8 @@ let inventory: RuntimeInventory | null = null;
 let hardware: Hardware | null = null;
 let caches: CacheInventory | null = null;
 let needsState = "unknown";
+let localModels: ServiceModels | null = null;
+let modelServiceState = "unknown";
 let view: View = "overview";
 const views: View[] = ["overview", "device", "needs", "knowledge", "runtimes", "settings"];
 const t = (key: string) => messages[language][key] ?? messages[language].unknown;
@@ -276,6 +318,45 @@ function paintCaches(): void {
     list.append(label,value);
   }
 }
+function paintModels(): void {
+  element("model-service-state").textContent=t(modelServiceState);
+  const list=element("model-service-list"); list.replaceChildren();
+  for (const service of localModels?.services ?? []) {
+    const card=document.createElement("article"); card.className="gpu-card";
+    const title=document.createElement("h3");
+    title.textContent=service.provider==="openai_compatible"?t("openai_compatible"):
+      service.provider==="ollama"?"Ollama":service.provider==="lm_studio"?"LM Studio":t("unknown");
+    const state=document.createElement("p"); state.textContent=t(service.state)+(service.truncated?" · "+t("service_truncated"):"");
+    card.append(title,state);
+    if (service.state==="metadata_responded" && service.models.length===0) {
+      const empty=document.createElement("p"); empty.textContent=t("service_empty");card.append(empty);
+    }
+    for (const model of service.models) {
+      const entry=document.createElement("div"); entry.className="model-entry";
+      const name=document.createElement("strong"); name.textContent=model.name;
+      const metadata=document.createElement("p");
+      metadata.textContent=t("model_bytes")+": "+memory(model.size_bytes)+" · "+
+        [model.architecture,model.quantization,model.format].filter(Boolean).join(" / ");
+      const state=document.createElement("p");
+      state.textContent=t(model.loaded===true?"model_loaded":model.loaded===false?"model_not_loaded":"model_loaded_unknown")+" · "+t("model_compatibility");
+      entry.append(name,metadata,state);card.append(entry);
+    }
+    list.append(card);
+  }
+}
+async function inspectModels(): Promise<void> {
+  const button=element("inspect-models") as HTMLButtonElement;
+  button.disabled=true;localModels=null;modelServiceState="pending";paint();
+  try {
+    const bridge=window.__TAURI__?.core;
+    if (!bridge) throw new Error("Native bridge unavailable");
+    const response=await bridge.invoke<ServiceModels>("inspect_local_models");
+    if (response.schema!=="essential-local-models-v1"||response.inference_enabled!==false||
+        response.download_enabled!==false||!Array.isArray(response.services)) throw new Error("Unexpected model metadata");
+    localModels=response;modelServiceState=response.scope;
+  } catch {modelServiceState="unavailable";}
+  finally {button.disabled=false;paint();}
+}
 function paint(): void {
   document.documentElement.lang = language;
   document.querySelectorAll<HTMLElement>("[data-i18n]").forEach(node => {
@@ -301,7 +382,7 @@ function paint(): void {
     value.textContent = t(hint.binary_found ? "found" : "not_found");
     rows.append(label, value);
   }
-  paintHardware(); paintCaches();
+  paintHardware(); paintCaches(); paintModels();
   element("needs-state").textContent = t(needsState);
   for (const name of views) element(name).hidden = view !== name;
   document.querySelectorAll<HTMLElement>("nav [data-view]").forEach(node => {
@@ -390,6 +471,7 @@ document.querySelectorAll<HTMLButtonElement>("[data-view]").forEach(button => {
   });
 });
 element("refresh").addEventListener("click", () => { void refresh(); });
+element("inspect-models").addEventListener("click", () => { void inspectModels(); });
 void refresh();
 void loadNeeds();
 export {};

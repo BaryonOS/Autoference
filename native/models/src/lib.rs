@@ -62,7 +62,7 @@ impl Inventory {
     }
 }
 
-fn list(value:&Value,key:&str)->Option<&Vec<Value>> {value.get(key)?.as_array()}
+fn list<'a>(value:&'a Value,key:&str)->Option<&'a Vec<Value>> {value.get(key)?.as_array()}
 
 pub fn parse_ollama(tags:&Value,running:Option<&Value>)->Option<Inventory> {
     let entries=list(tags,"models")?;
