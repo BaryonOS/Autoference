@@ -19,6 +19,8 @@ See [the persistent research architecture](docs/architecture/persistent-research
 
 ## Foundational development track: collective adaptive optimization
 
+Closed fixture integration is implemented and tested; see the [implementation and verification ledger](docs/architecture/collective-closed-loop.md). The next independent engineering steps are review of the real scientific wire schema and provenance, production-role transport, real cloud acceptance within verified allowances, and native client integration. The independent assessments and approval boundary remain unchanged.
+
 [ADR-002](docs/architecture/adr-002-collective-adaptive-optimization.md) makes the collective knowledge architecture a current development priority, alongside local safety and physical validation. This is not a hosted deployment or a change to initial local release gates.
 
 - **P0 — local/offline knowledge foundation:** versioned knowledge-store contracts, canonical experiment identity, transactional evidence and best-known quality-qualified profiles, local lookup and safe fallback, provenance/eligibility and privacy boundaries. Protect the incumbent throughout exploration and avoid redundant exploratory cells. Add offline regression coverage now.
