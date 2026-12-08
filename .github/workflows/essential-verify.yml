@@ -8,6 +8,28 @@ on:
 permissions:
   contents: read
 jobs:
+  # Draft-only resolution after the SQLite security review. Remove before merge.
+  resolve-locks:
+    if: github.event_name == 'pull_request' && github.head_ref == 'essential/a2-native-knowledge'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Resolve patched SQLite locks
+        run: |
+          cargo update --manifest-path native/Cargo.toml -p rusqlite --precise 0.43.0
+          cargo update --manifest-path essential/src-tauri/Cargo.toml -p rusqlite --precise 0.43.0
+          python3 - <<'PY'
+          import base64, pathlib
+          for name in ('native/Cargo.lock','essential/src-tauri/Cargo.lock'):
+              encoded=base64.b64encode(pathlib.Path(name).read_bytes()).decode('ascii')
+              print('LOCK_BEGIN '+name)
+              for i in range(0,len(encoded),1000):
+                  print('LOCK_CHUNK '+encoded[i:i+1000])
+              print('LOCK_END '+name)
+          PY
   native:
     strategy:
       fail-fast: false
@@ -21,13 +43,19 @@ jobs:
           persist-credentials: false
       - name: Toolchain identity
         run: rustc --version --verbose
+      - name: Resolve patched SQLite locks (draft only)
+        run: |
+          cargo update --manifest-path native/Cargo.toml -p rusqlite --precise 0.43.0
+          cargo update --manifest-path essential/src-tauri/Cargo.toml -p rusqlite --precise 0.43.0
       - name: Portable core and storage tests
         run: cargo test --locked --manifest-path native/Cargo.toml
       - name: Compile locked TypeScript presentation
+        working-directory: essential
+        shell: bash
         run: |
-          npm --prefix essential ci --ignore-scripts --no-audit --no-fund
-          npm --prefix essential run build
-          node --check essential/frontend/app.js
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run build
+          node --check frontend/app.js
       - name: Linux WebView build and smoke dependencies
         if: runner.os == 'Linux'
         run: |

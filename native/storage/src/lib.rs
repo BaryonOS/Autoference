@@ -38,14 +38,14 @@ pub fn inspect(path: &Path) -> Inventory {
         _ => return Inventory::Unavailable,
     }
     let result = (|| {
-        let conn = Connection::open_with_flags(
+        let mut conn = Connection::open_with_flags(
             path,
             OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
         )?;
         conn.busy_timeout(Duration::from_millis(250))?;
         conn.execute_batch("PRAGMA query_only=ON; PRAGMA trusted_schema=OFF;")?;
         let deadline = Instant::now() + Duration::from_millis(350);
-        conn.progress_handler(1000, Some(move || Instant::now() >= deadline));
+        conn.progress_handler(1000, Some(move || Instant::now() >= deadline))?;
         let tx = conn.unchecked_transaction()?;
         let result = inspect_snapshot(&tx)?;
         tx.commit()?;
@@ -132,6 +132,11 @@ mod tests {
              CREATE TABLE local_profile_incumbents(context TEXT PRIMARY KEY, profile TEXT);
              CREATE TABLE local_profile_history(id INTEGER PRIMARY KEY);",
         ).unwrap();
+    }
+
+    #[test]
+    fn bundled_sqlite_includes_reviewed_security_fixes() {
+        assert!(rusqlite::version_number() >= 3_054_001);
     }
 
     #[test]
