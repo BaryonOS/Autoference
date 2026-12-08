@@ -76,11 +76,23 @@ fn shared_preview_validation_cases() {
         for path in case["remove"].as_array().unwrap() {
             changed_record(&mut row, path.as_str().unwrap(), None);
         }
-        // Sorted compact JSON for integer/ASCII inputs; fractional invalid cases
-        // must fail even when their JSON serialization is otherwise valid.
-        let bytes = serde_json::to_vec(&row).unwrap();
-        assert_eq!(UnverifiedPreview::parse(&bytes).is_some(),
-            case["accepted"].as_bool().unwrap(), "{}", case["name"]);
+        // Use the canonical helper explicitly rather than depending on
+        // serde_json's object ordering features. Fractional negative cases
+        // still exercise the byte parser with their actual lexical form.
+        let bytes = canonical_json(&row).map(String::into_bytes)
+            .unwrap_or_else(|| serde_json::to_vec(&row).unwrap());
+        let parsed = UnverifiedPreview::parse(&bytes);
+        let accepted = case["accepted"].as_bool().unwrap();
+        assert_eq!(parsed.is_some(), accepted, "{}", case["name"]);
+        if let Some(parsed) = parsed {
+            let ids = parsed.identities().unwrap();
+            let base = &data["vectors"][case["base"].as_u64().unwrap() as usize]["expected"];
+            assert_eq!(ids.context == base["context"].as_str().unwrap(),
+                case["same_context"].as_bool().unwrap(), "{} context", case["name"]);
+            assert_eq!(ids.cell == base["cell"].as_str().unwrap(),
+                case["same_cell"].as_bool().unwrap(), "{} cell", case["name"]);
+            assert_ne!(ids.record, base["record"].as_str().unwrap(), "{} record", case["name"]);
+        }
     }
 }
 

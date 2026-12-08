@@ -258,7 +258,13 @@ test("shared native and hosted structural preview validation cases", async () =>
     }
     const bytes = new TextEncoder().encode(canonical(row));
     if (fixture.accepted) {
-      assert.deepEqual(parseCanonical(bytes), row, fixture.name);
+      const parsed = parseCanonical(bytes);
+      assert.deepEqual(parsed, row, fixture.name);
+      const ids = await identity(parsed);
+      const base = data.vectors[fixture.base].expected;
+      assert.equal(ids.context === base.context, fixture.same_context, fixture.name + " context");
+      assert.equal(ids.cell === base.cell, fixture.same_cell, fixture.name + " cell");
+      assert.notEqual(ids.record, base.record, fixture.name + " record");
     } else {
       assert.throws(() => parseCanonical(bytes), undefined, fixture.name);
     }

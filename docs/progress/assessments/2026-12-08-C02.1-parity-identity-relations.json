@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-08",
+  "task": "C02.1",
+  "source_commit": "bf4c23833a003daef74952a404f99f10d98beec4",
+  "status": "in_progress",
+  "summary": "Initial native preview parity head passed software and staging workflows and the Ubuntu portable Cargo test step; full native matrix and CodeQL incomplete at observation. Self-review improved cross-language tests to explicitly use canonical encoding independent of serde_json object-ordering features and check semantic identity relations, including v6 CPU-neutral omission and field order/duplication. Revised-head tests pending; no full-task or scientific/production acceptance.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/96",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48173674562",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48173674426",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48173674519",
+    "collective/cloudflare/empirical/validation-cases.json",
+    "native/contracts/tests/collective_empirical_vectors.rs"
+  ]
+}

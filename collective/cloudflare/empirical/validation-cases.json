@@ -144,7 +144,9 @@
         "context.workload.objective": "inference-prefill-max-v1",
         "attempt.metric.unit": "prompt_tokens_per_second_milli"
       },
-      "remove": []
+      "remove": [],
+      "same_context": false,
+      "same_cell": false
     },
     {
       "name": "vm-claim",
@@ -153,7 +155,9 @@
       "set": {
         "context.environment.execution_class": "virtual-machine"
       },
-      "remove": []
+      "remove": [],
+      "same_context": false,
+      "same_cell": false
     },
     {
       "name": "bool-as-count",
@@ -198,7 +202,9 @@
       "set": {
         "attempt.metric.value": 0
       },
-      "remove": []
+      "remove": [],
+      "same_context": true,
+      "same_cell": true
     },
     {
       "name": "inference-small-capacity",
@@ -244,7 +250,9 @@
         "attempt.purpose": "confirmatory",
         "attempt.ordinal": 1
       },
-      "remove": []
+      "remove": [],
+      "same_context": true,
+      "same_cell": true
     },
     {
       "name": "unknown",
@@ -259,7 +267,9 @@
         "attempt.safety": "unknown",
         "attempt.evidence_sha256": null
       },
-      "remove": []
+      "remove": [],
+      "same_context": true,
+      "same_cell": true
     },
     {
       "name": "failed",
@@ -273,7 +283,9 @@
         "attempt.quality": "unknown",
         "attempt.safety": "unknown"
       },
-      "remove": []
+      "remove": [],
+      "same_context": true,
+      "same_cell": true
     },
     {
       "name": "abort",
@@ -287,7 +299,9 @@
         "attempt.quality": "unknown",
         "attempt.safety": "failed"
       },
-      "remove": []
+      "remove": [],
+      "same_context": true,
+      "same_cell": true
     },
     {
       "name": "rejected",
@@ -301,7 +315,9 @@
         "attempt.quality": "unknown",
         "attempt.safety": "unknown"
       },
-      "remove": []
+      "remove": [],
+      "same_context": true,
+      "same_cell": true
     },
     {
       "name": "unmeasured-zero",
@@ -387,7 +403,9 @@
         "attempt.reason": "quality_failed",
         "attempt.quality": "failed"
       },
-      "remove": []
+      "remove": [],
+      "same_context": true,
+      "same_cell": true
     },
     {
       "name": "unknown-quality-claim",
@@ -436,7 +454,9 @@
         "parameters.sample_interval_ms",
         "parameters.min_residence_ms",
         "parameters.hysteresis_milli"
-      ]
+      ],
+      "same_context": true,
+      "same_cell": false
     },
     {
       "name": "interval-inconsistent",
@@ -570,6 +590,159 @@
         "attempt.occupancy": null,
         "attempt.quality": "unknown",
         "attempt.safety": "unknown"
+      },
+      "remove": [],
+      "same_context": true,
+      "same_cell": true
+    },
+    {
+      "name": "v6-cpu-neutral-projection",
+      "base": 3,
+      "accepted": true,
+      "set": {
+        "context.inference.execution.kind": "cpu",
+        "context.inference.execution.accelerator_class_sha256": null,
+        "context.inference.execution.link_class_sha256": null,
+        "context.inference.parameter_fields": [
+          "affinity",
+          "batch",
+          "draft_max",
+          "draft_threads",
+          "draft_ubatch",
+          "flash",
+          "gpu_layers",
+          "kv_offload",
+          "lazy_mode",
+          "load_mode",
+          "op_offload",
+          "poll",
+          "poll_batch",
+          "repack",
+          "speculative",
+          "threads",
+          "threads_batch",
+          "ubatch"
+        ],
+        "parameters.affinity": {
+          "scope": "physical",
+          "cache_class_sha256": null
+        },
+        "parameters.gpu_layers": 0,
+        "parameters.kv_offload": false
+      },
+      "remove": [
+        "parameters.cpu_moe",
+        "parameters.n_cpu_moe",
+        "parameters.moe_cache",
+        "parameters.host_buffer"
+      ],
+      "same_context": false,
+      "same_cell": false
+    },
+    {
+      "name": "v6-cpu-neutral-field-retained",
+      "base": 3,
+      "accepted": false,
+      "set": {
+        "context.inference.execution.kind": "cpu",
+        "context.inference.execution.accelerator_class_sha256": null,
+        "context.inference.execution.link_class_sha256": null,
+        "context.inference.parameter_fields": [
+          "affinity",
+          "batch",
+          "draft_max",
+          "draft_threads",
+          "draft_ubatch",
+          "flash",
+          "gpu_layers",
+          "host_buffer",
+          "kv_offload",
+          "lazy_mode",
+          "load_mode",
+          "op_offload",
+          "poll",
+          "poll_batch",
+          "repack",
+          "speculative",
+          "threads",
+          "threads_batch",
+          "ubatch"
+        ],
+        "parameters.affinity": {
+          "scope": "physical",
+          "cache_class_sha256": null
+        },
+        "parameters.gpu_layers": 0,
+        "parameters.kv_offload": false
+      },
+      "remove": [
+        "parameters.cpu_moe",
+        "parameters.n_cpu_moe",
+        "parameters.moe_cache"
+      ]
+    },
+    {
+      "name": "v6-duplicate-parameter-field",
+      "base": 3,
+      "accepted": false,
+      "set": {
+        "context.inference.parameter_fields": [
+          "affinity",
+          "batch",
+          "cpu_moe",
+          "draft_max",
+          "draft_threads",
+          "draft_ubatch",
+          "flash",
+          "gpu_layers",
+          "host_buffer",
+          "kv_offload",
+          "lazy_mode",
+          "load_mode",
+          "moe_cache",
+          "n_cpu_moe",
+          "op_offload",
+          "poll",
+          "poll_batch",
+          "repack",
+          "speculative",
+          "threads",
+          "threads_batch",
+          "ubatch",
+          "ubatch"
+        ]
+      },
+      "remove": []
+    },
+    {
+      "name": "v6-unsorted-field-set",
+      "base": 3,
+      "accepted": false,
+      "set": {
+        "context.inference.parameter_fields": [
+          "ubatch",
+          "threads_batch",
+          "threads",
+          "speculative",
+          "repack",
+          "poll_batch",
+          "poll",
+          "op_offload",
+          "n_cpu_moe",
+          "moe_cache",
+          "load_mode",
+          "lazy_mode",
+          "kv_offload",
+          "host_buffer",
+          "gpu_layers",
+          "flash",
+          "draft_ubatch",
+          "draft_threads",
+          "draft_max",
+          "cpu_moe",
+          "batch",
+          "affinity"
+        ]
       },
       "remove": []
     }
