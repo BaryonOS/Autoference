@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {Miniflare} from "miniflare";
+import {Miniflare,convertV4MiniflareOptions} from "miniflare";
 import {mkdtempSync,rmSync,readFileSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
@@ -17,15 +17,21 @@ test("local workerd bindings: real Worker HTTP, D1 batch, Queue consumption, R2 
   const dir=mkdtempSync(join(tmpdir(),"autoference-workerd-"));
   const signer=new FixtureSigner(),credential=token();
   const spki=signer.pair.publicKey.export({format:"der",type:"spki"}).toString("base64url");
-  const options={modules:true,scriptPath:fileURLToPath(new URL("./staging-worker.mjs",import.meta.url)),
+  // Miniflare v5 requires its converted configuration and an explicit
+  // module graph. Keep all fixture resources isolated and local.
+  const modulesRoot=fileURLToPath(new URL(".",import.meta.url));
+  const moduleNames=["staging-worker.mjs","service.mjs","ledger.mjs","orchestrator.mjs","signature.mjs","contracts.mjs"];
+  const options={modulesRoot,modules:moduleNames.map(name=>({type:"ESModule",path:join(modulesRoot,name)})),
     compatibilityDate:"2026-07-30",cf:false,host:"127.0.0.1",
     bindings:{RESEARCH_COLLECTION_ENABLED:"false",STAGING_MODE:"fixture-only",STAGING_CREDENTIAL:credential,STAGING_VERIFY_KEY:spki},
     d1Databases:{RESEARCH_DB:"autoference-fixture-d1"},r2Buckets:{RESEARCH_ARCHIVE:"autoference-fixture-r2"},
-    queueProducers:{RESEARCH_QUEUE:"autoference-fixture-queue"},
+    queueProducers:{RESEARCH_QUEUE:{queueName:"autoference-fixture-queue"}},
     queueConsumers:{"autoference-fixture-queue":{maxBatchSize:32,maxBatchTimeout:1,maxRetries:2}},
-    d1Persist:join(dir,"d1"),r2Persist:join(dir,"r2")};
-  const mf=new Miniflare(options);
-  t.after(async()=>{await mf.dispose();rmSync(dir,{recursive:true,force:true});});
+    resourcePersistencePath:join(dir,"state")};
+  let mf;
+  t.after(async()=>{try{await mf?.dispose();}finally{rmSync(dir,{recursive:true,force:true});}});
+  const convert=opts=>({...convertV4MiniflareOptions(opts),enableDevRegistry:false});
+  mf=new Miniflare(convert(options));
   await mf.ready;
   const db=await mf.getD1Database("RESEARCH_DB");
   const sql=readFileSync(new URL("./schema.sql",import.meta.url),"utf8").replace(/^--.*$/gm,"").split(";").map(x=>x.trim()).filter(Boolean);
@@ -71,6 +77,6 @@ test("local workerd bindings: real Worker HTTP, D1 batch, Queue consumption, R2 
   assert.equal((await advance({ledger,orchestrator,queue,clock})).trained,false);
   // Optional CI-only non-production wire fixture for the Rust parser.
   if(process.env.AUTOFERENCE_FIXTURE_WIRE)writeFileSync(process.env.AUTOFERENCE_FIXTURE_WIRE,JSON.stringify(rec),{flag:"wx",mode:0o600});
-  await mf.setOptions({...options,bindings:{...options.bindings,STAGING_MODE:"disabled"}});
+  await mf.setOptions(convert({...options,bindings:{...options.bindings,STAGING_MODE:"disabled"}}));
   assert.equal((await http("capabilities")).status,503);
 });
