@@ -1,4 +1,7 @@
 //! Native aggregate hardware inventory. No processes, user activity or admission authority.
+
+pub mod topology;
+
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct HardwareInventory {
     pub source: &'static str,
