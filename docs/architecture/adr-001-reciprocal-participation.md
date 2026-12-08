@@ -16,7 +16,7 @@ Alternatives considered are mandatory collection, a paid or feature-restricted l
 
 ## Consequences
 
-The design creates a future research programme, not an operational service or a promise of performance improvement. Evidence, privacy, security, ethical and legal gates are required before collection or deployment. No contribution frequency, access expiry, authentication design, hosting architecture, central model or data retention period is selected. Private users cannot be penalized. Independent protected exploration and local safety authority are mandatory. Current local implementation and validation proceed without waiting for this programme.
+The design creates a future research programme, not an operational service or a promise of performance improvement. Evidence, privacy, security, ethical and legal gates are required before collection or deployment. No contribution frequency, access expiry, authentication design, hosting architecture, central model or data retention period is selected. Private users cannot be penalized. Independent protected exploration and local safety authority are mandatory. Current local implementation and validation proceed without waiting for an operational hosted service. [ADR-002](adr-002-collective-adaptive-optimization.md) supersedes the deferred sequencing of the offline knowledge architecture, which is now a foundational development priority. Participation rights and operational approval gates in this decision remain unchanged.
 
 ## Verification and follow-up
 
