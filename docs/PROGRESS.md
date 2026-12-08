@@ -2,10 +2,10 @@
 
 ![Fixed acceptance progress](assets/progress.svg)
 
-**Current score: 14/100 (14%).**
+**Current score: 15/100 (15%).**
 
-Assessment: 2026-12-08 at source commit [84a16e7f](https://github.com/BaryonOS/Autoference/commit/84a16e7fc3a5ada14546d15ae71f579dada076e8).
-Rubric v2 supersedes the merged inference-centered v1 after the maintainer's scope clarification. Previously accepted gates and completed tasks remain intact; F04.1 is done after #47 protected integration and successful CI. The denominator stays 100; changed weights express broader scope, not a development regression. Source main 84a16e7f includes #46 and #47. No physical or production acceptance is inferred. See ADR-005 and the scope traceability audit. This scope boundary is permanent, not a temporary limitation.
+Assessment: 2026-12-08 at source commit [41f533be](https://github.com/BaryonOS/Autoference/commit/41f533be04c0a4f432655798fac4174b726a566c).
+Rubric v2 is unchanged. Track F reconciliation only: F04.2 and F04.3 are proposed done and F04 accepted on merged implementation, exact-head and protected merge-group evidence (#51, #72, #86) and maintainer-authorized read-only live dry run 48169525897. The #72 expanded CodeQL group Rust upload failed after queue-ref removal; #86 subsequently passed all four language jobs at exact head and protected group under the nine-context ruleset. Optional automatic controller eligible-head traversal and live App enqueue remain unproven; no automation activation or physical, independent security, or production acceptance is inferred. Other tracks retain their previous states and weights; this is not a repository-wide reassessment.
 
 Fixed 100 weighted acceptance points for Autoference as the general-purpose autonomous distributed hardware/software optimization research platform, its immediately useful native Essential AI application, collective empirical knowledge lifecycle, multi-domain workload and adaptive-policy research, and a verified portable BaryonOS consumer interface/reference harness. Actual native BaryonOS integration, OS policy enforcement and per-device OS validation belong to the separate BaryonOS project and are explicitly not claimed by 100/100 here. No elapsed-effort percentage, universal hardware guarantee or security score. Permanent system-wide configuration and runtime OS policy enforcement are BaryonOS-exclusive. Autoference on third-party operating systems performs local AI optimization and authorized, bounded, reversible controlled experiments only; it must not become a persistent third-party system optimizer, scheduler replacement or general OS-service manager.
 
@@ -13,7 +13,7 @@ Accepted gates receive their full fixed weight; open gates receive zero. Impleme
 
 | Track | Accepted | Weight | Gates accepted | Tasks done |
 |---|---:|---:|---:|---:|
-| F — Foundation, contracts and integration | 5 | 6 | 3/4 | 4/6 |
+| F — Foundation, contracts and integration | 6 | 6 | 4/4 | 6/6 |
 | H — Hardware and resource characterization | 2 | 10 | 1/5 | 1/8 |
 | M — Model advice and model management | 3 | 8 | 3/6 | 3/10 |
 | R — Native runtime, inference and independent safety | 0 | 10 | 0/6 | 0/14 |
@@ -24,7 +24,7 @@ Accepted gates receive their full fixed weight; open gates receive zero. Impleme
 | S — Security, privacy and governance | 0 | 7 | 0/4 | 0/11 |
 | P — Platform support, packages and maintainable releases | 1 | 4 | 1/4 | 1/19 |
 | W — General research engine, generated workloads and adaptive policy | 0 | 18 | 0/8 | 0/23 |
-| **Total** | **14** | **100** | **11/59** | **13/149** |
+| **Total** | **15** | **100** | **12/59** | **15/149** |
 
 ## Active and eligible next tasks
 
@@ -32,7 +32,6 @@ This is a derived queue, not a reservation. Reconcile live main, PRs and ownersh
 
 | ID | Track | Mode | State | Task |
 |---|---|---|---|---|
-| F04.2 | F | code | ready | Remove CI policy drift |
 | H02.1 | H | code | ready | CPU and memory topology |
 | H02.2 | H | code | ready | Accelerator topology and runtime capability mapping |
 | H05.1 | H | code | ready | Safe custom discovery and stale inventory recovery |
@@ -57,7 +56,7 @@ This is a derived queue, not a reservation. Reconcile live main, PRs and ownersh
 | F01 | Portable native application foundation | 2 | accepted |
 | F02 | Versioned scientific contract parity foundation | 2 | accepted |
 | F03 | Protected baseline verification | 1 | accepted |
-| F04 | Parallel delivery and reproducible integration | 1 | open |
+| F04 | Parallel delivery and reproducible integration | 1 | accepted |
 | H01 | Bounded desktop inventory | 2 | accepted |
 | H02 | Execution topology and backend mapping | 3 | open |
 | H03 | Resource admission and calibration | 2 | open |
@@ -119,6 +118,7 @@ This is a derived queue, not a reservation. Reconcile live main, PRs and ownersh
 - F01: https://github.com/BaryonOS/Autoference/pull/25 https://github.com/BaryonOS/Autoference/actions/runs/48154113585
 - F02: https://github.com/BaryonOS/Autoference/pull/31 https://github.com/BaryonOS/Autoference/actions/runs/48154113585
 - F03: https://github.com/BaryonOS/Autoference/pull/30 https://github.com/BaryonOS/Autoference/actions/runs/48153249370 https://github.com/BaryonOS/Autoference/actions/runs/48153249520 https://github.com/BaryonOS/Autoference/actions/runs/48153249603
+- F04: https://github.com/BaryonOS/Autoference/pull/47 https://github.com/BaryonOS/Autoference/pull/51 https://github.com/BaryonOS/Autoference/pull/72 https://github.com/BaryonOS/Autoference/pull/86 https://github.com/BaryonOS/Autoference/actions/runs/48169525897 https://github.com/BaryonOS/Autoference/actions/runs/48172114386 https://github.com/BaryonOS/Autoference/actions/runs/48172114312 https://github.com/BaryonOS/Autoference/actions/runs/48172114621
 - H01: https://github.com/BaryonOS/Autoference/pull/25 https://github.com/BaryonOS/Autoference/actions/runs/48154113585
 - M01: https://github.com/BaryonOS/Autoference/pull/32 https://github.com/BaryonOS/Autoference/pull/39 https://github.com/BaryonOS/Autoference/pull/41 https://github.com/BaryonOS/Autoference/actions/runs/48154113585
 - M02: https://github.com/BaryonOS/Autoference/pull/43 https://github.com/BaryonOS/Autoference/pull/44 https://github.com/BaryonOS/Autoference/actions/runs/48152009499
