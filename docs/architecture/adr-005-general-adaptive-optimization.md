@@ -1,6 +1,6 @@
 # ADR-005 — General adaptive optimization research and product scope
 
-- Status: maintainer-directed scope clarification, proposed for protected integration.
+- Status: maintainer-directed scope clarification, integrated through protected PR #48. Implementation and external activation remain separately gated.
 - Date: 2026-12-08.
 - Scope: Autoference research, Essential, collective knowledge and the portable BaryonOS consumer boundary.
 - Extends [ADR-002](adr-002-collective-adaptive-optimization.md) and [ADR-003](adr-003-autonomous-workload-research.md); preserves [ADR-004](adr-004-mandatory-reciprocal-participation.md), [CR-001](reciprocal-research-participation.md), existing MIT rights and independent activation gates. ADR-001 remains historical.

@@ -47,3 +47,6 @@ test("deployment contract has no public ingress or scheduled execution", async (
   assert.equal(cfg.archive.bucket_settings_verified,false);
   assert.equal(cfg.spending.account_billing_verified,false);
 });
+
+// Exercise the separate offline preview without importing it into the live Worker.
+import "./empirical/contract.test.mjs";
