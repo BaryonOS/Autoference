@@ -1,0 +1,64 @@
+name: Automatic merge queue
+on:
+  workflow_run:
+    workflows:
+      - Software and research verification
+      - Essential native foundation
+      - CodeQL security analysis
+      - Essential unsigned development packages
+      - Collective staging verification
+      - Collective learning development and validation
+      - Orbitaal terminal verification
+    types: [completed]
+  push:
+    branches: [main]
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Inspect eligibility without adding pull requests
+        type: boolean
+        default: true
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read
+concurrency:
+  group: autoference-central-merge-queue
+  cancel-in-progress: false
+jobs:
+  reconcile:
+    if: >-
+      ${{ github.repository == 'BaryonOS/Autoference' &&
+      github.ref == 'refs/heads/main' &&
+      (github.event_name != 'workflow_run' || github.event.workflow_run.event == 'pull_request') &&
+      (vars.AUTOQUEUE_ENABLED == 'true' || github.event_name == 'workflow_dispatch') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: auto-queue
+    steps:
+      # Always execute the trusted base revision, never the triggering PR checkout or artifact.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Mint repository-scoped queue token
+        id: app
+        if: >-
+          ${{ vars.AUTOQUEUE_ENABLED == 'true' &&
+          (github.event_name != 'workflow_dispatch' || inputs.dry_run == false) }}
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.AUTOQUEUE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.AUTOQUEUE_APP_PRIVATE_KEY }}
+          owner: BaryonOS
+          repositories: Autoference
+          permission-contents: write
+          permission-pull-requests: write
+          permission-actions: read
+      - name: Reconcile current pull requests
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token || github.token }}
+          AUTOQUEUE_APPLY: ${{ steps.app.outputs.token != '' && vars.AUTOQUEUE_ENABLED == 'true' }}
+        run: python3 tools/auto_queue.py
