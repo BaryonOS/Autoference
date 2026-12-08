@@ -122,7 +122,7 @@ mod linux {
         let value = value.trim();
         let value = value.strip_suffix(" GT/s PCIe").or_else(|| value.strip_suffix(" GT/s"))?;
         let (whole, fraction) = value.split_once('.').unwrap_or((value, ""));
-        if fraction.len() > 3 || !whole.bytes().all(|b| b.is_ascii_digit())
+        if (value.contains('.') && fraction.is_empty()) || fraction.len() > 3 || !whole.bytes().all(|b| b.is_ascii_digit())
             || !fraction.bytes().all(|b| b.is_ascii_digit()) {
             return None;
         }
@@ -141,7 +141,7 @@ mod linux {
 
     fn pci_hex(value: &str, max: u32) -> Option<u32> {
         let value = value.trim().strip_prefix("0x")?;
-        if value.is_empty() || value.len() > 6 {
+        if value.is_empty() || value.len() > 6 || !value.bytes().all(|b| b.is_ascii_hexdigit()) {
             return None;
         }
         let number = u32::from_str_radix(value, 16).ok()?;
@@ -191,6 +191,9 @@ mod linux {
                 return None;
             }
             let attr = |name| attribute(&key, name);
+            let is_pci = fs::read_link(key.join("subsystem")).ok()
+                .and_then(|link| link.file_name().map(|name| name == "pci")).unwrap_or(false);
+            let pci_attr = |name| if is_pci { attr(name) } else { None };
             let total = attr("mem_info_vram_total").and_then(|v| v.trim().parse::<u64>().ok())
                 .filter(|n| *n > 0);
             let used = attr("mem_info_vram_used").and_then(|v| v.trim().parse::<u64>().ok())
@@ -198,18 +201,18 @@ mod linux {
             let capabilities = AcceleratorCapabilities {
                 graphics_interface: graphics,
                 compute_interface: !graphics,
-                pci_vendor: attr("vendor").and_then(|v| pci_hex(&v, 0xffff)).map(|n| n as u16),
-                pci_product: attr("device").and_then(|v| pci_hex(&v, 0xffff)).map(|n| n as u16),
-                pci_class: attr("class").and_then(|v| pci_hex(&v, 0xffffff)),
+                pci_vendor: pci_attr("vendor").and_then(|v| pci_hex(&v, 0xffff)).map(|n| n as u16),
+                pci_product: pci_attr("device").and_then(|v| pci_hex(&v, 0xffff)).map(|n| n as u16),
+                pci_class: pci_attr("class").and_then(|v| pci_hex(&v, 0xffffff)),
                 kernel_driver: driver(&key),
                 reported_vram_pool_bytes: total,
-                max_link_transfers_per_second_million: attr("max_link_speed").and_then(|v| link_rate(&v)),
-                max_link_lanes: attr("max_link_width").and_then(|v| link_lanes(&v)),
+                max_link_transfers_per_second_million: pci_attr("max_link_speed").and_then(|v| link_rate(&v)),
+                max_link_lanes: pci_attr("max_link_width").and_then(|v| link_lanes(&v)),
             };
             let resources = AcceleratorResources {
                 reported_vram_used_bytes: used,
-                current_link_transfers_per_second_million: attr("current_link_speed").and_then(|v| link_rate(&v)),
-                current_link_lanes: attr("current_link_width").and_then(|v| link_lanes(&v)),
+                current_link_transfers_per_second_million: pci_attr("current_link_speed").and_then(|v| link_rate(&v)),
+                current_link_lanes: pci_attr("current_link_width").and_then(|v| link_lanes(&v)),
             };
             if fs::canonicalize(path.join("device")).ok()? != key {
                 return None;
@@ -251,7 +254,9 @@ mod linux {
     }
 
     #[cfg(target_os = "linux")]
-    pub(super) use sysfs::inspect;
+    pub(super) fn inspect() -> Option<AcceleratorInventory> {
+        sysfs::inspect()
+    }
 
     #[cfg(test)]
     mod tests {
@@ -322,6 +327,7 @@ mod linux {
             assert_eq!(link_rate("16.0 GT/s"), Some(16_000));
             assert_eq!(link_rate("Unknown"), None);
             assert_eq!(link_rate("1.2345 GT/s"), None);
+            assert_eq!(link_rate("1. GT/s"), None);
             assert_eq!(link_rate("999999999 GT/s"), None);
             assert_eq!(link_lanes("16"), Some(16));
             assert_eq!(link_lanes("0"), None);
