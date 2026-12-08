@@ -1,5 +1,6 @@
 //! Local accelerator observations, separated from transient resource samples.
 //! No backend support, physical device identity, admission or placement is inferred.
+use super::component_io::{GraphicsIpVersion, NumericVersion, SensorInterfaces};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum AcceleratorSource {
@@ -16,9 +17,18 @@ pub struct AcceleratorCapabilities {
     pub pci_vendor: Option<u16>,
     pub pci_product: Option<u16>,
     pub pci_class: Option<u32>,
+    /// PCI silicon revision code, not firmware version.
+    pub pci_revision: Option<u8>,
     pub kernel_driver: Option<String>,
+    pub kernel_module_version: Option<NumericVersion>,
+    /// Reported AMD GC IP version classes, not active unit count or backend support.
+    pub graphics_ip_versions: Option<Vec<GraphicsIpVersion>>,
+    pub sensor_interfaces: Option<SensorInterfaces>,
     /// Driver-reported VRAM pool, not evidence that memory is physically dedicated.
     pub reported_vram_pool_bytes: Option<u64>,
+    /// Visible VRAM and GTT are reported accounting pools, not additive capacity.
+    pub reported_visible_vram_pool_bytes: Option<u64>,
+    pub reported_gtt_pool_bytes: Option<u64>,
     pub max_link_transfers_per_second_million: Option<u32>,
     pub max_link_lanes: Option<u8>,
 }
@@ -26,6 +36,8 @@ pub struct AcceleratorCapabilities {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct AcceleratorResources {
     pub reported_vram_used_bytes: Option<u64>,
+    pub reported_visible_vram_used_bytes: Option<u64>,
+    pub reported_gtt_used_bytes: Option<u64>,
     pub current_link_transfers_per_second_million: Option<u32>,
     pub current_link_lanes: Option<u8>,
 }
@@ -99,6 +111,10 @@ mod linux {
                 previous.capabilities.compute_interface |= compute;
                 previous.resources.reported_vram_used_bytes = agree(
                     previous.resources.reported_vram_used_bytes, row.resources.reported_vram_used_bytes);
+                previous.resources.reported_visible_vram_used_bytes = agree(
+                    previous.resources.reported_visible_vram_used_bytes, row.resources.reported_visible_vram_used_bytes);
+                previous.resources.reported_gtt_used_bytes = agree(
+                    previous.resources.reported_gtt_used_bytes, row.resources.reported_gtt_used_bytes);
                 previous.resources.current_link_transfers_per_second_million = agree(
                     previous.resources.current_link_transfers_per_second_million,
                     row.resources.current_link_transfers_per_second_million);
@@ -161,19 +177,11 @@ mod linux {
     #[cfg(target_os = "linux")]
     mod sysfs {
         use super::*;
-        use std::{fs, io::{ErrorKind, Read}, path::Path};
+        use std::{fs, io::ErrorKind, path::Path};
+        use crate::hardware::component_io::{attribute, graphics_ip, sensor_interfaces, version};
 
         const MAX_CLASS_ENTRIES: usize = 256;
         const MAX_NODES: usize = 64;
-        const MAX_ATTRIBUTE: usize = 128;
-
-        fn attribute(path: &Path, name: &str) -> Option<String> {
-            let mut value = String::new();
-            fs::File::open(path.join(name)).ok()?
-                .take((MAX_ATTRIBUTE + 1) as u64).read_to_string(&mut value).ok()?;
-            (value.len() <= MAX_ATTRIBUTE).then_some(value)
-        }
-
         fn driver(path: &Path) -> Option<String> {
             let link = fs::read_link(path.join("driver")).ok()?;
             let label = link.file_name()?.to_str()?;
@@ -198,19 +206,32 @@ mod linux {
                 .filter(|n| *n > 0);
             let used = attr("mem_info_vram_used").and_then(|v| v.trim().parse::<u64>().ok())
                 .filter(|n| total.is_some_and(|t| *n <= t));
+            let kernel_driver = driver(&key);
+            let amdgpu = kernel_driver.as_deref() == Some("amdgpu");
+            let amd_number = |name| if amdgpu { attr(name).and_then(|v| v.trim().parse::<u64>().ok()) } else { None };
+            let visible = amd_number("mem_info_vis_vram_total").filter(|n| *n > 0 && total.is_some_and(|t| *n <= t));
+            let gtt = amd_number("mem_info_gtt_total").filter(|n| *n > 0);
             let capabilities = AcceleratorCapabilities {
                 graphics_interface: graphics,
                 compute_interface: !graphics,
                 pci_vendor: pci_attr("vendor").and_then(|v| pci_hex(&v, 0xffff)).map(|n| n as u16),
                 pci_product: pci_attr("device").and_then(|v| pci_hex(&v, 0xffff)).map(|n| n as u16),
                 pci_class: pci_attr("class").and_then(|v| pci_hex(&v, 0xffffff)),
-                kernel_driver: driver(&key),
+                pci_revision: pci_attr("revision").and_then(|v| pci_hex(&v, 0xff)).map(|n| n as u8),
+                kernel_module_version: attr("driver/module/version").as_deref().and_then(version),
+                graphics_ip_versions: if amdgpu { graphics_ip(&key) } else { None },
+                sensor_interfaces: sensor_interfaces(&key),
+                kernel_driver,
                 reported_vram_pool_bytes: total,
+                reported_visible_vram_pool_bytes: visible,
+                reported_gtt_pool_bytes: gtt,
                 max_link_transfers_per_second_million: pci_attr("max_link_speed").and_then(|v| link_rate(&v)),
                 max_link_lanes: pci_attr("max_link_width").and_then(|v| link_lanes(&v)),
             };
             let resources = AcceleratorResources {
                 reported_vram_used_bytes: used,
+                reported_visible_vram_used_bytes: amd_number("mem_info_vis_vram_used").filter(|n| visible.is_some_and(|t| *n <= t)),
+                reported_gtt_used_bytes: amd_number("mem_info_gtt_used").filter(|n| gtt.is_some_and(|t| *n <= t)),
                 current_link_transfers_per_second_million: pci_attr("current_link_speed").and_then(|v| link_rate(&v)),
                 current_link_lanes: pci_attr("current_link_width").and_then(|v| link_lanes(&v)),
             };
@@ -299,6 +320,22 @@ mod linux {
             assert_ne!(a, b);
             let c = normalize(vec![node("a", true, Some(1)), node("a", true, Some(2))]).unwrap();
             assert_eq!(c.devices.unwrap()[0].resources.reported_vram_used_bytes, None);
+        }
+
+        #[test]
+        fn separate_pool_use_changes_never_change_reported_pool_capabilities() {
+            let mut first = node("a", true, Some(1));
+            first.row.capabilities.reported_gtt_pool_bytes = Some(4096);
+            first.row.capabilities.reported_visible_vram_pool_bytes = Some(1024);
+            first.row.resources.reported_gtt_used_bytes = Some(100);
+            first.row.resources.reported_visible_vram_used_bytes = Some(10);
+            let mut second = node("a", true, Some(1));
+            second.row.capabilities = first.row.capabilities.clone();
+            second.row.resources.reported_gtt_used_bytes = Some(200);
+            let mut third = node("a", true, Some(1));
+            third.row.capabilities = first.row.capabilities.clone();
+            assert_eq!(normalize(vec![third]).unwrap().capability_observations(),
+                normalize(vec![first, second]).unwrap().capability_observations());
         }
 
         #[test]
