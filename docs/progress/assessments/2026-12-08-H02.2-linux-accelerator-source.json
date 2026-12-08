@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-08",
+  "task": "H02.2",
+  "source_commit": "6cff34b9fbbf56115fea9e3a7dc3ddee07e57e5a",
+  "status": "in_progress",
+  "summary": "Initial Linux accelerator class/link software slice; bounded DRM and accel enumeration, temporary alias deduplication, local reported PCI/driver/VRAM-pool/link facts, stable capability observations separated from transient resources. Five software fixtures authored, not run locally. Dedicated/unified classification, architecture, verified backend/runtime, placement, expanded storage/firmware/thermal/power coverage and physical/target evidence remain outstanding. No identity/admission/physical/production claim.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/6cff34b9fbbf56115fea9e3a7dc3ddee07e57e5a/native/core/src/hardware/accelerator.rs",
+    "https://github.com/BaryonOS/Autoference/blob/6cff34b9fbbf56115fea9e3a7dc3ddee07e57e5a/native/core/src/hardware.rs",
+    "docs/development/track-h-h02.2-handover.md"
+  ]
+}
