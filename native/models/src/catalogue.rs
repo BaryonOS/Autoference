@@ -11,7 +11,36 @@ pub const OLLAMA_PUBLIC_LIBRARY: &str = "https://ollama.com/library";
 // Fixed, non-personalized request. Neither saved requirements nor local
 // inventory, hardware, prompts, device identifiers, or arbitrary search text
 // are accepted by this boundary. Do not follow pagination or redirects.
-const HUB_URL: &str = "https://huggingface.co/api/models?filter=gguf&limit=32&expand=sha&expand=pipeline_tag&expand=gated&expand=private&expand=disabled";
+macro_rules! hub_url {
+    ($scope:literal) => {
+        concat!("https://huggingface.co/api/models?filter=gguf&limit=32", $scope,
+            "&expand=sha&expand=pipeline_tag&expand=gated&expand=private&expand=disabled&expand=cardData&expand=usedStorage")
+    };
+}
+const HUB_URL: &str = hub_url!("");
+
+/// A closed, explicitly previewed catalogue page, never derived from saved
+/// preferences, hardware, local inventory or free-form user input.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum CatalogueScope {
+    General,
+    TextGeneration,
+    VisionGeneration,
+    SpeechRecognition,
+    SpeechSynthesis,
+}
+
+impl CatalogueScope {
+    fn url(self) -> &'static str {
+        match self {
+            Self::General => HUB_URL,
+            Self::TextGeneration => hub_url!("&pipeline_tag=text-generation"),
+            Self::VisionGeneration => hub_url!("&pipeline_tag=image-text-to-text"),
+            Self::SpeechRecognition => hub_url!("&pipeline_tag=automatic-speech-recognition"),
+            Self::SpeechSynthesis => hub_url!("&pipeline_tag=text-to-speech"),
+        }
+    }
+}
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct CataloguePreview {
@@ -23,9 +52,13 @@ pub struct CataloguePreview {
 }
 
 pub fn preview_public_hub() -> CataloguePreview {
+    preview_public_hub_scope(CatalogueScope::General)
+}
+
+pub fn preview_public_hub_scope(scope: CatalogueScope) -> CataloguePreview {
     CataloguePreview {
         method: "GET",
-        url: HUB_URL,
+        url: scope.url(),
         accept: "application/json",
         max_response_bytes: MAX_CATALOGUE_BYTES,
         max_models: MAX_CATALOGUE_MODELS,
@@ -37,18 +70,24 @@ pub fn preview_public_hub() -> CataloguePreview {
 /// after displaying the preview, not synthesize approval from preferences.
 #[derive(Debug)]
 pub struct AuthorizedHubRequest {
-    _private: (),
+    scope: CatalogueScope,
 }
 
 pub fn authorize_public_hub(affirmative: bool) -> Option<AuthorizedHubRequest> {
-    affirmative.then_some(AuthorizedHubRequest { _private: () })
+    authorize_public_hub_scope(CatalogueScope::General, affirmative)
+}
+
+/// The native caller previews exactly the selected fixed page and obtains a
+/// fresh affirmative decision. No automatic task-derived network request.
+pub fn authorize_public_hub_scope(scope: CatalogueScope, affirmative: bool) -> Option<AuthorizedHubRequest> {
+    affirmative.then_some(AuthorizedHubRequest { scope })
 }
 
 impl AuthorizedHubRequest {
     /// Consume the marker before the transport performs at most one request.
     /// This plan is not a network security boundary by itself.
     pub fn into_plan(self) -> CataloguePreview {
-        preview_public_hub()
+        preview_public_hub_scope(self.scope)
     }
 }
 
@@ -69,6 +108,11 @@ pub struct HubCatalogueHint {
     pub revision_reported: Option<String>,
     pub task_reported: Option<String>,
     pub gating_reported: GatingHint,
+    /// Card declarations, not demonstrated language capability or license rights.
+    pub languages_reported: Option<Vec<String>>,
+    pub license_reported: Option<String>,
+    /// Entire repository bytes, never a selected model's artifact or memory size.
+    pub repository_bytes_reported: Option<u64>,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -103,6 +147,31 @@ pub(crate) fn valid_public_id(id: &str) -> bool {
         .is_some_and(|(namespace, name)| valid_segment(namespace) && valid_segment(name))
 }
 
+fn metadata_token(value: &Value, max: usize) -> Option<String> {
+    let text = value.as_str()?;
+    (!text.is_empty() && text.len() <= max && text.as_bytes()[0].is_ascii_alphanumeric()
+        && text.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b'+')))
+        .then(|| text.to_ascii_lowercase())
+}
+
+fn card_languages(value: &Value) -> Option<Vec<String>> {
+    let parse = |v: &Value| {
+        let s = v.as_str()?;
+        (!s.is_empty() && s.len() <= 24 && s.as_bytes()[0].is_ascii_alphabetic()
+            && s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
+            && s.split('-').all(|part| !part.is_empty()))
+            .then(|| s.to_ascii_lowercase())
+    };
+    let mut languages = BTreeSet::new();
+    if let Some(items) = value.as_array() {
+        if items.is_empty() || items.len() > 32 { return None; }
+        for item in items { languages.insert(parse(item)?); }
+    } else {
+        languages.insert(parse(value)?);
+    }
+    Some(languages.into_iter().collect())
+}
+
 fn project_row(row: &Value) -> Option<HubCatalogueHint> {
     // Missing public/active flags are not evidence of public/active status.
     if row["private"].as_bool() != Some(false) || row["disabled"].as_bool() != Some(false) {
@@ -127,7 +196,12 @@ fn project_row(row: &Value) -> Option<HubCatalogueHint> {
         Value::String(s) if s == "manual" => GatingHint::Manual,
         _ => GatingHint::Unknown,
     };
-    Some(HubCatalogueHint { id, revision_reported, task_reported, gating_reported })
+    Some(HubCatalogueHint {
+        id, revision_reported, task_reported, gating_reported,
+        languages_reported: card_languages(&row["cardData"]["language"]),
+        license_reported: metadata_token(&row["cardData"]["license"], 64),
+        repository_bytes_reported: row["usedStorage"].as_u64().filter(|n| *n > 0 && *n <= 9_007_199_254_740_991),
+    })
 }
 
 /// Parse only a bounded response body, independently of any transport.
@@ -182,6 +256,42 @@ mod tests {
         assert!(plan.url.starts_with("https://huggingface.co/api/models?"));
         assert_eq!(plan.max_models, 32);
         assert_eq!(OLLAMA_PUBLIC_LIBRARY, "https://ollama.com/library");
+    }
+
+    #[test]
+    fn explicit_scope_is_bound_to_single_use_preview() {
+        let scopes = [CatalogueScope::General, CatalogueScope::TextGeneration,
+            CatalogueScope::VisionGeneration, CatalogueScope::SpeechRecognition, CatalogueScope::SpeechSynthesis];
+        let mut urls = BTreeSet::new();
+        for scope in scopes {
+            assert!(authorize_public_hub_scope(scope, false).is_none());
+            let preview = preview_public_hub_scope(scope);
+            assert_eq!(authorize_public_hub_scope(scope, true).unwrap().into_plan(), preview);
+            assert!(preview.url.starts_with("https://huggingface.co/api/models?filter=gguf&limit=32"));
+            assert!(preview.url.contains("expand=cardData"));
+            assert_eq!(preview.max_response_bytes, MAX_CATALOGUE_BYTES);
+            assert!(urls.insert(preview.url));
+        }
+    }
+
+    #[test]
+    fn normalizes_only_bounded_card_fields_and_repository_storage() {
+        let page = parse(json!([
+            {"id":"example/model","private":false,"disabled":false,"usedStorage":1234,
+             "cardData":{"language":["NL","en","nl"],"license":"Apache-2.0",
+             "license_link":"https://untrusted.invalid","description":"not retained"}},
+            {"id":"example/invalid","private":false,"disabled":false,"usedStorage":-1,
+             "cardData":{"language":["en",{}],"license":"https://untrusted.invalid"}}
+        ])).unwrap();
+        let hint = &page.hints[0];
+        assert_eq!(hint.languages_reported, Some(vec!["en".into(),"nl".into()]));
+        assert_eq!(hint.license_reported.as_deref(), Some("apache-2.0"));
+        assert_eq!(hint.repository_bytes_reported, Some(1234));
+        assert_eq!(page.hints[1].languages_reported, None);
+        assert_eq!(page.hints[1].license_reported, None);
+        assert_eq!(page.hints[1].repository_bytes_reported, None);
+        assert!(!format!("{page:?}").contains("untrusted.invalid"));
+        assert!(!format!("{page:?}").contains("not retained"));
     }
 
     #[test]

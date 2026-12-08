@@ -58,6 +58,22 @@ jobs:
           packages=(essential/src-tauri/target/release/bundle/deb/*.deb)
           test "${#packages[@]}" -eq 1
           xvfb-run -a python3 tools/essential_package_probe.py "${packages[0]}"
+      - name: Record and verify unsigned Linux package manifest
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          shopt -s nullglob
+          packages=(essential/src-tauri/target/release/bundle/deb/*.deb)
+          test "${#packages[@]}" -eq 1
+          target="$(rustc -vV | sed -n 's/^host: //p')"
+          test "$target" = x86_64-unknown-linux-gnu
+          metadata="$(mktemp -d "$RUNNER_TEMP/essential-release-manifest.XXXXXX")"
+          args=(--root . --artifact "${packages[0]}" --source-commit "$(git rev-parse HEAD)" --target "$target")
+          python3 tools/essential_release_manifest.py "${args[@]}" > "$metadata/manifest.json"
+          python3 tools/essential_release_manifest.py "${args[@]}" --checksum > "$metadata/SHA256SUMS"
+          python3 tools/essential_release_manifest.py "${args[@]}" --verify "$metadata/manifest.json"
+          (cd "$(dirname "${packages[0]}")" && sha256sum --check "$metadata/SHA256SUMS")
+          cat "$metadata/manifest.json"
       - name: Inspect Windows MSI
         if: runner.os == 'Windows'
         shell: pwsh

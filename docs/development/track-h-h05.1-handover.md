@@ -1,0 +1,24 @@
+# Track H — H05.1 approved custom endpoint checkpoint
+
+Date: 2026-12-08. Reconcile this record against live main, PRs and CI before further work. Preserve track H local discovery ownership and the F/M/R shared contract, trusted file acquisition and runtime boundaries.
+
+## Reconciled earlier H slices
+
+- H02.1 [PR #50](https://github.com/BaryonOS/Autoference/pull/50), head `30e4023ddea42303f65d5902b10d326f82acea83`: PR-head software/research [48163474991](https://github.com/BaryonOS/Autoference/actions/runs/48163474991), Essential native [48163475044](https://github.com/BaryonOS/Autoference/actions/runs/48163475044), CodeQL [48163474940](https://github.com/BaryonOS/Autoference/actions/runs/48163474940) reported success. Owner comment recorded exact evidence. No physical or merge-group acceptance.
+- H02.2 [PR #53](https://github.com/BaryonOS/Autoference/pull/53), head `4e0494dfe95ef4e4bc524cd960b90e8e52ee0838`: PR-head software/research [48164109348](https://github.com/BaryonOS/Autoference/actions/runs/48164109348), Essential native [48164109350](https://github.com/BaryonOS/Autoference/actions/runs/48164109350), CodeQL [48164109352](https://github.com/BaryonOS/Autoference/actions/runs/48164109352) reported success. No physical or merge-group acceptance.
+- Both earlier PRs were observed open and mergeable. Their task-specific handovers retain the remaining H02 feature and physical evidence gates. Do not equate green CI with full H02 gate completion.
+
+## H05.1 — first software slice
+
+- Branch: `h/h05-1-approved-loopback-discovery`; observed main `84a16e7fc3a5ada14546d15ae71f579dada076e8`; implementation `38b34807b5d38203b19babef936d96d54681248a`. H01.1 and M01.1 accepted in merged register. H05.1 has no pre-existing open implementation PR/branch found during reconciliation.
+- `native/models/src/custom_discovery.rs` adds a one-use trusted-native-call authorization wrapper for exact numeric IPv4/IPv6 loopback endpoints and explicitly selected provider. Rejects no authorization, non-loopback, noncanonical loopback aliases, wildcard IPs, port zero and scoped IPv6. No URL, hostname, arbitrary method/path, credential, port scan, retry, background polling or remote network authority.
+- `native/models/src/lib.rs` shares the existing bounded no-proxy/no-redirect metadata transport and parsers between the unchanged default endpoints and approved custom ports; the internal custom adapter revalidates the loopback boundary. Fixed provider paths only. No remote proxy inference, binary execution, model loading or download. Metadata response does not verify installed models, runtime identity or execution locality. Existing provider display hints remain nonqualified.
+- Local in-memory `MetadataSlot` replaces its observation even on a failed refresh, invalidates explicitly on selection change, and expires observations 30 seconds from request start using monotonic time. This conservative presentation default is an implementation choice, not scientific/admission evidence or a production retention policy. No persistence or background compute. Trusted caller integration must ensure invalidation and off-UI-thread I/O.
+- Four regression tests authored (including two bounded synthetic loopback server tests): authorization/address constraints, expiry/replacement, fixed custom metadata path, remote proxy metadata not verified, malformed responses and redirect refusal. Local shell has no Rust toolchain or GitHub DNS. Current head CI and protected review remain required. No live user endpoint, physical test or production activation performed.
+- #54 M06.1 adds a separate module at the end of the shared model crate. H05.1 declares its module near the top to avoid overlapping that change; #52 M04.1 owns trusted file acquisition/quarantine. No dependency changes, user filesystem access, renderer IPC expansion or changes to other specialists' code.
+
+## Exact next actions
+
+1. Reconcile H05.1 PR head, CI, review and conflicts. Keep source-only status until actual checks succeed.
+2. Complete user-approved custom model-root/runtime-path discovery via the trusted native selection/handle boundary; coordinate with M04.1 and R rather than accepting arbitrary renderer paths or traversing private trees. Reuse bounded existing cache hints; reject links/reparse/escaping paths and document platform-specific race limits. Keep metadata reachability separate from installation and verified execution. Connect the selection and stale-state behavior through the authorized native UI integration. No approval for physical or production work is implied.
+3. Continue H02.1 and H02.2 remaining scope; independently authorized physical topology evidence remains outstanding. H03/H04 tasks require the explicit accepted prerequisites in the live register. Central guard owns formal acceptance, score, merge admission and protected merge-group evidence.
