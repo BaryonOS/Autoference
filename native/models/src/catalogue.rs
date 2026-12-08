@@ -98,7 +98,7 @@ fn valid_segment(s: &str) -> bool {
         && !s.contains("--")
 }
 
-fn valid_public_id(id: &str) -> bool {
+pub(crate) fn valid_public_id(id: &str) -> bool {
     id.split_once('/')
         .is_some_and(|(namespace, name)| valid_segment(namespace) && valid_segment(name))
 }
