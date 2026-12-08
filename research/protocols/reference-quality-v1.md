@@ -1,0 +1,21 @@
+# RQ-P1 — Prospective reference-quality comparison rules
+
+Date: 2026-12-08. Status: prospective software protocol and synthetic golden vectors, not registration of any completed experiment or proof of model non-inferiority. The independent v6 seven-smoke-check, context/KV, runtime evidence, multi-context and safety gates are unchanged. This additional comparator does not replace them, qualify an incumbent, or authorize execution.
+
+## Declare before measurement
+
+Freeze a versioned plan with its immutable registration identifier, the exact model content digest, weights representation, KV precision, context capacity, sampling protocol, task, language, modality and held-out suite version. Keep primary v6 (at least 524,288 capacity, Q8_0 and F16 separate) distinct from alternative context/representation protocols; do not compare across those identities with this comparator. Fix actual occupancy, input generation/identity, output representation, execution environment, verified reference and sampling/repeat schedule in the upstream guarded manifest. No personal inputs. Use independent held-out examples not used for search, training, calibration or threshold selection; freeze the split and disclose any leakage. The evaluator checks declared disjoint identifiers only; external provenance, prospective registration, independence and actual token/occupancy evidence remain required.
+
+A plan contains 1–64 held-out examples and 2–8 paired repetitions, with the frozen seed for each repeat. A repeated seed is permitted for repeatability of a deterministic workload, but is not evidence of independent physical replication. Record all scheduled observations; missing, duplicate, foreign, malformed, nonfinite or scope-mismatched records are invalid. An aborted or unsafe run is not successful quality evidence. Preserve it in the experiment ledger; do not supply a successful batch for it.
+
+## Frozen comparison rule
+
+- Finite-answer examples have an independently declared expected label; both arms must match it in every repetition. These checks do not score arbitrary text, coding or multimodal quality.
+- Numerical examples declare units, coordinate ordering, dimensions (1–512), and finite nonnegative absolute and relative tolerances. For every coordinate, require absolute deviation <= max(absolute tolerance, relative tolerance × absolute reference value). Invalid or overflowed arithmetic fails closed. Use the same rule in both directions for every within-arm repeat pair and in the reference-to-candidate direction for every paired observation. No averaging away an outlier or swapping a failing reference.
+- Validate the complete reference arm first, then all candidate examples and repeats. Keep invalid plan, invalid evidence, failed reference and failed candidate distinct. WithinDeclaredBounds means only that the supplied well-formed numerical/finite-answer outputs meet the declared bounds; the result cannot confer safety, runtime provenance, model equivalence, general task quality, or statistical non-inferiority.
+
+For the synthetic golden vectors in `native/contracts/src/reference_quality.rs`, the dimensionless numeric rule is absolute 1e-6 and relative 1e-4, with fixed reference [0, 1], paired repeated seed 42, and a separate exact expected label. These numbers are fixture rules, not universal scientific tolerances. The positive candidate [0.0000005, 1.00005] meets the rule; [0, 1.001] fails. Two individually acceptable paired outputs whose mutual spread exceeds the tolerance also fail. The fixture corpus is generated in software and is never empirical evidence.
+
+## Physical/non-inferiority study boundary
+
+Before real tests, independently justify task-specific metrics, meaningful margins, sample size, uncertainty, representative languages/modalities, held-out data rights, pairing/blocking, multiplicity, failure policy, and registration of the frozen analysis. Use reviewed domain-specific scoring for non-finite-answer tasks. A real general non-inferiority claim requires suitably designed paired statistical analyses and uncertainty bounds; neither seven smoke checks nor the deterministic reference comparator proves it. O03.3 needs separately authorized physical reference, occupancy and objective validation. No experiment was run for this protocol.

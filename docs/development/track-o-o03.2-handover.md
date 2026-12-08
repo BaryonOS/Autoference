@@ -1,0 +1,7 @@
+# Track O — O03.2 quality protocol handover
+
+Checkpoint: 2026-12-08. Main `84a16e7fc3a5ada14546d15ae71f579dada076e8`; F02.1 and O01.1 are done; O03.2 is ready independent of runtime work. No O03.2 PR identified at reconciliation. O07.1 has a separate draft PR #55; do not combine or supersede it. ADR-005 is proposed in #48 and the permanent BaryonOS-only persistent system policy boundary is preserved.
+
+This slice adds `native/contracts/src/reference_quality.rs`, separate from existing `qualification.rs`. Five synthetic golden positive/negative fixture tests authored, exact scope and repeat coverage, held-out split declaration, numeric tolerances, exact expected labels, reference stability, abstention and separate alternative contexts/representations. See `research/protocols/reference-quality-v1.md`. No dependencies, changes to v6, execution, admission, scoring register, user data or OS policy. No proof of prior registration or statistical general non-inferiority.
+
+Local Rust/checkout unavailable in connector-only environment. No software test pass or actual physical evidence claimed. Run exact-head native CI and `python3 tools/progress.py --check`; record actual results in a new assessment, address review. Before O03.3, independently bind physical manifests and preregister adequate task/language/modality-specific study rules and authorize physical execution. O03.1 depends on R03.1; O02.2 on R01.1; O07.2/3 await rubric v2 and W dependencies. Do not start blocked implementation or change other owners' work.
