@@ -7,7 +7,7 @@ pub use bundle::UnverifiedFixtureBundle;
 
 mod signature;
 pub use signature::{
-    check_fresh_fixture_recommendation, check_manifest_signature, FixtureFreshnessCheck,
+    check_fixture_wire, check_fresh_fixture_recommendation, check_manifest_signature, FixtureFreshnessCheck,
     ManifestSignatureCheck,
 };
 
