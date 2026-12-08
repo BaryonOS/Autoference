@@ -1,0 +1,46 @@
+{
+  "schema": "autoference-cloudflare-staging-v1",
+  "environment": "development",
+  "worker": {
+    "name": "autoference-collective-dev",
+    "entrypoint": "worker.mjs",
+    "compatibility_date": "2026-12-08",
+    "workers_dev": false,
+    "previews_enabled": false,
+    "routes": [],
+    "custom_domains": [],
+    "schedules": [],
+    "logpush": false,
+    "observability_enabled": false,
+    "research_collection_enabled": false
+  },
+  "bindings": {
+    "RESEARCH_DB": {
+      "type": "d1",
+      "name": "autoference-collective-dev",
+      "jurisdiction": "eu",
+      "read_replication": "disabled"
+    },
+    "RESEARCH_QUEUE": {
+      "type": "queue",
+      "name": "autoference-collective-dev",
+      "jurisdiction": "eu",
+      "message_retention_seconds": 3600,
+      "consumer_enabled": false
+    }
+  },
+  "archive": {
+    "type": "r2",
+    "name": "autoference-collective-dev",
+    "jurisdiction": "eu",
+    "public_access": false,
+    "provisioned": false
+  },
+  "spending": {
+    "paid_upgrade_authorized": false,
+    "public_requests_authorized": false,
+    "scheduled_processing_authorized": false,
+    "account_billing_verified": false
+  },
+  "empirical_ingestion_enabled": false
+}
