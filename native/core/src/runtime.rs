@@ -3,6 +3,8 @@
 //! interface. Discovery hints, renderer assertions and remote recommendations
 //! cannot establish a trusted runtime. No command execution or networking.
 
+pub mod readiness;
+
 use crate::local_model::{AuthorizedLocalSelection, LocalModelObservation, ObservationError};
 use autoference_contracts::file_identity::{digest_ordered_shards, FileStamp, IdentityError};
 use std::fs::File;
