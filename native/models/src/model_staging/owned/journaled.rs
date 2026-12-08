@@ -385,6 +385,7 @@ mod tests {
     use super::*;
     use super::super::tests::{Fixture,ticket,deadline,sha};
     use std::{fs,io::Cursor,os::unix::fs::{symlink,PermissionsExt}};
+    mod process_contention;
     fn entry(owner:&JournaledQuarantine) -> journal::Entry {
         journal::load(&owner.path.join(DB),&key(&ticket()).unwrap()).unwrap().unwrap()
     }
