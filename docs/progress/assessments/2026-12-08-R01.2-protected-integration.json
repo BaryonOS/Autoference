@@ -1,0 +1,21 @@
+{
+  "date": "2026-12-08",
+  "task": "R01.2",
+  "source_commit": "3300355041cc53964205403e33fa9605c34330c6",
+  "status": "done",
+  "summary": "Narrow software fixture task done proposal: exact #83 head 55c5611de29b5b02711f31d00a07f39f2a183582 native/research/expanded CodeQL all succeeded; actual queue admission 21:58:49Z, merged 22:03:26Z. Merge-group native/research succeeded; expanded Rust SARIF upload failed after temporary queue ref deletion (47 Rust files extracted, zero extraction errors). Later #89 merge-group expanded CodeQL and native/research all passed, with readiness and runtime fixture blobs equal to #83 head. Six named runtime process regressions and framing test passed on all three platforms; wrong binary, occupied port, malformed readiness, peer mismatch, owned cleanup/unrelated survival, deadline and log bound. Fake executable only, no immutable production path, actual model or physical guarantee. No gate/score acceptance.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/83",
+    "https://github.com/BaryonOS/Autoference/commit/3300355041cc53964205403e33fa9605c34330c6",
+    "https://github.com/BaryonOS/Autoference/blob/55c5611de29b5b02711f31d00a07f39f2a183582/native/core/tests/runtime_launch_fixture.rs",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48169897523",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48170469767",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48170469712",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48170469813",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48171266065",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48171266155",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48171265854",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48172280308",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48172280256"
+  ]
+}

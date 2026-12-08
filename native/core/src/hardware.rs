@@ -24,6 +24,7 @@ pub struct GpuHint {
 
 pub mod accelerator;
 pub mod component_io;
+pub mod resources;
 
 #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
 fn label(text: &str) -> Option<String> {

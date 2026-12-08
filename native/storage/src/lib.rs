@@ -4,6 +4,7 @@
 
 pub mod preferences;
 pub mod model_journal;
+pub mod participation;
 
 use rusqlite::{Connection, OpenFlags};
 use std::io::ErrorKind;

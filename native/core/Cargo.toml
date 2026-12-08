@@ -7,6 +7,7 @@ publish = false
 
 [dependencies]
 autoference-contracts = { path = "../contracts" }
+serde = { version = "=1.0.229", features = ["derive"] }
 serde_json = "=1.0.157"
 
 [target.'cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))'.dependencies]

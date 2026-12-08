@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-08",
+  "task": "H03.1",
+  "source_commit": "1f8c0dba3febc1b4cce2b192d0f65f36355fd9af",
+  "status": "open",
+  "summary": "Separately scoped interface/fixture slice permitted by WORKFLOW.md while H02.2 remains unaccepted. Adds local timed resource observation types and checked arithmetic for explicit reserves, dedicated/shared memory, CPU-only selection, missing/stale/invalid samples and nonadditive unified capacity; six synthetic tests authored. No live probes, verified advisor evidence, safety or admission integration. Full task remains open; no score change.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/1f8c0dba3febc1b4cce2b192d0f65f36355fd9af/native/core/src/hardware/resources.rs",
+    "https://github.com/BaryonOS/Autoference/blob/1f8c0dba3febc1b4cce2b192d0f65f36355fd9af/native/core/src/hardware.rs"
+  ]
+}

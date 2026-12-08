@@ -4,6 +4,7 @@
 //! cannot establish a trusted runtime. No command execution or networking.
 
 pub mod readiness;
+pub mod stream;
 
 use crate::local_model::{AuthorizedLocalSelection, LocalModelObservation, ObservationError};
 use autoference_contracts::file_identity::{digest_ordered_shards, FileStamp, IdentityError};

@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-08",
+  "task": "P02.1",
+  "source_commit": "5be72a70148a24172bd004f5df886493cfe5d1f9",
+  "status": "in_progress",
+  "summary": "Initial #112 macOS native tests: two passed, three failed at NOFOLLOW reopen with CannotOpen extended code 1550. Canonicalize newly created fixture directory, matching the existing model-journal fixture; retain NOFOLLOW. New-head CI pending; no platform or production acceptance.",
+  "evidence": [
+    "native/storage/tests/release_recovery_fixture.rs",
+    "docs/development/platform-release-recovery-handover.md",
+    "https://github.com/BaryonOS/Autoference/pull/112",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48175806572"
+  ]
+}
