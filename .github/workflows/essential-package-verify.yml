@@ -74,6 +74,14 @@ jobs:
           python3 tools/essential_release_manifest.py "${args[@]}" --verify "$metadata/manifest.json"
           (cd "$(dirname "${packages[0]}")" && sha256sum --check "$metadata/SHA256SUMS")
           cat "$metadata/manifest.json"
+      - name: Audit Debian layout and isolated unprivileged removal preservation
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          shopt -s nullglob
+          packages=(essential/src-tauri/target/release/bundle/deb/*.deb)
+          test "${#packages[@]}" -eq 1
+          python3 tools/essential_package_lifecycle.py "${packages[0]}"
       - name: Inspect Windows MSI
         if: runner.os == 'Windows'
         shell: pwsh

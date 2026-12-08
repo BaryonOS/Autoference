@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-08",
+  "task": "R02.1",
+  "source_commit": "15ee015e574abef7e589d760f13c18a6f16e8570",
+  "status": "done",
+  "summary": "Proposal for the narrow rubric-v2 software protocol/fake-workload task only: PR #56 exact head c78d9e3cd515da9cb2a3eb122b179eef496b1bcc passed all eight required/aggregate checks; named protocol and five independent leaf-process fixture regressions verified on Linux/Windows/macOS. GitHub added to merge queue at 21:39:03Z, all three merge-group workflows succeeded and merged at 21:43:39Z as 15ee015e574abef7e589d760f13c18a6f16e8570. Integrated supervisor source blob matches reviewed head. Covers immutable budget/stop token, monotonic deadline, parent crash, ownership and only owned leaf termination; not production containment, physical resource proof or a gate/score acceptance. Shared W interface remains domain-neutral.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/56",
+    "https://github.com/BaryonOS/Autoference/commit/15ee015e574abef7e589d760f13c18a6f16e8570",
+    "https://github.com/BaryonOS/Autoference/blob/15ee015e574abef7e589d760f13c18a6f16e8570/native/core/src/supervision.rs",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48166785420",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48166785712",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48166785779",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48167652047",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48167651894",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48167652035"
+  ]
+}

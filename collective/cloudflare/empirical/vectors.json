@@ -187,6 +187,128 @@
         "cell": "f3d87ff9f3668277314728557a3727667e56e14a138fcb67af36476ed2ae14d3",
         "record": "1700346d0a3060bdeaeb583b70d6f5439c317238671170a667bfe2f87ddb3f8d"
       }
+    },
+    {
+      "record": {
+        "schema": "collective-empirical-preview-v1",
+        "source": "autoference",
+        "context": {
+          "domain": "ai-inference",
+          "hardware": {
+            "cpu_isa": "x86_64",
+            "cores": 8,
+            "threads": 16,
+            "memory_mib": 32768,
+            "accelerator": "discrete-gpu",
+            "vram_mib": 16384
+          },
+          "environment": {
+            "platform": "linux",
+            "runtime": "llama-cpp",
+            "build_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "compatibility_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "execution_class": "bare-metal"
+          },
+          "workload": {
+            "scenario_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "protocol_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "objective": "inference-decode-max-v1"
+          },
+          "inference": {
+            "public_model_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "context_capacity": 524288,
+            "prompt_tokens": 512,
+            "generated_tokens": 64,
+            "kv_precision": "q8_0",
+            "schema": "inference-v6-screen-v1",
+            "execution": {
+              "kind": "gpu",
+              "accelerator_class_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+              "link_class_sha256": "3333333333333333333333333333333333333333333333333333333333333333"
+            },
+            "parameter_set_sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+            "parameter_fields": [
+              "affinity",
+              "batch",
+              "cpu_moe",
+              "draft_max",
+              "draft_threads",
+              "draft_ubatch",
+              "flash",
+              "gpu_layers",
+              "host_buffer",
+              "kv_offload",
+              "lazy_mode",
+              "load_mode",
+              "moe_cache",
+              "n_cpu_moe",
+              "op_offload",
+              "poll",
+              "poll_batch",
+              "repack",
+              "speculative",
+              "threads",
+              "threads_batch",
+              "ubatch"
+            ]
+          }
+        },
+        "parameters": {
+          "affinity": {
+            "scope": "l3-physical",
+            "cache_class_sha256": "4444444444444444444444444444444444444444444444444444444444444444"
+          },
+          "threads": 8,
+          "threads_batch": 8,
+          "batch": 512,
+          "ubatch": 128,
+          "poll": 25,
+          "poll_batch": 25,
+          "flash": "on",
+          "repack": false,
+          "gpu_layers": 20,
+          "kv_offload": true,
+          "cpu_moe": true,
+          "n_cpu_moe": 0,
+          "moe_cache": 128,
+          "host_buffer": true,
+          "op_offload": true,
+          "load_mode": "mmap",
+          "lazy_mode": "off",
+          "speculative": "draft-mtp",
+          "draft_max": 3,
+          "draft_ubatch": 64,
+          "draft_threads": 8
+        },
+        "attempt": {
+          "purpose": "exploration",
+          "ordinal": 0,
+          "status": "screened",
+          "reason": null,
+          "safety": "passed",
+          "quality": "unknown",
+          "metric": {
+            "unit": "generated_tokens_per_second_milli",
+            "value": 32123,
+            "samples": 3,
+            "uncertainty": 200
+          },
+          "occupancy": {
+            "prompt_tokens": 512,
+            "total_prompt_tokens": 512,
+            "cached_tokens": 0,
+            "generated_tokens": 64,
+            "stream_token_count": 64
+          },
+          "release_commit": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "evidence_sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "expected": {
+        "context": "c1bcf245a4f46dee94542561b70a6862191af683923ed10489f1286b37ad4b1f",
+        "cell": "04c20393eeb7967837483c8c2063178fdfbc3ea542a6becfb3bf9ff171cf9cfa",
+        "record": "c3a1a60fa8b211ad342b540497effa6802eb6000373fc3c289bcb38c3fca9410"
+      }
     }
   ]
 }

@@ -46,9 +46,14 @@ button:not(:disabled):hover { background: var(--raised); }
 button:disabled { opacity: .7; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 .notice { padding: .8rem 1rem; border-inline-start: 2px solid var(--strong-border); background: var(--surface); }
-.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: .8rem; }
-.tile { text-align: start; display: flex; flex-direction: column; gap: .4rem; padding: 1rem; }
-.tile span { color: var(--secondary); }
+.language-control { flex-basis: 100%; min-width: 0; }
+.language-control label { margin-top: 0; justify-content: flex-start; }
+.language-control p { font-size: .875rem; margin-block-start: .4rem; }
+.guide-steps { padding-inline-start: 1.5rem; margin-block: 1rem; }
+.guide-steps li { padding-block: .6rem; padding-inline-start: .25rem; overflow-wrap: anywhere; }
+.guide-steps li + li { border-block-start: 1px solid var(--border); }
+.guide-steps span { display: block; color: var(--secondary); }
+button, select { max-width: 100%; min-width: 0; overflow-wrap: anywhere; }
 label { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .7rem; margin-top: 1.5rem; }
 @media (max-width: 680px) {
   .workspace { grid-template-columns: minmax(0,1fr); }

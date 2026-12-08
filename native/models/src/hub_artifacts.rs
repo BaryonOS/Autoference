@@ -219,3 +219,6 @@ mod tests {
         assert_eq!(parse_selected_manifest(&query(),b"invalid",&[A.to_owned()]),Err(MetadataError::InvalidJson));
     }
 }
+
+#[cfg(any(target_os = "linux", target_os = "windows", target_os = "macos"))]
+pub mod transfer;

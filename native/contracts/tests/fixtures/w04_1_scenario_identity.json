@@ -1,0 +1,382 @@
+{
+  "kind": "prospective-software-fixture-only",
+  "cases": [
+    {
+      "name": "cpu_reference",
+      "identity": {
+        "schema": "w04.1-scenario-reference-fixture-v1",
+        "domain": "cpu",
+        "scenario_version": 1,
+        "seed": 17,
+        "replicate": 0,
+        "environment": "software-fixture",
+        "phases": [
+          {
+            "workload": "cpu-integer",
+            "generator_version": 1,
+            "start_ms": 0,
+            "duration_ms": 20,
+            "depends_on": [],
+            "max_units": 4,
+            "workers": 1
+          }
+        ],
+        "metric": {
+          "id": "elapsed",
+          "unit": "ns"
+        }
+      },
+      "sha256": "7b1e0511a2c737e4f5722fea0318429d283ba4e15318e17c95ad079521f6005c"
+    },
+    {
+      "name": "equivalent_object_order",
+      "identity": {
+        "metric": {
+          "id": "elapsed",
+          "unit": "ns"
+        },
+        "phases": [
+          {
+            "workload": "cpu-integer",
+            "generator_version": 1,
+            "start_ms": 0,
+            "duration_ms": 20,
+            "depends_on": [],
+            "max_units": 4,
+            "workers": 1
+          }
+        ],
+        "environment": "software-fixture",
+        "replicate": 0,
+        "seed": 17,
+        "scenario_version": 1,
+        "domain": "cpu",
+        "schema": "w04.1-scenario-reference-fixture-v1"
+      },
+      "sha256": "7b1e0511a2c737e4f5722fea0318429d283ba4e15318e17c95ad079521f6005c"
+    },
+    {
+      "name": "cache_domain",
+      "identity": {
+        "schema": "w04.1-scenario-reference-fixture-v1",
+        "domain": "cache",
+        "scenario_version": 1,
+        "seed": 17,
+        "replicate": 0,
+        "environment": "software-fixture",
+        "phases": [
+          {
+            "workload": "cache-access",
+            "generator_version": 1,
+            "start_ms": 0,
+            "duration_ms": 20,
+            "depends_on": [],
+            "max_units": 4,
+            "workers": 1,
+            "working_set_bytes": 32,
+            "locality": "sequential"
+          }
+        ],
+        "metric": {
+          "id": "elapsed",
+          "unit": "ns"
+        }
+      },
+      "sha256": "cc1fe68fafae770fe5559693d567fe3cdb5069a8f83d12cf8d2d65f08c1206de"
+    },
+    {
+      "name": "scenario_version",
+      "identity": {
+        "schema": "w04.1-scenario-reference-fixture-v1",
+        "domain": "cpu",
+        "scenario_version": 2,
+        "seed": 17,
+        "replicate": 0,
+        "environment": "software-fixture",
+        "phases": [
+          {
+            "workload": "cpu-integer",
+            "generator_version": 1,
+            "start_ms": 0,
+            "duration_ms": 20,
+            "depends_on": [],
+            "max_units": 4,
+            "workers": 1
+          }
+        ],
+        "metric": {
+          "id": "elapsed",
+          "unit": "ns"
+        }
+      },
+      "sha256": "d902b41fb21bd7a8b684ac1caf24eacd912359ecea3b8963a6d2b4b569bfc6d2"
+    },
+    {
+      "name": "seed_change",
+      "identity": {
+        "schema": "w04.1-scenario-reference-fixture-v1",
+        "domain": "cpu",
+        "scenario_version": 1,
+        "seed": 18,
+        "replicate": 0,
+        "environment": "software-fixture",
+        "phases": [
+          {
+            "workload": "cpu-integer",
+            "generator_version": 1,
+            "start_ms": 0,
+            "duration_ms": 20,
+            "depends_on": [],
+            "max_units": 4,
+            "workers": 1
+          }
+        ],
+        "metric": {
+          "id": "elapsed",
+          "unit": "ns"
+        }
+      },
+      "sha256": "733c120822e652fecd8e963a3914318c2e2c60ebba5c197d558b6bda8f5b9596"
+    },
+    {
+      "name": "replicate_change",
+      "identity": {
+        "schema": "w04.1-scenario-reference-fixture-v1",
+        "domain": "cpu",
+        "scenario_version": 1,
+        "seed": 17,
+        "replicate": 1,
+        "environment": "software-fixture",
+        "phases": [
+          {
+            "workload": "cpu-integer",
+            "generator_version": 1,
+            "start_ms": 0,
+            "duration_ms": 20,
+            "depends_on": [],
+            "max_units": 4,
+            "workers": 1
+          }
+        ],
+        "metric": {
+          "id": "elapsed",
+          "unit": "ns"
+        }
+      },
+      "sha256": "ef5f25739c9c772ac69910bf49521f637fcad495f2d6050010d5496d3a406324"
+    },
+    {
+      "name": "vm_intent",
+      "identity": {
+        "schema": "w04.1-scenario-reference-fixture-v1",
+        "domain": "cpu",
+        "scenario_version": 1,
+        "seed": 17,
+        "replicate": 0,
+        "environment": "virtual-machine",
+        "phases": [
+          {
+            "workload": "cpu-integer",
+            "generator_version": 1,
+            "start_ms": 0,
+            "duration_ms": 20,
+            "depends_on": [],
+            "max_units": 4,
+            "workers": 1
+          }
+        ],
+        "metric": {
+          "id": "elapsed",
+          "unit": "ns"
+        }
+      },
+      "sha256": "ffbc2b01e27a478f1730cfdb0ed14bd229bd993658d9a5998f76b837876a3009"
+    },
+    {
+      "name": "bare_metal_intent",
+      "identity": {
+        "schema": "w04.1-scenario-reference-fixture-v1",
+        "domain": "cpu",
+        "scenario_version": 1,
+        "seed": 17,
+        "replicate": 0,
+        "environment": "bare-metal",
+        "phases": [
+          {
+            "workload": "cpu-integer",
+            "generator_version": 1,
+            "start_ms": 0,
+            "duration_ms": 20,
+            "depends_on": [],
+            "max_units": 4,
+            "workers": 1
+          }
+        ],
+        "metric": {
+          "id": "elapsed",
+          "unit": "ns"
+        }
+      },
+      "sha256": "649bcd63c3f803d1091050ee9f395a2afb595ea8ae2231342dc4be4e3b86c76b"
+    },
+    {
+      "name": "generator_version",
+      "identity": {
+        "schema": "w04.1-scenario-reference-fixture-v1",
+        "domain": "cpu",
+        "scenario_version": 1,
+        "seed": 17,
+        "replicate": 0,
+        "environment": "software-fixture",
+        "phases": [
+          {
+            "workload": "cpu-integer",
+            "generator_version": 2,
+            "start_ms": 0,
+            "duration_ms": 20,
+            "depends_on": [],
+            "max_units": 4,
+            "workers": 1
+          }
+        ],
+        "metric": {
+          "id": "elapsed",
+          "unit": "ns"
+        }
+      },
+      "sha256": "a8d8c1969ed3e6f7fe539ee32102aefe84dfc79ff78af29983ce33c7d9cd0358"
+    },
+    {
+      "name": "distinct_metric_unit",
+      "identity": {
+        "schema": "w04.1-scenario-reference-fixture-v1",
+        "domain": "cpu",
+        "scenario_version": 1,
+        "seed": 17,
+        "replicate": 0,
+        "environment": "software-fixture",
+        "phases": [
+          {
+            "workload": "cpu-integer",
+            "generator_version": 1,
+            "start_ms": 0,
+            "duration_ms": 20,
+            "depends_on": [],
+            "max_units": 4,
+            "workers": 1
+          }
+        ],
+        "metric": {
+          "id": "elapsed",
+          "unit": "ms"
+        }
+      },
+      "sha256": "4f758c4ddd9e41850f2e115389677fca8bfe587169f6e4ed69d872c0182496a9"
+    },
+    {
+      "name": "transition_dependency",
+      "identity": {
+        "schema": "w04.1-scenario-reference-fixture-v1",
+        "domain": "mixed",
+        "scenario_version": 1,
+        "seed": 17,
+        "replicate": 0,
+        "environment": "software-fixture",
+        "phases": [
+          {
+            "workload": "cpu-integer",
+            "generator_version": 1,
+            "start_ms": 0,
+            "duration_ms": 20,
+            "depends_on": [],
+            "max_units": 4,
+            "workers": 1
+          },
+          {
+            "workload": "wakeup",
+            "generator_version": 1,
+            "start_ms": 20,
+            "duration_ms": 20,
+            "depends_on": [
+              0
+            ],
+            "max_units": 4,
+            "workers": 1,
+            "period_ms": 5,
+            "deadline_ms": 5
+          }
+        ],
+        "metric": {
+          "id": "elapsed",
+          "unit": "ns"
+        }
+      },
+      "sha256": "a630d7c55e9730bbdf0cc9fa7584041d4817826f0abedde295f1139bbd4260b3"
+    },
+    {
+      "name": "transition_independent",
+      "identity": {
+        "schema": "w04.1-scenario-reference-fixture-v1",
+        "domain": "mixed",
+        "scenario_version": 1,
+        "seed": 17,
+        "replicate": 0,
+        "environment": "software-fixture",
+        "phases": [
+          {
+            "workload": "cpu-integer",
+            "generator_version": 1,
+            "start_ms": 0,
+            "duration_ms": 20,
+            "depends_on": [],
+            "max_units": 4,
+            "workers": 1
+          },
+          {
+            "workload": "wakeup",
+            "generator_version": 1,
+            "start_ms": 20,
+            "duration_ms": 20,
+            "depends_on": [],
+            "max_units": 4,
+            "workers": 1,
+            "period_ms": 5,
+            "deadline_ms": 5
+          }
+        ],
+        "metric": {
+          "id": "elapsed",
+          "unit": "ns"
+        }
+      },
+      "sha256": "a103f0ad3c45320ea7e6bfd631fd6e29f3e5176429f654eb344ea308660e2ead"
+    },
+    {
+      "name": "inference_descriptor_only",
+      "identity": {
+        "schema": "w04.1-scenario-reference-fixture-v1",
+        "domain": "ai-inference",
+        "scenario_version": 1,
+        "seed": 17,
+        "replicate": 0,
+        "environment": "software-fixture",
+        "phases": [
+          {
+            "workload": "existing-inference-v6",
+            "generator_version": 1,
+            "start_ms": 0,
+            "duration_ms": 20,
+            "depends_on": [],
+            "max_units": 4,
+            "workers": 1
+          }
+        ],
+        "metric": {
+          "id": "elapsed",
+          "unit": "ns"
+        }
+      },
+      "sha256": "3b8d595f734c53ba08338330c5e90dd4dea6027d19c3ac3e22a6c04032886e69"
+    }
+  ]
+}
