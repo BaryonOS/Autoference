@@ -18,3 +18,6 @@ tokio = { version = "=1.54.1", default-features = false, features = ["rt", "net"
 [target.'cfg(any(target_os = "linux", target_os = "macos"))'.dependencies]
 rustix = { version = "=1.1.6", features = ["fs", "process"] }
 autoference-storage = { path = "../storage" }
+
+[target.'cfg(windows)'.dependencies]
+autoference-windows-fs = { path = "../windows-fs" }

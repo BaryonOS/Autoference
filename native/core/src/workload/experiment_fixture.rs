@@ -16,15 +16,15 @@ const MAX_REPEATS: u32 = 256;
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Objective {
     RoundTripMin,
-    CorrectWorkRateMax,
+    ElapsedMin,
 }
 
 impl Objective {
     fn descriptor(self) -> (&'static str, Metric, &'static str) {
         match self {
             Self::RoundTripMin => ("ipc-roundtrip-min-v1", Metric::RoundTripNs, "minimize"),
-            Self::CorrectWorkRateMax =>
-                ("ipc-correct-work-rate-max-v1", Metric::CorrectWorkPerSecond, "maximize"),
+            Self::ElapsedMin =>
+                ("ipc-elapsed-min-v1", Metric::ElapsedNs, "minimize"),
         }
     }
 }
@@ -129,6 +129,7 @@ fn policy_content(policy: PolicyHypothesis, limits: ExperimentLimits) -> Option<
 /// It contains no host, model, device, user, or observed timing information.
 pub struct FixtureContext {
     reference: String,
+    scenario_reference: String,
     domain: ParameterDomain,
     limits: ExperimentLimits,
     repeats: RepeatPlan,
@@ -159,7 +160,7 @@ impl FixtureContext {
         let scenario_reference = identity::scenario_content_reference(plan)?;
         let context = json!({
             "schema": CONTEXT_SCHEMA,
-            "scenario_sha256": scenario_reference,
+            "scenario_sha256": &scenario_reference,
             "environment_intent": "software-fixture",
             "domain": "ipc",
             "protocol": "ipc-fixed-work-identity-fixture-v1",
@@ -181,7 +182,7 @@ impl FixtureContext {
                 "max_transition_cost_ms": limits.max_transition_cost_ms.to_string()
             }
         });
-        Some(Self { reference: autoference_contracts::digest(&context)?,
+        Some(Self { reference: autoference_contracts::digest(&context)?, scenario_reference,
             domain: batching_domain(phase.max_units)?, limits, repeats })
     }
 
@@ -194,13 +195,15 @@ impl FixtureContext {
         let policy = policy_content(policy, self.limits)?;
         let cell = json!({ "schema": CELL_SCHEMA, "context_sha256": &self.reference,
             "effective_parameters": effective, "policy": policy });
-        Some(FixtureCell { reference: autoference_contracts::digest(&cell)?, repeats: self.repeats })
+        Some(FixtureCell { reference: autoference_contracts::digest(&cell)?,
+            scenario_reference: self.scenario_reference.clone(), repeats: self.repeats })
     }
 }
 
 /// An opaque fixture cell identity; cannot be used as an empirical cell key.
 pub struct FixtureCell {
     reference: String,
+    scenario_reference: String,
     repeats: RepeatPlan,
 }
 
@@ -218,8 +221,20 @@ impl FixtureCell {
         }
         autoference_contracts::digest(&json!({
             "schema": ATTEMPT_SCHEMA, "cell_sha256": &self.reference,
+            "scenario_content_sha256": &self.scenario_reference,
             "purpose": purpose.label(), "ordinal": ordinal
         }))
+    }
+
+    /// Check the exact supplied declaration against the frozen input before
+    /// deriving an attempt reference. No digest is accepted from a caller.
+    /// A matching declaration is not evidence that an attempt executed.
+    pub fn attempt_for(&self, plan: &ValidatedScenario, purpose: Purpose,
+        ordinal: u16) -> Option<String> {
+        if identity::scenario_content_reference(plan)?.as_str() != self.scenario_reference.as_str() {
+            return None;
+        }
+        self.attempt(purpose, ordinal)
     }
 }
 
@@ -304,11 +319,37 @@ mod tests {
     }
 
     #[test]
+    fn exact_attempt_binding_refuses_changed_inputs_and_matches_shared_vector() {
+        let s = scenario();
+        let plan = s.clone().validate().unwrap();
+        let ctx = FixtureContext::new(&plan, Objective::RoundTripMin, repeats(), limits()).unwrap();
+        let cell = ctx.cell(&settings(false, None), PolicyHypothesis::Static).unwrap();
+        let vector: Value = serde_json::from_str(include_str!(
+            "../../tests/fixtures/w04_1_ipc_experiment_identity.json")).unwrap();
+        assert_eq!(vector["kind"], "software-fixture");
+        assert_eq!(identity::scenario_content(&plan).unwrap(), vector["scenario"]);
+        assert_eq!(identity::scenario_content_reference(&plan).as_deref(), vector["scenario_sha256"].as_str());
+        assert_eq!(Some(ctx.reference()), vector["context_sha256"].as_str());
+        assert_eq!(Some(cell.reference()), vector["cell_sha256"].as_str());
+        let attempt = cell.attempt_for(&plan, Purpose::Confirmatory, 1);
+        assert_eq!(attempt.as_deref(), vector["attempt_sha256"].as_str());
+        assert_eq!(attempt, cell.attempt(Purpose::Confirmatory, 1));
+        assert!(cell.attempt_for(&plan, Purpose::Confirmatory, 3).is_none());
+        let mut changed = s.clone(); changed.seed -= 1;
+        assert!(cell.attempt_for(&changed.validate().unwrap(), Purpose::Confirmatory, 1).is_none());
+        let mut changed = s.clone(); changed.replicate = 1;
+        assert!(cell.attempt_for(&changed.validate().unwrap(), Purpose::Confirmatory, 1).is_none());
+        let mut changed = s; changed.phases[0].max_units -= 1;
+        assert!(cell.attempt_for(&changed.validate().unwrap(), Purpose::Confirmatory, 1).is_none());
+        assert!(identity::phase_metric(&plan, 0, Metric::CorrectWorkPerSecond).is_none());
+    }
+
+    #[test]
     fn comparison_changes_are_distinct_and_unsupported_scopes_abstain() {
         let s = scenario();
         let plan = s.clone().validate().unwrap();
         let a = FixtureContext::new(&plan, Objective::RoundTripMin, repeats(), limits()).unwrap();
-        let b = FixtureContext::new(&plan, Objective::CorrectWorkRateMax, repeats(), limits()).unwrap();
+        let b = FixtureContext::new(&plan, Objective::ElapsedMin, repeats(), limits()).unwrap();
         assert_ne!(a.reference(), b.reference());
         let mut changed = s.clone(); changed.seed -= 1;
         let b = FixtureContext::new(&changed.validate().unwrap(), Objective::RoundTripMin, repeats(), limits()).unwrap();

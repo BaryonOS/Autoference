@@ -147,29 +147,47 @@ pub(crate) fn valid_public_id(id: &str) -> bool {
         .is_some_and(|(namespace, name)| valid_segment(namespace) && valid_segment(name))
 }
 
-fn metadata_token(value: &Value, max: usize) -> Option<String> {
-    let text = value.as_str()?;
+pub(crate) fn valid_revision(s: &str) -> bool {
+    s.len() == 40 && s.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+}
+
+pub(crate) fn valid_task(s: &str) -> bool {
+    !s.is_empty() && s.len() <= 64 && s.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+}
+
+pub(crate) fn metadata_token(text: &str, max: usize) -> Option<String> {
     (!text.is_empty() && text.len() <= max && text.as_bytes()[0].is_ascii_alphanumeric()
         && text.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b'+')))
         .then(|| text.to_ascii_lowercase())
 }
 
-fn card_languages(value: &Value) -> Option<Vec<String>> {
-    let parse = |v: &Value| {
-        let s = v.as_str()?;
-        (!s.is_empty() && s.len() <= 24 && s.as_bytes()[0].is_ascii_alphabetic()
-            && s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
-            && s.split('-').all(|part| !part.is_empty()))
-            .then(|| s.to_ascii_lowercase())
-    };
+/// Validate again at native projection boundaries. Public hint structures
+/// can be assembled without the JSON parser; do not clone oversized fields.
+pub(crate) fn normalize_languages<'a>(items: impl ExactSizeIterator<Item = Option<&'a str>>) -> Option<Vec<String>> {
+    if items.len() == 0 || items.len() > 32 { return None; }
     let mut languages = BTreeSet::new();
-    if let Some(items) = value.as_array() {
-        if items.is_empty() || items.len() > 32 { return None; }
-        for item in items { languages.insert(parse(item)?); }
-    } else {
-        languages.insert(parse(value)?);
+    for item in items {
+        let s = item?;
+        if s.is_empty() || s.len() > 24 || !s.as_bytes()[0].is_ascii_alphabetic()
+            || !s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
+            || !s.split('-').all(|part| !part.is_empty()) {
+            return None;
+        }
+        languages.insert(s.to_ascii_lowercase());
     }
     Some(languages.into_iter().collect())
+}
+
+pub(crate) fn bounded_repository_bytes(bytes: u64) -> bool {
+    bytes > 0 && bytes <= 9_007_199_254_740_991
+}
+
+fn card_languages(value: &Value) -> Option<Vec<String>> {
+    if let Some(items) = value.as_array() {
+        normalize_languages(items.iter().map(Value::as_str))
+    } else {
+        normalize_languages(std::iter::once(value.as_str()))
+    }
 }
 
 fn project_row(row: &Value) -> Option<HubCatalogueHint> {
@@ -183,11 +201,11 @@ fn project_row(row: &Value) -> Option<HubCatalogueHint> {
     }
     let revision_reported = row["sha"]
         .as_str()
-        .filter(|s| s.len() == 40 && s.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)))
+        .filter(|s| valid_revision(s))
         .map(str::to_owned);
     let task_reported = row["pipeline_tag"]
         .as_str()
-        .filter(|s| !s.is_empty() && s.len() <= 64 && s.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-'))
+        .filter(|s| valid_task(s))
         .map(str::to_owned);
     let gating_reported = match &row["gated"] {
         Value::Bool(false) => GatingHint::Ungated,
@@ -199,8 +217,8 @@ fn project_row(row: &Value) -> Option<HubCatalogueHint> {
     Some(HubCatalogueHint {
         id, revision_reported, task_reported, gating_reported,
         languages_reported: card_languages(&row["cardData"]["language"]),
-        license_reported: metadata_token(&row["cardData"]["license"], 64),
-        repository_bytes_reported: row["usedStorage"].as_u64().filter(|n| *n > 0 && *n <= 9_007_199_254_740_991),
+        license_reported: row["cardData"]["license"].as_str().and_then(|s| metadata_token(s, 64)),
+        repository_bytes_reported: row["usedStorage"].as_u64().filter(|n| bounded_repository_bytes(*n)),
     })
 }
 

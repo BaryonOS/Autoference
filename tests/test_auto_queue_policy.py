@@ -113,17 +113,32 @@ class WorkflowPolicyTests(unittest.TestCase):
         fixture["jobs"]["renamed"] = fixture["jobs"].pop("verify")
         self.assertNotEqual(job_names(fixture), expected)
 
-    def test_package_manifest_glob_includes_zero_or_many_directories(self):
+    def test_package_source_and_helper_changes_require_package_matrix(self):
         for path in ("native/Cargo.toml", "native/core/Cargo.toml",
                      "native/a/b/Cargo.toml", "native/Cargo.lock",
-                     "essential/src-tauri/Cargo.toml",
-                     "essential/src-tauri/Cargo.lock",
-                     "essential/src-tauri/tauri.conf.json"):
+                     "native/core/src/lib.rs", "native/models/build.rs",
+                     "essential/src-tauri/Cargo.toml", "essential/src-tauri/Cargo.lock",
+                     "essential/src-tauri/tauri.conf.json", "essential/frontend/app.ts",
+                     "essential/src-tauri/icons/icon.png", "LICENSE",
+                     "tools/essential_package_probe.py", "tools/essential_package_lifecycle.py",
+                     "tools/essential_package_rebuild_diff.py", "tools/essential_package_reassembly.py",
+                     "tools/essential_release_manifest.py", "tools/essential_release_sbom.py",
+                     "tools/essential_rebuild_paths.py", "tools/essential_contract_fixture.py",
+                     "tests/test_essential_package_reassembly.py",
+                     "tests/test_essential_release_signature_fixture.py",
+                     "tests/test_essential_rebuild_paths.py", "tests/test_local_knowledge.py",
+                     "tests/test_v011.py", "tests/test_qwen4exp.py",
+                     "tests/test_research_campaigns.py", "tests/test_validation_scheduling.py"):
             with self.subTest(path=path):
                 self.assertIn("essential-package-verify.yml", q.workflows_for(
                     [{"filename": path, "status": "modified"}], 1))
-        for path in ("native/core/src/lib.rs", "native-other/Cargo.toml",
-                     "native/Cargo.toml.backup", "docs/native/Cargo.toml"):
+                self.assertIn("essential-package-verify.yml", q.workflows_for(
+                    [{"filename": "docs/renamed.txt", "previous_filename": path,
+                      "status": "renamed"}], 1))
+        for path in ("native-other/Cargo.toml", "docs/native/Cargo.toml",
+                     "essential-other/frontend/app.ts", "tools/essential_rebuild_paths.py.bak",
+                     "tools/nested/essential_package_probe.py", "docs/architecture/essential-release-trust.md",
+                     "tests/test_auto_queue.py", "collective/cloudflare/worker.mjs"):
             with self.subTest(path=path):
                 self.assertNotIn("essential-package-verify.yml", q.workflows_for(
                     [{"filename": path, "status": "modified"}], 1))

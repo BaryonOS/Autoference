@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-08",
+  "task": "U02.1",
+  "source_commit": "2d742a013e5caaea47fac51316dc903b1c3d66d7",
+  "status": "done",
+  "summary": "Proposed scoped completion, not automatic acceptance. Actual locked Linux WebView in isolated Xvfb/D-Bus exposed accessible keyboard/AT-SPI roles, saved explicit closed preferences to native SQLite only on save, navigated without implicit service inspection, and preserved Dutch language and native preferences across normal restart. Prior 21 responsive Chromium screenshots, #62 merged implementation, #99 all-green protected group and historical #62 SARIF upload failure remain documented. No human assistive-technology review, cross-platform runtime/physical/production claim or score change.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/62",
+    "https://github.com/BaryonOS/Autoference/pull/99",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48168681877",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48182456847",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48177787243",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48177787320",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48177787193",
+    "docs/development/track-u-handover.md",
+    "tools/essential_native_onboarding_probe.py"
+  ]
+}

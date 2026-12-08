@@ -12,6 +12,9 @@ async function verifiedRecommendation(rec,bundle,verifier){
   exact(rec,["schema","source","production_eligible","manifest","artifact","configuration",
     "prediction","lower","upper","distance","requires_local_authorization"]);
   const {manifest,model}=await verifyBundle(bundle,verifier);
+  // This legacy fixture cache has no independent signed-freshness interface.
+  // Never silently accept timed manifests through its untimed API.
+  need(manifest.schema===SCHEMA,"timed_fixture_requires_freshness");
   need(rec.schema===SCHEMA&&rec.source==="generated_fixture"&&rec.production_eligible===false&&
     rec.requires_local_authorization===true&&rec.manifest===bundle.manifest_id&&rec.artifact===manifest.artifact,"invalid_cached_fixture");
   const expected=predictFixture(model,rec.configuration);

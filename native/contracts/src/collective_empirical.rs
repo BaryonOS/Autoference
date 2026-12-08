@@ -8,6 +8,7 @@ use serde_json::{json, Value};
 pub const SCHEMA: &str = "collective-empirical-preview-v1";
 const MAX_BYTES: usize = 4096;
 const MAX_METRIC: u64 = 9_007_199_254_740_991;
+const COMBINED_SCREEN: &str = "inference-combined-screen-max-v1";
 const V6_REQUIRED: &[&str] = &[
     "affinity", "threads", "threads_batch", "batch", "ubatch", "flash", "repack",
     "gpu_layers", "kv_offload", "load_mode",
@@ -34,6 +35,15 @@ fn hex(v: &Value, len: usize) -> bool {
 }
 fn need(ok: bool) -> Option<()> {
     ok.then_some(())
+}
+fn rate_component(v: &Value, unit: &str) -> Option<()> {
+    exact(v, &["unit", "value", "uncertainty"])?;
+    need(v["unit"] == unit)?;
+    number(&v["value"], 1, MAX_METRIC)?;
+    if !v["uncertainty"].is_null() {
+        number(&v["uncertainty"], 0, MAX_METRIC)?;
+    }
+    Some(())
 }
 
 fn v6_screen(c: &Value, p: &Value, threads: u64, vram: u64) -> Option<()> {
@@ -146,10 +156,11 @@ fn validate(row: &Value) -> Option<()> {
     need(hex(&w["scenario_sha256"], 64) && hex(&w["protocol_sha256"], 64))?;
     let objective = w["objective"].as_str()?;
     let unit = match (domain, objective) {
-        ("cpu-compute", "throughput-max-v1") => "operations_per_second_milli",
-        ("ai-inference", "inference-decode-max-v1") => "generated_tokens_per_second_milli",
-        ("ai-inference", "inference-prefill-max-v1") => "prompt_tokens_per_second_milli",
-        ("policy-transition", "transition-settling-min-v1") => "settling_time_ms",
+        ("cpu-compute", "throughput-max-v1") => Some("operations_per_second_milli"),
+        ("ai-inference", "inference-decode-max-v1") => Some("generated_tokens_per_second_milli"),
+        ("ai-inference", "inference-prefill-max-v1") => Some("prompt_tokens_per_second_milli"),
+        ("ai-inference", COMBINED_SCREEN) if v6 => None,
+        ("policy-transition", "transition-settling-min-v1") => Some("settling_time_ms"),
         _ => return None,
     };
     if ai {
@@ -239,12 +250,21 @@ fn validate(row: &Value) -> Option<()> {
         };
         need(a["safety"] == "passed" && a["quality"] == quality)?;
         let m = &a["metric"];
-        exact(m, &["unit", "value", "samples", "uncertainty"])?;
-        need(m["unit"] == unit)?;
-        number(&m["value"], if transition { 0 } else { 1 }, MAX_METRIC)?;
-        number(&m["samples"], 1, 65535)?;
-        if !m["uncertainty"].is_null() {
-            number(&m["uncertainty"], 0, MAX_METRIC)?;
+        if let Some(unit) = unit {
+            exact(m, &["unit", "value", "samples", "uncertainty"])?;
+            need(m["unit"] == unit)?;
+            number(&m["value"], if transition { 0 } else { 1 }, MAX_METRIC)?;
+            number(&m["samples"], 1, 65535)?;
+            if !m["uncertainty"].is_null() {
+                number(&m["uncertainty"], 0, MAX_METRIC)?;
+            }
+        } else {
+            // Same-screen rate components, not a derived score or final gate.
+            exact(m, &["kind", "samples", "decode", "prefill"])?;
+            need(m["kind"] == "v6-cold-screen-rate-pair-v1")?;
+            number(&m["samples"], 1, 65535)?;
+            rate_component(&m["decode"], "generated_tokens_per_second_milli")?;
+            rate_component(&m["prefill"], "prompt_tokens_per_second_milli")?;
         }
         let o = &a["occupancy"];
         if ai {

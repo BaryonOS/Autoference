@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-08",
+  "task": "M04.1",
+  "source_commit": "2a56cf54f4328702ec000b4fbc965d539ddcb384",
+  "status": "in_progress",
+  "summary": "Independent test-only Unix cross-process lock fixture: child holds journaled resume handle, parent cannot resume or recover while held, generation and bytes unchanged; after owned child exit parent resumes exact prefix and verifies final digest. Actual CI pending; no physical, Windows or full acceptance claim.",
+  "evidence": [
+    "native/models/src/model_staging/owned/journaled/tests/process_contention.rs",
+    "docs/architecture/essential-model-quarantine.md",
+    "https://github.com/BaryonOS/Autoference/commit/2a56cf54f4328702ec000b4fbc965d539ddcb384",
+    "https://github.com/BaryonOS/Autoference/pull/52"
+  ]
+}

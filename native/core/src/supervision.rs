@@ -3,6 +3,9 @@
 //! A trusted independent supervisor establishes its own monotonic deadline;
 //! renderer, optimizer and workload messages cannot extend the budget.
 
+/// Linux cgroup-v2 readback and safety policy; no actuation authority.
+pub mod linux_limits;
+
 use std::time::{Duration, Instant};
 
 pub const START_FRAME_LEN: usize = 44;

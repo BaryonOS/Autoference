@@ -20,6 +20,9 @@ pub enum Domain {
     OfficeProductivity,
     BrowserLike,
     Development,
+    Gaming,
+    Graphics,
+    Media,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -35,12 +38,18 @@ pub enum Workload {
     BrowserLayout,
     BrowserImageDecode,
     DevelopmentCompileLink,
+    MediaFrameComposite,
+    GameSimulation,
+    MediaAssetChunk,
+    AudioBlock,
+    VideoLuma,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Backend {
     PortableGenerated,
     ExistingInferenceV6,
+    HeadlessMediaFixture,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -72,6 +81,7 @@ pub enum Metric {
     PrefillTokensPerSecond,
     DecodeTokensPerSecond,
     CompletionLatencyNs,
+    DroppedUnits,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -96,7 +106,7 @@ pub struct Definition {
 }
 
 impl Workload {
-    pub const ALL: [Self; 11] = [
+    pub const ALL: [Self; 16] = [
         Self::CpuInteger,
         Self::CacheAccess,
         Self::MemoryAccess,
@@ -108,6 +118,11 @@ impl Workload {
         Self::BrowserLayout,
         Self::BrowserImageDecode,
         Self::DevelopmentCompileLink,
+        Self::MediaFrameComposite,
+        Self::GameSimulation,
+        Self::MediaAssetChunk,
+        Self::AudioBlock,
+        Self::VideoLuma,
     ];
 
     pub fn definition(self) -> Definition {
@@ -161,8 +176,38 @@ impl Workload {
                 &[M::CorrectWork, M::ElapsedNs, M::CompletionLatencyNs, M::CorrectWorkPerSecond],
                 O::GeneratedProxyChecksum,
             ),
+            Self::MediaFrameComposite | Self::GameSimulation | Self::AudioBlock | Self::VideoLuma => (
+                match self {
+                    Self::MediaFrameComposite => Domain::Graphics,
+                    Self::GameSimulation => Domain::Gaming,
+                    _ => Domain::Media,
+                },
+                Backend::HeadlessMediaFixture,
+                &[C::IntegerCompute, C::AddressableMemory, C::MonotonicClock],
+                &[M::CorrectWork, M::ElapsedNs, M::CompletionLatencyNs, M::CorrectWorkPerSecond,
+                    M::DeadlineMisses, M::DroppedUnits],
+                O::GeneratedProxyChecksum,
+            ),
+            Self::MediaAssetChunk => (
+                Domain::Gaming, Backend::HeadlessMediaFixture,
+                &[C::IntegerCompute, C::AddressableMemory, C::MonotonicClock],
+                &[M::CorrectWork, M::ElapsedNs, M::CompletionLatencyNs, M::CorrectWorkPerSecond],
+                O::GeneratedProxyChecksum,
+            ),
         };
         Definition { domain, generator_version: 1, backend, capabilities, metrics, output_check }
+    }
+
+    /// Map only the explicitly registered headless media workloads.
+    pub fn media_proxy(self) -> Option<media::MediaProxy> {
+        Some(match self {
+            Self::MediaFrameComposite => media::MediaProxy::FrameComposite,
+            Self::GameSimulation => media::MediaProxy::GameSimulation,
+            Self::MediaAssetChunk => media::MediaProxy::AssetChunk,
+            Self::AudioBlock => media::MediaProxy::AudioBlock,
+            Self::VideoLuma => media::MediaProxy::VideoLuma,
+            _ => return None,
+        })
     }
 
     fn is_memory(self) -> bool {
@@ -192,6 +237,8 @@ pub enum ScenarioFamily {
     Office,
     Browser,
     Development,
+    GamingGraphics,
+    Media,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -263,6 +310,7 @@ pub enum PlanError {
     Budget,
     Index,
     ExistingProtocol,
+    Environment,
 }
 
 /// Prospective applicability and controlled study planning only.
@@ -335,6 +383,24 @@ impl Scenario {
             {
                 return Err(PlanError::Budget);
             }
+            if phase.workload.media_proxy().is_some() {
+                if self.environment != DeclaredEnvironment::SoftwareFixture {
+                    return Err(PlanError::Environment);
+                }
+                if phase.max_units > media::MAX_PROXY_UNITS
+                    || phase.working_set_bytes < media::DECLARED_SCRATCH_PER_WORKER
+                        * u64::from(phase.workers)
+                {
+                    return Err(PlanError::Budget);
+                }
+                if phase.workload == Workload::MediaAssetChunk {
+                    if matches!(phase.arrival, Arrival::Periodic { .. }) {
+                        return Err(PlanError::Arrival);
+                    }
+                } else if media::phase_pacing(phase).is_none() {
+                    return Err(PlanError::Arrival);
+                }
+            }
             if matches!(phase.workload, Workload::Wakeup | Workload::Responsiveness)
                 && !matches!(phase.arrival, Arrival::Periodic { .. })
             {
@@ -359,6 +425,8 @@ impl Scenario {
                 ScenarioFamily::Office => domain == Domain::OfficeProductivity,
                 ScenarioFamily::Browser => domain == Domain::BrowserLike,
                 ScenarioFamily::Development => domain == Domain::Development,
+                ScenarioFamily::GamingGraphics => matches!(domain, Domain::Gaming | Domain::Graphics),
+                ScenarioFamily::Media => domain == Domain::Media,
             };
             if !belongs {
                 return Err(PlanError::Family);
@@ -469,6 +537,10 @@ impl ValidatedScenario {
                 operand, productivity::expected_output(phase.workload, operand)
                     .ok_or(PlanError::InvalidPhase)?,
             ),
+            None if phase.workload.media_proxy().is_some() => (
+                operand, phase.workload.media_proxy().ok_or(PlanError::InvalidPhase)?
+                    .expected(operand, 0).ok_or(PlanError::InvalidPhase)?,
+            ),
             None => (operand, operand),
         };
         Ok(GeneratedItem { operand, expected_output, word_index, release_ms })
@@ -477,7 +549,7 @@ impl ValidatedScenario {
 
 pub mod identity;
 
-/// Local prospective experiment identities, not empirical admission.
+/// Local experiment identity fixtures, not empirical admission.
 pub mod experiment_fixture;
 
 /// SplitMix64 finalizer, fixed wrapping integer operations; not a security RNG.

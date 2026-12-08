@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-08",
+  "task": "W06.1",
+  "source_commit": "2dd2c43a86b2be882fe024da4479ffcac12ed3b2",
+  "status": "open",
+  "summary": "Protected integration of #108 verified on actual PR head and merge-group; all applicable observed PR checks and the three merge-group workflows succeeded. Prospective policy declaration and refusal fixtures integrated; W04.1 and R02.1 full dependencies, actual authority and restoration remain unresolved. No physical, production or formal score claim.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/108",
+    "https://github.com/BaryonOS/Autoference/commit/2dd2c43a86b2be882fe024da4479ffcac12ed3b2",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48177581302",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48177581262",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48177581328"
+  ]
+}

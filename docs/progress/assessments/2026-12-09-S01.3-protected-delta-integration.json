@@ -1,0 +1,21 @@
+{
+  "date": "2026-12-09",
+  "task": "S01.3",
+  "source_commit": "b69a370973706faed98dfcf64dd0bdc6be1cf8a7",
+  "status": "open",
+  "summary": "Verified #137 protected integration: exact-head software/native/CodeQL succeeded; historical combined-group privacy inventory failure preserved; rebuilt existing group software/native/all-four-language CodeQL succeeded and merge SHA verified in current main. Source threat-model delta integrated, W01.1 owner prerequisite remains incomplete; no full S01.3 completion, independent review, physical/production or score claim.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/137",
+    "https://github.com/BaryonOS/Autoference/commit/b69a370973706faed98dfcf64dd0bdc6be1cf8a7",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48181515791",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48181515946",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48181515766",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48182713607",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48182713431",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48183725180",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48183725035",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48183724999",
+    "docs/development/security-workload-handover.md",
+    "docs/architecture/security-general-workload-trust-model.md"
+  ]
+}

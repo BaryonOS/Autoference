@@ -79,3 +79,6 @@ mod tests{
         assert_eq!(conn.query_row("SELECT COUNT(*) FROM runs",[],|r|r.get::<_,i64>(0)).unwrap(),1);
     }
 }
+
+/// Explicit compatible local CPU reuse, separate from historical-only analysis.
+pub mod selected;

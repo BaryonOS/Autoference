@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-08",
+  "task": "R02.2",
+  "source_commit": "ed4d32f856448d66f87e1014c83edb488142cc44",
+  "status": "in_progress",
+  "summary": "Initial non-actuating Linux cgroup-v2 finite exact readback policy and CPU-reference aggregate monitoring. Strict bounded parser refuses missing/unlimited/changed limits, reserved CPU placement, swap, memory/task fault and scope-state mismatches; separate stale/missing/invalid host RAM, CPU temperature, PSI and swap-counter refusal, accelerator abstention. Six fault-injection tests authored; CI pending. H03.1 actual resource envelope and trusted scope creation/ownership/membership/cleanup remain outstanding. No live reads/writes, process authority, physical safety or production claim; no score change.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/ed4d32f856448d66f87e1014c83edb488142cc44/native/core/src/supervision/linux_limits.rs",
+    "https://github.com/BaryonOS/Autoference/blob/ed4d32f856448d66f87e1014c83edb488142cc44/docs/architecture/essential-linux-cgroup-readback.md",
+    "https://github.com/BaryonOS/Autoference/blob/ed4d32f856448d66f87e1014c83edb488142cc44/docs/development/track-r-r02.2-handover.md"
+  ]
+}

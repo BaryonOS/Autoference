@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-08",
+  "task": "S01.2",
+  "source_commit": "ae7effad4a8c80a7e7c317d720fd130ebbd9d316",
+  "status": "open",
+  "summary": "Verified #118 protected merge and four synthetic counterexample tests in actual group software job. Independent field review of merged C02.1 structural preview classifies all 88 exact object paths from accepted fabricated cases, with default-deny field purpose and prospective withdrawal/retention/IP/diagnostic obligations. Authoring fixture enumeration matched; new-head repository tests pending. No approved operational projection or completed C02.1; S01.2 remains open, no score or privacy guarantee.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/118",
+    "https://github.com/BaryonOS/Autoference/commit/8799c5d74932c26a27c981a74bae20c4b7b222cb",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48179054963",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48179054797",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48179054882",
+    "docs/architecture/security-empirical-preview-inventory.json",
+    "docs/architecture/security-empirical-preview-policy.md",
+    "tests/test_privacy_preview_inventory.py",
+    "docs/development/security-privacy-handover.md"
+  ]
+}

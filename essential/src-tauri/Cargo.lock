@@ -109,6 +109,8 @@ name = "autoference-core"
 version = "0.1.0"
 dependencies = [
  "autoference-contracts",
+ "rustix",
+ "serde",
  "serde_json",
  "sysinfo",
 ]
@@ -130,6 +132,7 @@ name = "autoference-models"
 version = "0.1.0"
 dependencies = [
  "autoference-storage",
+ "autoference-windows-fs",
  "reqwest",
  "rustix",
  "serde_json",
@@ -142,6 +145,13 @@ version = "0.1.0"
 dependencies = [
  "autoference-core",
  "rusqlite",
+]
+
+[[package]]
+name = "autoference-windows-fs"
+version = "0.1.0"
+dependencies = [
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

@@ -146,7 +146,9 @@ impl JournaledQuarantine {
     /// opens or replaces an existing stage; failure leaves the owned bytes.
     pub fn begin(&self,ticket: ArtifactTicket,deadline: Instant,cancel: &AtomicBool)
         -> Result<JournaledStage<'_>,BindingError> {
+        check(deadline,cancel)?;
         self.journal_path(false)?;
+        quota::check_capacity(&self.root.directory,ticket.spec().bytes,ticket.reserve_bytes())?;
         let key=key(&ticket)?;
         let mut stage=self.root.acquire(ticket,StagingMode::Fresh)?;
         stage.observe_prefix(deadline,cancel)?;
@@ -260,7 +262,7 @@ impl JournaledQuarantine {
         self.verify_database(&database)?;
         session.mark_verified(spec.bytes,&spec.expected_sha256)?;
         self.verify_database(&database)?;
-        Ok(StagedArtifact { file:stage.file,spec })
+        Ok(StagedArtifact { file:stage.file,spec,plan_sha256:stage.ticket.plan_sha256 })
     }
 }
 
@@ -332,6 +334,19 @@ impl JournaledStage<'_> {
     pub fn ticket(&self) -> &ArtifactTicket { &self.stage.ticket }
     pub fn offset(&self) -> u64 { self.offset }
 
+    /// Check the current owned filesystem before starting a native request.
+    /// Rechecked again before each write; not a hard reservation against
+    /// unrelated disk users. The reserve was bound to the approved ticket.
+    pub fn check_storage(&self)->Result<(),BindingError> {
+        self.stage.root.validate(&self.stage.name,&self.stage.file,self.stage.ticket.spec().bytes)?;
+        self.owner.verify_database(&self.database)?;
+        self.session.ensure_current()?;
+        let remaining=self.stage.ticket.spec().bytes.checked_sub(self.offset)
+            .ok_or(StageError::ResumeMismatch)?;
+        quota::check_capacity(&self.stage.file,remaining,self.stage.ticket.reserve_bytes())?;
+        Ok(())
+    }
+
     pub fn stage<R:Read,P:FnMut(u64,u64)>(self,source:&mut R,deadline:Instant,cancel:&AtomicBool,progress:P)
         -> Result<StagedArtifact,BindingError> {
         self.stage_with_interval(source,deadline,cancel,progress,CHECKPOINT_INTERVAL)
@@ -370,6 +385,7 @@ mod tests {
     use super::*;
     use super::super::tests::{Fixture,ticket,deadline,sha};
     use std::{fs,io::Cursor,os::unix::fs::{symlink,PermissionsExt}};
+    mod process_contention;
     fn entry(owner:&JournaledQuarantine) -> journal::Entry {
         journal::load(&owner.path.join(DB),&key(&ticket()).unwrap()).unwrap().unwrap()
     }
@@ -600,5 +616,24 @@ mod tests {
         assert_eq!(s.offset(),3);
         assert!(s.stage(&mut Cursor::new(b"def"),deadline(),&c,|_,_|{}).is_ok());
         assert_eq!(entry(&q).state,State::VerifiedBytes);
+    }
+
+    #[test]
+    fn approved_but_impossible_live_reserve_refuses_before_creating_stage_or_journal() {
+        let f=Fixture::new();
+        let q=JournaledQuarantine::from_trusted_directory(&f.root).unwrap();
+        let c=AtomicBool::new(false);
+        // Synthetic authorization estimate only. No disk exhaustion is
+        // performed: real descriptor capacity contradicts this estimate.
+        let t=PinnedModelManifest::new("fixture/model".into(),"a".repeat(40),
+            vec![ArtifactSpec{filename:"fixture.gguf".into(),bytes:6,expected_sha256:sha(b"abcdef")}])
+            .unwrap().authorize(true,StorageBudget{free_bytes:Some(u64::MAX),reserve_bytes:u64::MAX-6,
+                authorized_additional_bytes:6}).unwrap().into_tickets().pop().unwrap();
+        let stage=f.root.join(leaf(&t));
+        assert_eq!(t.reserve_bytes(),u64::MAX-6);
+        assert!(matches!(q.begin(t,deadline(),&c),
+            Err(BindingError::Ownership(OwnershipError::Staging(StageError::InsufficientStorage)))));
+        assert!(!stage.exists());
+        assert!(!f.root.join(DB).exists());
     }
 }

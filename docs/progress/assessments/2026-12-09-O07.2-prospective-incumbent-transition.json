@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-09",
+  "task": "O07.2",
+  "source_commit": "7beb79b97baf9007f100fccf814d5bc89291a5b3",
+  "status": "open",
+  "summary": "Independent prospective software transition contract while W04.1 canonical comparison scope remains incomplete. Reuses merged W scenario content/metric registry and O07.1 range arithmetic, separates inference extension and non-AI, preserves negative/invalid/aborted records, conservative promotion, revision-checked transition and prior-promoted rollback. Four Rust fixtures authored, fresh CI pending. No new schema/key, actual qualification, database transaction, migration, physical or production claim; full task stays open.",
+  "evidence": [
+    "native/core/src/research_selection/incumbent.rs",
+    "docs/development/track-o-o07.2-handover.md",
+    "https://github.com/BaryonOS/Autoference/pull/55",
+    "https://github.com/BaryonOS/Autoference/pull/95"
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-08",
+  "task": "P02.1",
+  "source_commit": "96c8dcdc10cee916f11b34166df2da8fecbbfdd6",
+  "status": "in_progress",
+  "summary": "Independent prospective Debian reassembly trial preserves original bytes and checks exact audited member content/modes and fixed timestamps on separately assembled candidates. Five local unprivileged Python/dpkg tests passed after directory-refusal correction. Synthetic equal payloads became byte-identical; changed payload stayed unequal. Actual Essential integration/result pending #132. #132 exact head passed all thirteen checks with path counts 0 original/8 remapped each but unequal executables/packages; ready, admission not observed. No full reproducibility or release acceptance.",
+  "evidence": [
+    "tools/essential_package_reassembly.py",
+    "tests/test_essential_package_reassembly.py",
+    "docs/development/platform-package-reassembly-handover.md",
+    "https://github.com/BaryonOS/Autoference/pull/132",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48181435558",
+    "https://github.com/BaryonOS/Autoference/commit/c15e3db16126611bc07d5b7dfaa0ad7e154e9b83",
+    "https://github.com/BaryonOS/Autoference/commit/841afeaa6e43fee70d6bd247cef4fcb31e37745a"
+  ]
+}

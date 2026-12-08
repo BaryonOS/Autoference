@@ -112,6 +112,64 @@ mod linux {
         placement: PlacementFacts,
     }
 
+    const MAX_NODES: usize = 64;
+
+    // These are temporary kernel paths, used only inside one inspection.
+    // They never become a returned device identifier or scientific key.
+    #[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd)]
+    struct ClassMember {
+        entry: PathBuf,
+        key: PathBuf,
+        graphics: bool,
+    }
+
+    #[derive(Clone, Debug, Eq, PartialEq)]
+    struct ClassMembership {
+        graphics_present: bool,
+        compute_present: bool,
+        members: Vec<ClassMember>,
+    }
+
+    impl ClassMembership {
+        fn new(graphics_present: bool, compute_present: bool, mut members: Vec<ClassMember>) -> Option<Self> {
+            if !graphics_present && !compute_present || members.len() > MAX_NODES {
+                return None;
+            }
+            if members.iter().any(|m| if m.graphics { !graphics_present } else { !compute_present }) {
+                return None;
+            }
+            members.sort_unstable();
+            if members.windows(2).any(|p| p[0].entry == p[1].entry) {
+                return None;
+            }
+            Some(Self { graphics_present, compute_present, members })
+        }
+    }
+
+    // Reject observed class membership changes instead of silently publishing
+    // partial rows. This is bounded readback, not an atomic hotplug snapshot:
+    // a remove/re-add cycle between observations may remain undetectable.
+    fn inspect_consistent(
+        mut membership: impl FnMut() -> Option<ClassMembership>,
+        mut read: impl FnMut(&ClassMember) -> Option<RawNode>,
+    ) -> Option<AcceleratorInventory> {
+        let before = membership()?;
+        let mut nodes = Vec::with_capacity(before.members.len());
+        for member in &before.members {
+            let node = read(member)?;
+            if node.key.as_path() != member.key.as_path() ||
+                node.row.capabilities.graphics_interface != member.graphics ||
+                node.row.capabilities.compute_interface == member.graphics {
+                return None;
+            }
+            nodes.push(node);
+        }
+        if membership()? != before {
+            return None;
+        }
+        normalize(nodes)
+    }
+
     fn same<T: Eq>(left: &Option<T>, right: &Option<T>) -> Option<bool> {
         Some(left.as_ref()? == right.as_ref()?)
     }
@@ -251,7 +309,6 @@ mod linux {
         use crate::hardware::component_io::{attribute, graphics_ip, sensor_interfaces, version};
 
         const MAX_CLASS_ENTRIES: usize = 256;
-        const MAX_NODES: usize = 64;
         fn driver(path: &Path) -> Option<String> {
             let link = fs::read_link(path.join("driver")).ok()?;
             let label = link.file_name()?.to_str()?;
@@ -271,10 +328,17 @@ mod linux {
             group_number(label)
         }
 
-        fn read_node(path: &Path, graphics: bool) -> Option<RawNode> {
-            // Fixed class paths only; no caller-supplied path, no serial/device UUID access.
+        fn device_key(path: &Path) -> Option<PathBuf> {
             let key = fs::canonicalize(path.join("device")).ok()?;
-            if !key.starts_with("/sys/devices") {
+            key.starts_with("/sys/devices").then_some(key)
+        }
+
+        fn read_node(member: &ClassMember) -> Option<RawNode> {
+            // Fixed class paths only; no caller-supplied path, no serial/device UUID access.
+            let path = &member.entry;
+            let graphics = member.graphics;
+            let key = device_key(path)?;
+            if key != member.key {
                 return None;
             }
             let attr = |name| attribute(&key, name);
@@ -319,13 +383,13 @@ mod linux {
                 pci_root: if is_pci { pci_root(&key) } else { None },
                 iommu: iommu_group(&key),
             };
-            if fs::canonicalize(path.join("device")).ok()? != key {
+            if device_key(path)? != key {
                 return None;
             }
             Some(RawNode { key, row: AcceleratorObservation { capabilities, resources }, placement })
         }
 
-        fn class_nodes(path: &str, graphics: bool, nodes: &mut Vec<RawNode>) -> Option<bool> {
+        fn class_nodes(path: &str, graphics: bool, members: &mut Vec<ClassMember>) -> Option<bool> {
             let entries = match fs::read_dir(path) {
                 Ok(entries) => entries,
                 Err(error) if error.kind() == ErrorKind::NotFound => return Some(false),
@@ -339,22 +403,25 @@ mod linux {
                 if !entry.file_name().to_str().is_some_and(|name| node_name(name, graphics)) {
                     continue;
                 }
-                if nodes.len() >= MAX_NODES {
+                if members.len() >= MAX_NODES {
                     return None;
                 }
-                nodes.push(read_node(&entry.path(), graphics)?);
+                let entry = entry.path();
+                let key = device_key(&entry)?;
+                members.push(ClassMember { entry, key, graphics });
             }
             Some(true)
         }
 
+        fn membership() -> Option<ClassMembership> {
+            let mut members = Vec::new();
+            let graphics = class_nodes("/sys/class/drm", true, &mut members)?;
+            let compute = class_nodes("/sys/class/accel", false, &mut members)?;
+            ClassMembership::new(graphics, compute, members)
+        }
+
         pub(super) fn inspect() -> Option<AcceleratorInventory> {
-            let mut nodes = Vec::new();
-            let graphics = class_nodes("/sys/class/drm", true, &mut nodes)?;
-            let compute = class_nodes("/sys/class/accel", false, &mut nodes)?;
-            if !graphics && !compute {
-                return None;
-            }
-            normalize(nodes)
+            inspect_consistent(membership, read_node)
         }
     }
 
@@ -386,6 +453,83 @@ mod linux {
                     },
                 },
             }
+        }
+
+        fn member(entry: &str, key: &str, graphics: bool) -> ClassMember {
+            ClassMember { entry: entry.into(), key: key.into(), graphics }
+        }
+
+        fn membership_fixture(
+            graphics: bool, compute: bool, members: Vec<ClassMember>,
+        ) -> ClassMembership {
+            ClassMembership::new(graphics, compute, members).unwrap()
+        }
+
+        fn inspect_fixture(
+            before: ClassMembership, after: ClassMembership,
+        ) -> Option<AcceleratorInventory> {
+            let mut snapshots = [before, after].into_iter();
+            inspect_consistent(
+                || snapshots.next(),
+                |member| Some(node(member.key.to_str().unwrap(), member.graphics, Some(1))),
+            )
+        }
+
+        #[test]
+        fn coherent_membership_is_order_independent_and_preserves_aliases() {
+            let a = member("card0", "gpu", true);
+            let b = member("renderD128", "gpu", true);
+            let before = membership_fixture(true, false, vec![a.clone(), b.clone()]);
+            let after = membership_fixture(true, false, vec![b, a]);
+            let report = inspect_fixture(before, after).unwrap();
+            assert_eq!(report.devices.unwrap().len(), 1);
+        }
+
+        #[test]
+        fn observed_add_remove_and_retarget_refuse_entire_inventory() {
+            let a = member("card0", "gpu-a", true);
+            let b = member("card1", "gpu-b", true);
+            let before = membership_fixture(true, false, vec![a.clone()]);
+            for after in [
+                membership_fixture(true, false, vec![]),
+                membership_fixture(true, false, vec![a.clone(), b]),
+                membership_fixture(true, false, vec![member("card0", "gpu-b", true)]),
+                membership_fixture(true, true, vec![a.clone()]),
+            ] {
+                assert!(inspect_fixture(before.clone(), after).is_none());
+            }
+        }
+
+        #[test]
+        fn missing_probe_or_wrong_device_refuses_even_unchanged_membership() {
+            let membership = membership_fixture(true, false, vec![member("card0", "gpu-a", true)]);
+            assert!(inspect_consistent(|| Some(membership.clone()), |_| None).is_none());
+            assert!(inspect_consistent(
+                || Some(membership.clone()),
+                |_| Some(node("gpu-b", true, Some(1))),
+            ).is_none());
+            assert!(inspect_consistent(
+                || Some(membership.clone()),
+                |_| Some(node("gpu-a", false, Some(1))),
+            ).is_none());
+            let mut observations = [Some(membership), None].into_iter();
+            assert!(inspect_consistent(
+                || observations.next().flatten(),
+                |_| Some(node("gpu-a", true, Some(1))),
+            ).is_none());
+        }
+
+        #[test]
+        fn membership_bounds_and_absence_are_explicit() {
+            assert!(ClassMembership::new(false, false, vec![]).is_none());
+            assert!(ClassMembership::new(false, true, vec![member("card0", "gpu", true)]).is_none());
+            let a = member("card0", "gpu", true);
+            assert!(ClassMembership::new(true, false, vec![a.clone(), a]).is_none());
+            assert!(ClassMembership::new(true, false, (0..=MAX_NODES)
+                .map(|n| member(&format!("card{n}"), "gpu", true)).collect()).is_none());
+            let empty = membership_fixture(true, false, vec![]);
+            let report = inspect_fixture(empty.clone(), empty).unwrap();
+            assert_eq!(report.devices, Some(vec![]));
         }
 
         #[test]

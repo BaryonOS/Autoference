@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-08",
+  "task": "C02.1",
+  "source_commit": "a5492a995c5fe3ba4030eb635f71301419601413",
+  "status": "in_progress",
+  "summary": "Exact #96 head all applicable workflows green, Graphify no findings, actual protected queue admission observed; merge and merge-group still unverified. Combined-screen follow-up prepared. No formal acceptance or score change.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/96",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48174048574",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48174048667",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48174048655",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48174048860"
+  ]
+}

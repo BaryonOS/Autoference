@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-08",
+  "task": "U02.2",
+  "source_commit": "f6f4024dc214ba50c8594b564cbe13417bf23051",
+  "status": "in_progress",
+  "summary": "Independent local-only presentation/fixture slice using merged M06.1 native shortlist contract and existing explicitly invoked loopback metadata inspection. Uses saved closed preferences, adds no network/download/installation/execution authority, never ranks/selects, refuses unexpected authority and stale preferences. Adds native pure-helper and browser fixture tests; current-head results pending. Full U02.2 remains blocked on verified M04.3/M06.1 and U02.1 reconciliation; no completion or score claim.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/54",
+    "https://github.com/BaryonOS/Autoference/pull/99",
+    "https://github.com/BaryonOS/Autoference/blob/f6f4024dc214ba50c8594b564cbe13417bf23051/native/models/src/shortlist.rs",
+    "docs/development/track-u-handover.md",
+    "tools/essential_onboarding_probe.py"
+  ]
+}

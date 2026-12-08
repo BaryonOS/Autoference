@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-08",
+  "task": "P02.1",
+  "source_commit": "7beb79b97baf9007f100fccf814d5bc89291a5b3",
+  "status": "in_progress",
+  "summary": "Coordinated narrow package CI trigger parity correction for #132's real Graphify finding. Mirror Essential/native source, licence, packaging/release/rebuild helpers and selected startup fixture inputs in workflow and existing trusted controller; expand positive/negative/rename tests. No admission logic, rule, job or credential change. Exact-head tests pending; no claim of complete fixture dependency coverage, merged source or P02.1 acceptance.",
+  "evidence": [
+    ".github/workflows/essential-package-verify.yml",
+    "tools/auto_queue.py",
+    "tests/test_auto_queue_policy.py",
+    "docs/development/platform-package-path-handover.md",
+    "https://github.com/BaryonOS/Autoference/pull/132",
+    "https://github.com/BaryonOS/Autoference/pull/146",
+    "https://github.com/BaryonOS/Autoference/pull/51"
+  ]
+}

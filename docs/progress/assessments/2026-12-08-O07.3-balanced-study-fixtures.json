@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-08",
+  "task": "O07.3",
+  "source_commit": "c15e3db16126611bc07d5b7dfaa0ad7e154e9b83",
+  "status": "open",
+  "summary": "Independent prospective balanced-study adapter using merged W typed StudyPlan and O active parameter projection; W07.1 canonical comparison integration remains incomplete. Structural cell/attempt distinction, confounder refusal, complete ordered history including failed outcomes, paired cost bounds. Four software fixtures authored; fresh CI pending. No causal, physical, empirical identity or full task acceptance.",
+  "evidence": [
+    "native/core/src/research_selection/study.rs",
+    "docs/development/track-o-o07.3-handover.md",
+    "https://github.com/BaryonOS/Autoference/pull/55",
+    "https://github.com/BaryonOS/Autoference/pull/91",
+    "https://github.com/BaryonOS/Autoference/pull/111"
+  ]
+}

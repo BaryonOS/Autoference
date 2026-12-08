@@ -184,8 +184,38 @@ async fn save_requirements(app: tauri::AppHandle, request: Value) -> Result<Valu
     }).await.map_err(|_|"preferences_unavailable")?
 }
 
+// Presentation adapter only. Use the existing native M06.1 contract over
+// explicitly inspected local service metadata and saved closed preferences.
+// No public request, selected manifest, storage/context estimate or authority.
+fn local_shortlist(
+    reports: &[autoference_models::Inventory],
+    needs: autoference_storage::preferences::Load,
+) -> (&'static str, Value) {
+    use autoference_models::shortlist::{shortlist, Needs};
+    use autoference_storage::preferences::Load;
+    let needs = match needs {
+        Load::Loaded(needs) => needs,
+        Load::Missing => return ("preferences_missing", Value::Null),
+        Load::Unavailable => return ("preferences_unavailable", Value::Null),
+    };
+    if !reports.iter().any(|report| report.state == "metadata_responded") {
+        return ("metadata_unavailable", Value::Null);
+    }
+    let needs = Needs {
+        task: needs.task,
+        language: needs.language,
+        modality: needs.modality,
+        additional_storage_bytes: None,
+        minimum_context_tokens: None,
+    };
+    match shortlist(needs, reports, None, &[]) {
+        Ok(result) => ("available", result.to_json()),
+        Err(_) => ("unavailable", Value::Null),
+    }
+}
+
 #[tauri::command]
-async fn inspect_local_models() -> Result<Value, &'static str> {
+async fn inspect_local_models(app: tauri::AppHandle) -> Result<Value, &'static str> {
     use std::sync::atomic::{AtomicBool, Ordering};
     static ACTIVE: AtomicBool = AtomicBool::new(false);
     if ACTIVE.compare_exchange(false,true,Ordering::AcqRel,Ordering::Acquire).is_err() {
@@ -196,13 +226,18 @@ async fn inspect_local_models() -> Result<Value, &'static str> {
         fn drop(&mut self) { ACTIVE.store(false,Ordering::Release); }
     }
     let release=Release;
+    let path=preferences_path(&app);
     tauri::async_runtime::spawn_blocking(move || {
         let _release=release;
+        let needs=path.as_deref().map(autoference_storage::preferences::load)
+            .unwrap_or(autoference_storage::preferences::Load::Unavailable);
         let reports=autoference_models::inspect_local_services();
+        let (shortlist_state, shortlist)=local_shortlist(&reports,needs);
         json!({"schema":"essential-local-models-v1",
             "scope":if reports.is_empty() {"unsupported"} else {"fixed_loopback_metadata"},
             "services":reports.iter().map(|r|r.to_json()).collect::<Vec<_>>(),
             "recommendation":"insufficient_verified_evidence",
+            "shortlist_state":shortlist_state,"shortlist":shortlist,
             "inference_enabled":false,"download_enabled":false})
     }).await.map_err(|_|"inspection_unavailable")
 }
@@ -245,4 +280,60 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![application_status, local_knowledge_summary, local_runtime_inventory, hardware_inventory, model_cache_inventory, load_requirements, save_requirements, inspect_local_models, analyze_local_learning])
         .run(tauri::generate_context!())
         .expect("Autoference Essential startup failed");
+}
+
+
+#[cfg(test)]
+mod local_shortlist_tests {
+    use super::*;
+    use autoference_core::requirements::Requirements;
+    use autoference_storage::preferences::Load;
+
+    fn needs() -> Load {
+        Load::Loaded(Requirements::parse(["coding","nl","balanced","text","15","high"]).unwrap())
+    }
+
+    #[test]
+    fn local_shortlist_refuses_missing_preferences_or_metadata() {
+        assert_eq!(local_shortlist(&[], Load::Missing), ("preferences_missing", Value::Null));
+        assert_eq!(local_shortlist(&[], Load::Unavailable), ("preferences_unavailable", Value::Null));
+        assert_eq!(local_shortlist(&[], needs()), ("metadata_unavailable", Value::Null));
+    }
+
+    #[test]
+    fn local_shortlist_uses_native_unverified_hypotheses_without_storage_or_context_inference() {
+        let report = autoference_models::parse_lm_studio(&json!({"models":[
+            {"key":"fixture-text","type":"llm","format":"gguf","size_bytes":1024,"max_context_length":4096},
+            {"key":"fixture-embedding","type":"embedding"}
+        ]})).unwrap();
+        let (state, result) = local_shortlist(&[report], needs());
+        assert_eq!(state, "available");
+        assert!(result["selected"].is_null());
+        for key in ["qualified_recommendation","catalogue_exhaustive","download_authorized","execution_authorized"] {
+            assert_eq!(result[key], false);
+        }
+        let entries = result["entries"].as_array().unwrap();
+        assert_eq!(entries.len(), 2);
+        let text = entries.iter().find(|row| row["name"] == "fixture-text").unwrap();
+        assert_eq!(text["source"], "lm_studio");
+        assert_eq!(text["hypothesis"], "plausible");
+        assert_eq!(text["language_fit"], "unknown");
+        assert_eq!(text["storage_fit"], "unknown");
+        assert_eq!(text["context_fit"], "unknown");
+        assert!(text["selected_artifact_bytes_expected"].is_null());
+        for entry in entries {
+            assert_eq!(entry["compatibility"], "not_verified");
+            assert_eq!(entry["license_verified"], false);
+            assert_eq!(entry["download_authorized"], false);
+            assert_eq!(entry["execution_authorized"], false);
+        }
+        let embed=entries.iter().find(|row| row["name"] == "fixture-embedding").unwrap();
+        assert_eq!(embed["hypothesis"], "reported_incompatible");
+    }
+
+    #[test]
+    fn local_shortlist_duplicate_identity_abstains() {
+        let report=autoference_models::parse_lm_studio(&json!({"models":[{"key":"fixture","type":"llm"}]})).unwrap();
+        assert_eq!(local_shortlist(&[report.clone(),report], needs()), ("unavailable",Value::Null));
+    }
 }

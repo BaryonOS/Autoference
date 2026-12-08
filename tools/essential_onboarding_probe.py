@@ -15,7 +15,7 @@ from playwright.sync_api import expect, sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 FIXTURE = r"""
-window.__fixture = {calls: [], saveFails: false, hardwareUnavailable: false};
+window.__fixture = {calls: [], saveFails: false, hardwareUnavailable: false, modelResponse: null, holdModelResponse: false, releaseModel: null};
 window.__TAURI__ = {core: {invoke: async (command, args) => {
   const f = window.__fixture;
   f.calls.push(command);
@@ -43,9 +43,11 @@ window.__TAURI__ = {core: {invoke: async (command, args) => {
       if (f.saveFails) throw new Error("fixture save failure");
       sessionStorage.setItem("u02-test-requirements", JSON.stringify(args.request));
       return needs(saved());
-    case "inspect_local_models": return {schema:"essential-local-models-v1",
-      scope:"fixed_loopback_metadata", services:[], inference_enabled:false,
-      download_enabled:false};
+    case "inspect_local_models":
+      if (f.holdModelResponse) await new Promise(resolve => {f.releaseModel = resolve});
+      return f.modelResponse || {schema:"essential-local-models-v1",
+        scope:"fixed_loopback_metadata", services:[], inference_enabled:false,
+        download_enabled:false};
     default: throw new Error("Unexpected IPC command: " + command);
   }
 }}};
@@ -183,6 +185,96 @@ def probe(page, url, output):
     assert set(page.evaluate("window.__fixture.calls")) == READ_ONLY
 
 
+def probe_shortlist(page, url, output):
+    """Presentation fixtures, not a local service or a scientific result."""
+    page.goto(url)
+    page.evaluate("localStorage.removeItem('autoference.ui-language.v1')")
+    page.reload()
+    expect(page.locator("#guide-goal-state")).to_have_text("No saved preferences yet.")
+    values = {"task": "coding", "language": "nl", "priority": "balanced",
+              "modality": "text", "storage": "15", "responsiveness": "high"}
+    page.evaluate("(values) => sessionStorage.setItem('u02-test-requirements', JSON.stringify(values))", values)
+    page.reload()
+    expect(page.locator("#guide-goal-state")).to_have_text("Saved preferences loaded.")
+    open_panel(page, "Local AI", "#runtimes-title")
+    name = '<img src=x onerror="window.__fixture.injected=true">'
+    model = {"name": name, "size_bytes": 1073741824, "kind": "llm",
+             "loaded": False, "architecture": None, "quantization": None, "format": "gguf"}
+    row = {"source": "lm_studio", "name": name, "hypothesis": "plausible",
+           "task_fit": "unknown", "language_fit": "unknown", "modality_fit": "reported_match",
+           "storage_fit": "unknown", "context_fit": "unknown", "compatibility": "not_verified",
+           "license_verified": False, "download_authorized": False, "execution_authorized": False}
+    shortlist = {"entries": [row], "reason": "unqualified_hypothesis", "selected": None,
+                 "qualified_recommendation": False, "catalogue_exhaustive": False,
+                 "download_authorized": False, "execution_authorized": False}
+    response = {"schema": "essential-local-models-v1", "scope": "fixed_loopback_metadata",
+                "inference_enabled": False, "download_enabled": False, "shortlist_state": "available",
+                "shortlist": shortlist,
+                "services": [{"provider": "lm_studio", "state": "metadata_responded",
+                              "truncated": False, "models": [model]}]}
+    page.evaluate("(response) => {window.__fixture.modelResponse = response}", response)
+    page.get_by_role("button", name="Check local services").press("Enter")
+    expect(page.locator("#shortlist-state")).to_have_text("One plausible metadata hypothesis. Not selected or verified.")
+    expect(page.locator(".model-hypothesis")).to_have_text("Plausible from reported metadata")
+    expect(page.locator("#model-service-list")).to_contain_text(name)
+    expect(page.locator("#model-service-list img")).to_have_count(0)
+    assert not page.evaluate("window.__fixture.injected === true")
+    capture(page, output, "shortlist-en")
+    page.get_by_role("combobox", name="App language").select_option("nl")
+    expect(page.locator(".model-hypothesis")).to_have_text("Plausibel op basis van gemelde metadata")
+    capture(page, output, "shortlist-nl")
+    page.get_by_role("combobox", name="App-taal").select_option("en")
+    open_panel(page, "Your needs", "#needs-title")
+    page.locator("#needs-task").select_option("study")
+    assert page.evaluate("window.__fixture.calls.filter(c=>c==='inspect_local_models').length") == 1
+    page.get_by_role("button", name="Save preferences").press("Enter")
+    expect(page.locator("#needs-state")).to_have_text("Preferences saved on this device.")
+    open_panel(page, "Local AI", "#runtimes-title")
+    expect(page.locator("#shortlist-state")).to_have_text(
+        "Preferences changed. Save them and check local services again to refresh hypotheses.")
+    expect(page.locator(".model-hypothesis")).to_have_count(0)
+    assert page.evaluate("window.__fixture.calls.filter(c=>c==='inspect_local_models').length") == 1
+
+    # A reply arriving after a preference change must not revive stale evidence.
+    page.evaluate("window.__fixture.holdModelResponse = true")
+    page.get_by_role("button", name="Check local services").press("Enter")
+    page.wait_for_function("typeof window.__fixture.releaseModel === 'function'")
+    open_panel(page, "Your needs", "#needs-title")
+    page.locator("#needs-task").select_option("analysis")
+    page.get_by_role("button", name="Save preferences").press("Enter")
+    expect(page.locator("#needs-state")).to_have_text("Preferences saved on this device.")
+    open_panel(page, "Local AI", "#runtimes-title")
+    page.evaluate("window.__fixture.holdModelResponse = false; window.__fixture.releaseModel()")
+    expect(page.locator("#shortlist-state")).to_have_text(
+        "Preferences changed. Save them and check local services again to refresh hypotheses.")
+    expect(page.locator(".model-hypothesis")).to_have_count(0)
+    assert page.evaluate("window.__fixture.calls.filter(c=>c==='inspect_local_models').length") == 2
+
+    # Malformed authority, mismatched identities and unavailable metadata must not render hypotheses.
+    response["shortlist"]["execution_authorized"] = True
+    page.evaluate("(response) => {window.__fixture.modelResponse = response}", response)
+    page.get_by_role("button", name="Check local services").press("Enter")
+    expect(page.locator("#shortlist-state")).to_have_text(
+        "The metadata hypotheses are unavailable or invalid; no recommendation.")
+    expect(page.locator(".model-hypothesis")).to_have_count(0)
+    response["shortlist"]["execution_authorized"] = False
+    response["shortlist"]["entries"][0]["name"] = "different identity"
+    page.evaluate("(response) => {window.__fixture.modelResponse = response}", response)
+    page.get_by_role("button", name="Check local services").press("Enter")
+    expect(page.locator("#shortlist-state")).to_have_text(
+        "The metadata hypotheses are unavailable or invalid; no recommendation.")
+    expect(page.locator(".model-hypothesis")).to_have_count(0)
+    response["shortlist_state"], response["shortlist"], response["services"] = "metadata_unavailable", None, []
+    page.evaluate("(response) => {window.__fixture.modelResponse = response}", response)
+    page.get_by_role("button", name="Check local services").press("Enter")
+    expect(page.locator("#shortlist-state")).to_have_text(
+        "No usable local service metadata was received. This does not establish that no model exists.")
+    expect(page.locator(".model-hypothesis")).to_have_count(0)
+    assert set(page.evaluate("window.__fixture.calls")) == READ_ONLY | {
+        "save_requirements", "inspect_local_models"}
+    print("Local unverified shortlist presentation fixtures passed.")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--chromium", help="Path to a local Chromium executable")
@@ -209,6 +301,10 @@ def main():
                     context.add_init_script(FIXTURE)
                     page = context.new_page()
                     probe(page, url, args.output)
+                    page.close()
+                    page = context.new_page()
+                    # Separate tab/session for shortlist fixtures.
+                    probe_shortlist(page, url, args.output)
                     context.close()
                 finally:
                     browser.close()

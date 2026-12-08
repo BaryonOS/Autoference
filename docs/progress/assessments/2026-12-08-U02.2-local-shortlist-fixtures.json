@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-08",
+  "task": "U02.2",
+  "source_commit": "6bbb0db969d72d34c624610a10c88b1a6b60dfb2",
+  "status": "in_progress",
+  "summary": "PR #139 local metadata-only presentation slice: exact-source three Rust adapter tests, locked TypeScript and bilingual Chromium onboarding/shortlist negative fixtures passed. 27 responsive screenshots reviewed including both 320px shortlist detail crops; no observed new clipping/overflow. No selected or verified model, storage admission, transfer, execution or research authority. Full U02.2 remains blocked on model lifecycle and prerequisite acceptance; exact new-head and protected integration separate.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/139",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48182456847",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48182215757",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48182215755",
+    "docs/development/track-u-handover.md",
+    "tools/essential_onboarding_probe.py"
+  ]
+}
