@@ -4,6 +4,7 @@
 use super::*;
 use rustix::fs::{flock, fstat, fsync, openat, statat, AtFlags, FileType, FlockOperation, Mode, OFlags, Stat};
 use rustix::process::geteuid;
+mod quota;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum OwnershipError {
@@ -201,7 +202,31 @@ impl LockedStage<'_> {
         self.observe_prefix(deadline, cancel)?;
         let LockedStage { root, name, ticket, file, mode } = self;
         let expected = ticket.spec().bytes;
+        let reserve=ticket.reserve_bytes();
         let initial = fstat(&file).map_err(|_| OwnershipError::Io)?;
+        let initial_bytes=u64::try_from(initial.st_size).map_err(|_|OwnershipError::UnsafeArtifact)?;
+        quota::check_capacity(&file,expected.checked_sub(initial_bytes)
+            .ok_or(OwnershipError::UnsafeArtifact)?,reserve)?;
+        // The exact opened descriptor is still locked. Check current
+        // directory entry and available capacity again before each write.
+        // On refusal do not write this chunk; preceding durable checkpoints
+        // remain authoritative and recovery can inspect any unfinished tail.
+        let mut guarded_failure=None;
+        let mut guarded_write=|file:&mut File,bytes:&[u8]| {
+            let admitted=(|| {
+                root.validate(&name,file,expected)?;
+                let written=file.metadata().map_err(|_|OwnershipError::Io)?.len();
+                let remaining=expected.checked_sub(written).ok_or(OwnershipError::UnsafeArtifact)?;
+                if bytes.len() as u64>remaining {return Err(OwnershipError::UnsafeArtifact);}
+                quota::check_capacity(file,remaining,reserve)?;
+                Ok::<(),OwnershipError>(())
+            })();
+            if let Err(e)=admitted {
+                guarded_failure=Some(e);
+                return Err(std::io::Error::other("artifact storage admission refused"));
+            }
+            write_chunk(file,bytes)
+        };
         let mut callback = |checkpoint: &ResumeCheckpoint| {
                 let Ok(directory) = private_directory(&root.directory) else { return false; };
                 let Ok(entry) = statat(&root.directory, name.as_str(), AtFlags::SYMLINK_NOFOLLOW) else { return false; };
@@ -209,9 +234,12 @@ impl LockedStage<'_> {
                     && same_inode(&entry, &initial)
                     && persist(checkpoint)
         };
-        let staged = stage_internal_with_writer(ticket, file, source, mode, deadline, cancel,
-            &mut progress, Some(&mut callback), interval, write_chunk)?;
+        let result=stage_internal_with_writer(ticket, file, source, mode, deadline, cancel,
+            &mut progress, Some(&mut callback), interval, &mut guarded_write);
+        if let Some(error)=guarded_failure {return Err(error);}
+        let staged=result?;
         root.validate(&name, &staged.file, expected)?;
+        quota::check_capacity(&staged.file,0,reserve)?;
         Ok(staged)
     }
 }
