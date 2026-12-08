@@ -1,6 +1,6 @@
 //! Structural, content-addressed fixture snapshot parsing only.
 //! A digest is not a signature. Nothing here authorizes execution or transport.
-use super::{digest, finite_nonnegative, FixtureRecommendation, SCHEMA};
+use super::{digest, finite_nonnegative, parse_unique_json, FixtureRecommendation, SCHEMA};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::fmt::Write;
@@ -192,7 +192,7 @@ pub struct UnverifiedFixtureBundle {
 impl UnverifiedFixtureBundle {
     pub fn parse(wire: &[u8]) -> Option<Self> {
         if wire.len() > WIRE_BYTES { return None; }
-        let bundle: Value = serde_json::from_slice(wire).ok()?;
+        let bundle = parse_unique_json(wire)?;
         if !exact(&bundle, &["schema", "manifest_id", "envelope", "model"])
             || bundle["schema"].as_str() != Some(SCHEMA) { return None; }
         let manifest_id = digest(&bundle["manifest_id"])?;
@@ -204,21 +204,24 @@ impl UnverifiedFixtureBundle {
         // The existing publisher uses canonical({"manifest": m, "signature": s}).
         // Keep its exact signed manifest bytes: round-tripping floating-point
         // JSON through Rust can change their spelling. Refuse other envelopes.
+        let parsed_envelope = parse_unique_json(envelope.as_bytes())?;
+        if !exact(&parsed_envelope, &["manifest", "signature"]) { return None; }
         let (message, encoded) = envelope.strip_prefix("{\"manifest\":")?
             .strip_suffix('}')?.rsplit_once(",\"signature\":")?;
         let signature = encoded.strip_prefix('"')?.strip_suffix('"')?;
         // 64-byte Ed25519 signature, unpadded canonical base64url spelling.
-        if signature.len() != 86
+        if parsed_envelope["signature"].as_str() != Some(signature)
+            || signature.len() != 86
             || !signature.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
             || !matches!(signature.as_bytes().last(), Some(b'A' | b'Q' | b'g' | b'w')) {
             return None;
         }
-        let manifest: Value = serde_json::from_str(message).ok()?;
-        if !exact(&manifest, &[
+        let manifest = &parsed_envelope["manifest"];
+        if !exact(manifest, &[
             "schema", "spec", "source", "production_eligible", "dataset", "artifact",
             "holdout", "evaluation", "previous", "requires_local_authorization",
         ]) || manifest["schema"].as_str() != Some(SCHEMA)
-            || manifest["spec"].as_str() != Some("kernel-fixture-v1") || !fixture(&manifest)
+            || manifest["spec"].as_str() != Some("kernel-fixture-v1") || !fixture(manifest)
             || manifest["requires_local_authorization"].as_bool() != Some(true) { return None; }
         digest(&manifest["dataset"])?;
         digest(&manifest["holdout"])?;
@@ -227,7 +230,7 @@ impl UnverifiedFixtureBundle {
         if hash(artifact_bytes.as_bytes()) != artifact { return None; }
         let report = &manifest["evaluation"];
         evaluation(report)?;
-        let model_value: Value = serde_json::from_str(artifact_bytes).ok()?;
+        let model_value = parse_unique_json(artifact_bytes.as_bytes())?;
         let model = model(&model_value, report)?;
         Some(Self { manifest_id, artifact, message: message.to_owned(), signature: signature.to_owned(), model })
     }
@@ -335,5 +338,29 @@ mod tests {
         bad["evaluation"]["command"] = json!("never");
         assert!(UnverifiedFixtureBundle::parse(wire(bad, model).0.to_string().as_bytes()).is_none());
         assert!(UnverifiedFixtureBundle::parse(&vec![b' '; WIRE_BYTES + 1]).is_none());
+    }
+
+    #[test]
+    fn rejects_duplicate_fields_even_when_content_digests_are_recomputed() {
+        let (manifest, model) = fixture_values();
+        let (valid, _) = wire(manifest.clone(), model.clone());
+        let raw = valid.to_string();
+        let outer = format!(r#"{{"schema":"foreign",{}"#, &raw[1..]);
+        assert!(UnverifiedFixtureBundle::parse(outer.as_bytes()).is_none());
+
+        let mut changed = valid.clone();
+        let envelope = changed["envelope"].as_str().unwrap()
+            .replacen(r#""manifest":{"#, r#""manifest":{"\u0070roduction_eligible":true,"#, 1);
+        changed["manifest_id"] = json!(hash(envelope.as_bytes()));
+        changed["envelope"] = json!(envelope);
+        assert!(UnverifiedFixtureBundle::parse(changed.to_string().as_bytes()).is_none());
+
+        let mut changed = manifest;
+        let model = model.to_string().replacen(r#""calibration":{"#, r#""calibration":{"n":0,"#, 1);
+        changed["artifact"] = json!(hash(model.as_bytes()));
+        let envelope = format!("{{\"manifest\":{changed},\"signature\":\"{}\"}}", "A".repeat(86));
+        let changed = json!({"schema":SCHEMA,"manifest_id":hash(envelope.as_bytes()),
+            "envelope":envelope,"model":model});
+        assert!(UnverifiedFixtureBundle::parse(changed.to_string().as_bytes()).is_none());
     }
 }

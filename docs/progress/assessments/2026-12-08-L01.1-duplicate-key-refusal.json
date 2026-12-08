@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-08",
+  "task": "L01.1",
+  "source_commit": "252861ccd8595465a0af83c36a52e7e6ae863deb",
+  "status": "in_progress",
+  "summary": "Independent duplicate-key refusal slice for bounded fixture JSON. Reuses serde_json grammar, compares raw object separator count against decoded tree members to reject duplicate and escape-equivalent keys. Applied to the existing recommendation parser; bundle integration follows after queued PR #57 merges. Rust regression vectors added; no local Rust execution. A separate deterministic Python design check exercised 5,000 duplicate-free and 5,000 injected-duplicate inputs; not Rust evidence. No signature, freshness, production or physical acceptance.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/252861ccd8595465a0af83c36a52e7e6ae863deb/native/contracts/src/collective_fixture.rs",
+    "https://github.com/BaryonOS/Autoference/pull/57"
+  ]
+}

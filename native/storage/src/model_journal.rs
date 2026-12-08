@@ -70,10 +70,22 @@ pub struct Entry {
     pub checkpoint: Checkpoint,
 }
 
+fn ordinary_file(meta: &std::fs::Metadata) -> bool {
+    if !meta.is_file() || meta.file_type().is_symlink() { return false; }
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        // Reject every reparse tag, not only symbolic links. Full Windows
+        // directory/ACL/handle ownership remains a separate native boundary.
+        if meta.file_attributes() & 0x400 != 0 { return false; }
+    }
+    true
+}
+
 fn path_exists(path: &Path) -> Result<bool, JournalError> {
     if !path.is_absolute() { return Err(JournalError::Invalid); }
     match std::fs::symlink_metadata(path) {
-        Ok(m) if m.is_file() && !m.file_type().is_symlink() => Ok(true),
+        Ok(m) if ordinary_file(&m) => Ok(true),
         Ok(_) => Err(JournalError::Unavailable),
         Err(e) if e.kind() == ErrorKind::NotFound => Ok(false),
         Err(_) => Err(JournalError::Unavailable),
@@ -110,7 +122,7 @@ fn check_schema(conn: &Connection) -> Result<(), JournalError> {
 fn open_writable(path: &Path, initialize: bool) -> Result<Connection, JournalError> {
     let exists = path_exists(path)?;
     if !exists && !initialize { return Err(JournalError::Unavailable); }
-    let flags = OpenFlags::SQLITE_OPEN_READ_WRITE | if initialize { OpenFlags::SQLITE_OPEN_CREATE } else { OpenFlags::empty() };
+    let flags = OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_NOFOLLOW | if initialize { OpenFlags::SQLITE_OPEN_CREATE } else { OpenFlags::empty() };
     let mut conn = Connection::open_with_flags(path, flags)?;
     configure(&conn, true)?;
     if initialize {
@@ -168,9 +180,18 @@ fn read_entry(conn: &Connection, key: &JournalKey) -> Result<Option<Entry>, Jour
 /// Inspect only one exact key. Missing DB is not initialized by read-back.
 pub fn load(path: &Path, key: &JournalKey) -> Result<Option<Entry>, JournalError> {
     if !path_exists(path)? { return Ok(None); }
-    let conn = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+    let conn = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NOFOLLOW)?;
     configure(&conn, false)?;
     check_schema(&conn)?;
+    read_entry(&conn, key)
+}
+
+/// Recover SQLite's own interrupted transaction before inspecting a pending
+/// record. Requires a newly approved native caller already holding the
+/// exclusive artifact lock. Missing or invalid databases are never created.
+pub fn load_for_recovery(path: &Path, key: &JournalKey, affirmative: bool) -> Result<Option<Entry>, JournalError> {
+    if !affirmative { return Err(JournalError::NotAuthorized); }
+    let conn = open_writable(path, false)?;
     read_entry(&conn, key)
 }
 
@@ -219,6 +240,17 @@ pub fn resume(path: &Path, key: JournalKey, observed: &Checkpoint, affirmative: 
 }
 
 impl Session {
+    /// Check the pending generation before physical writes begin. This does
+    /// not substitute for the independently acquired exclusive artifact lock.
+    pub fn ensure_current(&self) -> Result<(), JournalError> {
+        let entry = read_entry(&self.conn,&self.key)?.ok_or(JournalError::Conflict)?;
+        if entry.state != State::Pending || entry.generation != self.generation as u64
+            || entry.checkpoint.offset != self.offset {
+            return Err(JournalError::Conflict);
+        }
+        Ok(())
+    }
+
     /// Record only a strictly increasing, independently fsync'd and verified
     /// prefix checkpoint. A crash may leave extra unjournaled file bytes; the
     /// caller must not resume until it verifies/reconciles the exact prefix.
@@ -288,6 +320,7 @@ mod tests {
                 SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).unwrap().as_nanos(),
                 SEQ.fetch_add(1,Ordering::Relaxed)));
             std::fs::create_dir(&dir).unwrap();
+            let dir=std::fs::canonicalize(dir).unwrap();
             let path=dir.join("journal.sqlite3");
             Self { dir,path }
         }

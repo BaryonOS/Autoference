@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-08",
+  "task": "R02.1",
+  "source_commit": "a3342d21579069f6e52c7a74ac5b101f59466871",
+  "status": "in_progress",
+  "summary": "Independent domain-neutral protocol and software process fixture source implemented. Tests authored for budget, cancellation, ownership, parent death, deadline and malformed requests; local compiler unavailable, CI pending. No production supervisor, descendant containment, physical evidence or formal acceptance. Main still requires R01.1; ADR-005 dependency revision is proposed. Review independently, continue R01.1 and verify exact-head CI.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/a3342d21579069f6e52c7a74ac5b101f59466871/native/core/src/supervision.rs",
+    "https://github.com/BaryonOS/Autoference/blob/a3342d21579069f6e52c7a74ac5b101f59466871/native/core/tests/guard_fixture.rs",
+    "https://github.com/BaryonOS/Autoference/blob/a3342d21579069f6e52c7a74ac5b101f59466871/docs/architecture/essential-owned-workload-supervision.md"
+  ]
+}

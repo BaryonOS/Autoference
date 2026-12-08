@@ -1,0 +1,192 @@
+{
+  "synthetic_contract_vectors_only": true,
+  "vectors": [
+    {
+      "record": {
+        "schema": "collective-empirical-preview-v1",
+        "source": "autoference",
+        "context": {
+          "domain": "cpu-compute",
+          "hardware": {
+            "cpu_isa": "x86_64",
+            "cores": 8,
+            "threads": 16,
+            "memory_mib": 32768,
+            "accelerator": "none",
+            "vram_mib": 0
+          },
+          "environment": {
+            "platform": "linux",
+            "runtime": "owned-generated",
+            "build_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "compatibility_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "execution_class": "bare-metal"
+          },
+          "workload": {
+            "scenario_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "protocol_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "objective": "throughput-max-v1"
+          },
+          "inference": null
+        },
+        "parameters": {
+          "workers": 4,
+          "working_set_kib": 8192
+        },
+        "attempt": {
+          "purpose": "exploration",
+          "ordinal": 0,
+          "status": "qualified",
+          "reason": null,
+          "safety": "passed",
+          "quality": "passed",
+          "metric": {
+            "unit": "operations_per_second_milli",
+            "value": 123456,
+            "samples": 3,
+            "uncertainty": null
+          },
+          "occupancy": null,
+          "release_commit": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "evidence_sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "expected": {
+        "context": "7c6d9fd00fe52797700ec25826e965e7b82432b8ec5a86fb492afea0cf79edde",
+        "cell": "defc7c220a0049b6f3971fe926fc75d55849657e717df01a8a08c70f83336d5b",
+        "record": "81cdc2c38d86fb279dc322bd04a2b4e81e48f941b013ea30ce681522b5177506"
+      }
+    },
+    {
+      "record": {
+        "schema": "collective-empirical-preview-v1",
+        "source": "autoference",
+        "context": {
+          "domain": "ai-inference",
+          "hardware": {
+            "cpu_isa": "x86_64",
+            "cores": 8,
+            "threads": 16,
+            "memory_mib": 32768,
+            "accelerator": "discrete-gpu",
+            "vram_mib": 16384
+          },
+          "environment": {
+            "platform": "linux",
+            "runtime": "llama-cpp",
+            "build_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "compatibility_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "execution_class": "bare-metal"
+          },
+          "workload": {
+            "scenario_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "protocol_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "objective": "inference-decode-max-v1"
+          },
+          "inference": {
+            "public_model_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "context_capacity": 524288,
+            "prompt_tokens": 512,
+            "generated_tokens": 64,
+            "kv_precision": "q8_0",
+            "schema": "inference-preview-v1"
+          }
+        },
+        "parameters": {
+          "threads": 8,
+          "batch": 512,
+          "ubatch": 128,
+          "gpu_layers": 20,
+          "kv_offload": true
+        },
+        "attempt": {
+          "purpose": "exploration",
+          "ordinal": 0,
+          "status": "qualified",
+          "reason": null,
+          "safety": "passed",
+          "quality": "passed",
+          "metric": {
+            "unit": "generated_tokens_per_second_milli",
+            "value": 32123,
+            "samples": 3,
+            "uncertainty": 200
+          },
+          "occupancy": {
+            "prompt_tokens": 512,
+            "generated_tokens": 64
+          },
+          "release_commit": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "evidence_sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "expected": {
+        "context": "3ee937739e3bd60544282e0c01628d2a61ac1391f2cf24ce54bf2404d14052e0",
+        "cell": "306c09ab1c64acd6b2f4f9291b2fbe6f808e189d94a82c6fdb73f5077ff1dc2c",
+        "record": "21de192b53d543c2bb602cb1fd7403897c176b19d492dd4acde5fd2d48046f73"
+      }
+    },
+    {
+      "record": {
+        "schema": "collective-empirical-preview-v1",
+        "source": "autoference",
+        "context": {
+          "domain": "policy-transition",
+          "hardware": {
+            "cpu_isa": "x86_64",
+            "cores": 8,
+            "threads": 16,
+            "memory_mib": 32768,
+            "accelerator": "none",
+            "vram_mib": 0
+          },
+          "environment": {
+            "platform": "linux",
+            "runtime": "owned-generated",
+            "build_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "compatibility_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "execution_class": "bare-metal"
+          },
+          "workload": {
+            "scenario_sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+            "protocol_sha256": "6666666666666666666666666666666666666666666666666666666666666666",
+            "objective": "transition-settling-min-v1"
+          },
+          "inference": null
+        },
+        "parameters": {
+          "sample_interval_ms": 100,
+          "min_residence_ms": 500,
+          "hysteresis_milli": 100,
+          "policy": {
+            "scope": "owned-generated-workload",
+            "mode": "threshold",
+            "definition_sha256": "7777777777777777777777777777777777777777777777777777777777777777"
+          }
+        },
+        "attempt": {
+          "purpose": "exploration",
+          "ordinal": 0,
+          "status": "qualified",
+          "reason": null,
+          "safety": "passed",
+          "quality": "passed",
+          "metric": {
+            "unit": "settling_time_ms",
+            "value": 420,
+            "samples": 3,
+            "uncertainty": 15
+          },
+          "occupancy": null,
+          "release_commit": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "evidence_sha256": "8888888888888888888888888888888888888888888888888888888888888888"
+        }
+      },
+      "expected": {
+        "context": "b154fdabdf9c82820e0726ffa25b2219351c5c286eecd9100bc44602a8de6106",
+        "cell": "f3d87ff9f3668277314728557a3727667e56e14a138fcb67af36476ed2ae14d3",
+        "record": "1700346d0a3060bdeaeb583b70d6f5439c317238671170a667bfe2f87ddb3f8d"
+      }
+    }
+  ]
+}
