@@ -131,6 +131,8 @@ async fn hardware_inventory() -> Value {
     }
 }
 
+pub mod advice_presentation;
+
 #[tauri::command]
 async fn model_cache_inventory(app: tauri::AppHandle) -> Value {
     let hints = match app.path().home_dir() {
