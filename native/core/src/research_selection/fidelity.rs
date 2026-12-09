@@ -179,6 +179,12 @@ impl FidelityBudget {
         let key = self.key(config)?;
         if self.screens.contains_key(&key) { return Err(Refusal::Duplicate); }
         if self.screens.len() >= self.max_screens { return Err(Refusal::Budget); }
+        // A caller cannot consume the final available candidate slot with
+        // guided work while a protected reservation remains unspent.
+        // The shared selector still supplies protected choices first.
+        if kind == SelectionKind::Guided && self.protected_left > 0
+            && self.screens.len().saturating_add(1) >= self.max_screens
+        { return Err(Refusal::Budget); }
         let r = self.reserve(Phase::Screen, key.clone(),
             kind == SelectionKind::ProtectedExploration, cost)?;
         self.screens.insert(key, None);
@@ -206,12 +212,12 @@ impl FidelityBudget {
     fn eligible_screen(&self, key: &str, row: &Value) -> bool {
         let data = &row["data"];
         let origin = |v: &Value| v.is_object()
-            && matches!(v.get("source"), None | Some(Value::Null))
-                || v.is_object() && v["source"].as_str() == Some("autoference");
+            && (matches!(v.get("source"), None | Some(Value::Null))
+                || v["source"].as_str() == Some("autoference"));
         row["phase"].as_str() == Some("screen")
             && row["run_id"] == self.meta["session_id"]
             && row["signature"] == self.meta["signature"]
-            && row["id"].as_u64().is_some_and(|id| id > 0)
+            && row["id"].as_u64().is_some_and(|id| id > 0 && id <= i64::MAX as u64)
             && matches!(row["category"].as_str(), Some("exploit" | "interaction" | "novelty" | "random"))
             && origin(row) && origin(data)
             && [row, data].iter().all(|v| matches!(v.get("synthetic"), None | Some(Value::Null) | Some(Value::Bool(false))))
@@ -324,6 +330,19 @@ mod tests {
         assert!(matches!(l.reserve_screen(&config(256), SelectionKind::Guided, &cost(1), 100),
             Err(Refusal::Budget)));
         assert_eq!(l.attempts().len(), 2);
+    }
+
+    #[test]
+    fn guided_work_cannot_exhaust_the_last_protected_candidate_slot() {
+        let mut l = ledger();
+        for (i,batch) in [64,128].into_iter().enumerate() {
+            let r = l.reserve_screen(&config(batch), SelectionKind::Guided, &cost(1), i as u64).unwrap();
+            assert_eq!(l.finish(&r, i as u64+1, Observation::Negative, true).unwrap(), Outcome::Negative);
+        }
+        assert!(matches!(l.reserve_screen(&config(256), SelectionKind::Guided, &cost(1), 2),
+            Err(Refusal::Budget)));
+        let r = l.reserve_screen(&config(256), SelectionKind::ProtectedExploration, &cost(1), 2).unwrap();
+        assert_eq!(l.finish(&r, 3, Observation::Aborted, true).unwrap(), Outcome::Aborted);
     }
 
     #[test]
