@@ -35,7 +35,7 @@ export function closedService({ledger,queue,orchestrator,credential,now}) {
       if(path==="/v1/profiles"){exact(body,["descriptor"]);return respond({profile:await ledger.profile(body.descriptor)});}
       if(path==="/v1/snapshots"){exact(body,["manifest"]);return respond(await orchestrator.snapshot(body.manifest,now));}
       if(path==="/v1/recommendations"){exact(body,["descriptor"]);return respond({recommendation:await orchestrator.recommendation(normalize(body.descriptor),now)});}
-      if(path==="/v1/suggestions"){exact(body,["groups"]);need(Array.isArray(body.groups)&&body.groups.length<=4&&body.groups.every(g=>Number.isInteger(g)&&g>=12&&g<32),"invalid_fixture_groups");return respond({suggestion:await ledger.suggest(body.groups)});}
+      if(path==="/v1/suggestions"){exact(body,["groups"]);need(Array.isArray(body.groups)&&body.groups.length<=4&&body.groups.every(g=>Number.isInteger(g)&&g>=12&&g<32),"invalid_fixture_groups");return respond({suggestion:await ledger.suggest(body.groups,now())});}
       return respond({error:"not_found"},404);
     }catch(e){return respond({error:e instanceof Refusal?e.code:"service_unavailable"},e instanceof Refusal?e.status:503);}
   }};
