@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-09",
+  "task": "R04.2",
+  "source_commit": "c781e7b26215cda22a88ae012ec6d24e18b0fbcf",
+  "status": "in_progress",
+  "summary": "Independent local SQLite recovery-intent fixture: strict private caller-opened AURJ schema, explicit first-use vs existing, durable dirty intent before side effects, one-slot immediate transaction and exact generation/attempt/open-instance correlation, verified-cleanup-only clear, no automatic restart. Seven software tests authored for reopen/rollback, foreign/stale tickets, concurrent connections, corruption/unsafe schema and unknown cleanup. No actual execution, production persistence wiring, physical power-loss proof, process identity, PID/path or incumbent changes. R04.1/R02.3 full prerequisites remain open. No score change.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/c781e7b26215cda22a88ae012ec6d24e18b0fbcf/native/storage/src/runtime_journal.rs",
+    "https://github.com/BaryonOS/Autoference/blob/c781e7b26215cda22a88ae012ec6d24e18b0fbcf/docs/architecture/essential-runtime-recovery-intent.md",
+    "https://github.com/BaryonOS/Autoference/blob/c781e7b26215cda22a88ae012ec6d24e18b0fbcf/docs/development/track-r-r04.2-recovery-intent-handover.md"
+  ]
+}
