@@ -61,7 +61,7 @@ impl PrivateIdentity {
 
 /// Ephemeral observation of a literal directory chain. No raw identifiers,
 /// path strings, ACL or write authority are returned.
-pub struct DirectoryChainEvidence { last:ObjectIdentity }
+pub struct DirectoryChainEvidence { last:ObjectIdentity, relative:String }
 impl DirectoryChainEvidence {
     pub fn matches_private_root(&self,root:&PrivateIdentity)->bool {
         root.0.kind==ObjectKind::Directory&&self.last.same_object(&root.0)
@@ -328,7 +328,30 @@ pub fn inspect_directory_chain(handles:&[File],components:&[&str])->Result<Direc
         }
         previous=current;
     }
-    Ok(DirectoryChainEvidence{last:previous})
+    Ok(DirectoryChainEvidence{last:previous,relative:expected})
+}
+
+/// Bind an already opened digest-named stage to the exact private directory
+/// observed through the retained literal chain. No path or identifiers
+/// leave the helper. Neither opening flags, sharing, entry identity nor
+/// app-level selection are proven by this function: native acquisition must
+/// independently retain the lock and compare a no-follow entry observation.
+pub fn inspect_private_stage_child(chain:&DirectoryChainEvidence,root:&File,file:&File,leaf:&str)
+    ->Result<PrivateIdentity,InspectError> {
+    let digest=|value:&str| value.len()==64&&value.bytes().all(|b|b.is_ascii_digit()||(b'a'..=b'f').contains(&b));
+    let name=leaf.strip_suffix(".stage").ok_or(InspectError::UnsafeObject)?;
+    let (plan,part)=name.split_once('.').ok_or(InspectError::UnsafeObject)?;
+    if !digest(plan)||!digest(part) {return Err(InspectError::UnsafeObject);}
+    let (parent,relative)=observe_object(root,ObjectKind::Directory)?;
+    if !parent.same_object(&chain.last)||relative!=chain.relative {return Err(InspectError::UnsafeObject);}
+    let user=user_sid()?;
+    check_private(root.as_raw_handle(),&user)?;
+    let (stage,relative)=observe_object(file,ObjectKind::StageFile)?;
+    if !stage.same_volume(&parent)||relative!=format!("{}\\{}",chain.relative,leaf) {
+        return Err(InspectError::UnsafeObject);
+    }
+    check_private(file.as_raw_handle(),&user)?;
+    Ok(PrivateIdentity(stage))
 }
 
 #[cfg(test)]
