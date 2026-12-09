@@ -36,6 +36,71 @@ impl CompleteStagedSet {
     pub fn into_parts(self)->Vec<StagedArtifact> {self.parts}
 }
 
+/// Unix-only integration with the existing storage/core observer dependency.
+/// An observation is not a publication permit: the publisher still owns
+/// root/entry identity, journal-state, storage and atomic rename checks.
+#[cfg(any(target_os="linux",target_os="macos"))]
+pub struct ObservedStagedSet {
+    set:CompleteStagedSet,
+    key:autoference_storage::model_journal::publication::PublicationKey,
+}
+
+#[cfg(any(target_os="linux",target_os="macos"))]
+#[derive(Clone,Copy,Debug,Eq,PartialEq)]
+pub enum ObserveSetError {
+    Staging(StageError),
+    Observe(autoference_storage::model_journal::publication::PublicationObservationError),
+}
+
+#[cfg(any(target_os="linux",target_os="macos"))]
+impl ObservedStagedSet {
+    pub fn key(&self)->&autoference_storage::model_journal::publication::PublicationKey {&self.key}
+    pub fn into_set(self)->CompleteStagedSet {self.set}
+}
+
+#[cfg(any(target_os="linux",target_os="macos"))]
+impl CompleteStagedSet {
+    /// Consume the complete set, preserve original descriptors and their
+    /// ownership locks, and observe topology/content on duplicated handles.
+    /// No pathname is opened, journal row created, or file moved.
+    pub fn observe_publication(mut self,affirmative:bool,deadline:Instant,cancel:&AtomicBool)
+        ->Result<ObservedStagedSet,ObserveSetError> {
+        use autoference_storage::model_journal::publication::{self,ExpectedPart,PublicationObservationError};
+        use ObserveSetError::{Staging,Observe};
+        if !affirmative {return Err(Observe(PublicationObservationError::NotAuthorized));}
+        check(deadline,cancel).map_err(Staging)?;
+        let mut stamps=Vec::with_capacity(self.parts.len());
+        let mut files=Vec::with_capacity(self.parts.len());
+        for part in &self.parts {
+            check(deadline,cancel).map_err(Staging)?;
+            let before=stamp(&part.file).map_err(Staging)?;
+            if before.bytes!=part.spec.bytes {return Err(Staging(StageError::Changed));}
+            files.push(part.file.try_clone().map_err(|_|Staging(StageError::Io))?);
+            stamps.push(before);
+        }
+        let expected=self.parts.iter().map(|part|ExpectedPart{
+            sha256:&part.spec.expected_sha256,bytes:part.spec.bytes}).collect::<Vec<_>>();
+        let key=publication::observe_ordered_parts(true,&self.plan_sha256,files,&expected,deadline,cancel)
+            .map_err(Observe)?;
+        drop(expected);
+        // File::try_clone can share the cursor. Restore the original handles
+        // and ensure no ordinary mutation occurred across the full observation.
+        for (part,before) in self.parts.iter_mut().zip(stamps.iter()) {
+            check(deadline,cancel).map_err(Staging)?;
+            if &stamp(&part.file).map_err(Staging)?!=before {return Err(Staging(StageError::Changed));}
+            if part.file.seek(SeekFrom::Start(0)).map_err(|_|Staging(StageError::Io))?!=0 {
+                return Err(Staging(StageError::Io));
+            }
+        }
+        for (part,before) in self.parts.iter().zip(stamps.iter()) {
+            check(deadline,cancel).map_err(Staging)?;
+            if &stamp(&part.file).map_err(Staging)?!=before {return Err(Staging(StageError::Changed));}
+        }
+        check(deadline,cancel).map_err(Staging)?;
+        Ok(ObservedStagedSet{set:self,key})
+    }
+}
+
 /// Reject incomplete, duplicate, foreign-plan or changed parts. Re-read all
 /// content with the existing bounded digest primitive, and compare transient
 /// metadata again across the complete observation. This intentionally does
