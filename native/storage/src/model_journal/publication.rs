@@ -78,7 +78,7 @@ pub fn observe_ordered_parts(affirmative:bool,plan_sha256:&str,files:Vec<File>,
     if observed.identity.total_bytes!=bytes||
         observed.layouts.len()!=expected.len()||observed.identity.shard_sha256.len()!=expected.len()
         ||expected.iter().zip(observed.layouts.iter()).zip(observed.identity.shard_sha256.iter())
-            .any(|((part,layout),digest)|part.bytes!=layout.file_bytes||part.sha256!=digest) {
+            .any(|((part,layout),digest)|part.bytes!=layout.file_bytes||part.sha256!=digest.as_str()) {
         return Err(ManifestMismatch);
     }
     PublicationKey::from_observation(plan_sha256,&observed).map_err(Journal)
@@ -275,6 +275,17 @@ mod tests {
         let k=PublicationKey::from_observation(&"a".repeat(64),&observed).unwrap();
         assert_eq!(k.model_sha256,"aea5c06bae48286f8ef37e3662b87560c0996a790f5e02b7d8dd1cb0f4a4b325");
         assert_eq!(k.bytes,210);assert_eq!(k.shards,1);
+        let expected=[ExpectedPart{sha256:&observed.identity.shard_sha256[0],bytes:210}];
+        let observe=|affirmative,parts:&[ExpectedPart<'_>]|observe_ordered_parts(affirmative,&"a".repeat(64),
+            vec![File::open(&model).unwrap()],parts,Instant::now()+Duration::from_secs(5),&AtomicBool::new(false));
+        assert_eq!(observe(true,&expected).unwrap(),k);
+        assert!(matches!(observe(false,&expected),Err(PublicationObservationError::NotAuthorized)));
+        let wrong_digest="b".repeat(64);
+        assert!(matches!(observe(true,&[ExpectedPart{sha256:&wrong_digest,bytes:210}]),
+            Err(PublicationObservationError::ManifestMismatch)));
+        assert!(matches!(observe(true,&[ExpectedPart{sha256:expected[0].sha256,bytes:211}]),
+            Err(PublicationObservationError::ManifestMismatch)));
+        assert!(matches!(observe(true,&[]),Err(PublicationObservationError::ManifestMismatch)));
         assert!(PublicationKey::from_observation("bad",&observed).is_err());
         let mut invalid=observed;invalid.identity.total_bytes+=1;
         assert!(PublicationKey::from_observation(&"a".repeat(64),&invalid).is_err());
