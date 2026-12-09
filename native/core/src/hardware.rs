@@ -22,6 +22,7 @@ pub struct GpuHint {
     pub used_dedicated_memory_bytes: Option<u64>,
 }
 
+pub mod qwen4exp_geometry;
 pub mod accelerator;
 pub mod component_io;
 pub mod resources;
