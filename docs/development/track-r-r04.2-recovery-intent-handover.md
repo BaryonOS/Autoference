@@ -1,0 +1,7 @@
+# Track R — R04.2 runtime recovery intent
+
+Base main af8d6245a5f3b95b239a9f314998079a95eeda7f. Independently reviewable R04.2 journal fixture under WORKFLOW.md while R04.1 guard-backed native lifecycle and R02.3 actual admission remain incomplete. #188 owns managed native controller/status; #181 owns empty delegated cgroup preparation; #172 owns leaf membership; #179 owns protected evidence. Coordinate storage module with M #166; do not modify their publication journal or scientific storage. No shared register edit.
+
+Branch track-r/r04-2-runtime-recovery-intent. New native/storage/src/runtime_journal.rs and isolated module export; own AURJ v1 local schema; private opened Connection only; strict first-use/existing distinction, committed dirty intent before side effects, generation/attempt CAS, no automatic resume or PID/path inference, explicit cleanup-confirmed transition. Six software tests authored. No actual process or physical workload, production activation, path acquisition, incumbent mutation or transmission. Hosted exact-head CI required, including package path policy and any other applicable workflows.
+
+Next: verify exact-head CI/review and protected integration. Reconcile R04.1/R02.3 and actual trusted native recovery identity/cleanup before wiring this into a real supervisor. Missing/corrupt journal blocks; no unsafe restart. No score or gate acceptance.

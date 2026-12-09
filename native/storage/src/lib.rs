@@ -206,3 +206,6 @@ mod tests {
         assert_eq!(std::fs::read(&path).unwrap(), before);
     }
 }
+
+/// Local owned-workload recovery intent; no execution or cleanup authority.
+pub mod runtime_journal;
