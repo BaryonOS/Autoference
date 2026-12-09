@@ -325,7 +325,10 @@ mod tests {
                 SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos(),
                 SEQ.fetch_add(1, Ordering::Relaxed)));
             fs::create_dir(&path).unwrap();
-            Self(path)
+            // Resolve the test-owned directory, as model_journal fixtures do.
+            // macOS /var is a symlink; SQLite NOFOLLOW correctly rejects
+            // that alias. Never disable NOFOLLOW to make a test pass.
+            Self(fs::canonicalize(path).unwrap())
         }
         fn path(&self) -> PathBuf { self.0.join("intent.sqlite") }
         fn new_conn(&self) -> Connection { Connection::open(self.path()).unwrap() }

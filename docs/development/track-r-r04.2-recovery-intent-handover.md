@@ -11,3 +11,5 @@ Source implementation c781e7b26215cda22a88ae012ec6d24e18b0fbcf; append-only sour
 ## Hosted compilation correction
 
 Initial exact head d445f653c582016a8cd8ec897f7086b67f0e7c2b failed Linux/macOS Rust compilation E0596 in runtime_journal.rs: rusqlite 0.43 progress_handler requires &mut Connection. Change private bound/configure and all journal methods that install a per-operation handler to exclusive mutable access; preserve transactional/recovery semantics. Linux job 147924561057 and macOS 147924561157, run 48192763736. Fresh exact-head CI required.
+
+Corrected head 343c037d45c068eb8da432a20be1dfe178ec275d compiled and Linux portable tests passed; macOS job 147926249002 (run 48193248805) failed all seven recovery-journal fixtures with SQLite CANTOPEN_SYMLINK (1550) because the temporary root used /var alias. Match existing model_journal test-only canonicalization of the newly created fixture directory; retain NOFOLLOW and production caller-owned path boundary. Fresh exact-head CI required.
