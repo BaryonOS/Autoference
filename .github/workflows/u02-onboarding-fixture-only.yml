@@ -11,11 +11,11 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: c8b967d81790fdf46b1b4b7514b146d34ea74420
+          ref: 3dac3ede828e0f1f33c96bcdc0c0de1513c55321
           persist-credentials: false
       - name: Confirm exact U03.1 PR head and register
         run: |
-          test "$(git rev-parse HEAD)" = "c8b967d81790fdf46b1b4b7514b146d34ea74420"
+          test "$(git rev-parse HEAD)" = "3dac3ede828e0f1f33c96bcdc0c0de1513c55321"
           git rev-parse HEAD
           python3 tools/progress.py --check
       - name: Linux WebView and accessibility test dependencies
@@ -23,6 +23,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev xvfb xauth at-spi2-core libatk-bridge2.0-0 python3-pyatspi xdotool openbox dbus-x11 scrot
       - name: Locked TypeScript
+        id: frontend
         working-directory: essential
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
@@ -45,10 +46,13 @@ jobs:
             /usr/bin/python3 tools/essential_native_onboarding_probe.py essential/src-tauri/target/debug/autoference-essential
           '
       - name: Install pinned fixture-only browser driver
+        id: browser_setup
+        if: ${{ !cancelled() && steps.frontend.outcome == 'success' }}
         run: |
           python3 -m venv "$RUNNER_TEMP/u02-venv"
           "$RUNNER_TEMP/u02-venv/bin/python" -m pip install --disable-pip-version-check playwright==1.57.0 pyee==13.0.1 greenlet==3.5.1
       - name: Bilingual onboarding, shortlist and local chat fixtures
+        if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
         run: |
           google-chrome --version
           "$RUNNER_TEMP/u02-venv/bin/python" tools/essential_onboarding_probe.py --chromium "$(command -v google-chrome)" --output "$RUNNER_TEMP/u02-screenshots"
