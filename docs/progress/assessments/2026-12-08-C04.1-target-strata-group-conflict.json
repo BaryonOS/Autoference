@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-08",
+  "task": "C04.1",
+  "source_commit": "5d611fd7428c821ee948d8f9268e4aef4a4cda9e",
+  "status": "in_progress",
+  "summary": "Exact-head five applicable workflows passed and actual queue admission observed. Combined merge-group software failed strict S inventory coverage on nine paired-rate paths from merged #123; S #134 is unmerged. Coordinated repair, no unchanged retry or bypass. No completion or score proposal.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/129",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48181650878",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48182878751",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48182878578",
+    "https://github.com/BaryonOS/Autoference/pull/134"
+  ]
+}
