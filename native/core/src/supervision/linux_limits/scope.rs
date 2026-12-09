@@ -2,7 +2,6 @@
 //! The caller must be the trusted independent native scope owner. This module
 //! cannot create a cgroup, prove exclusive membership, admit or start work,
 //! set limits, signal a process, or grant any OS policy authority.
-/// Prepare and remove only a newly created empty delegated leaf.
 pub mod prepare;
 
 use super::{CgroupBudget, CgroupReadback, Field, HardLimitReadback, LimitRefusal, Stage, MAX_FIELD_BYTES};
@@ -10,6 +9,7 @@ use rustix::fs::{fstatfs, openat2, Mode, OFlags, ResolveFlags};
 use std::fs::File;
 use std::io::Read;
 use std::os::unix::fs::MetadataExt;
+use std::process::Child;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Instant;
 
@@ -44,6 +44,10 @@ pub enum ScopeReadError {
     Oversized(Field),
     Changed(Field),
     UnsupportedScopeType,
+    UnexpectedMembership,
+    DescendantsPresent,
+    ChildExited,
+    ChildUnavailable,
     Cancelled,
     Deadline,
     Limit(LimitRefusal),
@@ -105,8 +109,19 @@ fn read_field(
     deadline: Instant,
     cancel: &AtomicBool,
 ) -> Result<String, ScopeReadError> {
-    check(deadline, cancel)?;
     let (field, name) = FIELDS[index];
+    read_fixed_field(scope, stamp, field, name, deadline, cancel)
+}
+
+fn read_fixed_field(
+    scope: &File,
+    stamp: Stamp,
+    field: Field,
+    name: &'static str,
+    deadline: Instant,
+    cancel: &AtomicBool,
+) -> Result<String, ScopeReadError> {
+    check(deadline, cancel)?;
     let fd = openat2(
         scope,
         name,
@@ -133,6 +148,74 @@ fn read_field(
         return Err(ScopeReadError::InvalidText(field));
     }
     String::from_utf8(bytes).map_err(|_| ScopeReadError::InvalidText(field))
+}
+
+// Initial reference admits observations for a single owned process (which
+// may have threads), never an arbitrary process tree or a shared scope.
+// cgroup.procs contains process IDs, not individual thread IDs. Do not retain
+// or report these transient identifiers, including when a foreign PID appears.
+fn check_leaf_membership(
+    processes: &str,
+    stats: &str,
+    expected: Option<u32>,
+) -> Result<(), ScopeReadError> {
+    let stats = super::counters(Some(stats), Field::CgroupStat)
+        .map_err(ScopeReadError::Limit)?;
+    for key in ["nr_descendants", "nr_dying_descendants"] {
+        if super::counter(&stats, key, Field::CgroupStat)
+            .map_err(ScopeReadError::Limit)? != 0
+        {
+            return Err(ScopeReadError::DescendantsPresent);
+        }
+    }
+
+    let mut ids = processes.split_ascii_whitespace();
+    match (expected, ids.next()) {
+        (None, None) => Ok(()),
+        (Some(pid), Some(value)) if pid != 0 => {
+            // Exact one positive decimal PID. Duplicate rows, multiple members,
+            // PID namespaces that hide a member and malformed rows abstain.
+            let observed = super::decimal(value, Field::CgroupProcesses)
+                .map_err(ScopeReadError::Limit)?;
+            if observed != u64::from(pid) || ids.next().is_some() {
+                return Err(ScopeReadError::UnexpectedMembership);
+            }
+            Ok(())
+        }
+        _ => Err(ScopeReadError::UnexpectedMembership),
+    }
+}
+
+fn read_leaf_membership(
+    scope: &File,
+    stamp: Stamp,
+    expected: Option<u32>,
+    deadline: Instant,
+    cancel: &AtomicBool,
+) -> Result<(), ScopeReadError> {
+    stamp.verify(scope)?;
+    let stats = read_fixed_field(
+        scope, stamp, Field::CgroupStat, "cgroup.stat", deadline, cancel,
+    )?;
+    let processes = read_fixed_field(
+        scope, stamp, Field::CgroupProcesses, "cgroup.procs", deadline, cancel,
+    )?;
+    check_leaf_membership(&processes, &stats, expected)?;
+    // Bracket process membership with descendant counts too.
+    let after = read_fixed_field(
+        scope, stamp, Field::CgroupStat, "cgroup.stat", deadline, cancel,
+    )?;
+    check_leaf_membership(&processes, &after, expected)?;
+    stamp.verify(scope)?;
+    check(deadline, cancel)
+}
+
+fn live_child_pid(child: &mut Child) -> Result<u32, ScopeReadError> {
+    match child.try_wait() {
+        Ok(None) => Ok(child.id()),
+        Ok(Some(_)) => Err(ScopeReadError::ChildExited),
+        Err(_) => Err(ScopeReadError::ChildUnavailable),
+    }
 }
 
 struct Snapshot {
@@ -195,6 +278,24 @@ fn read_snapshot(
     Ok(snapshot)
 }
 
+// Shared implementation for the real adapter and ordinary-directory fixtures.
+// Only the public CgroupReader path can provide actual cgroup-v2 observations.
+fn read_leaf_limits(
+    scope: &File,
+    stamp: Stamp,
+    budget: &CgroupBudget,
+    expected: Option<u32>,
+    deadline: Instant,
+    cancel: &AtomicBool,
+) -> Result<HardLimitReadback, ScopeReadError> {
+    let stage = if expected.is_some() { Stage::Running } else { Stage::BeforeLaunch };
+    read_leaf_membership(scope, stamp, expected, deadline, cancel)?;
+    let snapshot = read_snapshot(scope, stamp, deadline, cancel)?;
+    let result = budget.compare(&snapshot.readback(), stage).map_err(ScopeReadError::Limit)?;
+    read_leaf_membership(scope, stamp, expected, deadline, cancel)?;
+    Ok(result)
+}
+
 /// A read-only adapter for an already acquired cgroup-v2 directory handle.
 /// The caller must establish that it is the exact newly owned delegated scope,
 /// not a root, shared, foreign or user-selected group. The adapter verifies
@@ -230,6 +331,53 @@ impl CgroupReader {
         let result = budget.compare(&snapshot.readback(), stage).map_err(ScopeReadError::Limit)?;
         self.stamp.verify(&self.scope)?;
         require_cgroup2(&self.scope)?;
+        check(deadline, cancel)?;
+        Ok(result)
+    }
+
+    /// Check the exact empty leaf scope around the existing limit readback.
+    /// This does not establish delegation or exclusive ownership.
+    pub fn observe_empty_leaf(
+        &self,
+        budget: &CgroupBudget,
+        deadline: Instant,
+        cancel: &AtomicBool,
+    ) -> Result<HardLimitReadback, ScopeReadError> {
+        check(deadline, cancel)?;
+        require_cgroup2(&self.scope)?;
+        let result = read_leaf_limits(
+            &self.scope, self.stamp, budget, None, deadline, cancel,
+        )?;
+        require_cgroup2(&self.scope)?;
+        self.stamp.verify(&self.scope)?;
+        check(deadline, cancel)?;
+        Ok(result)
+    }
+
+    /// Check membership against a retained, directly spawned owned child,
+    /// not a supplied numeric PID. The independent owner must be its sole
+    /// waiter, in the same PID namespace as the cgroup view. Observations
+    /// are non-atomic; they cannot prevent migration, prove ownership of the
+    /// scope, or establish that a process cannot escape between reads.
+    /// No signaling or cleanup authority is derived from these observations.
+    pub fn observe_owned_leaf(
+        &self,
+        budget: &CgroupBudget,
+        child: &mut Child,
+        deadline: Instant,
+        cancel: &AtomicBool,
+    ) -> Result<HardLimitReadback, ScopeReadError> {
+        check(deadline, cancel)?;
+        require_cgroup2(&self.scope)?;
+        let pid = live_child_pid(child)?;
+        let result = read_leaf_limits(
+            &self.scope, self.stamp, budget, Some(pid), deadline, cancel,
+        )?;
+        if live_child_pid(child)? != pid {
+            return Err(ScopeReadError::ChildUnavailable);
+        }
+        require_cgroup2(&self.scope)?;
+        self.stamp.verify(&self.scope)?;
         check(deadline, cancel)?;
         Ok(result)
     }
@@ -358,6 +506,72 @@ mod tests {
             fixture.write(0, kind);
             assert!(matches!(read_snapshot(&file, stamp, deadline(), &cancel), Err(ScopeReadError::UnsupportedScopeType)));
         }
+    }
+
+    const LEAF_STATS: &str = "nr_descendants 0\nnr_dying_descendants 0\n";
+
+    #[test]
+    fn leaf_membership_rejects_foreign_duplicate_or_malformed_processes() {
+        assert_eq!(check_leaf_membership("", LEAF_STATS, None), Ok(()));
+        assert_eq!(check_leaf_membership("123\n", LEAF_STATS, Some(123)), Ok(()));
+        for processes in ["", "0\n", "124\n", "123\n124\n", "123\n123\n", "-123\n", "x", "4294967296"] {
+            assert!(check_leaf_membership(processes, LEAF_STATS, Some(123)).is_err());
+        }
+        assert_eq!(check_leaf_membership("123\n", LEAF_STATS, None), Err(ScopeReadError::UnexpectedMembership));
+        assert!(check_leaf_membership("0\n", LEAF_STATS, Some(0)).is_err());
+    }
+
+    #[test]
+    fn descendant_and_dying_scope_evidence_fails_closed() {
+        for stats in [
+            "nr_descendants 1\nnr_dying_descendants 0\n",
+            "nr_descendants 0\nnr_dying_descendants 1\n",
+            "nr_descendants 0\n",
+            "nr_dying_descendants 0\n",
+            "nr_descendants 0\nnr_descendants 0\nnr_dying_descendants 0\n",
+            "nr_descendants -1\nnr_dying_descendants 0\n",
+        ] {
+            assert!(check_leaf_membership("123\n", stats, Some(123)).is_err());
+        }
+    }
+
+    #[test]
+    fn descriptor_leaf_bracket_preserves_limit_and_membership_checks() {
+        let fixture = Fixture::new();
+        let file = fixture.open();
+        let stamp = Stamp::capture(&file).unwrap();
+        let cancel = AtomicBool::new(false);
+        let procs = fixture.0.join("cgroup.procs");
+        let stats = fixture.0.join("cgroup.stat");
+        fs::write(&procs, "123\n").unwrap();
+        fs::write(&stats, LEAF_STATS).unwrap();
+        assert_eq!(read_leaf_limits(&file, stamp, &budget(), Some(123), deadline(), &cancel).unwrap().tasks_current, 2);
+        fs::write(&procs, "124\n").unwrap();
+        assert_eq!(read_leaf_limits(&file, stamp, &budget(), Some(123), deadline(), &cancel), Err(ScopeReadError::UnexpectedMembership));
+        fs::write(&procs, "").unwrap();
+        fixture.write(1, "populated 0\nfrozen 0\n");
+        fixture.write(12, "0\n");
+        assert!(read_leaf_limits(&file, stamp, &budget(), None, deadline(), &cancel).is_ok());
+        fixture.write(5, "max\n");
+        assert!(matches!(read_leaf_limits(&file, stamp, &budget(), None, deadline(), &cancel), Err(ScopeReadError::Limit(_))));
+        fixture.write(5, CONTENTS[5]);
+        fs::remove_file(&procs).unwrap();
+        assert_eq!(read_leaf_limits(&file, stamp, &budget(), None, deadline(), &cancel), Err(ScopeReadError::Unavailable(Field::CgroupProcesses)));
+        symlink("cgroup.stat", &procs).unwrap();
+        assert_eq!(read_leaf_limits(&file, stamp, &budget(), None, deadline(), &cancel), Err(ScopeReadError::Unavailable(Field::CgroupProcesses)));
+        assert!(matches!(CgroupReader::from_trusted_scope(file), Err(ScopeReadError::NotCgroupV2)));
+    }
+
+    #[test]
+    fn exited_direct_child_does_not_provide_membership_identity() {
+        let mut child = std::process::Command::new(std::env::current_exe().unwrap())
+            .arg("--list")
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .spawn().unwrap();
+        assert!(child.wait().unwrap().success());
+        assert_eq!(live_child_pid(&mut child), Err(ScopeReadError::ChildExited));
     }
 
     #[test]

@@ -46,3 +46,7 @@ Checkpoint 2026-12-08, reconciled main `b495059bd9bd36c1513b9cb7b44301af609c595d
 Checkpoint 2026-12-08, main `c15e3db16126611bc07d5b7dfaa0ad7e154e9b83`. #102 and #112 are confirmed merged through the protected queue, group software/native/CodeQL succeeded, and all 7/7 and 4/4 owned file blobs respectively matched the qualified heads at integration main. See [build-path handover](platform-build-path-handover.md) for precise group, event and evidence links. Actual #102 archive diagnostics found differing timestamps and executable hash/size; no added/removed members or order change. #112 corrected durable fixture passed 15/15 native test executions across Linux, macOS and Windows. These are software-only results, not production release acceptance.
 
 #132 continues P02.1 with a bounded path probe and prospective Linux compiler path-remap trial; original negative evidence remains unchanged. Seven local tests and synthetic ELF observation passed as recorded; current-head actual package/CI results are required. No dependency/lockfile, queue policy, production updater, trust root or score changes. Shared signature provider coordination and all remaining release/platform prerequisites remain outstanding.
+
+## P02.1 build-evidence and queue checkpoint
+
+See [build-evidence signature handover](platform-build-evidence-signature-handover.md) for verified #132 integration, actual negative rebuild results, current #146/#154 states and exact local fixture evidence. P02.1 remains in progress; no production signing or score change.

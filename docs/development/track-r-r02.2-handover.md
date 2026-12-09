@@ -23,3 +23,7 @@ Empty preparation source 2f926a64e418c522f445d2619ae9d4eec34957ab; append-only s
 ## CodeQL correction
 
 Exact head f486f635d3a6fd485ff449ceeae23e260d062e76 reported five hard-coded nonce values in software tests. Remove the caller-supplied nonce entirely, generate full 32-byte name entropy internally with rustix getrandom NONBLOCK, refuse short/zero/unavailable reads, and update fixture tests to use actual kernel randomness plus injected failure. No suppression or alert dismissal; require fresh exact-head expanded Rust CodeQL and named test logs before resolving the threads. #172 membership remains separately owned; reconcile after merge.
+
+## Membership integration
+
+#172 merged at 9b2429d12c1d8678a5fd9966894460addda4a2c3; integrate the retained descriptor membership reader and observe_empty_leaf into #181 without duplicating PID/descendant parsing. Before integration, exact head d0edad516277d89417d4526e93614af8bba6ceca passed native 48193048174, research 48193048170, CodeQL 48193048126 and packaging 48193048221. All five nonce findings were resolved by GitHub Advanced Security following the correction. New combined head must pass fresh CI and review. R02.2 remains in progress; no actual cgroup mutation or production/physical claim.

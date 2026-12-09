@@ -2,8 +2,8 @@
 //! No caller-supplied path, PID, parent controller changes, workload launch,
 //! migration, kill, recursive removal or root escalation. The caller must be
 //! the trusted independent supervisor with an exclusively managed delegation.
-use super::{check, require_cgroup2, CgroupReader, ScopeReadError, Stamp};
-use super::super::{counters, counter, parse_cpu_list, CgroupBudget, Field, HardLimitReadback, Stage, MAX_FIELD_BYTES};
+use super::{check, read_leaf_membership, require_cgroup2, CgroupReader, ScopeReadError, Stamp};
+use super::super::{counters, counter, parse_cpu_list, CgroupBudget, Field, HardLimitReadback, MAX_FIELD_BYTES};
 use rustix::fs::{mkdirat, openat2, unlinkat, AtFlags, Mode, OFlags, ResolveFlags};
 use rustix::io::Errno;
 use rustix::process::geteuid;
@@ -113,14 +113,13 @@ fn check_owner(directory: &File) -> Result<(), SetupError> {
 }
 
 #[derive(Clone, Copy)]
-enum MetaFile { Type, Events, SubtreeControl, Stat, PidsCurrent, EffectiveMems }
+enum MetaFile { Type, Events, SubtreeControl, PidsCurrent, EffectiveMems }
 impl MetaFile {
     fn name(self) -> &'static str {
         match self {
             Self::Type => "cgroup.type",
             Self::Events => "cgroup.events",
             Self::SubtreeControl => "cgroup.subtree_control",
-            Self::Stat => "cgroup.stat",
             Self::PidsCurrent => "pids.current",
             Self::EffectiveMems => "cpuset.mems.effective",
         }
@@ -156,13 +155,6 @@ fn empty_events(text: &str) -> bool {
     })
 }
 
-fn no_descendants(text: &str) -> bool {
-    counters(Some(text), Field::CgroupEvents).ok().is_some_and(|values| {
-        counter(&values, "nr_descendants", Field::CgroupEvents) == Ok(0)
-            && counter(&values, "nr_dying_descendants", Field::CgroupEvents) == Ok(0)
-    })
-}
-
 fn controller_set(text: &str) -> bool {
     let mut seen = std::collections::BTreeSet::new();
     for word in text.split_ascii_whitespace() {
@@ -177,10 +169,10 @@ fn controller_set(text: &str) -> bool {
 fn validate_parent(parent: &File, stamp: Stamp, deadline: Instant, cancel: &AtomicBool) -> Result<(), SetupError> {
     check_owner(parent)?;
     require_cgroup2(parent)?;
+    read_leaf_membership(parent, stamp, None, deadline, cancel)?;
     if read_meta(parent, stamp, MetaFile::Type, deadline, cancel)?.trim_ascii() != "domain"
         || !empty_events(&read_meta(parent, stamp, MetaFile::Events, deadline, cancel)?)
         || !controller_set(&read_meta(parent, stamp, MetaFile::SubtreeControl, deadline, cancel)?)
-        || !no_descendants(&read_meta(parent, stamp, MetaFile::Stat, deadline, cancel)?)
     {
         return Err(SetupError::ParentNotReady);
     }
@@ -188,9 +180,9 @@ fn validate_parent(parent: &File, stamp: Stamp, deadline: Instant, cancel: &Atom
 }
 
 fn ensure_empty(directory: &File, stamp: Stamp, deadline: Instant, cancel: &AtomicBool) -> Result<(), SetupError> {
+    read_leaf_membership(directory, stamp, None, deadline, cancel)?;
     if read_meta(directory, stamp, MetaFile::Type, deadline, cancel)?.trim_ascii() != "domain"
         || !empty_events(&read_meta(directory, stamp, MetaFile::Events, deadline, cancel)?)
-        || !no_descendants(&read_meta(directory, stamp, MetaFile::Stat, deadline, cancel)?)
         || !read_meta(directory, stamp, MetaFile::SubtreeControl, deadline, cancel)?.trim_ascii().is_empty()
         || read_meta(directory, stamp, MetaFile::PidsCurrent, deadline, cancel)?.trim_ascii() != "0"
     {
@@ -285,7 +277,7 @@ impl PreparedScope {
         // nevertheless be known and nonempty.
         let mems = read_meta(&self.reader.scope, self.reader.stamp, MetaFile::EffectiveMems, deadline, cancel)?;
         parse_cpu_list(mems.trim_ascii()).map_err(|_| SetupError::ReadFailed)?;
-        let result = self.reader.observe(budget, Stage::BeforeLaunch, deadline, cancel)?;
+        let result = self.reader.observe_empty_leaf(budget, deadline, cancel)?;
         ensure_empty(&self.reader.scope, self.reader.stamp, deadline, cancel)?;
         self.identity()?;
         check(deadline, cancel)?;
@@ -472,9 +464,31 @@ mod tests {
         for bad in ["populated 1\nfrozen 0", "populated 0", "populated 0\nfrozen 1", "populated 0\npopulated 0\nfrozen 0"] {
             assert!(!empty_events(bad));
         }
-        assert!(no_descendants("nr_descendants 0\nnr_dying_descendants 0\n"));
-        assert!(!no_descendants("nr_descendants 1\nnr_dying_descendants 0"));
-        assert!(!no_descendants("nr_descendants 0\nnr_dying_descendants 1"));
+        // Descendant/PID checks now use the shared #172 membership reader.
+        let fixture = Fixture::new();
+        let directory = fixture.open();
+        let stamp = Stamp::capture(&directory).unwrap();
+        let (deadline, _) = deadlines();
+        let cancel = AtomicBool::new(false);
+        for (file, value) in [
+            ("cgroup.type", "domain\n"),
+            ("cgroup.events", "populated 0\nfrozen 0\n"),
+            ("cgroup.subtree_control", ""),
+            ("pids.current", "0\n"),
+            ("cgroup.stat", "nr_descendants 0\nnr_dying_descendants 0\n"),
+            ("cgroup.procs", ""),
+        ] {
+            fs::write(fixture.0.join(file), value).unwrap();
+        }
+        assert!(ensure_empty(&directory, stamp, deadline, &cancel).is_ok());
+        fs::write(fixture.0.join("cgroup.procs"), "123\n").unwrap();
+        assert_eq!(ensure_empty(&directory, stamp, deadline, &cancel),
+            Err(SetupError::Readback(ScopeReadError::UnexpectedMembership)));
+        fs::write(fixture.0.join("cgroup.procs"), "").unwrap();
+        fs::write(fixture.0.join("cgroup.stat"),
+            "nr_descendants 0\nnr_dying_descendants 1\n").unwrap();
+        assert_eq!(ensure_empty(&directory, stamp, deadline, &cancel),
+            Err(SetupError::Readback(ScopeReadError::DescendantsPresent)));
     }
     #[test]
     fn descriptor_creation_never_reuses_existing_name_or_follows_substitution() {

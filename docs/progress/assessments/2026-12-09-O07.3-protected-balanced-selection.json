@@ -1,0 +1,20 @@
+{
+  "date": "2026-12-09",
+  "task": "O07.3",
+  "source_commit": "af5c70f99ea12ac6a00169c2beef5efdd832cc93",
+  "status": "in_progress",
+  "summary": "Protected integration of #135 verified: all three exact-head workflows, four named Rust regressions and rebuilt protected merge-group workflows succeeded; integrated study source identical on main. First combined merge group failed S-owned privacy inventory after C paired-rate change, retained as failed; coordinated #134 and no bypass. Balanced projection, confounder refusal, complete ordered block/repeat groups, negative/aborted history and declared cost caps implemented. Canonical W07.1 comparison, actual qualified evidence, cross-study adaptive follow-up and independent empirical review remain open; no score or physical claim.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/135",
+    "https://github.com/BaryonOS/Autoference/commit/af5c70f99ea12ac6a00169c2beef5efdd832cc93",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48181458288",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48181458252",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48181458134",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48182712203",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48183721732",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48183721739",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48183721740",
+    "https://github.com/BaryonOS/Autoference/pull/134",
+    "https://github.com/BaryonOS/Autoference/blob/af5c70f99ea12ac6a00169c2beef5efdd832cc93/native/core/src/research_selection/study.rs"
+  ]
+}
