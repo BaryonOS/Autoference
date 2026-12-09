@@ -334,4 +334,45 @@ mod tests {
         assert_eq!(reconcile_compute_fixture(REVIEWED_REVISION, &[&target, &draft], &[3*M, M], 4*M), Err(EvidenceError::Placement));
         assert_eq!(reconcile_compute_fixture(REVIEWED_REVISION, &[&[]], &[M], M), Err(EvidenceError::MissingOrAmbiguous));
     }
+    #[test]
+    fn normalized_evidence_agrees_with_shared_python_positive_negative_vectors() {
+        #[derive(serde::Deserialize)]
+        struct Vector {
+            regular_k_delta: u64, marker: bool, indexer_v: u64, regular_host: u64,
+            unknown_backend: bool, compute: Vec<u64>, ok: bool,
+        }
+        let vectors: Vec<Vector> = serde_json::from_str(include_str!(
+            "../../tests/fixtures/h03-allocation-evidence-vectors.json"
+        )).unwrap();
+        assert_eq!(vectors.len(), 8);
+        for v in vectors {
+            let e = expectations();
+            let a = [record(if v.unknown_backend { Backend::Unknown } else { Backend::Cpu }, v.regular_host)];
+            let b = [record(Backend::Cpu, 500)];
+            let mut r = [observed(e[0], &a), observed(e[1], &b)];
+            r[0].k_mib_hundredths += v.regular_k_delta;
+            r[1].ordered_indexer_marker_cells = v.marker.then_some(524288);
+            r[1].v_mib_hundredths = v.indexer_v;
+            let compute: Vec<_> = v.compute.into_iter().map(|x| record(Backend::Cpu, x)).collect();
+            let result = reconcile_cache_fixture(REVIEWED_REVISION, false, &e, &r)
+                .and_then(|_| reconcile_compute_fixture(REVIEWED_REVISION, &[&compute], &[3*M], 0));
+            assert_eq!(result.is_ok(), v.ok);
+            if let Ok(result) = result { assert_eq!(result[0].host_mib_hundredths, 200); }
+        }
+    }
+
+    #[test]
+    fn separate_draft_summaries_and_markers_are_required() {
+        let target = expectations();
+        let e = [target[0], target[1],
+            ExpectedCache { kind: CacheKind::DraftRegular, ..target[0] },
+            ExpectedCache { kind: CacheKind::DraftIndexer, ..target[1] }];
+        let a = [record(Backend::Cpu, 2000)];
+        let b = [record(Backend::Cpu, 500)];
+        let mut r = [observed(e[0], &a), observed(e[1], &b), observed(e[2], &a), observed(e[3], &b)];
+        assert_eq!(reconcile_cache_fixture(REVIEWED_REVISION, true, &e, &r).unwrap().len(), 4);
+        r.swap(1, 3);
+        assert_eq!(reconcile_cache_fixture(REVIEWED_REVISION, true, &e, &r), Err(EvidenceError::Geometry));
+    }
+
 }
