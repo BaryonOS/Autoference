@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-09",
+  "task": "S04.1",
+  "source_commit": "37065f93c5abb76cd0b6f76ea1d714504f06f62d",
+  "status": "open",
+  "summary": "Protected merged #153. Exact head 851dfd9674c2dad658b1d4c2390565d19373cd67 software/native/all CodeQL successful; protected merge group software/native/all CodeQL successful; group optuna log 147906912378 shows five inert-staging tests and three privacy inventory tests passed. No live readback, cloud exercise, independent review, or full S04.1 acceptance. S01.2/C05.1 unfinished.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/153",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48184896434",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48184896480",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48184896426",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48187670782",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48187670665",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48187670571"
+  ]
+}
