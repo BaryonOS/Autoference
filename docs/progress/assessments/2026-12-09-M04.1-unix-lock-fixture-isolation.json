@@ -3,9 +3,9 @@
   "task": "M04.1",
   "source_commit": "3810efb0c51c19804f4a10ee5be0f8cdfc5c5ed9",
   "status": "in_progress",
-  "summary": "macOS orphan recovery reported LockUnavailable after releasing the prior stage. Serialize owned-stage fixture lifetimes within the test process to avoid transient fork inheritance of CLOEXEC descriptors; preserve real parent/child contention, all refusal assertions and production nonblocking flock. Exact-head remote verification and protected integration pending; no physical acceptance or point change.",
+  "summary": "macOS native job 147921691876 orphan recovery reported LockUnavailable after releasing the prior stage. Serialize owned-stage fixture lifetimes within the test process to avoid transient fork inheritance of CLOEXEC descriptors; preserve real parent/child contention, all refusal assertions and production nonblocking flock. Exact-head remote verification and protected integration pending; no physical acceptance or point change.",
   "evidence": [
-    "https://github.com/BaryonOS/Autoference/actions/runs/48191913761/job/147921691876",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48191913761",
     "https://github.com/BaryonOS/Autoference/commit/3810efb0c51c19804f4a10ee5be0f8cdfc5c5ed9",
     "https://github.com/BaryonOS/Autoference/pull/147"
   ]
