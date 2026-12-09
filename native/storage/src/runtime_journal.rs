@@ -84,12 +84,12 @@ fn decode_kind(code: i64) -> Result<JobKind, JournalError> {
     }
 }
 
-fn bound(conn: &Connection) {
+fn bound(conn: &mut Connection) {
     let deadline = Instant::now() + Duration::from_secs(2);
     conn.progress_handler(1000, Some(move || Instant::now() >= deadline));
 }
 
-fn configure(conn: &Connection) -> Result<(), JournalError> {
+fn configure(conn: &mut Connection) -> Result<(), JournalError> {
     conn.busy_timeout(Duration::from_millis(250))?;
     bound(conn);
     // This does not open or create a path. Reject memory/temp and attached
@@ -189,7 +189,7 @@ impl RuntimeJournal {
     /// No path acquisition, file creation or shared DB migration here.
     pub fn initialize_new(mut conn: Connection, affirmative_first_use: bool) -> Result<Self, JournalError> {
         if !affirmative_first_use { return Err(JournalError::NotAuthorized); }
-        configure(&conn)?;
+        configure(&mut conn)?;
         let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
         if identity(&tx)? != (0, 0) {
             return Err(JournalError::WrongSchema);
@@ -211,15 +211,15 @@ impl RuntimeJournal {
 
     /// The caller must open an existing private database without CREATE.
     /// No fallback to a new journal, even if the old one is unreadable.
-    pub fn open_existing(conn: Connection) -> Result<Self, JournalError> {
-        configure(&conn)?;
-        let journal = Self { conn, instance: Arc::new(()) };
+    pub fn open_existing(mut conn: Connection) -> Result<Self, JournalError> {
+        configure(&mut conn)?;
+        let mut journal = Self { conn, instance: Arc::new(()) };
         journal.status()?;
         Ok(journal)
     }
 
-    fn record(&self) -> Result<Record, JournalError> {
-        bound(&self.conn);
+    fn record(&mut self) -> Result<Record, JournalError> {
+        bound(&mut self.conn);
         let tx = self.conn.unchecked_transaction()?;
         check_schema(&tx)?;
         let result = read_record(&tx)?;
@@ -227,14 +227,14 @@ impl RuntimeJournal {
         Ok(result)
     }
 
-    pub fn status(&self) -> Result<RecoveryStatus, JournalError> {
+    pub fn status(&mut self) -> Result<RecoveryStatus, JournalError> {
         Ok(match self.record()? {
             Record::Clean(generation) => RecoveryStatus::Clean { generation: generation as u64 },
             Record::Pending(ticket) => RecoveryStatus::RecoveryRequired { generation: ticket.generation as u64 },
         })
     }
 
-    pub fn restart_disposition(&self) -> RestartDisposition {
+    pub fn restart_disposition(&mut self) -> RestartDisposition {
         match self.status() {
             Ok(RecoveryStatus::Clean { .. }) => RestartDisposition::FreshAdmissionOnly,
             _ => RestartDisposition::Blocked,
@@ -250,7 +250,7 @@ impl RuntimeJournal {
     ) -> Result<IntentTicket, JournalError> {
         if !affirmative { return Err(JournalError::NotAuthorized); }
         if attempt == [0; 32] { return Err(JournalError::InvalidAttempt); }
-        bound(&self.conn);
+        bound(&mut self.conn);
         let tx = self.conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
         check_schema(&tx)?;
         let Record::Clean(old) = read_record(&tx)? else { return Err(JournalError::Conflict); };
@@ -267,7 +267,7 @@ impl RuntimeJournal {
 
     /// Retrieve only a local correlation ticket for explicit trusted recovery.
     /// It does NOT identify a live worker or authorize signaling/reattachment.
-    pub fn pending_for_recovery(&self, affirmative: bool) -> Result<Option<IntentTicket>, JournalError> {
+    pub fn pending_for_recovery(&mut self, affirmative: bool) -> Result<Option<IntentTicket>, JournalError> {
         if !affirmative { return Err(JournalError::NotAuthorized); }
         Ok(match self.record()? {
             Record::Clean(_) => None,
@@ -292,7 +292,7 @@ impl RuntimeJournal {
         if !Arc::ptr_eq(&ticket.instance, &self.instance) {
             return Err(JournalError::Conflict);
         }
-        bound(&self.conn);
+        bound(&mut self.conn);
         let tx = self.conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
         check_schema(&tx)?;
         let Record::Pending(current) = read_record(&tx)? else { return Err(JournalError::Conflict); };
@@ -358,7 +358,7 @@ mod tests {
         assert_eq!(reopened.restart_disposition(), RestartDisposition::Blocked);
         reopened.confirm_cleanup(&recovered, CleanupObservation::Confirmed).unwrap();
         drop(reopened);
-        let clean = fixture.reopen();
+        let mut clean = fixture.reopen();
         assert_eq!(clean.status(), Ok(RecoveryStatus::Clean { generation: 1 }));
         assert_eq!(clean.restart_disposition(), RestartDisposition::FreshAdmissionOnly);
     }

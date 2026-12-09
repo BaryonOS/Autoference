@@ -7,3 +7,7 @@ Branch track-r/r04-2-runtime-recovery-intent. New native/storage/src/runtime_jou
 Next: verify exact-head CI/review and protected integration. Reconcile R04.1/R02.3 and actual trusted native recovery identity/cleanup before wiring this into a real supervisor. Missing/corrupt journal blocks; no unsafe restart. No score or gate acceptance.
 
 Source implementation c781e7b26215cda22a88ae012ec6d24e18b0fbcf; append-only source assessment docs/progress/assessments/2026-12-09-R04.2-runtime-intent-source.json. Cleanup ticket binds to exact open journal instance; reopened recovery must obtain a new authorized correlation ticket. Exact-head tests and queue admission not yet verified.
+
+## Hosted compilation correction
+
+Initial exact head d445f653c582016a8cd8ec897f7086b67f0e7c2b failed Linux/macOS Rust compilation E0596 in runtime_journal.rs: rusqlite 0.43 progress_handler requires &mut Connection. Change private bound/configure and all journal methods that install a per-operation handler to exclusive mutable access; preserve transactional/recovery semantics. Linux job 147924561057 and macOS 147924561157, run 48192763736. Fresh exact-head CI required.
