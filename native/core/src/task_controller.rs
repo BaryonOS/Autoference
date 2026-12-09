@@ -497,3 +497,6 @@ mod tests {
         assert_eq!(view.last_terminal.unwrap().phase, JobPhase::Terminal(Outcome::Failed));
     }
 }
+
+/// Bounded, read-only local status projection; no execution/control authority.
+pub mod status;
