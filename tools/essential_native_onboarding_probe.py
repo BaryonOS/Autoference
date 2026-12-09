@@ -180,9 +180,16 @@ def select(name, index):
 
 
 def close_owned(process, window):
-    command("xdotool", "windowclose", window)
+    # Request a normal window-manager close (WM_DELETE_WINDOW), rather
+    # than xdotool windowclose, which destroys the X window directly.
+    # Retain the strict normal-exit assertion; never count kill/terminate
+    # fallback or a vanished window as a successful application shutdown.
+    assert process.poll() is None, "Application exited before close request"
+    command("xdotool", "windowactivate", "--sync", window)
+    assert command("xdotool", "getactivewindow") == window, "Owned window is not active"
+    key("Alt+F4")
     process.wait(timeout=15)
-    assert process.returncode == 0, "Application did not close normally"
+    assert process.returncode == 0, f"Application did not close normally: {process.returncode}"
 
 
 @contextlib.contextmanager
@@ -202,7 +209,8 @@ def app(binary, env):
             if line.startswith(("essential-runtime-ipc:", "essential-knowledge-ipc:", "essential-hardware-ipc:")):
                 print("Owned startup marker:", line, flush=True)
         # Capture only the one disposable test application's window.
-        if "win" in locals() and len(win) == 1 and os.environ.get("U02_DIAGNOSTIC_IMAGE"):
+        if (proc.poll() is None and "win" in locals() and len(win) == 1
+                and os.environ.get("U02_DIAGNOSTIC_IMAGE")):
             subprocess.run(["scrot", "--window", win[0],
                             os.environ["U02_DIAGNOSTIC_IMAGE"]],
                            check=False, timeout=10)
