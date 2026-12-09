@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-09",
+  "task": "H03.2",
+  "source_commit": "fa56b33f3862e30b5da7693c64e04bcc50dc1082",
+  "status": "in_progress",
+  "summary": "Independent normalized revision-specific allocation evidence fixture with eight shared vectors and seven authored tests. Remote CI pending; no raw-log ownership, actual backend association, integrated allocation/admission, calibration or physical evidence. H03.1 remains a prerequisite for acceptance.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/commit/fa56b33f3862e30b5da7693c64e04bcc50dc1082",
+    "https://github.com/BaryonOS/Autoference/blob/main/adapter.py",
+    "https://github.com/BaryonOS/Autoference/pull/213",
+    "https://github.com/BaryonOS/Autoference/pull/218"
+  ]
+}
