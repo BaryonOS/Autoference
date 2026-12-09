@@ -231,23 +231,59 @@ mod tests {
         drop(probe);
         assert_eq!(fs::read(&p).unwrap(),b"abcd");
     }
+    // Test-only ACL setup for freshly created disposable fixtures. Use the
+    // documented Windows utilities, not a production ACL mutation interface.
+    // Capture their output so account names and SIDs never enter CI logs.
+    // No recursion, wildcards in filenames, or access to existing user assets.
+    fn private_fixture_acl(path:&Path) {
+        use std::process::Command;
+        let system=PathBuf::from(std::env::var_os("SystemRoot").expect("Windows system directory"))
+            .join("System32");
+        let account=Command::new(system.join("whoami.exe")).args(["/user","/fo","csv","/nh"])
+            .output().expect("query fixture account");
+        assert!(account.status.success(),"fixture account query failed");
+        let csv=String::from_utf8_lossy(&account.stdout);
+        let sid=csv.trim().rsplit(',').next().unwrap_or("").trim_matches('"');
+        assert!(sid.starts_with("S-1-")&&sid.len()<=184&&
+            sid[4..].split('-').all(|part|!part.is_empty()&&part.bytes().all(|b|b.is_ascii_digit())),
+            "fixture account SID invalid");
+        let principal=format!("*{sid}");
+        let grant=format!("{principal}:F");
+        // icacls accepts literal drive-rooted paths. This is a fresh, short
+        // canonical fixture path, not production path normalization.
+        let raw=path.to_str().expect("fixture path");
+        let literal=raw.strip_prefix(r"\\?\").unwrap_or(raw);
+        assert!(literal.len()<260&&!literal.contains(['*','?']),"invalid fixture path");
+        for args in [vec!["/setowner",principal.as_str()],vec!["/grant:r",grant.as_str()],
+            vec!["/inheritance:r"]] {
+            let result=Command::new(system.join("icacls.exe")).arg(literal).args(args)
+                .output().expect("configure fixture ACL");
+            assert!(result.status.success(),"fixture ACL setup failed");
+        }
+    }
+
     #[test]
     fn private_probe_refuses_hardlinked_stage_without_mutation() {
         let f=Fixture::new();
-        let root=WindowsQuarantineProbe::from_trusted_directory(&f.0).unwrap();
         let t=ticket();
         let p=f.0.join(stage_leaf(&t));
         let alias=f.0.join("external-alias");
         fs::write(&p,b"keep").unwrap();
+        private_fixture_acl(&f.0);
+        private_fixture_acl(&p);
+        let root=WindowsQuarantineProbe::from_trusted_directory(&f.0).unwrap();
+        // Require the real integrated private observation to succeed first;
+        // the negative assertion cannot pass on unrelated root ACL refusal.
+        let probe=root.probe_private_stage(&t).unwrap();
+        assert_eq!(probe.observed_bytes(),4);
+        drop(probe);
         fs::hard_link(&p,&alias).unwrap();
-        // Establish that the ordinary probe succeeds and the held file
-        // itself is refused for multiple links, not merely a broad root ACL.
         let probe=root.probe_stage(&t).unwrap();
         assert!(matches!(autoference_windows_fs::inspect_private(&probe._file,
             autoference_windows_fs::ObjectKind::StageFile),
             Err(autoference_windows_fs::InspectError::UnsafeObject)));
         drop(probe);
-        assert!(root.probe_private_stage(&t).is_err());
+        assert!(matches!(root.probe_private_stage(&t),Err(ProbeError::UnsafeStage)));
         assert_eq!(fs::read(&alias).unwrap(),b"keep");
         assert_eq!(fs::read(&p).unwrap(),b"keep");
     }
