@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-09",
+  "task": "C04.2",
+  "source_commit": "041446bdf003a23662ded703234091c89d4ad681",
+  "status": "open",
+  "summary": "Independent frozen synthetic evaluation cohort and fallback-inclusive comparison fixture; reuses existing kernel and target strata, detects exact artificial context leakage and poorer/all-abstaining candidates. Tests authored, exact-head and protected group CI pending. No empirical training, real holdout validation or task acceptance.",
+  "evidence": [
+    "collective/learning/holdout_fixture.py",
+    "tests/test_collective_holdout_fixture.py",
+    "docs/architecture/collective-frozen-holdout-fixture.md",
+    "docs/development/collective-holdout-handover.md"
+  ]
+}
