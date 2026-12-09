@@ -1,6 +1,7 @@
 //! AW-P1 workload definitions and deterministic input planning.
 //! No adapter, measurement, admission, process, policy or transmission authority.
 
+pub mod execution_fixture;
 pub mod productivity;
 pub mod media;
 
