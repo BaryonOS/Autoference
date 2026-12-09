@@ -3,7 +3,7 @@ use serde_json::{json, Value};
 use autoference_storage::Inventory;
 use tauri::Manager;
 
-pub mod transfer_failure_presentation;
+pub mod chat_presentation;
 
 fn discovery(value: DiscoveryState) -> &'static str {
     match value {
@@ -39,6 +39,8 @@ fn application_status() -> Value {
         "inference_enabled": status.inference_enabled,
     })
 }
+
+pub mod publication_presentation;
 
 fn knowledge_json(inventory: Inventory) -> Value {
     let counts = match inventory {
@@ -342,3 +344,4 @@ mod local_shortlist_tests {
 
 // Internal U02.2 presentation projection, not a registered command.
 pub mod model_transfer_presentation;
+pub mod transfer_failure_presentation;

@@ -1,0 +1,7 @@
+# M04.3 — filesystem-backed publication recovery fixture
+
+Source `770eeab33f40672042705ab8240d48598658f8a5`. This independent software fixture uses merged #166 (AUMP journal) and the existing shared ordered GGUF content observer. It creates two tiny synthetic shards in a newly created disposable temporary directory, verifies the existing independent golden 612-byte identity, and performs an actual whole-directory rename into an absent destination. Tests observe before rename, after rename before journal commit, after commit, a real competing SQLite writer, fresh affirmative recovery, changed same-length bytes, missing shards, extra entries and ambiguous source/destination.
+
+Unix fixture directories/files are owner-only and synchronized; Windows exercises namespace/journal visibility without a directory-flush claim. This is a single-threaded disposable fixture, not a production atomic no-replace API, crash/power-loss proof, trusted app-directory acquisition, installation, or runtime authorization. Existing #210 separately connects the complete staged set to shared content evidence. No new dependency, shared lock, live model download or physical action.
+
+Exact-head remote native, software, CodeQL and applicable package checks remain required. M04.3 acceptance still needs accepted M04.2, native owned no-replace publication and durable recovery under the actual production ownership boundary. No score change.

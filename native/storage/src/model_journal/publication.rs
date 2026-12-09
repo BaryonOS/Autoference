@@ -2,7 +2,8 @@
 //! scientific store. A journal row never authorizes rename or execution and
 //! is never sufficient evidence that a model is currently installed.
 use super::{configure, hash, identity, path_exists, JournalError};
-use autoference_core::local_model::LocalModelObservation;
+use autoference_core::local_model::{AuthorizedLocalSelection, LocalModelObservation, ObservationError};
+use std::{fs::File,sync::atomic::AtomicBool,time::Instant};
 use rusqlite::{params, Connection, OpenFlags, OptionalExtension, TransactionBehavior};
 use std::path::Path;
 
@@ -40,6 +41,49 @@ impl PublicationKey {
             bytes,shards:count as i64})
     }
 }
+/// Exact digest/length of a part in the canonical pinned-manifest order.
+#[derive(Clone,Copy,Debug,Eq,PartialEq)]
+pub struct ExpectedPart<'a> {
+    pub sha256:&'a str,
+    pub bytes:u64,
+}
+
+#[derive(Clone,Copy,Debug,Eq,PartialEq)]
+pub enum PublicationObservationError {
+    NotAuthorized,
+    ManifestMismatch,
+    Observe(ObservationError),
+    Journal(JournalError),
+}
+
+/// Reuse the shared topology and content observer on approved, already-open
+/// files, then match every observed digest and byte count in manifest order.
+/// Does not acquire filesystem ownership, prove journal state, rename, or
+/// authorize installation. The caller must retain its owned handles and
+/// independently verify the plan digest against the complete manifest.
+pub fn observe_ordered_parts(affirmative:bool,plan_sha256:&str,files:Vec<File>,
+    expected:&[ExpectedPart<'_>],deadline:Instant,cancel:&AtomicBool)
+    ->Result<PublicationKey,PublicationObservationError> {
+    use PublicationObservationError::*;
+    if !affirmative {return Err(NotAuthorized);}
+    if !hash(plan_sha256)||files.len()!=expected.len()||expected.is_empty()
+        ||expected.len()>MAX_SHARDS
+        ||expected.iter().any(|part|part.bytes==0||!hash(part.sha256)) {
+        return Err(ManifestMismatch);
+    }
+    let bytes=expected.iter().try_fold(0u64,|sum,part|sum.checked_add(part.bytes))
+        .filter(|sum|i64::try_from(*sum).is_ok()).ok_or(ManifestMismatch)?;
+    let observed=AuthorizedLocalSelection::from_open_files(true,files,bytes)
+        .map_err(Observe)?.observe(deadline,cancel).map_err(Observe)?;
+    if observed.identity.total_bytes!=bytes||
+        observed.layouts.len()!=expected.len()||observed.identity.shard_sha256.len()!=expected.len()
+        ||expected.iter().zip(observed.layouts.iter()).zip(observed.identity.shard_sha256.iter())
+            .any(|((part,layout),digest)|part.bytes!=layout.file_bytes||part.sha256!=digest.as_str()) {
+        return Err(ManifestMismatch);
+    }
+    PublicationKey::from_observation(plan_sha256,&observed).map_err(Journal)
+}
+
 #[derive(Clone,Copy,Debug,Eq,PartialEq)]
 pub enum Phase { Pending, Recorded }
 #[derive(Clone,Debug,Eq,PartialEq)]
@@ -231,6 +275,17 @@ mod tests {
         let k=PublicationKey::from_observation(&"a".repeat(64),&observed).unwrap();
         assert_eq!(k.model_sha256,"aea5c06bae48286f8ef37e3662b87560c0996a790f5e02b7d8dd1cb0f4a4b325");
         assert_eq!(k.bytes,210);assert_eq!(k.shards,1);
+        let expected=[ExpectedPart{sha256:&observed.identity.shard_sha256[0],bytes:210}];
+        let observe=|affirmative,parts:&[ExpectedPart<'_>]|observe_ordered_parts(affirmative,&"a".repeat(64),
+            vec![File::open(&model).unwrap()],parts,Instant::now()+Duration::from_secs(5),&AtomicBool::new(false));
+        assert_eq!(observe(true,&expected).unwrap(),k);
+        assert!(matches!(observe(false,&expected),Err(PublicationObservationError::NotAuthorized)));
+        let wrong_digest="b".repeat(64);
+        assert!(matches!(observe(true,&[ExpectedPart{sha256:&wrong_digest,bytes:210}]),
+            Err(PublicationObservationError::ManifestMismatch)));
+        assert!(matches!(observe(true,&[ExpectedPart{sha256:expected[0].sha256,bytes:211}]),
+            Err(PublicationObservationError::ManifestMismatch)));
+        assert!(matches!(observe(true,&[]),Err(PublicationObservationError::ManifestMismatch)));
         assert!(PublicationKey::from_observation("bad",&observed).is_err());
         let mut invalid=observed;invalid.identity.total_bytes+=1;
         assert!(PublicationKey::from_observation(&"a".repeat(64),&invalid).is_err());

@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-09",
+  "task": "U02.2",
+  "source_commit": "4425d485c8077f172254b3a2158fcb3e1dd68b28",
+  "status": "open",
+  "summary": "Independent presentation-only slice of merged M04.3 publication journal Recovery outcomes. Pure Rust projection and strict bilingual synthetic browser view with no path, operation, IPC, authority, readiness or installation assertion. Full transfer/recovery/storage/deletion and prerequisite evidence remain open. Tests authored, exact source and protected CI not yet verified.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/166",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48191848450",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48191848511",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48191848533",
+    "docs/architecture/essential-model-publication-presentation.md",
+    "docs/development/track-u-u02-2-publication-handover.md",
+    "tools/essential_publication_presentation_probe.py"
+  ]
+}
