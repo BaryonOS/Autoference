@@ -1,6 +1,7 @@
 //! Native aggregate hardware inventory. No processes, user activity or admission authority.
 
 pub mod topology;
+pub mod characterization;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct HardwareInventory {
@@ -25,7 +26,6 @@ pub struct GpuHint {
 pub mod accelerator;
 pub mod component_io;
 pub mod resources;
-pub mod characterization;
 
 #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
 fn label(text: &str) -> Option<String> {
