@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-09",
+  "task": "M04.3",
+  "source_commit": "119175591846d8e7a47d648ec940773f348582b6",
+  "status": "in_progress",
+  "summary": "Protected publication-journal integration #166 verified in main at 7973c4ddfeb1d842143b845feae366bb1a707281 with successful merge-group CI. New complete-set observation binds shared topology and exact manifest bytes/digests while retaining original Unix handles. New remote CI pending; no installation, mutation, physical acceptance or point change.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/166",
+    "https://github.com/BaryonOS/Autoference/commit/7973c4ddfeb1d842143b845feae366bb1a707281",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48191848450",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48191848511",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48191848533",
+    "https://github.com/BaryonOS/Autoference/commit/119175591846d8e7a47d648ec940773f348582b6"
+  ]
+}
