@@ -7,6 +7,7 @@ use super::super::{counters, counter, parse_cpu_list, CgroupBudget, Field, HardL
 use rustix::fs::{mkdirat, openat2, unlinkat, AtFlags, Mode, OFlags, ResolveFlags};
 use rustix::io::Errno;
 use rustix::process::geteuid;
+use rustix::rand::{getrandom, GetRandomFlags};
 use std::fmt::Write as FmtWrite;
 use std::fs::File;
 use std::io::{Read, Write};
@@ -34,7 +35,7 @@ impl Setting {
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum SetupError {
-    NotAuthorized, RootRefused, InvalidNonce, InvalidDeadline, InvalidDelegation,
+    NotAuthorized, RootRefused, RandomUnavailable, InvalidDeadline, InvalidDelegation,
     ParentNotReady, ChildNotEmpty, ChildChanged, NameCollision, CreateFailed,
     OpenFailed, ReadFailed, WriteFailed(Setting), CleanupFailed,
     Readback(ScopeReadError),
@@ -71,13 +72,24 @@ fn refusal(error: SetupError) -> SetupFailure {
     SetupFailure { error, cleanup: CleanupState::NotCreated, recovery: None }
 }
 
-fn leaf_name(nonce: [u8; 32]) -> Result<String, SetupError> {
-    if nonce == [0; 32] { return Err(SetupError::InvalidNonce); }
+// Do not accept a caller-selected scope name or random identifier. Obtain a
+// full 256-bit value from the kernel CSPRNG; an unavailable/unseeded source
+// or short read fails closed without predictable fallback or retry.
+fn name_from_entropy(fill: impl FnOnce(&mut [u8]) -> Result<usize, Errno>) -> Result<String, SetupError> {
+    let mut bytes = [0u8; 32];
+    let count = fill(&mut bytes).map_err(|_| SetupError::RandomUnavailable)?;
+    if count != bytes.len() || bytes.iter().all(|&b| b == 0) {
+        return Err(SetupError::RandomUnavailable);
+    }
     let mut name = String::from("autoference-");
-    for byte in nonce {
+    for byte in bytes {
         write!(&mut name, "{byte:02x}").expect("writing to String is infallible");
     }
     Ok(name)
+}
+
+fn fresh_leaf_name() -> Result<String, SetupError> {
+    name_from_entropy(|bytes| getrandom(bytes, GetRandomFlags::NONBLOCK))
 }
 
 fn confinement() -> ResolveFlags {
@@ -368,22 +380,23 @@ fn create_leaf(parent: &File, name: &str) -> Result<File, CreateFailure> {
 /// delegation, not a root, shared or renderer-selected directory. It must
 /// have no workloads/descendants and already enabled domain controllers.
 /// Affirmative is the trusted local decision, not a remote/UI capability.
-/// Nonce must be fresh local randomness; shape does not establish entropy.
+/// A fresh scope name is generated internally using the kernel CSPRNG.
 /// The caller must exclude other writers, including same-UID mutation:
 /// mkdirat does not atomically return the new directory descriptor.
 /// Deadlines come from the independent supervisor. Checks around syscalls
 /// cannot interrupt blocking kernel I/O. This is not actual admission.
 pub fn prepare_empty_scope(
-    parent: File, affirmative: bool, nonce: [u8; 32], budget: &CgroupBudget,
+    parent: File, affirmative: bool, budget: &CgroupBudget,
     deadline: Instant, cleanup_deadline: Instant, cancel: &AtomicBool,
 ) -> Result<PreparedScope, SetupFailure> {
     if !affirmative { return Err(refusal(SetupError::NotAuthorized)); }
     if cleanup_deadline <= deadline { return Err(refusal(SetupError::InvalidDeadline)); }
-    let name = leaf_name(nonce).map_err(refusal)?;
     check(deadline, cancel).map_err(|e| refusal(e.into()))?;
     let parent_stamp = Stamp::capture(&parent).map_err(|e| refusal(e.into()))?;
     validate_parent(&parent, parent_stamp, deadline, cancel).map_err(refusal)?;
     parent_stamp.verify(&parent).map_err(|e| refusal(e.into()))?;
+    check(deadline, cancel).map_err(|e| refusal(e.into()))?;
+    let name = fresh_leaf_name().map_err(refusal)?;
     check(deadline, cancel).map_err(|e| refusal(e.into()))?;
     let child = match create_leaf(&parent, &name) {
         Ok(child) => child,
@@ -434,14 +447,20 @@ mod tests {
     }
 
     #[test]
-    fn exact_finite_plan_and_fixed_nonce_derived_leaf_name() {
+    fn exact_finite_plan_and_kernel_generated_leaf_name() {
         assert_eq!(plan(&budget()), [
             (Setting::MemorySwapMax, "0".to_owned()), (Setting::MemoryMax, "4096".to_owned()),
             (Setting::CpuBurst, "0".to_owned()), (Setting::CpuMax, "100000 100000".to_owned()),
             (Setting::CpuPlacement, "1,3".to_owned()), (Setting::TasksMax, "32".to_owned()),
         ]);
-        assert_eq!(leaf_name([0; 32]), Err(SetupError::InvalidNonce));
-        assert_eq!(leaf_name([0xab; 32]).unwrap(), format!("autoference-{}", "ab".repeat(32)));
+        assert_eq!(name_from_entropy(|_| Err(Errno::AGAIN)), Err(SetupError::RandomUnavailable));
+        assert_eq!(name_from_entropy(|_| Ok(0)), Err(SetupError::RandomUnavailable));
+        assert_eq!(name_from_entropy(|buf| Ok(buf.len())), Err(SetupError::RandomUnavailable));
+        let name = fresh_leaf_name().unwrap();
+        let suffix = name.strip_prefix("autoference-").unwrap();
+        assert_eq!(suffix.len(), 64);
+        assert!(suffix.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)));
+        assert_ne!(name, fresh_leaf_name().unwrap());
     }
     #[test]
     fn missing_controller_or_unknown_empty_state_refuses() {
@@ -462,7 +481,7 @@ mod tests {
         let fixture = Fixture::new();
         let parent = fixture.open();
         let stamp = Stamp::capture(&parent).unwrap();
-        let name = leaf_name([1; 32]).unwrap();
+        let name = fresh_leaf_name().unwrap();
         let child = match create_leaf(&parent, &name) { Ok(c) => c, Err(_) => panic!("fixture mkdir failed") };
         let child_stamp = Stamp::capture(&child).unwrap();
         assert!(matches!(create_leaf(&parent, &name), Err(CreateFailure::BeforeCreate(SetupError::NameCollision))));
@@ -482,7 +501,7 @@ mod tests {
         let fixture = Fixture::new();
         let parent = fixture.open();
         let stamp = Stamp::capture(&parent).unwrap();
-        let name = leaf_name([2; 32]).unwrap();
+        let name = fresh_leaf_name().unwrap();
         let child = match create_leaf(&parent, &name) { Ok(c) => c, Err(_) => panic!("fixture mkdir failed") };
         let child_stamp = Stamp::capture(&child).unwrap();
         let path = fixture.0.join(&name);
@@ -502,7 +521,7 @@ mod tests {
         let fixture = Fixture::new();
         let (deadline, cleanup) = deadlines();
         for affirmative in [false, true] {
-            let result = prepare_empty_scope(fixture.open(), affirmative, [1; 32], &budget(), deadline, cleanup, &AtomicBool::new(false));
+            let result = prepare_empty_scope(fixture.open(), affirmative, &budget(), deadline, cleanup, &AtomicBool::new(false));
             assert!(matches!(result, Err(SetupFailure { cleanup: CleanupState::NotCreated, .. })));
             assert_eq!(fs::read_dir(&fixture.0).unwrap().count(), 0);
         }
