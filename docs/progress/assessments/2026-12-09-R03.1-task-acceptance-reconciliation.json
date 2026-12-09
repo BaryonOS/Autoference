@@ -1,0 +1,22 @@
+{
+  "date": "2026-12-09",
+  "task": "R03.1",
+  "source_commit": "0878179fa7441bb8db64939a01631b9e168068b3",
+  "status": "done",
+  "summary": "Task-only reconciliation proposal on already merged #114 and #141 protected evidence. R01.2 and R02.1 done in register; current main descends from #114 and native/core/src/runtime/stream.rs plus runtime_stream_fixture.rs blobs match integration exactly. Exact PR/group CI and named software regressions previously verified. No actual inference, guard admission, measured performance, physical or production claim. R03.2 remains gated by R02.3. All R gates and score unchanged.",
+  "evidence": [
+    "docs/progress/assessments/2026-12-08-R03.1-protected-integration.json",
+    "https://github.com/BaryonOS/Autoference/pull/114",
+    "https://github.com/BaryonOS/Autoference/commit/13234fea0ca55cc8ca8ec3d02c0587a541b20882",
+    "https://github.com/BaryonOS/Autoference/blob/13234fea0ca55cc8ca8ec3d02c0587a541b20882/native/core/src/runtime/stream.rs",
+    "https://github.com/BaryonOS/Autoference/blob/13234fea0ca55cc8ca8ec3d02c0587a541b20882/native/core/tests/runtime_stream_fixture.rs",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48179435398",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48179435377",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48179435356",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48179435301",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48179435218",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48180738063",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48180738115",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48180738039"
+  ]
+}
