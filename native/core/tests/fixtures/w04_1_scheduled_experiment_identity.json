@@ -1,0 +1,118 @@
+{
+  "kind": "software-fixture",
+  "baseline": {
+    "schema": "workload-scenario-content-v1",
+    "scenario_version": 1,
+    "family": "component",
+    "seed": "18446744073709551615",
+    "replicate": 0,
+    "environment_intent": "software-fixture",
+    "warmup_ms": "0",
+    "cooldown_ms": "0",
+    "inference_extension_required": false,
+    "phases": [
+      {
+        "domain": "cpu-compute",
+        "workload": "cpu-integer",
+        "generator_version": 1,
+        "backend": "portable-generated",
+        "output_check": "integer-transform",
+        "depends_on": [],
+        "start_ms": "0",
+        "duration_ms": "200",
+        "max_units": 16,
+        "workers": 2,
+        "working_set_bytes": "0",
+        "locality": {
+          "kind": "none"
+        },
+        "arrival": {
+          "kind": "fixed-work"
+        }
+      }
+    ],
+    "envelope": {
+      "max_elapsed_ms": "200",
+      "max_workers": 2,
+      "max_working_set_bytes": "0",
+      "max_work_units": "16"
+    }
+  },
+  "baseline_sha256": "99adbf72823839bed5f887e8e73e2abbf5f9e1b300646a6338c92dc34b6a91ed",
+  "schedule": {
+    "schema": "model-less-input-schedule-fixture-v1",
+    "baseline_scenario_sha256": "99adbf72823839bed5f887e8e73e2abbf5f9e1b300646a6338c92dc34b6a91ed",
+    "entries": [
+      {
+        "purpose": "exploration",
+        "ordinal": 0,
+        "seed": "18446744073709551615",
+        "replicate": 0,
+        "scenario_sha256": "99adbf72823839bed5f887e8e73e2abbf5f9e1b300646a6338c92dc34b6a91ed"
+      },
+      {
+        "purpose": "reference",
+        "ordinal": 1,
+        "seed": "1",
+        "replicate": 0,
+        "scenario_sha256": "19e21e0dacf5fdc474ccec6f5809aec30c8c53e790a7a6aebc660b21d1151152"
+      },
+      {
+        "purpose": "confirmatory",
+        "ordinal": 1,
+        "seed": "2",
+        "replicate": 1,
+        "scenario_sha256": "796ec7cfd1ebc2256f74f856bba8217a7d40661dc698d162f825cf160a683523"
+      }
+    ]
+  },
+  "schedule_sha256": "6acef0d18ac67ab5d4eb4f26b7b66a1ea04f708db999421b168cdb388d7fad73",
+  "context": {
+    "schema": "model-less-scheduled-comparison-fixture-v1",
+    "input_schedule_sha256": "6acef0d18ac67ab5d4eb4f26b7b66a1ea04f708db999421b168cdb388d7fad73",
+    "environment_intent": "software-fixture",
+    "protocol": "phase-objective-generated-fixture-v1",
+    "parameter_definition": "owned-worker-count-fixture-v1",
+    "qualification": {
+      "definition": "generated-output-and-safety-required-fixture-v1",
+      "output_check": "integer-transform"
+    },
+    "policy_definition": "local-experimental-policy-fixture-v1",
+    "objective": {
+      "direction": "minimize",
+      "metric_schema": "workload-phase-metric-v1",
+      "phase_index": 0,
+      "workload": "cpu-integer",
+      "generator_version": 1,
+      "metric": "elapsed",
+      "unit": "nanoseconds"
+    },
+    "declared_policy_limits": {
+      "duration_ms": "200",
+      "available_workers": 4,
+      "minimum_reserved_workers": 2,
+      "max_switches": 3,
+      "max_transition_cost_ms": "30"
+    }
+  },
+  "context_sha256": "437f0b94a1249c1f31b58b58efb0b0947d476341482ad780f6a6ddbc6de58289",
+  "cell": {
+    "schema": "model-less-scheduled-cell-fixture-v1",
+    "context_sha256": "437f0b94a1249c1f31b58b58efb0b0947d476341482ad780f6a6ddbc6de58289",
+    "effective_parameters": {
+      "workers": 1
+    },
+    "policy": {
+      "mode": "static"
+    }
+  },
+  "cell_sha256": "0283e0f75335d9836b391790b5189d27c2fe23c74a649bc537ab88bc0204935d",
+  "attempt": {
+    "schema": "model-less-scheduled-attempt-fixture-v1",
+    "cell_sha256": "0283e0f75335d9836b391790b5189d27c2fe23c74a649bc537ab88bc0204935d",
+    "scenario_content_sha256": "796ec7cfd1ebc2256f74f856bba8217a7d40661dc698d162f825cf160a683523",
+    "purpose": "confirmatory",
+    "ordinal": 1
+  },
+  "attempt_sha256": "7ca24fbf7f09caf614ab8efb9db0919ae54b3f6f03d9a39ff6123026af9dc093"
+}
