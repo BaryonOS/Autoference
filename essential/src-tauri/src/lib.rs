@@ -40,6 +40,8 @@ fn application_status() -> Value {
     })
 }
 
+pub mod publication_presentation;
+
 fn knowledge_json(inventory: Inventory) -> Value {
     let counts = match inventory {
         Inventory::Stored { generation, prefill, combined } =>
