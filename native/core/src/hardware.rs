@@ -23,6 +23,7 @@ pub struct GpuHint {
 }
 
 pub mod accelerator;
+pub mod allocation_evidence;
 pub mod component_io;
 pub mod resources;
 
