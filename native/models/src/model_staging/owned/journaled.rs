@@ -383,7 +383,7 @@ impl JournaledStage<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use super::super::tests::{Fixture,ticket,deadline,sha};
+    use super::super::tests::{Fixture,ticket,deadline,sha,serial_fixture};
     use std::{fs,io::Cursor,os::unix::fs::{symlink,PermissionsExt}};
     mod process_contention;
     fn entry(owner:&JournaledQuarantine) -> journal::Entry {
@@ -391,6 +391,7 @@ mod tests {
     }
     #[test]
     fn exact_checkpoint_resumes_and_commits_under_same_lock() {
+        let _serial = serial_fixture();
         let f=Fixture::new();
         let q=JournaledQuarantine::from_trusted_directory(&f.root).unwrap();
         let c=AtomicBool::new(false);
@@ -408,6 +409,7 @@ mod tests {
     }
     #[test]
     fn empty_pending_resume_and_unjournaled_tail_fail_closed() {
+        let _serial = serial_fixture();
         let f=Fixture::new();
         let q=JournaledQuarantine::from_trusted_directory(&f.root).unwrap();
         let c=AtomicBool::new(false);
@@ -422,6 +424,7 @@ mod tests {
     }
     #[test]
     fn complete_pending_bytes_are_reverified_after_interruption() {
+        let _serial = serial_fixture();
         let f=Fixture::new();
         let q=JournaledQuarantine::from_trusted_directory(&f.root).unwrap();
         let c=AtomicBool::new(false);
@@ -435,6 +438,7 @@ mod tests {
     }
     #[test]
     fn stale_generation_never_records_verified_bytes() {
+        let _serial = serial_fixture();
         let f=Fixture::new();
         let q=JournaledQuarantine::from_trusted_directory(&f.root).unwrap();
         let c=AtomicBool::new(false);
@@ -450,6 +454,7 @@ mod tests {
     }
     #[test]
     fn journal_and_sidecar_links_never_touch_external_bytes() {
+        let _serial = serial_fixture();
         let f=Fixture::new();
         let external=f.parent.join("external");
         fs::write(&external,b"external").unwrap();
@@ -464,6 +469,7 @@ mod tests {
 
     #[test]
     fn provision_fixed_child_and_reject_symlink_or_existing_nonprivate_root() {
+        let _serial = serial_fixture();
         let f=Fixture::new();
         let q=JournaledQuarantine::provision(&f.parent).unwrap();
         assert_eq!(q.path,fs::canonicalize(&f.parent).unwrap().join(ROOT));
@@ -479,6 +485,7 @@ mod tests {
 
     #[test]
     fn orphan_recovery_requires_empty_owned_file_and_new_ticket() {
+        let _serial = serial_fixture();
         let f=Fixture::new();
         let q=JournaledQuarantine::from_trusted_directory(&f.root).unwrap();
         let c=AtomicBool::new(false);
@@ -494,6 +501,7 @@ mod tests {
 
     #[test]
     fn injected_storage_full_preserves_checkpoint_and_requires_explicit_tail_recovery() {
+        let _serial = serial_fixture();
         let f=Fixture::new();
         let q=JournaledQuarantine::from_trusted_directory(&f.root).unwrap();
         let c=AtomicBool::new(false);
@@ -522,6 +530,7 @@ mod tests {
 
     #[test]
     fn altered_durable_prefix_cannot_be_truncated_or_recovered() {
+        let _serial = serial_fixture();
         let f=Fixture::new();
         let q=JournaledQuarantine::from_trusted_directory(&f.root).unwrap();
         let c=AtomicBool::new(false);
@@ -536,6 +545,7 @@ mod tests {
 
     #[test]
     fn changed_tail_after_preview_is_not_discarded() {
+        let _serial = serial_fixture();
         let f=Fixture::new();
         let q=JournaledQuarantine::from_trusted_directory(&f.root).unwrap();
         let c=AtomicBool::new(false);
@@ -555,6 +565,7 @@ mod tests {
 
     #[test]
     fn changed_database_identity_is_rejected_before_physical_writes() {
+        let _serial = serial_fixture();
         let f=Fixture::new();
         let q=JournaledQuarantine::from_trusted_directory(&f.root).unwrap();
         let c=AtomicBool::new(false);
@@ -572,6 +583,7 @@ mod tests {
     #[test]
     #[ignore = "subprocess fixture invoked by abrupt_exit_releases_lock_and_preserves_durable_prefix"]
     fn crash_child_fixture() {
+        let _serial = serial_fixture();
         let path=std::env::var_os("AUTOFERENCE_TEST_QUARANTINE_CRASH_CHILD").expect("parent fixture");
         let q=JournaledQuarantine::from_trusted_directory(Path::new(&path)).unwrap();
         let c=AtomicBool::new(false);
@@ -586,6 +598,7 @@ mod tests {
 
     #[test]
     fn abrupt_exit_releases_lock_and_preserves_durable_prefix() {
+        let _serial = serial_fixture();
         use std::process::{Command,Stdio};
         use std::time::Duration;
         let f=Fixture::new();
@@ -620,6 +633,7 @@ mod tests {
 
     #[test]
     fn approved_but_impossible_live_reserve_refuses_before_creating_stage_or_journal() {
+        let _serial = serial_fixture();
         let f=Fixture::new();
         let q=JournaledQuarantine::from_trusted_directory(&f.root).unwrap();
         let c=AtomicBool::new(false);
