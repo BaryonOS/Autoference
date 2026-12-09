@@ -5,6 +5,8 @@
 //! assertions are not evidence. These types are not a security or authorization gate.
 use crate::requirements::Requirements;
 
+pub mod preflight;
+
 pub const MAX_CANDIDATES: usize = 1024;
 
 /// Conservative bounds from a common, independently validated evaluation method.
