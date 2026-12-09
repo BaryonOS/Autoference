@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-09",
+  "task": "M05.1",
+  "source_commit": "4458d51c73fc5a9fddbeba1f7e2b92d4cf53eab8",
+  "status": "in_progress",
+  "summary": "Independent exact shared content reuse and conservative per-placement removal policy. Distinct owned/borrowed/unknown placements; in-use/unknown usage, changed bytes and contradictory identity refuse removal. Three synthetic source tests; remote CI pending. No deletion, import, placement authority or acceptance claim.",
+  "evidence": [
+    "native/core/src/local_model/lifecycle.rs",
+    "https://github.com/BaryonOS/Autoference/commit/4458d51c73fc5a9fddbeba1f7e2b92d4cf53eab8",
+    "https://github.com/BaryonOS/Autoference/pull/151"
+  ]
+}
