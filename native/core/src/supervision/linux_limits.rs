@@ -36,6 +36,8 @@ pub enum Field {
     CgroupType,
     CgroupProcesses,
     CgroupStat,
+    ConfiguredCpus,
+    SubtreeControl,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

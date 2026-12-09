@@ -1,0 +1,7 @@
+# Track R — R02.2 delegated scope preparation
+
+Stacked source slice based on #172 head 938fac46173818cae395d19eef2a769d0a762bc5. Branch track-r/r02-2-delegated-scope-preparation, draft base track-r/r02-2-owned-leaf-membership until #172 is actually merged. Do not duplicate its changes or admit before the dependency and current main are reconciled. Add Linux scope/owned.rs, additive field/module declarations and existing pinned rustix process feature for UID checks. No new dependency version, shared-register edit or physical execution.
+
+The native source implements exclusive new child creation under externally verified dedicated delegation, fixed finite writes, immutable budget, empty-leaf readback, known-empty removal and uncertain-identity latch. No actual exclusive delegation acquisition, physical containment, race-free process attachment, watchdog or actual production caller. Same-UID concurrent writer exclusion remains an external prerequisite. Four software-only tests authored. Exact-head hosted CI and protected integration pending; check both locked workspaces and coordinate if the feature needs lock changes.
+
+Next: finish #172 protected integration, reconcile this stacked branch with main without force push, inspect exact diff (no duplicate source), reverify required and additional workflows, address findings, then protected admission. Continue H03.1/H03.2 coordination and independent guard-backed launch/cleanup; do not activate physical or production work. R02.2 remains in progress.

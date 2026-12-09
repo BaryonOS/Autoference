@@ -11,6 +11,8 @@ use std::process::Child;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Instant;
 
+pub mod owned;
+
 // Linux UAPI include/uapi/linux/magic.h, CGROUP2_SUPER_MAGIC.
 const CGROUP2_MAGIC: u32 = 0x6367_7270;
 
