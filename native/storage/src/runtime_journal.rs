@@ -4,6 +4,7 @@
 //! Caller must provide the already opened, exclusive app-private database.
 use autoference_core::task_controller::JobKind;
 use rusqlite::{params, Connection, TransactionBehavior};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 const APP_ID: i64 = 0x4155524a; // AURJ
@@ -38,6 +39,7 @@ pub struct IntentTicket {
     generation: i64,
     attempt: [u8; 32],
     kind: JobKind,
+    instance: Arc<()>,
 }
 
 impl IntentTicket {
@@ -135,9 +137,15 @@ fn check_schema(conn: &Connection) -> Result<(), JournalError> {
     Ok(())
 }
 
+struct PendingRecord {
+    generation: i64,
+    attempt: [u8; 32],
+    kind: JobKind,
+}
+
 enum Record {
     Clean(i64),
-    Pending(IntentTicket),
+    Pending(PendingRecord),
 }
 
 fn read_record(conn: &Connection) -> Result<Record, JournalError> {
@@ -163,7 +171,7 @@ fn read_record(conn: &Connection) -> Result<Record, JournalError> {
         (Some(kind), Some(32), Some(attempt)) if generation > 0 => {
             let attempt: [u8; 32] = attempt.try_into().map_err(|_| JournalError::InvalidRecord)?;
             if attempt == [0; 32] { return Err(JournalError::InvalidRecord); }
-            Ok(Record::Pending(IntentTicket { generation, attempt, kind: decode_kind(kind)? }))
+            Ok(Record::Pending(PendingRecord { generation, attempt, kind: decode_kind(kind)? }))
         }
         _ => Err(JournalError::InvalidRecord),
     }
@@ -171,6 +179,7 @@ fn read_record(conn: &Connection) -> Result<Record, JournalError> {
 
 pub struct RuntimeJournal {
     conn: Connection,
+    instance: Arc<()>,
 }
 
 impl RuntimeJournal {
@@ -197,14 +206,14 @@ impl RuntimeJournal {
             _ => return Err(JournalError::InvalidRecord),
         }
         tx.commit()?;
-        Ok(Self { conn })
+        Ok(Self { conn, instance: Arc::new(()) })
     }
 
     /// The caller must open an existing private database without CREATE.
     /// No fallback to a new journal, even if the old one is unreadable.
     pub fn open_existing(conn: Connection) -> Result<Self, JournalError> {
         configure(&conn)?;
-        let journal = Self { conn };
+        let journal = Self { conn, instance: Arc::new(()) };
         journal.status()?;
         Ok(journal)
     }
@@ -221,7 +230,7 @@ impl RuntimeJournal {
     pub fn status(&self) -> Result<RecoveryStatus, JournalError> {
         Ok(match self.record()? {
             Record::Clean(generation) => RecoveryStatus::Clean { generation: generation as u64 },
-            Record::Pending(ticket) => RecoveryStatus::RecoveryRequired { generation: ticket.generation() },
+            Record::Pending(ticket) => RecoveryStatus::RecoveryRequired { generation: ticket.generation as u64 },
         })
     }
 
@@ -253,7 +262,7 @@ impl RuntimeJournal {
         )?;
         if changed != 1 { return Err(JournalError::Conflict); }
         tx.commit()?;
-        Ok(IntentTicket { generation, attempt, kind })
+        Ok(IntentTicket { generation, attempt, kind, instance: Arc::clone(&self.instance) })
     }
 
     /// Retrieve only a local correlation ticket for explicit trusted recovery.
@@ -262,7 +271,10 @@ impl RuntimeJournal {
         if !affirmative { return Err(JournalError::NotAuthorized); }
         Ok(match self.record()? {
             Record::Clean(_) => None,
-            Record::Pending(ticket) => Some(ticket),
+            Record::Pending(record) => Some(IntentTicket {
+                generation: record.generation, attempt: record.attempt, kind: record.kind,
+                instance: Arc::clone(&self.instance),
+            }),
         })
     }
 
@@ -274,6 +286,11 @@ impl RuntimeJournal {
     ) -> Result<(), JournalError> {
         if observed != CleanupObservation::Confirmed {
             return Err(JournalError::NotAuthorized);
+        }
+        // A ticket from another connection or database must not clear this
+        // journal even if fixture nonces and generation happen to match.
+        if !Arc::ptr_eq(&ticket.instance, &self.instance) {
+            return Err(JournalError::Conflict);
         }
         bound(&self.conn);
         let tx = self.conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
@@ -357,10 +374,29 @@ mod tests {
         let new = second.record_intent(JobKind::LocalInference, [4; 32], true).ok().unwrap();
         assert_eq!(new.generation(), 2);
         assert_eq!(first.confirm_cleanup(&old, CleanupObservation::Confirmed), Err(JournalError::Conflict));
-        let wrong_nonce = IntentTicket { generation: new.generation, attempt: [5; 32], kind: new.kind };
-        assert_eq!(first.confirm_cleanup(&wrong_nonce, CleanupObservation::Confirmed), Err(JournalError::Conflict));
+        let wrong_nonce = IntentTicket { generation: new.generation, attempt: [5; 32], kind: new.kind, instance: Arc::clone(&second.instance) };
+        assert_eq!(second.confirm_cleanup(&wrong_nonce, CleanupObservation::Confirmed), Err(JournalError::Conflict));
         assert_eq!(first.restart_disposition(), RestartDisposition::Blocked);
         second.confirm_cleanup(&new, CleanupObservation::Confirmed).unwrap();
+    }
+
+    #[test]
+    fn foreign_journal_and_prior_open_tickets_never_clear_matching_fixture_nonce() {
+        let a = Fixture::new();
+        let b = Fixture::new();
+        let mut first = a.init();
+        let mut second = b.init();
+        let ticket = first.record_intent(JobKind::LocalInference, [8; 32], true).ok().unwrap();
+        let other = second.record_intent(JobKind::LocalInference, [8; 32], true).ok().unwrap();
+        assert_eq!(ticket.generation(), other.generation());
+        assert_eq!(second.confirm_cleanup(&ticket, CleanupObservation::Confirmed), Err(JournalError::Conflict));
+        drop(first);
+        let mut reopened = a.reopen();
+        assert_eq!(reopened.confirm_cleanup(&ticket, CleanupObservation::Confirmed), Err(JournalError::Conflict));
+        assert_eq!(reopened.restart_disposition(), RestartDisposition::Blocked);
+        let recovered = reopened.pending_for_recovery(true).ok().flatten().unwrap();
+        reopened.confirm_cleanup(&recovered, CleanupObservation::Confirmed).unwrap();
+        assert_eq!(second.restart_disposition(), RestartDisposition::Blocked);
     }
 
     #[test]
