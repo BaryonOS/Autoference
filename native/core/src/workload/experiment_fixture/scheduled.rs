@@ -340,4 +340,28 @@ mod tests {
         assert!(ScheduledContext::new(b, 1, Metric::ElapsedNs,
             ParameterDefinition::OwnedWorkerCount, ExperimentLimits { available_workers: 3, ..limits() }).is_none());
     }
+    #[test]
+    fn actual_schedule_context_cell_and_attempt_match_shared_vector() {
+        let v: Value = serde_json::from_str(include_str!(
+            "../../../tests/fixtures/w04_1_scheduled_experiment_identity.json")).unwrap();
+        assert_eq!(v["kind"], "software-fixture");
+        let s = base(Workload::CpuInteger);
+        let plan = s.clone().validate().unwrap();
+        assert_eq!(identity::scenario_content(&plan).unwrap(), v["baseline"]);
+        assert_eq!(identity::scenario_content_reference(&plan).as_deref(), v["baseline_sha256"].as_str());
+        let schedule = InputSchedule::new(plan, repeats(), &inputs()).unwrap();
+        assert_eq!(Some(schedule.reference()), v["schedule_sha256"].as_str());
+        let ctx = ScheduledContext::new(schedule, 0, Metric::ElapsedNs,
+            ParameterDefinition::OwnedWorkerCount, limits()).unwrap();
+        assert_eq!(Some(ctx.reference()), v["context_sha256"].as_str());
+        let cell = ctx.cell(&workers(1), PolicyHypothesis::Static).unwrap();
+        assert_eq!(Some(cell.reference()), v["cell_sha256"].as_str());
+        let mut confirm = s;
+        confirm.seed = 2; confirm.replicate = 1;
+        let confirm = confirm.validate().unwrap();
+        assert_eq!(cell.attempt_for(&confirm, Purpose::Confirmatory, 1).as_deref(),
+            v["attempt_sha256"].as_str());
+        assert_eq!(identity::scenario_content_reference(&confirm).as_deref(),
+            v["attempt"]["scenario_content_sha256"].as_str());
+    }
 }
