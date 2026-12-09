@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-08",
+  "task": "P03.1",
+  "source_commit": "6a6085dac59801318250c9a41ba43b7d08834bd5",
+  "status": "in_progress",
+  "summary": "Independent Windows-specific pure Rust limit/membership observation checker after verified R03.1 protected source evidence, with R/H coordination. Six regression tests authored for exact limits, CPU cap, breakaway, missing/unstable scope and ownership/cleanup refusal. No native acquisition or physical evidence, no local test results, no production authority or formal acceptance; exact-head remote CI required.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/114",
+    "https://github.com/BaryonOS/Autoference/commit/13234fea0ca55cc8ca8ec3d02c0587a541b20882",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48180738115",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48180738063",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48180738039",
+    "native/core/src/platform_windows.rs",
+    "docs/development/platform-windows-job-handover.md"
+  ]
+}
