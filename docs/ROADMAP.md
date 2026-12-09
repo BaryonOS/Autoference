@@ -278,9 +278,10 @@ Ownership: Independent native supervisor, generic owned-workload enforcement, ru
 
 #### R03.1 — Bounded streaming and cancellation
 
-- State: ready; mode: code; wave: 3; prerequisites: R01.2, R02.1.
+- State: done; mode: code; wave: 3; prerequisites: R01.2, R02.1.
 - Deliver: Implement reviewed native inference HTTP/SSE or runtime interface, token accounting, bounded request/response, cancellation and backpressure against fake runtime.
 - Accept when: Tests cover fragmentation, invalid events, long streams, disconnect, cancel and timeout; no arbitrary remote endpoints.
+- Evidence: docs/progress/assessments/2026-12-08-R03.1-protected-integration.json https://github.com/BaryonOS/Autoference/pull/114 https://github.com/BaryonOS/Autoference/commit/13234fea0ca55cc8ca8ec3d02c0587a541b20882 https://github.com/BaryonOS/Autoference/blob/13234fea0ca55cc8ca8ec3d02c0587a541b20882/native/core/src/runtime/stream.rs https://github.com/BaryonOS/Autoference/blob/13234fea0ca55cc8ca8ec3d02c0587a541b20882/native/core/tests/runtime_stream_fixture.rs https://github.com/BaryonOS/Autoference/actions/runs/48179435398 https://github.com/BaryonOS/Autoference/actions/runs/48179435377 https://github.com/BaryonOS/Autoference/actions/runs/48179435356 https://github.com/BaryonOS/Autoference/actions/runs/48179435301 https://github.com/BaryonOS/Autoference/actions/runs/48179435218 https://github.com/BaryonOS/Autoference/actions/runs/48180738063 https://github.com/BaryonOS/Autoference/actions/runs/48180738115 https://github.com/BaryonOS/Autoference/actions/runs/48180738039
 
 #### R03.2 — Guarded runtime execution and measurement
 
@@ -292,7 +293,7 @@ Ownership: Independent native supervisor, generic owned-workload enforcement, ru
 
 #### R04.1 — Single local task controller and resource scheduling
 
-- State: waiting; mode: code; wave: 4; prerequisites: R02.1, R03.1.
+- State: ready; mode: code; wave: 4; prerequisites: R02.1, R03.1.
 - Deliver: Define shared typed job state machine for inference/benchmark ownership, conflict handling, progress, pause/resume and resource priority; avoid simultaneous unsafe workloads. Permanent system-wide configuration and runtime OS policy enforcement are BaryonOS-exclusive. Autoference on third-party operating systems performs local AI optimization and authorized, bounded, reversible controlled experiments only; it must not become a persistent third-party system optimizer, scheduler replacement or general OS-service manager.
 - Accept when: Deterministic concurrency and UI-restart tests; cancellation is idempotent and status reflects backend truth.
 
@@ -362,7 +363,7 @@ Ownership: Portable search, objective/qualification and incumbent persistence pr
 
 #### O03.1 — Native benchmark protocol and measurement parity
 
-- State: waiting; mode: code; wave: 4; prerequisites: F02.1, R03.1.
+- State: ready; mode: code; wave: 4; prerequisites: F02.1, R03.1.
 - Deliver: Implement deterministic generated cold/warm workloads, repetition, real token occupancy, timing, resource evidence and manifest semantics; retain v6 fixed context/KV protocol.
 - Accept when: Python-generated vectors and fake runtime tests verify phase/metric identity, missing counters, timeout and invalid observations.
 
@@ -860,7 +861,7 @@ Ownership: Packaging, release builds, update chain, platform evidence matrix and
 
 #### P03.1 — Windows native safety and lifecycle adapter
 
-- State: waiting; mode: code; wave: 4; prerequisites: R02.1, R03.1, P01.1.
+- State: ready; mode: code; wave: 4; prerequisites: R02.1, R03.1, P01.1.
 - Deliver: Implement Windows-specific verified owned-process/Job Object-equivalent limits, telemetry, GPU backend and MSI lifecycle; coordinate shared runtime contract with R. Optimization on these platforms is limited to local AI and controlled research; no persistent third-party OS adaptive system configuration.
 - Accept when: Fake and native software tests of ownership, permission, resource and cleanup failures; no physical support claim. Reject system-wide persistent optimizer functionality.
 
@@ -878,7 +879,7 @@ Ownership: Packaging, release builds, update chain, platform evidence matrix and
 
 #### P03.4 — macOS native safety and lifecycle adapter
 
-- State: waiting; mode: code; wave: 4; prerequisites: R02.1, R03.1, P01.1.
+- State: ready; mode: code; wave: 4; prerequisites: R02.1, R03.1, P01.1.
 - Deliver: Implement reviewed macOS owned-process and resource/lifecycle enforcement, unified-memory admission and packaging/update integration; document unavailable mechanisms. Optimization on these platforms is limited to local AI and controlled research; no persistent third-party OS adaptive system configuration.
 - Accept when: Native software and negative tests distinguish limits from monitoring; no physical support claim. Reject system-wide persistent optimizer functionality.
 
@@ -896,7 +897,7 @@ Ownership: Packaging, release builds, update chain, platform evidence matrix and
 
 #### P03.7 — Linux ARM64 adapter and package
 
-- State: waiting; mode: code; wave: 4; prerequisites: R02.1, R03.1, P01.1.
+- State: ready; mode: code; wave: 4; prerequisites: R02.1, R03.1, P01.1.
 - Deliver: Resolve architecture-specific runtime packaging, topology, backend and Linux resource enforcement for ARM64; reuse portable contracts rather than fork. Optimization on these platforms is limited to local AI and controlled research; no persistent third-party OS adaptive system configuration.
 - Accept when: Target builds and software tests; explicitly refuse unsupported instructions or accelerator paths. Reject system-wide persistent optimizer functionality.
 
