@@ -359,3 +359,5 @@ mod tests {
         assert_eq!(recommend(&needs("speed"), &budget(), &oversized).reason, Reason::CandidateLimit);
     }
 }
+
+pub mod explanation;
