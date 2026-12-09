@@ -1,74 +1,24 @@
-name: U03.1 isolated presentation verification
+name: U02.1 register regeneration verification
 on:
   push:
     branches: [verify/u02-1-onboarding-fixtures]
 permissions:
   contents: read
 jobs:
-  native-and-browser-fixtures:
+  register-regeneration:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: 3dac3ede828e0f1f33c96bcdc0c0de1513c55321
+          ref: 2da16ac0bbeb528dba2905e94cb2083e7b3f9d6c
           persist-credentials: false
-      - name: Confirm exact U03.1 PR head and register
+      - name: Confirm exact prepared register source
         run: |
-          test "$(git rev-parse HEAD)" = "3dac3ede828e0f1f33c96bcdc0c0de1513c55321"
+          test "$(git rev-parse HEAD)" = "2da16ac0bbeb528dba2905e94cb2083e7b3f9d6c"
           git rev-parse HEAD
+      - name: Run actual register generator and verify clean generated views
+        run: |
+          python3 tools/progress.py --write
           python3 tools/progress.py --check
-      - name: Linux WebView and accessibility test dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev xvfb xauth at-spi2-core libatk-bridge2.0-0 python3-pyatspi xdotool openbox dbus-x11 scrot
-      - name: Locked TypeScript
-        id: frontend
-        working-directory: essential
-        run: |
-          npm ci --ignore-scripts --no-audit --no-fund
-          npm run build
-          node --check frontend/app.js
-      - name: Native local chat presentation adapter tests
-        run: cargo test --locked --manifest-path essential/src-tauri/Cargo.toml --lib chat_presentation::tests
-      - name: Build exact native desktop application
-        run: cargo build --locked --manifest-path essential/src-tauri/Cargo.toml
-      - name: Native WebView keyboard accessibility and persistence
-        run: |
-          export HOME="$RUNNER_TEMP/u02-session"
-          export U02_DIAGNOSTIC_IMAGE="$RUNNER_TEMP/u02-native-failure.png"
-          mkdir -p "$HOME"
-          xvfb-run -a -s '-screen 0 1280x900x24' dbus-run-session -- bash -euc '
-            openbox >/dev/null 2>&1 &
-            wm=$!
-            trap "kill $wm 2>/dev/null || true" EXIT
-            gsettings set org.gnome.desktop.interface toolkit-accessibility true
-            /usr/bin/python3 tools/essential_native_onboarding_probe.py essential/src-tauri/target/debug/autoference-essential
-          '
-      - name: Install pinned fixture-only browser driver
-        id: browser_setup
-        if: ${{ !cancelled() && steps.frontend.outcome == 'success' }}
-        run: |
-          python3 -m venv "$RUNNER_TEMP/u02-venv"
-          "$RUNNER_TEMP/u02-venv/bin/python" -m pip install --disable-pip-version-check playwright==1.57.0 pyee==13.0.1 greenlet==3.5.1
-      - name: Bilingual onboarding, shortlist and local chat fixtures
-        if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
-        run: |
-          google-chrome --version
-          "$RUNNER_TEMP/u02-venv/bin/python" tools/essential_onboarding_probe.py --chromium "$(command -v google-chrome)" --output "$RUNNER_TEMP/u02-screenshots"
-      - name: Retain responsive fixture screenshots
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: u03-presentation-fixtures
-          path: ${{ runner.temp }}/u02-screenshots
-          if-no-files-found: warn
-          retention-days: 7
-      - name: Retain isolated native failure screenshot
-        if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: u02-native-fixture-failure
-          path: ${{ runner.temp }}/u02-native-failure.png
-          if-no-files-found: warn
-          retention-days: 7
+          git diff --exit-code -- docs/progress.json docs/ROADMAP.md docs/PROGRESS.md docs/assets/progress.svg
