@@ -1,0 +1,175 @@
+{
+  "description": "Synthetic numerical vector; no empirical or source qualification evidence.",
+  "row": {
+    "phase": "final",
+    "status": "ok",
+    "key": "{\"gpu_layers\":0,\"threads\":4}",
+    "config": {
+      "gpu_layers": 0,
+      "threads": 4
+    },
+    "data": {
+      "config": {
+        "gpu_layers": 0,
+        "threads": 4
+      },
+      "screen": [
+        {
+          "gen": 20,
+          "prefill": 100,
+          "ttft": 5.12,
+          "wall": 8.32,
+          "total_prompt_tokens": 512,
+          "prompt_tokens": 512,
+          "cached_tokens": 0,
+          "generated_tokens": 64,
+          "stream_token_count": 64,
+          "token_ids_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        {
+          "gen": 22,
+          "prefill": 110.00000000000001,
+          "ttft": 4.654545454545454,
+          "wall": 7.5636363636363635,
+          "total_prompt_tokens": 512,
+          "prompt_tokens": 512,
+          "cached_tokens": 0,
+          "generated_tokens": 64,
+          "stream_token_count": 64,
+          "token_ids_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        }
+      ],
+      "long": [
+        {
+          "gen": 40,
+          "prefill": 200,
+          "ttft": 10.24,
+          "wall": 11.84,
+          "total_prompt_tokens": 2048,
+          "prompt_tokens": 2048,
+          "cached_tokens": 0,
+          "generated_tokens": 64,
+          "stream_token_count": 64,
+          "token_ids_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        {
+          "gen": 44,
+          "prefill": 220.00000000000003,
+          "ttft": 9.309090909090909,
+          "wall": 10.763636363636364,
+          "total_prompt_tokens": 2048,
+          "prompt_tokens": 2048,
+          "cached_tokens": 0,
+          "generated_tokens": 64,
+          "stream_token_count": 64,
+          "token_ids_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        {
+          "gen": 80,
+          "prefill": 400,
+          "ttft": 20.48,
+          "wall": 21.28,
+          "total_prompt_tokens": 8192,
+          "prompt_tokens": 8192,
+          "cached_tokens": 0,
+          "generated_tokens": 64,
+          "stream_token_count": 64,
+          "token_ids_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        {
+          "gen": 88,
+          "prefill": 440.00000000000006,
+          "ttft": 18.618181818181817,
+          "wall": 19.345454545454544,
+          "total_prompt_tokens": 8192,
+          "prompt_tokens": 8192,
+          "cached_tokens": 0,
+          "generated_tokens": 64,
+          "stream_token_count": 64,
+          "token_ids_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        }
+      ],
+      "metrics": {
+        "gen": 21,
+        "prefill": 105,
+        "ttft": 4.887272727272727,
+        "wall": 7.941818181818181
+      },
+      "spread": {
+        "gen": [
+          20,
+          22
+        ],
+        "prefill": [
+          100,
+          110
+        ]
+      },
+      "final_metrics": {
+        "gen": 51.708065360486465,
+        "prefill": 258.5403268024324,
+        "ttft": 13.684363636363635,
+        "wall": 15.135272727272728
+      },
+      "quality": [
+        {
+          "name": "arithmetic",
+          "status": "pass"
+        },
+        {
+          "name": "instruction",
+          "status": "pass"
+        },
+        {
+          "name": "rust",
+          "status": "pass"
+        },
+        {
+          "name": "logic",
+          "status": "pass"
+        },
+        {
+          "name": "refactor",
+          "status": "pass"
+        },
+        {
+          "name": "recall",
+          "status": "pass"
+        },
+        {
+          "name": "tool_use",
+          "status": "pass"
+        }
+      ],
+      "guard": {
+        "state": "stopped",
+        "supervisor_valid": true,
+        "cleanup_confirmed": true,
+        "watchdog_returncode": 0
+      },
+      "evidence": {
+        "context_verified": true,
+        "gpu_placement_verified": true,
+        "kv_precision_log_evidence": true,
+        "kv_placement_verified": true
+      }
+    }
+  },
+  "expected": {
+    "gen": [
+      51.708065360486465,
+      49.24577653379663,
+      54.170354187176336
+    ],
+    "prefill": [
+      258.5403268024324,
+      246.22888266898318,
+      270.8517709358817
+    ],
+    "combined": [
+      115.62274913104991,
+      110.11690393433324,
+      121.12859432776665
+    ]
+  }
+}
