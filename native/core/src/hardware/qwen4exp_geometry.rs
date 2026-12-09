@@ -265,3 +265,168 @@ pub fn geometry(input: Input<'_>) -> Result<Geometry> {
     }
     Ok(result)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde::Deserialize;
+
+    fn layers() -> Vec<Layer> {
+        (0..41).map(|i| Layer {
+            attention_heads: 16, kv_heads: 2,
+            recurrent: i < 40 && i % 4 != 3,
+            compression_ratio: if i % 4 == 3 || i == 40 { 4 } else { 0 },
+        }).collect()
+    }
+    fn input(layers: &[Layer]) -> Input<'_> {
+        Input {
+            revision: REVIEWED_REVISION,
+            context_capacity: u64::from(REFERENCE_CONTEXT),
+            precision: KvPrecision::Q8_0,
+            layers, tail_layers: 1, key_width: 256, value_width: 256,
+            indexer_key_width: 128, indexer_query_heads: 4, indexer_top_k: 2048,
+            sliding_window: false, sliding_window_pattern: false,
+            key_mla: false, value_mla: false, shared_kv: false,
+            kv_source_layers: None, draft_k_supports_selected: true,
+            draft_v_supports_selected: true,
+            recurrent: RecurrentDimensions {
+                convolution_kernel: 4, inner: 4096, state: 128, rank: 32, groups: 16,
+                hyper_connections: 4, hyper_connection_low_rank: 256, embedding: 2048,
+            },
+            ple: Some(PleTable {
+                layer_index: 1, ngram: 3, heads_per_ngram: 8, convolution_kernel: 4,
+                input_width: 128, table_width: 128, row_bytes: 128,
+                table_bytes: 10 * 1024 * 1024 * 1024,
+            }),
+            model_bytes: 34 * 1024 * 1024 * 1024, page_size: 4096,
+        }
+    }
+
+    #[derive(Deserialize)]
+    struct Vector {
+        context: u64,
+        precision: String,
+        draft_support: bool,
+        padded_context: u64,
+        target_key: u64,
+        target_value: u64,
+        target_indexer: u64,
+        draft_key: u64,
+        draft_value: u64,
+        draft_indexer: u64,
+        recurrent_total: u64,
+        recurrent_regular: u64,
+        recurrent_ple: u64,
+        rollback_regular: u64,
+        rollback_ple: u64,
+        bookkeeping: u64,
+        ple_heads: u64,
+    }
+
+    #[test]
+    fn qwen4exp_matches_shared_python_persistent_cache_vectors() {
+        let vectors: Vec<Vector> = serde_json::from_str(include_str!(
+            "../../tests/fixtures/h03-qwen4exp-cache-vectors.json"
+        )).unwrap();
+        assert_eq!(vectors.len(), 4);
+        let layers = layers();
+        for vector in vectors {
+            let mut input = input(&layers);
+            input.context_capacity = vector.context;
+            input.precision = match vector.precision.as_str() {
+                "q8_0" => KvPrecision::Q8_0,
+                "f16" => KvPrecision::F16,
+                _ => panic!("unsupported fixture"),
+            };
+            input.draft_k_supports_selected = vector.draft_support;
+            input.draft_v_supports_selected = vector.draft_support;
+            let g = geometry(input).unwrap();
+            assert_eq!(g.padded_context, vector.padded_context);
+            assert_eq!(g.indexer_width, 256);
+            assert_eq!(g.indexer_pool_ratio, 4);
+            assert_eq!(g.target_totals, CacheBytes { key: vector.target_key,
+                value: vector.target_value, indexer_key: vector.target_indexer });
+            assert_eq!(g.draft_totals, CacheBytes { key: vector.draft_key,
+                value: vector.draft_value, indexer_key: vector.draft_indexer });
+            assert_eq!(g.target.iter().filter(|v| v.is_some()).count(), 10);
+            assert_eq!(g.draft.iter().filter(|v| v.is_some()).count(), 1);
+            assert_eq!(g.recurrent.iter().filter(|v| v.is_some()).count(), 30);
+            assert_eq!(g.recurrent_total, vector.recurrent_total);
+            assert_eq!(g.recurrent[0], Some(RecurrentBytes { state: vector.recurrent_regular,
+                rollback_per_pending: vector.rollback_regular }));
+            assert_eq!(g.recurrent[1], Some(RecurrentBytes { state: vector.recurrent_ple,
+                rollback_per_pending: vector.rollback_ple }));
+            assert_eq!(g.target_bookkeeping_bound, vector.bookkeeping);
+            assert_eq!(g.draft_bookkeeping_bound, vector.bookkeeping);
+            assert_eq!(g.ple_lookup_heads, vector.ple_heads);
+            assert_eq!(g.ple_table_bytes, 10 * 1024 * 1024 * 1024);
+            assert_eq!(g.ple_row_bytes, 128);
+        }
+    }
+
+    #[test]
+    fn qwen4exp_refuses_revision_and_excluded_layouts() {
+        let layers = layers();
+        let mut i = input(&layers);
+        i.revision = &REVIEWED_REVISION[..9];
+        assert_eq!(geometry(i), Err(GeometryError::Revision));
+        let mut i = input(&layers);
+        i.sliding_window = true;
+        assert_eq!(geometry(i), Err(GeometryError::Layout));
+        let mut i = input(&layers);
+        i.shared_kv = true;
+        assert_eq!(geometry(i), Err(GeometryError::Layout));
+        let mut i = input(&layers);
+        i.kv_source_layers = Some(&[0, 0]);
+        assert_eq!(geometry(i), Err(GeometryError::Layout));
+        let mut i = input(&layers);
+        i.tail_layers = layers.len();
+        assert_eq!(geometry(i), Err(GeometryError::Layout));
+        let mut i = input(&layers);
+        i.context_capacity -= 1;
+        assert_eq!(geometry(i), Err(GeometryError::Context));
+    }
+
+    #[test]
+    fn qwen4exp_refuses_unaligned_rows_pool_and_recurrent_dimensions() {
+        let mut l = layers();
+        let mut i = input(&l);
+        i.indexer_key_width = 129;
+        assert_eq!(geometry(i), Err(GeometryError::Dimensions));
+        let mut i = input(&l);
+        i.key_width = 257;
+        i.value_width = 257;
+        assert_eq!(geometry(i), Err(GeometryError::Dimensions));
+        let mut i = input(&l);
+        i.recurrent.rank = 31;
+        assert_eq!(geometry(i), Err(GeometryError::Dimensions));
+        let mut i = input(&l);
+        i.ple.as_mut().unwrap().layer_index = 3;
+        assert_eq!(geometry(i), Err(GeometryError::Layout));
+        l[40].compression_ratio = 8;
+        assert_eq!(geometry(input(&l)), Err(GeometryError::Layout));
+        l[40].compression_ratio = 4;
+        l[0].compression_ratio = 4;
+        assert_eq!(geometry(input(&l)), Err(GeometryError::Layout));
+    }
+
+    #[test]
+    fn qwen4exp_checks_padding_and_geometry_overflow_and_draft_precision_independently() {
+        let layers = layers();
+        let mut i = input(&layers);
+        i.context_capacity = u64::MAX;
+        assert_eq!(geometry(i), Err(GeometryError::Overflow));
+        let mut i = input(&layers);
+        i.key_width = u64::MAX;
+        i.value_width = u64::MAX;
+        assert_eq!(geometry(i), Err(GeometryError::Overflow));
+        let mut i = input(&layers);
+        i.draft_v_supports_selected = false;
+        let g = geometry(i).unwrap();
+        assert_eq!(g.draft_key_precision, KvPrecision::Q8_0);
+        assert_eq!(g.draft_value_precision, KvPrecision::F16);
+        assert_eq!(g.draft_totals.key, g.padded_context * 544);
+        assert_eq!(g.draft_totals.value, g.padded_context * 1024);
+        assert_eq!(g.draft_totals.indexer_key, g.padded_context * 272);
+    }
+}
