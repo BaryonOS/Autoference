@@ -9,6 +9,7 @@ use std::path::{Path,PathBuf};
 
 // Stable Win32 OpenOptions flags. No new dependency and no unsafe code.
 const FILE_READ_ATTRIBUTES:u32=0x80;
+const READ_CONTROL:u32=0x0002_0000;
 const FILE_LIST_DIRECTORY:u32=0x1;
 const FILE_SHARE_READ:u32=0x1;
 const FILE_SHARE_WRITE:u32=0x2;
@@ -70,12 +71,12 @@ fn reparse(meta:&Metadata)->bool {meta.file_attributes()&FILE_ATTRIBUTE_REPARSE_
 fn ordinary_directory(file:&File)->bool {
     file.metadata().is_ok_and(|meta|meta.is_dir()&&!reparse(&meta))
 }
-fn open_directory(path:&Path)->Result<File,ProbeError> {
+fn open_directory(path:&Path,read_control:bool)->Result<File,ProbeError> {
     // Metadata-only access does not participate in Windows share-access
     // accounting. Request directory-list read access (without enumerating)
     // so the no-delete share policy actually participates. No write/delete
     // access or creation is requested.
-    let f=OpenOptions::new().access_mode(FILE_READ_ATTRIBUTES|FILE_LIST_DIRECTORY)
+    let f=OpenOptions::new().access_mode(FILE_READ_ATTRIBUTES|FILE_LIST_DIRECTORY|if read_control {READ_CONTROL} else {0})
         .share_mode(FILE_SHARE_READ|FILE_SHARE_WRITE)
         .custom_flags(FILE_FLAG_OPEN_REPARSE_POINT|FILE_FLAG_BACKUP_SEMANTICS)
         .open(path).map_err(|_|ProbeError::UnsafeDirectory)?;
@@ -99,7 +100,7 @@ impl WindowsQuarantineProbe {
         let chain=path_chain(path)?;
         let mut ancestors=Vec::with_capacity(chain.len());
         // Hold each opened ancestor before opening its next literal child.
-        for component in &chain {ancestors.push(open_directory(component)?);}
+        for component in &chain {ancestors.push(open_directory(component,false)?);}
         let path=chain.last().ok_or(ProbeError::UnsupportedPath)?.clone();
         let probe=Self{path,ancestors};
         probe.check_directories()?;
@@ -108,6 +109,26 @@ impl WindowsQuarantineProbe {
     fn check_directories(&self)->Result<(),ProbeError> {
         if self.ancestors.iter().all(ordinary_directory) {Ok(())}
         else {Err(ProbeError::UnsafeDirectory)}
+    }
+
+    /// Bind the existing exclusive read-only probe to the private root and
+    /// stage identities. This remains observation only; no write authority.
+    pub fn probe_private_stage<'a>(&'a self,ticket:&ArtifactTicket)->Result<ExclusiveStageProbe<'a>,ProbeError> {
+        use autoference_windows_fs::{inspect_private,ObjectKind};
+        self.check_directories()?;
+        // Request READ_CONTROL only for this optional private observation.
+        // Existing callers and unrelated ancestors retain the old access mask.
+        let root=open_directory(&self.path,true)?;
+        let before=inspect_private(&root,ObjectKind::Directory).map_err(|_|ProbeError::UnsafeDirectory)?;
+        let stage=self.probe_stage(ticket)?;
+        let identity=inspect_private(&stage._file,ObjectKind::StageFile).map_err(|_|ProbeError::UnsafeStage)?;
+        let after=inspect_private(&root,ObjectKind::Directory).map_err(|_|ProbeError::UnsafeDirectory)?;
+        if !before.same_object(&after) || !after.same_volume(&identity) ||
+            identity.bytes()!=stage.observed_bytes {
+            return Err(ProbeError::UnsafeStage);
+        }
+        self.check_directories()?;
+        Ok(stage)
     }
 
     /// Probe an existing digest-named stage using exclusive Windows sharing.
@@ -209,6 +230,62 @@ mod tests {
         assert!(OpenOptions::new().write(true).open(&p).is_err());
         drop(probe);
         assert_eq!(fs::read(&p).unwrap(),b"abcd");
+    }
+    // Test-only ACL setup for freshly created disposable fixtures. Use the
+    // documented Windows utilities, not a production ACL mutation interface.
+    // Capture their output so account names and SIDs never enter CI logs.
+    // No recursion, wildcards in filenames, or access to existing user assets.
+    fn private_fixture_acl(path:&Path) {
+        use std::process::Command;
+        let system=PathBuf::from(std::env::var_os("SystemRoot").expect("Windows system directory"))
+            .join("System32");
+        let account=Command::new(system.join("whoami.exe")).args(["/user","/fo","csv","/nh"])
+            .output().expect("query fixture account");
+        assert!(account.status.success(),"fixture account query failed");
+        let csv=String::from_utf8_lossy(&account.stdout);
+        let sid=csv.trim().rsplit(',').next().unwrap_or("").trim_matches('"');
+        assert!(sid.starts_with("S-1-")&&sid.len()<=184&&
+            sid[4..].split('-').all(|part|!part.is_empty()&&part.bytes().all(|b|b.is_ascii_digit())),
+            "fixture account SID invalid");
+        let principal=format!("*{sid}");
+        let grant=format!("{principal}:F");
+        // icacls accepts literal drive-rooted paths. This is a fresh, short
+        // canonical fixture path, not production path normalization.
+        let raw=path.to_str().expect("fixture path");
+        let literal=raw.strip_prefix(r"\\?\").unwrap_or(raw);
+        assert!(literal.len()<260&&!literal.contains(['*','?']),"invalid fixture path");
+        for args in [vec!["/setowner",principal.as_str()],vec!["/grant:r",grant.as_str()],
+            vec!["/inheritance:r"]] {
+            let result=Command::new(system.join("icacls.exe")).arg(literal).args(args)
+                .output().expect("configure fixture ACL");
+            assert!(result.status.success(),"fixture ACL setup failed");
+        }
+    }
+
+    #[test]
+    fn private_probe_refuses_hardlinked_stage_without_mutation() {
+        let f=Fixture::new();
+        let t=ticket();
+        let p=f.0.join(stage_leaf(&t));
+        let alias=f.0.join("external-alias");
+        fs::write(&p,b"keep").unwrap();
+        private_fixture_acl(&f.0);
+        private_fixture_acl(&p);
+        let root=WindowsQuarantineProbe::from_trusted_directory(&f.0).unwrap();
+        // Require the real integrated private observation to succeed first;
+        // the negative assertion cannot pass on unrelated root ACL refusal.
+        let probe=root.probe_private_stage(&t).unwrap();
+        assert_eq!(probe.observed_bytes(),4);
+        drop(probe);
+        fs::hard_link(&p,&alias).unwrap();
+        let probe=root.probe_stage(&t).unwrap();
+        assert!(matches!(autoference_windows_fs::inspect_private(&probe._file,
+            autoference_windows_fs::ObjectKind::StageFile),
+            Err(autoference_windows_fs::InspectError::UnsafeObject)));
+        drop(probe);
+        assert!(matches!(root.probe_private_stage(&t),Err(ProbeError::UnsafeStage)));
+        assert_eq!(fs::read(&alias).unwrap(),b"keep");
+        assert_eq!(fs::read(&p).unwrap(),b"keep");
     }
     #[test]
     fn ancestor_handles_refuse_ordinary_rename_while_held() {
