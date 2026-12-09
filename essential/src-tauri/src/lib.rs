@@ -337,3 +337,6 @@ mod local_shortlist_tests {
         assert_eq!(local_shortlist(&[report.clone(),report], needs()), ("unavailable",Value::Null));
     }
 }
+
+// Internal U02.2 presentation projection, not a registered command.
+pub mod model_transfer_presentation;
