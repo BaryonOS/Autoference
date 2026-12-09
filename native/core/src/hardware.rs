@@ -25,6 +25,7 @@ pub struct GpuHint {
 
 pub mod qwen4exp_geometry;
 pub mod accelerator;
+pub mod allocation_evidence;
 pub mod component_io;
 pub mod resources;
 pub mod allocation;
