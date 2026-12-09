@@ -361,20 +361,19 @@ mod linux {
     }
 
     pub(super) fn block_topology() -> Option<BlockTopology> {
-        let rows = consistent(block_members, |entry, path| {
+        let membership = block_members()?;
+        let mut rows = Vec::with_capacity(membership.len());
+        for (entry, path) in &membership {
             let before = backing_members(path);
             let observation = read_block(entry, path)?;
             if backing_members(path) != before { return None; }
-            Some((path.to_owned(), observation, before))
-        })?;
-        // A relation may change while a different block row is being read.
-        // Recheck all relation membership and top-level associations before
-        // projection. Missing both times stays unavailable, not empty.
-        let membership = block_members()?;
-        if membership.len() != rows.len() ||
-            membership.iter().zip(&rows).any(|((_, target), (path, _, _))| target != path) {
-            return None;
+            rows.push((path.clone(), observation, before));
         }
+        // A relation may change while a different block row is being read.
+        // Retain the original entry/target associations, then recheck them
+        // and all backing memberships before projection. Missing both
+        // times stays unavailable, not empty.
+        if block_members()? != membership { return None; }
         for (path, _, backing) in &rows {
             if backing_members(path).as_ref() != backing.as_ref() { return None; }
         }
