@@ -27,3 +27,50 @@ fn recommendation() -> Value {
         "requires_local_authorization": true
     })
 }
+
+#[test]
+fn closed_fixture_and_empirical_preview_remain_separate_under_relabeling() {
+    let fixture = recommendation();
+    let wire = canonical_json(&fixture).unwrap();
+    assert!(FixtureRecommendation::parse(wire.as_bytes()).is_some());
+    assert!(UnverifiedPreview::parse(wire.as_bytes()).is_none());
+
+    let mut relabeled = fixture;
+    relabeled["source"] = json!("autoference");
+    relabeled["production_eligible"] = json!(true);
+    let wire = canonical_json(&relabeled).unwrap();
+    assert!(FixtureRecommendation::parse(wire.as_bytes()).is_none());
+    assert!(UnverifiedPreview::parse(wire.as_bytes()).is_none());
+
+    let vectors: Value = serde_json::from_str(include_str!(
+        "../../../collective/cloudflare/empirical/vectors.json"
+    )).unwrap();
+    assert_eq!(vectors["synthetic_contract_vectors_only"], true);
+    let wire = canonical_json(&vectors["vectors"][0]["record"]).unwrap();
+    assert!(UnverifiedPreview::parse(wire.as_bytes()).is_some());
+    assert!(FixtureRecommendation::parse(wire.as_bytes()).is_none());
+}
+
+#[test]
+fn historical_fixture_signature_does_not_establish_freshness_or_absent_pin_trust() {
+    let bundle = UnverifiedFixtureBundle::parse(BUNDLE.as_bytes()).unwrap();
+    let wire = canonical_json(&recommendation()).unwrap();
+    let request = [4.0, 30.0, 15.0, 2.0, 0.0, 1.0];
+    #[cfg(target_os = "linux")]
+    {
+        assert_eq!(check_manifest_signature(&bundle, PIN),
+            ManifestSignatureCheck::Authenticated);
+        assert_eq!(check_fixture_wire(wire.as_bytes(), BUNDLE.as_bytes(), PIN, &request, Some(1)),
+            FixtureFreshnessCheck::MissingSignedValidity);
+        assert_eq!(check_manifest_signature(&bundle, ""), ManifestSignatureCheck::Refused);
+        assert_eq!(check_fixture_wire(wire.as_bytes(), BUNDLE.as_bytes(), "", &request, Some(1)),
+            FixtureFreshnessCheck::Untrusted);
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        assert_eq!(check_manifest_signature(&bundle, PIN),
+            ManifestSignatureCheck::Unsupported);
+        assert_eq!(check_fixture_wire(wire.as_bytes(), BUNDLE.as_bytes(), PIN, &request, Some(1)),
+            FixtureFreshnessCheck::Unsupported);
+    }
+}
