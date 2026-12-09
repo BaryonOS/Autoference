@@ -90,6 +90,8 @@ pub fn inspect() -> HardwareInventory {
     }
 }
 
+pub mod qwen4exp_workspace;
+
 #[cfg(test)]
 mod tests {
     use super::*;
