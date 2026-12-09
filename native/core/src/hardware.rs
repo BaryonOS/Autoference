@@ -29,6 +29,8 @@ pub mod component_io;
 pub mod resources;
 pub mod allocation;
 
+pub mod weight_workspace;
+
 #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
 fn label(text: &str) -> Option<String> {
     let value: String = text.trim().chars().filter(|c| !c.is_control()).take(160).collect();
