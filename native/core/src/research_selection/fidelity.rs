@@ -1,0 +1,400 @@
+//! Prospective v6 fidelity planning and conservative time reservations.
+//! No executor, independent deadline enforcement, quality qualification,
+//! durable experiment record, profile activation or OS control.
+use super::{Budget, Cost, SelectionKind, MAX_CANDIDATES};
+use autoference_contracts::{
+    historical_learning::compatible::{verify_current_cpu, CpuArtifacts},
+    local_exploration_key, project_configuration,
+    qualification::{valid_screen_observation, v6_workload::{required_requests, Phase, Request}},
+};
+use serde_json::Value;
+use std::{collections::{BTreeMap, BTreeSet}, sync::Arc};
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Refusal {
+    Scope,
+    Budget,
+    Duplicate,
+    ScreenRequired,
+    Busy,
+    StaleReservation,
+    Clock,
+    Halted,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Outcome {
+    StructurallyEligibleScreen,
+    FinalUnqualified,
+    Negative,
+    Aborted,
+    Invalid,
+    DeadlineExceeded,
+    CleanupUnconfirmed,
+}
+
+/// In-process planning correlation only. No constructor, serialization,
+/// process ownership or safety admission capability.
+#[derive(Clone, Debug)]
+pub struct Reservation {
+    marker: Arc<()>,
+    phase: Phase,
+    key: String,
+    upper_ms: u64,
+    not_after_ms: u64,
+    requests: Vec<Request>,
+}
+
+impl Reservation {
+    pub fn phase(&self) -> Phase { self.phase }
+    pub fn local_key(&self) -> &str { &self.key }
+    pub fn not_after_ms(&self) -> u64 { self.not_after_ms }
+    pub fn requests(&self) -> &[Request] { &self.requests }
+}
+
+/// Trusted local adapter observations; a structurally valid row is NOT
+/// independently established source qualification or activation authority.
+/// FinalFinished is deliberately never a qualified outcome.
+pub enum Observation<'a> {
+    ScreenRow(&'a Value),
+    FinalFinished,
+    Negative,
+    Aborted,
+    Invalid,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Attempt {
+    pub key: String,
+    pub phase: Phase,
+    pub estimated_upper_ms: u64,
+    pub finished_elapsed_ms: u64,
+    pub outcome: Outcome,
+}
+
+/// A single fixed elapsed-time planning ledger. All elapsed values refer
+/// to the same trusted monotonic session origin. Consume full conservative
+/// cost estimates on reservation; no refunds or protected-to-guided transfer.
+/// The actual executor/supervisor must enforce independent deadlines, cleanup,
+/// resource admission and current-source revalidation.
+pub struct FidelityBudget {
+    meta: Value,
+    objective: String,
+    deadline_ms: u64,
+    cleanup_ms: u64,
+    protected_left: u64,
+    ordinary_left: u64,
+    max_screens: usize,
+    elapsed_ms: u64,
+    screens: BTreeMap<String, Option<Outcome>>,
+    finals: BTreeSet<String>,
+    active: Option<Reservation>,
+    attempts: Vec<Attempt>,
+    halted: bool,
+}
+
+impl FidelityBudget {
+    pub fn new(
+        metadata: &str,
+        observed: &CpuArtifacts<'_>,
+        objective: &str,
+        budget: &Budget,
+        deadline_ms: u64,
+        cleanup_ms: u64,
+    ) -> Result<Self, Refusal> {
+        verify_current_cpu(metadata, observed).map_err(|_| Refusal::Scope)?;
+        let meta: Value = serde_json::from_str(metadata).map_err(|_| Refusal::Scope)?;
+        if !matches!(objective, "gen" | "prefill" | "combined")
+            || !meta["session_id"].as_str().is_some_and(|s| !s.is_empty()
+                && s.len() <= 128 && s.bytes().all(|b| b.is_ascii_alphanumeric() || b"-_".contains(&b)))
+            || !meta["signature"].as_str().is_some_and(|s| s.len() == 64
+                && s.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)))
+        { return Err(Refusal::Scope); }
+        if budget.unit != "ms" || cleanup_ms == 0 || budget.total == 0
+            || budget.protected > budget.total || budget.max_choices == 0
+            || budget.max_choices > MAX_CANDIDATES
+            || budget.total.checked_add(cleanup_ms).is_none_or(|n| n > deadline_ms)
+        { return Err(Refusal::Budget); }
+        Ok(Self {
+            meta, objective: objective.into(), deadline_ms, cleanup_ms,
+            protected_left: budget.protected, ordinary_left: budget.total - budget.protected,
+            max_screens: budget.max_choices, elapsed_ms: 0, screens: BTreeMap::new(),
+            finals: BTreeSet::new(), active: None, attempts: Vec::new(), halted: false,
+        })
+    }
+
+    pub fn attempts(&self) -> &[Attempt] { &self.attempts }
+    pub fn halted(&self) -> bool { self.halted }
+
+    fn key(&self, config: &Value) -> Result<String, Refusal> {
+        let c = project_configuration(config, &self.meta["search_space"],
+            &self.meta["numeric_bounds"], &self.meta["hardware"]).ok_or(Refusal::Scope)?;
+        if c["gpu_layers"].as_i64() != Some(0) || c["kv_offload"].as_bool() != Some(false) {
+            return Err(Refusal::Scope);
+        }
+        local_exploration_key(&self.meta, &c, &self.meta["search_space"],
+            &self.meta["numeric_bounds"], &self.meta["hardware"], &self.objective)
+            .ok_or(Refusal::Scope)
+    }
+
+    fn tick(&mut self, elapsed_ms: u64) -> Result<(), Refusal> {
+        if self.halted { return Err(Refusal::Halted); }
+        if elapsed_ms < self.elapsed_ms {
+            self.halted = true;
+            return Err(Refusal::Clock);
+        }
+        self.elapsed_ms = elapsed_ms;
+        Ok(())
+    }
+
+    fn reserve(&mut self, phase: Phase, key: String, protected: bool, cost: &Cost)
+        -> Result<Reservation, Refusal>
+    {
+        if self.active.is_some() { return Err(Refusal::Busy); }
+        if cost.unit != "ms" || cost.upper == 0 { return Err(Refusal::Budget); }
+        let partition = if protected { self.protected_left } else { self.ordinary_left };
+        let protected_after = if protected {
+            self.protected_left.checked_sub(cost.upper).ok_or(Refusal::Budget)?
+        } else { self.protected_left };
+        if cost.upper > partition { return Err(Refusal::Budget); }
+        let not_after_ms = self.elapsed_ms.checked_add(cost.upper).ok_or(Refusal::Budget)?;
+        // Preserve the still-unused protected reservation even if wall time
+        // was consumed by idle/other work. Cleanup is never spent on trials.
+        if not_after_ms.checked_add(self.cleanup_ms)
+            .and_then(|n| n.checked_add(protected_after))
+            .is_none_or(|n| n > self.deadline_ms)
+        { return Err(Refusal::Budget); }
+        if protected { self.protected_left -= cost.upper; }
+        else { self.ordinary_left -= cost.upper; }
+        let reservation = Reservation { marker: Arc::new(()), phase, key,
+            upper_ms: cost.upper, not_after_ms, requests: required_requests(phase) };
+        self.active = Some(reservation.clone());
+        Ok(reservation)
+    }
+
+    pub fn reserve_screen(&mut self, config: &Value, kind: SelectionKind,
+        cost: &Cost, elapsed_ms: u64) -> Result<Reservation, Refusal>
+    {
+        self.tick(elapsed_ms)?;
+        let key = self.key(config)?;
+        if self.screens.contains_key(&key) { return Err(Refusal::Duplicate); }
+        if self.screens.len() >= self.max_screens { return Err(Refusal::Budget); }
+        // A caller cannot consume the final available candidate slot with
+        // guided work while a protected reservation remains unspent.
+        // The shared selector still supplies protected choices first.
+        if kind == SelectionKind::Guided && self.protected_left > 0
+            && self.screens.len().saturating_add(1) >= self.max_screens
+        { return Err(Refusal::Budget); }
+        let r = self.reserve(Phase::Screen, key.clone(),
+            kind == SelectionKind::ProtectedExploration, cost)?;
+        self.screens.insert(key, None);
+        Ok(r)
+    }
+
+    /// Plan a NEW full v6 validation for a structurally eligible screen in
+    /// this same ledger and exact current scope. This is not qualification;
+    /// the actual session must independently revalidate the reference and
+    /// candidate, run all final work and commit original evidence.
+    pub fn reserve_final(&mut self, config: &Value, cost: &Cost, elapsed_ms: u64)
+        -> Result<Reservation, Refusal>
+    {
+        self.tick(elapsed_ms)?;
+        let key = self.key(config)?;
+        if self.finals.contains(&key) { return Err(Refusal::Duplicate); }
+        if self.screens.get(&key) != Some(&Some(Outcome::StructurallyEligibleScreen)) {
+            return Err(Refusal::ScreenRequired);
+        }
+        let r = self.reserve(Phase::Final, key.clone(), false, cost)?;
+        self.finals.insert(key);
+        Ok(r)
+    }
+
+    fn eligible_screen(&self, key: &str, row: &Value) -> bool {
+        let data = &row["data"];
+        let origin = |v: &Value| v.is_object()
+            && (matches!(v.get("source"), None | Some(Value::Null))
+                || v["source"].as_str() == Some("autoference"));
+        row["phase"].as_str() == Some("screen")
+            && row["run_id"] == self.meta["session_id"]
+            && row["signature"] == self.meta["signature"]
+            && row["id"].as_u64().is_some_and(|id| id > 0 && id <= i64::MAX as u64)
+            && matches!(row["category"].as_str(), Some("exploit" | "interaction" | "novelty" | "random"))
+            && origin(row) && origin(data)
+            && [row, data].iter().all(|v| matches!(v.get("synthetic"), None | Some(Value::Null) | Some(Value::Bool(false))))
+            && data["physical_execution_started"] == Value::Bool(true)
+            && data["screen"].as_array().is_some_and(|s| s.len() == 1)
+            && self.key(&row["config"]).is_ok_and(|k| k == key)
+            && valid_screen_observation(row)
+    }
+
+    /// Accept only the exact current reservation's trusted observation. An
+    /// overrun or unconfirmed cleanup halts further planning. This does not
+    /// itself terminate a process or guarantee the actual runtime deadline.
+    pub fn finish(&mut self, reservation: &Reservation, elapsed_ms: u64,
+        observation: Observation<'_>, cleanup_confirmed: bool) -> Result<Outcome, Refusal>
+    {
+        if !self.active.as_ref().is_some_and(|a| Arc::ptr_eq(&a.marker, &reservation.marker)) {
+            return Err(Refusal::StaleReservation);
+        }
+        self.tick(elapsed_ms)?;
+        let active = self.active.take().ok_or(Refusal::StaleReservation)?;
+        let outcome = if !cleanup_confirmed {
+            self.halted = true;
+            Outcome::CleanupUnconfirmed
+        } else if elapsed_ms > active.not_after_ms {
+            self.halted = true;
+            Outcome::DeadlineExceeded
+        } else {
+            match observation {
+                Observation::ScreenRow(row) if active.phase == Phase::Screen
+                    && self.eligible_screen(&active.key, row) => Outcome::StructurallyEligibleScreen,
+                Observation::FinalFinished if active.phase == Phase::Final => Outcome::FinalUnqualified,
+                Observation::Negative => Outcome::Negative,
+                Observation::Aborted => Outcome::Aborted,
+                _ => Outcome::Invalid,
+            }
+        };
+        if active.phase == Phase::Screen {
+            self.screens.insert(active.key.clone(), Some(outcome));
+        }
+        self.attempts.push(Attempt { key: active.key, phase: active.phase,
+            estimated_upper_ms: active.upper_ms, finished_elapsed_ms: elapsed_ms, outcome });
+        Ok(outcome)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use autoference_contracts::{canonical_json, measurement_identity};
+    use serde_json::json;
+
+    fn config(batch: i64) -> Value {
+        json!({"affinity":"all","threads":2,"threads_batch":2,
+            "batch":batch,"ubatch":32,"gpu_layers":0,"kv_offload":false})
+    }
+
+    fn ledger() -> FidelityBudget {
+        let mut meta = json!({
+            "version":"0.1.9","signature":"d".repeat(64),"session_id":"local-run",
+            "mode":"adaptive","protocol":"native-sse-cold512-gen64-v6-evidence-log4-q8_0",
+            "kv_cache":"q8_0","context":524288,"server_sha256":"a".repeat(64),
+            "server_version":"fixture-engine","model":{"sha256":"b".repeat(64)},
+            "hardware":{"cpuinfo":"model name : Synthetic CPU\nflags : a b",
+                "affinity":{"all":[0,1,2]},"cores":[[0],[1],[2]],"l3":[]},
+            "platform_inventory":{"kernel":"fixture","os_release":"fixture","cmake_options":{}},
+            "initial_telemetry":{"mem_total":68719476736u64,"gpus":[]},
+            "safe_gpu":null,"runtime_evidence_logging":{"level":4},
+            "search_space":{"affinity":["all"],"threads":[2],"threads_batch":[2],
+                "batch":[64,128,256],"ubatch":[32],"gpu_layers":[0],"kv_offload":[false]},
+            "numeric_bounds":{}
+        });
+        meta["measurement_identity"] = measurement_identity(&meta, false).unwrap();
+        FidelityBudget::new(&meta.to_string(), &CpuArtifacts {
+            model_sha256: &"b".repeat(64), binary_sha256: &"a".repeat(64),
+            context_capacity: 524288, kv_precision: "q8_0",
+        }, "combined", &Budget { unit: "ms".into(), total: 100, protected: 30,
+            max_choices: 3 }, 110, 10).unwrap()
+    }
+
+    fn cost(upper: u64) -> Cost { Cost { unit: "ms".into(), upper } }
+
+    fn row(config: &Value) -> Value {
+        json!({"id":1,"run_id":"local-run","signature":"d".repeat(64),"phase":"screen",
+            "category":"random","status":"ok","config":config,"key":canonical_json(config).unwrap(),
+            "data":{"config":config,"physical_execution_started":true,
+                "metrics":{"gen":25,"prefill":100,"ttft":5,"wall":8},
+                "screen":[{"gen":25,"prefill":100,"ttft":5,"wall":8,
+                    "prompt_tokens":512,"total_prompt_tokens":512,"cached_tokens":0,
+                    "generated_tokens":64,"stream_token_count":64,"token_ids_sha256":"c".repeat(64)}],
+                "evidence":{"context_verified":true,"gpu_placement_verified":true,
+                    "kv_precision_log_evidence":true,"kv_placement_verified":true},
+                "guard":{"state":"stopped","supervisor_valid":true,"cleanup_confirmed":true,
+                    "watchdog_returncode":0}}})
+    }
+
+    #[test]
+    fn protected_and_cleanup_reserves_survive_elapsed_time_and_guided_costs() {
+        let mut l = ledger();
+        assert!(matches!(l.reserve_screen(&config(64), SelectionKind::Guided, &cost(60), 20),
+            Err(Refusal::Budget)));
+        let r = l.reserve_screen(&config(64), SelectionKind::ProtectedExploration, &cost(30), 20).unwrap();
+        assert_eq!(r.not_after_ms(), 50);
+        assert_eq!(l.finish(&r, 50, Observation::Negative, true).unwrap(), Outcome::Negative);
+        assert!(matches!(l.reserve_final(&config(64), &cost(1), 50), Err(Refusal::ScreenRequired)));
+        assert!(matches!(l.reserve_screen(&config(64), SelectionKind::Guided, &cost(1), 50),
+            Err(Refusal::Duplicate)));
+        let r = l.reserve_screen(&config(128), SelectionKind::Guided, &cost(50), 50).unwrap();
+        assert_eq!(r.not_after_ms(), 100);
+        assert_eq!(l.finish(&r, 100, Observation::Aborted, true).unwrap(), Outcome::Aborted);
+        assert!(matches!(l.reserve_screen(&config(256), SelectionKind::Guided, &cost(1), 100),
+            Err(Refusal::Budget)));
+        assert_eq!(l.attempts().len(), 2);
+    }
+
+    #[test]
+    fn guided_work_cannot_exhaust_the_last_protected_candidate_slot() {
+        let mut l = ledger();
+        for (i,batch) in [64,128].into_iter().enumerate() {
+            let r = l.reserve_screen(&config(batch), SelectionKind::Guided, &cost(1), i as u64).unwrap();
+            assert_eq!(l.finish(&r, i as u64+1, Observation::Negative, true).unwrap(), Outcome::Negative);
+        }
+        assert!(matches!(l.reserve_screen(&config(256), SelectionKind::Guided, &cost(1), 2),
+            Err(Refusal::Budget)));
+        let r = l.reserve_screen(&config(256), SelectionKind::ProtectedExploration, &cost(1), 2).unwrap();
+        assert_eq!(l.finish(&r, 3, Observation::Aborted, true).unwrap(), Outcome::Aborted);
+    }
+
+    #[test]
+    fn full_validation_requires_exact_current_screen_and_keeps_mandatory_work() {
+        let mut l = ledger();
+        assert!(matches!(l.reserve_final(&config(64), &cost(20), 0), Err(Refusal::ScreenRequired)));
+        let r = l.reserve_screen(&config(64), SelectionKind::ProtectedExploration, &cost(30), 0).unwrap();
+        assert_eq!(r.requests(), required_requests(Phase::Screen).as_slice());
+        assert_eq!(l.finish(&r, 10, Observation::ScreenRow(&row(&config(64))), true).unwrap(),
+            Outcome::StructurallyEligibleScreen);
+        assert!(matches!(l.reserve_final(&config(128), &cost(50), 10), Err(Refusal::ScreenRequired)));
+        let r = l.reserve_final(&config(64), &cost(50), 10).unwrap();
+        assert_eq!(r.requests(), required_requests(Phase::Final).as_slice());
+        assert_eq!(r.requests().iter().map(|r| r.prompt_tokens()).collect::<Vec<_>>(),
+            vec![64,512,512,2048,8192]);
+        assert_eq!(l.finish(&r, 60, Observation::FinalFinished, true).unwrap(), Outcome::FinalUnqualified);
+        assert!(matches!(l.reserve_final(&config(64), &cost(1), 60), Err(Refusal::Duplicate)));
+    }
+
+    #[test]
+    fn invalid_or_foreign_screen_cannot_trigger_long_validation() {
+        for marker in ["synthetic", "foreign", "negative", "wrong-cell"] {
+            let mut l = ledger();
+            let r = l.reserve_screen(&config(64), SelectionKind::ProtectedExploration, &cost(20), 0).unwrap();
+            let mut observed = row(&config(if marker == "wrong-cell" {128} else {64}));
+            match marker {
+                "synthetic" => observed["data"]["synthetic"] = json!(true),
+                "foreign" => observed["run_id"] = json!("foreign"),
+                "negative" => observed["status"] = json!("unsafe"),
+                _ => (),
+            }
+            assert_eq!(l.finish(&r, 10, Observation::ScreenRow(&observed), true).unwrap(), Outcome::Invalid);
+            assert!(matches!(l.reserve_final(&config(64), &cost(1), 10), Err(Refusal::ScreenRequired)));
+        }
+    }
+
+    #[test]
+    fn stale_correlations_overrun_and_unconfirmed_cleanup_fail_closed() {
+        let mut l = ledger();
+        let mut foreign = ledger();
+        let r = l.reserve_screen(&config(64), SelectionKind::Guided, &cost(10), 0).unwrap();
+        let wrong = foreign.reserve_screen(&config(64), SelectionKind::Guided, &cost(10), 0).unwrap();
+        assert_eq!(l.finish(&wrong, 1, Observation::Negative, true), Err(Refusal::StaleReservation));
+        assert_eq!(l.finish(&r, 11, Observation::Negative, true).unwrap(), Outcome::DeadlineExceeded);
+        assert!(l.halted());
+        assert!(matches!(l.reserve_screen(&config(128), SelectionKind::Guided, &cost(1), 11),
+            Err(Refusal::Halted)));
+        assert_eq!(foreign.finish(&wrong, 5, Observation::Aborted, false).unwrap(), Outcome::CleanupUnconfirmed);
+        assert!(foreign.halted());
+        let mut backward = ledger();
+        let r = backward.reserve_screen(&config(64), SelectionKind::Guided, &cost(10), 5).unwrap();
+        assert_eq!(backward.finish(&r, 4, Observation::Negative, true), Err(Refusal::Clock));
+        assert!(backward.halted());
+    }
+}
