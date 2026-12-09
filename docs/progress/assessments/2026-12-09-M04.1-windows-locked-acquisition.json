@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-09",
+  "task": "M04.1",
+  "source_commit": "f34bef36e475bf0782bcef8f6878adf283885aeb",
+  "status": "in_progress",
+  "summary": "Integrate merged private root and literal chain with exact digest-named stage child and independent metadata-only no-follow entry identity; consume authorized ticket and acquire sealed exclusive existing read/write handle without mutation. Two native Windows regression tests. No creation, truncation, writer/journal authority, full acceptance or score. Exact-head remote CI pending.",
+  "evidence": [
+    "native/models/src/model_staging/windows_probe.rs",
+    "native/windows-fs/src/native.rs",
+    "https://github.com/BaryonOS/Autoference/pull/160",
+    "https://github.com/BaryonOS/Autoference/pull/180",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48194382407",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48194373957"
+  ]
+}
