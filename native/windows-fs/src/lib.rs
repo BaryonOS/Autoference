@@ -8,3 +8,6 @@ mod policy;
 mod native;
 #[cfg(windows)]
 pub use native::{inspect_directory_chain,inspect_private,DirectoryChainEvidence,InspectError,ObjectKind,PrivateIdentity};
+
+#[cfg(windows)]
+pub use native::{private_volume_capacity,PrivateVolumeCapacity};
