@@ -82,4 +82,5 @@ label { display: flex; flex-wrap: wrap; align-items: center; justify-content: sp
 .model-entry p { margin: .25rem 0; }
 #model-service-list h3 { margin-block-start: 0; }
 
-.chat-response { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 24rem; overflow: auto; color: var(--text); }
+#chat-presentation > h3 { margin-block-start: 0; }
+#chat-presentation .chat-response { margin-block: .75rem; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 24rem; overflow: auto; color: var(--text); }

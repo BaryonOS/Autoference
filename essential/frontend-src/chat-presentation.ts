@@ -5,6 +5,7 @@ type Language = "en" | "nl";
 const labels = {
   en: {
     unavailable: "Local chat is not available in this build.",
+    status_unknown: "Native task status is unknown. A fresh observation is required.",
     awaiting_admission: "Waiting for native admission.",
     starting: "Starting — not yet running.",
     running: "Local task running.",
@@ -24,6 +25,7 @@ const labels = {
   },
   nl: {
     unavailable: "Lokale chat is nog niet beschikbaar in deze versie.",
+    status_unknown: "Native taakstatus onbekend. Nieuwe statusinformatie is nodig.",
     awaiting_admission: "Wacht op native toelating.",
     starting: "Bezig met starten — nog niet actief.",
     running: "Lokale taak actief.",
@@ -193,7 +195,7 @@ export class LocalChatPresentation {
     const copy = labels[this.language];
     const observation = this.observation;
     const phase = observation?.phase;
-    const status = copy[phase ?? "unavailable"];
+    const status = copy[phase ?? (observation?.sealed ? "status_unknown" : "unavailable")];
     if (this.status.textContent !== status) this.status.textContent = status;
     const details: string[] = [];
     if (phase && stoppable.has(phase) && observation?.cancelPending) details.push(copy.cancel_pending);

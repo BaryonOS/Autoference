@@ -82,6 +82,20 @@ mod tests {
     }
 
     #[test]
+    fn fault_cleanup_and_unknown_ownership_are_distinct() {
+        let controller = TaskController::default();
+        let ticket = controller.reserve(JobKind::LocalInference, 1).unwrap();
+        controller.report(&ticket, BackendEvent::Admission(ResourceAdmission::Admitted)).unwrap();
+        controller.report(&ticket, BackendEvent::Fault).unwrap();
+        assert_eq!(phase_key(&controller.snapshot().unwrap().active.unwrap()), Some("draining_fault"));
+        controller.report(&ticket, BackendEvent::CleanupObserved { confirmed: true }).unwrap();
+        assert_eq!(phase_key(&controller.snapshot().unwrap().last_terminal.unwrap()), Some("failed"));
+        let ticket = controller.reserve(JobKind::LocalInference, 1).unwrap();
+        controller.report(&ticket, BackendEvent::OwnershipLost).unwrap();
+        assert_eq!(phase_key(&controller.snapshot().unwrap().active.unwrap()), Some("recovery_required"));
+    }
+
+    #[test]
     fn stream_projection_keeps_text_separate_from_raw_tokens_and_terminal_state() {
         let text = "<img src=x onerror=alert(1)> 🌱";
         assert_eq!(stream_event(StreamEvent::Chunk { content: text.into(), token_ids: vec![42] }),

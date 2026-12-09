@@ -78,6 +78,15 @@ def capture(page, output, label):
           });
         }""")
         assert not clipped, (label, width, "option text exceeds width budget", clipped)
+        if label == "chat-stream-fixture-en":
+            gap = page.evaluate("""() => {
+              const response = document.querySelector("[data-chat-response]");
+              const stop = document.querySelector("[data-chat-stop]");
+              const style = getComputedStyle(response);
+              const outline = parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
+              return stop.getBoundingClientRect().top - response.getBoundingClientRect().bottom - outline;
+            }""")
+            assert gap >= 3, (label, width, "response focus outline overlaps stop control", gap)
         page.screenshot(path=str(output / f"{label}-{width}.png"), full_page=True)
 
 
@@ -401,6 +410,19 @@ def probe_chat(page, url, output):
     }""")
     expect(status).to_have_text("Taak mislukt.")
     expect(response).to_have_text("partial")
+    page.evaluate("""() => {
+      const f = window.__chatTest;
+      f.view.setLanguage("en");
+      f.current = f.view.observe(f.cancel);
+      f.current.phase("running");
+      f.current.event({kind:"chunk",content:"partial"});
+      f.current.phase("<img src=x>");
+      f.current.event({kind:"chunk",content:"late"});
+    }""")
+    expect(status).to_have_text("Native task status is unknown. A fresh observation is required.")
+    expect(response).to_have_text("partial")
+    expect(detail).to_have_text("The displayed response may be incomplete.")
+    expect(stop).to_be_disabled()
     page.evaluate("window.__chatTest.view.clear()")
     expect(response).to_be_hidden()
     assert page.evaluate("window.__fixture.calls") == initial_calls
