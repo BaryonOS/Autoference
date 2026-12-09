@@ -344,3 +344,4 @@ mod local_shortlist_tests {
 
 // Internal U02.2 presentation projection, not a registered command.
 pub mod model_transfer_presentation;
+pub mod transfer_failure_presentation;
