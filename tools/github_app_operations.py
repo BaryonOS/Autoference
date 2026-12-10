@@ -67,6 +67,7 @@ class Installation:
                 raise ApiError("oversized API response")
             return json.loads(body)
         except urllib.error.HTTPError as error:
+            error.close()
             raise ApiError(f"GitHub operation refused (HTTP {error.code})") from None
         except (OSError, ValueError):
             raise ApiError("API unavailable or malformed response") from None
