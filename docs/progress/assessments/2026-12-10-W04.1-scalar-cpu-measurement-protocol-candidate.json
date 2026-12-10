@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-10",
+  "task": "W04.1",
+  "source_commit": "92d4c7b13d72c4df2d8e950faf4ca74ced1fa492",
+  "status": "in_progress",
+  "summary": "The separate W/F review candidate pins O's proposed timing, complete-work qualification and checked floor conversion to the immutable W plan and exact exploration member. Python and Node independently reproduced the canonical digests. Node verified the two synthetic rate examples and refused zero duration, either exact deadline, partial work and duplicate ordinals (exit 0). The progress checker, repository verification and whitespace checks exited 0. No timed run, compatibility decision, offline approval, C wire or resolver change, or formal acceptance.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/92d4c7b13d72c4df2d8e950faf4ca74ced1fa492/research/protocols/scalar-cpu-measurement-protocol-candidate-v1.json",
+    "https://github.com/BaryonOS/Autoference/pull/283",
+    "https://github.com/BaryonOS/Autoference/pull/144",
+    "https://github.com/BaryonOS/Autoference/blob/72a4711e6794ef6912cac046792635b1eab179ff/docs/development/track-o-handover.md"
+  ]
+}
