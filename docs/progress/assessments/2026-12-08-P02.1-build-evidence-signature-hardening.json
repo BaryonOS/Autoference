@@ -1,0 +1,17 @@
+{
+  "date": "2026-12-08",
+  "task": "P02.1",
+  "source_commit": "86c2e98d9abe150c8f49360a75f2b245c62c02bc",
+  "status": "in_progress",
+  "summary": "Confirmed #159 integration and all five source blobs and three group workflows; earlier exact head had no observed package workflow, queue lock refused a write even after conversion to draft. Preserve this discrepancy. Harden offline signature fixture against leaked temporary paths, abnormal verifier exits and loss of positive control; three tests authored. Fresh remote exact-head package/software/native/CodeQL CI pending. Actual package signature exercise still awaits scoped workflow integration; no production trust or acceptance.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/159",
+    "https://github.com/BaryonOS/Autoference/commit/86c2e98d9abe150c8f49360a75f2b245c62c02bc",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48189876634",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48189876521",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48189876544",
+    "tools/essential_release_evidence_fixture.py",
+    "tests/test_essential_release_evidence_fixture.py",
+    "docs/development/platform-build-evidence-signature-handover.md"
+  ]
+}

@@ -152,15 +152,45 @@ def compare(first, second, epoch):
             "candidate_package_byte_equal": a["candidate"]["package"] == b["candidate"]["package"]}
 
 
+
+def bind_rebuild_report(report, rebuild):
+    """Refuse inconsistent evidence from the original independent rebuild."""
+    if rebuild.get("scope") != "same-runner-clean-directory-development-rebuild":
+        raise ValueError("Unexpected original rebuild report scope")
+    source = rebuild.get("source_commit")
+    if (not isinstance(source, str) or len(source) != 40
+            or any(char not in "0123456789abcdef" for char in source)):
+        raise ValueError("Invalid original rebuild source")
+    for original_name, rebuild_name in (("package", "package"),
+                                         ("control", "control_tar"),
+                                         ("data", "data_tar")):
+        pair = rebuild["components"][rebuild_name]
+        a, b = (report[side]["original"][original_name] for side in ("first", "second"))
+        if (pair["first_sha256"] != a or pair["second_sha256"] != b
+                or pair["equal"] is not (a == b)):
+            raise ValueError("Reassembly originals do not bind to raw rebuild digests")
+    if rebuild["package_byte_equal"] is not report["original_package_byte_equal"]:
+        raise ValueError("Original package equality disagrees")
+    return {**report, "source_commit": source}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("first", type=Path)
     parser.add_argument("second", type=Path)
     parser.add_argument("--epoch", type=int, required=True)
+    parser.add_argument("--rebuild-report", type=Path)
     args = parser.parse_args()
     try:
-        print(json.dumps(compare(args.first, args.second, args.epoch), indent=2, sort_keys=True))
-    except (OSError, ValueError, subprocess.SubprocessError, tarfile.TarError):
+        report = compare(args.first, args.second, args.epoch)
+        if args.rebuild_report is not None:
+            with args.rebuild_report.open("rb") as stream:
+                raw = stream.read(65537)
+            if len(raw) > 65536:
+                raise ValueError("Original rebuild report exceeds fixture limit")
+            report = bind_rebuild_report(report, json.loads(raw))
+        print(json.dumps(report, indent=2, sort_keys=True))
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, subprocess.SubprocessError, tarfile.TarError):
         parser.exit(1, "Isolated package reassembly failed or refused its inputs\n")
 
 

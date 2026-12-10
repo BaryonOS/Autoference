@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-09",
+  "task": "H05.1",
+  "source_commit": "b4804afde29207bd76a3428e55108cf4d4ddea8f",
+  "status": "in_progress",
+  "summary": "Endpoint refresh #161 integrated with exact-head and protected group success. Continuation shares private refresh state for nested tree observations with typed tickets, preserves acquisition time and rejects stale or foreign completions. Three tests authored; hosted verification pending. Native picker and UI integration remain open; no acceptance or score change.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/commit/b4804afde29207bd76a3428e55108cf4d4ddea8f",
+    "https://github.com/BaryonOS/Autoference/pull/161",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48189723464",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48191145943",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48191146169",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48191145862"
+  ]
+}

@@ -6,7 +6,7 @@ use sha2::{Digest, Sha256};
 use std::fmt::Write;
 
 const ARTIFACT_BYTES: usize = 262_144;
-const WIRE_BYTES: usize = 4 * ARTIFACT_BYTES + 1024;
+pub(super) const WIRE_BYTES: usize = 4 * ARTIFACT_BYTES + 1024;
 const MAX_ROWS: usize = 1024;
 // C/L-agreed fixture-only manifest revision; the existing outer wire and
 // model spec are unchanged. Publisher issuance remains a separate slice.

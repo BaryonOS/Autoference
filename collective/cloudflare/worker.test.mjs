@@ -50,3 +50,4 @@ test("deployment contract has no public ingress or scheduled execution", async (
 
 // Exercise the separate offline preview without importing it into the live Worker.
 import "./empirical/contract.test.mjs";
+import "./empirical/request-preview.test.mjs";

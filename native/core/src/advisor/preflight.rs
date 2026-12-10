@@ -1,0 +1,197 @@
+//! M06.2 independent candidate observation boundary. Reuses the R-owned
+//! reviewed CPU plan and H-owned capacity arithmetic. Until H03.2 allocation
+//! geometry and independently observed runtime compatibility are available,
+//! even a fit remains an unqualified hypothesis, never CandidateEvidence.
+use crate::hardware::resources::{CapacityComparison,MemoryPath,ResourceReserves,ResourceSnapshot};
+use crate::runtime::{CpuReferenceConfig,CpuReferencePlan,RuntimeError,RuntimeObservation};
+use std::sync::atomic::{AtomicBool,Ordering};
+use std::time::{Duration,Instant};
+
+/// Provisional allocation estimate, NOT a verified bound. Bind to the exact
+/// ordered model digest, runtime binary digest and effective planning config.
+/// H03.2 will supply the separately reviewed geometry/calibration producer.
+#[derive(Clone,Debug,Eq,PartialEq)]
+pub struct CpuAllocationEstimate {
+    pub model_sha256:String,
+    pub runtime_sha256:String,
+    pub config:CpuReferenceConfig,
+    pub required_host_bytes:u64,
+}
+
+#[derive(Clone,Copy,Debug,Eq,PartialEq)]
+pub enum PreflightCapacity {
+    MissingAllocation,
+    MismatchedAllocation,
+    InvalidAllocation,
+    UnknownCapacity,
+    InsufficientCapacity,
+    WithinReportedCapacity,
+}
+
+/// Exact actual file observation plus non-authoritative capacity result.
+/// No constructor accepting renderer JSON, no runtime, memory or quality
+/// verification flag and no conversion to qualified advisor evidence.
+pub struct CpuCandidatePreflight {
+    observation:RuntimeObservation,
+    capacity:PreflightCapacity,
+}
+impl CpuCandidatePreflight {
+    pub fn observation(&self)->&RuntimeObservation {&self.observation}
+    pub fn capacity(&self)->PreflightCapacity {self.capacity}
+}
+
+/// Consume the actual retained model/runtime handles through R01.1, then
+/// evaluate freshness AFTER the potentially lengthy hashing operation.
+/// CPU only; no implicit fallback from GPU, no pooling memory, no inferred
+/// geometry from GGUF size or model name, no runtime launch. Resources and
+/// estimates are still native caller observations/fixtures, not authenticated
+/// admission or qualified performance evidence.
+pub fn observe_cpu_candidate(
+    plan:CpuReferencePlan,estimate:Option<&CpuAllocationEstimate>,
+    resources:&ResourceSnapshot,reserves:ResourceReserves,max_age:Duration,
+    deadline:Instant,cancel:&AtomicBool,
+)->Result<CpuCandidatePreflight,RuntimeError> {
+    let observation=plan.observe(deadline,cancel)?;
+    if cancel.load(Ordering::Acquire) {
+        return Err(RuntimeError::Identity(autoference_contracts::file_identity::IdentityError::Cancelled));
+    }
+    let now=Instant::now();
+    if now>=deadline {
+        return Err(RuntimeError::Identity(autoference_contracts::file_identity::IdentityError::Deadline));
+    }
+    let capacity=compare(&observation,estimate,resources,reserves,max_age,now);
+    Ok(CpuCandidatePreflight{observation,capacity})
+}
+
+fn compare(observed:&RuntimeObservation,estimate:Option<&CpuAllocationEstimate>,
+    resources:&ResourceSnapshot,reserves:ResourceReserves,max_age:Duration,now:Instant)->PreflightCapacity {
+    use PreflightCapacity::*;
+    let Some(estimate)=estimate else {return MissingAllocation;};
+    if estimate.model_sha256!=observed.model.identity.model_sha256
+        || estimate.runtime_sha256!=observed.binary_sha256||estimate.config!=observed.config {
+        return MismatchedAllocation;
+    }
+    if estimate.required_host_bytes==0 {return InvalidAllocation;}
+    let capacity=resources.project_capacity(now,max_age,reserves,MemoryPath::CpuOnly);
+    let memory=capacity.compare_memory(estimate.required_host_bytes,0);
+    let threads=capacity.logical_threads.compare(u64::from(observed.config.threads.max(observed.config.threads_batch)));
+    match (memory,threads) {
+        (CapacityComparison::Insufficient,_)|(_,CapacityComparison::Insufficient)=>InsufficientCapacity,
+        (CapacityComparison::WithinReportedCapacity,CapacityComparison::WithinReportedCapacity)=>WithinReportedCapacity,
+        _=>UnknownCapacity,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::hardware::resources::{ByteCapacity,Timed,AcceleratorMemory};
+    use crate::local_model::AuthorizedLocalSelection;
+    use crate::runtime::{DeclaredCpuValues,KvPrecision,ObservedRuntime,RuntimePin,REFERENCE_CONTEXT,REVIEWED_REVISION};
+    use std::{fs,fs::File,path::PathBuf,sync::atomic::AtomicU64,time::{SystemTime,UNIX_EPOCH}};
+    static SEQ:AtomicU64=AtomicU64::new(0);
+    // Existing R01.1 fixture hash; synthetic bytes, not a real executable.
+    const RUNTIME:&str="15fbedeb749da8b039f86a189f488ed3ae8a404afcba54870d51aa7ef3e7f7bf";
+    struct Fixture(PathBuf);
+    impl Fixture {
+        fn new()->Self {
+            let path=std::env::temp_dir().join(format!("autoference-candidate-preflight-{}-{}-{}",
+                std::process::id(),SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos(),
+                SEQ.fetch_add(1,Ordering::Relaxed)));
+            fs::create_dir(&path).unwrap();Self(path)
+        }
+        fn file(&self,name:&str,bytes:&[u8])->File {
+            let path=self.0.join(name);fs::write(&path,bytes).unwrap();File::open(path).unwrap()
+        }
+        fn plan(&self,context:u32)->(CpuReferencePlan,CpuAllocationEstimate) {
+            let config=CpuReferenceConfig{threads:2,threads_batch:4,batch:256,ubatch:128,precision:KvPrecision::Q8_0};
+            let flags=["--model","--host","--port","--api-key","--no-webui","--ctx-size",
+                "--parallel","--threads","--threads-batch","--batch-size","--ubatch-size",
+                "--device","--no-kv-offload","--cache-type-k","--cache-type-v",
+                "--no-context-shift","--no-repack","--flash-attn","--cache-ram","--fit","--spec-type","--no-op-offload",
+                "--gpu-layers","--swa-checkpoints","-lv","--mmap"];
+            let pin=RuntimePin::from_reviewed_manifest(REVIEWED_REVISION,RUNTIME,&flags,DeclaredCpuValues {
+                q8_0_k_and_v:true,f16_k_and_v:false,device_none:true,flash_off:true,fit_off:true,
+                speculative_none:true,mmap:true,evidence_log4:true,
+            }).unwrap();
+            let cancel=AtomicBool::new(false);
+            let runtime=ObservedRuntime::inspect(self.file("runtime",b"fixture-runtime-alpha"),pin,1024,deadline(),&cancel).unwrap();
+            let file=self.file("model",&model(context));
+            let identity=AuthorizedLocalSelection::from_open_files(true,vec![file],1024).unwrap()
+                .observe(deadline(),&cancel).unwrap().identity.model_sha256;
+            let model=AuthorizedLocalSelection::from_open_files(true,vec![File::open(self.0.join("model")).unwrap()],1024).unwrap();
+            (runtime.plan_cpu(model,config,8).unwrap(),CpuAllocationEstimate {
+                model_sha256:identity,runtime_sha256:RUNTIME.into(),config,required_host_bytes:50,
+            })
+        }
+    }
+    impl Drop for Fixture {fn drop(&mut self){let _=fs::remove_dir_all(&self.0);}}
+    fn u32b(v:&mut Vec<u8>,n:u32){v.extend(n.to_le_bytes());}
+    fn u64b(v:&mut Vec<u8>,n:u64){v.extend(n.to_le_bytes());}
+    fn string(v:&mut Vec<u8>,s:&str){u64b(v,s.len() as u64);v.extend(s.as_bytes());}
+    fn model(context:u32)->Vec<u8> {
+        let mut v=b"GGUF".to_vec();u32b(&mut v,3);u64b(&mut v,1);u64b(&mut v,3);
+        string(&mut v,"general.architecture");u32b(&mut v,8);string(&mut v,"llama");
+        string(&mut v,"llama.context_length");u32b(&mut v,4);u32b(&mut v,context);
+        string(&mut v,"llama.block_count");u32b(&mut v,4);u32b(&mut v,1);
+        string(&mut v,"a");u32b(&mut v,1);u64b(&mut v,32);u32b(&mut v,2);u64b(&mut v,0);
+        v.resize((v.len()+31)&!31,0);v.resize(v.len()+18,0);v
+    }
+    fn deadline()->Instant {Instant::now()+Duration::from_secs(5)}
+    fn reserves()->ResourceReserves {ResourceReserves{host_bytes:10,dedicated_accelerator_bytes:0,disk_bytes:0,logical_threads:1}}
+    fn snapshot()->ResourceSnapshot {
+        let now=Instant::now();
+        ResourceSnapshot {
+            host_memory:Some(Timed{observed_at:now,value:ByteCapacity{total_bytes:100,available_bytes:60}}),
+            eligible_logical_threads:Some(Timed{observed_at:now,value:5}),
+            // This CPU path must never borrow a separate accelerator pool.
+            selected_accelerator_memory:Some(Timed{observed_at:now,value:AcceleratorMemory::Dedicated(ByteCapacity{total_bytes:1000,available_bytes:1000})}),
+            ..Default::default()
+        }
+    }
+    fn observe(plan:CpuReferencePlan,estimate:Option<&CpuAllocationEstimate>,resources:&ResourceSnapshot)
+        ->Result<CpuCandidatePreflight,RuntimeError> {
+        observe_cpu_candidate(plan,estimate,resources,reserves(),Duration::from_secs(10),deadline(),&AtomicBool::new(false))
+    }
+    #[test]
+    fn exact_open_observation_and_capacity_stay_unqualified() {
+        let f=Fixture::new();let (plan,estimate)=f.plan(REFERENCE_CONTEXT);
+        let preflight=observe(plan,Some(&estimate),&snapshot()).unwrap();
+        assert_eq!(preflight.observation().model.identity.model_sha256,estimate.model_sha256);
+        assert_eq!(preflight.observation().binary_sha256,RUNTIME);
+        assert_eq!(preflight.capacity(),PreflightCapacity::WithinReportedCapacity);
+    }
+    #[test]
+    fn absent_or_mismatched_geometry_never_becomes_capacity_evidence() {
+        let f=Fixture::new();
+        let (plan,_)=f.plan(REFERENCE_CONTEXT);
+        assert_eq!(observe(plan,None,&snapshot()).unwrap().capacity(),PreflightCapacity::MissingAllocation);
+        let (plan,mut e)=f.plan(REFERENCE_CONTEXT);e.model_sha256="b".repeat(64);
+        assert_eq!(observe(plan,Some(&e),&snapshot()).unwrap().capacity(),PreflightCapacity::MismatchedAllocation);
+        let (plan,mut e)=f.plan(REFERENCE_CONTEXT);e.runtime_sha256="c".repeat(64);
+        assert_eq!(observe(plan,Some(&e),&snapshot()).unwrap().capacity(),PreflightCapacity::MismatchedAllocation);
+        let (plan,mut e)=f.plan(REFERENCE_CONTEXT);e.config.threads=8;
+        assert_eq!(observe(plan,Some(&e),&snapshot()).unwrap().capacity(),PreflightCapacity::MismatchedAllocation);
+        let (plan,mut e)=f.plan(REFERENCE_CONTEXT);e.required_host_bytes=0;
+        assert_eq!(observe(plan,Some(&e),&snapshot()).unwrap().capacity(),PreflightCapacity::InvalidAllocation);
+    }
+    #[test]
+    fn stale_unknown_and_insufficient_resources_fail_closed_without_gpu_pooling() {
+        let f=Fixture::new();let (plan,mut e)=f.plan(REFERENCE_CONTEXT);e.required_host_bytes=51;
+        assert_eq!(observe(plan,Some(&e),&snapshot()).unwrap().capacity(),PreflightCapacity::InsufficientCapacity);
+        let (plan,e)=f.plan(REFERENCE_CONTEXT);let mut s=snapshot();
+        s.eligible_logical_threads.as_mut().unwrap().value=4;
+        assert_eq!(observe(plan,Some(&e),&s).unwrap().capacity(),PreflightCapacity::InsufficientCapacity);
+        let (plan,e)=f.plan(REFERENCE_CONTEXT);let mut s=snapshot();
+        s.host_memory.as_mut().unwrap().observed_at=Instant::now()+Duration::from_secs(60);
+        assert_eq!(observe(plan,Some(&e),&s).unwrap().capacity(),PreflightCapacity::UnknownCapacity);
+        let (plan,e)=f.plan(REFERENCE_CONTEXT);
+        assert_eq!(observe_cpu_candidate(plan,Some(&e),&snapshot(),reserves(),Duration::ZERO,deadline(),&AtomicBool::new(false))
+            .unwrap().capacity(),PreflightCapacity::UnknownCapacity);
+    }
+    #[test]
+    fn insufficient_reported_context_is_rejected_by_existing_runtime_contract() {
+        let f=Fixture::new();let (plan,e)=f.plan(4096);
+        assert!(matches!(observe(plan,Some(&e),&snapshot()),Err(RuntimeError::ModelContextUnestablished)));
+    }
+}

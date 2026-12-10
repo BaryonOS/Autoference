@@ -118,3 +118,48 @@ fn native_preview_rejects_noncanonical_bytes() {
     assert!(UnverifiedPreview::parse(&[b' '; 4097]).is_none());
     assert!(UnverifiedPreview::parse(b"").is_none());
 }
+
+#[test]
+fn w04_declared_scenario_fixture_reference_is_record_only() {
+    let vector: Value = serde_json::from_str(include_str!(
+        "../../core/tests/fixtures/w04_1_validated_scenario_content.json"
+    )).unwrap();
+    let data: Value = serde_json::from_str(include_str!(
+        "../../../collective/cloudflare/empirical/vectors.json"
+    )).unwrap();
+    assert_eq!(vector["kind"], "software-fixture");
+    assert_eq!(vector["content"]["seed"], "18446744073709551615");
+    assert_eq!(digest(&vector["content"]).as_deref(), vector["sha256"].as_str());
+    let mut first = data["vectors"][0]["record"].clone();
+    let ids = |row: &Value| {
+        let bytes = canonical_json(row).unwrap();
+        UnverifiedPreview::parse(bytes.as_bytes()).unwrap().identities().unwrap()
+    };
+    let initial = ids(&first);
+    first["attempt"]["public_scenario_content"] = json!({
+        "schema": &vector["content"]["schema"], "sha256": &vector["sha256"]
+    });
+    let first_ids = ids(&first);
+    let mut content = vector["content"].clone();
+    content["replicate"] = json!(1);
+    let reference = digest(&content).unwrap();
+    assert_ne!(reference, vector["sha256"].as_str().unwrap());
+    let mut repeat = first.clone();
+    repeat["attempt"]["public_scenario_content"]["sha256"] = json!(reference);
+    // Isolate the declaration itself before changing purpose or ordinal.
+    let reference_only_ids = ids(&repeat);
+    assert_eq!(reference_only_ids.context, first_ids.context);
+    assert_eq!(reference_only_ids.cell, first_ids.cell);
+    assert_ne!(reference_only_ids.record, first_ids.record);
+    repeat["attempt"]["purpose"] = json!("confirmatory");
+    repeat["attempt"]["ordinal"] = json!(1);
+    let repeat_ids = ids(&repeat);
+    assert_eq!(first_ids.context, initial.context);
+    assert_eq!(first_ids.cell, initial.cell);
+    assert_eq!(repeat_ids.context, first_ids.context);
+    assert_eq!(repeat_ids.cell, first_ids.cell);
+    assert_ne!(first_ids.record, initial.record);
+    assert_ne!(repeat_ids.record, first_ids.record);
+    repeat["context"]["workload"]["scenario_sha256"] = json!(reference);
+    assert_ne!(ids(&repeat).cell, repeat_ids.cell);
+}

@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-09",
+  "task": "W04.1",
+  "source_commit": "c41937b857676c02b5f4011a74ac2aabd1123d61",
+  "status": "in_progress",
+  "summary": "Follow-up to protected #168; frozen exact ordered variable-input schedules across model-less software fixture graphs and phase-specific objective/qualification declaration/active parameters/policy/cell/attempt references. Four Rust regression tests supplied, exact-head remote CI pending. Separate F/C/O shared definition resolution, actual qualification and inference-specific context remain open. No empirical compatibility, physical tests or score.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/c41937b857676c02b5f4011a74ac2aabd1123d61/native/core/src/workload/experiment_fixture/scheduled.rs",
+    "https://github.com/BaryonOS/Autoference/blob/c41937b857676c02b5f4011a74ac2aabd1123d61/docs/architecture/local-model-less-experiment-schedule-fixture-v1.md",
+    "https://github.com/BaryonOS/Autoference/pull/168"
+  ]
+}

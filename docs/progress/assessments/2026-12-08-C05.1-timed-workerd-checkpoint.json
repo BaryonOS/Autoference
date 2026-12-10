@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-08",
+  "task": "C05.1",
+  "source_commit": "eb29ee31c0c65c69f68460855478fff576eb4d19",
+  "status": "in_progress",
+  "summary": "Actual closed local timed and legacy Workerd fixtures passed; software and native matrix passed, CodeQL pending at observation. Ready for review and auto-merge enabled, not yet admitted. Native timed consumption and full production signing requirements remain separate; no acceptance.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/143",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48182954901",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48182954915",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48182954914",
+    "https://github.com/BaryonOS/Autoference/pull/126"
+  ]
+}

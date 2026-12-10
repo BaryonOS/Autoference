@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-09",
+  "task": "M06.3",
+  "source_commit": "dc6e7b5f4dc92bc81a4575f1b5b99188c73d4c9d",
+  "status": "in_progress",
+  "summary": "Independent conservative advice projection with eligible alternatives, exact validated uncertainty intervals and resource costs; excludes unqualified numbers. Three source tests; fresh remote verification pending. M06.2/O03.2/R05.1 actual qualified workload evidence remains required; no acceptance or point change.",
+  "evidence": [
+    "native/core/src/advisor/explanation.rs",
+    "https://github.com/BaryonOS/Autoference/commit/dc6e7b5f4dc92bc81a4575f1b5b99188c73d4c9d"
+  ]
+}

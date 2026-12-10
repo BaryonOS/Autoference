@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-09",
+  "task": "H02.2",
+  "source_commit": "4baaa025c661a1cf177be294be5a98df29e2e44e",
+  "status": "in_progress",
+  "summary": "Bounded storage and sensor class association readback rejects observed retargets, membership drift, unavailable observations and duplicate or escaping targets. Three regression fixtures authored. Existing local projections and bounds unchanged. No atomic snapshot, backend or physical memory-class verification, physical evidence, admission or acceptance claim. Remote verification pending.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/commit/4baaa025c661a1cf177be294be5a98df29e2e44e",
+    "https://github.com/BaryonOS/Autoference/pull/149",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48187662415",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48187662237",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48187662485"
+  ]
+}

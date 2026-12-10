@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-09",
+  "task": "W01.1",
+  "source_commit": "a81ac3cad9e1da813e31a56bc9c143164c4c1d67",
+  "status": "done",
+  "summary": "Done proposal for software registry/grammar acceptance, not formal reconciliation. F02.1 and H01.1 recorded done in live register. Source inspection confirms versioned registry, model-less generated work and existing inference reference, deterministic seed/replicate, phase/dependency graph, locality, finite intensity and aggregate concurrency, arrival patterns and output checks/applicable metric declarations; separate explicit environment intent is not execution evidence. All nine workload::tests registry tests observed passing in each Linux, Windows and macOS #131 merge-group native job. No user activity or physical/empirical result. Preserve #65 original merge-group Rust CodeQL upload failure (48168201133); later integrated #131 source passed all four CodeQL jobs, not a retroactive rewrite of #65. Review proposal separately; no register or score change.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/65",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48168201133",
+    "https://github.com/BaryonOS/Autoference/blob/a81ac3cad9e1da813e31a56bc9c143164c4c1d67/native/core/src/workload.rs",
+    "https://github.com/BaryonOS/Autoference/blob/e1b38e4a9b244b4fb05b1cc1e4dc9e1f6386051e/docs/progress.json",
+    "https://github.com/BaryonOS/Autoference/pull/131",
+    "https://github.com/BaryonOS/Autoference/commit/a81ac3cad9e1da813e31a56bc9c143164c4c1d67",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48184824821",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48184824661",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48184824804"
+  ]
+}

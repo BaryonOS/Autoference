@@ -114,10 +114,83 @@ pub fn qualified_pair(candidate:&Value,reference:&Value)->bool {
     final_validation_pass(reference,reference)&&final_validation_pass(candidate,reference)
 }
 
+/// Descriptive observed rate range, not a confidence interval or a qualified
+/// profile. The reported point must agree with the fixed v6 final aggregate.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ObservedRateRange {
+    pub score: f64,
+    pub lower: f64,
+    pub upper: f64,
+}
+
+/// Arithmetic parity with local_knowledge._bounds, after the existing
+/// structural final gate. No identity, source digest, database, incumbent or
+/// activation authority. In particular this is not general quality proof.
+pub fn observed_rate_range(candidate: &Value, reference: &Value, objective: &str)
+    -> Option<ObservedRateRange>
+{
+    if !matches!(objective, "gen" | "prefill" | "combined")
+        || !qualified_pair(candidate, reference) { return None; }
+    let data = &candidate["data"];
+    let samples: Vec<_> = data["screen"].as_array()?.iter()
+        .chain(data["long"].as_array()?.iter()).collect();
+    let mut lower = [0.0; 2];
+    let mut upper = [0.0; 2];
+    for (n, weight) in WORKLOADS {
+        for (i, key) in METRICS[..2].iter().enumerate() {
+            let group: Vec<_> = samples.iter().filter(|s| valid_cold_request(s, n))
+                .map(|s| positive(&s[*key])).collect::<Option<_>>()?;
+            if group.is_empty() { return None; }
+            let lo = group.iter().copied().fold(f64::INFINITY, f64::min);
+            let hi = group.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+            lower[i] += weight * lo.ln();
+            upper[i] += weight * hi.ln();
+        }
+    }
+    let objective_value = |rates: [f64; 2]| -> Option<f64> {
+        let v = match objective {
+            "gen" => rates[0],
+            "prefill" => rates[1],
+            "combined" => (rates[0] * rates[1]).sqrt(),
+            _ => return None,
+        };
+        (v.is_finite() && v > 0.0).then_some(v)
+    };
+    let score = objective_value([positive(&data["final_metrics"]["gen"])?,
+        positive(&data["final_metrics"]["prefill"])?])?;
+    // Refuse overflow or underflow rather than hiding it with min/max.
+    let low = objective_value(lower.map(f64::exp))?;
+    let high = objective_value(upper.map(f64::exp))?;
+    Some(ObservedRateRange { score, lower: score.min(low), upper: score.max(high) })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use serde_json::json;
+    #[test]
+    fn observed_range_matches_shared_python_vector() {
+        let v: Value = serde_json::from_str(include_str!("../tests/fixtures/o05_1_observed_ranges.json")).unwrap();
+        let row = &v["row"];
+        for objective in ["gen", "prefill", "combined"] {
+            let r = observed_rate_range(row, row, objective).unwrap();
+            let expected = v["expected"][objective].as_array().unwrap();
+            for (actual, want) in [r.score, r.lower, r.upper].into_iter().zip(expected) {
+                assert!(close(actual, want.as_f64().unwrap()));
+            }
+            assert!(r.lower < r.score && r.score < r.upper);
+        }
+        assert!(observed_rate_range(row, row, "ttft").is_none());
+        let mut bad = row.clone();
+        bad["data"]["long"].as_array_mut().unwrap().truncate(2);
+        assert!(observed_rate_range(&bad, row, "gen").is_none());
+        let mut bad = row.clone();
+        bad["data"]["final_metrics"]["gen"] = json!(999.0);
+        assert!(observed_rate_range(&bad, row, "gen").is_none());
+        let mut bad = row.clone();
+        bad["data"]["quality"][0]["status"] = json!("fail");
+        assert!(observed_rate_range(row, &bad, "gen").is_none());
+    }
     #[test]
     fn refuses_empty_or_malformed_records() {
         for v in [Value::Null,json!({}),json!({"data":{"quality":[null]}}),json!({"data":{"guard":{"state":"stopped"}}})] {

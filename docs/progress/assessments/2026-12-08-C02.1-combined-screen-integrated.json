@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-08",
+  "task": "C02.1",
+  "source_commit": "be924e5689140db950b8c6a07e3b76aa161d6086",
+  "status": "in_progress",
+  "summary": "Verified #123 actual protected merge, exact-head and merge-group workflows, current main. Reconciled prepared W04.1 scenario-content reference follow-up against identical scoped parent blobs, retaining history. New follow-up tests pending; no full-task or production acceptance.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/123",
+    "https://github.com/BaryonOS/Autoference/commit/be924e5689140db950b8c6a07e3b76aa161d6086",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48181526691",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48181526638",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48181526811",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48180277375"
+  ]
+}

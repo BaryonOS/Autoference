@@ -104,3 +104,18 @@ class LocalProfileTests(unittest.TestCase):
             with self.store.transaction():
                 with self.store.transaction():
                     pass
+
+
+class ObservedRangeParityTests(unittest.TestCase):
+    def test_shared_native_observed_range_vector(self):
+        import json
+        import math
+        from local_knowledge import _bounds
+        path = Path(__file__).resolve().parents[1] / "native/contracts/tests/fixtures/o05_1_observed_ranges.json"
+        fixture = json.loads(path.read_text(encoding="utf-8"))
+        data = fixture["row"]["data"]
+        self.assertTrue(all(math.isclose(v, data["final_metrics"][k], rel_tol=1e-9)
+                            for k, v in autotune.final_metrics(data).items()))
+        for objective, expected in fixture["expected"].items():
+            actual = _bounds(data, objective)
+            self.assertTrue(all(math.isclose(a, b, rel_tol=1e-9) for a, b in zip(actual, expected)))

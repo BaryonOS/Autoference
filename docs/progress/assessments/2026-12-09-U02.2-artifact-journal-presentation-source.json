@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-09",
+  "task": "U02.2",
+  "source_commit": "1f3ae25cf34d09724671c451cde6c860005ed282",
+  "status": "in_progress",
+  "summary": "Independent read-only presentation/fixture slice using the merged native model journal Entry/State/JournalError. Exact decimal durable/expected artifact bytes, unknown and changed/refused states, verified bytes distinguished from installed, discarded distinguished from deleted. No live transfer, user action, storage admission, installed model, new IPC or authority. Renderer remains unmounted before verified lifecycle integration. Tests authored, exact-head verification required. #139 protected integration evidence recorded separately in the U02.2 transfer handover.",
+  "evidence": [
+    "docs/architecture/essential-model-transfer-presentation.md",
+    "docs/development/track-u-u02-2-transfer-handover.md",
+    "essential/src-tauri/src/model_transfer_presentation.rs",
+    "essential/frontend-src/model-transfer-presentation.ts",
+    "tools/essential_transfer_presentation_probe.py",
+    "https://github.com/BaryonOS/Autoference/pull/139",
+    "https://github.com/BaryonOS/Autoference/pull/151"
+  ]
+}
