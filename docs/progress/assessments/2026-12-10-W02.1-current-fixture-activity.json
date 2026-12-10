@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-10",
+  "task": "W02.1",
+  "source_commit": "6363923e1e215f9234425c4eb6b083b88e9a04d9",
+  "status": "in_progress",
+  "summary": "The validated software-fixture plan can project current aggregate declared workers and working-set bytes with the same checked half-open intervals used for resource-envelope validation. Regressions cover overlap, warmup, cooldown, gaps, exact expiry, withheld future phase resources and refusal of non-fixture environments. Local Linux targeted Rust: 68 passed, exit 0. Locked native workspace: 520 passed and 8 ignored, exit 0. Clippy: exit 0 with warnings. Python: 294 reported and 5 skipped with process umask 022, exit 0. Progress and repository checks: exit 0. The independent W02.1 slice describes a fixture projection. Executable mixed workloads and policy validation still depend on W04.2 and shared qualification and supervision.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/6363923e1e215f9234425c4eb6b083b88e9a04d9/native/core/src/workload.rs",
+    "https://github.com/BaryonOS/Autoference/pull/181",
+    "https://github.com/BaryonOS/Autoference/pull/229",
+    "https://github.com/BaryonOS/Autoference/pull/243",
+    "docs/architecture/generated-workload-registry-v1.md"
+  ]
+}

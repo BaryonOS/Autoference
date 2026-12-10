@@ -360,6 +360,24 @@ pub mod study;
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ValidatedScenario(Scenario);
 
+/// Aggregate declared activity at one instant of a software fixture.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct FixtureActivity {
+    pub workers: u16,
+    pub working_set_bytes: u64,
+}
+
+fn active_resources(phases: &[Phase], phase_time_ms: u64) -> Option<FixtureActivity> {
+    let mut activity = FixtureActivity::default();
+    for phase in phases {
+        if phase_time_ms.checked_sub(phase.start_ms).is_some_and(|offset| offset < phase.duration_ms) {
+            activity.workers = activity.workers.checked_add(phase.workers)?;
+            activity.working_set_bytes = activity.working_set_bytes.checked_add(phase.working_set_bytes)?;
+        }
+    }
+    Some(activity)
+}
+
 /// Deterministically generated input and expected output, not performance.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct GeneratedItem {
@@ -494,16 +512,9 @@ impl Scenario {
         // Every increase in simultaneous declared use occurs at a phase start.
         // Half-open intervals permit reuse at an exact phase boundary.
         for phase in &self.phases {
-            let mut workers = 0_u64;
-            let mut bytes = 0_u64;
-            for (other, &end) in self.phases.iter().zip(&ends) {
-                if other.start_ms <= phase.start_ms && phase.start_ms < end {
-                    workers += u64::from(other.workers);
-                    bytes = bytes.checked_add(other.working_set_bytes).ok_or(PlanError::Budget)?;
-                }
-            }
-            if workers > u64::from(self.envelope.max_workers)
-                || bytes > self.envelope.max_working_set_bytes
+            let activity = active_resources(&self.phases, phase.start_ms).ok_or(PlanError::Budget)?;
+            if activity.workers > self.envelope.max_workers
+                || activity.working_set_bytes > self.envelope.max_working_set_bytes
             {
                 return Err(PlanError::Budget);
             }
@@ -515,6 +526,24 @@ impl Scenario {
 impl ValidatedScenario {
     pub fn manifest(&self) -> &Scenario {
         &self.0
+    }
+
+    /// Fixture runner projection for elapsed time since scenario start.
+    /// Pass only this value to the fixture policy, keeping the plan private.
+    pub fn fixture_activity_at(&self, elapsed_ms: u64) -> Option<FixtureActivity> {
+        let scenario = &self.0;
+        if scenario.environment != DeclaredEnvironment::SoftwareFixture {
+            return None;
+        }
+        // Validation bounds the complete interval, including warmup and cooldown.
+        let last_phase_end = scenario.phases.iter().map(|p| p.start_ms + p.duration_ms).max()?;
+        if elapsed_ms >= scenario.warmup_ms + last_phase_end + scenario.cooldown_ms {
+            return None;
+        }
+        match elapsed_ms.checked_sub(scenario.warmup_ms) {
+            Some(phase_time) => active_resources(&scenario.phases, phase_time),
+            None => Some(FixtureActivity::default()),
+        }
     }
 
     /// Check reported capabilities separately from structural resource planning.
@@ -738,6 +767,61 @@ mod tests {
         let s = scenario(vec![cpu; MAX_PHASES + 1]);
         assert_eq!(s.validate(), Err(PlanError::PhaseCount));
         assert_eq!(scenario(vec![]).validate(), Err(PlanError::PhaseCount));
+    }
+
+    fn overlapping_fixture() -> Scenario {
+        let mut cpu = phase(Workload::CpuInteger);
+        cpu.working_set_bytes = 8;
+        let mut memory = phase(Workload::MemoryAccess);
+        memory.start_ms = 5;
+        memory.working_set_bytes = 32;
+        memory.locality = Locality::Sequential;
+        let mut s = scenario(vec![cpu, memory]);
+        s.family = ScenarioFamily::Mixed;
+        s
+    }
+
+    #[test]
+    fn fixture_activity_tracks_half_open_overlap_and_idle_windows() {
+        let plan = overlapping_fixture().validate().unwrap();
+        for (elapsed, workers, working_set_bytes) in [
+            (0, 0, 0), (1, 0, 0), (2, 1, 8), (6, 1, 8), (7, 2, 40),
+            (21, 2, 40), (22, 1, 32), (26, 1, 32), (27, 0, 0), (29, 0, 0),
+        ] {
+            assert_eq!(
+                plan.fixture_activity_at(elapsed),
+                Some(FixtureActivity { workers, working_set_bytes }),
+            );
+        }
+        assert_eq!(plan.fixture_activity_at(30), None);
+        assert_eq!(plan.fixture_activity_at(u64::MAX), None);
+
+        let mut with_gap = overlapping_fixture();
+        with_gap.phases[1].start_ms = 25;
+        let plan = with_gap.validate().unwrap();
+        assert_eq!(plan.fixture_activity_at(22), Some(FixtureActivity::default()));
+        assert_eq!(plan.fixture_activity_at(26), Some(FixtureActivity::default()));
+        assert_eq!(plan.fixture_activity_at(27), Some(FixtureActivity { workers: 1, working_set_bytes: 32 }));
+    }
+
+    #[test]
+    fn fixture_activity_hides_future_resources_and_refuses_other_environments() {
+        let base = overlapping_fixture();
+        let plan = base.clone().validate().unwrap();
+        let mut changed = base.clone();
+        changed.phases[1].working_set_bytes = 48;
+        changed.phases[1].duration_ms += 1;
+        let changed = changed.validate().unwrap();
+        for elapsed in 0..7 {
+            assert_eq!(plan.fixture_activity_at(elapsed), changed.fixture_activity_at(elapsed));
+        }
+        assert_ne!(plan.fixture_activity_at(7), changed.fixture_activity_at(7));
+
+        for environment in [DeclaredEnvironment::BareMetal, DeclaredEnvironment::VirtualMachine] {
+            let mut other = base.clone();
+            other.environment = environment;
+            assert_eq!(other.validate().unwrap().fixture_activity_at(7), None);
+        }
     }
 
     #[test]
