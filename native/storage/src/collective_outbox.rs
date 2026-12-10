@@ -66,6 +66,7 @@ pub struct FixtureOutbox {
     expected: String,
     participation: FixtureParticipation,
     active: Option<(i64, FixtureRequest)>,
+    withdrawal_requested: bool,
 }
 
 impl FixtureOutbox {
@@ -87,13 +88,14 @@ impl FixtureOutbox {
             expected,
             participation: FixtureParticipation::new(disclosure),
             active: None,
+            withdrawal_requested: false,
         }
     }
 
     /// The caller explicitly selects the closed software fixture. Every process
     /// starts with a fresh in-memory lifecycle and no claim ownership.
     pub fn acknowledge_fixture(&mut self, now: u64) -> Result<(), OutboxError> {
-        if self.state()? == OutboxState::Withdrawn {
+        if self.withdrawal_requested || self.state()? == OutboxState::Withdrawn {
             return Err(OutboxError::Refused);
         }
         self.active = None;
@@ -109,7 +111,9 @@ impl FixtureOutbox {
     }
 
     fn require_grant(&mut self, now: u64) -> Result<(), OutboxError> {
-        if self.participation.view(now).phase == Phase::FixtureAccepted {
+        if !self.withdrawal_requested
+            && self.participation.view(now).phase == Phase::FixtureAccepted
+        {
             Ok(())
         } else {
             Err(OutboxError::Refused)
@@ -315,7 +319,10 @@ impl FixtureOutbox {
         Ok(effect)
     }
 
+    /// Cancel this session immediately. Report success only when the
+    /// tombstone commits. On failure this session remains closed for retry.
     pub fn withdraw(&mut self) -> Result<(), OutboxError> {
+        self.withdrawal_requested = true;
         self.participation.withdraw();
         self.active = None;
         self.transaction(true, |tx| {

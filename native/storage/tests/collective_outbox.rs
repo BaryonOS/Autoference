@@ -252,3 +252,25 @@ fn resolves_app_directory_alias_but_refuses_a_database_symlink() {
     assert_eq!(alternate.withdraw(), Err(OutboxError::Unavailable));
     assert_eq!(std::fs::read(unrelated).unwrap(), b"preserve");
 }
+
+#[test]
+fn failed_durable_withdrawal_keeps_session_closed_and_can_be_retried() {
+    let fixture = Fixture::new("withdrawal-retry");
+    let mut session = fixture.session();
+    session.acknowledge_fixture(1).unwrap();
+    session.enqueue(1).unwrap();
+    session.claim(1).unwrap();
+
+    let lock = rusqlite::Connection::open(&fixture.path).unwrap();
+    lock.execute_batch("BEGIN IMMEDIATE").unwrap();
+    assert_eq!(session.withdraw(), Err(OutboxError::Unavailable));
+    lock.execute_batch("ROLLBACK").unwrap();
+    assert_eq!(session.state(), Ok(OutboxState::Claimed));
+    assert_eq!(session.acknowledge_fixture(2), Err(OutboxError::Refused));
+    assert_eq!(
+        session.reconcile_submit(2, &fixture.response),
+        Err(OutboxError::Refused)
+    );
+    session.withdraw().unwrap();
+    assert_eq!(fixture.session().state(), Ok(OutboxState::Withdrawn));
+}
