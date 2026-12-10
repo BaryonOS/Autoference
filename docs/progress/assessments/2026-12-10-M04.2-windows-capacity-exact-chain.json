@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-10",
+  "task": "M04.2",
+  "source_commit": "ab5bbefbba2b7cae71c93be3cd370a6d16ccf36f",
+  "status": "in_progress",
+  "summary": "Reconcile the Windows capacity observation with the protected main branch after queue removal for a conflict. Preserve exact stage-child inspection and refuse a stale normalized directory path even when the object identity still matches. Linux locked workspace, Python software and register checks succeeded. Windows fixture execution and fresh protected integration evidence are pending.",
+  "evidence": [
+    "native/windows-fs/src/native.rs",
+    "docs/development/track-m-windows-volume-capacity-handover.md",
+    "https://github.com/BaryonOS/Autoference/pull/224",
+    "https://github.com/BaryonOS/Autoference/pull/222"
+  ]
+}
