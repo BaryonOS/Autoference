@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-10",
+  "task": "M04.1",
+  "source_commit": "888d24aff34d7655c769f118efa3bc342cad5079",
+  "status": "in_progress",
+  "summary": "Verified protected integration of fixed private Windows quarantine directory provisioning. Exact-head and merge-group Windows fixtures covered concurrent creation and reopening, retained ownership, unsafe directory ACLs, existing files and dangling links, and temporary sharing refusal at parent and child. Native, software and CodeQL group workflows passed. Stage and journal ownership binding and physical recovery evidence remain open.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/272",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48564310680",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48564310677",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48564310651"
+  ]
+}
