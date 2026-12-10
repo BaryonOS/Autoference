@@ -317,6 +317,22 @@ class DependencyTests(unittest.TestCase):
 
 
 class QuotaTests(unittest.TestCase):
+    def test_confirmed_installation_denial_allows_later_reads(self):
+        gh = q.GitHub("fixture")
+        headers = Message()
+        headers["X-RateLimit-Remaining"] = "4999"
+        failure = urllib.error.HTTPError(
+            "https://api.github.com/", 403, "denied", headers,
+            io.BytesIO(b'{"message":"Resource not accessible by integration"}'))
+        response = io.BytesIO(b'{"success": true}')
+        response.headers = Message()
+        with unittest.mock.patch.object(gh.opener, "open", side_effect=[failure, response]):
+            with self.assertRaisesRegex(q.ApiError, "^HTTP 403: installation access denied$"):
+                gh.request("/first")
+            self.assertEqual(gh.request("/second"), {"success": True})
+        self.assertTrue(failure.closed)
+        self.assertEqual(gh.api_attempts, {"REST": 2, "GraphQL": 0})
+
     def test_access_denials_stop_the_pass_and_sanitize_headers(self):
         for status in (403, 429):
             with self.subTest(status=status):

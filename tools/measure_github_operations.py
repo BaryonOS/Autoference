@@ -47,7 +47,7 @@ def utc_timestamp(value):
     if not isinstance(value, str) or not UTC_TIMESTAMP.fullmatch(value):
         raise ValueError("use UTC start and end timestamps with a Z suffix")
     try:
-        return datetime.datetime.fromisoformat(value)
+        return datetime.datetime.fromisoformat(value[:-1] + "+00:00")
     except ValueError:
         raise ValueError("invalid UTC start or end timestamp") from None
 

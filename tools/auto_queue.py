@@ -97,6 +97,17 @@ def quota_notice(headers):
     return "API quota or access unavailable" + (" (" + ", ".join(safe) + ")" if safe else "")
 
 
+def confirmed_installation_denial(error):
+    remaining = (error.headers or {}).get("X-RateLimit-Remaining", "")
+    if not re.fullmatch(r"[1-9][0-9]{0,13}", remaining) or error.headers.get("Retry-After"):
+        return False
+    try:
+        payload = json.loads(error.read(4096))
+    except (OSError, ValueError):
+        return False
+    return isinstance(payload, dict) and payload.get("message") == "Resource not accessible by integration"
+
+
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         return None
@@ -134,6 +145,8 @@ class GitHub:
             return json.loads(raw)
         except urllib.error.HTTPError as exc:
             with exc:
+                if exc.code == 403 and confirmed_installation_denial(exc):
+                    raise ApiError("HTTP 403: installation access denied") from None
                 if exc.code in (403, 429):
                     self.quota_stop = quota_notice(exc.headers)
                     raise QuotaError(self.quota_stop) from None

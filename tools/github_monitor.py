@@ -30,7 +30,7 @@ query Snapshot($limit: Int!) {
             state
             contexts(first: 40) {
               pageInfo { hasNextPage }
-              nodes { ... on CheckRun { conclusion } }
+              nodes { ... on CheckRun { conclusion } ... on StatusContext { state } }
             }
           } } }
         }
@@ -114,17 +114,19 @@ def route(row, rollup, hold):
             or any(t["isResolved"] is False for t in threads["nodes"])):
         return "review action"
     contexts = rollup.get("contexts", {})
+    if contexts.get("pageInfo", {}).get("hasNextPage") is not False:
+        return "incomplete evidence"
     if rollup.get("state") in ("ERROR", "FAILURE"):
-        conclusions = {node.get("conclusion") for node in contexts.get("nodes", [])}
+        conclusions = {node.get("conclusion", node.get("state"))
+                       for node in contexts["nodes"]}
         if conclusions & {"STARTUP_FAILURE", "TIMED_OUT", "STALE"}:
             return "CI execution exception"
-        if conclusions & {"FAILURE", "ACTION_REQUIRED"}:
+        if conclusions & {"FAILURE", "ERROR", "ACTION_REQUIRED"}:
             return "CI failure"
         if "CANCELLED" in conclusions:
             return "CI cancellation"
         return "CI evidence exception"
-    if (hold == "unknown" or threads["pageInfo"]["hasNextPage"]
-            or contexts.get("pageInfo", {}).get("hasNextPage", True)):
+    if hold == "unknown" or threads["pageInfo"]["hasNextPage"]:
         return "incomplete evidence"
     if rollup.get("state") in ("PENDING", "EXPECTED"):
         return "CI pending"

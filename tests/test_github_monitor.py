@@ -122,6 +122,18 @@ class MonitorTests(unittest.TestCase):
         self.assertEqual(monitor.route(row_fixture(), rollup_fixture(truncated=True), "no"),
                          "incomplete evidence")
 
+    def test_partial_failure_rollup_does_not_claim_a_failure_category(self):
+        incomplete = rollup_fixture("FAILURE", "CANCELLED", truncated=True)
+        self.assertEqual(monitor.route(row_fixture(), incomplete, "no"), "incomplete evidence")
+
+    def test_legacy_commit_status_routes_failures(self):
+        self.assertIn("... on StatusContext { state }", monitor.QUERY)
+        for state in ("FAILURE", "ERROR"):
+            with self.subTest(state=state):
+                rollup = rollup_fixture(state)
+                rollup["contexts"]["nodes"] = [{"state": state}]
+                self.assertEqual(monitor.route(row_fixture(), rollup, "no"), "CI failure")
+
     def test_missing_optional_rest_budget_headers_are_reported(self):
         fixture = Fixture()
         fixture.budget = {"remaining": 5000}
