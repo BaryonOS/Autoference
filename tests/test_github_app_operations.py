@@ -3,8 +3,8 @@ import copy
 import sys
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
-from unittest import mock
 
 import yaml
 
@@ -55,7 +55,7 @@ class Fixture:
             if path == RUN + "/rerun-failed-jobs" and role == "WRITE" and mutation:
                 return None
             raise AssertionError(path)
-        return mock.Mock(request=request)
+        return unittest.mock.Mock(request=request)
 
 
 class OperationTests(unittest.TestCase):
@@ -64,11 +64,11 @@ class OperationTests(unittest.TestCase):
                     "GITHUB_REF", "GITHUB_REF_PROTECTED", "GITHUB_EVENT_NAME",
                     "GITHUB_WORKFLOW_REF", "GITHUB_REPOSITORY"):
             with self.subTest(key=key):
-                client = mock.Mock()
+                client = unittest.mock.Mock()
                 with self.assertRaises(ops.ApiError):
                     ops.operate("execute", dict(ENV, **{key: "wrong"}), client)
                 client.assert_not_called()
-        client = mock.Mock()
+        client = unittest.mock.Mock()
         with self.assertRaises(ops.ApiError):
             ops.operate("execute", dict(ENV, GITHUB_RUN_ATTEMPT="2"), client)
         client.assert_not_called()
@@ -77,7 +77,7 @@ class OperationTests(unittest.TestCase):
         for values in ({"OPERATION": "cancel"}, {"OP_RUN_ID": "12/cancel"}, {"OP_RUN_ID": "01"},
                        {"OP_SHA": "b" * 40}, {"OPERATION": "inspect"}, {"OPERATION": "verify-installation"}):
             with self.subTest(values=values):
-                client = mock.Mock()
+                client = unittest.mock.Mock()
                 with self.assertRaises(ops.ApiError):
                     ops.operate("execute", dict(ENV, **values), client)
                 client.assert_not_called()
@@ -152,7 +152,7 @@ class OperationTests(unittest.TestCase):
                                    for status in (302, 403, 429))]
         for error in errors:
             with self.subTest(error=type(error).__name__, status=getattr(error, "code", None)):
-                with mock.patch.object(client.opener, "open", side_effect=error) as transport:
+                with unittest.mock.patch.object(client.opener, "open", side_effect=error) as transport:
                     with self.assertRaises(ops.ApiError):
                         client.request(RUN + "/rerun-failed-jobs", mutation=True)
                     transport.assert_called_once()
@@ -167,12 +167,12 @@ class OperationTests(unittest.TestCase):
                 ("WRITE", RUN + "/rerun-failed-jobs?debug=true", True)):
             with self.subTest(role=role, path=path):
                 client = ops.Installation({role + "_" + key: value for key, value in identity.items()}, role)
-                with mock.patch.object(client.opener, "open") as request:
+                with unittest.mock.patch.object(client.opener, "open") as request:
                     with self.assertRaises(ops.ApiError):
                         client.request(path, mutation=mutation)
                     request.assert_not_called()
         client = ops.Installation({"WRITE_" + key: value for key, value in identity.items()}, "WRITE")
-        with mock.patch.object(client.opener, "open") as transport:
+        with unittest.mock.patch.object(client.opener, "open") as transport:
             response = transport.return_value.__enter__.return_value
             response.status = 201
             client.request(RUN + "/rerun-failed-jobs", mutation=True)
