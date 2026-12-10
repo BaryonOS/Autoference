@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-10",
+  "task": "L01.2",
+  "source_commit": "683338faced73465f46db6ddf4a9e17c05fe3f89",
+  "status": "in_progress",
+  "summary": "Essential's closed fixture cache now refreshes wall time on each verification, preserves a launch-based elapsed-time floor and refuses backward samples. A deterministic test with the existing signed Workerd fixture covers suspend-like elapsed time, expiry and rollback. Clock observations stay process-local. This slice does not establish a trusted clock across restart, empirical compatibility or production authorization.",
+  "evidence": [
+    "native/core/src/collective_cache_clock.rs",
+    "essential/src-tauri/src/offline_collective.rs",
+    "tools/fixtures/essential-offline-collective-timed/policy.txt",
+    "docs/development/track-l-fixture-client-handover.md"
+  ]
+}

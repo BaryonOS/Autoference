@@ -51,7 +51,16 @@ window.__TAURI__ = {core: {invoke: async (command, args) => {
     case "inspect_local_models":
       if (f.holdModelResponse) await new Promise(resolve => {f.releaseModel = resolve});
       return f.modelResponse || {schema:"essential-local-models-v1",
-        scope:"fixed_loopback_metadata", services:[], inference_enabled:false,
+        scope:"fixed_loopback_metadata", inference_enabled:false,
+        services:[
+          {provider:"ollama", state:"metadata_responded", truncated:false, models:[]},
+          {provider:"lm_studio", state:"unavailable", truncated:false, models:[]},
+          {provider:"openai_compatible", state:"unavailable", truncated:false, models:[]}
+        ],
+        shortlist_state:saved() ? "available" : "preferences_missing",
+        shortlist:saved() ? {entries:[], reason:"no_matching_hints", selected:null,
+          qualified_recommendation:false, catalogue_exhaustive:false,
+          download_authorized:false, execution_authorized:false} : null,
         download_enabled:false};
     default: throw new Error("Unexpected IPC command: " + command);
   }
@@ -149,8 +158,44 @@ def probe(page, url, output):
     capture(page, output, "device-en")
     open_panel(page, "Next: view local AI options", "#runtimes-title")
     assert "inspect_local_models" not in page.evaluate("window.__fixture.calls")
+    unavailable = {
+        "schema": "essential-local-models-v1", "scope": "fixed_loopback_metadata",
+        "inference_enabled": False, "download_enabled": False,
+        "shortlist_state": "metadata_unavailable", "shortlist": None,
+        "services": [
+            {"provider": provider, "state": state, "truncated": False, "models": []}
+            for provider, state in (
+                ("ollama", "unavailable"), ("lm_studio", "authentication_required"),
+                ("openai_compatible", "invalid_response"),
+            )
+        ],
+    }
+    page.evaluate("(response) => { window.__fixture.modelResponse = response }", unavailable)
+    page.get_by_role("button", name="Check local services").press("Enter")
+    expect(page.locator("#model-service-state")).to_contain_text(
+        "No local service returned usable model metadata.", timeout=2000)
+    expect(page.locator("#shortlist-state")).to_contain_text(
+        "This does not establish that no model exists.")
+    expect(page.locator(".model-hypothesis")).to_have_count(0)
+    expect(page.get_by_text("No model entries reported")).to_have_count(0)
+    open_panel(page, "Overview", "#overview-title")
+    expect(page.locator("#guide-ai-state")).to_have_text(
+        "Local service metadata is unavailable or unsupported.")
+    assert page.evaluate("window.__fixture.calls.filter(c => c === 'inspect_local_models').length") == 1
+    open_panel(page, "Local AI", "#runtimes-title")
+    capture(page, output, "local-ai-no-metadata-en")
+    page.locator("#language").select_option("nl")
+    expect(page.locator("#model-service-state")).to_contain_text(
+        "Geen lokale dienst heeft bruikbare modelmetadata teruggegeven.")
+    capture(page, output, "local-ai-no-metadata-nl")
+    page.locator("#language").select_option("en")
+    page.evaluate("window.__fixture.modelResponse = null")
     page.get_by_role("button", name="Check local services").press("Enter")
     expect(page.locator("#model-service-state")).to_have_text("Default loopback endpoints inspected")
+    expect(page.get_by_text("No model entries reported")).to_be_visible()
+    expect(page.locator("#shortlist-state")).to_have_text(
+        "No matching hints in the inspected entries. Other models or services may exist.")
+    assert page.evaluate("window.__fixture.calls.filter(c => c === 'inspect_local_models').length") == 2
     capture(page, output, "local-ai-en")
     open_panel(page, "Overview", "#overview-title")
     expect(page.locator("#guide-device-state")).to_contain_text("Reviewed this session.")

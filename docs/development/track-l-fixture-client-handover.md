@@ -216,3 +216,31 @@ The corrected adapter probe also verifies that an ordinary development
 launch does not use a virtual clock supplied without the startup probe
 switch and that a release launch leaves an existing fixture database
 unchanged. Both outcomes were verified in isolated processes.
+
+## 2026-12-10 — L01.2 offline cache clock revalidation
+
+Track L, branch `codex/l01-2-essential-cache-clock` at
+`683338faced73465f46db6ddf4a9e17c05fe3f89`. The app-owned cache
+and durable outbox are integrated. O02.2, C05.1 and production
+authorization remain separate gates.
+
+Ordinary Essential development launch refreshes wall time for each
+fixture verification. The process uses the later of current wall time
+and the launch-time wall anchor plus elapsed time. This covers
+suspend-like gaps where wall time advances and elapsed time does not,
+and preserves a lower bound when wall time advances slowly. A backward
+observation refuses until both clocks catch up. The time guard samples
+under a lock for concurrent lookups and keeps observation state in
+memory only. The existing explicit debug startup probe retains its
+virtual clock. Release builds have no fixture provider.
+
+The write set is `native/core/src/{collective_cache_clock,lib}.rs`,
+`essential/src-tauri/src/offline_collective.rs`, the native handovers
+and one append-only assessment. The SQLite schema, renderer fields,
+existing local inventory and operational permissions are unchanged.
+The signed fixture regression models suspension by moving wall time
+to the signed expiry while elapsed time remains fixed. It also checks
+refusal after a backward adjustment. The existing Linux application
+probe verifies actual fixture startup, restart, expiry and unchanged
+incumbent, alongside outbox recovery. These checks do not establish
+physical suspend behavior or a durable trusted clock across restart.
