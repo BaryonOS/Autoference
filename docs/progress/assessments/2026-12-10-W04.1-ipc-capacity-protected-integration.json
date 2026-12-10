@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-10",
+  "task": "W04.1",
+  "source_commit": "9991ea01d43a61e7b2c9eafbb001246e664e23a4",
+  "status": "in_progress",
+  "summary": "PR #229's local IPC capacity correction passed all applicable exact-head native, software, package and CodeQL workflows. The added Rust regression passed in the Linux, Windows and macOS native jobs. GitHub admitted the exact head to the protected queue, and software, native and four-language CodeQL merge-group workflows all succeeded before the observed squash merge. The four integrated source/document/assessment blobs match the verified PR head. This is a bounded software fixture correction, not completion of W04.1 or native/physical/empirical acceptance.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/229",
+    "https://github.com/BaryonOS/Autoference/commit/9991ea01d43a61e7b2c9eafbb001246e664e23a4",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48532954251",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48532954390",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48532954326",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48532954345",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48534465535",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48534465957",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48534465578"
+  ]
+}
