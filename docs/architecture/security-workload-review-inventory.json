@@ -1,7 +1,7 @@
 {
   "schema": "security-workload-review-inventory-v1",
   "status": "review_only_no_authority",
-  "source_commit": "041446bdf003a23662ded703234091c89d4ad681",
+  "source_commit": "fa9483fd19b2682c902393b720bde67347c290b1",
   "execution_authorized": false,
   "transmission_authorized": false,
   "persistent_os_policy_authorized": false,
@@ -218,6 +218,63 @@
       "technical_signals": "Declared phase pacing and completion classifications, own work and transient reserve; no measured codec/device activity.",
       "blocked_parameters": "No microphone, camera, media library, personal recordings, codecs with arbitrary input or audio service policy.",
       "independent_enforcement": "W/R/H: independent owned target, timing/correctness, buffer cap, deadline and cleanup; native intent refuses."
+    },
+    {
+      "id": "storage",
+      "workloads": [
+        {
+          "workload": "StorageScratchFixture",
+          "domain": "Storage",
+          "backend": "HeadlessIoFixture",
+          "output_check": "GeneratedScratchReadback"
+        }
+      ],
+      "owned_resources": "One fixture-owned in-memory scratch buffer for up to 64 generated 256-byte blocks. Close invalidates the allocation.",
+      "technical_signals": "Declared scratch bytes, generated block ordinal and exact readback outcome. Payload allowance does not establish resident memory use or storage performance.",
+      "blocked_parameters": "File paths, raw devices, unrelated files, filesystem policy and non-fixture environments are outside this scope.",
+      "independent_enforcement": "R/H/W/M: a future storage adapter requires an independently verified exclusive scratch directory or handle, quota and reserve checks, bounded execution, alias and race refusal, and owned cleanup."
+    },
+    {
+      "id": "networking",
+      "workloads": [
+        {
+          "workload": "LoopbackMessageFixture",
+          "domain": "Networking",
+          "backend": "HeadlessIoFixture",
+          "output_check": "GeneratedMessageIntegrity"
+        }
+      ],
+      "owned_resources": "Declarative IPv4 loopback intent and at most 256 generated 256-byte messages, with no socket or connection.",
+      "technical_signals": "Declared payload budget, message ordinal and exact generated-byte integrity outcome. No observed transport timing, peer addresses or unrelated traffic are collected.",
+      "blocked_parameters": "Arbitrary endpoints, DNS, raw packets, externally supplied payloads, and real network policy are outside this scope.",
+      "independent_enforcement": "R/W: a future transport needs separate ownership and authentication of its endpoint, verified peer scope, bounded message sizes, deadlines, cancellation and owned cleanup. Loopback alone supplies no peer proof."
+    },
+    {
+      "id": "idle_background",
+      "workloads": [
+        {
+          "workload": "IdleWindowFixture",
+          "domain": "IdleBackground",
+          "backend": "HeadlessIoFixture",
+          "output_check": "GeneratedDutyWindow"
+        },
+        {
+          "workload": "BackgroundDutyFixture",
+          "domain": "IdleBackground",
+          "backend": "HeadlessIoFixture",
+          "output_check": "GeneratedDutyWindow"
+        },
+        {
+          "workload": "SustainedDutyFixture",
+          "domain": "IdleBackground",
+          "backend": "HeadlessIoFixture",
+          "output_check": "GeneratedDutyWindow"
+        }
+      ],
+      "owned_resources": "One declared worker and a finite generated schedule with no working-set allocation. The fixed idle, background and sustained duty ratios are 0%, 50% and 100%.",
+      "technical_signals": "Exact phase-relative window and ordinal within declared periods. Energy and temperature remain unavailable, with no inference of zero.",
+      "blocked_parameters": "Real activity timelines, process traces, scheduler or service settings, privileged power and thermal controls and non-fixture environments are outside this scope.",
+      "independent_enforcement": "H/R/W: future physical duty work requires independently verified owned process scope, current aggregate reserves and supported sensors, deadline and stop enforcement, critical-service protection and verified restoration."
     }
   ]
 }
