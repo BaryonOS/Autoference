@@ -92,3 +92,28 @@ class CollectiveEmpiricalPreviewVectorTests(unittest.TestCase):
                 for key, value in inputs.items()
             }
             self.assertEqual(actual, vector["expected"])
+
+    def test_independent_offline_comparison_plan_vector(self):
+        import hashlib
+        import json
+        root = Path(__file__).resolve().parents[1]
+        folder = root / "collective/cloudflare/empirical"
+        fixture = json.loads((folder / "comparison-plan-vector.json").read_text(encoding="utf-8"))
+        row = json.loads((folder / "vectors.json").read_text(encoding="utf-8"))["vectors"][0]["record"]
+        w = json.loads((root / "native/core/tests/fixtures/w04_1_scheduled_experiment_identity.json")
+                       .read_text(encoding="utf-8"))
+        self.assertIs(fixture["synthetic_contract_vector_only"], True)
+        plan = fixture["plan"]
+        expected = {
+            "schema": "collective-offline-comparison-plan-fixture-v1",
+            "domain": row["context"]["domain"],
+            "protocol_sha256": row["context"]["workload"]["protocol_sha256"],
+            "objective": row["context"]["workload"]["objective"],
+            "entries": [{key: entry[key] for key in ("purpose", "ordinal", "scenario_sha256")}
+                        for entry in w["schedule"]["entries"]],
+        }
+        self.assertEqual(plan, expected)
+        encoded = json.dumps(expected, sort_keys=True, ensure_ascii=True,
+                             separators=(",", ":"), allow_nan=False).encode("utf-8")
+        self.assertEqual(hashlib.sha256(encoded).hexdigest(), fixture["plan_sha256"])
+        self.assertNotIn(fixture["plan_sha256"], (w["context_sha256"], w["schedule_sha256"]))
