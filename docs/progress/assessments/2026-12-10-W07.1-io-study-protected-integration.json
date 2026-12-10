@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-10",
+  "task": "W07.1",
+  "source_commit": "f84a85dc68313dc8dd109006ff728f3ed42afe31",
+  "status": "in_progress",
+  "summary": "PR #242 passed applicable checks at head 413c6c8bd6059c2dd85061d9d55c559349191bc8, entered the protected queue at 11:40:10Z and merged at 12:01:39Z. All nine required group jobs passed against parent dd6b6f3dbdf15061e8aeca31c9f970c40cbc46e1. The I/O placement regression ran on Linux, Windows and macOS on the PR head and in the group. Main ancestry and identical source blobs verified. The change remains a prospective software fixture and grants no experimental or empirical authority. Full method/identity resolution and formal acceptance remain open.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/242",
+    "https://github.com/BaryonOS/Autoference/blob/f84a85dc68313dc8dd109006ff728f3ed42afe31/native/core/src/workload/study.rs",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48535019312",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48535019072",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48535019094",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48535019624",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48540053526",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48540053612",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48540053410"
+  ]
+}

@@ -16,6 +16,8 @@ A plan contains 1–64 held-out examples and 2–8 paired repetitions, with the 
 
 For the synthetic golden vectors in `native/contracts/src/reference_quality.rs`, the dimensionless numeric rule is absolute 1e-6 and relative 1e-4, with fixed reference [0, 1], paired repeated seed 42, and a separate exact expected label. These numbers are fixture rules, not universal scientific tolerances. The positive candidate [0.0000005, 1.00005] meets the rule; [0, 1.001] fails. Two individually acceptable paired outputs whose mutual spread exceeds the tolerance also fail. The fixture corpus is generated in software and is never empirical evidence.
 
+The shared [plan fingerprint vectors](../../native/contracts/tests/fixtures/reference_quality_plan_v1.json) pin the canonical bytes via SHA-256. Python's standard-library serialization and the native plan fingerprint agree on an ordered pair of full-precision unsigned seeds. Reversing the seeds or changing the relative tolerance by one binary64 bit yields a different digest.
+
 ## Physical/non-inferiority study boundary
 
 Before real tests, independently justify task-specific metrics, meaningful margins, sample size, uncertainty, representative languages/modalities, held-out data rights, pairing/blocking, multiplicity, failure policy, and registration of the frozen analysis. Use reviewed domain-specific scoring for non-finite-answer tasks. A real general non-inferiority claim requires suitably designed paired statistical analyses and uncertainty bounds; neither seven smoke checks nor the deterministic reference comparator proves it. O03.3 needs separately authorized physical reference, occupancy and objective validation. No experiment was run for this protocol.

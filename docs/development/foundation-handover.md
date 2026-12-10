@@ -35,3 +35,7 @@ Checkpoint: 2026-12-10. Inspected main: `fa9483fd19b2682c902393b720bde67347c290b
 - S: language-complete CodeQL expansion belongs to S02.1. Coordinate any new matrix contexts atomically with F-owned controller expectations/parity tests and separately verify live rules; do not change another owner's active PR.
 - P: packaging/release remains P-owned. Coordinate shared controller/workflow patterns and regression tests with the package-path owner in one reviewable change. Unsigned development evidence is distinct from installed release acceptance.
 - Preserve ADR-005/006, Rust-first portable architecture, independent guard and research/privacy boundaries; no persistent third-party OS-wide optimization. The existing Essential handover remains binding. No physical research, external repository or live production activation.
+
+## GitHub monitoring handover
+
+F owns the active monitoring assignment under the [GitHub monitoring runbook](github-monitoring.md). Transfer the lease and shared snapshot before the next coordinator starts. Include observations by PR head and merge group, the active rate budget and next permitted query time. Specialists keep their implementation, review and protected admission responsibilities. The shared GitHub user REST budget returned 0 of 5,000 on 2026-12-10, with a reset at 12:15:01 UTC. That sample establishes exhaustion but cannot attribute usage to Autoference or to an individual tool. PR #245 was already present on main at integration commit `9b33a09`; its previous queue observer is closed.

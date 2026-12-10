@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-10",
+  "task": "P02.1",
+  "source_commit": "7d24b1ff6a3448ee94d7a79bf5f655c67214ae66",
+  "status": "in_progress",
+  "summary": "PRs 236, 241 and 248 landed through the protected merge queue with successful exact-head and merge-group checks. The integrated blobs matched all three qualified heads. Actual Linux package CI verified the ephemeral signature over the built unsigned Debian package manifest and locked-input SBOM, refused six altered cases, and preserved negative repeat-build evidence. Original and prospective reassembled bytes differed. Debian fixture mode regressions and Linux Rust signed-vector tests passed. Official signing, configured installation, reproducibility, physical acceptance and production trust remain open.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/236",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48534667632",
+    "https://github.com/BaryonOS/Autoference/pull/241",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48539388916",
+    "https://github.com/BaryonOS/Autoference/pull/248",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48541117457",
+    "docs/development/platform-handover.md"
+  ]
+}
