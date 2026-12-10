@@ -20,10 +20,15 @@ fn parse(value: &Value) -> Option<UnverifiedReleaseManifest> {
     UnverifiedReleaseManifest::parse(canonical_json(value)?.as_bytes())
 }
 
+fn fixture_bytes(hex: &str) -> Vec<u8> {
+    (0..hex.len())
+        .step_by(2)
+        .map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap())
+        .collect()
+}
+
 fn artifact() -> Vec<u8> {
-    let v = vector();
-    let hex = v["artifact_hex"].as_str().unwrap();
-    (0..hex.len()).step_by(2).map(|i| u8::from_str_radix(&hex[i..i+2],16).unwrap()).collect()
+    fixture_bytes(vector()["artifact_hex"].as_str().unwrap())
 }
 
 #[test]
@@ -33,6 +38,52 @@ fn exact_signing_message_and_artifact_match_independent_fixture() {
     let actual: String = Sha256::digest(m.signing_message()).iter().map(|b| format!("{b:02x}")).collect();
     assert_eq!(actual, v["signing_message_sha256"].as_str().unwrap());
     assert!(m.artifact_matches(artifact().as_slice()).unwrap());
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn signed_release_vector_keeps_replay_and_artifact_checks() {
+    use openssl::{
+        pkey::{Id, PKey},
+        sign::Verifier,
+    };
+
+    let v = vector();
+    assert_eq!(
+        v["purpose"],
+        "generated-software-fixture-only-not-a-trusted-release-key"
+    );
+    let wire = v["manifest"].as_str().unwrap().as_bytes();
+    let release = UnverifiedReleaseManifest::parse(wire).unwrap();
+    let key = PKey::public_key_from_pem(v["public_key_pem"].as_str().unwrap().as_bytes()).unwrap();
+    assert_eq!(key.id(), Id::ED25519);
+    let mut signature = fixture_bytes(v["signature_hex"].as_str().unwrap());
+    assert_eq!(signature.len(), 64);
+    let verify = |message: &[u8], signature: &[u8]| {
+        Verifier::new_without_digest(&key)
+            .unwrap()
+            .verify_oneshot(signature, message)
+            .unwrap()
+    };
+
+    let message = release.signing_message();
+    assert!(verify(&message, &signature));
+    assert_eq!(release.preflight_unverified(1500, 1), Ok(()));
+    assert_eq!(release.preflight_unverified(1500, 2), Err(Refusal::Replay));
+    assert_eq!(release.preflight_unverified(2000, 1), Err(Refusal::Expired));
+    let mut bytes = artifact();
+    assert!(release.artifact_matches(bytes.as_slice()).unwrap());
+    bytes[0] ^= 1;
+    assert!(!release.artifact_matches(bytes.as_slice()).unwrap());
+
+    let mut changed = manifest();
+    changed["sequence"] = json!(3);
+    let changed_message = parse(&changed).unwrap().signing_message();
+    assert_ne!(changed_message, message);
+    assert!(!verify(&changed_message, &signature));
+    assert!(!verify(wire, &signature));
+    signature[0] ^= 1;
+    assert!(!verify(&message, &signature));
 }
 
 #[test]
