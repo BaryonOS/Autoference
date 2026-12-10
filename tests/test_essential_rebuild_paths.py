@@ -2,11 +2,14 @@
 import hashlib
 import json
 from pathlib import Path
+import struct
 import tempfile
 import unittest
 from unittest.mock import patch
 
-from tools.essential_rebuild_paths import AMBIENT_FLAGS, REMAPPED, build_flag, compare, remap_flag
+from tools.essential_rebuild_paths import (
+    AMBIENT_FLAGS, REMAPPED, build_flag, compare, compare_sections, remap_flag, section_evidence,
+)
 
 
 def executable_bytes(*chunks):
@@ -101,6 +104,73 @@ class BuildPathTests(unittest.TestCase):
             self.skipTest("Symlink unavailable on local platform")
         with self.assertRaises(ValueError):
             compare(link, self.second, self.a, self.b)
+
+
+def section_fixture(code=b"CODE", names=b"\0.text\0.bss\0.shstrtab\0"):
+    header = bytearray(executable_bytes())
+    header[16:18] = (3).to_bytes(2, "little")
+    table_offset = 64 + len(code) + len(names)
+    struct.pack_into("<Q", header, 40, table_offset)
+    struct.pack_into("<HHH", header, 58, 64, 4, 3)
+
+    def section(name, kind, address, offset, size):
+        return struct.pack("<IIQQQQIIQQ", name, kind, 0, address, offset, size, 0, 0, 1, 0)
+
+    return bytearray(header + code + names + bytes(64)
+                     + section(1, 1, 4096, 64, len(code))
+                     + section(7, 8, 8192, 1 << 60, 128)
+                     + section(12, 3, 0, 64 + len(code), len(names)))
+
+
+class ElfSectionTests(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name)
+
+    def write(self, name, data):
+        file = self.root / name
+        file.write_bytes(data)
+        return file, hashlib.sha256(data).hexdigest()
+
+    def test_hashes_sections_and_reports_nobits_without_file_bytes(self):
+        first, first_hash = self.write("first", section_fixture())
+        second, second_hash = self.write("second", section_fixture(b"EDIT"))
+        report = compare_sections(first, second, first_hash, second_hash)
+        a, b = report["first"], report["second"]
+        self.assertEqual((a["sha256"], b["sha256"]), (first_hash, second_hash))
+        self.assertEqual(a["sections"][".text"]["sha256"], hashlib.sha256(b"CODE").hexdigest())
+        self.assertNotEqual(a["sections"][".text"]["sha256"], b["sections"][".text"]["sha256"])
+        self.assertEqual(a["sections"][".shstrtab"], b["sections"][".shstrtab"])
+        self.assertEqual(a["sections"][".bss"], {
+            "type": 8, "address": 8192, "offset": None, "size_bytes": 128, "sha256": None,
+        })
+        self.assertNotIn(str(self.root), json.dumps(report))
+
+    def test_refuses_wrong_pair_digest_and_incomplete_tables(self):
+        first, first_hash = self.write("first", section_fixture())
+        other, other_hash = self.write("other", section_fixture(b"EDIT"))
+        with self.assertRaisesRegex(ValueError, "recorded rebuild digest"):
+            compare_sections(first, other, first_hash, first_hash)
+        self.assertNotEqual(other_hash, first_hash)
+        for data in (section_fixture()[:-1], executable_bytes()):
+            with self.subTest(length=len(data)), self.assertRaisesRegex(ValueError, "section table"):
+                section_evidence(*self.write("bad", data))
+        data = section_fixture()
+        struct.pack_into("<H", data, 60, 257)
+        with self.assertRaisesRegex(ValueError, "section table"):
+            section_evidence(*self.write("too-many", data))
+
+    def test_refuses_bad_section_byte_ranges_and_names(self):
+        for offset in (65, 1 << 62):
+            data = section_fixture()
+            table_offset = struct.unpack_from("<Q", data, 40)[0]
+            struct.pack_into("<Q", data, table_offset + 64 + 24, offset)
+            with self.subTest(offset=offset), self.assertRaisesRegex(ValueError, "section bytes"):
+                section_evidence(*self.write("bad-range", data))
+        for names in (b"\0/path\0.bss\0.shstrtab\0", b"\0.text\0.bss\0.shstrtab"):
+            with self.subTest(names=names), self.assertRaisesRegex(ValueError, "section name"):
+                section_evidence(*self.write("bad-name", section_fixture(names=names)))
 
 
 if __name__ == "__main__":
