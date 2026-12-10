@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-10",
+  "task": "P02.1",
+  "source_commit": "10a44115a2ae6b0e38d6a79aff6433db642955b6",
+  "status": "in_progress",
+  "summary": "Uses the independently signed public development vector in Rust with the existing Linux OpenSSL dependency. Verifies the canonical release message and exercises replay, expiry, corrupt artifact, altered sequence, absent domain and corrupt signature. Seven targeted Rust tests and four independent Python tests passed. The full locked native suite passed 498 tests with eight ignored. The test exposes no production trust or install path. Exact-head and protected CI remain pending.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/10a44115a2ae6b0e38d6a79aff6433db642955b6/native/contracts/tests/release_update_contract.rs",
+    "docs/development/platform-release-trust-handover.md"
+  ]
+}

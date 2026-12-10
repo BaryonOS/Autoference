@@ -30,3 +30,53 @@ GitHub recorded actual protected admission 2026-12-08 22:39:29Z, merged at `12b7
 ## Task-only acceptance proposal
 
 2026-12-09. Current main `6a6085dac59801318250c9a41ba43b7d08834bd5` contains #74, #116 and #136; #116 and #136 verified as ancestors, S01.1 is done in the fixed register following #125. Re-read native core/storage and engine fixture test. Protected #116 native run 48179362337 job 147877852848 log confirms all three lifecycle tests, and the separately invoked engine-generated SQLite test actually passed after initial ignored default invocation. #136 was integrated at `4b54eb7b0985b842f27296825b3760cb9e738ea0` after regenerated green group; the prior shared inventory failure is preserved in #142 history. This separate task reconciliation proposes L03.1 done only, based on the stated software acceptance clauses; all L gates and score remain unchanged. Actual consent rendering, operational transport and legal approval remain out of scope. L03.2 still requires L02.1, S03.2 and C05.1; no production activation. No competing shared register PR was found at pre-creation inspection.
+
+## 2026-12-10 — L02.2 Essential offline outbox
+
+Track L, branch `codex/l02-2-essential-offline-outbox`, base
+`ecb73f3813e30cca2d3c678e51b9fbada348630a`. L02.1, L01.3 and
+C03.2 remain open. This isolated closed fixture uses the existing
+participation state and receipt contract. The proposed #283 projection
+remains closed.
+
+- Goal: persist one synthetic intent, leased claim and receipt disposition
+  in an app-owned SQLite file. The durable record is bound to the fixture
+  disclosure; authorization and claim ownership remain process-local.
+- Write set: `native/storage/src/{lib,collective_outbox}.rs`,
+  `native/storage/tests/collective_outbox.rs`,
+  `essential/src-tauri/src/{lib,offline_outbox}.rs`,
+  `tools/essential_startup_probe.py`, application and Track L handovers,
+  and one append-only L02.2 assessment. No new dependencies or workflows.
+- A restarted process observes the saved slot. A new claim requires fresh
+  fixture acknowledgement and the previous lease's expiry. Receipt lookup
+  and submit use the existing bounded response shapes. An absent receipt
+  preserves the claim. An exact repeated receipt leaves the terminal state
+  unchanged. Withdrawal commits a tombstone with the binding and lease
+  cleared, cancels the local ticket, and refuses late valid receipts from
+  other sessions. The outbox holds no contribution payload or device ID.
+- Essential registers the outbox in native startup. Only the explicit
+  debug startup probe can perform fixture actions. The existing
+  `local_knowledge_summary` command returns status alone. The fixture
+  leaves the engine profile database untouched.
+- Local locked native workspace tests exited 0 (534 passed, nine ignored).
+  The five outbox tests include a child that flushes an uncommitted
+  receipt update and exits without closing SQLite. Recovery restored the
+  committed claim. Local Python tests exited 0 (345 discovered, five
+  skipped), as did the register, repository, and whitespace checks.
+  Full local Tauri check exited 101 during D-Bus dependency discovery.
+- Existing hosted Linux WebView smoke now drives separate native
+  processes for enqueue, SIGKILL after the durable claim, restart,
+  receipt lookup and duplicate, and withdrawal of an in-flight claim
+  in a separate app directory. The smoke also compares the engine
+  fixture database before and after. Exact-head and protected group
+  evidence must exercise this path. Process interruption evidence does
+  not establish power-loss durability, platform support, legal
+  authorization, empirical eligibility or live reconciliation.
+
+The first macOS PR job exposed a path alias issue. SQLite's NOFOLLOW
+rejected the temporary app directory through its symlinked ancestor.
+The locked Linux regression reproduced the refusal against the initial
+adapter. The corrected outbox resolves the trusted app directory before
+opening the leaf with NOFOLLOW. Its new regression passes for an aliased
+directory and verifies that a symlink at the database leaf is refused
+without modifying its target. Fresh exact-head platform checks required.

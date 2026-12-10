@@ -29,3 +29,67 @@ No physical tests, operational collection, third-party OS-wide policy actuation 
 ## Protected integration of structural slice
 
 PR #57 merged at `086f505447f8c0d9eb58df382030e7c98b6ca9d7`. All three merge-group workflows succeeded. A compare from that merge commit to main `43e852012086111142ce19077af146b99c81d9e3` showed zero behind; the three owned implementation/handover blobs on main match the #57 head exactly. Actual merge confirmed, not a task acceptance or score update. PR #68 is reconciled with current main using a non-force branch merge; only duplicate-key refusal, regressions and L handover/assessment changes should remain. Recheck exact head and reviews before protected admission. S01.1 PR #61 merged at `292d9323d0ea5fc4c71fef1196e90fc3576fbe5e` with green merge-group workflows, but its task remains open in the register; inspect the source-bound security inventory and assessment before starting L03.1. No physical or live evidence.
+
+## 2026-12-10 — L02.2 closed fixture receipt boundary
+
+Track L, branch `codex/l02-2-fixture-receipt-wire`, based on verified main
+`9991ea01d43a61e7b2c9eafbb001246e664e23a4`. Work on the closed fixture
+response boundary while L01.2 [#239](https://github.com/BaryonOS/Autoference/pull/239)
+runs through the protected queue. The branch does not depend on #239.
+
+- Goal: distinguish a closed fixture lookup reporting no receipt from an
+  exact match to the independently expected receipt or a refusal. Require
+  the same digest for an original and repeated fixture submit response.
+- Invariant: accept only the two bounded response shapes emitted by the
+  existing closed fixture service. Response data do not establish peer
+  authentication, authorization, admission, deletion or a retry decision.
+- Write set: `native/contracts/src/collective_fixture.rs`, the new
+  `collective_fixture/receipt.rs` and its public synthetic test vector,
+  this handover and one append-only L02.2 assessment. The receipt export
+  sits at the start of the module and is disjoint from #239's
+  local adapter export. No changes to C's schema, service or training,
+  O's eligibility, R's execution or U's presentation.
+- Acceptance: exercise actual synthetic service receipt bytes using
+  the existing closed fixture client/server test ports. Run the locked
+  Rust boundary tests, full native workspace and fixed register check.
+  Verify both response shapes, absent lookup, identical replay, wrong
+  digest, unknown/duplicate fields, malformed and oversized bytes.
+- Evidence limit: the fixture tests prove response parsing and digest
+  matching only. L02.1, L01.3 and the reviewed C03.2 contract are still
+  required to implement an application outbox, claim binding, durable
+  duplicate suppression, restart recovery and withdrawal.
+
+Local Node 26.15.0 produced the checked-in public response vector
+through `closedService`, `LocalD1(":memory:")` and `TestQueue`. One
+generated row was claimed, looked up before submission, submitted,
+replayed, then looked up again. The expected digest was computed
+independently by the existing JavaScript contribution/hash contract
+before submit. Only synthetic response bodies and the expected digest
+are retained. The claim, lease and test bearer credential are omitted.
+Both submissions match even though the second response has no queue
+wake. The Rust matcher rejects a different digest, does not promote
+server-reported eligibility or outcome, and keeps missing separate from
+a malformed response.
+
+Local Linux x86_64 evidence: vector generator exited 0; locked
+`cargo test --manifest-path native/Cargo.toml -p autoference-contracts --lib collective_fixture`
+exited 0 (15 passed); locked native workspace, with the existing actual
+local Workerd recommendation vectors, exited 0 (499 passed, eight
+ignored). The existing `native/storage/src/runtime_journal.rs:89`
+unused-Result warning remains. `python3 tools/run_tests.py` exited 0
+under umask 0022 (293 tests, five skipped). Fixed register, repository
+verification and whitespace checks exited 0. No local Tauri runtime
+check or physical tests. No production service request or transmission.
+
+Next: publish a draft, verify exact-head software, native, CodeQL,
+collective staging and unsigned packages, review and submit through the
+protected queue. Continue with the durable native outbox and claim
+binding only once the shared contribution and claim contracts and
+their privacy/withdrawal decisions are ready.
+
+Review correction on [#247](https://github.com/BaryonOS/Autoference/pull/247).
+The oversized test originally used whitespace alone, which fails JSON
+decoding without exercising the cap. The boundary test now uses the
+same valid lookup response at exactly 512 bytes and at 513 bytes.
+Recheck all applicable workflows on the corrected head before queue
+admission. The earlier exact-head evidence remains historical.

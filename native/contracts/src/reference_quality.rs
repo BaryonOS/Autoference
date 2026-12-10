@@ -318,6 +318,34 @@ mod tests {
     }
 
     #[test]
+    fn exact_fingerprint_matches_python_vectors() {
+        let vectors: serde_json::Value = serde_json::from_str(include_str!(
+            "../tests/fixtures/reference_quality_plan_v1.json"
+        )).unwrap();
+        let (mut plan, _) = fixture();
+        plan.repeat_seeds = vec![u64::MAX, (1 << 53) + 1];
+        assert_eq!(
+            plan.fingerprint().unwrap(),
+            vectors["sha256"].as_str().unwrap()
+        );
+        plan.repeat_seeds.reverse();
+        assert_eq!(
+            plan.fingerprint().unwrap(),
+            vectors["reordered_seeds_sha256"].as_str().unwrap()
+        );
+        plan.repeat_seeds.reverse();
+
+        let Rule::Numeric { tolerance, .. } = &mut plan.held_out_cases[1].rule else {
+            panic!("expected numeric fixture case");
+        };
+        tolerance.relative = f64::from_bits(tolerance.relative.to_bits() + 1);
+        assert_eq!(
+            plan.fingerprint().unwrap(),
+            vectors["adjacent_tolerance_sha256"].as_str().unwrap()
+        );
+    }
+
+    #[test]
     fn golden_positive_and_negative_reference_vectors() {
         let (p, r) = fixture();
         let mut c = r.clone();

@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-10",
+  "task": "W04.1",
+  "source_commit": "84853343385f8a4de20cf22810ae833d87edb275",
+  "status": "in_progress",
+  "summary": "The W review candidate pins a single-worker, zero-working-set generated scalar CPU fixture and exactly one exploration member. Python independently reproduced the canonical plan and scenario digests. Rust rebuilt the typed scenario and phase metric, verified the immutable source, and refused a changed seed and unscheduled coordinates. The targeted locked suite passed 2 tests (exit 0), the full locked native workspace passed 531 with 8 ignored (exit 0), Clippy exited 0 with existing warnings, and the Python suite reported 322 tests with 5 skipped under umask 022 (exit 0). Progress, repository and whitespace checks exited 0. Offline approval, exact measurement/compatibility and a trusted native projection remain open. No runtime, scientific or formal acceptance is asserted.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/84853343385f8a4de20cf22810ae833d87edb275/research/protocols/scalar-cpu-plan-candidate-v1.json",
+    "https://github.com/BaryonOS/Autoference/blob/84853343385f8a4de20cf22810ae833d87edb275/native/core/tests/scalar_cpu_plan_candidate.rs",
+    "https://github.com/BaryonOS/Autoference/pull/144",
+    "https://github.com/BaryonOS/Autoference/pull/271"
+  ]
+}

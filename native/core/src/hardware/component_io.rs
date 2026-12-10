@@ -72,6 +72,32 @@ pub struct BlockInventory {
     pub devices: Option<Vec<BlockDeviceObservation>>,
 }
 
+/// Reported immediate backing relations, only within the returned snapshot.
+/// Indices refer to top-level rows, not stable identities or physical disks.
+/// A partition or other target not in this inventory remains unresolved.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct BlockBackingObservation {
+    pub backing_indices: Vec<usize>,
+    pub unresolved_targets: usize,
+}
+
+/// Local observation, not filesystem scope, verified storage placement,
+/// physical capacity, scientific identity or an approved export projection.
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct BlockTopology {
+    pub devices: Option<Vec<BlockDeviceObservation>>,
+    /// Aligned with devices. None for an unavailable per-device relation;
+    /// Some(empty indices, zero unresolved) for an observed empty slave set.
+    pub backing: Option<Vec<Option<BlockBackingObservation>>>,
+}
+
+pub fn inspect_block_topology() -> BlockTopology {
+    #[cfg(target_os = "linux")]
+    { linux::block_topology().unwrap_or_default() }
+    #[cfg(not(target_os = "linux"))]
+    { BlockTopology::default() }
+}
+
 pub fn inspect_block_devices() -> BlockInventory {
     #[cfg(target_os = "linux")]
     { BlockInventory { devices: linux::block_devices() } }
@@ -278,18 +304,81 @@ mod linux {
         }
     }
 
+    fn read_block(entry: &Path, path: &Path) -> Option<BlockDeviceObservation> {
+        if fs::canonicalize(entry).ok()?.as_path() != path { return None; }
+        let kind = if path.starts_with("/sys/devices/virtual") {
+            BlockObjectKind::VirtualKernelObject
+        } else { BlockObjectKind::DeviceKernelObject };
+        let observation = block_observation(kind, bus(path), |name| attribute(path, name));
+        if fs::canonicalize(entry).ok()?.as_path() != path { return None; }
+        Some(observation)
+    }
+
     pub(super) fn block_devices() -> Option<Vec<BlockDeviceObservation>> {
-        let mut result = consistent(block_members, |entry, path| {
-            if fs::canonicalize(entry).ok()?.as_path() != path { return None; }
-            let kind = if path.starts_with("/sys/devices/virtual") {
-                BlockObjectKind::VirtualKernelObject
-            } else { BlockObjectKind::DeviceKernelObject };
-            let observation = block_observation(kind, bus(path), |name| attribute(path, name));
-            if fs::canonicalize(entry).ok()?.as_path() != path { return None; }
-            Some(observation)
-        })?;
+        let mut result = consistent(block_members, read_block)?;
         result.sort();
         Some(result)
+    }
+
+    fn backing_members(path: &Path) -> Option<Vec<Member>> {
+        // Fixed kernel relation directory; never open backing block devices.
+        members(&path.join("slaves"), |_| true, Path::new("/sys/devices"), 128)
+    }
+
+    type BlockRow = (PathBuf, BlockDeviceObservation, Option<Vec<Member>>);
+
+    fn project_backing(mut rows: Vec<BlockRow>) -> Option<BlockTopology> {
+        use std::collections::BTreeMap;
+        // Match the existing capability ordering; equal rows have only
+        // snapshot-local indices. Raw path/entry labels never leave here.
+        rows.sort_by(|a, b| a.1.cmp(&b.1));
+        let positions: BTreeMap<_, _> = rows.iter().enumerate()
+            .map(|(index, (path, _, _))| (path.clone(), index)).collect();
+        if positions.len() != rows.len() { return None; }
+        let mut devices = Vec::with_capacity(rows.len());
+        let mut backing = Vec::with_capacity(rows.len());
+        for (index, (_, observation, relations)) in rows.into_iter().enumerate() {
+            devices.push(observation);
+            let projected = relations.and_then(|members| {
+                let mut indices = BTreeSet::new();
+                let mut unresolved_targets = 0;
+                for (_, target) in members {
+                    match positions.get(&target) {
+                        Some(&target_index) if target_index == index => return None,
+                        Some(&target_index) => {
+                            if !indices.insert(target_index) { return None; }
+                        }
+                        None => unresolved_targets += 1,
+                    }
+                }
+                Some(BlockBackingObservation {
+                    backing_indices: indices.into_iter().collect(), unresolved_targets,
+                })
+            });
+            backing.push(projected);
+        }
+        Some(BlockTopology { devices: Some(devices), backing: Some(backing) })
+    }
+
+    pub(super) fn block_topology() -> Option<BlockTopology> {
+        let membership = block_members()?;
+        let mut rows = Vec::with_capacity(membership.len());
+        for (entry, path) in &membership {
+            let before = backing_members(path);
+            let observation = read_block(entry, path)?;
+            if backing_members(path) != before { return None; }
+            rows.push((path.clone(), observation, before));
+        }
+        // A relation may change while a different block row is being read.
+        // Retain the original entry/target associations, then recheck them
+        // and all backing memberships before projection. Missing both
+        // times stays unavailable, not empty.
+        if block_members()? != membership { return None; }
+        for (path, _, backing) in &rows {
+            if backing_members(path).as_ref() != backing.as_ref() { return None; }
+        }
+        if block_members()? != membership { return None; }
+        project_backing(rows)
     }
     #[cfg(test)]
     mod membership_tests {
@@ -317,6 +406,50 @@ mod linux {
             assert!(consistent(|| Some(before.clone()), |_, _| None::<u8>).is_none());
             assert_eq!(consistent(|| Some(before.clone()), |_, _| Some(1)), Some(vec![1]));
             assert_eq!(consistent(|| Some(vec![]), |_, _| Some(1)), Some(vec![]));
+        }
+
+        fn block(kind: BlockObjectKind, capacity: u64) -> BlockDeviceObservation {
+            BlockDeviceObservation {
+                kind, reported_bus: None, capacity_bytes: Some(capacity),
+                logical_block_bytes: None, physical_block_bytes: None,
+                max_hardware_transfer_bytes: None, rotational_reported: None,
+                firmware_version_class: None,
+            }
+        }
+
+        #[test]
+        fn backing_projection_retains_top_level_relations_and_unresolved_partitions() {
+            let physical = block(BlockObjectKind::DeviceKernelObject, 100);
+            let virtual_block = block(BlockObjectKind::VirtualKernelObject, 50);
+            let topology = project_backing(vec![
+                (PathBuf::from("local-physical"), physical.clone(), Some(vec![])),
+                (PathBuf::from("local-virtual"), virtual_block.clone(),
+                    Some(vec![pair("local-link", "local-physical"), pair("local-part", "local-partition")])),
+            ]).unwrap();
+            assert_eq!(topology.devices.as_ref().unwrap(), &vec![virtual_block, physical]);
+            assert_eq!(topology.backing.as_ref().unwrap(), &vec![
+                Some(BlockBackingObservation { backing_indices: vec![1], unresolved_targets: 1 }),
+                Some(BlockBackingObservation { backing_indices: vec![], unresolved_targets: 0 }),
+            ]);
+            for label in ["local-physical", "local-virtual", "local-partition", "local-link"] {
+                assert!(!format!("{topology:?}").contains(label));
+            }
+        }
+
+        #[test]
+        fn backing_projection_distinguishes_unavailable_empty_and_contradiction() {
+            let observation = block(BlockObjectKind::VirtualKernelObject, 1);
+            let topology = project_backing(vec![
+                (PathBuf::from("a"), observation.clone(), None),
+                (PathBuf::from("b"), observation.clone(), Some(vec![])),
+                (PathBuf::from("c"), observation.clone(), Some(vec![pair("self", "c")])),
+                (PathBuf::from("d"), observation, Some(vec![pair("x", "b"), pair("y", "b")])),
+            ]).unwrap();
+            assert_eq!(topology.backing.unwrap(), vec![None,
+                Some(BlockBackingObservation { backing_indices: vec![], unresolved_targets: 0 }),
+                None, None]);
+            assert_eq!(BlockTopology::default().backing, None);
+            assert_eq!(project_backing(vec![]).unwrap().backing, Some(vec![]));
         }
 
         #[test]

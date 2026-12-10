@@ -1,0 +1,10 @@
+{
+  "date": "2026-12-10",
+  "task": "U02.1",
+  "source_commit": "fcc6684ee69ba7abe88239d7496f288e14c4a539",
+  "status": "in_progress",
+  "summary": "Onboarding regression follow-up. A rejected local knowledge query previously suppressed later device and cache observations. After the existing application status check, each read-only result is now validated independently. The Chromium fixture failed on the preceding implementation (exit 1) and passed with the correction (exit 0). It also covers keyboard retry, localization and refusal to perform inventory reads after an invalid application status. Locked TypeScript, progress and whitespace checks passed. Reviewed six partial inspection screenshots. This is a presentation correction with no change to task acceptance.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/fcc6684ee69ba7abe88239d7496f288e14c4a539/tools/essential_onboarding_probe.py"
+  ]
+}

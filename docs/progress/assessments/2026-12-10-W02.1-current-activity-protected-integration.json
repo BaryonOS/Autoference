@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-10",
+  "task": "W02.1",
+  "source_commit": "09d8c6ad85f896ac76c1d05b63df11b5d7914308",
+  "status": "in_progress",
+  "summary": "PR #267 passed its applicable exact-head checks at 3f5f14cdea085ea0f1d8362862676f9ad0ad0565, entered the protected queue at 13:05:21Z and merged at 13:13:48Z. All nine required merge-group jobs passed against parent 60bff1be1d5197fc1486469a88296254ca6f8af2. Both activity regressions passed on Linux, Windows and macOS in both the PR and protected builds. Main ancestry and all four unchanged scoped integration blobs verified. The integrated function projects current declared activity for software fixtures. Execution, measurement, qualification and formal acceptance remain separate.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/267",
+    "https://github.com/BaryonOS/Autoference/blob/09d8c6ad85f896ac76c1d05b63df11b5d7914308/native/core/src/workload.rs",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48550500142",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48550500295",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48550500224",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48550500081",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48552480869",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48552481319",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48552480966"
+  ]
+}

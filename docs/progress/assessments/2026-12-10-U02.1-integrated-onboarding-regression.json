@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-10",
+  "task": "U02.1",
+  "source_commit": "fa9483fd19b2682c902393b720bde67347c290b1",
+  "status": "done",
+  "summary": "Scoped task-only proposal. The existing locked TypeScript build and application onboarding Chromium fixture passed on current integrated main (both exit 0). The fixture covered bilingual keyboard navigation, save failure and retry, reload, unknown-device handling, explicit read-only metadata, and the shortlist and chat presentation regressions. Inspected 36 synthetic screenshots across three widths. Prior protected integration and the isolated native Linux AT-SPI task are documented in the existing onboarding assessment. No new native tests, human review, gate acceptance or score change.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/fa9483fd19b2682c902393b720bde67347c290b1/tools/essential_onboarding_probe.py",
+    "docs/progress/assessments/2026-12-08-U02.1-native-webview-onboarding.json"
+  ]
+}

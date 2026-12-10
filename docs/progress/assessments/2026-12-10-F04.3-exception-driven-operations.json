@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-10",
+  "task": "F04.3",
+  "source_commit": "26eaaa8f8703df041f2ace846ed84bded95c6151",
+  "status": "in_progress",
+  "summary": "Added deterministic Monitor routing, head-bound dependencies and quota handling in AutoQueue, and an offline comparison of measured operational windows. The initial head passed applicable PR checks and entered the protected queue, then was withdrawn for review findings. The earlier hosted dry run demonstrated installation authentication and read access. Verify the revised integration and hosted event processing on main. App enqueue and intervention, cost, or lead-time reduction are not established by this evidence.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/278",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48557497827"
+  ]
+}

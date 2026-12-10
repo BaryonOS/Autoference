@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-10",
+  "task": "U02.3",
+  "source_commit": "d2e6ccd1cb82da8ee16eaa8989df62bdb0147674",
+  "status": "in_progress",
+  "summary": "The advice renderer validates selection and comparison reason against the reported native comparison pool, including contradictory dominance and ambiguous-comparison states. No metric is recomputed. The new browser fixture failed on the preceding implementation (exit 1) and passed with the correction (exit 0). The complete eight-image output matches the previously inspected local render byte-for-byte. Locked TypeScript, progress and whitespace checks passed. This remains a synthetic presentation check; trusted model selection and actual inference remain outside it.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/226",
+    "https://github.com/BaryonOS/Autoference/blob/d2e6ccd1cb82da8ee16eaa8989df62bdb0147674/tools/essential_advice_presentation_probe.py"
+  ]
+}

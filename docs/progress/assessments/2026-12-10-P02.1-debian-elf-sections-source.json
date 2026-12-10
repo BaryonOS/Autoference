@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-10",
+  "task": "P02.1",
+  "source_commit": "11c1a6a5972ccfad5674b2594b5a4c47f14177e6",
+  "status": "in_progress",
+  "summary": "Adds bounded ELF sections and layout evidence to the existing Debian repeat-build job. Reports are bound to both original executable digests and preserve prior package and rebuild metadata. Ten focused tests passed on Linux; two locally compiled ELF fixtures each matched 28 section records checked against readelf. The full local software harness reported 297 tests with five skipped and exit 0. Actual Essential package CI and protected evidence are pending.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/11c1a6a5972ccfad5674b2594b5a4c47f14177e6/tools/essential_rebuild_paths.py",
+    "docs/development/platform-build-path-handover.md"
+  ]
+}

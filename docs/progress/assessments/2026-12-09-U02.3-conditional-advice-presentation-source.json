@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-09",
+  "task": "U02.3",
+  "source_commit": "3d5834d0d6a8c0009f7c67f93d5699c139e0c102",
+  "status": "in_progress",
+  "summary": "Independent presentation slice of merged native advisor explanation contract. Exact conditional reason, eligible alternatives, bounded decimal metric/cost intervals and supplied content provenance; no unqualified metrics, user selection, mounted IPC, real workload or authority. Synthetic native and browser tests authored, actual verification pending. Full U02.2/M06.3 prerequisites and U02.3 clean native integration remain open; no acceptance or score change.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/212",
+    "docs/architecture/essential-model-advice-presentation.md",
+    "docs/development/track-u-u02-3-advice-handover.md",
+    "tools/essential_advice_presentation_probe.py"
+  ]
+}

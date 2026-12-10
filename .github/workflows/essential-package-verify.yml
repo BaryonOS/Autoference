@@ -227,6 +227,26 @@ jobs:
           mv "$repeat/reassembly.json" "$metadata/reassembly.json"
           cat "$metadata/reassembly.json"
           (cd "$metadata" && sha256sum reassembly.json >> evidence-inputs.sha256 && sha256sum --check evidence-inputs.sha256)
+          python3 -m tools.essential_rebuild_paths sections \
+            "$repeat/first-extracted/usr/bin/autoference-essential" \
+            "$repeat/second-extracted/usr/bin/autoference-essential" \
+            "$first_executable" "$second_executable" > "$repeat/executable-sections.json"
+          mv "$repeat/executable-sections.json" "$metadata/executable-sections.json"
+          (cd "$metadata" && sha256sum executable-sections.json >> evidence-inputs.sha256 && sha256sum --check evidence-inputs.sha256)
+      - name: Exercise offline signatures over Debian build evidence
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          shopt -s nullglob
+          packages=(essential/src-tauri/target/release/bundle/deb/*.deb)
+          test "${#packages[@]}" -eq 1
+          metadata="$RUNNER_TEMP/essential-release-evidence"
+          report="$(python3 -m tools.essential_release_evidence_fixture \
+            --root . --artifact "${packages[0]}" --metadata "$metadata" \
+            --source-commit "$(git rev-parse HEAD)")"
+          printf '%s\n' "$report" > "$metadata/signature-fixture.json"
+          (cd "$metadata" && sha256sum signature-fixture.json >> evidence-inputs.sha256 && sha256sum --check evidence-inputs.sha256)
+          printf '%s\n' "$report"
       - name: Upload unsigned development evidence only
         if: runner.os == 'Linux' && !cancelled() && steps.release-evidence.outcome == 'success'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9

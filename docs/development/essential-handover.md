@@ -56,6 +56,8 @@ Latest packaging log measurements (not the older b0436ef checkpoint):
 
 **Exact next action:** verify the reconciled #44 head including new TLS fixtures and unsigned packaging, and #45 current-head checks; integrate through protected review and merge queue without dropping either change. Bind the staging prefix callback to the local journal, implement trusted private file ownership/acquisition, pinned artifact transfer and installation recovery; then connect actual compatibility evidence and the advisor UI. Preserve all remaining implementation and release gates.
 
+**R04.1 checkpoint, 2026-12-10:** [#188](https://github.com/BaryonOS/Autoference/pull/188) merged through the protected queue as `6292448419cc77ee84d9daf0ac5525b28592934c`. Essential now registers one process-lifetime native task controller. The bounded status projection is available to native Rust callers. The reviewed renderer permissions remain at the existing baseline. See the [R04.1 handover](track-r-r04.1-managed-status-handover.md) for exact-head and merge-group evidence and the remaining renderer review and guard-backed lifecycle work.
+
 ## Verification and release gates
 
 Run the locked native workspace tests, locked Tauri build/check, TypeScript compilation, engine-generated cross-language fixtures and real Linux startup probe using [native CI](../../.github/workflows/essential-verify.yml); verify required contexts on the actual PR head. Use the existing packaging workflow for package-affecting changes; distinguish generated package, startup, inference, optimization and safety. Keep routine CI software-only. No branch protection bypass, force push or concurrent duplicate PR. Continue independent work while checks are pending, record actual results, and update this ledger.
@@ -72,3 +74,9 @@ Do not collect actual app usage, personal content, prompts, device identifiers o
 - [#45 C8](https://github.com/BaryonOS/Autoference/pull/45), `essential/c8-model-staging-journal`: separate local AUMJ SQLite v1 schema, approved begin/resume, CAS generations, strictly increasing exact durable-prefix checkpoint, verified-bytes completion and non-destructive discard. Six synthetic tests; this branch is reconciled with merged C5, no current-head CI evidence yet. The future trusted caller must provide an app-owned private path, exclusive file ownership, complete-plan digest and independently verified readback. The journal stores no file paths, user/device IDs or research data; it cannot authorize runtime, delete files or assert immutable provenance.
 - Exact next action: verify #45 independently, integrate #43/#45 through protected checks and queue in a conflict-free order, reconcile and test #44, then bind the staging callback to the journal and establish trusted private file acquisition and pinned download transport. Do not duplicate #42 CI automation or external research service work.
 
+
+**L02.2 offline outbox checkpoint, 2026-12-10.** Essential's native
+startup now owns a one-slot SQLite outbox for an explicit closed
+debug fixture. The existing local knowledge command exposes status.
+See the [Track L participation handover](track-l-participation-handover.md)
+for the scope, restart and withdrawal checks, and operational gates.

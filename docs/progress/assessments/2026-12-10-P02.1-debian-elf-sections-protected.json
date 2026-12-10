@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-10",
+  "task": "P02.1",
+  "source_commit": "0840d9b73896f00cfa620ce4c74dcaba59cce699",
+  "status": "in_progress",
+  "summary": "PR 264 integrated through the protected queue, with all applicable exact-head and merge-group checks successful and all five blobs matching main. The qualified Debian build pair had 14 changed ELF section payloads, including .text and .rodata, with 14 further layout-only differences. A separate Linux-only no-LTO control still had 15 changed section payloads. Both ordinary and reassembled package pairs remained byte-unequal. The comparison localizes evidence; the source of nondeterminism remains open.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/264",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48555998125",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48551705113",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48557709169",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48557709190",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48557709289",
+    "docs/development/platform-build-path-handover.md"
+  ]
+}

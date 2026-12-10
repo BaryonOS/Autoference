@@ -1,0 +1,17 @@
+{
+  "date": "2026-12-10",
+  "task": "F04.3",
+  "source_commit": "fa9483fd19b2682c902393b720bde67347c290b1",
+  "status": "done",
+  "summary": "Verified that the separate F04 reconciliation merged through the protected queue, with successful software, native and four-language CodeQL workflows on the exact PR head and protected commit. The merge is an ancestor of inspected main. Local progress validation and 23 queue policy and controller tests passed. Evidence covers protected GitHub integration and offline software checks. Eligible-head traversal and live enqueue by the optional GitHub App remain outside this verification.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/101",
+    "https://github.com/BaryonOS/Autoference/commit/3d3ffba7db48e0c1cfcee27639bfa0ac877c01b1",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48174985673",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48174985634",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48174985610",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48176265609",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48176265391",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48176265360"
+  ]
+}

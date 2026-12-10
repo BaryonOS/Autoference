@@ -4,6 +4,8 @@ use autoference_storage::Inventory;
 use tauri::Manager;
 
 pub mod chat_presentation;
+mod offline_collective;
+mod offline_outbox;
 
 fn discovery(value: DiscoveryState) -> &'static str {
     match value {
@@ -65,18 +67,28 @@ async fn local_knowledge_summary(app: tauri::AppHandle) -> Value {
     let path = if cfg!(any(target_os = "linux", target_os = "macos", target_os = "windows")) {
         app.path().home_dir().ok().map(|p| p.join("ai").join("autotuner-results").join("experiments.sqlite3"))
     } else { None };
-    let inventory = match path {
-        Some(path) => tauri::async_runtime::spawn_blocking(move || autoference_storage::inspect(&path))
-            .await.unwrap_or(Inventory::Unavailable),
-        None => Inventory::Unavailable,
-    };
-    // This diagnostic is available only in debug startup tests and carries
-    // neither paths nor record contents.
+    let outbox = app
+        .try_state::<offline_outbox::OfflineOutbox>()
+        .map_or("unconfigured", |state| state.0);
+    let (inventory, offline_collective) = tauri::async_runtime::spawn_blocking(move || {
+        let inventory = path.as_deref().map_or(Inventory::Unavailable, autoference_storage::inspect);
+        let collective = app
+            .try_state::<offline_collective::OfflineCache>()
+            .map_or("unconfigured", |cache| cache.state());
+        (inventory, collective)
+    })
+    .await
+    .unwrap_or((Inventory::Unavailable, "local_fallback"));
+    // The debug startup probe observes status without paths or record contents.
     #[cfg(debug_assertions)]
     if std::env::var_os("AUTOFERENCE_STARTUP_PROBE").as_deref() == Some(std::ffi::OsStr::new("1")) {
         eprintln!("essential-knowledge-ipc:{}", inventory.state());
+        eprintln!("essential-offline-collective-ipc:{offline_collective}");
+        eprintln!("essential-offline-outbox-ipc:{outbox}");
     }
-    knowledge_json(inventory)
+    let mut response = knowledge_json(inventory);
+    response["offline_collective"] = json!({"state": offline_collective, "outbox": outbox});
+    response
 }
 
 #[tauri::command]
@@ -130,6 +142,8 @@ async fn hardware_inventory() -> Value {
         Err(_) => json!({"schema":"essential-hardware-v1","source":"unavailable"}),
     }
 }
+
+pub mod advice_presentation;
 
 #[tauri::command]
 async fn model_cache_inventory(app: tauri::AppHandle) -> Value {
@@ -281,6 +295,13 @@ async fn analyze_local_learning(app: tauri::AppHandle,scope:String)->Result<Valu
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .manage(autoference_core::task_controller::TaskController::default())
+        .setup(|app| {
+            let app_data = app.path().app_local_data_dir().ok();
+            app.manage(offline_collective::OfflineCache::from_launch(app_data.clone()));
+            app.manage(offline_outbox::OfflineOutbox::from_launch(app_data));
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![application_status, local_knowledge_summary, local_runtime_inventory, hardware_inventory, model_cache_inventory, load_requirements, save_requirements, inspect_local_models, analyze_local_learning])
         .run(tauri::generate_context!())
         .expect("Autoference Essential startup failed");

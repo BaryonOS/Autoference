@@ -2,6 +2,9 @@
 //! signature verifier, or permission to apply a configuration.
 use serde_json::Value;
 
+mod receipt;
+pub use receipt::{check_fixture_receipt_lookup, check_fixture_submit_receipt, FixtureReceiptLookup};
+
 mod bundle;
 pub use bundle::UnverifiedFixtureBundle;
 
@@ -12,7 +15,10 @@ pub use signature::{
 };
 
 mod local;
-pub use local::{check_local_fixture_files, LocalFixtureInputError};
+pub use local::{
+    check_local_fixture_files, lookup_cached_fixture, CachedFixtureAdvice, FixtureCacheMiss,
+    LocalFixtureInputError, FixtureCacheScope, MAX_FIXTURE_PAIR_BYTES,
+};
 
 pub const SCHEMA: &str = "collective-hosted-fixture-v1";
 const RECOMMENDATION_BYTES: usize = 4096;

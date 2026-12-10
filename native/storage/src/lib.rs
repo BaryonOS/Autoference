@@ -2,6 +2,8 @@
 //! Stored incumbents are not evidence of present compatibility or activation.
 #![forbid(unsafe_code)]
 
+pub mod collective_cache;
+pub mod collective_outbox;
 pub mod preferences;
 pub mod model_journal;
 pub mod participation;

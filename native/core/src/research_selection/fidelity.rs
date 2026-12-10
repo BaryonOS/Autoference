@@ -153,15 +153,13 @@ impl FidelityBudget {
         if self.active.is_some() { return Err(Refusal::Busy); }
         if cost.unit != "ms" || cost.upper == 0 { return Err(Refusal::Budget); }
         let partition = if protected { self.protected_left } else { self.ordinary_left };
-        let protected_after = if protected {
-            self.protected_left.checked_sub(cost.upper).ok_or(Refusal::Budget)?
-        } else { self.protected_left };
         if cost.upper > partition { return Err(Refusal::Budget); }
         let not_after_ms = self.elapsed_ms.checked_add(cost.upper).ok_or(Refusal::Budget)?;
-        // Preserve the still-unused protected reservation even if wall time
-        // was consumed by idle/other work. Cleanup is never spent on trials.
+        // Ordinary work must leave room for protected screens. A protected screen
+        // can still use the wall time left after idle, up to its partition and the cleanup boundary.
+        let protected_reserve = if protected { 0 } else { self.protected_left };
         if not_after_ms.checked_add(self.cleanup_ms)
-            .and_then(|n| n.checked_add(protected_after))
+            .and_then(|n| n.checked_add(protected_reserve))
             .is_none_or(|n| n > self.deadline_ms)
         { return Err(Refusal::Budget); }
         if protected { self.protected_left -= cost.upper; }
@@ -330,6 +328,25 @@ mod tests {
         assert!(matches!(l.reserve_screen(&config(256), SelectionKind::Guided, &cost(1), 100),
             Err(Refusal::Budget)));
         assert_eq!(l.attempts().len(), 2);
+    }
+
+    #[test]
+    fn protected_work_can_use_the_time_left_after_idle() {
+        let mut l = ledger();
+        let guided = SelectionKind::Guided;
+        let protected = SelectionKind::ProtectedExploration;
+
+        assert_eq!(l.reserve_screen(&config(64), guided, &cost(1), 75).unwrap_err(), Refusal::Budget);
+        assert_eq!(l.reserve_screen(&config(64), protected, &cost(26), 75).unwrap_err(), Refusal::Budget);
+
+        let first = l.reserve_screen(&config(64), protected, &cost(20), 75).unwrap();
+        assert_eq!(first.not_after_ms(), 95);
+        assert_eq!(l.finish(&first, 95, Observation::Negative, true).unwrap(), Outcome::Negative);
+
+        let last = l.reserve_screen(&config(128), protected, &cost(5), 95).unwrap();
+        assert_eq!(last.not_after_ms(), 100);
+        assert_eq!(l.finish(&last, 100, Observation::Aborted, true).unwrap(), Outcome::Aborted);
+        assert_eq!(l.reserve_screen(&config(256), protected, &cost(1), 100).unwrap_err(), Refusal::Budget);
     }
 
     #[test]

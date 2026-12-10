@@ -1,0 +1,48 @@
+{
+  "plan": {
+    "schema": "reference-quality-plan-v1",
+    "protocol": "reference-quality-v1",
+    "plan_id": "fixture-plan-v1",
+    "scope": {
+      "class": "v6",
+      "model_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "weights_representation": "fixture-q4",
+      "kv_precision": "q8_0",
+      "context_capacity": 524288,
+      "sampling_protocol": "fixed-v1",
+      "task": "finite-answer-and-numeric",
+      "language": "en",
+      "modality": "text",
+      "suite_version": "synthetic-v1"
+    },
+    "tuning_case_ids": [
+      "tuning-001"
+    ],
+    "held_out_cases": [
+      {
+        "id": "held-exact-001",
+        "rule": {
+          "kind": "exact",
+          "expected_label": "correct"
+        }
+      },
+      {
+        "id": "held-numeric-001",
+        "rule": {
+          "kind": "numeric",
+          "unit": "normalized",
+          "dimensions": 2,
+          "absolute_f64_bits": 4517329193108106637,
+          "relative_f64_bits": 4547007122018943789
+        }
+      }
+    ],
+    "repeat_seeds": [
+      18446744073709551615,
+      9007199254740993
+    ]
+  },
+  "sha256": "f4a5e1a1daa41d0bade0f67520ddaddb47d89a11f5adee8ee7fb7bec73eed788",
+  "reordered_seeds_sha256": "a8a8c75b2f2c99c752f0b60bbb80fd91c6100dd0d95c3e0d05b89146055f9ef3",
+  "adjacent_tolerance_sha256": "88e82e0e9e07752440ea936af4776a927a9e717b4b43e49a565dc8ddc666e0fe"
+}

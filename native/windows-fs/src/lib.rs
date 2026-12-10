@@ -1,5 +1,5 @@
 //! Narrow Windows OS evidence boundary for local model quarantine.
-//! No path acquisition, mutation, ACL repair, download or execution.
+//! Handle observations and bounded provisioning of the fixed private child.
 //! Unsafe is confined to documented OS calls in the Windows adapter.
 #![deny(unsafe_op_in_unsafe_fn)]
 #[cfg(any(windows,test))]
@@ -7,4 +7,8 @@ mod policy;
 #[cfg(windows)]
 mod native;
 #[cfg(windows)]
-pub use native::{inspect_directory_chain,inspect_private,inspect_private_stage_child,DirectoryChainEvidence,InspectError,ObjectKind,PrivateIdentity};
+pub use native::{
+    inspect_directory_chain, inspect_private, inspect_private_stage_child, private_volume_capacity,
+    provision_private_quarantine, DirectoryChainEvidence, InspectError, ObjectKind, PrivateIdentity,
+    PrivateVolumeCapacity, QUARANTINE_DIRECTORY,
+};

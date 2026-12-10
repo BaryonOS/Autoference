@@ -23,11 +23,16 @@ window.__TAURI__ = {core: {invoke: async (command, args) => {
   const needs = (value) => ({schema:"essential-requirements-v1",
     state:value ? "loaded" : "missing", requirements:value});
   switch (command) {
-    case "application_status": return {schema:"essential-status-v1", os:"fixture",
+    case "application_status":
+      if (f.invalidStatus) return {schema:"invalid"};
+      return {schema:"essential-status-v1", os:"fixture",
       architecture:"fixture", available_parallelism:4, development_mode:true,
       research_transmission_enabled:false, inference_enabled:false};
-    case "local_knowledge_summary": return {schema:"essential-local-knowledge-inventory-v1",
-      state:"missing", counts:null, compatibility_verified:false, activation_enabled:false};
+    case "local_knowledge_summary":
+      if (f.knowledgeFails) throw new Error("fixture knowledge read failure");
+      return {schema:"essential-local-knowledge-inventory-v1",
+      state:"missing", counts:null, compatibility_verified:false, activation_enabled:false,
+      offline_collective:f.offlineCollective};
     case "local_runtime_inventory": return {schema:"essential-runtime-inventory-v1",
       scope:"desktop_path_only", truncated:false, hints:[]};
     case "hardware_inventory": return f.hardwareUnavailable ?
@@ -430,6 +435,79 @@ def probe_chat(page, url, output):
     print("Local chat presentation fixtures passed; no new IPC or storage.")
 
 
+
+def probe_partial_refresh(page, url, output):
+    page.goto(url)
+    expect(page.locator("#bridge")).to_have_text("Native inspection completed.")
+    open_panel(page, "Device", "#device-title")
+    expect(page.locator("#cpu-model")).to_have_text("Fixture CPU")
+
+    page.evaluate("window.__fixture.calls = []; window.__fixture.knowledgeFails = true")
+    page.locator("#refresh").press("Enter")
+    expect(page.locator("#bridge")).to_contain_text("Some native inspection results are unavailable.")
+    expect(page.locator("#cpu-model")).to_have_text("Fixture CPU", timeout=2000)
+    assert page.evaluate("window.__fixture.calls") == [
+        "application_status", "local_knowledge_summary", "local_runtime_inventory",
+        "hardware_inventory", "model_cache_inventory",
+    ]
+    capture(page, output, "device-partial-refresh-en")
+
+    page.get_by_role("combobox", name="App language").select_option("nl")
+    expect(page.locator("#bridge")).to_contain_text("Een deel van de native inspectie is niet beschikbaar.")
+    capture(page, output, "device-partial-refresh-nl")
+    page.evaluate("window.__fixture.knowledgeFails = false")
+    page.locator("#refresh").press("Enter")
+    expect(page.locator("#bridge")).to_have_text("Native inspectie afgerond.")
+
+    page.evaluate("window.__fixture.calls = []; window.__fixture.invalidStatus = true")
+    page.locator("#refresh").press("Enter")
+    expect(page.locator("#bridge")).to_contain_text("Een deel van de native inspectie is niet beschikbaar.")
+    expect(page.locator("#cpu-model")).to_have_text("Onbekend")
+    assert page.evaluate("window.__fixture.calls") == ["application_status"]
+
+
+
+def probe_offline_cache_status(page, url, output):
+    page.goto(url)
+    expect(page.locator("#refresh")).to_be_enabled()
+    page.locator("#language").select_option("en")
+    open_panel(page, "Local knowledge", "#knowledge-title")
+    diagnostic = page.locator("#offline-test-cache-state")
+    expect(diagnostic).to_have_text("Unknown", timeout=2000)
+
+    def set_cache_state(value):
+        page.evaluate("""value => {
+            window.__fixture.offlineCollective = value;
+            window.__fixture.calls = [];
+        }""", value)
+        refresh = page.locator("#refresh")
+        refresh.press("Enter")
+        expect(refresh).to_be_enabled()
+        assert page.evaluate("window.__fixture.calls") == [
+            "application_status", "local_knowledge_summary", "local_runtime_inventory",
+            "hardware_inventory", "model_cache_inventory",
+        ]
+
+    set_cache_state({"state": "unconfigured"})
+    expect(diagnostic).to_have_text("Not configured")
+    set_cache_state({"state": "fixture_match"})
+    expect(diagnostic).to_have_text("Matching synthetic test data")
+    capture(page, output, "offline-test-cache-en")
+    expect(page.locator("#gen-count")).to_have_text("—")
+
+    page.locator("#language").select_option("nl")
+    expect(diagnostic).to_have_text("Passende synthetische testgegevens")
+    set_cache_state({"state": "local_fallback"})
+    expect(diagnostic).to_have_text("Geen bruikbare testgegevens")
+    capture(page, output, "offline-test-cache-fallback-nl")
+
+    for unavailable in ({"state": "expired"}, {"state": ["fixture_match"]}, None):
+        set_cache_state({"state": "fixture_match"})
+        expect(diagnostic).to_have_text("Passende synthetische testgegevens")
+        set_cache_state(unavailable)
+        expect(diagnostic).to_have_text("Onbekend")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--chromium", help="Path to a local Chromium executable")
@@ -463,6 +541,9 @@ def main():
                     page.close()
                     page = context.new_page()
                     probe_chat(page, url, args.output)
+                    page.close()
+                    probe_partial_refresh(context.new_page(), url, args.output)
+                    probe_offline_cache_status(context.new_page(), url, args.output)
                     context.close()
                 finally:
                     browser.close()

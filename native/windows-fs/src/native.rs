@@ -1,6 +1,8 @@
-//! The only production unsafe code in this crate is the OS observation
-//! boundary. Every pointer is obtained from a documented Win32 output;
-//! no raw pointers, SIDs, paths or mutation authority are exposed.
+//! Native Windows handle observation and fixed-child provisioning.
+//! Raw pointers and account identities stay within this boundary.
+mod provision;
+pub use provision::{provision_private_quarantine, QUARANTINE_DIRECTORY};
+
 use crate::policy::{private_acl,sid_at};
 use std::{ffi::c_void,fs::File,mem::size_of,os::windows::io::{AsRawHandle,FromRawHandle,OwnedHandle},
     ptr::null_mut,slice};
@@ -191,6 +193,12 @@ unsafe fn project_acl(base:*const c_void,len:usize,acl:*const ACL)->Result<Vec<u
 }
 
 fn check_private(handle:HANDLE,user:&[u8])->Result<(),InspectError> {
+    // Stage observation checks effective access. Provisioning additionally
+    // requires an inheritance-protected DACL on both directory handles.
+    private_descriptor_control(handle, user).map(|_| ())
+}
+
+fn private_descriptor_control(handle: HANDLE, user: &[u8]) -> Result<u16, InspectError> {
     let mut owner:*mut c_void=null_mut();
     let mut acl:*mut ACL=null_mut();
     let mut descriptor:*mut c_void=null_mut();
@@ -225,7 +233,7 @@ fn check_private(handle:HANDLE,user:&[u8])->Result<(),InspectError> {
     let owner=unsafe {project_sid(allocation.0,len,owner)}?;
     let acl=unsafe {project_acl(allocation.0,len,acl)}?;
     if !private_acl(&acl,&owner,user) {return Err(InspectError::NonPrivate);}
-    Ok(())
+    Ok(control)
 }
 
 struct VolumeObservation { guid:String, relative:String }
@@ -257,6 +265,65 @@ fn volume(handle:HANDLE)->Result<VolumeObservation,InspectError> {
         return Err(InspectError::UnsupportedVolume);
     }
     Ok(VolumeObservation{guid:guid.to_ascii_lowercase(),relative:relative.to_owned()})
+}
+
+/// Caller-available bytes and allocation granularity for a verified private
+/// directory. This is a transient observation, never a disk reservation.
+/// No volume identifier, path, account or quota metadata is exposed.
+#[derive(Clone,Copy,Debug,Eq,PartialEq)]
+pub struct PrivateVolumeCapacity { available:u64, allocation_unit:u64 }
+impl PrivateVolumeCapacity {
+    pub fn available_bytes(&self)->u64 {self.available}
+    /// Independently round remaining content and approved reserve upward,
+    /// then compare allocation units without multiplication overflow.
+    pub fn covers(&self,remaining:u64,reserve:u64)->bool {
+        if self.allocation_unit==0 {return false;}
+        remaining.div_ceil(self.allocation_unit).checked_add(reserve.div_ceil(self.allocation_unit))
+            .is_some_and(|need|need<=self.available/self.allocation_unit)
+    }
+}
+
+/// Query current per-user available storage on the exact retained private
+/// directory's local NTFS volume. Use an internally derived volume-GUID
+/// path, never a renderer path or current/drive-letter disk. Caller must
+/// retain and revalidate the no-delete-sharing directory chain. This is not
+/// an exclusive reservation; metadata/SQLite and competing allocations can
+/// still fail, and a future writer must recheck before mutation.
+pub fn private_volume_capacity(chain:&DirectoryChainEvidence,root:&File)
+    ->Result<PrivateVolumeCapacity,InspectError> {
+    use windows_sys::Win32::Storage::FileSystem::{GetDiskFreeSpaceExW,GetDiskFreeSpaceW};
+    let (before,relative)=observe_object(root,ObjectKind::Directory)?;
+    if !chain.last.same_object(&before) || relative != chain.relative {
+        return Err(InspectError::UnsafeObject);
+    }
+    let user=user_sid()?;
+    check_private(root.as_raw_handle(),&user)?;
+    let volume=format!(r"\\?\Volume{{{}}}\",before.volume_guid);
+    let directory=format!("{volume}{relative}");
+    let directory:Vec<u16>=directory.encode_utf16().chain([0]).collect();
+    let volume:Vec<u16>=volume.encode_utf16().chain([0]).collect();
+    if directory.len()>4096 {return Err(InspectError::UnsupportedVolume);}
+    let mut available=0u64;
+    let mut total=0u64;
+    // SAFETY: internally derived checked local volume path is NUL
+    // terminated; both output pointers reference initialized u64 values.
+    // Request caller-available bytes, not total physical free space.
+    if unsafe {GetDiskFreeSpaceExW(directory.as_ptr(),&mut available,&mut total,null_mut())}==0||
+        available>total {return Err(InspectError::Unavailable);}
+    let (mut sectors,mut bytes,mut free,mut clusters)=(0u32,0u32,0u32,0u32);
+    // SAFETY: checked, NUL-terminated volume root and valid u32 output
+    // pointers. Use only allocation geometry, not 32-bit capacity counts.
+    if unsafe {GetDiskFreeSpaceW(volume.as_ptr(),&mut sectors,&mut bytes,&mut free,&mut clusters)}==0 {
+        return Err(InspectError::Unavailable);
+    }
+    let allocation_unit=u64::from(sectors).checked_mul(u64::from(bytes))
+        .filter(|value|*value!=0).ok_or(InspectError::Unavailable)?;
+    let (after,after_relative)=observe_object(root,ObjectKind::Directory)?;
+    if !before.same_object(&after)||relative!=after_relative||user_sid()?!=user {
+        return Err(InspectError::UnsafeObject);
+    }
+    check_private(root.as_raw_handle(),&user)?;
+    Ok(PrivateVolumeCapacity{available,allocation_unit})
 }
 
 fn observe_object(file:&File,kind:ObjectKind)->Result<(ObjectIdentity,String),InspectError> {
@@ -360,7 +427,7 @@ mod tests {
     use std::{fs,io::Write,os::windows::fs::{OpenOptionsExt,symlink_file},path::{Path,PathBuf},
         time::{SystemTime,UNIX_EPOCH}};
     use windows_sys::Win32::Security::{GetSecurityDescriptorDacl,GetSecurityDescriptorOwner,
-        PROTECTED_DACL_SECURITY_INFORMATION};
+        PROTECTED_DACL_SECURITY_INFORMATION,SE_DACL_PROTECTED,UNPROTECTED_DACL_SECURITY_INFORMATION};
     use windows_sys::Win32::Security::Authorization::{ConvertStringSecurityDescriptorToSecurityDescriptorW,SetSecurityInfo};
     struct Fixture(PathBuf);
     impl Fixture {
@@ -371,19 +438,13 @@ mod tests {
         }
     }
     impl Drop for Fixture {fn drop(&mut self){let _=fs::remove_dir_all(&self.0);}}
-    fn sid_text(bytes:&[u8])->String {
-        let mut authority=0u64;
-        for b in &bytes[2..8] {authority=(authority<<8)|u64::from(*b);}
-        let mut s=format!("S-1-{authority}");
-        for v in bytes[8..].chunks_exact(4) {
-            s.push_str(&format!("-{}",u32::from_le_bytes(v.try_into().unwrap())));
-        }
-        s
-    }
     // Test only: apply a private or intentionally broad ACL solely to the
     // already-opened disposable fixture. Never use this in production.
     fn fixture_acl(file:&File,broad:bool) {
-        let sid=sid_text(&user_sid().unwrap());
+        set_fixture_acl(file, broad, true);
+    }
+    fn set_fixture_acl(file: &File, broad: bool, protected: bool) {
+        let sid=provision::sid_text(&user_sid().unwrap()).unwrap();
         let extra=if broad {"(A;;FA;;;WD)"} else {""};
         let text=format!("O:{sid}D:P(A;;FA;;;{sid})(A;;FA;;;SY)(A;;FA;;;BA){extra}");
         let wide:Vec<u16>=text.encode_utf16().chain([0]).collect();
@@ -403,8 +464,13 @@ mod tests {
         assert!(!owner.is_null()&&!acl.is_null());
         // SAFETY: both pointers are inside the live descriptor; handle is
         // the fixture with WRITE_DAC/WRITE_OWNER. No external path involved.
+        let inheritance = if protected {
+            PROTECTED_DACL_SECURITY_INFORMATION
+        } else {
+            UNPROTECTED_DACL_SECURITY_INFORMATION
+        };
         assert_eq!(unsafe {SetSecurityInfo(file.as_raw_handle(),SE_FILE_OBJECT,
-            OWNER_SECURITY_INFORMATION|DACL_SECURITY_INFORMATION|PROTECTED_DACL_SECURITY_INFORMATION,
+            OWNER_SECURITY_INFORMATION|DACL_SECURITY_INFORMATION|inheritance,
             owner,null_mut(),acl,null_mut())},0);
     }
     fn fixture_file(path:&Path)->File {
@@ -432,6 +498,17 @@ mod tests {
     }
 
     #[test]
+    fn caller_available_capacity_rounds_both_requirements_and_refuses_overflow() {
+        let c=PrivateVolumeCapacity{available:16_384,allocation_unit:4096};
+        assert_eq!(c.available_bytes(),16_384);
+        assert!(c.covers(4097,4097));
+        assert!(!c.covers(12_289,1));
+        assert!(!PrivateVolumeCapacity{available:4095,allocation_unit:4096}.covers(1,0));
+        assert!(!PrivateVolumeCapacity{available:u64::MAX,allocation_unit:1}.covers(u64::MAX,1));
+        assert!(!PrivateVolumeCapacity{available:100,allocation_unit:0}.covers(0,0));
+    }
+
+    #[test]
     fn retained_literal_chain_requires_actual_volume_root_and_exact_descendants() {
         use std::path::Component;
         let f=Fixture::new();
@@ -449,10 +526,55 @@ mod tests {
         }
         let chain=inspect_directory_chain(&handles,&names).unwrap();
         // Test-only ACL on the same newly-created disposable directory.
-        let private=fs::OpenOptions::new().access_mode(0x000e0081).share_mode(3)
+        let private=fs::OpenOptions::new().access_mode(0x000e0085).share_mode(3)
             .custom_flags(0x00200000|0x02000000).open(&canonical).unwrap();
         fixture_acl(&private,false);
         assert!(chain.matches_private_root(&inspect_private(&private,ObjectKind::Directory).unwrap()));
+        let capacity=private_volume_capacity(&chain,&private).unwrap();
+        assert!(capacity.covers(0,0));
+        assert!(!capacity.covers(u64::MAX,u64::MAX));
+        let outside_child = canonical.join(QUARANTINE_DIRECTORY);
+        fixture_acl(&private, true);
+        assert!(matches!(
+            provision_private_quarantine(&chain, &private),
+            Err(InspectError::NonPrivate)
+        ));
+        assert!(!outside_child.exists());
+        fixture_acl(&private, false);
+
+        let unprotected_path = canonical.join("unprotected-parent");
+        fs::create_dir(&unprotected_path).unwrap();
+        let unprotected = fs::OpenOptions::new().access_mode(0x000e0085).share_mode(3)
+            .custom_flags(0x00200000 | 0x02000000).open(&unprotected_path).unwrap();
+        set_fixture_acl(&unprotected, false, false);
+        assert_eq!(
+            private_descriptor_control(unprotected.as_raw_handle(), &user_sid().unwrap()).unwrap()
+                & SE_DACL_PROTECTED,
+            0
+        );
+        let mut nested_names = names.clone();
+        nested_names.push("unprotected-parent");
+        handles.push(unprotected.try_clone().unwrap());
+        let nested = inspect_directory_chain(&handles, &nested_names).unwrap();
+        drop(handles.pop());
+        assert!(matches!(
+            provision_private_quarantine(&nested, &unprotected),
+            Err(InspectError::NonPrivate)
+        ));
+        assert!(!unprotected_path.join(QUARANTINE_DIRECTORY).exists());
+
+        fs::create_dir(&outside_child).unwrap();
+        let existing = fs::OpenOptions::new().access_mode(0x000e0081).share_mode(3)
+            .custom_flags(0x00200000 | 0x02000000).open(&outside_child).unwrap();
+        fixture_acl(&existing, true);
+        assert!(matches!(
+            provision_private_quarantine(&chain, &private),
+            Err(InspectError::NonPrivate)
+        ));
+        assert!(matches!(
+            inspect_private(&existing, ObjectKind::Directory),
+            Err(InspectError::NonPrivate)
+        ));
         assert!(inspect_directory_chain(&handles[1..],&names[1..]).is_err());
         let mut wrong=names.clone();*wrong.last_mut().unwrap()="not-the-opened-directory";
         assert!(inspect_directory_chain(&handles,&wrong).is_err());
@@ -461,6 +583,18 @@ mod tests {
             .custom_flags(0x00200000|0x02000000).open(&unrelated.0).unwrap();
         fixture_acl(&other,false);
         assert!(!chain.matches_private_root(&inspect_private(&other,ObjectKind::Directory).unwrap()));
+        assert!(matches!(private_volume_capacity(&chain,&other),Err(InspectError::UnsafeObject)));
+        assert!(matches!(
+            provision_private_quarantine(&chain, &other),
+            Err(InspectError::UnsafeObject)
+        ));
+        assert!(!unrelated.0.join(QUARANTINE_DIRECTORY).exists());
+        let mut stale_chain = chain;
+        stale_chain.relative.push_str("-renamed");
+        assert!(matches!(
+            private_volume_capacity(&stale_chain, &private),
+            Err(InspectError::UnsafeObject)
+        ));
         drop(other);drop(private);drop(handles);
     }
     #[test]

@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-10",
+  "task": "R02.2",
+  "source_commit": "7a78bbf26bb5f1608b9409a1189d61c18f4c7f1a",
+  "status": "in_progress",
+  "summary": "PR #270 review follow-up distinguishes a missing required kernel descendant-ceiling file during setup from other write errors, and classifies the valid unlimited readback as a mismatch. Setup continues to refuse both cases and retain exact leaf rollback. All 19 targeted scope fixtures, the full locked native Rust workspace and progress check exited 0 on Linux. Exact-head and protected group evidence pending. No live cgroup mutation or physical testing.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/270",
+    "https://github.com/BaryonOS/Autoference/commit/7a78bbf26bb5f1608b9409a1189d61c18f4c7f1a"
+  ]
+}

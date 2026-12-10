@@ -102,7 +102,8 @@ impl DeclaredRecord {
 /// Read from one future authoritative transaction. Prior promotions are in
 /// reverse promotion order, excluding current. A real store must requalify
 /// original evidence and independently verify this history; absence is not
-/// proof of unexplored cells. The bounded slice abstains on incomplete views.
+/// proof of unexplored cells. An empty current pointer requires all listed
+/// prior promotions to be invalidated.
 pub struct Snapshot<'a> {
     pub revision: u64,
     pub current: Option<&'a DeclaredRecord>,
@@ -153,6 +154,7 @@ fn history_valid(scope:&DeclaredScope,s:&Snapshot<'_>)->bool {
     for old in s.prior_promotions {
         if !old.valid(scope)||old.qualified().is_none()||!recorded.contains(&old.evidence)
             ||!promoted.insert(old.evidence)
+            || (s.current.is_none() && !invalidated.contains(&old.evidence))
         {return false;}
     }
     true
@@ -303,6 +305,34 @@ mod tests {
         assert_eq!(propose_record(&s,&snap,1,&record(&other,5,1.0,2.0)),Err(Refusal::Scope));
         let other=scope(Direction::Maximize);
         assert_eq!(propose_record(&s,&snap,1,&record(&other,5,100.0,200.0)),Err(Refusal::Scope));
+    }
+
+    #[test]
+    fn missing_current_with_valid_promotion_history_refuses_replacement() {
+        let scope = scope(Direction::Maximize);
+        let history = [record(&scope, 3, 10.0, 11.0)];
+        let recorded = [[3; 32]];
+        let snapshot = Snapshot {
+            revision: 1,
+            current: None,
+            prior_promotions: &history,
+            recorded: &recorded,
+            invalidated: &[],
+        };
+        let weaker = record(&scope, 4, 1.0, 2.0);
+        assert_eq!(
+            propose_record(&scope, &snapshot, 1, &weaker),
+            Err(Refusal::History)
+        );
+
+        let invalidated = Snapshot {
+            revision: 2,
+            invalidated: &recorded,
+            ..snapshot
+        };
+        let proposal = propose_record(&scope, &invalidated, 2, &weaker).unwrap();
+        assert_eq!(proposal.previous, None);
+        assert_eq!(proposal.next, Some([4; 32]));
     }
 
     #[test]

@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-10",
+  "task": "W04.1",
+  "source_commit": "ca7edd235089a0034a36b4d50b4ff1de893bd6d3",
+  "status": "in_progress",
+  "summary": "The fixed scalar CPU plan, exact scenario and measurement protocol were published through the protected queue in PRs 283 and 284. Git ancestry, exact source and publication bytes, all three canonical digests and the sole scheduled member were verified on main (exit 0). Current-head PR verification and all applicable protected group workflows succeeded. The track W handover binds the reviewed source and distinct protected publication commits and scopes their use to a typed offline software fixture. Target qualification, empirical admission, native projection and formal task acceptance remain separate.",
+  "evidence": [
+    "docs/development/track-w-handover.md",
+    "https://github.com/BaryonOS/Autoference/pull/283",
+    "https://github.com/BaryonOS/Autoference/pull/284",
+    "https://github.com/BaryonOS/Autoference/blob/ca7edd235089a0034a36b4d50b4ff1de893bd6d3/research/protocols/scalar-cpu-plan-candidate-v1.json",
+    "https://github.com/BaryonOS/Autoference/blob/ed8497e78b02f02364338aa0a1c4aef7af71acc2/research/protocols/scalar-cpu-measurement-protocol-candidate-v1.json"
+  ]
+}

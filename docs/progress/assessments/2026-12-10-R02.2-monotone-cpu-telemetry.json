@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-10",
+  "task": "R02.2",
+  "source_commit": "ab06cb48af0adef27888723287627377dfaec285",
+  "status": "in_progress",
+  "summary": "A CPU-only observational sequence carries one successful H/R preflight into running polls. It refuses replay and counter or clock regression, retains the cumulative swap bound from preflight and latches the first refusal. Nine targeted locked Rust fixtures and the full local locked native workspace passed, as did the progress and diff checks. No actual telemetry acquisition, process identity, hard limits, cleanup or physical acceptance. Exact-head and protected group evidence pending.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/commit/ab06cb48af0adef27888723287627377dfaec285",
+    "docs/architecture/essential-timed-host-resource-bridge.md"
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-10",
+  "task": "H02.2",
+  "source_commit": "250e064f1f1a3b487be89e2a06e1212a7266bb24",
+  "status": "in_progress",
+  "summary": "PR #206 macOS native failed an M04.1 lock fixture with exit 101. The owned branch merged current main containing the separately reviewed fixture isolation fix. The progress checker and whitespace check passed. Fresh exact-head and protected merge-group evidence is required; no physical evidence or formal acceptance.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/206",
+    "https://github.com/BaryonOS/Autoference/pull/203",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48193212795"
+  ]
+}

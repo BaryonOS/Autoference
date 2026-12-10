@@ -1,0 +1,81 @@
+name: GitHub App CI operations
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Verify the read installation, inspect a failed main run, or rerun its failed jobs
+        type: choice
+        options:
+          - verify-installation
+          - inspect
+          - rerun-failed
+        default: verify-installation
+      run_id:
+        description: Exact failed main push workflow run ID for inspect or rerun
+        type: string
+      expected_sha:
+        description: Exact current main commit for inspect or rerun
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: autoference-ci-operations
+  cancel-in-progress: false
+jobs:
+  operation:
+    if: >-
+      ${{ github.repository == 'BaryonOS/Autoference' &&
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == 'refs/heads/main' && github.ref_protected &&
+      github.actor == 'simonvanieperen' && github.actor_id == '205651656' &&
+      github.triggering_actor == 'simonvanieperen' && github.run_attempt == '1' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    environment: github-app-automation
+    env:
+      OPERATION: ${{ inputs.operation }}
+      OP_RUN_ID: ${{ inputs.run_id }}
+      OP_SHA: ${{ inputs.expected_sha }}
+      OP_TRIGGERING_ACTOR: ${{ github.triggering_actor }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Mint read-only token for verification
+        id: read
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.MONITOR_APP_CLIENT_ID }}
+          private-key: ${{ secrets.MONITOR_APP_PRIVATE_KEY }}
+          owner: BaryonOS
+          repositories: Autoference
+          permission-actions: read
+          permission-contents: read
+      - name: Verify installation and target
+        id: preflight
+        env:
+          READ_TOKEN: ${{ steps.read.outputs.token }}
+          READ_APP_SLUG: ${{ steps.read.outputs.app-slug }}
+          READ_INSTALLATION_ID: ${{ steps.read.outputs.installation-id }}
+        run: python3 tools/github_app_operations.py preflight
+      - name: Mint separate Actions write token
+        if: ${{ inputs.operation == 'rerun-failed' && steps.preflight.outputs.eligible == 'true' }}
+        id: write
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.MONITOR_APP_CLIENT_ID }}
+          private-key: ${{ secrets.MONITOR_APP_PRIVATE_KEY }}
+          owner: BaryonOS
+          repositories: Autoference
+          permission-actions: write
+      - name: Revalidate and rerun failed jobs
+        if: ${{ inputs.operation == 'rerun-failed' && steps.preflight.outputs.eligible == 'true' }}
+        env:
+          READ_TOKEN: ${{ steps.read.outputs.token }}
+          READ_APP_SLUG: ${{ steps.read.outputs.app-slug }}
+          READ_INSTALLATION_ID: ${{ steps.read.outputs.installation-id }}
+          WRITE_TOKEN: ${{ steps.write.outputs.token }}
+          WRITE_APP_SLUG: ${{ steps.write.outputs.app-slug }}
+          WRITE_INSTALLATION_ID: ${{ steps.write.outputs.installation-id }}
+        run: python3 tools/github_app_operations.py execute

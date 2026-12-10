@@ -1,21 +1,26 @@
 //! Windows quarantine observations and sealed existing-stage acquisition.
 //! Native handle evidence and exclusive sharing are required together.
-//! No file is created, truncated or written; journal binding remains separate.
-use super::ArtifactTicket;
+//! Provisioning creates a fixed child beneath a trusted native app-data parent.
+use super::{check, digest_prefix, lower_hex, stamp, ArtifactTicket, ResumeCheckpoint, StageError, CHUNK};
 use std::fs::{File,Metadata,OpenOptions};
 use std::io::ErrorKind;
 use std::os::windows::fs::{MetadataExt,OpenOptionsExt};
 use std::path::{Path,PathBuf};
+use std::sync::atomic::AtomicBool;
+use std::time::Instant;
 
 // Stable Win32 OpenOptions flags. No new dependency and no unsafe code.
 const FILE_READ_ATTRIBUTES:u32=0x80;
 const READ_CONTROL:u32=0x0002_0000;
 const FILE_LIST_DIRECTORY:u32=0x1;
+const FILE_ADD_SUBDIRECTORY:u32=0x4;
 const FILE_SHARE_READ:u32=0x1;
 const FILE_SHARE_WRITE:u32=0x2;
 const FILE_FLAG_OPEN_REPARSE_POINT:u32=0x0020_0000;
 const FILE_FLAG_BACKUP_SEMANTICS:u32=0x0200_0000;
 const FILE_ATTRIBUTE_REPARSE_POINT:u32=0x400;
+const ERROR_SHARING_VIOLATION: i32 = 32;
+const ERROR_LOCK_VIOLATION: i32 = 33;
 const MAX_COMPONENTS:usize=64;
 const MAX_PATH_UNITS:usize=4096;
 
@@ -71,15 +76,18 @@ fn reparse(meta:&Metadata)->bool {meta.file_attributes()&FILE_ATTRIBUTE_REPARSE_
 fn ordinary_directory(file:&File)->bool {
     file.metadata().is_ok_and(|meta|meta.is_dir()&&!reparse(&meta))
 }
-fn open_directory(path:&Path,read_control:bool)->Result<File,ProbeError> {
+fn open_directory(path:&Path,additional_access:u32)->Result<File,ProbeError> {
     // Metadata-only access does not participate in Windows share-access
     // accounting. Request directory-list read access (without enumerating)
-    // so the no-delete share policy actually participates. No write/delete
-    // access or creation is requested.
-    let f=OpenOptions::new().access_mode(FILE_READ_ATTRIBUTES|FILE_LIST_DIRECTORY|if read_control {READ_CONTROL} else {0})
+    // so the no-delete share policy actually participates.
+    let f=OpenOptions::new().access_mode(FILE_READ_ATTRIBUTES|FILE_LIST_DIRECTORY|additional_access)
         .share_mode(FILE_SHARE_READ|FILE_SHARE_WRITE)
         .custom_flags(FILE_FLAG_OPEN_REPARSE_POINT|FILE_FLAG_BACKUP_SEMANTICS)
-        .open(path).map_err(|_|ProbeError::UnsafeDirectory)?;
+        .open(path)
+        .map_err(|error| match error.raw_os_error() {
+            Some(ERROR_SHARING_VIOLATION | ERROR_LOCK_VIOLATION) => ProbeError::Unavailable,
+            _ => ProbeError::UnsafeDirectory,
+        })?;
     if !ordinary_directory(&f) {return Err(ProbeError::UnsafeDirectory);}
     Ok(f)
 }
@@ -100,10 +108,34 @@ impl WindowsQuarantineProbe {
         let chain=path_chain(path)?;
         let mut ancestors=Vec::with_capacity(chain.len());
         // Hold each opened ancestor before opening its next literal child.
-        for component in &chain {ancestors.push(open_directory(component,false)?);}
+        for component in &chain {ancestors.push(open_directory(component,0)?);}
         let path=chain.last().ok_or(ProbeError::UnsupportedPath)?.clone();
         let probe=Self{path,ancestors};
         probe.check_directories()?;
+        Ok(probe)
+    }
+
+    /// Provision the fixed quarantine child and retain the exact native handle.
+    /// The caller must obtain the parent from trusted native app-data selection
+    /// before calling this method. The probe verifies its filesystem identity
+    /// and ownership. On a failed post-check it preserves the directory entry
+    /// for revalidation, since its identity or current ownership is uncertain.
+    pub fn provision(trusted_app_data: &Path) -> Result<Self, ProbeError> {
+        use autoference_windows_fs::{provision_private_quarantine, InspectError, QUARANTINE_DIRECTORY};
+
+        let mut probe = Self::from_trusted_directory(trusted_app_data)?;
+        let child_path = probe.path.join(QUARANTINE_DIRECTORY);
+        path_chain(&child_path)?;
+        let parent = open_directory(&probe.path, READ_CONTROL | FILE_ADD_SUBDIRECTORY)?;
+        let chain = probe.private_chain(&parent)?;
+        let child = provision_private_quarantine(&chain, &parent).map_err(|error| match error {
+            InspectError::Unavailable => ProbeError::Unavailable,
+            InspectError::UnsupportedVolume => ProbeError::UnsupportedPath,
+            _ => ProbeError::UnsafeDirectory,
+        })?;
+        probe.path = child_path;
+        probe.ancestors.push(child);
+        probe.private_chain(probe.ancestors.last().ok_or(ProbeError::UnsafeDirectory)?)?;
         Ok(probe)
     }
     fn check_directories(&self)->Result<(),ProbeError> {
@@ -150,7 +182,7 @@ impl WindowsQuarantineProbe {
     /// directory and independently reopened no-follow directory entry.
     /// No bytes are read or changed and no write authority is exposed.
     pub fn probe_private_stage<'a>(&'a self,ticket:&ArtifactTicket)->Result<ExclusiveStageProbe<'a>,ProbeError> {
-        let root=open_directory(&self.path,true)?;
+        let root=open_directory(&self.path,READ_CONTROL)?;
         self.private_chain(&root)?;
         let stage=self.probe_stage(ticket)?;
         let identity=self.validate_private_stage(&root,&stage._file,&stage_leaf(ticket),ticket.spec().bytes)?;
@@ -163,7 +195,7 @@ impl WindowsQuarantineProbe {
     /// The write-capable descriptor is sealed; future journal binding must
     /// verify its exact prefix, generation and storage before any mutation.
     pub fn lock_existing_stage<'a>(&'a self,ticket:ArtifactTicket)->Result<WindowsLockedStage<'a>,ProbeError> {
-        let root=open_directory(&self.path,true)?;
+        let root=open_directory(&self.path,READ_CONTROL)?;
         self.private_chain(&root)?;
         let leaf=stage_leaf(&ticket);
         let file=OpenOptions::new().read(true).write(true).share_mode(0)
@@ -215,6 +247,44 @@ impl WindowsLockedStage<'_> {
             return Err(ProbeError::UnsafeStage);
         }
         Ok(())
+    }
+
+    /// Verify the entire expected partial prefix under the retained Windows lock.
+    /// The caller must authenticate the journal and acquire its CAS generation.
+    pub fn verify_resume_prefix(
+        &mut self,
+        checkpoint: &ResumeCheckpoint,
+        deadline: Instant,
+        cancel: &AtomicBool,
+    ) -> Result<(), StageError> {
+        check(deadline, cancel)?;
+        if checkpoint.plan_sha256 != self.ticket.plan_sha256()
+            || checkpoint.repository != self.ticket.repository()
+            || checkpoint.revision != self.ticket.revision()
+            || &checkpoint.spec != self.ticket.spec()
+            || checkpoint.offset == 0
+            || checkpoint.offset >= self.ticket.spec().bytes
+            || checkpoint.offset != self.observed_bytes()
+            || !lower_hex(&checkpoint.prefix_sha256, 64)
+        {
+            return Err(StageError::ResumeMismatch);
+        }
+
+        self.revalidate().map_err(|_| StageError::InvalidStagingFile)?;
+        let before = stamp(&self.file)?;
+        if before.bytes != checkpoint.offset {
+            return Err(StageError::Changed);
+        }
+        let mut buffer = vec![0; CHUNK];
+        let digest = digest_prefix(&mut self.file, checkpoint.offset, &mut buffer, deadline, cancel)?;
+        if digest != checkpoint.prefix_sha256 {
+            return Err(StageError::ResumeMismatch);
+        }
+        self.revalidate().map_err(|_| StageError::Changed)?;
+        if stamp(&self.file)? != before {
+            return Err(StageError::Changed);
+        }
+        check(deadline, cancel)
     }
 }
 
@@ -329,6 +399,100 @@ mod tests {
     }
 
     #[test]
+    fn provision_creates_one_private_child_and_reopens_it_under_contention() {
+        use autoference_windows_fs::{inspect_private, ObjectKind, QUARANTINE_DIRECTORY};
+        use std::{sync::Barrier, thread};
+
+        let f = Fixture::new();
+        private_fixture_acl(&f.0);
+        let path = f.0.join(QUARANTINE_DIRECTORY);
+        assert!(!path.exists());
+        let start = Barrier::new(2);
+        let (first, second) = thread::scope(|scope| {
+            let provision = || {
+                start.wait();
+                WindowsQuarantineProbe::provision(&f.0).unwrap()
+            };
+            let other = scope.spawn(provision);
+            (provision(), other.join().unwrap())
+        });
+        assert_eq!(fs::read_dir(&f.0).unwrap().count(), 1);
+        assert!(path.is_dir());
+        let identity = |probe: &WindowsQuarantineProbe| {
+            inspect_private(probe.ancestors.last().unwrap(), ObjectKind::Directory).unwrap()
+        };
+        assert!(identity(&first).same_object(&identity(&second)));
+        assert!(fs::rename(&path, f.0.join("renamed")).is_err());
+        let sentinel = path.join("keep");
+        fs::write(&sentinel, b"preserve").unwrap();
+        let before = identity(&first);
+        drop(first);
+        drop(second);
+        let reopened = WindowsQuarantineProbe::provision(&f.0).unwrap();
+        assert!(before.same_object(&identity(&reopened)));
+        assert_eq!(fs::read(&sentinel).unwrap(), b"preserve");
+    }
+
+    #[test]
+    fn provision_refuses_existing_file_and_dangling_directory_link() {
+        use autoference_windows_fs::QUARANTINE_DIRECTORY;
+
+        let f = Fixture::new();
+        let outside = Fixture::new();
+        let path = f.0.join(QUARANTINE_DIRECTORY);
+        let absent_target = outside.0.join("absent");
+        private_fixture_acl(&f.0);
+        fs::write(&path, b"preserve").unwrap();
+        assert!(matches!(
+            WindowsQuarantineProbe::provision(&f.0),
+            Err(ProbeError::UnsafeDirectory)
+        ));
+        assert_eq!(fs::read(&path).unwrap(), b"preserve");
+        fs::remove_file(&path).unwrap();
+        symlink_dir(&absent_target, &path).unwrap();
+        let link_target = fs::read_link(&path).unwrap();
+        assert!(matches!(
+            WindowsQuarantineProbe::provision(&f.0),
+            Err(ProbeError::UnsafeDirectory)
+        ));
+        assert_eq!(fs::read_link(&path).unwrap(), link_target);
+        assert!(!absent_target.exists());
+    }
+
+    #[test]
+    fn provision_reports_transient_sharing_refusal_as_unavailable() {
+        use autoference_windows_fs::QUARANTINE_DIRECTORY;
+
+        let f = Fixture::new();
+        private_fixture_acl(&f.0);
+        let path = f.0.join(QUARANTINE_DIRECTORY);
+        let lock_directory = |directory: &Path| {
+            OpenOptions::new()
+                .access_mode(FILE_LIST_DIRECTORY)
+                .share_mode(0)
+                .custom_flags(FILE_FLAG_OPEN_REPARSE_POINT | FILE_FLAG_BACKUP_SEMANTICS)
+                .open(directory)
+                .unwrap()
+        };
+        let parent_lock = lock_directory(&f.0);
+        assert!(matches!(
+            WindowsQuarantineProbe::provision(&f.0),
+            Err(ProbeError::Unavailable)
+        ));
+        drop(parent_lock);
+        assert!(!path.exists());
+        drop(WindowsQuarantineProbe::provision(&f.0).unwrap());
+
+        let child_lock = lock_directory(&path);
+        assert!(matches!(
+            WindowsQuarantineProbe::provision(&f.0),
+            Err(ProbeError::Unavailable)
+        ));
+        drop(child_lock);
+        assert!(WindowsQuarantineProbe::provision(&f.0).is_ok());
+    }
+
+    #[test]
     fn private_probe_refuses_hardlinked_stage_without_mutation() {
         let f=Fixture::new();
         let t=ticket();
@@ -376,6 +540,58 @@ mod tests {
         assert!(matches!(root.lock_existing_stage(ticket()),Err(ProbeError::UnsafeStage)));
         assert_eq!(fs::read(&alias).unwrap(),b"keep");
     }
+
+    #[test]
+    fn locked_resume_prefix_requires_exact_ticket_length_and_content() {
+        use std::time::Duration;
+
+        let f = Fixture::new();
+        let ticket = ticket();
+        let path = f.0.join(stage_leaf(&ticket));
+        fs::write(&path, b"keep").unwrap();
+        private_fixture_acl(&f.0);
+        private_fixture_acl(&path);
+        let root = WindowsQuarantineProbe::from_trusted_directory(&f.0).unwrap();
+        let checkpoint = ResumeCheckpoint {
+            plan_sha256: ticket.plan_sha256().into(),
+            repository: ticket.repository().into(),
+            revision: ticket.revision().into(),
+            spec: ticket.spec().clone(),
+            offset: 4,
+            prefix_sha256: "6ca7ea2feefc88ecb5ed6356ed963f47dc9137f82526fdd25d618ea626d0803f".into(),
+        };
+        let mut stage = root.lock_existing_stage(ticket).unwrap();
+        let deadline = Instant::now() + Duration::from_secs(30);
+        let cancel = AtomicBool::new(false);
+        assert_eq!(stage.verify_resume_prefix(&checkpoint, deadline, &cancel), Ok(()));
+
+        let mut wrong_ticket = checkpoint.clone();
+        wrong_ticket.plan_sha256 = "0".repeat(64);
+        let mut wrong_digest = checkpoint.clone();
+        wrong_digest.prefix_sha256 = "0".repeat(64);
+        let mut shorter_prefix = checkpoint.clone();
+        shorter_prefix.offset = 3;
+        shorter_prefix.prefix_sha256 =
+            "2bce189a88f21ae3c9f4e0b6aed0893dd02a34f384cc7a726494bb56c796358f".into();
+        for mismatch in [wrong_ticket, wrong_digest, shorter_prefix] {
+            assert_eq!(
+                stage.verify_resume_prefix(&mismatch, deadline, &cancel),
+                Err(StageError::ResumeMismatch)
+            );
+        }
+        assert_eq!(
+            stage.verify_resume_prefix(&checkpoint, deadline, &AtomicBool::new(true)),
+            Err(StageError::Cancelled)
+        );
+        assert_eq!(
+            stage.verify_resume_prefix(&checkpoint, Instant::now(), &cancel),
+            Err(StageError::Deadline)
+        );
+        assert!(File::open(&path).is_err());
+        drop(stage);
+        assert_eq!(fs::read(&path).unwrap(), b"keep");
+    }
+
     #[test]
     fn private_acquisition_refuses_unrelated_retained_directory_chain() {
         let a=Fixture::new();let b=Fixture::new();

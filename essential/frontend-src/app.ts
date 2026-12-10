@@ -31,7 +31,11 @@ const messages: Record<Language, Messages> = {
     learning_no_hypothesis: "No supported untested hypothesis within the bounded historical search.",
     learning_caution: "Historical cold-screen predictions do not establish current compatibility, model quality or permission to execute. The stored incumbent is unchanged.",
     runtime_intro: "Check known executables without starting them.",
-    knowledge_scope: "Only the existing default desktop profile index is inspected. No database is created or changed by the application.",
+    knowledge_scope: "The app reads profile counts from the default desktop index without changing it.",
+    offline_cache_label: "Offline test cache",
+    offline_cache_unconfigured: "Not configured",
+    offline_cache_fixture_match: "Matching synthetic test data",
+    offline_cache_local_fallback: "No usable test data",
     generation: "Generation", prefill: "Prompt processing", combined: "Combined objective",
     qualification: "Stored incumbents are not verified for this environment. Native scientific qualification, guarded activation and rollback are not available yet.",
     runtime_scope: "Desktop PATH hints only. Running services are not contacted.",
@@ -202,7 +206,11 @@ const messages: Record<Language, Messages> = {
     learning_no_hypothesis: "Geen onderbouwde ongeteste hypothese binnen de begrensde historische zoekruimte.",
     learning_caution: "Historische cold-screenvoorspellingen bewijzen geen actuele compatibiliteit, modelkwaliteit of toestemming voor uitvoering. Het opgeslagen beste profiel blijft ongewijzigd.",
     runtime_intro: "Controleer bekende uitvoerbare bestanden zonder ze te starten.",
-    knowledge_scope: "Alleen de bestaande standaardprofielindex op desktop wordt bekeken. De applicatie maakt of wijzigt geen database.",
+    knowledge_scope: "De app leest profielaantallen uit de standaardindex op dit apparaat zonder die index te wijzigen.",
+    offline_cache_label: "Offline testcache",
+    offline_cache_unconfigured: "Niet ingesteld",
+    offline_cache_fixture_match: "Passende synthetische testgegevens",
+    offline_cache_local_fallback: "Geen bruikbare testgegevens",
     generation: "Generatie", prefill: "Promptverwerking", combined: "Gecombineerd doel",
     qualification: "Opgeslagen voorkeursprofielen zijn niet voor deze omgeving geverifieerd. Native wetenschappelijke kwalificatie, beveiligde activatie en rollback zijn nog niet beschikbaar.",
     runtime_scope: "Alleen aanwijzingen uit desktop-PATH. Draaiende diensten worden niet benaderd.",
@@ -361,6 +369,7 @@ interface Knowledge {
   schema: "essential-local-knowledge-inventory-v1";
   state: KnowledgeState;
   counts: Record<"gen" | "prefill" | "combined", number> | null;
+  offline_collective?: unknown;
   compatibility_verified: false;
   activation_enabled: false;
 }
@@ -723,6 +732,12 @@ function paint(): void {
   element("platform").textContent = status ? status.os + " / " + status.architecture : t("unknown");
   element("threads").textContent = String(status?.available_parallelism ?? t("unknown"));
   element("knowledge-state").textContent = t(knowledge?.state ?? "unknown");
+  const offlineCache = knowledge?.offline_collective;
+  const cacheState = objectRecord(offlineCache) ? offlineCache.state : undefined;
+  element("offline-test-cache-state").textContent = t(
+    cacheState === "unconfigured" || cacheState === "fixture_match" || cacheState === "local_fallback"
+      ? "offline_cache_" + cacheState : "unknown"
+  );
   for (const key of ["gen", "prefill", "combined"] as const) {
     element(key + "-count").textContent = String(knowledge?.counts?.[key] ?? "—");
   }
@@ -762,20 +777,25 @@ async function refresh(): Promise<void> {
     if (s.schema !== "essential-status-v1" || s.inference_enabled !== false ||
         s.research_transmission_enabled !== false || s.development_mode !== true) throw new Error("Unexpected native status");
     status = s;
-    const k = await bridge.invoke<Knowledge>("local_knowledge_summary");
-    if (k.schema !== "essential-local-knowledge-inventory-v1" ||
-        k.compatibility_verified !== false || k.activation_enabled !== false) throw new Error("Unexpected knowledge response");
-    knowledge = k;
-    const r = await bridge.invoke<RuntimeInventory>("local_runtime_inventory");
-    if (r.schema !== "essential-runtime-inventory-v1" || !Array.isArray(r.hints)) throw new Error("Unexpected inventory response");
-    inventory = r;
-    const h = await bridge.invoke<Hardware>("hardware_inventory");
-    if (h.schema !== "essential-hardware-v1") throw new Error("Unexpected hardware response");
-    hardware = h;
-    const c = await bridge.invoke<CacheInventory>("model_cache_inventory");
-    if (c.schema !== "essential-model-cache-v1" || !Array.isArray(c.hints)) throw new Error("Unexpected cache response");
-    caches = c;
-    connection = "connected";
+    const readInventory = async <T>(command: string, valid: (value: T) => boolean): Promise<T | null> => {
+      try {
+        const observed = await bridge.invoke<T>(command);
+        return observed && valid(observed) ? observed : null;
+      } catch {
+        return null;
+      }
+    };
+
+    knowledge = await readInventory<Knowledge>("local_knowledge_summary", value =>
+      value.schema === "essential-local-knowledge-inventory-v1" &&
+      value.compatibility_verified === false && value.activation_enabled === false);
+    inventory = await readInventory<RuntimeInventory>("local_runtime_inventory", value =>
+      value.schema === "essential-runtime-inventory-v1" && Array.isArray(value.hints));
+    hardware = await readInventory<Hardware>("hardware_inventory", value =>
+      value.schema === "essential-hardware-v1");
+    caches = await readInventory<CacheInventory>("model_cache_inventory", value =>
+      value.schema === "essential-model-cache-v1" && Array.isArray(value.hints));
+    connection = knowledge && inventory && hardware && caches ? "connected" : "failed";
   } catch {
     connection = "failed";
   } finally {

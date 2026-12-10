@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-10",
+  "task": "U04.2",
+  "source_commit": "5a07c4bd3529348a594732427cdf6d95876db1f4",
+  "status": "in_progress",
+  "summary": "PR #286 review follow-up. Every test refresh now waits for completion and checks only its exact read-only calls. Each unavailable case is preceded by a valid match, so the test cannot pass on stale unknown text. Copy clarifies that the existing profile index is read without modification. Locked TypeScript, complete Chromium fixture, progress and whitespace checks exited 0. Inspected both updated 320 px crops. This remains a read-only synthetic-cache diagnostic; full U04.2 is open.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/286",
+    "https://github.com/BaryonOS/Autoference/blob/5a07c4bd3529348a594732427cdf6d95876db1f4/tools/essential_onboarding_probe.py"
+  ]
+}

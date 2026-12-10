@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-10",
+  "task": "W04.1",
+  "source_commit": "2c38806a5c7710dfc2183d77dccc962b7634793f",
+  "status": "in_progress",
+  "summary": "The fixed scalar CPU fixture references the separately pinned measurement protocol. The W/F publication rule and O measurement review are scoped to a typed offline software fixture. Independent canonicalization verified the unchanged plan, scenario and protocol digests and sole scheduled member. Locked targeted Rust tests passed (2) and the locked workspace passed (531 passed, 8 ignored). Progress, repository, formatting and whitespace checks passed. Target qualification, empirical and live admission, and C resolver or native projection remain outside this slice.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/2c38806a5c7710dfc2183d77dccc962b7634793f/research/protocols/scalar-cpu-plan-candidate-v1.json",
+    "https://github.com/BaryonOS/Autoference/blob/92d4c7b13d72c4df2d8e950faf4ca74ced1fa492/research/protocols/scalar-cpu-measurement-protocol-candidate-v1.json",
+    "https://github.com/BaryonOS/Autoference/pull/283",
+    "https://github.com/BaryonOS/Autoference/pull/284",
+    "https://github.com/BaryonOS/Autoference/pull/144"
+  ]
+}

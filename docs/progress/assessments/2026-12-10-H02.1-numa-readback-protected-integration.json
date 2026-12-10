@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-10",
+  "task": "H02.1",
+  "source_commit": "4eaab15c1c64db6f9a681bc7e00a544a4a9db65b",
+  "status": "in_progress",
+  "summary": "PR #231 passed 12 exact-head jobs, including the Linux NUMA regression, and nine protected merge-group jobs. Verified protected admission and observed merge, then matched the unchanged source at main. The software slice detects observable assignment drift or missing readback. Physical evidence and formal acceptance remain open.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/231",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48534044029",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48535593862",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48535594212",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48535594142"
+  ]
+}

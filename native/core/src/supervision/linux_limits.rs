@@ -36,6 +36,7 @@ pub enum Field {
     CgroupType,
     CgroupProcesses,
     CgroupStat,
+    CgroupDescendantsMax,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

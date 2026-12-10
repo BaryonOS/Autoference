@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-10",
+  "task": "H05.1",
+  "source_commit": "f72939544895fc938ed8400cb40136c386127c16",
+  "status": "in_progress",
+  "summary": "PR #200 reached the protected queue and merged after all applicable PR-head and group jobs succeeded. Exact-head Linux logs confirm three refresh tests. Main ancestry verified. The trusted picker and platform integration remain open; no acceptance change.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/200",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48192781243",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48262986916",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48262986804",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48262986761"
+  ]
+}
