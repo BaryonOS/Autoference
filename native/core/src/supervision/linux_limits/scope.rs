@@ -287,6 +287,9 @@ fn verify_leaf_ceiling(
 ) -> Result<(), ScopeReadError> {
     let field = Field::CgroupDescendantsMax;
     let value = read_fixed_field(scope, stamp, field, DESCENDANTS_MAX_FILE, deadline, cancel)?;
+    if value.trim_ascii() == "max" {
+        return Err(ScopeReadError::Limit(LimitRefusal::Mismatch(field)));
+    }
     super::exact(Some(&value), 0, field).map_err(ScopeReadError::Limit)
 }
 
@@ -598,12 +601,12 @@ mod tests {
             assert_eq!(observe(), Err(ScopeReadError::Unavailable(field)));
             fs::write(&ceiling, "0\n").unwrap();
             assert!(observe().is_ok());
-            fs::write(&ceiling, "1\n").unwrap();
-            assert_eq!(observe(), Err(ScopeReadError::Limit(LimitRefusal::Mismatch(field))));
-            for value in ["max\n", "0 1\n"] {
+            for value in ["1\n", "max\n"] {
                 fs::write(&ceiling, value).unwrap();
-                assert_eq!(observe(), Err(ScopeReadError::Limit(LimitRefusal::Malformed(field))));
+                assert_eq!(observe(), Err(ScopeReadError::Limit(LimitRefusal::Mismatch(field))));
             }
+            fs::write(&ceiling, "0 1\n").unwrap();
+            assert_eq!(observe(), Err(ScopeReadError::Limit(LimitRefusal::Malformed(field))));
             fs::remove_file(&ceiling).unwrap();
         }
     }

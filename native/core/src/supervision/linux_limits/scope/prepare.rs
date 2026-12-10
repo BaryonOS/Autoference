@@ -38,7 +38,7 @@ impl Setting {
 pub enum SetupError {
     NotAuthorized, RootRefused, RandomUnavailable, InvalidDeadline, InvalidDelegation,
     ParentNotReady, ChildNotEmpty, ChildChanged, NameCollision, CreateFailed,
-    OpenFailed, ReadFailed, WriteFailed(Setting), CleanupFailed,
+    OpenFailed, ReadFailed, DescendantCeilingUnavailable, WriteFailed(Setting), CleanupFailed,
     Readback(ScopeReadError),
 }
 
@@ -200,7 +200,13 @@ fn write_setting(
     stamp.verify(directory)?;
     let fd = openat2(directory, setting.name(),
         OFlags::WRONLY | OFlags::CLOEXEC | OFlags::NONBLOCK | OFlags::NOFOLLOW,
-        Mode::empty(), confinement()).map_err(|_| SetupError::WriteFailed(setting))?;
+        Mode::empty(), confinement()).map_err(|error| {
+            if setting == Setting::DescendantsMax && error == Errno::NOENT {
+                SetupError::DescendantCeilingUnavailable
+            } else {
+                SetupError::WriteFailed(setting)
+            }
+        })?;
     let mut file = File::from(fd);
     let meta = file.metadata().map_err(|_| SetupError::WriteFailed(setting))?;
     if !meta.is_file() || meta.dev() != stamp.dev { return Err(SetupError::WriteFailed(setting)); }
@@ -547,6 +553,19 @@ mod tests {
             assert!(matches!(result, Err(SetupFailure { cleanup: CleanupState::NotCreated, .. })));
             assert_eq!(fs::read_dir(&fixture.0).unwrap().count(), 0);
         }
+    }
+
+    #[test]
+    fn missing_descendant_ceiling_has_a_distinct_setup_error() {
+        let fixture = Fixture::new();
+        let scope = fixture.open();
+        let stamp = Stamp::capture(&scope).unwrap();
+        let (deadline, _) = deadlines();
+        assert_eq!(
+            write_setting(&scope, stamp, Setting::DescendantsMax, "0", deadline, &AtomicBool::new(false)),
+            Err(SetupError::DescendantCeilingUnavailable),
+        );
+        assert_eq!(fs::read_dir(&fixture.0).unwrap().count(), 0);
     }
 
     #[derive(Default)]
