@@ -2,6 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import worker from "./worker.mjs";
+import {canonical, fixtures, token} from "./closed/contracts.mjs";
+import {Ledger} from "./closed/ledger.mjs";
+import {closedService} from "./closed/service.mjs";
+import {LocalD1, TestQueue} from "./closed/test_ports.mjs";
+import {readOfflineScalarCpuFixture} from "./empirical/request-preview.mjs";
+import {projectScalarCpuFixture} from "./empirical/scalar-cpu-fixture.mjs";
 
 test("every method and route is disabled without reading input or touching bindings", async () => {
   const forbidden = new Proxy({}, {
@@ -21,6 +27,47 @@ test("every method and route is disabled without reading input or touching bindi
       assert.deepEqual(await r.json(), {status:"disabled", research_collection:false});
     }
   }
+});
+
+test("the approved offline scalar definition cannot become a closed contribution or receipt", async t => {
+  const definition = await projectScalarCpuFixture();
+  const credential = token();
+  const request = (path, body) => new Request("https://example.invalid/v1/" + path, {
+    method: "POST",
+    headers: {"content-type": "application/json", authorization: "Bearer " + credential},
+    body: canonical(body),
+  });
+
+  assert.deepEqual(await readOfflineScalarCpuFixture(request("contributions", definition)), definition);
+  const deployed = await worker.fetch(request("contributions", definition));
+  assert.equal(deployed.status, 503);
+  assert.deepEqual(await deployed.json(), {status: "disabled", research_collection: false});
+
+  const db = new LocalD1(":memory:");
+  t.after(() => db.close());
+  const ledger = new Ledger(db);
+  const queue = new TestQueue();
+  const service = closedService({ledger, queue, credential, now: () => 1000});
+  const [contribution] = fixtures([0]);
+  const {outcome, target, ...descriptor} = contribution;
+  const claim = await service.fetch(request("claims", {descriptor}));
+  assert.equal(claim.status, 200);
+  const {attempt, lease} = (await claim.json()).reservation;
+
+  const response = await service.fetch(request("contributions", {contribution: definition, attempt, lease}));
+  assert.equal(response.status, 400);
+  assert.equal(response.headers.get("cache-control"), "no-store");
+  assert.deepEqual(await response.json(), {error: "unknown_or_missing_field"});
+  const lookup = await service.fetch(request("receipts", {attempt, lease}));
+  assert.equal(lookup.status, 200);
+  assert.deepEqual(await lookup.json(), {receipt: null});
+  assert.equal(queue.sends, 0);
+
+  const allowed = await service.fetch(request("contributions", {contribution, attempt, lease}));
+  assert.equal(allowed.status, 200);
+  const receipt = await allowed.json();
+  assert.equal(receipt.production_eligible, false);
+  assert.equal(queue.sends, 1);
 });
 
 test("deployment contract has no public ingress or scheduled execution", async () => {
