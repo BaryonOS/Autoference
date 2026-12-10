@@ -1,0 +1,7 @@
+{
+  "expected": "63e1f2a8615e649942df77c915bf896338e4b3e2200fb10ba1ab2be827cc802a",
+  "missing": "{\"receipt\":null}",
+  "submit": "{\"receipt\":\"63e1f2a8615e649942df77c915bf896338e4b3e2200fb10ba1ab2be827cc802a\",\"eligibility\":\"fixture\",\"production_eligible\":false,\"wake\":true}",
+  "replay": "{\"receipt\":\"63e1f2a8615e649942df77c915bf896338e4b3e2200fb10ba1ab2be827cc802a\",\"eligibility\":\"fixture\",\"production_eligible\":false,\"wake\":false}",
+  "lookup": "{\"receipt\":{\"receipt\":\"63e1f2a8615e649942df77c915bf896338e4b3e2200fb10ba1ab2be827cc802a\",\"eligibility\":\"fixture\",\"outcome\":\"ok\"}}"
+}

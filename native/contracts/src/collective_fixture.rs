@@ -2,6 +2,9 @@
 //! signature verifier, or permission to apply a configuration.
 use serde_json::Value;
 
+mod receipt;
+pub use receipt::{check_fixture_receipt_lookup, check_fixture_submit_receipt, FixtureReceiptLookup};
+
 mod bundle;
 pub use bundle::UnverifiedFixtureBundle;
 
