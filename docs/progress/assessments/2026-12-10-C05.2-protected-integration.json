@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-10",
+  "task": "C05.2",
+  "source_commit": "8f85b7b6a239b296b420ee862a6536a7ba283f41",
+  "status": "in_progress",
+  "summary": "PR #240 entered the protected queue at 11:35:03Z and merged at 11:56:46Z. All four exact-head workflows and all three protected group workflows passed, including all nine required jobs. At integration, main contained the protected group commit and the scoped implementation, tests, architecture note and fixture assessment matched the verified PR-head blobs. This verifies timed artifact restoration in the closed fixture. Production promotion and rollback and their prerequisites remain open.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/240",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48534955644",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48538571779",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48538571930",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48538571853"
+  ]
+}
