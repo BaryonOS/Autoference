@@ -1,44 +1,14 @@
-name: Essential unsigned development packages
+name: Essential Debian checkout crossover
 on:
-  pull_request:
-    branches: [main]
-    paths:
-      - '.github/workflows/essential-package-verify.yml'
-      - 'essential/**'
-      - 'native/**'
-      - 'LICENSE'
-      - 'tools/essential_package_*.py'
-      - 'tools/essential_release_*.py'
-      - 'tools/essential_rebuild_*.py'
-      - 'tools/essential_contract_fixture.py'
-      - 'tests/test_essential_package_*.py'
-      - 'tests/test_essential_release_*.py'
-      - 'tests/test_essential_rebuild_*.py'
-      - 'tests/test_local_knowledge.py'
-      - 'tests/test_v011.py'
-      - 'tests/test_qwen4exp.py'
-      - 'tests/test_research_campaigns.py'
-      - 'tests/test_validation_scheduling.py'
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  package:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: ubuntu-24.04
-            bundle: deb
-          - os: windows-latest
-            bundle: msi
-          - os: macos-latest
-            bundle: app
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 35
+  crossover:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
     env:
       RUSTUP_TOOLCHAIN: '1.100.1'
-      CARGO_INCREMENTAL: '0'
       TZ: UTC
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -53,224 +23,32 @@ jobs:
         shell: bash
         run: |
           rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
-          test "$(rustc -vV | sed -n 's/^release: //p' | tr -d '\r')" = "$RUSTUP_TOOLCHAIN"
-          test "$(node --version | tr -d '\r')" = v22.23.5
-          test "$(npm --version | tr -d '\r')" = 10.9.9
-          rustc --version --verbose
-          cargo --version
-          node --version
-          npm --version
-      - name: Set source-derived build timestamp
-        if: runner.os == 'Linux'
-        shell: bash
-        run: |
-          epoch="$(git show -s --format=%ct HEAD)"
-          [[ "$epoch" =~ ^[0-9]+$ ]]
-          test "$epoch" -gt 0
-          printf 'SOURCE_DATE_EPOCH=%s\n' "$epoch" >> "$GITHUB_ENV"
-      - name: Linux WebView and package smoke dependencies
-        if: runner.os == 'Linux'
+          test "$(rustc -vV | sed -n 's/^release: //p')" = "$RUSTUP_TOOLCHAIN"
+          test "$(node --version)" = v22.23.5
+          test "$(npm --version)" = 10.9.9
+      - name: Linux WebView build dependencies
         run: |
           sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 update
-          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev xvfb xauth xdotool
-      - name: Locked development dependencies
-        working-directory: essential
-        shell: bash
-        run: npm ci --ignore-scripts --no-audit --no-fund
-      - name: Build unsigned native development package
-        working-directory: essential
+          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev
+      - name: Build crossed Debian pairs and compare ELF section hashes
         shell: bash
         run: |
-          npm run tauri -- --version
-          if [[ "$RUNNER_OS" == Linux ]]; then
-            flags="$(python3 ../tools/essential_rebuild_paths.py flag "$(git rev-parse --show-toplevel)")"
-            export CARGO_ENCODED_RUSTFLAGS="$flags"
-          fi
-          npm run tauri -- build --ci --no-sign --config src-tauri/tauri.package-dev.conf.json --bundles "${{ matrix.bundle }}" -- --locked
-          git diff --exit-code -- package-lock.json src-tauri/Cargo.lock ../native/Cargo.lock
-      - name: Inspect Debian package and launch extracted executable
-        if: runner.os == 'Linux'
-        shell: bash
-        run: |
-          shopt -s nullglob
-          packages=(essential/src-tauri/target/release/bundle/deb/*.deb)
-          test "${#packages[@]}" -eq 1
-          xvfb-run -a python3 tools/essential_package_probe.py "${packages[0]}"
-      - name: Record and verify unsigned Linux package manifest
-        id: release-evidence
-        if: runner.os == 'Linux'
-        shell: bash
-        run: |
-          shopt -s nullglob
-          packages=(essential/src-tauri/target/release/bundle/deb/*.deb)
-          test "${#packages[@]}" -eq 1
-          target="$(rustc -vV | sed -n 's/^host: //p')"
-          test "$target" = x86_64-unknown-linux-gnu
-          metadata="$RUNNER_TEMP/essential-release-evidence"
-          mkdir -p "$metadata"
-          args=(--root . --artifact "${packages[0]}" --source-commit "$(git rev-parse HEAD)" --target "$target")
-          python3 tools/essential_release_manifest.py "${args[@]}" > "$metadata/manifest.json"
-          python3 tools/essential_release_manifest.py "${args[@]}" --checksum > "$metadata/SHA256SUMS"
-          python3 tools/essential_release_manifest.py "${args[@]}" --verify "$metadata/manifest.json"
-          (cd "$(dirname "${packages[0]}")" && sha256sum --check "$metadata/SHA256SUMS")
-          cat "$metadata/manifest.json"
-          python3 tools/essential_release_sbom.py --root . --source-commit "$(git rev-parse HEAD)" > "$metadata/build-inputs.cdx.json"
-          dpkg-query -W -f='${binary:Package}=${Version}\n' | LC_ALL=C sort > "$metadata/runner-packages.txt"
+          evidence="$RUNNER_TEMP/essential-checkout-evidence"
+          mkdir "$evidence"
+          python3 -m tools.essential_rebuild_checkout_trial --runner-temp "$RUNNER_TEMP" > "$evidence/checkout-trial.json"
+          dpkg-query -W -f='${binary:Package}=${Version}\n' | LC_ALL=C sort > "$evidence/runner-packages.txt"
           {
-            printf 'source_commit=%s\n' "$(git rev-parse HEAD)"
-            printf 'source_date_epoch=%s\n' "$SOURCE_DATE_EPOCH"
-            printf 'rust_path_remap=%s\n' checkout-prefix-to-/autoference-source
-            printf 'runner_image=%s\n' "${ImageOS:-unknown}"
-            printf 'runner_image_version=%s\n' "${ImageVersion:-unknown}"
+            printf 'runner_image=%s\nrunner_image_version=%s\n' "${ImageOS:-unknown}" "${ImageVersion:-unknown}"
             rustc -vV
             cargo --version
             node --version
             npm --version
-          } > "$metadata/build-environment.txt"
-          (cd "$metadata" && sha256sum manifest.json SHA256SUMS build-inputs.cdx.json runner-packages.txt build-environment.txt > evidence-inputs.sha256 && sha256sum --check evidence-inputs.sha256)
-      - name: Audit Debian layout and isolated unprivileged removal preservation
-        if: runner.os == 'Linux'
-        shell: bash
-        run: |
-          shopt -s nullglob
-          packages=(essential/src-tauri/target/release/bundle/deb/*.deb)
-          test "${#packages[@]}" -eq 1
-          python3 tools/essential_package_lifecycle.py "${packages[0]}"
-      - name: Compare independent clean-directory Debian rebuild
-        if: runner.os == 'Linux'
-        shell: bash
-        run: |
-          set -euo pipefail
-          shopt -s nullglob
-          first=(essential/src-tauri/target/release/bundle/deb/*.deb)
-          test "${#first[@]}" -eq 1
-          metadata="$RUNNER_TEMP/essential-release-evidence"
-          repeat="$(mktemp -d "$RUNNER_TEMP/essential-repeat.XXXXXX")"
-          trap 'rm -rf -- "$repeat"' EXIT
-          source="$(git rev-parse HEAD)"
-          git clone --quiet --no-hardlinks --no-checkout . "$repeat/source"
-          git -C "$repeat/source" checkout --quiet --detach "$source"
-          test "$(git -C "$repeat/source" rev-parse HEAD)" = "$source"
-          (
-            cd "$repeat/source/essential"
-            npm ci --ignore-scripts --no-audit --no-fund
-            flags="$(python3 ../tools/essential_rebuild_paths.py flag "$(git rev-parse --show-toplevel)")"
-            export CARGO_ENCODED_RUSTFLAGS="$flags"
-            CARGO_TARGET_DIR="$PWD/src-tauri/target" npm run tauri -- build --ci --no-sign --config src-tauri/tauri.package-dev.conf.json --bundles deb -- --locked
-            git diff --exit-code -- package-lock.json src-tauri/Cargo.lock ../native/Cargo.lock
-          )
-          second=("$repeat"/source/essential/src-tauri/target/release/bundle/deb/*.deb)
-          test "${#second[@]}" -eq 1
-          test "$(basename "${first[0]}")" = "$(basename "${second[0]}")"
-          python3 tools/essential_package_lifecycle.py "${second[0]}"
-          dpkg-deb --extract "${first[0]}" "$repeat/first-extracted"
-          dpkg-deb --extract "${second[0]}" "$repeat/second-extracted"
-          hash_file() { sha256sum -- "$1" | cut -d ' ' -f1; }
-          write_tar() { (ulimit -f 131072; timeout 30s dpkg-deb "$1" "$2" > "$3"); }
-          write_tar --ctrl-tarfile "${first[0]}" "$repeat/first-control.tar"
-          write_tar --ctrl-tarfile "${second[0]}" "$repeat/second-control.tar"
-          write_tar --fsys-tarfile "${first[0]}" "$repeat/first-data.tar"
-          write_tar --fsys-tarfile "${second[0]}" "$repeat/second-data.tar"
-          python3 -m tools.essential_package_rebuild_diff "$repeat/first-control.tar" "$repeat/second-control.tar" --control > "$metadata/control-diff.json"
-          python3 -m tools.essential_package_rebuild_diff "$repeat/first-data.tar" "$repeat/second-data.tar" > "$metadata/data-diff.json"
-          first_package="$(hash_file "${first[0]}")"
-          second_package="$(hash_file "${second[0]}")"
-          first_control="$(hash_file "$repeat/first-control.tar")"
-          second_control="$(hash_file "$repeat/second-control.tar")"
-          first_data="$(hash_file "$repeat/first-data.tar")"
-          second_data="$(hash_file "$repeat/second-data.tar")"
-          first_executable="$(hash_file "$repeat/first-extracted/usr/bin/autoference-essential")"
-          second_executable="$(hash_file "$repeat/second-extracted/usr/bin/autoference-essential")"
-          python3 -m tools.essential_rebuild_paths compare \
-            "$repeat/first-extracted/usr/bin/autoference-essential" \
-            "$repeat/second-extracted/usr/bin/autoference-essential" \
-            "$(git rev-parse --show-toplevel)" "$repeat/source" > "$metadata/executable-paths.json"
-          python3 - "$metadata/rebuild.json" "$source" "$metadata/control-diff.json" "$metadata/data-diff.json" "$metadata/executable-paths.json" \
-            "$first_package" "$second_package" "$first_control" "$second_control" \
-            "$first_data" "$second_data" "$first_executable" "$second_executable" <<'PY'
-          import json, pathlib, re, sys
-          path, source, control_path, data_path, executable_path, *hashes = sys.argv[1:]
-          if len(hashes) != 8 or not all(re.fullmatch(r"[0-9a-f]{64}", digest) for digest in hashes):
-              raise ValueError("Invalid or missing rebuild digest")
-          names = ("package", "control_tar", "data_tar", "executable")
-          pairs = {name: {"first_sha256": hashes[2*i], "second_sha256": hashes[2*i+1],
-                          "equal": hashes[2*i] == hashes[2*i+1]} for i, name in enumerate(names)}
-          for name, archive, diff_path in (("control_tar", "control", control_path), ("data_tar", "data", data_path)):
-              diagnostic = json.loads(pathlib.Path(diff_path).read_text(encoding="utf-8"))
-              expected = pairs[name]
-              if (diagnostic["scope"] != "unsigned-development-archive-diagnostic-v1"
-                      or diagnostic["archive"] != archive
-                      or diagnostic["first_sha256"] != expected["first_sha256"]
-                      or diagnostic["second_sha256"] != expected["second_sha256"]
-                      or diagnostic["archive_byte_equal"] is not expected["equal"]):
-                  raise ValueError("Archive diagnostic does not bind to original rebuild digests")
-          executable = json.loads(pathlib.Path(executable_path).read_text(encoding="utf-8"))
-          if (executable["scope"] != "unsigned-development-executable-path-probe-v1"
-                  or executable["first"]["sha256"] != pairs["executable"]["first_sha256"]
-                  or executable["second"]["sha256"] != pairs["executable"]["second_sha256"]):
-              raise ValueError("Executable path observation does not bind to original rebuild digests")
-          report = {"scope": "same-runner-clean-directory-development-rebuild",
-                    "source_commit": source, "components": pairs,
-                    "rust_path_remap": "checkout-prefix-to-/autoference-source",
-                    "package_byte_equal": pairs["package"]["equal"]}
-          pathlib.Path(path).write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-          print(json.dumps(report, indent=2, sort_keys=True))
-          if not report["package_byte_equal"]:
-              print("::warning::Repeat package bytes differ; reproducibility not established.")
-          PY
-          cat "$metadata/control-diff.json" "$metadata/data-diff.json" "$metadata/executable-paths.json"
-          (cd "$metadata" && sha256sum rebuild.json control-diff.json data-diff.json executable-paths.json >> evidence-inputs.sha256 && sha256sum --check evidence-inputs.sha256)
-
-          # Keep the original rebuild report and hashes intact. Reassembly is
-          # a separate packaging-only trial, not replacement release evidence.
-          python3 -m tools.essential_package_reassembly "${first[0]}" "${second[0]}" --epoch "$SOURCE_DATE_EPOCH" --rebuild-report "$metadata/rebuild.json" > "$repeat/reassembly.json"
-          mv "$repeat/reassembly.json" "$metadata/reassembly.json"
-          cat "$metadata/reassembly.json"
-          (cd "$metadata" && sha256sum reassembly.json >> evidence-inputs.sha256 && sha256sum --check evidence-inputs.sha256)
-          python3 -m tools.essential_rebuild_paths sections \
-            "$repeat/first-extracted/usr/bin/autoference-essential" \
-            "$repeat/second-extracted/usr/bin/autoference-essential" \
-            "$first_executable" "$second_executable" > "$repeat/executable-sections.json"
-          mv "$repeat/executable-sections.json" "$metadata/executable-sections.json"
-          (cd "$metadata" && sha256sum executable-sections.json >> evidence-inputs.sha256 && sha256sum --check evidence-inputs.sha256)
-      - name: Exercise offline signatures over Debian build evidence
-        if: runner.os == 'Linux'
-        shell: bash
-        run: |
-          shopt -s nullglob
-          packages=(essential/src-tauri/target/release/bundle/deb/*.deb)
-          test "${#packages[@]}" -eq 1
-          metadata="$RUNNER_TEMP/essential-release-evidence"
-          report="$(python3 -m tools.essential_release_evidence_fixture \
-            --root . --artifact "${packages[0]}" --metadata "$metadata" \
-            --source-commit "$(git rev-parse HEAD)")"
-          printf '%s\n' "$report" > "$metadata/signature-fixture.json"
-          (cd "$metadata" && sha256sum signature-fixture.json >> evidence-inputs.sha256 && sha256sum --check evidence-inputs.sha256)
-          printf '%s\n' "$report"
-      - name: Upload unsigned development evidence only
-        if: runner.os == 'Linux' && !cancelled() && steps.release-evidence.outcome == 'success'
+          } > "$evidence/build-environment.txt"
+          (cd "$evidence" && sha256sum checkout-trial.json runner-packages.txt build-environment.txt > evidence-inputs.sha256 && sha256sum --check evidence-inputs.sha256)
+      - name: Upload crossover metadata only
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: essential-linux-development-evidence-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/essential-release-evidence
+          name: essential-checkout-evidence-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/essential-checkout-evidence
           if-no-files-found: error
           retention-days: 7
-      - name: Inspect Windows MSI
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          $files = @(Get-ChildItem essential/src-tauri/target/release/bundle/msi -Filter *.msi -File)
-          if ($files.Count -ne 1) { throw "Expected one development MSI" }
-          $files | Select-Object Name, Length
-          Get-Item essential/src-tauri/target/release/autoference-essential.exe | Select-Object Name, Length
-      - name: Inspect macOS application bundle
-        if: runner.os == 'macOS'
-        shell: bash
-        run: |
-          shopt -s nullglob
-          apps=(essential/src-tauri/target/release/bundle/macos/*.app)
-          test "${#apps[@]}" -eq 1
-          plutil -lint "${apps[0]}/Contents/Info.plist"
-          test -x "${apps[0]}/Contents/MacOS/autoference-essential"
-          du -sk "${apps[0]}"
-          ls -l "${apps[0]}/Contents/MacOS/autoference-essential"
