@@ -17,7 +17,6 @@ import datetime
 import json
 import re
 import statistics
-import sys
 from fractions import Fraction
 
 
@@ -198,4 +197,4 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    main()
