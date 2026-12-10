@@ -21,3 +21,9 @@ The shared [plan fingerprint vectors](../../native/contracts/tests/fixtures/refe
 ## Physical/non-inferiority study boundary
 
 Before real tests, independently justify task-specific metrics, meaningful margins, sample size, uncertainty, representative languages/modalities, held-out data rights, pairing/blocking, multiplicity, failure policy, and registration of the frozen analysis. Use reviewed domain-specific scoring for non-finite-answer tasks. A real general non-inferiority claim requires suitably designed paired statistical analyses and uncertainty bounds; neither seven smoke checks nor the deterministic reference comparator proves it. O03.3 needs separately authorized physical reference, occupancy and objective validation. No experiment was run for this protocol.
+
+## Independent software comparator
+
+The offline Python comparator in `reference_quality.py` evaluates the same RQ-P1 plan and batch bindings as the native typed comparison. Its plan uses the existing canonical plan representation, including bit-encoded tolerances. The input batches contain the protocol, plan ID, frozen plan digest, exact scope and complete output observations. The comparator returns the same distinct verdicts and has no access to runtime, storage, decisions on qualified profiles, or activation.
+
+The [shared verdict vectors](../../native/contracts/tests/fixtures/reference_quality_verdicts_v1.json) cover successful bounds, exact model/context/KV/sampling separation, wrong seeds and plan fingerprints, incomplete and duplicate observations, held-out leakage, incorrect labels, unstable repetition, numerical overflow and the distinction between evidence refusal and failed reference or candidate quality. They exercise fabricated outputs only. A matching software verdict cannot qualify a profile or establish runtime or physical lineage.
