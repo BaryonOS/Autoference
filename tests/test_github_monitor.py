@@ -30,13 +30,26 @@ class Fixture:
         self.requests += 1
         assert variables == {"limit": 20}
         assert "pullRequests(first: $limit" in query
-        row = {"number": 17, "headRefOid": "a" * 40, "isDraft": False,
-               "mergeStateStatus": "CLEAN", "reviewDecision": "<raw>",
-               "labels": {"nodes": [{"name": "untrusted label"}],
-                          "pageInfo": {"hasNextPage": True}},
-               "commits": {"nodes": [{"commit": {"statusCheckRollup": {"state": "SUCCESS"}}}]}}
+        row = row_fixture()
+        row["labels"] = {"nodes": [{"name": "untrusted label"}],
+                         "pageInfo": {"hasNextPage": True}}
+        row["reviewDecision"] = "<raw>"
         return {"rateLimit": {"remaining": 4900, "limit": 5000, "cost": 1},
                 "repository": {"pullRequests": {"nodes": [row], "pageInfo": {"hasNextPage": True}}}}
+
+
+def row_fixture():
+    return {"number": 17, "headRefOid": "a" * 40, "isDraft": False,
+            "isCrossRepository": False, "isInMergeQueue": False,
+            "mergeStateStatus": "CLEAN", "mergeable": "MERGEABLE", "reviewDecision": None,
+            "reviewThreads": {"nodes": [], "pageInfo": {"hasNextPage": False}},
+            "labels": {"nodes": [], "pageInfo": {"hasNextPage": False}},
+            "commits": {"nodes": [{"commit": {"oid": "a" * 40, "statusCheckRollup": rollup_fixture()}}]}}
+
+
+def rollup_fixture(state="SUCCESS", conclusion="SUCCESS", truncated=False):
+    return {"state": state, "contexts": {"nodes": [{"conclusion": conclusion}],
+                                       "pageInfo": {"hasNextPage": truncated}}}
 
 
 class MonitorTests(unittest.TestCase):
@@ -54,10 +67,51 @@ class MonitorTests(unittest.TestCase):
         fixture = Fixture()
         result = monitor.snapshot(fixture)
         self.assertIn("Requests: 3 (2 REST, 1 GraphQL)", result)
-        self.assertIn("CLEAN | unknown | unknown | SUCCESS", result)
+        self.assertIn("CLEAN | unknown | unknown | SUCCESS | incomplete evidence", result)
         self.assertIn("20 most recently updated", result)
         self.assertNotIn("<raw>", result)
         self.assertNotIn("untrusted label", result)
+
+    def test_classifies_failures_and_separates_human_from_routine_routes(self):
+        for state, conclusion, expected in (
+                ("PENDING", None, "CI pending"),
+                ("SUCCESS", "SUCCESS", "queue gate evaluation"),
+                ("FAILURE", "FAILURE", "CI failure"),
+                ("ERROR", "TIMED_OUT", "CI execution exception"),
+                ("ERROR", "CANCELLED", "CI cancellation"),
+                ("ERROR", None, "CI evidence exception")):
+            with self.subTest(state=state, conclusion=conclusion):
+                self.assertEqual(monitor.route(row_fixture(), rollup_fixture(state, conclusion), "no"),
+                                 expected)
+        for override, hold, expected in (
+                ({"isDraft": True}, "no", "draft"),
+                ({"isInMergeQueue": True}, "no", "queue processing"),
+                ({"isCrossRepository": True}, "no", "external review"),
+                ({}, "yes", "held"),
+                ({"mergeable": "CONFLICTING"}, "no", "resolve conflict"),
+                ({"reviewDecision": "REVIEW_REQUIRED"}, "no", "review action"),
+                ({"reviewThreads": {"nodes": [{"isResolved": False}],
+                                    "pageInfo": {"hasNextPage": False}}}, "no", "review action")):
+            with self.subTest(override=override, hold=hold):
+                self.assertEqual(monitor.route(row_fixture() | override, rollup_fixture(), hold), expected)
+
+    def test_snapshot_does_not_route_stale_green_head_to_queue(self):
+        result = monitor.snapshot(Fixture())
+        self.assertIn("Routes: incomplete evidence=1", result)
+        fixture = Fixture()
+        graphql = fixture.graphql
+
+        def stale(query, variables):
+            result = graphql(query, variables)
+            row = result["repository"]["pullRequests"]["nodes"][0]
+            row["labels"]["pageInfo"]["hasNextPage"] = False
+            row["commits"]["nodes"][0]["commit"]["oid"] = "b" * 40
+            return result
+
+        fixture.graphql = stale
+        self.assertIn("no | unknown | incomplete evidence", monitor.snapshot(fixture))
+        self.assertEqual(monitor.route(row_fixture(), rollup_fixture(truncated=True), "no"),
+                         "incomplete evidence")
 
     def test_missing_optional_rest_budget_headers_are_reported(self):
         fixture = Fixture()
@@ -83,7 +137,7 @@ class MonitorTests(unittest.TestCase):
     def test_workflow_trust_and_read_only_permission_boundary(self):
         path = Path(__file__).resolve().parents[1] / ".github" / "workflows" / "github-monitor.yml"
         workflow = yaml.load(path.read_text(encoding="utf-8"), Loader=yaml.BaseLoader)
-        self.assertEqual(set(workflow["on"]), {"workflow_dispatch", "workflow_run"})
+        self.assertEqual(set(workflow["on"]), {"workflow_dispatch", "workflow_run", "push"})
         self.assertEqual(workflow["permissions"], {"contents": "read"})
         self.assertEqual(set(workflow["jobs"]), {"snapshot"})
         job = workflow["jobs"]["snapshot"]
@@ -93,8 +147,12 @@ class MonitorTests(unittest.TestCase):
             "github.ref == 'refs/heads/main' && github.ref_protected && "
             "(github.event_name == 'workflow_dispatch' || "
             "(vars.MONITOR_ON_CI == 'true' && "
-            "github.event.workflow_run.event == 'pull_request' && "
-            "github.event.workflow_run.head_repository.full_name == github.repository)) }}")
+            "(github.event_name == 'push' || "
+            "(github.event.workflow_run.event == 'pull_request' && "
+            "github.event.workflow_run.head_repository.full_name == github.repository)))) }}")
+        self.assertEqual(workflow["on"]["push"], {"branches": ["main"]})
+        self.assertEqual(job["concurrency"],
+                         {"group": "autoference-monitor-snapshot", "cancel-in-progress": "false"})
         self.assertEqual(job["timeout-minutes"], "3")
         checkout, mint, publish = job["steps"]
         self.assertEqual(checkout["with"], {"ref": "${{ github.sha }}", "persist-credentials": "false"})

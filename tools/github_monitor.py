@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Read one bounded snapshot on a trusted Actions runner."""
+from collections import Counter
 import json
 import os
 import re
@@ -21,8 +22,18 @@ query Snapshot($limit: Int!) {
       pageInfo { hasNextPage }
       nodes {
         number headRefOid isDraft mergeStateStatus reviewDecision
+        isInMergeQueue isCrossRepository mergeable
+        reviewThreads(first: 20) { pageInfo { hasNextPage } nodes { isResolved } }
         labels(first: 20) { pageInfo { hasNextPage } nodes { name } }
-        commits(last: 1) { nodes { commit { statusCheckRollup { state } } } }
+        commits(last: 1) {
+          nodes { commit { oid statusCheckRollup {
+            state
+            contexts(first: 40) {
+              pageInfo { hasNextPage }
+              nodes { ... on CheckRun { conclusion } }
+            }
+          } } }
+        }
       }
     }
   }
@@ -84,6 +95,42 @@ def budget(headers):
     return result
 
 
+def route(row, rollup, hold):
+    """Classify an observation. Neither this row nor its rollup authorizes admission."""
+    if row["isDraft"]:
+        return "draft"
+    if hold == "yes":
+        return "held"
+    if row["isCrossRepository"]:
+        return "external review"
+    if row["isInMergeQueue"]:
+        return "queue processing"
+    if row["mergeable"] == "CONFLICTING":
+        return "resolve conflict"
+    threads = row["reviewThreads"]
+    if (row["reviewDecision"] in ("CHANGES_REQUESTED", "REVIEW_REQUIRED")
+            or any(t["isResolved"] is False for t in threads["nodes"])):
+        return "review action"
+    contexts = rollup.get("contexts", {})
+    if rollup.get("state") in ("ERROR", "FAILURE"):
+        conclusions = {node.get("conclusion") for node in contexts.get("nodes", [])}
+        if conclusions & {"STARTUP_FAILURE", "TIMED_OUT", "STALE"}:
+            return "CI execution exception"
+        if conclusions & {"FAILURE", "ACTION_REQUIRED"}:
+            return "CI failure"
+        if "CANCELLED" in conclusions:
+            return "CI cancellation"
+        return "CI evidence exception"
+    if (hold == "unknown" or threads["pageInfo"]["hasNextPage"]
+            or contexts.get("pageInfo", {}).get("hasNextPage", True)):
+        return "incomplete evidence"
+    if rollup.get("state") in ("PENDING", "EXPECTED"):
+        return "CI pending"
+    if row["mergeable"] == "MERGEABLE" and rollup.get("state") == "SUCCESS":
+        return "queue gate evaluation"
+    return "incomplete evidence"
+
+
 def snapshot(api):
     scope = api.request("/installation/repositories?per_page=2")
     if scope["total_count"] != 1 or [x["full_name"] for x in scope["repositories"]] != [REPO]:
@@ -102,12 +149,15 @@ def snapshot(api):
     pulls = data["repository"]["pullRequests"]
     lines = ["## Autoference Monitor", "",
              f"Install token scope: {REPO}. Actions read: verified.",
+             "Executor: deterministic Python. AI inference calls in this job: 0.",
              f"Requests: {api.requests} (2 REST, 1 GraphQL).",
              f"REST: {rest['remaining']}/{rest.get('limit', 'unknown')} remaining. "
              f"Reset epoch: {rest.get('reset', 'unknown')}.",
              f"GraphQL: {int(graph['remaining'])}/{int(graph['limit'])} remaining. Query cost: {int(graph['cost'])}.",
-             "", "| PR | Head | Draft | Merge state | Review | Hold | Checks |",
-             "| --- | --- | --- | --- | --- | --- | --- |"]
+             "", "| PR | Head | Draft | Merge state | Review | Hold | Checks | Route |",
+             "| --- | --- | --- | --- | --- | --- | --- | --- |"]
+    routes = Counter()
+    exceptions = []
     for row in pulls["nodes"]:
         head = row["headRefOid"]
         if not re.fullmatch(r"[0-9a-f]{40}", head):
@@ -116,11 +166,20 @@ def snapshot(api):
         hold = any(x["name"] == "autoqueue:hold" for x in labels["nodes"])
         hold_state = "yes" if hold else "unknown" if labels["pageInfo"]["hasNextPage"] else "no"
         commits = row["commits"]["nodes"]
-        rollup = (commits[0]["commit"]["statusCheckRollup"] or {}) if commits else {}
+        commit = commits[0]["commit"] if commits else {}
+        rollup = (commit.get("statusCheckRollup") or {}) if commit.get("oid") == head else {}
+        action = route(row, rollup, hold_state)
+        routes[action] += 1
+        if action in ("external review", "resolve conflict", "review action", "CI execution exception",
+                      "CI failure", "CI cancellation", "CI evidence exception", "incomplete evidence"):
+            exceptions.append(f"- #{int(row['number'])} at `{head}`: {action}.")
         cells = [f"#{int(row['number'])}", head, "yes" if row["isDraft"] else "no",
                  enum(row["mergeStateStatus"]), enum(row["reviewDecision"]),
-                 hold_state, enum(rollup.get("state"))]
+                 hold_state, enum(rollup.get("state")), action]
         lines.append("| " + " | ".join(cells) + " |")
+    lines += ["", "Routes: " + (", ".join(f"{key}={routes[key]}" for key in sorted(routes)) or "none") + "."]
+    lines += ["", "### Exceptions", ""]
+    lines.extend(exceptions or ["No exception in this snapshot."])
     if pulls["pageInfo"]["hasNextPage"]:
         lines += ["", f"Snapshot limited to the {LIMIT} most recently updated open PRs."]
     return "\n".join(lines) + "\n"

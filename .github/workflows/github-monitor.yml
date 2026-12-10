@@ -1,6 +1,8 @@
 name: GitHub monitoring snapshot
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
   workflow_run:
     workflows:
       - Software and research verification
@@ -13,9 +15,6 @@ on:
     types: [completed]
 permissions:
   contents: read
-concurrency:
-  group: autoference-monitor-snapshot
-  cancel-in-progress: false
 jobs:
   snapshot:
     if: >-
@@ -23,8 +22,12 @@ jobs:
       github.ref == 'refs/heads/main' && github.ref_protected &&
       (github.event_name == 'workflow_dispatch' ||
       (vars.MONITOR_ON_CI == 'true' &&
-      github.event.workflow_run.event == 'pull_request' &&
-      github.event.workflow_run.head_repository.full_name == github.repository)) }}
+      (github.event_name == 'push' ||
+      (github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.head_repository.full_name == github.repository)))) }}
+    concurrency:
+      group: autoference-monitor-snapshot
+      cancel-in-progress: false
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     environment: github-app-automation
