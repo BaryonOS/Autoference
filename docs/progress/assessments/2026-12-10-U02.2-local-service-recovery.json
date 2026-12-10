@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-10",
+  "task": "U02.2",
+  "source_commit": "b1685abc0aada23d3e386621639470431901612e",
+  "status": "in_progress",
+  "summary": "The existing local model inspection route distinguishes an attempted loopback check from a usable provider response. The keyboard fixture reproduces the previous completion message when no provider replied (exit 1), then passes the bilingual failure and explicit retry through a responding empty inventory (exit 0). The complete fixture also checks the shortlist and stale preference paths. Locked TypeScript, progress and whitespace checks passed. Reviewed six synthetic views. This is a presentation slice, with no verified model selection, recovery operation or full U02.2 acceptance.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/139",
+    "https://github.com/BaryonOS/Autoference/blob/b1685abc0aada23d3e386621639470431901612e/tools/essential_onboarding_probe.py"
+  ]
+}
