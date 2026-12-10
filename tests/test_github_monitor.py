@@ -1,8 +1,8 @@
 """Offline Monitor workflow, budget and output checks."""
 import sys
 import unittest
+import unittest.mock
 from pathlib import Path
-from unittest import mock
 
 import yaml
 
@@ -62,7 +62,7 @@ class MonitorTests(unittest.TestCase):
     def test_personal_credential_and_non_runner_are_refused(self):
         with self.assertRaises(monitor.ApiError):
             monitor.Monitor("personal-fixture")
-        with mock.patch.dict(monitor.os.environ, {}, clear=True), mock.patch.object(monitor, "Monitor") as api:
+        with unittest.mock.patch.dict(monitor.os.environ, {}, clear=True), unittest.mock.patch.object(monitor, "Monitor") as api:
             self.assertEqual(monitor.main(), 1)
             api.assert_not_called()
 
@@ -81,6 +81,7 @@ class MonitorTests(unittest.TestCase):
         job = workflow["jobs"]["snapshot"]
         self.assertEqual(job["environment"], "github-app-automation")
         self.assertIn("github.ref == 'refs/heads/main'", job["if"])
+        self.assertIn("github.ref_protected", job["if"])
         self.assertIn("head_repository.full_name == github.repository", job["if"])
         self.assertIn("vars.MONITOR_ON_CI == 'true'", job["if"])
         self.assertEqual(job["timeout-minutes"], "3")

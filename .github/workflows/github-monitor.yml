@@ -20,7 +20,7 @@ jobs:
   snapshot:
     if: >-
       ${{ github.repository == 'BaryonOS/Autoference' &&
-      github.ref == 'refs/heads/main' &&
+      github.ref == 'refs/heads/main' && github.ref_protected &&
       (github.event_name == 'workflow_dispatch' ||
       (vars.MONITOR_ON_CI == 'true' &&
       github.event.workflow_run.event == 'pull_request' &&
