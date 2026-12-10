@@ -31,6 +31,7 @@ pub enum HostResourceError {
     Safety(SafetyRefusal),
     Capacity(HostField, CapacityComparison),
     SwapNotAdvanced,
+    ClockRegression,
 }
 
 /// Additional scratch bytes expected before launch, not already-used bytes.
@@ -61,6 +62,62 @@ pub struct CpuPreflightReadback {
     allowed_threads: u64,
 }
 
+/// One CPU-only monitoring sequence. Its first refusal remains terminal for
+/// this attempt. The independent supervisor still owns timing and cleanup.
+pub struct CpuResourceMonitor {
+    policy: CpuReferenceSafety,
+    preflight: CpuPreflightReadback,
+    last_now: Instant,
+    last_swap: Timed<SwapTraffic>,
+    refusal: Option<HostResourceError>,
+}
+
+impl CpuResourceMonitor {
+    pub fn observe(
+        &mut self,
+        snapshot: &ResourceSnapshot,
+        now: Instant,
+    ) -> Result<SnapshotReadback, HostResourceError> {
+        if let Some(refusal) = self.refusal {
+            return Err(refusal);
+        }
+        match self.check_sample(snapshot, now) {
+            Ok((readback, swap)) => {
+                self.last_now = now;
+                self.last_swap = swap;
+                Ok(readback)
+            }
+            Err(refusal) => {
+                self.refusal = Some(refusal);
+                Err(refusal)
+            }
+        }
+    }
+
+    fn check_sample(
+        &self,
+        snapshot: &ResourceSnapshot,
+        now: Instant,
+    ) -> Result<(SnapshotReadback, Timed<SwapTraffic>), HostResourceError> {
+        if now < self.last_now {
+            return Err(HostResourceError::ClockRegression);
+        }
+        let swap = fresh(snapshot.swap_traffic.as_ref(), now, self.policy.maximum_age, HostField::Swap)?;
+        if swap.observed_at <= self.last_swap.observed_at {
+            return Err(HostResourceError::SwapNotAdvanced);
+        }
+        if swap.value.input_bytes < self.last_swap.value.input_bytes
+            || swap.value.output_bytes < self.last_swap.value.output_bytes
+        {
+            return Err(HostResourceError::Safety(SafetyRefusal::SwapCounterRegression));
+        }
+        let readback = self.policy.check_running_resources(
+            snapshot, &self.preflight, WorkloadDevice::CpuOnly, now,
+        )?;
+        Ok((readback, swap.clone()))
+    }
+}
+
 fn fresh<'a, T>(
     sample: Option<&'a Timed<T>>,
     now: Instant,
@@ -84,6 +141,27 @@ fn swap_counters(value: SwapTraffic) -> SwapCounters {
 }
 
 impl CpuReferenceSafety {
+    /// Begin an observational CPU sequence only after the whole preflight
+    /// passes. The same policy and original swap ceiling apply to every poll.
+    pub fn begin_cpu_monitor(
+        self,
+        snapshot: &ResourceSnapshot,
+        budget: &CgroupBudget,
+        disk: DiskBudget,
+        now: Instant,
+    ) -> Result<CpuResourceMonitor, HostResourceError> {
+        let preflight = self.check_preflight_resources(
+            snapshot, budget, disk, WorkloadDevice::CpuOnly, now,
+        )?;
+        Ok(CpuResourceMonitor {
+            policy: self,
+            last_now: now,
+            last_swap: preflight.swap_baseline.clone(),
+            preflight,
+            refusal: None,
+        })
+    }
+
     /// Bridge independent H observation timestamps, without collapsing
     /// missing fields into zero or refreshing an old sample's timestamp.
     /// H owns the independently timed cumulative swap observation.
@@ -248,6 +326,72 @@ mod tests {
         p: &CpuReferenceSafety, s: &ResourceSnapshot, now: Instant,
     ) -> Result<CpuPreflightReadback, HostResourceError> {
         p.check_preflight_resources(s, &budget(16 * GIB), disk(), WorkloadDevice::CpuOnly, now)
+    }
+
+    fn running_sample(now: Instant, input_delta: u64) -> ResourceSnapshot {
+        let mut sample = snapshot(now);
+        sample.swap_traffic = Some(timed(now, SwapTraffic {
+            input_bytes: 100 + input_delta,
+            output_bytes: 200,
+        }));
+        sample
+    }
+
+    fn monitor(now: Instant) -> CpuResourceMonitor {
+        policy().begin_cpu_monitor(&snapshot(now), &budget(16 * GIB), disk(), now).unwrap()
+    }
+
+    #[test]
+    fn monitor_refuses_replayed_swap_even_while_the_sample_is_fresh() {
+        let start = Instant::now();
+        let first = start + Duration::from_secs(1);
+        let second = start + Duration::from_secs(2);
+        let next = start + Duration::from_secs(3);
+        let mut monitor = monitor(start);
+        assert!(monitor.observe(&running_sample(first, 8), first).is_ok());
+        let running = running_sample(second, 9);
+        assert!(monitor.observe(&running, second).is_ok());
+        assert_eq!(
+            monitor.observe(&running, next),
+            Err(HostResourceError::SwapNotAdvanced),
+        );
+        assert_eq!(
+            monitor.observe(&running_sample(next, 10), next),
+            Err(HostResourceError::SwapNotAdvanced),
+        );
+    }
+
+    #[test]
+    fn monitor_checks_both_last_counter_and_original_cumulative_bound() {
+        let start = Instant::now();
+        let first = start + Duration::from_secs(1);
+        let next = start + Duration::from_secs(2);
+        let mut regression = monitor(start);
+        assert!(regression.observe(&running_sample(first, 8), first).is_ok());
+        assert_eq!(regression.observe(&running_sample(next, 7), next),
+            Err(HostResourceError::Safety(SafetyRefusal::SwapCounterRegression)));
+        let mut cumulative = monitor(start);
+        let limit = 64 * 1024 * 1024;
+        assert!(cumulative.observe(&running_sample(first, limit - 1), first).is_ok());
+        assert_eq!(cumulative.observe(&running_sample(next, limit + 1), next),
+            Err(HostResourceError::Safety(SafetyRefusal::SwapActivity)));
+    }
+
+    #[test]
+    fn monitor_latches_missing_telemetry_and_rejects_clock_regression() {
+        let start = Instant::now();
+        let first = start + Duration::from_secs(1);
+        let next = start + Duration::from_secs(2);
+        let mut missing = monitor(start);
+        assert!(missing.observe(&running_sample(first, 8), first).is_ok());
+        let mut sample = running_sample(next, 9);
+        sample.thermal = None;
+        let refusal = HostResourceError::Missing(HostField::Thermal);
+        assert_eq!(missing.observe(&sample, next), Err(refusal));
+        assert_eq!(missing.observe(&running_sample(next, 9), next), Err(refusal));
+        let mut clock = monitor(start);
+        assert!(clock.observe(&running_sample(first, 8), next).is_ok());
+        assert_eq!(clock.observe(&running_sample(first, 9), first), Err(HostResourceError::ClockRegression));
     }
 
     #[test]
