@@ -26,10 +26,13 @@ function snapshotComparisonPlan(plan) {
       && isDigest(scenario_sha256), "invalid_preview_comparison_plan");
     const key = `${purpose}:${ordinal}`;
     need(!scenarios.has(key), "invalid_preview_comparison_plan");
-    scenarios.set(key, scenario_sha256);
+    scenarios.set(key, { purpose, ordinal, scenario_sha256 });
   }
   need(scenarios.has("exploration:0"), "invalid_preview_comparison_plan");
-  return { domain, protocol_sha256, objective, scenarios, canonicalPlan: canonical(plan) };
+  const canonicalPlan = canonical({
+    schema: PLAN_SCHEMA, domain, protocol_sha256, objective, entries: [...scenarios.values()],
+  });
+  return { domain, protocol_sha256, objective, scenarios, canonicalPlan };
 }
 
 export async function readUnverifiedPreview(request, localFixturePlan) {
@@ -59,7 +62,7 @@ export async function readUnverifiedPreview(request, localFixturePlan) {
     && comparison.objective === workload.objective, "preview_comparison_plan_scope_mismatch");
   need(await sha(comparison.canonicalPlan) === workload.scenario_sha256,
     "preview_comparison_plan_digest_mismatch");
-  need(comparison.scenarios.get(`${purpose}:${ordinal}`) === reference.sha256,
+  need(comparison.scenarios.get(`${purpose}:${ordinal}`)?.scenario_sha256 === reference.sha256,
     "preview_attempt_not_in_comparison_plan");
   return record;
 }

@@ -78,6 +78,15 @@ test("offline ingress snapshots the local plan before reading the body", async (
     {code: "preview_comparison_plan_digest_mismatch"});
 });
 
+test("offline comparison digest must bind the same coordinates used for membership", async () => {
+  const plan = structuredClone(comparison.plan);
+  Object.defineProperty(plan, "entries", {enumerable: false});
+  const row = scheduledRecord();
+  row.context.workload.scenario_sha256 = await hash(plan);
+  await assert.rejects(readUnverifiedPreview(rowRequest(row), plan),
+    {code: "preview_comparison_plan_digest_mismatch"});
+});
+
 test("offline ingress refuses malformed and ambiguous local comparison plans", async () => {
   const [exploration, reference] = comparison.plan.entries;
   const row = scheduledRecord();
