@@ -22,7 +22,7 @@ verified_at: <short-source-sha>
 ---
 ```
 
-Set `verified_at` to `git rev-parse --short` for the source commit actually inspected. The bundled linter compares this value with Git’s abbreviated history. Update `updated` when the body changes. A source change calls for checking the diff and the relevant claims before advancing either field. The linter can report uncertain freshness when source moved and only the stamp changed. If code and documentation share a commit, check the page against the integrated source before its next verification stamp.
+Set `verified_at` to the source commit actually inspected. The bundled linter checks source changes in the Git ancestry range from that commit to `HEAD`, including changes introduced through merges. Update `updated` when the body changes. A source change calls for checking the diff and the relevant claims before advancing either field. The linter can report uncertain freshness when source moved and only the stamp changed. If code and documentation share a commit, check the page against the integrated source before its next verification stamp.
 
 ## Verify and maintain
 
@@ -30,4 +30,4 @@ Set `verified_at` to `git rev-parse --short` for the source commit actually insp
 - From the repository root, run `python3 .claude/scripts/docs-lint.py --root . --docs-dir docs/wiki`. Run `python3 tools/verify_repository.py` to check Markdown links and the repository's existing verification rules.
 - Preserve the original evidence and its level. Record software fixture, platform build, physical, and independent review evidence by what actually ran. Keep private paths, raw execution logs, credentials, personal data and transcripts out of the wiki.
 
-The scaffold and standalone linter come from [LLM Project Docs](https://github.com/DragonBall2/llm-project-docs). The upstream MIT notice is preserved in [LICENSE.llm-project-docs](../../.claude/scripts/LICENSE.llm-project-docs).
+The scaffold and standalone linter come from [LLM Project Docs](https://github.com/DragonBall2/llm-project-docs). Preserve this repository’s ancestry check when updating the bundled linter. The upstream MIT notice is preserved in [LICENSE.llm-project-docs](../../.claude/scripts/LICENSE.llm-project-docs).

@@ -208,36 +208,24 @@ def main() -> int:
                               "and move verified_at to a commit on this branch")
     todo = [t for t in todo if t[1] in known]
 
-    # One walk for every page instead of `git log <sha>..HEAD -- <sources>` per page.
-    # That call was 16s of a 27s run on a 27-page wiki (measured 2026-09-24), which put
-    # the SessionStart hook past its timeout.
-    #
-    # --topo-order makes position exact, not approximate: it places every ancestor of a
-    # commit after it, so a commit listed *before* sha is provably not an ancestor of
-    # sha -- and since everything here is reachable from HEAD, that is exactly
-    # `sha..HEAD`. Plain reverse-chronological order would undercount commits merged in
-    # from a side branch, which is the dangerous direction for a staleness check.
-    if todo:
-        # Walk all of history once rather than computing a range: picking the right
-        # range needs a rev-list per page, which is the per-page cost we came here to
-        # remove. One unbounded walk is a single call and guarantees every page's sha
-        # is found.
-        walk = git(root, "-c", "core.quotepath=false", "log", "--topo-order",
-                   "--format=%x01%h", "--name-only", "HEAD")
-        order: list[tuple[str, list[str]]] = []
+    # Share an exact ancestry range across pages verified at the same commit.
+    histories: dict[str, list[list[str]]] = {}
+    for sha in dict.fromkeys(sha for _, sha, _ in todo):
+        walk = git(root, "-c", "core.quotepath=false", "log", "--no-renames",
+                   "--diff-merges=first-parent", "--format=%x01%H", "--name-only", f"{sha}..HEAD")
+        changes: list[list[str]] = []
         for line in walk.splitlines():
             if line.startswith("\x01"):
-                order.append((line[1:].strip(), []))
-            elif line.strip() and order:
-                order[-1][1].append(line.strip())
-        pos = {sha: i for i, (sha, _) in enumerate(order)}
+                changes.append([])
+            elif line.strip() and changes:
+                changes[-1].append(line)
+        histories[sha] = changes
 
-        for name, sha, live in todo:
-            cut = pos.get(sha, len(order))
-            n = sum(1 for _, files in order[:cut]
-                    if any(f == s or f.startswith(s.rstrip("/") + "/") for f in files for s in live))
-            if n:
-                stale.append((name, n))
+    for name, sha, live in todo:
+        n = sum(1 for files in histories[sha]
+                if any(f == s or f.startswith(s.rstrip("/") + "/") for f in files for s in live))
+        if n:
+            stale.append((name, n))
 
     # (8b) Silent bump -- verified_at moved without a single word of the body changing.
     # The schema allows this ("if the prose is still right, just move the sha").

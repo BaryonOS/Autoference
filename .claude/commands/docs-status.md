@@ -26,7 +26,7 @@ Stale and unverified pages, unprocessed `raw/` material, unfinished `- [ ]` item
 last 3 entries of `docs/wiki/log.md`.
 
 ```bash
-python3 .claude/scripts/docs-lint.py --root . --docs-dir docs/wiki --quiet
+python3 .claude/scripts/docs-lint.py --root . --docs-dir docs/wiki
 ```
 
 ## 6. Size
