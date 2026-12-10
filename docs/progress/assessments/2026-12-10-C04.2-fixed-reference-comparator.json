@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-10",
+  "task": "C04.2",
+  "source_commit": "e6cc27dc1d3980d4314d13fdd6a41521f7159b5e",
+  "status": "in_progress",
+  "summary": "The synthetic holdout now compares retrained candidates and their abstentions against a median frozen from the original reference training rows. The comparison report identifies the reference digest and preserves the existing evaluation-cohort identity. The shifted-training regression reproduced false acceptance before the fix and passed afterward. Local collective suite: 25 tests, exit 0. Repository suite under umask 0022: 294 discovered, five optional skips, exit 0. The default umask 0002 caused three packaging errors on both unchanged main and the branch. This is offline software evidence; empirical holdouts and prerequisites remain open.",
+  "evidence": [
+    "collective/learning/holdout_fixture.py",
+    "tests/test_collective_holdout_fixture.py",
+    "docs/development/collective-holdout-handover.md"
+  ]
+}
