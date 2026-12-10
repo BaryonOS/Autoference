@@ -132,6 +132,31 @@ class OperationTests(unittest.TestCase):
             ("WRITE", RUN + "/rerun-failed-jobs", True),
         ])
 
+    def test_changed_attempt_between_preflight_and_execute_has_no_post(self):
+        fixture = Fixture()
+        with tempfile.TemporaryDirectory() as directory:
+            env = dict(ENV, GITHUB_OUTPUT=str(Path(directory) / "output"))
+            ops.operate("preflight", env, fixture.open)
+            fixture.target["run_attempt"] = 2
+            with self.assertRaises(ops.ApiError):
+                ops.operate("execute", env, fixture.open)
+        self.assertFalse(any(mutation for _, _, mutation in fixture.calls))
+
+    def test_mutation_transport_errors_stop_without_replay(self):
+        client = ops.Installation({
+            "WRITE_APP_SLUG": "autoference-monitor", "WRITE_INSTALLATION_ID": ops.INSTALLATION,
+            "WRITE_TOKEN": "ghs_synthetic.fixture",
+        }, "WRITE")
+        url = "https://api.github.com" + RUN + "/rerun-failed-jobs"
+        errors = [TimeoutError(), *(ops.urllib.error.HTTPError(url, status, "fixture", {}, None)
+                                   for status in (302, 403, 429))]
+        for error in errors:
+            with self.subTest(error=type(error).__name__, status=getattr(error, "code", None)):
+                with mock.patch.object(client.opener, "open", side_effect=error) as transport:
+                    with self.assertRaises(ops.ApiError):
+                        client.request(RUN + "/rerun-failed-jobs", mutation=True)
+                    transport.assert_called_once()
+
     def test_http_allowlist_refuses_other_operations_and_never_uses_debug(self):
         identity = {"APP_SLUG": "autoference-monitor", "INSTALLATION_ID": ops.INSTALLATION,
                     "TOKEN": "ghs_synthetic.fixture"}
