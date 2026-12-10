@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-09",
+  "task": "U03.1",
+  "source_commit": "bed76ffab5b25a29ee9852b569a4b9768cddcd21",
+  "status": "in_progress",
+  "summary": "Exact-head isolated Linux workflow passed locked TypeScript, three Rust projector tests, actual Tauri keyboard/persistence and bilingual browser onboarding/shortlist/chat fixtures. Nine new fixture screenshots reviewed at contact-sheet scale and three narrow chat crops at full size; focus outline touches stop button and heading top gap, corrected in subsequent source. Regular native Linux/Windows passed; macOS portable-core M-owned journal orphan fixture failed Ownership(LockUnavailable). Preserve negative evidence; no task completion, real chat, human usability, physical or production claim.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/170",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48191030019",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48190995762",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48190995645",
+    "docs/development/track-u-handover.md"
+  ]
+}

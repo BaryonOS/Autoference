@@ -1,15 +1,18 @@
 """Offline regression tests, no release or hardware acceptance."""
 import base64
+from contextlib import redirect_stderr
 import hashlib
 import json
+import io
 from pathlib import Path
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
 from unittest.mock import patch
 
-from tools.essential_release_evidence_fixture import DOMAIN, exercise, message, observe
+from tools.essential_release_evidence_fixture import DOMAIN, exercise, main, message, observe
 from tools.essential_release_manifest import TARGET, build_manifest, manifest_bytes
 from tools.essential_release_sbom import build_sbom
 
@@ -93,6 +96,56 @@ class EvidenceFixtureTests(unittest.TestCase):
         self.assertEqual(report["manifest_sha256"], hashlib.sha256(self.manifest).hexdigest())
         self.assertEqual(report["sbom_sha256"], hashlib.sha256(self.bom).hexdigest())
         self.assertNotIn("PRIVATE KEY", json.dumps(report))
+
+    def test_cli_refusal_does_not_log_private_paths(self):
+        argv = ["fixture", "--root", str(self.root), "--artifact", str(self.artifact),
+                "--metadata", str(self.metadata), "--source-commit", self.source]
+        output = io.StringIO()
+        with patch("sys.argv", argv), patch(
+                "tools.essential_release_evidence_fixture.observe",
+                side_effect=OSError("private runner or key path: " + str(self.root))
+        ), redirect_stderr(output), self.assertRaises(SystemExit) as exc:
+            main()
+        self.assertEqual(exc.exception.code, 1)
+        self.assertNotIn(str(self.root), output.getvalue())
+        self.assertIn("failed or refused", output.getvalue())
+
+    @unittest.skipUnless(shutil.which("openssl"), "offline OpenSSL unavailable")
+    def test_abnormal_verifier_exit_is_not_a_valid_negative(self):
+        observed = self.observed()
+        real_run = subprocess.run
+        verifications = 0
+
+        def interrupted(args, **kwargs):
+            nonlocal verifications
+            if "-verify" in args:
+                verifications += 1
+                if verifications == 2:
+                    return subprocess.CompletedProcess(args, -9)
+            return real_run(args, **kwargs)
+
+        with patch("tools.essential_release_evidence_fixture.subprocess.run", side_effect=interrupted):
+            with self.assertRaisesRegex(ValueError, "Unexpected offline verification"):
+                exercise(*observed)
+
+    @unittest.skipUnless(shutil.which("openssl"), "offline OpenSSL unavailable")
+    def test_final_positive_control_refuses_lost_verification(self):
+        observed = self.observed()
+        real_run = subprocess.run
+        verifications = 0
+
+        def unavailable_after_first(args, **kwargs):
+            nonlocal verifications
+            if "-verify" in args:
+                verifications += 1
+                if verifications > 1:
+                    return subprocess.CompletedProcess(args, 1)
+            return real_run(args, **kwargs)
+
+        with patch("tools.essential_release_evidence_fixture.subprocess.run",
+                   side_effect=unavailable_after_first):
+            with self.assertRaisesRegex(ValueError, "positive control failed"):
+                exercise(*observed)
 
 
 if __name__ == "__main__":

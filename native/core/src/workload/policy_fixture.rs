@@ -174,6 +174,78 @@ pub fn review_fixture(
     Ok(FixtureDecision::StructurallyEligibleForIndependentReview)
 }
 
+/// A declared phase-local review request. None of these fields is a
+/// supervisor-issued lease, a live clock observation or device evidence.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct PhaseFixtureReview {
+    pub phase_index: usize,
+    pub phase_elapsed_ms: u64,
+    pub policy: PolicyHypothesis,
+    pub limits: ExperimentLimits,
+    pub control: ControlHypothesis,
+    pub bounds: FixtureControlLimits,
+    pub evidence: FixtureEvidence,
+}
+
+/// Reuse the prospective applicability map and the existing refusal checks.
+/// This intentionally conservative fixture reserves the entire declared
+/// scenario worker envelope, including overlapping phases. It neither admits
+/// work nor computes a platform resource reservation.
+pub fn review_phase_fixture(
+    plan: &super::ValidatedScenario,
+    request: PhaseFixtureReview,
+) -> Result<FixtureDecision, Refusal> {
+    use super::{DeclaredEnvironment, study::{applicability, Applicability, Component, Dimension, Factor}};
+    let manifest = plan.manifest();
+    if manifest.environment != DeclaredEnvironment::SoftwareFixture {
+        return Err(Refusal::ProhibitedScope);
+    }
+    let phase = manifest.phases.get(request.phase_index).ok_or(Refusal::ProhibitedScope)?;
+    let decision = review_fixture(request.control, request.bounds, request.evidence)?;
+    request.policy.validate(request.limits)?;
+    let remaining = phase.duration_ms.checked_sub(request.phase_elapsed_ms).ok_or(Refusal::Expired)?;
+    if request.evidence.requested_ms > remaining
+        || request.evidence.requested_ms > request.limits.duration_ms
+    {
+        return Err(Refusal::Expired);
+    }
+    // A policy must also fit the actual declared review window, not merely
+    // a longer experiment-wide bound.
+    request.policy.validate(ExperimentLimits {
+        duration_ms: request.evidence.requested_ms,
+        ..request.limits
+    })?;
+    let reserve = match request.policy {
+        PolicyHypothesis::Static => request.limits.minimum_reserved_workers,
+        PolicyHypothesis::Threshold(d) | PolicyHypothesis::Predictive(d) => d.reserved_workers,
+    };
+    let capacity = request.limits.available_workers - reserve;
+    if manifest.envelope.max_workers > capacity {
+        return Err(Refusal::Budget);
+    }
+    let dimension = match request.control {
+        ControlHypothesis::OwnedWorkerCount { workers } => {
+            if workers > phase.workers {
+                return Err(Refusal::Budget);
+            }
+            Dimension::OwnedWorkerCount
+        }
+        ControlHypothesis::OwnedIpcBatchSize { units } => {
+            if u32::from(units) > phase.max_units {
+                return Err(Refusal::Budget);
+            }
+            Dimension::OwnedIpcBatching
+        }
+        _ => return Err(Refusal::UnsupportedControl),
+    };
+    if !matches!(applicability(Factor { dimension, component: Component::Cpu }, phase.workload),
+        Applicability::Relevant(_))
+    {
+        return Err(Refusal::UnsupportedControl);
+    }
+    Ok(decision)
+}
+
 /// Separate restoration outcome, never inferred from successful planning.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum RestorationObservation {
@@ -272,6 +344,79 @@ mod tests {
         assert_eq!(review_fixture(c, bounds(), FixtureEvidence { requested_ms: 0, ..evidence() }), Err(Refusal::Expired));
         assert_eq!(review_fixture(c, bounds(), FixtureEvidence { restoration_prepared: false, ..evidence() }), Err(Refusal::RestorationUnverified));
         assert_eq!(review_fixture(c, bounds(), FixtureEvidence { scope: ControlScope::TemporaryHostExperiment, ..evidence() }), Err(Refusal::ProhibitedScope));
+    }
+
+    fn plan(workload: super::super::Workload, environment: super::super::DeclaredEnvironment) -> super::super::ValidatedScenario {
+        use super::super::{Arrival, Envelope, Locality, Phase, Scenario, ScenarioFamily, Workload, SCENARIO_VERSION};
+        Scenario {
+            version: SCENARIO_VERSION,
+            family: if workload == Workload::IpcEcho { ScenarioFamily::Scheduling } else { ScenarioFamily::Component },
+            seed: 1, replicate: 0, environment, warmup_ms: 0, cooldown_ms: 0,
+            phases: vec![Phase { workload, generator_version: 1, depends_on: vec![], start_ms: 0,
+                duration_ms: 200, max_units: 4, workers: 2, working_set_bytes: 0,
+                locality: Locality::None, arrival: Arrival::FixedWork }],
+            envelope: Envelope { max_elapsed_ms: 200, max_workers: 2,
+                max_working_set_bytes: 0, max_work_units: 4 },
+        }.validate().unwrap()
+    }
+
+    fn phase_review(control: ControlHypothesis) -> PhaseFixtureReview {
+        PhaseFixtureReview { phase_index: 0, phase_elapsed_ms: 0,
+            policy: PolicyHypothesis::Static, limits: limits(),
+            control, bounds: bounds(), evidence: evidence() }
+    }
+
+    #[test]
+    fn phase_review_refuses_unrelated_controls_and_nonfixture_scope() {
+        use super::super::{DeclaredEnvironment as Env, Workload};
+        let ipc = plan(Workload::IpcEcho, Env::SoftwareFixture);
+        let cpu = plan(Workload::CpuInteger, Env::SoftwareFixture);
+        let review = phase_review(ControlHypothesis::OwnedIpcBatchSize { units: 4 });
+        assert_eq!(review_phase_fixture(&ipc, review), Ok(FixtureDecision::StructurallyEligibleForIndependentReview));
+        assert_eq!(review_phase_fixture(&cpu, review), Err(Refusal::UnsupportedControl));
+        assert_eq!(review_phase_fixture(&ipc, PhaseFixtureReview { phase_index: 1, ..review }), Err(Refusal::ProhibitedScope));
+        for environment in [Env::VirtualMachine, Env::BareMetal] {
+            assert_eq!(review_phase_fixture(&plan(Workload::IpcEcho, environment), review), Err(Refusal::ProhibitedScope));
+        }
+        assert_eq!(review_phase_fixture(&ipc, PhaseFixtureReview {
+            control: ControlHypothesis::PersistentHostPolicy, ..review
+        }), Err(Refusal::ProhibitedScope));
+    }
+
+    #[test]
+    fn phase_review_respects_declared_work_worker_and_reserve_caps() {
+        use super::super::{DeclaredEnvironment as Env, Workload};
+        let ipc = plan(Workload::IpcEcho, Env::SoftwareFixture);
+        let review = phase_review(ControlHypothesis::OwnedWorkerCount { workers: 2 });
+        assert!(review_phase_fixture(&ipc, review).is_ok());
+        assert_eq!(review_phase_fixture(&ipc, PhaseFixtureReview {
+            control: ControlHypothesis::OwnedWorkerCount { workers: 3 }, ..review
+        }), Err(Refusal::Budget));
+        assert_eq!(review_phase_fixture(&ipc, PhaseFixtureReview {
+            control: ControlHypothesis::OwnedIpcBatchSize { units: 5 }, ..review
+        }), Err(Refusal::Budget));
+        assert_eq!(review_phase_fixture(&ipc, PhaseFixtureReview {
+            limits: ExperimentLimits { available_workers: 3, minimum_reserved_workers: 2, ..limits() },
+            ..review
+        }), Err(Refusal::Budget));
+    }
+
+    #[test]
+    fn phase_review_refuses_expiry_and_incomplete_synthetic_evidence() {
+        use super::super::{DeclaredEnvironment as Env, Workload};
+        let ipc = plan(Workload::IpcEcho, Env::SoftwareFixture);
+        let review = phase_review(ControlHypothesis::OwnedWorkerCount { workers: 2 });
+        assert!(review_phase_fixture(&ipc, PhaseFixtureReview { phase_elapsed_ms: 150, ..review }).is_ok());
+        for elapsed in [151, 200, 201, u64::MAX] {
+            assert_eq!(review_phase_fixture(&ipc, PhaseFixtureReview { phase_elapsed_ms: elapsed, ..review }), Err(Refusal::Expired));
+        }
+        assert_eq!(review_phase_fixture(&ipc, PhaseFixtureReview {
+            evidence: FixtureEvidence { independently_supervised: false, ..evidence() }, ..review
+        }), Err(Refusal::MissingIndependentEvidence));
+        assert_eq!(review_phase_fixture(&ipc, PhaseFixtureReview {
+            policy: PolicyHypothesis::Threshold(dimensions()),
+            evidence: FixtureEvidence { requested_ms: 20, ..evidence() }, ..review
+        }), Err(Refusal::Budget));
     }
 
     #[test]

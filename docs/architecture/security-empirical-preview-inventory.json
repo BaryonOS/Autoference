@@ -3,7 +3,7 @@
   "preview_schema": "collective-empirical-preview-v1",
   "status": "unapproved_review_only",
   "transmission_authorized": false,
-  "source_commit": "7beb79b97baf9007f100fccf814d5bc89291a5b3",
+  "source_commit": "0a06de97bf4d2a9054f1da3b1f0aaeebe8d9e179",
   "groups": [
     {
       "id": "structure",
@@ -22,7 +22,8 @@
         "context.workload",
         "parameters",
         "parameters.affinity",
-        "parameters.policy"
+        "parameters.policy",
+        "attempt.public_scenario_content"
       ]
     },
     {
@@ -33,7 +34,8 @@
         "source",
         "context.domain",
         "context.inference.schema",
-        "context.workload.objective"
+        "context.workload.objective",
+        "attempt.public_scenario_content.schema"
       ]
     },
     {
@@ -50,7 +52,8 @@
         "context.inference.execution.link_class_sha256",
         "parameters.affinity.cache_class_sha256",
         "parameters.policy.definition_sha256",
-        "attempt.release_commit"
+        "attempt.release_commit",
+        "attempt.public_scenario_content.sha256"
       ]
     },
     {

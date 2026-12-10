@@ -1,6 +1,7 @@
 //! Native aggregate hardware inventory. No processes, user activity or admission authority.
 
 pub mod topology;
+pub mod characterization;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct HardwareInventory {
@@ -22,9 +23,14 @@ pub struct GpuHint {
     pub used_dedicated_memory_bytes: Option<u64>,
 }
 
+pub mod qwen4exp_geometry;
 pub mod accelerator;
+pub mod allocation_evidence;
 pub mod component_io;
 pub mod resources;
+pub mod allocation;
+
+pub mod weight_workspace;
 
 #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
 fn label(text: &str) -> Option<String> {
@@ -84,6 +90,8 @@ pub fn inspect() -> HardwareInventory {
         HardwareInventory { source: "unsupported", gpu_state: "unsupported", ..Default::default() }
     }
 }
+
+pub mod qwen4exp_workspace;
 
 #[cfg(test)]
 mod tests {

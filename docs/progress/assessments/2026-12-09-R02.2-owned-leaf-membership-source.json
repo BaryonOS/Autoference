@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-09",
+  "task": "R02.2",
+  "source_commit": "86f0562e976229a067114fd64e767030b1c6913d",
+  "status": "in_progress",
+  "summary": "Read-only descriptor-bound leaf membership and finite-limit bracket, empty or exact retained direct Child handle, zero live/dying descendants, rejection of foreign/duplicate/missing membership and exited children. Four software tests authored; exact-head hosted CI and protected integration pending. No new dependency, exclusive scope ownership, race-free attachment, mutation, physical workload or production execution. No task acceptance or gate change.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/commit/86f0562e976229a067114fd64e767030b1c6913d",
+    "https://github.com/BaryonOS/Autoference/blob/86f0562e976229a067114fd64e767030b1c6913d/native/core/src/supervision/linux_limits/scope.rs",
+    "https://github.com/BaryonOS/Autoference/blob/86f0562e976229a067114fd64e767030b1c6913d/docs/architecture/essential-owned-leaf-membership.md"
+  ]
+}

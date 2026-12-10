@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-09",
+  "task": "M06.2",
+  "source_commit": "2ed0547cd056f497f917b3157db6ce3e5180423d",
+  "status": "in_progress",
+  "summary": "Independent actual open-handle CPU candidate observation with exact allocation identity/config binding and post-hash resource freshness. Four source tests; remote CI pending. Provisional geometry and reported capacity are not trusted compatibility/admission or qualified advisor evidence; H03.2 remains open.",
+  "evidence": [
+    "native/core/src/advisor/preflight.rs",
+    "https://github.com/BaryonOS/Autoference/commit/2ed0547cd056f497f917b3157db6ce3e5180423d",
+    "https://github.com/BaryonOS/Autoference/pull/54",
+    "https://github.com/BaryonOS/Autoference/pull/140",
+    "https://github.com/BaryonOS/Autoference/pull/139"
+  ]
+}

@@ -3,8 +3,8 @@
 //! confers neither freshness nor local execution or production authority.
 #![cfg(target_os = "linux")]
 use autoference_contracts::collective_fixture::{
-    check_fixture_wire, check_manifest_signature, FixtureFreshnessCheck,
-    FixtureRecommendation, ManifestSignatureCheck, UnverifiedFixtureBundle,
+    check_fixture_wire, check_local_fixture_files, check_manifest_signature, FixtureFreshnessCheck,
+    FixtureRecommendation, LocalFixtureInputError, ManifestSignatureCheck, UnverifiedFixtureBundle,
 };
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
 use openssl::pkey::PKey;
@@ -17,12 +17,16 @@ use std::path::PathBuf;
 
 const MAX_BUNDLE: usize = 4 * 262_144 + 1024;
 
-fn read_fixture(path: &OsStr, suffix: &str, max: usize) -> Vec<u8> {
+fn open_fixture(path: &OsStr, suffix: &str) -> File {
     let mut name = path.to_os_string();
     name.push(suffix);
-    let mut bytes = Vec::new();
     File::open(PathBuf::from(name)).expect("fixture export")
-        .take((max + 1) as u64).read_to_end(&mut bytes).expect("fixture read");
+}
+
+fn read_fixture(path: &OsStr, suffix: &str, max: usize) -> Vec<u8> {
+    let mut bytes = Vec::new();
+    open_fixture(path, suffix).take((max + 1) as u64)
+        .read_to_end(&mut bytes).expect("fixture read");
     assert!(bytes.len() <= max, "fixture export exceeds its bound");
     bytes
 }
@@ -55,6 +59,9 @@ fn collective_fixture_workerd_authenticates_actual_bundle_and_binds_original_req
     // authentic, locally consistent response must abstain for freshness.
     assert_eq!(check_fixture_wire(&rec_bytes, &bundle_bytes, pin, &local, Some(1000)),
         FixtureFreshnessCheck::MissingSignedValidity);
+    assert_eq!(check_local_fixture_files(&mut open_fixture(&path, ""),
+        &mut open_fixture(&path, ".bundle.json"), pin, &local, Some(1000)),
+        Ok(FixtureFreshnessCheck::MissingSignedValidity));
 
     let unrelated = PKey::generate_ed25519().expect("unrelated fixture key");
     let wrong = URL_SAFE_NO_PAD.encode(unrelated.public_key_to_der().unwrap());
@@ -127,15 +134,39 @@ fn collective_fixture_workerd_timed_wire_refuses_stale_and_untrusted_responses()
     assert_eq!(check(Some(issued)), AuthenticatedConsistentWithinWindow);
     assert_eq!(check(Some(expiry - 1)), AuthenticatedConsistentWithinWindow);
     assert_eq!(check(Some(expiry)), Expired);
+    assert_eq!(check(Some(9_007_199_254_740_992)), InvalidLocalTime);
+
+    // Exercise the same bounded local-file entry point using actual exports.
+    let check_files = |key: &str, request: &[f64; 6], now| {
+        check_local_fixture_files(&mut open_fixture(&prefix, ""),
+            &mut open_fixture(&prefix, ".bundle.json"), key, request, now)
+    };
+    assert_eq!(check_files(pin, &local, None), Ok(InvalidLocalTime));
+    assert_eq!(check_files(pin, &local, Some(issued - 1)), Ok(NotYetValid));
+    assert_eq!(check_files(pin, &local, Some(issued)), Ok(AuthenticatedConsistentWithinWindow));
+    assert_eq!(check_files(pin, &local, Some(expiry)), Ok(Expired));
+    let mut rec_file = open_fixture(&prefix, "");
+    let mut bundle_file = open_fixture(&prefix, ".bundle.json");
+    assert_eq!(check_local_fixture_files(&mut rec_file, &mut bundle_file, pin, &local, Some(issued)),
+        Ok(AuthenticatedConsistentWithinWindow));
+    assert_eq!(check_local_fixture_files(&mut rec_file, &mut bundle_file, pin, &local, Some(issued)),
+        Err(LocalFixtureInputError::RecommendationFile));
+    assert_eq!(check_local_fixture_files(&mut open_fixture(&prefix, ""), &mut bundle_file,
+        pin, &local, Some(issued)), Err(LocalFixtureInputError::BundleFile));
 
     let wrong = URL_SAFE_NO_PAD.encode(
         PKey::generate_ed25519().expect("unrelated fixture key").public_key_to_der().unwrap(),
     );
     assert_eq!(check_fixture_wire(&rec_bytes, &bundle_bytes, &wrong, &local, Some(issued)), Untrusted);
+    assert_eq!(check_files(&wrong, &local, Some(issued)), Ok(Untrusted));
     let mut different_query = local;
     different_query[0] += 1.0;
     assert_eq!(check_fixture_wire(&rec_bytes, &bundle_bytes, pin, &different_query, Some(issued)),
         RequestOrPredictionMismatch);
+    assert_eq!(check_files(pin, &different_query, Some(issued)), Ok(RequestOrPredictionMismatch));
+    let mut invalid_query = local;
+    invalid_query[0] = f64::NAN;
+    assert_eq!(check_files(pin, &invalid_query, Some(issued)), Ok(RequestOrPredictionMismatch));
 
     let mut foreign: Value = serde_json::from_slice(&rec_bytes).expect("actual recommendation");
     foreign["command"] = json!("disallowed");

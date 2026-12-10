@@ -507,3 +507,6 @@ mod tests {
 
 /// Prospective balanced study selection; no execution authority.
 pub mod study;
+
+/// Prospective v6 fidelity budget; no executor or qualification authority.
+pub mod fidelity;

@@ -1,0 +1,19 @@
+{
+  "date": "2026-12-09",
+  "task": "S01.2",
+  "source_commit": "0878179fa7441bb8db64939a01631b9e168068b3",
+  "status": "open",
+  "summary": "Protected #169 integrated after exact-head software/native/CodeQL/package success. All nine protected group jobs succeeded; native Linux group job 147921913817 reports 3 privacy regressions passed. Actual merge 00:07:36Z confirmed on main. C #144 corrected head independently enumerated 100 paths/20 fabricated valid examples, not merged at inspection. C02.1 and approved purpose/field/withdrawal policy and independent privacy/legal review remain unfinished. No full S01.2 acceptance.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/169",
+    "https://github.com/BaryonOS/Autoference/pull/144",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48190655343",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48190655354",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48190655385",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48190655427",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48191981373",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48191981297",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48191981317",
+    "docs/development/security-privacy-handover.md"
+  ]
+}

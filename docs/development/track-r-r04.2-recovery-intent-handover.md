@@ -1,0 +1,15 @@
+# Track R — R04.2 runtime recovery intent
+
+Base main af8d6245a5f3b95b239a9f314998079a95eeda7f. Independently reviewable R04.2 journal fixture under WORKFLOW.md while R04.1 guard-backed native lifecycle and R02.3 actual admission remain incomplete. #188 owns managed native controller/status; #181 owns empty delegated cgroup preparation; #172 owns leaf membership; #179 owns protected evidence. Coordinate storage module with M #166; do not modify their publication journal or scientific storage. No shared register edit.
+
+Branch track-r/r04-2-runtime-recovery-intent. New native/storage/src/runtime_journal.rs and isolated module export; own AURJ v1 local schema; private opened Connection only; strict first-use/existing distinction, committed dirty intent before side effects, generation/attempt CAS, no automatic resume or PID/path inference, explicit cleanup-confirmed transition. Seven software tests authored. No actual process or physical workload, production activation, path acquisition, incumbent mutation or transmission. Hosted exact-head CI required, including package path policy and any other applicable workflows.
+
+Next: verify exact-head CI/review and protected integration. Reconcile R04.1/R02.3 and actual trusted native recovery identity/cleanup before wiring this into a real supervisor. Missing/corrupt journal blocks; no unsafe restart. No score or gate acceptance.
+
+Source implementation c781e7b26215cda22a88ae012ec6d24e18b0fbcf; append-only source assessment docs/progress/assessments/2026-12-09-R04.2-runtime-intent-source.json. Cleanup ticket binds to exact open journal instance; reopened recovery must obtain a new authorized correlation ticket. Exact-head tests and queue admission not yet verified.
+
+## Hosted compilation correction
+
+Initial exact head d445f653c582016a8cd8ec897f7086b67f0e7c2b failed Linux/macOS Rust compilation E0596 in runtime_journal.rs: rusqlite 0.43 progress_handler requires &mut Connection. Change private bound/configure and all journal methods that install a per-operation handler to exclusive mutable access; preserve transactional/recovery semantics. Linux job 147924561057 and macOS 147924561157, run 48192763736. Fresh exact-head CI required.
+
+Corrected head 343c037d45c068eb8da432a20be1dfe178ec275d compiled and Linux portable tests passed; macOS job 147926249002 (run 48193248805) failed all seven recovery-journal fixtures with SQLite CANTOPEN_SYMLINK (1550) because the temporary root used /var alias. Match existing model_journal test-only canonicalization of the newly created fixture directory; retain NOFOLLOW and production caller-owned path boundary. Fresh exact-head CI required.

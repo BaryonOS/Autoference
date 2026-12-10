@@ -8,6 +8,8 @@ use std::fs::File;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Instant;
 
+pub mod lifecycle;
+
 const MAX_SHARDS: usize = 128;
 const MAX_TENSORS: u64 = 200_000;
 const MAX_TENSOR_NAME_BYTES: usize = 16 * 1024 * 1024;

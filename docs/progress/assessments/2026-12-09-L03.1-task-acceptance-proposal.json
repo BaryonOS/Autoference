@@ -1,0 +1,22 @@
+{
+  "date": "2026-12-09",
+  "task": "L03.1",
+  "source_commit": "6a6085dac59801318250c9a41ba43b7d08834bd5",
+  "status": "done",
+  "summary": "Propose L03.1 task-only completion, not gate acceptance. S01.1 is done. Main ancestry for #74, #116 and #136 checked. Actual protected #116 Linux job 147877852848 log confirms all three core state tests and separately executed engine-generated SQLite incumbent preservation regression. Explicit preview digest/ticket, version change, decline, revoke, expiry, outage, in-flight refusal and restart are covered; byte-identical incumbent storage and always-false transmission/enforcement are verified. Preserve #74 Rust SARIF upload failure and #136 initial shared inventory failure; no live consent, UI rendering, legal/independent approval, production or physical claim. No score change.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/74",
+    "https://github.com/BaryonOS/Autoference/pull/116",
+    "https://github.com/BaryonOS/Autoference/pull/136",
+    "https://github.com/BaryonOS/Autoference/commit/12b7ee792da595710b0d462e161a39d43965e53d",
+    "https://github.com/BaryonOS/Autoference/blob/6a6085dac59801318250c9a41ba43b7d08834bd5/native/core/src/participation.rs",
+    "https://github.com/BaryonOS/Autoference/blob/6a6085dac59801318250c9a41ba43b7d08834bd5/native/storage/src/participation.rs",
+    "https://github.com/BaryonOS/Autoference/blob/6a6085dac59801318250c9a41ba43b7d08834bd5/native/storage/tests/participation_preserves_incumbent.rs",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48179362656",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48179362337",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48179362368",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48183727712",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48183727624",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48183727755"
+  ]
+}

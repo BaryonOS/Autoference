@@ -1,6 +1,7 @@
 //! AW-P1 workload definitions and deterministic input planning.
 //! No adapter, measurement, admission, process, policy or transmission authority.
 
+pub mod execution_fixture;
 pub mod productivity;
 pub mod media;
 
@@ -23,6 +24,9 @@ pub enum Domain {
     Gaming,
     Graphics,
     Media,
+    Storage,
+    Networking,
+    IdleBackground,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -43,6 +47,11 @@ pub enum Workload {
     MediaAssetChunk,
     AudioBlock,
     VideoLuma,
+    StorageScratchFixture,
+    LoopbackMessageFixture,
+    IdleWindowFixture,
+    BackgroundDutyFixture,
+    SustainedDutyFixture,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -50,6 +59,7 @@ pub enum Backend {
     PortableGenerated,
     ExistingInferenceV6,
     HeadlessMediaFixture,
+    HeadlessIoFixture,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -92,6 +102,9 @@ pub enum OutputCheck {
     IpcEcho,
     ExistingInferenceQualityGate,
     GeneratedProxyChecksum,
+    GeneratedScratchReadback,
+    GeneratedMessageIntegrity,
+    GeneratedDutyWindow,
 }
 
 /// Registry metadata; listed metrics are applicable, not available or measured.
@@ -106,7 +119,7 @@ pub struct Definition {
 }
 
 impl Workload {
-    pub const ALL: [Self; 16] = [
+    pub const ALL: [Self; 21] = [
         Self::CpuInteger,
         Self::CacheAccess,
         Self::MemoryAccess,
@@ -123,6 +136,11 @@ impl Workload {
         Self::MediaAssetChunk,
         Self::AudioBlock,
         Self::VideoLuma,
+        Self::StorageScratchFixture,
+        Self::LoopbackMessageFixture,
+        Self::IdleWindowFixture,
+        Self::BackgroundDutyFixture,
+        Self::SustainedDutyFixture,
     ];
 
     pub fn definition(self) -> Definition {
@@ -194,6 +212,20 @@ impl Workload {
                 &[M::CorrectWork, M::ElapsedNs, M::CompletionLatencyNs, M::CorrectWorkPerSecond],
                 O::GeneratedProxyChecksum,
             ),
+            Self::StorageScratchFixture => (
+                Domain::Storage, Backend::HeadlessIoFixture,
+                &[C::AddressableMemory, C::MonotonicClock],
+                &[M::CorrectWork], O::GeneratedScratchReadback,
+            ),
+            Self::LoopbackMessageFixture => (
+                Domain::Networking, Backend::HeadlessIoFixture,
+                &[C::AddressableMemory, C::MonotonicClock],
+                &[M::CorrectWork], O::GeneratedMessageIntegrity,
+            ),
+            Self::IdleWindowFixture | Self::BackgroundDutyFixture | Self::SustainedDutyFixture => (
+                Domain::IdleBackground, Backend::HeadlessIoFixture,
+                &[C::MonotonicClock], &[M::CorrectWork], O::GeneratedDutyWindow,
+            ),
         };
         Definition { domain, generator_version: 1, backend, capabilities, metrics, output_check }
     }
@@ -208,6 +240,11 @@ impl Workload {
             Self::VideoLuma => media::MediaProxy::VideoLuma,
             _ => return None,
         })
+    }
+
+    fn is_io_fixture(self) -> bool {
+        matches!(self, Self::StorageScratchFixture | Self::LoopbackMessageFixture
+            | Self::IdleWindowFixture | Self::BackgroundDutyFixture | Self::SustainedDutyFixture)
     }
 
     fn is_memory(self) -> bool {
@@ -239,6 +276,8 @@ pub enum ScenarioFamily {
     Development,
     GamingGraphics,
     Media,
+    StorageNetworking,
+    IdleBackground,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -311,6 +350,7 @@ pub enum PlanError {
     Index,
     ExistingProtocol,
     Environment,
+    FixtureAdapterRequired,
 }
 
 /// Prospective applicability and controlled study planning only.
@@ -401,6 +441,13 @@ impl Scenario {
                     return Err(PlanError::Arrival);
                 }
             }
+            if phase.workload.is_io_fixture() {
+                if self.environment != DeclaredEnvironment::SoftwareFixture {
+                    return Err(PlanError::Environment);
+                }
+                // Validate without allocating buffers or using an execution seed.
+                io_fixture::plan_for_phase(phase, 0)?;
+            }
             if matches!(phase.workload, Workload::Wakeup | Workload::Responsiveness)
                 && !matches!(phase.arrival, Arrival::Periodic { .. })
             {
@@ -427,6 +474,8 @@ impl Scenario {
                 ScenarioFamily::Development => domain == Domain::Development,
                 ScenarioFamily::GamingGraphics => matches!(domain, Domain::Gaming | Domain::Graphics),
                 ScenarioFamily::Media => domain == Domain::Media,
+                ScenarioFamily::StorageNetworking => matches!(domain, Domain::Storage | Domain::Networking),
+                ScenarioFamily::IdleBackground => domain == Domain::IdleBackground,
             };
             if !belongs {
                 return Err(PlanError::Family);
@@ -501,6 +550,15 @@ impl ValidatedScenario {
         Ok(mix(self.phase_seed(phase_index) ^ 0xd1b54a32d192ed03 ^ word_index))
     }
 
+    /// Typed memory-only I/O and schedule fixture plan, never an executor.
+    pub fn io_plan(&self, phase_index: usize) -> Result<io_fixture::FixturePlan, PlanError> {
+        let phase = self.0.phases.get(phase_index).ok_or(PlanError::Index)?;
+        if self.0.environment != DeclaredEnvironment::SoftwareFixture {
+            return Err(PlanError::Environment);
+        }
+        io_fixture::plan_for_phase(phase, self.phase_seed(phase_index))
+    }
+
     /// O(1) random access to a bounded input, no allocation of the working set.
     /// The inference descriptor deliberately delegates to the existing protocol.
     pub fn item(&self, phase_index: usize, ordinal: u32) -> Result<GeneratedItem, PlanError> {
@@ -510,6 +568,9 @@ impl ValidatedScenario {
         }
         if phase.workload == Workload::InferenceV6 {
             return Err(PlanError::ExistingProtocol);
+        }
+        if phase.workload.is_io_fixture() {
+            return Err(PlanError::FixtureAdapterRequired);
         }
         let operand = mix(self.phase_seed(phase_index).wrapping_add(u64::from(ordinal)));
         let word_index = if phase.workload.is_memory() {
@@ -548,6 +609,9 @@ impl ValidatedScenario {
 }
 
 pub mod identity;
+
+/// Local experiment identity fixtures, not empirical admission.
+pub mod experiment_fixture;
 
 /// SplitMix64 finalizer, fixed wrapping integer operations; not a security RNG.
 fn mix(mut value: u64) -> u64 {

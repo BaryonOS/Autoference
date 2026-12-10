@@ -1,0 +1,95 @@
+{
+  "kind": "software-fixture",
+  "scenario": {
+    "schema": "workload-scenario-content-v1",
+    "scenario_version": 1,
+    "family": "scheduling",
+    "seed": "18446744073709551615",
+    "replicate": 0,
+    "environment_intent": "software-fixture",
+    "warmup_ms": "0",
+    "cooldown_ms": "0",
+    "inference_extension_required": false,
+    "phases": [
+      {
+        "domain": "ipc",
+        "workload": "ipc-echo",
+        "generator_version": 1,
+        "backend": "portable-generated",
+        "output_check": "ipc-echo",
+        "depends_on": [],
+        "start_ms": "0",
+        "duration_ms": "200",
+        "max_units": 16,
+        "workers": 2,
+        "working_set_bytes": "64",
+        "locality": {
+          "kind": "none"
+        },
+        "arrival": {
+          "kind": "fixed-work"
+        }
+      }
+    ],
+    "envelope": {
+      "max_elapsed_ms": "200",
+      "max_workers": 8,
+      "max_working_set_bytes": "64",
+      "max_work_units": "16"
+    }
+  },
+  "scenario_sha256": "c42e6865324ddc9427be4ec08134d678085456da221d14da524989c2a90eae7a",
+  "context": {
+    "schema": "local-ipc-experiment-context-fixture-v1",
+    "scenario_sha256": "c42e6865324ddc9427be4ec08134d678085456da221d14da524989c2a90eae7a",
+    "environment_intent": "software-fixture",
+    "domain": "ipc",
+    "protocol": "ipc-fixed-work-identity-fixture-v1",
+    "parameter_definition": "ipc-batch-fixture-parameters-v1",
+    "qualification_definition": "generated-token-echo-identity-fixture-v1",
+    "policy_definition": "local-experimental-policy-fixture-v1",
+    "objective": {
+      "id": "ipc-roundtrip-min-v1",
+      "direction": "minimize",
+      "metric_schema": "workload-phase-metric-v1",
+      "phase_index": 0,
+      "workload": "ipc-echo",
+      "generator_version": 1,
+      "metric": "round-trip",
+      "unit": "nanoseconds"
+    },
+    "repeat_plan": {
+      "reference": 1,
+      "confirmatory": 2,
+      "drift": 1,
+      "input_mode": "same-generated-input"
+    },
+    "declared_policy_limits": {
+      "duration_ms": "200",
+      "available_workers": 8,
+      "minimum_reserved_workers": 2,
+      "max_switches": 3,
+      "max_transition_cost_ms": "30"
+    }
+  },
+  "context_sha256": "2caea064a5cbfe1bee4f1356cbf500d4eef0e5a4d29059f16fd57abadd915f7e",
+  "cell": {
+    "schema": "local-ipc-experiment-cell-fixture-v1",
+    "context_sha256": "2caea064a5cbfe1bee4f1356cbf500d4eef0e5a4d29059f16fd57abadd915f7e",
+    "effective_parameters": {
+      "batch_enabled": false
+    },
+    "policy": {
+      "mode": "static"
+    }
+  },
+  "cell_sha256": "94c19fa5b2119dc41433fb9942b0b0e53b9d947fa9ba55042e6d52926ea51e87",
+  "attempt": {
+    "schema": "local-ipc-experiment-attempt-fixture-v1",
+    "cell_sha256": "94c19fa5b2119dc41433fb9942b0b0e53b9d947fa9ba55042e6d52926ea51e87",
+    "scenario_content_sha256": "c42e6865324ddc9427be4ec08134d678085456da221d14da524989c2a90eae7a",
+    "purpose": "confirmatory",
+    "ordinal": 1
+  },
+  "attempt_sha256": "beda2b8a9c6938c6fea2c508e0e827bcb994789e7864d0a13aa7b54bc7919cba"
+}

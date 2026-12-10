@@ -34,6 +34,8 @@ pub enum Field {
     PidsEvents,
     CgroupEvents,
     CgroupType,
+    CgroupProcesses,
+    CgroupStat,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

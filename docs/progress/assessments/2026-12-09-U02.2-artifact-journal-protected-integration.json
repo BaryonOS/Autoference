@@ -1,0 +1,19 @@
+{
+  "date": "2026-12-09",
+  "task": "U02.2",
+  "source_commit": "67d30e93b385d9a045d08b58aad95f7f045dd0da",
+  "status": "in_progress",
+  "summary": "Protected integration of #187 read-only artifact journal presentation only; all nine exact-head and merge-group checks passed, three development package checks passed, source-pinned Rust/TypeScript/browser fixtures passed, downloaded artifact digest matched and three synthetic viewport screenshots reviewed. Actual merge 00:24:45Z verified ancestor of main. No native transfer, publication, deletion, physical, independent human review, production authority, task acceptance or score change. U02.2 still depends on accepted U02.1 and verified M04.3/M06.1 and end-to-end evidence.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/187",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48191669027",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48191668885",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48191668910",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48191669048",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48191715738",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48194367396",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48194367313",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48194367311",
+    "docs/development/track-u-u02-2-transfer-handover.md"
+  ]
+}

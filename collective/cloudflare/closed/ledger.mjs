@@ -313,11 +313,24 @@ export class Ledger {
     return {schema:SCHEMA,source:"generated_fixture",production_eligible:false,...counts,
       active:await this.active(),control:await this.control()};
   }
-  async suggest(groups) {
+  async suggest(groups,now) {
+    tick(now);
+    if((await this.control()).ingestion_paused)return null;
     const rows=fixtures(groups);
-    const known=new Set((await this.all("SELECT cell FROM staging_attempts WHERE state IN('leased','complete','review')")).map(x=>x.cell));
-    // Bounded complementary fixture coverage only. No command or execution authority.
-    for(const row of rows){const {outcome,target,...d}=row;const i=await identity(d);if(!known.has(i.cell))return {descriptor:d,cell:i.cell,reason:"unexplored_fixture_cell",requires_local_authorization:true,production_eligible:false};}
+    // Advisory snapshot only. The existing atomic claim transaction still
+    // controls admission, including races and expiry/retry boundaries.
+    const states=await this.all(`SELECT c.cell,COUNT(a.attempt) AS attempts,
+      SUM(CASE WHEN a.purpose='explore' THEN 1 ELSE 0 END) AS explored,
+      MAX(CASE WHEN a.state='leased' AND a.expires>? THEN 1 ELSE 0 END) AS reserved,
+      MAX(CASE WHEN a.state IN('complete','review') THEN 1 ELSE 0 END) AS reviewed
+      FROM staging_cells c LEFT JOIN staging_attempts a ON a.cell=c.cell GROUP BY c.cell`,now);
+    if(states.reduce((n,s)=>n+s.attempts,0)>=LIMITS.attempts)return null;
+    const known=new Map(states.map(s=>[s.cell,s]));
+    for(const row of rows){
+      const {outcome,target,...d}=row;const i=await identity(d),state=known.get(i.cell);
+      if(state ? state.reserved||state.reviewed||state.explored>=2 : states.length>=LIMITS.cells)continue;
+      return {descriptor:d,cell:i.cell,reason:"unexplored_fixture_cell",requires_local_authorization:true,production_eligible:false};
+    }
     return null;
   }
 }

@@ -1,3 +1,4 @@
+import { LocalChatPresentation } from "./chat-presentation.js";
 // Presentation only. All inspection and storage operations are native commands.
 type Language = "en" | "nl";
 type View = "overview" | "device" | "needs" | "knowledge" | "runtimes" | "settings";
@@ -150,6 +151,8 @@ const messages: Record<Language, Messages> = {
     model_characteristics_caution: "Provider metadata, not verified compatibility or quality evidence.",
     model_compatibility: "Compatibility not verified",
     openai_compatible: "OpenAI-compatible endpoint (unidentified)",
+    chat_title: "Local chat",
+    chat_privacy: "Private AI conversation content is not research data. Chat requires a verified local model and guarded runtime; this build cannot accept or send prompts.",
     no_verified_recommendation: "No model recommendation yet: runtime compatibility, model suitability and memory admission have not been verified.",
     shortlist_title: "Model metadata hypotheses",
     shortlist_caution: "These are local service reports, not verified compatibility, quality, ownership or installation evidence. No model is selected. Reported local size is not a download or memory estimate.",
@@ -319,6 +322,8 @@ const messages: Record<Language, Messages> = {
     model_characteristics_caution: "Metadata van de dienst, geen geverifieerd compatibiliteits- of kwaliteitsbewijs.",
     model_compatibility: "Compatibiliteit niet geverifieerd",
     openai_compatible: "OpenAI-compatibel endpoint (niet geïdentificeerd)",
+    chat_title: "Lokale chat",
+    chat_privacy: "Privégesprekken met AI zijn geen onderzoeksgegevens. Chat vereist een geverifieerd lokaal model en bewaakte runtime; deze versie kan geen prompts aannemen of versturen.",
     no_verified_recommendation: "Nog geen modelaanbeveling: runtimecompatibiliteit, modelgeschiktheid en geheugenbudget zijn niet geverifieerd.",
     shortlist_title: "Modelhypothesen uit metadata",
     shortlist_caution: "Dit zijn meldingen van lokale diensten, geen bewijs van compatibiliteit, kwaliteit, eigendom of installatie. Er is geen model geselecteerd. De gemelde lokale omvang is geen schatting van download- of geheugengebruik.",
@@ -430,6 +435,7 @@ try {
     languageState = "language_saved";
   }
 } catch { languageState = "language_session_only"; }
+const chatPresentation = new LocalChatPresentation(element("chat-presentation"), language);
 let connection = "pending";
 let status: Status | null = null;
 let knowledge: Knowledge | null = null;
@@ -733,6 +739,7 @@ function paint(): void {
     rows.append(label, value);
   }
   paintHardware(); paintCaches(); paintModels(); paintLearning();
+  chatPresentation.setLanguage(language);
   if (element("needs-state").textContent !== t(needsState)) element("needs-state").textContent = t(needsState);
   paintGuide();
   for (const name of views) element(name).hidden = view !== name;

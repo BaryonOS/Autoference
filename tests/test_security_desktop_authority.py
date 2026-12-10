@@ -1,0 +1,178 @@
+"""S02.2 offline review guard for the current desktop renderer boundary.
+
+This is a deliberately narrow source/configuration regression, not a Tauri
+sandbox test or independent security audit. An approved IPC change must update
+the reviewed command set and corresponding adversarial runtime evidence.
+"""
+import copy
+import json
+from pathlib import Path
+import re
+import unittest
+
+TAURI = Path(__file__).resolve().parents[1] / "essential/src-tauri"
+COMMANDS = frozenset({
+    "application_status", "local_knowledge_summary", "local_runtime_inventory",
+    "hardware_inventory", "model_cache_inventory", "load_requirements",
+    "save_requirements", "inspect_local_models", "analyze_local_learning",
+})
+CSP = {
+    "default-src": ("'self'",),
+    "script-src": ("'self'",),
+    "style-src": ("'self'",),
+    "img-src": ("'self'",),
+    "connect-src": ("ipc:", "http://ipc.localhost"),
+    "object-src": ("'none'",),
+    "base-uri": ("'none'",),
+    "form-action": ("'none'",),
+    "frame-src": ("'none'",),
+}
+
+
+def unique_object(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("Duplicate security configuration key")
+        result[key] = value
+    return result
+
+
+def read_config(path):
+    return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique_object)
+
+
+def require(condition):
+    if not condition:
+        raise ValueError("Desktop authority boundary changed; review required")
+
+
+def command_list(source, pattern, quoted):
+    # This fixture only accepts the current literal registration form.
+    # Do not silently skip a new macro, expression or generated registration.
+    found = re.findall(pattern, source, flags=re.DOTALL)
+    require(len(found) == 1)
+    parts = found[0].strip().rstrip(",").split(",")
+    names = []
+    token = r'"([a-z][a-z0-9_]*)"' if quoted else r"([a-z][a-z0-9_]*)"
+    for part in parts:
+        match = re.fullmatch(token, part.strip())
+        require(match is not None)
+        names.append(match.group(1))
+    require(len(names) == len(set(names)))
+    return frozenset(names)
+
+
+def require_closed_boundary(config, capability, manifest, handler, overlay):
+    require(type(config) is dict and type(config.get("app")) is dict)
+    app = config["app"]
+    require(set(app) == {"withGlobalTauri", "windows", "security"})
+    require(app["withGlobalTauri"] is True)
+    windows = app["windows"]
+    require(type(windows) is list and len(windows) == 1)
+    require(type(windows[0]) is dict
+            and set(windows[0]) == {"label", "title", "width", "height"}
+            and windows[0]["label"] == "main")
+    security = app["security"]
+    require(type(security) is dict and set(security) == {"csp", "capabilities"})
+    require(security["capabilities"] == ["essential-status"])
+    require(type(security["csp"]) is str)
+    directives = {}
+    for raw in security["csp"].split(";"):
+        words = raw.split()
+        if not words:
+            continue
+        require(words[0] not in directives)
+        directives[words[0]] = tuple(words[1:])
+    require(directives == CSP)
+
+    require(type(capability) is dict
+            and set(capability) == {"identifier", "description", "windows", "permissions"})
+    require(capability["identifier"] == "essential-status"
+            and capability["windows"] == ["main"])
+    permissions = capability["permissions"]
+    require(type(permissions) is list and all(type(p) is str for p in permissions))
+    require(len(permissions) == len(COMMANDS)
+            and set(permissions) == {"allow-" + name.replace("_", "-") for name in COMMANDS})
+    require(command_list(manifest, r"\.commands\(\s*&\[(.*?)\]\s*\)", True) == COMMANDS)
+    require(command_list(handler, r"tauri::generate_handler!\[(.*?)\]", False) == COMMANDS)
+    # The current development package overlay may change bundling, not IPC,
+    # renderer origins, capabilities or app security configuration.
+    require(type(overlay) is dict and set(overlay) == {"bundle"}
+            and type(overlay["bundle"]) is dict)
+
+
+class DesktopAuthorityBoundaryTests(unittest.TestCase):
+    def setUp(self):
+        self.config = read_config(TAURI / "tauri.conf.json")
+        self.capability = read_config(TAURI / "capabilities/essential-status.json")
+        self.manifest = (TAURI / "build.rs").read_text(encoding="utf-8")
+        self.handler = (TAURI / "src/lib.rs").read_text(encoding="utf-8")
+        self.overlay = read_config(TAURI / "tauri.package-dev.conf.json")
+
+    def check(self, **overrides):
+        inputs = {k: getattr(self, k) for k in
+                  ("config", "capability", "manifest", "handler", "overlay")}
+        inputs.update(overrides)
+        require_closed_boundary(**inputs)
+
+    def test_checked_in_renderer_scope_and_registrations(self):
+        self.assertEqual(
+            {p.name for p in (TAURI / "capabilities").iterdir()},
+            {"essential-status.json"},
+        )
+        self.check()
+
+    def test_remote_origins_and_relaxed_csp_refuse(self):
+        for suffix in ("; connect-src *", "; script-src 'unsafe-inline'",
+                       "; frame-src https://fixture.invalid"):
+            with self.subTest(suffix=suffix):
+                config = copy.deepcopy(self.config)
+                config["app"]["security"]["csp"] += suffix
+                with self.assertRaises(ValueError):
+                    self.check(config=config)
+        config = copy.deepcopy(self.config)
+        config["app"]["security"]["csp"] = config["app"]["security"]["csp"].replace(
+            "http://ipc.localhost", "https://fixture.invalid")
+        with self.assertRaises(ValueError):
+            self.check(config=config)
+        config = copy.deepcopy(self.config)
+        config["app"]["windows"][0]["url"] = "https://fixture.invalid"
+        with self.assertRaises(ValueError):
+            self.check(config=config)
+
+    def test_scope_and_permission_expansion_refuse(self):
+        for key, value in (
+            ("windows", ["*"]),
+            ("permissions", self.capability["permissions"] + ["shell:default"]),
+            ("remote", {"urls": ["https://fixture.invalid"]}),
+        ):
+            with self.subTest(key=key):
+                capability = copy.deepcopy(self.capability)
+                capability[key] = value
+                with self.assertRaises(ValueError):
+                    self.check(capability=capability)
+        config = copy.deepcopy(self.config)
+        config["app"]["security"]["capabilities"].append("unreviewed")
+        with self.assertRaises(ValueError):
+            self.check(config=config)
+
+    def test_new_or_inconsistent_registration_and_package_override_refuse(self):
+        with self.assertRaises(ValueError):
+            self.check(manifest=self.manifest.replace(
+                '"application_status",', '"application_status", "unreviewed",', 1))
+        with self.assertRaises(ValueError):
+            self.check(handler=self.handler.replace(
+                "tauri::generate_handler![application_status,",
+                "tauri::generate_handler![unreviewed, application_status,", 1))
+        overlay = copy.deepcopy(self.overlay)
+        overlay["app"] = {"security": {"csp": None}}
+        with self.assertRaises(ValueError):
+            self.check(overlay=overlay)
+        with self.assertRaises(ValueError):
+            json.loads('{"app":{"security":null,"security":{}}}',
+                       object_pairs_hook=unique_object)
+
+
+if __name__ == "__main__":
+    unittest.main()

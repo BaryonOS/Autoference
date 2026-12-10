@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-09",
+  "task": "C02.2",
+  "source_commit": "6a6085dac59801318250c9a41ba43b7d08834bd5",
+  "status": "open",
+  "summary": "Independent offline bounded canonical ingress fixture reuses the closed bounded reader and C02.1 parser; positive, negative and regression tests authored, actual CI pending. No production route, admission, transport activation, accepted prerequisite or task completion.",
+  "evidence": [
+    "collective/cloudflare/closed/contracts.mjs",
+    "collective/cloudflare/empirical/request-preview.mjs",
+    "collective/cloudflare/empirical/request-preview.test.mjs",
+    "docs/architecture/collective-empirical-ingress-fixture.md",
+    "docs/development/collective-ingress-handover.md",
+    "collective/cloudflare/worker.test.mjs"
+  ]
+}

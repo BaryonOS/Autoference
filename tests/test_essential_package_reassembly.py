@@ -1,4 +1,5 @@
 """Unprivileged synthetic Debian reassembly tests; never physical release evidence."""
+import copy
 import hashlib
 import os
 from pathlib import Path
@@ -9,7 +10,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from tools.essential_package_reassembly import compare, semantic_members
+from tools.essential_package_reassembly import bind_rebuild_report, compare, semantic_members
 
 EPOCH = 1700000000
 
@@ -92,6 +93,52 @@ class ReassemblyTests(unittest.TestCase):
         with patch("tools.essential_package_reassembly.MAX_PACKAGE", 32):
             with self.assertRaises(ValueError):
                 compare(good, good, EPOCH)
+
+
+class OriginalEvidenceBindingTests(unittest.TestCase):
+    def setUp(self):
+        names = ("package", "control", "data")
+        self.report = {
+            "first": {"original": dict.fromkeys(names, "a" * 64)},
+            "second": {"original": dict.fromkeys(names, "b" * 64)},
+            "original_package_byte_equal": False,
+            "candidate_package_byte_equal": True,
+        }
+        self.rebuild = {
+            "scope": "same-runner-clean-directory-development-rebuild",
+            "source_commit": "c" * 40,
+            "components": {name: {"first_sha256": "a" * 64,
+                                   "second_sha256": "b" * 64,
+                                   "equal": False}
+                           for name in ("package", "control_tar", "data_tar")},
+            "package_byte_equal": False,
+        }
+
+    def test_exact_originals_bound_without_replacing_negative_evidence(self):
+        bound = bind_rebuild_report(self.report, self.rebuild)
+        self.assertEqual(bound["source_commit"], "c" * 40)
+        self.assertFalse(bound["original_package_byte_equal"])
+        self.assertTrue(bound["candidate_package_byte_equal"])
+        self.assertNotIn("source_commit", self.report)
+
+    def test_wrong_digest_on_either_side_and_archive_refused(self):
+        for name in self.rebuild["components"]:
+            for key in ("first_sha256", "second_sha256"):
+                with self.subTest(component=name, key=key):
+                    altered = copy.deepcopy(self.rebuild)
+                    altered["components"][name][key] = "d" * 64
+                    with self.assertRaises(ValueError):
+                        bind_rebuild_report(self.report, altered)
+
+    def test_false_equality_scope_and_source_refused(self):
+        for field, value in (("package_byte_equal", True), ("scope", "other"),
+                             ("source_commit", "z" * 40)):
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                bind_rebuild_report(self.report, {**self.rebuild, field: value})
+        altered = copy.deepcopy(self.rebuild)
+        altered["components"]["data_tar"]["equal"] = True
+        with self.assertRaises(ValueError):
+            bind_rebuild_report(self.report, altered)
 
 
 class SemanticBoundaryTests(unittest.TestCase):
