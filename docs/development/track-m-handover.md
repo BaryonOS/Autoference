@@ -1,5 +1,13 @@
 # Autoference track M — specialist handover
 
+## Current checkpoint on 2026-12-10
+
+Reconciled main `8f85b7b6a239b296b420ee862a6536a7ba283f41`. M04.2 [#224](https://github.com/BaryonOS/Autoference/pull/224) merged at `457bc68e7ebd2125d60a2874ab8697289f2ff8dc` after recovering a merge conflict. The Windows capacity query binds its observation to the exact retained directory identity and path. M04.1 [#235](https://github.com/BaryonOS/Autoference/pull/235) merged at `f8aa3e5c1c4fa6c32662ffb45f013d4ef4e82fe2` and verifies partial resume checkpoints on the sealed Windows stage under its exclusive lock. Exact-head and protected group evidence is recorded in the [capacity handover](track-m-windows-volume-capacity-handover.md) and [locked acquisition handover](track-m-windows-locked-acquisition-handover.md).
+
+Resume M04.1 with private-at-creation fixed-child provisioning under the retained Windows directory chain. Before editing the native Windows binding manifest or lock, confirm the write set with the owner of the overlapping [dependency PR #228](https://github.com/BaryonOS/Autoference/pull/228). The subsequent journal adapter must verify the database and sidecars and bind checkpoint generation to the exclusive stage. M04.2 needs an explicitly authorized real pinned transfer after its ownership prerequisite. M04.3 and M05.1 retain their transfer, native ownership and recovery dependencies.
+
+M06.1 already has merged shortlist and presentation evidence and a separate assessment proposal. Shared register reconciliation is serialized with [#238](https://github.com/BaryonOS/Autoference/pull/238). M06.2's merged provisional preflight still needs verified H03.2 allocation evidence. M06.3's merged explanation still needs O03.2 and R05.1 evidence for qualified advice. The progress register remains at 3/8 for track M.
+
 2026-12-08. Reconciled initial main: 84a16e7fc3a5ada14546d15ae71f579dada076e8. M01.1, M02.1 and M03.1 are accepted in the existing register. Earlier C7/C8 work (#44/#45) is merged. Main push native, software and CodeQL workflows succeeded ([native](https://github.com/BaryonOS/Autoference/actions/runs/48159075885), [software](https://github.com/BaryonOS/Autoference/actions/runs/48159075912), [CodeQL](https://github.com/BaryonOS/Autoference/actions/runs/48159075784)). Existing shared Essential handover is historical; avoid rewriting it or the acceptance register. Proposed scope ADR-005/006 (#48/#49) preserves exclusive BaryonOS system adaptation.
 
 ## M04.1 ownership slice
