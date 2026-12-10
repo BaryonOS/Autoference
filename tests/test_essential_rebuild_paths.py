@@ -158,6 +158,21 @@ class ElfSectionTests(unittest.TestCase):
         self.assertEqual(report["sections"][".text#2"]["sha256"],
                          hashlib.sha256(b"\0.text\0.bss\0.shstrtab\0").hexdigest())
 
+    def test_reports_unnamed_long_and_private_section_names_with_safe_keys(self):
+        names = b"\0.text\0.bss\0.shstrtab\0"
+        for raw, expected in (
+            (b"", "@unnamed"),
+            (b".text." + b"x" * 150, None),
+            (b"/private/build/name", None),
+        ):
+            with self.subTest(raw=raw):
+                data = section_fixture(names=names + raw + b"\0")
+                table_offset = struct.unpack_from("<Q", data, 40)[0]
+                struct.pack_into("<I", data, table_offset + 64, len(names) if raw else 0)
+                report = section_evidence(*self.write("named", data))
+                key = expected or "@" + hashlib.sha256(raw).hexdigest()
+                self.assertEqual(report["sections"][key]["sha256"], hashlib.sha256(b"CODE").hexdigest())
+
     def test_refuses_wrong_pair_digest_and_incomplete_tables(self):
         first, first_hash = self.write("first", section_fixture())
         other, other_hash = self.write("other", section_fixture(b"EDIT"))
@@ -179,9 +194,8 @@ class ElfSectionTests(unittest.TestCase):
             struct.pack_into("<Q", data, table_offset + 64 + 24, offset)
             with self.subTest(offset=offset), self.assertRaisesRegex(ValueError, "section bytes"):
                 section_evidence(*self.write("bad-range", data))
-        for names in (b"\0/path\0.bss\0.shstrtab\0", b"\0.text\0.bss\0.shstrtab"):
-            with self.subTest(names=names), self.assertRaisesRegex(ValueError, "section name"):
-                section_evidence(*self.write("bad-name", section_fixture(names=names)))
+        with self.assertRaisesRegex(ValueError, "section name"):
+            section_evidence(*self.write("bad-name", section_fixture(names=b"\0.text\0.bss\0.shstrtab")))
 
 
 if __name__ == "__main__":

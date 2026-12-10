@@ -15,7 +15,8 @@ import struct
 REMAPPED = "/autoference-source"
 MAX_BINARY = 64 * 1024 * 1024
 MAX_SECTIONS = 256
-MAX_SECTION_NAME = 80
+MAX_DISPLAYED_SECTION_NAME = 80
+MAX_SECTION_NAME_TABLE = 1024 * 1024
 SECTION_HEADER = struct.Struct("<IIQQQQIIQQ")
 SHT_STRTAB = 3
 SHT_NOBITS = 8
@@ -100,7 +101,8 @@ def section_evidence(path, expected_sha256):
     ]
     _, names_type, _, _, names_start, names_size, *_ = headers[names_index]
     names_end = names_start + names_size
-    if names_type != SHT_STRTAB or not names_start < names_end <= len(data):
+    if (names_type != SHT_STRTAB or not 0 < names_size <= MAX_SECTION_NAME_TABLE
+            or names_end > len(data) or data[names_start] != 0 or data[names_end - 1] != 0):
         raise ValueError("Invalid ELF section name table")
 
     spans = sorted((offset, offset + size) for _, kind, _, _, offset, size, *_ in headers[1:]
@@ -118,13 +120,18 @@ def section_evidence(path, expected_sha256):
         if kind == 0:
             continue
         start = names_start + name_offset
-        end = data.find(b"\0", start, min(names_end, start + MAX_SECTION_NAME + 1))
+        end = data.find(b"\0", start, names_end)
         if end < 0:
             raise ValueError("Invalid ELF section name")
-        name = data[start:end]
-        if not re.fullmatch(rb"[A-Za-z0-9_.$+-]+", name):
-            raise ValueError("Unsupported ELF section name")
-        name = name.decode("ascii")
+        raw_name = data[start:end]
+        # Keep names within the public metadata boundary while still hashing
+        # sections with long names, nonportable names or no name.
+        if not raw_name:
+            name = "@unnamed"
+        elif len(raw_name) <= MAX_DISPLAYED_SECTION_NAME and re.fullmatch(rb"[A-Za-z0-9_.$+-]+", raw_name):
+            name = raw_name.decode("ascii")
+        else:
+            name = "@" + hashlib.sha256(raw_name).hexdigest()
         ordinal = occurrences.get(name, 0) + 1
         occurrences[name] = ordinal
         # The input name pattern excludes "#", so ordinal keys cannot collide
