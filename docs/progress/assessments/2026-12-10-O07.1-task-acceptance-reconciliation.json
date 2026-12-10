@@ -1,0 +1,19 @@
+{
+  "date": "2026-12-10",
+  "task": "O07.1",
+  "source_commit": "fa9483fd19b2682c902393b720bde67347c290b1",
+  "status": "done",
+  "summary": "Task-only reconciliation proposal on merged #55 and the protected integration assessment. F02.1 and O01.1 are done. Confirmed the historical exact PR and protected group workflows and six named software regressions. Later commits add adapter declarations and reuse equivalent interval checks; all six tests also passed on inspected main (Cargo exit 0). O07 remains open. No independent scientific, runtime, physical evidence or score change.",
+  "evidence": [
+    "docs/progress/assessments/2026-12-08-O07.1-protected-integration.json",
+    "https://github.com/BaryonOS/Autoference/pull/55",
+    "https://github.com/BaryonOS/Autoference/commit/c6bf00e46da51c9a7b7d46c420237d7260504513",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48174940915",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48174941131",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48174941277",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48176156342",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48176156277",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48176156321",
+    "https://github.com/BaryonOS/Autoference/blob/fa9483fd19b2682c902393b720bde67347c290b1/native/core/src/research_selection.rs"
+  ]
+}
