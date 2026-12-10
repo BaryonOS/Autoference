@@ -53,7 +53,7 @@ def probe(binary, env, fixture_state, *, sample=False):
         process = subprocess.Popen([str(binary)], env=env, stdout=log,
                                    stderr=subprocess.STDOUT, start_new_session=True)
         try:
-            while time.monotonic() - started < 45:
+            while True:
                 scan_log()
                 if (exit_code := process.poll()) is not None:
                     scan_log()
@@ -61,9 +61,10 @@ def probe(binary, env, fixture_state, *, sample=False):
                     raise RuntimeError(f"Essential exited {stage} native IPC (exit {exit_code})")
                 if not remaining:
                     break
-                time.sleep(.1)
-            else:
-                raise RuntimeError(f"Webview IPC startup timed out awaiting {fixture_state}")
+                time_left = started + 45 - time.monotonic()
+                if time_left <= 0:
+                    raise RuntimeError(f"Webview IPC startup timed out awaiting {fixture_state}")
+                time.sleep(min(.1, time_left))
             if sample:
                 elapsed = time.monotonic() - started
                 cpu_before = cpu_seconds(process.pid)
