@@ -126,6 +126,13 @@ class MonitorTests(unittest.TestCase):
         incomplete = rollup_fixture("FAILURE", "CANCELLED", truncated=True)
         self.assertEqual(monitor.route(row_fixture(), incomplete, "no"), "incomplete evidence")
 
+    def test_unknown_hold_or_review_evidence_takes_precedence_over_ci_failure(self):
+        failure = rollup_fixture("FAILURE", "FAILURE")
+        self.assertEqual(monitor.route(row_fixture(), failure, "unknown"), "incomplete evidence")
+        row = row_fixture()
+        row["reviewThreads"]["pageInfo"]["hasNextPage"] = True
+        self.assertEqual(monitor.route(row, failure, "no"), "incomplete evidence")
+
     def test_legacy_commit_status_routes_failures(self):
         self.assertIn("... on StatusContext { state }", monitor.QUERY)
         for state in ("FAILURE", "ERROR"):

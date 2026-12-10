@@ -117,8 +117,10 @@ def elapsed_distribution(values):
 
 
 def compare(before, after):
-    _, before_end = validate(before)
-    after_start, _ = validate(after)
+    before_start, before_end = validate(before)
+    after_start, after_end = validate(after)
+    if after_end <= before_start:
+        raise ValueError("the baseline window must precede the follow-up window")
     if before_end > after_start:
         raise ValueError("baseline and follow-up windows must not overlap")
     if (before["cohort"], before["method"]) != (after["cohort"], after["method"]):
@@ -127,14 +129,18 @@ def compare(before, after):
     reports = {}
     intervention_delta = None
     for field in (*COUNTERS, "ci_minutes"):
-        if field == "ci_cost_minor" and before.get("currency") != after.get("currency"):
-            reports[field] = {"status": "unavailable", "reason": "currencies do not match"}
-            continue
         baseline = normalize(before["metrics"].get(field), before["pr_hours"])
         followup = normalize(after["metrics"].get(field), after["pr_hours"])
+        if (field == "ci_cost_minor" and baseline is not None and followup is not None
+                and before["currency"] != after["currency"]):
+            reports[field] = {"status": "unavailable", "reason": "currencies do not match"}
+            continue
         reports[field] = measured_rate(baseline, followup)
-        if field == "ci_cost_minor" and before.get("currency"):
-            reports[field]["currency"] = before["currency"]
+        if field == "ci_cost_minor":
+            if baseline is not None:
+                reports[field]["currency"] = before["currency"]
+            elif followup is not None:
+                reports[field]["currency"] = after["currency"]
         if field == "routine_ai_interventions":
             intervention_delta = reduction(baseline, followup)
     baseline = elapsed_distribution(before["metrics"].get("pr_elapsed_minutes"))
@@ -162,11 +168,15 @@ def compare(before, after):
     }
 
 
+class DuplicateFieldError(ValueError):
+    """Keep the duplicate field diagnostic distinct from JSON parser failures."""
+
+
 def unique_object(pairs):
     result = {}
     for key, value in pairs:
         if key in result:
-            raise ValueError("duplicate JSON field")
+            raise DuplicateFieldError("duplicate JSON field")
         result[key] = value
     return result
 
@@ -177,9 +187,17 @@ def read_window(path):
     if len(raw) > MAX_BYTES:
         raise ValueError("measurement input exceeds the size limit")
     try:
-        return json.loads(raw, object_pairs_hook=unique_object)
-    except (UnicodeError, json.JSONDecodeError, RecursionError):
+        return json.loads(raw, object_pairs_hook=unique_object, parse_int=bounded_integer)
+    except DuplicateFieldError:
+        raise
+    except (ValueError, RecursionError):
         raise ValueError("invalid measurement JSON") from None
+
+
+def bounded_integer(value):
+    if len(value.lstrip("-")) > len(str(MAX_VALUE)):
+        raise ValueError("measurement integer exceeds the supported size")
+    return int(value)
 
 
 def main():

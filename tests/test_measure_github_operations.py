@@ -66,6 +66,21 @@ class ComparisonTests(unittest.TestCase):
         self.assertEqual(metrics["pr_elapsed_minutes"]["before"], {"count": 20, "median_minutes": 10.5, "p95_minutes": 19})
         self.assertEqual(metrics["pr_elapsed_minutes"]["after"]["p95_minutes"], 9)
 
+    def test_reversed_nonoverlapping_windows_have_a_distinct_error(self):
+        with self.assertRaisesRegex(ValueError, "baseline window must precede"):
+            compare(window(2), window(1))
+
+    def test_absent_cost_does_not_require_matching_currency(self):
+        before = window(1, currency="EUR")
+        after = window(2, currency="USD")
+        cost = compare(before, after)["metrics"]["ci_cost_minor"]
+        self.assertEqual(cost["status"], "unavailable")
+        self.assertNotIn("reason", cost)
+        after["metrics"]["ci_cost_minor"] = 20
+        cost = compare(before, after)["metrics"]["ci_cost_minor"]
+        self.assertEqual(cost["after_per_pr_hour"], 2)
+        self.assertEqual(cost["currency"], "USD")
+
     def test_invalid_observations_are_refused(self):
         for metrics in ({"ai_tokens": True}, {"rest_requests": 1.5}, {"graphql_points": -1},
                         {"ci_minutes": float("inf")}, {"ci_cost_minor": 0},
@@ -87,6 +102,11 @@ class ComparisonTests(unittest.TestCase):
             self.assertEqual(result.returncode, 2)
             self.assertEqual(result.stdout, "")
             self.assertIn("duplicate JSON field", result.stderr)
+            followup.write_text('{"version":' + "9" * 5000 + "}", encoding="utf-8")
+            result = subprocess.run(argv, capture_output=True, check=False, text=True)
+            self.assertEqual(result.returncode, 2)
+            self.assertIn("invalid measurement JSON", result.stderr)
+            self.assertNotIn("999999999", result.stderr)
 
 
 if __name__ == "__main__":

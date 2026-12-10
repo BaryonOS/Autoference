@@ -103,6 +103,8 @@ def route(row, rollup, hold):
         return "draft"
     if hold == "yes":
         return "held"
+    if hold == "unknown":
+        return "incomplete evidence"
     if row["isCrossRepository"]:
         return "external review"
     if row["isInMergeQueue"]:
@@ -114,7 +116,8 @@ def route(row, rollup, hold):
             or any(t["isResolved"] is False for t in threads["nodes"])):
         return "review action"
     contexts = rollup.get("contexts", {})
-    if contexts.get("pageInfo", {}).get("hasNextPage") is not False:
+    if (threads["pageInfo"]["hasNextPage"]
+            or contexts.get("pageInfo", {}).get("hasNextPage") is not False):
         return "incomplete evidence"
     if rollup.get("state") in ("ERROR", "FAILURE"):
         conclusions = {node.get("conclusion", node.get("state"))
@@ -126,8 +129,6 @@ def route(row, rollup, hold):
         if "CANCELLED" in conclusions:
             return "CI cancellation"
         return "CI evidence exception"
-    if hold == "unknown" or threads["pageInfo"]["hasNextPage"]:
-        return "incomplete evidence"
     if rollup.get("state") in ("PENDING", "EXPECTED"):
         return "CI pending"
     if row["mergeable"] == "MERGEABLE" and rollup.get("state") == "SUCCESS":
