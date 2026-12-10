@@ -144,3 +144,60 @@ entrypoint with U. PR #226 still has an overlapping Tauri write set.
 Separate L01.1 task-only reconciliation remains serialized behind the
 open shared-register change in #238. Neither task acceptance nor
 progress score is changed by this closeout.
+
+## 2026-12-10 — L01.2 Essential-owned offline fixture cache
+
+Track L, branch `codex/l01-2-essential-offline-cache`, based on protected
+main `f56bb2e961c2c7c16d2e8b86324c08d2b1f90c4f`. The prior R/U
+entrypoint edits are integrated. Current O02.2 compatibility and C05.1
+production trust remain incomplete.
+
+- Goal: retain one authenticated fixture pair in Essential's app data
+  directory and observe its revalidated availability through the
+  existing Rust `local_knowledge_summary` command.
+- Invariant: app-owned storage is separate from the engine database.
+  Pin, allowed manifest, request and fixture clock come from the trusted
+  native development launcher, independently of cached bytes. Release
+  builds have no fixture provider. Cache state grants no execution,
+  qualification, research transmission or profile replacement.
+- Write set: `native/contracts/src/collective_fixture.rs` and
+  `collective_fixture/local.rs`, `native/core/src/lib.rs`,
+  `native/storage/src/{lib,collective_cache}.rs`,
+  `essential/src-tauri/src/{lib,offline_collective}.rs`,
+  `tools/essential_startup_probe.py`, its timed public fixture vector,
+  this handover and one append-only L01.2 assessment. No new dependency,
+  command registration, workflow, frontend or register file.
+- Acceptance: locked workspace and storage fixture tests, fixed
+  register and repository verification, and the existing Linux
+  WebView probe exercising actual publication, restart without input
+  and expiry with the same local incumbent. Apply exact-head native,
+  staging, software, code scanning and unsigned-package gates.
+- Evidence limit: closed fixture publication and lookup cannot prove
+  physical compatibility, loss-of-power behavior, production trust,
+  native optimization or supported release platforms.
+
+Implementation: the native development launcher can supply a closed
+fixture policy and an optional complete pair at startup. Essential
+publishes the verified pair transactionally in
+`collective-fixture-v1.sqlite3` under its app local data directory.
+`local_knowledge_summary` revalidates the slot and reports fixture
+availability separately from incumbent inventory. An unconfigured
+launch makes no cache access. Refusals leave prior committed bytes
+available to future eligible lookups. Release builds have no fixture
+launch provider. The WebView probe provisions the signed public Workerd
+vector with separate launcher policy and checks cold start, publication,
+reopen and expiry through the same command invoked by the application.
+
+Local Linux checks: locked native workspace with two actual Workerd
+wire exports exited 0 (519 passed, eight ignored). The isolated Rust
+adapter probe ran with fresh processes and exited 0 for unconfigured
+debug, fixture publication, offline reopen, expiry and disabled release
+provider. The first unlocked scratch probe could not resolve the yanked
+Serde pin (101); seeding its disposable resolution from the existing
+native lock preserved the reviewed version. `python3 tools/run_tests.py`
+under umask 0022 exited 0 (294 tests, five skipped). Local locked Tauri
+check exited 101 during system dependency discovery (D-Bus development
+metadata unavailable, with GTK/WebKitGTK and Xvfb also absent). The
+actual WebView probe requires hosted native CI. No local Tauri runtime
+execution, physical validation, approved production profile or research
+transmission was exercised.

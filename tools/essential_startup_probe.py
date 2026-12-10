@@ -1,4 +1,5 @@
-"""Linux/Xvfb CI smoke test; no user database, runtime or model execution."""
+"""Linux/Xvfb smoke test of actual webview IPC and offline app storage."""
+import json
 import os
 import pathlib
 import signal
@@ -19,35 +20,28 @@ def rss_kib(pid):
     return int(next(line.split()[1] for line in lines if line.startswith("VmRSS:")))
 
 
-def main():
-    binary = pathlib.Path(sys.argv[1]).resolve(strict=True)
-    with tempfile.TemporaryDirectory(prefix="essential-fixture-") as directory:
-        root = pathlib.Path(directory)
-        home = root / "home"
-        create_fixture(home / "ai/autotuner-results/experiments.sqlite3")
-        env = dict(os.environ, HOME=str(home), AUTOFERENCE_STARTUP_PROBE="1")
-        for variable in ("XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME"):
-            path = root / variable
-            path.mkdir()
-            env[variable] = str(path)
-        # Exclude inherited host runtime hints. No executable is launched by
-        # the discovery command; the probe itself launches only Essential.
-        env["PATH"] = "/usr/bin:/bin"
-        with tempfile.TemporaryFile() as log:
-            started = time.monotonic()
-            process = subprocess.Popen([str(binary)], env=env, stdout=log,
-                                       stderr=subprocess.STDOUT, start_new_session=True)
-            try:
-                while time.monotonic() - started < 45:
-                    data = os.pread(log.fileno(), 1024 * 1024, 0)
-                    if process.poll() is not None:
-                        raise RuntimeError("Essential exited before native IPC")
-                    if (b"essential-runtime-ipc:desktop_path_only" in data and b"essential-knowledge-ipc:stored_unverified" in data
-                            and b"essential-hardware-ipc:desktop_native_partial" in data):
-                        break
-                    time.sleep(.1)
-                else:
-                    raise RuntimeError("Webview IPC startup timed out")
+def probe(binary, env, fixture_state, *, sample=False):
+    markers = (
+        b"essential-runtime-ipc:desktop_path_only",
+        b"essential-knowledge-ipc:stored_unverified",
+        b"essential-hardware-ipc:desktop_native_partial",
+        f"essential-offline-collective-ipc:{fixture_state}".encode(),
+    )
+    with tempfile.TemporaryFile() as log:
+        started = time.monotonic()
+        process = subprocess.Popen([str(binary)], env=env, stdout=log,
+                                   stderr=subprocess.STDOUT, start_new_session=True)
+        try:
+            while time.monotonic() - started < 45:
+                data = os.pread(log.fileno(), 1024 * 1024, 0)
+                if process.poll() is not None:
+                    raise RuntimeError("Essential exited before native IPC")
+                if all(marker in data for marker in markers):
+                    break
+                time.sleep(.1)
+            else:
+                raise RuntimeError(f"Webview IPC startup timed out awaiting {fixture_state}")
+            if sample:
                 elapsed = time.monotonic() - started
                 cpu_before = cpu_seconds(process.pid)
                 sample_start = time.monotonic()
@@ -58,20 +52,64 @@ def main():
                 print(f"Essential main process CPU over 2 s (one-core percent): {cpu:.2f}%")
                 print(f"Debug executable size: {binary.stat().st_size} bytes")
                 print("WebView child processes and installer size are not measured.")
-            except BaseException:
-                print(os.pread(log.fileno(), 1024 * 1024, 0).decode(errors="replace"), file=sys.stderr)
-                raise
-            finally:
-                # The process group was created by this fixture-only probe.
-                try:
-                    os.killpg(process.pid, signal.SIGTERM)
-                except ProcessLookupError:
-                    pass
-                try:
-                    process.wait(timeout=5)
-                except subprocess.TimeoutExpired:
-                    os.killpg(process.pid, signal.SIGKILL)
-                    process.wait(timeout=5)
+        except BaseException:
+            print(os.pread(log.fileno(), 1024 * 1024, 0).decode(errors="replace"), file=sys.stderr)
+            raise
+        finally:
+            # The process group was created by this fixture-only probe.
+            try:
+                os.killpg(process.pid, signal.SIGTERM)
+            except ProcessLookupError:
+                pass
+            try:
+                process.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                os.killpg(process.pid, signal.SIGKILL)
+                process.wait(timeout=5)
+
+
+def main():
+    binary = pathlib.Path(sys.argv[1]).resolve(strict=True)
+    tools = pathlib.Path(__file__).parent
+    fixture = tools / "fixtures/essential-offline-collective-timed"
+    pin, manifest, features, issued, expiry = (fixture / "policy.txt").read_text().splitlines()
+    identifier = json.loads(
+        (tools.parent / "essential/src-tauri/tauri.conf.json").read_text()
+    )["identifier"]
+    with tempfile.TemporaryDirectory(prefix="essential-fixture-") as directory:
+        root = pathlib.Path(directory)
+        home = root / "home"
+        incumbent = home / "ai/autotuner-results/experiments.sqlite3"
+        create_fixture(incumbent)
+        incumbent_bytes = incumbent.read_bytes()
+        env = {k: v for k, v in os.environ.items() if not k.startswith("AUTOFERENCE_FIXTURE_CACHE_")}
+        env.update(HOME=str(home), AUTOFERENCE_STARTUP_PROBE="1", PATH="/usr/bin:/bin")
+        for variable in ("XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME"):
+            path = root / variable
+            path.mkdir()
+            env[variable] = str(path)
+
+        cache = pathlib.Path(env["XDG_DATA_HOME"]) / identifier / "collective-fixture-v1.sqlite3"
+        probe(binary, env, "unconfigured", sample=True)
+        if cache.exists():
+            raise RuntimeError("An unconfigured app created the fixture cache")
+
+        policy = dict(env, AUTOFERENCE_FIXTURE_CACHE_PIN=pin,
+                      AUTOFERENCE_FIXTURE_CACHE_MANIFEST=manifest,
+                      AUTOFERENCE_FIXTURE_CACHE_REQUEST=json.dumps([float(x) for x in features.split()]),
+                      AUTOFERENCE_FIXTURE_CACHE_CLOCK=issued)
+        probe(binary, dict(policy,
+                          AUTOFERENCE_FIXTURE_CACHE_RECOMMENDATION=(fixture / "recommendation.json").read_text(),
+                          AUTOFERENCE_FIXTURE_CACHE_BUNDLE=(fixture / "bundle.json").read_text()),
+              "fixture_match")
+        if not cache.is_file():
+            raise RuntimeError("The native app did not publish its offline fixture cache")
+
+        probe(binary, policy, "fixture_match")
+        probe(binary, dict(policy, AUTOFERENCE_FIXTURE_CACHE_CLOCK=expiry), "local_fallback")
+        if incumbent.read_bytes() != incumbent_bytes:
+            raise RuntimeError("The fixture cache changed the engine incumbent database")
+        print("Offline collective fixture IPC passed: publication, restart, expiry and incumbent preservation.")
 
 
 if __name__ == "__main__":
