@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-10",
+  "task": "C05.2",
+  "source_commit": "5968535436b845469b076e11a8223d5d2b041318",
+  "status": "in_progress",
+  "summary": "The existing closed rollback and evidence invalidation paths skip timed predecessors outside the signed interval or without a valid local clock. The regression reproduced restoration of unusable signed predecessors before the fix. Afterward the Node suite passed (33 tests), including positive restoration and six refusal cases. Actual local Workerd passed three tests. The Python suite under umask 0022 exited 0 (293 discovered, five optional skips). This fixture evidence does not establish operational restoration or completion of the C05.2 prerequisites.",
+  "evidence": [
+    "collective/cloudflare/closed/orchestrator.mjs",
+    "collective/cloudflare/closed/integration.test.mjs",
+    "docs/development/collective-timed-fixture-handover.md"
+  ]
+}
