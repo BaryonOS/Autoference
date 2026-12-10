@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-10",
+  "task": "O07.2",
+  "source_commit": "b2bafdd390b5569929708cdb180dc09a5425bf2b",
+  "status": "in_progress",
+  "summary": "The missing-incumbent correction protected-merged through #246. Exact-head jobs, development packages and nine protected group jobs passed. The new refusal/recovery regression passed on all three platforms in exact-head native CI. The merged incumbent source matches main. All 26 selection tests passed locally on integrated source (Cargo exit 0). The Debian package workflow reported different rebuild bytes. This is structural software evidence; authoritative original-source qualification, transactions, physical validation and task acceptance remain open.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/246",
+    "https://github.com/BaryonOS/Autoference/blob/b2bafdd390b5569929708cdb180dc09a5425bf2b/native/core/src/research_selection/incumbent.rs",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48536730966",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48536730941",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48536731304",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48536730951",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48540508800",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48540508677",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48540508647"
+  ]
+}
