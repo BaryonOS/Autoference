@@ -74,6 +74,13 @@ fn scalar_candidate_matches_the_registered_scenario_and_metric() {
         json!({
             "review_state": "candidate",
             "plan_sha256": digest(&plan).unwrap(),
+            "fixture_measurement_protocol": {
+                "scope": "software-fixture-only",
+                "path": "research/protocols/scalar-cpu-measurement-protocol-candidate-v1.json",
+                "source_commit": "92d4c7b13d72c4df2d8e950faf4ca74ced1fa492",
+                "schema": "w-scalar-cpu-measurement-protocol-candidate-v1",
+                "sha256": "54cc9387e0c97278bef32cf9552a3424c2badc4ed888e16575bb105bfb837d78",
+            },
             "plan": plan,
             "scenario": scenario,
         }),

@@ -1,6 +1,13 @@
 {
   "review_state": "candidate",
   "plan_sha256": "5dd022d1f89db40de8ee7e64e643f65dba67f783145f32f454f3e931110f38d0",
+  "fixture_measurement_protocol": {
+    "scope": "software-fixture-only",
+    "path": "research/protocols/scalar-cpu-measurement-protocol-candidate-v1.json",
+    "source_commit": "92d4c7b13d72c4df2d8e950faf4ca74ced1fa492",
+    "schema": "w-scalar-cpu-measurement-protocol-candidate-v1",
+    "sha256": "54cc9387e0c97278bef32cf9552a3424c2badc4ed888e16575bb105bfb837d78"
+  },
   "plan": {
     "schema": "w-scalar-cpu-plan-candidate-v1",
     "domain": "cpu-compute",
