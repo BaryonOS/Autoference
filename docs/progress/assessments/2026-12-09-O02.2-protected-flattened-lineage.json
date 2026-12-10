@@ -1,0 +1,21 @@
+{
+  "date": "2026-12-09",
+  "task": "O02.2",
+  "source_commit": "6a6085dac59801318250c9a41ba43b7d08834bd5",
+  "status": "in_progress",
+  "summary": "Protected integration of #157 verified. Nine exact-head jobs plus collective staging, two named synthetic lineage tests, and all nine merge-group jobs succeeded; source blobs match the protected integration commit. Protected #175 subsequently updates both blobs. Exact selected flattened source lookup preserves original IDs and abstains when complete historical attempts are unavailable. Native current manifest construction, hybrid/campaign scope and complete inherited attempt provenance remain open. No physical, production or score claim.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/157",
+    "https://github.com/BaryonOS/Autoference/pull/175",
+    "https://github.com/BaryonOS/Autoference/commit/6a6085dac59801318250c9a41ba43b7d08834bd5",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48186458452",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48186458631",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48186458434",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48186458466",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48188673958",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48188673740",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48188673869",
+    "https://github.com/BaryonOS/Autoference/blob/6a6085dac59801318250c9a41ba43b7d08834bd5/native/contracts/src/historical_learning/compatible.rs",
+    "https://github.com/BaryonOS/Autoference/blob/6a6085dac59801318250c9a41ba43b7d08834bd5/native/storage/src/historical_learning/selected.rs"
+  ]
+}

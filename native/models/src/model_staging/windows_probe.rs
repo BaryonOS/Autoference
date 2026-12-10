@@ -1,11 +1,13 @@
 //! Windows quarantine observations and sealed existing-stage acquisition.
 //! Native handle evidence and exclusive sharing are required together.
 //! No file is created, truncated or written; journal binding remains separate.
-use super::ArtifactTicket;
+use super::{check, digest_prefix, lower_hex, stamp, ArtifactTicket, ResumeCheckpoint, StageError, CHUNK};
 use std::fs::{File,Metadata,OpenOptions};
 use std::io::ErrorKind;
 use std::os::windows::fs::{MetadataExt,OpenOptionsExt};
 use std::path::{Path,PathBuf};
+use std::sync::atomic::AtomicBool;
+use std::time::Instant;
 
 // Stable Win32 OpenOptions flags. No new dependency and no unsafe code.
 const FILE_READ_ATTRIBUTES:u32=0x80;
@@ -216,6 +218,44 @@ impl WindowsLockedStage<'_> {
         }
         Ok(())
     }
+
+    /// Verify the entire expected partial prefix under the retained Windows lock.
+    /// The caller must authenticate the journal and acquire its CAS generation.
+    pub fn verify_resume_prefix(
+        &mut self,
+        checkpoint: &ResumeCheckpoint,
+        deadline: Instant,
+        cancel: &AtomicBool,
+    ) -> Result<(), StageError> {
+        check(deadline, cancel)?;
+        if checkpoint.plan_sha256 != self.ticket.plan_sha256()
+            || checkpoint.repository != self.ticket.repository()
+            || checkpoint.revision != self.ticket.revision()
+            || &checkpoint.spec != self.ticket.spec()
+            || checkpoint.offset == 0
+            || checkpoint.offset >= self.ticket.spec().bytes
+            || checkpoint.offset != self.observed_bytes()
+            || !lower_hex(&checkpoint.prefix_sha256, 64)
+        {
+            return Err(StageError::ResumeMismatch);
+        }
+
+        self.revalidate().map_err(|_| StageError::InvalidStagingFile)?;
+        let before = stamp(&self.file)?;
+        if before.bytes != checkpoint.offset {
+            return Err(StageError::Changed);
+        }
+        let mut buffer = vec![0; CHUNK];
+        let digest = digest_prefix(&mut self.file, checkpoint.offset, &mut buffer, deadline, cancel)?;
+        if digest != checkpoint.prefix_sha256 {
+            return Err(StageError::ResumeMismatch);
+        }
+        self.revalidate().map_err(|_| StageError::Changed)?;
+        if stamp(&self.file)? != before {
+            return Err(StageError::Changed);
+        }
+        check(deadline, cancel)
+    }
 }
 
 fn stage_leaf(ticket:&ArtifactTicket)->String {
@@ -376,6 +416,58 @@ mod tests {
         assert!(matches!(root.lock_existing_stage(ticket()),Err(ProbeError::UnsafeStage)));
         assert_eq!(fs::read(&alias).unwrap(),b"keep");
     }
+
+    #[test]
+    fn locked_resume_prefix_requires_exact_ticket_length_and_content() {
+        use std::time::Duration;
+
+        let f = Fixture::new();
+        let ticket = ticket();
+        let path = f.0.join(stage_leaf(&ticket));
+        fs::write(&path, b"keep").unwrap();
+        private_fixture_acl(&f.0);
+        private_fixture_acl(&path);
+        let root = WindowsQuarantineProbe::from_trusted_directory(&f.0).unwrap();
+        let checkpoint = ResumeCheckpoint {
+            plan_sha256: ticket.plan_sha256().into(),
+            repository: ticket.repository().into(),
+            revision: ticket.revision().into(),
+            spec: ticket.spec().clone(),
+            offset: 4,
+            prefix_sha256: "6ca7ea2feefc88ecb5ed6356ed963f47dc9137f82526fdd25d618ea626d0803f".into(),
+        };
+        let mut stage = root.lock_existing_stage(ticket).unwrap();
+        let deadline = Instant::now() + Duration::from_secs(30);
+        let cancel = AtomicBool::new(false);
+        assert_eq!(stage.verify_resume_prefix(&checkpoint, deadline, &cancel), Ok(()));
+
+        let mut wrong_ticket = checkpoint.clone();
+        wrong_ticket.plan_sha256 = "0".repeat(64);
+        let mut wrong_digest = checkpoint.clone();
+        wrong_digest.prefix_sha256 = "0".repeat(64);
+        let mut shorter_prefix = checkpoint.clone();
+        shorter_prefix.offset = 3;
+        shorter_prefix.prefix_sha256 =
+            "2bce189a88f21ae3c9f4e0b6aed0893dd02a34f384cc7a726494bb56c796358f".into();
+        for mismatch in [wrong_ticket, wrong_digest, shorter_prefix] {
+            assert_eq!(
+                stage.verify_resume_prefix(&mismatch, deadline, &cancel),
+                Err(StageError::ResumeMismatch)
+            );
+        }
+        assert_eq!(
+            stage.verify_resume_prefix(&checkpoint, deadline, &AtomicBool::new(true)),
+            Err(StageError::Cancelled)
+        );
+        assert_eq!(
+            stage.verify_resume_prefix(&checkpoint, Instant::now(), &cancel),
+            Err(StageError::Deadline)
+        );
+        assert!(File::open(&path).is_err());
+        drop(stage);
+        assert_eq!(fs::read(&path).unwrap(), b"keep");
+    }
+
     #[test]
     fn private_acquisition_refuses_unrelated_retained_directory_chain() {
         let a=Fixture::new();let b=Fixture::new();

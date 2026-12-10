@@ -1,6 +1,9 @@
 //! Read-only, caller-opened local fixture inputs. No path selection, network,
 //! storage writes, trust provisioning or production authorization.
-use super::{bundle::WIRE_BYTES, check_fixture_wire, FixtureFreshnessCheck, RECOMMENDATION_BYTES};
+use super::{
+    bundle::WIRE_BYTES, check_fixture_wire, signature::verify_fixture_wire, FixtureFreshnessCheck,
+    FixtureRecommendation, RECOMMENDATION_BYTES,
+};
 use std::fs::File;
 use std::io::{Read, Seek};
 
@@ -39,12 +42,69 @@ pub fn check_local_fixture_files(
     local_request: &[f64; 6],
     trusted_local_now: Option<u64>,
 ) -> Result<FixtureFreshnessCheck, LocalFixtureInputError> {
+    let (recommendation, bundle) = read_fixture_pair(recommendation, bundle)?;
+    Ok(check_fixture_wire(&recommendation, &bundle,
+        independently_pinned_spki, local_request, trusted_local_now))
+}
+
+fn read_fixture_pair(
+    recommendation: &mut File,
+    bundle: &mut File,
+) -> Result<(Vec<u8>, Vec<u8>), LocalFixtureInputError> {
     let recommendation = read_bounded_local_file(recommendation, RECOMMENDATION_BYTES)
         .ok_or(LocalFixtureInputError::RecommendationFile)?;
     let bundle = read_bounded_local_file(bundle, WIRE_BYTES)
         .ok_or(LocalFixtureInputError::BundleFile)?;
-    Ok(check_fixture_wire(&recommendation, &bundle,
-        independently_pinned_spki, local_request, trusted_local_now))
+    Ok((recommendation, bundle))
+}
+
+#[derive(Debug, PartialEq)]
+pub struct CachedFixtureAdvice(FixtureRecommendation);
+
+impl CachedFixtureAdvice {
+    /// Synthetic prediction for the checked request. Valid only for this lookup.
+    pub fn recommendation(&self) -> &FixtureRecommendation {
+        &self.0
+    }
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum FixtureCacheMiss {
+    Unavailable,
+    NoAllowedManifest,
+    ManifestChanged,
+    LocalInput(LocalFixtureInputError),
+    Refused(FixtureFreshnessCheck),
+}
+
+/// Revalidate one persisted fixture entry from newly opened files. The native
+/// caller supplies the currently allowed manifest independently of the cache;
+/// clearing it invalidates a prior entry even while its signature is fresh.
+/// Missing files or any refusal leave the caller on its local search path.
+/// This lookup never writes or grants compatibility, qualification or authority.
+pub fn lookup_cached_fixture(
+    files: Option<(&mut File, &mut File)>,
+    allowed_manifest: Option<&str>,
+    independently_pinned_spki: &str,
+    local_request: &[f64; 6],
+    trusted_local_now: Option<u64>,
+) -> Result<CachedFixtureAdvice, FixtureCacheMiss> {
+    let allowed_manifest = allowed_manifest.ok_or(FixtureCacheMiss::NoAllowedManifest)?;
+    let (recommendation, bundle) = files.ok_or(FixtureCacheMiss::Unavailable)?;
+    let (recommendation, bundle) =
+        read_fixture_pair(recommendation, bundle).map_err(FixtureCacheMiss::LocalInput)?;
+    let advice = verify_fixture_wire(
+        &recommendation,
+        &bundle,
+        independently_pinned_spki,
+        local_request,
+        trusted_local_now,
+    )
+    .map_err(FixtureCacheMiss::Refused)?;
+    if advice.manifest != allowed_manifest {
+        return Err(FixtureCacheMiss::ManifestChanged);
+    }
+    Ok(CachedFixtureAdvice(advice))
 }
 
 #[cfg(test)]
@@ -56,6 +116,28 @@ mod tests {
     fn vector() -> PathBuf {
         PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("src/collective_fixture/fixtures/ed25519-node-vector.json")
+    }
+
+    #[test]
+    fn lookup_without_cached_inputs_or_manifest_falls_back() {
+        assert_eq!(
+            lookup_cached_fixture(None, Some(&"0".repeat(64)), "", &[0.0; 6], Some(0)),
+            Err(FixtureCacheMiss::Unavailable)
+        );
+        let mut recommendation = File::open(vector()).unwrap();
+        let mut bundle = File::open(vector()).unwrap();
+        assert_eq!(
+            lookup_cached_fixture(
+                Some((&mut recommendation, &mut bundle)),
+                None,
+                "",
+                &[0.0; 6],
+                Some(0),
+            ),
+            Err(FixtureCacheMiss::NoAllowedManifest)
+        );
+        assert_eq!(recommendation.stream_position().unwrap(), 0);
+        assert_eq!(bundle.stream_position().unwrap(), 0);
     }
 
     #[test]

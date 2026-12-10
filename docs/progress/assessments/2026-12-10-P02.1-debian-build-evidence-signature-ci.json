@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-10",
+  "task": "P02.1",
+  "source_commit": "c110d73716cc5a7c27c6c855e658d0fe41a1379a",
+  "status": "in_progress",
+  "summary": "Runs the existing disposable-key Ed25519 exercise on the built unsigned Debian package, its manifest and locked-input SBOM in the package job. The report contains only the fixture outcome and digests. The extracted workflow step passed with a synthetic Debian package and refused altered package and SBOM bytes with exit 1 each, leaving the original evidence checksums intact. Twenty-five release tests, twenty-three queue tests and workflow lint passed locally. The actual CI result, protected integration and production release prerequisites remain open.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/c110d73716cc5a7c27c6c855e658d0fe41a1379a/.github/workflows/essential-package-verify.yml",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48190673124",
+    "docs/development/platform-build-evidence-signature-handover.md"
+  ]
+}

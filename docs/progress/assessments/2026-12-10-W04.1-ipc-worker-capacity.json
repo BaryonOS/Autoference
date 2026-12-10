@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-10",
+  "task": "W04.1",
+  "source_commit": "7d5f59ebd6f0f915fdc892fe7831dac613c6e56f",
+  "status": "in_progress",
+  "summary": "The local IPC comparison fixture now admits declared available capacity above its scenario cap while refusing insufficient minimum or policy-specific worker reserve. One Rust regression test covers the positive and negative capacity cases. The installed Snap Cargo cannot start in this environment; targeted Python identity tests and repository/progress checks passed. The full Python suite has three package-fixture errors also reproduced on unchanged main. This is source and software-fixture work only; full W04.1, native execution, physical and independent acceptance remain open.",
+  "evidence": [
+    "native/core/src/workload/experiment_fixture.rs",
+    "docs/architecture/local-ipc-experiment-identity-fixture-v1.md"
+  ]
+}

@@ -13,6 +13,14 @@ static LAST_JOB_ID: Mutex<u64> = Mutex::new(0);
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct JobId(u64);
 
+impl JobId {
+    /// Lossless presentation label, scoped to this native process lifetime.
+    /// Not a persistent identity, device identifier, or authority token.
+    pub fn local_label(self) -> String {
+        self.0.to_string()
+    }
+}
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum JobKind {
     LocalInference,
@@ -489,3 +497,6 @@ mod tests {
         assert_eq!(view.last_terminal.unwrap().phase, JobPhase::Terminal(Outcome::Failed));
     }
 }
+
+/// Bounded, read-only local status projection; no execution/control authority.
+pub mod status;

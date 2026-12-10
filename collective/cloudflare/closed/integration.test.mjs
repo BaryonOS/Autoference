@@ -11,7 +11,7 @@ import {FixtureClient} from "./client.mjs";
 import {LocalD1,FileArchive,TestQueue,LocalExecutor,LocalEvaluator,FixtureSigner,LocalClientStore} from "./test_ports.mjs";
 
 const descriptor=row=>{const {outcome,target,...rest}=row;return rest;};
-function setup(t){
+function setup(t,fixtureValiditySeconds=null){
   const dir=mkdtempSync(join(tmpdir(),"autoference-closed-")),path=join(dir,"closed.sqlite");
   let db=new LocalD1(path),ledger=new Ledger(db);
   const archive=new FileArchive(join(dir,"archive")),queue=new TestQueue(),executor=new LocalExecutor(dir),
@@ -19,7 +19,7 @@ function setup(t){
   let time=1000;
   const clock=()=>time;
   let orchestrator,service;
-  function configure(){orchestrator=new Orchestrator(ledger,archive,executor,evaluator,signer);
+  function configure(){orchestrator=new Orchestrator(ledger,archive,executor,evaluator,signer,fixtureValiditySeconds);
     service=closedService({ledger,queue,orchestrator,credential,now:clock});}
   configure();
   t.after(()=>{db.close();rmSync(dir,{recursive:true,force:true});});
@@ -149,6 +149,34 @@ test("complete autonomous loop: repeated evidence updates, training, rejection, 
   assert.ok(!JSON.parse(latest.body).rows.some(x=>JSON.stringify(x)===JSON.stringify(JSON.parse(source.payload))));
   const rows=await h.ledger.all("SELECT payload FROM staging_results WHERE eligibility='fixture'");
   assert.equal(rows.length,288);assert.ok(rows.every(r=>JSON.parse(r.payload).source==="generated_fixture"));
+});
+
+test("timed fixture restoration requires a current authenticated predecessor",async t=>{
+  for(const operation of ["rollback","invalidate evidence"]){
+    for(const [label,now] of [["not yet issued",999],["last valid second",1199],["at expiry",1200],["no clock",null]]){
+      await t.test(operation+": "+label,async t=>{
+        const h=setup(t,200);
+        for(const row of fixtures(Array.from({length:12},(_,i)=>i)))await h.ingest(row);
+        const first=await h.drive();assert.equal(first.published,true);
+        const previous=first.status.active.manifest;
+        h.setTime(1100);
+        const [row,...remaining]=fixtures([16]);
+        const {receipt}=await h.ingest(row);
+        for(const row of remaining)await h.ingest(row);
+        const second=await h.drive();assert.equal(second.published,true);
+        const current=second.status.active.manifest;
+        assert.notEqual(current,previous);
+        h.restart();
+        if(now!==null)h.setTime(now);
+        const clock=now===null?undefined:h.clock;
+        if(operation==="rollback")assert.equal(await h.orchestrator.rollback(clock),true);
+        else await h.orchestrator.invalidateEvidence(receipt.receipt,"fixture_integrity",clock);
+        assert.equal((await h.ledger.active()).manifest,now===1199?previous:null);
+        assert.equal((await h.ledger.one("SELECT state FROM staging_models WHERE manifest=?",current)).state,"quarantined");
+        assert.equal((await h.orchestrator.verifyManifest(previous)).expires_at,1200);
+      });
+    }
+  }
 });
 
 test("publication interruption, tampered archive, bounded participation and offline fallback",async t=>{

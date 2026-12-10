@@ -440,7 +440,7 @@ Ownership: Portable search, objective/qualification and incumbent persistence pr
 - State: done; mode: code; wave: 1; prerequisites: F02.1, O01.1.
 - Deliver: Implement shared bounded candidate-selection, active-parameter projection, protected exploration, cost/uncertainty and multi-objective/Pareto primitives independent of AI model, KV cache, runtime or Tauri; use typed domain constraints and retain Python baseline.
 - Accept when: Inference and non-AI fixture tests verify incomparable metrics, unknown bounds, conditional settings, reproducible seeds and separate objectives; no domain-specific authority or duplicate optimizer.
-- Evidence: docs/progress/assessments/2026-12-10-O07.1-task-acceptance-reconciliation.json docs/progress/assessments/2026-12-08-O07.1-protected-integration.json https://github.com/BaryonOS/Autoference/pull/55 https://github.com/BaryonOS/Autoference/commit/c6bf00e46da51c9a7b7d46c420237d7260504513 https://github.com/BaryonOS/Autoference/actions/runs/48174940915 https://github.com/BaryonOS/Autoference/actions/runs/48174941131 https://github.com/BaryonOS/Autoference/actions/runs/48174941277 https://github.com/BaryonOS/Autoference/actions/runs/48176156342 https://github.com/BaryonOS/Autoference/actions/runs/48176156277 https://github.com/BaryonOS/Autoference/actions/runs/48176156321 https://github.com/BaryonOS/Autoference/blob/fa9483fd19b2682c902393b720bde67347c290b1/native/core/src/research_selection.rs
+- Evidence: docs/progress/assessments/2026-12-10-O07.1-task-acceptance-reconciliation.json docs/progress/assessments/2026-12-08-O07.1-protected-integration.json https://github.com/BaryonOS/Autoference/pull/55 https://github.com/BaryonOS/Autoference/commit/c6bf00e46da51c9a7b7d46c420237d7260504513 https://github.com/BaryonOS/Autoference/actions/runs/48174940915 https://github.com/BaryonOS/Autoference/actions/runs/48174941131 https://github.com/BaryonOS/Autoference/actions/runs/48174941277 https://github.com/BaryonOS/Autoference/actions/runs/48176156342 https://github.com/BaryonOS/Autoference/actions/runs/48176156277 https://github.com/BaryonOS/Autoference/actions/runs/48176156321 https://github.com/BaryonOS/Autoference/blob/9217c912be2034af97353b523a8a4a5c1d09d7f7/native/core/src/research_selection.rs
 
 #### O07.2 — General qualified evidence and incumbent contract
 
@@ -695,9 +695,10 @@ Ownership: essential/frontend and presentation-only Tauri interfaces in coordina
 
 #### U02.1 — Guided goal and device onboarding
 
-- State: ready; mode: code; wave: 1; prerequisites: U01.1, H01.1.
+- State: done; mode: code; wave: 1; prerequisites: U01.1, H01.1.
 - Deliver: Design native user task flow, save language/preferences, show detected/unknown states and next actionable step; prioritize plain language and safe defaults. Explain immediate local AI utility, transparent reciprocal research, general hardware/software research purpose and BaryonOS as eventual consumer without presenting future benefits as measured.
 - Accept when: Keyboard/screen-reader semantic tests and screenshot checks across sizes; no automatic permission or execution from preferences.
+- Evidence: https://github.com/BaryonOS/Autoference/pull/62 https://github.com/BaryonOS/Autoference/pull/99 https://github.com/BaryonOS/Autoference/actions/runs/48168681877 https://github.com/BaryonOS/Autoference/actions/runs/48182456847 https://github.com/BaryonOS/Autoference/actions/runs/48177787243 https://github.com/BaryonOS/Autoference/actions/runs/48177787320 https://github.com/BaryonOS/Autoference/actions/runs/48177787193 docs/development/track-u-handover.md tools/essential_native_onboarding_probe.py docs/progress/assessments/2026-12-08-U02.1-native-webview-onboarding.json
 
 #### U02.2 — Model choice, transfer and recovery UI
 
