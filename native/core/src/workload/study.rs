@@ -73,14 +73,16 @@ pub fn applicability(factor: Factor, workload: Workload) -> Applicability {
     use Component as C;
     use Dimension as D;
     use Workload as W;
-    // The W05.1/W05.2 headless compute proxies have explicit CPU hypotheses.
-    // Cache and memory placement remain unreviewed, not permanently excluded
-    // because generated units are small. No native GPU/media support is inferred.
+    // Scratch and message fixtures have one worker by definition, leaving
+    // placement as the only reviewed prospective CPU dimension.
+    let single_worker_io = matches!(workload, W::StorageScratchFixture | W::LoopbackMessageFixture);
     if matches!(workload, W::OfficeLayout | W::BrowserLayout
         | W::BrowserImageDecode | W::DevelopmentCompileLink)
-        || workload.media_proxy().is_some() {
+        || workload.media_proxy().is_some() || single_worker_io {
         return match (factor.dimension, factor.component) {
-            (D::OwnedWorkerCount | D::OwnedCpuPlacement, C::Cpu) =>
+            (D::OwnedCpuPlacement, C::Cpu) =>
+                Applicability::Relevant(OWNED),
+            (D::OwnedWorkerCount, C::Cpu) if !single_worker_io =>
                 Applicability::Relevant(OWNED),
             (D::OwnedCpuPlacement, C::Cache) |
             (D::OwnedMemoryPlacement, C::Memory | C::Cache) =>
@@ -285,7 +287,7 @@ impl StudyRequest {
         if self.scope.scenario_version != SCENARIO_VERSION
             || self.scope.generator_version != definition.generator_version
             || !definition.metrics.contains(&self.scope.metric)
-            || (self.scope.workload.media_proxy().is_some()
+            || ((self.scope.workload.media_proxy().is_some() || self.scope.workload.is_io_fixture())
                 && self.scope.environment != DeclaredEnvironment::SoftwareFixture)
             || self.scope.comparable_reference == [0; 32]
         {
@@ -539,6 +541,42 @@ mod tests {
                 assert_eq!(other.plan(), Err(StudyError::Scope));
             }
             s.factors.push(factor(Dimension::OwnedMemoryPlacement, Component::Memory));
+            assert_eq!(s.plan(), Err(StudyError::Applicability));
+        }
+    }
+
+    #[test]
+    fn headless_io_studies_allow_placement_only_for_generated_scratch_and_messages() {
+        let placement = factor(Dimension::OwnedCpuPlacement, Component::Cpu);
+        let workers = factor(Dimension::OwnedWorkerCount, Component::Cpu);
+        let memory = factor(Dimension::OwnedMemoryPlacement, Component::Memory);
+        for workload in [Workload::StorageScratchFixture, Workload::LoopbackMessageFixture] {
+            assert_eq!(applicability(placement, workload), Applicability::Relevant(OWNED));
+            assert_eq!(applicability(workers, workload), Applicability::Irrelevant);
+            assert_eq!(applicability(memory, workload), Applicability::Unreviewed);
+            let mut s = study();
+            s.scope.workload = workload;
+            s.scope.metric = Metric::CorrectWork;
+            s.factors = vec![placement];
+            assert_eq!(s.clone().plan().unwrap().trials().len(), 8);
+            for environment in [DeclaredEnvironment::BareMetal, DeclaredEnvironment::VirtualMachine] {
+                let mut other = s.clone();
+                other.scope.environment = environment;
+                assert_eq!(other.plan(), Err(StudyError::Scope));
+            }
+            let mut elapsed = s.clone();
+            elapsed.scope.metric = Metric::ElapsedNs;
+            assert_eq!(elapsed.plan(), Err(StudyError::Scope));
+            s.factors = vec![workers];
+            assert_eq!(s.plan(), Err(StudyError::Applicability));
+        }
+        for workload in [Workload::IdleWindowFixture, Workload::BackgroundDutyFixture,
+            Workload::SustainedDutyFixture] {
+            assert_eq!(applicability(placement, workload), Applicability::Unreviewed);
+            let mut s = study();
+            s.scope.workload = workload;
+            s.scope.metric = Metric::CorrectWork;
+            s.factors = vec![placement];
             assert_eq!(s.plan(), Err(StudyError::Applicability));
         }
     }
