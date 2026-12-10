@@ -762,20 +762,25 @@ async function refresh(): Promise<void> {
     if (s.schema !== "essential-status-v1" || s.inference_enabled !== false ||
         s.research_transmission_enabled !== false || s.development_mode !== true) throw new Error("Unexpected native status");
     status = s;
-    const k = await bridge.invoke<Knowledge>("local_knowledge_summary");
-    if (k.schema !== "essential-local-knowledge-inventory-v1" ||
-        k.compatibility_verified !== false || k.activation_enabled !== false) throw new Error("Unexpected knowledge response");
-    knowledge = k;
-    const r = await bridge.invoke<RuntimeInventory>("local_runtime_inventory");
-    if (r.schema !== "essential-runtime-inventory-v1" || !Array.isArray(r.hints)) throw new Error("Unexpected inventory response");
-    inventory = r;
-    const h = await bridge.invoke<Hardware>("hardware_inventory");
-    if (h.schema !== "essential-hardware-v1") throw new Error("Unexpected hardware response");
-    hardware = h;
-    const c = await bridge.invoke<CacheInventory>("model_cache_inventory");
-    if (c.schema !== "essential-model-cache-v1" || !Array.isArray(c.hints)) throw new Error("Unexpected cache response");
-    caches = c;
-    connection = "connected";
+    const readInventory = async <T>(command: string, valid: (value: T) => boolean): Promise<T | null> => {
+      try {
+        const observed = await bridge.invoke<T>(command);
+        return observed && valid(observed) ? observed : null;
+      } catch {
+        return null;
+      }
+    };
+
+    knowledge = await readInventory<Knowledge>("local_knowledge_summary", value =>
+      value.schema === "essential-local-knowledge-inventory-v1" &&
+      value.compatibility_verified === false && value.activation_enabled === false);
+    inventory = await readInventory<RuntimeInventory>("local_runtime_inventory", value =>
+      value.schema === "essential-runtime-inventory-v1" && Array.isArray(value.hints));
+    hardware = await readInventory<Hardware>("hardware_inventory", value =>
+      value.schema === "essential-hardware-v1");
+    caches = await readInventory<CacheInventory>("model_cache_inventory", value =>
+      value.schema === "essential-model-cache-v1" && Array.isArray(value.hints));
+    connection = knowledge && inventory && hardware && caches ? "connected" : "failed";
   } catch {
     connection = "failed";
   } finally {
