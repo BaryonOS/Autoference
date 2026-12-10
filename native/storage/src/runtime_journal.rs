@@ -9,6 +9,7 @@ use std::time::{Duration, Instant};
 
 const APP_ID: i64 = 0x4155524a; // AURJ
 const VERSION: i64 = 1;
+const OPERATION_BUDGET: Duration = Duration::from_secs(2);
 const SCHEMA: &str = "CREATE TABLE runtime_intent(
     slot INTEGER PRIMARY KEY CHECK(slot=1),
     generation INTEGER NOT NULL CHECK(generation>=0),
@@ -84,14 +85,14 @@ fn decode_kind(code: i64) -> Result<JobKind, JournalError> {
     }
 }
 
-fn bound(conn: &mut Connection) {
-    let deadline = Instant::now() + Duration::from_secs(2);
-    conn.progress_handler(1000, Some(move || Instant::now() >= deadline));
+fn install_deadline(conn: &mut Connection, deadline: Instant) -> Result<(), JournalError> {
+    conn.progress_handler(1000, Some(move || Instant::now() >= deadline))?;
+    Ok(())
 }
 
 fn configure(conn: &mut Connection) -> Result<(), JournalError> {
     conn.busy_timeout(Duration::from_millis(250))?;
-    bound(conn);
+    install_deadline(conn, Instant::now() + OPERATION_BUDGET)?;
     // This does not open or create a path. Reject memory/temp and attached
     // databases. The caller establishes exclusive private file ownership and
     // durable parent-directory creation before passing the connection.
@@ -219,7 +220,7 @@ impl RuntimeJournal {
     }
 
     fn record(&mut self) -> Result<Record, JournalError> {
-        bound(&mut self.conn);
+        install_deadline(&mut self.conn, Instant::now() + OPERATION_BUDGET)?;
         let tx = self.conn.unchecked_transaction()?;
         check_schema(&tx)?;
         let result = read_record(&tx)?;
@@ -250,7 +251,7 @@ impl RuntimeJournal {
     ) -> Result<IntentTicket, JournalError> {
         if !affirmative { return Err(JournalError::NotAuthorized); }
         if attempt == [0; 32] { return Err(JournalError::InvalidAttempt); }
-        bound(&mut self.conn);
+        install_deadline(&mut self.conn, Instant::now() + OPERATION_BUDGET)?;
         let tx = self.conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
         check_schema(&tx)?;
         let Record::Clean(old) = read_record(&tx)? else { return Err(JournalError::Conflict); };
@@ -292,7 +293,7 @@ impl RuntimeJournal {
         if !Arc::ptr_eq(&ticket.instance, &self.instance) {
             return Err(JournalError::Conflict);
         }
-        bound(&mut self.conn);
+        install_deadline(&mut self.conn, Instant::now() + OPERATION_BUDGET)?;
         let tx = self.conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
         check_schema(&tx)?;
         let Record::Pending(current) = read_record(&tx)? else { return Err(JournalError::Conflict); };
@@ -340,6 +341,28 @@ mod tests {
     }
     impl Drop for Fixture {
         fn drop(&mut self) { let _ = fs::remove_dir_all(&self.0); }
+    }
+
+    #[test]
+    fn expired_sqlite_deadline_interrupts_write_and_preserves_pending_intent() {
+        let fixture = Fixture::new();
+        let mut journal = fixture.init();
+        let ticket = journal.record_intent(JobKind::GeneratedExperiment, [1; 32], true).unwrap();
+        install_deadline(&mut journal.conn, Instant::now()).unwrap();
+
+        let error = journal.conn.execute(
+            "WITH RECURSIVE ticks(n) AS (
+                VALUES(0) UNION ALL SELECT n+1 FROM ticks WHERE n<10000
+             )
+             UPDATE runtime_intent SET kind=NULL,attempt=NULL
+             WHERE slot=1 AND (SELECT max(n) FROM ticks)=10000",
+            [],
+        ).unwrap_err();
+        assert_eq!(error.sqlite_error_code(), Some(rusqlite::ErrorCode::OperationInterrupted));
+        assert_eq!(journal.restart_disposition(), RestartDisposition::Blocked);
+
+        journal.confirm_cleanup(&ticket, CleanupObservation::Confirmed).unwrap();
+        assert_eq!(fixture.reopen().status(), Ok(RecoveryStatus::Clean { generation: 1 }));
     }
 
     #[test]
