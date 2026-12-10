@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-10",
+  "task": "O07.2",
+  "source_commit": "fa5439248782e30a6bb43058b717c376d6a64dfe",
+  "status": "in_progress",
+  "summary": "Track O rejects a snapshot with an empty current pointer and a non-invalidated prior promotion. A formerly weaker candidate is considered only after all older promotions are invalidated. The reproducer failed before the correction (Cargo exit 101); five incumbent tests and the locked workspace passed after it (exit 0; workspace: 498 passed, eight ignored). The Python fallback suite passed with umask 022 (exit 0; 293 tests, five skipped). Structural software evidence only. Next: all exact-head workflows, protected integration and then original-source and transaction work with W/F/C.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/fa5439248782e30a6bb43058b717c376d6a64dfe/native/core/src/research_selection/incumbent.rs",
+    "https://github.com/BaryonOS/Autoference/pull/152",
+    "docs/development/track-o-o07.2-handover.md"
+  ]
+}
