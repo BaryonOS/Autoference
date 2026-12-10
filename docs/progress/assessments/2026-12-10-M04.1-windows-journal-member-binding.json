@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-10",
+  "task": "M04.1",
+  "source_commit": "a6483fc7e15fb24a7c218738e9685d01c09529ad",
+  "status": "in_progress",
+  "summary": "Added a sealed Windows journal-member binding to the existing exclusive stage. The Linux targeted crates, locked native workspace and Python software suite passed. Exact-head Windows checks and protected integration are pending. Journal generation, durable writes, physical recovery and live transfer remain separate gates.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/a6483fc7e15fb24a7c218738e9685d01c09529ad/native/models/src/model_staging/windows_probe.rs",
+    "https://github.com/BaryonOS/Autoference/blob/a6483fc7e15fb24a7c218738e9685d01c09529ad/native/windows-fs/src/native/provision.rs",
+    "docs/development/track-m-windows-locked-acquisition-handover.md"
+  ]
+}
