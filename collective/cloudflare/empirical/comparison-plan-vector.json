@@ -1,0 +1,27 @@
+{
+  "synthetic_contract_vector_only": true,
+  "plan": {
+    "schema": "collective-offline-comparison-plan-fixture-v1",
+    "domain": "cpu-compute",
+    "protocol_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "objective": "throughput-max-v1",
+    "entries": [
+      {
+        "purpose": "exploration",
+        "ordinal": 0,
+        "scenario_sha256": "99adbf72823839bed5f887e8e73e2abbf5f9e1b300646a6338c92dc34b6a91ed"
+      },
+      {
+        "purpose": "reference",
+        "ordinal": 1,
+        "scenario_sha256": "19e21e0dacf5fdc474ccec6f5809aec30c8c53e790a7a6aebc660b21d1151152"
+      },
+      {
+        "purpose": "confirmatory",
+        "ordinal": 1,
+        "scenario_sha256": "796ec7cfd1ebc2256f74f856bba8217a7d40661dc698d162f825cf160a683523"
+      }
+    ]
+  },
+  "plan_sha256": "53269a5eecb24c8f8270e5bcc5da3dca61be918bf77e8d2ff16bafc50ce0696a"
+}

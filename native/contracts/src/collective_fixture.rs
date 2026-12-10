@@ -17,7 +17,7 @@ pub use signature::{
 mod local;
 pub use local::{
     check_local_fixture_files, lookup_cached_fixture, CachedFixtureAdvice, FixtureCacheMiss,
-    LocalFixtureInputError,
+    LocalFixtureInputError, FixtureCacheScope, MAX_FIXTURE_PAIR_BYTES,
 };
 
 pub const SCHEMA: &str = "collective-hosted-fixture-v1";

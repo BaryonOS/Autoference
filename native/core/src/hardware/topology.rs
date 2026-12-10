@@ -50,7 +50,7 @@ pub struct CpuMemoryTopology {
     pub capacity_classes: Option<Vec<CapacityClass>>,
     /// Includes zero for reported online nodes without online logical CPUs.
     pub numa_thread_counts: Option<Vec<usize>>,
-    /// Same reported node groups with independently observed capacity, when available.
+    /// Same reported node groups with capacity when confirmed by readback.
     pub numa_nodes: Option<Vec<NumaNodeClass>>,
     /// Registered EDAC controller/DIMM observations, not physical channel counts.
     pub edac_memory: Option<EdacMemoryObservation>,
@@ -185,28 +185,30 @@ mod linux {
         if nodes.is_empty() {
             return None;
         }
+        let read_total = |node| read(&format!("node/node{node}/meminfo"))
+            .and_then(|value| features::numa_total_bytes(&value, node));
         let mut assigned = BTreeSet::new();
         let mut memberships = Vec::with_capacity(nodes.len());
-        let mut sizes = Vec::with_capacity(nodes.len());
         for &node in &nodes {
             let path = format!("node/node{node}/cpulist");
             let members = online_members(&read(&path)?, online)?;
             if members.iter().any(|cpu| !assigned.insert(*cpu)) {
                 return None;
             }
-            let reported_total_bytes = read(&format!("node/node{node}/meminfo"))
-                .and_then(|value| features::numa_total_bytes(&value, node));
-            sizes.push(NumaNodeClass { online_threads: members.len(), reported_total_bytes });
-            memberships.push((path, members));
+            memberships.push((node, path, members, read_total(node)));
         }
         if &assigned != online {
             return None;
         }
         // The same node IDs and group sizes can mask a changed assignment.
-        for (path, members) in memberships {
+        let mut sizes = Vec::with_capacity(nodes.len());
+        for (node, path, members, total) in memberships {
             if online_members(&read(&path)?, online)? != members {
                 return None;
             }
+            // Memory can change independently of the online CPU assignment.
+            let reported_total_bytes = total.filter(|&bytes| read_total(node) == Some(bytes));
+            sizes.push(NumaNodeClass { online_threads: members.len(), reported_total_bytes });
         }
         if id_list(&read("node/online")?)? != nodes {
             return None;
@@ -430,6 +432,41 @@ mod linux {
                 assert_eq!(t.numa_thread_counts, None);
                 assert_eq!(t.online_logical_cpus, Some(4));
                 assert_eq!(t.package_thread_counts, Some(vec![4]));
+            }
+        }
+
+        #[test]
+        fn numa_keeps_only_confirmed_capacity_when_memberships_are_stable() {
+            use std::cell::Cell;
+
+            let mut f = fixture();
+            f.insert("node/online".into(), "0-1".into());
+            f.insert("node/node0/cpulist".into(), "0-1".into());
+            f.insert("node/node1/cpulist".into(), "2-3".into());
+            f.insert("node/node0/meminfo".into(),
+                "Node 0 MemTotal: 1024 kB\nNode 0 MemFree: 512 kB".into());
+            f.insert("node/node1/meminfo".into(), "Node 1 MemTotal: 0 kB".into());
+
+            for (readback, expected) in [
+                (Some("Node 0 MemTotal: 1024 kB\nNode 0 MemFree: 256 kB"), Some(1024 * 1024)),
+                (Some("Node 0 MemTotal: 2048 kB"), None),
+                (Some("Node 0 MemTotal: malformed kB"), None),
+                (None, None),
+            ] {
+                let sampled = Cell::new(false);
+                let t = probe(|path| {
+                    if path == "node/node0/meminfo" && sampled.replace(true) {
+                        return readback.map(str::to_owned);
+                    }
+                    f.get(path).cloned()
+                });
+                let mut expected_nodes = vec![
+                    NumaNodeClass { online_threads: 2, reported_total_bytes: expected },
+                    NumaNodeClass { online_threads: 2, reported_total_bytes: Some(0) },
+                ];
+                expected_nodes.sort_unstable();
+                assert_eq!(t.numa_nodes, Some(expected_nodes), "readback {readback:?}");
+                assert_eq!(t.numa_thread_counts, Some(vec![2, 2]));
             }
         }
 

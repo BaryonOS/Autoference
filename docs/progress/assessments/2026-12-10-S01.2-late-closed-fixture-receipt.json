@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-10",
+  "task": "S01.2",
+  "source_commit": "f56bb2e961c2c7c16d2e8b86324c08d2b1f90c4f",
+  "status": "in_progress",
+  "summary": "Added a cross-boundary regression using the merged #247 generated closed-service responses and existing Rust participation API. A matching receipt can accompany a current fixture completion but cannot restore a revoked request or consume a fresh pending request using its old ticket. Four targeted privacy tests, three receipt tests, locked native workspace and Python software suite passed locally, exit 0. Shared comparison, projection, withdrawal and retention decisions are coordinated on #144 and remain open. No transport, durable outbox, deletion proof or independent acceptance.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/144",
+    "https://github.com/BaryonOS/Autoference/pull/247",
+    "docs/development/security-privacy-handover.md",
+    "native/core/tests/security_privacy_boundary.rs"
+  ]
+}

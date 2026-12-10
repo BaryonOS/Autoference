@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-10",
+  "task": "L01.2",
+  "source_commit": "f56bb2e961c2c7c16d2e8b86324c08d2b1f90c4f",
+  "status": "in_progress",
+  "summary": "From the stated main baseline, add a bounded app-owned SQLite slot and join it to Essential's existing local_knowledge_summary command. A native development launch can publish the closed fixture pair, and every lookup revalidates it under independently supplied policy. Local Linux locked workspace, isolated adapter, and Python checks passed. The existing actual WebView smoke now covers publication, restart, expiry and unchanged incumbents; hosted execution is pending. No production trust, execution, transmission, task or score acceptance.",
+  "evidence": [
+    "native/storage/src/collective_cache.rs",
+    "essential/src-tauri/src/offline_collective.rs",
+    "tools/essential_startup_probe.py",
+    "docs/development/track-l-fixture-client-handover.md",
+    "https://github.com/BaryonOS/Autoference/pull/239"
+  ]
+}

@@ -93,18 +93,46 @@ pub fn lookup_cached_fixture(
     let (recommendation, bundle) = files.ok_or(FixtureCacheMiss::Unavailable)?;
     let (recommendation, bundle) =
         read_fixture_pair(recommendation, bundle).map_err(FixtureCacheMiss::LocalInput)?;
-    let advice = verify_fixture_wire(
-        &recommendation,
-        &bundle,
+    FixtureCacheScope {
+        allowed_manifest,
         independently_pinned_spki,
         local_request,
         trusted_local_now,
-    )
-    .map_err(FixtureCacheMiss::Refused)?;
-    if advice.manifest != allowed_manifest {
-        return Err(FixtureCacheMiss::ManifestChanged);
     }
-    Ok(CachedFixtureAdvice(advice))
+    .verify(&recommendation, &bundle)
+}
+
+/// Independent native policy for a closed fixture cache lookup or publication.
+pub struct FixtureCacheScope<'a> {
+    pub allowed_manifest: &'a str,
+    pub independently_pinned_spki: &'a str,
+    pub local_request: &'a [f64; 6],
+    pub trusted_local_now: Option<u64>,
+}
+
+/// Byte limits in recommendation, bundle order.
+pub const MAX_FIXTURE_PAIR_BYTES: (usize, usize) = (RECOMMENDATION_BYTES, WIRE_BYTES);
+
+impl FixtureCacheScope<'_> {
+    /// Verify a bounded pair loaded from caller-owned storage.
+    pub fn verify(
+        &self,
+        recommendation: &[u8],
+        bundle: &[u8],
+    ) -> Result<CachedFixtureAdvice, FixtureCacheMiss> {
+        let advice = verify_fixture_wire(
+            recommendation,
+            bundle,
+            self.independently_pinned_spki,
+            self.local_request,
+            self.trusted_local_now,
+        )
+        .map_err(FixtureCacheMiss::Refused)?;
+        if advice.manifest != self.allowed_manifest {
+            return Err(FixtureCacheMiss::ManifestChanged);
+        }
+        Ok(CachedFixtureAdvice(advice))
+    }
 }
 
 #[cfg(test)]

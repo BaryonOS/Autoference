@@ -171,12 +171,18 @@ struct WireEvent {
     error: Option<serde::de::IgnoredAny>,
 }
 
+// Defaults apply only to omitted fields. A reported null must still fail
+// the same integer check as any other malformed cache counter.
+fn reported_u32<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<Option<u32>, D::Error> {
+    u32::deserialize(deserializer).map(Some)
+}
+
 #[derive(Deserialize)]
 struct WireTimings {
     prompt_n: u32,
     predicted_n: u32,
-    #[serde(default)]
-    cache_n: u32,
+    #[serde(default, deserialize_with = "reported_u32")]
+    cache_n: Option<u32>,
     #[serde(default)]
     draft_n: u32,
     #[serde(default)]
@@ -215,6 +221,7 @@ pub struct CompletionStream {
     response_bytes: usize,
     events: usize,
     streamed_tokens: u32,
+    reported_cache_count: Option<u32>,
 }
 
 impl CompletionStream {
@@ -229,6 +236,7 @@ impl CompletionStream {
             response_bytes: 0,
             events: 0,
             streamed_tokens: 0,
+            reported_cache_count: None,
         }
     }
 
@@ -360,9 +368,10 @@ impl CompletionStream {
         // Match the existing cold, non-speculative v6 accounting: do not
         // double-count the final object's summary text or token list.
         let Object(timings) = wire.timings.ok_or(StreamError::UnexpectedTerminal)?;
+        let cached_tokens = timings.cache_n.unwrap_or(0);
         if wire.truncated != Some(false)
             || timings.prompt_n != self.expected_prompt
-            || timings.cache_n != 0
+            || cached_tokens != 0
             || timings.predicted_n != self.expected_output
             || self.streamed_tokens != self.expected_output
             || timings.draft_n != 0
@@ -379,9 +388,10 @@ impl CompletionStream {
         {
             return Err(StreamError::InvalidTiming);
         }
+        self.reported_cache_count = timings.cache_n;
         self.phase = Phase::Final(CompletionAccounting {
             prompt_tokens: timings.prompt_n,
-            cached_tokens: timings.cache_n,
+            cached_tokens,
             generated_tokens: timings.predicted_n,
             native_prompt_ms: timings.prompt_ms,
             native_generation_ms: timings.predicted_ms,
@@ -394,6 +404,15 @@ impl CompletionStream {
     /// deadline, duplicate terminal data and premature EOF fail closed.
     pub fn finish(&mut self, cancel: &AtomicBool) -> Result<CompletionAccounting, StreamError> {
         self.finish_at(Instant::now(), cancel)
+    }
+
+    /// The actual wire counter is available only after successful end-of-body.
+    pub(crate) fn observed_cached_tokens(&self) -> Option<u32> {
+        if matches!(self.phase, Phase::Closed) {
+            self.reported_cache_count
+        } else {
+            None
+        }
     }
 
     fn finish_at(&mut self, now: Instant, cancel: &AtomicBool) -> Result<CompletionAccounting, StreamError> {
@@ -503,13 +522,28 @@ mod tests {
             }
             assert!(matches!(&events[2], StreamEvent::FinalObserved));
             assert!(matches!(&events[3], StreamEvent::EndMarker));
+            assert_eq!(stream.observed_cached_tokens(), None);
             let accounting = stream.finish_at(start, &cancel).unwrap();
+            assert_eq!(stream.observed_cached_tokens(), Some(0));
             assert_eq!(accounting.prompt_tokens, 3);
             assert_eq!(accounting.cached_tokens, 0);
             assert_eq!(accounting.generated_tokens, 2);
             assert_eq!(accounting.native_prompt_ms, 1.5);
             assert_eq!(stream.finish_at(start, &cancel), Err(StreamError::Closed));
         }
+    }
+
+    #[test]
+    fn omitted_cache_counter_retains_legacy_accounting_without_observation() {
+        let start = Instant::now();
+        let cancel = AtomicBool::new(false);
+        let chunk = event(r#"{"stop":false,"tokens":[7]}"#);
+        let final_event = final_event(1).replace(r#""cache_n":0,"#, "");
+        let body = format!("{chunk}{final_event}");
+        let mut stream = decoder(1, start);
+        pump(&mut stream, body.as_bytes(), 7, start, &cancel).unwrap();
+        assert_eq!(stream.finish_at(start, &cancel).unwrap().cached_tokens, 0);
+        assert_eq!(stream.observed_cached_tokens(), None);
     }
 
     #[test]
@@ -561,6 +595,7 @@ mod tests {
             valid.replace("\"prompt_n\":3", "\"prompt_n\":4"),
             valid.replace("\"predicted_n\":1", "\"predicted_n\":2"),
             valid.replace("\"cache_n\":0", "\"cache_n\":1"),
+            valid.replace("\"cache_n\":0", "\"cache_n\":0,\"cache_n\":0"),
             valid.replace("\"cache_n\":0", "\"cache_n\":0,\"draft_n\":1"),
             valid.replace("\"truncated\":false", "\"truncated\":true"),
             valid.replace("\"prompt_ms\":1.5", "\"prompt_ms\":0"),

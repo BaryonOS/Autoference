@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-10",
+  "task": "O03.1",
+  "source_commit": "69943769a96d5373567fafbab113f39fc1bfae38",
+  "status": "in_progress",
+  "summary": "Native v6 cold measurement uses the cache counter observed in the completed SSE response. Explicit zero passes and omission fails the existing counts contract. Malformed and nonzero cold values are refused. General R03.1 accounting retains its legacy default. The red reproducer exited 101; targeted native, locked workspace, Python fallback and progress checks passed (exit 0). Guarded runtime and physical acceptance remain separate.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/69943769a96d5373567fafbab113f39fc1bfae38/native/core/src/inference_measurement.rs",
+    "https://github.com/BaryonOS/Autoference/blob/69943769a96d5373567fafbab113f39fc1bfae38/native/core/src/runtime/stream.rs",
+    "docs/development/track-o-o03.1-handover.md"
+  ]
+}

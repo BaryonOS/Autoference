@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-10",
+  "task": "O03.1",
+  "source_commit": "d69d025b33ede9c5b6a7bad086c91fc0a9ced85c",
+  "status": "in_progress",
+  "summary": "PR #276 protected-merged after all exact-head and merge-group jobs passed. The protected native matrix verified explicit cold cache zero acceptance, omitted counter refusal, malformed and nonzero counter refusal, and legacy decoder accounting on Linux, macOS and Windows. The source matches fetched main. Guarded R03.2 transport and physical or qualification evidence remain separate.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/276",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48555843915",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48557625455",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48557625417",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48557625391",
+    "https://github.com/BaryonOS/Autoference/blob/d69d025b33ede9c5b6a7bad086c91fc0a9ced85c/native/core/src/inference_measurement.rs"
+  ]
+}
