@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-10",
+  "task": "O04.2",
+  "source_commit": "90e5589988e141bea783ea3c8c92d1fe7cb1be83",
+  "status": "in_progress",
+  "summary": "The protected wall-time correction merged through #234. All required exact-head jobs, development package jobs and nine protected group jobs passed. The focused regression ran on all three native CI platforms in the protected group; the planner blob matches current main. The Debian development package rebuild reported different bytes. This is prospective software-planning evidence; independent deadline enforcement, physical validation and task acceptance remain open.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/234",
+    "https://github.com/BaryonOS/Autoference/blob/90e5589988e141bea783ea3c8c92d1fe7cb1be83/native/core/src/research_selection/fidelity.rs",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48534622063",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48534621972",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48534622648",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48534621891",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48537717658",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48537717851",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48537717873"
+  ]
+}
