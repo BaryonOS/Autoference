@@ -102,6 +102,7 @@ fn open_directory(path:&Path,additional_access:u32)->Result<File,ProbeError> {
 pub struct WindowsQuarantineProbe {
     path:PathBuf,
     ancestors:Vec<File>,
+    provisioned: bool,
 }
 
 impl WindowsQuarantineProbe {
@@ -111,7 +112,7 @@ impl WindowsQuarantineProbe {
         // Hold each opened ancestor before opening its next literal child.
         for component in &chain {ancestors.push(open_directory(component,0)?);}
         let path=chain.last().ok_or(ProbeError::UnsupportedPath)?.clone();
-        let probe=Self{path,ancestors};
+        let probe=Self{path,ancestors,provisioned:false};
         probe.check_directories()?;
         Ok(probe)
     }
@@ -137,6 +138,7 @@ impl WindowsQuarantineProbe {
         probe.path = child_path;
         probe.ancestors.push(child);
         probe.private_chain(probe.ancestors.last().ok_or(ProbeError::UnsafeDirectory)?)?;
+        probe.provisioned = true;
         Ok(probe)
     }
     fn check_directories(&self)->Result<(),ProbeError> {
@@ -254,6 +256,9 @@ impl<'a> WindowsLockedStage<'a> {
     /// This acquires filesystem identity evidence without opening SQLite
     /// or treating the supplied checkpoint as an authenticated journal row.
     pub fn bind_existing_journal(self) -> Result<WindowsJournalBoundStage<'a>, ProbeError> {
+        if !self.owner.provisioned {
+            return Err(ProbeError::UnsafeDirectory);
+        }
         self.revalidate()?;
         let chain = self.owner.private_chain(&self.root)?;
         let journal = autoference_windows_fs::PrivateJournalFiles::capture(&chain, &self.root)
@@ -711,23 +716,26 @@ mod tests {
     }
 
     #[test]
-    fn journal_binding_refuses_an_ordinary_directory_outside_the_fixed_leaf() {
+    fn journal_binding_requires_provenance_from_the_provisioning_path() {
         let parent = Fixture::new();
-        let root = journal_stage_fixture(&parent);
-        // Select the protected parent directly and install otherwise valid
-        // disposable fixtures there. It is not the fixed quarantine child.
-        let other = WindowsQuarantineProbe::from_trusted_directory(&parent.0).unwrap();
-        let stage = other.path.join(stage_leaf(&ticket()));
-        fs::copy(root.path.join(stage_leaf(&ticket())), &stage).unwrap();
-        private_fixture_acl(&stage);
-        let database = other.path.join("model-stage.sqlite3");
-        private_fixture_file(&database, b"foreign fixture");
-        let stage = other.lock_existing_stage(ticket()).unwrap();
+        let provisioned = journal_stage_fixture(&parent);
+        let database = provisioned.path.join("model-stage.sqlite3");
+        private_fixture_file(&database, b"database fixture");
+
+        // A literal read probe can acquire the same local NTFS directory and
+        // stage. Only the provisioning path can supply quarantine provenance.
+        let literal = WindowsQuarantineProbe::from_trusted_directory(&provisioned.path).unwrap();
+        let stage = literal.lock_existing_stage(ticket()).unwrap();
         assert!(matches!(
             stage.bind_existing_journal(),
-            Err(ProbeError::UnsafeJournal)
+            Err(ProbeError::UnsafeDirectory)
         ));
-        assert_eq!(fs::read(&database).unwrap(), b"foreign fixture");
+        assert_eq!(fs::read(&database).unwrap(), b"database fixture");
+        assert!(provisioned
+            .lock_existing_stage(ticket())
+            .unwrap()
+            .bind_existing_journal()
+            .is_ok());
     }
 
     #[test]
