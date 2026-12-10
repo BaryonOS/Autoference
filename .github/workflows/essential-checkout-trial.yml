@@ -1,0 +1,54 @@
+name: Essential Debian checkout crossover
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  crossover:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      RUSTUP_TOOLCHAIN: '1.100.1'
+      TZ: UTC
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22.23.5'
+          check-latest: false
+          package-manager-cache: false
+      - name: Pin and check release build toolchains
+        shell: bash
+        run: |
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
+          test "$(rustc -vV | sed -n 's/^release: //p')" = "$RUSTUP_TOOLCHAIN"
+          test "$(node --version)" = v22.23.5
+          test "$(npm --version)" = 10.9.9
+      - name: Linux WebView build dependencies
+        run: |
+          sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 update
+          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev
+      - name: Build crossed Debian pairs and compare ELF section hashes
+        shell: bash
+        run: |
+          evidence="$RUNNER_TEMP/essential-checkout-evidence"
+          mkdir "$evidence"
+          python3 -m tools.essential_rebuild_checkout_trial --runner-temp "$RUNNER_TEMP" > "$evidence/checkout-trial.json"
+          dpkg-query -W -f='${binary:Package}=${Version}\n' | LC_ALL=C sort > "$evidence/runner-packages.txt"
+          {
+            printf 'runner_image=%s\nrunner_image_version=%s\n' "${ImageOS:-unknown}" "${ImageVersion:-unknown}"
+            rustc -vV
+            cargo --version
+            node --version
+            npm --version
+          } > "$evidence/build-environment.txt"
+          (cd "$evidence" && sha256sum checkout-trial.json runner-packages.txt build-environment.txt > evidence-inputs.sha256 && sha256sum --check evidence-inputs.sha256)
+      - name: Upload crossover metadata only
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: essential-checkout-evidence-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/essential-checkout-evidence
+          if-no-files-found: error
+          retention-days: 7
