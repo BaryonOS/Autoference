@@ -63,6 +63,15 @@ class MonitorTests(unittest.TestCase):
                     monitor.snapshot(fixture)
                 self.assertEqual(fixture.requests, 1)
 
+    def test_any_retry_after_header_stops_even_with_positive_rest_budget(self):
+        for retry in ("0", "120", "Wed, 21 Oct 2026 07:28:00 GMT"):
+            with self.subTest(retry=retry):
+                fixture = Fixture()
+                fixture.budget.update(monitor.budget({"retry-after": retry}))
+                with self.assertRaisesRegex(monitor.ApiError, "REST budget unavailable"):
+                    monitor.snapshot(fixture)
+                self.assertEqual(fixture.requests, 1)
+
     def test_snapshot_batches_reads_and_exposes_only_fixed_fields(self):
         fixture = Fixture()
         result = monitor.snapshot(fixture)

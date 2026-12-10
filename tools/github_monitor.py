@@ -92,6 +92,8 @@ def budget(headers):
     retry = headers.get("retry-after", "")
     if re.fullmatch(r"[0-9]{1,10}", retry):
         result["retry_after_seconds"] = int(retry)
+    elif retry:
+        result["retry_after_present"] = True
     return result
 
 
@@ -136,13 +138,13 @@ def snapshot(api):
     if scope["total_count"] != 1 or [x["full_name"] for x in scope["repositories"]] != [REPO]:
         raise ApiError("unexpected installation token repository scope")
     rest_scope = api.budget
-    if rest_scope.get("remaining", 0) <= 1 or rest_scope.get("retry_after_seconds", 0):
+    if rest_scope.get("remaining", 0) <= 1 or ("retry_after_seconds" in rest_scope or rest_scope.get("retry_after_present")):
         raise ApiError("REST budget unavailable; stop this run")
     runs = api.request("/repos/BaryonOS/Autoference/actions/runs?per_page=1")
     if not isinstance(runs["workflow_runs"], list):
         raise ApiError("Actions read verification failed")
     rest = api.budget
-    if rest.get("remaining", 0) < 1 or rest.get("retry_after_seconds", 0):
+    if rest.get("remaining", 0) < 1 or ("retry_after_seconds" in rest or rest.get("retry_after_present")):
         raise ApiError("REST budget unavailable; stop this run")
     data = api.graphql(QUERY, {"limit": LIMIT})
     graph = data["rateLimit"]
