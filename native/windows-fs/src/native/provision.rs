@@ -1,4 +1,4 @@
-use super::{check_private, observe_object, private_descriptor_control, user_sid};
+use super::{observe_object, private_descriptor_control, user_sid};
 use super::{DirectoryChainEvidence, InspectError, LocalAllocation, ObjectKind};
 use std::ffi::c_void;
 use std::fs::File;
@@ -8,7 +8,9 @@ use std::ptr::{null, null_mut};
 use windows_sys::Win32::{
     Foundation::{
         HANDLE, INVALID_HANDLE_VALUE, NTSTATUS, OBJ_CASE_INSENSITIVE, OBJ_DONT_REPARSE,
-        STATUS_SUCCESS, UNICODE_STRING,
+        STATUS_ACCESS_DENIED, STATUS_IO_REPARSE_TAG_NOT_HANDLED, STATUS_NOT_A_DIRECTORY,
+        STATUS_REPARSE_POINT_ENCOUNTERED, STATUS_REPARSE_POINT_NOT_RESOLVED,
+        STATUS_STOPPED_ON_SYMLINK, STATUS_SUCCESS, UNICODE_STRING,
     },
     Security::{
         Authorization::{ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1},
@@ -107,9 +109,16 @@ fn private_creation_descriptor(user: &[u8]) -> Result<LocalAllocation, InspectEr
     Ok(LocalAllocation(descriptor))
 }
 
+fn check_protected_directory(file: &File, user: &[u8]) -> Result<(), InspectError> {
+    if private_descriptor_control(file.as_raw_handle(), user)? & SE_DACL_PROTECTED == 0 {
+        return Err(InspectError::NonPrivate);
+    }
+    Ok(())
+}
+
 /// Open or create exactly one private quarantine child relative to the verified
 /// parent handle. The caller retains the no-delete-sharing directory chain and
-/// supplies a trusted, already private native app-data parent.
+/// supplies a trusted native app-data parent with a protected private DACL.
 pub fn provision_private_quarantine(
     chain: &DirectoryChainEvidence,
     parent: &File,
@@ -119,7 +128,7 @@ pub fn provision_private_quarantine(
         return Err(InspectError::UnsafeObject);
     }
     let user = user_sid()?;
-    check_private(parent.as_raw_handle(), &user)?;
+    check_protected_directory(parent, &user)?;
     let descriptor = private_creation_descriptor(&user)?;
 
     let mut leaf: Vec<u16> = QUARANTINE_DIRECTORY.encode_utf16().collect();
@@ -161,6 +170,17 @@ pub fn provision_private_quarantine(
             0,
         )
     };
+    if matches!(
+        status,
+        STATUS_ACCESS_DENIED
+            | STATUS_NOT_A_DIRECTORY
+            | STATUS_IO_REPARSE_TAG_NOT_HANDLED
+            | STATUS_REPARSE_POINT_ENCOUNTERED
+            | STATUS_REPARSE_POINT_NOT_RESOLVED
+            | STATUS_STOPPED_ON_SYMLINK
+    ) {
+        return Err(InspectError::UnsafeObject);
+    }
     if status != STATUS_SUCCESS || handle.is_null() || handle == INVALID_HANDLE_VALUE {
         return Err(InspectError::Unavailable);
     }
@@ -180,9 +200,7 @@ pub fn provision_private_quarantine(
     {
         return Err(InspectError::UnsafeObject);
     }
-    check_private(parent.as_raw_handle(), &user)?;
-    if private_descriptor_control(child.as_raw_handle(), &user)? & SE_DACL_PROTECTED == 0 {
-        return Err(InspectError::NonPrivate);
-    }
+    check_protected_directory(parent, &user)?;
+    check_protected_directory(&child, &user)?;
     Ok(child)
 }

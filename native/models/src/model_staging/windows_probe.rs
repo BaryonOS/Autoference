@@ -112,15 +112,18 @@ impl WindowsQuarantineProbe {
     /// Provision the fixed quarantine child of a trusted private app-data
     /// directory and retain the exact child handle selected by the native call.
     pub fn provision(parent: &Path) -> Result<Self, ProbeError> {
-        use autoference_windows_fs::{provision_private_quarantine, QUARANTINE_DIRECTORY};
+        use autoference_windows_fs::{provision_private_quarantine, InspectError, QUARANTINE_DIRECTORY};
 
         let mut probe = Self::from_trusted_directory(parent)?;
         let child_path = probe.path.join(QUARANTINE_DIRECTORY);
         path_chain(&child_path)?;
         let parent = open_directory(&probe.path, READ_CONTROL | FILE_ADD_SUBDIRECTORY)?;
         let chain = probe.private_chain(&parent)?;
-        let child = provision_private_quarantine(&chain, &parent)
-            .map_err(|_| ProbeError::UnsafeDirectory)?;
+        let child = provision_private_quarantine(&chain, &parent).map_err(|error| match error {
+            InspectError::Unavailable => ProbeError::Unavailable,
+            InspectError::UnsupportedVolume => ProbeError::UnsupportedPath,
+            _ => ProbeError::UnsafeDirectory,
+        })?;
         probe.path = child_path;
         probe.ancestors.push(child);
         probe.private_chain(probe.ancestors.last().ok_or(ProbeError::UnsafeDirectory)?)?;
@@ -431,14 +434,42 @@ mod tests {
         let absent_target = outside.0.join("absent");
         private_fixture_acl(&f.0);
         fs::write(&path, b"preserve").unwrap();
-        assert!(WindowsQuarantineProbe::provision(&f.0).is_err());
+        assert!(matches!(
+            WindowsQuarantineProbe::provision(&f.0),
+            Err(ProbeError::UnsafeDirectory)
+        ));
         assert_eq!(fs::read(&path).unwrap(), b"preserve");
         fs::remove_file(&path).unwrap();
         symlink_dir(&absent_target, &path).unwrap();
         let link_target = fs::read_link(&path).unwrap();
-        assert!(WindowsQuarantineProbe::provision(&f.0).is_err());
+        assert!(matches!(
+            WindowsQuarantineProbe::provision(&f.0),
+            Err(ProbeError::UnsafeDirectory)
+        ));
         assert_eq!(fs::read_link(&path).unwrap(), link_target);
         assert!(!absent_target.exists());
+    }
+
+    #[test]
+    fn provision_reports_transient_sharing_refusal_as_unavailable() {
+        use autoference_windows_fs::QUARANTINE_DIRECTORY;
+
+        let f = Fixture::new();
+        private_fixture_acl(&f.0);
+        drop(WindowsQuarantineProbe::provision(&f.0).unwrap());
+        let path = f.0.join(QUARANTINE_DIRECTORY);
+        let lock = OpenOptions::new()
+            .access_mode(FILE_LIST_DIRECTORY)
+            .share_mode(0)
+            .custom_flags(FILE_FLAG_OPEN_REPARSE_POINT | FILE_FLAG_BACKUP_SEMANTICS)
+            .open(&path)
+            .unwrap();
+        assert!(matches!(
+            WindowsQuarantineProbe::provision(&f.0),
+            Err(ProbeError::Unavailable)
+        ));
+        drop(lock);
+        assert!(WindowsQuarantineProbe::provision(&f.0).is_ok());
     }
 
     #[test]

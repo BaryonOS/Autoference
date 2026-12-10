@@ -193,6 +193,8 @@ unsafe fn project_acl(base:*const c_void,len:usize,acl:*const ACL)->Result<Vec<u
 }
 
 fn check_private(handle:HANDLE,user:&[u8])->Result<(),InspectError> {
+    // Stage observation checks effective access. Provisioning additionally
+    // requires an inheritance-protected DACL on both directory handles.
     private_descriptor_control(handle, user).map(|_| ())
 }
 
@@ -425,7 +427,7 @@ mod tests {
     use std::{fs,io::Write,os::windows::fs::{OpenOptionsExt,symlink_file},path::{Path,PathBuf},
         time::{SystemTime,UNIX_EPOCH}};
     use windows_sys::Win32::Security::{GetSecurityDescriptorDacl,GetSecurityDescriptorOwner,
-        PROTECTED_DACL_SECURITY_INFORMATION};
+        PROTECTED_DACL_SECURITY_INFORMATION,SE_DACL_PROTECTED,UNPROTECTED_DACL_SECURITY_INFORMATION};
     use windows_sys::Win32::Security::Authorization::{ConvertStringSecurityDescriptorToSecurityDescriptorW,SetSecurityInfo};
     struct Fixture(PathBuf);
     impl Fixture {
@@ -439,6 +441,9 @@ mod tests {
     // Test only: apply a private or intentionally broad ACL solely to the
     // already-opened disposable fixture. Never use this in production.
     fn fixture_acl(file:&File,broad:bool) {
+        set_fixture_acl(file, broad, true);
+    }
+    fn set_fixture_acl(file: &File, broad: bool, protected: bool) {
         let sid=provision::sid_text(&user_sid().unwrap()).unwrap();
         let extra=if broad {"(A;;FA;;;WD)"} else {""};
         let text=format!("O:{sid}D:P(A;;FA;;;{sid})(A;;FA;;;SY)(A;;FA;;;BA){extra}");
@@ -459,8 +464,13 @@ mod tests {
         assert!(!owner.is_null()&&!acl.is_null());
         // SAFETY: both pointers are inside the live descriptor; handle is
         // the fixture with WRITE_DAC/WRITE_OWNER. No external path involved.
+        let inheritance = if protected {
+            PROTECTED_DACL_SECURITY_INFORMATION
+        } else {
+            UNPROTECTED_DACL_SECURITY_INFORMATION
+        };
         assert_eq!(unsafe {SetSecurityInfo(file.as_raw_handle(),SE_FILE_OBJECT,
-            OWNER_SECURITY_INFORMATION|DACL_SECURITY_INFORMATION|PROTECTED_DACL_SECURITY_INFORMATION,
+            OWNER_SECURITY_INFORMATION|DACL_SECURITY_INFORMATION|inheritance,
             owner,null_mut(),acl,null_mut())},0);
     }
     fn fixture_file(path:&Path)->File {
@@ -531,6 +541,28 @@ mod tests {
         ));
         assert!(!outside_child.exists());
         fixture_acl(&private, false);
+
+        let unprotected_path = canonical.join("unprotected-parent");
+        fs::create_dir(&unprotected_path).unwrap();
+        let unprotected = fs::OpenOptions::new().access_mode(0x000e0085).share_mode(3)
+            .custom_flags(0x00200000 | 0x02000000).open(&unprotected_path).unwrap();
+        set_fixture_acl(&unprotected, false, false);
+        assert_eq!(
+            private_descriptor_control(unprotected.as_raw_handle(), &user_sid().unwrap()).unwrap()
+                & SE_DACL_PROTECTED,
+            0
+        );
+        let mut nested_names = names.clone();
+        nested_names.push("unprotected-parent");
+        handles.push(unprotected.try_clone().unwrap());
+        let nested = inspect_directory_chain(&handles, &nested_names).unwrap();
+        drop(handles.pop());
+        assert!(matches!(
+            provision_private_quarantine(&nested, &unprotected),
+            Err(InspectError::NonPrivate)
+        ));
+        assert!(!unprotected_path.join(QUARANTINE_DIRECTORY).exists());
+
         fs::create_dir(&outside_child).unwrap();
         let existing = fs::OpenOptions::new().access_mode(0x000e0081).share_mode(3)
             .custom_flags(0x00200000 | 0x02000000).open(&outside_child).unwrap();
