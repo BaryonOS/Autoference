@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-10",
+  "task": "S01.2",
+  "source_commit": "683338faced73465f46db6ddf4a9e17c05fe3f89",
+  "status": "in_progress",
+  "summary": "Reviewed the merged scalar ingress and native outbox and added a cross-boundary regression. The approved offline definition remains disabled at the deployment Worker and cannot produce a receipt or queue event through the closed service, even with a current closed claim. The generated positive control uses the same claim. Release still requires verified target projection, withdrawal across restore, server lifecycle, operational trust and independent decisions.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/288",
+    "https://github.com/BaryonOS/Autoference/pull/292",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48586824194",
+    "collective/cloudflare/worker.test.mjs",
+    "docs/architecture/security-empirical-preview-policy.md"
+  ]
+}

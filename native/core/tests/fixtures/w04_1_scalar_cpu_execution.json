@@ -1,0 +1,27 @@
+{
+  "schema": "w-scalar-cpu-execution-conformance-v1",
+  "kind": "software-fixture",
+  "plan_sha256": "5dd022d1f89db40de8ee7e64e643f65dba67f783145f32f454f3e931110f38d0",
+  "protocol_sha256": "54cc9387e0c97278bef32cf9552a3424c2badc4ed888e16575bb105bfb837d78",
+  "member": {
+    "purpose": "exploration",
+    "ordinal": 0,
+    "scenario_sha256": "80e1c9f230decf88c7e436517079d1cfa202a3e17721bd50288aa718b19ae9f4"
+  },
+  "work": [
+    {"ordinal": 0, "operand": "5197578548964807871", "output": "3746585686858627171"},
+    {"ordinal": 1, "operand": "16899028431761561291", "output": "10681125515907561725"}
+  ],
+  "cases": [
+    {"name": "finish", "guard_ms": 100, "second_ms": 2, "stimulus": "valid", "outcome": "complete", "correct_units": 2},
+    {"name": "cancel-before-output", "guard_ms": 100, "second_ms": 2, "stimulus": "cancel", "outcome": "cancelled", "correct_units": 1},
+    {"name": "controller-disconnect", "guard_ms": 100, "second_ms": 2, "stimulus": "disconnect", "outcome": "controller-lost", "correct_units": 1},
+    {"name": "phase-cap-exclusive", "guard_ms": 100, "second_ms": 100, "stimulus": "valid", "outcome": "deadline", "correct_units": 1},
+    {"name": "earlier-supervisor-deadline", "guard_ms": 75, "second_ms": 75, "stimulus": "valid", "outcome": "deadline", "correct_units": 1},
+    {"name": "clock-regression", "guard_ms": 100, "second_ms": 0, "stimulus": "valid", "outcome": "clock-regression", "correct_units": 1},
+    {"name": "telemetry-unavailable", "guard_ms": 100, "second_ms": 2, "stimulus": "no-safety", "outcome": "missing-safety", "correct_units": 1},
+    {"name": "contaminated-output", "guard_ms": 100, "second_ms": 2, "stimulus": "contaminated", "outcome": "contaminated", "correct_units": 1},
+    {"name": "duplicate-ordinal", "guard_ms": 100, "second_ms": 2, "stimulus": "duplicate", "outcome": "unexpected-ordinal", "correct_units": 1},
+    {"name": "wrong-output", "guard_ms": 100, "second_ms": 2, "stimulus": "corrupt", "outcome": "incorrect-output", "correct_units": 1}
+  ]
+}

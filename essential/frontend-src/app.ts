@@ -139,6 +139,7 @@ const messages: Record<Language, Messages> = {
     services_intro: "Check the documented default loopback endpoints. Only metadata requests are sent; no models are started or loaded.",
     inspect_models: "Check local services",
     fixed_loopback_metadata: "Default loopback endpoints inspected",
+    local_service_no_metadata: "No local service returned usable model metadata. Check that your local service is running and accessible, then try again.",
     metadata_responded: "Metadata response received — service identity not independently verified",
     authentication_required: "Authentication required — not inspected",
     invalid_response: "Unrecognized metadata response",
@@ -314,6 +315,7 @@ const messages: Record<Language, Messages> = {
     services_intro: "Controleer de gedocumenteerde standaard-loopbackendpoints. Er worden alleen metadata opgevraagd; geen modellen gestart of geladen.",
     inspect_models: "Lokale diensten controleren",
     fixed_loopback_metadata: "Standaard-loopbackendpoints gecontroleerd",
+    local_service_no_metadata: "Geen lokale dienst heeft bruikbare modelmetadata teruggegeven. Controleer of je lokale dienst draait en bereikbaar is. Probeer het daarna opnieuw.",
     metadata_responded: "Metadata ontvangen — dienstidentiteit niet onafhankelijk geverifieerd",
     authentication_required: "Authenticatie vereist — niet geïnspecteerd",
     invalid_response: "Onbekende metadatarespons",
@@ -686,9 +688,11 @@ async function inspectModels(): Promise<void> {
     const response=await bridge.invoke<ServiceModels>("inspect_local_models");
     if (response.schema!=="essential-local-models-v1"||response.inference_enabled!==false||
         response.download_enabled!==false||!Array.isArray(response.services)) throw new Error("Unexpected model metadata");
+    modelServiceState = response.scope === "fixed_loopback_metadata" &&
+      !response.services.some(report => report.state === "metadata_responded")
+      ? "local_service_no_metadata" : response.scope;
     localModels=response;
     shortlistRevision=revision;
-    modelServiceState=response.scope;
   } catch {modelServiceState="unavailable";}
   finally {button.disabled=false;paint();}
 }

@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-10",
+  "task": "F04.3",
+  "source_commit": "683338faced73465f46db6ddf4a9e17c05fe3f89",
+  "status": "in_progress",
+  "summary": "Extend the existing Linux native job with the previously exercised native onboarding probe. It covers keyboard navigation, explicit save to a fresh local profile, normal close and preference and language persistence after restart. The earlier isolated run supplies the precedent; verify execution on the revised head and protected group. This probe does not exercise installation, model acquisition, inference or physical recovery.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/actions/runs/48182456847",
+    "tools/essential_native_onboarding_probe.py"
+  ]
+}
