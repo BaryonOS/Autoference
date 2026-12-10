@@ -228,3 +228,27 @@ fn interrupted_receipt_write_rolls_back_after_process_death() {
         Ok(ReceiptEffect::Recorded)
     );
 }
+
+#[test]
+#[cfg(unix)]
+fn resolves_app_directory_alias_but_refuses_a_database_symlink() {
+    use std::os::unix::fs::symlink;
+
+    let fixture = Fixture::new("alias");
+    let owned = fixture.directory.join("owned");
+    let alias = fixture.directory.join("alias");
+    std::fs::create_dir(&owned).unwrap();
+    symlink(&owned, &alias).unwrap();
+
+    let mut outbox = FixtureOutbox::new(alias.join("outbox.sqlite3"), fixture.disclosure);
+    outbox.acknowledge_fixture(1).unwrap();
+    assert_eq!(outbox.enqueue(1), Ok(OutboxState::Pending));
+    assert!(owned.join("outbox.sqlite3").is_file());
+
+    let unrelated = fixture.directory.join("unrelated");
+    std::fs::write(&unrelated, b"preserve").unwrap();
+    symlink(&unrelated, owned.join("another.sqlite3")).unwrap();
+    let mut alternate = FixtureOutbox::new(alias.join("another.sqlite3"), fixture.disclosure);
+    assert_eq!(alternate.withdraw(), Err(OutboxError::Unavailable));
+    assert_eq!(std::fs::read(unrelated).unwrap(), b"preserve");
+}

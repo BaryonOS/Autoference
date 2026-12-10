@@ -117,18 +117,22 @@ impl FixtureOutbox {
     }
 
     fn connect(&self, create: bool) -> Result<Option<Connection>, OutboxError> {
+        let parent = self.path.parent().ok_or(OutboxError::Unavailable)?;
+        let name = self.path.file_name().ok_or(OutboxError::Unavailable)?;
         let mut flags = OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_NOFOLLOW;
         match self.path.symlink_metadata() {
             Ok(meta) if meta.is_file() && meta.len() <= MAX_DB_BYTES => {}
             Err(error) if error.kind() == ErrorKind::NotFound && !create => return Ok(None),
             Err(error) if error.kind() == ErrorKind::NotFound => {
-                let parent = self.path.parent().ok_or(OutboxError::Unavailable)?;
                 std::fs::create_dir_all(parent).map_err(|_| OutboxError::Unavailable)?;
                 flags |= OpenFlags::SQLITE_OPEN_CREATE;
             }
             _ => return Err(OutboxError::Unavailable),
         }
-        let mut conn = Connection::open_with_flags(&self.path, flags)?;
+        // The OS-provided app directory may have an alias (for example
+        // macOS /var). Resolve its directory while keeping NOFOLLOW on the DB.
+        let directory = std::fs::canonicalize(parent).map_err(|_| OutboxError::Unavailable)?;
+        let mut conn = Connection::open_with_flags(directory.join(name), flags)?;
         conn.busy_timeout(Duration::from_millis(250))?;
         let deadline = Instant::now() + Duration::from_millis(350);
         conn.progress_handler(1000, Some(move || Instant::now() >= deadline))?;

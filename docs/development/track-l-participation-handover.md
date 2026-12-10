@@ -72,3 +72,11 @@ remains closed.
   evidence must exercise this path. Process interruption evidence does
   not establish power-loss durability, platform support, legal
   authorization, empirical eligibility or live reconciliation.
+
+The first macOS PR job exposed a path alias issue. SQLite's NOFOLLOW
+rejected the temporary app directory through its symlinked ancestor.
+The locked Linux regression reproduced the refusal against the initial
+adapter. The corrected outbox resolves the trusted app directory before
+opening the leaf with NOFOLLOW. Its new regression passes for an aliased
+directory and verifies that a symlink at the database leaf is refused
+without modifying its target. Fresh exact-head platform checks required.
