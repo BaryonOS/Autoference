@@ -134,6 +134,7 @@ pub struct FixtureContext {
     scenario_reference: String,
     domain: ParameterDomain,
     limits: ExperimentLimits,
+    workers: u16,
     repeats: RepeatPlan,
 }
 
@@ -147,7 +148,6 @@ impl FixtureContext {
             || s.phases.len() != 1 || phase.workload != Workload::IpcEcho
             || phase.arrival != Arrival::FixedWork || phase.max_units > MAX_UNITS
             || !repeats.valid() || limits.duration_ms != phase.duration_ms
-            || limits.available_workers > s.envelope.max_workers
             || limits.max_switches > MAX_REPEATS as u16
             || limits.max_transition_cost_ms > limits.duration_ms
         {
@@ -185,7 +185,7 @@ impl FixtureContext {
             }
         });
         Some(Self { reference: autoference_contracts::digest(&context)?, scenario_reference,
-            domain: batching_domain(phase.max_units)?, limits, repeats })
+            domain: batching_domain(phase.max_units)?, limits, workers: phase.workers, repeats })
     }
 
     pub fn reference(&self) -> &str { &self.reference }
@@ -194,7 +194,12 @@ impl FixtureContext {
     /// the context. A successful projection is not a permitted actuator.
     pub fn cell(&self, input: &Settings, policy: PolicyHypothesis) -> Option<FixtureCell> {
         let effective = projected_batching(&self.domain, input)?;
+        let reserve = match policy {
+            PolicyHypothesis::Static => self.limits.minimum_reserved_workers,
+            PolicyHypothesis::Threshold(d) | PolicyHypothesis::Predictive(d) => d.reserved_workers,
+        };
         let policy = policy_content(policy, self.limits)?;
+        if self.workers > self.limits.available_workers - reserve { return None; }
         let cell = json!({ "schema": CELL_SCHEMA, "context_sha256": &self.reference,
             "effective_parameters": effective, "policy": policy });
         Some(FixtureCell { reference: autoference_contracts::digest(&cell)?,
@@ -367,5 +372,28 @@ mod tests {
         let mut changed = s; changed.family = ScenarioFamily::Inference;
         changed.phases[0].workload = Workload::InferenceV6;
         assert!(FixtureContext::new(&changed.validate().unwrap(), Objective::RoundTripMin, repeats(), limits()).is_none());
+    }
+
+    #[test]
+    fn extra_capacity_is_allowed_but_the_reserved_workers_remain_unavailable() {
+        let s = scenario();
+        let plan = s.clone().validate().unwrap();
+        let roomier = ExperimentLimits { available_workers: 9, ..limits() };
+        let context = FixtureContext::new(&plan, Objective::RoundTripMin, repeats(), roomier).unwrap();
+        assert_ne!(context.reference(),
+            FixtureContext::new(&plan, Objective::RoundTripMin, repeats(), limits()).unwrap().reference());
+
+        let constrained = ExperimentLimits { available_workers: 3, ..limits() };
+        assert!(FixtureContext::new(&plan, Objective::RoundTripMin, repeats(), constrained).is_none());
+        let mut crowded = s;
+        crowded.phases[0].workers = 7;
+        assert!(FixtureContext::new(&crowded.validate().unwrap(), Objective::RoundTripMin,
+            repeats(), limits()).is_none());
+
+        let context = FixtureContext::new(&plan, Objective::RoundTripMin, repeats(), limits()).unwrap();
+        let restrictive = ControllerDimensions { reserved_workers: 7, max_worker_step: 1,
+            ..adaptive() };
+        assert!(PolicyHypothesis::Threshold(restrictive).validate(limits()).is_ok());
+        assert!(context.cell(&settings(false, None), PolicyHypothesis::Threshold(restrictive)).is_none());
     }
 }
