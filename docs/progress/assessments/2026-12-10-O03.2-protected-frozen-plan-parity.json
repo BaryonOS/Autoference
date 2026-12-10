@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-10",
+  "task": "O03.2",
+  "source_commit": "60bff1be1d5197fc1486469a88296254ca6f8af2",
+  "status": "in_progress",
+  "summary": "The shared synthetic frozen-plan vectors protected-merged through #266. Five exact-head workflows and the required protected workflows passed. The native regression ran in all three protected matrix jobs; the scoped files match main. Debian development package builds reported different rebuild bytes. This evidence establishes Python/Rust software fingerprint parity. Independent prospective registration, physical quality and task acceptance remain separate.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/266",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48552288021",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48552288076",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48552288137",
+    "docs/development/track-o-o03.2-handover.md"
+  ]
+}

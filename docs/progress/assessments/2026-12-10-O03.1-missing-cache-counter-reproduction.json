@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-10",
+  "task": "O03.1",
+  "source_commit": "09d8c6ad85f896ac76c1d05b63df11b5d7914308",
+  "status": "in_progress",
+  "summary": "A software SSE fixture with omitted cache_n reaches native cold measurement as a reported zero. The refusal regression failed on inspected main (Cargo exit 101). Malformed and nonzero cold inputs were refused on the initial base (exit 0). Coordinate the observed-counter interface with R. R03.2 guarded execution remains dependent on independent R02.3 admission. Fixture evidence only.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/09d8c6ad85f896ac76c1d05b63df11b5d7914308/native/core/src/inference_measurement.rs",
+    "https://github.com/BaryonOS/Autoference/pull/256",
+    "docs/development/track-o-o03.1-handover.md"
+  ]
+}
