@@ -34,14 +34,13 @@ class ReassemblyTests(unittest.TestCase):
         binary = tree / "usr/bin/autoference-essential"
         binary.parent.mkdir(parents=True)
         binary.write_bytes(content)
-        binary.chmod(0o755)
         checksum = hashlib.md5(content, usedforsecurity=False).hexdigest()
         (control.parent / "md5sums").write_text(f"{checksum}  usr/bin/autoference-essential\n", encoding="ascii")
+        hook = control.parent / "postinst"
         if script:
-            hook = control.parent / "postinst"
             hook.write_text("#!/bin/sh\nexit 0\n", encoding="ascii")
-            hook.chmod(0o755)
-        for path in [*tree.rglob("*"), tree]:
+        for path in [tree, *tree.rglob("*")]:
+            path.chmod(0o755 if path.is_dir() or path in (binary, hook) else 0o644)
             os.utime(path, (epoch, epoch))
         package = self.root / (label + ".deb")
         subprocess.run(["dpkg-deb", "--root-owner-group", "--build", str(tree), str(package)],
