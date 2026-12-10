@@ -6,7 +6,7 @@ import subprocess
 import unittest
 from unittest.mock import patch
 
-from tools.essential_startup_probe import probe
+from tools.essential_startup_probe import LOG_CHUNK_BYTES, probe
 
 
 @unittest.skipUnless(hasattr(os, "pread") and hasattr(os, "killpg"), "requires POSIX probe primitives")
@@ -18,10 +18,16 @@ class EssentialStartupProbeTests(unittest.TestCase):
             b"essential-hardware-ipc:desktop_native_partial\n"
             b"essential-offline-collective-ipc:fixture_match\n"
         )
+        process_log = b"." * (18 * LOG_CHUNK_BYTES - 7) + markers
+
+        def start_process(*args, stdout, **kwargs):
+            stdout.write(process_log)
+            stdout.flush()
+            return process
+
         stderr = io.StringIO()
         with (
-            patch("tools.essential_startup_probe.subprocess.Popen") as popen,
-            patch("tools.essential_startup_probe.os.pread", side_effect=[b"", markers, markers]),
+            patch("tools.essential_startup_probe.subprocess.Popen", side_effect=start_process) as popen,
             patch("tools.essential_startup_probe.os.killpg", side_effect=[None, ProcessLookupError()]),
             redirect_stderr(stderr),
         ):

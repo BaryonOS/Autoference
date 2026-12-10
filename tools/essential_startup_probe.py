@@ -10,6 +10,9 @@ import tempfile
 import time
 
 
+LOG_CHUNK_BYTES = 64 * 1024
+
+
 def cpu_seconds(pid):
     fields = pathlib.Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()
     return (int(fields[11]) + int(fields[12])) / os.sysconf("SC_CLK_TCK")
@@ -27,18 +30,36 @@ def probe(binary, env, fixture_state, *, sample=False):
         b"essential-hardware-ipc:desktop_native_partial",
         f"essential-offline-collective-ipc:{fixture_state}".encode(),
     )
+    remaining = set(markers)
+    overlap = max(map(len, markers)) - 1
+    offset = 0
+    tail = b""
     with tempfile.TemporaryFile() as log:
+        fd = log.fileno()
+
+        def scan_log():
+            nonlocal offset, tail, remaining
+            end = os.fstat(fd).st_size
+            while remaining and offset < end:
+                chunk = os.pread(fd, min(LOG_CHUNK_BYTES, end - offset), offset)
+                if not chunk:
+                    break
+                offset += len(chunk)
+                data = tail + chunk
+                remaining = {marker for marker in remaining if marker not in data}
+                tail = data[-overlap:]
+
         started = time.monotonic()
         process = subprocess.Popen([str(binary)], env=env, stdout=log,
                                    stderr=subprocess.STDOUT, start_new_session=True)
         try:
             while time.monotonic() - started < 45:
-                data = os.pread(log.fileno(), 1024 * 1024, 0)
+                scan_log()
                 if (exit_code := process.poll()) is not None:
-                    data = os.pread(log.fileno(), 1024 * 1024, 0)
-                    stage = "after" if all(marker in data for marker in markers) else "before"
+                    scan_log()
+                    stage = "before" if remaining else "after"
                     raise RuntimeError(f"Essential exited {stage} native IPC (exit {exit_code})")
-                if all(marker in data for marker in markers):
+                if not remaining:
                     break
                 time.sleep(.1)
             else:
@@ -55,7 +76,11 @@ def probe(binary, env, fixture_state, *, sample=False):
                 print(f"Debug executable size: {binary.stat().st_size} bytes")
                 print("WebView child processes and installer size are not measured.")
         except BaseException:
-            print(os.pread(log.fileno(), 1024 * 1024, 0).decode(errors="replace"), file=sys.stderr)
+            end = os.fstat(fd).st_size
+            offset = max(0, end - LOG_CHUNK_BYTES)
+            if offset:
+                print(f"Essential log tail (starting at byte {offset}):", file=sys.stderr)
+            print(os.pread(fd, LOG_CHUNK_BYTES, offset).decode(errors="replace"), file=sys.stderr)
             raise
         finally:
             # The process group was created by this fixture-only probe.
