@@ -1,6 +1,8 @@
-//! The only production unsafe code in this crate is the OS observation
-//! boundary. Every pointer is obtained from a documented Win32 output;
-//! no raw pointers, SIDs, paths or mutation authority are exposed.
+//! Native Windows handle observation and fixed-child provisioning.
+//! Raw pointers and account identities stay within this boundary.
+mod provision;
+pub use provision::{provision_private_quarantine, QUARANTINE_DIRECTORY};
+
 use crate::policy::{private_acl,sid_at};
 use std::{ffi::c_void,fs::File,mem::size_of,os::windows::io::{AsRawHandle,FromRawHandle,OwnedHandle},
     ptr::null_mut,slice};
@@ -191,6 +193,10 @@ unsafe fn project_acl(base:*const c_void,len:usize,acl:*const ACL)->Result<Vec<u
 }
 
 fn check_private(handle:HANDLE,user:&[u8])->Result<(),InspectError> {
+    private_descriptor_control(handle, user).map(|_| ())
+}
+
+fn private_descriptor_control(handle: HANDLE, user: &[u8]) -> Result<u16, InspectError> {
     let mut owner:*mut c_void=null_mut();
     let mut acl:*mut ACL=null_mut();
     let mut descriptor:*mut c_void=null_mut();
@@ -225,7 +231,7 @@ fn check_private(handle:HANDLE,user:&[u8])->Result<(),InspectError> {
     let owner=unsafe {project_sid(allocation.0,len,owner)}?;
     let acl=unsafe {project_acl(allocation.0,len,acl)}?;
     if !private_acl(&acl,&owner,user) {return Err(InspectError::NonPrivate);}
-    Ok(())
+    Ok(control)
 }
 
 struct VolumeObservation { guid:String, relative:String }
@@ -430,19 +436,10 @@ mod tests {
         }
     }
     impl Drop for Fixture {fn drop(&mut self){let _=fs::remove_dir_all(&self.0);}}
-    fn sid_text(bytes:&[u8])->String {
-        let mut authority=0u64;
-        for b in &bytes[2..8] {authority=(authority<<8)|u64::from(*b);}
-        let mut s=format!("S-1-{authority}");
-        for v in bytes[8..].chunks_exact(4) {
-            s.push_str(&format!("-{}",u32::from_le_bytes(v.try_into().unwrap())));
-        }
-        s
-    }
     // Test only: apply a private or intentionally broad ACL solely to the
     // already-opened disposable fixture. Never use this in production.
     fn fixture_acl(file:&File,broad:bool) {
-        let sid=sid_text(&user_sid().unwrap());
+        let sid=provision::sid_text(&user_sid().unwrap()).unwrap();
         let extra=if broad {"(A;;FA;;;WD)"} else {""};
         let text=format!("O:{sid}D:P(A;;FA;;;{sid})(A;;FA;;;SY)(A;;FA;;;BA){extra}");
         let wide:Vec<u16>=text.encode_utf16().chain([0]).collect();
@@ -519,13 +516,33 @@ mod tests {
         }
         let chain=inspect_directory_chain(&handles,&names).unwrap();
         // Test-only ACL on the same newly-created disposable directory.
-        let private=fs::OpenOptions::new().access_mode(0x000e0081).share_mode(3)
+        let private=fs::OpenOptions::new().access_mode(0x000e0085).share_mode(3)
             .custom_flags(0x00200000|0x02000000).open(&canonical).unwrap();
         fixture_acl(&private,false);
         assert!(chain.matches_private_root(&inspect_private(&private,ObjectKind::Directory).unwrap()));
         let capacity=private_volume_capacity(&chain,&private).unwrap();
         assert!(capacity.covers(0,0));
         assert!(!capacity.covers(u64::MAX,u64::MAX));
+        let outside_child = canonical.join(QUARANTINE_DIRECTORY);
+        fixture_acl(&private, true);
+        assert!(matches!(
+            provision_private_quarantine(&chain, &private),
+            Err(InspectError::NonPrivate)
+        ));
+        assert!(!outside_child.exists());
+        fixture_acl(&private, false);
+        fs::create_dir(&outside_child).unwrap();
+        let existing = fs::OpenOptions::new().access_mode(0x000e0081).share_mode(3)
+            .custom_flags(0x00200000 | 0x02000000).open(&outside_child).unwrap();
+        fixture_acl(&existing, true);
+        assert!(matches!(
+            provision_private_quarantine(&chain, &private),
+            Err(InspectError::NonPrivate)
+        ));
+        assert!(matches!(
+            inspect_private(&existing, ObjectKind::Directory),
+            Err(InspectError::NonPrivate)
+        ));
         assert!(inspect_directory_chain(&handles[1..],&names[1..]).is_err());
         let mut wrong=names.clone();*wrong.last_mut().unwrap()="not-the-opened-directory";
         assert!(inspect_directory_chain(&handles,&wrong).is_err());
@@ -535,6 +552,11 @@ mod tests {
         fixture_acl(&other,false);
         assert!(!chain.matches_private_root(&inspect_private(&other,ObjectKind::Directory).unwrap()));
         assert!(matches!(private_volume_capacity(&chain,&other),Err(InspectError::UnsafeObject)));
+        assert!(matches!(
+            provision_private_quarantine(&chain, &other),
+            Err(InspectError::UnsafeObject)
+        ));
+        assert!(!unrelated.0.join(QUARANTINE_DIRECTORY).exists());
         let mut stale_chain = chain;
         stale_chain.relative.push_str("-renamed");
         assert!(matches!(
