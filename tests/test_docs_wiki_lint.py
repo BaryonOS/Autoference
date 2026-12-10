@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+import runpy
 import shlex
 import shutil
 import subprocess
@@ -37,16 +38,25 @@ class WikiLintTests(unittest.TestCase):
             git('switch', 'verification')
             git('commit', '--allow-empty', '-m', 'Verify sources on the other branch')
             verified = git('rev-parse', '--short', 'HEAD')
+            verified_full = git('rev-parse', 'HEAD')
             git('switch', 'main')
             git('merge', '--no-ff', 'verification', '-m', 'Merge verification branch')
+            git('switch', 'verification')
+            git('commit', '--allow-empty', '-m', 'Verify off-branch source')
+            off_branch = git('rev-parse', '--short', 'HEAD')
+            git('switch', 'main')
 
             docs = root / 'docs/wiki'
             docs.mkdir(parents=True)
-            (docs / 'index.md').write_text('[[source]]\n[[unrelated]]\n', encoding='utf-8')
-            for page in ('source', 'unrelated'):
+            (docs / 'index.md').write_text('[[source]]\n[[unrelated]]\n[[off-branch]]\n', encoding='utf-8')
+            for page, title, source, stamp in (
+                ('source', 'Source --- capability', 'source.py', verified),
+                ('unrelated', 'Unrelated source', 'unrelated.py', verified_full),
+                ('off-branch', 'Off-branch stamp', 'source.py', off_branch),
+            ):
                 (docs / f'{page}.md').write_text(
-                    f'---\ntitle: {page}\ntype: reference\nverified_at: {verified}\n'
-                    f'sources:\n  - code: {page}.py\n---\n\n# {page}\n',
+                    f'---\ntitle: {title}\ntype: reference\nverified_at: {stamp}\n'
+                    f'sources:\n  - code: {source}\n---\n\n# {title}\n',
                     encoding='utf-8',
                 )
 
@@ -55,6 +65,7 @@ class WikiLintTests(unittest.TestCase):
                 text=True,
             ))
             self.assertEqual(report['stale_pages'], [{'page': 'source', 'commits': 1}])
+            self.assertEqual(report['unverified'], 1)
 
             status_command = next(
                 shlex.split(line)
@@ -69,3 +80,33 @@ class WikiLintTests(unittest.TestCase):
             )
             self.assertIn('1 stale', status)
             self.assertIn('source (1 commits)', status)
+            self.assertIn(f'off-branch -- verified_at {off_branch} is not an ancestor of HEAD', status)
+
+            page = docs / 'source.md'
+            git('add', str(page))
+            git('commit', '-m', 'Record wiki source')
+            page.write_text(page.read_text(encoding='utf-8') + '\n++ b/content\n', encoding='utf-8')
+            git('commit', '-am', 'Add a line resembling a diff header')
+            head = git('rev-parse', '--short', 'HEAD')
+            changes = runpy.run_path(str(LINTER))['hunks'](root, {head}, docs)
+            self.assertIn('+++ b/content', changes[(head, 'docs/wiki/source.md')])
+
+    def test_duplicate_page_names_are_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            docs = root / 'docs/wiki'
+            for category in ('reference', 'operations'):
+                parent = docs / category
+                parent.mkdir(parents=True)
+                (parent / 'setup.md').write_text(
+                    '---\ntitle: Setup\ntype: reference\nverified_at: unknown\n---\n', encoding='utf-8',
+                )
+            (docs / 'index.md').write_text('[[setup]]\n', encoding='utf-8')
+            result = subprocess.run(
+                [sys.executable, str(LINTER), '--root', directory, '--docs-dir', 'docs/wiki', '--json'],
+                capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(result.returncode, 1, result.stderr)
+            self.assertEqual(json.loads(result.stdout)['problem_list'], [
+                'duplicate page name: operations/setup.md and reference/setup.md',
+            ])

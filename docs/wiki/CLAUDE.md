@@ -8,7 +8,7 @@ The [repository instructions](../../AGENTS.md) govern work and ownership. The [w
 
 When a task yields a tested procedure or a durable lesson, update the closest page or add a short page in its category. Use `operations/` for procedures, `reference/` for lookups, and `concepts/`, `architecture/`, `subsystems/`, `decisions/`, or `history/` as the wiki grows. Add new pages to the index and append a short entry to the log. Project instructions and existing ownership determine which changes belong in a task.
 
-Write public prose in English. Use Markdown links for navigation on GitHub and add `<!-- [[page-name]] -->` to each page entry in the index so the wiki linter can track it. Add verified source paths and label each durable pitfall with a `> ⚠️` paragraph.
+Write public prose in English. Use Markdown links for navigation on GitHub and add `<!-- [[page-name]] -->` to each page entry in the index so the wiki linter can track it. Use a unique filename stem across wiki categories. Add verified source paths and label each durable pitfall with a `> ⚠️` paragraph.
 
 ```yaml
 ---

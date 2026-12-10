@@ -27,6 +27,7 @@ LINT_VERSION = "4"
 REQUIRED_FM = ("title", "type", "verified_at")
 META_PAGES = {"index", "log", "CLAUDE", "README"}
 DEFAULT_EXCLUDE_DIRS = ["raw"]
+FRONTMATTER = re.compile(r"\A---\n(.*?)^---[ \t]*(?:\n|\Z)", re.M | re.S)
 
 # Extensions treated as code citations. Kept wide because it varies by project;
 # non-existent paths are filtered out later.
@@ -56,15 +57,13 @@ def code_sources(fm: str) -> list[str]:
 
 
 def frontmatter(text: str) -> str | None:
-    if not text.startswith("---\n"):
-        return None
-    parts = text.split("---", 2)
-    return parts[1] if len(parts) >= 3 else None
+    match = FRONTMATTER.match(text)
+    return match.group(1) if match else None
 
 
 def body(text: str) -> str:
-    parts = text.split("---", 2)
-    return parts[2] if text.startswith("---\n") and len(parts) >= 3 else text
+    match = FRONTMATTER.match(text)
+    return text[match.end():] if match else text
 
 
 def git(root: Path, *args: str, stdin: str = "") -> str:
@@ -75,18 +74,21 @@ def git(root: Path, *args: str, stdin: str = "") -> str:
         return ""
 
 
-def commits(root: Path, shas: set[str]) -> set[str]:
-    """The subset of shas that name a commit in this repository. One git call.
+def commits(root: Path, shas: set[str]) -> dict[str, str]:
+    """Resolve stamps that name a commit in this repository. One git call.
 
     `git cat-file -t` per sha was 34 processes on a 27-page wiki; on a slow mount
     every process start costs ~50 ms, so the batch form is what keeps this cheap.
     """
     if not shas:
-        return set()
+        return {}
     out = git(root, "cat-file", "--batch-check=%(objectname) %(objecttype) %(rest)",
               stdin="".join(f"{s} {s}\n" for s in shas))
-    return {line.split()[2] for line in out.splitlines()
-            if len(line.split()) == 3 and line.split()[1] == "commit"}
+    resolved = {}
+    for parts in map(str.split, out.splitlines()):
+        if len(parts) == 3 and parts[1] == "commit":
+            resolved[parts[2]] = parts[0]
+    return resolved
 
 
 def hunks(root: Path, shas: set[str], docs: Path) -> dict[tuple[str, str], list[str]]:
@@ -102,16 +104,19 @@ def hunks(root: Path, shas: set[str], docs: Path) -> dict[tuple[str, str], list[
               "--format=%x01%h", *sorted(shas), "--", str(docs))
     res: dict[tuple[str, str], list[str]] = {}
     sha = path = ""
+    in_hunk = False
     for line in out.splitlines():
         if line.startswith("\x01"):
             sha, path = line[1:].strip(), ""
+            in_hunk = False
         elif line.startswith("diff --git "):
             path = ""
-        elif line.startswith("+++ "):
-            path = "" if line.startswith("+++ /dev/null") else line[6:]
-        elif line.startswith("--- ") and (line.startswith("--- a/") or line.startswith("--- /dev/null")):
-            continue
-        elif path and line[:1] in "+-":
+            in_hunk = False
+        elif line.startswith("@@ "):
+            in_hunk = True
+        elif not in_hunk and line.startswith("+++ b/"):
+            path = line[6:]
+        elif in_hunk and path and line[:1] in "+-":
             res.setdefault((sha, path), []).append(line)
     return res
 
@@ -136,19 +141,23 @@ def main() -> int:
         return 1
     skip_dirs = {d.strip() for d in args.exclude.split(",") if d.strip()}
 
+    problems: list[str] = []
     pages: dict[str, Path] = {}
-    for p in docs.rglob("*.md"):
+    for p in sorted(docs.rglob("*.md")):
         rel = p.relative_to(docs)
         if rel.parts and rel.parts[0] in skip_dirs:
             continue
         if p.stem in META_PAGES and len(rel.parts) == 1:
+            continue
+        if p.stem in pages:
+            first = pages[p.stem].relative_to(docs)
+            problems.append(f"duplicate page name: {first} and {rel}")
             continue
         pages[p.stem] = p
 
     meta = [docs / f"{n}.md" for n in ("index", "log") if (docs / f"{n}.md").exists()]
     allmd = list(pages.values()) + meta
 
-    problems: list[str] = []
     notes: list[str] = []
 
     # (1) broken links / (2) orphans
@@ -210,9 +219,11 @@ def main() -> int:
 
     # Share an exact ancestry range across pages verified at the same commit.
     histories: dict[str, list[list[str]]] = {}
-    for sha in dict.fromkeys(sha for _, sha, _ in todo):
+    for sha, oid in known.items():
+        if git(root, "merge-base", oid, "HEAD") != oid:
+            continue
         walk = git(root, "-c", "core.quotepath=false", "log", "--no-renames",
-                   "--diff-merges=first-parent", "--format=%x01%H", "--name-only", f"{sha}..HEAD")
+                   "--diff-merges=first-parent", "--format=%x01%H", "--name-only", f"{oid}..HEAD")
         changes: list[list[str]] = []
         for line in walk.splitlines():
             if line.startswith("\x01"):
@@ -222,6 +233,9 @@ def main() -> int:
         histories[sha] = changes
 
     for name, sha, live in todo:
+        if sha not in histories:
+            unverified.append(f"{name} -- verified_at {sha} is not an ancestor of HEAD; re-check the page")
+            continue
         n = sum(1 for files in histories[sha]
                 if any(f == s or f.startswith(s.rstrip("/") + "/") for f in files for s in live))
         if n:
