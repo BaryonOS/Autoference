@@ -31,7 +31,11 @@ const messages: Record<Language, Messages> = {
     learning_no_hypothesis: "No supported untested hypothesis within the bounded historical search.",
     learning_caution: "Historical cold-screen predictions do not establish current compatibility, model quality or permission to execute. The stored incumbent is unchanged.",
     runtime_intro: "Check known executables without starting them.",
-    knowledge_scope: "Only the existing default desktop profile index is inspected. No database is created or changed by the application.",
+    knowledge_scope: "The profile counts come from the default desktop index.",
+    offline_cache_label: "Offline test cache",
+    offline_cache_unconfigured: "Not configured",
+    offline_cache_fixture_match: "Matching synthetic test data",
+    offline_cache_local_fallback: "No usable test data",
     generation: "Generation", prefill: "Prompt processing", combined: "Combined objective",
     qualification: "Stored incumbents are not verified for this environment. Native scientific qualification, guarded activation and rollback are not available yet.",
     runtime_scope: "Desktop PATH hints only. Running services are not contacted.",
@@ -202,7 +206,11 @@ const messages: Record<Language, Messages> = {
     learning_no_hypothesis: "Geen onderbouwde ongeteste hypothese binnen de begrensde historische zoekruimte.",
     learning_caution: "Historische cold-screenvoorspellingen bewijzen geen actuele compatibiliteit, modelkwaliteit of toestemming voor uitvoering. Het opgeslagen beste profiel blijft ongewijzigd.",
     runtime_intro: "Controleer bekende uitvoerbare bestanden zonder ze te starten.",
-    knowledge_scope: "Alleen de bestaande standaardprofielindex op desktop wordt bekeken. De applicatie maakt of wijzigt geen database.",
+    knowledge_scope: "De profielaantallen komen uit de standaardindex op dit apparaat.",
+    offline_cache_label: "Offline testcache",
+    offline_cache_unconfigured: "Niet ingesteld",
+    offline_cache_fixture_match: "Passende synthetische testgegevens",
+    offline_cache_local_fallback: "Geen bruikbare testgegevens",
     generation: "Generatie", prefill: "Promptverwerking", combined: "Gecombineerd doel",
     qualification: "Opgeslagen voorkeursprofielen zijn niet voor deze omgeving geverifieerd. Native wetenschappelijke kwalificatie, beveiligde activatie en rollback zijn nog niet beschikbaar.",
     runtime_scope: "Alleen aanwijzingen uit desktop-PATH. Draaiende diensten worden niet benaderd.",
@@ -361,6 +369,7 @@ interface Knowledge {
   schema: "essential-local-knowledge-inventory-v1";
   state: KnowledgeState;
   counts: Record<"gen" | "prefill" | "combined", number> | null;
+  offline_collective?: unknown;
   compatibility_verified: false;
   activation_enabled: false;
 }
@@ -723,6 +732,12 @@ function paint(): void {
   element("platform").textContent = status ? status.os + " / " + status.architecture : t("unknown");
   element("threads").textContent = String(status?.available_parallelism ?? t("unknown"));
   element("knowledge-state").textContent = t(knowledge?.state ?? "unknown");
+  const offlineCache = knowledge?.offline_collective;
+  const cacheState = objectRecord(offlineCache) ? offlineCache.state : undefined;
+  element("offline-test-cache-state").textContent = t(
+    cacheState === "unconfigured" || cacheState === "fixture_match" || cacheState === "local_fallback"
+      ? "offline_cache_" + cacheState : "unknown"
+  );
   for (const key of ["gen", "prefill", "combined"] as const) {
     element(key + "-count").textContent = String(knowledge?.counts?.[key] ?? "—");
   }
