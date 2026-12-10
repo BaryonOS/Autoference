@@ -9,7 +9,6 @@
     "collective/cloudflare/empirical/request-preview.test.mjs",
     "collective/cloudflare/empirical/comparison-plan-vector.json",
     "docs/development/collective-ingress-handover.md",
-    "https://github.com/BaryonOS/Autoference/pull/144#issuecomment-7586620691",
-    "https://github.com/BaryonOS/Autoference/pull/144#issuecomment-7586696409"
+    "https://github.com/BaryonOS/Autoference/pull/144"
   ]
 }
