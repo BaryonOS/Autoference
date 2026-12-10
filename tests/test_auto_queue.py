@@ -21,10 +21,11 @@ def listed():
 
 
 def detail():
-    return {"id": "test-pr", "number": 7, "body": "", "state": "OPEN", "isDraft": False,
+    return {"id": "test-pr", "number": 7, "state": "OPEN", "isDraft": False,
             "isCrossRepository": False, "isInMergeQueue": False, "isMergeQueueEnabled": True,
             "baseRefName": "main", "baseRefOid": BASE, "headRefName": "feature/example",
             "headRefOid": HEAD, "changedFiles": 1, "headRepository": {"nameWithOwner": q.REPO},
+            "commits": {"nodes": [{"commit": {"oid": HEAD, "message": "Test feature"}}]},
             "mergeable": "MERGEABLE", "mergeStateStatus": "CLEAN", "reviewDecision": None,
             "labels": {"nodes": [], "pageInfo": {"hasNextPage": False}},
             "reviewThreads": {"nodes": [], "pageInfo": {"hasNextPage": False}},
@@ -247,23 +248,31 @@ class AutoQueueTests(unittest.TestCase):
 
 
 class DependencyTests(unittest.TestCase):
-    def test_strict_marker(self):
-        for body in ("<!-- autoference-depends-on: #7 -->",
-                     "<!-- autoference-depends-on: #8, #8 -->",
-                     "<!-- autoference-depends-on: #0 -->",
-                     "<!-- autoference-depends-on: https://example.invalid/a/pull/8 -->",
-                     "<!-- autoference-depends-on: #8 -->\n<!-- autoference-depends-on: #9 -->",
-                     " <!-- autoference-depends-on: #8 -->",
-                     "<!-- autoference-depends-on: #1, #2, #3, #4, #5, #6, #8, #9, #10 -->"):
-            with self.subTest(body=body):
+    def test_strict_head_commit_trailer(self):
+        for message in ("Autoference-Depends-On: #7",
+                        "Autoference-Depends-On: #8, #8",
+                        "Autoference-Depends-On: #0",
+                        "Autoference-Depends-On: https://example.invalid/a/pull/8",
+                        "Autoference-Depends-On: #8\nAutoference-Depends-On: #9",
+                        " Autoference-Depends-On: #8",
+                        "autoference-depends-on: #8",
+                        "Autoference-Depends-On: #1, #2, #3, #4, #5, #6, #8, #9, #10"):
+            with self.subTest(message=message):
+                pr = detail()
+                pr["commits"]["nodes"][0]["commit"]["message"] = message
                 with self.assertRaisesRegex(q.ApiError, "invalid dependency"):
-                    q.declared_dependencies({**detail(), "body": body})
-        self.assertEqual(q.declared_dependencies({**detail(), "body":
-            "Release note.\n<!-- autoference-depends-on: #8, #10 -->\n"}), (8, 10))
-        missing = detail()
-        del missing["body"]
-        with self.assertRaisesRegex(q.ApiError, "could not be inspected"):
-            q.declared_dependencies(missing)
+                    q.declared_dependencies(pr)
+        pr = detail()
+        pr["body"] = "<!-- autoference-depends-on: #99 -->"
+        pr["commits"]["nodes"][0]["commit"]["message"] = (
+            "Release note.\n\nAutoference-Depends-On: #8, #10\nSigned-off-by: Example")
+        self.assertEqual(q.declared_dependencies(pr), (8, 10))
+        for commits in (None, {}, {"nodes": []}, {"nodes": [None]},
+                        {"nodes": [{"commit": {"oid": BASE, "message": "Existing"}}]},
+                        {"nodes": [{"commit": {"oid": HEAD}}]}):
+            with self.subTest(commits=commits):
+                with self.assertRaisesRegex(q.ApiError, "could not be inspected"):
+                    q.declared_dependencies({**detail(), "commits": commits})
 
     def test_queue_requires_dependency_ancestry_and_stable_declaration(self):
         sha = "c" * 40
@@ -271,11 +280,13 @@ class DependencyTests(unittest.TestCase):
                       "base": {"ref": "main", "repo": {"full_name": q.REPO}},
                       "head": {"repo": {"full_name": q.REPO}}}
 
-        def run_case(prerequisite, comparison, new_body=None):
+        def run_case(prerequisite, comparison, latest_message=None, latest_oid=HEAD):
             gh = Fake()
-            gh.pr["body"] = "<!-- autoference-depends-on: #8 -->"
-            if new_body is not None:
-                gh.latest = {**gh.pr, "body": new_body}
+            gh.pr["commits"]["nodes"][0]["commit"]["message"] = "Autoference-Depends-On: #8"
+            if latest_message is not None:
+                gh.latest = copy.deepcopy(gh.pr)
+                gh.latest["commits"]["nodes"][0]["commit"] = {
+                    "message": latest_message, "oid": latest_oid}
             read = gh.get
 
             def get(suffix, **params):
@@ -299,8 +310,10 @@ class DependencyTests(unittest.TestCase):
             self.assertEqual(run_case(bad, ancestor), ("dependency #8 not merged into main", []))
         self.assertEqual(run_case(dependency, {"status": "diverged", "merge_base_commit": {"sha": sha}}),
                          ("dependency #8 absent from current main", []))
-        self.assertEqual(run_case(dependency, ancestor, "<!-- autoference-depends-on: #9 -->"),
+        self.assertEqual(run_case(dependency, ancestor, "Autoference-Depends-On: #9"),
                          ("dependency declaration changed during evaluation", []))
+        self.assertEqual(run_case(dependency, ancestor, "Autoference-Depends-On: #8", BASE),
+                         ("dependency declaration could not be inspected", []))
 
 
 class QuotaTests(unittest.TestCase):

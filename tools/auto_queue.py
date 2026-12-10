@@ -14,8 +14,8 @@ BASE = "main"
 HOLD = "autoqueue:hold"
 TRUSTED = {"OWNER", "MEMBER", "COLLABORATOR"}
 SHA = re.compile(r"[0-9a-f]{40}\Z")
-DEPENDENCY_PREFIX = re.compile(r"\s*<!--\s*autoference-depends-on\b")
-DEPENDENCY_LINE = re.compile(r"<!-- autoference-depends-on: (#(?:[1-9][0-9]{0,9})(?:, #[1-9][0-9]{0,9}){0,7}) -->")
+DEPENDENCY_PREFIX = re.compile(r"\s*Autoference-Depends-On\b", re.IGNORECASE)
+DEPENDENCY_LINE = re.compile(r"Autoference-Depends-On: (#[1-9][0-9]{0,9}(?:, #[1-9][0-9]{0,9}){0,7})")
 REQUIRED = {
     "verify.yml": {"verify (fallback)", "verify (optuna)"},
     "codeql.yml": {"analyze (actions)", "analyze (python)", "analyze (rust)",
@@ -57,9 +57,10 @@ PR_QUERY = """
 query($number:Int!) {
   repository(owner:"BaryonOS",name:"Autoference") {
     pullRequest(number:$number) {
-      id number body state isDraft isCrossRepository isInMergeQueue isMergeQueueEnabled
+      id number state isDraft isCrossRepository isInMergeQueue isMergeQueueEnabled
       baseRefName baseRefOid headRefName headRefOid changedFiles
       headRepository { nameWithOwner }
+      commits(last:1) { nodes { commit { oid message } } }
       mergeable mergeStateStatus reviewDecision
       labels(first:100) { nodes { name } pageInfo { hasNextPage } }
       reviewThreads(first:100) { nodes { isResolved } pageInfo { hasNextPage } }
@@ -306,10 +307,15 @@ def jobs_pass(jobs, required):
 
 
 def declared_dependencies(pr):
-    body = pr.get("body")
-    if not isinstance(body, str):
+    commits = pr.get("commits")
+    nodes = commits.get("nodes") if isinstance(commits, dict) else None
+    if not isinstance(nodes, list) or len(nodes) != 1 or not isinstance(nodes[0], dict):
         raise ApiError("dependency declaration could not be inspected")
-    markers = [line for line in body.splitlines() if DEPENDENCY_PREFIX.match(line)]
+    commit = nodes[0].get("commit")
+    if (not isinstance(commit, dict) or commit.get("oid") != pr["headRefOid"]
+            or not isinstance(commit.get("message"), str)):
+        raise ApiError("dependency declaration could not be inspected")
+    markers = [line for line in commit["message"].splitlines() if DEPENDENCY_PREFIX.match(line)]
     if not markers:
         return ()
     match = DEPENDENCY_LINE.fullmatch(markers[0])
@@ -387,8 +393,8 @@ def reconcile_one(github, listed, apply):
         return "identity changed during evaluation"
     if last_removal(current) != last_removal(pr):
         return "queue history changed"
-    # The same immutable base SHA still proves dependency ancestry. GitHub's
-    # enqueue precondition binds the head, not edits to PR metadata.
+    # The same immutable base SHA still proves dependency ancestry. The
+    # enqueue head precondition also binds its commit-message declaration.
     try:
         if declared_dependencies(current) != dependencies:
             return "dependency declaration changed during evaluation"
