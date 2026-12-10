@@ -281,6 +281,7 @@ async fn analyze_local_learning(app: tauri::AppHandle,scope:String)->Result<Valu
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .manage(autoference_core::task_controller::TaskController::default())
         .invoke_handler(tauri::generate_handler![application_status, local_knowledge_summary, local_runtime_inventory, hardware_inventory, model_cache_inventory, load_requirements, save_requirements, inspect_local_models, analyze_local_learning])
         .run(tauri::generate_context!())
         .expect("Autoference Essential startup failed");

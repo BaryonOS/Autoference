@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-09",
+  "task": "R04.1",
+  "source_commit": "47b64ebcd72e5ef4b28032a0d5433314ade400cd",
+  "status": "in_progress",
+  "summary": "One existing TaskController registered as Tauri-managed state, read-only local_task_status command and explicit unavailable/active/paused/terminal projection with process-local string job labels. No renderer mutation or execution command, U presentation edits, second executor, physical or native GUI validation. Three software tests authored; exact-head hosted CI and protected integration pending. Actual guard-backed lifecycle and UI/native reconnect remain separately assessed. No task or gate acceptance change.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/commit/47b64ebcd72e5ef4b28032a0d5433314ade400cd",
+    "https://github.com/BaryonOS/Autoference/blob/47b64ebcd72e5ef4b28032a0d5433314ade400cd/essential/src-tauri/src/task_status.rs",
+    "https://github.com/BaryonOS/Autoference/blob/47b64ebcd72e5ef4b28032a0d5433314ade400cd/essential/src-tauri/src/lib.rs",
+    "https://github.com/BaryonOS/Autoference/blob/47b64ebcd72e5ef4b28032a0d5433314ade400cd/docs/architecture/essential-managed-task-status.md"
+  ]
+}
