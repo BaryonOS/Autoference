@@ -14,6 +14,8 @@ BASE = "main"
 HOLD = "autoqueue:hold"
 TRUSTED = {"OWNER", "MEMBER", "COLLABORATOR"}
 SHA = re.compile(r"[0-9a-f]{40}\Z")
+DEPENDENCY_PREFIX = re.compile(r"\s*<!--\s*autoference-depends-on\b")
+DEPENDENCY_LINE = re.compile(r"<!-- autoference-depends-on: (#(?:[1-9][0-9]{0,9})(?:, #[1-9][0-9]{0,9}){0,7}) -->")
 REQUIRED = {
     "verify.yml": {"verify (fallback)", "verify (optuna)"},
     "codeql.yml": {"analyze (actions)", "analyze (python)", "analyze (rust)",
@@ -55,7 +57,7 @@ PR_QUERY = """
 query($number:Int!) {
   repository(owner:"BaryonOS",name:"Autoference") {
     pullRequest(number:$number) {
-      id number state isDraft isCrossRepository isInMergeQueue isMergeQueueEnabled
+      id number body state isDraft isCrossRepository isInMergeQueue isMergeQueueEnabled
       baseRefName baseRefOid headRefName headRefOid changedFiles
       headRepository { nameWithOwner }
       mergeable mergeStateStatus reviewDecision
@@ -80,6 +82,20 @@ class ApiError(Exception):
     """Only fixed messages; never print API bodies or credentials."""
 
 
+class QuotaError(ApiError):
+    """Stop the complete reconciliation pass without retrying."""
+
+
+def quota_notice(headers):
+    safe = []
+    headers = headers or {}
+    for name in ("X-RateLimit-Reset", "Retry-After"):
+        value = headers.get(name, "")
+        if re.fullmatch(r"[0-9]{1,14}", value):
+            safe.append(f"{name}={value}")
+    return "API quota or access unavailable" + (" (" + ", ".join(safe) + ")" if safe else "")
+
+
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         return None
@@ -91,8 +107,12 @@ class GitHub:
             raise ApiError("missing token")
         self.token = token
         self.opener = urllib.request.build_opener(NoRedirect())
+        self.quota_stop = None
+        self.api_attempts = {"REST": 0, "GraphQL": 0}
 
     def request(self, path, body=None):
+        if self.quota_stop:
+            raise QuotaError(self.quota_stop)
         data = None if body is None else json.dumps(body).encode()
         req = urllib.request.Request(
             "https://api.github.com" + path, data=data,
@@ -102,13 +122,20 @@ class GitHub:
                      "Content-Type": "application/json",
                      "User-Agent": "autoference-merge-queue"},
         )
+        self.api_attempts["GraphQL" if path == "/graphql" else "REST"] += 1
         try:
             with self.opener.open(req, timeout=20) as res:
+                if res.headers.get("X-RateLimit-Remaining") == "0" or res.headers.get("Retry-After"):
+                    self.quota_stop = quota_notice(res.headers)
                 raw = res.read(16 * 1024 * 1024 + 1)
             if len(raw) > 16 * 1024 * 1024:
                 raise ApiError("oversized API response")
             return json.loads(raw)
         except urllib.error.HTTPError as exc:
+            with exc:
+                if exc.code in (403, 429):
+                    self.quota_stop = quota_notice(exc.headers)
+                    raise QuotaError(self.quota_stop) from None
             raise ApiError("HTTP " + str(exc.code)) from None
         except (OSError, ValueError):
             raise ApiError("API unavailable or malformed response") from None
@@ -131,7 +158,14 @@ class GitHub:
 
     def graphql(self, query, variables):
         res = self.request("/graphql", {"query": query, "variables": variables})
-        if not isinstance(res, dict) or res.get("errors") or not isinstance(res.get("data"), dict):
+        errors = res.get("errors") if isinstance(res, dict) else None
+        if isinstance(errors, list) and any(isinstance(error, dict) and
+                (error.get("type") == "RATE_LIMITED" or
+                 isinstance(error.get("extensions"), dict) and
+                 error["extensions"].get("code") == "RATE_LIMITED") for error in errors):
+            self.quota_stop = "GraphQL quota unavailable"
+            raise QuotaError(self.quota_stop)
+        if not isinstance(res, dict) or errors or not isinstance(res.get("data"), dict):
             raise ApiError("GraphQL request rejected")
         return res["data"]
 
@@ -271,6 +305,41 @@ def jobs_pass(jobs, required):
     return True
 
 
+def declared_dependencies(pr):
+    body = pr.get("body")
+    if not isinstance(body, str):
+        raise ApiError("dependency declaration could not be inspected")
+    markers = [line for line in body.splitlines() if DEPENDENCY_PREFIX.match(line)]
+    if not markers:
+        return ()
+    match = DEPENDENCY_LINE.fullmatch(markers[0])
+    if len(markers) != 1 or not match:
+        raise ApiError("invalid dependency declaration")
+    numbers = tuple(int(item[1:]) for item in match.group(1).split(", "))
+    if len(set(numbers)) != len(numbers) or pr["number"] in numbers:
+        raise ApiError("invalid dependency declaration")
+    return numbers
+
+
+def dependency_block(github, numbers, base_sha):
+    for number in numbers:
+        dependency = github.get("/pulls/%d" % number)
+        base = dependency.get("base") or {}
+        head = dependency.get("head") or {}
+        merge = dependency.get("merge_commit_sha") or ""
+        if (dependency.get("number") != number or dependency.get("merged") is not True
+                or base.get("ref") != BASE or (base.get("repo") or {}).get("full_name") != REPO
+                or (head.get("repo") or {}).get("full_name") != REPO
+                or not SHA.fullmatch(merge)):
+            return f"dependency #{number} not merged into main"
+        if merge != base_sha:
+            ancestry = github.get("/compare/" + merge + "..." + base_sha, per_page=1)
+            if (ancestry.get("status") != "ahead"
+                    or (ancestry.get("merge_base_commit") or {}).get("sha") != merge):
+                return f"dependency #{number} absent from current main"
+    return None
+
+
 def evidence(github, pr):
     removed = last_removal(pr)
     files = github.pages("/pulls/%d/files" % pr["number"])
@@ -296,6 +365,13 @@ def reconcile_one(github, listed, apply):
         return reason
     if pr["headRefOid"] != listed.get("head", {}).get("sha"):
         return "head changed since listing"
+    try:
+        dependencies = declared_dependencies(pr)
+    except ApiError as exc:
+        return str(exc)
+    reason = dependency_block(github, dependencies, pr["baseRefOid"])
+    if reason:
+        return reason
     reason = evidence(github, pr)
     if reason:
         return reason
@@ -311,6 +387,13 @@ def reconcile_one(github, listed, apply):
         return "identity changed during evaluation"
     if last_removal(current) != last_removal(pr):
         return "queue history changed"
+    # The same immutable base SHA still proves dependency ancestry. GitHub's
+    # enqueue precondition binds the head, not edits to PR metadata.
+    try:
+        if declared_dependencies(current) != dependencies:
+            return "dependency declaration changed during evaluation"
+    except ApiError as exc:
+        return str(exc)
     if not apply:
         return "eligible (dry run)"
     # GitHub enforces current branch protection again. No merge or bypass API.
@@ -325,6 +408,7 @@ def main():
     if os.environ.get("GITHUB_REPOSITORY") != REPO or os.environ.get("GITHUB_REF") != "refs/heads/main":
         print("Refusing to run outside trusted repository/main")
         return 1
+    github = None
     try:
         github = GitHub(os.environ.get("GH_TOKEN"))
         apply = os.environ.get("AUTOQUEUE_APPLY") == "true"
@@ -337,14 +421,22 @@ def main():
                 raise ApiError("invalid PR identifier")
             try:
                 result = reconcile_one(github, pr, apply)
+            except QuotaError:
+                raise
             except (ApiError, KeyError, TypeError, ValueError):
                 result = "API/evidence error; no further action for this PR"
                 failed = True
             print("PR #%d: %s" % (number, result))
+            if github.quota_stop:
+                raise QuotaError(github.quota_stop)
         return int(failed)
     except ApiError as exc:
         print("Queue reconciliation failed: " + str(exc))
         return 1
+    finally:
+        if github is not None:
+            counts = github.api_attempts
+            print(f"API attempts: REST={counts['REST']}, GraphQL={counts['GraphQL']}")
 
 
 if __name__ == "__main__":

@@ -1,6 +1,11 @@
 """Synthetic tests: no network or credentials."""
+from contextlib import redirect_stdout
 import copy
+from email.message import Message
+import io
 import unittest
+import unittest.mock
+import urllib.error
 
 from tools import auto_queue as q
 
@@ -16,7 +21,7 @@ def listed():
 
 
 def detail():
-    return {"id": "test-pr", "number": 7, "state": "OPEN", "isDraft": False,
+    return {"id": "test-pr", "number": 7, "body": "", "state": "OPEN", "isDraft": False,
             "isCrossRepository": False, "isInMergeQueue": False, "isMergeQueueEnabled": True,
             "baseRefName": "main", "baseRefOid": BASE, "headRefName": "feature/example",
             "headRefOid": HEAD, "changedFiles": 1, "headRepository": {"nameWithOwner": q.REPO},
@@ -239,6 +244,124 @@ class AutoQueueTests(unittest.TestCase):
         with self.assertRaisesRegex(q.ApiError, "enqueue not confirmed"):
             q.reconcile_one(gh, listed(), True)
         self.assertEqual(gh.mutations, [(q.ENQUEUE, {"id": "test-pr", "head": HEAD})])
+
+
+class DependencyTests(unittest.TestCase):
+    def test_strict_marker(self):
+        for body in ("<!-- autoference-depends-on: #7 -->",
+                     "<!-- autoference-depends-on: #8, #8 -->",
+                     "<!-- autoference-depends-on: #0 -->",
+                     "<!-- autoference-depends-on: https://example.invalid/a/pull/8 -->",
+                     "<!-- autoference-depends-on: #8 -->\n<!-- autoference-depends-on: #9 -->",
+                     " <!-- autoference-depends-on: #8 -->",
+                     "<!-- autoference-depends-on: #1, #2, #3, #4, #5, #6, #8, #9, #10 -->"):
+            with self.subTest(body=body):
+                with self.assertRaisesRegex(q.ApiError, "invalid dependency"):
+                    q.declared_dependencies({**detail(), "body": body})
+        self.assertEqual(q.declared_dependencies({**detail(), "body":
+            "Release note.\n<!-- autoference-depends-on: #8, #10 -->\n"}), (8, 10))
+        missing = detail()
+        del missing["body"]
+        with self.assertRaisesRegex(q.ApiError, "could not be inspected"):
+            q.declared_dependencies(missing)
+
+    def test_queue_requires_dependency_ancestry_and_stable_declaration(self):
+        sha = "c" * 40
+        dependency = {"number": 8, "merged": True, "merge_commit_sha": sha,
+                      "base": {"ref": "main", "repo": {"full_name": q.REPO}},
+                      "head": {"repo": {"full_name": q.REPO}}}
+
+        def run_case(prerequisite, comparison, new_body=None):
+            gh = Fake()
+            gh.pr["body"] = "<!-- autoference-depends-on: #8 -->"
+            if new_body is not None:
+                gh.latest = {**gh.pr, "body": new_body}
+            read = gh.get
+
+            def get(suffix, **params):
+                if suffix == "/pulls/8":
+                    return prerequisite
+                if suffix == "/compare/" + sha + "..." + BASE:
+                    self.assertEqual(params, {"per_page": 1})
+                    return comparison
+                return read(suffix)
+            gh.get = get
+            return q.reconcile_one(gh, listed(), True), gh.mutations
+
+        ancestor = {"status": "ahead", "merge_base_commit": {"sha": sha}}
+        result, mutations = run_case(dependency, ancestor)
+        self.assertEqual((result, len(mutations)), ("enqueued", 1))
+        result, mutations = run_case({**dependency, "merge_commit_sha": BASE}, None)
+        self.assertEqual((result, len(mutations)), ("enqueued", 1))
+        for bad in ({**dependency, "merged": False},
+                    {**dependency, "base": {"ref": "side", "repo": {"full_name": q.REPO}}},
+                    {**dependency, "head": {"repo": {"full_name": "other/repo"}}}):
+            self.assertEqual(run_case(bad, ancestor), ("dependency #8 not merged into main", []))
+        self.assertEqual(run_case(dependency, {"status": "diverged", "merge_base_commit": {"sha": sha}}),
+                         ("dependency #8 absent from current main", []))
+        self.assertEqual(run_case(dependency, ancestor, "<!-- autoference-depends-on: #9 -->"),
+                         ("dependency declaration changed during evaluation", []))
+
+
+class QuotaTests(unittest.TestCase):
+    def test_access_denials_stop_the_pass_and_sanitize_headers(self):
+        for status in (403, 429):
+            with self.subTest(status=status):
+                gh = q.GitHub("fixture")
+                headers = Message()
+                headers["X-RateLimit-Reset"] = "1796912345"
+                headers["Retry-After"] = "arbitrary unsafe text"
+                failure = urllib.error.HTTPError("https://api.github.com/", status, "unsafe detail",
+                                                 headers, io.BytesIO())
+                with unittest.mock.patch.object(gh.opener, "open", side_effect=failure) as call:
+                    for _ in range(2):
+                        with self.assertRaisesRegex(q.QuotaError,
+                                r"^API quota or access unavailable \(X-RateLimit-Reset=1796912345\)$"):
+                            gh.request("/test")
+                    self.assertEqual(call.call_count, 1)
+                self.assertTrue(failure.closed)
+                self.assertEqual(gh.api_attempts, {"REST": 1, "GraphQL": 0})
+
+    def test_remaining_zero_preserves_success_and_blocks_next_request(self):
+        gh = q.GitHub("fixture")
+        response = io.BytesIO(b'{"success": true}')
+        response.headers = Message()
+        response.headers["X-RateLimit-Remaining"] = "0"
+        response.headers["Retry-After"] = "120"
+        with unittest.mock.patch.object(gh.opener, "open", return_value=response) as call:
+            self.assertEqual(gh.request("/test"), {"success": True})
+            with self.assertRaisesRegex(q.QuotaError, "Retry-After=120"):
+                gh.request("/test")
+            self.assertEqual(call.call_count, 1)
+
+    def test_graphql_throttle_stops_future_requests(self):
+        for body in (b'{"errors":[{"type":"RATE_LIMITED"}]}',
+                     b'{"errors":[{"extensions":{"code":"RATE_LIMITED"}}]}'):
+            with self.subTest(body=body):
+                gh = q.GitHub("fixture")
+                response = io.BytesIO(body)
+                response.headers = Message()
+                with unittest.mock.patch.object(gh.opener, "open", return_value=response) as call:
+                    with self.assertRaisesRegex(q.QuotaError, "GraphQL quota unavailable"):
+                        gh.graphql("query", {})
+                    with self.assertRaises(q.QuotaError):
+                        gh.request("/test")
+                    self.assertEqual(call.call_count, 1)
+                    self.assertEqual(gh.api_attempts, {"REST": 0, "GraphQL": 1})
+
+    def test_quota_exception_stops_iterating_prs(self):
+        gh = unittest.mock.Mock()
+        gh.pages.return_value = [{"number": 1}, {"number": 2}]
+        gh.api_attempts = {"REST": 2, "GraphQL": 1}
+        with unittest.mock.patch.dict(q.os.environ, {"GITHUB_REPOSITORY": q.REPO,
+                "GITHUB_REF": "refs/heads/main", "GH_TOKEN": "fixture"}), \
+                unittest.mock.patch.object(q, "GitHub", return_value=gh), \
+                unittest.mock.patch.object(q, "reconcile_one", side_effect=q.QuotaError("quota")) as case, \
+                redirect_stdout(io.StringIO()) as output:
+            self.assertEqual(q.main(), 1)
+        self.assertIn("Queue reconciliation failed: quota", output.getvalue())
+        self.assertIn("API attempts: REST=2, GraphQL=1", output.getvalue())
+        case.assert_called_once_with(gh, {"number": 1}, False)
 
 
 if __name__ == "__main__":
