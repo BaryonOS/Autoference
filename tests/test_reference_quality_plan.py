@@ -70,6 +70,10 @@ class ReferenceQualityPlanTests(unittest.TestCase):
                 if vector.get("relative_bits_delta"):
                     rule = plan["held_out_cases"][1]["rule"]
                     rule["relative_f64_bits"] += vector["relative_bits_delta"]
+                    changed = plan_sha256(plan)
+                    self.assertNotEqual(changed, reference["plan_sha256"])
+                    if vector.get("rebind_changed_plan"):
+                        reference["plan_sha256"] = candidate["plan_sha256"] = changed
                 if vector.get("overlap_split"):
                     plan["tuning_case_ids"].append("held-exact-001")
                 rows = candidate["observations"]

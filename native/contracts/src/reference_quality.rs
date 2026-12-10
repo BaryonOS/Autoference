@@ -393,9 +393,18 @@ mod tests {
                     panic!("expected numeric fixture case");
                 };
                 tolerance.relative = f64::from_bits(tolerance.relative.to_bits() + delta);
+                let changed = plan.fingerprint().expect("changed plan is valid");
+                assert_ne!(changed, reference.plan_sha256);
+                // The stale-plan case intentionally keeps both original batch
+                // fingerprints. The paired positive control rebinds them.
+                if vector["rebind_changed_plan"] == true {
+                    reference.plan_sha256 = changed.clone();
+                    candidate.plan_sha256 = changed;
+                }
             }
             if vector["overlap_split"] == true {
                 plan.tuning_case_ids.push("held-exact-001".into());
+                assert!(plan.fingerprint().is_none());
             }
             if vector["remove_last_candidate_row"] == true {
                 candidate.observations.pop();

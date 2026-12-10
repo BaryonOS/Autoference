@@ -41,6 +41,12 @@
     "verdict": "InvalidEvidence"
   },
   {
+    "name": "changed_tolerance_with_both_batches_rebound",
+    "relative_bits_delta": 1,
+    "rebind_changed_plan": true,
+    "verdict": "WithinDeclaredBounds"
+  },
+  {
     "name": "missing_repeat",
     "remove_last_candidate_row": true,
     "verdict": "InvalidEvidence"
