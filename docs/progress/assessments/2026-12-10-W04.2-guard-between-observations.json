@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-10",
+  "task": "W04.2",
+  "source_commit": "b9803faca99d755c5fd6b7214c906459f98528ac",
+  "status": "in_progress",
+  "summary": "The bounded in-memory fixture can register the existing R guard's stop while awaiting output. Regression cases retain only work checked before cancellation, preserve exact deadline precedence, reject regressed time and still require an output safety sample. Targeted locked Rust: 7 passed, exit 0. Locked native workspace: 498 passed, 8 ignored, exit 0. Clippy: exit 0 with warnings outside the changed module. Python software suite with umask 022: 293 tests reported, 5 skipped, exit 0. Progress and repository checks: exit 0. No native executor, hardware evidence, actual process cleanup, restoration proof or formal acceptance. Exact-head and protected merge-group workflows pending.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/b9803faca99d755c5fd6b7214c906459f98528ac/native/core/src/workload/execution_fixture.rs",
+    "https://github.com/BaryonOS/Autoference/pull/197"
+  ]
+}

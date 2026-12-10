@@ -110,20 +110,31 @@ impl FixtureTrace {
             .map(|item| (self.next_ordinal, item.operand))
     }
 
+    /// Record a guard decision while waiting for output. A pending decision
+    /// gives no credit and does not substitute for the next safety sample.
+    pub fn observe_guard(&mut self, now: Instant, event: Option<ControllerEvent>) -> Outcome {
+        if self.outcome != Outcome::Pending { return self.outcome; }
+        if now < self.last_now {
+            self.outcome = Outcome::ClockRegression;
+            return self.outcome;
+        }
+        self.last_now = now;
+        if let Some(reason) = self.guard.stop_reason(now, event) {
+            self.outcome = Outcome::GuardStopped(reason);
+        }
+        self.outcome
+    }
+
     /// Validate one supplied observation. First terminal outcome is retained;
     /// no later message can add correct units or restart a stopped trace.
-    pub fn record(&mut self, observation: Observation<'_>) -> Outcome {
-        if self.outcome != Outcome::Pending { return self.outcome; }
+    pub fn record(&mut self, mut observation: Observation<'_>) -> Outcome {
+        let outcome = self.observe_guard(observation.now, observation.controller_event.take());
+        if outcome != Outcome::Pending { return outcome; }
         self.outcome = self.check_observation(observation);
         self.outcome
     }
 
     fn check_observation(&mut self, observation: Observation<'_>) -> Outcome {
-        if observation.now < self.last_now { return Outcome::ClockRegression; }
-        self.last_now = observation.now;
-        if let Some(reason) = self.guard.stop_reason(observation.now, observation.controller_event) {
-            return Outcome::GuardStopped(reason);
-        }
         let Some(sample) = observation.safety else { return Outcome::MissingSafety; };
         if let Err(reason) = self.safety.check(
             sample, observation.now, Stage::Running, WorkloadDevice::CpuOnly, Some(self.preflight_swap),
@@ -256,6 +267,44 @@ mod tests {
             Outcome::GuardStopped(StopReason::Deadline));
         assert_eq!(t.close().correct_units, 0);
         assert_eq!(trace(now).close(), FixtureReport { outcome: Outcome::Abandoned, correct_units: 0 });
+    }
+
+    #[test]
+    fn cancellation_without_output_preserves_only_previously_checked_work() {
+        let now = Instant::now();
+        let mut t = trace(now);
+        assert_eq!(t.record(observation(now, &sample(now), 0)), Outcome::Pending);
+        let frame = StopToken::from_bytes([7; 32]).unwrap().stop_frame();
+        let later = now + Duration::from_millis(1);
+        let cancelled = Outcome::GuardStopped(StopReason::Cancelled);
+        assert_eq!(t.observe_guard(later, Some(ControllerEvent::Stop(frame))), cancelled);
+        assert_eq!(t.next_input(), None);
+        assert_eq!(t.record(observation(later, &sample(later), 1)), cancelled);
+        assert_eq!(t.close(), FixtureReport { outcome: cancelled, correct_units: 1 });
+    }
+
+    #[test]
+    fn guard_only_observations_preserve_deadline_clock_and_safety_rules() {
+        let now = Instant::now();
+        let later = now + Duration::from_millis(99);
+        let deadline = now + Duration::from_millis(100);
+        let mut t = trace(now);
+        assert_eq!(t.observe_guard(later, None), Outcome::Pending);
+        let expired = Outcome::GuardStopped(StopReason::Deadline);
+        assert_eq!(t.observe_guard(deadline, Some(ControllerEvent::ControllerLost)), expired);
+        assert_eq!(t.close(), FixtureReport { outcome: expired, correct_units: 0 });
+
+        let mut t = trace(now);
+        assert_eq!(t.observe_guard(later, None), Outcome::Pending);
+        assert_eq!(t.record(observation(now, &sample(now), 0)), Outcome::ClockRegression);
+
+        let mut t = trace(now);
+        assert_eq!(t.observe_guard(later, None), Outcome::Pending);
+        assert_eq!(
+            t.record(Observation { safety: None, ..observation(later, &sample(later), 0) }),
+            Outcome::MissingSafety,
+        );
+        assert_eq!(t.close().correct_units, 0);
     }
 
     #[test]
