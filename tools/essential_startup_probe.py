@@ -1,4 +1,5 @@
 """Linux/Xvfb smoke test of actual webview IPC and offline app storage."""
+from contextlib import suppress
 import json
 import os
 import pathlib
@@ -7,7 +8,6 @@ import subprocess
 import sys
 import tempfile
 import time
-from essential_contract_fixture import create_fixture
 
 
 def cpu_seconds(pid):
@@ -34,8 +34,10 @@ def probe(binary, env, fixture_state, *, sample=False):
         try:
             while time.monotonic() - started < 45:
                 data = os.pread(log.fileno(), 1024 * 1024, 0)
-                if process.poll() is not None:
-                    raise RuntimeError("Essential exited before native IPC")
+                if (exit_code := process.poll()) is not None:
+                    data = os.pread(log.fileno(), 1024 * 1024, 0)
+                    stage = "after" if all(marker in data for marker in markers) else "before"
+                    raise RuntimeError(f"Essential exited {stage} native IPC (exit {exit_code})")
                 if all(marker in data for marker in markers):
                     break
                 time.sleep(.1)
@@ -57,18 +59,19 @@ def probe(binary, env, fixture_state, *, sample=False):
             raise
         finally:
             # The process group was created by this fixture-only probe.
-            try:
+            with suppress(ProcessLookupError):
                 os.killpg(process.pid, signal.SIGTERM)
-            except ProcessLookupError:
-                pass
             try:
                 process.wait(timeout=5)
             except subprocess.TimeoutExpired:
-                os.killpg(process.pid, signal.SIGKILL)
+                with suppress(ProcessLookupError):
+                    os.killpg(process.pid, signal.SIGKILL)
                 process.wait(timeout=5)
 
 
 def main():
+    from essential_contract_fixture import create_fixture
+
     binary = pathlib.Path(sys.argv[1]).resolve(strict=True)
     tools = pathlib.Path(__file__).parent
     fixture = tools / "fixtures/essential-offline-collective-timed"

@@ -36,12 +36,20 @@ impl Scope {
         if pin.len() != 59 || manifest.len() != 64 || request.len() > 256 {
             return None;
         }
+        let clock_at_launch = if var("AUTOFERENCE_STARTUP_PROBE").as_deref() == Ok("1") {
+            var("AUTOFERENCE_FIXTURE_CACHE_CLOCK").ok()?.parse().ok()?
+        } else {
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .ok()?
+                .as_secs()
+        };
         let scope = Self {
             path: directory.join("collective-fixture-v1.sqlite3"),
             pin,
             manifest,
             request: serde_json::from_str(&request).ok()?,
-            clock_at_launch: var("AUTOFERENCE_FIXTURE_CACHE_CLOCK").ok()?.parse().ok()?,
+            clock_at_launch,
             launched: Instant::now(),
         };
         // Import a complete pair once at native startup. An invalid or partial

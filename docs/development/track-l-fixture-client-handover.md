@@ -156,8 +156,10 @@ production trust remain incomplete.
   directory and observe its revalidated availability through the
   existing Rust `local_knowledge_summary` command.
 - Invariant: app-owned storage is separate from the engine database.
-  Pin, allowed manifest, request and fixture clock come from the trusted
-  native development launcher, independently of cached bytes. Release
+  Pin, allowed manifest and request come from the native development
+  launcher, independently of cached bytes. Ordinary development uses
+  current local time. The explicit startup probe can supply virtual time.
+  Release
   builds have no fixture provider. Cache state grants no execution,
   qualification, research transmission or profile replacement.
 - Write set: `native/contracts/src/collective_fixture.rs` and
@@ -201,3 +203,16 @@ metadata unavailable, with GTK/WebKitGTK and Xvfb also absent). The
 actual WebView probe requires hosted native CI. No local Tauri runtime
 execution, physical validation, approved production profile or research
 transmission was exercised.
+
+Review follow-up on #273: the probe reports an exit after complete IPC
+markers separately from an exit before those markers, while still
+failing an unexpected exit. Both cleanup signals ignore an already
+exited owned process group. A deterministic Python regression covers
+the final log read and cleanup race. The first exact-head Linux
+WebView run (48551233338, job 149168500342) passed publication,
+restart, expiry and unchanged incumbent checks. Repeat the actual
+probe and all admission checks on the reviewed head.
+The corrected adapter probe also verifies that an ordinary development
+launch does not use a virtual clock supplied without the startup probe
+switch and that a release launch leaves an existing fixture database
+unchanged. Both outcomes were verified in isolated processes.
