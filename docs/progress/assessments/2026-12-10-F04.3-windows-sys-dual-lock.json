@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-10",
+  "task": "F04.3",
+  "source_commit": "8dc6abaf9a26053390fca19465c4237a2b628c3f",
+  "status": "in_progress",
+  "summary": "The windows-sys version update resolved the native lock but left the separate Tauri lock bound to the old version for the shared Windows filesystem helper. Reconcile current main and resolve the app workspace separately. Exact-head native and packaging CI and protected queue integration are pending.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/228",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48289252797"
+  ]
+}
