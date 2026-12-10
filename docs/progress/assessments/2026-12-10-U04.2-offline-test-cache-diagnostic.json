@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-10",
+  "task": "U04.2",
+  "source_commit": "4bb2675acb8e5e6c3c04208c3dfa425ade1ff5ff",
+  "status": "in_progress",
+  "summary": "Independent read-only diagnostic in Local knowledge. The existing native L01.2 offline test-cache observation displays configured, matching and fallback states without showing raw data or claiming operational qualification. Unrecognized or missing status remains unknown. The Chromium fixture failed on the preceding page (exit 1) and passed with the diagnostic (exit 0). It verifies all three states, invalid inputs, bilingual and keyboard navigation, the existing independent profile counts, and the IPC allowlist. Locked TypeScript, progress and whitespace checks passed. Reviewed six responsive synthetic snapshots. Full U04.2 and independent native usability acceptance remain open.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/273",
+    "https://github.com/BaryonOS/Autoference/blob/4bb2675acb8e5e6c3c04208c3dfa425ade1ff5ff/tools/essential_onboarding_probe.py"
+  ]
+}
