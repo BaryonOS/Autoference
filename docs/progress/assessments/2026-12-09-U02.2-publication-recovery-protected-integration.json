@@ -1,0 +1,19 @@
+{
+  "date": "2026-12-09",
+  "task": "U02.2",
+  "source_commit": "0a8485db39482ed9550cfd21d029eec31cac43d1",
+  "status": "in_progress",
+  "summary": "Protected integration of #217 publication recovery observation only. Exact-head and all nine group checks passed, all three PR package jobs passed, independent source-pinned Rust/TypeScript/browser fixture passed and six screenshots reviewed with matched artifact digest. Actual merge 00:37:45Z verified ancestor of main, three application/probe blobs identical and lib.rs differs only by other U module declarations. No publication, real model recovery, mounted UI, production, independent human review, task acceptance or score change.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/217",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48194947221",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48194917554",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48194917504",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48194917491",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48194917541",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48196571924",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48196571994",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48196572080",
+    "docs/development/track-u-u02-2-publication-handover.md"
+  ]
+}
