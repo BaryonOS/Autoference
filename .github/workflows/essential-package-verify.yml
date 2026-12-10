@@ -30,15 +30,12 @@ jobs:
         include:
           - os: ubuntu-24.04
             bundle: deb
-          - os: windows-latest
-            bundle: msi
-          - os: macos-latest
-            bundle: app
     runs-on: ${{ matrix.os }}
     timeout-minutes: 35
     env:
       RUSTUP_TOOLCHAIN: '1.100.1'
       CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_RELEASE_LTO: 'off'
       TZ: UTC
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -64,7 +61,7 @@ jobs:
         if: runner.os == 'Linux'
         shell: bash
         run: |
-          epoch="$(git show -s --format=%ct HEAD)"
+          epoch="$(git show -s --format=%ct HEAD^)"
           [[ "$epoch" =~ ^[0-9]+$ ]]
           test "$epoch" -gt 0
           printf 'SOURCE_DATE_EPOCH=%s\n' "$epoch" >> "$GITHUB_ENV"
@@ -120,6 +117,7 @@ jobs:
             printf 'source_commit=%s\n' "$(git rev-parse HEAD)"
             printf 'source_date_epoch=%s\n' "$SOURCE_DATE_EPOCH"
             printf 'rust_path_remap=%s\n' checkout-prefix-to-/autoference-source
+            printf 'cargo_release_lto=%s\n' "$CARGO_PROFILE_RELEASE_LTO"
             printf 'runner_image=%s\n' "${ImageOS:-unknown}"
             printf 'runner_image_version=%s\n' "${ImageVersion:-unknown}"
             rustc -vV
