@@ -1,0 +1,8 @@
+{
+  "date": "2026-12-10",
+  "task": "H02.1",
+  "source_commit": "0cecff9122d3191ba67fad1c26dcb2345d65e0e1",
+  "status": "in_progress",
+  "summary": "The Linux NUMA projection withholds a changed or unreadable node MemTotal and preserves independently confirmed CPU membership and peer-node capacity. The regression failed before the fix (101). Twelve topology tests and the locked workspace suite passed on Linux (0). This is reported software fixture evidence. Physical verification and formal acceptance are open.",
+  "evidence": ["https://github.com/BaryonOS/Autoference/commit/0cecff9122d3191ba67fad1c26dcb2345d65e0e1"]
+}
