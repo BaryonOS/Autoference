@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-09",
+  "task": "O07.2",
+  "source_commit": "d28801ff73bce24d6da10f066feae203d8f4351f",
+  "status": "in_progress",
+  "summary": "Protected integration of #152 verified. Nine exact-head and nine protected merge-group jobs succeeded; four named synthetic incumbent tests passed. Integrated source matches current main. Scope-bound transition proposals are not actual qualification, persistence, transaction or activation. W04.1 canonical comparison, original-source revalidation and transactional storage remain open. No physical or score claim.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/152",
+    "https://github.com/BaryonOS/Autoference/commit/d28801ff73bce24d6da10f066feae203d8f4351f",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48184892326",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48184892321",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48184892342",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48187667626",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48187667635",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48187667725",
+    "https://github.com/BaryonOS/Autoference/blob/d28801ff73bce24d6da10f066feae203d8f4351f/native/core/src/research_selection/incumbent.rs"
+  ]
+}
