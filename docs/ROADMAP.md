@@ -437,9 +437,10 @@ Ownership: Portable search, objective/qualification and incumbent persistence pr
 
 #### O07.1 — Reusable candidate selection and constrained objectives
 
-- State: ready; mode: code; wave: 1; prerequisites: F02.1, O01.1.
+- State: done; mode: code; wave: 1; prerequisites: F02.1, O01.1.
 - Deliver: Implement shared bounded candidate-selection, active-parameter projection, protected exploration, cost/uncertainty and multi-objective/Pareto primitives independent of AI model, KV cache, runtime or Tauri; use typed domain constraints and retain Python baseline.
 - Accept when: Inference and non-AI fixture tests verify incomparable metrics, unknown bounds, conditional settings, reproducible seeds and separate objectives; no domain-specific authority or duplicate optimizer.
+- Evidence: docs/progress/assessments/2026-12-10-O07.1-task-acceptance-reconciliation.json docs/progress/assessments/2026-12-08-O07.1-protected-integration.json https://github.com/BaryonOS/Autoference/pull/55 https://github.com/BaryonOS/Autoference/commit/c6bf00e46da51c9a7b7d46c420237d7260504513 https://github.com/BaryonOS/Autoference/actions/runs/48174940915 https://github.com/BaryonOS/Autoference/actions/runs/48174941131 https://github.com/BaryonOS/Autoference/actions/runs/48174941277 https://github.com/BaryonOS/Autoference/actions/runs/48176156342 https://github.com/BaryonOS/Autoference/actions/runs/48176156277 https://github.com/BaryonOS/Autoference/actions/runs/48176156321 https://github.com/BaryonOS/Autoference/blob/9217c912be2034af97353b523a8a4a5c1d09d7f7/native/core/src/research_selection.rs
 
 #### O07.2 — General qualified evidence and incumbent contract
 

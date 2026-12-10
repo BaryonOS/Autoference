@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-10",
+  "task": "R04.2",
+  "source_commit": "9f0ac2355f9344cd3dc2c01ebc4477c7bd8b8410",
+  "status": "in_progress",
+  "summary": "PR #237 head ce2652b89f28a0549ebb3b1b32beefae5e55d255 passed software, native, CodeQL and packaging. Protected admission at 11:34:49Z and merge at 11:56:45Z verified. Group 9f0ac2355f9344cd3dc2c01ebc4477c7bd8b8410 passed software, native and four-language CodeQL; Linux job 149123533985 ran the expired SQLite deadline regression. The journal source matches the verified head, group and main. Owned process cleanup and actual crash, suspend and power-loss recovery remain separate.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/237",
+    "https://github.com/BaryonOS/Autoference/commit/9f0ac2355f9344cd3dc2c01ebc4477c7bd8b8410",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48534770137",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48534770162",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48534770072",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48534770090",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48538336323",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48538336428",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48538336458"
+  ]
+}

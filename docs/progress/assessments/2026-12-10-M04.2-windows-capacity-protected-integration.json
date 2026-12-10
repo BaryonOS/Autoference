@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-10",
+  "task": "M04.2",
+  "source_commit": "457bc68e7ebd2125d60a2874ab8697289f2ff8dc",
+  "status": "in_progress",
+  "summary": "Verified protected integration of the Windows capacity observation. The exact PR head passed native, software, CodeQL and package checks. The group passed native, software and CodeQL, including the native capacity regressions on Windows. The authorized transfer and guarded journal writer remain open.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/224",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48535955364",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48535955508",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48535955370"
+  ]
+}
