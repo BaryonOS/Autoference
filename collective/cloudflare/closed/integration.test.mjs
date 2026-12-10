@@ -241,6 +241,80 @@ test("expired executor recovery, bounded daily jobs, pause and negative evidence
   assert.equal((await h.ledger.status()).review,1);
 });
 
+test("stale fixture training stops before the next role or artifact write",async t=>{
+  for(const [boundary,expected] of [
+    ["claim",[0,0,0]], ["executor",[1,0,0]], ["evaluator",[1,1,0]],
+    ["archive lookup",[1,1,0]], ["lease expiry",[1,1,0]], ["write in progress",[1,1,1]]
+  ])await t.test(boundary,async t=>{
+    const h=setup(t),rows=fixtures(Array.from({length:12},(_,i)=>i));
+    const accepted=await h.ingest(rows[0]);
+    for(const row of rows.slice(1))await h.ingest(row);
+    const job=await h.ledger.reconcile(h.clock());
+    assert.ok(job);
+    const invalidate=()=>h.orchestrator.invalidateEvidence(accepted.receipt.receipt,"fixture_integrity",h.clock);
+    const claim=h.ledger.claimJob.bind(h.ledger),train=h.executor.train.bind(h.executor);
+    const evaluate=h.evaluator.evaluate.bind(h.evaluator),get=h.archive.get.bind(h.archive);
+    const put=h.archive.put.bind(h.archive);
+    let writes=0;
+    h.ledger.claimJob=async (...args)=>{
+      const result=await claim(...args);
+      if(boundary==="claim")await invalidate();
+      return result;
+    };
+    h.executor.train=async (...args)=>{
+      const candidate=await train(...args);
+      if(boundary==="executor")await invalidate();
+      return candidate;
+    };
+    h.evaluator.evaluate=async (...args)=>{
+      const report=await evaluate(...args);
+      if(boundary==="evaluator")await invalidate();
+      if(boundary==="lease expiry")h.setTime(h.clock()+LIMITS.trainingLease);
+      return report;
+    };
+    h.archive.get=async (...args)=>{
+      const artifact=await get(...args);
+      if(boundary==="archive lookup")await invalidate();
+      return artifact;
+    };
+    h.archive.put=async (...args)=>{
+      writes++;
+      if(boundary==="write in progress")await invalidate();
+      return put(...args);
+    };
+
+    assert.equal(await h.orchestrator.train(h.clock),false);
+    assert.deepEqual([h.executor.calls,h.evaluator.calls,writes],expected);
+    assert.equal(await h.orchestrator.publish(h.clock),false);
+    assert.deepEqual(await h.http("recommendations",{descriptor:descriptor(rows[0])}),
+      {status:200,json:{recommendation:null}});
+    if(boundary==="lease expiry"){
+      assert.equal(await h.ledger.reconcile(h.clock()),job);
+      assert.equal((await h.ledger.one("SELECT state FROM staging_jobs WHERE job=?",job)).state,"pending");
+      return;
+    }
+
+    assert.deepEqual({...await h.ledger.one("SELECT state,reason,artifact FROM staging_jobs WHERE job=?",job)},
+      {state:"failed",reason:"evidence_invalidated",artifact:null});
+    if(boundary==="archive lookup"){
+      const {attempt,lease}=accepted.r;
+      const replay=await h.http("contributions",{contribution:rows[0],attempt,lease});
+      assert.equal(replay.status,200);
+      assert.equal(replay.json.receipt,accepted.receipt.receipt);
+      assert.equal((await h.http("claims",{descriptor:descriptor(rows[0])})).json.reservation,null);
+      const counts=await h.ledger.status();
+      assert.equal(counts.eligible,rows.length-1);
+      assert.equal(counts.invalidated,1);
+      h.restart();
+      const replacement=await h.ledger.reconcile(h.clock());
+      assert.ok(replacement&&replacement!==job);
+      assert.equal(await h.ledger.one(`SELECT 1 FROM staging_snapshot_members m
+        JOIN staging_jobs j ON j.dataset=m.dataset WHERE j.job=? AND m.receipt=?`,
+        replacement,accepted.receipt.receipt),null);
+    }
+  });
+});
+
 test("exact known profile dominates inferior observations and survives evidence invalidation",async t=>{
   const h=setup(t),rows=fixtures([16]).filter(r=>r.outcome==="ok").sort((a,b)=>a.target-b.target);
   const first=await h.ingest(rows[0]),best=await h.ingest(rows.at(-1)),worse=await h.ingest(rows[1]);
