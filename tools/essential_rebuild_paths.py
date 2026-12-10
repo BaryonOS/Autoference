@@ -83,7 +83,7 @@ def compare(first, second, first_root, second_root):
 def section_evidence(path, expected_sha256):
     data = read_executable(path)
     digest = hashlib.sha256(data).hexdigest()
-    if digest != expected_sha256:
+    if digest != expected_sha256.lower():
         raise ValueError("Executable does not match the recorded rebuild digest")
 
     object_type = struct.unpack_from("<H", data, 16)[0]
@@ -104,7 +104,7 @@ def section_evidence(path, expected_sha256):
         raise ValueError("Invalid ELF section name table")
 
     spans = sorted((offset, offset + size) for _, kind, _, _, offset, size, *_ in headers[1:]
-                   if kind != SHT_NOBITS and size)
+                   if kind not in (0, SHT_NOBITS) and size)
     previous_end = 0
     for start, end in spans:
         if start < previous_end or end > len(data):
@@ -112,8 +112,11 @@ def section_evidence(path, expected_sha256):
         previous_end = end
 
     sections = {}
+    occurrences = {}
     view = memoryview(data)
     for name_offset, kind, _, address, offset, size, *_ in headers[1:]:
+        if kind == 0:
+            continue
         start = names_start + name_offset
         end = data.find(b"\0", start, min(names_end, start + MAX_SECTION_NAME + 1))
         if end < 0:
@@ -121,9 +124,12 @@ def section_evidence(path, expected_sha256):
         name = data[start:end]
         if not re.fullmatch(rb"[A-Za-z0-9_.$+-]+", name):
             raise ValueError("Unsupported ELF section name")
-        key = name.decode("ascii")
-        if key in sections or kind == 0:
-            raise ValueError("Ambiguous ELF section")
+        name = name.decode("ascii")
+        ordinal = occurrences.get(name, 0) + 1
+        occurrences[name] = ordinal
+        # The input name pattern excludes "#", so ordinal keys cannot collide
+        # with real section names. Match repeated names in section-table order.
+        key = name if ordinal == 1 else f"{name}#{ordinal}"
         file_backed = kind != SHT_NOBITS
         if file_backed and offset + size > len(data):
             raise ValueError("Out-of-range ELF section bytes")

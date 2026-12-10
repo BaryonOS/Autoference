@@ -147,6 +147,17 @@ class ElfSectionTests(unittest.TestCase):
         })
         self.assertNotIn(str(self.root), json.dumps(report))
 
+    def test_accepts_uppercase_digest_and_preserves_duplicate_name_ordinals(self):
+        data = section_fixture()
+        table_offset = struct.unpack_from("<Q", data, 40)[0]
+        struct.pack_into("<I", data, table_offset + 3 * 64, 1)
+        file, digest = self.write("duplicate-names", data)
+        report = section_evidence(file, digest.upper())
+        self.assertEqual(report["sha256"], digest)
+        self.assertEqual(report["sections"][".text"]["sha256"], hashlib.sha256(b"CODE").hexdigest())
+        self.assertEqual(report["sections"][".text#2"]["sha256"],
+                         hashlib.sha256(b"\0.text\0.bss\0.shstrtab\0").hexdigest())
+
     def test_refuses_wrong_pair_digest_and_incomplete_tables(self):
         first, first_hash = self.write("first", section_fixture())
         other, other_hash = self.write("other", section_fixture(b"EDIT"))
