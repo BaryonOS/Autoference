@@ -27,3 +27,7 @@ Exact head f486f635d3a6fd485ff449ceeae23e260d062e76 reported five hard-coded non
 ## Membership integration
 
 #172 merged at 9b2429d12c1d8678a5fd9966894460addda4a2c3; integrate the retained descriptor membership reader and observe_empty_leaf into #181 without duplicating PID/descendant parsing. Before integration, exact head d0edad516277d89417d4526e93614af8bba6ceca passed native 48193048174, research 48193048170, CodeQL 48193048126 and packaging 48193048221. All five nonce findings were resolved by GitHub Advanced Security following the correction. New combined head must pass fresh CI and review. R02.2 remains in progress; no actual cgroup mutation or production/physical claim.
+
+## Protected preparation integration
+
+[PR #181](https://github.com/BaryonOS/Autoference/pull/181) exact head `ccbf491f98fea063e8d91f6c05a9e7c947d98b91` passed native 48194791150, software 48194791148, CodeQL 48194791191 and packaging 48194791084. Queue admission was observed at 10:56:03Z on 2026-12-09; merge at 11:11:10Z as `e3c8418667807cefa855589be0967c6a4a0af376`. The corresponding native 48286253509, software 48286253388 and CodeQL 48286253519 group workflows succeeded. Linux job 148241618744 ran all seven named empty-leaf preparation tests. The preparation source matched the PR head, group and reconciled main. The integration supplies an empty-scope preparation and rollback boundary. Next: connect verified delegation, race-free owned attachment, monitoring and cleanup only after the remaining H resource evidence and applicable authorization.
