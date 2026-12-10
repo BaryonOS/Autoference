@@ -3,8 +3,9 @@
 //! confers neither freshness nor local execution or production authority.
 #![cfg(target_os = "linux")]
 use autoference_contracts::collective_fixture::{
-    check_fixture_wire, check_local_fixture_files, check_manifest_signature, FixtureFreshnessCheck,
-    FixtureRecommendation, LocalFixtureInputError, ManifestSignatureCheck, UnverifiedFixtureBundle,
+    check_fixture_wire, check_local_fixture_files, check_manifest_signature, lookup_cached_fixture,
+    FixtureCacheMiss, FixtureFreshnessCheck, FixtureRecommendation, LocalFixtureInputError,
+    ManifestSignatureCheck, UnverifiedFixtureBundle,
 };
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
 use openssl::pkey::PKey;
@@ -159,11 +160,40 @@ fn collective_fixture_workerd_timed_wire_refuses_stale_and_untrusted_responses()
     );
     assert_eq!(check_fixture_wire(&rec_bytes, &bundle_bytes, &wrong, &local, Some(issued)), Untrusted);
     assert_eq!(check_files(&wrong, &local, Some(issued)), Ok(Untrusted));
+
+    // Select the publication from the trusted test harness before reopening
+    // the cached inputs. Real native callers must supply their own policy.
+    let published_bundle: Value = serde_json::from_slice(&bundle_bytes).unwrap();
+    let allowed = published_bundle["manifest_id"].as_str().unwrap();
+    let reload = |manifest: Option<&str>, key: &str, request: &[f64; 6], now| {
+        let mut recommendation = open_fixture(&prefix, "");
+        let mut bundle = open_fixture(&prefix, ".bundle.json");
+        lookup_cached_fixture(Some((&mut recommendation, &mut bundle)), manifest, key, request, now)
+    };
+    let expected = FixtureRecommendation::parse(&rec_bytes).unwrap();
+    for now in [issued, expiry - 1] {
+        assert_eq!(reload(Some(allowed), pin, &local, Some(now)).unwrap().recommendation(), &expected);
+    }
+    assert_eq!(reload(Some(allowed), pin, &local, Some(expiry)),
+        Err(FixtureCacheMiss::Refused(Expired)));
+    assert_eq!(reload(Some(allowed), pin, &local, None),
+        Err(FixtureCacheMiss::Refused(InvalidLocalTime)));
+    assert_eq!(reload(Some(allowed), &wrong, &local, Some(issued)),
+        Err(FixtureCacheMiss::Refused(Untrusted)));
+    assert_eq!(reload(Some(&"0".repeat(64)), pin, &local, Some(issued)),
+        Err(FixtureCacheMiss::ManifestChanged));
+    assert_eq!(reload(None, pin, &local, Some(issued)), Err(FixtureCacheMiss::NoAllowedManifest));
+
+    let mut unmatched_bundle = open_fixture(&prefix, "");
+    assert_eq!(lookup_cached_fixture(Some((&mut open_fixture(&prefix, ""), &mut unmatched_bundle)),
+        Some(allowed), pin, &local, Some(issued)), Err(FixtureCacheMiss::Refused(MalformedBundle)));
     let mut different_query = local;
     different_query[0] += 1.0;
     assert_eq!(check_fixture_wire(&rec_bytes, &bundle_bytes, pin, &different_query, Some(issued)),
         RequestOrPredictionMismatch);
     assert_eq!(check_files(pin, &different_query, Some(issued)), Ok(RequestOrPredictionMismatch));
+    assert_eq!(reload(Some(allowed), pin, &different_query, Some(issued)),
+        Err(FixtureCacheMiss::Refused(RequestOrPredictionMismatch)));
     let mut invalid_query = local;
     invalid_query[0] = f64::NAN;
     assert_eq!(check_files(pin, &invalid_query, Some(issued)), Ok(RequestOrPredictionMismatch));

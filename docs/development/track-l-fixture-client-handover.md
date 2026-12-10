@@ -31,3 +31,70 @@ Actual combined prior head `e16bc3bc11a9ae1922f7d4f119910a34bc8da3cf` collective
 2026-12-09. #142 merged at `11f365e58f3a92950eeea54c13e283b6076286c9` (timeline 2026-12-08 23:54:38Z); verified ancestor of main 86c2e98d9abe150c8f49360a75f2b245c62c02bc. Follow-up base `041446bdf003a23662ded703234091c89d4ad681` advanced only O-owned handover/assessment paths. Admission observed 23:33:57Z. Seven C-owned files from the original combined stack match already integrated main exactly; actual regenerated group diff against 6a6085dac59801318250c9a41ba43b7d08834bd5 contains nine L-only paths. Historical exact head d566dac353584bf8a8d378471ea53aa03f5767ff staging 48185317647 job 147898691495 passed both real Workerd runs and 13 Rust tests; software 48185317623/native 48185317547/CodeQL 48185317605 all jobs passed. Earlier group 6758b536330627d19f0be81368cf28d33340391a software 48188847973 failed on three unclassified scenario content paths, preserved. GitHub regenerated the group, whose software 48189873561/native 48189873679/CodeQL 48189873686 all nine required jobs passed. Branch update was rejected by GitHub while queued; prepared reconciliation object 7a0bb208e73d70dd11e50d6854b0b59c4a3f9f96 was never pushed or substituted for the actual head. See PR #142 comment 7535133442. Old head predates current expanded packaging paths, so no current-policy package proof is claimed.
 
 Follow-up: the raw byte gate already bounds parsing but one legacy smoke test used unbounded filesystem read, and only the harness had a bounded file reader. Add a narrow Rust adapter for caller-opened regular files at offset zero: preflight size, bounded read with overflow byte, typed local input refusal, reuse the exact existing parser/signature/request/time gate. The adapter opens no paths, performs no writes/network or cache/IPC, introduces no dependencies and cannot grant production trust or execution. Actual legacy and timed Workerd exported file tests cover authenticated/stale/future/wrong-pin/request refusal plus consumed file offsets and invalid clock/query. Portable bounded-input tests reuse the checked-in public vector. Existing raw negative vectors remain. Tests authored, not locally executed; require fresh current-head Actions including the expanded package matrix. No task acceptance before protected integration. L03.1 task-only #171 separately open; no shared register edits in this implementation.
+
+## 2026-12-10 — L01.2 offline fixture cache read boundary
+
+Track L, branch `codex/l01-2-offline-fixture-cache`, based on main
+`fa9483fd19b2682c902393b720bde67347c290b1`. No open L PR or conflicting
+writer identified for this write set. L01.1's local fixture input (#184) is
+integrated at `9d85d4ba7d61364dc9a6426c7161f2a2f83f83bf`. Its
+[staging](https://github.com/BaryonOS/Autoference/actions/runs/48191573788)
+and protected [software](https://github.com/BaryonOS/Autoference/actions/runs/48193171392),
+[native](https://github.com/BaryonOS/Autoference/actions/runs/48193171347)
+and [CodeQL](https://github.com/BaryonOS/Autoference/actions/runs/48193171472)
+passed. L03.1 is recorded done. O02.2 has merged CPU evidence slices and
+protected integration work in #167, but its full compatibility and reuse
+acceptance remains open. Work here is an independent fixture interface
+slice under the parallel delivery workflow.
+
+- Goal: read one caller-opened persisted fixture pair and either return
+  revalidated synthetic advice for the current request or fall back.
+- Invariant: the pin, allowed manifest, current request and reliable time
+  are independent native inputs on each read. No influence on qualified
+  incumbents, local authorization, resource limits or execution.
+- Write set: `native/contracts/src/collective_fixture.rs`, its
+  `collective_fixture/{signature,local}.rs` submodules, the Workerd Rust
+  test, this handover and one append-only L01.2 assessment. Existing wire
+  schema, raw and local check signatures, locks and workflows retained.
+- Acceptance: locked Rust collective fixture tests, the actual locally
+  generated legacy/timed Workerd vectors through staging, the locked
+  native workspace, `python3 tools/progress.py --check` and all applicable
+  protected workflows. Cover cold start, reopened files, exact request,
+  changed allowed manifest, invalid/missing local time and stale refusal.
+- Evidence limit: a persistent read across fresh handles proves fixture
+  reload only. App-owned publication, real compatibility and profile
+  selection, production revocation, IPC, physical and live acceptance
+  require separate work. R #188 and U #226 own active changes to the shared
+  Tauri root; no write to their command or presentation surfaces.
+
+Implementation and Linux x86_64 fixture evidence: `lookup_cached_fixture`
+reuses the existing wire and file intake. It rereads one signed pair
+through opened regular-file handles at offset zero. A missing or
+changed allowlist selection, incomplete inputs, exact request mismatch,
+bad pin or unavailable/failing time check returns a typed cache miss.
+The caller must source the allowed manifest from trusted local policy,
+separately from these files. The cached result is a synthetic prediction
+for the exact fixture request. It cannot participate as a qualified
+profile. Freshness and invalidation are checked per lookup and do not
+establish a production rotation or revocation policy.
+
+Local verification with Rust 1.100.1, OpenSSL 3.5.5 and Node 26.15.0:
+`npm ci --prefix collective/cloudflare/closed --ignore-scripts --no-audit --no-fund`
+0, `node --test collective/cloudflare/closed/workerd.test.mjs` 0 (3 tests),
+`cargo test --locked --manifest-path native/Cargo.toml -p autoference-contracts --lib collective_fixture`
+0 (14 tests), and `cargo test --locked --manifest-path native/Cargo.toml`
+0 (497 passed, eight ignored) with both real local Workerd vectors.
+The workspace emitted the existing unused `Result` warning in
+`native/storage/src/runtime_journal.rs:89`.
+`python3 tools/run_tests.py` initially exited 1 under umask 0002 due to
+three Debian package fixture file-mode failures. With umask 0022 it
+exited 0 (293 tests, five skipped). Register validation and diff whitespace
+check exited 0. No local Tauri runtime test (GTK/WebKitGTK development
+packages and Xvfb unavailable). No physical tests, production service
+request, data transmission, or separate coverage report.
+
+Next: publish this owned slice as a draft, verify exact-head software,
+native, CodeQL, staging and unsigned packages, then use the protected
+queue if eligible. Before closing L01.2, reconcile O02.2, a private app
+cache writer with restart-safe publication and the actual native
+consumer. Shared Tauri registration is held by active R/U work.
