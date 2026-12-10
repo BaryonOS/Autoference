@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-10",
+  "task": "S01.2",
+  "source_commit": "8af299c6bbe26700d04d1f9b3231f255a890aed5",
+  "status": "in_progress",
+  "summary": "PR #265 merged through the protected queue. The F snapshot and exact-head checks confirmed software, native, four-language CodeQL and applicable unsigned packages. The protected group passed all three workflows and the exact local group privacy regression passed four tests (exit 0). Verified main and scoped source. The slice covers offline matching and local withdrawal only. Trusted public definitions, projection, withdrawal/deletion and retention policy, and independent decisions remain open.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/265",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48555079442",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48556051575",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48556051717",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48556051705",
+    "docs/development/security-privacy-handover.md"
+  ]
+}
