@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-09",
+  "task": "U03.1",
+  "source_commit": "c8b967d81790fdf46b1b4b7514b146d34ea74420",
+  "status": "open",
+  "summary": "Exact-head source-pinned run passed four projector tests, locked TypeScript, Linux native build, actual native AT-SPI keyboard/SQLite save and Dutch restart persistence. The second application close did not exit zero; diagnostic screenshot could not be collected because the X window had disappeared. Chromium fixtures were skipped. Correct the probe to request normal WM close and retain strict zero-exit assertion. Fresh verification required; no acceptance, no production or physical claim.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/170",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48192689392",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48192213815",
+    "tools/essential_native_onboarding_probe.py",
+    "docs/development/track-u-handover.md"
+  ]
+}

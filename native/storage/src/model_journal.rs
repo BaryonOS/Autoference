@@ -6,6 +6,8 @@ use std::io::ErrorKind;
 use std::path::Path;
 use std::time::Duration;
 
+pub mod publication;
+
 const APP_ID: i64 = 0x41554d4a; // AUMJ
 const VERSION: i64 = 1;
 

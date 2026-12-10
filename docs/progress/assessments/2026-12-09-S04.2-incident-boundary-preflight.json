@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-09",
+  "task": "S04.2",
+  "source_commit": "e1b38e4a9b244b4fb05b1cc1e4dc9e1f6386051e",
+  "status": "open",
+  "summary": "Independent offline preparatory cross-format, relabeling, historical fixture signature and absent-pin refusal regression using existing APIs. Authored prospective incident exercise evidence plan. S04.1/S03.2/C06.3/P02.2 remain prerequisites. Exact-head CI pending; no actual exercise, independent reviewer, rotation, revocation, release, deletion or operational acceptance.",
+  "evidence": [
+    "docs/architecture/security-incident-exercise-preflight.md",
+    "native/core/tests/security_incident_boundary.rs"
+  ]
+}

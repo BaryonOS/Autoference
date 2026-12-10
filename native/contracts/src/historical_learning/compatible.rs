@@ -170,12 +170,25 @@ pub struct CpuArtifacts<'a> {
     pub kv_precision: &'a str,
 }
 
+/// One linked configuration attempted within the selected direct CPU run.
+/// Its outcome remains in the immutable source row; this is not a positive
+/// observation, global exploration coverage, or authority to run it.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct DirectAttempt {
+    pub experiment_id: u64,
+    pub effective_configuration: Value,
+}
+
 /// Historical combined-objective observations only. Empty or refused
 /// evidence is never proof that a configuration is unexplored.
 pub struct CompatibleRun {
     pub cells: BTreeMap<String, Vec<u64>>,
     /// Original source run for every accepted experiment ID; local only.
     pub source_runs: BTreeMap<u64, String>,
+    /// Complete linked CPU attempts for the selected direct run only.
+    /// None means unknown/inherited/invalid coverage, never an empty history.
+    /// The caller must separately establish complete current-session coverage.
+    pub direct_attempts: Option<Vec<DirectAttempt>>,
     pub rejected_rows: usize,
     pub analysis: Report,
 }
@@ -333,6 +346,7 @@ pub fn analyze_direct_cpu_run(
     let mut bytes = current_metadata.len().checked_add(source.metadata.len()).ok_or(Refusal::Limit)?;
     let mut accepted = BTreeSet::new();
     let mut cells: BTreeMap<String,Vec<u64>> = BTreeMap::new();
+    let mut direct_attempts = Some(Vec::new());
     for (index,(id,row)) in ids.iter().zip(rows).enumerate() {
         if Instant::now() >= deadline { return Err(Refusal::Deadline); }
         for field in [&row.signature,&row.phase,&row.category,&row.status,&row.key,&row.config,&row.data] {
@@ -350,6 +364,24 @@ pub fn analyze_direct_cpu_run(
         if !crate::projection::cpu_configuration(&projected) {
             return Err(Refusal::InvalidEvidence);
         }
+        // A terminal negative attempt remains an attempt. Do not let an
+        // unlinked, unknown-origin or synthetic row certify complete history.
+        let linked = matches!(row.phase.as_str(), "reference" | "screen" | "verify" | "final")
+            && matches!(row.status.as_str(),
+                "ok" | "unsafe" | "error" | "timeout" | "interrupted" | "skipped")
+            && (matches!(row.category.as_str(),
+                "exploit" | "interaction" | "novelty" | "random" | "verify"
+                | "drift_check" | "final_validation")
+                || row.category.starts_with("reference:"))
+            && crate::canonical_json(&config).as_deref() == Some(row.key.as_str())
+            && serde_json::from_str::<Value>(&row.data).is_ok_and(|data|
+                known_origin(&data) && data["config"] == config);
+        if !linked {
+            direct_attempts = None;
+        } else if let Some(attempts) = &mut direct_attempts {
+            attempts.push(DirectAttempt {experiment_id:*id,
+                effective_configuration:projected});
+        }
         match cpu_screen_cell(selected_run,current_metadata,
             Source {run_id:source.run_id,status:source.status,signature:source.signature,metadata:source.metadata},
             Evidence {run_id:source.run_id,experiment_id:*id,row},
@@ -363,8 +395,17 @@ pub fn analyze_direct_cpu_run(
             Err(error) => return Err(error),
         }
     }
-    let analysis = super::analyze_filtered(source.run_id,source.signature,source.metadata,
-        rows,Execution::Cpu,deadline,|index| accepted.contains(&index));
+    let analysis = if direct_attempts.is_some() {
+        super::analyze_filtered(source.run_id,source.signature,source.metadata,
+            rows,Execution::Cpu,deadline,|index| accepted.contains(&index))
+    } else {
+        // Preserve the individually verified observation index, but do not
+        // fit or propose when even one relevant attempt cannot be linked.
+        let mut report=Report::unavailable("learning_attempts_incomplete");
+        report.eligible_rows=accepted.len();
+        report.unique_cells=cells.len();
+        report
+    };
     if Instant::now() >= deadline || analysis.state == "learning_deadline" {
         return Err(Refusal::Deadline);
     }
@@ -372,7 +413,7 @@ pub fn analyze_direct_cpu_run(
         || analysis.eligible_rows != accepted.len()
     { return Err(Refusal::InvalidEvidence); }
     let source_runs=cells.values().flatten().map(|id|(*id,source.run_id.to_owned())).collect();
-    Ok(CompatibleRun {cells,source_runs,rejected_rows:rows.len()-accepted.len(),analysis})
+    Ok(CompatibleRun {cells,source_runs,direct_attempts,rejected_rows:rows.len()-accepted.len(),analysis})
 }
 
 #[cfg(test)]
@@ -554,7 +595,36 @@ mod tests {
         assert_eq!(first.rejected_rows,2);
         assert_eq!(first.analysis.eligible_rows,1);
         assert!(first.analysis.hypothesis.is_none());
+        assert!(first.direct_attempts.is_none());
+        assert_eq!(first.analysis.state,"learning_attempts_incomplete");
         assert_eq!(rows[1].status,"unsafe");
+    }
+
+    #[test]
+    fn direct_coverage_retains_distinct_negative_configuration_without_promotion() {
+        let (mut current,mut prior,positive)=fixture();
+        current["search_space"]["batch"]=json!([128,256]);
+        prior["search_space"]["batch"]=current["search_space"]["batch"].clone();
+        let (_,_,mut failed)=fixture();
+        let mut config:Value=serde_json::from_str(&failed.config).unwrap();
+        config["batch"]=json!(256);
+        failed.config=config.to_string();
+        failed.key=crate::canonical_json(&config).unwrap();
+        failed.status="unsafe".into();
+        failed.data=json!({"config":config,"physical_execution_started":true}).to_string();
+        let mut rows=[positive,failed];
+        let report=direct(&current,&prior,&[1,2],&rows).unwrap();
+        let attempts=report.direct_attempts.unwrap();
+        assert_eq!(attempts.len(),2);
+        assert_eq!(attempts[1].experiment_id,2);
+        assert_eq!(attempts[1].effective_configuration["batch"],json!(256));
+        assert_eq!(report.cells.values().next().unwrap(),&vec![1]);
+        assert_eq!(report.rejected_rows,1);
+        rows[1].key="tampered".into();
+        let report=direct(&current,&prior,&[1,2],&rows).unwrap();
+        assert!(report.direct_attempts.is_none());
+        assert_eq!(report.analysis.state,"learning_attempts_incomplete");
+        assert!(report.analysis.evaluation.is_none()&&report.analysis.hypothesis.is_none());
     }
 
     #[test]

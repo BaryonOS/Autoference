@@ -246,3 +246,39 @@ test("request budget and publication retry ceiling fail closed",async t=>{
   assert.equal((await h.ledger.one("SELECT state FROM staging_jobs")).state,"failed");
   assert.equal((await h.drive()).trained,false);
 });
+
+test("expired fixture suggestions recover bounded retries without repeating reviewed cells",async t=>{
+  const h=setup(t),rows=fixtures([12]),d=descriptor(rows[0]),firstCell=(await identity(d)).cell;
+  const suggest=async()=>{
+    const r=await h.http("suggestions",{groups:[12]});
+    assert.equal(r.status,200);return r.json.suggestion;
+  };
+  assert.equal((await suggest()).cell,firstCell);
+  const old=await h.ledger.claim(d,h.clock());
+  assert.ok(old);
+  assert.notEqual((await suggest()).cell,firstCell);
+  h.setTime(old.expires-1);
+  assert.notEqual((await suggest()).cell,firstCell);
+  h.setTime(old.expires);
+  h.restart();
+  assert.equal((await suggest()).cell,firstCell);
+  const second=new LocalD1(h.path);t.after(()=>second.close());
+  const other=new Ledger(second);
+  const grants=await Promise.all([h.ledger.claim(d,h.clock()),other.claim(d,h.clock())]);
+  assert.equal(grants.filter(Boolean).length,1);
+  const fresh=grants.find(Boolean);
+  assert.notEqual(fresh.attempt,old.attempt);
+  assert.notEqual((await suggest()).cell,firstCell);
+  h.setTime(fresh.expires);
+  assert.equal(await h.ledger.claim(d,h.clock()),null);
+  const next=await suggest();
+  assert.equal(next.cell,(await identity(descriptor(rows[1]))).cell);
+  assert.equal(next.requires_local_authorization,true);
+  assert.equal(next.production_eligible,false);
+  await h.ingest({...rows[1],outcome:"failed",target:null});
+  const afterFailure=await suggest();
+  assert.equal(afterFailure.cell,(await identity(descriptor(rows[2]))).cell);
+  assert.equal((await h.http("availability",{descriptor:next.descriptor})).json.available,false);
+  await h.ledger.pause({ingestion:true,training:false,publication:false});
+  assert.equal(await suggest(),null);
+});

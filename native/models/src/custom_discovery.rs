@@ -81,25 +81,76 @@ impl MetadataObservation {
     }
 }
 
-/// A single in-memory observation slot. Refresh always replaces the prior
-/// result, even if the request fails. Selection changes must invalidate it.
+// Shared private refresh state for metadata and tree observations. Separate
+// public ticket types keep selection kinds distinct. This is native
+// presentation state, not authorization or a stable identifier.
+struct RefreshSlot<T> {
+    observation: Option<T>,
+    pending: Option<std::sync::Arc<()>>,
+}
+
+impl<T> Default for RefreshSlot<T> {
+    fn default() -> Self { Self { observation: None, pending: None } }
+}
+
+impl<T> RefreshSlot<T> {
+    fn begin(&mut self) -> std::sync::Arc<()> {
+        self.invalidate();
+        let identity = std::sync::Arc::new(());
+        self.pending = Some(identity.clone());
+        identity
+    }
+
+    fn finish(&mut self, ticket: std::sync::Arc<()>, observation: Option<T>) -> bool {
+        if !self.pending.as_ref().is_some_and(|p| std::sync::Arc::ptr_eq(p, &ticket)) {
+            return false;
+        }
+        self.pending = None;
+        self.observation = observation;
+        true
+    }
+
+    fn invalidate(&mut self) {
+        self.pending = None;
+        self.observation = None;
+    }
+}
+
+/// A one-use process-local ticket for a particular metadata refresh.
+/// It carries no endpoint authorization and is not serializable.
+#[must_use]
+pub struct MetadataRefreshTicket(std::sync::Arc<()>);
+
+/// A single in-memory observation slot. Begin clears old data before a
+/// blocking worker is dispatched; only its own current ticket can publish.
 #[derive(Default)]
 pub struct MetadataSlot {
-    observation: Option<MetadataObservation>,
+    refresh: RefreshSlot<MetadataObservation>,
 }
 
 impl MetadataSlot {
+    /// Synchronous convenience only; asynchronous callers use begin/finish.
     pub fn refresh(&mut self, selection: AuthorizedLoopbackInspection) {
-        self.observation = Some(selection.inspect());
+        let ticket = self.begin_refresh();
+        self.finish_refresh(ticket, selection.inspect());
+    }
+
+    pub fn begin_refresh(&mut self) -> MetadataRefreshTicket {
+        MetadataRefreshTicket(self.refresh.begin())
+    }
+
+    /// Reject foreign, superseded or cancelled completions. Preserve the
+    /// request's original observation time, including failed responses.
+    pub fn finish_refresh(&mut self, ticket: MetadataRefreshTicket,
+        observation: MetadataObservation) -> bool {
+        self.refresh.finish(ticket.0, Some(observation))
     }
 
     pub fn current(&self) -> Option<&Inventory> {
-        self.observation.as_ref()?.current()
+        self.refresh.observation.as_ref()?.current()
     }
 
-    pub fn invalidate(&mut self) {
-        self.observation = None;
-    }
+    pub fn invalidate(&mut self) { self.refresh.invalidate(); }
 }
 
 #[cfg(test)]
@@ -136,14 +187,61 @@ mod tests {
             started_at: start + Duration::from_secs(1),
             inventory: Inventory::unavailable(Provider::OpenAiCompatible, "unavailable"),
         };
-        let mut slot = MetadataSlot { observation: Some(first) };
-        assert!(slot.observation.as_ref().unwrap().current_at(start + Duration::from_secs(1)).is_some());
-        slot.observation = Some(next);
-        let observed = slot.observation.as_ref().unwrap().current_at(start + Duration::from_secs(1)).unwrap();
+        let mut slot = MetadataSlot { refresh: RefreshSlot { observation: Some(first), pending: None } };
+        assert!(slot.refresh.observation.as_ref().unwrap().current_at(start + Duration::from_secs(1)).is_some());
+        slot.refresh.observation = Some(next);
+        let observed = slot.refresh.observation.as_ref().unwrap().current_at(start + Duration::from_secs(1)).unwrap();
         assert_eq!(observed.state, "unavailable");
         assert!(observed.models.is_empty());
         slot.invalidate();
         assert!(slot.current().is_none());
+    }
+
+    fn fixture_observation(started_at: Instant) -> MetadataObservation {
+        MetadataObservation {
+            started_at,
+            inventory: Inventory::unavailable(Provider::OpenAiCompatible, "unavailable"),
+        }
+    }
+
+    #[test]
+    fn refresh_order_rejects_superseded_and_foreign_results() {
+        let now = Instant::now();
+        let mut a = MetadataSlot::default();
+        let mut b = MetadataSlot::default();
+        let old = a.begin_refresh();
+        let current = a.begin_refresh();
+        let foreign = b.begin_refresh();
+        assert!(!a.finish_refresh(old, fixture_observation(now)));
+        assert!(!a.finish_refresh(foreign, fixture_observation(now)));
+        assert!(a.refresh.observation.is_none());
+        assert!(a.finish_refresh(current, fixture_observation(now)));
+        assert!(a.refresh.observation.is_some());
+        assert!(b.refresh.observation.is_none());
+    }
+
+    #[test]
+    fn refresh_clears_previous_result_and_cancelled_completion_cannot_restore_it() {
+        let now = Instant::now();
+        let mut slot = MetadataSlot::default();
+        let first = slot.begin_refresh();
+        assert!(slot.finish_refresh(first, fixture_observation(now)));
+        let next = slot.begin_refresh();
+        assert!(slot.refresh.observation.is_none());
+        slot.invalidate();
+        assert!(!slot.finish_refresh(next, fixture_observation(now)));
+        assert!(slot.refresh.observation.is_none());
+    }
+
+    #[test]
+    fn refresh_completion_preserves_original_timestamp() {
+        let now = Instant::now();
+        let mut slot = MetadataSlot::default();
+        let ticket = slot.begin_refresh();
+        assert!(slot.finish_refresh(ticket, fixture_observation(now)));
+        let stored = slot.refresh.observation.as_ref().unwrap();
+        assert_eq!(stored.started_at, now);
+        assert!(stored.current_at(now + METADATA_MAX_AGE).is_none());
     }
 
     #[cfg(any(target_os = "linux", target_os = "windows", target_os = "macos"))]

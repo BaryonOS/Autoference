@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-09",
+  "task": "W05.3",
+  "source_commit": "78265bdbce54c8af790f18328a1652bf5e0aff2b",
+  "status": "in_progress",
+  "summary": "Integrates five existing bounded W05.3 memory-only I/O/duty fixture plans into shared registry and canonical scenario vocabulary. Explicit headless environment, single-worker limits, exact output, whole-period duty, unsupported metrics, aggregate budgets, no real file/socket/clock/telemetry. Four new Rust tests supplied, GitHub Actions verification pending. Actual adapters, H/R integration and full acceptance remain open. No score or physical evidence.",
+  "evidence": [
+    "native/core/src/workload.rs",
+    "native/core/src/workload/io_fixture.rs",
+    "native/core/src/workload/identity.rs",
+    "docs/architecture/w05-3-io-fixture-registry.md",
+    "https://github.com/BaryonOS/Autoference/pull/98"
+  ]
+}

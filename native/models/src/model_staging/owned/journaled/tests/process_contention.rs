@@ -37,6 +37,7 @@ impl OwnedChild {
 #[test]
 #[ignore = "child of actual_process_contention_preserves_journal_and_releases_lock"]
 fn hold_lock_child() {
+    let _serial = serial_fixture();
     let path=std::env::var_os(CHILD_ROOT).expect("parent-created fixture");
     let path=Path::new(&path);
     // The test runner's temporary fixture, never a user-selected model root.
@@ -61,6 +62,7 @@ fn hold_lock_child() {
 
 #[test]
 fn actual_process_contention_preserves_journal_and_releases_lock() {
+    let _serial = serial_fixture();
     let fixture=Fixture::new();
     let q=JournaledQuarantine::from_trusted_directory(&fixture.root).unwrap();
     let cancel=AtomicBool::new(false);

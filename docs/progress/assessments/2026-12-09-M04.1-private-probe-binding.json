@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-09",
+  "task": "M04.1",
+  "source_commit": "c00d587de9934bc547a226d0a979e50857012302",
+  "status": "in_progress",
+  "summary": "Read-only private root and stage handle identity binding; same-volume and byte-count checks. Hardlink refusal fixture added; remote CI pending. No write authority, journal integration or acceptance claim.",
+  "evidence": [
+    "native/models/src/model_staging/windows_probe.rs",
+    "https://github.com/BaryonOS/Autoference/commit/c00d587de9934bc547a226d0a979e50857012302",
+    "https://github.com/BaryonOS/Autoference/pull/121"
+  ]
+}

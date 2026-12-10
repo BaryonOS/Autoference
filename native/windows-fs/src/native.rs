@@ -33,21 +33,39 @@ pub enum ObjectKind {Directory,StageFile}
 /// owner must compare directory-entry and opened-handle identities and
 /// revalidate under its physical lock before any write.
 #[derive(Eq,PartialEq)]
-pub struct PrivateIdentity {
+struct ObjectIdentity {
     volume_guid:String,
     volume_serial:u64,
     file_id:[u8;16],
     kind:ObjectKind,
     bytes:u64,
 }
-impl PrivateIdentity {
-    pub fn same_volume(&self,other:&Self)->bool {
+impl ObjectIdentity {
+    fn same_volume(&self,other:&Self)->bool {
         self.volume_guid==other.volume_guid && self.volume_serial==other.volume_serial
     }
-    pub fn same_object(&self,other:&Self)->bool {
+    fn same_object(&self,other:&Self)->bool {
         self.same_volume(other)&&self.file_id==other.file_id&&self.kind==other.kind
     }
-    pub fn bytes(&self)->u64 {self.bytes}
+}
+
+/// A distinct type: raw object observations can never substitute for the
+/// owner/DACL-verified private identity.
+#[derive(Eq,PartialEq)]
+pub struct PrivateIdentity(ObjectIdentity);
+impl PrivateIdentity {
+    pub fn same_volume(&self,other:&Self)->bool {self.0.same_volume(&other.0)}
+    pub fn same_object(&self,other:&Self)->bool {self.0.same_object(&other.0)}
+    pub fn bytes(&self)->u64 {self.0.bytes}
+}
+
+/// Ephemeral observation of a literal directory chain. No raw identifiers,
+/// path strings, ACL or write authority are returned.
+pub struct DirectoryChainEvidence { last:ObjectIdentity, relative:String }
+impl DirectoryChainEvidence {
+    pub fn matches_private_root(&self,root:&PrivateIdentity)->bool {
+        root.0.kind==ObjectKind::Directory&&self.last.same_object(&root.0)
+    }
 }
 
 struct LocalAllocation(*mut c_void);
@@ -210,7 +228,8 @@ fn check_private(handle:HANDLE,user:&[u8])->Result<(),InspectError> {
     Ok(())
 }
 
-fn volume(handle:HANDLE)->Result<String,InspectError> {
+struct VolumeObservation { guid:String, relative:String }
+fn volume(handle:HANDLE)->Result<VolumeObservation,InspectError> {
     let mut name=[0u16;4096];
     // SAFETY: borrowed live handle, initialized writable buffer of
     // declared capacity. The returned length must fit, including NUL.
@@ -218,7 +237,7 @@ fn volume(handle:HANDLE)->Result<String,InspectError> {
     if n==0||n>=name.len()||name[n]!=0 {return Err(InspectError::UnsupportedVolume);}
     let text=String::from_utf16(&name[..n]).map_err(|_|InspectError::UnsupportedVolume)?;
     let tail=text.strip_prefix(r"\\?\Volume{").ok_or(InspectError::UnsupportedVolume)?;
-    let (guid,_)=tail.split_once("}\\").ok_or(InspectError::UnsupportedVolume)?;
+    let (guid,relative)=tail.split_once("}\\").ok_or(InspectError::UnsupportedVolume)?;
     if guid.len()!=36 || !guid.bytes().enumerate().all(|(i,b)| {
         if matches!(i,8|13|18|23) {b==b'-'} else {b.is_ascii_hexdigit()}
     }) {return Err(InspectError::UnsupportedVolume);}
@@ -237,14 +256,10 @@ fn volume(handle:HANDLE)->Result<String,InspectError> {
     if flags&PERSISTENT_ACLS==0 || filesystem[..end]!=[78,84,70,83] {
         return Err(InspectError::UnsupportedVolume);
     }
-    Ok(guid.to_ascii_lowercase())
+    Ok(VolumeObservation{guid:guid.to_ascii_lowercase(),relative:relative.to_owned()})
 }
 
-/// Observe an already opened file/directory. The caller must open without
-/// following reparse points, retain ancestor handles and independently
-/// enforce sharing; this function cannot establish how a handle was opened.
-/// No change to a file, token, security descriptor or filesystem is made.
-pub fn inspect_private(file:&File,kind:ObjectKind)->Result<PrivateIdentity,InspectError> {
+fn observe_object(file:&File,kind:ObjectKind)->Result<(ObjectIdentity,String),InspectError> {
     let handle=file.as_raw_handle();
     // SAFETY: File borrow keeps a valid handle alive during this call.
     if unsafe {GetFileType(handle)}!=FILE_TYPE_DISK {return Err(InspectError::UnsafeObject);}
@@ -256,18 +271,87 @@ pub fn inspect_private(file:&File,kind:ObjectKind)->Result<PrivateIdentity,Inspe
         (kind==ObjectKind::StageFile && info.nNumberOfLinks!=1) {
         return Err(InspectError::UnsafeObject);
     }
-    let volume_guid=volume(handle)?;
+    let volume=volume(handle)?;
     let mut id=FILE_ID_INFO::default();
     // SAFETY: exact initialized repr(C) output and its byte size; no
     // fallback to pathname, timestamps or unstable file indexes.
     if unsafe {GetFileInformationByHandleEx(handle,FileIdInfo,(&mut id as *mut FILE_ID_INFO).cast(),
         size_of::<FILE_ID_INFO>() as u32)}==0 {return Err(InspectError::Unavailable);}
-    let user=user_sid()?;
-    check_private(handle,&user)?;
     let bytes=if kind==ObjectKind::StageFile {
         (u64::from(info.nFileSizeHigh)<<32)|u64::from(info.nFileSizeLow)
     } else {0};
-    Ok(PrivateIdentity{volume_guid,volume_serial:id.VolumeSerialNumber,file_id:id.FileId.Identifier,kind,bytes})
+    Ok((ObjectIdentity{volume_guid:volume.guid,volume_serial:id.VolumeSerialNumber,
+        file_id:id.FileId.Identifier,kind,bytes},volume.relative))
+}
+
+/// Observe an already opened file/directory. The caller must open without
+/// following reparse points, retain ancestor handles and independently
+/// enforce sharing; this function cannot establish how a handle was opened.
+/// No change to a file, token, security descriptor or filesystem is made.
+pub fn inspect_private(file:&File,kind:ObjectKind)->Result<PrivateIdentity,InspectError> {
+    let (observed,_)=observe_object(file,kind)?;
+    let user=user_sid()?;
+    check_private(file.as_raw_handle(),&user)?;
+    Ok(PrivateIdentity(observed))
+}
+
+/// Verify that every retained directory is the exact normalized descendant
+/// expected by the native literal-path acquisition, starting at an actual
+/// fixed local NTFS volume root. A substituted drive pointing inside a
+/// volume, a jump between siblings, an unexpected alias, a reparse point
+/// or different volume fails closed. Case/spelling differences are refused
+/// rather than silently canonicalizing a caller's selection. This cannot
+/// establish the opening flags or exclusive physical ownership: the caller
+/// must retain all no-delete-sharing directory handles, compare its private
+/// root to the last observed object, and revalidate before mutations.
+/// No pathname is opened, no ACL is changed and no identity is persisted.
+pub fn inspect_directory_chain(handles:&[File],components:&[&str])->Result<DirectoryChainEvidence,InspectError> {
+    if components.is_empty()||components.len()>64||handles.len()!=components.len()+1 {
+        return Err(InspectError::UnsafeObject);
+    }
+    let (root,relative)=observe_object(&handles[0],ObjectKind::Directory)?;
+    if !relative.is_empty() {return Err(InspectError::UnsafeObject);}
+    let mut previous=root;
+    let mut expected=String::new();
+    for (file,component) in handles[1..].iter().zip(components) {
+        if component.is_empty()||*component=="."||*component==".."||
+            component.encode_utf16().count()>255||
+            component.chars().any(|c|c.is_control()||matches!(c,'/'|'\\'|':')) {
+            return Err(InspectError::UnsafeObject);
+        }
+        if !expected.is_empty(){expected.push('\\');}
+        expected.push_str(component);
+        if expected.encode_utf16().count()>4096 {return Err(InspectError::UnsafeObject);}
+        let (current,relative)=observe_object(file,ObjectKind::Directory)?;
+        if relative!=expected||!previous.same_volume(&current)||previous.same_object(&current) {
+            return Err(InspectError::UnsafeObject);
+        }
+        previous=current;
+    }
+    Ok(DirectoryChainEvidence{last:previous,relative:expected})
+}
+
+/// Bind an already opened digest-named stage to the exact private directory
+/// observed through the retained literal chain. No path or identifiers
+/// leave the helper. Neither opening flags, sharing, entry identity nor
+/// app-level selection are proven by this function: native acquisition must
+/// independently retain the lock and compare a no-follow entry observation.
+pub fn inspect_private_stage_child(chain:&DirectoryChainEvidence,root:&File,file:&File,leaf:&str)
+    ->Result<PrivateIdentity,InspectError> {
+    let digest=|value:&str| value.len()==64&&value.bytes().all(|b|b.is_ascii_digit()||(b'a'..=b'f').contains(&b));
+    let name=leaf.strip_suffix(".stage").ok_or(InspectError::UnsafeObject)?;
+    let (plan,part)=name.split_once('.').ok_or(InspectError::UnsafeObject)?;
+    if !digest(plan)||!digest(part) {return Err(InspectError::UnsafeObject);}
+    let (parent,relative)=observe_object(root,ObjectKind::Directory)?;
+    if !parent.same_object(&chain.last)||relative!=chain.relative {return Err(InspectError::UnsafeObject);}
+    let user=user_sid()?;
+    check_private(root.as_raw_handle(),&user)?;
+    let (stage,relative)=observe_object(file,ObjectKind::StageFile)?;
+    if !stage.same_volume(&parent)||relative!=format!("{}\\{}",chain.relative,leaf) {
+        return Err(InspectError::UnsafeObject);
+    }
+    check_private(file.as_raw_handle(),&user)?;
+    Ok(PrivateIdentity(stage))
 }
 
 #[cfg(test)]
@@ -347,6 +431,38 @@ mod tests {
         assert!(private_acl(&projected,&user,&user));
     }
 
+    #[test]
+    fn retained_literal_chain_requires_actual_volume_root_and_exact_descendants() {
+        use std::path::Component;
+        let f=Fixture::new();
+        let canonical=fs::canonicalize(&f.0).unwrap();
+        let names=canonical.components().filter_map(|part|match part {
+            Component::Normal(name)=>Some(name.to_str().unwrap()),_=>None,
+        }).collect::<Vec<_>>();
+        let mut paths=canonical.ancestors().filter(|path|path.is_absolute()).collect::<Vec<_>>();
+        paths.reverse();
+        assert_eq!(paths.len(),names.len()+1);
+        let mut handles=Vec::new();
+        for path in &paths {
+            handles.push(fs::OpenOptions::new().access_mode(0x81).share_mode(3)
+                .custom_flags(0x00200000|0x02000000).open(path).unwrap());
+        }
+        let chain=inspect_directory_chain(&handles,&names).unwrap();
+        // Test-only ACL on the same newly-created disposable directory.
+        let private=fs::OpenOptions::new().access_mode(0x000e0081).share_mode(3)
+            .custom_flags(0x00200000|0x02000000).open(&canonical).unwrap();
+        fixture_acl(&private,false);
+        assert!(chain.matches_private_root(&inspect_private(&private,ObjectKind::Directory).unwrap()));
+        assert!(inspect_directory_chain(&handles[1..],&names[1..]).is_err());
+        let mut wrong=names.clone();*wrong.last_mut().unwrap()="not-the-opened-directory";
+        assert!(inspect_directory_chain(&handles,&wrong).is_err());
+        let unrelated=Fixture::new();
+        let other=fs::OpenOptions::new().access_mode(0x000e0081).share_mode(3)
+            .custom_flags(0x00200000|0x02000000).open(&unrelated.0).unwrap();
+        fixture_acl(&other,false);
+        assert!(!chain.matches_private_root(&inspect_private(&other,ObjectKind::Directory).unwrap()));
+        drop(other);drop(private);drop(handles);
+    }
     #[test]
     fn real_private_handle_identity_and_broad_acl_refusal() {
         let f=Fixture::new();

@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-09",
+  "task": "W04.2",
+  "source_commit": "a9fe9a856a4b6581e44113dab50a902fe942cf36",
+  "status": "open",
+  "summary": "Independent narrow in-memory software observation trace consuming existing R GuardSession and CPU safety verifier. Single bounded generated CPU phase only, deterministic inputs, exact ordered checked outputs, sticky fail-closed terminal outcomes, missing/contaminated observations and abandonment. Five Rust regression tests supplied; exact-head remote CI pending. No real executor, independent admission, actual cleanup, measurements or score change. W04.1 and R02.2 actual dependencies remain open.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/a9fe9a856a4b6581e44113dab50a902fe942cf36/native/core/src/workload/execution_fixture.rs",
+    "https://github.com/BaryonOS/Autoference/blob/a9fe9a856a4b6581e44113dab50a902fe942cf36/docs/architecture/bounded-scenario-execution-fixture-v1.md"
+  ]
+}

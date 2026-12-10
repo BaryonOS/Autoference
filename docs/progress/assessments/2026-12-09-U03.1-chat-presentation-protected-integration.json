@@ -1,0 +1,21 @@
+{
+  "date": "2026-12-09",
+  "task": "U03.1",
+  "source_commit": "bb2b2d1b3085284f00fc817dc1b215bf4a408262",
+  "status": "in_progress",
+  "summary": "Protected integration of #170 bounded transient chat/status presentation only. Exact-head independent native Linux and browser tests including normal restart and corrected focus passed, all required PR/group contexts and three PR packages passed. Historical combined-group authority regression and old-ref SARIF upload failure retained; GitHub regenerated group, actual merge 00:32:52Z verified ancestor of main. Seven tested application/probe blobs unchanged, lib.rs only appended merged #187 module declaration. No full R04.1 backend, model/session/context/resource binding, real inference, independent human review, production, task acceptance or score change.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/170",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48193459394",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48193436109",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48193436157",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48193436223",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48193436112",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48195074227",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48195074217",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48195880376",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48195880432",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48195880197",
+    "docs/development/track-u-handover.md"
+  ]
+}

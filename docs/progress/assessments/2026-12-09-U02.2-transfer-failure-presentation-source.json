@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-09",
+  "task": "U02.2",
+  "source_commit": "16914d6d2018c3567dd7893cb6038a09bded6e5d",
+  "status": "in_progress",
+  "summary": "Independent transfer failure interface slice of existing native StageError. Native admission refusal tests and exact failure projection, bilingual strict inert browser fixtures. No real transfer, recovery, storage admission by the UI, mounted integration, task acceptance or score change. Exact head remote tests pending.",
+  "evidence": [
+    "docs/architecture/essential-model-transfer-failure-presentation.md",
+    "docs/development/track-u-u02-2-transfer-failure-handover.md",
+    "tools/essential_transfer_failure_presentation_probe.py"
+  ]
+}

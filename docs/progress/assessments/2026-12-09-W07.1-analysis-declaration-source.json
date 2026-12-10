@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-09",
+  "task": "W07.1",
+  "source_commit": "3b6422689b961eb0e1dfe7fc14224b2de6f1a96c",
+  "status": "in_progress",
+  "summary": "Media fixture applicability and explicit prospective analysis declaration slice. Headless media refuses native/VM scopes; cache/memory hypotheses abstain. Bind scope, planned count, margin, direction, estimand, uncertainty/multiplicity references and six typed confounder controls; retain missing/negative/aborted outcomes. Three Rust tests supplied, remote CI pending. No actual protocol resolution, independent approval, physical experiment, formal acceptance or score change.",
+  "evidence": [
+    "native/core/src/workload/study.rs",
+    "docs/architecture/controlled-study-design-v1.md",
+    "https://github.com/BaryonOS/Autoference/pull/111",
+    "https://github.com/BaryonOS/Autoference/pull/131"
+  ]
+}

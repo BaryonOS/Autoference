@@ -11,7 +11,11 @@ pub use signature::{
     ManifestSignatureCheck,
 };
 
+mod local;
+pub use local::{check_local_fixture_files, LocalFixtureInputError};
+
 pub const SCHEMA: &str = "collective-hosted-fixture-v1";
+const RECOMMENDATION_BYTES: usize = 4096;
 const FIELDS: [&str; 11] = [
     "schema", "source", "production_eligible", "manifest", "artifact",
     "configuration", "prediction", "lower", "upper", "distance",
@@ -78,7 +82,7 @@ impl FixtureRecommendation {
     /// local safety/quality checks are separate prerequisites; this type never
     /// grants execution authority.
     pub fn parse(bytes: &[u8]) -> Option<Self> {
-        if bytes.len()>4096 { return None; }
+        if bytes.len()>RECOMMENDATION_BYTES { return None; }
         let value = parse_unique_json(bytes)?;
         let obj=value.as_object()?;
         if obj.len()!=FIELDS.len()||!FIELDS.iter().all(|k|obj.contains_key(*k))
@@ -150,7 +154,9 @@ mod tests {
     #[test]
     fn consume_workerd_generated_wire_when_requested() {
         if let Some(path)=std::env::var_os("AUTOFERENCE_FIXTURE_WIRE") {
-            let bytes=std::fs::read(path).expect("fixture wire output");
+            let mut file = std::fs::File::open(path).expect("fixture wire output");
+            let bytes = local::read_bounded_local_file(&mut file, RECOMMENDATION_BYTES)
+                .expect("bounded regular fixture wire output");
             let parsed=FixtureRecommendation::parse(&bytes).expect("valid generated workerd recommendation");
             assert!(parsed.upper>=parsed.prediction);
             assert_eq!(parsed.configuration.len(),6);

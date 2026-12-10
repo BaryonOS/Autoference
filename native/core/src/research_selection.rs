@@ -5,6 +5,9 @@ use std::collections::{BTreeMap, BTreeSet};
 /// Prospective qualified-incumbent transition contract; no persistence authority.
 pub mod incumbent;
 
+/// v6 CPU screen selection adapter; no execution authority.
+pub mod inference;
+
 const MAX_PARAMETERS: usize = 64;
 const MAX_LEVELS: usize = 256;
 const MAX_CANDIDATES: usize = 256;
@@ -504,3 +507,6 @@ mod tests {
 
 /// Prospective balanced study selection; no execution authority.
 pub mod study;
+
+/// Prospective v6 fidelity budget; no executor or qualification authority.
+pub mod fidelity;

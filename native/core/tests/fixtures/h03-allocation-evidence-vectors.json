@@ -1,0 +1,98 @@
+[
+  {
+    "regular_k_delta": 0,
+    "marker": true,
+    "indexer_v": 0,
+    "regular_host": 2000,
+    "unknown_backend": false,
+    "compute": [
+      100,
+      200
+    ],
+    "ok": true
+  },
+  {
+    "regular_k_delta": 2,
+    "marker": true,
+    "indexer_v": 0,
+    "regular_host": 2000,
+    "unknown_backend": false,
+    "compute": [
+      100,
+      200
+    ],
+    "ok": true
+  },
+  {
+    "regular_k_delta": 3,
+    "marker": true,
+    "indexer_v": 0,
+    "regular_host": 2000,
+    "unknown_backend": false,
+    "compute": [
+      100,
+      200
+    ],
+    "ok": false
+  },
+  {
+    "regular_k_delta": 0,
+    "marker": false,
+    "indexer_v": 0,
+    "regular_host": 2000,
+    "unknown_backend": false,
+    "compute": [
+      100,
+      200
+    ],
+    "ok": false
+  },
+  {
+    "regular_k_delta": 0,
+    "marker": true,
+    "indexer_v": 100,
+    "regular_host": 2000,
+    "unknown_backend": false,
+    "compute": [
+      100,
+      200
+    ],
+    "ok": false
+  },
+  {
+    "regular_k_delta": 0,
+    "marker": true,
+    "indexer_v": 0,
+    "regular_host": 1800,
+    "unknown_backend": false,
+    "compute": [
+      100,
+      200
+    ],
+    "ok": false
+  },
+  {
+    "regular_k_delta": 0,
+    "marker": true,
+    "indexer_v": 0,
+    "regular_host": 2000,
+    "unknown_backend": true,
+    "compute": [
+      100,
+      200
+    ],
+    "ok": false
+  },
+  {
+    "regular_k_delta": 0,
+    "marker": true,
+    "indexer_v": 0,
+    "regular_host": 2000,
+    "unknown_backend": false,
+    "compute": [
+      100,
+      400
+    ],
+    "ok": false
+  }
+]

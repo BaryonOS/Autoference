@@ -1,0 +1,19 @@
+{
+  "date": "2026-12-09",
+  "task": "R04.1",
+  "source_commit": "2d86f6ad692b13e6de76e042076cf398348abf2d",
+  "status": "in_progress",
+  "summary": "Corrected #127 exact head passed all three PR workflows; admitted 2026-12-08T23:11:30Z, merged 23:25:01Z; all three merge-group workflows succeeded. Linux native job 147890456612 explicitly passed eight controller tests, including cross-controller IDs, concurrent reservations, simulated UI reconnect, idempotent cancel, explicit pause/fresh resume, bounded progress and cleanup fault latch. Native matrix succeeded on all three platforms. Graphify P2 foreign-ID finding is resolved on corrected head. task_controller.rs blob identical on PR head, integration and inspected main 6a6085dac59801318250c9a41ba43b7d08834bd5. R03.1 prerequisite protected evidence now on main via #141. Portable state machine is implemented; actual shared native backend wiring and UI reconnect against that backend remain unverified. Keep in progress, no gate or score change.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/127",
+    "https://github.com/BaryonOS/Autoference/commit/2d86f6ad692b13e6de76e042076cf398348abf2d",
+    "https://github.com/BaryonOS/Autoference/blob/9caa5ead55c25ce15b09c678d176bf2df0be06fc/native/core/src/task_controller.rs",
+    "https://github.com/BaryonOS/Autoference/blob/2d86f6ad692b13e6de76e042076cf398348abf2d/native/core/src/task_controller.rs",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48182948946",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48182949050",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48182948897",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48185029234",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48185029027",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48185029095"
+  ]
+}

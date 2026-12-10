@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-09",
+  "task": "S01.2",
+  "source_commit": "6a6085dac59801318250c9a41ba43b7d08834bd5",
+  "status": "open",
+  "summary": "Independent cross-boundary Rust regression tests reuse the actual C structural preview and L fixture participation APIs. Fabricated digest reference linkage, distinct attempts without independent-device proof, changed sample and withdrawal/restart ticket invalidation, and no transmission or licence enforcement. Tests authored, hosted CI pending; no field approval, actual projector, legal consent, server receipt/deletion, production authorization or full task acceptance. C02.1 remains incomplete.",
+  "evidence": [
+    "native/core/tests/security_privacy_boundary.rs",
+    "docs/architecture/security-empirical-preview-policy.md",
+    "https://github.com/BaryonOS/Autoference/commit/4d0ec57fb0a44f46d92a2e9b26d87e637ff6cfc2",
+    "https://github.com/BaryonOS/Autoference/blob/6a6085dac59801318250c9a41ba43b7d08834bd5/native/core/src/participation.rs",
+    "https://github.com/BaryonOS/Autoference/blob/6a6085dac59801318250c9a41ba43b7d08834bd5/native/contracts/src/collective_empirical.rs",
+    "https://github.com/BaryonOS/Autoference/pull/144"
+  ]
+}

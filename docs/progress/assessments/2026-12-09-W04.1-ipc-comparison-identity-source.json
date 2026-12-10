@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-09",
+  "task": "W04.1",
+  "source_commit": "f35e50fc6efa938ab8b87519e1cf697aa3ff0ef9",
+  "status": "in_progress",
+  "summary": "Recovered unpublished local IPC identity branch, reconciled against newer main without history rewrite. Scope fixture-only: reuse O active/neutral projection, W validated scenario and policy contracts; correct unsupported IPC rate objective to elapsed time; bind exact declared scenario into attempt hash and reject mismatched seed/replicate/phase. Four Rust tests and one Python golden digest chain test supplied; repository CI pending. No new public contract, admission, physical evidence or formal acceptance. Source commit is recovered starting point; current revision to be recorded in PR and verified integration assessment.",
+  "evidence": [
+    "native/core/src/workload/experiment_fixture.rs",
+    "native/core/tests/fixtures/w04_1_ipc_experiment_identity.json",
+    "tests/test_w04_1_ipc_experiment_identity.py",
+    "docs/architecture/local-ipc-experiment-identity-fixture-v1.md",
+    "https://github.com/BaryonOS/Autoference/pull/95",
+    "https://github.com/BaryonOS/Autoference/pull/144",
+    "https://github.com/BaryonOS/Autoference/pull/152"
+  ]
+}

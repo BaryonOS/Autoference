@@ -40,6 +40,11 @@ fn workload_id(value: Workload) -> Option<&'static str> {
         Workload::MediaAssetChunk => "media-asset-chunk",
         Workload::AudioBlock => "audio-block",
         Workload::VideoLuma => "video-luma",
+        Workload::StorageScratchFixture => "storage-scratch-fixture",
+        Workload::LoopbackMessageFixture => "loopback-message-fixture",
+        Workload::IdleWindowFixture => "idle-window-fixture",
+        Workload::BackgroundDutyFixture => "background-duty-fixture",
+        Workload::SustainedDutyFixture => "sustained-duty-fixture",
         _ => return None,
     })
 }
@@ -60,6 +65,9 @@ fn domain_id(value: Domain) -> Option<&'static str> {
         Domain::Gaming => "gaming",
         Domain::Graphics => "graphics",
         Domain::Media => "media",
+        Domain::Storage => "storage",
+        Domain::Networking => "networking",
+        Domain::IdleBackground => "idle-background",
         _ => return None,
     })
 }
@@ -76,6 +84,8 @@ fn family_id(value: ScenarioFamily) -> Option<&'static str> {
         ScenarioFamily::Development => "development",
         ScenarioFamily::GamingGraphics => "gaming-graphics",
         ScenarioFamily::Media => "media",
+        ScenarioFamily::StorageNetworking => "storage-networking",
+        ScenarioFamily::IdleBackground => "idle-background",
         _ => return None,
     })
 }
@@ -86,6 +96,7 @@ fn backend_id(value: Backend) -> Option<&'static str> {
         Backend::PortableGenerated => "portable-generated",
         Backend::ExistingInferenceV6 => "existing-inference-v6",
         Backend::HeadlessMediaFixture => "headless-media-fixture",
+        Backend::HeadlessIoFixture => "headless-io-fixture",
         _ => return None,
     })
 }
@@ -99,6 +110,9 @@ fn output_id(value: OutputCheck) -> Option<&'static str> {
         OutputCheck::IpcEcho => "ipc-echo",
         OutputCheck::ExistingInferenceQualityGate => "existing-inference-quality-gate",
         OutputCheck::GeneratedProxyChecksum => "generated-proxy-checksum",
+        OutputCheck::GeneratedScratchReadback => "generated-scratch-readback",
+        OutputCheck::GeneratedMessageIntegrity => "generated-message-integrity",
+        OutputCheck::GeneratedDutyWindow => "generated-duty-window",
         _ => return None,
     })
 }
