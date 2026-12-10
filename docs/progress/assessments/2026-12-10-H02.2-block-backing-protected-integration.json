@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-10",
+  "task": "H02.2",
+  "source_commit": "e08213055de9b579f8b903f05ddb75442b27ca98",
+  "status": "in_progress",
+  "summary": "PR #206 passed all 12 exact-head jobs after inheriting the existing M04.1 fixture fix, then entered the protected queue and merged after nine successful group jobs. Both Linux backing tests and the recovered macOS fixture passed. The main source matches the verified PR head. These are software results for reported snapshot topology; backend and formal acceptance remain open.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/206",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48533791276",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48535270116",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48535270123",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48535270083"
+  ]
+}
