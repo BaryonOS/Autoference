@@ -1,0 +1,75 @@
+{
+  "review_state": "candidate",
+  "protocol_sha256": "54cc9387e0c97278bef32cf9552a3424c2badc4ed888e16575bb105bfb837d78",
+  "protocol": {
+    "schema": "w-scalar-cpu-measurement-protocol-candidate-v1",
+    "plan": {
+      "path": "research/protocols/scalar-cpu-plan-candidate-v1.json",
+      "source_commit": "84853343385f8a4de20cf22810ae833d87edb275",
+      "schema": "w-scalar-cpu-plan-candidate-v1",
+      "sha256": "5dd022d1f89db40de8ee7e64e643f65dba67f783145f32f454f3e931110f38d0",
+      "member": {
+        "purpose": "exploration",
+        "ordinal": 0,
+        "scenario_sha256": "80e1c9f230decf88c7e436517079d1cfa202a3e17721bd50288aa718b19ae9f4"
+      }
+    },
+    "verified_work": {
+      "unit": "one-independently-verified-pinned-cpu-integer-output",
+      "required_ordinals_in_order": [
+        0,
+        1
+      ],
+      "count_each_ordinal_once": true
+    },
+    "window": {
+      "clock": "same-supervisor-monotonic-clock",
+      "start": "immediately-before-release-of-ordinal-0",
+      "end": "immediately-after-independent-verification-of-ordinal-1",
+      "includes": [
+        "dispatch",
+        "computation",
+        "result-transport",
+        "both-verifications"
+      ],
+      "excludes": [
+        "input-staging",
+        "worker-readiness"
+      ],
+      "elapsed_unit": "nanoseconds",
+      "elapsed_must_be_positive": true,
+      "completion": "strictly-before-phase-and-supervisor-deadlines",
+      "phase_deadline_source": "pinned-scenario-phase"
+    },
+    "rate": {
+      "metric": "correct-work-rate",
+      "direction": "maximize",
+      "base_unit": "work_units_per_second",
+      "integer_scale": 1000,
+      "numerator_multiplier_for_elapsed_ns": 1000000000000,
+      "rounding": "floor",
+      "arithmetic": "checked-integer",
+      "wire_integer_minimum": 1,
+      "wire_integer_maximum": 9007199254740991,
+      "sample_count_per_complete_run": 1,
+      "uncertainty_without_approved_estimate": null
+    },
+    "qualification": {
+      "required": [
+        "exact-plan-and-member",
+        "resolved-matching-source-runtime-and-compatibility",
+        "effective-worker-readback",
+        "both-outputs-independently-verified",
+        "independent-safety-verification",
+        "uncontaminated-and-unstopped-run",
+        "valid-window-and-rate",
+        "verified-cleanup"
+      ],
+      "local_evidence": [
+        "verified-work-unit-count",
+        "elapsed-nanoseconds"
+      ],
+      "on_refusal": "omit-rate-and-retain-disposition"
+    }
+  }
+}
