@@ -45,7 +45,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev xvfb xauth
+          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev xvfb xauth at-spi2-core libatk-bridge2.0-0 python3-pyatspi xdotool openbox dbus-x11
       - name: Engine-generated SQLite contract test
         if: runner.os == 'Linux'
         run: |
@@ -67,6 +67,18 @@ jobs:
         run: |
           cargo build --locked --manifest-path essential/src-tauri/Cargo.toml
           xvfb-run -a python3 tools/essential_startup_probe.py essential/src-tauri/target/debug/autoference-essential
+      - name: Native first-run onboarding and preference recovery
+        if: runner.os == 'Linux'
+        run: |
+          export HOME
+          HOME="$(mktemp -d "$RUNNER_TEMP/essential-onboarding.XXXXXX")"
+          xvfb-run -a -s '-screen 0 1280x900x24' dbus-run-session -- bash -euc '
+            openbox >/dev/null 2>&1 &
+            wm=$!
+            trap "kill $wm 2>/dev/null || true" EXIT
+            gsettings set org.gnome.desktop.interface toolkit-accessibility true
+            /usr/bin/python3 tools/essential_native_onboarding_probe.py essential/src-tauri/target/debug/autoference-essential
+          '
       - name: Resolved dependency footprint
         if: runner.os == 'Linux'
         run: |
