@@ -12,7 +12,10 @@ pub use signature::{
 };
 
 mod local;
-pub use local::{check_local_fixture_files, LocalFixtureInputError};
+pub use local::{
+    check_local_fixture_files, lookup_cached_fixture, CachedFixtureAdvice, FixtureCacheMiss,
+    LocalFixtureInputError,
+};
 
 pub const SCHEMA: &str = "collective-hosted-fixture-v1";
 const RECOMMENDATION_BYTES: usize = 4096;

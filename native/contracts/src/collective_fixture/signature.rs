@@ -91,15 +91,39 @@ pub fn check_fixture_wire(
     local_request: &[f64; 6],
     trusted_local_now: Option<u64>,
 ) -> FixtureFreshnessCheck {
-    let Some(recommendation) = FixtureRecommendation::parse(recommendation_wire) else {
-        return FixtureFreshnessCheck::MalformedRecommendation;
-    };
-    let Some(bundle) = UnverifiedFixtureBundle::parse(bundle_wire) else {
-        return FixtureFreshnessCheck::MalformedBundle;
-    };
-    check_fresh_fixture_recommendation(
-        &bundle, independently_pinned_spki, local_request, &recommendation, trusted_local_now,
-    )
+    match verify_fixture_wire(
+        recommendation_wire,
+        bundle_wire,
+        independently_pinned_spki,
+        local_request,
+        trusted_local_now,
+    ) {
+        Ok(_) => FixtureFreshnessCheck::AuthenticatedConsistentWithinWindow,
+        Err(refusal) => refusal,
+    }
+}
+
+pub(super) fn verify_fixture_wire(
+    recommendation_wire: &[u8],
+    bundle_wire: &[u8],
+    independently_pinned_spki: &str,
+    local_request: &[f64; 6],
+    trusted_local_now: Option<u64>,
+) -> Result<FixtureRecommendation, FixtureFreshnessCheck> {
+    let recommendation = FixtureRecommendation::parse(recommendation_wire)
+        .ok_or(FixtureFreshnessCheck::MalformedRecommendation)?;
+    let bundle = UnverifiedFixtureBundle::parse(bundle_wire)
+        .ok_or(FixtureFreshnessCheck::MalformedBundle)?;
+    match check_fresh_fixture_recommendation(
+        &bundle,
+        independently_pinned_spki,
+        local_request,
+        &recommendation,
+        trusted_local_now,
+    ) {
+        FixtureFreshnessCheck::AuthenticatedConsistentWithinWindow => Ok(recommendation),
+        refusal => Err(refusal),
+    }
 }
 
 #[cfg(target_os = "linux")]

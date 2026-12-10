@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-10",
+  "task": "M04.1",
+  "source_commit": "bf4f363d6521490673438b09aedc352a030b0bc3",
+  "status": "in_progress",
+  "summary": "Verify a nonempty partial resume checkpoint against a sealed Windows stage under its exclusive lock. Reject mismatched transfer identity, added unjournaled bytes, wrong digest, cancellation and expired deadlines. Linux software checks passed. Native Windows fixture execution and protected integration are pending; journal ownership and generation binding remain future work.",
+  "evidence": [
+    "native/models/src/model_staging/windows_probe.rs",
+    "docs/development/track-m-windows-locked-acquisition-handover.md",
+    "https://github.com/BaryonOS/Autoference/pull/222"
+  ]
+}

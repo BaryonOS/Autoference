@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-09",
+  "task": "M04.2",
+  "source_commit": "29daa241e4b01f842cf46d1570052b470c2e40ee",
+  "status": "in_progress",
+  "summary": "Independent Windows caller-available storage and allocation geometry observation on retained verified private local NTFS root; round content and reserve independently, refuse overflow and wrong root. Native query and arithmetic regression tests. No disk reservation, writer, transfer, physical acceptance or point change. Remote CI pending.",
+  "evidence": [
+    "native/windows-fs/src/native.rs",
+    "https://github.com/BaryonOS/Autoference/pull/180",
+    "https://github.com/BaryonOS/Autoference/commit/8765ee8a62d376fed90777b3ff6498bb42d089d7"
+  ]
+}

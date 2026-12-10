@@ -7,4 +7,7 @@ mod policy;
 #[cfg(windows)]
 mod native;
 #[cfg(windows)]
-pub use native::{inspect_directory_chain,inspect_private,inspect_private_stage_child,DirectoryChainEvidence,InspectError,ObjectKind,PrivateIdentity};
+pub use native::{
+    inspect_directory_chain, inspect_private, inspect_private_stage_child, private_volume_capacity,
+    DirectoryChainEvidence, InspectError, ObjectKind, PrivateIdentity, PrivateVolumeCapacity,
+};
