@@ -252,6 +252,62 @@ fn check_read_budget(
     Ok(())
 }
 
+/// Synthetic Linux statvfs block counts for a caller-declared writable scope.
+/// Available blocks exclude blocks reserved from unprivileged writers.
+pub struct DiskBlockReport {
+    pub fragment_bytes: u64,
+    pub total_blocks: u64,
+    pub free_blocks: u64,
+    pub available_blocks: u64,
+    pub read_only: bool,
+}
+
+impl DiskBlockReport {
+    fn capacity(&self) -> Option<ByteCapacity> {
+        if self.read_only
+            || self.fragment_bytes == 0
+            || self.total_blocks == 0
+            || self.free_blocks > self.total_blocks
+            || self.available_blocks > self.free_blocks
+        {
+            return None;
+        }
+        Some(ByteCapacity {
+            total_bytes: self.fragment_bytes.checked_mul(self.total_blocks)?,
+            available_bytes: self.fragment_bytes.checked_mul(self.available_blocks)?,
+        })
+    }
+}
+
+/// Acquire one synthetic block report and retain its acquisition start time.
+/// A missing or invalid report is unknown. A global stop discards the result.
+/// This opens no files and the cooperative budget cannot interrupt the source.
+pub fn collect_disk_fixture(
+    source: impl FnOnce() -> Option<DiskBlockReport>,
+    deadline: std::time::Instant,
+    mut cancelled: impl FnMut() -> bool,
+) -> Result<Option<super::Timed<ByteCapacity>>, FixtureReadStop> {
+    collect_disk_with_clock(
+        source,
+        deadline,
+        &mut cancelled,
+        &mut std::time::Instant::now,
+    )
+}
+
+fn collect_disk_with_clock(
+    source: impl FnOnce() -> Option<DiskBlockReport>,
+    deadline: std::time::Instant,
+    cancelled: &mut impl FnMut() -> bool,
+    clock: &mut impl FnMut() -> std::time::Instant,
+) -> Result<Option<super::Timed<ByteCapacity>>, FixtureReadStop> {
+    let observed_at = clock();
+    check_read_budget(deadline, cancelled, observed_at)?;
+    let value = source().and_then(|report| report.capacity());
+    check_read_budget(deadline, cancelled, clock())?;
+    Ok(value.map(|value| super::Timed { observed_at, value }))
+}
+
 fn read_fixture_source(
     source: Option<&mut dyn std::io::Read>,
     limit: usize,
@@ -323,6 +379,176 @@ fn collect_host_with_clock(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn disk_report() -> DiskBlockReport {
+        DiskBlockReport {
+            fragment_bytes: 4096,
+            total_blocks: 10,
+            free_blocks: 8,
+            available_blocks: 3,
+            read_only: false,
+        }
+    }
+
+    #[test]
+    fn disk_fixture_uses_unprivileged_blocks_and_expires_from_acquisition_start() {
+        use super::super::{
+            CapacityComparison, MemoryPath, ReservedCapacity, ResourceReserves, ResourceSnapshot,
+        };
+        use std::{
+            cell::Cell,
+            time::{Duration, Instant},
+        };
+
+        let start = Instant::now();
+        let age = Duration::from_secs(2);
+        let time = Cell::new(start);
+        let disk = collect_disk_with_clock(
+            || {
+                time.set(start + Duration::from_secs(1));
+                Some(disk_report())
+            },
+            start + age,
+            &mut || false,
+            &mut || time.get(),
+        )
+        .unwrap();
+        assert_eq!(
+            disk,
+            Some(timed(
+                ByteCapacity {
+                    total_bytes: 40960,
+                    available_bytes: 12288
+                },
+                start
+            ))
+        );
+        let snapshot = ResourceSnapshot {
+            disk,
+            ..Default::default()
+        };
+        let mut reserves = ResourceReserves {
+            host_bytes: 0,
+            dedicated_accelerator_bytes: 0,
+            disk_bytes: 4096,
+            logical_threads: 0,
+        };
+        let fresh = snapshot.project_capacity(time.get(), age, reserves, MemoryPath::CpuOnly);
+        assert_eq!(
+            fresh.disk.compare(8192),
+            CapacityComparison::WithinReportedCapacity
+        );
+        assert_eq!(fresh.disk.compare(8193), CapacityComparison::Insufficient);
+        assert_eq!(
+            snapshot
+                .project_capacity(start + age, age, reserves, MemoryPath::CpuOnly)
+                .disk,
+            ReservedCapacity::Unknown
+        );
+        reserves.disk_bytes = 12289;
+        assert_eq!(
+            snapshot
+                .project_capacity(time.get(), age, reserves, MemoryPath::CpuOnly)
+                .disk,
+            ReservedCapacity::BelowReserve
+        );
+    }
+
+    #[test]
+    fn disk_fixture_distinguishes_zero_available_from_unknown_reports() {
+        use std::time::{Duration, Instant};
+
+        let start = Instant::now();
+        let collect = |report| {
+            collect_disk_with_clock(
+                || report,
+                start + Duration::from_secs(1),
+                &mut || false,
+                &mut || start,
+            )
+            .unwrap()
+        };
+        assert_eq!(collect(None), None);
+        for invalid in [
+            DiskBlockReport {
+                fragment_bytes: 0,
+                ..disk_report()
+            },
+            DiskBlockReport {
+                fragment_bytes: u64::MAX,
+                ..disk_report()
+            },
+            DiskBlockReport {
+                total_blocks: 0,
+                free_blocks: 0,
+                available_blocks: 0,
+                ..disk_report()
+            },
+            DiskBlockReport {
+                free_blocks: 11,
+                ..disk_report()
+            },
+            DiskBlockReport {
+                available_blocks: 9,
+                ..disk_report()
+            },
+            DiskBlockReport {
+                read_only: true,
+                ..disk_report()
+            },
+        ] {
+            assert_eq!(collect(Some(invalid)), None);
+        }
+        let empty = DiskBlockReport {
+            available_blocks: 0,
+            ..disk_report()
+        };
+        assert_eq!(collect(Some(empty)).unwrap().value.available_bytes, 0);
+    }
+
+    #[test]
+    fn disk_fixture_never_returns_a_report_after_cancellation_or_expiry() {
+        use std::{
+            cell::Cell,
+            time::{Duration, Instant},
+        };
+
+        let start = Instant::now();
+        let deadline = start + Duration::from_secs(1);
+        assert_eq!(
+            collect_disk_with_clock(
+                || panic!("expired source was called"),
+                deadline,
+                &mut || false,
+                &mut || deadline
+            ),
+            Err(FixtureReadStop::Expired)
+        );
+
+        let cancelled = Cell::new(false);
+        let result = collect_disk_with_clock(
+            || {
+                cancelled.set(true);
+                Some(disk_report())
+            },
+            deadline,
+            &mut || cancelled.get(),
+            &mut || start,
+        );
+        assert_eq!(result, Err(FixtureReadStop::Cancelled));
+
+        let time = Cell::new(start);
+        let result = collect_disk_with_clock(
+            || {
+                time.set(deadline);
+                Some(disk_report())
+            },
+            deadline,
+            &mut || false,
+            &mut || time.get(),
+        );
+        assert_eq!(result, Err(FixtureReadStop::Expired));
+    }
 
     fn timed<T>(value: T, observed_at: std::time::Instant) -> super::super::Timed<T> {
         super::super::Timed { value, observed_at }
