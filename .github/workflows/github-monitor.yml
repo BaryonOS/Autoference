@@ -1,0 +1,54 @@
+name: GitHub monitoring snapshot
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows:
+      - Software and research verification
+      - Essential native foundation
+      - CodeQL security analysis
+      - Essential unsigned development packages
+      - Collective staging verification
+      - Collective learning development and validation
+      - Orbitaal terminal verification
+    types: [completed]
+permissions:
+  contents: read
+concurrency:
+  group: autoference-monitor-snapshot
+  cancel-in-progress: false
+jobs:
+  snapshot:
+    if: >-
+      ${{ github.repository == 'BaryonOS/Autoference' &&
+      github.ref == 'refs/heads/main' && github.ref_protected &&
+      (github.event_name == 'workflow_dispatch' ||
+      (vars.MONITOR_ON_CI == 'true' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.head_repository.full_name == github.repository)) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    environment: github-app-automation
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Mint read-only installation token
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.MONITOR_APP_CLIENT_ID }}
+          private-key: ${{ secrets.MONITOR_APP_PRIVATE_KEY }}
+          owner: BaryonOS
+          repositories: Autoference
+          permission-actions: read
+          permission-checks: read
+          permission-contents: read
+          permission-pull-requests: read
+          permission-statuses: read
+      - name: Publish bounded monitoring snapshot
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          MONITOR_APP_SLUG: ${{ steps.app.outputs.app-slug }}
+          MONITOR_INSTALLATION_ID: ${{ steps.app.outputs.installation-id }}
+        run: python3 tools/github_monitor.py
