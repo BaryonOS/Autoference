@@ -10,7 +10,28 @@ on:
 permissions:
   contents: read
 jobs:
+  arm64-probe:
+    if: github.event_name == 'workflow_dispatch' && github.ref_name == 'codex/p03-7-arm64-software-probe'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 12
+    env:
+      RUSTUP_TOOLCHAIN: '1.100.1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify native ARM64 toolchain
+        shell: bash
+        run: |
+          test "$(uname -m)" = aarch64
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
+          test "$(rustc -vV | sed -n 's/^host: //p')" = aarch64-unknown-linux-gnu
+          rustc --version --verbose
+          pkg-config --modversion openssl
+      - name: Run existing ARM64 observations on the target
+        run: cargo test --locked --manifest-path native/Cargo.toml -p autoference-core platform_linux_arm64
   native:
+    if: github.event_name != 'workflow_dispatch' || github.ref_name != 'codex/p03-7-arm64-software-probe'
     strategy:
       fail-fast: false
       matrix:
