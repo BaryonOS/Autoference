@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-10",
+  "task": "C02.1",
+  "source_commit": "d5b9bf6b517a64d46524af06e55c1619ff6d225b",
+  "status": "in_progress",
+  "summary": "The existing offline request boundary verifies the protected scalar CPU plan, scenario and measurement protocol, checks the exact exploration member and one-worker software fixture scope, and accepts only the separately approved canonical definition projection. Source readback, 14 focused Node tests, 42 Worker and closed Node tests and 347 Python tests with five skips exited 0. Prior local sibling staging checks passed Workerd (3) and filtered locked Rust contracts (19). Real-target compatibility, an empirical projection and formal acceptance remain open. No operational or physical evidence is claimed.",
+  "evidence": [
+    "collective/cloudflare/empirical/scalar-cpu-fixture.mjs",
+    "collective/cloudflare/empirical/request-preview.test.mjs",
+    "docs/development/collective-ingress-handover.md",
+    "https://github.com/BaryonOS/Autoference/pull/144",
+    "https://github.com/BaryonOS/Autoference/pull/283",
+    "https://github.com/BaryonOS/Autoference/pull/284",
+    "https://github.com/BaryonOS/Autoference/pull/290"
+  ]
+}
