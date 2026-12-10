@@ -29,6 +29,7 @@ pub enum ProbeError {
     UnsupportedPath,
     UnsafeDirectory,
     UnsafeStage,
+    UnsafeJournal,
     Missing,
     Unavailable,
 }
@@ -237,7 +238,7 @@ pub struct WindowsLockedStage<'a> {
     ticket:ArtifactTicket,
     identity:autoference_windows_fs::PrivateIdentity,
 }
-impl WindowsLockedStage<'_> {
+impl<'a> WindowsLockedStage<'a> {
     pub fn ticket(&self)->&ArtifactTicket {&self.ticket}
     pub fn observed_bytes(&self)->u64 {self.identity.bytes()}
     pub fn revalidate(&self)->Result<(),ProbeError> {
@@ -247,6 +248,18 @@ impl WindowsLockedStage<'_> {
             return Err(ProbeError::UnsafeStage);
         }
         Ok(())
+    }
+
+    /// Seal the fixed, existing journal members to this exclusive stage.
+    /// This acquires filesystem identity evidence without opening SQLite
+    /// or treating the supplied checkpoint as an authenticated journal row.
+    pub fn bind_existing_journal(self) -> Result<WindowsJournalBoundStage<'a>, ProbeError> {
+        self.revalidate()?;
+        let chain = self.owner.private_chain(&self.root)?;
+        let journal = autoference_windows_fs::PrivateJournalFiles::capture(&chain, &self.root)
+            .map_err(journal_error)?;
+        self.revalidate()?;
+        Ok(WindowsJournalBoundStage { stage: self, journal })
     }
 
     /// Verify the entire expected partial prefix under the retained Windows lock.
@@ -284,6 +297,43 @@ impl WindowsLockedStage<'_> {
         if stamp(&self.file)? != before {
             return Err(StageError::Changed);
         }
+        check(deadline, cancel)
+    }
+}
+
+fn journal_error(error: autoference_windows_fs::InspectError) -> ProbeError {
+    match error {
+        autoference_windows_fs::InspectError::Unavailable => ProbeError::Unavailable,
+        _ => ProbeError::UnsafeJournal,
+    }
+}
+
+/// Holds the exclusive stage and the retained private journal member set.
+/// The binding does not confer journal generation, write or recovery authority.
+pub struct WindowsJournalBoundStage<'a> {
+    stage: WindowsLockedStage<'a>,
+    journal: autoference_windows_fs::PrivateJournalFiles,
+}
+
+impl WindowsJournalBoundStage<'_> {
+    pub fn revalidate(&self) -> Result<(), ProbeError> {
+        self.stage.revalidate()?;
+        let chain = self.stage.owner.private_chain(&self.stage.root)?;
+        self.journal.revalidate(&chain, &self.stage.root).map_err(journal_error)
+    }
+
+    /// Check a supplied prefix against the exclusive stage with the original
+    /// private journal member set present at both boundaries.
+    pub fn verify_resume_prefix(
+        &mut self,
+        checkpoint: &ResumeCheckpoint,
+        deadline: Instant,
+        cancel: &AtomicBool,
+    ) -> Result<(), StageError> {
+        check(deadline, cancel)?;
+        self.revalidate().map_err(|_| StageError::CheckpointRejected)?;
+        self.stage.verify_resume_prefix(checkpoint, deadline, cancel)?;
+        self.revalidate().map_err(|_| StageError::Changed)?;
         check(deadline, cancel)
     }
 }
@@ -541,6 +591,145 @@ mod tests {
         assert_eq!(fs::read(&alias).unwrap(),b"keep");
     }
 
+    fn kept_prefix(ticket: &ArtifactTicket) -> ResumeCheckpoint {
+        ResumeCheckpoint {
+            plan_sha256: ticket.plan_sha256().into(),
+            repository: ticket.repository().into(),
+            revision: ticket.revision().into(),
+            spec: ticket.spec().clone(),
+            offset: 4,
+            prefix_sha256: "6ca7ea2feefc88ecb5ed6356ed963f47dc9137f82526fdd25d618ea626d0803f".into(),
+        }
+    }
+
+    fn journal_stage_fixture(parent: &Fixture) -> WindowsQuarantineProbe {
+        private_fixture_acl(&parent.0);
+        let root = WindowsQuarantineProbe::provision(&parent.0).unwrap();
+        private_fixture_file(&root.path.join(stage_leaf(&ticket())), b"keep");
+        root
+    }
+
+    fn private_fixture_file(path: &Path, bytes: &[u8]) {
+        fs::write(path, bytes).unwrap();
+        private_fixture_acl(path);
+    }
+
+    #[test]
+    fn journal_binding_keeps_stage_and_members_locked_and_refuses_set_change() {
+        use std::{sync::atomic::Ordering, time::Duration};
+
+        let parent = Fixture::new();
+        let root = journal_stage_fixture(&parent);
+        let database = root.path.join("model-stage.sqlite3");
+        let rollback = root.path.join("model-stage.sqlite3-journal");
+        let wal = root.path.join("model-stage.sqlite3-wal");
+        private_fixture_file(&database, b"database fixture");
+        private_fixture_file(&rollback, b"rollback fixture");
+        let artifact = ticket();
+        let checkpoint = kept_prefix(&artifact);
+        let mut bound = root
+            .lock_existing_stage(artifact)
+            .unwrap()
+            .bind_existing_journal()
+            .unwrap();
+
+        let deadline = Instant::now() + Duration::from_secs(30);
+        let cancel = AtomicBool::new(true);
+        assert_eq!(
+            bound.verify_resume_prefix(&checkpoint, deadline, &cancel),
+            Err(StageError::Cancelled)
+        );
+        cancel.store(false, Ordering::Relaxed);
+        assert_eq!(
+            bound.verify_resume_prefix(&checkpoint, deadline, &cancel),
+            Ok(())
+        );
+        assert!(File::open(root.path.join(stage_leaf(&ticket()))).is_err());
+        assert!(OpenOptions::new().write(true).open(&database).is_err());
+        assert!(OpenOptions::new().write(true).open(&rollback).is_err());
+        assert!(fs::rename(&rollback, root.path.join("renamed")).is_err());
+        assert_eq!(fs::read(&database).unwrap(), b"database fixture");
+
+        private_fixture_file(&wal, b"new sidecar");
+        assert_eq!(bound.revalidate(), Err(ProbeError::UnsafeJournal));
+        assert_eq!(
+            bound.verify_resume_prefix(&checkpoint, deadline, &cancel),
+            Err(StageError::CheckpointRejected)
+        );
+        drop(bound);
+        assert_eq!(fs::read(&rollback).unwrap(), b"rollback fixture");
+        assert_eq!(fs::read(&wal).unwrap(), b"new sidecar");
+        assert_eq!(fs::read(root.path.join(stage_leaf(&ticket()))).unwrap(), b"keep");
+
+        drop(root);
+        let reopened = WindowsQuarantineProbe::provision(&parent.0).unwrap();
+        let mut bound = reopened
+            .lock_existing_stage(ticket())
+            .unwrap()
+            .bind_existing_journal()
+            .unwrap();
+        assert_eq!(
+            bound.verify_resume_prefix(&checkpoint, deadline, &cancel),
+            Ok(())
+        );
+    }
+
+    #[test]
+    fn journal_binding_refuses_missing_linked_and_busy_members_without_mutation() {
+        let parent = Fixture::new();
+        let outside = Fixture::new();
+        let root = journal_stage_fixture(&parent);
+        let database = root.path.join("model-stage.sqlite3");
+        let sidecar = root.path.join("model-stage.sqlite3-shm");
+        let bind = || root.lock_existing_stage(ticket()).unwrap().bind_existing_journal();
+
+        assert!(matches!(bind(), Err(ProbeError::UnsafeJournal)));
+        assert!(!database.exists());
+        private_fixture_file(&sidecar, b"orphan fixture");
+        assert!(matches!(bind(), Err(ProbeError::UnsafeJournal)));
+        assert_eq!(fs::read(&sidecar).unwrap(), b"orphan fixture");
+        fs::remove_file(&sidecar).unwrap();
+
+        private_fixture_file(&database, b"database fixture");
+        let writer = OpenOptions::new().write(true).open(&database).unwrap();
+        assert!(matches!(bind(), Err(ProbeError::Unavailable)));
+        drop(writer);
+        assert!(bind().is_ok());
+
+        let absent = outside.0.join("absent");
+        symlink_file(&absent, &sidecar).unwrap();
+        assert!(matches!(bind(), Err(ProbeError::UnsafeJournal)));
+        assert!(fs::symlink_metadata(&sidecar).unwrap().file_type().is_symlink());
+        assert!(!absent.exists());
+        fs::remove_file(&sidecar).unwrap();
+
+        let external_alias = outside.0.join("hardlink");
+        fs::hard_link(&database, &external_alias).unwrap();
+        assert!(matches!(bind(), Err(ProbeError::UnsafeJournal)));
+        assert_eq!(fs::read(&database).unwrap(), b"database fixture");
+        assert_eq!(fs::read(&external_alias).unwrap(), b"database fixture");
+    }
+
+    #[test]
+    fn journal_binding_refuses_an_ordinary_directory_outside_the_fixed_leaf() {
+        let parent = Fixture::new();
+        let root = journal_stage_fixture(&parent);
+        // Select the protected parent directly and install otherwise valid
+        // disposable fixtures there. It is not the fixed quarantine child.
+        let other = WindowsQuarantineProbe::from_trusted_directory(&parent.0).unwrap();
+        let stage = other.path.join(stage_leaf(&ticket()));
+        fs::copy(root.path.join(stage_leaf(&ticket())), &stage).unwrap();
+        private_fixture_acl(&stage);
+        let database = other.path.join("model-stage.sqlite3");
+        private_fixture_file(&database, b"foreign fixture");
+        let stage = other.lock_existing_stage(ticket()).unwrap();
+        assert!(matches!(
+            stage.bind_existing_journal(),
+            Err(ProbeError::UnsafeJournal)
+        ));
+        assert_eq!(fs::read(&database).unwrap(), b"foreign fixture");
+    }
+
     #[test]
     fn locked_resume_prefix_requires_exact_ticket_length_and_content() {
         use std::time::Duration;
@@ -552,14 +741,7 @@ mod tests {
         private_fixture_acl(&f.0);
         private_fixture_acl(&path);
         let root = WindowsQuarantineProbe::from_trusted_directory(&f.0).unwrap();
-        let checkpoint = ResumeCheckpoint {
-            plan_sha256: ticket.plan_sha256().into(),
-            repository: ticket.repository().into(),
-            revision: ticket.revision().into(),
-            spec: ticket.spec().clone(),
-            offset: 4,
-            prefix_sha256: "6ca7ea2feefc88ecb5ed6356ed963f47dc9137f82526fdd25d618ea626d0803f".into(),
-        };
+        let checkpoint = kept_prefix(&ticket);
         let mut stage = root.lock_existing_stage(ticket).unwrap();
         let deadline = Instant::now() + Duration::from_secs(30);
         let cancel = AtomicBool::new(false);
