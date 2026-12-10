@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-10",
+  "task": "P02.1",
+  "source_commit": "615fd2c2288def0e212d2b5bd446213ab8cb8178",
+  "status": "in_progress",
+  "summary": "Adds a manual Linux Debian trial crossing two stable checkout locations with both within-round build positions on a single runner. The trial reuses the same clean logical Cargo target and locked toolchain, and compares whole ELF and section digests. Two targeted software fixtures, actionlint, progress and diff checks passed locally. A real four-build dispatch and protected integration remain pending.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/615fd2c2288def0e212d2b5bd446213ab8cb8178/tools/essential_rebuild_checkout_trial.py",
+    "docs/development/platform-build-path-handover.md"
+  ]
+}
