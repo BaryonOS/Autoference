@@ -186,17 +186,29 @@ mod linux {
             return None;
         }
         let mut assigned = BTreeSet::new();
-        let mut sizes = Vec::new();
-        for node in &nodes {
-            let members = online_members(&read(&format!("node/node{node}/cpulist"))?, online)?;
+        let mut memberships = Vec::with_capacity(nodes.len());
+        let mut sizes = Vec::with_capacity(nodes.len());
+        for &node in &nodes {
+            let path = format!("node/node{node}/cpulist");
+            let members = online_members(&read(&path)?, online)?;
             if members.iter().any(|cpu| !assigned.insert(*cpu)) {
                 return None;
             }
             let reported_total_bytes = read(&format!("node/node{node}/meminfo"))
-                .and_then(|value| features::numa_total_bytes(&value, *node));
+                .and_then(|value| features::numa_total_bytes(&value, node));
             sizes.push(NumaNodeClass { online_threads: members.len(), reported_total_bytes });
+            memberships.push((path, members));
         }
-        if &assigned != online || id_list(&read("node/online")?)? != nodes {
+        if &assigned != online {
+            return None;
+        }
+        // The same node IDs and group sizes can mask a changed assignment.
+        for (path, members) in memberships {
+            if online_members(&read(&path)?, online)? != members {
+                return None;
+            }
+        }
+        if id_list(&read("node/online")?)? != nodes {
             return None;
         }
         sizes.sort_unstable();
@@ -387,6 +399,38 @@ mod linux {
                 CapacityClass { relative_capacity: 512, online_threads: 2 },
                 CapacityClass { relative_capacity: 1024, online_threads: 2 },
             ]));
+        }
+
+        #[test]
+        fn numa_abstains_when_member_assignments_change_or_disappear() {
+            use std::cell::Cell;
+
+            let mut f = fixture();
+            f.insert("node/online".into(), "0-1".into());
+            f.insert("node/node0/cpulist".into(), "0-1".into());
+            f.insert("node/node1/cpulist".into(), "2-3".into());
+            assert_eq!(observe(&f).numa_thread_counts, Some(vec![2, 2]));
+
+            for swap in [true, false] {
+                let reads = Cell::new(0);
+                let t = probe(|path| {
+                    if path.ends_with("/cpulist") {
+                        reads.set(reads.get() + 1);
+                        if reads.get() > 2 {
+                            return match (swap, path) {
+                                (true, "node/node0/cpulist") => Some("2-3".into()),
+                                (true, "node/node1/cpulist") => Some("0-1".into()),
+                                _ => None,
+                            };
+                        }
+                    }
+                    f.get(path).cloned()
+                });
+                assert_eq!(t.numa_nodes, None);
+                assert_eq!(t.numa_thread_counts, None);
+                assert_eq!(t.online_logical_cpus, Some(4));
+                assert_eq!(t.package_thread_counts, Some(vec![4]));
+            }
         }
 
         #[test]

@@ -1,0 +1,8 @@
+{
+  "date": "2026-12-10",
+  "task": "H02.1",
+  "source_commit": "0535e9bbe29ad4af39af2e62dd260f8891d3b278",
+  "status": "in_progress",
+  "summary": "The Linux NUMA probe withdraws NUMA sizes and reported capacities on a changed or unreadable online CPU-to-node assignment. The new regression failed before the fix (101); the 11 locked topology tests and locked Rust workspace suite then passed on Linux (0). No physical evidence or formal acceptance.",
+  "evidence": ["https://github.com/BaryonOS/Autoference/commit/0535e9bbe29ad4af39af2e62dd260f8891d3b278"]
+}
