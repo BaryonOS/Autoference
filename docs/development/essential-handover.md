@@ -74,3 +74,9 @@ Do not collect actual app usage, personal content, prompts, device identifiers o
 - [#45 C8](https://github.com/BaryonOS/Autoference/pull/45), `essential/c8-model-staging-journal`: separate local AUMJ SQLite v1 schema, approved begin/resume, CAS generations, strictly increasing exact durable-prefix checkpoint, verified-bytes completion and non-destructive discard. Six synthetic tests; this branch is reconciled with merged C5, no current-head CI evidence yet. The future trusted caller must provide an app-owned private path, exclusive file ownership, complete-plan digest and independently verified readback. The journal stores no file paths, user/device IDs or research data; it cannot authorize runtime, delete files or assert immutable provenance.
 - Exact next action: verify #45 independently, integrate #43/#45 through protected checks and queue in a conflict-free order, reconcile and test #44, then bind the staging callback to the journal and establish trusted private file acquisition and pinned download transport. Do not duplicate #42 CI automation or external research service work.
 
+
+**L02.2 offline outbox checkpoint, 2026-12-10.** Essential's native
+startup now owns a one-slot SQLite outbox for an explicit closed
+debug fixture. The existing local knowledge command exposes status.
+See the [Track L participation handover](track-l-participation-handover.md)
+for the scope, restart and withdrawal checks, and operational gates.

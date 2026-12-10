@@ -23,13 +23,15 @@ def rss_kib(pid):
     return int(next(line.split()[1] for line in lines if line.startswith("VmRSS:")))
 
 
-def probe(binary, env, fixture_state, *, sample=False):
+def probe(binary, env, fixture_state, *, sample=False, outbox_state=None, crash=False):
     markers = (
         b"essential-runtime-ipc:desktop_path_only",
         b"essential-knowledge-ipc:stored_unverified",
         b"essential-hardware-ipc:desktop_native_partial",
         f"essential-offline-collective-ipc:{fixture_state}".encode(),
     )
+    if outbox_state is not None:
+        markers += (f"essential-offline-outbox-ipc:{outbox_state}".encode(),)
     remaining = set(markers)
     overlap = max(map(len, markers)) - 1
     offset = 0
@@ -86,13 +88,15 @@ def probe(binary, env, fixture_state, *, sample=False):
         finally:
             # The process group was created by this fixture-only probe.
             with suppress(ProcessLookupError):
-                os.killpg(process.pid, signal.SIGTERM)
+                os.killpg(process.pid, signal.SIGKILL if crash else signal.SIGTERM)
             try:
                 process.wait(timeout=5)
             except subprocess.TimeoutExpired:
                 with suppress(ProcessLookupError):
                     os.killpg(process.pid, signal.SIGKILL)
                 process.wait(timeout=5)
+        if crash and process.returncode != -signal.SIGKILL:
+            raise RuntimeError(f"Essential crash probe exited with {process.returncode}")
 
 
 def main():
@@ -111,7 +115,8 @@ def main():
         incumbent = home / "ai/autotuner-results/experiments.sqlite3"
         create_fixture(incumbent)
         incumbent_bytes = incumbent.read_bytes()
-        env = {k: v for k, v in os.environ.items() if not k.startswith("AUTOFERENCE_FIXTURE_CACHE_")}
+        env = {k: v for k, v in os.environ.items()
+               if not k.startswith(("AUTOFERENCE_FIXTURE_CACHE_", "AUTOFERENCE_FIXTURE_OUTBOX_"))}
         env.update(HOME=str(home), AUTOFERENCE_STARTUP_PROBE="1", PATH="/usr/bin:/bin")
         for variable in ("XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME"):
             path = root / variable
@@ -119,7 +124,10 @@ def main():
             env[variable] = str(path)
 
         cache = pathlib.Path(env["XDG_DATA_HOME"]) / identifier / "collective-fixture-v1.sqlite3"
-        probe(binary, env, "unconfigured", sample=True)
+        outbox = cache.with_name("collective-outbox-fixture-v1.sqlite3")
+        probe(binary, env, "unconfigured", sample=True, outbox_state="unconfigured")
+        if outbox.exists():
+            raise RuntimeError("An unconfigured app created the fixture outbox")
         if cache.exists():
             raise RuntimeError("An unconfigured app created the fixture cache")
 
@@ -139,6 +147,27 @@ def main():
         if incumbent.read_bytes() != incumbent_bytes:
             raise RuntimeError("The fixture cache changed the engine incumbent database")
         print("Offline collective fixture IPC passed: publication, restart, expiry and incumbent preservation.")
+
+        def outbox_launch(step, expected, *, crash=False):
+            probe(binary, dict(env, AUTOFERENCE_FIXTURE_OUTBOX_STEP=step), "unconfigured",
+                  outbox_state=expected, crash=crash)
+
+        outbox_launch("enqueue", "pending")
+        outbox_launch("claim", "claimed", crash=True)
+        outbox_launch("observe", "claimed")
+        outbox_launch("resume", "receipt_deduplicated")
+        outbox_launch("observe", "received")
+        # A separate app data directory exercises withdrawal of an in-flight claim.
+        withdrawal_data = root / "withdrawal-data"
+        withdrawal_data.mkdir()
+        env["XDG_DATA_HOME"] = str(withdrawal_data)
+        outbox_launch("enqueue", "pending")
+        outbox_launch("claim", "claimed")
+        outbox_launch("withdraw", "withdrawn")
+        outbox_launch("late_receipt", "late_receipt_refused")
+        if incumbent.read_bytes() != incumbent_bytes:
+            raise RuntimeError("The fixture outbox changed the engine incumbent database")
+        print("Offline outbox IPC passed: SIGKILL recovery, duplicate receipt, withdrawal and late refusal.")
 
 
 if __name__ == "__main__":

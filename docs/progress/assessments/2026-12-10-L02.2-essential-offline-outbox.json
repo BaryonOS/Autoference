@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-10",
+  "task": "L02.2",
+  "source_commit": "ecb73f3813e30cca2d3c678e51b9fbada348630a",
+  "status": "in_progress",
+  "summary": "Essential owns a one-slot closed-fixture outbox with transactional claim and receipt state, process-local fixture authorization and durable withdrawal. The locked native workspace exited 0, including five outbox regressions and an interrupted SQLite transaction in a child process. Python software, register and repository checks exited 0. The local Tauri dependency check could not find D-Bus development metadata. The existing hosted Linux WebView smoke covers a killed app after claim, restart, duplicate receipt, withdrawal and incumbent preservation. Exact-head hosted and protected group results are pending. No empirical projection, production rights or live transmission.",
+  "evidence": [
+    "native/storage/src/collective_outbox.rs",
+    "native/storage/tests/collective_outbox.rs",
+    "essential/src-tauri/src/offline_outbox.rs",
+    "tools/essential_startup_probe.py",
+    "docs/development/track-l-participation-handover.md"
+  ]
+}

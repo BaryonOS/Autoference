@@ -5,6 +5,7 @@ use tauri::Manager;
 
 pub mod chat_presentation;
 mod offline_collective;
+mod offline_outbox;
 
 fn discovery(value: DiscoveryState) -> &'static str {
     match value {
@@ -66,6 +67,9 @@ async fn local_knowledge_summary(app: tauri::AppHandle) -> Value {
     let path = if cfg!(any(target_os = "linux", target_os = "macos", target_os = "windows")) {
         app.path().home_dir().ok().map(|p| p.join("ai").join("autotuner-results").join("experiments.sqlite3"))
     } else { None };
+    let outbox = app
+        .try_state::<offline_outbox::OfflineOutbox>()
+        .map_or("unconfigured", |state| state.0);
     let (inventory, offline_collective) = tauri::async_runtime::spawn_blocking(move || {
         let inventory = path.as_deref().map_or(Inventory::Unavailable, autoference_storage::inspect);
         let collective = app
@@ -80,9 +84,10 @@ async fn local_knowledge_summary(app: tauri::AppHandle) -> Value {
     if std::env::var_os("AUTOFERENCE_STARTUP_PROBE").as_deref() == Some(std::ffi::OsStr::new("1")) {
         eprintln!("essential-knowledge-ipc:{}", inventory.state());
         eprintln!("essential-offline-collective-ipc:{offline_collective}");
+        eprintln!("essential-offline-outbox-ipc:{outbox}");
     }
     let mut response = knowledge_json(inventory);
-    response["offline_collective"] = json!({"state": offline_collective});
+    response["offline_collective"] = json!({"state": offline_collective, "outbox": outbox});
     response
 }
 
@@ -292,9 +297,9 @@ pub fn run() {
     tauri::Builder::default()
         .manage(autoference_core::task_controller::TaskController::default())
         .setup(|app| {
-            app.manage(offline_collective::OfflineCache::from_launch(
-                app.path().app_local_data_dir().ok(),
-            ));
+            let app_data = app.path().app_local_data_dir().ok();
+            app.manage(offline_collective::OfflineCache::from_launch(app_data.clone()));
+            app.manage(offline_outbox::OfflineOutbox::from_launch(app_data));
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![application_status, local_knowledge_summary, local_runtime_inventory, hardware_inventory, model_cache_inventory, load_requirements, save_requirements, inspect_local_models, analyze_local_learning])
