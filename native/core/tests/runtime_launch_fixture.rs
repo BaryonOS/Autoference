@@ -1,7 +1,7 @@
 //! R01.2 fake executable / server fixtures. The only executable path comes
 //! from this test harness. No application, model, arbitrary endpoint or
 //! production runtime can be launched by this module.
-use autoference_contracts::file_identity::digest_ordered_shards;
+use autoference_contracts::file_identity::{digest_ordered_shards, IdentityError};
 use autoference_core::runtime::{
     readiness::{
         check_fixture_log_size, ReadinessError, ReadinessNonce, MAX_FIXTURE_LOG_BYTES,
@@ -50,7 +50,10 @@ enum FixtureError {
 
 impl From<RuntimeError> for FixtureError {
     fn from(error: RuntimeError) -> Self {
-        Self::Identity(error)
+        match error {
+            RuntimeError::Identity(IdentityError::Deadline) => Self::Deadline,
+            _ => Self::Identity(error),
+        }
     }
 }
 
@@ -242,7 +245,7 @@ fn run_fixture(
     digest: &str,
     timeout: Duration,
 ) -> Result<SocketAddrV4, FixtureError> {
-    with_ready_fixture(mode, port, digest, || Ok((Instant::now() + timeout, ())),
+    with_ready_fixture(mode, port, digest, Instant::now() + timeout, || Ok(()),
         |_, _, ()| Ok(())).map(|(endpoint, ())| endpoint)
 }
 
@@ -250,20 +253,23 @@ fn with_ready_fixture<A, T>(
     mode: &str,
     port: u16,
     digest: &str,
-    preflight: impl FnOnce() -> Result<(Instant, A), FixtureError>,
+    deadline: Instant,
+    preflight: impl FnOnce() -> Result<A, FixtureError>,
     use_peer: impl FnOnce(&mut TcpStream, Instant, A) -> Result<T, FixtureError>,
 ) -> Result<(SocketAddrV4, T), FixtureError> {
+    remaining(deadline)?;
     let file = File::open(std::env::current_exe().unwrap())
         .map_err(|_| FixtureError::Spawn)?;
     let cancel = AtomicBool::new(false);
+    let identity_deadline = deadline.min(Instant::now() + IDENTITY_TIME);
     let mut verified = ObservedRuntime::inspect(
-        file, fixture_pin(digest)?, FIXTURE_BYTES,
-        Instant::now() + IDENTITY_TIME, &cancel,
+        file, fixture_pin(digest)?, FIXTURE_BYTES, identity_deadline, &cancel,
     )?;
-    verified.recheck(Instant::now() + IDENTITY_TIME, &cancel)?;
+    verified.recheck(identity_deadline, &cancel)?;
 
     let nonce = ReadinessNonce::from_bytes(NONCE)?;
-    let (deadline, admitted) = preflight()?;
+    remaining(deadline)?;
+    let admitted = preflight()?;
     remaining(deadline)?;
     let mut child = OwnedChild(role_command(mode)
         .stdin(Stdio::piped())
@@ -352,6 +358,12 @@ fn wrong_binary_digest_refuses_before_launch() {
 }
 
 #[test]
+fn expired_budget_takes_precedence_over_runtime_inspection() {
+    assert_eq!(run_fixture("normal", 0, &"0".repeat(64), Duration::ZERO),
+        Err(FixtureError::Deadline));
+}
+
+#[test]
 fn occupied_port_refuses_without_displacing_listener() {
     let other = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
     let address = other.local_addr().unwrap();
@@ -370,7 +382,7 @@ fn malformed_readiness_and_wrong_peer_fail_closed() {
 
 #[test]
 fn missing_readiness_deadline_still_reaps_child() {
-    assert_eq!(run_fixture("silent", 0, fixture_digest(), Duration::from_millis(250)),
+    assert_eq!(run_fixture("silent", 0, fixture_digest(), Duration::from_secs(2)),
         Err(FixtureError::Deadline));
 }
 

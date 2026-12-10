@@ -215,10 +215,17 @@ fn run(
     fault: Fault,
     timeout_ms: u64,
 ) -> Result<CompletionAccounting, FixtureError> {
+    let digest = fixture_digest();
+    let start = Instant::now();
+    let guard = GuardBudget::new(timeout_ms, stop_token(), RUN_BUDGET)
+        .unwrap()
+        .begin(start)
+        .unwrap();
     let result = with_ready_fixture(
         mode,
         0,
-        fixture_digest(),
+        digest,
+        start + guard.remaining(start),
         || {
             let now = Instant::now();
             let mut sample = resources(now);
@@ -240,16 +247,12 @@ fn run(
                 .unwrap()
                 .begin_cpu_monitor(&sample, &budget, disk, now)
                 .map_err(FixtureError::Host)?;
-            let guard = GuardBudget::new(timeout_ms, stop_token(), RUN_BUDGET)
-                .unwrap()
-                .begin(now)
-                .unwrap();
             controller
                 .report(ticket, BackendEvent::Admission(ResourceAdmission::Admitted))
                 .unwrap();
-            Ok((now + guard.remaining(now), (guard, monitor)))
+            Ok(monitor)
         },
-        |peer, deadline, (guard, monitor)| {
+        |peer, deadline, monitor| {
             controller
                 .report(ticket, BackendEvent::RunningObserved)
                 .unwrap();
