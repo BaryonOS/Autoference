@@ -7,6 +7,8 @@ use super::{identity, policy_fixture::{ControllerDimensions, ExperimentLimits, P
 use crate::research_selection::{Bounds, Condition, Domain as ParameterDomain, Parameter, Setting, Settings};
 use serde_json::{json, Map, Value};
 
+pub mod scheduled;
+
 const CONTEXT_SCHEMA: &str = "local-ipc-experiment-context-fixture-v1";
 const CELL_SCHEMA: &str = "local-ipc-experiment-cell-fixture-v1";
 const ATTEMPT_SCHEMA: &str = "local-ipc-experiment-attempt-fixture-v1";

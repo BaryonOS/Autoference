@@ -1,0 +1,160 @@
+[
+  {
+    "file_bytes": 1000,
+    "max_layer_bytes": 200,
+    "output_bytes_bound": 60,
+    "layers": [
+      [
+        100,
+        20
+      ],
+      [
+        150,
+        40
+      ]
+    ],
+    "gpu_layers": 0,
+    "cpu_moe": false,
+    "n_cpu_moe": 0,
+    "context": 524288,
+    "batch": 512,
+    "ubatch": 64,
+    "max_heads": 32,
+    "flash_on": true,
+    "expected": {
+      "repeating_bytes": 0,
+      "global_bytes": 0,
+      "total_bytes": 0,
+      "host_scratch_bytes": 3221225472,
+      "gpu_scratch_bytes_if_offloaded": 1610612736
+    }
+  },
+  {
+    "file_bytes": 1000,
+    "max_layer_bytes": 200,
+    "output_bytes_bound": 60,
+    "layers": [
+      [
+        100,
+        20
+      ],
+      [
+        150,
+        40
+      ]
+    ],
+    "gpu_layers": 1,
+    "cpu_moe": true,
+    "n_cpu_moe": 0,
+    "context": 524288,
+    "batch": 512,
+    "ubatch": 64,
+    "max_heads": 32,
+    "flash_on": false,
+    "expected": {
+      "repeating_bytes": 110,
+      "global_bytes": 60,
+      "total_bytes": 170,
+      "host_scratch_bytes": 7516192768,
+      "gpu_scratch_bytes_if_offloaded": 5905580032
+    }
+  },
+  {
+    "file_bytes": 1000,
+    "max_layer_bytes": 200,
+    "output_bytes_bound": 60,
+    "layers": [
+      [
+        100,
+        20
+      ],
+      [
+        150,
+        null
+      ],
+      [
+        200,
+        100
+      ]
+    ],
+    "gpu_layers": 4,
+    "cpu_moe": false,
+    "n_cpu_moe": 1,
+    "context": 524288,
+    "batch": 1024,
+    "ubatch": 256,
+    "max_heads": 16,
+    "flash_on": true,
+    "expected": {
+      "repeating_bytes": 430,
+      "global_bytes": 60,
+      "total_bytes": 490,
+      "host_scratch_bytes": 4563402752,
+      "gpu_scratch_bytes_if_offloaded": 2147483648
+    }
+  },
+  {
+    "file_bytes": 1000,
+    "max_layer_bytes": 200,
+    "output_bytes_bound": null,
+    "layers": [
+      [
+        100,
+        20
+      ],
+      [
+        null,
+        null
+      ],
+      [
+        200,
+        100
+      ]
+    ],
+    "gpu_layers": 2,
+    "cpu_moe": true,
+    "n_cpu_moe": 0,
+    "context": 524288,
+    "batch": 128,
+    "ubatch": 32,
+    "max_heads": 8,
+    "flash_on": false,
+    "expected": {
+      "repeating_bytes": 300,
+      "global_bytes": 200,
+      "total_bytes": 500,
+      "host_scratch_bytes": 3758096384,
+      "gpu_scratch_bytes_if_offloaded": 2147483648
+    }
+  },
+  {
+    "file_bytes": 1000,
+    "max_layer_bytes": null,
+    "output_bytes_bound": null,
+    "layers": [
+      [
+        100,
+        null
+      ],
+      [
+        null,
+        null
+      ]
+    ],
+    "gpu_layers": 2,
+    "cpu_moe": false,
+    "n_cpu_moe": 0,
+    "context": 524288,
+    "batch": 512,
+    "ubatch": 512,
+    "max_heads": 4,
+    "flash_on": true,
+    "expected": {
+      "repeating_bytes": 1100,
+      "global_bytes": 1000,
+      "total_bytes": 2100,
+      "host_scratch_bytes": 8589934592,
+      "gpu_scratch_bytes_if_offloaded": 4294967296
+    }
+  }
+]

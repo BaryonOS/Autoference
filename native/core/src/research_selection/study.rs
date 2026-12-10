@@ -3,7 +3,7 @@
 //! No actuation, evidence admission, causal inference or persistent identity.
 use super::{Domain, Setting, Settings};
 use crate::workload::study::{Cost, Factor, StudyPlan, Trial};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Clone, Debug)]
 pub struct FactorBinding {
@@ -201,6 +201,155 @@ pub struct NextGroup<'a> {
     pub declared_cost: Cost,
 }
 
+/// Completed, ordered local history for one prepared study. This is a
+/// structural declaration, not independently qualified empirical evidence.
+pub struct CompletedStudy<'a> {
+    pub study: &'a PreparedStudy,
+    pub history: History<'a>,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum FollowUpMode {
+    ProtectedExploration,
+    JustifiedReplication,
+}
+
+#[derive(Clone, Copy)]
+pub enum FollowUpPurpose<'a> {
+    Explore,
+    /// Separate prospective replication of a complete prior design. The
+    /// justification reference must resolve to reviewed scientific rationale
+    /// before execution; a nonzero reference is not proof of independence.
+    Replicate { prior: &'a PreparedStudy, justification: [u8;32] },
+}
+
+pub struct FollowUpOption<'a> {
+    /// Local planning label only, not a canonical study or experiment key.
+    pub label: &'a str,
+    pub study: &'a PreparedStudy,
+    pub purpose: FollowUpPurpose<'a>,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum FollowUpRefusal {
+    Scope,
+    History,
+    AmbiguousOption,
+    Limit,
+    Replication,
+}
+
+pub struct FollowUpChoice<'a> {
+    pub label: &'a str,
+    pub study: &'a PreparedStudy,
+    pub mode: FollowUpMode,
+    pub novel_non_reference_cells: usize,
+    /// Overlapping controls/interaction cells are required members of the
+    /// frozen new design, not newly explored independent observations.
+    pub repeated_cells: usize,
+    pub declared_cost: Cost,
+    pub justification: Option<[u8;32]>,
+}
+
+fn cell_settings(study: &PreparedStudy) -> BTreeMap<u8, &Settings> {
+    study.attempts.iter().map(|a| (a.trial.cell_mask, &a.settings)).collect()
+}
+
+fn same_follow_up_scope(a: &PreparedStudy, b: &PreparedStudy) -> bool {
+    let a_req = a.plan.request();
+    let b_req = b.plan.request();
+    a_req.scope == b_req.scope
+        && a_req.analysis_reference == b_req.analysis_reference
+        && a_req.margin_units == b_req.margin_units
+        && cell_settings(a).get(&0) == cell_settings(b).get(&0)
+}
+
+/// Prospective structural follow-up across complete DECLARED studies.
+/// The W04.1/W07.1 canonical comparison/source qualification remains an
+/// external gate; never infer actual scientific comparability from these
+/// opaque declarations. Consider only full, affordable balanced designs.
+/// An adverse outcome marks that exact cell attempted; it neither excludes
+/// the factor nor removes required controls from a new interaction design.
+/// The shared protected random sequence chooses among feasible novel options;
+/// replication is a separately requested and justified planning mode.
+pub fn choose_follow_up<'a>(
+    completed: &[CompletedStudy<'a>],
+    options: &[FollowUpOption<'a>],
+    mode: FollowUpMode,
+    remaining: Cost,
+    mut seed: u64,
+) -> Result<Option<FollowUpChoice<'a>>, FollowUpRefusal> {
+    const MAX_STUDIES: usize = 16;
+    const MAX_OPTIONS: usize = 32;
+    if completed.is_empty() || completed.len() > MAX_STUDIES
+        || options.len() > MAX_OPTIONS
+    { return Err(FollowUpRefusal::Limit); }
+    let baseline = completed[0].study;
+    let mut attempted = BTreeSet::new();
+    let mut total_attempts = 0usize;
+    for (i, prior) in completed.iter().enumerate() {
+        if !same_follow_up_scope(baseline, prior.study) {
+            return Err(FollowUpRefusal::Scope);
+        }
+        let coverage = prior.study.coverage(prior.history)
+            .map_err(|_| FollowUpRefusal::History)?;
+        if coverage.attempts != prior.study.attempts.len()
+            || completed[..i].iter().any(|old| old.study == prior.study)
+        { return Err(FollowUpRefusal::History); }
+        total_attempts = total_attempts.checked_add(coverage.attempts)
+            .filter(|n| *n <= super::MAX_ATTEMPTS).ok_or(FollowUpRefusal::Limit)?;
+        for row in prior.history.rows {
+            attempted.insert(&row.attempt.settings);
+        }
+    }
+
+    let mut labels = BTreeSet::new();
+    let mut eligible = BTreeMap::new();
+    for option in options {
+        if !super::identifier(option.label) || !labels.insert(option.label) {
+            return Err(FollowUpRefusal::AmbiguousOption);
+        }
+        let study = option.study;
+        if !same_follow_up_scope(baseline, study) {
+            return Err(FollowUpRefusal::Scope);
+        }
+        let cells = cell_settings(study);
+        let novel_non_reference_cells = cells.iter().filter(|(mask, settings)|
+            **mask != 0 && !attempted.contains(*settings)).count();
+        let repeated_cells = cells.values().filter(|settings| attempted.contains(*settings)).count();
+        let already_planned = completed.iter().any(|p| p.study == study);
+        let justification = match (mode, option.purpose) {
+            (FollowUpMode::ProtectedExploration, FollowUpPurpose::Explore) => {
+                if novel_non_reference_cells == 0 || already_planned { continue; }
+                None
+            }
+            (FollowUpMode::JustifiedReplication, FollowUpPurpose::Replicate { prior, justification }) => {
+                let req = study.plan.request();
+                let source = prior.plan.request();
+                if justification == [0;32] || !completed.iter().any(|p| p.study == prior)
+                    || already_planned || req.order_seed == source.order_seed
+                    || req.factors != source.factors || req.blocks != source.blocks
+                    || req.replicates_per_cell != source.replicates_per_cell
+                    || cells != cell_settings(prior) || novel_non_reference_cells != 0
+                { return Err(FollowUpRefusal::Replication); }
+                Some(justification)
+            }
+            _ => continue, // no implicit transfer between purposes
+        };
+        let cost = study.plan.declared_total();
+        if cost.elapsed_ms > remaining.elapsed_ms || cost.work_units > remaining.work_units {
+            continue;
+        }
+        eligible.insert(option.label, FollowUpChoice {
+            label: option.label, study, mode, novel_non_reference_cells,
+            repeated_cells, declared_cost: cost, justification,
+        });
+    }
+    if eligible.is_empty() { return Ok(None); }
+    let index = (super::next_random(&mut seed) % eligible.len() as u64) as usize;
+    Ok(eligible.into_values().nth(index))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -314,4 +463,76 @@ mod tests {
         assert!(matches!(inference.next_group(History{plan:generated.plan(),rows:&[]},
             Cost{elapsed_ms:100,work_units:100}),Err(Refusal::History)));
     }
+    fn complete(study:&PreparedStudy)->Vec<AttemptRecord> {
+        study.attempts().iter().cloned().map(|attempt| {
+            let outcome=match attempt.trial.cell_mask {
+                1=>Outcome::Negative,2=>Outcome::Aborted,_=>Outcome::Recorded,
+            };
+            AttemptRecord{attempt,outcome}
+        }).collect()
+    }
+
+    #[test]
+    fn adaptive_follow_up_preserves_controls_and_negative_attempts() {
+        let (p,d,b,mut bindings)=fixture(false);
+        let old=PreparedStudy::new(p.clone(),&d,&b,&bindings).unwrap();
+        let rows=complete(&old);
+        let history=[CompletedStudy{study:&old,history:History{plan:old.plan(),rows:&rows}}];
+        let mut req=p.request().clone();
+        req.order_seed=18;
+        let repeat=PreparedStudy::new(req.clone().plan().unwrap(),&d,&b,&bindings).unwrap();
+        bindings[0].candidate=Setting::Integer(3);
+        let novel=PreparedStudy::new(req.plan().unwrap(),&d,&b,&bindings).unwrap();
+        let options=[
+            FollowUpOption{label:"repeat",study:&repeat,purpose:FollowUpPurpose::Explore},
+            FollowUpOption{label:"novel",study:&novel,purpose:FollowUpPurpose::Explore},
+        ];
+        let cap=novel.plan().declared_total();
+        let choice=choose_follow_up(&history,&options,FollowUpMode::ProtectedExploration,cap,9).unwrap().unwrap();
+        assert_eq!(choice.label,"novel");
+        assert_eq!(choice.novel_non_reference_cells,2);
+        assert_eq!(choice.repeated_cells,2);
+        assert_eq!(choice.study.attempts().len(),8);
+        assert_eq!(choice.declared_cost,cap);
+        assert!(choose_follow_up(&history,&options,FollowUpMode::ProtectedExploration,
+            Cost{work_units:cap.work_units-1,..cap},9).unwrap().is_none());
+        assert!(choose_follow_up(&history,&options,FollowUpMode::ProtectedExploration,
+            Cost{elapsed_ms:cap.elapsed_ms-1,..cap},9).unwrap().is_none());
+        let partial=[CompletedStudy{study:&old,history:History{plan:old.plan(),rows:&rows[..4]}}];
+        assert!(matches!(choose_follow_up(&partial,&options,FollowUpMode::ProtectedExploration,cap,9),
+            Err(FollowUpRefusal::History)));
+    }
+
+    #[test]
+    fn replication_requires_explicit_prior_fresh_seed_and_justification() {
+        let (p,d,b,bindings)=fixture(false);
+        let old=PreparedStudy::new(p.clone(),&d,&b,&bindings).unwrap();
+        let rows=complete(&old);
+        let history=[CompletedStudy{study:&old,history:History{plan:old.plan(),rows:&rows}}];
+        let mut req=p.request().clone();
+        req.order_seed=18;
+        let repeat=PreparedStudy::new(req.clone().plan().unwrap(),&d,&b,&bindings).unwrap();
+        let options=[FollowUpOption{label:"replicate",study:&repeat,
+            purpose:FollowUpPurpose::Replicate{prior:&old,justification:[3;32]}}];
+        let cap=repeat.plan().declared_total();
+        assert!(choose_follow_up(&history,&options,FollowUpMode::ProtectedExploration,cap,9).unwrap().is_none());
+        let choice=choose_follow_up(&history,&options,FollowUpMode::JustifiedReplication,cap,9).unwrap().unwrap();
+        assert_eq!(choice.novel_non_reference_cells,0);
+        assert_eq!(choice.repeated_cells,4);
+        assert_eq!(choice.justification,Some([3;32]));
+        let invalid=[FollowUpOption{label:"replicate",study:&repeat,
+            purpose:FollowUpPurpose::Replicate{prior:&old,justification:[0;32]}}];
+        assert!(matches!(choose_follow_up(&history,&invalid,FollowUpMode::JustifiedReplication,cap,9),
+            Err(FollowUpRefusal::Replication)));
+        let same=[FollowUpOption{label:"replicate",study:&old,
+            purpose:FollowUpPurpose::Replicate{prior:&old,justification:[3;32]}}];
+        assert!(matches!(choose_follow_up(&history,&same,FollowUpMode::JustifiedReplication,cap,9),
+            Err(FollowUpRefusal::Replication)));
+        req.scope.comparable_reference=[9;32];
+        let foreign=PreparedStudy::new(req.plan().unwrap(),&d,&b,&bindings).unwrap();
+        let foreign=[FollowUpOption{label:"foreign",study:&foreign,purpose:FollowUpPurpose::Explore}];
+        assert!(matches!(choose_follow_up(&history,&foreign,FollowUpMode::ProtectedExploration,cap,9),
+            Err(FollowUpRefusal::Scope)));
+    }
+
 }

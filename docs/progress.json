@@ -2,9 +2,9 @@
   "schema_version": 1,
   "rubric_version": 2,
   "assessment_date": "2026-12-09",
-  "source_commit": "6a6085dac59801318250c9a41ba43b7d08834bd5",
+  "source_commit": "0878179fa7441bb8db64939a01631b9e168068b3",
   "scope": "Fixed 100 weighted acceptance points for Autoference as the general-purpose autonomous distributed hardware/software optimization research platform, its immediately useful native Essential AI application, collective empirical knowledge lifecycle, multi-domain workload and adaptive-policy research, and a verified portable BaryonOS consumer interface/reference harness. Actual native BaryonOS integration, OS policy enforcement and per-device OS validation belong to the separate BaryonOS project and are explicitly not claimed by 100/100 here. No elapsed-effort percentage, universal hardware guarantee or security score. Permanent system-wide configuration and runtime OS policy enforcement are BaryonOS-exclusive. Autoference on third-party operating systems performs local AI optimization and authorized, bounded, reversible controlled experiments only; it must not become a persistent third-party system optimizer, scheduler replacement or general OS-service manager.",
-  "assessment": "Rubric v2 is unchanged. Track S reconciliation only: S01.1 and S02.1 are proposed done on merged threat inventory and verified language/dependency controls (#61, #66, #70, #77, #94, #109). Historical failed Rust group report uploads remain recorded; corrected nine-context protection and #94 and #109 exact protected groups succeeded. All S gates remain open, including independent security/privacy/rights reviews and release disposition of the chrono INFO notice (#73). S01.2/S01.3 preparatory slices do not establish full task completion; C02.1/W01.1 remain open. No score, weight or other-track state change; prior F reconciliation remains intact. Track R task-only reconciliation: R01.1, R01.2 and R02.1 are proposed done on already merged, source-bound software/fixture assessments (#56, #64, #83, #89, #114). Earlier Rust CodeQL merge-group SARIF upload failures are preserved and reconciled with later successful protected scans on unchanged implementations. All R gates stay open pending separate reviewed acceptance; R02.2, R03.1 formal merge-evidence assessment, R04.1 and R06.1 remain open in the register. No score, weight or other-track state change. Track L task-only reconciliation: L03.1 proposed done on merged offline participation lifecycle and read-only incumbent preservation (#74, #116, #136), with S01.1 done. Actual protected #116 Linux job ran all three core lifecycle tests and the engine-generated SQLite regression, including preserved incumbent bytes. Retain the earlier #74 Rust SARIF failure and #136 initial shared-inventory failure. No operational authorization, legal approval, UI-rendering claim, gate acceptance, score, weight or other-track state change; L03.2 and other prerequisite-blocked work remain open.",
+  "assessment": "Rubric v2 is unchanged. Track S reconciliation only: S01.1 and S02.1 are proposed done on merged threat inventory and verified language/dependency controls (#61, #66, #70, #77, #94, #109). Historical failed Rust group report uploads remain recorded; corrected nine-context protection and #94 and #109 exact protected groups succeeded. All S gates remain open, including independent security/privacy/rights reviews and release disposition of the chrono INFO notice (#73). S01.2/S01.3 preparatory slices do not establish full task completion; C02.1/W01.1 remain open. No score, weight or other-track state change; prior F reconciliation remains intact. Track R task-only reconciliation: R01.1, R01.2 and R02.1 are proposed done on already merged, source-bound software/fixture assessments (#56, #64, #83, #89, #114). Earlier Rust CodeQL merge-group SARIF upload failures are preserved and reconciled with later successful protected scans on unchanged implementations. All R gates stay open pending separate reviewed acceptance; R02.2, R03.1 formal merge-evidence assessment, R04.1 and R06.1 remain open in the register. No score, weight or other-track state change. Track L task-only reconciliation: L03.1 proposed done on merged offline participation lifecycle and read-only incumbent preservation (#74, #116, #136), with S01.1 done. Actual protected #116 Linux job ran all three core lifecycle tests and the engine-generated SQLite regression, including preserved incumbent bytes. Retain the earlier #74 Rust SARIF failure and #136 initial shared-inventory failure. No operational authorization, legal approval, UI-rendering claim, gate acceptance, score, weight or other-track state change; L03.2 and other prerequisite-blocked work remain open. Track R task-only follow-up: R03.1 proposed done on merged #114 and the protected integration assessment delivered with #141. Verified unchanged stream codec and fake loopback fixture blobs at current main; exact head and merge group workflows passed, including named seven codec and two finite loopback regressions. R04.1 becomes eligible; actual guard-backed execution R03.2 remains blocked on R02.3. No physical, production, measured performance, gate, score, weight or other-track acceptance change.",
   "tracks": [
     {
       "id": "F",
@@ -711,8 +711,22 @@
               "work": "Implement reviewed native inference HTTP/SSE or runtime interface, token accounting, bounded request/response, cancellation and backpressure against fake runtime.",
               "acceptance": "Tests cover fragmentation, invalid events, long streams, disconnect, cancel and timeout; no arbitrary remote endpoints.",
               "mode": "code",
-              "status": "open",
-              "evidence": []
+              "status": "done",
+              "evidence": [
+                "docs/progress/assessments/2026-12-08-R03.1-protected-integration.json",
+                "https://github.com/BaryonOS/Autoference/pull/114",
+                "https://github.com/BaryonOS/Autoference/commit/13234fea0ca55cc8ca8ec3d02c0587a541b20882",
+                "https://github.com/BaryonOS/Autoference/blob/13234fea0ca55cc8ca8ec3d02c0587a541b20882/native/core/src/runtime/stream.rs",
+                "https://github.com/BaryonOS/Autoference/blob/13234fea0ca55cc8ca8ec3d02c0587a541b20882/native/core/tests/runtime_stream_fixture.rs",
+                "https://github.com/BaryonOS/Autoference/actions/runs/48179435398",
+                "https://github.com/BaryonOS/Autoference/actions/runs/48179435377",
+                "https://github.com/BaryonOS/Autoference/actions/runs/48179435356",
+                "https://github.com/BaryonOS/Autoference/actions/runs/48179435301",
+                "https://github.com/BaryonOS/Autoference/actions/runs/48179435218",
+                "https://github.com/BaryonOS/Autoference/actions/runs/48180738063",
+                "https://github.com/BaryonOS/Autoference/actions/runs/48180738115",
+                "https://github.com/BaryonOS/Autoference/actions/runs/48180738039"
+              ]
             },
             {
               "id": "R03.2",

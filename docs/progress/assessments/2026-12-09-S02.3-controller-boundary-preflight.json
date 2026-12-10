@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-09",
+  "task": "S02.3",
+  "source_commit": "0878179fa7441bb8db64939a01631b9e168068b3",
+  "status": "open",
+  "summary": "Preparatory source-bound cross-contract Rust regression using existing W policy fixture and R independent monotonic budget/stop APIs. Tests review-only eligibility, insufficient time/deadline, prohibited host policy, stop-channel fault/loss/cancellation and absence of verified restoration. Exact-head CI pending; S01.3/W06.3/W03.2/L02.3 unfinished; no runtime adapter, actual stop/restore, physical acceptance, independent review or activation.",
+  "evidence": [
+    "docs/architecture/security-controller-review-preflight.md",
+    "native/core/tests/security_controller_boundary.rs"
+  ]
+}

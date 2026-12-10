@@ -97,6 +97,7 @@ jobs:
           test "${#packages[@]}" -eq 1
           xvfb-run -a python3 tools/essential_package_probe.py "${packages[0]}"
       - name: Record and verify unsigned Linux package manifest
+        id: release-evidence
         if: runner.os == 'Linux'
         shell: bash
         run: |
@@ -219,8 +220,15 @@ jobs:
           PY
           cat "$metadata/control-diff.json" "$metadata/data-diff.json" "$metadata/executable-paths.json"
           (cd "$metadata" && sha256sum rebuild.json control-diff.json data-diff.json executable-paths.json >> evidence-inputs.sha256 && sha256sum --check evidence-inputs.sha256)
+
+          # Keep the original rebuild report and hashes intact. Reassembly is
+          # a separate packaging-only trial, not replacement release evidence.
+          python3 -m tools.essential_package_reassembly "${first[0]}" "${second[0]}" --epoch "$SOURCE_DATE_EPOCH" --rebuild-report "$metadata/rebuild.json" > "$repeat/reassembly.json"
+          mv "$repeat/reassembly.json" "$metadata/reassembly.json"
+          cat "$metadata/reassembly.json"
+          (cd "$metadata" && sha256sum reassembly.json >> evidence-inputs.sha256 && sha256sum --check evidence-inputs.sha256)
       - name: Upload unsigned development evidence only
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && !cancelled() && steps.release-evidence.outcome == 'success'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: essential-linux-development-evidence-${{ github.run_attempt }}

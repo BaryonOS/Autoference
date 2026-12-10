@@ -81,8 +81,11 @@ def exercise(manifest: bytes, bom: bytes) -> dict:
         def verify(data, sig=original, key=public):
             payload.write_bytes(data)
             signature.write_bytes(sig)
-            return run("pkeyutl", "-verify", "-pubin", "-inkey", key, "-rawin", "-in", payload,
-                       "-sigfile", signature, check=False) == 0
+            status = run("pkeyutl", "-verify", "-pubin", "-inkey", key, "-rawin", "-in", payload,
+                         "-sigfile", signature, check=False)
+            if status not in (0, 1):
+                raise ValueError("Unexpected offline verification process status")
+            return status == 0
 
         if not verify(signed):
             raise ValueError("Offline build-evidence signature failed")
@@ -96,6 +99,10 @@ def exercise(manifest: bytes, bom: bytes) -> dict:
                 or verify(signed, bytes([original[0] ^ 1]) + original[1:])
                 or verify(signed, key=wrong_public)):
             raise ValueError("Offline build-evidence signature accepted altered input")
+        # A negative result is not meaningful if the verification tool or
+        # fixture became unavailable after the initial positive control.
+        if not verify(signed):
+            raise ValueError("Offline build-evidence signature positive control failed")
         # Only the results are returned: no key material or signature persists.
         return {
             "scope": "ephemeral-software-only-build-evidence-signature-test-v1",
@@ -117,8 +124,10 @@ def main():
     try:
         observed = observe(args.root, args.artifact, args.metadata, args.source_commit)
         print(json.dumps(exercise(*observed), sort_keys=True, indent=2))
-    except (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError) as error:
-        parser.exit(1, f"Build-evidence signature fixture failed: {error}\n")
+    except (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError):
+        # OS/subprocess exceptions can include runner paths, including the
+        # private temporary key directory. Keep public CI logs path-free.
+        parser.exit(1, "Build-evidence signature fixture failed or refused its inputs\n")
 
 
 if __name__ == "__main__":

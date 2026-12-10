@@ -168,7 +168,15 @@ export function validate(record) {
   }
 
   exact(a, ["purpose", "ordinal", "status", "reason", "safety", "quality",
-    "metric", "occupancy", "release_commit", "evidence_sha256"]);
+    "metric", "occupancy", "release_commit", "evidence_sha256"], ["public_scenario_content"]);
+  if (Object.hasOwn(a, "public_scenario_content")) {
+    // Declared public reference only. Never export a local manifest or assume
+    // this digest resolves to an approved plan or actual execution.
+    const reference = a.public_scenario_content;
+    exact(reference, ["schema", "sha256"]);
+    need(reference.schema === "workload-scenario-content-v1" && isDigest(reference.sha256),
+      "invalid_public_scenario_content_reference");
+  }
   need(one(a.purpose, ["exploration", "reference", "confirmatory", "drift"])
     && integer(a.ordinal, a.purpose === "exploration" ? 0 : 1,
       a.purpose === "exploration" ? 0 : 65535), "invalid_replication");

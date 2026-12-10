@@ -2,6 +2,8 @@
 //! The caller must be the trusted independent native scope owner. This module
 //! cannot create a cgroup, prove exclusive membership, admit or start work,
 //! set limits, signal a process, or grant any OS policy authority.
+pub mod prepare;
+
 use super::{CgroupBudget, CgroupReadback, Field, HardLimitReadback, LimitRefusal, Stage, MAX_FIELD_BYTES};
 use rustix::fs::{fstatfs, openat2, Mode, OFlags, ResolveFlags};
 use std::fs::File;

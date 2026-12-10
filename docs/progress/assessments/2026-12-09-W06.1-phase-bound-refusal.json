@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-09",
+  "task": "W06.1",
+  "source_commit": "aaa9ae6c2ba3f70052e0a7ac74b154fd47e7888c",
+  "status": "open",
+  "summary": "Independent phase-bound policy refusal fixture. Reuses W07.1 prospective applicability and existing synthetic refusal conditions, validates exact phase, declared time window, phase work/worker limits and conservative whole-scenario reserved worker capacity. Three Rust regression tests supplied; exact-head remote CI pending. Actual W04.1/R02.1 integration, authorization, supervision, adapter and restoration remain unresolved. No physical experiment or score change.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/aaa9ae6c2ba3f70052e0a7ac74b154fd47e7888c/native/core/src/workload/policy_fixture.rs",
+    "https://github.com/BaryonOS/Autoference/blob/aaa9ae6c2ba3f70052e0a7ac74b154fd47e7888c/docs/architecture/experimental-policy-declaration-fixtures-v1.md",
+    "https://github.com/BaryonOS/Autoference/pull/108"
+  ]
+}

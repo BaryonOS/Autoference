@@ -1,0 +1,162 @@
+[
+  {
+    "architecture": "llama",
+    "context": 524288,
+    "precision": "q8_0",
+    "layers": [
+      [
+        1,
+        32,
+        32
+      ]
+    ],
+    "expected": {
+      "layer_bytes": [
+        35651584
+      ],
+      "f16_layer_bytes": [
+        67108864
+      ],
+      "regular_kv_bytes": 35651584,
+      "dense_layers": 1,
+      "recurrent_layers": 0,
+      "recurrent_allowance_heuristic_bytes": 0
+    }
+  },
+  {
+    "architecture": "llama",
+    "context": 524288,
+    "precision": "f16",
+    "layers": [
+      [
+        8,
+        128,
+        64
+      ],
+      [
+        4,
+        64,
+        128
+      ]
+    ],
+    "expected": {
+      "layer_bytes": [
+        1610612736,
+        805306368
+      ],
+      "f16_layer_bytes": [
+        1610612736,
+        805306368
+      ],
+      "regular_kv_bytes": 2415919104,
+      "dense_layers": 2,
+      "recurrent_layers": 0,
+      "recurrent_allowance_heuristic_bytes": 0
+    }
+  },
+  {
+    "architecture": "qwen35moe",
+    "context": 524288,
+    "precision": "q8_0",
+    "layers": [
+      null,
+      [
+        1,
+        33,
+        1
+      ],
+      null,
+      [
+        4,
+        128,
+        64
+      ]
+    ],
+    "expected": {
+      "layer_bytes": [
+        0,
+        53477376,
+        0,
+        427819008
+      ],
+      "f16_layer_bytes": [
+        0,
+        35651584,
+        0,
+        805306368
+      ],
+      "regular_kv_bytes": 481296384,
+      "dense_layers": 2,
+      "recurrent_layers": 2,
+      "recurrent_allowance_heuristic_bytes": 2147483648
+    }
+  },
+  {
+    "architecture": "qwen35",
+    "context": 524289,
+    "precision": "f16",
+    "layers": [
+      null,
+      [
+        3,
+        17,
+        35
+      ],
+      [
+        1,
+        1,
+        1
+      ]
+    ],
+    "expected": {
+      "layer_bytes": [
+        0,
+        163578168,
+        2097156
+      ],
+      "f16_layer_bytes": [
+        0,
+        163578168,
+        2097156
+      ],
+      "regular_kv_bytes": 165675324,
+      "dense_layers": 2,
+      "recurrent_layers": 1,
+      "recurrent_allowance_heuristic_bytes": 2147483648
+    }
+  },
+  {
+    "architecture": "qwen3next",
+    "context": 1048576,
+    "precision": "q8_0",
+    "layers": [
+      [
+        2,
+        65,
+        33
+      ],
+      null,
+      [
+        8,
+        128,
+        128
+      ]
+    ],
+    "expected": {
+      "layer_bytes": [
+        285212672,
+        0,
+        2281701376
+      ],
+      "f16_layer_bytes": [
+        411041792,
+        0,
+        4294967296
+      ],
+      "regular_kv_bytes": 2566914048,
+      "dense_layers": 2,
+      "recurrent_layers": 1,
+      "recurrent_allowance_heuristic_bytes": 2147483648
+    }
+  }
+]

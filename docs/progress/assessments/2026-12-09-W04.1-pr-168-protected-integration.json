@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-09",
+  "task": "W04.1",
+  "source_commit": "1fd7298e27018bd2f88bfb263dc968999cf61747",
+  "status": "in_progress",
+  "summary": "Verified #168 protected merge at 00:07:36Z after actual queue admission 23:58:18Z. All applicable exact-head native/research/expanded CodeQL/package workflows and all three merge-group workflows succeeded. Four IPC identity tests observed passing in each native Linux/Windows/macOS job. Merged commit verified ancestor of main 0878179fa7441bb8db64939a01631b9e168068b3. Local same-input IPC comparison/cell/attempt fixture only; no full shared qualification or acceptance, no score.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/168",
+    "https://github.com/BaryonOS/Autoference/commit/1fd7298e27018bd2f88bfb263dc968999cf61747",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48190643364",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48190643017",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48190643027",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48190643066",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48191727629",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48191727589",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48191727572"
+  ]
+}

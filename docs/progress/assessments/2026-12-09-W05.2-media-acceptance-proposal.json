@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-09",
+  "task": "W05.2",
+  "source_commit": "a81ac3cad9e1da813e31a56bc9c143164c4c1d67",
+  "status": "done",
+  "summary": "Done proposal for stated software fixture acceptance; W01.1 merged source prerequisite separately proposed. Five registered deterministic headless media/game-like units with explicit backend refusal, bounded periodic frames/audio, release/deadline classification separating dropped, missed, unobserved and invalid timing, fixed-work asset scope, independently calculated output reference, generated synthetic data only. Seven media tests observed passing in each #131 Linux/Windows/macOS merge-group job, including registered identity and unsupported VM/bare-metal/native backend refusal. No real game, GPU rendering, audio device, codec or personal media observation; physical backend support, timing and execution remain separate. Separate review of software-only acceptance proposal required; no score or register edit.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/97",
+    "https://github.com/BaryonOS/Autoference/blob/a81ac3cad9e1da813e31a56bc9c143164c4c1d67/native/core/src/workload/media.rs",
+    "https://github.com/BaryonOS/Autoference/pull/131",
+    "https://github.com/BaryonOS/Autoference/commit/a81ac3cad9e1da813e31a56bc9c143164c4c1d67",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48184824821",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48184824661",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48184824804"
+  ]
+}

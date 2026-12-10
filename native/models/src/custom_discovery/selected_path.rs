@@ -34,6 +34,106 @@ impl ModelTreeObservation {
     }
 }
 
+/// One-use, in-process correlation token for a nested tree refresh.
+/// It neither establishes authorization nor grants filesystem access.
+#[must_use]
+pub struct ModelTreeRefreshTicket(std::sync::Arc<()>);
+
+/// Native presentation state. Begin synchronously before dispatching a
+/// blocking tree scan; never let a cancelled, failed or obsolete scan
+/// restore an earlier selected root's metadata.
+#[derive(Default)]
+pub struct ModelTreeSlot {
+    refresh: super::RefreshSlot<ModelTreeObservation>,
+}
+
+impl ModelTreeSlot {
+    pub fn begin_refresh(&mut self) -> ModelTreeRefreshTicket {
+        ModelTreeRefreshTicket(self.refresh.begin())
+    }
+
+    /// Keep the actual acquisition timestamp. A current failure leaves the
+    /// slot empty and returns that error; an obsolete completion, including
+    /// a failed one, returns Ok(false) without changing current state.
+    pub fn finish_refresh(
+        &mut self, ticket: ModelTreeRefreshTicket,
+        result: Result<ModelTreeObservation, PathSelectionError>,
+    ) -> Result<bool, PathSelectionError> {
+        match result {
+            Ok(observation) => Ok(self.refresh.finish(ticket.0, Some(observation))),
+            Err(error) => {
+                if self.refresh.finish(ticket.0, None) { Err(error) }
+                else { Ok(false) }
+            }
+        }
+    }
+
+    pub fn current(&self) -> Option<&ModelTreeHint> {
+        self.refresh.observation.as_ref()?.current()
+    }
+
+    pub fn invalidate(&mut self) { self.refresh.invalidate(); }
+}
+
+#[cfg(test)]
+mod refresh_tests {
+    use super::*;
+    use std::time::Duration;
+
+    fn observation(started_at: Instant, count: usize) -> ModelTreeObservation {
+        ModelTreeObservation {
+            started_at,
+            hint: ModelTreeHint { regular_gguf_entries: count, visited_entries: count,
+                ..Default::default() },
+        }
+    }
+
+    #[test]
+    fn tree_refresh_rejects_late_foreign_and_cancelled_completions() {
+        let now = Instant::now();
+        let mut a = ModelTreeSlot::default();
+        let mut b = ModelTreeSlot::default();
+        let old = a.begin_refresh();
+        let current = a.begin_refresh();
+        let foreign = b.begin_refresh();
+        assert_eq!(a.finish_refresh(old, Ok(observation(now, 1))), Ok(false));
+        assert_eq!(a.finish_refresh(foreign, Err(PathSelectionError::Unavailable)), Ok(false));
+        assert!(a.current().is_none());
+        assert_eq!(a.finish_refresh(current, Ok(observation(now, 2))), Ok(true));
+        assert_eq!(a.current().unwrap().regular_gguf_entries, 2);
+        let cancelled = a.begin_refresh();
+        a.invalidate();
+        assert_eq!(a.finish_refresh(cancelled, Ok(observation(now, 3))), Ok(false));
+        assert!(a.current().is_none());
+        assert!(b.current().is_none());
+    }
+
+    #[test]
+    fn tree_refresh_failure_clears_previous_result_and_consumes_ticket() {
+        let now = Instant::now();
+        let mut slot = ModelTreeSlot::default();
+        let first = slot.begin_refresh();
+        assert_eq!(slot.finish_refresh(first, Ok(observation(now, 2))), Ok(true));
+        let next = slot.begin_refresh();
+        assert!(slot.current().is_none());
+        assert_eq!(slot.finish_refresh(next, Err(PathSelectionError::Unavailable)),
+            Err(PathSelectionError::Unavailable));
+        assert!(slot.current().is_none());
+    }
+
+    #[test]
+    fn tree_refresh_does_not_restamp_expired_observations() {
+        let now = Instant::now();
+        let mut slot = ModelTreeSlot::default();
+        let ticket = slot.begin_refresh();
+        let expired = now.checked_sub(Duration::from_secs(31)).unwrap_or(now);
+        assert_eq!(slot.finish_refresh(ticket, Ok(observation(expired, 1))), Ok(true));
+        let retained = slot.refresh.observation.as_ref().unwrap();
+        assert_eq!(retained.started_at, expired);
+        assert!(retained.current_at(expired + super::super::METADATA_MAX_AGE).is_none());
+    }
+}
+
 /// A separate explicit approval must cover inspecting the selected directory
 /// and its descendants. The trusted native caller owns initial acquisition
 /// and must not supply a broad private root or a remote filesystem.

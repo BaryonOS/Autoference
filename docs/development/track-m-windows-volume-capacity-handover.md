@@ -5,3 +5,11 @@ Source `29daa241e4b01f842cf46d1570052b470c2e40ee`. Independent native observatio
 References: [Microsoft GetDiskFreeSpaceExW](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-getdiskfreespaceexw) (caller available bytes may differ from total free due to quotas, path follows links), [GetDiskFreeSpaceW](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-getdiskfreespacew) (cluster geometry, root trailing slash). No 32-bit capacity counts are used.
 
 Remote exact-head verification required. #222 independently integrates exact private entry and sealed exclusive existing-stage acquisition. Only after owned Windows acquisition and durable journal binding integrate live capacity before request and each write; recheck after failures. M04.2 still requires M04.1 acceptance and separate approval of actual public small-model transfer. No acceptance or score change.
+
+## M04.2 continuation on 2026-12-10
+
+Owner: track M. Resume [#224](https://github.com/BaryonOS/Autoference/pull/224) on `track-m/m04-2-windows-volume-capacity` from `29905d6d71c8b861de53c593e5c3fde67c9f9507`; reconcile with main `fa9483fd19b2682c902393b720bde67347c290b1` and preserve #222. The previous head was admitted to the queue at 08:42:41Z and removed at 09:06:38Z on 2026-12-09; GitHub now reports a content conflict.
+
+Goal: reconcile the capacity observation with the exact retained Windows directory chain. Invariant: query only the verified private local NTFS directory with matching object and literal relative path. The observation grants no mutation authority. Write set: `native/windows-fs/src/lib.rs`, `native/windows-fs/src/native.rs`, this handover and one append-only M04.2 assessment. Shared interface: retain both the #222 stage-child API and this PR's capacity API with no lockfile or UI changes.
+
+Acceptance: `cargo test --locked --manifest-path native/Cargo.toml -p autoference-windows-fs`, locked native workspace tests, `python3 tools/progress.py --check`, diff review and exact-head native, package, software and CodeQL workflows. Windows must execute the native positive and refusal cases. Linux compile and fixture checks cannot demonstrate Windows quota enforcement, physical disk exhaustion, an authorized public transfer or installation.
