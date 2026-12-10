@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-10",
+  "task": "S01.2",
+  "source_commit": "ecb73f3813e30cca2d3c678e51b9fbada348630a",
+  "status": "in_progress",
+  "summary": "Track S reviewed the exact scalar CPU software-fixture definition set and its joint field projection. Independent canonical source readback and four local Python linkability tests exited 0. The proposed offline fields derive solely from public definitions. A synthetic rate recovered a fabricated elapsed interval exactly, supporting exclusion of measurement fields. Protected source publication, implementation and refusal tests for the separate fixture type, and the real-target projection and independent policy decisions remain separate.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/144",
+    "https://github.com/BaryonOS/Autoference/blob/40dbc13c5ac1a5f38e19f789c557233b64c60f09/research/protocols/scalar-cpu-plan-candidate-v1.json",
+    "https://github.com/BaryonOS/Autoference/blob/99a74d5f149ce22fcf934e5666e0cfc45e83085f/research/protocols/scalar-cpu-measurement-protocol-candidate-v1.json",
+    "docs/development/security-privacy-handover.md",
+    "tests/test_privacy_linkability_fixtures.py"
+  ]
+}
