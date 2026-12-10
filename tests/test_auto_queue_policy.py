@@ -193,6 +193,7 @@ class WorkflowPolicyTests(unittest.TestCase):
         self.assertEqual(set(workflow["on"]),
                          {"workflow_run", "push", "schedule", "workflow_dispatch"})
         self.assertEqual(workflow["on"]["push"], {"branches": [q.BASE]})
+        self.assertEqual(workflow["on"]["schedule"], [{"cron": "*/15 * * * *"}])
         self.assertEqual(workflow["on"]["workflow_dispatch"]["inputs"]["dry_run"]["default"],
                          "true")
         self.assertEqual(workflow["permissions"],

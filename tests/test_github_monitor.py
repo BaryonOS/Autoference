@@ -134,6 +134,13 @@ class MonitorTests(unittest.TestCase):
                                          "x-ratelimit-used": "arbitrary message"}),
                          {"remaining": 0, "reset": 123, "resource": "core", "retry_after_seconds": 62})
 
+    def test_merge_group_exception_retains_only_validated_event_evidence(self):
+        env = {"MONITOR_CI_EVENT": "merge_group", "MONITOR_CI_CONCLUSION": "failure",
+               "MONITOR_CI_RUN": "27", "MONITOR_CI_HEAD": "a" * 40}
+        self.assertIn("CI event: merge_group failure", monitor.event_observation(env))
+        self.assertIn("/actions/runs/27", monitor.event_observation(env))
+        self.assertEqual(monitor.event_observation(env | {"MONITOR_CI_RUN": "27)bad"}), "")
+
     def test_workflow_trust_and_read_only_permission_boundary(self):
         path = Path(__file__).resolve().parents[1] / ".github" / "workflows" / "github-monitor.yml"
         workflow = yaml.load(path.read_text(encoding="utf-8"), Loader=yaml.BaseLoader)
@@ -148,7 +155,8 @@ class MonitorTests(unittest.TestCase):
             "(github.event_name == 'workflow_dispatch' || "
             "(vars.MONITOR_ON_CI == 'true' && "
             "(github.event_name == 'push' || "
-            "(github.event.workflow_run.event == 'pull_request' && "
+            "((github.event.workflow_run.event == 'pull_request' || "
+            "github.event.workflow_run.event == 'merge_group') && "
             "github.event.workflow_run.head_repository.full_name == github.repository)))) }}")
         self.assertEqual(workflow["on"]["push"], {"branches": ["main"]})
         self.assertEqual(job["concurrency"],

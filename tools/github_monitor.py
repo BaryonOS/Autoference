@@ -189,6 +189,21 @@ def enum(value):
     return value if isinstance(value, str) and re.fullmatch(r"[A-Z_]{1,30}", value) else "unknown"
 
 
+def event_observation(env):
+    event = env.get("MONITOR_CI_EVENT", "")
+    conclusion = env.get("MONITOR_CI_CONCLUSION", "")
+    run = env.get("MONITOR_CI_RUN", "")
+    head = env.get("MONITOR_CI_HEAD", "")
+    if (event not in ("pull_request", "merge_group")
+            or conclusion not in ("success", "failure", "cancelled", "timed_out", "action_required",
+                                  "skipped", "neutral", "stale", "startup_failure")
+            or not re.fullmatch(r"[1-9][0-9]{0,18}", run)
+            or not re.fullmatch(r"[0-9a-f]{40}", head)):
+        return ""
+    return (f"\nCI event: {event} {conclusion} on `{head}`. "
+            f"[Workflow run](https://github.com/{REPO}/actions/runs/{run}).\n")
+
+
 def main():
     if (os.environ.get("GITHUB_ACTIONS") != "true"
             or os.environ.get("GITHUB_REPOSITORY") != REPO
@@ -200,7 +215,7 @@ def main():
     try:
         report = snapshot(Monitor(os.environ.get("GH_TOKEN")))
         with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a", encoding="utf-8") as output:
-            output.write(report)
+            output.write(report + event_observation(os.environ))
     except (ApiError, KeyError, TypeError, ValueError, OSError):
         print("Monitor snapshot failed. No credential fallback or retry.")
         return 1
