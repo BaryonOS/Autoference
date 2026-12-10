@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-10",
+  "task": "W07.1",
+  "source_commit": "44c4cad224a156017b26b497d8e0208676cd9c2c",
+  "status": "in_progress",
+  "summary": "The structural planner admits prospective owned CPU placement for generated scratch and message-integrity fixture studies with correct-work units. It refuses VM or bare-metal scope, unregistered timing metrics and the fixed single-worker axis; cache, memory and duty-window placement remain unreviewed. Local Linux locked Rust study tests: 9 passed, exit 0. Locked native workspace: 497 passed, 8 ignored, exit 0. Clippy: exit 0 with warnings outside the changed module. Python software suite with process umask 022: 293 tests reported, 5 skipped, exit 0. Progress and repository checks: exit 0. Exact-head and protected merge-group CI pending. No actual I/O, settings change, physical test, qualified observation, scientific review or acceptance change.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/44c4cad224a156017b26b497d8e0208676cd9c2c/native/core/src/workload/study.rs",
+    "https://github.com/BaryonOS/Autoference/pull/176",
+    "https://github.com/BaryonOS/Autoference/pull/183"
+  ]
+}
