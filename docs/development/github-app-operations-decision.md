@@ -12,3 +12,9 @@ On 2026-12-10 the maintainer approved expanding the **Autoference Monitor** inst
 ## Verification before operational writes
 
 CI verifies the active installation, effective permission set and repository scope after GitHub applies the changes. Exercise separation between the routine read token and operation-specific write tokens. Test rejection of unauthorized actors, operations and targets, including protected work and evidence. Record the observed results separately from this decision. The maintainer's authorization does not establish that the GitHub permission changes took effect or that any workflow passed verification.
+
+## Initial CI operation
+
+The [operations workflow](../../.github/workflows/github-app-operations.yml) accepts owner dispatch on protected `main`. Its default mode verifies the installation using a read token. For the only write allowlist entry, a distinct Actions write token can request a rerun of failed jobs for an allowlisted verification workflow's first failed push attempt at the current main SHA. The operator supplies the exact run ID and commit. The workflow rechecks the target with the read token just before its single POST. GitHub does not provide an atomic head and attempt precondition for this endpoint, so an external actor can still race the final check. The broker does not retry the mutation.
+
+The owner-approved installation reports Actions, Issues and Pull Requests write access. The workflow mints no Issues or Pull Requests write token. The control-plane inventory also reported Repository Projects read access. Neither operational nor snapshot tokens request it. Scope and quotas of the actual read token are checked in the hosted verification mode.
