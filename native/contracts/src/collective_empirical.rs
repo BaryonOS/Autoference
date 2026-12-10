@@ -213,8 +213,16 @@ fn validate(row: &Value) -> Option<()> {
         }
     }
 
-    exact(a, &["purpose", "ordinal", "status", "reason", "safety", "quality",
-        "metric", "occupancy", "release_commit", "evidence_sha256"])?;
+    let mut attempt_fields = vec!["purpose", "ordinal", "status", "reason", "safety",
+        "quality", "metric", "occupancy", "release_commit", "evidence_sha256"];
+    if let Some(reference) = a.get("public_scenario_content") {
+        attempt_fields.push("public_scenario_content");
+        // Declared reference only, never raw local scenario content or proof.
+        exact(reference, &["schema", "sha256"])?;
+        need(reference["schema"] == "workload-scenario-content-v1"
+            && hex(&reference["sha256"], 64))?;
+    }
+    exact(a, &attempt_fields)?;
     match a["purpose"].as_str()? {
         "exploration" => number(&a["ordinal"], 0, 0)?,
         "reference" | "confirmatory" | "drift" => number(&a["ordinal"], 1, 65535)?,

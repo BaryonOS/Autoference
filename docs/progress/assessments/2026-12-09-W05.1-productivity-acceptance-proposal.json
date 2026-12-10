@@ -1,0 +1,19 @@
+{
+  "date": "2026-12-09",
+  "task": "W05.1",
+  "source_commit": "a81ac3cad9e1da813e31a56bc9c143164c4c1d67",
+  "status": "done",
+  "summary": "Done proposal for stated software acceptance; W01.1 prerequisite has merged source evidence and separate proposal, formal register still open. Four labeled headless proxy computations use generated boxes, RLE pixels and symbolic expressions, independent expected results and actual bounded software computation, no real applications, documents or browsing histories. Four productivity tests observed passing in each #131 Linux/Windows/macOS merge-group job: golden/reference correctness, exact bounded layout and decode/link outputs, registered phase scratch/worker/work/family caps and rejected output mismatch. Applicable latency/resource declarations do not establish measured latency, memory footprint, representative application performance or native runtime admission; those remain separate executor/physical work. Separate review of this software-only acceptance proposal required; no score or register edit.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/85",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48171574888",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48171574591",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48171574682",
+    "https://github.com/BaryonOS/Autoference/blob/a81ac3cad9e1da813e31a56bc9c143164c4c1d67/native/core/src/workload/productivity.rs",
+    "https://github.com/BaryonOS/Autoference/pull/131",
+    "https://github.com/BaryonOS/Autoference/commit/a81ac3cad9e1da813e31a56bc9c143164c4c1d67",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48184824821",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48184824661",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48184824804"
+  ]
+}

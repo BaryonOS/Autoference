@@ -36,6 +36,71 @@ impl CompleteStagedSet {
     pub fn into_parts(self)->Vec<StagedArtifact> {self.parts}
 }
 
+/// Unix-only integration with the existing storage/core observer dependency.
+/// An observation is not a publication permit: the publisher still owns
+/// root/entry identity, journal-state, storage and atomic rename checks.
+#[cfg(any(target_os="linux",target_os="macos"))]
+pub struct ObservedStagedSet {
+    set:CompleteStagedSet,
+    key:autoference_storage::model_journal::publication::PublicationKey,
+}
+
+#[cfg(any(target_os="linux",target_os="macos"))]
+#[derive(Clone,Copy,Debug,Eq,PartialEq)]
+pub enum ObserveSetError {
+    Staging(StageError),
+    Observe(autoference_storage::model_journal::publication::PublicationObservationError),
+}
+
+#[cfg(any(target_os="linux",target_os="macos"))]
+impl ObservedStagedSet {
+    pub fn key(&self)->&autoference_storage::model_journal::publication::PublicationKey {&self.key}
+    pub fn into_set(self)->CompleteStagedSet {self.set}
+}
+
+#[cfg(any(target_os="linux",target_os="macos"))]
+impl CompleteStagedSet {
+    /// Consume the complete set, preserve original descriptors and their
+    /// ownership locks, and observe topology/content on duplicated handles.
+    /// No pathname is opened, journal row created, or file moved.
+    pub fn observe_publication(mut self,affirmative:bool,deadline:Instant,cancel:&AtomicBool)
+        ->Result<ObservedStagedSet,ObserveSetError> {
+        use autoference_storage::model_journal::publication::{self,ExpectedPart,PublicationObservationError};
+        use ObserveSetError::{Staging,Observe};
+        if !affirmative {return Err(Observe(PublicationObservationError::NotAuthorized));}
+        check(deadline,cancel).map_err(Staging)?;
+        let mut stamps=Vec::with_capacity(self.parts.len());
+        let mut files=Vec::with_capacity(self.parts.len());
+        for part in &self.parts {
+            check(deadline,cancel).map_err(Staging)?;
+            let before=stamp(&part.file).map_err(Staging)?;
+            if before.bytes!=part.spec.bytes {return Err(Staging(StageError::Changed));}
+            files.push(part.file.try_clone().map_err(|_|Staging(StageError::Io))?);
+            stamps.push(before);
+        }
+        let expected=self.parts.iter().map(|part|ExpectedPart{
+            sha256:&part.spec.expected_sha256,bytes:part.spec.bytes}).collect::<Vec<_>>();
+        let key=publication::observe_ordered_parts(true,&self.plan_sha256,files,&expected,deadline,cancel)
+            .map_err(Observe)?;
+        drop(expected);
+        // File::try_clone can share the cursor. Restore the original handles
+        // and ensure no ordinary mutation occurred across the full observation.
+        for (part,before) in self.parts.iter_mut().zip(stamps.iter()) {
+            check(deadline,cancel).map_err(Staging)?;
+            if &stamp(&part.file).map_err(Staging)?!=before {return Err(Staging(StageError::Changed));}
+            if part.file.seek(SeekFrom::Start(0)).map_err(|_|Staging(StageError::Io))?!=0 {
+                return Err(Staging(StageError::Io));
+            }
+        }
+        for (part,before) in self.parts.iter().zip(stamps.iter()) {
+            check(deadline,cancel).map_err(Staging)?;
+            if &stamp(&part.file).map_err(Staging)?!=before {return Err(Staging(StageError::Changed));}
+        }
+        check(deadline,cancel).map_err(Staging)?;
+        Ok(ObservedStagedSet{set:self,key})
+    }
+}
+
 /// Reject incomplete, duplicate, foreign-plan or changed parts. Re-read all
 /// content with the existing bounded digest primitive, and compare transient
 /// metadata again across the complete observation. This intentionally does
@@ -155,6 +220,49 @@ mod tests {
         let foreign=manifest("fixture/other");
         assert!(matches!(verify_complete_set(&m,staged(&f,&foreign),deadline(),&c),Err(CompleteSetError::WrongPlan)));
     }
+    #[cfg(any(target_os="linux",target_os="macos"))]
+    #[test]
+    fn publication_observation_reuses_shared_topology_and_retains_original_files() {
+        fn u32b(v:&mut Vec<u8>,n:u32){v.extend(n.to_le_bytes());}
+        fn u64b(v:&mut Vec<u8>,n:u64){v.extend(n.to_le_bytes());}
+        fn string(v:&mut Vec<u8>,s:&str){u64b(v,s.len() as u64);v.extend(s.as_bytes());}
+        let mut bytes=b"GGUF".to_vec();
+        u32b(&mut bytes,3);u64b(&mut bytes,1);u64b(&mut bytes,3);
+        string(&mut bytes,"general.architecture");u32b(&mut bytes,8);string(&mut bytes,"llama");
+        string(&mut bytes,"llama.context_length");u32b(&mut bytes,4);u32b(&mut bytes,4096);
+        string(&mut bytes,"llama.block_count");u32b(&mut bytes,4);u32b(&mut bytes,1);
+        string(&mut bytes,"a");u32b(&mut bytes,1);u64b(&mut bytes,32);
+        u32b(&mut bytes,2);u64b(&mut bytes,0);
+        bytes.resize((bytes.len()+31)&!31,0);bytes.resize(bytes.len()+18,0);
+        let fixture=Fixture::new();let c=AtomicBool::new(false);
+        let manifest=PinnedModelManifest::new("fixture/model".into(),"a".repeat(40),
+            vec![ArtifactSpec{filename:"fixture.gguf".into(),bytes:bytes.len() as u64,
+                expected_sha256:sha(&bytes)}]).unwrap();
+        let make=||{
+            let ticket=manifest.clone().authorize(true,StorageBudget{free_bytes:Some(1024),reserve_bytes:0,
+                authorized_additional_bytes:1024}).unwrap().into_tickets().pop().unwrap();
+            verify_complete_set(&manifest,vec![fixture.stage(ticket,&bytes)],deadline(),&c).unwrap()
+        };
+        let observed=make().observe_publication(true,deadline(),&c).unwrap();
+        let set=observed.into_set();
+        assert_eq!(set.plan_sha256(),manifest.plan_sha256());
+        let mut file=set.into_parts().pop().unwrap().into_file();
+        let mut restored=Vec::new();file.read_to_end(&mut restored).unwrap();
+        assert_eq!(restored,bytes);
+        let mut changed=make();
+        let part=&mut changed.parts[0];
+        part.file.seek(SeekFrom::End(-1)).unwrap();part.file.write_all(&[1]).unwrap();
+        part.file.sync_all().unwrap();
+        assert!(changed.observe_publication(true,deadline(),&c).is_err());
+        assert!(make().observe_publication(false,deadline(),&c).is_err());
+        assert!(make().observe_publication(true,deadline(),&AtomicBool::new(true)).is_err());
+        assert!(make().observe_publication(true,Instant::now(),&c).is_err());
+        // Valid manifest digest coverage is not valid GGUF topology.
+        let malformed=super::tests::manifest("fixture/model");
+        let set=verify_complete_set(&malformed,staged(&fixture,&malformed),deadline(),&c).unwrap();
+        assert!(set.observe_publication(true,deadline(),&c).is_err());
+    }
+
     #[test]
     fn altered_bytes_and_cancelled_or_expired_observation_never_return_set() {
         let f=Fixture::new();

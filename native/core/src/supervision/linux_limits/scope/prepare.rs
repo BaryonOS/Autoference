@@ -1,0 +1,608 @@
+//! R02.2: transactional preparation of a fresh empty delegated cgroup leaf.
+//! No caller-supplied path, PID, parent controller changes, workload launch,
+//! migration, kill, recursive removal or root escalation. The caller must be
+//! the trusted independent supervisor with an exclusively managed delegation.
+use super::{check, read_leaf_membership, require_cgroup2, CgroupReader, ScopeReadError, Stamp};
+use super::super::{counters, counter, parse_cpu_list, CgroupBudget, Field, HardLimitReadback, MAX_FIELD_BYTES};
+use rustix::fs::{mkdirat, openat2, unlinkat, AtFlags, Mode, OFlags, ResolveFlags};
+use rustix::io::Errno;
+use rustix::process::geteuid;
+use rustix::rand::{getrandom, GetRandomFlags};
+use std::fmt::Write as FmtWrite;
+use std::fs::File;
+use std::io::{Read, Write};
+use std::os::unix::fs::MetadataExt;
+use std::sync::atomic::AtomicBool;
+use std::time::Instant;
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Setting {
+    MemoryMax, MemorySwapMax, CpuMax, CpuBurst, CpuPlacement, TasksMax,
+}
+
+impl Setting {
+    fn name(self) -> &'static str {
+        match self {
+            Self::MemoryMax => "memory.max",
+            Self::MemorySwapMax => "memory.swap.max",
+            Self::CpuMax => "cpu.max",
+            Self::CpuBurst => "cpu.max.burst",
+            Self::CpuPlacement => "cpuset.cpus",
+            Self::TasksMax => "pids.max",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum SetupError {
+    NotAuthorized, RootRefused, RandomUnavailable, InvalidDeadline, InvalidDelegation,
+    ParentNotReady, ChildNotEmpty, ChildChanged, NameCollision, CreateFailed,
+    OpenFailed, ReadFailed, WriteFailed(Setting), CleanupFailed,
+    Readback(ScopeReadError),
+}
+
+impl From<ScopeReadError> for SetupError {
+    fn from(error: ScopeReadError) -> Self { Self::Readback(error) }
+}
+
+/// Never claim cleanup if the created entry could not be identified/removed.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum CleanupState { NotCreated, Removed, RecoveryRequired }
+
+pub struct SetupFailure {
+    pub error: SetupError,
+    pub cleanup: CleanupState,
+    recovery: Option<RecoveryScope>,
+}
+
+impl SetupFailure {
+    /// Retained only when the freshly created leaf's identity was established.
+    pub fn into_retained_scope(self) -> Option<RecoveryScope> { self.recovery }
+}
+
+/// Failed setup exposes cleanup only, never the successful observation API.
+pub struct RecoveryScope(PreparedScope);
+impl RecoveryScope {
+    pub fn remove_empty(&mut self, deadline: Instant) -> Result<(), SetupError> {
+        self.0.remove_empty(deadline)
+    }
+}
+
+fn refusal(error: SetupError) -> SetupFailure {
+    SetupFailure { error, cleanup: CleanupState::NotCreated, recovery: None }
+}
+
+// Do not accept a caller-selected scope name or random identifier. Obtain a
+// full 256-bit value from the kernel CSPRNG; an unavailable/unseeded source
+// or short read fails closed without predictable fallback or retry.
+fn name_from_entropy(fill: impl FnOnce(&mut [u8]) -> Result<usize, Errno>) -> Result<String, SetupError> {
+    let mut bytes = [0u8; 32];
+    let count = fill(&mut bytes).map_err(|_| SetupError::RandomUnavailable)?;
+    if count != bytes.len() || bytes.iter().all(|&b| b == 0) {
+        return Err(SetupError::RandomUnavailable);
+    }
+    let mut name = String::from("autoference-");
+    for byte in bytes {
+        write!(&mut name, "{byte:02x}").expect("writing to String is infallible");
+    }
+    Ok(name)
+}
+
+fn fresh_leaf_name() -> Result<String, SetupError> {
+    name_from_entropy(|bytes| getrandom(bytes, GetRandomFlags::NONBLOCK))
+}
+
+fn confinement() -> ResolveFlags {
+    ResolveFlags::BENEATH | ResolveFlags::NO_SYMLINKS |
+        ResolveFlags::NO_MAGICLINKS | ResolveFlags::NO_XDEV
+}
+
+fn open_leaf(parent: &File, name: &str) -> Result<File, Errno> {
+    openat2(parent, name, OFlags::PATH | OFlags::DIRECTORY | OFlags::CLOEXEC,
+        Mode::empty(), confinement()).map(File::from)
+}
+
+fn check_owner(directory: &File) -> Result<(), SetupError> {
+    let owner = geteuid();
+    if owner.is_root() { return Err(SetupError::RootRefused); }
+    let metadata = directory.metadata().map_err(|_| SetupError::InvalidDelegation)?;
+    if !metadata.is_dir() || metadata.uid() != owner.as_raw() || metadata.mode() & 0o022 != 0 {
+        return Err(SetupError::InvalidDelegation);
+    }
+    Ok(())
+}
+
+#[derive(Clone, Copy)]
+enum MetaFile { Type, Events, SubtreeControl, PidsCurrent, EffectiveMems }
+impl MetaFile {
+    fn name(self) -> &'static str {
+        match self {
+            Self::Type => "cgroup.type",
+            Self::Events => "cgroup.events",
+            Self::SubtreeControl => "cgroup.subtree_control",
+            Self::PidsCurrent => "pids.current",
+            Self::EffectiveMems => "cpuset.mems.effective",
+        }
+    }
+}
+
+fn read_meta(
+    directory: &File, stamp: Stamp, field: MetaFile, deadline: Instant, cancel: &AtomicBool,
+) -> Result<String, SetupError> {
+    check(deadline, cancel)?;
+    stamp.verify(directory)?;
+    let fd = openat2(directory, field.name(),
+        OFlags::RDONLY | OFlags::CLOEXEC | OFlags::NONBLOCK | OFlags::NOFOLLOW,
+        Mode::empty(), confinement()).map_err(|_| SetupError::ReadFailed)?;
+    let file = File::from(fd);
+    let meta = file.metadata().map_err(|_| SetupError::ReadFailed)?;
+    if !meta.is_file() || meta.dev() != stamp.dev { return Err(SetupError::ReadFailed); }
+    let mut bytes = Vec::new();
+    file.take(MAX_FIELD_BYTES as u64 + 1).read_to_end(&mut bytes)
+        .map_err(|_| SetupError::ReadFailed)?;
+    if bytes.len() > MAX_FIELD_BYTES || !bytes.is_ascii() || bytes.contains(&0) {
+        return Err(SetupError::ReadFailed);
+    }
+    stamp.verify(directory)?;
+    check(deadline, cancel)?;
+    String::from_utf8(bytes).map_err(|_| SetupError::ReadFailed)
+}
+
+fn empty_events(text: &str) -> bool {
+    counters(Some(text), Field::CgroupEvents).ok().is_some_and(|values| {
+        counter(&values, "populated", Field::CgroupEvents) == Ok(0)
+            && counter(&values, "frozen", Field::CgroupEvents) == Ok(0)
+    })
+}
+
+fn controller_set(text: &str) -> bool {
+    let mut seen = std::collections::BTreeSet::new();
+    for word in text.split_ascii_whitespace() {
+        if seen.len() >= 64 || !word.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_') || !seen.insert(word) {
+            return false;
+        }
+    }
+    ["cpu", "cpuset", "memory", "pids"].iter().all(|name| seen.contains(name))
+}
+
+/// Only already enabled controllers; never write the parent settings.
+fn validate_parent(parent: &File, stamp: Stamp, deadline: Instant, cancel: &AtomicBool) -> Result<(), SetupError> {
+    check_owner(parent)?;
+    require_cgroup2(parent)?;
+    read_leaf_membership(parent, stamp, None, deadline, cancel)?;
+    if read_meta(parent, stamp, MetaFile::Type, deadline, cancel)?.trim_ascii() != "domain"
+        || !empty_events(&read_meta(parent, stamp, MetaFile::Events, deadline, cancel)?)
+        || !controller_set(&read_meta(parent, stamp, MetaFile::SubtreeControl, deadline, cancel)?)
+    {
+        return Err(SetupError::ParentNotReady);
+    }
+    Ok(())
+}
+
+fn ensure_empty(directory: &File, stamp: Stamp, deadline: Instant, cancel: &AtomicBool) -> Result<(), SetupError> {
+    read_leaf_membership(directory, stamp, None, deadline, cancel)?;
+    if read_meta(directory, stamp, MetaFile::Type, deadline, cancel)?.trim_ascii() != "domain"
+        || !empty_events(&read_meta(directory, stamp, MetaFile::Events, deadline, cancel)?)
+        || !read_meta(directory, stamp, MetaFile::SubtreeControl, deadline, cancel)?.trim_ascii().is_empty()
+        || read_meta(directory, stamp, MetaFile::PidsCurrent, deadline, cancel)?.trim_ascii() != "0"
+    {
+        return Err(SetupError::ChildNotEmpty);
+    }
+    Ok(())
+}
+
+fn write_setting(
+    directory: &File, stamp: Stamp, setting: Setting, value: &str,
+    deadline: Instant, cancel: &AtomicBool,
+) -> Result<(), SetupError> {
+    check(deadline, cancel)?;
+    stamp.verify(directory)?;
+    let fd = openat2(directory, setting.name(),
+        OFlags::WRONLY | OFlags::CLOEXEC | OFlags::NONBLOCK | OFlags::NOFOLLOW,
+        Mode::empty(), confinement()).map_err(|_| SetupError::WriteFailed(setting))?;
+    let mut file = File::from(fd);
+    let meta = file.metadata().map_err(|_| SetupError::WriteFailed(setting))?;
+    if !meta.is_file() || meta.dev() != stamp.dev { return Err(SetupError::WriteFailed(setting)); }
+    // One kernel command; a partial write is failure, never blindly retried.
+    if file.write(value.as_bytes()).map_err(|_| SetupError::WriteFailed(setting))? != value.len() {
+        return Err(SetupError::WriteFailed(setting));
+    }
+    stamp.verify(directory)?;
+    check(deadline, cancel)?;
+    Ok(())
+}
+
+fn plan(budget: &CgroupBudget) -> [(Setting, String); 6] {
+    let cpus = budget.allowed.iter().map(u32::to_string).collect::<Vec<_>>().join(",");
+    [
+        (Setting::MemorySwapMax, String::from("0")),
+        (Setting::MemoryMax, budget.memory_max_bytes.to_string()),
+        (Setting::CpuBurst, String::from("0")),
+        (Setting::CpuMax, format!("{} {}", budget.cpu_quota_us, budget.cpu_period_us)),
+        (Setting::CpuPlacement, cpus),
+        (Setting::TasksMax, budget.tasks_max.to_string()),
+    ]
+}
+
+fn check_named_child(parent: &File, parent_stamp: Stamp, name: &str, child_stamp: Stamp) -> Result<(), SetupError> {
+    parent_stamp.verify(parent)?;
+    let opened = open_leaf(parent, name).map_err(|_| SetupError::ChildChanged)?;
+    if Stamp::capture(&opened)? != child_stamp { return Err(SetupError::ChildChanged); }
+    Ok(())
+}
+
+/// A successful descriptor-relative rmdir must leave the original name absent.
+/// The caller has already checked kernel emptiness and holds the exclusive
+/// delegation. This helper never recurses, follows links or removes a file.
+fn remove_verified_leaf(
+    parent: &File, parent_stamp: Stamp, name: &str, child_stamp: Stamp,
+) -> Result<(), SetupError> {
+    check_named_child(parent, parent_stamp, name, child_stamp)?;
+    unlinkat(parent, name, AtFlags::REMOVEDIR).map_err(|_| SetupError::CleanupFailed)?;
+    match open_leaf(parent, name) {
+        Err(Errno::NOENT) => Ok(()),
+        _ => Err(SetupError::CleanupFailed),
+    }
+}
+
+/// Both exact descriptors are retained. No public path, process attachment or
+/// execution capability. Dropping this handle does NOT confirm cleanup.
+pub struct PreparedScope {
+    parent: File,
+    parent_stamp: Stamp,
+    name: String,
+    reader: CgroupReader,
+    removed: bool,
+}
+
+impl PreparedScope {
+    fn identity(&self) -> Result<(), SetupError> {
+        if self.removed { return Err(SetupError::ChildChanged); }
+        check_owner(&self.parent)?;
+        check_owner(&self.reader.scope)?;
+        require_cgroup2(&self.parent)?;
+        require_cgroup2(&self.reader.scope)?;
+        self.reader.stamp.verify(&self.reader.scope)?;
+        check_named_child(&self.parent, self.parent_stamp, &self.name, self.reader.stamp)
+    }
+
+    /// Matching configured readback remains evidence, not launch authority.
+    pub fn observe_empty(&self, budget: &CgroupBudget, deadline: Instant, cancel: &AtomicBool)
+        -> Result<HardLimitReadback, SetupError>
+    {
+        check(deadline, cancel)?;
+        self.identity()?;
+        ensure_empty(&self.reader.scope, self.reader.stamp, deadline, cancel)?;
+        // An unset cpuset.mems inherits the parent; effective nodes must
+        // nevertheless be known and nonempty.
+        let mems = read_meta(&self.reader.scope, self.reader.stamp, MetaFile::EffectiveMems, deadline, cancel)?;
+        parse_cpu_list(mems.trim_ascii()).map_err(|_| SetupError::ReadFailed)?;
+        let result = self.reader.observe_empty_leaf(budget, deadline, cancel)?;
+        ensure_empty(&self.reader.scope, self.reader.stamp, deadline, cancel)?;
+        self.identity()?;
+        check(deadline, cancel)?;
+        Ok(result)
+    }
+
+    /// Remove only the exact empty leaf, never recursively or by guessed name.
+    /// A separately reserved cleanup deadline is independent of cancellation.
+    pub fn remove_empty(&mut self, deadline: Instant) -> Result<(), SetupError> {
+        if self.removed { return Ok(()); }
+        let never_cancel = AtomicBool::new(false);
+        check(deadline, &never_cancel)?;
+        self.identity()?;
+        ensure_empty(&self.reader.scope, self.reader.stamp, deadline, &never_cancel)?;
+        self.identity()?;
+        check(deadline, &never_cancel)?;
+        remove_verified_leaf(&self.parent, self.parent_stamp, &self.name, self.reader.stamp)?;
+        self.removed = true;
+        Ok(())
+    }
+}
+
+trait EmptyTarget {
+    fn check_empty(&self, deadline: Instant, cancel: &AtomicBool) -> Result<(), SetupError>;
+    fn configure(&mut self, setting: Setting, value: &str, deadline: Instant, cancel: &AtomicBool) -> Result<(), SetupError>;
+    fn final_readback(&self, budget: &CgroupBudget, deadline: Instant, cancel: &AtomicBool) -> Result<(), SetupError>;
+    fn cleanup(&mut self, deadline: Instant) -> Result<(), SetupError>;
+}
+impl EmptyTarget for PreparedScope {
+    fn check_empty(&self, deadline: Instant, cancel: &AtomicBool) -> Result<(), SetupError> {
+        check(deadline, cancel)?;
+        self.identity()?;
+        ensure_empty(&self.reader.scope, self.reader.stamp, deadline, cancel)
+    }
+    fn configure(&mut self, setting: Setting, value: &str, deadline: Instant, cancel: &AtomicBool) -> Result<(), SetupError> {
+        write_setting(&self.reader.scope, self.reader.stamp, setting, value, deadline, cancel)
+    }
+    fn final_readback(&self, budget: &CgroupBudget, deadline: Instant, cancel: &AtomicBool) -> Result<(), SetupError> {
+        self.observe_empty(budget, deadline, cancel).map(|_| ())
+    }
+    fn cleanup(&mut self, deadline: Instant) -> Result<(), SetupError> {
+        self.remove_empty(deadline)
+    }
+}
+
+struct TransactionFailure<T> {
+    error: SetupError,
+    cleanup: CleanupState,
+    retained: Option<T>,
+}
+
+// Real target and fault fixtures use the same transaction, including cleanup.
+fn configure_new<T: EmptyTarget>(mut target: T, budget: &CgroupBudget, deadline: Instant,
+    cleanup_deadline: Instant, cancel: &AtomicBool) -> Result<T, TransactionFailure<T>>
+{
+    let result = (|| {
+        for (setting, value) in plan(budget) {
+            check(deadline, cancel)?;
+            target.check_empty(deadline, cancel)?;
+            target.configure(setting, &value, deadline, cancel)?;
+        }
+        check(deadline, cancel)?;
+        target.final_readback(budget, deadline, cancel)?;
+        check(deadline, cancel)?;
+        Ok::<(), SetupError>(())
+    })();
+    match result {
+        Ok(()) => Ok(target),
+        Err(error) => {
+            if target.cleanup(cleanup_deadline).is_ok() {
+                Err(TransactionFailure { error, cleanup: CleanupState::Removed, retained: None })
+            } else {
+                Err(TransactionFailure { error, cleanup: CleanupState::RecoveryRequired, retained: Some(target) })
+            }
+        }
+    }
+}
+
+enum CreateFailure { BeforeCreate(SetupError), UnverifiedCreated }
+fn create_leaf(parent: &File, name: &str) -> Result<File, CreateFailure> {
+    match mkdirat(parent, name, Mode::RUSR | Mode::WUSR | Mode::XUSR) {
+        Ok(()) => {}
+        Err(Errno::EXIST) => return Err(CreateFailure::BeforeCreate(SetupError::NameCollision)),
+        Err(_) => return Err(CreateFailure::BeforeCreate(SetupError::CreateFailed)),
+    }
+    // Without an identified new entry, never guess ownership and delete it.
+    open_leaf(parent, name).map_err(|_| CreateFailure::UnverifiedCreated)
+}
+
+/// Inactive integration boundary for the trusted independent native owner.
+/// Parent must be a narrowly acquired, exclusively managed cgroup-v2
+/// delegation, not a root, shared or renderer-selected directory. It must
+/// have no workloads/descendants and already enabled domain controllers.
+/// Affirmative is the trusted local decision, not a remote/UI capability.
+/// A fresh scope name is generated internally using the kernel CSPRNG.
+/// The caller must exclude other writers, including same-UID mutation:
+/// mkdirat does not atomically return the new directory descriptor.
+/// Deadlines come from the independent supervisor. Checks around syscalls
+/// cannot interrupt blocking kernel I/O. This is not actual admission.
+pub fn prepare_empty_scope(
+    parent: File, affirmative: bool, budget: &CgroupBudget,
+    deadline: Instant, cleanup_deadline: Instant, cancel: &AtomicBool,
+) -> Result<PreparedScope, SetupFailure> {
+    if !affirmative { return Err(refusal(SetupError::NotAuthorized)); }
+    if cleanup_deadline <= deadline { return Err(refusal(SetupError::InvalidDeadline)); }
+    check(deadline, cancel).map_err(|e| refusal(e.into()))?;
+    let parent_stamp = Stamp::capture(&parent).map_err(|e| refusal(e.into()))?;
+    validate_parent(&parent, parent_stamp, deadline, cancel).map_err(refusal)?;
+    parent_stamp.verify(&parent).map_err(|e| refusal(e.into()))?;
+    check(deadline, cancel).map_err(|e| refusal(e.into()))?;
+    let name = fresh_leaf_name().map_err(refusal)?;
+    check(deadline, cancel).map_err(|e| refusal(e.into()))?;
+    let child = match create_leaf(&parent, &name) {
+        Ok(child) => child,
+        Err(CreateFailure::BeforeCreate(error)) => return Err(refusal(error)),
+        Err(CreateFailure::UnverifiedCreated) => return Err(SetupFailure {
+            error: SetupError::OpenFailed, cleanup: CleanupState::RecoveryRequired, recovery: None,
+        }),
+    };
+    let reader = match CgroupReader::from_trusted_scope(child) {
+        Ok(reader) => reader,
+        Err(error) => return Err(SetupFailure {
+            error: error.into(), cleanup: CleanupState::RecoveryRequired, recovery: None,
+        }),
+    };
+    let target = PreparedScope { parent, parent_stamp, name, reader, removed: false };
+    configure_new(target, budget, deadline, cleanup_deadline, cancel).map_err(|failure| SetupFailure {
+        error: failure.error, cleanup: failure.cleanup, recovery: failure.retained.map(RecoveryScope),
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::{fs, path::PathBuf, sync::atomic::{AtomicU64, Ordering}, time::{Duration, SystemTime, UNIX_EPOCH}};
+    static SEQ: AtomicU64 = AtomicU64::new(0);
+
+    struct Fixture(PathBuf);
+    impl Fixture {
+        fn new() -> Self {
+            let path = std::env::temp_dir().join(format!(
+                "autoference-empty-leaf-{}-{}-{}", std::process::id(),
+                SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos(),
+                SEQ.fetch_add(1, Ordering::Relaxed)));
+            fs::create_dir(&path).unwrap();
+            Self(path)
+        }
+        fn open(&self) -> File { File::open(&self.0).unwrap() }
+    }
+    impl Drop for Fixture {
+        fn drop(&mut self) { let _ = fs::remove_dir_all(&self.0); }
+    }
+    fn budget() -> CgroupBudget {
+        CgroupBudget::new(4096, 100_000, 100_000, 32, &[3, 1], &[0, 2]).unwrap()
+    }
+    fn deadlines() -> (Instant, Instant) {
+        let now = Instant::now();
+        (now + Duration::from_secs(5), now + Duration::from_secs(10))
+    }
+
+    #[test]
+    fn exact_finite_plan_and_kernel_generated_leaf_name() {
+        assert_eq!(plan(&budget()), [
+            (Setting::MemorySwapMax, "0".to_owned()), (Setting::MemoryMax, "4096".to_owned()),
+            (Setting::CpuBurst, "0".to_owned()), (Setting::CpuMax, "100000 100000".to_owned()),
+            (Setting::CpuPlacement, "1,3".to_owned()), (Setting::TasksMax, "32".to_owned()),
+        ]);
+        assert_eq!(name_from_entropy(|_| Err(Errno::AGAIN)), Err(SetupError::RandomUnavailable));
+        assert_eq!(name_from_entropy(|_| Ok(0)), Err(SetupError::RandomUnavailable));
+        assert_eq!(name_from_entropy(|buf| Ok(buf.len())), Err(SetupError::RandomUnavailable));
+        let name = fresh_leaf_name().unwrap();
+        let suffix = name.strip_prefix("autoference-").unwrap();
+        assert_eq!(suffix.len(), 64);
+        assert!(suffix.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)));
+        assert_ne!(name, fresh_leaf_name().unwrap());
+    }
+    #[test]
+    fn missing_controller_or_unknown_empty_state_refuses() {
+        assert!(controller_set("cpu cpuset memory pids io\n"));
+        for bad in ["cpu memory pids", "cpu cpuset memory pids pids", "cpu cpuset memory +pids", ""] {
+            assert!(!controller_set(bad));
+        }
+        assert!(empty_events("populated 0\nfrozen 0\n"));
+        for bad in ["populated 1\nfrozen 0", "populated 0", "populated 0\nfrozen 1", "populated 0\npopulated 0\nfrozen 0"] {
+            assert!(!empty_events(bad));
+        }
+        // Descendant/PID checks now use the shared #172 membership reader.
+        let fixture = Fixture::new();
+        let directory = fixture.open();
+        let stamp = Stamp::capture(&directory).unwrap();
+        let (deadline, _) = deadlines();
+        let cancel = AtomicBool::new(false);
+        for (file, value) in [
+            ("cgroup.type", "domain\n"),
+            ("cgroup.events", "populated 0\nfrozen 0\n"),
+            ("cgroup.subtree_control", ""),
+            ("pids.current", "0\n"),
+            ("cgroup.stat", "nr_descendants 0\nnr_dying_descendants 0\n"),
+            ("cgroup.procs", ""),
+        ] {
+            fs::write(fixture.0.join(file), value).unwrap();
+        }
+        assert!(ensure_empty(&directory, stamp, deadline, &cancel).is_ok());
+        fs::write(fixture.0.join("cgroup.procs"), "123\n").unwrap();
+        assert_eq!(ensure_empty(&directory, stamp, deadline, &cancel),
+            Err(SetupError::Readback(ScopeReadError::UnexpectedMembership)));
+        fs::write(fixture.0.join("cgroup.procs"), "").unwrap();
+        fs::write(fixture.0.join("cgroup.stat"),
+            "nr_descendants 0\nnr_dying_descendants 1\n").unwrap();
+        assert_eq!(ensure_empty(&directory, stamp, deadline, &cancel),
+            Err(SetupError::Readback(ScopeReadError::DescendantsPresent)));
+    }
+    #[test]
+    fn descriptor_creation_never_reuses_existing_name_or_follows_substitution() {
+        let fixture = Fixture::new();
+        let parent = fixture.open();
+        let stamp = Stamp::capture(&parent).unwrap();
+        let name = fresh_leaf_name().unwrap();
+        let child = match create_leaf(&parent, &name) { Ok(c) => c, Err(_) => panic!("fixture mkdir failed") };
+        let child_stamp = Stamp::capture(&child).unwrap();
+        assert!(matches!(create_leaf(&parent, &name), Err(CreateFailure::BeforeCreate(SetupError::NameCollision))));
+        assert!(check_named_child(&parent, stamp, &name, child_stamp).is_ok());
+        let original = fixture.0.join(&name);
+        let moved = fixture.0.join("moved");
+        fs::rename(&original, &moved).unwrap();
+        fs::create_dir(&original).unwrap();
+        assert_eq!(check_named_child(&parent, stamp, &name, child_stamp), Err(SetupError::ChildChanged));
+        fs::remove_dir(&original).unwrap();
+        std::os::unix::fs::symlink(&moved, &original).unwrap();
+        assert_eq!(check_named_child(&parent, stamp, &name, child_stamp), Err(SetupError::ChildChanged));
+        assert!(moved.is_dir());
+    }
+    #[test]
+    fn exact_descriptor_removal_never_deletes_replacement_or_nonempty_directory() {
+        let fixture = Fixture::new();
+        let parent = fixture.open();
+        let stamp = Stamp::capture(&parent).unwrap();
+        let name = fresh_leaf_name().unwrap();
+        let child = match create_leaf(&parent, &name) { Ok(c) => c, Err(_) => panic!("fixture mkdir failed") };
+        let child_stamp = Stamp::capture(&child).unwrap();
+        let path = fixture.0.join(&name);
+        fs::write(path.join("sentinel"), b"owned fixture").unwrap();
+        assert_eq!(remove_verified_leaf(&parent, stamp, &name, child_stamp), Err(SetupError::CleanupFailed));
+        assert_eq!(fs::read(path.join("sentinel")).unwrap(), b"owned fixture");
+        fs::remove_file(path.join("sentinel")).unwrap();
+        remove_verified_leaf(&parent, stamp, &name, child_stamp).unwrap();
+        assert!(!path.exists());
+        fs::create_dir(&path).unwrap();
+        assert_eq!(remove_verified_leaf(&parent, stamp, &name, child_stamp), Err(SetupError::ChildChanged));
+        assert!(path.is_dir());
+    }
+
+    #[test]
+    fn public_setup_refuses_ordinary_directory_and_unapproved_requests_without_mutation() {
+        let fixture = Fixture::new();
+        let (deadline, cleanup) = deadlines();
+        for affirmative in [false, true] {
+            let result = prepare_empty_scope(fixture.open(), affirmative, &budget(), deadline, cleanup, &AtomicBool::new(false));
+            assert!(matches!(result, Err(SetupFailure { cleanup: CleanupState::NotCreated, .. })));
+            assert_eq!(fs::read_dir(&fixture.0).unwrap().count(), 0);
+        }
+    }
+
+    #[derive(Default)]
+    struct Fake {
+        written: Vec<Setting>, fail_at: Option<Setting>, refuse_readback: bool,
+        refuse_empty: bool, fail_cleanup: bool, cleanup_calls: usize,
+    }
+    impl EmptyTarget for Fake {
+        fn check_empty(&self, _: Instant, _: &AtomicBool) -> Result<(), SetupError> {
+            if self.refuse_empty { Err(SetupError::ChildNotEmpty) } else { Ok(()) }
+        }
+        fn configure(&mut self, setting: Setting, _: &str, _: Instant, _: &AtomicBool) -> Result<(), SetupError> {
+            self.written.push(setting);
+            if self.fail_at == Some(setting) { Err(SetupError::WriteFailed(setting)) } else { Ok(()) }
+        }
+        fn final_readback(&self, _: &CgroupBudget, _: Instant, _: &AtomicBool) -> Result<(), SetupError> {
+            if self.refuse_readback { Err(SetupError::ReadFailed) } else { Ok(()) }
+        }
+        fn cleanup(&mut self, _: Instant) -> Result<(), SetupError> {
+            self.cleanup_calls += 1;
+            if self.fail_cleanup { Err(SetupError::CleanupFailed) } else { Ok(()) }
+        }
+    }
+    #[test]
+    fn every_partial_write_failure_stops_and_attempts_only_one_cleanup() {
+        let (deadline, cleanup) = deadlines();
+        for (index, (setting, _)) in plan(&budget()).into_iter().enumerate() {
+            for fail_cleanup in [false, true] {
+                let target = Fake { fail_at: Some(setting), fail_cleanup, ..Default::default() };
+                let result = configure_new(target, &budget(), deadline, cleanup, &AtomicBool::new(false));
+                let failure = match result { Err(f) => f, Ok(_) => panic!("partial setup accepted") };
+                assert_eq!(failure.error, SetupError::WriteFailed(setting));
+                if fail_cleanup {
+                    assert_eq!(failure.cleanup, CleanupState::RecoveryRequired);
+                    let retained = failure.retained.unwrap();
+                    assert_eq!(retained.cleanup_calls, 1);
+                    assert_eq!(retained.written.len(), index + 1);
+                } else {
+                    assert_eq!(failure.cleanup, CleanupState::Removed);
+                    assert!(failure.retained.is_none());
+                }
+            }
+        }
+    }
+    #[test]
+    fn cancellation_expiry_nonempty_and_readback_failure_never_admit() {
+        let (deadline, cleanup) = deadlines();
+        for (target, work_deadline, cancelled) in [
+            (Fake { fail_cleanup: true, ..Default::default() }, deadline, true),
+            (Fake { fail_cleanup: true, ..Default::default() }, Instant::now(), false),
+            (Fake { refuse_empty: true, fail_cleanup: true, ..Default::default() }, deadline, false),
+            (Fake { refuse_readback: true, fail_cleanup: true, ..Default::default() }, deadline, false),
+        ] {
+            let result = configure_new(target, &budget(), work_deadline, cleanup, &AtomicBool::new(cancelled));
+            let failure = match result { Err(f) => f, Ok(_) => panic!("unsafe setup accepted") };
+            assert_eq!(failure.cleanup, CleanupState::RecoveryRequired);
+            let retained = failure.retained.unwrap();
+            assert_eq!(retained.cleanup_calls, 1);
+            if retained.refuse_readback { assert_eq!(retained.written.len(), 6); }
+            else { assert!(retained.written.is_empty()); }
+        }
+        let result = configure_new(Fake::default(), &budget(), deadline, cleanup, &AtomicBool::new(false));
+        let success = match result { Ok(t) => t, Err(_) => panic!("valid fixture refused") };
+        assert_eq!(success.written.len(), 6);
+        assert_eq!(success.cleanup_calls, 0);
+    }
+}

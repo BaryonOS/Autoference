@@ -174,7 +174,8 @@ fn read_snapshot(
     let total=ids.len().checked_add(lineage.iter().map(|r|r.ids().len()).sum::<usize>())
         .filter(|n|*n<=MAX_ROWS).ok_or(LookupError::Limit)?;
     let mut report=CompatibleRun{cells:BTreeMap::new(),source_runs:BTreeMap::new(),
-        rejected_rows:0,analysis:Report::unavailable("learning_inherited_attempts_incomplete")};
+        direct_attempts:None,rejected_rows:0,
+        analysis:Report::unavailable("learning_inherited_attempts_incomplete")};
     let mut seen=BTreeSet::new();
     for (id,row) in ids.into_iter().zip(rows.iter()){
         check(deadline,cancel)?;
@@ -202,7 +203,11 @@ fn read_snapshot(
             }
             let cell=compatible::inherited_cpu_screen_cell(current_metadata,authorization,original.borrowed(),
                 Evidence{run_id:&original.run_id,experiment_id:id,row:&row},deadline);
-            retain_cell(&mut report,&original.run_id,cell)?;
+            // An authorized inherited ID declares an eligible positive
+            // observation. If it no longer validates, the lineage is stale;
+            // do not silently return a partial accepted source list.
+            let cell=cell.map_err(LookupError::Evidence)?;
+            retain_cell(&mut report,&original.run_id,Ok(cell))?;
         }
     }
     if seen.len()!=total||report.source_runs.len()+report.rejected_rows!=total{
@@ -311,10 +316,13 @@ mod tests {
         assert_eq!(r.source_runs,BTreeMap::from([(1,"selected".to_owned()),(2,"original".to_owned())]));
         assert_eq!(r.cells.values().next().unwrap(),&vec![1,2]);
         assert_eq!(r.analysis.state,"learning_inherited_attempts_incomplete");
+        assert!(r.direct_attempts.is_none());
         assert!(r.analysis.hypothesis.is_none()&&r.analysis.evaluation.is_none());
         assert_eq!(r.rejected_rows,0);
         assert_eq!(conn.query_row("SELECT COUNT(*) FROM experiments",[],|r|r.get::<_,i64>(0)).unwrap(),4);
-        conn.execute("UPDATE experiments SET run_id='other' WHERE id=2",[]).unwrap();
+        conn.execute("UPDATE experiments SET status='unsafe' WHERE id=2",[]).unwrap();
+        assert!(matches!(read(),Err(LookupError::Evidence(Refusal::InvalidEvidence))));
+        conn.execute("UPDATE experiments SET status='ok',run_id='other' WHERE id=2",[]).unwrap();
         assert!(matches!(read(),Err(LookupError::Missing)));
     }
 

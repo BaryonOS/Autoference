@@ -253,6 +253,15 @@ mod tests {
 
     static SEQ: AtomicU64 = AtomicU64::new(0);
 
+    // On Unix, fork-based subprocess startup can temporarily inherit another
+    // test's open flock descriptor before exec closes its CLOEXEC handles.
+    // Serialize only these lock-bearing fixture lifetimes, not production
+    // operations or the parent/child contention exercised by the tests.
+    static FIXTURE_SERIAL: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    pub(super) fn serial_fixture() -> std::sync::MutexGuard<'static, ()> {
+        FIXTURE_SERIAL.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
     pub(super) struct Fixture { pub(super) parent: PathBuf, pub(super) root: PathBuf }
     impl Fixture {
         pub(super) fn new() -> Self {
@@ -296,6 +305,7 @@ mod tests {
 
     #[test]
     fn exclusive_lock_precedes_resume_and_remains_with_verified_handle() {
+        let _serial = serial_fixture();
         let fixture = Fixture::new();
         let root = fixture.quarantine();
         let mut first = root.acquire(ticket(), StagingMode::Fresh).unwrap();
@@ -331,6 +341,7 @@ mod tests {
 
     #[test]
     fn fresh_does_not_replace_and_resume_does_not_follow_links() {
+        let _serial = serial_fixture();
         let fixture = Fixture::new();
         let root = fixture.quarantine();
         let external = fixture.parent.join("external");
@@ -348,6 +359,7 @@ mod tests {
 
     #[test]
     fn mismatched_or_unjournaled_prefix_is_never_truncated() {
+        let _serial = serial_fixture();
         let fixture = Fixture::new();
         let root = fixture.quarantine();
         let mut first = root.acquire(ticket(), StagingMode::Fresh).unwrap();
@@ -365,6 +377,7 @@ mod tests {
 
     #[test]
     fn refuses_nonprivate_directory_and_nonprivate_file() {
+        let _serial = serial_fixture();
         let fixture = Fixture::new();
         fs::set_permissions(&fixture.root, fs::Permissions::from_mode(0o755)).unwrap();
         assert!(matches!(PrivateQuarantine::from_directory(File::open(&fixture.root).unwrap()),

@@ -80,21 +80,26 @@ export function fixtures(groups) {
   }
   return out;
 }
-export async function boundedJson(request) {
+// Shared bounded byte reader; fixture JSON decoding retains its prior semantics.
+export async function boundedBytes(request) {
   need(request.headers.get("content-type")?.split(";")[0].trim()==="application/json","json_required",415);
   const length=request.headers.get("content-length");
   if(length!==null) need(/^\d+$/.test(length)&&Number(length)<=LIMITS.requestBytes,"body_too_large",413);
   need(request.body,"body_required");
-  const reader=request.body.getReader(), chunks=[];
+  const reader=request.body.getReader(), buffer=new Uint8Array(LIMITS.requestBytes);
   let size=0;
   try {
     for(;;) {
       const {done,value}=await reader.read();if(done)break;
-      size+=value.byteLength;need(size<=LIMITS.requestBytes,"body_too_large",413);chunks.push(value);
+      need(value instanceof Uint8Array,"invalid_body_chunk");
+      need(value.byteLength<=buffer.length-size,"body_too_large",413);
+      buffer.set(value,size);size+=value.byteLength;
     }
-    const buf=new Uint8Array(size);let offset=0;
-    for(const chunk of chunks){buf.set(chunk,offset);offset+=chunk.length;}
-    try {return JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(buf));}
-    catch {throw new Refusal("invalid_json");}
+    return buffer.slice(0,size);
   } finally {await reader.cancel().catch(()=>{});reader.releaseLock();}
+}
+export async function boundedJson(request) {
+  const buf=await boundedBytes(request);
+  try {return JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(buf));}
+  catch {throw new Refusal("invalid_json");}
 }

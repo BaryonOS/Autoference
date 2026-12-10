@@ -1024,6 +1024,109 @@
       "remove": [],
       "same_context": false,
       "same_cell": false
+    },
+    {
+      "name": "public-scenario-reference-record-only",
+      "base": 0,
+      "accepted": true,
+      "set": {
+        "attempt.public_scenario_content": {
+          "schema": "workload-scenario-content-v1",
+          "sha256": "70991c19110a0b9d2bab1c6d5b04c2d8c63d499d8d40c641ca38c1b5b150adbc"
+        }
+      },
+      "remove": [],
+      "same_context": true,
+      "same_cell": true
+    },
+    {
+      "name": "public-scenario-reference-confirmatory",
+      "base": 0,
+      "accepted": true,
+      "set": {
+        "attempt.public_scenario_content": {
+          "schema": "workload-scenario-content-v1",
+          "sha256": "70991c19110a0b9d2bab1c6d5b04c2d8c63d499d8d40c641ca38c1b5b150adbc"
+        },
+        "attempt.purpose": "confirmatory",
+        "attempt.ordinal": 1
+      },
+      "remove": [],
+      "same_context": true,
+      "same_cell": true
+    },
+    {
+      "name": "scenario-reference-unregistered-schema",
+      "base": 0,
+      "accepted": false,
+      "set": {
+        "attempt.public_scenario_content": {
+          "schema": "w04.1-scenario-reference-fixture-v1",
+          "sha256": "70991c19110a0b9d2bab1c6d5b04c2d8c63d499d8d40c641ca38c1b5b150adbc"
+        }
+      },
+      "remove": []
+    },
+    {
+      "name": "scenario-reference-raw-manifest",
+      "base": 0,
+      "accepted": false,
+      "set": {
+        "attempt.public_scenario_content": {
+          "schema": "workload-scenario-content-v1",
+          "sha256": "70991c19110a0b9d2bab1c6d5b04c2d8c63d499d8d40c641ca38c1b5b150adbc",
+          "content": {
+            "seed": "18446744073709551615"
+          }
+        }
+      },
+      "remove": []
+    },
+    {
+      "name": "scenario-reference-private-path",
+      "base": 0,
+      "accepted": false,
+      "set": {
+        "attempt.public_scenario_content": {
+          "schema": "workload-scenario-content-v1",
+          "sha256": "/private/local-manifest"
+        }
+      },
+      "remove": []
+    },
+    {
+      "name": "scenario-reference-null",
+      "base": 0,
+      "accepted": false,
+      "set": {
+        "attempt.public_scenario_content": null
+      },
+      "remove": []
+    },
+    {
+      "name": "scenario-reference-not-context-axis",
+      "base": 0,
+      "accepted": false,
+      "set": {
+        "context.workload.public_scenario_content": {
+          "schema": "workload-scenario-content-v1",
+          "sha256": "70991c19110a0b9d2bab1c6d5b04c2d8c63d499d8d40c641ca38c1b5b150adbc"
+        }
+      },
+      "remove": []
+    },
+    {
+      "name": "scenario-reference-no-participant",
+      "base": 0,
+      "accepted": false,
+      "set": {
+        "attempt.public_scenario_content": {
+          "schema": "workload-scenario-content-v1",
+          "sha256": "70991c19110a0b9d2bab1c6d5b04c2d8c63d499d8d40c641ca38c1b5b150adbc",
+          "device_id": "test"
+        }
+      },
+      "remove": []
     }
   ]
 }

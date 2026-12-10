@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-09",
+  "task": "M04.3",
+  "source_commit": "770eeab33f40672042705ab8240d48598658f8a5",
+  "status": "in_progress",
+  "summary": "Independent test-only actual directory rename and SQLite writer interruption fixture with ordered synthetic 612-byte GGUF shards; verifies before/after rename and commit, changed/missing/extra shards, ambiguous namespaces and affirmative recovery. No production no-replace authority, physical crash/power-loss proof or acceptance. Exact-head remote CI pending.",
+  "evidence": [
+    "native/storage/tests/publication_rename_fixture.rs",
+    "https://github.com/BaryonOS/Autoference/pull/166",
+    "https://github.com/BaryonOS/Autoference/commit/7973c4ddfeb1d842143b845feae366bb1a707281"
+  ]
+}

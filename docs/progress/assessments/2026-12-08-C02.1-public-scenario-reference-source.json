@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-08",
+  "task": "C02.1",
+  "source_commit": "7cd2eda97ee74d69ee23d1a037622949cdfcf271",
+  "status": "in_progress",
+  "summary": "Prepared separate offline W04.1 declared public scenario-content reference extension, reusing merged W synthetic golden and preserving comparison/cell identity versus exact attempt record. No local manifest export, registry resolution, real evidence or acceptance. #123 remains unmerged; follow-up CI pending.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/123",
+    "https://github.com/BaryonOS/Autoference/pull/95",
+    "collective/cloudflare/empirical/contract.mjs",
+    "native/contracts/src/collective_empirical.rs",
+    "native/core/tests/fixtures/w04_1_validated_scenario_content.json"
+  ]
+}

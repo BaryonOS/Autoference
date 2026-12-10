@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-09",
+  "task": "M04.1",
+  "source_commit": "d48b1c987837fa52d659800e72f33d8e8995e155",
+  "status": "in_progress",
+  "summary": "Independent Windows literal directory-chain evidence, true fixed-volume root and exact normalized descendants, distinct ACL-verified private identity type. One positive/negative native fixture added; remote CI pending. No path acquisition, write, journal or acceptance claim.",
+  "evidence": [
+    "native/windows-fs/src/native.rs",
+    "native/windows-fs/src/lib.rs",
+    "https://github.com/BaryonOS/Autoference/commit/d48b1c987837fa52d659800e72f33d8e8995e155",
+    "https://github.com/BaryonOS/Autoference/pull/121",
+    "https://github.com/BaryonOS/Autoference/pull/160"
+  ]
+}

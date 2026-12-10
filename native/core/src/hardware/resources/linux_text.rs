@@ -156,9 +156,342 @@ pub fn parse_millidegrees_celsius(input: &str) -> Option<i32> {
     value.parse().ok()
 }
 
+/// Borrowed aggregate source observations from a single explicitly associated
+/// Linux host scope. Timestamps must be the beginning of each acquisition,
+/// not parsing or publication time. This interface performs no acquisition.
+#[derive(Default)]
+pub struct HostTextSamples<'a> {
+    pub meminfo: Option<super::Timed<&'a str>>,
+    pub memory_pressure: Option<super::Timed<&'a str>>,
+    pub io_pressure: Option<super::Timed<&'a str>>,
+    pub vmstat: Option<super::Timed<&'a str>>,
+    pub page_size_bytes: Option<super::Timed<u64>>,
+}
+
+fn project_text<T>(
+    sample: Option<super::Timed<&str>>, now: std::time::Instant,
+    parse: impl FnOnce(&str) -> Option<T>,
+) -> Option<super::Timed<T>> {
+    let sample = sample?;
+    if sample.observed_at > now { return None; }
+    Some(super::Timed { observed_at: sample.observed_at, value: parse(sample.value)? })
+}
+
+/// Pure projection of supplied source text into the existing timed contract.
+/// A composite sample uses the oldest contributing timestamp; a future
+/// input cannot be concealed by combining it with an older one. Missing or
+/// malformed sources remain unavailable. The caller must establish source
+/// scope and freshness policy independently. No device, disk or thread
+/// association, safety decision, admission, live acquisition or export.
+pub fn project_host_text(
+    samples: HostTextSamples<'_>, now: std::time::Instant,
+) -> super::ResourceSnapshot {
+    use super::{PressureObservation, ResourceSnapshot, Timed};
+    let host_memory = project_text(samples.meminfo, now, parse_meminfo);
+    let memory = project_text(samples.memory_pressure, now, parse_psi_avg10);
+    let io = project_text(samples.io_pressure, now, |text| parse_psi_avg10(text)?.full);
+    let pressure = match (memory, io) {
+        (None, None) => None,
+        (memory, io) => {
+            let observed_at = match (&memory, &io) {
+                (Some(a), Some(b)) => a.observed_at.min(b.observed_at),
+                (Some(a), None) => a.observed_at,
+                (None, Some(b)) => b.observed_at,
+                (None, None) => unreachable!(),
+            };
+            Some(Timed {
+                observed_at,
+                value: PressureObservation {
+                    memory_some: memory.as_ref().and_then(|v| v.value.some),
+                    memory_full: memory.as_ref().and_then(|v| v.value.full),
+                    io_full: io.map(|v| v.value),
+                },
+            })
+        }
+    };
+    let swap_traffic = samples.page_size_bytes
+        .filter(|page| page.observed_at <= now)
+        .and_then(|page| {
+            let mut traffic = project_text(samples.vmstat, now, |text| {
+                parse_swap_traffic(text, page.value)
+            })?;
+            traffic.observed_at = traffic.observed_at.min(page.observed_at);
+            Some(traffic)
+        });
+    ResourceSnapshot { host_memory, pressure, swap_traffic, ..Default::default() }
+}
+
+/// Bounded, caller-supplied aggregate source readers for an isolated fixture.
+/// The source owner must establish the scope and association before supplying
+/// any real handle. This interface opens no paths and proves no host identity.
+#[derive(Default)]
+pub struct HostTextReaders<'a> {
+    pub meminfo: Option<&'a mut dyn std::io::Read>,
+    pub memory_pressure: Option<&'a mut dyn std::io::Read>,
+    pub io_pressure: Option<&'a mut dyn std::io::Read>,
+    pub vmstat: Option<&'a mut dyn std::io::Read>,
+    pub page_size_bytes: Option<super::Timed<u64>>,
+}
+
+/// A cooperative budget is checked before and after each read. A blocking
+/// reader is not preempted by this fixture: live integration needs an
+/// independently reviewed bounded source adapter and supervisor.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum FixtureReadStop {
+    Cancelled,
+    Expired,
+}
+
+fn check_read_budget(
+    deadline: std::time::Instant,
+    cancelled: &mut impl FnMut() -> bool,
+    now: std::time::Instant,
+) -> Result<(), FixtureReadStop> {
+    if cancelled() { return Err(FixtureReadStop::Cancelled); }
+    if now >= deadline { return Err(FixtureReadStop::Expired); }
+    Ok(())
+}
+
+fn read_fixture_source(
+    source: Option<&mut dyn std::io::Read>,
+    limit: usize,
+    deadline: std::time::Instant,
+    cancelled: &mut impl FnMut() -> bool,
+    clock: &mut impl FnMut() -> std::time::Instant,
+) -> Result<Option<super::Timed<String>>, FixtureReadStop> {
+    let start = clock();
+    check_read_budget(deadline, cancelled, start)?;
+    let Some(source) = source else { return Ok(None); };
+    let mut buffer = [0u8; 1024];
+    let mut bytes = Vec::new();
+    loop {
+        check_read_budget(deadline, cancelled, clock())?;
+        // Reserve one byte to detect excess data instead of accepting a
+        // truncated but otherwise valid-looking prefix.
+        let request = (limit + 1 - bytes.len()).min(buffer.len());
+        let read = source.read(&mut buffer[..request]);
+        check_read_budget(deadline, cancelled, clock())?;
+        let Ok(count) = read else { return Ok(None); };
+        if count > request { return Ok(None); }
+        if count == 0 { break; }
+        bytes.extend_from_slice(&buffer[..count]);
+        if bytes.len() > limit { return Ok(None); }
+    }
+    Ok(String::from_utf8(bytes).ok().map(|value| super::Timed {
+        observed_at: start, value,
+    }))
+}
+
+/// Read supplied fixture streams once and project only the bounded aggregate
+/// fields. Per-source I/O, encoding and parse failures remain unavailable.
+/// Global cancellation or expiry discards the entire partial snapshot. No
+/// filesystem open, retry loop on errors, real measurement or admission.
+pub fn collect_host_fixture(
+    readers: HostTextReaders<'_>,
+    deadline: std::time::Instant,
+    mut cancelled: impl FnMut() -> bool,
+) -> Result<super::ResourceSnapshot, FixtureReadStop> {
+    collect_host_with_clock(readers, deadline, &mut cancelled, &mut std::time::Instant::now)
+}
+
+fn collect_host_with_clock(
+    readers: HostTextReaders<'_>,
+    deadline: std::time::Instant,
+    cancelled: &mut impl FnMut() -> bool,
+    clock: &mut impl FnMut() -> std::time::Instant,
+) -> Result<super::ResourceSnapshot, FixtureReadStop> {
+    let meminfo = read_fixture_source(readers.meminfo, MAX_MEMINFO_BYTES, deadline, cancelled, clock)?;
+    let memory_pressure = read_fixture_source(readers.memory_pressure, MAX_PSI_BYTES, deadline, cancelled, clock)?;
+    let io_pressure = read_fixture_source(readers.io_pressure, MAX_PSI_BYTES, deadline, cancelled, clock)?;
+    let vmstat = read_fixture_source(readers.vmstat, MAX_VMSTAT_BYTES, deadline, cancelled, clock)?;
+    fn borrowed(value: &Option<super::Timed<String>>) -> Option<super::Timed<&str>> {
+        value.as_ref().map(|sample| super::Timed {
+            observed_at: sample.observed_at, value: sample.value.as_str(),
+        })
+    }
+    let now = clock();
+    check_read_budget(deadline, cancelled, now)?;
+    let snapshot = project_host_text(HostTextSamples {
+        meminfo: borrowed(&meminfo), memory_pressure: borrowed(&memory_pressure),
+        io_pressure: borrowed(&io_pressure), vmstat: borrowed(&vmstat),
+        page_size_bytes: readers.page_size_bytes,
+    }, now);
+    check_read_budget(deadline, cancelled, clock())?;
+    Ok(snapshot)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn timed<T>(value: T, observed_at: std::time::Instant) -> super::super::Timed<T> {
+        super::super::Timed { value, observed_at }
+    }
+
+    #[test]
+    fn bounded_fixture_read_preserves_source_start_and_exact_eof() {
+        use std::{io::Cursor, time::{Duration, Instant}};
+        let start = Instant::now();
+        let mut tick = 0u64;
+        let mut clock = || {
+            let time = start + Duration::from_millis(tick);
+            tick += 1;
+            time
+        };
+        let mut mem = Cursor::new(b"MemTotal: 10 kB\nMemAvailable: 4 kB\n");
+        let mut psi = Cursor::new(b"some avg10=1.00\nfull avg10=0.25\n");
+        let snapshot = collect_host_with_clock(HostTextReaders {
+            meminfo: Some(&mut mem), memory_pressure: Some(&mut psi),
+            ..Default::default()
+        }, start + Duration::from_secs(1), &mut || false, &mut clock).unwrap();
+        assert_eq!(snapshot.host_memory.as_ref().unwrap().observed_at, start);
+        assert_eq!(snapshot.host_memory.unwrap().value.available_bytes, 4096);
+        assert!(snapshot.pressure.unwrap().observed_at > start);
+        assert!(snapshot.disk.is_none());
+        let mut exact = Cursor::new(b"1234");
+        let sample = read_fixture_source(Some(&mut exact), 4, start + Duration::from_secs(1),
+            &mut || false, &mut || start).unwrap().unwrap();
+        assert_eq!(sample.value, "1234");
+        let mut excess = Cursor::new(b"12345");
+        assert!(read_fixture_source(Some(&mut excess), 4, start + Duration::from_secs(1),
+            &mut || false, &mut || start).unwrap().is_none());
+    }
+
+    #[test]
+    fn malformed_and_failed_readers_remain_unavailable_without_hiding_other_fields() {
+        use std::{io::{self, Cursor, Read}, time::{Duration, Instant}};
+        struct Failed;
+        impl Read for Failed {
+            fn read(&mut self, _: &mut [u8]) -> io::Result<usize> {
+                Err(io::Error::from(io::ErrorKind::Interrupted))
+            }
+        }
+        let start = Instant::now();
+        let mut mem = Cursor::new(vec![0xff]);
+        let mut memory_psi = Failed;
+        let mut io_psi = Cursor::new(b"full avg10=0.00");
+        let mut swap = Cursor::new(b"pswpin 2\npswpout 3");
+        let snapshot = collect_host_with_clock(HostTextReaders {
+            meminfo: Some(&mut mem), memory_pressure: Some(&mut memory_psi),
+            io_pressure: Some(&mut io_psi), vmstat: Some(&mut swap),
+            page_size_bytes: Some(timed(4096, start)),
+        }, start + Duration::from_secs(1), &mut || false, &mut || start).unwrap();
+        assert!(snapshot.host_memory.is_none());
+        let pressure = snapshot.pressure.unwrap().value;
+        assert!(pressure.memory_some.is_none());
+        assert_eq!(pressure.io_full.unwrap().get(), 0);
+        assert_eq!(snapshot.swap_traffic.unwrap().value.output_bytes, 12288);
+    }
+
+    #[test]
+    fn cancellation_and_expiry_discard_partial_reads_and_avoid_new_reads() {
+        use std::{cell::Cell, io::{self, Read}, time::{Duration, Instant}};
+        struct Counting<'a>(&'a Cell<u32>);
+        impl Read for Counting<'_> {
+            fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
+                self.0.set(self.0.get() + 1);
+                buffer[0] = b'x';
+                Ok(1)
+            }
+        }
+        let start = Instant::now();
+        let end = start + Duration::from_secs(1);
+        let count = Cell::new(0);
+        let mut reader = Counting(&count);
+        let result = collect_host_with_clock(HostTextReaders {
+            meminfo: Some(&mut reader), ..Default::default()
+        }, end, &mut || true, &mut || start);
+        assert_eq!(result, Err(FixtureReadStop::Cancelled));
+        assert_eq!(count.get(), 0);
+        let result = collect_host_with_clock(HostTextReaders {
+            meminfo: Some(&mut reader), ..Default::default()
+        }, end, &mut || false, &mut || end);
+        assert_eq!(result, Err(FixtureReadStop::Expired));
+        assert_eq!(count.get(), 0);
+        let result = collect_host_with_clock(HostTextReaders {
+            meminfo: Some(&mut reader), ..Default::default()
+        }, end, &mut || count.get() > 0, &mut || start);
+        assert_eq!(result, Err(FixtureReadStop::Cancelled));
+        assert_eq!(count.get(), 1);
+        count.set(0);
+        let result = collect_host_with_clock(HostTextReaders {
+            meminfo: Some(&mut reader), ..Default::default()
+        }, end, &mut || false, &mut || if count.get() == 0 { start } else { end });
+        assert_eq!(result, Err(FixtureReadStop::Expired));
+        assert_eq!(count.get(), 1);
+    }
+
+    #[test]
+    fn host_projection_retains_independent_and_oldest_composite_times() {
+        use std::time::{Duration, Instant};
+        let start = Instant::now();
+        let later = start + Duration::from_secs(2);
+        let snapshot = project_host_text(HostTextSamples {
+            meminfo: Some(timed("MemTotal: 10 kB\nMemAvailable: 4 kB", later)),
+            memory_pressure: Some(timed("some avg10=1.00\nfull avg10=0.25", start)),
+            io_pressure: Some(timed("full avg10=0.50", later)),
+            vmstat: Some(timed("pswpin 2\npswpout 3", later)),
+            page_size_bytes: Some(timed(4096, start)),
+        }, later);
+        assert_eq!(snapshot.host_memory.as_ref().unwrap().observed_at, later);
+        let pressure = snapshot.pressure.unwrap();
+        assert_eq!(pressure.observed_at, start);
+        assert_eq!(pressure.value.memory_some.unwrap().get(), 100);
+        assert_eq!(pressure.value.io_full.unwrap().get(), 50);
+        assert!(pressure.fresh(later, Duration::from_secs(2)).is_none());
+        let swap = snapshot.swap_traffic.unwrap();
+        assert_eq!(swap.observed_at, start);
+        assert_eq!(swap.value.input_bytes, 8192);
+        assert!(snapshot.selected_accelerator_memory.is_none());
+        assert!(snapshot.disk.is_none());
+        assert!(snapshot.eligible_logical_threads.is_none());
+        assert!(snapshot.thermal.is_none());
+        assert!(snapshot.power.is_none());
+    }
+
+    #[test]
+    fn future_sources_cannot_be_hidden_by_an_older_composite_timestamp() {
+        use std::time::{Duration, Instant};
+        let now = Instant::now();
+        let future = now + Duration::from_secs(1);
+        let snapshot = project_host_text(HostTextSamples {
+            meminfo: Some(timed("MemTotal: 10 kB\nMemAvailable: 4 kB", future)),
+            memory_pressure: Some(timed("some avg10=1.00", future)),
+            io_pressure: Some(timed("full avg10=0.50", now)),
+            vmstat: Some(timed("pswpin 0\npswpout 0", now)),
+            page_size_bytes: Some(timed(4096, future)),
+        }, now);
+        assert!(snapshot.host_memory.is_none());
+        assert!(snapshot.swap_traffic.is_none());
+        let pressure = snapshot.pressure.unwrap();
+        assert_eq!(pressure.observed_at, now);
+        assert!(pressure.value.memory_some.is_none());
+        assert_eq!(pressure.value.io_full.unwrap().get(), 50);
+        let snapshot = project_host_text(HostTextSamples {
+            memory_pressure: Some(timed("full avg10=0.25", now)),
+            io_pressure: Some(timed("full avg10=0.50", future)),
+            vmstat: Some(timed("pswpin 0\npswpout 0", future)),
+            page_size_bytes: Some(timed(4096, now)),
+            ..Default::default()
+        }, now);
+        assert!(snapshot.swap_traffic.is_none());
+        assert!(snapshot.pressure.unwrap().value.io_full.is_none());
+    }
+
+    #[test]
+    fn missing_malformed_or_unprojectable_sources_do_not_create_zero_samples() {
+        let now = std::time::Instant::now();
+        assert_eq!(project_host_text(HostTextSamples::default(), now),
+            super::super::ResourceSnapshot::default());
+        let snapshot = project_host_text(HostTextSamples {
+            meminfo: Some(timed("MemFree: 1 kB", now)),
+            memory_pressure: Some(timed("some avg10=NaN", now)),
+            io_pressure: Some(timed("some avg10=1.00", now)),
+            vmstat: Some(timed("pswpin 0\npswpout 0", now)),
+            ..Default::default()
+        }, now);
+        assert_eq!(snapshot, super::super::ResourceSnapshot::default());
+    }
 
     #[test]
     fn memory_uses_exact_binary_units_and_preserves_zero_available() {

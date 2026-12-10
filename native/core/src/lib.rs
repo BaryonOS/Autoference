@@ -1,6 +1,9 @@
 //! Portable application boundary with no execution or transmission authority.
 #![forbid(unsafe_code)]
 
+/// Windows Job Object observation policy, not execution authority.
+pub mod platform_windows;
+
 /// Bounded scientific candidate selection, without execution authority.
 pub mod research_selection;
 
@@ -11,6 +14,8 @@ pub mod gguf;
 pub mod local_model;
 pub mod model_cache;
 pub mod requirements;
+/// Linux AArch64 runtime target observations, not execution authority.
+pub mod platform_linux_arm64;
 pub mod participation;
 pub mod supervision;
 
