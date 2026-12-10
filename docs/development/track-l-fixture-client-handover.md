@@ -98,3 +98,49 @@ native, CodeQL, staging and unsigned packages, then use the protected
 queue if eligible. Before closing L01.2, reconcile O02.2, a private app
 cache writer with restart-safe publication and the actual native
 consumer. Shared Tauri registration is held by active R/U work.
+
+## 2026-12-10 — L01.2 protected integration
+
+Track L evidence-only follow-up on branch
+`codex/l01-2-protected-evidence`, based on main
+`8f85b7b6a239b296b420ee862a6536a7ba283f41`. This follow-up records
+the verified status of the cache read boundary in this handover and the
+append-only L01.2 assessment. The implementation and acceptance
+register are preserved. Evidence checks are main ancestry, exact
+source comparison, completed GitHub runs, fixed register validation
+and repository verification. They establish integrated software
+fixture behavior within the earlier scope.
+
+[PR #239](https://github.com/BaryonOS/Autoference/pull/239) exact head
+`5b45096c1a8b57d1670b790e0117c3126deb2dd1` passed
+[software](https://github.com/BaryonOS/Autoference/actions/runs/48534851247),
+[native](https://github.com/BaryonOS/Autoference/actions/runs/48534851262),
+[CodeQL](https://github.com/BaryonOS/Autoference/actions/runs/48534851075),
+[staging](https://github.com/BaryonOS/Autoference/actions/runs/48534851085)
+and [unsigned packages](https://github.com/BaryonOS/Autoference/actions/runs/48534851031).
+The [staging log](https://github.com/BaryonOS/Autoference/actions/runs/48534851085/job/149111381489)
+confirms 14 Rust fixture unit tests and both actual local Workerd wire
+integrations. Automated reviews from Graphify and Codex reported no
+findings on that head. ECC returned two passes and two neutral results.
+CodeRabbit skipped review.
+
+GitHub recorded protected queue admission at 2026-12-10T11:32:48Z
+and merge at 11:55:04Z as
+`cb146e26a5a48d409cae9825c10a35c554bbed71`. The actual protected
+group had base `90e5589988e141bea783ea3c8c92d1fe7cb1be83`.
+Its [software](https://github.com/BaryonOS/Autoference/actions/runs/48537870628),
+[native](https://github.com/BaryonOS/Autoference/actions/runs/48537870627)
+and [CodeQL](https://github.com/BaryonOS/Autoference/actions/runs/48537870591)
+workflows passed. The protected group changed the six scoped files.
+The integration is an ancestor of inspected main and the four cache
+implementation/test blobs match the exact PR head. Both Git checks
+exited 0. No local Tauri runtime, physical evaluation or operational
+activation was run.
+
+Next: keep L01.2 in progress. Bind the read path to an app-owned,
+restart-safe cache publication and the trusted current compatibility
+scope when O02.2 is ready, then coordinate the shared Essential
+entrypoint with U. PR #226 still has an overlapping Tauri write set.
+Separate L01.1 task-only reconciliation remains serialized behind the
+open shared-register change in #238. Neither task acceptance nor
+progress score is changed by this closeout.
