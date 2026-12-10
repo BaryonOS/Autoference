@@ -6,7 +6,7 @@
 
 [![Fixed acceptance progress](docs/assets/progress.svg)](docs/PROGRESS.md)
 
-[Execution roadmap](docs/ROADMAP.md) · [Progress and acceptance](docs/PROGRESS.md) · [Specialist delivery workflow](docs/roadmap/WORKFLOW.md)
+[Execution roadmap](docs/ROADMAP.md) · [Progress and acceptance](docs/PROGRESS.md) · [Specialist delivery workflow](docs/roadmap/WORKFLOW.md) · [Project wiki](docs/wiki/index.md)
 
 ## Autoference Essential (development)
 
