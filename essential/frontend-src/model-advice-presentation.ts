@@ -159,14 +159,16 @@ export function renderModelAdvice(root:HTMLElement,raw:unknown,language:Language
   if(!view)return;
   const caution=document.createElement("p");caution.textContent=d.caution;root.append(caution);
   const list=document.createElement("ol");root.append(list);
-  const field=(parent:HTMLElement,label:string,value:string)=>{
-    const line=document.createElement("p");line.textContent=label+": "+value;parent.append(line);
+  const field = (parent: HTMLElement, label: string, value?: string) => {
+    const line = document.createElement("p");
+    line.textContent = value === undefined ? label : label + ": " + value;
+    parent.append(line);
   };
   const integer=(value:string)=>new Intl.NumberFormat(language).format(BigInt(value));
   for(const row of view.candidates){
     const li=document.createElement("li"),title=document.createElement("h3");
     title.textContent=(row.index===view.selected?d.advised:d.candidate)+" "+(row.index+1);
-    li.append(title);field(li,d.assessments[row.assessment],"");
+    li.append(title);field(li,d.assessments[row.assessment]);
     if(row.evidence){
       const e=row.evidence;
       const installed=document.createElement("p");installed.textContent=e.installed?d.installed:d.notInstalled;li.append(installed);

@@ -53,7 +53,9 @@ def main():
         assert "9,007,199,254,740,993" in view.inner_text()
         assert "12.001 – 14.500" in view.inner_text()
         assert "80.00 – 81.00" in view.inner_text()
-        assert view.locator("li").nth(2).locator("details").count()==0
+        assert view.locator("li").count() == len(observed["candidates"])
+        missing = view.locator("li").nth(2)
+        assert missing.locator("details").count() == 0
         summary=view.locator("summary").first
         summary.focus()
         page.keyboard.press("Enter")
@@ -112,7 +114,8 @@ def main():
         assert view.locator("details").count()==0 and "Throughput" not in view.inner_text()
         malformed=[None,[],{},dict(observed,selected=2),dict(observed,execution_authorized=True),
             dict(observed,reason="<img src=x onerror=alert(1)>"),dict(observed,reason="no_eligible_evidence")]
-        for field,value in [("host_bytes",9007199254740993),("quality_bp",["8000","10001"]),
+        # Isolate the invalid type using an integer JavaScript represents exactly.
+        for field,value in [("host_bytes",9007199254740991),("quality_bp",["8000","10001"]),
                             ("throughput_milli",["14500","12001"]),("model_sha256","<img src=x>"),
                             ("host_bytes","18446744073709551616")]:
             bad=copy.deepcopy(observed)
@@ -131,6 +134,8 @@ def main():
                 render(observed,lang)
                 assert ("Geadviseerde kandidaat 1" if lang=="nl" else "Advised candidate 1") in view.inner_text()
                 assert ("12,001 – 14,500" if lang=="nl" else "12.001 – 14.500") in view.inner_text()
+                expected_assessment = "Bewijs ontbreekt" if lang == "nl" else "Evidence missing"
+                assert missing.locator("p").inner_text() == expected_assessment
                 view.locator("summary").first.click()
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
                 page.screenshot(path=str(args.output / f"advice-{lang}-{width}.png"),full_page=True)
