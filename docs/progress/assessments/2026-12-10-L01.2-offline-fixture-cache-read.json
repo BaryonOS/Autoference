@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-10",
+  "task": "L01.2",
+  "source_commit": "fa9483fd19b2682c902393b720bde67347c290b1",
+  "status": "in_progress",
+  "summary": "From the stated main baseline, add a read-only native cache lookup for a single pre-existing fixture pair. Reuse bounded intake, local Ed25519 pin, request binding, recomputation and signed freshness. Require an independently allowed manifest at every lookup. Local Linux x86_64 locked Rust workspace passed with actual local timed and untimed Workerd vectors. Reopened handles returned the same synthetic prediction and refused stale, wrong-key, changed-request, invalidated and malformed input. No app cache writer, production trust, physical evidence, task acceptance or score change.",
+  "evidence": [
+    "native/contracts/src/collective_fixture/local.rs",
+    "native/contracts/tests/collective_fixture_workerd.rs",
+    "docs/development/track-l-fixture-client-handover.md",
+    "https://github.com/BaryonOS/Autoference/pull/184"
+  ]
+}

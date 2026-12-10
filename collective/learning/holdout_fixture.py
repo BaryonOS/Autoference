@@ -11,6 +11,7 @@ from . import baseline as b
 from . import strata_fixture as strata
 
 SCHEMA = "collective-fixture-frozen-holdout-v1"
+REPORT_SCHEMA = "collective-fixture-frozen-holdout-report-v2"
 
 
 def _validated(rows):
@@ -28,7 +29,6 @@ def _validated(rows):
 def _cohort_text(scope, rows):
     if type(scope) is not str or scope not in strata.SCOPES:
         raise ValueError("Unknown artificial target scope")
-    rows = _validated(rows)
     evaluation = sorted((r for r in rows if r.split == "evaluation"),
                         key=lambda r: (r.group, r.x))
     if len({r.group for r in evaluation if r.outcome == "ok"}) < 2:
@@ -48,12 +48,18 @@ def _cohort_text(scope, rows):
 
 @dataclass(frozen=True, init=False)
 class FrozenFixtureCohort:
-    """Locally frozen cohort, not a deserializer or authenticated model loader."""
+    """Locally frozen evaluation membership and reference training median."""
 
     canonical_text: str
+    reference_median: float
+    reference_training_sha256: str
 
     def __init__(self, scope, rows):
+        rows = _validated(rows)
         object.__setattr__(self, "canonical_text", _cohort_text(scope, rows))
+        reference = b.fit(rows)
+        object.__setattr__(self, "reference_median", reference["median_baseline"])
+        object.__setattr__(self, "reference_training_sha256", reference["training_sha256"])
 
     def evaluate(self, scope, model, rows):
         rows = _validated(rows)
@@ -65,11 +71,11 @@ class FrozenFixtureCohort:
         report = b.evaluate(model, rows)
         losses = {}
         accepted = 0
+        fallback = self.reference_median
         for row in rows:
             if row.split != "evaluation" or row.outcome != "ok":
                 continue
             prediction = b.recommend(model, row.x)
-            fallback = model["median_baseline"]
             candidate = fallback if prediction is None else prediction["prediction"]
             accepted += prediction is not None
             losses.setdefault(row.group, []).append((
@@ -92,10 +98,12 @@ class FrozenFixtureCohort:
         not_worse = (accepted > 0 and kernel_mae <= median_mae
                      and kernel_macro <= median_macro and harmed == 0)
         return {
-            "schema": SCHEMA, "source": "generated_fixture",
+            "schema": REPORT_SCHEMA, "source": "generated_fixture",
             "production_eligible": False, "scope": scope,
             "cohort_sha256": json.loads(self.canonical_text)["sha256"],
             "model_sha256": b.digest(model),
+            "reference_training_sha256": self.reference_training_sha256,
+            "reference_median": fallback,
             "evaluation": report,
             "median_mae_all": median_mae,
             "kernel_with_median_fallback_mae_all": kernel_mae,

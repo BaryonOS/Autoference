@@ -259,6 +259,65 @@ fn volume(handle:HANDLE)->Result<VolumeObservation,InspectError> {
     Ok(VolumeObservation{guid:guid.to_ascii_lowercase(),relative:relative.to_owned()})
 }
 
+/// Caller-available bytes and allocation granularity for a verified private
+/// directory. This is a transient observation, never a disk reservation.
+/// No volume identifier, path, account or quota metadata is exposed.
+#[derive(Clone,Copy,Debug,Eq,PartialEq)]
+pub struct PrivateVolumeCapacity { available:u64, allocation_unit:u64 }
+impl PrivateVolumeCapacity {
+    pub fn available_bytes(&self)->u64 {self.available}
+    /// Independently round remaining content and approved reserve upward,
+    /// then compare allocation units without multiplication overflow.
+    pub fn covers(&self,remaining:u64,reserve:u64)->bool {
+        if self.allocation_unit==0 {return false;}
+        remaining.div_ceil(self.allocation_unit).checked_add(reserve.div_ceil(self.allocation_unit))
+            .is_some_and(|need|need<=self.available/self.allocation_unit)
+    }
+}
+
+/// Query current per-user available storage on the exact retained private
+/// directory's local NTFS volume. Use an internally derived volume-GUID
+/// path, never a renderer path or current/drive-letter disk. Caller must
+/// retain and revalidate the no-delete-sharing directory chain. This is not
+/// an exclusive reservation; metadata/SQLite and competing allocations can
+/// still fail, and a future writer must recheck before mutation.
+pub fn private_volume_capacity(chain:&DirectoryChainEvidence,root:&File)
+    ->Result<PrivateVolumeCapacity,InspectError> {
+    use windows_sys::Win32::Storage::FileSystem::{GetDiskFreeSpaceExW,GetDiskFreeSpaceW};
+    let (before,relative)=observe_object(root,ObjectKind::Directory)?;
+    if !chain.last.same_object(&before) || relative != chain.relative {
+        return Err(InspectError::UnsafeObject);
+    }
+    let user=user_sid()?;
+    check_private(root.as_raw_handle(),&user)?;
+    let volume=format!(r"\\?\Volume{{{}}}\",before.volume_guid);
+    let directory=format!("{volume}{relative}");
+    let directory:Vec<u16>=directory.encode_utf16().chain([0]).collect();
+    let volume:Vec<u16>=volume.encode_utf16().chain([0]).collect();
+    if directory.len()>4096 {return Err(InspectError::UnsupportedVolume);}
+    let mut available=0u64;
+    let mut total=0u64;
+    // SAFETY: internally derived checked local volume path is NUL
+    // terminated; both output pointers reference initialized u64 values.
+    // Request caller-available bytes, not total physical free space.
+    if unsafe {GetDiskFreeSpaceExW(directory.as_ptr(),&mut available,&mut total,null_mut())}==0||
+        available>total {return Err(InspectError::Unavailable);}
+    let (mut sectors,mut bytes,mut free,mut clusters)=(0u32,0u32,0u32,0u32);
+    // SAFETY: checked, NUL-terminated volume root and valid u32 output
+    // pointers. Use only allocation geometry, not 32-bit capacity counts.
+    if unsafe {GetDiskFreeSpaceW(volume.as_ptr(),&mut sectors,&mut bytes,&mut free,&mut clusters)}==0 {
+        return Err(InspectError::Unavailable);
+    }
+    let allocation_unit=u64::from(sectors).checked_mul(u64::from(bytes))
+        .filter(|value|*value!=0).ok_or(InspectError::Unavailable)?;
+    let (after,after_relative)=observe_object(root,ObjectKind::Directory)?;
+    if !before.same_object(&after)||relative!=after_relative||user_sid()?!=user {
+        return Err(InspectError::UnsafeObject);
+    }
+    check_private(root.as_raw_handle(),&user)?;
+    Ok(PrivateVolumeCapacity{available,allocation_unit})
+}
+
 fn observe_object(file:&File,kind:ObjectKind)->Result<(ObjectIdentity,String),InspectError> {
     let handle=file.as_raw_handle();
     // SAFETY: File borrow keeps a valid handle alive during this call.
@@ -432,6 +491,17 @@ mod tests {
     }
 
     #[test]
+    fn caller_available_capacity_rounds_both_requirements_and_refuses_overflow() {
+        let c=PrivateVolumeCapacity{available:16_384,allocation_unit:4096};
+        assert_eq!(c.available_bytes(),16_384);
+        assert!(c.covers(4097,4097));
+        assert!(!c.covers(12_289,1));
+        assert!(!PrivateVolumeCapacity{available:4095,allocation_unit:4096}.covers(1,0));
+        assert!(!PrivateVolumeCapacity{available:u64::MAX,allocation_unit:1}.covers(u64::MAX,1));
+        assert!(!PrivateVolumeCapacity{available:100,allocation_unit:0}.covers(0,0));
+    }
+
+    #[test]
     fn retained_literal_chain_requires_actual_volume_root_and_exact_descendants() {
         use std::path::Component;
         let f=Fixture::new();
@@ -453,6 +523,9 @@ mod tests {
             .custom_flags(0x00200000|0x02000000).open(&canonical).unwrap();
         fixture_acl(&private,false);
         assert!(chain.matches_private_root(&inspect_private(&private,ObjectKind::Directory).unwrap()));
+        let capacity=private_volume_capacity(&chain,&private).unwrap();
+        assert!(capacity.covers(0,0));
+        assert!(!capacity.covers(u64::MAX,u64::MAX));
         assert!(inspect_directory_chain(&handles[1..],&names[1..]).is_err());
         let mut wrong=names.clone();*wrong.last_mut().unwrap()="not-the-opened-directory";
         assert!(inspect_directory_chain(&handles,&wrong).is_err());
@@ -461,6 +534,13 @@ mod tests {
             .custom_flags(0x00200000|0x02000000).open(&unrelated.0).unwrap();
         fixture_acl(&other,false);
         assert!(!chain.matches_private_root(&inspect_private(&other,ObjectKind::Directory).unwrap()));
+        assert!(matches!(private_volume_capacity(&chain,&other),Err(InspectError::UnsafeObject)));
+        let mut stale_chain = chain;
+        stale_chain.relative.push_str("-renamed");
+        assert!(matches!(
+            private_volume_capacity(&stale_chain, &private),
+            Err(InspectError::UnsafeObject)
+        ));
         drop(other);drop(private);drop(handles);
     }
     #[test]

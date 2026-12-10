@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-10",
+  "task": "O04.2",
+  "source_commit": "189a338f8e34cf79bd83136fa6912c676efa0f9e",
+  "status": "in_progress",
+  "summary": "A protected v6 screen can consume its remaining elapsed allowance after idle subject to its partition and the fixed cleanup deadline. Ordinary work still preserves the unspent protected allowance. The deterministic regression reproduced the prior refusal and passed with the correction. Locked native workspace and Python fallback software tests passed locally after using the fixture-compatible umask. Prospective planning only; independent runtime and physical validation remain open.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/189a338f8e34cf79bd83136fa6912c676efa0f9e/native/core/src/research_selection/fidelity.rs",
+    "https://github.com/BaryonOS/Autoference/pull/185",
+    "docs/development/track-o-o04.2-handover.md"
+  ]
+}
