@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-10",
+  "task": "P02.1",
+  "source_commit": "662d504f123171c1652bc56b31c5e38ce71b3aef",
+  "status": "in_progress",
+  "summary": "PR 287 integrated through the protected queue with successful exact-head and merge-group checks. Two actual four-build Ubuntu trials crossed checkout path with build position within each runner. Both observed identical whole executable and ELF section evidence within each path across positions, and differing bytes between paths. The qualified trial showed 14 changed content digests among 32 sections at either position. All compared raw Debian package pairs remained unequal. This establishes path-associated ELF variation under the tested conditions without isolating the upstream cause or establishing package reproducibility.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/287",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48583581322",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48582444824",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48586638134",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48586637712",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48586638145",
+    "docs/development/platform-build-path-handover.md"
+  ]
+}
