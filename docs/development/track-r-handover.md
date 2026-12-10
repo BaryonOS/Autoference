@@ -54,3 +54,10 @@ Evidence PR #179 initial head 33810be70eeae98bcff2281ab87ba028c2e02a4d failed so
 ## Managed status recovery — 2026-12-10
 
 Reconciled main `fa9483fd19b2682c902393b720bde67347c290b1`. #181 (empty delegated scope) and #199 (local recovery intent) are integrated. #188 was removed twice; its latest group rejected the additional renderer command against the S02.2 authority baseline. Continue on `track-r/r04-1-managed-task-status` with the native-only slice and local test evidence in the [task handover](track-r-r04.1-managed-status-handover.md). Verify the new PR head, applicable workflows, admission and protected merge. Renderer exposure awaits S coordination and target verification. The local Rust workspace also surfaced an unchecked SQLite progress-handler result in the merged R04.2 journal. Inspect the result and failure behavior independently of active R04.1 verification.
+
+## Protected integration evidence — 2026-12-10
+
+Owner R. Docs-only branch `codex/r-protected-integration-20261210` starts from `6292448419cc77ee84d9daf0ac5525b28592934c`. Record only verified R02.2/R04.1/R04.2 PR, group and main evidence in the respective track handovers and unique append-only assessments. Also update the shared Essential handover with the merged app slice after checking live path ownership. Preserve source, register and acceptance status. Validate evidence URLs, source ancestry, changed scope and `python3 tools/progress.py --check`; then verify the evidence PR through the protected queue. Software evidence remains distinct from guarded operation, renderer authorization and physical acceptance.
+
+- R04.1 #188 merged at 11:43:52Z as `6292448419cc77ee84d9daf0ac5525b28592934c`. Exact-head and protected group checks passed. See the [managed status handover](track-r-r04.1-managed-status-handover.md). The changed code is on main, with the established renderer authority boundary.
+- Previous evidence #179 integrated as `ef19719830a0cf04f6719cad388dedd7621799d0`. #181 integrated as `e3c8418667807cefa855589be0967c6a4a0af376`; #199 integrated as `e3235e400957e94373a3ff854cc150335ef99763`. All three commits are ancestors of current main.
