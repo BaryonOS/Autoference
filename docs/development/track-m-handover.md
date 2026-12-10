@@ -1,6 +1,12 @@
 # Autoference track M — specialist handover
 
-## Current checkpoint on 2026-12-10
+## Latest Windows provisioning checkpoint on 2026-12-10
+
+M04.1 [#272](https://github.com/BaryonOS/Autoference/pull/272) merged through the protected queue as `888d24aff34d7655c769f118efa3bc342cad5079`, verified on main. The native probe provisions the fixed quarantine child beneath trusted app data with a protected private DACL. The Windows fixtures cover concurrent creation, reopening, unsafe existing entries and retryable sharing contention. See the [locked acquisition handover](track-m-windows-locked-acquisition-handover.md) for exact evidence.
+
+The next M04.1 slice is private stage and journal/sidecar ownership binding beneath the provisioned child, with generation checks under the retained Windows lock. Dependency work remains scoped to [#228](https://github.com/BaryonOS/Autoference/pull/228#issuecomment-7586702232). The protected provisioning merge is software evidence. M04.1 remains in progress.
+
+## Earlier Windows integration checkpoint on 2026-12-10
 
 Reconciled main `8f85b7b6a239b296b420ee862a6536a7ba283f41`. M04.2 [#224](https://github.com/BaryonOS/Autoference/pull/224) merged at `457bc68e7ebd2125d60a2874ab8697289f2ff8dc` after recovering a merge conflict. The Windows capacity query binds its observation to the exact retained directory identity and path. M04.1 [#235](https://github.com/BaryonOS/Autoference/pull/235) merged at `f8aa3e5c1c4fa6c32662ffb45f013d4ef4e82fe2` and verifies partial resume checkpoints on the sealed Windows stage under its exclusive lock. Exact-head and protected group evidence is recorded in the [capacity handover](track-m-windows-volume-capacity-handover.md) and [locked acquisition handover](track-m-windows-locked-acquisition-handover.md).
 
