@@ -227,6 +227,12 @@ jobs:
           mv "$repeat/reassembly.json" "$metadata/reassembly.json"
           cat "$metadata/reassembly.json"
           (cd "$metadata" && sha256sum reassembly.json >> evidence-inputs.sha256 && sha256sum --check evidence-inputs.sha256)
+          python3 -m tools.essential_rebuild_paths sections \
+            "$repeat/first-extracted/usr/bin/autoference-essential" \
+            "$repeat/second-extracted/usr/bin/autoference-essential" \
+            "$first_executable" "$second_executable" > "$repeat/executable-sections.json"
+          mv "$repeat/executable-sections.json" "$metadata/executable-sections.json"
+          (cd "$metadata" && sha256sum executable-sections.json >> evidence-inputs.sha256 && sha256sum --check evidence-inputs.sha256)
       - name: Exercise offline signatures over Debian build evidence
         if: runner.os == 'Linux'
         shell: bash
