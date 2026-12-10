@@ -6,7 +6,6 @@
   ],
   "permissions": [
     "allow-application-status",
-    "allow-local-task-status",
     "allow-local-knowledge-summary",
     "allow-local-runtime-inventory",
     "allow-hardware-inventory",

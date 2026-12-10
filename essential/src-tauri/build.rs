@@ -3,7 +3,6 @@ fn main() {
         tauri_build::Attributes::new().app_manifest(
             tauri_build::AppManifest::new().commands(&[
                 "application_status",
-                "local_task_status",
                 "local_knowledge_summary",
                 "local_runtime_inventory",
                 "hardware_inventory",
