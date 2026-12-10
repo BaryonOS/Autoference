@@ -182,10 +182,18 @@ class ElfSectionTests(unittest.TestCase):
         for data in (section_fixture()[:-1], executable_bytes()):
             with self.subTest(length=len(data)), self.assertRaisesRegex(ValueError, "section table"):
                 section_evidence(*self.write("bad", data))
-        data = section_fixture()
+
+    def test_section_count_limit_with_complete_tables(self):
+        data = section_fixture() + bytes((256 - 4) * 64)
+        struct.pack_into("<H", data, 60, 256)
+        self.assertIn(".text", section_evidence(*self.write("within-limit", data))["sections"])
+        data += bytes(64)
         struct.pack_into("<H", data, 60, 257)
+        observed = self.write("too-many", data)
         with self.assertRaisesRegex(ValueError, "section table"):
-            section_evidence(*self.write("too-many", data))
+            section_evidence(*observed)
+        with patch("tools.essential_rebuild_paths.MAX_SECTIONS", 257):
+            self.assertIn(".text", section_evidence(*observed)["sections"])
 
     def test_refuses_bad_section_byte_ranges_and_names(self):
         for offset in (65, 1 << 62):
