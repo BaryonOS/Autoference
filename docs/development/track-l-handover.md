@@ -86,3 +86,10 @@ collective staging and unsigned packages, review and submit through the
 protected queue. Continue with the durable native outbox and claim
 binding only once the shared contribution and claim contracts and
 their privacy/withdrawal decisions are ready.
+
+Review correction on [#247](https://github.com/BaryonOS/Autoference/pull/247).
+The oversized test originally used whitespace alone, which fails JSON
+decoding without exercising the cap. The boundary test now uses the
+same valid lookup response at exactly 512 bytes and at 513 bytes.
+Recheck all applicable workflows on the corrected head before queue
+admission. The earlier exact-head evidence remains historical.

@@ -100,6 +100,19 @@ mod tests {
     }
 
     #[test]
+    fn collective_fixture_receipts_bound_valid_json_at_the_size_limit() {
+        let expected = "a".repeat(64);
+        let mut wire = br#"{"receipt":null}"#.to_vec();
+        wire.resize(RECEIPT_RESPONSE_BYTES, b' ');
+        assert_eq!(
+            check_fixture_receipt_lookup(&wire, &expected),
+            Some(FixtureReceiptLookup::Missing)
+        );
+        wire.push(b' ');
+        assert_eq!(check_fixture_receipt_lookup(&wire, &expected), None);
+    }
+
+    #[test]
     fn collective_fixture_receipts_refuse_invalid_response_shapes() {
         let expected = "a".repeat(64);
         let mut submit = json!({
@@ -128,7 +141,6 @@ mod tests {
             br#"{"receipt":{"receipt":"value","receipt":"value","eligibility":"repeat","outcome":"ok"}}"#,
             br#"{"receipt":null,"unexpected":true}"#,
             br#"{"receipt":null"#,
-            &[b' '; RECEIPT_RESPONSE_BYTES + 1],
         ] {
             assert_eq!(check_fixture_receipt_lookup(wire, &expected), None);
             assert!(!check_fixture_submit_receipt(wire, &expected));
