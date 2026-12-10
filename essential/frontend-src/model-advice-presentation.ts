@@ -127,20 +127,20 @@ function observation(raw:unknown):Observation|null {
     if(row.assessment==="eligible"?!evidence(row.evidence):row.evidence!==null)return null;
     rows.push({index,assessment:row.assessment as Assessment,evidence:row.evidence as Evidence|null});
   }
-  const eligible=rows.filter(row=>row.assessment==="eligible");
-  const selected=r.selected;
-  if(["only_eligible","installed_reuse","priority_dominance"].includes(r.reason)){
-    if(typeof selected!=="number"||!Number.isInteger(selected)||selected<0||selected>=rows.length||rows[selected].assessment!=="eligible")return null;
+  const eligible = rows.filter(row => row.assessment === "eligible");
+  const installed = eligible.filter(row => row.evidence?.installed === true);
+  // Check the reported comparison pool without reproducing native ranking.
+  const compared = installed.length > 0 ? installed : eligible;
+  const selected = r.selected;
+  if (["only_eligible", "installed_reuse", "priority_dominance"].includes(r.reason)) {
+    if (!compared.some(row => row.index === selected)) return null;
     if (r.reason === "only_eligible" && eligible.length !== 1) return null;
-    if (r.reason === "installed_reuse" && (
-      rows[selected].evidence?.installed !== true ||
-      eligible.length < 2 ||
-      eligible.some(row => row.index !== selected && row.evidence?.installed === true)
-    )) return null;
-  }else if(selected!==null)return null;
-  if((r.reason==="invalid_context"||r.reason==="candidate_limit")&&rows.length!==0)return null;
-  if(r.reason==="no_eligible_evidence"&&eligible.length!==0)return null;
-  if(r.reason==="ambiguous_comparison"&&eligible.length<2)return null;
+    if (r.reason === "installed_reuse" && (installed.length !== 1 || eligible.length < 2)) return null;
+    if (r.reason === "priority_dominance" && compared.length < 2) return null;
+  } else if (selected !== null) return null;
+  if ((r.reason === "invalid_context" || r.reason === "candidate_limit") && rows.length !== 0) return null;
+  if (r.reason === "no_eligible_evidence" && eligible.length !== 0) return null;
+  if (r.reason === "ambiguous_comparison" && compared.length < 2) return null;
   return {state:"observed",reason:r.reason as Reason,selected:selected as number|null,candidates:rows};
 }
 function exactDecimal(raw:string,places:number,language:Language):string {

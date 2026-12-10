@@ -67,7 +67,27 @@ def main():
             {"index": 0, "assessment": "eligible", "evidence": dict(evidence, installed=False)},
             {"index": 1, "assessment": "missing_evidence", "evidence": None},
         ])
+        uninstalled = [
+            dict(observed["candidates"][0], evidence=dict(evidence, installed=False)),
+            observed["candidates"][1],
+        ]
+        dominance = dict(observed, reason="priority_dominance", candidates=[
+            dict(uninstalled[0], evidence=dict(
+                uninstalled[0]["evidence"], throughput_milli=["16000", "17000"],
+                quality_bp=["8200", "8300"],
+            )),
+            uninstalled[1],
+        ])
+        ambiguous = dict(observed, reason="ambiguous_comparison", selected=None, candidates=uninstalled)
         conflicting_reasons = [
+            dict(only_eligible, reason="priority_dominance"),
+            dict(observed, reason="priority_dominance"),
+            dict(observed, reason="ambiguous_comparison", selected=None),
+            dict(dominance, selected=1, candidates=[
+                dict(dominance["candidates"][0], evidence=evidence),
+                dominance["candidates"][1],
+                {"index": 2, "assessment": "eligible", "evidence": evidence},
+            ]),
             dict(observed, reason="only_eligible"),
             dict(observed, selected=1),
             dict(only_eligible, reason="installed_reuse", candidates=[observed["candidates"][0]]),
@@ -81,8 +101,12 @@ def main():
                 render(raw, lang)
                 assert unavailable_text in view.get_by_role("status").inner_text(), raw
                 assert view.locator("li,details").count() == 0
-            render(only_eligible, lang)
-            assert advised in view.inner_text()
+            for valid in (only_eligible, observed, dominance):
+                render(valid, lang)
+                assert advised in view.inner_text()
+            render(ambiguous, lang)
+            assert view.locator("li").count() == 2
+            assert advised not in view.inner_text()
         render(abstain,"en")
         assert "No recommendation" in view.inner_text()
         assert view.locator("details").count()==0 and "Throughput" not in view.inner_text()
