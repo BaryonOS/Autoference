@@ -149,11 +149,13 @@ class OperationTests(unittest.TestCase):
         }, "WRITE")
         url = "https://api.github.com" + RUN + "/rerun-failed-jobs"
         errors = [TimeoutError(), *(ops.urllib.error.HTTPError(url, status, "fixture", {}, None)
-                                   for status in (302, 403, 429))]
+                                   for status in (302, 403, 429, 503))]
         for error in errors:
             with self.subTest(error=type(error).__name__, status=getattr(error, "code", None)):
                 with unittest.mock.patch.object(client.opener, "open", side_effect=error) as transport:
-                    with self.assertRaises(ops.ApiError):
+                    ambiguous = isinstance(error, TimeoutError) or error.code >= 500
+                    expected = "outcome unknown" if ambiguous else "operation refused"
+                    with self.assertRaisesRegex(ops.ApiError, expected):
                         client.request(RUN + "/rerun-failed-jobs", mutation=True)
                     transport.assert_called_once()
 

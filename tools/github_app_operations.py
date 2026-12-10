@@ -58,7 +58,7 @@ class Installation:
             with self.opener.open(req, timeout=15) as result:
                 if mutation:
                     if result.status != 201:
-                        raise ApiError("rerun acknowledgement absent")
+                        raise ApiError("rerun outcome unknown; inspect the run before taking further action")
                     return None
                 if result.headers.get("x-ratelimit-remaining") == "0" or result.headers.get("retry-after"):
                     raise ApiError("installation budget unavailable")
@@ -68,8 +68,12 @@ class Installation:
             return json.loads(body)
         except urllib.error.HTTPError as error:
             error.close()
+            if mutation and error.code >= 500:
+                raise ApiError("rerun outcome unknown; inspect the run before taking further action") from None
             raise ApiError(f"GitHub operation refused (HTTP {error.code})") from None
         except (OSError, ValueError):
+            if mutation:
+                raise ApiError("rerun outcome unknown; inspect the run before taking further action") from None
             raise ApiError("API unavailable or malformed response") from None
 
 
