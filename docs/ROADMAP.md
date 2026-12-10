@@ -694,9 +694,10 @@ Ownership: essential/frontend and presentation-only Tauri interfaces in coordina
 
 #### U02.1 — Guided goal and device onboarding
 
-- State: ready; mode: code; wave: 1; prerequisites: U01.1, H01.1.
+- State: done; mode: code; wave: 1; prerequisites: U01.1, H01.1.
 - Deliver: Design native user task flow, save language/preferences, show detected/unknown states and next actionable step; prioritize plain language and safe defaults. Explain immediate local AI utility, transparent reciprocal research, general hardware/software research purpose and BaryonOS as eventual consumer without presenting future benefits as measured.
 - Accept when: Keyboard/screen-reader semantic tests and screenshot checks across sizes; no automatic permission or execution from preferences.
+- Evidence: https://github.com/BaryonOS/Autoference/pull/62 https://github.com/BaryonOS/Autoference/pull/99 https://github.com/BaryonOS/Autoference/actions/runs/48168681877 https://github.com/BaryonOS/Autoference/actions/runs/48182456847 https://github.com/BaryonOS/Autoference/actions/runs/48177787243 https://github.com/BaryonOS/Autoference/actions/runs/48177787320 https://github.com/BaryonOS/Autoference/actions/runs/48177787193 docs/development/track-u-handover.md tools/essential_native_onboarding_probe.py docs/progress/assessments/2026-12-08-U02.1-native-webview-onboarding.json
 
 #### U02.2 — Model choice, transfer and recovery UI
 
