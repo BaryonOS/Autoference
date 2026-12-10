@@ -67,10 +67,38 @@ class FrozenHoldoutTests(unittest.TestCase):
     def test_training_evolution_does_not_change_frozen_evaluation(self):
         new = self.rows + (b.Fixture(20, "train", (32, 99, 100, 8, 50, 3), "ok", 60),)
         model = b.calibrate(b.fit(new), new)
-        self.assertEqual(self.cohort, FrozenFixtureCohort(self.scope, new))
-        self.cohort.evaluate(self.scope, model, new)
+        new_cohort = FrozenFixtureCohort(self.scope, new)
+        self.assertEqual(self.cohort.canonical_text, new_cohort.canonical_text)
+        result = self.cohort.evaluate(self.scope, model, new)
+        self.assertNotEqual(model["training_sha256"], self.model["training_sha256"])
+        self.assertEqual(result["reference_training_sha256"], self.model["training_sha256"])
         with self.assertRaisesRegex(ValueError, "Training snapshot mismatch"):
             self.cohort.evaluate(self.scope, self.model, new)
+
+    def test_candidate_cannot_move_reference_or_abstention_fallback(self):
+        shifted = tuple(dataclasses.replace(row, target=64)
+                        if row.split == "train" and row.outcome == "ok" else row
+                        for row in self.rows)
+        candidate = b.calibrate(b.fit(shifted), shifted)
+        result = self.cohort.evaluate(self.scope, candidate, shifted)
+        original = self.cohort.evaluate(self.scope, self.model, self.rows)
+        self.assertIs(result["fixture_candidate_not_worse"], False)
+        self.assertGreater(result["harmed_fixture_groups"], 0)
+        self.assertEqual(result["reference_median"], self.model["median_baseline"])
+        self.assertEqual(result["median_mae_all"], original["median_mae_all"])
+        self.assertGreater(result["evaluation"]["median_mae_all"], result["median_mae_all"])
+
+        losses = []
+        for row in shifted:
+            if row.split != "evaluation" or row.outcome != "ok":
+                continue
+            prediction = b.recommend(candidate, row.x)
+            point = self.model["median_baseline"] if prediction is None else prediction["prediction"]
+            losses.append(abs(row.target - point))
+        self.assertGreater(result["evaluation"]["accepted"], 0)
+        self.assertGreater(result["evaluation"]["abstained"], 0)
+        self.assertAlmostEqual(result["kernel_with_median_fallback_mae_all"],
+                               statistics.fmean(losses))
 
     def test_exact_context_leak_cannot_hide_behind_distinct_group(self):
         training = next(r for r in self.rows if r.split == "train")

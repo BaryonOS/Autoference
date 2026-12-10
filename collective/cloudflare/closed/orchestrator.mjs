@@ -99,23 +99,31 @@ export class Orchestrator {
       return published;
     }catch(error){await l.publicationFailure(job.job,attempt);throw error;}
   }
-  async rollback(){
+  async #canRestore(id,clock){
+    try {
+      const manifest=await this.verifyManifest(id);
+      return manifest.schema!==TIMED_MANIFEST_SCHEMA||
+        (typeof clock==="function"&&manifestCurrent(manifest,clock()));
+    } catch {return false;}
+  }
+  async rollback(clock){
     const old=await this.ledger.active();if(!old.manifest)return false;
     const candidates=await this.ledger.all(`SELECT h.current AS manifest FROM staging_history h JOIN staging_models m
       ON h.current=m.manifest WHERE h.current<>? AND m.state='eligible' ORDER BY h.generation DESC`,old.manifest);
     let previous=null;
-    for(const r of candidates){try{await this.verifyManifest(r.manifest);previous=r.manifest;break;}catch{/* abstain from invalid artifacts */}}
+    for(const r of candidates){
+      if(await this.#canRestore(r.manifest,clock)){previous=r.manifest;break;}
+    }
     return this.ledger.invalidate(old.manifest,previous,old);
   }
-  async invalidateEvidence(receipt,reason){
+  async invalidateEvidence(receipt,reason,clock){
     await this.ledger.invalidateEvidence(receipt,reason);
     const old=await this.ledger.active();
     if(old.manifest)return;
     const candidates=await this.ledger.all(`SELECT h.current AS manifest FROM staging_history h JOIN staging_models m
       ON h.current=m.manifest WHERE m.state='eligible' ORDER BY h.generation DESC`);
     for(const r of candidates){
-      try{await this.verifyManifest(r.manifest);}
-      catch{continue;}
+      if(!await this.#canRestore(r.manifest,clock))continue;
       if(await this.ledger.restore(r.manifest,old))break;
     }
   }
