@@ -7,8 +7,10 @@ use autoference_core::runtime::{
         check_fixture_log_size, ReadinessError, ReadinessNonce, MAX_FIXTURE_LOG_BYTES,
         PEER_FRAME_LEN, READY_FRAME_LEN,
     },
-    DeclaredCpuValues, ObservedRuntime, RuntimeError, RuntimePin, REVIEWED_REVISION,
+    stream::StreamError, DeclaredCpuValues, ObservedRuntime, RuntimeError, RuntimePin,
+    REVIEWED_REVISION,
 };
+use autoference_core::supervision::{linux_limits::host_resources::HostResourceError, StopReason};
 use std::fs::File;
 use std::io::{self, Read, Write};
 use std::net::{Ipv4Addr, SocketAddr, SocketAddrV4, TcpListener, TcpStream};
@@ -21,6 +23,8 @@ use std::time::{Duration, Instant};
 #[path = "support/owned_child.rs"]
 mod owned_child;
 use owned_child::OwnedChild;
+#[path = "support/guarded_runtime.rs"]
+mod guarded_runtime;
 
 const FIXTURE_BYTES: u64 = 512 * 1024 * 1024;
 const IDENTITY_TIME: Duration = Duration::from_secs(30);
@@ -39,6 +43,9 @@ enum FixtureError {
     Readiness(ReadinessError),
     Cleanup,
     LogRead,
+    Host(HostResourceError),
+    Stream(StreamError),
+    Stopped(StopReason),
 }
 
 impl From<RuntimeError> for FixtureError {
@@ -121,7 +128,9 @@ fn child_role(mode: &str) -> io::Result<()> {
         thread::sleep(READY_TIME);
         return Ok(());
     }
-    if !matches!(mode, "normal" | "bad-ready" | "bad-peer" | "noisy") {
+    if !matches!(mode, "normal" | "bad-ready" | "bad-peer" | "noisy"
+        | "stream-complete" | "stream-stall" | "stream-crash")
+    {
         return Err(io::Error::new(io::ErrorKind::InvalidInput, "unknown fixture mode"));
     }
 
@@ -157,6 +166,12 @@ fn child_role(mode: &str) -> io::Result<()> {
                 }
                 stream.set_write_timeout(Some(Duration::from_secs(2)))?;
                 stream.write_all(&proof)?;
+                if mode.starts_with("stream-") {
+                    guarded_runtime::serve_fixture_body(&mut stream, mode)?;
+                    if mode == "stream-crash" {
+                        process::exit(2);
+                    }
+                }
                 drop(stream);
                 // Keep the bound listener and process alive during parent
                 // validation. No requests, prompts or user data are read.
@@ -225,6 +240,17 @@ fn run_fixture(
     digest: &str,
     timeout: Duration,
 ) -> Result<SocketAddrV4, FixtureError> {
+    with_ready_fixture(mode, port, digest, || Ok((Instant::now() + timeout, ())),
+        |_, _, ()| Ok(())).map(|(endpoint, ())| endpoint)
+}
+
+fn with_ready_fixture<A, T>(
+    mode: &str,
+    port: u16,
+    digest: &str,
+    preflight: impl FnOnce() -> Result<(Instant, A), FixtureError>,
+    use_peer: impl FnOnce(&mut TcpStream, Instant, A) -> Result<T, FixtureError>,
+) -> Result<(SocketAddrV4, T), FixtureError> {
     let file = File::open(std::env::current_exe().unwrap())
         .map_err(|_| FixtureError::Spawn)?;
     let cancel = AtomicBool::new(false);
@@ -235,12 +261,13 @@ fn run_fixture(
     verified.recheck(Instant::now() + IDENTITY_TIME, &cancel)?;
 
     let nonce = ReadinessNonce::from_bytes(NONCE)?;
+    let (deadline, admitted) = preflight()?;
+    remaining(deadline)?;
     let mut child = OwnedChild(role_command(mode)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn().map_err(|_| FixtureError::Spawn)?);
-    let deadline = Instant::now() + timeout;
 
     let stdout = child.0.stdout.take().expect("piped fixture stdout");
     let (log_tx, log_rx) = mpsc::sync_channel(1);
@@ -286,7 +313,7 @@ fn run_fixture(
         if child.0.try_wait().map_err(|_| FixtureError::Cleanup)?.is_some() {
             return Err(FixtureError::ChildExited);
         }
-        Ok(endpoint)
+        use_peer(&mut stream, deadline, admitted).map(|result| (endpoint, result))
     })();
 
     // A success or ordinary refusal is returned only after this exact child
