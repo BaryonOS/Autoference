@@ -1,8 +1,9 @@
 // Offline C02.2 request-boundary fixture. Never import into a live Worker,
 // closed ingestion, storage, training, or recommendation path. The returned
 // record is an unverified declaration, not an admission result.
-import { boundedBytes, canonical, exact, isDigest, need, Refusal, sha } from "../closed/contracts.mjs";
+import { boundedBytes, bytes, canonical, exact, isDigest, need, Refusal, sha } from "../closed/contracts.mjs";
 import { parseCanonical } from "./contract.mjs";
+import { projectScalarCpuFixture } from "./scalar-cpu-fixture.mjs";
 
 const PLAN_SCHEMA = "collective-offline-comparison-plan-fixture-v1";
 const MAX_PLAN_REPEATS = 256;
@@ -35,23 +36,31 @@ function snapshotComparisonPlan(plan) {
   return { domain, protocol_sha256, objective, scenarios, canonicalPlan };
 }
 
-export async function readUnverifiedPreview(request, localFixturePlan) {
+function previewLength(request) {
   const encoding = request.headers.get("content-encoding");
   need(encoding === null || encoding.trim().toLowerCase() === "identity",
     "unsupported_preview_encoding", 415);
-  const length = request.headers.get("content-length");
-  // Snapshot the out-of-band definition before awaiting the request stream.
-  const comparison = localFixturePlan === undefined ? null : snapshotComparisonPlan(localFixturePlan);
-  let bytes;
+  return request.headers.get("content-length");
+}
+
+async function readPreviewBytes(request, length) {
+  let body;
   try {
-    bytes = await boundedBytes(request);
+    body = await boundedBytes(request);
   } catch (error) {
     if (error instanceof Refusal) throw error;
     // Do not surface arbitrary stream exceptions or request content.
     throw new Refusal("invalid_preview_body");
   }
-  need(length === null || Number(length) === bytes.byteLength, "preview_length_mismatch");
-  const record = parseCanonical(bytes);
+  need(length === null || Number(length) === body.byteLength, "preview_length_mismatch");
+  return body;
+}
+
+export async function readUnverifiedPreview(request, localFixturePlan) {
+  const length = previewLength(request);
+  // Snapshot the out-of-band definition before awaiting the request stream.
+  const comparison = localFixturePlan === undefined ? null : snapshotComparisonPlan(localFixturePlan);
+  const record = parseCanonical(await readPreviewBytes(request, length));
   const { purpose, ordinal, public_scenario_content: reference } = record.attempt;
   if (!comparison && !reference) return record;
   need(comparison, "preview_comparison_plan_required");
@@ -65,4 +74,16 @@ export async function readUnverifiedPreview(request, localFixturePlan) {
   need(comparison.scenarios.get(`${purpose}:${ordinal}`)?.scenario_sha256 === reference.sha256,
     "preview_attempt_not_in_comparison_plan");
   return record;
+}
+
+// The projection is definition-derived. No request field confers approval or
+// supplies any value returned to the caller.
+export async function readOfflineScalarCpuFixture(request) {
+  const received = await readPreviewBytes(request, previewLength(request));
+  const projection = await projectScalarCpuFixture();
+  const expected = bytes(canonical(projection));
+  need(received.length === expected.length
+    && received.every((octet, index) => octet === expected[index]),
+  "offline_scalar_cpu_fixture_mismatch");
+  return projection;
 }

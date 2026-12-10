@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { boundedJson, canonical, bytes, hash, LIMITS } from "../closed/contracts.mjs";
 import { identity } from "./contract.mjs";
-import { readUnverifiedPreview } from "./request-preview.mjs";
+import { readOfflineScalarCpuFixture, readUnverifiedPreview } from "./request-preview.mjs";
+import { projectScalarCpuFixture } from "./scalar-cpu-fixture.mjs";
 
 const data = JSON.parse(await readFile(new URL("./vectors.json", import.meta.url), "utf8"));
 const comparison = JSON.parse(await readFile(new URL("./comparison-plan-vector.json", import.meta.url), "utf8"));
@@ -16,6 +17,99 @@ const request = (body, extra = {}) => new Request("https://example.invalid/offli
 });
 const rejects = (req, code) => assert.rejects(readUnverifiedPreview(req), {code});
 const rowRequest = row => request(bytes(canonical(row)));
+
+const scalarFixture = {
+  schema: "collective-offline-scalar-cpu-fixture-v1",
+  environment: "software-fixture",
+  plan_sha256: "5dd022d1f89db40de8ee7e64e643f65dba67f783145f32f454f3e931110f38d0",
+  protocol_sha256: "54cc9387e0c97278bef32cf9552a3424c2badc4ed888e16575bb105bfb837d78",
+  attempt: {
+    purpose: "exploration",
+    ordinal: 0,
+    scenario_sha256: "80e1c9f230decf88c7e436517079d1cfa202a3e17721bd50288aa718b19ae9f4",
+  },
+  parameters: {workers: 1},
+};
+
+test("offline scalar CPU reader accepts the exact approved projection across chunks", async () => {
+  const wire = bytes(canonical(scalarFixture));
+  const body = new ReadableStream({
+    start(controller) {
+      controller.enqueue(wire.slice(0, 31));
+      controller.enqueue(wire.slice(31));
+      controller.close();
+    },
+  });
+  const parsed = await readOfflineScalarCpuFixture(
+    request(body, {"content-length": String(wire.byteLength)}),
+  );
+  assert.deepEqual(parsed, scalarFixture);
+  assert.equal(body.locked, false);
+  await rejects(rowRequest(scalarFixture), "unknown_or_missing_field");
+});
+
+test("offline scalar CPU reader refuses substitutions and execution information", async () => {
+  for (const changes of [
+    {schema: "collective-empirical-preview-v1"},
+    {environment: "bare-metal"}, {environment: "virtual-machine"},
+    {plan_sha256: "a".repeat(64)}, {protocol_sha256: "b".repeat(64)},
+    {attempt: {...scalarFixture.attempt, ordinal: 1}},
+    {attempt: {...scalarFixture.attempt, purpose: "confirmatory"}},
+    {attempt: {...scalarFixture.attempt, scenario_sha256: "c".repeat(64)}},
+    {parameters: {}}, {parameters: {workers: 2}}, {parameters: {workers: 1, working_set_kib: 0}},
+    {rate: 2_000_000}, {elapsed_ns: 1_000_000}, {host: "synthetic"}, {authorization: "synthetic"},
+    {attempt: {...scalarFixture.attempt, disposition: "complete"}},
+  ]) {
+    await assert.rejects(readOfflineScalarCpuFixture(rowRequest({...scalarFixture, ...changes})),
+      {code: "offline_scalar_cpu_fixture_mismatch"});
+  }
+  await assert.rejects(readOfflineScalarCpuFixture(rowRequest(vector.record)),
+    {code: "offline_scalar_cpu_fixture_mismatch"});
+});
+
+test("offline scalar CPU reader shares the bounded canonical request boundary", async () => {
+  const wire = bytes(canonical(scalarFixture));
+  await assert.rejects(readOfflineScalarCpuFixture(request(wire, {"content-encoding": "gzip"})),
+    {code: "unsupported_preview_encoding"});
+  await assert.rejects(readOfflineScalarCpuFixture(request(wire, {"content-length": "1"})),
+    {code: "preview_length_mismatch"});
+  await assert.rejects(readOfflineScalarCpuFixture(request(new Uint8Array(LIMITS.requestBytes + 1))),
+    {code: "body_too_large"});
+  await assert.rejects(readOfflineScalarCpuFixture(request(bytes(" " + canonical(scalarFixture)))),
+    {code: "offline_scalar_cpu_fixture_mismatch"});
+});
+
+test("the published definition resolver refuses altered source links and canonical objects", async () => {
+  const plan = JSON.parse(await readFile(new URL(
+    "../../../research/protocols/scalar-cpu-plan-candidate-v1.json", import.meta.url,
+  ), "utf8"));
+  const protocol = JSON.parse(await readFile(new URL(
+    "../../../research/protocols/scalar-cpu-measurement-protocol-candidate-v1.json", import.meta.url,
+  ), "utf8"));
+
+  for (const edit of [
+    ({plan}) => delete plan.fixture_measurement_protocol,
+    ({plan}) => { plan.fixture_measurement_protocol.source_commit = "f".repeat(40); },
+    ({plan}) => { plan.plan.metric.unit = "elapsed_seconds"; },
+    ({plan}) => { plan.scenario.phases[0].max_units = 1; },
+    ({protocol}) => { protocol.protocol.plan.member.ordinal = 1; },
+    ({protocol}) => { protocol.protocol.rate.rounding = "ceil"; },
+  ]) {
+    const changedPlan = structuredClone(plan);
+    const changedProtocol = structuredClone(protocol);
+    edit({plan: changedPlan, protocol: changedProtocol});
+    // A wrapper label is no substitute for the independent pins.
+    changedPlan.review_state = "approved";
+    changedProtocol.review_state = "approved";
+    await assert.rejects(projectScalarCpuFixture(changedPlan, changedProtocol),
+      {code: "offline_scalar_cpu_definition_mismatch"});
+  }
+
+  const changedScope = structuredClone(plan);
+  changedScope.scenario.phases[0].workers = 2;
+  await assert.rejects(projectScalarCpuFixture(changedScope, protocol),
+    {code: "offline_scalar_cpu_scope_mismatch"});
+});
 
 function scheduledRecord(entry = comparison.plan.entries[0]) {
   const row = structuredClone(vector.record);
