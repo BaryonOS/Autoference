@@ -1,11 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { boundedJson, canonical, bytes, LIMITS } from "../closed/contracts.mjs";
+import { boundedJson, canonical, bytes, hash, LIMITS } from "../closed/contracts.mjs";
 import { identity } from "./contract.mjs";
 import { readUnverifiedPreview } from "./request-preview.mjs";
 
 const data = JSON.parse(await readFile(new URL("./vectors.json", import.meta.url), "utf8"));
+const comparison = JSON.parse(await readFile(new URL("./comparison-plan-vector.json", import.meta.url), "utf8"));
 const vector = data.vectors[0];
 const raw = canonical(vector.record);
 const wire = bytes(raw);
@@ -14,6 +15,87 @@ const request = (body, extra = {}) => new Request("https://example.invalid/offli
   method: "POST", headers: headers(extra), body, duplex: "half",
 });
 const rejects = (req, code) => assert.rejects(readUnverifiedPreview(req), {code});
+const rowRequest = row => request(bytes(canonical(row)));
+
+function scheduledRecord(entry = comparison.plan.entries[0]) {
+  const row = structuredClone(vector.record);
+  row.context.workload.scenario_sha256 = comparison.plan_sha256;
+  Object.assign(row.attempt, {
+    purpose: entry.purpose, ordinal: entry.ordinal,
+    public_scenario_content: {schema: "workload-scenario-content-v1", sha256: entry.scenario_sha256},
+  });
+  return row;
+}
+
+test("offline comparison plan binds scheduled attempts without changing cell identity", async () => {
+  assert.equal(comparison.synthetic_contract_vector_only, true);
+  assert.equal(await hash(comparison.plan), comparison.plan_sha256);
+  const identities = [];
+  for (const entry of comparison.plan.entries) {
+    const row = scheduledRecord(entry);
+    const parsed = await readUnverifiedPreview(rowRequest(row), comparison.plan);
+    assert.deepEqual(parsed, row);
+    identities.push(await identity(parsed));
+  }
+  assert.equal(new Set(identities.map(i => i.context)).size, 1);
+  assert.equal(new Set(identities.map(i => i.cell)).size, 1);
+  assert.equal(new Set(identities.map(i => i.record)).size, comparison.plan.entries.length);
+});
+
+test("offline ingress refuses unresolved plans and unscheduled attempts", async () => {
+  const reference = scheduledRecord(comparison.plan.entries[1]);
+  await rejects(rowRequest(reference), "preview_comparison_plan_required");
+  await assert.rejects(readUnverifiedPreview(rowRequest(vector.record), comparison.plan),
+    {code: "preview_scenario_reference_required"});
+  const reordered = {...comparison.plan, entries: [...comparison.plan.entries].reverse()};
+  await assert.rejects(readUnverifiedPreview(rowRequest(reference), reordered),
+    {code: "preview_comparison_plan_digest_mismatch"});
+  for (const changes of [{purpose: "confirmatory"}, {ordinal: 2}, {
+    public_scenario_content: {...reference.attempt.public_scenario_content, sha256: "f".repeat(64)},
+  }]) {
+    const row = {...reference, attempt: {...reference.attempt, ...changes}};
+    await assert.rejects(readUnverifiedPreview(rowRequest(row), comparison.plan),
+      {code: "preview_attempt_not_in_comparison_plan"});
+  }
+  for (const changes of [
+    {domain: "ai-inference"}, {objective: "inference-decode-max-v1"}, {protocol_sha256: "f".repeat(64)},
+  ]) {
+    const plan = {...comparison.plan, ...changes};
+    const row = structuredClone(reference);
+    row.context.workload.scenario_sha256 = await hash(plan);
+    await assert.rejects(readUnverifiedPreview(rowRequest(row), plan),
+      {code: "preview_comparison_plan_scope_mismatch"});
+  }
+});
+
+test("offline ingress snapshots the local plan before reading the body", async () => {
+  const row = scheduledRecord();
+  const plan = structuredClone(comparison.plan);
+  const pending = readUnverifiedPreview(rowRequest(row), plan);
+  plan.entries[0].scenario_sha256 = "f".repeat(64);
+  assert.deepEqual(await pending, row);
+  await assert.rejects(readUnverifiedPreview(rowRequest(row), plan),
+    {code: "preview_comparison_plan_digest_mismatch"});
+});
+
+test("offline ingress refuses malformed and ambiguous local comparison plans", async () => {
+  const [exploration, reference] = comparison.plan.entries;
+  const row = scheduledRecord();
+  for (const entries of [
+    [], [reference], [exploration, {...reference, ordinal: 257}],
+    [exploration, {...reference, purpose: "unknown"}],
+    [exploration, reference, {...reference, scenario_sha256: exploration.scenario_sha256}],
+    Array.from({length: 258}, () => exploration),
+  ]) {
+    await assert.rejects(readUnverifiedPreview(rowRequest(row), {...comparison.plan, entries}),
+      {code: "invalid_preview_comparison_plan"});
+  }
+  await assert.rejects(readUnverifiedPreview(rowRequest(row), {...comparison.plan, schema: "unknown"}),
+    {code: "invalid_preview_comparison_plan"});
+  await assert.rejects(readUnverifiedPreview(rowRequest(row), {
+    ...comparison.plan, entries: [exploration, {...reference, seed: "1"}],
+  }), {code: "unknown_or_missing_field"});
+});
 
 test("bounded ingress preserves canonical bytes and existing identity across chunks", async () => {
   for (const extra of [{}, {"content-length": String(wire.byteLength)},

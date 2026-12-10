@@ -1,14 +1,44 @@
 // Offline C02.2 request-boundary fixture. Never import into a live Worker,
 // closed ingestion, storage, training, or recommendation path. The returned
 // record is an unverified declaration, not an admission result.
-import { boundedBytes, need, Refusal } from "../closed/contracts.mjs";
+import { boundedBytes, canonical, exact, isDigest, need, Refusal, sha } from "../closed/contracts.mjs";
 import { parseCanonical } from "./contract.mjs";
 
-export async function readUnverifiedPreview(request) {
+const PLAN_SCHEMA = "collective-offline-comparison-plan-fixture-v1";
+const MAX_PLAN_REPEATS = 256;
+const PURPOSES = ["exploration", "reference", "confirmatory", "drift"];
+const scopeLabel = /^[a-z0-9-]{1,64}$/;
+
+function snapshotComparisonPlan(plan) {
+  exact(plan, ["schema", "domain", "protocol_sha256", "objective", "entries"]);
+  const { domain, protocol_sha256, objective, entries } = plan;
+  need(plan.schema === PLAN_SCHEMA && typeof domain === "string" && scopeLabel.test(domain)
+    && isDigest(protocol_sha256) && typeof objective === "string" && scopeLabel.test(objective)
+    && Array.isArray(entries) && entries.length > 0 && entries.length <= 1 + MAX_PLAN_REPEATS,
+  "invalid_preview_comparison_plan");
+
+  const scenarios = new Map();
+  for (const entry of entries) {
+    exact(entry, ["purpose", "ordinal", "scenario_sha256"]);
+    const { purpose, ordinal, scenario_sha256 } = entry;
+    need(PURPOSES.includes(purpose) && Number.isSafeInteger(ordinal)
+      && (purpose === "exploration" ? ordinal === 0 : ordinal >= 1 && ordinal <= MAX_PLAN_REPEATS)
+      && isDigest(scenario_sha256), "invalid_preview_comparison_plan");
+    const key = `${purpose}:${ordinal}`;
+    need(!scenarios.has(key), "invalid_preview_comparison_plan");
+    scenarios.set(key, scenario_sha256);
+  }
+  need(scenarios.has("exploration:0"), "invalid_preview_comparison_plan");
+  return { domain, protocol_sha256, objective, scenarios, canonicalPlan: canonical(plan) };
+}
+
+export async function readUnverifiedPreview(request, localFixturePlan) {
   const encoding = request.headers.get("content-encoding");
   need(encoding === null || encoding.trim().toLowerCase() === "identity",
     "unsupported_preview_encoding", 415);
   const length = request.headers.get("content-length");
+  // Snapshot the out-of-band definition before awaiting the request stream.
+  const comparison = localFixturePlan === undefined ? null : snapshotComparisonPlan(localFixturePlan);
   let bytes;
   try {
     bytes = await boundedBytes(request);
@@ -18,5 +48,18 @@ export async function readUnverifiedPreview(request) {
     throw new Refusal("invalid_preview_body");
   }
   need(length === null || Number(length) === bytes.byteLength, "preview_length_mismatch");
-  return parseCanonical(bytes);
+  const record = parseCanonical(bytes);
+  const { purpose, ordinal, public_scenario_content: reference } = record.attempt;
+  if (!comparison && !reference) return record;
+  need(comparison, "preview_comparison_plan_required");
+  need(reference, "preview_scenario_reference_required");
+
+  const { domain, workload } = record.context;
+  need(comparison.domain === domain && comparison.protocol_sha256 === workload.protocol_sha256
+    && comparison.objective === workload.objective, "preview_comparison_plan_scope_mismatch");
+  need(await sha(comparison.canonicalPlan) === workload.scenario_sha256,
+    "preview_comparison_plan_digest_mismatch");
+  need(comparison.scenarios.get(`${purpose}:${ordinal}`) === reference.sha256,
+    "preview_attempt_not_in_comparison_plan");
+  return record;
 }
