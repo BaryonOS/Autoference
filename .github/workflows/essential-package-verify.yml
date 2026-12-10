@@ -61,7 +61,8 @@ jobs:
         if: runner.os == 'Linux'
         shell: bash
         run: |
-          epoch="$(git show -s --format=%ct HEAD^)"
+          # Same epoch as the baseline package run; the runner checkout is shallow.
+          epoch=1796907099
           [[ "$epoch" =~ ^[0-9]+$ ]]
           test "$epoch" -gt 0
           printf 'SOURCE_DATE_EPOCH=%s\n' "$epoch" >> "$GITHUB_ENV"
