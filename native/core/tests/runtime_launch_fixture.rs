@@ -160,6 +160,8 @@ fn child_role(mode: &str) -> io::Result<()> {
     loop {
         match listener.accept() {
             Ok((mut stream, _)) => {
+                // Use bounded blocking I/O even if accept inherited listener flags.
+                stream.set_nonblocking(false)?;
                 let mut proof = nonce.peer_frame();
                 if mode == "bad-peer" {
                     proof[4] ^= 1;
