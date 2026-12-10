@@ -19,7 +19,7 @@ pub mod platform_linux_arm64;
 pub mod participation;
 pub mod supervision;
 
-pub use autoference_contracts::historical_learning;
+pub use autoference_contracts::{collective_fixture, historical_learning};
 
 use std::thread::available_parallelism;
 
