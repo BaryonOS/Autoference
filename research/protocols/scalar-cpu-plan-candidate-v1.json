@@ -1,0 +1,67 @@
+{
+  "review_state": "candidate",
+  "plan_sha256": "5dd022d1f89db40de8ee7e64e643f65dba67f783145f32f454f3e931110f38d0",
+  "plan": {
+    "schema": "w-scalar-cpu-plan-candidate-v1",
+    "domain": "cpu-compute",
+    "direction": "maximize",
+    "metric": {
+      "schema": "workload-phase-metric-v1",
+      "phase_index": 0,
+      "workload": "cpu-integer",
+      "generator_version": 1,
+      "metric": "correct-work-rate",
+      "unit": "work_units_per_second"
+    },
+    "effective_parameter_domain": {
+      "workers": [
+        1
+      ]
+    },
+    "entries": [
+      {
+        "purpose": "exploration",
+        "ordinal": 0,
+        "scenario_sha256": "80e1c9f230decf88c7e436517079d1cfa202a3e17721bd50288aa718b19ae9f4"
+      }
+    ]
+  },
+  "scenario": {
+    "schema": "workload-scenario-content-v1",
+    "scenario_version": 1,
+    "family": "component",
+    "seed": "0",
+    "replicate": 0,
+    "environment_intent": "software-fixture",
+    "warmup_ms": "0",
+    "cooldown_ms": "0",
+    "inference_extension_required": false,
+    "phases": [
+      {
+        "domain": "cpu-compute",
+        "workload": "cpu-integer",
+        "generator_version": 1,
+        "backend": "portable-generated",
+        "output_check": "integer-transform",
+        "depends_on": [],
+        "start_ms": "0",
+        "duration_ms": "100",
+        "max_units": 2,
+        "workers": 1,
+        "working_set_bytes": "0",
+        "locality": {
+          "kind": "none"
+        },
+        "arrival": {
+          "kind": "fixed-work"
+        }
+      }
+    ],
+    "envelope": {
+      "max_elapsed_ms": "100",
+      "max_workers": 1,
+      "max_working_set_bytes": "0",
+      "max_work_units": "2"
+    }
+  }
+}
