@@ -44,12 +44,16 @@ class CheckoutTrialTests(unittest.TestCase):
             for relative in LOCKFILES:
                 lock = repository / relative
                 lock.parent.mkdir(parents=True, exist_ok=True)
-                lock.write_bytes(b"synthetic lock")
+                lock.write_bytes(b"dirty workspace lock")
             observed = []
 
-            def command(args, *, cwd=None, env=None, **_):
+            def command(args, *, cwd=None, env=None, timeout=None, **_):
                 if args[:2] == ["git", "clone"]:
                     (Path(args[-1]) / "essential").mkdir(parents=True)
+                    for name in LOCKFILES:
+                        lock = Path(args[-1]) / name
+                        lock.parent.mkdir(parents=True, exist_ok=True)
+                        lock.write_bytes(b"committed lock")
                 elif args[:3] == ["npm", "run", "tauri"]:
                     target = Path(env["CARGO_TARGET_DIR"])
                     target.mkdir()
@@ -57,7 +61,7 @@ class CheckoutTrialTests(unittest.TestCase):
                     bundle.mkdir(parents=True)
                     (bundle / "fixture.deb").write_bytes(b"synthetic package")
                     observed.append((cwd.parent, target, env["SOURCE_DATE_EPOCH"],
-                                     env["CARGO_ENCODED_RUSTFLAGS"]))
+                                     env["CARGO_ENCODED_RUSTFLAGS"], timeout))
 
             def extract(args, _epoch):
                 stage = args[-1]
@@ -78,18 +82,24 @@ class CheckoutTrialTests(unittest.TestCase):
                 patch(prefix + ".snapshot", side_effect=snapshot),
                 patch(prefix + ".inspect"),
                 patch(prefix + ".run_dpkg", side_effect=extract),
+                patch(prefix + ".time.monotonic", side_effect=[0, 60, 300, 540, 780]),
                 patch(prefix + ".section_evidence",
                       return_value=observation("text", 20)["executable"]),
             ):
                 report = run_trial(repository, runner_temp)
 
-            sources, targets, epochs, flags = zip(*observed)
+            sources, targets, epochs, flags, timeouts = zip(*observed)
             self.assertEqual(sources, (sources[0], sources[1], sources[1], sources[0]))
             self.assertNotEqual(sources[0], sources[1])
             self.assertEqual(sources[0].parent.parent, repository.parent)
             self.assertEqual(sources[1].parent.parent, runner_temp)
             self.assertEqual(len(set(targets)), 1)
             self.assertEqual(set(epochs), {"1234"})
+            self.assertEqual(timeouts, (1860, 1620, 1380, 1140))
+            self.assertEqual(report["lockfiles"], {name: {
+                "sha256": hashlib.sha256(b"committed lock").hexdigest(),
+                "size_bytes": len(b"committed lock"),
+            } for name in LOCKFILES})
             self.assertEqual(flags, tuple(f"--remap-path-prefix={src}=/autoference-source"
                                           for src in sources))
             self.assertEqual(report["build_sequence"], ["a-first", "b-second", "b-first", "a-second"])

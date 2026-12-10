@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 
 from tools.essential_package_lifecycle import BINARY
 from tools.essential_package_reassembly import inspect, require_linux_user, run_dpkg, snapshot
@@ -14,6 +15,7 @@ from tools.essential_rebuild_paths import build_flag, section_evidence
 from tools.essential_release_manifest import LOCKFILES, file_record
 
 SCHEDULE = (("a", "first"), ("b", "second"), ("b", "first"), ("a", "second"))
+TRIAL_SECONDS = 32 * 60
 
 
 def compare(first, second):
@@ -43,6 +45,8 @@ def run_trial(repository, runner_temp):
         raise ValueError("Invalid source epoch")
 
     builds = {}
+    lockfiles = {}
+    deadline = time.monotonic() + TRIAL_SECONDS
     with (
         tempfile.TemporaryDirectory(prefix="essential-checkout-a-", dir=repository.parent) as a,
         tempfile.TemporaryDirectory(prefix="essential-checkout-b-", dir=runner_temp) as b,
@@ -65,12 +69,19 @@ def run_trial(repository, runner_temp):
             app = checkout / "essential"
             subprocess.run(["npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund"],
                            cwd=app, env=env, check=True, stdout=sys.stderr, timeout=180)
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise ValueError("Debian checkout trial exceeded its time budget")
             subprocess.run(
                 ["npm", "run", "tauri", "--", "build", "--ci", "--no-sign",
                  "--config", "src-tauri/tauri.package-dev.conf.json", "--bundles", "deb", "--", "--locked"],
-                cwd=app, env=env, check=True, stdout=sys.stderr, timeout=480)
+                cwd=app, env=env, check=True, stdout=sys.stderr, timeout=remaining)
             subprocess.run(["git", "diff", "--exit-code", "--", *LOCKFILES],
                            cwd=checkout, check=True, stdout=sys.stderr, timeout=30)
+            observed_locks = {name: file_record(checkout / name) for name in LOCKFILES}
+            if lockfiles and observed_locks != lockfiles:
+                raise ValueError("Lockfile digests differ between crossover builds")
+            lockfiles = observed_locks
             packages = list((target / "release" / "bundle" / "deb").glob("*.deb"))
             if len(packages) != 1:
                 raise ValueError("Expected one Debian package in the clean target")
@@ -91,7 +102,7 @@ def run_trial(repository, runner_temp):
         "scope": "unsigned-development-debian-checkout-crossover-v1",
         "source_commit": revision,
         "source_date_epoch": epoch,
-        "lockfiles": {name: file_record(repository / name) for name in LOCKFILES},
+        "lockfiles": lockfiles,
         "checkout_locations": {"a": "workspace-parent", "b": "runner-temp"},
         "build_sequence": [f"{path}-{position}" for path, position in SCHEDULE],
         "builds": builds,
