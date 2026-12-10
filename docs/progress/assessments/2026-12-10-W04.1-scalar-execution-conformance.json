@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-10",
+  "task": "W04.1",
+  "source_commit": "3b5fe0550a246c0cd15a720c62279641a789271a",
+  "status": "in_progress",
+  "summary": "The portable scalar CPU execution vector binds the exact published plan, scenario and protocol pins to two independently reproduced generated words and ten cases against the existing R-guarded Rust trace. It covers reproducible completion, deadline and stop precedence, unavailable safety evidence, contamination, incorrect output, duplicate order and clock regression. Late observations add no credit after a terminal case, and a fresh trace can complete. Locked Rust workspace (539 passed, 9 ignored), Python (349 reported, 5 skipped), focused Node ingress (14 passed), progress and repository verification all exited 0. Evidence is software-only and supplies no target execution, process restoration, empirical qualification or formal task acceptance.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/3b5fe0550a246c0cd15a720c62279641a789271a/native/core/tests/fixtures/w04_1_scalar_cpu_execution.json",
+    "https://github.com/BaryonOS/Autoference/blob/3b5fe0550a246c0cd15a720c62279641a789271a/native/core/tests/scalar_cpu_plan_candidate.rs",
+    "https://github.com/BaryonOS/Autoference/blob/3b5fe0550a246c0cd15a720c62279641a789271a/tests/test_w04_1_scalar_cpu_execution.py",
+    "https://github.com/BaryonOS/Autoference/pull/290",
+    "https://github.com/BaryonOS/Autoference/pull/292"
+  ]
+}
