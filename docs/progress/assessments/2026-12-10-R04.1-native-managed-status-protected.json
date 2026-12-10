@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-10",
+  "task": "R04.1",
+  "source_commit": "6292448419cc77ee84d9daf0ac5525b28592934c",
+  "status": "in_progress",
+  "summary": "PR #188 head 86363af55e7dc491ffaccc882421af804630e17c passed all required PR jobs and the three package jobs. Queue admission at 11:29:11Z and merge at 11:43:52Z observed. Protected group and integration commit 6292448419cc77ee84d9daf0ac5525b28592934c passed software, native and four-language CodeQL. The Linux group job 149115023577 ran all three named projection tests. Matching source was verified on main. The existing renderer command inventory remains in place. Actual status IPC, guard-backed lifecycle and physical acceptance remain separate.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/188",
+    "https://github.com/BaryonOS/Autoference/commit/6292448419cc77ee84d9daf0ac5525b28592934c",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48534426895",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48534427157",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48534427638",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48534426889",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48535888259",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48535888438",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48535888352"
+  ]
+}

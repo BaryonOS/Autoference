@@ -56,6 +56,8 @@ Latest packaging log measurements (not the older b0436ef checkpoint):
 
 **Exact next action:** verify the reconciled #44 head including new TLS fixtures and unsigned packaging, and #45 current-head checks; integrate through protected review and merge queue without dropping either change. Bind the staging prefix callback to the local journal, implement trusted private file ownership/acquisition, pinned artifact transfer and installation recovery; then connect actual compatibility evidence and the advisor UI. Preserve all remaining implementation and release gates.
 
+**R04.1 checkpoint, 2026-12-10:** [#188](https://github.com/BaryonOS/Autoference/pull/188) merged through the protected queue as `6292448419cc77ee84d9daf0ac5525b28592934c`. Essential now registers one process-lifetime native task controller. The bounded status projection is available to native Rust callers. The reviewed renderer permissions remain at the existing baseline. See the [R04.1 handover](track-r-r04.1-managed-status-handover.md) for exact-head and merge-group evidence and the remaining renderer review and guard-backed lifecycle work.
+
 ## Verification and release gates
 
 Run the locked native workspace tests, locked Tauri build/check, TypeScript compilation, engine-generated cross-language fixtures and real Linux startup probe using [native CI](../../.github/workflows/essential-verify.yml); verify required contexts on the actual PR head. Use the existing packaging workflow for package-affecting changes; distinguish generated package, startup, inference, optimization and safety. Keep routine CI software-only. No branch protection bypass, force push or concurrent duplicate PR. Continue independent work while checks are pending, record actual results, and update this ledger.

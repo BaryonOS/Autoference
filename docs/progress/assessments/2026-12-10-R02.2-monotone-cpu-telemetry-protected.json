@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-10",
+  "task": "R02.2",
+  "source_commit": "773e8a16f8c2be46f2422c4095c2aae50937d778",
+  "status": "in_progress",
+  "summary": "PR #243 head efc506e7fb3e554153c377ac92d8642a29f59a18 passed software, native, CodeQL and packaging. Protected admission at 11:40:35Z and merge at 12:01:39Z verified. Group 773e8a16f8c2be46f2422c4095c2aae50937d778 passed software, native and four-language CodeQL; Linux job 149129514891 ran the three monitor regressions. The host-resource source matches the verified head, group and main. Telemetry acquisition, actual process ownership and hard enforcement, cleanup and physical safety remain separate.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/243",
+    "https://github.com/BaryonOS/Autoference/commit/773e8a16f8c2be46f2422c4095c2aae50937d778",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48535108666",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48535109525",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48535108998",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48535108577",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48540056781",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48540056604",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48540056680"
+  ]
+}
