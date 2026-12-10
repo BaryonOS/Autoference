@@ -15,6 +15,7 @@ use std::time::Instant;
 
 // Linux UAPI include/uapi/linux/magic.h, CGROUP2_SUPER_MAGIC.
 const CGROUP2_MAGIC: u32 = 0x6367_7270;
+const DESCENDANTS_MAX_FILE: &str = "cgroup.max.descendants";
 
 const FIELDS: [(Field, &str); 13] = [
     (Field::CgroupType, "cgroup.type"),
@@ -278,8 +279,19 @@ fn read_snapshot(
     Ok(snapshot)
 }
 
-// Shared implementation for the real adapter and ordinary-directory fixtures.
-// Only the public CgroupReader path can provide actual cgroup-v2 observations.
+fn verify_leaf_ceiling(
+    scope: &File,
+    stamp: Stamp,
+    deadline: Instant,
+    cancel: &AtomicBool,
+) -> Result<(), ScopeReadError> {
+    let field = Field::CgroupDescendantsMax;
+    let value = read_fixed_field(scope, stamp, field, DESCENDANTS_MAX_FILE, deadline, cancel)?;
+    super::exact(Some(&value), 0, field).map_err(ScopeReadError::Limit)
+}
+
+// Shared by the real adapter and ordinary-directory fixtures. Only the public
+// CgroupReader entry points verify that the directory is on cgroup v2.
 fn read_leaf_limits(
     scope: &File,
     stamp: Stamp,
@@ -290,9 +302,11 @@ fn read_leaf_limits(
 ) -> Result<HardLimitReadback, ScopeReadError> {
     let stage = if expected.is_some() { Stage::Running } else { Stage::BeforeLaunch };
     read_leaf_membership(scope, stamp, expected, deadline, cancel)?;
+    verify_leaf_ceiling(scope, stamp, deadline, cancel)?;
     let snapshot = read_snapshot(scope, stamp, deadline, cancel)?;
     let result = budget.compare(&snapshot.readback(), stage).map_err(ScopeReadError::Limit)?;
     read_leaf_membership(scope, stamp, expected, deadline, cancel)?;
+    verify_leaf_ceiling(scope, stamp, deadline, cancel)?;
     Ok(result)
 }
 
@@ -335,7 +349,7 @@ impl CgroupReader {
         Ok(result)
     }
 
-    /// Check the exact empty leaf scope around the existing limit readback.
+    /// Check exact empty membership and a zero-descendant ceiling around the limit readback.
     /// This does not establish delegation or exclusive ownership.
     pub fn observe_empty_leaf(
         &self,
@@ -354,8 +368,8 @@ impl CgroupReader {
         Ok(result)
     }
 
-    /// Check membership against a retained, directly spawned owned child,
-    /// not a supplied numeric PID. The independent owner must be its sole
+    /// Check the zero-descendant ceiling and the membership of a retained,
+    /// directly spawned owned child. The independent owner must be its sole
     /// waiter, in the same PID namespace as the cgroup view. Observations
     /// are non-atomic; they cannot prevent migration, prove ownership of the
     /// scope, or establish that a process cannot escape between reads.
@@ -545,6 +559,7 @@ mod tests {
         let stats = fixture.0.join("cgroup.stat");
         fs::write(&procs, "123\n").unwrap();
         fs::write(&stats, LEAF_STATS).unwrap();
+        fs::write(fixture.0.join(DESCENDANTS_MAX_FILE), "0\n").unwrap();
         assert_eq!(read_leaf_limits(&file, stamp, &budget(), Some(123), deadline(), &cancel).unwrap().tasks_current, 2);
         fs::write(&procs, "124\n").unwrap();
         assert_eq!(read_leaf_limits(&file, stamp, &budget(), Some(123), deadline(), &cancel), Err(ScopeReadError::UnexpectedMembership));
@@ -560,6 +575,37 @@ mod tests {
         symlink("cgroup.stat", &procs).unwrap();
         assert_eq!(read_leaf_limits(&file, stamp, &budget(), None, deadline(), &cancel), Err(ScopeReadError::Unavailable(Field::CgroupProcesses)));
         assert!(matches!(CgroupReader::from_trusted_scope(file), Err(ScopeReadError::NotCgroupV2)));
+    }
+
+    #[test]
+    fn empty_and_running_leaf_observations_require_the_zero_descendant_ceiling() {
+        let fixture = Fixture::new();
+        let scope = fixture.open();
+        let stamp = Stamp::capture(&scope).unwrap();
+        let cancel = AtomicBool::new(false);
+        let ceiling = fixture.0.join(DESCENDANTS_MAX_FILE);
+        fs::write(fixture.0.join("cgroup.stat"), LEAF_STATS).unwrap();
+
+        for expected in [Some(123), None] {
+            if expected.is_none() {
+                fixture.write(1, "populated 0\nfrozen 0\n");
+                fixture.write(12, "0\n");
+            }
+            let members = if expected.is_some() { "123\n" } else { "" };
+            fs::write(fixture.0.join("cgroup.procs"), members).unwrap();
+            let observe = || read_leaf_limits(&scope, stamp, &budget(), expected, deadline(), &cancel);
+            let field = Field::CgroupDescendantsMax;
+            assert_eq!(observe(), Err(ScopeReadError::Unavailable(field)));
+            fs::write(&ceiling, "0\n").unwrap();
+            assert!(observe().is_ok());
+            fs::write(&ceiling, "1\n").unwrap();
+            assert_eq!(observe(), Err(ScopeReadError::Limit(LimitRefusal::Mismatch(field))));
+            for value in ["max\n", "0 1\n"] {
+                fs::write(&ceiling, value).unwrap();
+                assert_eq!(observe(), Err(ScopeReadError::Limit(LimitRefusal::Malformed(field))));
+            }
+            fs::remove_file(&ceiling).unwrap();
+        }
     }
 
     #[test]

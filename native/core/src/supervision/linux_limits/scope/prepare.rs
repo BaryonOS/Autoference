@@ -17,7 +17,7 @@ use std::time::Instant;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Setting {
-    MemoryMax, MemorySwapMax, CpuMax, CpuBurst, CpuPlacement, TasksMax,
+    MemoryMax, MemorySwapMax, CpuMax, CpuBurst, CpuPlacement, TasksMax, DescendantsMax,
 }
 
 impl Setting {
@@ -29,6 +29,7 @@ impl Setting {
             Self::CpuBurst => "cpu.max.burst",
             Self::CpuPlacement => "cpuset.cpus",
             Self::TasksMax => "pids.max",
+            Self::DescendantsMax => super::DESCENDANTS_MAX_FILE,
         }
     }
 }
@@ -212,9 +213,10 @@ fn write_setting(
     Ok(())
 }
 
-fn plan(budget: &CgroupBudget) -> [(Setting, String); 6] {
+fn plan(budget: &CgroupBudget) -> [(Setting, String); 7] {
     let cpus = budget.allowed.iter().map(u32::to_string).collect::<Vec<_>>().join(",");
     [
+        (Setting::DescendantsMax, String::from("0")),
         (Setting::MemorySwapMax, String::from("0")),
         (Setting::MemoryMax, budget.memory_max_bytes.to_string()),
         (Setting::CpuBurst, String::from("0")),
@@ -441,6 +443,7 @@ mod tests {
     #[test]
     fn exact_finite_plan_and_kernel_generated_leaf_name() {
         assert_eq!(plan(&budget()), [
+            (Setting::DescendantsMax, "0".to_owned()),
             (Setting::MemorySwapMax, "0".to_owned()), (Setting::MemoryMax, "4096".to_owned()),
             (Setting::CpuBurst, "0".to_owned()), (Setting::CpuMax, "100000 100000".to_owned()),
             (Setting::CpuPlacement, "1,3".to_owned()), (Setting::TasksMax, "32".to_owned()),
@@ -519,6 +522,11 @@ mod tests {
         let child = match create_leaf(&parent, &name) { Ok(c) => c, Err(_) => panic!("fixture mkdir failed") };
         let child_stamp = Stamp::capture(&child).unwrap();
         let path = fixture.0.join(&name);
+        let descendant = path.join("descendant");
+        fs::create_dir(&descendant).unwrap();
+        assert_eq!(remove_verified_leaf(&parent, stamp, &name, child_stamp), Err(SetupError::CleanupFailed));
+        assert!(descendant.is_dir());
+        fs::remove_dir(&descendant).unwrap();
         fs::write(path.join("sentinel"), b"owned fixture").unwrap();
         assert_eq!(remove_verified_leaf(&parent, stamp, &name, child_stamp), Err(SetupError::CleanupFailed));
         assert_eq!(fs::read(path.join("sentinel")).unwrap(), b"owned fixture");
@@ -597,12 +605,12 @@ mod tests {
             assert_eq!(failure.cleanup, CleanupState::RecoveryRequired);
             let retained = failure.retained.unwrap();
             assert_eq!(retained.cleanup_calls, 1);
-            if retained.refuse_readback { assert_eq!(retained.written.len(), 6); }
+            if retained.refuse_readback { assert_eq!(retained.written.len(), plan(&budget()).len()); }
             else { assert!(retained.written.is_empty()); }
         }
         let result = configure_new(Fake::default(), &budget(), deadline, cleanup, &AtomicBool::new(false));
         let success = match result { Ok(t) => t, Err(_) => panic!("valid fixture refused") };
-        assert_eq!(success.written.len(), 6);
+        assert_eq!(success.written.len(), plan(&budget()).len());
         assert_eq!(success.cleanup_calls, 0);
     }
 }
