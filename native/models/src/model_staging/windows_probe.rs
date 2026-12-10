@@ -1,6 +1,6 @@
 //! Windows quarantine observations and sealed existing-stage acquisition.
 //! Native handle evidence and exclusive sharing are required together.
-//! Private provisioning is limited to the fixed app-owned directory.
+//! Provisioning creates a fixed child beneath a trusted native app-data parent.
 use super::{check, digest_prefix, lower_hex, stamp, ArtifactTicket, ResumeCheckpoint, StageError, CHUNK};
 use std::fs::{File,Metadata,OpenOptions};
 use std::io::ErrorKind;
@@ -19,6 +19,8 @@ const FILE_SHARE_WRITE:u32=0x2;
 const FILE_FLAG_OPEN_REPARSE_POINT:u32=0x0020_0000;
 const FILE_FLAG_BACKUP_SEMANTICS:u32=0x0200_0000;
 const FILE_ATTRIBUTE_REPARSE_POINT:u32=0x400;
+const ERROR_SHARING_VIOLATION: i32 = 32;
+const ERROR_LOCK_VIOLATION: i32 = 33;
 const MAX_COMPONENTS:usize=64;
 const MAX_PATH_UNITS:usize=4096;
 
@@ -81,7 +83,11 @@ fn open_directory(path:&Path,additional_access:u32)->Result<File,ProbeError> {
     let f=OpenOptions::new().access_mode(FILE_READ_ATTRIBUTES|FILE_LIST_DIRECTORY|additional_access)
         .share_mode(FILE_SHARE_READ|FILE_SHARE_WRITE)
         .custom_flags(FILE_FLAG_OPEN_REPARSE_POINT|FILE_FLAG_BACKUP_SEMANTICS)
-        .open(path).map_err(|_|ProbeError::UnsafeDirectory)?;
+        .open(path)
+        .map_err(|error| match error.raw_os_error() {
+            Some(ERROR_SHARING_VIOLATION | ERROR_LOCK_VIOLATION) => ProbeError::Unavailable,
+            _ => ProbeError::UnsafeDirectory,
+        })?;
     if !ordinary_directory(&f) {return Err(ProbeError::UnsafeDirectory);}
     Ok(f)
 }
@@ -109,12 +115,15 @@ impl WindowsQuarantineProbe {
         Ok(probe)
     }
 
-    /// Provision the fixed quarantine child of a trusted private app-data
-    /// directory and retain the exact child handle selected by the native call.
-    pub fn provision(parent: &Path) -> Result<Self, ProbeError> {
+    /// Provision the fixed quarantine child and retain the exact native handle.
+    /// The caller must obtain the parent from trusted native app-data selection
+    /// before calling this method. The probe verifies its filesystem identity
+    /// and ownership. On a failed post-check it preserves the directory entry
+    /// for revalidation, since its identity or current ownership is uncertain.
+    pub fn provision(trusted_app_data: &Path) -> Result<Self, ProbeError> {
         use autoference_windows_fs::{provision_private_quarantine, InspectError, QUARANTINE_DIRECTORY};
 
-        let mut probe = Self::from_trusted_directory(parent)?;
+        let mut probe = Self::from_trusted_directory(trusted_app_data)?;
         let child_path = probe.path.join(QUARANTINE_DIRECTORY);
         path_chain(&child_path)?;
         let parent = open_directory(&probe.path, READ_CONTROL | FILE_ADD_SUBDIRECTORY)?;
@@ -456,19 +465,30 @@ mod tests {
 
         let f = Fixture::new();
         private_fixture_acl(&f.0);
-        drop(WindowsQuarantineProbe::provision(&f.0).unwrap());
         let path = f.0.join(QUARANTINE_DIRECTORY);
-        let lock = OpenOptions::new()
-            .access_mode(FILE_LIST_DIRECTORY)
-            .share_mode(0)
-            .custom_flags(FILE_FLAG_OPEN_REPARSE_POINT | FILE_FLAG_BACKUP_SEMANTICS)
-            .open(&path)
-            .unwrap();
+        let lock_directory = |directory: &Path| {
+            OpenOptions::new()
+                .access_mode(FILE_LIST_DIRECTORY)
+                .share_mode(0)
+                .custom_flags(FILE_FLAG_OPEN_REPARSE_POINT | FILE_FLAG_BACKUP_SEMANTICS)
+                .open(directory)
+                .unwrap()
+        };
+        let parent_lock = lock_directory(&f.0);
         assert!(matches!(
             WindowsQuarantineProbe::provision(&f.0),
             Err(ProbeError::Unavailable)
         ));
-        drop(lock);
+        drop(parent_lock);
+        assert!(!path.exists());
+        drop(WindowsQuarantineProbe::provision(&f.0).unwrap());
+
+        let child_lock = lock_directory(&path);
+        assert!(matches!(
+            WindowsQuarantineProbe::provision(&f.0),
+            Err(ProbeError::Unavailable)
+        ));
+        drop(child_lock);
         assert!(WindowsQuarantineProbe::provision(&f.0).is_ok());
     }
 
