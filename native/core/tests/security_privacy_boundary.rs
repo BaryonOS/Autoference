@@ -3,6 +3,9 @@
 
 use autoference_contracts::{
     canonical_json, digest,
+    collective_fixture::{
+        check_fixture_receipt_lookup, check_fixture_submit_receipt, FixtureReceiptLookup,
+    },
     collective_empirical::{PreviewIdentities, UnverifiedPreview},
 };
 use autoference_core::participation::{Disclosure, FixtureParticipation, Phase};
@@ -126,4 +129,42 @@ fn changed_sample_and_withdrawal_invalidate_pending_fixture_request() {
     assert!(restarted.begin_fixture_request(4).is_none());
     assert!(!restarted.finish_fixture_request(4, &request));
     assert_inert(&mut restarted, 4, Phase::AwaitingPreview, false);
+}
+
+#[test]
+fn matching_closed_fixture_receipt_cannot_complete_withdrawn_request() {
+    // The closed service generated these bodies in #247. Receipt matching
+    // and participation use independent fixture inputs and identities.
+    let vector: Value = serde_json::from_str(include_str!(
+        "../../contracts/src/collective_fixture/fixtures/closed-receipt-vector.json"
+    ))
+    .unwrap();
+    let expected = vector["expected"].as_str().unwrap();
+    let wire = |field: &str| vector[field].as_str().unwrap().as_bytes();
+
+    let mut state = FixtureParticipation::new(disclosure(&synthetic_record()));
+    state.set_fixture_service_available(1, true);
+    let preview = state.preview_fixture(1).unwrap();
+    assert!(state.accept_fixture(&preview, 1, 10));
+    let current = state.begin_fixture_request(2).unwrap();
+    assert!(check_fixture_submit_receipt(wire("submit"), expected));
+    assert!(state.finish_fixture_request(2, &current));
+
+    let withdrawn = state.begin_fixture_request(3).unwrap();
+    state.withdraw();
+    assert!(check_fixture_submit_receipt(wire("replay"), expected));
+    assert_eq!(
+        check_fixture_receipt_lookup(wire("lookup"), expected),
+        Some(FixtureReceiptLookup::MatchesExpected)
+    );
+    assert!(!state.finish_fixture_request(4, &withdrawn));
+    assert!(state.begin_fixture_request(4).is_none());
+    assert_inert(&mut state, 4, Phase::Withdrawn, false);
+
+    let fresh_preview = state.preview_fixture(5).unwrap();
+    assert!(state.accept_fixture(&fresh_preview, 5, 10));
+    let fresh = state.begin_fixture_request(5).unwrap();
+    assert!(!state.finish_fixture_request(5, &withdrawn));
+    assert_inert(&mut state, 5, Phase::FixtureAccepted, true);
+    assert!(state.finish_fixture_request(5, &fresh));
 }
