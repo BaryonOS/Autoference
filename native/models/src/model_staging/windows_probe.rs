@@ -792,7 +792,10 @@ mod tests {
         assert!(correct.probe_private_stage(&ticket()).is_ok());
         drop(correct);
         let unrelated=WindowsQuarantineProbe::from_trusted_directory(&b.0).unwrap();
-        let wrong=WindowsQuarantineProbe{path:a.0.clone(),ancestors:unrelated.ancestors};
+        let wrong = WindowsQuarantineProbe {
+            path: a.0.clone(),
+            ..unrelated
+        };
         assert!(matches!(wrong.probe_private_stage(&ticket()),Err(ProbeError::UnsafeDirectory)));
         assert!(matches!(wrong.lock_existing_stage(ticket()),Err(ProbeError::UnsafeDirectory)));
         assert_eq!(fs::read(&p).unwrap(),b"keep");
