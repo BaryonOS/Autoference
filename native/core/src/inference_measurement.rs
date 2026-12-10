@@ -123,12 +123,18 @@ mod tests {
             &AtomicBool::new(false)).unwrap()
     }
     fn body()->String {
+        body_with_cache_counter(Some(serde_json::json!(0)))
+    }
+    fn body_with_cache_counter(cached: Option<serde_json::Value>) -> String {
         let ids:Vec<_>=(0..64).collect();
+        let mut timings = serde_json::json!({"prompt_n":512,"predicted_n":64,
+            "prompt_ms":512.0,"predicted_ms":64.0});
+        if let Some(count) = cached {
+            timings["cache_n"] = count;
+        }
         format!("data: {}\n\ndata: {}\n\ndata: [DONE]\n\n",
             serde_json::json!({"stop":false,"content":"fixture","tokens":ids}),
-            serde_json::json!({"stop":true,"truncated":false,
-                "timings":{"prompt_n":512,"cache_n":0,"predicted_n":64,
-                    "prompt_ms":512.0,"predicted_ms":64.0}}))
+            serde_json::json!({"stop":true,"truncated":false,"timings":timings}))
     }
     fn pump(m:&mut ColdMeasurement,body:&[u8],size:usize,cancel:&AtomicBool)->Result<(),MeasurementError> {
         let mut offset=0;
@@ -151,11 +157,44 @@ mod tests {
             let cancel=AtomicBool::new(false);
             pump(&mut m,body().as_bytes(),size,&cancel).unwrap();
             let result=m.finish(&cancel).unwrap();
+            assert_eq!(result.record()["cached_tokens"].as_u64(), Some(0));
             assert_eq!(result.record()["gen"].as_f64(),Some(1000.0));
             assert_eq!(result.record()["prefill"].as_f64(),Some(1000.0));
             assert_eq!(result.record()["token_ids_sha256"],"ccf91e2b960f51464b77d855d580f583fe4e1cf0472832315bad6d855cf732f6");
             assert!(result.record().get("content").is_none());
             assert!(result.record().get("guard").is_none());
+        }
+    }
+
+    #[test]
+    fn rejects_missing_cold_cache_counter() {
+        let cancel = AtomicBool::new(false);
+        let mut measurement = start();
+        let body = body_with_cache_counter(None);
+        pump(&mut measurement, body.as_bytes(), 7, &cancel).unwrap();
+        let result = measurement.finish(&cancel);
+        assert!(
+            matches!(result, Err(MeasurementError::Measurement(Refusal::Counts))),
+            "unexpected result: {result:?}"
+        );
+    }
+
+    #[test]
+    fn rejects_malformed_and_nonzero_cold_cache_counters() {
+        let cancel = AtomicBool::new(false);
+        for (count, expected) in [
+            (serde_json::Value::Null, StreamError::InvalidEvent),
+            (serde_json::json!("0"), StreamError::InvalidEvent),
+            (serde_json::json!(-1), StreamError::InvalidEvent),
+            (serde_json::json!(1), StreamError::TokenMismatch),
+        ] {
+            let mut measurement = start();
+            let body = body_with_cache_counter(Some(count));
+            assert!(matches!(
+                pump(&mut measurement, body.as_bytes(), 7, &cancel),
+                Err(MeasurementError::Codec(error)) if error == expected
+            ));
+            assert!(matches!(measurement.finish(&cancel), Err(MeasurementError::Failed)));
         }
     }
 
