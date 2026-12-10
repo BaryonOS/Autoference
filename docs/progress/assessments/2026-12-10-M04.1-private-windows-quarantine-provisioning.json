@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-10",
+  "task": "M04.1",
+  "source_commit": "5f78e1f7fee03b4b813e75bf4de5a15a4120fd28",
+  "status": "in_progress",
+  "summary": "Provision the fixed quarantine directory relative to the verified private Windows NTFS parent, with protected ownership at creation and fail-closed revalidation on reuse. Added disposable concurrency, retained identity, unsafe ACL, existing file and dangling link coverage. Linux software checks passed. Windows execution and protected integration are pending.",
+  "evidence": [
+    "native/windows-fs/src/native/provision.rs",
+    "native/models/src/model_staging/windows_probe.rs",
+    "docs/development/track-m-windows-locked-acquisition-handover.md",
+    "https://github.com/BaryonOS/Autoference/pull/228"
+  ]
+}
