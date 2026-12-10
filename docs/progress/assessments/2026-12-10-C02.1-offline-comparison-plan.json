@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-10",
+  "task": "C02.1",
+  "source_commit": "7744cd61f39937870f794bc8686ec5d580f13d89",
+  "status": "in_progress",
+  "summary": "The existing offline ingress verifies the domain, protocol, objective, canonical comparison-plan digest and exact scheduled attempt coordinates against a separately supplied bounded fixture definition. The before-fix regressions showed that unresolved or malformed plans were accepted. Afterward 37 combined Node tests, 26 collective Python tests, three Workerd tests and 19 filtered locked Rust contract tests passed. The full Python suite under umask 0022 exited 0 with 295 discovered and five optional skips. The fixture shares attempt coordinates with W but does not approve the W context digest or define an empirical registry. Operational approval and actual public definition, compatibility, projection and qualification remain outstanding.",
+  "evidence": [
+    "collective/cloudflare/empirical/request-preview.mjs",
+    "collective/cloudflare/empirical/request-preview.test.mjs",
+    "collective/cloudflare/empirical/comparison-plan-vector.json",
+    "docs/development/collective-ingress-handover.md",
+    "https://github.com/BaryonOS/Autoference/pull/144#issuecomment-7586620691",
+    "https://github.com/BaryonOS/Autoference/pull/144#issuecomment-7586696409"
+  ]
+}
