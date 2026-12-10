@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-10",
+  "task": "R02.2",
+  "source_commit": "78e54e355f6ed751fa75d0f7a99f63c473447db9",
+  "status": "in_progress",
+  "summary": "PR #270 head 3fc318cdcc133fa1e791478ff1346bd0f2a3fb62 passed native, software, CodeQL and packaging. Protected admission 13:40:44Z and merge 13:49:11Z on 2026-12-10 verified. Merge-group native, software and four-language CodeQL succeeded. Linux job 149195770033 ran missing-capability, finite-zero and exact-removal regressions. Prepared-leaf source matches the verified head, group and current main. H03.1 live source association, race-free ownership and physical enforcement and cleanup remain separate.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/270",
+    "https://github.com/BaryonOS/Autoference/commit/78e54e355f6ed751fa75d0f7a99f63c473447db9",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48552358709",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48552358901",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48552358721",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48552358749",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48558968966",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48558968926",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48558968944"
+  ]
+}
