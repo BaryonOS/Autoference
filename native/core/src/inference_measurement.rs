@@ -85,9 +85,8 @@ impl ColdMeasurement {
     }
 
     /// Call only after a trusted clean end-of-body; a final SSE event alone
-    /// does not qualify. The R codec normalizes optional absent cache/draft
-    /// counters per Python v6; these are not independently observed allocation.
-    /// No guard/context verification is fabricated here.
+    /// does not qualify. Native v6 requires the cold cache count to have been
+    /// reported on the wire. That count does not establish context allocation.
     pub fn finish(mut self,cancel:&AtomicBool)->Result<ColdSample,MeasurementError> {
         if self.failed {return Err(MeasurementError::Failed);}
         let a=self.stream.finish(cancel).map_err(MeasurementError::Codec)?;
@@ -99,7 +98,7 @@ impl ColdMeasurement {
         }
         ColdSample::from_observation(self.request,Counters{
             evaluated_prompt:Some(u64::from(a.prompt_tokens)),
-            cached_prompt:Some(u64::from(a.cached_tokens)),
+            cached_prompt:self.stream.observed_cached_tokens().map(u64::from),
             generated:Some(u64::from(a.generated_tokens)),
             streamed:Some(self.ids.len() as u64),truncated:Some(false),
             ..Counters::default()
