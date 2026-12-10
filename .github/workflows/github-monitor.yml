@@ -43,6 +43,7 @@ jobs:
           repositories: Autoference
           permission-actions: read
           permission-checks: read
+          permission-contents: read
           permission-pull-requests: read
           permission-statuses: read
       - name: Publish bounded monitoring snapshot

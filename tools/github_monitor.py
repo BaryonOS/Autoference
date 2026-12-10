@@ -62,6 +62,7 @@ class Monitor(GitHub):
             return json.loads(raw)
         except urllib.error.HTTPError as error:
             info = budget(error.headers)
+            error.close()
             print(f"Monitor response HTTP {error.code}, budget {info}")
             raise ApiError("monitor request refused; stop this run") from None
         except (OSError, ValueError):
@@ -102,7 +103,8 @@ def snapshot(api):
     lines = ["## Autoference Monitor", "",
              f"Install token scope: {REPO}. Actions read: verified.",
              f"Requests: {api.requests} (2 REST, 1 GraphQL).",
-             f"REST: {rest['remaining']}/{rest['limit']} remaining. Reset epoch: {rest['reset']}.",
+             f"REST: {rest['remaining']}/{rest.get('limit', 'unknown')} remaining. "
+             f"Reset epoch: {rest.get('reset', 'unknown')}.",
              f"GraphQL: {int(graph['remaining'])}/{int(graph['limit'])} remaining. Query cost: {int(graph['cost'])}.",
              "", "| PR | Head | Draft | Merge state | Review | Hold | Checks |",
              "| --- | --- | --- | --- | --- | --- | --- |"]

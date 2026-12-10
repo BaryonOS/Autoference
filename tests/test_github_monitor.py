@@ -59,10 +59,18 @@ class MonitorTests(unittest.TestCase):
         self.assertNotIn("<raw>", result)
         self.assertNotIn("untrusted label", result)
 
+    def test_missing_optional_rest_budget_headers_are_reported(self):
+        fixture = Fixture()
+        fixture.budget = {"remaining": 5000}
+        self.assertIn("5000/unknown remaining. Reset epoch: unknown", monitor.snapshot(fixture))
+
     def test_personal_credential_and_non_runner_are_refused(self):
         with self.assertRaises(monitor.ApiError):
             monitor.Monitor("personal-fixture")
-        with unittest.mock.patch.dict(monitor.os.environ, {}, clear=True), unittest.mock.patch.object(monitor, "Monitor") as api:
+        env = {"GITHUB_REPOSITORY": monitor.REPO, "GITHUB_REF": "refs/heads/main",
+               "MONITOR_APP_SLUG": "autoference-monitor",
+               "MONITOR_INSTALLATION_ID": monitor.INSTALLATION}
+        with unittest.mock.patch.dict(monitor.os.environ, env, clear=True), unittest.mock.patch.object(monitor, "Monitor") as api:
             self.assertEqual(monitor.main(), 1)
             api.assert_not_called()
 
@@ -80,10 +88,13 @@ class MonitorTests(unittest.TestCase):
         self.assertEqual(set(workflow["jobs"]), {"snapshot"})
         job = workflow["jobs"]["snapshot"]
         self.assertEqual(job["environment"], "github-app-automation")
-        self.assertIn("github.ref == 'refs/heads/main'", job["if"])
-        self.assertIn("github.ref_protected", job["if"])
-        self.assertIn("head_repository.full_name == github.repository", job["if"])
-        self.assertIn("vars.MONITOR_ON_CI == 'true'", job["if"])
+        self.assertEqual(" ".join(job["if"].split()),
+            "${{ github.repository == 'BaryonOS/Autoference' && "
+            "github.ref == 'refs/heads/main' && github.ref_protected && "
+            "(github.event_name == 'workflow_dispatch' || "
+            "(vars.MONITOR_ON_CI == 'true' && "
+            "github.event.workflow_run.event == 'pull_request' && "
+            "github.event.workflow_run.head_repository.full_name == github.repository)) }}")
         self.assertEqual(job["timeout-minutes"], "3")
         checkout, mint, publish = job["steps"]
         self.assertEqual(checkout["with"], {"ref": "${{ github.sha }}", "persist-credentials": "false"})
@@ -92,7 +103,7 @@ class MonitorTests(unittest.TestCase):
             "owner": "BaryonOS", "repositories": "Autoference",
             "client-id": "${{ vars.MONITOR_APP_CLIENT_ID }}",
             "private-key": "${{ secrets.MONITOR_APP_PRIVATE_KEY }}",
-            "permission-actions": "read", "permission-checks": "read",
+            "permission-actions": "read", "permission-checks": "read", "permission-contents": "read",
             "permission-pull-requests": "read", "permission-statuses": "read",
         })
         self.assertEqual(publish["env"]["GH_TOKEN"], "${{ steps.app.outputs.token }}")
