@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-10",
+  "task": "H02.1",
+  "source_commit": "53b090fe017100e3bfb82c77997b1ce53ecc948b",
+  "status": "in_progress",
+  "summary": "PR #268 passed all 12 applicable exact-head jobs, entered the protected queue, and merged after successful software, native and CodeQL group workflows. The integrated topology source matches the verified head. This evidence establishes the NUMA capacity readback software slice. Physical verification and formal acceptance remain open.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/268",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48556043744",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48556043508",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48556043575"
+  ]
+}
