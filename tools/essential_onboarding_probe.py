@@ -476,8 +476,17 @@ def probe_offline_cache_status(page, url, output):
     expect(diagnostic).to_have_text("Unknown", timeout=2000)
 
     def set_cache_state(value):
-        page.evaluate("(value) => { window.__fixture.offlineCollective = value }", value)
-        page.locator("#refresh").press("Enter")
+        page.evaluate("""value => {
+            window.__fixture.offlineCollective = value;
+            window.__fixture.calls = [];
+        }""", value)
+        refresh = page.locator("#refresh")
+        refresh.press("Enter")
+        expect(refresh).to_be_enabled()
+        assert page.evaluate("window.__fixture.calls") == [
+            "application_status", "local_knowledge_summary", "local_runtime_inventory",
+            "hardware_inventory", "model_cache_inventory",
+        ]
 
     set_cache_state({"state": "unconfigured"})
     expect(diagnostic).to_have_text("Not configured")
@@ -493,10 +502,10 @@ def probe_offline_cache_status(page, url, output):
     capture(page, output, "offline-test-cache-fallback-nl")
 
     for unavailable in ({"state": "expired"}, {"state": ["fixture_match"]}, None):
+        set_cache_state({"state": "fixture_match"})
+        expect(diagnostic).to_have_text("Passende synthetische testgegevens")
         set_cache_state(unavailable)
         expect(diagnostic).to_have_text("Onbekend")
-        expect(page.locator("#refresh")).to_be_enabled()
-    assert set(page.evaluate("window.__fixture.calls")) == READ_ONLY
 
 
 def main():
