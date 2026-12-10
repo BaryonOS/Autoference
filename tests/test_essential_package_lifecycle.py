@@ -38,7 +38,7 @@ class PackageLayoutTests(unittest.TestCase):
     def test_privilege_links_duplicates_and_empty_directories_refused(self):
         for extra in (member(BINARY), member("usr/lib/autoference-essential/link", type_=tarfile.SYMTYPE),
                       member("usr/lib/autoference-essential/setuid", 0o4755),
-                      member("usr/lib/autoference-essential/writable", 0o666),
+                      member("usr/lib/autoference-essential/writable", 0o664),
                       member("etc/systemd", 0o755, tarfile.DIRTYPE),
                       member(".", 0o777, tarfile.DIRTYPE)):
             with self.subTest(name=extra.name), self.assertRaises(ValueError):
@@ -69,7 +69,8 @@ class DpkgLifecycleTests(unittest.TestCase):
             executable = source / BINARY
             executable.parent.mkdir(parents=True)
             executable.write_bytes(b"not an executable; synthetic fixture")
-            executable.chmod(0o755)
+            for path in [source, *source.rglob("*")]:
+                path.chmod(0o755 if path.is_dir() or path == executable else 0o644)
             package = root / "Autoference Essential_fixture_amd64.deb"
             subprocess.run(["dpkg-deb", "--root-owner-group", "--build", str(source), str(package)],
                            check=True, capture_output=True, timeout=30)

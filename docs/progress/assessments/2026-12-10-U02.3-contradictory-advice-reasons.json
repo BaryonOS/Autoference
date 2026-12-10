@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-10",
+  "task": "U02.3",
+  "source_commit": "20ba8ef232191b37db25226350d32e624a97c34f",
+  "status": "in_progress",
+  "summary": "The isolated presentation rejects contradictory only-eligible and installed-reuse observations before rendering candidate details. The new Chromium regression reproduced the failure on the previous renderer (exit 1), then passed with the correction (exit 0). Locked TypeScript and progress validation passed (exit 0). Bilingual synthetic screenshots at 320, 768 and 1440 pixels were inspected; this is presentation evidence only. Native selection, real model qualification and full U02.3 acceptance remain pending.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/226",
+    "https://github.com/BaryonOS/Autoference/blob/20ba8ef232191b37db25226350d32e624a97c34f/tools/essential_advice_presentation_probe.py"
+  ]
+}
