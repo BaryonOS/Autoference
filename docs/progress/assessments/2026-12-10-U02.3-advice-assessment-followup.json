@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-10",
+  "task": "U02.3",
+  "source_commit": "d8b1870287cbe735e1ed5af02c9bc5deae85d4fb",
+  "status": "in_progress",
+  "summary": "PR #226 integrated through protected CI. Its post-admission review identified a dangling separator and two fixture coverage improvements. The follow-up renders standalone assessment text, checks the presence and detail exclusion of the missing-evidence candidate, and isolates the wrong JSON type with an exactly representable numeric sample. The browser check failed on the preceding presentation (exit 1) and passed with the correction (exit 0). Inspected the bilingual 320 px crops and compared all eight fixture screenshots. Locked TypeScript, progress and whitespace checks passed. These are synthetic presentation checks, with no change to native authority or full task acceptance.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/226",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48540506000",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48540505660",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48540505559",
+    "https://github.com/BaryonOS/Autoference/blob/d8b1870287cbe735e1ed5af02c9bc5deae85d4fb/tools/essential_advice_presentation_probe.py"
+  ]
+}
