@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-10",
+  "task": "P02.1",
+  "source_commit": "04f810b3b0c696a80b7d6d7737bfde627612c6ed",
+  "status": "in_progress",
+  "summary": "Set explicit file and directory modes in the synthetic Debian lifecycle and reassembly fixtures. The existing group-writable archive refusal remains covered. On unprivileged Linux with dpkg-deb 1.23.7, the 13 focused tests passed under each of umask 0002 and 0077. The full harness under umask 0002 reported 293 tests, five skips and exit 0. Repository, progress and diff checks exited 0. Exact-head hosted and protected evidence remain pending.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/04f810b3b0c696a80b7d6d7737bfde627612c6ed/tests/test_essential_package_reassembly.py",
+    "docs/development/platform-ci-reassembly-handover.md"
+  ]
+}
