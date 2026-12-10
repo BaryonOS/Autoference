@@ -59,6 +59,30 @@ def main():
         page.keyboard.press("Enter")
         assert view.locator("details").first.evaluate("(e)=>e.open")
         assert "c"*64 in view.locator("details").first.inner_text()
+        unavailable = {
+            "en": "unavailable or invalid",
+            "nl": "niet beschikbaar of ongeldig",
+        }
+        only_eligible = dict(observed, reason="only_eligible", selected=0, candidates=[
+            {"index": 0, "assessment": "eligible", "evidence": dict(evidence, installed=False)},
+            {"index": 1, "assessment": "missing_evidence", "evidence": None},
+        ])
+        conflicting_reasons = [
+            dict(observed, reason="only_eligible"),
+            dict(observed, selected=1),
+            dict(only_eligible, reason="installed_reuse", candidates=[observed["candidates"][0]]),
+            dict(observed, candidates=[
+                observed["candidates"][0], dict(observed["candidates"][1], evidence=evidence),
+            ]),
+        ]
+        for lang, unavailable_text in unavailable.items():
+            advised = "Geadviseerde kandidaat 1" if lang == "nl" else "Advised candidate 1"
+            for raw in conflicting_reasons:
+                render(raw, lang)
+                assert unavailable_text in view.get_by_role("status").inner_text(), raw
+                assert view.locator("li,details").count() == 0
+            render(only_eligible, lang)
+            assert advised in view.inner_text()
         render(abstain,"en")
         assert "No recommendation" in view.inner_text()
         assert view.locator("details").count()==0 and "Throughput" not in view.inner_text()
@@ -86,6 +110,11 @@ def main():
                 view.locator("summary").first.click()
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
                 page.screenshot(path=str(args.output / f"advice-{lang}-{width}.png"),full_page=True)
+                if width == 320:
+                    render(conflicting_reasons[0], lang)
+                    assert unavailable[lang] in view.get_by_role("status").inner_text()
+                    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                    page.screenshot(path=str(args.output / f"advice-unavailable-{lang}-{width}.png"),full_page=True)
         browser.close()
     print("Bilingual native-advice observation fixtures passed; no selection or authority.")
 

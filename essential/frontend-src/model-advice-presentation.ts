@@ -131,6 +131,12 @@ function observation(raw:unknown):Observation|null {
   const selected=r.selected;
   if(["only_eligible","installed_reuse","priority_dominance"].includes(r.reason)){
     if(typeof selected!=="number"||!Number.isInteger(selected)||selected<0||selected>=rows.length||rows[selected].assessment!=="eligible")return null;
+    if (r.reason === "only_eligible" && eligible.length !== 1) return null;
+    if (r.reason === "installed_reuse" && (
+      rows[selected].evidence?.installed !== true ||
+      eligible.length < 2 ||
+      eligible.some(row => row.index !== selected && row.evidence?.installed === true)
+    )) return null;
   }else if(selected!==null)return null;
   if((r.reason==="invalid_context"||r.reason==="candidate_limit")&&rows.length!==0)return null;
   if(r.reason==="no_eligible_evidence"&&eligible.length!==0)return null;
