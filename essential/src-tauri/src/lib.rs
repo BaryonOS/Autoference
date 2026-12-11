@@ -6,6 +6,7 @@ use tauri::Manager;
 pub mod chat_presentation;
 mod offline_collective;
 mod offline_outbox;
+mod runtime_inventory;
 
 fn discovery(value: DiscoveryState) -> &'static str {
     match value {
@@ -99,15 +100,7 @@ async fn local_runtime_inventory() -> Value {
             if std::env::var_os("AUTOFERENCE_STARTUP_PROBE").as_deref() == Some(std::ffi::OsStr::new("1")) {
                 eprintln!("essential-runtime-ipc:{}", result.scope);
             }
-            json!({
-            "schema": "essential-runtime-inventory-v1",
-            "scope": result.scope,
-            "truncated": result.truncated,
-            "hints": result.hints.iter().map(|hint| json!({
-                "runtime": hint.runtime,
-                "binary_found": hint.binary_found,
-            })).collect::<Vec<_>>(),
-        })
+            runtime_inventory::project(result)
         },
         Err(_) => json!({"schema":"essential-runtime-inventory-v1","scope":"unavailable","truncated":false,"hints":[]}),
     }
