@@ -165,3 +165,28 @@ Source cleanliness cannot prove that a stale binary came from HEAD; the fresh
 hosted checkout and build steps provide that context. This follow-up does not
 relabel or replace the already-built snapshot and downloads. Its own current-head
 verification, review resolution and protected integration remain required.
+
+## ROCm / HIP discovery continuation (2026-12-11)
+
+- Reconciled source base `b7961c62977b331c0b89522b49a3a0d1fe23ed7a` and
+  [hosted Monitor #466](https://github.com/BaryonOS/Autoference/actions/runs/48861823772).
+  Open #299, #301 and #304 retain their ownership; none supplies ROCm discovery.
+  Work is isolated on `codex/essential-rocm-discovery-20261211`.
+- Added bounded native Linux/Windows HIP runtime, ROCm tool and llama.cpp HIP
+  backend file observations, an additive projection through the existing runtime
+  inventory command, and English/Dutch presentation in Local AI. No paths or
+  device IDs leave discovery; no binary is loaded or executed. The existing nine
+  renderer commands and CPU-only admission policy are unchanged.
+- Local software verification: 22 discovery tests, two tests of the actual JSON
+  projection, TypeScript compilation and four frontend contract/status tests
+  passed. A separate read-only review found one misleading completeness label
+  for unknown observations; the corrected label has a regression test. These
+  checks do not establish physical support, GPU execution or protected merge.
+- See the [ROCm inventory contract](../architecture/essential-rocm-discovery.md)
+  for count bounds, unknown/absent distinctions and the remaining R/H/F runtime
+  requirements. Do not describe this as an operational ROCm inference backend.
+- Exact next action: verify this head using native/software/CodeQL and applicable
+  package jobs, address actual review findings, and use the protected queue when
+  eligible. Include this change in the isolated consolidated development build;
+  record its exact source and actual package results. Production ROCm launch,
+  selected-device verification, GPU safety and physical validation remain open.

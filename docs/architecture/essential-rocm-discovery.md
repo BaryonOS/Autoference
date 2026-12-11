@@ -1,0 +1,99 @@
+# Essential ROCm / HIP inventory
+
+## Implemented scope
+
+Essential now observes local ROCm / HIP files on Linux and Windows and exposes
+their status in the Local AI view. This is native Rust discovery with a closed
+TypeScript presentation contract. It does not load a library, execute a discovered
+tool, install a driver, contact a service, select a GPU or authorize inference.
+
+The existing `local_runtime_inventory` command retains
+`essential-runtime-inventory-v1` and its previous fields. Its additive `rocm`
+object contains the platform, inspection scope, truncation flag, HIP runtime and
+llama.cpp HIP backend observations, and the closed tool IDs `rocminfo`,
+`hipconfig`, and `amd_smi`. `compatibility_verified` and `execution_enabled` are
+always false. Paths, environment values, runtime ordinals and device identifiers
+are neither projected to the renderer nor persisted by this inspection.
+
+The four observation states have separate meanings:
+
+| State | Meaning |
+| --- | --- |
+| `found` | A regular file with an expected name was observed. It may still be unusable or incompatible. |
+| `not_observed` | No matching file was observed in the completed bounded search scope. This is not proof of system-wide absence. |
+| `unknown` | Missing input, an I/O failure or an exhausted bound prevents a negative observation. |
+| `unsupported` | This inspection is not implemented for the current platform. |
+
+Positive observations survive an incomplete search. The UI shows an incomplete
+inspection when any observation is unknown, even when no numeric limit was hit.
+Malformed or incoherent IPC objects produce unknown presentation. The renderer
+rejects true compatibility/execution flags and projects only known fields.
+
+## Locations and bounds
+
+- Inspect at most 64 absolute PATH entries and the absolute `HIP_PATH` and
+  `ROCM_PATH` roots. Relative locations are not followed and make missing
+  observations unknown.
+- On Linux, inspect `/opt/rocm`, numeric `/opt/rocm-*` installations and known
+  system library directories. On Windows, inspect `ProgramFiles/AMD/ROCm` and
+  numeric installation subdirectories. Canonical installation symlinks are
+  allowed only as file-presence observations.
+- Inspect at most 64 entries when finding version directories, at most 128
+  entries in each fallback HIP library-name enumeration, and at most 1,024 file
+  metadata probes. No recursive filesystem search is performed.
+- Recognize the Linux names `libamdhip64.so` and numeric ABI suffixes, and the
+  Windows names `amdhip64.dll` and `amdhip64_<digits>.dll`. ABI suffixes are not
+  interpreted as ROCm release versions. Malformed suffixes and backup names are
+  excluded. `libggml-hip.so` / `ggml-hip.dll` are separate backend observations.
+- A partial fallback library enumeration affects missing HIP runtime evidence;
+  it does not erase otherwise completed observations of fixed tool filenames.
+
+These are count limits, not a hard filesystem latency guarantee. A remote or
+unresponsive filesystem can delay a metadata operation. The existing command
+runs the inspection in a blocking worker, outside the UI thread.
+
+## Runtime integration remains separate
+
+Finding HIP files is not evidence that llama.cpp loaded its ROCm backend or that
+the selected GPU is supported. Upstream llama.cpp builds HIP with `GGML_HIP=ON`
+and `GPU_TARGETS`; actual backend/device evidence must come from the exact
+reviewed runtime build. An upstream build target is not the same as AMD's
+official OS/GPU support matrix.
+
+The current native runtime contract plans a CPU reference and does not provide
+a production GPU launcher. The independent CPU reference safety policy rejects
+accelerator requests. This change preserves that behavior and adds no renderer
+command, launch authority, driver modification, GPU workload or collective
+transmission.
+
+The next executable ROCm integration requires the R-owned reviewed binary and
+backend identity, an owned guarded runtime lifecycle, and a fresh binding of the
+selected ROCm device to H's coherent local observation. H/F must establish the
+selected target's dedicated/shared/unknown memory semantics; R must enforce
+independent memory/thermal/pressure and containment evidence. Qualification,
+controlled model identity and physical verification remain separate gates.
+Missing evidence must remain unknown rather than silently selecting a fallback
+GPU. Do not change `CpuReferenceSafety` to accept accelerators or treat the
+inventory booleans as admission evidence.
+
+## Verification
+
+Local Linux software verification on 2026-12-11 passed 22 discovery tests
+(including 11 ROCm fixtures), two tests of the exact native JSON projection,
+TypeScript compilation and four frontend contract/status tests. Fixtures cover
+numeric ABI names, version directories, symlinks, permission failures, relative
+input, bounds, positive observations during truncation, platform separation,
+malformed IPC and false execution claims. These tests are software evidence,
+not an observed ROCm installation or GPU inference result. The existing native
+workflow executes these tests on Linux, Windows and macOS; actual hosted results
+must be recorded against the commit that ran them.
+
+## Primary implementation references
+
+- AMD. (n.d.). [ROCm compatibility matrix](https://rocm.docs.amd.com/en/latest/compatibility/compatibility-matrix.html).
+- AMD. (n.d.). [Radeon and Ryzen compatibility](https://rocm.docs.amd.com/projects/radeon-ryzen/en/latest/docs/compatibility/compatibility.html).
+- ggml-org. (n.d.). [llama.cpp build documentation: HIP](https://github.com/ggml-org/llama.cpp/blob/master/docs/build.md#hip).
+- ggml-org. (n.d.). [llama.cpp release workflow](https://github.com/ggml-org/llama.cpp/blob/master/.github/workflows/release.yml).
+
+Retrieved 2026-12-11. These references explain upstream interfaces and support
+claims; they are not Autoference empirical results.
