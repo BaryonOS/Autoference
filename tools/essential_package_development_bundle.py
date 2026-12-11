@@ -27,6 +27,7 @@ SCHEMA = "autoference-essential-development-download-v1"
 
 
 def require_clean_checkout(root: Path, source_commit: str) -> None:
+    """Check source state; ignored build outputs are not artifact provenance."""
     head = subprocess.run(
         ["git", "-C", str(root), "rev-parse", "--verify", "HEAD"],
         check=True, capture_output=True, text=True, timeout=10,
@@ -63,7 +64,10 @@ def checked_path(root: Path, path: Path) -> None:
         if re.fullmatch(r"[A-Za-z0-9._+ -]{1,200}", part) is None:
             raise ValueError("Unsupported build output name")
         current = current / part
-        mode = current.lstat().st_mode
+        try:
+            mode = current.lstat().st_mode
+        except FileNotFoundError:
+            raise ValueError("Missing required build output") from None
         if not (stat.S_ISDIR(mode) or stat.S_ISREG(mode)) or mode & 0o7000:
             raise ValueError("Links, special entries and privileged modes are not allowed")
 

@@ -165,3 +165,17 @@ Source cleanliness cannot prove that a stale binary came from HEAD; the fresh
 hosted checkout and build steps provide that context. This follow-up does not
 relabel or replace the already-built snapshot and downloads. Its own current-head
 verification, review resolution and protected integration remain required.
+
+
+### Packaging review follow-up (2026-12-11, second pass)
+
+On PR #304, a missing required package directory or executable now raises a
+consistent validation error; other I/O failures remain distinct. All 16 local
+synthetic collector tests passed, including Windows executable and macOS app
+executable refusal with incomplete-output cleanup. A collector source check
+intentionally excludes ignored build outputs: rejecting all such outputs would
+reject every valid build. The existing receipt/README limitation remains
+explicit: source cleanliness does not authenticate preexisting binaries. The
+fresh hosted checkout, build and verification steps provide that context. This
+is the reasoned disposition of the ignored-output review finding, not a new
+provenance guarantee. Exact-new-head CI and protected integration remain pending.
