@@ -17,14 +17,26 @@ or signed release.
 | macOS | Application bundle in `.app.tar.gz`, preserving executable permissions | Native runner build and bundle structure; installation/startup unverified |
 
 Each download contains `SOURCE_COMMIT.txt`, `development-build.json`,
-`SHA256SUMS` and a brief `README.txt`. The receipt binds artifact names, sizes and
-SHA-256 hashes to the actual checkout HEAD supplied by the workflow.
+`SHA256SUMS` and a brief `README.txt`. The receipt records artifact names, sizes,
+SHA-256 hashes and the clean checkout HEAD supplied by the workflow.
 The receipt and README also record the application version from the Tauri
 configuration and the exact compiler host target reported by `rustc -vV`.
 The macOS architecture is recorded explicitly instead of inferred from the runner
 label. Only the existing Linux x86-64, Windows x86-64 MSVC and macOS Intel/Apple
 Silicon target triples are accepted. This identifies the build, not platform
 qualification.
+
+Before collection and again before writing the receipt, the helper requires
+the requested HEAD and a clean Git index and working tree, including absence of
+nonignored untracked files. The exact JavaScript files emitted from the current
+TypeScript modules are declared build outputs in `essential/.gitignore`, alongside
+the existing dependency and target-directory exclusions. New authored source
+files are not silently accepted as generated output.
+
+Source cleanliness alone cannot prove that a preexisting binary was built from
+that source. The workflow's fresh checkout and preceding build/verification steps
+provide that source-to-build context; this local collector does not reconstruct
+or independently authenticate it.
 
 Checksums cover all supplied files except the checksum list itself. They detect byte changes
 relative to the downloaded list; they do not authenticate a publisher. Existing
@@ -34,7 +46,7 @@ to other platforms.
 
 The bundle helper selects only the expected package files. It refuses missing,
 empty, duplicate, linked or unexpected outputs, a source SHA different from
-checkout HEAD and an existing destination directory. It does not collect the
+checkout HEAD, dirty source state and an existing destination directory. It does not collect the
 entire Cargo target tree or diagnostic logs. The helper is standard-library
 development tooling; Python is not shipped with or required by the application.
 

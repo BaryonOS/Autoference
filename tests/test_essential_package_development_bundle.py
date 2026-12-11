@@ -8,30 +8,40 @@ import stat
 import subprocess
 import tarfile
 import tempfile
-import unittest
-from unittest import mock
+from unittest import TestCase, main, mock, skipIf, skipUnless
 
 from tools.essential_package_development_bundle import RELEASE, TARGETS, build_bundle
 
 
-@unittest.skipUnless(shutil.which("git"), "Git is required for checkout binding")
-class EssentialDevelopmentBundleTests(unittest.TestCase):
+@skipUnless(shutil.which("git"), "Git is required for checkout binding")
+class EssentialDevelopmentBundleTests(TestCase):
     def setUp(self):
         self.directory = tempfile.TemporaryDirectory()
         self.addCleanup(self.directory.cleanup)
         self.root = Path(self.directory.name) / "source"
         self.root.mkdir()
         subprocess.run(["git", "init", "--quiet", str(self.root)], check=True)
-        subprocess.run(["git", "-C", str(self.root), "-c", "user.name=Fixture",
-                        "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false",
-                        "commit", "--quiet", "--allow-empty", "-m", "Synthetic source fixture"],
-                       check=True)
-        self.commit = subprocess.check_output(
-            ["git", "-C", str(self.root), "rev-parse", "HEAD"], text=True).strip()
         self.output = Path(self.directory.name) / "download"
         self.config = self.root / "essential/src-tauri/tauri.conf.json"
         self.config.parent.mkdir(parents=True)
         self.config.write_text('{"version":"0.1.0"}', encoding="ascii")
+        repository = Path(__file__).resolve().parents[1]
+        (self.root / "essential/.gitignore").write_bytes(
+            (repository / "essential/.gitignore").read_bytes())
+        (self.config.parent / ".gitignore").write_text("/target/\n", encoding="ascii")
+        self.tracked = self.root / "essential/frontend-src/app.ts"
+        self.tracked.parent.mkdir(parents=True)
+        self.tracked.write_text("export const fixture = 1;\n", encoding="ascii")
+        self.commit_fixture()
+
+    def commit_fixture(self):
+        subprocess.run(["git", "-C", str(self.root), "add", "--all"], check=True)
+        subprocess.run(["git", "-C", str(self.root), "-c", "user.name=Fixture",
+                        "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false",
+                        "commit", "--quiet", "-m", "Synthetic source fixture"],
+                       check=True)
+        self.commit = subprocess.check_output(
+            ["git", "-C", str(self.root), "rev-parse", "HEAD"], text=True).strip()
 
     def artifact(self, relative, data=b"synthetic package bytes"):
         path = self.root / RELEASE / relative
@@ -79,7 +89,7 @@ class EssentialDevelopmentBundleTests(unittest.TestCase):
         self.assertEqual(len(receipt["artifacts"]), 2)
         self.assertEqual(receipt["platform"], "Windows")
 
-    @unittest.skipIf(os.name == "nt", "Unix executable permissions are required")
+    @skipIf(os.name == "nt", "Unix executable permissions are required")
     def test_macos_archive_preserves_executable_mode_and_is_deterministic(self):
         executable = self.artifact("bundle/macos/Autoference Essential.app/Contents/MacOS/autoference-essential")
         executable.chmod(0o755)
@@ -117,7 +127,68 @@ class EssentialDevelopmentBundleTests(unittest.TestCase):
                 self.build(target=target)
         for config in ({}, {"version": 1}, {"version": "invalid"}, []):
             self.config.write_text(json.dumps(config), encoding="ascii")
+            self.commit_fixture()
             with self.subTest(config=config), self.assertRaises(ValueError):
+                self.build()
+        self.assertFalse(self.output.exists())
+
+    def test_unstaged_tracked_source_refuses_receipt(self):
+        self.artifact("bundle/deb/one.deb")
+        self.tracked.write_text("export const fixture = 2;\n", encoding="ascii")
+        with self.assertRaisesRegex(ValueError, "clean index and working tree"):
+            self.build()
+        self.assertFalse(self.output.exists())
+
+    def test_staged_source_refuses_receipt(self):
+        self.artifact("bundle/deb/one.deb")
+        self.tracked.write_text("export const fixture = 2;\n", encoding="ascii")
+        subprocess.run(["git", "-C", str(self.root), "add", str(self.tracked)], check=True)
+        with self.assertRaisesRegex(ValueError, "clean index and working tree"):
+            self.build()
+        self.assertFalse(self.output.exists())
+
+    def test_staged_and_worktree_changes_cannot_cancel_each_other(self):
+        self.artifact("bundle/deb/one.deb")
+        original = self.tracked.read_bytes()
+        self.tracked.write_text("export const fixture = 2;\n", encoding="ascii")
+        subprocess.run(["git", "-C", str(self.root), "add", str(self.tracked)], check=True)
+        self.tracked.write_bytes(original)
+        # A combined HEAD diff misses this dirty index plus restored working tree.
+        subprocess.run(["git", "-C", str(self.root), "diff", "--quiet", "HEAD", "--"], check=True)
+        with self.assertRaisesRegex(ValueError, "clean index and working tree"):
+            self.build()
+        self.assertFalse(self.output.exists())
+
+    def test_untracked_source_refuses_receipt(self):
+        self.artifact("bundle/deb/one.deb")
+        self.tracked.with_name("untracked.ts").write_text("export const added = 1;\n", encoding="ascii")
+        with self.assertRaisesRegex(ValueError, "clean index and working tree"):
+            self.build()
+        self.assertFalse(self.output.exists())
+
+    def test_generated_frontend_outputs_keep_checkout_clean(self):
+        self.artifact("bundle/deb/one.deb")
+        frontend = self.root / "essential/frontend"
+        frontend.mkdir()
+        for name in ("app", "chat-presentation", "model-advice-presentation",
+                     "model-publication-presentation", "model-transfer-failure-presentation",
+                     "model-transfer-presentation"):
+            (frontend / f"{name}.js").write_text("// synthetic compiler output\n", encoding="ascii")
+        self.assertEqual(self.build()["source_commit"], self.commit)
+        # Only the named compiler outputs are ignored, not new authored scripts.
+        (frontend / "untracked.js").write_text("// untracked source\n", encoding="ascii")
+        with self.assertRaisesRegex(ValueError, "clean index and working tree"):
+            self.build(output=Path(self.directory.name) / "second-download")
+
+    def test_source_change_during_copy_refuses_receipt(self):
+        self.artifact("bundle/deb/one.deb")
+        copyfile = shutil.copyfile
+        def mutate_after_copy(source, destination):
+            copyfile(source, destination)
+            self.tracked.write_text("export const fixture = 2;\n", encoding="ascii")
+        with mock.patch("tools.essential_package_development_bundle.shutil.copyfile",
+                        side_effect=mutate_after_copy):
+            with self.assertRaisesRegex(ValueError, "clean index and working tree"):
                 self.build()
         self.assertFalse(self.output.exists())
 
@@ -148,7 +219,7 @@ class EssentialDevelopmentBundleTests(unittest.TestCase):
         self.assertFalse(self.output.exists())
 
     def test_linked_package_refuses_when_supported(self):
-        target = self.root / "unrelated.txt"
+        target = Path(self.directory.name) / "unrelated.txt"
         target.write_bytes(b"must not be uploaded")
         directory = self.root / RELEASE / "bundle/deb"
         directory.mkdir(parents=True)
@@ -162,4 +233,4 @@ class EssentialDevelopmentBundleTests(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    unittest.main()
+    main()

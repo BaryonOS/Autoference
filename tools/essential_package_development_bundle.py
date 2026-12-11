@@ -26,6 +26,22 @@ TARGETS = {
 SCHEMA = "autoference-essential-development-download-v1"
 
 
+def require_clean_checkout(root: Path, source_commit: str) -> None:
+    head = subprocess.run(
+        ["git", "-C", str(root), "rev-parse", "--verify", "HEAD"],
+        check=True, capture_output=True, text=True, timeout=10,
+    ).stdout.strip()
+    if head != source_commit:
+        raise ValueError("Source commit does not match the checkout HEAD")
+    status = subprocess.run(
+        ["git", "-C", str(root), "status", "--porcelain=v1", "-z",
+         "--untracked-files=all", "--ignore-submodules=none"],
+        check=True, capture_output=True, timeout=10,
+    ).stdout
+    if status:
+        raise ValueError("Development bundle requires a clean index and working tree")
+
+
 def file_record(path: Path) -> dict:
     if not stat.S_ISREG(path.lstat().st_mode):
         raise ValueError("Expected a regular build output")
@@ -116,8 +132,10 @@ def readme(platform: str, source_commit: str, target: str, package_version: str)
         "No physical inference, safety qualification, reproducible release, production signing "
         "or universal platform support is claimed.\n\n"
         "SHA256SUMS identifies every supplied file except itself. development-build.json records "
-        "the package hashes and checkout commit. These are unsigned development receipts, "
-        "not authenticated update metadata.\n"
+        "the package hashes and clean checkout commit. The collector does not establish that "
+        "preexisting binaries were built from that commit; source-to-build provenance relies on "
+        "the clean CI checkout and its preceding build steps. These are unsigned development "
+        "receipts, not authenticated update metadata.\n"
     )
 
 
@@ -132,18 +150,13 @@ def build_bundle(root: Path, output: Path, platform: str, source_commit: str, ta
     output = output.parent.resolve(strict=True) / output.name
     if output.is_relative_to(root):
         raise ValueError("Development download must be outside the source checkout")
+    require_clean_checkout(root, source_commit)
     config = json.loads((root / "essential/src-tauri/tauri.conf.json").read_text(encoding="utf-8"))
     package_version = config.get("version") if isinstance(config, dict) else None
     if not isinstance(package_version, str) or re.fullmatch(
         r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)", package_version
     ) is None:
         raise ValueError("Expected a numeric application version in the Tauri configuration")
-    head = subprocess.run(
-        ["git", "-C", str(root), "rev-parse", "--verify", "HEAD"],
-        check=True, capture_output=True, text=True, timeout=10,
-    ).stdout.strip()
-    if head != source_commit:
-        raise ValueError("Source commit does not match the checkout HEAD")
     if platform == "Linux":
         sources = [one_output(root, root / RELEASE / "bundle/deb", "*.deb")]
     elif platform == "Windows":
@@ -164,6 +177,7 @@ def build_bundle(root: Path, output: Path, platform: str, source_commit: str, ta
                 archive_app(root, source, output / f"{source.name}.tar.gz")
             else:
                 copy_checked(source, output / source.name)
+        require_clean_checkout(root, source_commit)
         receipt = {
             "schema": SCHEMA,
             "channel": "unsigned-development",
