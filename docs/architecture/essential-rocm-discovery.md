@@ -32,8 +32,8 @@ rejects true compatibility/execution flags and projects only known fields.
 ## Locations and bounds
 
 - Inspect at most 64 absolute PATH entries and the absolute `HIP_PATH` and
-  `ROCM_PATH` roots. Relative locations are not followed and make missing
-  observations unknown.
+  `ROCM_PATH` roots. Empty configured roots are treated as unset. Nonempty
+  relative locations are not followed and make missing observations unknown.
 - On Linux, inspect `/opt/rocm`, numeric `/opt/rocm-*` installations and known
   system library directories. On Windows, inspect `ProgramFiles/AMD/ROCm` and
   numeric installation subdirectories. Canonical installation symlinks are
@@ -47,6 +47,9 @@ rejects true compatibility/execution flags and projects only known fields.
   excluded. `libggml-hip.so` / `ggml-hip.dll` are separate backend observations.
 - A partial fallback library enumeration affects missing HIP runtime evidence;
   it does not erase otherwise completed observations of fixed tool filenames.
+  The 128-entry limit can leave an uncommon numeric soname outside the inspected
+  subset of a large library directory. That deliberately remains unknown; this
+  bounded inventory does not promise exhaustive installed-library discovery.
 
 These are count limits, not a hard filesystem latency guarantee. A remote or
 unresponsive filesystem can delay a metadata operation. The existing command
@@ -78,8 +81,8 @@ inventory booleans as admission evidence.
 
 ## Verification
 
-Local Linux software verification on 2026-12-11 passed 22 discovery tests
-(including 11 ROCm fixtures), two tests of the exact native JSON projection,
+Local Linux software verification on 2026-12-11 passed 23 discovery tests
+(including 12 ROCm fixtures), two tests of the exact native JSON projection,
 TypeScript compilation and four frontend contract/status tests. Fixtures cover
 numeric ABI names, version directories, symlinks, permission failures, relative
 input, bounds, positive observations during truncation, platform separation,
