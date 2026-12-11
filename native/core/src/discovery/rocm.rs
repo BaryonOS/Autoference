@@ -134,6 +134,7 @@ impl Inspector {
         };
         for (index, entry) in entries.enumerate() {
             if index == MAX_LIBRARY_ENTRIES {
+                // A truncated scan leaves an unobserved HIP runtime unknown.
                 self.hip_incomplete = true;
                 self.truncated = true;
                 break;
@@ -227,7 +228,9 @@ fn inspect_locations(platform: Platform, path: Option<&OsStr>, configured: &[OsS
         },
         None => inspector.incomplete = true,
     }
-    for root in configured { inspector.installation(Path::new(root), platform); }
+    for root in configured.iter().filter(|root| !root.is_empty()) {
+        inspector.installation(Path::new(root), platform);
+    }
     match platform {
         Platform::Linux => inspector.installation(&system_parent.join("rocm"), platform),
         Platform::Windows => inspector.installation(system_parent, platform),
@@ -292,6 +295,27 @@ mod tests {
         assert_eq!(result.llama_hip_backend, Presence::NotObserved);
         assert!(result.tools.iter().all(|tool| tool.presence == Presence::NotObserved));
         assert!(!result.truncated);
+    }
+
+    #[test]
+    fn empty_configured_roots_are_unset_and_relative_roots_remain_unknown() {
+        let fixture = Fixture::new();
+        let path = std::env::join_paths([fixture.0.join("bin")]).unwrap();
+        for platform in [Platform::Linux, Platform::Windows] {
+            let result = inspect_locations(platform, Some(&path),
+                &[OsString::new(), OsString::new()], &fixture.0.join("system"), &[]);
+            assert_eq!(result, fixture.inspect(platform));
+            assert_eq!(result.hip_runtime, Presence::NotObserved);
+            for configured in [[OsString::new(), OsString::from("relative")],
+                [OsString::from("relative"), OsString::new()]] {
+                let result = inspect_locations(platform, Some(&path), &configured,
+                    &fixture.0.join("system"), &[]);
+                assert_eq!(result.hip_runtime, Presence::Unknown);
+                assert_eq!(result.llama_hip_backend, Presence::Unknown);
+                assert!(result.tools.iter().all(|tool| tool.presence == Presence::Unknown));
+                assert!(!result.truncated);
+            }
+        }
     }
 
     #[test]

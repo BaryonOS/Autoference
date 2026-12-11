@@ -204,3 +204,21 @@ provenance guarantee. Exact-new-head CI and protected integration remain pending
   eligible. Include this change in the isolated consolidated development build;
   record its exact source and actual package results. Production ROCm launch,
   selected-device verification, GPU safety and physical validation remain open.
+
+### ROCm review follow-up (2026-12-11)
+
+Initial source `0f61f78bff8ed31b5e8f51efe5250033205e77a8` passed all four
+applicable PR workflows: [software](https://github.com/BaryonOS/Autoference/actions/runs/48863540890),
+[native](https://github.com/BaryonOS/Autoference/actions/runs/48863540973),
+[packages](https://github.com/BaryonOS/Autoference/actions/runs/48863540962) and
+[CodeQL](https://github.com/BaryonOS/Autoference/actions/runs/48863540974).
+Review identified an empty configured ROCm root being treated as a relative
+location and outdated PATH-only section wording. The follow-up treats empty
+roots as unset, retains unknown for nonempty relative roots and corrects both
+languages plus the fallback HTML. The suggested removal or increase of the
+library-enumeration limit is not adopted: uncommon filenames beyond it remain
+unknown, with existing truncation regression coverage. No false absence or
+compatibility claim is introduced. Fresh exact-head checks and protected
+integration remain required for this follow-up; prior checks are not relabeled.
+The focused local discovery run passed 23 tests, including the new Linux/Windows
+empty-root regression; TypeScript compilation and the progress check passed.
