@@ -80,3 +80,8 @@ startup now owns a one-slot SQLite outbox for an explicit closed
 debug fixture. The existing local knowledge command exposes status.
 See the [Track L participation handover](track-l-participation-handover.md)
 for the scope, restart and withdrawal checks, and operational gates.
+
+**L01.2 offline cache clock.** The fixture cache refreshes local wall
+time on each verification, bounds it with elapsed time, and falls
+back when a clock moves backward. See the [Track L cache handover](track-l-fixture-client-handover.md)
+for the signed regression and remaining production trust limits.

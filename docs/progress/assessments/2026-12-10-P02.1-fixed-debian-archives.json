@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-10",
+  "task": "P02.1",
+  "source_commit": "c5201444c3a4247be434c0acf22d4d2aa3e1eab5",
+  "status": "in_progress",
+  "summary": "Added a manual same-runner fixed-path protocol for two independently clean builds and compared raw Debian package, executable and uncompressed archive evidence. Local fixtures passed for equal executables with changed control metadata and rejection of invalid archive evidence. Hosted builds and protected CI remain to be verified.",
+  "evidence": [
+    "docs/architecture/essential-reproducible-build-evidence.md",
+    "docs/development/platform-build-path-handover.md",
+    "https://github.com/BaryonOS/Autoference/blob/c5201444c3a4247be434c0acf22d4d2aa3e1eab5/tools/essential_rebuild_checkout_trial.py"
+  ]
+}

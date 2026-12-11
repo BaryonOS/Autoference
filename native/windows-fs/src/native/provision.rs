@@ -1,5 +1,5 @@
-use super::{observe_object, private_descriptor_control, user_sid};
-use super::{DirectoryChainEvidence, InspectError, LocalAllocation, ObjectKind};
+use super::{check_private, observe_object, private_descriptor_control, user_sid};
+use super::{DirectoryChainEvidence, InspectError, LocalAllocation, ObjectIdentity, ObjectKind};
 use std::ffi::c_void;
 use std::fs::File;
 use std::mem::size_of;
@@ -8,17 +8,18 @@ use std::ptr::{null, null_mut};
 use windows_sys::Win32::{
     Foundation::{
         HANDLE, INVALID_HANDLE_VALUE, NTSTATUS, OBJ_CASE_INSENSITIVE, OBJ_DONT_REPARSE,
-        STATUS_ACCESS_DENIED, STATUS_IO_REPARSE_TAG_NOT_HANDLED, STATUS_NOT_A_DIRECTORY,
-        STATUS_REPARSE_POINT_ENCOUNTERED, STATUS_REPARSE_POINT_NOT_RESOLVED,
-        STATUS_STOPPED_ON_SYMLINK, STATUS_SUCCESS, UNICODE_STRING,
+        STATUS_ACCESS_DENIED, STATUS_FILE_IS_A_DIRECTORY, STATUS_IO_REPARSE_TAG_NOT_HANDLED,
+        STATUS_NOT_A_DIRECTORY, STATUS_OBJECT_NAME_NOT_FOUND, STATUS_REPARSE_POINT_ENCOUNTERED,
+        STATUS_REPARSE_POINT_NOT_RESOLVED, STATUS_STOPPED_ON_SYMLINK, STATUS_SUCCESS,
+        UNICODE_STRING,
     },
     Security::{
         Authorization::{ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1},
         SE_DACL_PROTECTED,
     },
     Storage::FileSystem::{
-        FILE_ATTRIBUTE_NORMAL, FILE_LIST_DIRECTORY, FILE_READ_ATTRIBUTES, FILE_SHARE_READ,
-        FILE_SHARE_WRITE, READ_CONTROL, SYNCHRONIZE,
+        FILE_ATTRIBUTE_NORMAL, FILE_LIST_DIRECTORY, FILE_READ_ATTRIBUTES, FILE_READ_DATA,
+        FILE_SHARE_READ, FILE_SHARE_WRITE, READ_CONTROL, SYNCHRONIZE,
     },
 };
 
@@ -26,9 +27,11 @@ pub const QUARANTINE_DIRECTORY: &str = "model-quarantine-v1";
 
 // Native file-create constants from the Windows SDK's ntifs.h. The pinned
 // binding gates NtCreateFile and its layouts on additional WDK features.
+const FILE_OPEN: u32 = 1;
 const FILE_OPEN_IF: u32 = 3;
 const FILE_DIRECTORY_FILE: u32 = 0x0000_0001;
 const FILE_SYNCHRONOUS_IO_NONALERT: u32 = 0x0000_0020;
+const FILE_NON_DIRECTORY_FILE: u32 = 0x0000_0040;
 const FILE_OPEN_REPARSE_POINT: u32 = 0x0020_0000;
 const FILE_OPENED: usize = 1;
 const FILE_CREATED: usize = 2;
@@ -131,64 +134,12 @@ pub fn provision_private_quarantine(
     check_protected_directory(parent, &user)?;
     let descriptor = private_creation_descriptor(&user)?;
 
-    let mut leaf: Vec<u16> = QUARANTINE_DIRECTORY.encode_utf16().collect();
-    let leaf_bytes =
-        u16::try_from(leaf.len() * size_of::<u16>()).map_err(|_| InspectError::UnsafeObject)?;
-    let name = UNICODE_STRING {
-        Length: leaf_bytes,
-        MaximumLength: leaf_bytes,
-        Buffer: leaf.as_mut_ptr(),
-    };
-    let attributes = ObjectAttributes {
-        length: size_of::<ObjectAttributes>() as u32,
-        root_directory: parent.as_raw_handle(),
-        object_name: &name,
-        attributes: OBJ_CASE_INSENSITIVE | OBJ_DONT_REPARSE,
-        security_descriptor: descriptor.0,
-        security_quality_of_service: null(),
-    };
-    let mut handle = null_mut();
-    let mut io_status = IoStatusBlock {
-        status_or_pointer: null_mut(),
-        information: 0,
-    };
-    // SAFETY: the retained parent, literal name and creation descriptor stay
-    // live. The call is synchronous with valid initialized outputs. The
-    // one-component lookup forbids reparses and has no path-based fallback.
-    let status = unsafe {
-        nt_create_file(
-            &mut handle,
-            FILE_LIST_DIRECTORY | FILE_READ_ATTRIBUTES | READ_CONTROL | SYNCHRONIZE,
-            &attributes,
-            &mut io_status,
-            null(),
-            FILE_ATTRIBUTE_NORMAL,
-            FILE_SHARE_READ | FILE_SHARE_WRITE,
-            FILE_OPEN_IF,
-            FILE_DIRECTORY_FILE | FILE_SYNCHRONOUS_IO_NONALERT | FILE_OPEN_REPARSE_POINT,
-            null(),
-            0,
-        )
-    };
-    if matches!(
-        status,
-        STATUS_ACCESS_DENIED
-            | STATUS_NOT_A_DIRECTORY
-            | STATUS_IO_REPARSE_TAG_NOT_HANDLED
-            | STATUS_REPARSE_POINT_ENCOUNTERED
-            | STATUS_REPARSE_POINT_NOT_RESOLVED
-            | STATUS_STOPPED_ON_SYMLINK
-    ) {
-        return Err(InspectError::UnsafeObject);
-    }
-    if status != STATUS_SUCCESS || handle.is_null() || handle == INVALID_HANDLE_VALUE {
-        return Err(InspectError::Unavailable);
-    }
-    // SAFETY: successful NtCreateFile returned a new owned handle.
-    let child = File::from(unsafe { OwnedHandle::from_raw_handle(handle) });
-    if !matches!(io_status.information, FILE_OPENED | FILE_CREATED) {
-        return Err(InspectError::UnsafeObject);
-    }
+    let child = open_relative(
+        parent,
+        QUARANTINE_DIRECTORY,
+        RelativeOpen::Quarantine(&descriptor),
+    )?
+    .ok_or(InspectError::Unavailable)?;
 
     let (parent_after, observed_parent) = observe_object(parent, ObjectKind::Directory)?;
     let (child_id, observed_child) = observe_object(&child, ObjectKind::Directory)?;
@@ -203,4 +154,207 @@ pub fn provision_private_quarantine(
     check_protected_directory(parent, &user)?;
     check_protected_directory(&child, &user)?;
     Ok(child)
+}
+
+enum RelativeOpen<'a> {
+    Quarantine(&'a LocalAllocation),
+    JournalMember,
+}
+
+fn open_relative(
+    parent: &File,
+    name: &str,
+    operation: RelativeOpen<'_>,
+) -> Result<Option<File>, InspectError> {
+    // All callers supply fixed ASCII leaf names. Journal member handles
+    // request data-read access to participate in sharing, but read no bytes.
+    // They deny write and delete sharing for the observation's lifetime.
+    let (access, sharing, disposition, kind, security_descriptor) = match operation {
+        RelativeOpen::Quarantine(descriptor) => (
+            FILE_LIST_DIRECTORY,
+            FILE_SHARE_READ | FILE_SHARE_WRITE,
+            FILE_OPEN_IF,
+            FILE_DIRECTORY_FILE,
+            descriptor.0.cast_const(),
+        ),
+        RelativeOpen::JournalMember => (
+            FILE_READ_DATA,
+            FILE_SHARE_READ,
+            FILE_OPEN,
+            FILE_NON_DIRECTORY_FILE,
+            null(),
+        ),
+    };
+    let mut leaf: Vec<u16> = name.encode_utf16().collect();
+    let leaf_bytes =
+        u16::try_from(leaf.len() * size_of::<u16>()).map_err(|_| InspectError::UnsafeObject)?;
+    let name = UNICODE_STRING {
+        Length: leaf_bytes,
+        MaximumLength: leaf_bytes,
+        Buffer: leaf.as_mut_ptr(),
+    };
+    let attributes = ObjectAttributes {
+        length: size_of::<ObjectAttributes>() as u32,
+        root_directory: parent.as_raw_handle(),
+        object_name: &name,
+        attributes: OBJ_CASE_INSENSITIVE | OBJ_DONT_REPARSE,
+        security_descriptor,
+        security_quality_of_service: null(),
+    };
+    let mut handle = null_mut();
+    let mut io_status = IoStatusBlock {
+        status_or_pointer: null_mut(),
+        information: 0,
+    };
+    // SAFETY: the retained parent, literal name and creation descriptor stay
+    // live. The call is synchronous with valid initialized outputs. The
+    // one-component lookup forbids reparses and has no path-based fallback.
+    let status = unsafe {
+        nt_create_file(
+            &mut handle,
+            access | FILE_READ_ATTRIBUTES | READ_CONTROL | SYNCHRONIZE,
+            &attributes,
+            &mut io_status,
+            null(),
+            FILE_ATTRIBUTE_NORMAL,
+            sharing,
+            disposition,
+            kind | FILE_SYNCHRONOUS_IO_NONALERT | FILE_OPEN_REPARSE_POINT,
+            null(),
+            0,
+        )
+    };
+    if disposition == FILE_OPEN && status == STATUS_OBJECT_NAME_NOT_FOUND {
+        return Ok(None);
+    }
+    if matches!(
+        status,
+        STATUS_ACCESS_DENIED
+            | STATUS_FILE_IS_A_DIRECTORY
+            | STATUS_NOT_A_DIRECTORY
+            | STATUS_IO_REPARSE_TAG_NOT_HANDLED
+            | STATUS_REPARSE_POINT_ENCOUNTERED
+            | STATUS_REPARSE_POINT_NOT_RESOLVED
+            | STATUS_STOPPED_ON_SYMLINK
+    ) {
+        return Err(InspectError::UnsafeObject);
+    }
+    if status != STATUS_SUCCESS || handle.is_null() || handle == INVALID_HANDLE_VALUE {
+        return Err(InspectError::Unavailable);
+    }
+    // SAFETY: successful NtCreateFile returned a new owned handle.
+    let child = File::from(unsafe { OwnedHandle::from_raw_handle(handle) });
+    if io_status.information != FILE_OPENED
+        && !(disposition == FILE_OPEN_IF && io_status.information == FILE_CREATED)
+    {
+        return Err(InspectError::UnsafeObject);
+    }
+
+    Ok(Some(child))
+}
+
+// Fixed AUMJ database and SQLite sidecar names shared with Unix quarantine.
+const JOURNAL_MEMBERS: [&str; 4] = [
+    "model-stage.sqlite3",
+    "model-stage.sqlite3-journal",
+    "model-stage.sqlite3-wal",
+    "model-stage.sqlite3-shm",
+];
+
+/// Retained read-only identity evidence for the existing journal and its
+/// observed sidecars. No journal contents or mutation authority are exposed.
+pub struct PrivateJournalFiles {
+    root: ObjectIdentity,
+    members: [Option<(File, ObjectIdentity)>; JOURNAL_MEMBERS.len()],
+}
+
+impl PrivateJournalFiles {
+    /// Observe the fixed journal under an already retained private quarantine
+    /// chain. A missing database or an unsafe member prevents acquisition.
+    pub fn capture(chain: &DirectoryChainEvidence, root: &File) -> Result<Self, InspectError> {
+        let user = user_sid()?;
+        let root_id = check_journal_root(chain, root, &user)?;
+        let mut members = std::array::from_fn(|_| None);
+        for (slot, leaf) in members.iter_mut().zip(JOURNAL_MEMBERS) {
+            *slot = open_journal_member(chain, root, &root_id, &user, leaf)?;
+        }
+        if members[0].is_none() {
+            return Err(InspectError::UnsafeObject);
+        }
+        let binding = Self {
+            root: root_id,
+            members,
+        };
+        binding.revalidate(chain, root)?;
+        Ok(binding)
+    }
+
+    /// Check the exact directory and member set, including names absent when
+    /// captured. This snapshot cannot authorize SQLite opens or mutations.
+    pub fn revalidate(
+        &self,
+        chain: &DirectoryChainEvidence,
+        root: &File,
+    ) -> Result<(), InspectError> {
+        let user = user_sid()?;
+        if !self
+            .root
+            .same_object(&check_journal_root(chain, root, &user)?)
+        {
+            return Err(InspectError::UnsafeObject);
+        }
+        for (held, leaf) in self.members.iter().zip(JOURNAL_MEMBERS) {
+            match (
+                held,
+                open_journal_member(chain, root, &self.root, &user, leaf)?,
+            ) {
+                (Some((_handle, previous)), Some((_current, identity)))
+                    if previous.same_object(&identity) => {}
+                (None, None) => {}
+                _ => return Err(InspectError::UnsafeObject),
+            }
+        }
+        if !self
+            .root
+            .same_object(&check_journal_root(chain, root, &user)?)
+            || user_sid()? != user
+        {
+            return Err(InspectError::UnsafeObject);
+        }
+        Ok(())
+    }
+}
+
+fn check_journal_root(
+    chain: &DirectoryChainEvidence,
+    root: &File,
+    user: &[u8],
+) -> Result<ObjectIdentity, InspectError> {
+    let (identity, relative) = observe_object(root, ObjectKind::Directory)?;
+    if !chain.last.same_object(&identity)
+        || relative != chain.relative
+        || relative.rsplit('\\').next() != Some(QUARANTINE_DIRECTORY)
+    {
+        return Err(InspectError::UnsafeObject);
+    }
+    check_protected_directory(root, user)?;
+    Ok(identity)
+}
+
+fn open_journal_member(
+    chain: &DirectoryChainEvidence,
+    root: &File,
+    root_id: &ObjectIdentity,
+    user: &[u8],
+    leaf: &str,
+) -> Result<Option<(File, ObjectIdentity)>, InspectError> {
+    let Some(file) = open_relative(root, leaf, RelativeOpen::JournalMember)? else {
+        return Ok(None);
+    };
+    let (identity, relative) = observe_object(&file, ObjectKind::StageFile)?;
+    if !root_id.same_volume(&identity) || relative != format!("{}\\{leaf}", chain.relative) {
+        return Err(InspectError::UnsafeObject);
+    }
+    check_private(file.as_raw_handle(), user)?;
+    Ok(Some((file, identity)))
 }

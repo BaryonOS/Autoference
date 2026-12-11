@@ -1,7 +1,7 @@
 //! Native Windows handle observation and fixed-child provisioning.
 //! Raw pointers and account identities stay within this boundary.
 mod provision;
-pub use provision::{provision_private_quarantine, QUARANTINE_DIRECTORY};
+pub use provision::{provision_private_quarantine, PrivateJournalFiles, QUARANTINE_DIRECTORY};
 
 use crate::policy::{private_acl,sid_at};
 use std::{ffi::c_void,fs::File,mem::size_of,os::windows::io::{AsRawHandle,FromRawHandle,OwnedHandle},

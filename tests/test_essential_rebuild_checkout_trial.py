@@ -1,10 +1,13 @@
-"""Software fixtures for the four-cell Debian checkout crossover."""
+"""Software fixtures for both Debian checkout trials."""
 import hashlib
+import io
 from pathlib import Path
+import tarfile
 import tempfile
 import unittest
 from unittest.mock import patch
 
+from tools.essential_package_lifecycle import BINARY
 from tools.essential_rebuild_checkout_trial import compare, run_trial
 from tools.essential_release_manifest import LOCKFILES
 
@@ -34,7 +37,7 @@ class CheckoutTrialTests(unittest.TestCase):
         self.assertEqual(result["different_section_hashes"], [".text"])
         self.assertEqual(result["different_section_metadata_only"], [])
 
-    def test_crossed_builds_reuse_logical_paths_but_recreate_inputs_and_targets(self):
+    def simulate_trial(self, *, fixed_path=False, invalid_archive=False):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             repository = root / "workspace" / "repo"
@@ -56,18 +59,33 @@ class CheckoutTrialTests(unittest.TestCase):
                         lock.write_bytes(b"committed lock")
                 elif args[:3] == ["npm", "run", "tauri"]:
                     target = Path(env["CARGO_TARGET_DIR"])
-                    target.mkdir()
+                    target.mkdir()  # A build must begin with the previous target removed.
                     bundle = target / "release" / "bundle" / "deb"
                     bundle.mkdir(parents=True)
-                    (bundle / "fixture.deb").write_bytes(b"synthetic package")
+                    package = b"synthetic package"
+                    if fixed_path:
+                        package += str(len(observed)).encode("ascii")
+                    (bundle / "fixture.deb").write_bytes(package)
                     observed.append((cwd.parent, target, env["SOURCE_DATE_EPOCH"],
                                      env["CARGO_ENCODED_RUSTFLAGS"], timeout))
 
-            def extract(args, _epoch):
-                stage = args[-1]
-                executable = stage / "usr/bin/autoference-essential"
-                executable.parent.mkdir(parents=True)
-                executable.write_bytes(b"synthetic ELF")
+            def extract(args, _epoch, *, stdout=None):
+                if args[0] == "--extract":
+                    executable = args[-1] / BINARY
+                    executable.parent.mkdir(parents=True)
+                    executable.write_bytes(b"synthetic ELF")
+                    return
+                control = args[0] == "--ctrl-tarfile"
+                name = "control" if control else BINARY
+                if control and invalid_archive:
+                    name = "../outside"
+                content = b"fixture control" if control else b"synthetic ELF"
+                member = tarfile.TarInfo(name)
+                member.mode = 0o644 if control else 0o755
+                member.size = len(content)
+                member.mtime = len(observed) if control else 1
+                with tarfile.open(fileobj=stdout, mode="w") as archive:
+                    archive.addfile(member, io.BytesIO(content))
 
             def snapshot(source, package):
                 data = source.read_bytes()
@@ -86,26 +104,49 @@ class CheckoutTrialTests(unittest.TestCase):
                 patch(prefix + ".section_evidence",
                       return_value=observation("text", 20)["executable"]),
             ):
-                report = run_trial(repository, runner_temp)
+                report = run_trial(repository, runner_temp, fixed_path=fixed_path)
+            self.assertFalse(any(path.exists() for source, target, *_ in observed
+                                 for path in (source, target)))
+            return report, observed, repository, runner_temp
 
-            sources, targets, epochs, flags, timeouts = zip(*observed)
-            self.assertEqual(sources, (sources[0], sources[1], sources[1], sources[0]))
-            self.assertNotEqual(sources[0], sources[1])
-            self.assertEqual(sources[0].parent.parent, repository.parent)
-            self.assertEqual(sources[1].parent.parent, runner_temp)
-            self.assertEqual(len(set(targets)), 1)
-            self.assertEqual(set(epochs), {"1234"})
-            self.assertEqual(timeouts, (1860, 1620, 1380, 1140))
-            self.assertEqual(report["lockfiles"], {name: {
-                "sha256": hashlib.sha256(b"committed lock").hexdigest(),
-                "size_bytes": len(b"committed lock"),
-            } for name in LOCKFILES})
-            self.assertEqual(flags, tuple(f"--remap-path-prefix={src}=/autoference-source"
-                                          for src in sources))
-            self.assertEqual(report["build_sequence"], ["a-first", "b-second", "b-first", "a-second"])
-            self.assertTrue(report["path_contrasts_at_same_position"]["first"]["executable_equal"])
-            self.assertTrue(report["order_contrasts_at_same_path"]["b"]["package_equal"])
-            self.assertFalse(any(path.exists() for path in (*sources, *targets)))
+    def test_crossed_builds_reuse_logical_paths_but_recreate_inputs_and_targets(self):
+        report, observed, repository, runner_temp = self.simulate_trial()
+        sources, targets, epochs, flags, timeouts = zip(*observed)
+        self.assertEqual(sources, (sources[0], sources[1], sources[1], sources[0]))
+        self.assertNotEqual(sources[0], sources[1])
+        self.assertEqual(sources[0].parent.parent, repository.parent)
+        self.assertEqual(sources[1].parent.parent, runner_temp)
+        self.assertEqual(len(set(targets)), 1)
+        self.assertEqual(set(epochs), {"1234"})
+        self.assertEqual(timeouts, (1860, 1620, 1380, 1140))
+        self.assertEqual(report["lockfiles"], {name: {
+            "sha256": hashlib.sha256(b"committed lock").hexdigest(),
+            "size_bytes": len(b"committed lock"),
+        } for name in LOCKFILES})
+        self.assertEqual(flags, tuple(f"--remap-path-prefix={src}=/autoference-source"
+                                      for src in sources))
+        self.assertEqual(report["build_sequence"], ["a-first", "b-second", "b-first", "a-second"])
+        self.assertTrue(report["path_contrasts_at_same_position"]["first"]["executable_equal"])
+        self.assertTrue(report["order_contrasts_at_same_path"]["b"]["package_equal"])
+        self.assertNotIn("uncompressed_archives", report)
+
+    def test_fixed_path_reports_archive_metadata_drift_with_identical_elf(self):
+        report, observed, _, _ = self.simulate_trial(fixed_path=True)
+        self.assertEqual(len(observed), 2)
+        self.assertEqual(observed[0][:4], observed[1][:4])
+        self.assertEqual(report["build_sequence"], ["a-first", "a-second"])
+        self.assertTrue(report["fixed_path_contrast"]["executable_equal"])
+        self.assertFalse(report["fixed_path_contrast"]["package_equal"])
+        archives = report["uncompressed_archives"]
+        self.assertTrue(archives["data"]["archive_byte_equal"])
+        self.assertFalse(archives["control"]["archive_byte_equal"])
+        self.assertEqual(archives["control"]["changed_members"], [
+            {"member": "control", "changed_fields": ["mtime"]},
+        ])
+
+    def test_fixed_path_refuses_invalid_archive_evidence(self):
+        with self.assertRaises(ValueError):
+            self.simulate_trial(fixed_path=True, invalid_archive=True)
 
 
 if __name__ == "__main__":
