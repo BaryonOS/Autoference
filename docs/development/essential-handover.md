@@ -249,3 +249,64 @@ empty-root regression; TypeScript compilation and the progress check passed.
   checks passed. A fresh exact-source manual three-platform package run is still
   required to verify the real collector and downloads; routine PR packaging
   alone does not execute this manual-only step. No physical GPU execution.
+
+## ROCm development downloads and protected-integration checkpoint (2026-12-11)
+
+- Immutable download source: `0b9dd8301d6c8eed86bce04dbefa8eb33dbf7340`,
+  tree `83da71b11208729974bdb167137e56f2a8b7a823`. Manual package run
+  [48868506920](https://github.com/BaryonOS/Autoference/actions/runs/48868506920)
+  succeeded on Linux, Windows and macOS in 8m55s, including real collection and
+  upload. This supersedes the pending collection observation above without
+  erasing the earlier failed runs. The current commit adds evidence only;
+  downloaded binaries remain bound to the immutable source above.
+- Native [48866379663](https://github.com/BaryonOS/Autoference/actions/runs/48866379663)
+  and software [48866466775](https://github.com/BaryonOS/Autoference/actions/runs/48866466775)
+  passed on consolidated `c7c89a30d609f45dbdb109b6cd67682350189469`.
+  A separate source comparison established identical application/native/frontend
+  code and workflows between c7 and 0b9; only the Tauri ignore rules changed
+  inside those directories. These remain c7 runs, not newly attributed 0b9 tests.
+- Downloaded ZIP sizes and SHA-256 digests match GitHub artifact metadata. All
+  internal SHA256SUMS entries, receipt artifact hashes/sizes and source files
+  match. Actual executable headers identify Linux ELF64 x86-64, Windows PE32+
+  x86-64 and macOS Mach-O64 ARM64. The macOS target is aarch64-apple-darwin.
+  No downloaded application was installed or executed during artifact inspection.
+- Linux package verification includes a visible-window launch of the extracted
+  application and isolated unprivileged removal checks, not a complete system
+  install/upgrade/uninstall test. Windows/macOS evidence covers build and package
+  structure, not installation/startup. All 12 Linux evidence checksums and the
+  three immutable-source lockfile hashes match. The repeat package, control tar,
+  data tar and executable all differ; reproducibility is not established.
+  The first component hashes were recomputed from the downloaded Debian package;
+  second-build bytes were not included and were not independently rehashed.
+- Outer development ZIPs: Linux artifact `16567691657`, 4804142 bytes,
+  `09bc1494cbfb75f82d0dee7955323d22f9a2516cb8789137af053888e917f2d4`;
+  Windows artifact `16567016309`, 9672633 bytes,
+  `5157a2209008a914a2c579c95322fe3c85869467f9b41d3bc77d1e3d47edc63f`;
+  macOS artifact `16566448797`, 4257203 bytes,
+  `a2c4a2934264445b07163a26ba0048938ec80f719f41bc39d6485dced80c47ef`.
+  Linux evidence artifact `16567566970`, 53067 bytes,
+  `d2183ed4f57b06a11d9b3d42d5e951cdf3fb3ab8dd33c11b336676351d66dbc5`.
+- PR305 head `0729a5c29a41caa594b19427dd617df4882171d0` resolves the main
+  conflict and passed exact-head software `48868942717`, native `48868942706`,
+  packaging `48868942661` and CodeQL `48868942874`. The only pending UI check
+  was Graphify, queued until pushes stop for 30 minutes. Hosted Monitor
+  [48870603376](https://github.com/BaryonOS/Autoference/actions/runs/48870603376)
+  reported UNSTABLE/PENDING for that head. Admission/merge is not established.
+- PR306 head `b9e2594e274ae5f62042462ce1b37b798806f539` passed exact-head
+  software `48867815968`, native `48867815895`, packaging `48867816051` and
+  CodeQL `48867816000`. Protected queue admission was observed. Group
+  `bbf05d12247df43797090a30292b7e1aa8c16e83` failed Linux native run
+  [48869616230](https://github.com/BaryonOS/Autoference/actions/runs/48869616230),
+  job `150282236377`: the first onboarding launch found no matching visible
+  window within the existing 35-second xdotool deadline. Earlier IPC passed and
+  owned IPC markers were present. Windows/macOS native jobs passed. The probe
+  does not preserve enough diagnostics to distinguish later process exit from
+  unmapped-window or display conditions. No root cause or harmless transient is
+  established. No timeout relaxation, manufactured head or unchanged-head
+  re-admission follows from this evidence. PR merge remains unverified.
+- ROCm support in these files is bounded native file discovery and honest status,
+  not GPU inference. The shared production launcher, runtime/model lifetime,
+  trusted containment, live safety acquisition, selected-device association and
+  real transport remain incomplete. The CPU reference guard still refuses
+  accelerators. No physical qualification, release signing, progress points or
+  completed H02.2/P02.1 acceptance is claimed. Existing #299/#301 owners remain.

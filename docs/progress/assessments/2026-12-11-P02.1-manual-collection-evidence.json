@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-11",
+  "source_commit": "0b9dd8301d6c8eed86bce04dbefa8eb33dbf7340",
+  "status": "in_progress",
+  "evidence": [
+    "docs/development/essential-handover.md",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48868506920",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48870603376",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48869616230"
+  ],
+  "task": "P02.1",
+  "summary": "The real manual three-platform collector passed on immutable source0b9 and all downloaded checksums match. Linux repeat package/control/data/executable bytes differ; reproducibility is not established. PR306 exact-head checks passed and queue admission was observed, but its protected-group Linux onboarding probe timed out before visible-window discovery. Root cause and merge remain unverified; no unchanged-head retry or acceptance points."
+}

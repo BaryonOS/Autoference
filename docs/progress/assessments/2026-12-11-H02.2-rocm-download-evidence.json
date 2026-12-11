@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-11",
+  "source_commit": "0b9dd8301d6c8eed86bce04dbefa8eb33dbf7340",
+  "status": "in_progress",
+  "evidence": [
+    "docs/development/essential-handover.md",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48868506920",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48870603376"
+  ],
+  "task": "H02.2",
+  "summary": "Three native development downloads include bounded ROCm/HIP discovery and status; byte, receipt and architecture checks passed on immutable source0b9. Exact PR305 workflows passed, but hosted Monitor records UNSTABLE/PENDING while Graphify review is queued. No operational GPU inference, physical compatibility, protected merge or acceptance points claimed."
+}
