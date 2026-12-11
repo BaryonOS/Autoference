@@ -2,10 +2,11 @@ import {SCHEMA,MODEL_SPEC,LIMITS,need,canonical,bytes,sha,isDigest} from "./cont
 import {verifyBundle,TIMED_MANIFEST_SCHEMA,MAX_FIXTURE_VALIDITY_SECONDS,manifestCurrent} from "./signature.mjs";
 
 // Archive is an R2-compatible port. Conditional creation prevents overwrites.
-export async function putImmutable(archive,key,body,limit=LIMITS.artifactBytes) {
+export async function putImmutable(archive,key,body,limit=LIMITS.artifactBytes,beforePut) {
   need(typeof body==="string"&&bytes(body).length<=limit,"archive_budget");
   const existing=await archive.get(key);
   if(existing){need(existing.size<=limit&&await existing.text()===body,"archive_collision",503);return;}
+  if(beforePut)await beforePut();
   await archive.put(key,body,{onlyIf:{etagDoesNotMatch:"*"},httpMetadata:{contentType:"application/json"}});
   const stored=await archive.get(key);
   need(stored&&stored.size<=limit&&await stored.text()===body,"archive_integrity_failure",503);
@@ -45,14 +46,19 @@ export class Orchestrator {
   async train(clock){
     const l=this.ledger;
     const job=await l.claimJob(clock());if(!job)return false;
+    const checkLease=()=>l.requireTrainingLease(job.job,job.lease,clock);
     try {
       // Provider-independent role ports. CI executes two distinct subprocesses.
+      await checkLease();
       const candidate=await this.executor.train(job.body,job.dataset);
       need(typeof candidate==="string"&&bytes(candidate).length<=LIMITS.artifactBytes,"invalid_candidate");
       const artifact=await sha(candidate);
+      await checkLease();
       const report=await this.evaluator.evaluate(job.body,job.dataset,candidate);
       need(reportValid(report)||report?.accepted===0&&report?.production_eligible===false,"invalid_evaluation");
-      await putImmutable(this.archive,"models/"+artifact,candidate);
+      // The archive lookup can yield. Recheck at the write boundary, then
+      // use the existing lease CAS before making any artifact publishable.
+      await putImmutable(this.archive,"models/"+artifact,candidate,LIMITS.artifactBytes,checkLease);
       await l.evaluated(job.job,job.lease,clock(),artifact,report);
       return true;
     } catch(e) {await l.fail(job.job,job.lease,clock());return false;}

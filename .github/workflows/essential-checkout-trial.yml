@@ -1,6 +1,11 @@
 name: Essential Debian checkout crossover
 on:
   workflow_dispatch:
+    inputs:
+      fixed_path:
+        description: Compare uncompressed archives after two builds at one checkout path
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -30,12 +35,16 @@ jobs:
         run: |
           sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 update
           sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev
-      - name: Build crossed Debian pairs and compare ELF section hashes
+      - name: Build Debian packages and compare observed bytes
         shell: bash
+        env:
+          FIXED_PATH: ${{ inputs.fixed_path }}
         run: |
           evidence="$RUNNER_TEMP/essential-checkout-evidence"
           mkdir "$evidence"
-          python3 -m tools.essential_rebuild_checkout_trial --runner-temp "$RUNNER_TEMP" > "$evidence/checkout-trial.json"
+          trial=()
+          if [[ "$FIXED_PATH" == true ]]; then trial+=(--fixed-path); fi
+          python3 -m tools.essential_rebuild_checkout_trial --runner-temp "$RUNNER_TEMP" "${trial[@]}" > "$evidence/checkout-trial.json"
           dpkg-query -W -f='${binary:Package}=${Version}\n' | LC_ALL=C sort > "$evidence/runner-packages.txt"
           {
             printf 'runner_image=%s\nrunner_image_version=%s\n' "${ImageOS:-unknown}" "${ImageVersion:-unknown}"
@@ -45,7 +54,7 @@ jobs:
             npm --version
           } > "$evidence/build-environment.txt"
           (cd "$evidence" && sha256sum checkout-trial.json runner-packages.txt build-environment.txt > evidence-inputs.sha256 && sha256sum --check evidence-inputs.sha256)
-      - name: Upload crossover metadata only
+      - name: Upload trial metadata only
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: essential-checkout-evidence-${{ github.run_attempt }}

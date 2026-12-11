@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-10",
+  "task": "C04.3",
+  "source_commit": "3185f16fef4f284af42ed6a15dd53d0a1b50401d",
+  "status": "in_progress",
+  "summary": "The closed fixture rechecks its exact training lease and deadline before training, independent evaluation and durable model creation. Deterministic tests invalidate a job across the asynchronous boundaries, prove receipt replay does not restore eligibility, and verify that the replacement snapshot excludes the record after restart. An already started write can leave immutable bytes, but a stale job cannot make the artifact publishable or produce a recommendation. Before-fix regressions failed as expected; the final local Node (49), Workerd (3), locked Rust fixture contracts (19) and Python (347 discovered, five skips) exited 0. The evidence covers closed synthetic fixtures only. Full C04.3 acceptance and operational policy remain open.",
+  "evidence": [
+    "collective/cloudflare/closed/ledger.mjs",
+    "collective/cloudflare/closed/orchestrator.mjs",
+    "collective/cloudflare/closed/integration.test.mjs",
+    "docs/architecture/collective-closed-loop-followup.md",
+    "https://github.com/BaryonOS/Autoference/pull/144"
+  ]
+}

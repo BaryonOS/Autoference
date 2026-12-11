@@ -9,6 +9,6 @@ mod native;
 #[cfg(windows)]
 pub use native::{
     inspect_directory_chain, inspect_private, inspect_private_stage_child, private_volume_capacity,
-    provision_private_quarantine, DirectoryChainEvidence, InspectError, ObjectKind, PrivateIdentity,
+    provision_private_quarantine, DirectoryChainEvidence, InspectError, ObjectKind, PrivateIdentity, PrivateJournalFiles,
     PrivateVolumeCapacity, QUARANTINE_DIRECTORY,
 };

@@ -171,6 +171,12 @@ export class Ledger {
     need(await sha(s.body)===r.dataset,"snapshot_corruption",503);
     return {...r,lease,body:s.body,holdout:s.holdout};
   }
+  async requireTrainingLease(job,lease,clock) {
+    const current=await this.one(`SELECT expires FROM staging_jobs
+      WHERE job=? AND state='running' AND lease_hash=?`,job,await sha(lease));
+    const now=tick(clock());
+    need(current&&current.expires>now,"stale_training_lease",409);
+  }
   async evaluated(job,lease,now,artifact,report) {
     tick(now);need(isDigest(job)&&isDigest(lease)&&isDigest(artifact),"invalid_job");
     const r=await this.one(`UPDATE staging_jobs SET state='evaluated',artifact=?,report=?,lease_hash=NULL,expires=NULL
