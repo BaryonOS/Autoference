@@ -81,7 +81,7 @@ class EssentialDevelopmentBundleTests(TestCase):
 
     def test_windows_requires_both_msi_and_executable(self):
         self.artifact("bundle/msi/Autoference Essential_0.1.0_x64_en-US.msi")
-        with self.assertRaises(OSError):
+        with self.assertRaisesRegex(ValueError, "Missing required build output"):
             self.build(platform="Windows")
         self.assertFalse(self.output.exists())
         self.artifact("autoference-essential.exe", b"synthetic executable")
@@ -107,6 +107,9 @@ class EssentialDevelopmentBundleTests(TestCase):
         self.assertEqual(archive.read_bytes(), (other / archive.name).read_bytes())
 
     def test_missing_empty_and_duplicate_packages_refuse(self):
+        with self.assertRaisesRegex(ValueError, "Missing required build output"):
+            self.build()
+        self.assertFalse(self.output.exists())
         directory = self.root / RELEASE / "bundle/deb"
         directory.mkdir(parents=True)
         with self.assertRaises(ValueError):
@@ -118,6 +121,12 @@ class EssentialDevelopmentBundleTests(TestCase):
         self.artifact("bundle/deb/two.deb", b"second")
         with self.assertRaises(ValueError):
             self.build()
+        self.assertFalse(self.output.exists())
+
+    def test_missing_macos_executable_refuses_and_removes_incomplete_bundle(self):
+        self.artifact("bundle/macos/Autoference Essential.app/Contents/Info.plist", b"synthetic plist")
+        with self.assertRaisesRegex(ValueError, "Missing required build output"):
+            self.build(platform="macOS")
         self.assertFalse(self.output.exists())
 
     def test_platform_target_mismatch_and_invalid_version_refuse(self):
