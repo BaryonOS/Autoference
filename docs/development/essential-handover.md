@@ -85,3 +85,37 @@ for the scope, restart and withdrawal checks, and operational gates.
 time on each verification, bounds it with elapsed time, and falls
 back when a clock moves backward. See the [Track L cache handover](track-l-fixture-client-handover.md)
 for the signed regression and remaining production trust limits.
+
+## 2026-12-11 — Consolidated executable development snapshot
+
+The requested application snapshot starts from observed main
+`b7961c62977b331c0b89522b49a3a0d1fe23ed7a` and includes the exact open
+development heads #299 (`4af44a1e318e612011fbaaeab1a9f0ff0eb7dc13`) and #301
+(`6a5bfd4feab1732bfd249539047655b1c3793c45`) through ordinary merges on
+`codex/essential-consolidated-app-20261211`. This is a separate build source;
+it does not claim that either original PR has completed protected integration.
+Older diagnostic branches and historical squash-integrated work are not merged
+again. The snapshot also corrects the case-label fixture coupling and the
+guarded-runtime fixture's startup/deadline timing race, without expanding
+production runtime or renderer authority.
+
+The existing package verification workflow now retains explicitly requested
+manual development downloads after its platform checks succeed. The
+[development build guide](essential-development-build.md) describes the exact
+package selection, source/target receipts, checksums and remaining limitations.
+The app's reviewed nine-command boundary is unchanged. Current usable functions
+include bilingual onboarding, preferences, hardware/runtime/cache inventory,
+explicit local-provider metadata discovery and model hypotheses, local research
+inventory, and historical learning. Inference, automatic optimization, model
+installation, profile activation and production research transport remain
+unfinished application workflows.
+
+Initial local verification compiled the locked TypeScript presentation and
+passed the four renderer-boundary tests. Local full software checks exposed
+environment limitations in isolated dpkg ownership changes; native workspace
+execution exposed unavailable Unix-domain socket binding in two existing model
+discovery fixtures. These are recorded negative local observations, not waived
+checks. The final consolidated source must complete the existing hosted software,
+native and package workflows before an executable download is described as
+verified. No physical model execution or production service activation is part
+of this snapshot.
