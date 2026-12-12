@@ -6,13 +6,16 @@ import sys
 import tempfile
 import unittest
 
-from tools.publication_privacy import reason
+from tools.publication_privacy import public_mail, reason
 
 SCRIPT = Path(__file__).resolve().parents[1] / "tools/publication_privacy.py"
 
 
 class PublicationPrivacy(unittest.TestCase):
     def test_detectors_do_not_echo_nonpublic_values(self):
+        self.assertIsNone(reason(b"support@github.com"))
+        self.assertFalse(public_mail(b"support@github.com"))
+        self.assertEqual(reason(b"fixture@" + b"github.com"), "email")
         for value in ("/" + "home/private-fixture/data", "C:\\" + "Users\\private-fixture\\",
                       "10." + "2.3.4", "172." + "31.1.1", "192." + "168.0.1",
                       "aa:bb:" + "cc:dd:ee:ff", "fixture@" + "private.example",
@@ -60,6 +63,15 @@ class PublicationPrivacy(unittest.TestCase):
             run("index", expected=0)
             tip = git("rev-parse", "HEAD")
             run("range", base.decode(), tip.decode())
+            git("update-ref", "refs/remotes/origin/main", tip)
+            zero = b"0" * 40
+            for before in (zero, b"f" * 40):
+                run("range", before.decode(), base.decode(), expected=0)
+                run("range", before.decode(), tip.decode())
+            run("range", "all", base.decode(), expected=0)
+            run("range", "all", tip.decode())
+            run("push", stdin=b"refs/heads/topic " + tip + b" refs/heads/topic " + zero + b"\n")
+            run("push", stdin=b"refs/heads/topic " + base + b" refs/heads/topic " + zero + b"\n", expected=0)
             run("push", stdin=b"refs/heads/topic " + tip + b" refs/heads/topic " + base + b"\n")
             run("push", stdin=b"invalid\n")
             run("push", stdin=b"refs/heads/topic " + base + b" refs/heads/topic " + base + b"\n", expected=0)
@@ -77,7 +89,15 @@ class PublicationPrivacy(unittest.TestCase):
             run("range", tip.decode(), "HEAD")
 
     def test_ci_checks_both_matrix_jobs_before_build(self):
-        workflow = (SCRIPT.parents[1] / ".github/workflows/verify.yml").read_text()
-        self.assertIn("github.event.merge_group.base_sha", workflow)
-        self.assertLess(workflow.index("tools/publication_privacy.py range"),
-                        workflow.index("python3 -m venv"))
+        import yaml
+        workflow = yaml.safe_load((SCRIPT.parents[1] / ".github/workflows/verify.yml").read_text())
+        job = workflow["jobs"]["verify"]
+        self.assertEqual(job["strategy"]["matrix"], {"optimizer": ["fallback", "optuna"]})
+        checkout, privacy = job["steps"][:2]
+        self.assertTrue(checkout["uses"].startswith("actions/checkout@"))
+        self.assertEqual(checkout["with"]["fetch-depth"], 0)
+        self.assertNotIn("if", privacy)
+        self.assertNotIn("continue-on-error", privacy)
+        self.assertIn("github.event.merge_group.base_sha", privacy["env"]["BASE_SHA"])
+        self.assertIn("workflow_dispatch", privacy["env"]["BASE_SHA"])
+        self.assertEqual(privacy["run"], 'python3 -I tools/publication_privacy.py range "$BASE_SHA" "$GITHUB_SHA"')

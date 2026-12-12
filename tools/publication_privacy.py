@@ -43,7 +43,9 @@ def reason(data):
                 if (pattern.search(line.replace(b"\\", b"/"))
                         and hashlib.sha256(line.strip()).hexdigest() not in FIXTURES):
                     return label
-    if b"@" in normalized and any(not public_mail(m[0]) for m in MAIL.finditer(normalized)):
+    # Historical GitHub messages link its public help desk. Never use it as an identity.
+    if b"@" in normalized and any(not public_mail(m[0]) and m[0].lower() != b"support@github.com"
+                                  for m in MAIL.finditer(normalized)):
         return "email"
     return None
 
@@ -89,7 +91,7 @@ def scan_blobs(ids):
     # Batch by object ID. Index checks must ignore unstaged working tree content.
     with subprocess.Popen(["git", "--no-replace-objects", "cat-file", "--batch"],
                           stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                          stderr=subprocess.DEVNULL) as reader:
+                          stderr=subprocess.DEVNULL) as reader, reader.stdin, reader.stdout:
         for oid in ids:
             reader.stdin.write(oid + b"\n")
             reader.stdin.flush()
@@ -106,13 +108,21 @@ def scan_blobs(ids):
 
 
 def outgoing(base, tip):
-    if not OID.fullmatch(base) or base == ZERO:
+    if not OID.fullmatch(base):
         raise Refusal("missing publication base")
     if tip == b"HEAD":
         tip = git("rev-parse", "HEAD").strip()
     if not OID.fullmatch(tip):
         raise Refusal("invalid publication target")
-    commits = git("rev-list", tip, "^" + base.decode()).splitlines()
+    if git("rev-parse", "--is-shallow-repository").strip() != b"false":
+        raise Refusal("incomplete Git history")
+    # A local tracking branch cannot establish what a different remote has.
+    if base != ZERO:
+        try:
+            git("cat-file", "-e", base + b"^{commit}")
+        except subprocess.CalledProcessError:
+            base = ZERO
+    commits = git("rev-list", tip, *([] if base == ZERO else [b"^" + base])).splitlines()
     for commit in commits or [tip]:
         for line in git("show", "-s", "--format=%ae%n%ce", commit).splitlines():
             if not public_mail(line):
@@ -140,8 +150,6 @@ def pushed():
         elif not ref.startswith(b"refs/heads/"):
             raise Refusal("unreviewed ref type")
         check(ref)
-        if base == ZERO:
-            base = git("rev-parse", "refs/remotes/origin/main").strip()
         yield from outgoing(base, tip)
 
 
@@ -154,7 +162,7 @@ def main(args):
         check(Path(args[1]).read_bytes())
         return
     elif len(args) == 3 and args[0] == "range":
-        ids = outgoing(args[1].encode(), args[2].encode())
+        ids = outgoing(ZERO if args[1] == "all" else args[1].encode(), args[2].encode())
     elif args == ["push"]:
         ids = pushed()
     else:

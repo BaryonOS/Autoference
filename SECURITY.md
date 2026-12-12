@@ -10,7 +10,10 @@ existing hooks in place and chain these checks if needed. No hook is
 installed globally. Use GitHub noreply metadata for publishing.
 
 The checks cover the index, proposed message, Git identities, filenames and
-outgoing commits, including intermediate revisions. Three exact synthetic
+outgoing commits, including intermediate revisions. New remote refs,
+unavailable previous commits and manual verification runs scan the entire
+reachable history. Shallow checkouts cannot establish this evidence and
+are refused. Three exact synthetic
 test lines exercise Windows paths and a non-loopback refusal. Review any
 changes to these fixtures. Local refusals report a category only. Inspect
 the affected objects privately. Never post raw hits. For an existing
