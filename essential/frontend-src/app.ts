@@ -36,7 +36,7 @@ const messages: Record<Language, Messages> = {
     rocm_title: "Compute platforms and AI libraries",
     libraries: "AI runtimes and translation layers", npu_files: "NPU libraries and frameworks",
     rocm_intro: "Each result describes a local file or Apple framework record. GGML modules are checked separately. A CUDA file can also come from a translation layer.",
-    rocm_tools: "ROCm tools", rocm_hip_runtime: "HIP runtime library",
+    rocm_tools: "ROCm tools", rocm_hip_runtime: "ROCm / HIP (AMD) · HIP runtime library",
     rocm_llama_backend: "llama.cpp HIP backend library",
     rocm_scanned: "Local file inspection completed",
     rocm_limited: "Some locations or files could not be checked.",
@@ -51,7 +51,7 @@ const messages: Record<Language, Messages> = {
     offline_cache_local_fallback: "No usable test data",
     generation: "Generation", prefill: "Prompt processing", combined: "Combined objective",
     qualification: "Stored incumbents are not verified for this environment. Native scientific qualification, guarded activation and rollback are not available yet.",
-    runtime_scope: "Autoference checks PATH and known library locations without contacting running services.",
+    runtime_scope: "Autoference checks absolute folders in PATH and known library locations. It skips relative paths and empty entries and does not contact running services.",
     runtime_caution: "A found executable does not prove installation health, compatibility, manageability or optimization support. Nothing is executed or modified.",
     language: "App language",
     language_local: "Choose the app language. This setting stays on this device.",
@@ -227,7 +227,7 @@ const messages: Record<Language, Messages> = {
     rocm_title: "Rekenplatforms en AI-bibliotheken",
     libraries: "AI-runtimes en vertaallagen", npu_files: "NPU-bibliotheken en frameworks",
     rocm_intro: "Elk resultaat gaat over een lokaal bestand of de gegevens van een Apple-framework. GGML-modules worden apart gecontroleerd. Een CUDA-bestand kan ook van een vertaallaag zijn.",
-    rocm_tools: "ROCm-hulpmiddelen", rocm_hip_runtime: "HIP-runtimebibliotheek",
+    rocm_tools: "ROCm-hulpmiddelen", rocm_hip_runtime: "ROCm / HIP (AMD) · HIP-runtimebibliotheek",
     rocm_llama_backend: "HIP-backendbibliotheek van llama.cpp",
     rocm_scanned: "Lokale bestandscontrole voltooid",
     rocm_limited: "Sommige locaties of bestanden konden niet worden gecontroleerd.",
@@ -242,7 +242,7 @@ const messages: Record<Language, Messages> = {
     offline_cache_local_fallback: "Geen bruikbare testgegevens",
     generation: "Generatie", prefill: "Promptverwerking", combined: "Gecombineerd doel",
     qualification: "Opgeslagen voorkeursprofielen zijn niet voor deze omgeving geverifieerd. Native wetenschappelijke kwalificatie, beveiligde activatie en rollback zijn nog niet beschikbaar.",
-    runtime_scope: "Autoference controleert PATH en bekende locaties van bibliotheken zonder verbinding te maken met actieve diensten.",
+    runtime_scope: "Autoference controleert absolute mappaden in PATH en bekende bibliotheeklocaties. Relatieve paden en lege vermeldingen worden overgeslagen. De app maakt hierbij geen verbinding met actieve diensten.",
     runtime_caution: "Een gevonden uitvoerbaar bestand bewijst geen werkende installatie, compatibiliteit, beheerbaarheid of optimalisatieondersteuning. Er wordt niets gestart of gewijzigd.",
     language: "App-taal",
     language_local: "Kies de app-taal. Deze instelling blijft op dit apparaat.",
@@ -839,7 +839,7 @@ function paintComputeFiles(): void {
     detail.textContent = value;
     list.append(term, detail);
   };
-  row(rows, "ROCm / HIP (AMD) · " + t("rocm_hip_runtime"), status(rocm?.hip_runtime));
+  row(rows, t("rocm_hip_runtime"), status(rocm?.hip_runtime));
   row(rows, t("rocm_llama_backend"), status(rocm?.llama_hip_backend));
   for (const [key, label, , module, target] of computeFiles) {
     const entry = files?.rows.get(key);

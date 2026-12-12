@@ -157,17 +157,24 @@ def file_status(label, status):
         app = root()
         if app is None:
             return False
-        # A WebKit accessibility node may contain both the term and its value.
-        previous = ()
-        for node in nodes(app):
-            parts = content(node)
-            if not parts or parts == previous:
+        # WebKit can report a stale parent after a details panel opens.
+        # Walk the list's own children rather than the flattened tree.
+        for group in nodes(app):
+            if role(group) != "description list":
                 continue
-            if any(part.startswith(label + " ") and matches(part[len(label) + 1:]) for part in parts):
-                return True
-            if label in previous and any(matches(part) for part in parts):
-                return True
-            previous = parts
+            previous_label = False
+            for index in range(group.childCount):
+                child = group.getChildAtIndex(index)
+                kind = role(child) if child is not None else None
+                if kind == "description term":
+                    parts = content(child)
+                    if any(part.startswith(label + " ") and matches(part[len(label) + 1:]) for part in parts):
+                        return True
+                    previous_label = label in parts
+                else:
+                    if previous_label and kind == "description value" and any(matches(p) for p in content(child)):
+                        return True
+                    previous_label = False
         return False
 
     wait_for(label + " / " + status, observed)
@@ -311,6 +318,7 @@ def main():
             visible_text("These kernel reports")
             activate("Next: view local AI options")
             wait_for("Local AI heading focused", lambda: focused("Local AI", {"heading"}))
+            visible_text("It skips relative paths and empty entries")
             file_status("ROCm / HIP (AMD) · HIP runtime library", "File found")
             file_status("Google TPU / XLA (libtpu)", "File found")
             file_status("Vulkan Compute", "GGML — File found")
@@ -326,6 +334,7 @@ def main():
             visible_text("GPU execution is not enabled")
             select("App language", 1)
             visible_text("App-taal op dit apparaat opgeslagen.")
+            visible_text("Relatieve paden en lege vermeldingen worden overgeslagen")
             file_status("ROCm / HIP (AMD) · HIP-runtimebibliotheek", "Bestand gevonden")
             file_status("Google TPU / XLA (libtpu)", "Bestand gevonden")
             file_status("Qualcomm QNN HTP", "Bestand gevonden")
