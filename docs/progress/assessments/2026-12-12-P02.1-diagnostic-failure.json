@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-12",
+  "task": "P02.1",
+  "source_commit": "5ef0e3c509df67c1dbfade52d3507cd538283253",
+  "status": "in_progress",
+  "summary": "Two injected diagnostic failures masked the original X11 activation error on the cited parent. Keep the primary failure and terminate the owned group. Verify that the existing source checkout boundary rejects in-tree package output before copying. Focused Python, software, Linux build and disposable WebView checks passed locally. No new release or hardware evidence.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/306",
+    "tests/test_essential_native_onboarding_probe.py",
+    "tests/test_essential_package_development_bundle.py"
+  ]
+}
