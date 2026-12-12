@@ -54,7 +54,7 @@ fn finite_nonnegative(value: &Value) -> Option<f64> {
 // depth, including escape-equivalent keys and overwritten subtrees.
 // Call only after the existing wire-size bound; serde_json retains its
 // standard nesting limit. This does not reimplement JSON decoding.
-fn parse_unique_json(bytes: &[u8]) -> Option<Value> {
+pub(crate) fn parse_unique_json(bytes: &[u8]) -> Option<Value> {
     let value: Value = serde_json::from_slice(bytes).ok()?;
     let (mut inside, mut escaped, mut separators) = (false, false, 0usize);
     for &byte in bytes {

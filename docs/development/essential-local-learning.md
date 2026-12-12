@@ -14,6 +14,18 @@ No new dependency or lockfile change; independent Python research engine unchang
 
 ## Continuation and scope
 
+The desktop predictor and explicitly selected CPU reuse share the same
+bounded JSON reader. Duplicate keys at any depth, including escape-equivalent
+keys, invalidate a document. The recorded origin may be absent or null in
+older Autoference records. An explicit source must be `autoference`.
+The existing identity, safety, execution and configuration checks still apply.
+
+The phase and strategy must agree with the reference engine. Desktop
+analysis refuses an in-scope successful row with ambiguous provenance.
+An invalid negative attempt cannot establish complete direct CPU history.
+An intact negative attempt still prevents a redundant proposal without
+entering training. These checks do not read experiment data at startup.
+
 This is real local app learning, not a deployed hosted empirical service or automatic current-device optimization. Next: connect to the guarded native optimizer with current measurement identity, explicit compatible resume/reuse, authoritative evidence and final quality checks; consume independently verified signed collective models and exact profiles via versioned production contracts when approved. Coordinate with C7/C8 and the separate hosted owner rather than fork their implementations. Preserve ADR-002/003/004, CR-001, scientific provenance, privacy, independent exploration, incumbent retention, safe fallback and production approval/cost gates. Never ship the generated fixture model as actual knowledge. The public repository status is independent of permission to activate research uploads or operational training.
 
 Base 7ee68e32cfb4fcd3bc23b736deebf054cec67e40; branch essential/local-evidence-learning. Reconcile against current main and actual PR CI before protected integration.
