@@ -10,7 +10,7 @@ below as history. Keep every acceptance clause in the [register](../progress.jso
 and [roadmap](../ROADMAP.md). No score change.
 
 - Integration branch `codex/unified-essential` at
-  [c884f85](https://github.com/BaryonOS/Autoference/commit/c884f85e74f0a7b1c3fe863fa35b10dc80cb6414).
+  [5cd25c5](https://github.com/BaryonOS/Autoference/commit/5cd25c5046630ab0bca8dfd95817c2b8c66be07c).
   Recovered quality case-ID binding and deterministic stream timing from
   `f56bb22` while retaining a real stalled-stream case. #299 had a failed
   [earlier group](https://github.com/BaryonOS/Autoference/actions/runs/48962894534).
@@ -19,12 +19,14 @@ and [roadmap](../ROADMAP.md). No score change.
   [native](https://github.com/BaryonOS/Autoference/actions/runs/48966719749)
   and [CodeQL](https://github.com/BaryonOS/Autoference/actions/runs/48966719643)
   passed all nine jobs.
-- [Monitor](https://github.com/BaryonOS/Autoference/actions/runs/48967376107)
-  preceded #299 merge. #306 `5ef0e3c` handles startup, xprop and xdotool
-  failures. Seven focused tests and delayed Openbox passed. Original
-  [search timeout](https://github.com/BaryonOS/Autoference/actions/runs/48869616230)
-  remains unexplained. Resolved its checkpoint conflict locally.
-  #305 `8af3e4b` and #307 `77375d4` require merged #306. The
+- [Monitor](https://github.com/BaryonOS/Autoference/actions/runs/48970816655)
+  on protected main recorded #306 `072e13c` and #305 `cfc78e5`.
+  #306 handles delayed Openbox and diagnostic failures. Eight focused tests
+  and native onboarding passed. #305 preserves Rust API and limits stale,
+  unsupported and ambiguous evidence. Resolved nine review threads after
+  fixes or regression checks. #305 and #307 `77375d4` require merged #306.
+  Latest owner check at 11:56 UTC found Graphify pending on #305 and #306.
+  The
   [AutoQueue dry run](https://github.com/BaryonOS/Autoference/actions/runs/48966550679)
   classified all five together as external/untrusted or draft despite same-repo
   member evidence in the owner view. No credentials, permissions or automation
@@ -102,13 +104,24 @@ and [roadmap](../ROADMAP.md). No score change.
   repository, diff, installed keyboard inspection and lifecycle passed (0).
   Normalized pair SHA-256 `f0506b324e38670e11b8c4146b70fb055782e4f39ccae9da378c92962a5769f9`.
   The installed app showed KFD and render permissions and no accel node.
-  No accelerator execution. #306 CodeQL succeeded, Graphify pending on
-  both heads at 11:56 UTC. Next connect ordered GGUF part selection.
-  Recheck #306 before
-  protected admission. After #305 and #306 integrate, apply
-  `d720a2b`, `adf6f71`, `9b6d509`, `a37f007`, `b59371f`, `9e4fc15`, `bff1d8c` and `c884f85` to fresh
-  main for one protected desktop change. Never submit the combined branch as
-  a competing PR.
+  No accelerator execution.
+- H05.1 `5cd25c5` now binds all ordered GGUF parts through explicit native
+  confirmation. A changed part and upstream-shaped split metadata each
+  exposed a separate failure (101). After fixes Python and Rust agreed on
+  484 synthetic bytes and ordered SHA-256. Locked workspace (581 passed,
+  nine ignored), Tauri (17), TypeScript, Node (11), browser (five),
+  Python (387 run, five skipped), progress, repository, diff, Xvfb native
+  onboarding and offline kill/recovery all passed (0). The normalized
+  fixed-path Debian pair matched SHA-256
+  `fb98a7450d72cdcbbcdd52619437f5c75c68a01f7c134621831d7a7573a19065`.
+  Manifest, isolated install, installed keyboard inspection, refusal,
+  reversed, duplicate and incomplete sets and lifecycle passed (0).
+  No physical run, model trust, signing or cross-path reproducibility.
+  Next connect H02.2 placement and sensor interface reports and recheck
+  #306 for protected admission. After #305 and #306 integrate, apply
+  `d720a2b`, `adf6f71`, `9b6d509`, `a37f007`, `b59371f`, `9e4fc15`,
+  `bff1d8c`, `c884f85` and `5cd25c5` to fresh main for one protected desktop
+  change. Never submit the combined branch as a competing PR.
 
 ### Integrated delivery order
 
