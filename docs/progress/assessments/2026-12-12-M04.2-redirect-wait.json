@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-12",
+  "task": "M04.2",
+  "source_commit": "a97fc55d95c2685c1534c81988c742936966f0c7",
+  "status": "in_progress",
+  "summary": "The loopback redirect regression detected reuse of elapsed transfer time. Recomputing each blocking client wait after storage validation passes that check and preserves paced streams, stall refusal and transport error redaction. Cancellation is cooperative. No public provider, installation or acceleration evidence.",
+  "evidence": [
+    "native/models/src/hub_artifacts/transfer/journaled.rs",
+    "native/models/src/hub_artifacts/transfer/tls_fixture.rs",
+    "docs/architecture/essential-artifact-transfer-policy.md"
+  ]
+}

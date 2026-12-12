@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-12",
+  "task": "O02.2",
+  "source_commit": "307859e7b2846f0891f057664bb13edf7dc3f0c5",
+  "status": "in_progress",
+  "summary": "Every malformed model-match reply now requires a new bridge invocation, pending state and completion before checking rejection. All five browser probes and the Linux desktop probes passed. Provenance, cancellation and deadline refusals are preserved. Synthetic software evidence only.",
+  "evidence": [
+    "tools/essential_onboarding_probe.py",
+    "essential/frontend-src/app.ts",
+    "native/storage/src/historical_learning.rs"
+  ]
+}

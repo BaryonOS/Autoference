@@ -59,13 +59,22 @@ pub fn observe_cpu_candidate(
     if now>=deadline {
         return Err(RuntimeError::Identity(autoference_contracts::file_identity::IdentityError::Deadline));
     }
-    let capacity=compare(&observation,estimate,memory,resources,reserves,max_age,now);
+    let max_age=max_age.min(crate::supervision::linux_limits::CpuReferenceSafety::MAXIMUM_AGE);
+    let mut reserves=reserves;
+    if let Some(ram)=&resources.host_memory {
+        reserves.host_bytes=crate::hardware::weight_workspace::reference_ram_reserve(
+            ram.value.total_bytes,reserves.host_bytes);
+    }
+    let reported=resources.project_capacity(now,max_age,reserves,MemoryPath::CpuOnly);
+    let capacity=compare_allocation(&observation,estimate,memory,reported.host,reported.logical_threads);
     Ok(CpuCandidatePreflight{observation,capacity})
 }
 
-fn compare(observed:&RuntimeObservation,estimate:Option<&CpuAllocationEstimate>,
+/// Compare against limits already net of system reserves. A scoped plan
+/// must also check that the entire ceiling fits on the current host.
+pub(crate) fn compare_allocation(observed:&RuntimeObservation,estimate:Option<&CpuAllocationEstimate>,
     geometry:Option<crate::local_model::CpuMemoryEstimate>,
-    resources:&ResourceSnapshot,reserves:ResourceReserves,max_age:Duration,now:Instant)->PreflightCapacity {
+    host:ReservedCapacity,logical_threads:ReservedCapacity)->PreflightCapacity {
     use PreflightCapacity::*;
     let Some(estimate)=estimate else {return MissingAllocation;};
     if estimate.model_sha256!=observed.model.identity.model_sha256
@@ -78,19 +87,12 @@ fn compare(observed:&RuntimeObservation,estimate:Option<&CpuAllocationEstimate>,
         || peak.is_some_and(|bytes| estimate.required_host_bytes < bytes) {
         return InvalidAllocation;
     }
-    let max_age=max_age.min(crate::supervision::linux_limits::CpuReferenceSafety::MAXIMUM_AGE);
-    let mut reserves=reserves;
-    if let Some(ram)=&resources.host_memory {
-        reserves.host_bytes=crate::hardware::weight_workspace::reference_ram_reserve(
-            ram.value.total_bytes,reserves.host_bytes);
-    }
-    let capacity=resources.project_capacity(now,max_age,reserves,MemoryPath::CpuOnly);
-    let memory=match capacity.host {
+    let memory=match host {
         ReservedCapacity::Available(cap)=>ReservedCapacity::Available(
             crate::hardware::weight_workspace::reference_host_limit(cap)),
         other=>other,
     }.compare(estimate.required_host_bytes);
-    let threads=capacity.logical_threads.compare(u64::from(observed.config.threads.max(observed.config.threads_batch)));
+    let threads=logical_threads.compare(u64::from(observed.config.threads.max(observed.config.threads_batch)));
     match (memory,threads) {
         (CapacityComparison::Insufficient,_)|(_,CapacityComparison::Insufficient)=>InsufficientCapacity,
         (CapacityComparison::WithinReportedCapacity,CapacityComparison::WithinReportedCapacity)
@@ -289,5 +291,45 @@ mod tests {
     fn insufficient_reported_context_is_rejected_by_existing_runtime_contract() {
         let f=Fixture::new();let (plan,e)=f.plan(4096);
         assert!(matches!(observe(plan,Some(&e),&snapshot()),Err(RuntimeError::ModelContextUnestablished)));
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn scoped_plan_cannot_borrow_host_capacity_or_skip_file_rechecks() {
+        use crate::supervision::linux_limits::{CgroupBudget, scope::prepare::CpuPlanWatchError};
+        use CpuPlanWatchError::{Allocation, Runtime};
+        use PreflightCapacity::*;
+        let fixture = Fixture::new();
+        let bytes = model(REFERENCE_CONTEXT, true);
+        let cancel = AtomicBool::new(false);
+        let required = 6_000_000_000u64;
+        let ceiling = (required * 100).div_ceil(91);
+        let budget = |memory, count, tasks| {
+            CgroupBudget::new(memory, 100_000, 100_000, tasks, &[1, 2, 3, 4][..count], &[0]).unwrap()
+        };
+        for (limit, expected) in [
+            (budget(ceiling, 4, 16), None),
+            (budget(ceiling - 1, 4, 16), Some(Allocation(InsufficientCapacity))),
+            (budget(ceiling, 3, 16), Some(Allocation(InsufficientCapacity))),
+            (budget(ceiling, 4, 3), Some(Allocation(InsufficientCapacity))),
+        ] {
+            let (plan, mut estimate) = fixture.plan_for(&bytes, KvPrecision::Q8_0);
+            estimate.required_host_bytes = required;
+            let result = limit.observe_cpu_plan(plan, &estimate, deadline(), &cancel);
+            assert_eq!(result.err(), expected);
+        }
+        let limit = budget(ceiling, 4, 16);
+        let (plan, e) = fixture.plan(REFERENCE_CONTEXT);
+        assert_eq!(limit.observe_cpu_plan(plan, &e, deadline(), &cancel).err(),
+            Some(Allocation(UnknownCapacity)));
+        let (plan, mut e) = fixture.plan_for(&bytes, KvPrecision::Q8_0);
+        e.required_host_bytes = required;
+        e.config.threads_batch = 2;
+        assert_eq!(limit.observe_cpu_plan(plan, &e, deadline(), &cancel).err(),
+            Some(Allocation(MismatchedAllocation)));
+        let (plan, mut e) = fixture.plan_for(&bytes, KvPrecision::Q8_0);
+        e.required_host_bytes = required;
+        fs::write(fixture.0.join("runtime"), b"fixture-runtime-bravo").unwrap();
+        assert!(matches!(limit.observe_cpu_plan(plan, &e, deadline(), &cancel), Err(Runtime(_))));
     }
 }

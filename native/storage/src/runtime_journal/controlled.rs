@@ -2,6 +2,8 @@
 use super::{CleanupObservation, IntentTicket, JournalError, RuntimeJournal};
 #[cfg(target_os = "linux")]
 mod linux;
+#[cfg(target_os = "linux")]
+pub use linux::cpu::{CpuMonitorError, CpuStart, CpuUpdate};
 use autoference_core::{
     task_controller::{
         BackendEvent, BackendTicket, ControllerError, JobId, JobKind, JobPhase, TaskController,
@@ -185,21 +187,11 @@ impl ControlledJob<'_> {
         }
     }
 
-    // Hold the writer reservation across one in-memory operation only.
     fn while_current<T>(
         &mut self,
         apply: impl FnOnce(&TaskController, &BackendTicket) -> Result<T, ControllerError>,
     ) -> Result<T, JobError> {
-        let lost = |error| {
-            let _ = self
-                .controller
-                .report(&self.backend, BackendEvent::OwnershipLost);
-            JobError::Journal(error)
-        };
-        let tx = self.journal.current_intent(&self.intent).map_err(lost)?;
-        let result = apply(self.controller, &self.backend);
-        tx.commit().map_err(|error| lost(error.into()))?;
-        result.map_err(JobError::Controller)
+        while_current(self.controller, &self.backend, self.journal, &self.intent, apply)
     }
 
     pub fn phase(&mut self) -> Result<JobPhase, JobError> {
@@ -266,6 +258,25 @@ impl ControlledJob<'_> {
         self.released = true;
         Ok(())
     }
+}
+
+// Only an in-memory operation may run under the writer reservation.
+// Separate borrows let the supervisor keep the scope and child pinned.
+fn while_current<T>(
+    controller: &TaskController,
+    backend: &BackendTicket,
+    journal: &mut RuntimeJournal,
+    intent: &IntentTicket,
+    apply: impl FnOnce(&TaskController, &BackendTicket) -> Result<T, ControllerError>,
+) -> Result<T, JobError> {
+    let lost = |error| {
+        let _ = controller.report(backend, BackendEvent::OwnershipLost);
+        JobError::Journal(error)
+    };
+    let tx = journal.current_intent(intent).map_err(lost)?;
+    let result = apply(controller, backend);
+    tx.commit().map_err(|error| lost(error.into()))?;
+    result.map_err(JobError::Controller)
 }
 
 impl Drop for ControlledJob<'_> {

@@ -5,7 +5,7 @@ use autoference_core::historical_learning::{
     Report, StoredRow, MAX_BYTES, MAX_FIELD, MAX_ROWS,
 };
 use autoference_core::runtime::{CpuReferencePlan, KvPrecision, RuntimeError, RuntimeObservation, REFERENCE_CONTEXT};
-use rusqlite::{Connection, OpenFlags, OptionalExtension};
+use rusqlite::{Connection, OptionalExtension};
 use std::{collections::{BTreeMap,BTreeSet},path::Path};
 use std::sync::{Arc, atomic::{AtomicBool, Ordering}};
 use std::time::{Duration, Instant};
@@ -51,18 +51,12 @@ pub fn analyze_selected_cpu(
     compatible::verify_current_cpu(current_metadata,&artifacts).map_err(LookupError::Evidence)?;
     let lookup_deadline=deadline.min(Instant::now()+Duration::from_secs(5));
     check(lookup_deadline,cancel)?;
-    match path.metadata() {
-        Ok(meta) if meta.is_file()=>(),
-        Err(e) if e.kind()==std::io::ErrorKind::NotFound=>return Err(LookupError::Missing),
-        _=>return Err(LookupError::InvalidSnapshot),
-    }
+    let opened=super::super::open_read_only(path);
+    check(lookup_deadline,cancel)?;
+    let mut conn=opened.map_err(|_|LookupError::InvalidSnapshot)?.ok_or(LookupError::Missing)?;
     let sql_error=|_:rusqlite::Error| {
         check(lookup_deadline,cancel).err().unwrap_or(LookupError::InvalidSnapshot)
     };
-    let mut conn=Connection::open_with_flags(path,OpenFlags::SQLITE_OPEN_READ_ONLY|OpenFlags::SQLITE_OPEN_NO_MUTEX)
-        .map_err(sql_error)?;
-    conn.busy_timeout(Duration::from_millis(250)).map_err(sql_error)?;
-    conn.execute_batch("PRAGMA query_only=ON; PRAGMA trusted_schema=OFF;").map_err(sql_error)?;
     let cancellation=Arc::clone(cancel);
     conn.progress_handler(1000,Some(move||cancellation.load(Ordering::Acquire)||Instant::now()>=lookup_deadline))
         .map_err(sql_error)?;
@@ -332,9 +326,15 @@ mod tests {
             rusqlite::params![signature,meta]).unwrap();
         conn.execute("INSERT INTO experiments VALUES(1,'selected',?1,'screen','random','ok',?2,?2,?3)",
             rusqlite::params![signature,CONFIG,DATA]).unwrap();
-        let read=||super::super::analyze_snapshot(&conn,super::super::Execution::Cpu,
-            Instant::now()+Duration::from_secs(2)).unwrap();
+        let scoped=|model:Option<&str>,stopped|super::super::analyze_snapshot(&conn,super::super::Execution::Cpu,
+            Instant::now()+Duration::from_secs(2),model,&AtomicBool::new(stopped)).unwrap();
+        let read=||scoped(None,false);
         assert_eq!(read().eligible_rows,1);
+        let expected="b".repeat(64);
+        assert_eq!(scoped(Some(&expected),false).eligible_rows,1);
+        assert_eq!(scoped(Some(&expected),true).state,"learning_deadline");
+        assert_eq!(scoped(Some(&"a".repeat(64)),false).state,"learning_model_mismatch");
+        assert_eq!(scoped(Some(""),false).state,"learning_incompatible");
         quarantine_index(&conn);
         conn.execute("INSERT INTO local_profiles VALUES(2,3,'quarantined')",[]).unwrap();
         assert_eq!(read().eligible_rows,1);
@@ -342,6 +342,7 @@ mod tests {
             conn.execute("UPDATE local_profiles SET experiment_id=?1,reference_id=?2,state=?3",
                 rusqlite::params![candidate,reference,state]).unwrap();
             let report=read();
+            assert_eq!(scoped(Some(&expected),false).state,"learning_incompatible");
             assert_eq!(report.state,"learning_incompatible");
             assert_eq!(report.eligible_rows,0);
             assert!(report.hypothesis.is_none() && report.evaluation.is_none());

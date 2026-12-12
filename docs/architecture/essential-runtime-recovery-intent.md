@@ -91,6 +91,32 @@ database. The test starts no runtime or model. Production path acquisition,
 guarded workload admission, suspension, power loss and physical durability
 remain separate requirements.
 
+## Connecting the Linux CPU monitor
+
+The independent supervisor can use `begin_linux_cpu_watch` while the
+attempt is starting and its prepared scope is empty. This consumes the
+reviewed CPU plan, checks the identity-bound allocation and acquires the
+baseline using the retained scope and scratch directory. The observation
+grants no launch authority. The supervisor must separately establish
+immutable inputs, placement, readiness and all remaining admission gates.
+
+Hand the independent owner's single direct child to `CpuStart::retain_child`
+immediately after placement, including when a stop raced with handoff.
+The returned poller exclusively borrows that child. Use `Sample` during
+startup and between events. Supply `Ready` only after independent readiness,
+then measured progress and completion. Each update samples the same scope,
+child and host before checking the durable attempt and reporting the event.
+No sample runs under a journal transaction. The completion decision is
+taken at the checked controller transition. A commit failure latches recovery.
+
+The supervisor must schedule timely polls and stop on any error. Dropping
+the poller while active initiates draining. After dropping it, stop and
+reap the retained child and remove the verified empty scope as above.
+The poller cannot interrupt stalled kernel operations or guarantee its own
+scheduling. It provides no process creation, migration, UI command or
+qualification evidence. The journal and controller tests inject synthetic
+sample outcomes. Actual delegated execution remains unverified.
+
 ## Journal contract and original fixture evidence
 
 One separate app-private SQLite database holds a single local recovery intent. This is not the scientific profile/experiment DB, model staging/publication journal, a device ID, process locator or remote record. The caller provides an already opened exclusive private database connection and independently establishes durable file/directory ownership. No path acquisition, arbitrary database selection, model/incumbent change, transmission or production wiring. The existing pinned rusqlite dependency is reused; no package or lock changes.

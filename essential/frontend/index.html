@@ -142,6 +142,10 @@
           <select id="learning-execution"><option value="cpu" data-i18n="learning_cpu">CPU only</option><option value="hybrid" data-i18n="learning_hybrid">GPU / hybrid</option></select>
         </label>
         <button id="learn-local" type="button" data-i18n="learning_run">Train and evaluate local predictor</button>
+        <div id="learning-model" hidden>
+          <p id="learning-model-note" data-i18n="learning_model_note">Choose a GGUF to train only if it matches the latest completed session. Files are hashed locally.</p>
+          <button id="learn-gguf" type="button" aria-describedby="learning-model-note" data-i18n="learning_model">Check GGUF and train predictor</button>
+        </div>
         <p id="learning-state" role="status" aria-live="polite">—</p>
         <dl id="learning-details"></dl>
         <p class="notice" data-i18n="learning_caution">Historical cold-screen predictions do not establish current compatibility, model quality or permission to execute. The stored incumbent is unchanged.</p>

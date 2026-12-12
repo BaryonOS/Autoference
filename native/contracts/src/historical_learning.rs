@@ -77,9 +77,30 @@ impl Report {
     }
 }
 
-fn synthetic(v: &Value) -> bool {
-    v.get("synthetic").is_some_and(|x| !x.is_null() && x != &Value::Bool(false))
-        || matches!(v.get("source").and_then(Value::as_str), Some("generated_fixture" | "synthetic" | "fixture" | "simulation"))
+fn parse_record(text: &str) -> Option<Value> {
+    if text.len() > MAX_FIELD { return None; }
+    crate::collective_fixture::parse_unique_json(text.as_bytes())
+}
+
+fn known_origin(v: &Value) -> bool {
+    v.is_object() && matches!(v.get("synthetic"), None | Some(Value::Null | Value::Bool(false)))
+        && match v.get("source") {
+            None | Some(Value::Null) => true,
+            Some(Value::String(s)) => s == "autoference",
+            _ => false,
+        }
+}
+
+fn known_attempt(row: &StoredRow) -> bool {
+    let category = row.category.as_str();
+    match row.phase.as_str() {
+        "screen" => matches!(category, "exploit" | "interaction" | "novelty" | "random"),
+        "verify" => category == "verify",
+        "reference" => category == "drift_check"
+            || category.strip_prefix("reference:").is_some_and(|id| !id.trim().is_empty()),
+        "final" => category == "final_validation",
+        _ => false,
+    }
 }
 fn active(name: &str, c: &Value) -> bool {
     if matches!(name, "kv_offload" | "cpu_moe" | "n_cpu_moe" | "host_buffer" | "moe_cache") {
@@ -250,6 +271,25 @@ fn propose(train:&[Cell],attempted:&BTreeSet<String>,model:&Model,space:&Value,b
     best
 }
 
+fn verified_session(run_id:&str,signature:&str,metadata:&str)->Option<Value> {
+    let meta=parse_record(metadata)?;
+    if run_id.is_empty()||run_id.len()>128||meta["session_id"].as_str()!=Some(run_id)
+        ||meta["signature"].as_str()!=Some(signature)||super::hash(&json!(signature)).is_none()
+        ||!matches!(meta["mode"].as_str(),Some("quick"|"initial"|"adaptive"|"extended"|"long"|"custom"|"resume"))
+        ||!known_origin(&meta)||meta["measurement_identity"].is_null() {
+        return None;
+    }
+    super::identity_consistent(&meta)?;
+    Some(meta)
+}
+
+/// Compare the ordered model identity before reading any experiment payload.
+/// A match is local historical scope only, never current runtime compatibility.
+pub fn matches_recorded_model(run_id:&str,signature:&str,metadata:&str,model_sha256:&str)->Option<bool> {
+    let meta=verified_session(run_id,signature,metadata)?;
+    Some(super::hash(&meta["model"]["sha256"])? == super::hash(&json!(model_sha256))?)
+}
+
 /// Analyze a single completed trusted engine session, selected by an explicit
 /// local user action. No automatic import, activation, export or current-device claim.
 pub fn analyze(run_id:&str,signature:&str,metadata:&str,rows:&[StoredRow],scope:Execution,
@@ -264,13 +304,9 @@ fn analyze_filtered(run_id:&str,signature:&str,metadata:&str,rows:&[StoredRow],s
     let unavailable=Report::unavailable;
     if Instant::now()>=deadline{return unavailable("learning_deadline");}
     if rows.len()>MAX_ROWS||metadata.len()>MAX_FIELD{return unavailable("learning_limit");}
-    let Ok(meta)=serde_json::from_str::<Value>(metadata) else{return unavailable("learning_incompatible");};
-    if run_id.is_empty()||run_id.len()>128||meta["session_id"].as_str()!=Some(run_id)
-        ||meta["signature"].as_str()!=Some(signature)||super::hash(&json!(signature)).is_none()
-        ||!matches!(meta["mode"].as_str(),Some("quick"|"initial"|"adaptive"|"extended"|"long"|"custom"|"resume"))
-        ||synthetic(&meta)||meta["measurement_identity"].is_null()||super::identity_consistent(&meta).is_none(){
+    let Some(meta)=verified_session(run_id,signature,metadata) else {
         return unavailable("learning_incompatible");
-    }
+    };
     let (space,bounds,topology)=(&meta["search_space"],&meta["numeric_bounds"],&meta["hardware"]);
     if !valid_domain(space,bounds){return unavailable("learning_incompatible");}
     let mut bytes=metadata.len();
@@ -285,16 +321,17 @@ fn analyze_filtered(run_id:&str,signature:&str,metadata:&str,rows:&[StoredRow],s
             bytes=match bytes.checked_add(field.len()){Some(n)if n<=MAX_BYTES=>n,_=>return unavailable("learning_limit")};
         }
         if r.signature!=signature{return unavailable("learning_incompatible");}
-        let Ok(config)=serde_json::from_str::<Value>(&r.config) else{return unavailable("learning_incompatible");};
+        let Some(config)=parse_record(&r.config) else{return unavailable("learning_incompatible");};
         if config["gpu_layers"].as_u64().is_none(){all_attempts_known=false;continue;}
         if !scope.contains(&config){continue;}
         let Some(effective)=super::project_configuration(&config,space,bounds,topology) else{all_attempts_known=false;continue;};
         let Some(key)=super::canonical_json(&effective) else{return unavailable("learning_incompatible");};
         attempted.insert(key.clone());
         if !eligible(index){continue;}
-        if r.status!="ok"||r.category.to_ascii_lowercase().contains("fixture"){continue;}
-        let Ok(data)=serde_json::from_str::<Value>(&r.data) else{return unavailable("learning_incompatible");};
-        if synthetic(&data)||data["physical_execution_started"]!=Value::Bool(true){continue;}
+        if r.status!="ok"{continue;}
+        let Some(data)=parse_record(&r.data) else{return unavailable("learning_incompatible");};
+        if !known_attempt(r)||!known_origin(&data){return unavailable("learning_incompatible");}
+        if data["physical_execution_started"]!=Value::Bool(true){continue;}
         if scope==Execution::Hybrid&&!gpu_matches(&meta,&data){continue;}
         let Some(y)=target(&data) else{continue;};
         let row=json!({"phase":r.phase,"status":r.status,"key":r.key,"config":config,"data":data});

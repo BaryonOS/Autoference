@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-12",
+  "task": "M04.2",
+  "source_commit": "aa8179990f2a1b2ab37381b1272ad51fbe53db6b",
+  "status": "in_progress",
+  "summary": "The Linux and macOS transport binds each request to an approved locked stage, storage reserve and journal generation. Synthetic Linux loopback TLS covered refused redirects, interrupted tail recovery, exact range resume and digest readback. The Linux WebView and offline restart probes passed separately. No public model request, desktop download command, installation, inference or physical evidence.",
+  "evidence": [
+    "native/models/src/hub_artifacts/transfer/journaled.rs",
+    "native/models/src/hub_artifacts/transfer/tls_fixture.rs",
+    "docs/architecture/essential-artifact-transfer-policy.md"
+  ]
+}

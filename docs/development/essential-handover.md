@@ -318,6 +318,92 @@ and [roadmap](../ROADMAP.md). No score change.
   to bounded admission using the independent guard. No real inference,
   accelerator compatibility or scientific transfer is established here.
 
+### O02.2 local learning and reuse
+
+- #323 `242d6ae` on `codex/native-profile-recheck` extends the native
+  database checks to the onboarding form. It refuses linked destinations,
+  orphan helpers and unexpected schema objects. Both prior regressions
+  failed before the fix. A disposable consumer compiled against the old
+  and new preference implementations passed a bidirectional v1 read and
+  save. The desktop keyboard save and restart, SQLite contract readbacks,
+  611 workspace (nine ignored), 20 Tauri, TS, 12 Node, 420 software
+  (five skipped), progress and repository gates passed on Linux.
+  [All three native jobs](https://github.com/BaryonOS/Autoference/actions/runs/49012578762)
+  passed on the preceding `06d2ca9`, including Windows. Repeat on this head.
+  Main `45e489b` includes #319. Pushed `codex/unified-essential` at
+  `fcc7d93` combines #323 `06d2ca9`, #324 `a8a3820` and #325 `0e72d81`.
+  Its unsigned paired Linux build, isolated install, keyboard and removal
+  passed. Next integrate the preference checks and verify the installed
+  first-use form. All three PRs still require protected integration.
+
+- #323 `a0da65a` on `codex/native-profile-recheck` checks directory
+  components before probing for missing databases. Two generated SQLite
+  readbacks, live WAL and linked ancestor regressions passed on Linux.
+  The [Windows failure](https://github.com/BaryonOS/Autoference/actions/runs/49004923917)
+  was at exclusive test directory creation. The same-tick fixture failed
+  before the fix and passed after extraction on Linux. The Windows job
+  must verify its native context. TS, 12 Node, 609 workspace (nine
+  ignored), 20 Tauri, 420 software (five skipped), native desktop and
+  offline restart passed. Main `45e489b` includes #319 and #322.
+  Next integrate with #324 `a8a3820` and #325 after the API repair.
+
+- #323 `4d61c03` on `codex/native-profile-recheck` unifies three SQLite
+  read paths. Symbolic and hard link regressions failed before the fix.
+  The Linux test now sees committed WAL data and refuses linked files.
+  Both Python-generated SQLite readbacks passed. SQLite created the
+  ordinary WAL and shared-memory files without changing database bytes.
+  TS, 12 Node, 609 workspace (nine ignored), 20 Tauri and 420 software
+  tests (five skipped), native WebView, offline restart, repository and
+  progress checks passed. Trusted parent required. No Windows link-count
+  guarantee, hostile directory protection or qualification claim.
+  Main `00d4bd9` includes #321. [AutoQueue admitted #322](https://github.com/BaryonOS/Autoference/actions/runs/49003916992).
+  Pushed `codex/unified-essential` at `974f56a` with the previous #323
+  changes plus #319, #322, #324 and #325 (requires #319). Twelve isolated
+  close probes passed after a prior Linux WebView crash of unknown cause.
+  Next integrate this reader change and repeat the installed WebView test.
+
+- Protected main `f9bf5fd06b6d3afc78cbd21839a028b45eb2e67e` includes
+  #320 after all nine group jobs passed. AutoQueue is enabled. #322
+  retains its #320 dependency. #319 passed twelve PR jobs and Rust
+  scanning returned zero results for merge ref `9b3ca98`. #321 awaits
+  review completion. Check current heads before relying on any PR result.
+- #323 on `codex/native-profile-recheck` at `058c4ac` adds optional
+  ordered model matching to historical analysis. In the actual Linux
+  WebView, cancel withheld results, the latest mismatch blocked fallback
+  to a matching older session and a match with no measurements reported
+  insufficient data. Both the synthetic GGUF and SQLite file were unchanged.
+  Five browser suites passed with English and Dutch checks at three widths.
+  No live inference, current-device qualification or accuracy claim.
+- Locked workspace and Tauri tests passed (608 with nine ignored and 20).
+  The generated Python identity and SQLite checks also passed separately,
+  as did TS, 12 Node tests, 420 software tests with five skipped, offline
+  IPC and recovery, repository verification and progress consistency.
+  Next combine this change with the pushed `codex/unified-essential`
+  checkpoint `875f827a25610995dc5af000f76cc37eed0e5eb4`, verify the
+  installed WebView and track fresh protected checks for #323.
+- #323 `307859e` verifies a new invocation, pending state and completion
+  for each of six malformed learning replies. Five browser probes, Linux
+  WebView, offline restart, TS, 12 Node, 608 workspace (nine ignored),
+  20 Tauri and 420 software tests (five skipped) passed. Keep the final
+  deadline check and refuse a session with unknown evidence origins.
+  Main `00d4bd9` includes #321. Next integrate this regression and #325
+  `13a91d0` with the combined desktop at `9c26e20` and recheck admission.
+- Protected main `11af634b284b3feab4e220bdc5dcf428f193b2f6` includes #313
+  and #316. `codex/native-profile-recheck` at `62785a3` rejects ambiguous
+  JSON and unrecognized origins during explicit analysis and CPU reuse.
+  Two regressions failed before correction. All 32 focused contract checks,
+  six storage checks, separately generated Python vectors and SQLite checks
+  passed. The Linux WebView accepted a small synthetic history for inspection
+  and rejected both conflicting source keys and an external category.
+  No startup access to measurement payloads or new inference authority.
+- TS, 12 Node tests, 607 workspace passes (nine ignored), 20 Tauri passes,
+  420 software tests (five skipped), native onboarding, offline restart,
+  progress and repository checks passed. The separate integrated branch
+  [1714ddb](https://github.com/BaryonOS/Autoference/commit/1714ddb63fa19026cf6efe5117221ce099b4f05d)
+  includes #322 through `0dd1658`. Its same-host Debian pair and isolated
+  installed WebView passed. Next integrate the learning checks and #319
+  transport correction, verify the protected gates and repeat installation.
+
 ### O05.1 review and integrated installation
 
 - Protected main `91cd9da` includes #305, #306, #308 and #311. The
@@ -352,6 +438,60 @@ and [roadmap](../ROADMAP.md). No score change.
 
 ### Integrated delivery order
 
+**M04.2 and combined verification update (2026-12-12 UTC).** Protected
+main `a70c1aa` includes #314 and #318. After all twelve PR jobs passed,
+#307 `c4f1a7e` entered position 1 in group `22c24d6`. The
+[main-only dry run](https://github.com/BaryonOS/Autoference/actions/runs/48991165069)
+no longer reported a trust refusal on ready PRs. Verify group completion
+and recheck #313 `ba76a6c`, #316 `83684cf` and #317 `03f063f` for admission.
+
+- Pushed `codex/unified-essential` at
+  [8cf71a6](https://github.com/BaryonOS/Autoference/commit/8cf71a624754655dbf4bee52435df4ebd3a9ad50)
+  combines those four PRs on that main tree. TS, 12 Node, 605 workspace
+  (nine ignored), 20 Tauri and 420 software tests (five skipped), progress
+  and repository checks passed. Same-host fixed-path Debian pair, isolated
+  installation, installed keyboard and Dutch restart checks twice, refusal of
+  quarantined synthetic history and removal passed. Unsigned development only.
+- `codex/journaled-transfer` at `aa81799` joins approved HTTPS transfer to
+  locked native storage. Both local TLS cases passed with interrupted
+  tail recovery and exact resume. TS, 12 Node tests, both locked suites
+  (593 workspace passes, nine ignored, 20 Tauri passes), 398 software tests
+  (five skipped), progress, repository, native keyboard and offline IPC
+  recovery passed. Next bind the approved plan to a native controller and
+  verify the public provider separately. No public model request, desktop
+  download command, accelerator execution or live research service.
+- #307 merged into protected main at `22c24d6`. All nine group jobs passed
+  including [CodeQL](https://github.com/BaryonOS/Autoference/actions/runs/48991812008).
+  The [hosted dry run](https://github.com/BaryonOS/Autoference/actions/runs/48992874708)
+  found #317 eligible. It entered position 1 in group `5017517`. Check the
+  result before counting that integration. #313 and #316 await review.
+- Pushed `codex/unified-essential` at `dce41ac` including #319 `a24f1cc`.
+  Same-host Debian pair, isolated installation, installed WebView and
+  removal passed. #319 follow-up `6d372a7` fixes a reproduced body-read
+  error classification. Local TLS probes verified paced reads beyond one
+  wait, stalled and truncated responses, and refusal of a digest mismatch
+  on transfer and recovery. Locked suites, TS, Node, software, repository,
+  progress, native onboarding and offline recovery passed. Next combine
+  the reviewed change with the current desktop and repeat package checks.
+- #319 `d873ebb` discards raw HTTP errors at the shared sending boundary.
+  The isolated TLS diagnostic test reproduced destination disclosure with
+  synthetic data, then passed with the correction. Both TLS cases, TS,
+  12 Node, 593 workspace passes (nine ignored), 20 Tauri, 398 software
+  tests (five skipped), native onboarding, offline restart, repository and
+  progress checks passed. Verify the fresh CodeQL analysis before admission.
+  Protected main `11af634` includes #313 and #316. Integrate with #320
+  through #323 on the verified desktop branch after `1714ddb`.
+- #319 `a97fc55` on `codex/journaled-transfer` fixes a reproduced redirect
+  wait that reused time spent on a previous request. The two local HTTPS
+  checks now pass including a shrinking redirect budget, paced reads beyond
+  one wait, a stalled stream, truncated body and diagnostic redaction.
+  TS, 12 Node, 593 workspace (nine ignored), 20 Tauri, 398 software (five
+  skipped), native WebView, offline restart, repository and progress checks
+  passed. The deadline remains cooperative. No provider or model contact.
+  Protected main `00d4bd9` includes #320 and #321. Combined `cad5ed8` also
+  contains #319 through #325 before this change and #325's fixture repair.
+  Rebuild with both fixes and verify the hosted checks before integration.
+
 | Dependency | Canonical implementation and remaining acceptance |
 | --- | --- |
 | F01–04, P01–02, U01–02 | Keep the locked Tauri build, real WebView and package gates green. Verify reproducibility and isolated installation, upgrades and removal. |
@@ -362,6 +502,48 @@ and [roadmap](../ROADMAP.md). No score change.
 | P02–04 after target gates | Verify signed, source-bound artifacts and platform-specific lifecycle, accessibility, safety and physical acceptance. Keep native BaryonOS actuation separate. |
 
 ### Linux supervisor observations (2026-12-12 UTC)
+
+- #322 at `8879aeb` excludes supervisor CPUs outside the allowed and
+  reserved sets from projected capacity. Both excess-affinity cases failed
+  before the correction. All 80 focused tests, 614 workspace passes (nine
+  ignored), 20 Tauri passes, TS, 12 Node tests, 420 software tests (five
+  skipped), native onboarding, offline restart, progress and repository
+  checks passed. Synthetic masks establish no physical isolation.
+  #320 and #321 merged through protected main `00d4bd9`. Reconciliation
+  commit `1634f4b` retains the tested `ecf3241` tree with that main as
+  its second parent. Next combine the corrected count and #324, verify
+  fresh protected checks and repeat the isolated installation.
+- #322 follow-up `332705b` checks the actual retained CPU plan against the
+  prepared leaf before fresh sampling. All 97 focused tests, 613 workspace
+  passes (nine ignored), 20 Tauri passes, TS, 12 Node tests, 420 software
+  tests (five skipped), native keyboard and offline IPC checks passed.
+  The earlier [combined tree](https://github.com/BaryonOS/Autoference/commit/f2d382ee2ae876e8f96b519d8d5bc622120e4bea)
+  contains #319 through #322 at `9438a18`, `854f553`, `cd1ce9c`, `4d0994c`.
+  Both clean fixed-path Debian builds matched locally. Isolated installation,
+  installed onboarding, restart and removal passed. Unsigned development
+  evidence only. Rebuild with the plan check and verify protected admission
+  after #320. Launch and calibration remain blocked.
+
+- By 16:09 UTC the [App admitted #313](https://github.com/BaryonOS/Autoference/actions/runs/48994469092)
+  and [#316](https://github.com/BaryonOS/Autoference/actions/runs/48994682034).
+  Both are now on protected main. The #313 group `dc302e5` passed
+  [software](https://github.com/BaryonOS/Autoference/actions/runs/48994535364),
+  [native](https://github.com/BaryonOS/Autoference/actions/runs/48994535176)
+  and [scanning](https://github.com/BaryonOS/Autoference/actions/runs/48994535250).
+  The #316 group `11af634b284b3feab4e220bdc5dcf428f193b2f6` passed
+  [software](https://github.com/BaryonOS/Autoference/actions/runs/48994737297),
+  [native](https://github.com/BaryonOS/Autoference/actions/runs/48994737249)
+  and [scanning](https://github.com/BaryonOS/Autoference/actions/runs/48994737195).
+- `codex/sampled-cpu-guard` at `bad4f0f` requires #320. It samples host
+  resources between retained leaf checks. The cancellation regression
+  failed before the additional check and passed afterward. Local results
+  include 70 focused tests, 612 workspace passes (nine ignored), 20 Tauri
+  passes, TS, 12 Node passes, 420 software tests (five skipped), native
+  keyboard and offline recovery, progress and repository checks. No live
+  delegated cgroup, inference, safety certification or physical acceptance.
+  Next verify the combined package from `codex/unified-essential` after
+  `4cb45ae`, check #319 through #321 and bind fresh post-hash capacity to
+  the CPU plan before any future launch decision.
 
 - `codex/linux-cpu-observations` at `7396a51` binds the planned CPU sets
   to stable supervisor affinity, retained scratch space and the highest

@@ -19,6 +19,10 @@ const messages: Record<Language, Messages> = {
     learning_intro: "Analyze the latest completed local Autoference session. No model is loaded, experiment started or data transmitted.",
     learning_scope: "Historical execution scope", learning_cpu: "CPU only", learning_hybrid: "GPU / hybrid",
     learning_run: "Train and evaluate local predictor",
+    learning_model_note: "Choose a GGUF to train only if it matches the latest completed session. Files are hashed locally.",
+    learning_model: "Check GGUF and train predictor",
+    learning_matched: "The selected model matches the session.",
+    learning_model_mismatch: "The selected model differs from the latest completed session. No training started.",
     learning_no_session: "No completed local research session.",
     learning_insufficient: "Too few distinct eligible configurations for separate training, calibration and evaluation.",
     learning_incompatible: "The latest session has incompatible or unverified scientific evidence.",
@@ -279,6 +283,10 @@ const messages: Record<Language, Messages> = {
     learning_intro: "Analyseer de laatst afgeronde lokale Autoference-sessie. Er wordt geen model geladen, experiment gestart of data verzonden.",
     learning_scope: "Historische uitvoeringsvorm", learning_cpu: "Alleen CPU", learning_hybrid: "GPU / hybride",
     learning_run: "Lokale voorspeller trainen en evalueren",
+    learning_model_note: "Train alleen als het gekozen GGUF-model overeenkomt met de laatste afgeronde sessie. De bestanden worden lokaal gehasht.",
+    learning_model: "GGUF controleren en voorspeller trainen",
+    learning_matched: "Het gekozen model komt overeen met de sessie.",
+    learning_model_mismatch: "Het gekozen model wijkt af van de laatste afgeronde sessie. De training is niet gestart.",
     learning_no_session: "Geen afgeronde lokale onderzoekssessie.",
     learning_insufficient: "Te weinig unieke geschikte configuraties voor gescheiden training, kalibratie en evaluatie.",
     learning_incompatible: "De laatste sessie heeft incompatibel of niet-geverifieerd wetenschappelijk bewijs.",
@@ -547,6 +555,7 @@ interface Knowledge {
 }
 interface LearningReport {
   schema:"essential-local-learning-v1"; state:string; scope:"cpu"|"hybrid";
+  model_match_required:boolean;
   source:"latest_completed_local_session"; objective:"cold_screen_combined";
   eligible_rows:number; unique_cells:number;
   evaluation:{training:number;calibration:number;evaluated:number;predicted:number;
@@ -648,7 +657,10 @@ function memory(bytes: number | null | undefined): string {
     ? new Intl.NumberFormat(language, {maximumFractionDigits: 2}).format(bytes / 1073741824) + " GiB" : t("unknown");
 }
 function paintLearning():void{
-  element("learning-state").textContent=t(learningState);
+  element("learning-model").hidden=status?.os!=="linux";
+  const matched=localLearning?.model_match_required &&
+    ["learning_insufficient","learning_validated","learning_abstained"].includes(learningState);
+  element("learning-state").textContent=(matched?t("learning_matched")+" ":"")+t(learningState);
   const list=element("learning-details");list.replaceChildren();
   const report=localLearning;if(!report)return;
   const number=(n:number|null):string=>typeof n==="number"&&Number.isFinite(n)
@@ -672,22 +684,57 @@ function paintLearning():void{
     add("learning_hypothesis",h.parameter+" = "+number(h.value)+" · "+number(h.prediction)+" ["+number(h.lower)+" – "+number(h.upper)+"]");
   }else if(report.evaluation?.accepted){add("learning_hypothesis",t("learning_no_hypothesis"));}
 }
-async function analyzeLearning():Promise<void>{
-  if(learningBusy)return;learningBusy=true;
+function validLearning(report:LearningReport):boolean{
+  const {eligible_rows:rows,unique_cells:cells,evaluation:e,hypothesis:h,state}=report;
+  const count=(n:number)=>Number.isSafeInteger(n)&&n>=0;
+  const metric=(n:number)=>Number.isFinite(n)&&n>=0;
+  if(Object.keys(report).length!==13||!count(rows)||rows>1024||!count(cells)||cells>512||cells>rows)return false;
+  if(state==="learning_insufficient")return e===null&&h===null;
+  if(state!=="learning_validated"&&state!=="learning_abstained")
+    return rows===0&&cells===0&&e===null&&h===null;
+  if(!e||Object.keys(e).length!==8||e.accepted!==(state==="learning_validated")||
+    ![e.training,e.calibration,e.evaluated,e.predicted].every(count)||
+    e.training+e.calibration+e.evaluated!==cells||e.predicted>e.evaluated||
+    !metric(e.kernel_mae_with_fallback)||!metric(e.median_mae))return false;
+  if(e.predicted===0 ? e.interval_coverage!==null||e.accepted :
+    e.interval_coverage===null||!metric(e.interval_coverage)||e.interval_coverage>1)return false;
+  return h===null||(e.accepted&&Object.keys(h).length===5&&Number.isSafeInteger(h.value)&&
+    ["threads","threads_batch","batch","ubatch","gpu_layers","poll","poll_batch","n_cpu_moe",
+      "moe_cache","draft_max","draft_ubatch","draft_threads"].includes(h.parameter)&&
+    [h.lower,h.prediction,h.upper].every(metric)&&h.lower<=h.prediction&&h.prediction<=h.upper);
+}
+async function analyzeLearning(matchGguf=false):Promise<void>{
+  if(learningBusy||matchGguf&&status?.os!=="linux")return;
+  learningBusy=true;
+  const revision=inventoryRevision;
   const button=element("learn-local") as HTMLButtonElement;
+  const selected=element("learn-gguf") as HTMLButtonElement;
   const scope=element("learning-execution") as HTMLSelectElement;
-  button.disabled=true;scope.disabled=true;
+  button.disabled=selected.disabled=scope.disabled=true;
   localLearning=null;learningState="pending";paintLearning();
   try{
     const bridge=window.__TAURI__?.core;if(!bridge)throw new Error("Native bridge unavailable");
-    const result=await bridge.invoke<LearningReport>("analyze_local_learning",{scope:scope.value});
+    const result=await bridge.invoke<LearningReport>("analyze_local_learning",{
+      scope:scope.value,matchGguf,dutch:language==="nl"});
     if(result.schema!=="essential-local-learning-v1"||result.scope!==scope.value||
+      result.model_match_required!==matchGguf||
       result.source!=="latest_completed_local_session"||result.objective!=="cold_screen_combined"||
       result.compatibility_verified!==false||result.activation_enabled!==false||
-      result.research_transmission_enabled!==false)throw new Error("Unexpected learning response");
-    localLearning=result;learningState=result.state;
-  }catch(reason){learningState=reason==="learning_busy"?"inspection_busy":"unavailable";}
-  finally{learningBusy=false;button.disabled=false;scope.disabled=false;paintLearning();}
+      result.research_transmission_enabled!==false||!validLearning(result))throw new Error("Unexpected learning response");
+    if(["learning_insufficient","learning_validated","learning_abstained"].includes(result.state)){
+      localLearning=result;
+    }else if(!["learning_incompatible","learning_no_session","learning_limit","learning_deadline",
+      "unsupported_schema","unavailable","missing","unsupported"].includes(result.state)
+      &&!(matchGguf&&result.state==="learning_model_mismatch"))throw new Error("Invalid learning state");
+    learningState=result.state;
+  }catch(reason){
+    learningState=reason==="learning_busy"?"inspection_busy":matchGguf?ggufFailure(reason):"unavailable";
+  }finally{
+    learningBusy=false;button.disabled=selected.disabled=scope.disabled=false;
+    if(revision!==inventoryRevision){localLearning=null;learningState="unknown";}
+    paintLearning();
+    if(revision===inventoryRevision&&view==="knowledge")(matchGguf?selected:button).focus();
+  }
 }
 function paintProcessor(value: unknown): void {
   const cpu = objectRecord(value) ? value : null;
@@ -997,6 +1044,11 @@ function paintGguf(): void {
   }
 }
 
+function ggufFailure(reason: unknown): string {
+  return typeof reason === "string" && ["cancelled","timeout","split","invalid","location","checksum","mismatch"].includes(reason)
+    ? "gguf_" + reason : reason === "inspection_busy" ? "inspection_busy" : "unavailable";
+}
+
 async function inspectGguf(): Promise<void> {
   const bridge = window.__TAURI__?.core;
   if (!bridge || status?.os !== "linux" || connection === "pending" || ggufState === "gguf_pending") return;
@@ -1046,8 +1098,7 @@ async function inspectGguf(): Promise<void> {
     }
     ggufState = file.declares_minimum ? "gguf_done" : file.context === null ? "gguf_missing" : "gguf_short";
   } catch (reason) {
-    ggufState = typeof reason === "string" && ["cancelled","timeout","split","invalid","location","checksum","mismatch"].includes(reason)
-      ? "gguf_" + reason : reason === "inspection_busy" ? "inspection_busy" : "unavailable";
+    ggufState = ggufFailure(reason);
   } finally {
     if (revision !== inventoryRevision) { ggufDetails = []; ggufState = ""; }
     paintGguf();
@@ -1266,6 +1317,8 @@ async function refresh(): Promise<void> {
   deviceReviewed = false;
   // Refresh invalidates old service results without initiating another loopback request.
   inventoryRevision++;
+  localLearning=null;
+  if(!learningBusy)learningState="unknown";
   window.clearTimeout(serviceTimer);
   window.clearTimeout(locationTimer);
   locationResult = null;
@@ -1383,6 +1436,7 @@ element("inspect-runtime").addEventListener("click", () => { void inspectLocatio
 element("inspect-models").addEventListener("click", () => { void inspectModels(); });
 element("inspect-service").addEventListener("click", () => { void inspectModels(true); });
 element("learn-local").addEventListener("click",()=>{void analyzeLearning();});
+element("learn-gguf").addEventListener("click",()=>{void analyzeLearning(true);});
 element("learning-execution").addEventListener("change",()=>{localLearning=null;learningState="unknown";paintLearning();});
 void refresh();
 void loadNeeds();
