@@ -364,9 +364,11 @@ def probe_local_selection(root_dir, process):
     assert not find("Filename match · llama.cpp")
     print("Native WebView: selected folder and runtime metadata and default refusal passed.", flush=True)
 
-    data = struct.pack("<4sIQQ", b"GGUF", 3, 1, 2)
-    data += text(b"general.architecture") + struct.pack("<I", 8) + text(b"fixture")
-    data += text(b"fixture.context_length") + struct.pack("<II", 4, 524288)
+    data = struct.pack("<4sIQQ", b"GGUF", 3, 1, 6)
+    data += text(b"general.architecture") + struct.pack("<I", 8) + text(b"llama")
+    for field, value in ((b"context_length", 524288), (b"block_count", 1), (b"embedding_length", 128),
+                         (b"attention.head_count", 4), (b"attention.head_count_kv", 1)):
+        data += text(b"llama." + field) + struct.pack("<II", 4, value)
     data += text(b"sample") + struct.pack("<IQIQ", 1, 32, 2, 0)
     data += bytes(-len(data) % 32 + 18)
     selected = root_dir / "synthetic.gguf"
@@ -392,6 +394,8 @@ def probe_local_selection(root_dir, process):
     key("Tab", "Return")
     visible_text("File structure checked and SHA-256 computed.")
     file_status("Files checked", "1")
+    file_status("Estimated Q8_0 KV cache at the reference minimum (bytes)", "35,651,584")
+    visible_text("The cache estimate excludes model weights and working memory.")
     visible_text("The declared context meets the reference minimum.")
     visible_text("Runtime capacity and quality remain unverified.")
     visible_text("524,288")
@@ -427,6 +431,7 @@ def probe_local_selection(root_dir, process):
     visible_text("The declared context is too short for the reference run.")
     visible_text("524,287")
     assert not find("meets the reference minimum")
+    assert not find("Estimated Q8_0 KV cache")
     restored()
     selected.write_bytes(b"invalid model")
     key("Return")
@@ -461,6 +466,7 @@ def probe_local_selection(root_dir, process):
     key("Tab", "Return")
     file_status("Files checked", "2")
     file_status("Total size in bytes", str(total))
+    assert not find("Estimated Q8_0 KV cache")
     visible_text("The declared context meets the reference minimum.")
     restored()
     hashes = tuple(hashlib.sha256(path.read_bytes()).hexdigest() for path in (selected, second))

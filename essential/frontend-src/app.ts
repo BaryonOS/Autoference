@@ -163,6 +163,8 @@ const messages: Record<Language, Messages> = {
     gguf_short: "The declared context is too short for the reference run. Choose a model with a longer context.",
     gguf_missing: "The file reports no usable context length. The reference run requires a declared minimum.",
     gguf_minimum: "Reference minimum in tokens",
+    gguf_kv: "Estimated Q8_0 KV cache at the reference minimum (bytes)",
+    gguf_kv_limit: "The cache estimate excludes model weights and working memory.",
     gguf_cancelled: "Inspection cancelled.",
     gguf_location: "Choose an accessible local GGUF file without links on ext, XFS, Btrfs or tmpfs. If the file moved, select it again.",
     gguf_timeout: "Inspection timed out. Try again when storage is less busy.",
@@ -406,6 +408,8 @@ const messages: Record<Language, Messages> = {
     gguf_short: "De gemelde context is te klein voor de referentietest. Kies een model met een langere context.",
     gguf_missing: "Het bestand vermeldt geen bruikbare contextlengte. De referentietest vereist een opgegeven minimum.",
     gguf_minimum: "Referentieminimum in tokens",
+    gguf_kv: "Geschatte Q8_0 KV-cache bij het referentieminimum (bytes)",
+    gguf_kv_limit: "De schatting voor de cache is exclusief modelgewichten en werkgeheugen.",
     gguf_cancelled: "Controle geannuleerd.",
     gguf_location: "Kies een toegankelijk lokaal GGUF-bestand zonder koppelingen op ext, XFS, Btrfs of tmpfs. Kies het opnieuw als het verplaatst is.",
     gguf_timeout: "De controle duurde te lang. Probeer het opnieuw als de opslag minder druk is.",
@@ -935,7 +939,8 @@ function paintGguf(): void {
   element("gguf").hidden = status?.os !== "linux";
   (element("inspect-gguf") as HTMLButtonElement).disabled = ggufState === "gguf_pending" || connection === "pending";
   element("gguf-state").textContent = (ggufDetails.length ? t(ggufMatched ? "gguf_matched" : "gguf_checked") + " " : "") +
-    (ggufState ? t(ggufState) : "");
+    (ggufState ? t(ggufState) : "") +
+    (ggufDetails.some(([label]) => label === "gguf_kv") ? " " + t("gguf_kv_limit") : "");
   const list = element("gguf-details");
   list.replaceChildren();
   for (const [label, value] of ggufDetails) {
@@ -960,6 +965,8 @@ async function inspectGguf(): Promise<void> {
     if (!objectRecord(file) || file.schema !== "essential-selected-gguf-v1" ||
         file.execution_enabled !== false || file.compatibility_verified !== false ||
         ("checksums_matched" in file && typeof file.checksums_matched !== "boolean") ||
+        (file.reference_q8_kv_bytes != null &&
+          (!positive(file.reference_q8_kv_bytes) || file.declares_minimum !== true)) ||
         (file.version !== 2 && file.version !== 3) || !positive(file.file_bytes) ||
         !positive(file.file_count) || file.file_count > 128 ||
         !positive(file.tensors) || file.tensors > 200000 ||
@@ -969,6 +976,7 @@ async function inspectGguf(): Promise<void> {
     ggufMatched = file.checksums_matched === true;
     ggufDetails = [["gguf_version",file.version],["gguf_files",file.file_count],["gguf_bytes",file.file_bytes],
       ["gguf_tensors",file.tensors],["gguf_context",file.context],["gguf_minimum",file.reference_minimum]];
+    if (positive(file.reference_q8_kv_bytes)) ggufDetails.push(["gguf_kv", file.reference_q8_kv_bytes]);
     ggufState = file.declares_minimum ? "gguf_done" : file.context === null ? "gguf_missing" : "gguf_short";
   } catch (reason) {
     ggufState = typeof reason === "string" && ["cancelled","timeout","split","invalid","location","checksum","mismatch"].includes(reason)

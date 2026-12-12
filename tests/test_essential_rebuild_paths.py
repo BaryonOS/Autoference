@@ -50,6 +50,9 @@ class BuildPathTests(unittest.TestCase):
 
     def test_remaps_default_and_explicit_cargo_roots_without_flag_injection(self):
         cargo = self.b / ".cargo"
+        for env in ({"HOME": str(self.b)}, {"CARGO_HOME": str(cargo)}):
+            with self.assertRaisesRegex(ValueError, "^Cargo home must resolve to an existing directory$"):
+                build_flag(self.a, env)
         cargo.mkdir()
         for env in ({"HOME": str(self.b)}, {"CARGO_HOME": str(cargo)}):
             self.assertEqual(build_flag(self.a, env).split("\x1f"), [

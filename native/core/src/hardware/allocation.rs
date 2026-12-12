@@ -3,7 +3,7 @@
 //! runtime/model verification, quality evidence, or admission.
 use crate::runtime::{KvPrecision, REFERENCE_CONTEXT};
 
-const MAX_LAYERS: usize = 4096;
+pub(crate) const MAX_LAYERS: usize = 4096;
 const RECURRENT_ALLOWANCE_BYTES: u64 = 2 * 1024 * 1024 * 1024;
 
 /// Explicit per-layer normalized dimensions. The caller must establish the

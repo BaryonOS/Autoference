@@ -45,8 +45,12 @@ class ArchiveDifferenceTests(unittest.TestCase):
                                  (self.entries, {"comment": path}),
                                  ([("control", path.encode())], {})):
             build(self.second, entries, pax=headers)
-            with self.assertRaisesRegex(ValueError, "^Private build path in package$"):
-                compare(self.second, self.second, control=entries[0][0] == "control")
+            control = entries[0][0] == "control"
+            build(self.first, [("control", b"fixture")] if control else self.entries)
+            for index, pair in enumerate(((self.first, self.second), (self.second, self.first))):
+                with self.subTest(control=control, pax=bool(headers), order=index):
+                    with self.assertRaisesRegex(ValueError, "^Private build path in package$"):
+                        compare(*pair, control=control)
 
     def test_content_and_metadata_differences(self):
         build(self.second, [(BINARY, b"changed fixture"), (EXTRA, b"notice")], mtime=2)

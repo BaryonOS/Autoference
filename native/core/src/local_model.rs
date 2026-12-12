@@ -2,6 +2,7 @@
 //! This is not a trusted path picker, immutable snapshot, complete model
 //! verification, qualification or execution boundary.
 use crate::gguf::{self, FileLayout, InspectError};
+use crate::runtime::KvPrecision;
 use autoference_contracts::file_identity::{digest_ordered_shards, ContentIdentity, FileStamp, IdentityError};
 use std::collections::BTreeSet;
 use std::fs::File;
@@ -82,10 +83,29 @@ impl AuthorizedLocalSelection {
     /// No path is reopened; no model data is executed, persisted or transmitted.
     /// Deadline/cancellation are cooperative between blocking OS I/O calls.
     pub fn observe(
-        mut self,
+        self,
         deadline: Instant,
         cancel: &AtomicBool,
     ) -> Result<LocalModelObservation, ObservationError> {
+        self.observe_for_precision(deadline, cancel, None).map(|(model, _)| model)
+    }
+
+    /// Also project a dense Q8_0 KV byte estimate at the fixed reference capacity.
+    /// This excludes weights and workspace and cannot establish resource admission.
+    pub fn observe_with_reference_kv(
+        self,
+        deadline: Instant,
+        cancel: &AtomicBool,
+    ) -> Result<(LocalModelObservation, Option<u64>), ObservationError> {
+        self.observe_for_precision(deadline, cancel, Some(KvPrecision::Q8_0))
+    }
+
+    pub(crate) fn observe_for_precision(
+        mut self,
+        deadline: Instant,
+        cancel: &AtomicBool,
+        precision: Option<KvPrecision>,
+    ) -> Result<(LocalModelObservation, Option<u64>), ObservationError> {
         check(deadline, cancel)?;
         let mut stamps = Vec::with_capacity(self.files.len());
         let mut total_bytes = 0u64;
@@ -110,12 +130,18 @@ impl AuthorizedLocalSelection {
         let mut declared_total = None;
         let mut context = None;
         let mut blocks = None;
+        let mut reference_kv_bytes = None;
 
         for (index, (file, stamp)) in self.files.iter_mut().zip(stamps.iter()).enumerate() {
             check(deadline, cancel)?;
             stamp.verify(file)?;
             let first_architecture = layouts.first().map(|first| first.architecture_reported.as_str());
-            let details = gguf::inspect_details(file, deadline, Some(cancel), first_architecture)?;
+            let details = gguf::inspect_details(file, deadline, Some(cancel), first_architecture, precision)?;
+            if index == 0 {
+                reference_kv_bytes = details.reference_kv_bytes;
+            } else if !details.split_metadata_only {
+                reference_kv_bytes = None;
+            }
             stamp.verify(file)?;
             let layout = details.layout;
             if layout.file_bytes != stamp.byte_len() {
@@ -166,13 +192,13 @@ impl AuthorizedLocalSelection {
             return Err(ObservationError::Identity(IdentityError::Changed));
         }
         check(deadline, cancel)?;
-        Ok(LocalModelObservation {
+        Ok((LocalModelObservation {
             layouts,
             identity,
             tensor_count,
             context_length_reported: context,
             block_count_reported: blocks,
-        })
+        }, reference_kv_bytes))
     }
 }
 
@@ -309,6 +335,53 @@ mod tests {
         assert_eq!(observe(&[second, first.clone()]), Err(ObservationError::Topology));
         assert_eq!(observe(&[first]), Err(ObservationError::Topology));
     }
+    #[test]
+    fn dense_kv_uses_only_unambiguous_metadata_from_the_authorized_files() {
+        fn part(index: u32, extra: &[(&str, u32)], split_only: bool) -> Vec<u8> {
+            let mut v = b"GGUF".to_vec();
+            u32b(&mut v, 3);
+            u64b(&mut v, 1);
+            u64b(&mut v, if split_only { 3 } else { 6 + extra.len() as u64 });
+            if !split_only {
+                text(&mut v, "general.architecture", "llama");
+                integer(&mut v, "llama.context_length", 524288);
+                integer(&mut v, "llama.block_count", 1);
+                for &(key, n) in extra { integer(&mut v, key, n); }
+            }
+            integer(&mut v, "split.no", index);
+            integer(&mut v, "split.count", 2);
+            integer(&mut v, "split.tensors.count", 2);
+            string(&mut v, if index == 0 { "blk.0.weight" } else { "output.weight" });
+            u32b(&mut v, 1); u64b(&mut v, 32); u32b(&mut v, 2); u64b(&mut v, 0);
+            v.resize(((v.len() + 31) & !31) + 18, 0);
+            v
+        }
+        let estimate = |fields: &[(&str, u32)], split_only| {
+            let mut f = Fixture::new(&[part(0, fields, false), part(1, &[], split_only)]);
+            AuthorizedLocalSelection::from_open_files(true, f.take(), 1024 * 1024).unwrap()
+                .observe_with_reference_kv(Instant::now() + Duration::from_secs(5), &AtomicBool::new(false))
+                .unwrap().1
+        };
+        let mut fields = vec![("llama.attention.head_count", 4), ("llama.embedding_length", 128)];
+        assert_eq!(estimate(&fields, true), Some(142_606_336));
+        fields.push(("llama.attention.head_count_kv", 1));
+        assert_eq!(estimate(&fields, true), Some(35_651_584));
+        assert_eq!(estimate(&fields, false), None);
+        for field in ["llama.attention.recurrent_layers", "llama.attention.sliding_window",
+                      "llama.attention.shared_kv_layers", "llama.ssm.inner_size", "llama.expert_count"] {
+            fields.push((field, 1));
+            assert_eq!(estimate(&fields, true), None);
+            fields.pop();
+        }
+        fields.push(("llama.attention.key_length", 33));
+        assert_eq!(estimate(&fields, true), Some(53_477_376));
+        fields[1].1 = 127;
+        assert_eq!(estimate(&fields, true), None);
+        fields[0].1 = 0;
+        assert_eq!(estimate(&fields, true), None);
+        assert_eq!(estimate(&[], true), None);
+    }
+
     #[test]
     fn pinned_split_layout_matches_python_without_requiring_repeated_metadata() {
         fn part(index: u16) -> Vec<u8> {

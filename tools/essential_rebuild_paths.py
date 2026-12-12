@@ -54,7 +54,10 @@ def build_flag(path, environ):
         cargo = Path(environ["HOME"]) / ".cargo"
     else:
         return checkout
-    cargo = checkout_root(cargo)
+    try:
+        cargo = checkout_root(cargo)
+    except (OSError, RuntimeError):
+        raise ValueError("Cargo home must resolve to an existing directory") from None
     if cargo == checkout_root(path):
         raise ValueError("Cargo home must differ from the checkout")
     # Rust uses the last matching prefix. Keep the specific checkout mapping last.

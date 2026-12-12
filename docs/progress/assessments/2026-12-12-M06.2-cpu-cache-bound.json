@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-12",
+  "task": "M06.2",
+  "source_commit": "be4afffd846cf0b6aea0e04709b080853e02b82b",
+  "status": "in_progress",
+  "summary": "A synthetic regression reproduced a CPU candidate total smaller than the declared cache being classified within capacity. The revised preflight rejects cache-only or smaller totals for dense scalar llama metadata at the plan precision. Five preflight cases and the local desktop suites passed. No runtime execution, independent admission or quality evidence.",
+  "evidence": [
+    "native/core/src/advisor/preflight.rs",
+    "native/core/src/runtime.rs",
+    "tests/test_h03_generic_kv_vectors.py",
+    "docs/architecture/essential-local-model-observation.md"
+  ]
+}

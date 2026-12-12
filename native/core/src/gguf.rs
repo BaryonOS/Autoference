@@ -1,5 +1,6 @@
 //! Bounded structural inspection of a caller-authorized, seekable GGUF file.
 //! No path discovery, weight decoding, inference, identity verification or execution.
+use crate::runtime::KvPrecision;
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::{Read, Seek, SeekFrom};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -47,6 +48,49 @@ pub(crate) struct InspectedFile {
     pub(crate) layout: FileLayout,
     pub(crate) tensor_names: BTreeSet<String>,
     pub(crate) total_tensor_count_reported: Option<u64>,
+    pub(crate) reference_kv_bytes: Option<u64>,
+    pub(crate) split_metadata_only: bool,
+}
+
+const LLAMA_DIMENSIONS: [&str; 5] = [
+    "llama.attention.head_count", "llama.attention.head_count_kv",
+    "llama.embedding_length", "llama.attention.key_length", "llama.attention.value_length",
+];
+
+// Only scalar dense llama declarations. Never infer dimensions from file size.
+fn reference_kv(arch: &str, keys: &BTreeSet<String>, values: &BTreeMap<String, u64>,
+                precision: KvPrecision) -> Option<u64> {
+    use crate::hardware::allocation::{generic_kv_geometry, LayerGeometry, MAX_LAYERS};
+    use crate::runtime::{declares_reference_context, REFERENCE_CONTEXT};
+    if arch != "llama" || !declares_reference_context(values.get("llama.context_length").copied())
+        || keys.iter().any(|key| {
+            key.starts_with("llama.ssm.") || key.starts_with("llama.expert_")
+                || matches!(key.as_str(), "llama.full_attention_interval" | "llama.nextn_predict_layers")
+                || (key.starts_with("llama.attention.") && !LLAMA_DIMENSIONS.contains(&key.as_str())
+                    && key != "llama.attention.layer_norm_rms_epsilon")
+        })
+        || LLAMA_DIMENSIONS.iter().any(|&key| keys.contains(key) && !values.contains_key(key))
+    {
+        return None;
+    }
+    let count = usize::try_from(*values.get("llama.block_count")?).ok()?;
+    let heads = *values.get("llama.attention.head_count")?;
+    let kv_heads = *values.get("llama.attention.head_count_kv").unwrap_or(&heads);
+    let embedding = *values.get("llama.embedding_length")?;
+    if !(1..=MAX_LAYERS).contains(&count) || kv_heads == 0 || heads == 0 || heads % kv_heads != 0
+        || embedding == 0 || embedding % heads != 0
+    {
+        return None;
+    }
+    let width = embedding / heads;
+    let layer = LayerGeometry::Dense {
+        kv_heads,
+        key_width: *values.get("llama.attention.key_length").unwrap_or(&width),
+        value_width: *values.get("llama.attention.value_length").unwrap_or(&width),
+    };
+    let geometry = generic_kv_geometry(arch, u64::from(REFERENCE_CONTEXT), &vec![layer; count],
+                                       precision).ok()?;
+    Some(geometry.regular_kv_bytes)
 }
 
 type Result<T> = std::result::Result<T, InspectError>;
@@ -167,11 +211,12 @@ fn remember(names: &mut BTreeSet<String>, bytes: &mut usize, name: String) -> Re
 /// cannot be interrupted by this function. Do not equate this with a digest,
 /// complete model validation, shard assembly, trusted metadata or admission.
 pub fn inspect<R: Read + Seek>(input: &mut R, deadline: Instant) -> Result<FileLayout> {
-    Ok(inspect_details(input, deadline, None, None)?.layout)
+    Ok(inspect_details(input, deadline, None, None, None)?.layout)
 }
 
 pub(crate) fn inspect_details<R: Read + Seek>(
     input: &mut R, deadline: Instant, cancel: Option<&AtomicBool>, first_architecture: Option<&str>,
+    precision: Option<KvPrecision>,
 ) -> Result<InspectedFile> {
     if cancel.is_some_and(|c| c.load(Ordering::Acquire)) { return Err(InspectError::Cancelled); }
     if Instant::now()>=deadline { return Err(InspectError::Deadline); }
@@ -210,7 +255,8 @@ pub(crate) fn inspect_details<R: Read + Seek>(
                 return Err(InspectError::InvalidStructure);
             }
         } else if key=="split.no" || key=="split.count" || key=="split.tensors.count" ||
-            key.ends_with(".context_length") || key.ends_with(".block_count") {
+            key.ends_with(".context_length") || key.ends_with(".block_count") ||
+            (kind == 4 && LLAMA_DIMENSIONS.contains(&key.as_str())) {
             numeric.insert(key.clone(),r.nonnegative_integer(kind)?);
         } else {
             r.skip_value(kind)?;
@@ -218,6 +264,7 @@ pub(crate) fn inspect_details<R: Read + Seek>(
         remember(&mut keys,&mut retained,key)?;
     }
     // The pinned gguf-split writer copies model metadata only to part zero.
+    let split_metadata_only = architecture.is_none();
     let architecture = match architecture {
         Some(value) => value,
         None if metadata_count == 3 && numeric.get("split.no").is_some_and(|&n| n > 0)
@@ -236,6 +283,7 @@ pub(crate) fn inspect_details<R: Read + Seek>(
         (Some(index),Some(count)) if count>0 && count<=128 && index<count=>{},
         _=>return Err(InspectError::InvalidStructure),
     }
+    let reference_kv_bytes = precision.and_then(|p| reference_kv(&architecture, &keys, &numeric, p));
     drop(keys);
     drop(numeric);
     let mut names=BTreeSet::new();
@@ -283,7 +331,8 @@ pub(crate) fn inspect_details<R: Read + Seek>(
     r.check(0)?;
     Ok(InspectedFile { layout: FileLayout{version,file_bytes:file_len,tensor_count,tensor_elements,tensor_bytes,tensor_type_counts,
         architecture_reported:architecture,context_length_reported,block_count_reported,
-        shard_index_reported,shard_count_reported}, tensor_names: names, total_tensor_count_reported })
+        shard_index_reported,shard_count_reported}, tensor_names: names, total_tensor_count_reported,
+        reference_kv_bytes, split_metadata_only })
 }
 
 #[cfg(test)]
