@@ -253,6 +253,14 @@ and recheck #313 `ba76a6c`, #316 `83684cf` and #317 `03f063f` for admission.
   on transfer and recovery. Locked suites, TS, Node, software, repository,
   progress, native onboarding and offline recovery passed. Next combine
   the reviewed change with the current desktop and repeat package checks.
+- #319 `d873ebb` discards raw HTTP errors at the shared sending boundary.
+  The isolated TLS diagnostic test reproduced destination disclosure with
+  synthetic data, then passed with the correction. Both TLS cases, TS,
+  12 Node, 593 workspace passes (nine ignored), 20 Tauri, 398 software
+  tests (five skipped), native onboarding, offline restart, repository and
+  progress checks passed. Verify the fresh CodeQL analysis before admission.
+  Protected main `11af634` includes #313 and #316. Integrate with #320
+  through #323 on the verified desktop branch after `1714ddb`.
 
 | Dependency | Canonical implementation and remaining acceptance |
 | --- | --- |

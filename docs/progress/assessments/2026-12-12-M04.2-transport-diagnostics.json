@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-12",
+  "task": "M04.2",
+  "source_commit": "d873ebbb267df2e319acaf78861dfb65ca6a5ae1",
+  "status": "in_progress",
+  "summary": "The shared HTTPS sender drops URL-bearing client errors before the journal or fixture can inspect them. The diagnostic assertion failed on a synthetic destination before the correction and both TLS tests passed afterward. Locked suites and offline WebView checks passed locally. No public model request, live provider verification or production activation.",
+  "evidence": [
+    "native/models/src/hub_artifacts/transfer.rs",
+    "native/models/src/hub_artifacts/transfer/tls_fixture.rs",
+    "docs/architecture/essential-artifact-transfer-policy.md",
+    "https://github.com/BaryonOS/Autoference/pull/319"
+  ]
+}
