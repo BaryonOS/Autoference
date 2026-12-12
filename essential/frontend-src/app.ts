@@ -1,3 +1,4 @@
+import { parseInterfaces } from "./accelerator-presentation.js";
 import { LocalChatPresentation } from "./chat-presentation.js";
 import { computeFiles, computeInspection, rocmToolNames } from "./rocm-presentation.js";
 // Presentation only. All inspection and storage operations are native commands.
@@ -101,6 +102,10 @@ const messages: Record<Language, Messages> = {
     logical_cpus: "Logical CPUs",
     ram_total: "Total RAM",
     graphics: "Graphics",
+    accelerator_title: "Linux accelerator interfaces",
+    accelerator_intro: "These kernel reports can overlap the graphics list. They do not confirm runtime compatibility or usable memory.",
+    accelerator_empty: "No interfaces reported in this snapshot",
+    accelerator_driver: "Kernel driver", accelerator_pool: "Reported VRAM pool", accelerator_used: "Used at inspection",
     resources: "Current resources",
     ram_available: "Available RAM",
     hardware_caution: "Hardware discovery is not a safety check. Available memory is a snapshot, not an authorized budget. Missing GPU memory may mean shared memory or unavailable information.",
@@ -288,6 +293,10 @@ const messages: Record<Language, Messages> = {
     logical_cpus: "Logische CPU's",
     ram_total: "Totaal RAM",
     graphics: "Grafische hardware",
+    accelerator_title: "Linux-interfaces voor versnellers",
+    accelerator_intro: "Deze kernelgegevens kunnen dezelfde apparaten beschrijven als de grafische lijst. Compatibiliteit en bruikbaar geheugen zijn nog onbekend.",
+    accelerator_empty: "Geen interfaces gemeld in deze momentopname",
+    accelerator_driver: "Kernelstuurprogramma", accelerator_pool: "Gemeld VRAM", accelerator_used: "In gebruik bij controle",
     resources: "Actuele resources",
     ram_available: "Beschikbaar RAM",
     hardware_caution: "Hardwaredetectie is geen veiligheidscontrole. Beschikbaar geheugen is een momentopname, geen toegestaan budget. Onbekend GPU-geheugen kan gedeeld geheugen of ontbrekende informatie betekenen.",
@@ -422,6 +431,7 @@ interface RuntimeInventory {
 }
 interface Hardware {
   schema: "essential-hardware-v1";
+  accelerator_interfaces?: unknown;
   source: string;
   capabilities?: {cpu_models: string[]; logical_cpus: number | null; physical_cores: number | null;
     ram_total_bytes: number | null; gpu_state: string;
@@ -556,6 +566,21 @@ function paintHardware(): void {
     detail.textContent = t("dedicated_memory") + ": " + memory(gpu.dedicated_memory_bytes) + " · " +
       t("used_memory") + ": " + memory(res?.gpu_used_dedicated_memory_bytes?.[i]);
     item.append(title,detail); list.append(item);
+  }
+  const interfaces = parseInterfaces(hardware?.accelerator_interfaces);
+  element("accelerator-section").hidden = status?.os !== "linux";
+  element("accelerator-state").textContent = t(!interfaces ? "unknown" : interfaces.length ? "partial" : "accelerator_empty");
+  const devices = element("accelerator-list");
+  devices.replaceChildren();
+  for (const device of interfaces ?? []) {
+    const item = document.createElement("article");
+    item.className = "gpu-card";
+    const title = document.createElement("strong");
+    title.textContent = [device.label, t("accelerator_driver"), device.driver ?? t("unknown")].join(" · ");
+    const detail = document.createElement("p");
+    detail.textContent = [t("accelerator_pool"), memory(device.total), t("accelerator_used"), memory(device.used)].join(" · ");
+    item.append(title, detail);
+    devices.append(item);
   }
 }
 function paintCaches(): void {

@@ -330,6 +330,8 @@ def main():
             print("Native WebView: accessible keyboard form, explicit save and exact SQLite choices passed.", flush=True)
             activate("Next: review device")
             wait_for("Device heading focused", lambda: focused("Device", {"heading"}))
+            visible_text("Linux accelerator interfaces")
+            visible_text("These kernel reports")
             activate("Next: view local AI options")
             wait_for("Local AI heading focused", lambda: focused("Local AI", {"heading"}))
             file_status("HIP runtime library", "File found")
@@ -360,6 +362,7 @@ def main():
             assert read_needs(prefs) == expected
             activate("Bekijk apparaatinformatie")
             wait_for("Dutch device heading focused", lambda: focused("Apparaat", {"heading"}))
+            visible_text("Linux-interfaces voor versnellers")
             print("Native WebView: Dutch interface and native preferences survived normal process restart.", flush=True)
             close_owned(proc, window)
     print("Software-only Linux WebView accessibility and persistence probe passed.")

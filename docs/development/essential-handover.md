@@ -217,6 +217,16 @@ macOS file layouts were simulated. No hardware support was qualified. Rebuild
 the integrated package with the #306 X11 fix, then bind reviewed executables
 and actual devices to independent supervision before testing inference.
 
+### H02.2 Linux device observations · 2026-12-12
+
+From #305 `750f025`, Device now displays the existing bounded Linux interface
+snapshot without correlating independent inventories by position. Local locked
+workspace tests (563 passed, nine ignored), 14 Tauri tests, TypeScript, eight
+Node tests, native build and Xvfb onboarding exited 0. An extra local AT-SPI
+check observed the kernel driver and pool labels in a real row. No identifiers,
+runtime selection or accelerator use. Next verify packaging and independent
+resource and runtime bindings. Keep the CPU reference isolated.
+
 ## 2026-12-11 — Consolidated executable development snapshot
 
 The requested application snapshot starts from observed main

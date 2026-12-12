@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-12",
+  "task": "H02.2",
+  "source_commit": "750f0252215d961ca906ce69f7a76e64354cac48",
+  "status": "in_progress",
+  "summary": "Project the existing Linux accelerator class reader into the native Device view. A Linux WebView showed a kernel interface row. Software fixtures cover unavailable, inconsistent and oversized values. No runtime binding, identity, capacity, physical or safety verification.",
+  "evidence": [
+    "native/core/src/hardware/accelerator.rs",
+    "essential/src-tauri/src/accelerator_inventory.rs",
+    "native/core/tests/accelerator_inventory_projection.rs",
+    "tests/essential_rocm_presentation.test.mjs",
+    "tools/essential_native_onboarding_probe.py"
+  ]
+}
