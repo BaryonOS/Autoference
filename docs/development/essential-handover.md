@@ -406,6 +406,22 @@ and [roadmap](../ROADMAP.md). No score change.
   Debian pair, manifest, SBOM, isolated installation, installed keyboard
   checks, Dutch restart and removal passed. #322 needs reconciliation
   with the squash of #320. Neither branch is a protected release.
+- #325 `dcf521e` addresses the [macOS fixture failure](https://github.com/BaryonOS/Autoference/actions/runs/49000253857).
+  A linked temporary ancestor reproduced SQLite refusal on Linux. Discard
+  now uses the quarantine's checked database path in the test. The negative
+  checks, 614 workspace tests (nine ignored), 20 Tauri, TS, 12 Node, 424
+  software tests (five skipped), native onboarding and offline restart
+  passed locally. Verify hosted macOS and #319 before admission.
+- Pushed `codex/unified-essential` at
+  [cad5ed8](https://github.com/BaryonOS/Autoference/commit/cad5ed852cf00cc8d73fc02afe40728f5b835b95)
+  joins #319 `0a614d3`, #322 `5121130`, #323 `c0b3afe`, #324 `8825ac4`
+  and #325 `caf16f7` on protected `00d4bd9`. All seven histories passed
+  publication checks. TS, 12 Node, 624 workspace (nine ignored), 20 Tauri,
+  424 software (five skipped), both local HTTPS cases and repository gates
+  passed. The unsigned Debian rebuild pair, isolated installation, installed
+  WebView, Dutch restart and removal passed. #322 reconciled #320. One
+  earlier WebView close on #322 crashed. Four serialized runs passed
+  without identifying its cause. Recheck redirect deadlines on #319 next.
 
 ### Integrated delivery order
 
@@ -452,6 +468,16 @@ and recheck #313 `ba76a6c`, #316 `83684cf` and #317 `03f063f` for admission.
   progress checks passed. Verify the fresh CodeQL analysis before admission.
   Protected main `11af634` includes #313 and #316. Integrate with #320
   through #323 on the verified desktop branch after `1714ddb`.
+- #319 `a97fc55` on `codex/journaled-transfer` fixes a reproduced redirect
+  wait that reused time spent on a previous request. The two local HTTPS
+  checks now pass including a shrinking redirect budget, paced reads beyond
+  one wait, a stalled stream, truncated body and diagnostic redaction.
+  TS, 12 Node, 593 workspace (nine ignored), 20 Tauri, 398 software (five
+  skipped), native WebView, offline restart, repository and progress checks
+  passed. The deadline remains cooperative. No provider or model contact.
+  Protected main `00d4bd9` includes #320 and #321. Combined `cad5ed8` also
+  contains #319 through #325 before this change and #325's fixture repair.
+  Rebuild with both fixes and verify the hosted checks before integration.
 
 | Dependency | Canonical implementation and remaining acceptance |
 | --- | --- |

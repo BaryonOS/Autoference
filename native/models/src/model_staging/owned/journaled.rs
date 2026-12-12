@@ -547,7 +547,10 @@ mod tests {
     fn verified_reopen_refuses_stale_or_altered_bytes_and_never_resurrects_discard() {
         let _serial=serial_fixture();
         let f=Fixture::new();
-        let q=JournaledQuarantine::from_trusted_directory(&f.root).unwrap();
+        // Exercise a linked temporary-directory ancestor even on Linux.
+        let alias=f.parent.join("alias");
+        symlink(&f.parent,&alias).unwrap();
+        let q=JournaledQuarantine::from_trusted_directory(&alias.join("quarantine")).unwrap();
         let c=AtomicBool::new(false);
         let path=f.root.join(leaf(&ticket()));
         assert!(q.reopen_verified(ticket(),deadline(),&c).is_err());
@@ -569,7 +572,9 @@ mod tests {
         assert_eq!(entry(&q),verified);
         assert_eq!(fs::read(&path).unwrap(),b"abcdeg");
         fs::write(&path,b"abcdef").unwrap();
-        journal::discard(&f.root.join(DB),&key(&ticket()).unwrap(),verified.generation,true).unwrap();
+        let (database,exists)=q.journal_path(false).unwrap();
+        assert!(exists);
+        journal::discard(&database,&key(&ticket()).unwrap(),verified.generation,true).unwrap();
         assert!(matches!(q.reopen_verified(ticket(),deadline(),&c),Err(BindingError::RecoveryRequired)));
         assert_eq!(entry(&q).state,State::Discarded);
     }

@@ -117,7 +117,7 @@ fn journaled_requests(trusted:&Client, untrusted:&Client, url:impl Fn(&str)->Str
         let owner=JournaledQuarantine::provision(&f.0).unwrap();
         let initial=owner.begin(ticket(),until,&cancel).unwrap();
         if offset==0 {
-            let result=transfer_with(initial,until,&cancel,|_,_|{},|policy|
+            let result=transfer_with(initial,until,&cancel,|_,_|{},|policy,_|
                 request(trusted,&url("artifact-short"),policy));
             assert_eq!(result.err(),Some(TransferError::Transport));
             assert!(owner.resume(ticket(),until,&cancel).is_err());
@@ -126,7 +126,7 @@ fn journaled_requests(trusted:&Client, untrusted:&Client, url:impl Fn(&str)->Str
             assert!(tail.confirm(false,until,&cancel).is_err());
             let tail=owner.prepare_pending_tail(ticket(),until,&cancel).unwrap();
             let recovered=tail.confirm(true,until,&cancel).unwrap();
-            let result=transfer_with(recovered,until,&cancel,|_,_|panic!(),|policy|
+            let result=transfer_with(recovered,until,&cancel,|_,_|panic!(),|policy,_|
                 request(untrusted,&url("artifact-valid"),policy));
             assert_eq!(result.err(),Some(TransferError::Transport));
         } else {
@@ -146,13 +146,13 @@ fn journaled_requests(trusted:&Client, untrusted:&Client, url:impl Fn(&str)->Str
             for (route,error) in [("artifact-denied-redirect",PolicyError::RedirectDenied),
                                   ("artifact-ignore-range",PolicyError::HttpStatus(200)),
                                   ("artifact-range-mismatch",PolicyError::RangeMismatch)] {
-                let result=transfer_with(resume(),until,&cancel,|_,_|panic!(),|policy| {
+                let result=transfer_with(resume(),until,&cancel,|_,_|panic!(),|policy,_| {
                     assert_eq!(policy.request_url().host_str(),Some("huggingface.co"));
                     request(trusted,&url(route),policy)
                 });
                 assert_eq!(result.err(),Some(TransferError::Policy(error)));
             }
-            let result=transfer_with(resume(),until,&cancel,|_,_|panic!(),|policy| {
+            let result=transfer_with(resume(),until,&cancel,|_,_|panic!(),|policy,_| {
                 let response=request(trusted,&url("artifact-redirect"),policy)?;
                 cancel.store(true,Ordering::Release);
                 Ok(response)
@@ -162,7 +162,10 @@ fn journaled_requests(trusted:&Client, untrusted:&Client, url:impl Fn(&str)->Str
         }
         let mut progress=Vec::new();
         let mut hops=0;
-        let staged=transfer_with(resume(),until,&cancel,|n,total|progress.push((n,total)),|policy| {
+        let until=Instant::now()+Duration::from_secs(4);
+        let mut available=Duration::from_secs(4);
+        let staged=transfer_with(resume(),until,&cancel,|n,total|progress.push((n,total)),|policy,wait| {
+            assert!(wait<=available, "redirect reused time already spent on an earlier hop");
             let (host,route)=match (offset,hops) {
                 (0,0)=>("huggingface.co","artifact-valid"),
                 (2,0)=>("huggingface.co","artifact-redirect"),
@@ -171,7 +174,9 @@ fn journaled_requests(trusted:&Client, untrusted:&Client, url:impl Fn(&str)->Str
             };
             assert_eq!(policy.request_url().host_str(),Some(host));
             hops+=1;
-            request(trusted,&url(route),policy)
+            let response=request(trusted,&url(route),policy)?;
+            available=until.saturating_duration_since(Instant::now());
+            Ok(response)
         }).unwrap();
         assert_eq!(progress,[(offset,5),(5,5)]);
         let mut bytes=Vec::new();
@@ -203,7 +208,7 @@ fn journaled_timeouts(ca:&[u8], url:impl Fn(&str)->String) {
             owner.resume(ticket(),until,&cancel).unwrap()
         } else { stage };
         let start=Instant::now();
-        let result=transfer_with(stage,until,&cancel,|_,_|{},|policy|
+        let result=transfer_with(stage,until,&cancel,|_,_|{},|policy,_|
             request(&trusted,&url(route),policy));
         if route=="artifact-paced" {
             assert_eq!(result.unwrap().spec().expected_sha256,HELLO);

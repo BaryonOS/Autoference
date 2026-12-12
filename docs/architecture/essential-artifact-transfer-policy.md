@@ -13,6 +13,9 @@ least TLS 1.2. It disables proxies, automatic redirects, retries, compression,
 cookies and referrers. Each GET requires a current journal generation and a
 live check of the available space and approved reserve. The connection timeout
 is at most three seconds and the blocking I/O timeout at most five seconds.
+Each approved hop gets a fresh blocking client with both limits capped at
+the time remaining after the storage check. Recheck cancellation and the
+deadline after client construction and immediately after sending.
 The overall deadline and cancellation are cooperative. They do not interrupt
 a blocking OS call. A bounded pull reader feeds the journaled writer directly.
 The pinned blocking client applies the timeout to each response read. A
