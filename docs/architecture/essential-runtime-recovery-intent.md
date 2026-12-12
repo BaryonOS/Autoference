@@ -106,7 +106,12 @@ The returned poller exclusively borrows that child. Use `Sample` during
 startup and between events. Supply `Ready` only after independent readiness,
 then measured progress and completion. Each update samples the same scope,
 child and host before checking the durable attempt and reporting the event.
-No sample runs under a journal transaction. The completion decision is
+No sample runs under a journal transaction. The freshness window starts
+before the empty-scope check or each running poll. The supervisor uses
+the earlier of sample expiry and the attempt deadline after acquiring
+the SQLite reservation and again under the controller lock. A monitoring
+gap before completion initiates draining without successful completion.
+The completion decision is
 taken at the checked controller transition. A commit failure latches recovery.
 
 The supervisor must schedule timely polls and stop on any error. Dropping

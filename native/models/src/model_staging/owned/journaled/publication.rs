@@ -223,6 +223,9 @@ impl JournaledQuarantine {
         };
         validate()?;
         let (path, db) = self.publication_db(step == Prepare)?;
+        if self.uninitialized(&db, HELPERS)? && step != Prepare {
+            return Err(BindingError::RecoveryRequired.into());
+        }
         let current = || -> Result<(), VerifiedSetError> {
             if !same_inode(&db, &self.publication_db(false)?.1) {
                 return Err(BindingError::UnsafeJournal.into());

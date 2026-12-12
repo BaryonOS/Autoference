@@ -160,9 +160,37 @@ async fn choose(
     });
     let mut paths = Vec::new();
     let mut expected = Vec::new();
+    let mut stored = None;
+    let library = (purpose == Purpose::Gguf).then(|| picker.add_button(
+        if dutch { "Bewaarde _kopieën…" } else { "Saved _copies…" },
+        ResponseType::Other(1),
+    ));
+    if let (Some(button), Some((input, _))) = (&library, &checksum) {
+        for field in [&entry, input] {
+            let button = button.clone();
+            let path = entry.downgrade();
+            let hash = input.downgrade();
+            field.connect_changed(move |_| {
+                button.set_sensitive(path.upgrade().is_some_and(|p| p.text().is_empty())
+                    && hash.upgrade().is_some_and(|h| h.text().is_empty()));
+            });
+        }
+    }
     entry.grab_focus();
     let result = loop {
         let response = picker.run_future().await;
+        if response == ResponseType::Other(1) && purpose == Purpose::Gguf && paths.is_empty()
+            && entry.text().is_empty() && checksum.as_ref().is_some_and(|(input, _)| input.text().is_empty()) {
+            picker.hide();
+            match local_copy::choose_saved(parent, dutch, app.clone()).await {
+                Ok(copy) => {
+                    paths.extend_from_slice(copy.paths());
+                    stored = Some(copy);
+                    break Ok(());
+                }
+                Err(reason) => break Err(reason),
+            }
+        }
         if !matches!(response, ResponseType::Accept | ResponseType::Apply) {
             break Err("cancelled");
         }
@@ -192,6 +220,7 @@ async fn choose(
             break Ok(());
         }
         let Some(add) = &add_part else { break Err("cancelled") };
+        if let Some(button) = &library { button.hide(); }
         if paths.len() >= MAX_SHARDS {
             break Err("split");
         }
@@ -235,6 +264,9 @@ async fn choose(
         ObservationError::Topology => "split",
         _ => "location",
     })?;
+    if stored.as_ref().is_some_and(|s| s.bytes() != selected.bytes()) {
+        return Err("location");
+    }
     let confirm = Dialog::with_buttons(
         Some(if dutch {
             "Modelcontrole bevestigen"
@@ -256,7 +288,8 @@ async fn choose(
             ),
         ],
     );
-    if learning.is_none() {
+    let can_copy = learning.is_none() && stored.is_none();
+    if can_copy {
         confirm.add_button(if dutch { "Kopie bewaren…" } else { "Keep a copy…" }, ResponseType::Apply);
     }
     let bytes = selected.bytes();
@@ -300,7 +333,7 @@ async fn choose(
     confirm.close();
     let copy = match answer {
         ResponseType::Accept => false,
-        ResponseType::Apply if !model_required && local_copy::confirm(parent, dutch, bytes).await => true,
+        ResponseType::Apply if can_copy && local_copy::confirm(parent, dutch, bytes).await => true,
         _ => return Err("cancelled"),
     };
 
@@ -315,11 +348,15 @@ async fn choose(
     let (progress, cancelled) = progress_dialog(parent, progress_label, cancel);
     let token = cancelled.clone();
     let supplied = !expected.is_empty();
-    let deadline = Instant::now() + Duration::from_secs(if copy { 1800 } else { 300 });
+    let deadline = Instant::now() + Duration::from_secs(if copy || stored.is_some() { 1800 } else { 300 });
     let repair = copy.then(|| local_copy::repair_prompt(&progress, dutch, deadline, token.clone()));
     let result = spawn_blocking(move || {
         let _permit = permit;
-        let sources = copy.then(|| selected.copy_sources(true)).transpose()?;
+        let sources = (copy || stored.is_some()).then(|| selected.copy_sources(true)).transpose()?;
+        if let Some(saved) = &stored {
+            saved.check_selection(sources.as_deref().ok_or(ObservationError::InvalidSelection)?, deadline, &token)
+                .map_err(|_| ObservationError::InvalidSelection)?;
+        }
         let selection = selected.authorize(true)?;
         let (observation, estimate) = if model_required {
             (selection.observe(deadline, &token)?, None)
@@ -327,6 +364,14 @@ async fn choose(
             selection.observe_with_reference_memory(deadline, &token)?
         };
         let matched = !supplied || observation.identity.shard_sha256 == expected;
+        if let Some(saved) = stored {
+            saved.verify(sources.as_deref().ok_or(ObservationError::InvalidSelection)?,
+                &observation.identity.shard_sha256,
+                local_copy::storage_budget(&app).ok_or(ObservationError::InvalidSelection)?,
+                true, deadline, &token)
+                .map_err(|_| if Instant::now() >= deadline { ObservationError::Deadline }
+                    else { ObservationError::InvalidSelection })?;
+        }
         let saved = sources.zip(repair).filter(|_| matched).map(|(files, approve)|
             local_copy::save(app, files, &observation.identity.shard_sha256, deadline, &token, approve));
         let estimate = estimate.filter(|m| matched && m.cache_bytes > 0 && m.cache_bytes < 1 << 53);

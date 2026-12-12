@@ -1,40 +1,37 @@
 # Essential application — persistent development handover
 
-## Unified recovery checkpoint · 2026-12-12 20:03 UTC
+## Unified recovery checkpoint · 2026-12-12 20:20 UTC
 
 This section supersedes earlier queue positions and next actions.
 Keep the integrated delivery order and acceptance register unchanged.
 
-- Protected main `59b8f5aedec243bdfa3c5fb979bb4c0c04dbacfe` includes
-  #305 through #323. AutoQueue is enabled. Its App admitted
-  [#323](https://github.com/BaryonOS/Autoference/actions/runs/49017098146)
-  and all nine group jobs passed. [#324](https://github.com/BaryonOS/Autoference/actions/runs/49019785194)
-  at `fa6bbe9` entered position one in group `ceaab35`. Its group tree
-  matches the local merge with #323. Verify hosted completion before
-  attributing integration. #325 `822e8e6` and #326 `a1fa79a` remain
-  open. #326 depends on #325. Both include protected #323.
-- Pushed [codex/unified-essential](https://github.com/BaryonOS/Autoference/commit/099b781d7c625f411f91e4ea28fd9eee294557b7)
-  at `099b781` matches those three PRs on protected main. Native
-  historical comparison omits the private copy action. Private copy
-  repair requires a fresh locked preview and decision. The installed
-  Linux keyboard probe verified refusal, repair, original preservation,
-  reuse, historical selection and Dutch restart on synthetic inputs.
-  TS, 12 Node, 649 workspace (nine ignored), 20 Tauri, two loopback TLS,
-  424 software (five skipped), progress, repository and publication
-  checks passed. The unsigned same-host Debian rebuild pair, manifest,
-  SBOM, isolated installation and removal passed. One earlier WebView
-  close crash remains unexplained after four passing runs and twelve
-  isolated close probes.
-- `codex/controlled-cpu-watch` at `e37f57e` joins #324 and protected
-  #322 to the retained CPU monitor. It needs both prerequisites.
-  Twenty journal tests, six disposable process tests, 639 locked
-  workspace tests (nine ignored), 20 Tauri, TS, 12 Node, 424 software
-  (five skipped), progress, repository, Linux keyboard and offline
-  restart passed. Controller tests use injected sample outcomes.
-  A separate consumer of #324 confirmed explicit late fault and normal
-  teardown produce distinct terminal outcomes.
-- Next verify #324 on main, reconcile the watch against its squash and
-  repeat the combined installed checks. Preserve independent placement,
+- Protected main `ceaab35fa84f5dedbe038f211166185d02b91a8a` includes
+  #305 through #324. AutoQueue is enabled. Its App admitted
+  [#324](https://github.com/BaryonOS/Autoference/actions/runs/49019785194)
+  at `fa6bbe9` and all nine group jobs passed. #325 `822e8e6` and
+  #326 `4a83e10` remain open. #326 depends on #325.
+- Pushed [codex/unified-essential](https://github.com/BaryonOS/Autoference/commit/895a1d78dcdcab87a5ab37f149e13d122732cc8a)
+  matches the installed build from `2b04895` by tree. It combines the
+  protected runtime with #325, #326 at `a1fa79a` and #327 at `a87a02c`. The Linux keyboard probe verified
+  private copy refusal, repair, original preservation, reuse, historical
+  selection and Dutch restart on synthetic inputs. TS, 12 Node, 654
+  workspace (nine ignored), 20 Tauri, two loopback TLS, 424 software
+  (five skipped), progress, repository and publication checks passed.
+  The unsigned same-host Debian rebuild pair, manifest, SBOM, isolated
+  installation and removal passed. One earlier WebView close crash
+  remains unexplained after four passing runs and twelve isolated
+  close probes.
+- #327 `codex/controlled-cpu-watch` at `742131d` includes #324 and #322.
+  A second SQLite writer reproduced stale completion on the previous
+  implementation. Expiry is now checked after reservation and under the
+  controller lock. The 46 focused tests, 641 workspace tests (nine
+  ignored), 20 Tauri, TS, 12 Node, 424 software (five skipped), progress,
+  repository, Linux keyboard and offline IPC passed. The monitor uses
+  injected samples in these tests. No launch or placement authority.
+- #326 added saved selection without the external originals. Next
+  verify the current #325 checks, finish recovery of interrupted model
+  database creation and repeat the combined installed checks.
+  Preserve independent placement,
   immutable runtime and model inputs and fail-closed monitoring before
   any launch. Real inference, quality and optimization acceptance, live
   provider access, hardware trials including ROCm, hosted authorization,
@@ -435,6 +432,29 @@ and [roadmap](../ROADMAP.md). No score change.
   Next combine this head with #313 `ba76a6c` and repeat installation.
 
 ### M04.3 verified quarantine recovery
+
+- #326 `5ed1025` recovered interrupted initialization of both private
+  databases. Both regressions returned WrongSchema before the change.
+  66 model tests, two loopback TLS cases, 638 workspace tests (nine
+  ignored), 20 Tauri, TS, 12 Node, 424 software (five skipped), progress,
+  repository, Linux keyboard and offline IPC passed. #325 was
+  [automatically admitted](https://github.com/BaryonOS/Autoference/actions/runs/49021657408)
+  at position one. Group `6279c5a` matches the local merge with
+  protected `ceaab35`. Verify main before reconciling its squash.
+  This tests synthetic interruption points, not physical power loss.
+
+- #326 `b31a041` on `codex/owned-model-publication` reopens a saved
+  copy through the native picker without an external source. Replaced
+  parents previously survived the preview. The regression now passes
+  with retained directories, file metadata checks and the shared budget
+  and lock. The Linux WebView probe removed its own two external files,
+  cancelled selection, then reopened and verified both private parts.
+  64 staging and transfer tests, two loopback TLS cases, 636 workspace
+  tests (nine ignored), 20 Tauri, TS, 12 Node, 424 software (five skipped),
+  progress, repository, keyboard and offline IPC passed. Protected main
+  reached `ceaab35` via #324. #325 `822e8e6` is still required. Next
+  combine with the #327 freshness correction and test the installed
+  build. No activation or live inference evidence.
 
 - 2026-12-12 19:54 UTC. Protected main `59b8f5a` includes #305–323.
   AutoQueue remains enabled. #324 `fa6bbe9` awaits Graphify. #325

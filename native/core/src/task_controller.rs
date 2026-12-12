@@ -330,11 +330,20 @@ impl TaskController {
     }
 
     pub fn report(&self, ticket: &BackendTicket, event: BackendEvent) -> Result<(), ControllerError> {
+        self.report_before(ticket, event, None)
+    }
+
+    /// A monitored event must remain current even while waiting for the controller lock.
+    pub fn report_before(&self, ticket: &BackendTicket, event: BackendEvent,
+        valid_until: Option<std::time::Instant>) -> Result<(), ControllerError> {
         let mut state = self.lock()?;
         let active = state.active_for(ticket)?;
         let phase = active.snapshot.phase;
         if phase == JobPhase::RecoveryRequired {
             return Err(ControllerError::RecoveryRequired);
+        }
+        if valid_until.is_some_and(|end| std::time::Instant::now() >= end) {
+            return Err(ControllerError::InvalidTransition);
         }
         match (phase, event) {
             (JobPhase::AwaitingAdmission, BackendEvent::Admission(ResourceAdmission::Admitted)) => {
@@ -387,6 +396,18 @@ mod tests {
         controller.report(&ticket, BackendEvent::Admission(ResourceAdmission::Admitted)).unwrap();
         controller.report(&ticket, BackendEvent::RunningObserved).unwrap();
         ticket
+    }
+
+    #[test]
+    fn expired_observations_leave_progress_and_completion_unchanged() {
+        let controller = TaskController::default();
+        let ticket = start(&controller, JobKind::InferenceBenchmark);
+        let before = controller.snapshot().unwrap();
+        let expired = Some(std::time::Instant::now());
+        for event in [BackendEvent::Progress(1), BackendEvent::WorkComplete] {
+            assert_eq!(controller.report_before(&ticket, event, expired), Err(ControllerError::InvalidTransition));
+            assert_eq!(controller.snapshot().unwrap(), before);
+        }
     }
 
     #[test]

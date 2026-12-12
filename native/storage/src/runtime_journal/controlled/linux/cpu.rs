@@ -5,7 +5,7 @@ use autoference_core::{
     advisor::preflight::CpuAllocationEstimate,
     runtime::{CpuReferencePlan, RuntimeObservation},
     supervision::linux_limits::{
-        host_resources::DiskBudget,
+        host_resources::{DiskBudget, HostResourceError},
         scope::prepare::{CpuPlanWatchError, CpuWatchError, LinuxCpuWatch},
         CpuReferenceSafety,
     },
@@ -90,22 +90,23 @@ impl Attempt<'_> {
     fn update(
         &mut self,
         update: CpuUpdate,
-        sample: impl FnOnce() -> Result<(), CpuWatchError>,
+        sample: impl FnOnce() -> Result<Instant, CpuWatchError>,
     ) -> Result<(), CpuMonitorError> {
         self.check()?;
-        sample().map_err(|e| self.refuse(CpuPlanWatchError::Watch(e)))?;
-        self.publish(update)
+        let valid_until = sample().map_err(|e| self.refuse(CpuPlanWatchError::Watch(e)))?;
+        self.publish(update, valid_until)
     }
 
-    fn publish(&mut self, update: CpuUpdate) -> Result<(), CpuMonitorError> {
+    fn publish(&mut self, update: CpuUpdate, valid_until: Instant) -> Result<(), CpuMonitorError> {
         self.check()?;
+        let end = valid_until.min(self.deadline);
         let result = while_current(
             self.controller,
             self.ticket,
             self.journal,
             self.intent,
             |owner, ticket| {
-                if self.cancel.load(Ordering::Acquire) || Instant::now() >= self.deadline {
+                if self.cancel.load(Ordering::Acquire) || Instant::now() >= end {
                     return Err(ControllerError::InvalidTransition);
                 }
                 let event = match update {
@@ -127,7 +128,7 @@ impl Attempt<'_> {
                     CpuUpdate::Progress(n) => BackendEvent::Progress(n),
                     CpuUpdate::Complete => BackendEvent::WorkComplete,
                 };
-                owner.report(ticket, event)
+                owner.report_before(ticket, event, Some(end))
             },
         );
         // The journal can block during commit. Preserve an ownership failure
@@ -137,6 +138,11 @@ impl Attempt<'_> {
             && (update != CpuUpdate::Complete || result.is_err())
         {
             self.check()?;
+            if Instant::now() >= valid_until {
+                return Err(self.refuse(CpuPlanWatchError::Watch(CpuWatchError::Host(
+                    HostResourceError::MonitoringGap,
+                ))));
+            }
         }
         result.map_err(Into::into)
     }
@@ -179,7 +185,7 @@ impl ControlledJob<'_> {
         let (observed, watch) = scope
             .watch_linux_cpu_plan(plan, estimate, policy, scratch, disk, deadline, cancel)
             .map_err(|e| attempt.refuse(e))?;
-        attempt.publish(CpuUpdate::Sample)?;
+        attempt.publish(CpuUpdate::Sample, watch.publication_window().0)?;
         Ok((
             observed,
             CpuStart {
@@ -207,8 +213,14 @@ impl<'a> CpuStart<'a> {
         let Worker::Owned(child) = worker else {
             unreachable!()
         };
+        let maximum_age = watch.publication_window().1;
         let mut poll = watch.for_child(child);
-        move |update| attempt.update(update, || poll().map(drop))
+        move |update| {
+            attempt.update(update, || {
+                let valid_until = Instant::now() + maximum_age;
+                poll().map(|_| valid_until)
+            })
+        }
     }
 }
 
@@ -217,11 +229,14 @@ mod tests {
     use super::*;
     use crate::runtime_journal::{tests::Fixture, CleanupObservation, JobStart, RecoveryStatus};
     use autoference_core::{
-        supervision::linux_limits::host_resources::HostResourceError,
         task_controller::{DrainReason, JobKind, Outcome},
         ResourceAdmission,
     };
     use std::time::Duration;
+
+    fn fresh() -> Result<Instant, CpuWatchError> {
+        Ok(Instant::now() + Duration::from_secs(2))
+    }
 
     fn exercise(reason: DrainReason, run: impl FnOnce(&mut Attempt<'_>)) {
         let fixture = Fixture::new();
@@ -269,8 +284,8 @@ mod tests {
     #[test]
     fn late_explicit_failure_overrides_completion_before_monitor_drop() {
         exercise(DrainReason::Fault, |attempt| {
-            attempt.update(CpuUpdate::Ready, || Ok(())).unwrap();
-            attempt.update(CpuUpdate::Complete, || Ok(())).unwrap();
+            attempt.update(CpuUpdate::Ready, fresh).unwrap();
+            attempt.update(CpuUpdate::Complete, fresh).unwrap();
             attempt
                 .controller
                 .report(attempt.ticket, BackendEvent::Fault)
@@ -308,7 +323,7 @@ mod tests {
                 .execute("UPDATE runtime_intent SET generation=generation+1", [])
                 .unwrap();
             assert!(matches!(
-                attempt.update(CpuUpdate::Ready, || Ok(())),
+                attempt.update(CpuUpdate::Ready, fresh),
                 Err(CpuMonitorError::Job(JobError::Journal(_)))
             ));
             let cause = CpuWatchError::Host(HostResourceError::MonitoringGap);
@@ -338,7 +353,7 @@ mod tests {
             let mut case = |update| {
                 attempt.update(update, || {
                     samples += 1;
-                    Ok(())
+                    fresh()
                 })
             };
             for event in [
@@ -365,27 +380,50 @@ mod tests {
     }
 
     #[test]
+    fn a_writer_wait_cannot_publish_an_expired_completion() {
+        exercise(DrainReason::Fault, |attempt| {
+            attempt.update(CpuUpdate::Ready, fresh).unwrap();
+            let competing =
+                rusqlite::Connection::open(attempt.journal.conn.path().unwrap()).unwrap();
+            competing.execute_batch("BEGIN IMMEDIATE").unwrap();
+            let expires = Instant::now() + Duration::from_millis(10);
+            let release = std::thread::spawn(move || {
+                std::thread::sleep(Duration::from_millis(35));
+                competing.execute_batch("ROLLBACK").unwrap();
+            });
+            let result = attempt.publish(CpuUpdate::Complete, expires);
+            release.join().unwrap();
+            assert_eq!(
+                result,
+                Err(CpuMonitorError::Refused(CpuPlanWatchError::Watch(
+                    CpuWatchError::Host(HostResourceError::MonitoringGap)
+                )))
+            );
+        });
+    }
+
+    #[test]
     fn lost_monitor_or_stale_sample_cannot_complete() {
         exercise(DrainReason::Fault, |_| {});
         exercise(DrainReason::Fault, |attempt| {
-            attempt.update(CpuUpdate::Ready, || Ok(())).unwrap();
+            attempt.update(CpuUpdate::Ready, fresh).unwrap();
             let cause = CpuWatchError::Host(HostResourceError::MonitoringGap);
             assert_eq!(
                 attempt.update(CpuUpdate::Complete, || Err(cause)),
                 Err(CpuMonitorError::Refused(CpuPlanWatchError::Watch(cause)))
             );
-            assert!(attempt.update(CpuUpdate::Complete, || Ok(())).is_err());
+            assert!(attempt.update(CpuUpdate::Complete, fresh).is_err());
         });
     }
 
     #[test]
     fn stop_during_sample_withholds_progress_and_keeps_reason() {
         exercise(DrainReason::Cancel, |attempt| {
-            attempt.update(CpuUpdate::Ready, || Ok(())).unwrap();
+            attempt.update(CpuUpdate::Ready, fresh).unwrap();
             let cancel = attempt.cancel;
             let result = attempt.update(CpuUpdate::Progress(1), || {
                 cancel.store(true, Ordering::Release);
-                Ok(())
+                fresh()
             });
             assert!(matches!(result, Err(CpuMonitorError::Refused(_))));
             assert_eq!(

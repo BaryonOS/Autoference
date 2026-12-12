@@ -4,6 +4,7 @@ use super::*;
 use journal::publication::Recovery;
 use publication::{names, open_child, part_name, present, PublicationStep};
 use rustix::fs::{fstatvfs, Dir};
+pub mod saved;
 
 const RESERVE: u64 = 2 * 1024 * 1024 * 1024;
 
@@ -150,7 +151,47 @@ fn charge(
     Ok(())
 }
 
+fn storage_budget(
+    root: &File,
+    manifest: &PinnedModelManifest,
+    budget: u64,
+    deadline: Instant,
+    cancel: &AtomicBool,
+) -> Result<StorageBudget, BindingError> {
+    let mut left = budget;
+    let mut remaining = 16384;
+    charge(
+        root,
+        Some((&manifest.plan_sha256(), manifest)),
+        &mut left,
+        &mut remaining,
+        deadline,
+        cancel,
+    )?;
+    let space = fstatvfs(root).map_err(|_| StageError::StorageUnknown)?;
+    Ok(StorageBudget {
+        free_bytes: space.f_bavail.checked_mul(space.f_frsize),
+        reserve_bytes: RESERVE,
+        authorized_additional_bytes: left,
+    })
+}
+
 impl JournaledQuarantine {
+    // Interruption can leave a synced private file before SQLite commits
+    // its first schema. Never infer that a nonempty file is disposable.
+    pub(super) fn uninitialized(&self, db: &Stat, sidecars: [&str; 3]) -> Result<bool, BindingError> {
+        if db.st_size != 0 {
+            return Ok(false);
+        }
+        let directory = private_directory(&self.root.directory)?;
+        for sidecar in sidecars {
+            if self.checked_leaf(sidecar, &directory)? {
+                return Err(BindingError::UnsafeJournal);
+            }
+        }
+        Ok(true)
+    }
+
     fn copy_part(
         &self,
         ticket: ArtifactTicket,
@@ -161,7 +202,7 @@ impl JournaledQuarantine {
     ) -> Result<(), BindingError> {
         check(deadline, cancel)?;
         let (path, exists) = self.journal_path(false)?;
-        let entry = if exists {
+        let entry = if exists && !self.uninitialized(&self.database_identity()?, SIDECARS)? {
             journal::load_for_recovery(&path, &key(&ticket)?, true)?
         } else {
             None
@@ -249,22 +290,7 @@ pub fn copy_local_with_repair(
     }
     let root = &owner.root.directory;
     let plan = manifest.plan_sha256();
-    let mut left = budget;
-    let mut remaining = 16384;
-    charge(
-        root,
-        Some((&plan, &manifest)),
-        &mut left,
-        &mut remaining,
-        deadline,
-        cancel,
-    )?;
-    let space = fstatvfs(root).map_err(|_| StageError::StorageUnknown)?;
-    let storage = StorageBudget {
-        free_bytes: space.f_bavail.checked_mul(space.f_frsize),
-        reserve_bytes: RESERVE,
-        authorized_additional_bytes: left,
-    };
+    let storage = storage_budget(root, &manifest, budget, deadline, cancel)?;
     let approved = || manifest.clone().authorize(true, storage);
     let transfer = approved()?;
     let (pending, installed) = names(&plan);

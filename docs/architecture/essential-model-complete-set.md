@@ -67,3 +67,33 @@ be the repair target. The original copy deadline includes decision time.
 Repeating a copy
 can continue a pending directory move or record a verified destination.
 The current interface does not remove models or start inference.
+
+An interruption before the first SQLite schema commit can leave a
+zero-byte private database. On a freshly approved copy, only a verified
+empty file without sidecars can take the existing initialization path.
+An orphan stage must itself be empty. Publication still requires all
+verified stages and a separate prepare step. No nonempty database is
+reset and inspection alone cannot initialize a journal.
+
+## Reopening a private copy
+
+The Linux picker offers saved copies only before a path, checksum or part
+has been supplied. It reads private directory metadata on request. The
+bounded list shows local positions, sizes and file counts. Positions are
+temporary and confer no authority. The native picker builds ordered paths
+only from canonical names inside the dedicated store. It never uses an
+external source path or exports a stored name or identifier to the WebView.
+
+The picker holds the private directories open and checks the selected
+files against their in-memory metadata before reading content. It rejects
+aliases, replacement directories, changed files and mismatched handles.
+After separate confirmation the app hashes the selected files, rebuilds
+the local plan and checks its digest against the selected directory. It
+binds the open descriptors to that directory before and after the locked
+publication inspection. Only a recorded, freshly observed complete set
+can return inspection details or proceed to historical comparison.
+The saved storage budget, charges for other models and conservative
+free space requirement still apply under the same store lock. Inspection
+cannot repair a pending publication, create a second copy, load a runtime
+or authorize inference. The software probe removes its own disposable
+external sources before opening the two saved parts.
