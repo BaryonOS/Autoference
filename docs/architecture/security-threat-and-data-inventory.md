@@ -88,10 +88,11 @@ Expected per-file SHA-256 values are optional native inputs. A match is
 relative only to those values. No path, digest, text metadata, authorization
 token or executable capability returns to the renderer. The numeric
 observations (including optional cache and CPU peak estimates), checksum match
-flag, one-time RAM comparisons and reference check are transient
-local data. The confirmed inspection uses a bounded read of the fixed
-Linux procfs memory report. Only the optional comparison flags from that
-report cross IPC. Host samples and comparisons are excluded from research.
+flag, one-time RAM and pressure comparisons and reference check are transient
+local data. The confirmed inspection uses bounded reads of the fixed
+Linux procfs memory, memory pressure and I/O pressure reports. Only the
+optional comparison flags from these reports cross IPC. Host samples and
+comparisons are excluded from research.
 The Linux tests cover refusal, ordinary
 mutation, cancellation and synthetic inspection. They do not establish an
 immutable snapshot, a trusted system, blocking I/O interruption or independent

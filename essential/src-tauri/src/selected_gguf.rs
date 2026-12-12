@@ -212,9 +212,9 @@ async fn choose(
     );
     let bytes = selected.bytes();
     let message = if dutch {
-        format!("Aantal bestanden · {count} ({bytes} bytes in totaal)\nLokaal lezen en hashen in de gekozen volgorde?\nBij een cacheschatting controleren we eenmalig het beschikbare RAM.\nHet model wordt niet uitgevoerd of gedeeld.")
+        format!("Aantal bestanden · {count} ({bytes} bytes in totaal)\nLokaal lezen en hashen in de gekozen volgorde?\nBij een cacheschatting controleren we eenmalig het beschikbare RAM,\nde geheugendruk en de I/O-druk.\nHet model wordt niet uitgevoerd of gedeeld.")
     } else {
-        format!("Files selected · {count} ({bytes} bytes total)\nRead and hash locally in the selected order?\nIf we can estimate the cache, we'll check available RAM once.\nThe model will not run or be shared.")
+        format!("Files selected · {count} ({bytes} bytes total)\nRead and hash locally in the selected order?\nIf we can estimate the cache, we'll check available RAM,\nmemory pressure and I/O pressure once.\nThe model will not run or be shared.")
     };
     let message = if expected.is_empty() {
         message
@@ -304,6 +304,7 @@ async fn choose(
         "reference_cpu_peak_bytes":estimate.and_then(|m| m.host_bytes),
         "cpu_cache_shortfall":shortfall.get("cache"),
         "cpu_peak_shortfall":shortfall.get("peak"),
+        "cpu_pressure_exceeded":shortfall.get("pressure"),
         "declares_minimum":declares_reference_context(observation.context_length_reported),
         "version":observation.layouts[0].version, "execution_enabled":false,
         "compatibility_verified":false
@@ -317,11 +318,14 @@ fn memory_shortfalls(cache: u64, peak: Option<u64>, deadline: Instant, cancel: A
     let Ok(policy) = CpuReferenceSafety::new(0, budget) else { return Value::Null };
     let until = deadline.min(Instant::now() + budget);
     super::optional_probe(&BUSY, budget, move || {
-        let Some(memory) = linux_memory::observe(until, &cancel) else { return Value::Null };
+        let Some(host) = linux_memory::observe_with_pressure(until, &cancel) else { return Value::Null };
         let now = Instant::now();
+        if now >= until || cancel.load(Ordering::Acquire) { return Value::Null; }
+        let memory = host.host_memory.as_ref();
         json!({
-            "cache":policy.cache_shortfall(&memory, cache, now),
-            "peak":peak.and_then(|n| policy.peak_shortfall(&memory, n, now)),
+            "cache":memory.and_then(|m| policy.cache_shortfall(m, cache, now)),
+            "peak":memory.zip(peak).and_then(|(m, n)| policy.peak_shortfall(m, n, now)),
+            "pressure":host.pressure.as_ref().and_then(|p| policy.pressure_exceeded(p, now)),
         })
     })
 }

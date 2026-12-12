@@ -396,6 +396,33 @@ impl CpuReferenceSafety {
         Some(ram.available_bytes.saturating_sub(self.ram_reserve(ram.total_bytes)))
     }
 
+    /// One local comparison. Missing or inconsistent PSI never establishes headroom.
+    pub fn pressure_exceeded(
+        &self,
+        pressure: &crate::hardware::resources::Timed<crate::hardware::resources::PressureObservation>,
+        now: Instant,
+    ) -> Option<bool> {
+        let p = pressure.fresh(now, self.maximum_age)?;
+        match Self::check_pressure(p.memory_some?.get(), p.memory_full?.get(), p.io_full?.get()) {
+            Ok(()) => Some(false),
+            Err(SafetyRefusal::MemoryPressure | SafetyRefusal::IoPressure) => Some(true),
+            Err(_) => None,
+        }
+    }
+
+    fn check_pressure(some: u16, full: u16, io: u16) -> Result<(), SafetyRefusal> {
+        if some > 10_000 || full > some || io > 10_000 {
+            return Err(SafetyRefusal::InvalidPressure);
+        }
+        if some > 500 || full > 50 {
+            return Err(SafetyRefusal::MemoryPressure);
+        }
+        if io > 1500 {
+            return Err(SafetyRefusal::IoPressure);
+        }
+        Ok(())
+    }
+
     /// Apply the existing CPU reference's RAM/temperature/PSI/swap bounds.
     /// No temperature or pressure is a hard kernel limit. These are
     /// conservative fixture thresholds, not universal hardware guarantees.
@@ -433,15 +460,7 @@ impl CpuReferenceSafety {
         let some = sample.memory_some_hundredths.ok_or(SafetyRefusal::MissingPressure)?;
         let full = sample.memory_full_hundredths.ok_or(SafetyRefusal::MissingPressure)?;
         let io = sample.io_full_hundredths.ok_or(SafetyRefusal::MissingPressure)?;
-        if some > 10_000 || full > some || io > 10_000 {
-            return Err(SafetyRefusal::InvalidPressure);
-        }
-        if some > 500 || full > 50 {
-            return Err(SafetyRefusal::MemoryPressure);
-        }
-        if io > 1500 {
-            return Err(SafetyRefusal::IoPressure);
-        }
+        Self::check_pressure(some, full, io)?;
         let swap = sample.swap.ok_or(SafetyRefusal::MissingSwap)?;
         if stage == Stage::Running {
             let base = preflight_swap.ok_or(SafetyRefusal::MissingSwap)?;
@@ -552,6 +571,31 @@ mod tests {
         }
         let input = CgroupReadback { memory_current: Some("960000"), ..running() };
         assert!(budget.compare(&input, Stage::Running).is_ok());
+    }
+
+    #[test]
+    fn cpu_pressure_screen_requires_fresh_complete_readings_and_respects_limits() {
+        use crate::hardware::resources::{BasisPoints, PressureObservation, Timed};
+        let now = Instant::now();
+        let age = Duration::from_secs(1);
+        let policy = CpuReferenceSafety::new(0, age).unwrap();
+        let screen = |some, full, io, observed_at| policy.pressure_exceeded(&Timed {
+            observed_at,
+            value: PressureObservation {
+                memory_some: BasisPoints::new(some),
+                memory_full: BasisPoints::new(full),
+                io_full: BasisPoints::new(io),
+            },
+        }, now);
+        assert_eq!(screen(500, 50, 1500, now), Some(false));
+        for (some, full, io) in [(501, 50, 1500), (500, 51, 1500), (500, 50, 1501)] {
+            assert_eq!(screen(some, full, io, now), Some(true));
+        }
+        for (some, full, io) in [(0, 1, 0), (10001, 0, 0), (500, 10001, 0), (501, 50, 10001)] {
+            assert_eq!(screen(some, full, io, now), None);
+        }
+        assert_eq!(screen(0, 0, 0, now + age), None);
+        assert_eq!(screen(0, 0, 0, now - age - Duration::from_nanos(1)), None);
     }
 
     #[test]
