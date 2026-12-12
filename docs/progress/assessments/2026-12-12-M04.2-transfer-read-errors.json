@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-12",
+  "task": "M04.2",
+  "source_commit": "6d372a72d4d43cd1ad0d91e0e752266a532508ab",
+  "status": "in_progress",
+  "summary": "A truncated response reproduced a false storage error. Isolated Linux TLS tests now distinguish transport failure from a digest mismatch and verify that a paced transfer can exceed one blocking wait while a stalled body stops. Both locked suites, native onboarding and offline IPC recovery passed. Public provider and physical acceptance remain open.",
+  "evidence": [
+    "native/models/src/hub_artifacts/transfer/journaled.rs",
+    "tools/essential_catalogue_tls_fixture.py",
+    "https://github.com/BaryonOS/Autoference/pull/319"
+  ]
+}

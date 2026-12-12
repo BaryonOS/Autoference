@@ -352,6 +352,60 @@ and [roadmap](../ROADMAP.md). No score change.
 
 ### Integrated delivery order
 
+**M04.2 and combined verification update (2026-12-12 UTC).** Protected
+main `a70c1aa` includes #314 and #318. After all twelve PR jobs passed,
+#307 `c4f1a7e` entered position 1 in group `22c24d6`. The
+[main-only dry run](https://github.com/BaryonOS/Autoference/actions/runs/48991165069)
+no longer reported a trust refusal on ready PRs. Verify group completion
+and recheck #313 `ba76a6c`, #316 `83684cf` and #317 `03f063f` for admission.
+
+- Pushed `codex/unified-essential` at
+  [8cf71a6](https://github.com/BaryonOS/Autoference/commit/8cf71a624754655dbf4bee52435df4ebd3a9ad50)
+  combines those four PRs on that main tree. TS, 12 Node, 605 workspace
+  (nine ignored), 20 Tauri and 420 software tests (five skipped), progress
+  and repository checks passed. Same-host fixed-path Debian pair, isolated
+  installation, installed keyboard and Dutch restart checks twice, refusal of
+  quarantined synthetic history and removal passed. Unsigned development only.
+- `codex/journaled-transfer` at `aa81799` joins approved HTTPS transfer to
+  locked native storage. Both local TLS cases passed with interrupted
+  tail recovery and exact resume. TS, 12 Node tests, both locked suites
+  (593 workspace passes, nine ignored, 20 Tauri passes), 398 software tests
+  (five skipped), progress, repository, native keyboard and offline IPC
+  recovery passed. Next bind the approved plan to a native controller and
+  verify the public provider separately. No public model request, desktop
+  download command, accelerator execution or live research service.
+- #307 merged into protected main at `22c24d6`. All nine group jobs passed
+  including [CodeQL](https://github.com/BaryonOS/Autoference/actions/runs/48991812008).
+  The [hosted dry run](https://github.com/BaryonOS/Autoference/actions/runs/48992874708)
+  found #317 eligible. It entered position 1 in group `5017517`. Check the
+  result before counting that integration. #313 and #316 await review.
+- Pushed `codex/unified-essential` at `dce41ac` including #319 `a24f1cc`.
+  Same-host Debian pair, isolated installation, installed WebView and
+  removal passed. #319 follow-up `6d372a7` fixes a reproduced body-read
+  error classification. Local TLS probes verified paced reads beyond one
+  wait, stalled and truncated responses, and refusal of a digest mismatch
+  on transfer and recovery. Locked suites, TS, Node, software, repository,
+  progress, native onboarding and offline recovery passed. Next combine
+  the reviewed change with the current desktop and repeat package checks.
+- #319 `d873ebb` discards raw HTTP errors at the shared sending boundary.
+  The isolated TLS diagnostic test reproduced destination disclosure with
+  synthetic data, then passed with the correction. Both TLS cases, TS,
+  12 Node, 593 workspace passes (nine ignored), 20 Tauri, 398 software
+  tests (five skipped), native onboarding, offline restart, repository and
+  progress checks passed. Verify the fresh CodeQL analysis before admission.
+  Protected main `11af634` includes #313 and #316. Integrate with #320
+  through #323 on the verified desktop branch after `1714ddb`.
+- #319 `a97fc55` on `codex/journaled-transfer` fixes a reproduced redirect
+  wait that reused time spent on a previous request. The two local HTTPS
+  checks now pass including a shrinking redirect budget, paced reads beyond
+  one wait, a stalled stream, truncated body and diagnostic redaction.
+  TS, 12 Node, 593 workspace (nine ignored), 20 Tauri, 398 software (five
+  skipped), native WebView, offline restart, repository and progress checks
+  passed. The deadline remains cooperative. No provider or model contact.
+  Protected main `00d4bd9` includes #320 and #321. Combined `cad5ed8` also
+  contains #319 through #325 before this change and #325's fixture repair.
+  Rebuild with both fixes and verify the hosted checks before integration.
+
 | Dependency | Canonical implementation and remaining acceptance |
 | --- | --- |
 | F01–04, P01–02, U01–02 | Keep the locked Tauri build, real WebView and package gates green. Verify reproducibility and isolated installation, upgrades and removal. |
