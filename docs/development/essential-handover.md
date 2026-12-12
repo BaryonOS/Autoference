@@ -276,6 +276,24 @@ and [roadmap](../ROADMAP.md). No score change.
   to bounded admission using the independent guard. No real inference,
   accelerator compatibility or scientific transfer is established here.
 
+### O02.2 local learning and reuse
+
+- Protected main `11af634b284b3feab4e220bdc5dcf428f193b2f6` includes #313
+  and #316. `codex/native-profile-recheck` at `62785a3` rejects ambiguous
+  JSON and unrecognized origins during explicit analysis and CPU reuse.
+  Two regressions failed before correction. All 32 focused contract checks,
+  six storage checks, separately generated Python vectors and SQLite checks
+  passed. The Linux WebView accepted a small synthetic history for inspection
+  and rejected both conflicting source keys and an external category.
+  No startup access to measurement payloads or new inference authority.
+- TS, 12 Node tests, 607 workspace passes (nine ignored), 20 Tauri passes,
+  420 software tests (five skipped), native onboarding, offline restart,
+  progress and repository checks passed. The separate integrated branch
+  [1714ddb](https://github.com/BaryonOS/Autoference/commit/1714ddb63fa19026cf6efe5117221ce099b4f05d)
+  includes #322 through `0dd1658`. Its same-host Debian pair and isolated
+  installed WebView passed. Next integrate the learning checks and #319
+  transport correction, verify the protected gates and repeat installation.
+
 ### O05.1 review and integrated installation
 
 - Protected main `91cd9da` includes #305, #306, #308 and #311. The
