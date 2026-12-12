@@ -253,9 +253,10 @@ def app(binary, env):
         # Capture only the one disposable test application's window.
         if (proc.poll() is None and "win" in locals()
                 and os.environ.get("U02_DIAGNOSTIC_IMAGE")):
-            subprocess.run(["scrot", "--window", win,
-                            os.environ["U02_DIAGNOSTIC_IMAGE"]],
-                           check=False, timeout=10)
+            with contextlib.suppress(OSError, subprocess.TimeoutExpired):
+                subprocess.run(["scrot", "--window", win,
+                                os.environ["U02_DIAGNOSTIC_IMAGE"]],
+                               check=False, timeout=10)
         raise
     finally:
         if proc.poll() is None:

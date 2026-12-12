@@ -258,6 +258,13 @@ class EssentialDevelopmentBundleTests(TestCase):
             self.build(platform="Android")
         self.assertFalse(self.output.exists())
 
+    def test_in_tree_output_is_refused_before_copy(self):
+        self.artifact("bundle/deb/one.deb")
+        destination = self.root / "essential/out"
+        with self.assertRaisesRegex(ValueError, "outside the source checkout"):
+            self.build(output=destination)
+        self.assertFalse(destination.exists())
+
     def test_existing_destination_is_unchanged(self):
         self.artifact("bundle/deb/one.deb")
         self.output.mkdir()

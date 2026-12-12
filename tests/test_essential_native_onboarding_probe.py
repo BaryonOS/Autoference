@@ -13,6 +13,23 @@ class OwnedWindowTests(unittest.TestCase):
         self.process = Mock(pid=73)
         self.process.poll.return_value = None
 
+    @unittest.skipUnless(sys.platform == "linux", "The X11 probe uses Linux process groups")
+    def test_optional_screenshot_failure_preserves_the_original_error(self):
+        for error in (FileNotFoundError(), subprocess.TimeoutExpired(["scrot"], 10)):
+            with self.subTest(error=type(error)), \
+                    patch.dict(probe.os.environ, U02_DIAGNOSTIC_IMAGE="fixture.png"), \
+                    patch.object(probe.subprocess, "Popen", return_value=self.process), \
+                    patch.object(probe, "owned_window", return_value="481"), \
+                    patch.object(probe, "command", side_effect=AssertionError("activation failed")), \
+                    patch.object(probe.subprocess, "run", side_effect=error) as screenshot, \
+                    patch.object(probe.os, "killpg") as terminate:
+                with self.assertRaisesRegex(AssertionError, "activation failed"):
+                    with probe.app("fixture", {}):
+                        self.fail("unexpected activation")
+                screenshot.assert_called_once_with(
+                    ["scrot", "--window", "481", "fixture.png"], check=False, timeout=10)
+                terminate.assert_called_once_with(73, probe.signal.SIGTERM)
+
     @patch.object(probe.time, "sleep")
     @patch.object(probe, "command")
     def test_transient_readiness_failures_before_activation(self, command, sleep):
