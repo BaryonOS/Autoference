@@ -32,6 +32,7 @@ pub enum HostResourceError {
     Capacity(HostField, CapacityComparison),
     SwapNotAdvanced,
     ClockRegression,
+    MonitoringGap,
 }
 
 /// Additional scratch bytes expected before launch, not already-used bytes.
@@ -101,6 +102,9 @@ impl CpuResourceMonitor {
     ) -> Result<(SnapshotReadback, Timed<SwapTraffic>), HostResourceError> {
         if now < self.last_now {
             return Err(HostResourceError::ClockRegression);
+        }
+        if now.duration_since(self.last_now) > self.policy.maximum_age {
+            return Err(HostResourceError::MonitoringGap);
         }
         let swap = fresh(snapshot.swap_traffic.as_ref(), now, self.policy.maximum_age, HostField::Swap)?;
         if swap.observed_at <= self.last_swap.observed_at {
@@ -279,7 +283,7 @@ impl CpuReferenceSafety {
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use super::*;
     use crate::hardware::resources::{BasisPoints, ByteCapacity, PressureObservation, ThermalObservation};
 
@@ -291,7 +295,7 @@ mod tests {
         timed(now, SwapTraffic { input_bytes: 100, output_bytes: 200 })
     }
 
-    fn snapshot(now: Instant) -> ResourceSnapshot {
+    pub(in crate::supervision::linux_limits) fn snapshot(now: Instant) -> ResourceSnapshot {
         ResourceSnapshot {
             host_memory: Some(timed(now, ByteCapacity { total_bytes: 64 * GIB, available_bytes: 32 * GIB })),
             disk: Some(timed(now, ByteCapacity { total_bytes: 32 * GIB, available_bytes: 8 * GIB })),
@@ -339,6 +343,18 @@ mod tests {
 
     fn monitor(now: Instant) -> CpuResourceMonitor {
         policy().begin_cpu_monitor(&snapshot(now), &budget(16 * GIB), disk(), now).unwrap()
+    }
+
+    #[test]
+    fn a_new_sample_cannot_hide_a_lost_monitoring_interval() {
+        let start = Instant::now();
+        let mut watcher = monitor(start);
+        let first = start + Duration::from_secs(2);
+        assert!(watcher.observe(&running_sample(first, 1), first).is_ok());
+        let late = first + Duration::from_secs(2) + Duration::from_nanos(1);
+        assert_eq!(watcher.observe(&running_sample(late, 2), late), Err(HostResourceError::MonitoringGap));
+        let next = late + Duration::from_millis(100);
+        assert_eq!(watcher.observe(&running_sample(next, 3), next), Err(HostResourceError::MonitoringGap));
     }
 
     #[test]

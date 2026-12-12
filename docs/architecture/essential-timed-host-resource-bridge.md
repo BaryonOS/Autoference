@@ -13,3 +13,20 @@ H03.1 #138 merged at c4b730d3ab1307b5c043a23516574f40f814b19c. After rebasing th
 Six deterministic tests exercise preflight whole-budget, storage and thread reserves, per-field stale/future refusal, missing and malformed data, running no-double-subtraction, fresh swap baseline and counter faults, and accelerator abstention. Local compiler unavailable; exact-head hosted CI required. R02.2 remains in progress; no register/score edits.
 
 The CPU resource monitor binds one successful preflight to subsequent polls. Swap observation time must advance on each accepted poll and both cumulative counters must remain nondecreasing. Activity is still compared against the original preflight baseline. The first refusal, including missing telemetry or a regressed monotonic poll time, is terminal for that sequence. These checks cover observations supplied by the independent supervisor. Poll scheduling, enforcement, live ownership, cleanup and physical validation remain separate.
+
+## Monitoring a retained CPU scope
+
+On Linux, `PreparedScope::watch_cpu` verifies the empty retained leaf and
+checks the entire budget against a fresh host snapshot. The observer retains
+the original scope, deadline and cancellation flag. The independent owner
+binds it once to an exclusively borrowed child with `for_child`. Each poll
+reads the owned leaf before checking the timed host sample. The result
+keeps kernel limits separate from host observations. Any refusal ends the
+sequence, including a gap between polls longer than the configured maximum
+sample age. A later fresh sample cannot establish safety during that gap.
+
+Only the independent supervisor may supply the measurements and child.
+It remains responsible for scheduling, stopping and reaping the child and
+verifying cleanup after dropping the observer. No launch, placement or
+signalling path is added. Injected failures and temporary directories cannot
+establish physical containment or authorize workload execution.
