@@ -23,15 +23,37 @@ individual prerequisite and acceptance clause. No acceptance or score change.
   `python3 tools/run_tests.py` (372 run, five skipped) exited 0. Real WebView
   IPC, synthetic offline recovery, keyboard save and normal restart passed.
   No installer, inference or cross-platform claim.
-- Also open at recovery: #299 `127988a`, #301 `bbe19a4`, #305 `0729a5c`.
-  Preserve the consolidated branch `codex/essential-rocm-app-20261211`
-  (`f56bb22`). Its earlier [package run](https://github.com/BaryonOS/Autoference/actions/runs/48868506920)
-  belongs to `0b9dd83`. Repeat Linux bytes differed. ROCm file presence
-  cannot establish runtime compatibility.
-- Next: port the reviewed case-ID and guarded deadline test corrections from
-  `f56bb22` to #299 and #301 respectively, then resolve #305's PATH handling.
-  Require fresh head, review, group and merge evidence through Monitor and
-  AutoQueue for all four. No competing snapshot PR.
+- Recovery branch `codex/unified-essential` at
+  `8bde81a4d1e71de162894d34baa3cf2ee4b0fbda` combines #299 `cd9d9c9`,
+  #301 `1bf62b5`, #305 `518fb3e` and #306 `df546cf`. The original four PRs
+  remain the protected integration path. This build retains the earlier
+  `f56bb22` case-ID and deterministic guard fixes plus a real stalled-stream
+  deadline test, bounded absolute PATH discovery and native ROCm status checks.
+  The previous [package run](https://github.com/BaryonOS/Autoference/actions/runs/48868506920)
+  belongs to `0b9dd83`. Repeat Linux bytes differed.
+- At `8bde81a`, locked workspace tests (566 passed, nine ignored),
+  `python3 tools/run_tests.py` (373 run, five skipped), progress and repository
+  verification exited 0. With Rust 1.100.1, Node 22.23.5 and npm 10.9.9 on
+  Ubuntu 26.04, the locked unsigned Tauri deb build, manifest verification,
+  SBOM generation, package lifecycle, external collection and SHA-256 checks
+  exited 0. Package SHA-256
+  `495c3db1a4a7dbfce1db83b4aee083fcc1cc642d5f89cc00d63356a84cb64bfc`.
+  Unprivileged isolated dpkg with host GTK/WebKit dependency records configured
+  the package and verified four files. The extracted byte-identical executable
+  passed Xvfb launch, English and Dutch synthetic HIP status, keyboard save and
+  normal restart. Initial collection inside the checkout was correctly refused.
+  The first launch harness lacked libxdo for xdotool. Supplying it to the test
+  tool alone resolved the failure. No host install or physical qualification.
+- [Monitor 518](https://github.com/BaryonOS/Autoference/actions/runs/48963342230)
+  and job logs identified missing window-manager activation support on
+  [#306](https://github.com/BaryonOS/Autoference/actions/runs/48962793626)
+  and [#299 group e669a94](https://github.com/BaryonOS/Autoference/actions/runs/48962894534).
+  Require the exact X11 activation atom before launching. The Linux probe with
+  delayed Openbox, four focused tests, actionlint and locked app build exited 0.
+  This diagnoses the activation failures, not the earlier search timeout.
+- Next: verify this #306 fix through Monitor and AutoQueue. Integrate the
+  corrected main into removed heads for fresh checks. Reconcile all four
+  protected merges before attributing combined package evidence to main.
 
 ### Integrated delivery order
 

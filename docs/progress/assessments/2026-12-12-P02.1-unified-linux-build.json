@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-12",
+  "task": "P02.1",
+  "source_commit": "8bde81a4d1e71de162894d34baa3cf2ee4b0fbda",
+  "status": "in_progress",
+  "summary": "Unsigned Linux combined build 8bde81a passed local package, manifest, lifecycle, isolated dpkg, Xvfb startup, keyboard save and restart checks on Ubuntu 26.04. Only a temporary root and dependency records for the two installed host libraries were used. Protected integration, independent clean rebuild, host lifecycle, signing and other platforms remain unverified.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/commit/8bde81a4d1e71de162894d34baa3cf2ee4b0fbda",
+    "docs/development/essential-handover.md",
+    "tools/essential_package_lifecycle.py"
+  ]
+}

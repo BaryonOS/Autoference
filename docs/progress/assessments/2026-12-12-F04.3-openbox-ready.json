@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-12",
+  "task": "F04.3",
+  "source_commit": "df546cf1fbb440cfd25395e7b465b701ef5004a1",
+  "status": "in_progress",
+  "summary": "The #306 Linux job and #299 group failed activation without _NET_ACTIVE_WINDOW. Gate launch on that exact capability. A delayed-Openbox Linux WebView test passed along with four focused tests and actionlint. No relaxed window selection or closure conditions. Fresh CI and protected verification pending.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/actions/runs/48962793626",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48962894534",
+    "tools/essential_native_onboarding_probe.py",
+    "tests/test_essential_native_onboarding_probe.py"
+  ]
+}

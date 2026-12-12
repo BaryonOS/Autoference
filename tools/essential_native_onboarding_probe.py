@@ -2,7 +2,7 @@
 
 Run only on a disposable software-test desktop (Xvfb and private D-Bus session).
 No model load, inference, service scan, research data or actual user profile.
-Requires python3-pyatspi, xdotool and a window manager in the test environment.
+Requires python3-pyatspi, xdotool, xprop and a window manager in the test environment.
 Optional failure screenshot: set U02_DIAGNOSTIC_IMAGE and install scrot.
 """
 import contextlib
@@ -192,6 +192,11 @@ def close_owned(process, window):
     assert process.returncode == 0, f"Application did not close normally: {process.returncode}"
 
 
+def window_activation_ready():
+    supported = command("xprop", "-root", "_NET_SUPPORTED", timeout=2)
+    return "_NET_ACTIVE_WINDOW" in supported.replace(",", " ").split()
+
+
 def owned_window(process):
     deadline = time.monotonic() + 35
     diagnostic_seen = False
@@ -268,6 +273,8 @@ def read_needs(path):
 def main():
     binary = pathlib.Path(sys.argv[1]).resolve(strict=True)
     assert os.environ.get("DISPLAY") and os.environ.get("DBUS_SESSION_BUS_ADDRESS")
+    # Openbox starts asynchronously and must manage the display before launch.
+    wait_for("window manager activation support", window_activation_ready, timeout=10)
     with tempfile.TemporaryDirectory(prefix="essential-native-u02-") as directory:
         root_dir = pathlib.Path(directory)
         env = dict(os.environ, HOME=str(root_dir / "home"), PATH="/usr/bin:/bin",

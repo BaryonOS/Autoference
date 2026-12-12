@@ -14,6 +14,17 @@ class OwnedWindowTests(unittest.TestCase):
         self.process.poll.return_value = None
 
     @patch.object(probe.time, "sleep")
+    @patch.object(probe, "command")
+    def test_waits_until_the_window_manager_advertises_activation(self, command, sleep):
+        command.side_effect = [
+            "_NET_SUPPORTED: no such atom on any window.",
+            "_NET_SUPPORTED(ATOM) = _NET_ACTIVE_WINDOW_OTHER",
+            "_NET_SUPPORTED(ATOM) = _NET_ACTIVE_WINDOW, _NET_CURRENT_DESKTOP",
+        ]
+        self.assertTrue(probe.wait_for("activation", probe.window_activation_ready))
+        self.assertEqual(sleep.call_count, 2)
+
+    @patch.object(probe.time, "sleep")
     @patch.object(probe.subprocess, "run")
     def test_waits_for_one_visible_owned_title(self, search, sleep):
         search.side_effect = [
