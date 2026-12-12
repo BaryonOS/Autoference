@@ -7,6 +7,7 @@ pub mod chat_presentation;
 mod offline_collective;
 mod offline_outbox;
 mod runtime_inventory;
+mod accelerator_inventory;
 
 fn discovery(value: DiscoveryState) -> &'static str {
     match value {
@@ -108,8 +109,12 @@ async fn local_runtime_inventory() -> Value {
 
 #[tauri::command]
 async fn hardware_inventory() -> Value {
-    match tauri::async_runtime::spawn_blocking(autoference_core::hardware::inspect).await {
-        Ok(info) => {
+    match tauri::async_runtime::spawn_blocking(|| {
+        let info = autoference_core::hardware::inspect();
+        let interfaces = autoference_core::hardware::accelerator::inspect();
+        (info, accelerator_inventory::project(interfaces))
+    }).await {
+        Ok((info, interfaces)) => {
             #[cfg(debug_assertions)]
             if std::env::var_os("AUTOFERENCE_STARTUP_PROBE").as_deref() == Some(std::ffi::OsStr::new("1")) {
                 eprintln!("essential-hardware-ipc:{}", info.source);
@@ -117,6 +122,7 @@ async fn hardware_inventory() -> Value {
             json!({
                 "schema": "essential-hardware-v1",
                 "source": info.source,
+                "accelerator_interfaces": interfaces,
                 "capabilities": {
                     "cpu_models": info.cpu_models, "logical_cpus": info.logical_cpus,
                     "physical_cores": info.physical_cores, "ram_total_bytes": info.ram_total_bytes,

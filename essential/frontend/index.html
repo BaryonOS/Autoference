@@ -73,6 +73,12 @@
         <h3 data-i18n="graphics">Graphics</h3>
         <p id="gpu-state">—</p>
         <div id="gpu-list"></div>
+        <div id="accelerator-section" hidden>
+          <h3 data-i18n="accelerator_title">Linux accelerator interfaces</h3>
+          <p data-i18n="accelerator_intro">These kernel reports can overlap the graphics list. They do not confirm runtime compatibility or usable memory.</p>
+          <p id="accelerator-state" role="status">—</p>
+          <div id="accelerator-list"></div>
+        </div>
         <h3 data-i18n="resources">Current resources</h3>
         <dl><dt data-i18n="ram_available">Available RAM</dt><dd id="ram-available">—</dd></dl>
         <p class="notice" data-i18n="hardware_caution">Hardware discovery is not a safety check. Available memory is a snapshot, not an authorized budget. Missing GPU memory may mean shared memory or unavailable information.</p>

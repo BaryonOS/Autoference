@@ -96,6 +96,24 @@ framework record does not establish Neural Engine use. The [GGML build options](
 [ExecuTorch QNN guide](https://docs.pytorch.org/executorch/stable/backends-qualcomm.html)
 describe upstream components only. References checked 2026-12-12.
 
+## Device observations
+
+On Linux the existing `hardware_inventory` worker also reads the bounded
+[accelerator classes](https://docs.kernel.org/accel/introduction.html)
+and DRM snapshot in `hardware::accelerator`. Device shows the reported
+interfaces, recognized kernel driver and numeric module version where available.
+A missing or inconsistent snapshot is unknown. An empty snapshot reports only
+that no interfaces were observed. One device with both interface classes yields
+a single row. The view omits PCI addresses and product codes, paths, placement
+groups, unrecognized driver strings and persistent identifiers.
+
+The reported VRAM pool and its transient usage stay separate. Unknown memory,
+shared memory and zero usage have distinct implications. No capacity is inferred
+from this accounting pool, or added to the independent graphics or RAM figures.
+Neither kernel class order nor the presence of a runtime file identifies the
+runtime device. Module version does not establish a userspace library version.
+The application does not open a device, load code or grant admission here.
+
 ## Runtime integration remains separate
 
 Finding HIP files is not evidence that llama.cpp loaded its ROCm backend or that

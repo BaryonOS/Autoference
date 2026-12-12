@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import {parseInterfaces} from "../essential/frontend/accelerator-presentation.js";
 import {computeInspection, parseComputeFiles, parseRocmInventory, rocmInspectionState} from "../essential/frontend/rocm-presentation.js";
 
 function fixture(presence = "found") {
@@ -106,4 +107,24 @@ test("independent evidence survives a missing report, conflicting OS data fails 
   assert.equal(computeInspection(mac, compute("macos")).state, "scanned");
   const limited = computeInspection(fixture(), {...compute(), truncated:true});
   assert.deepEqual(limited.files.rows.get("vulkan"), {runtime:"found", ggml:"unknown"});
+});
+
+test("kernel interface presentation has no device join or inferred free memory", () => {
+  const a = {interface:"drm_accel", driver:"amdgpu", module_version:"6.2.1",
+    reported_vram_bytes:1024, snapshot:{used_vram_bytes:0}, device_id:"private"};
+  const b = {interface:"accel", driver:"amdxdna", module_version:null,
+    reported_vram_bytes:null, snapshot:{used_vram_bytes:null}};
+  const inspect = (...rows) => parseInterfaces({source:"linux_class_partial", rows});
+  assert.deepEqual(inspect(a, b), [
+    {label:"DRM + accel", driver:"amdgpu 6.2.1", total:1024, used:0},
+    {label:"accel", driver:"amdxdna", total:null, used:null},
+  ]);
+  assert.deepEqual(inspect(), []);
+  assert.equal(parseInterfaces(undefined), null);
+  assert.equal(inspect(...Array(65).fill(a)), null);
+  for (const change of [{driver:"private"}, {driver:null}, {module_version:"6.2.local"},
+    {interface:"__proto__"}, {reported_vram_bytes:2**53}, {reported_vram_bytes:null},
+    {snapshot:{used_vram_bytes:1025}}, {snapshot:{used_vram_bytes:-1}}]) {
+    assert.equal(inspect({...a, ...change}), null);
+  }
 });
