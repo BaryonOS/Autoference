@@ -204,7 +204,7 @@ pub struct Session {
     conn: Connection,
     key: JournalKey,
     generation: i64,
-    offset: u64,
+    checkpoint: Checkpoint,
 }
 
 /// Create a journal entry only after a fresh explicit model-transfer approval.
@@ -216,7 +216,7 @@ pub fn begin(path: &Path, key: JournalKey, affirmative: bool) -> Result<Session,
         "INSERT INTO model_stage VALUES(?1,?2,?3,1,0,0,NULL) ON CONFLICT DO NOTHING",
         params![key.plan_sha256,key.artifact_sha256,key.expected_bytes])?;
     if changed != 1 { return Err(JournalError::Conflict); }
-    Ok(Session { conn, key, generation: 1, offset: 0 })
+    Ok(Session { conn, key, generation: 1, checkpoint: Checkpoint::empty() })
 }
 
 /// Reauthorize a pending stage after independently reading the actual
@@ -224,11 +224,24 @@ pub fn begin(path: &Path, key: JournalKey, affirmative: bool) -> Result<Session,
 /// generation invalidates stale journal writers, not their OS file handles.
 pub fn resume(path: &Path, key: JournalKey, observed: &Checkpoint, affirmative: bool) -> Result<Session, JournalError> {
     if !affirmative { return Err(JournalError::NotAuthorized); }
+    claim(path, key, observed, None)
+}
+
+/// Bind recovery to the generation observed before file verification or user
+/// confirmation, even when a competing renewal preserved the same prefix.
+pub fn resume_entry(path: &Path, key: JournalKey, observed: &Entry, affirmative: bool) -> Result<Session, JournalError> {
+    if !affirmative { return Err(JournalError::NotAuthorized); }
+    if observed.state != State::Pending { return Err(JournalError::Conflict); }
+    claim(path, key, &observed.checkpoint, Some(observed.generation))
+}
+
+fn claim(path: &Path, key: JournalKey, observed: &Checkpoint, generation: Option<u64>) -> Result<Session, JournalError> {
     if !observed.valid(key.expected_bytes) { return Err(JournalError::Invalid); }
     let mut conn = open_writable(path, false)?;
     let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
     let entry = read_entry(&tx,&key)?.ok_or(JournalError::Conflict)?;
-    if entry.state != State::Pending || &entry.checkpoint != observed {
+    if entry.state != State::Pending || &entry.checkpoint != observed
+        || generation.is_some_and(|expected| expected != entry.generation) {
         return Err(JournalError::Conflict);
     }
     let old = i64::try_from(entry.generation).map_err(|_|JournalError::Invalid)?;
@@ -238,26 +251,41 @@ pub fn resume(path: &Path, key: JournalKey, observed: &Checkpoint, affirmative: 
         params![generation,key.plan_sha256,key.artifact_sha256,old])?;
     if changed != 1 { return Err(JournalError::Conflict); }
     tx.commit()?;
-    Ok(Session { conn, key, generation, offset: observed.offset })
+    Ok(Session { conn, key, generation, checkpoint: entry.checkpoint })
+}
+
+fn require_current(conn: &Connection, key: &JournalKey, generation: i64, checkpoint: &Checkpoint) -> Result<(), JournalError> {
+    let entry = read_entry(conn,key)?.ok_or(JournalError::Conflict)?;
+    if entry.state != State::Pending || entry.generation != generation as u64
+        || &entry.checkpoint != checkpoint {
+        return Err(JournalError::Conflict);
+    }
+    Ok(())
 }
 
 impl Session {
     /// Check the pending generation before physical writes begin. This does
     /// not substitute for the independently acquired exclusive artifact lock.
     pub fn ensure_current(&self) -> Result<(), JournalError> {
-        let entry = read_entry(&self.conn,&self.key)?.ok_or(JournalError::Conflict)?;
-        if entry.state != State::Pending || entry.generation != self.generation as u64
-            || entry.checkpoint.offset != self.offset {
-            return Err(JournalError::Conflict);
-        }
-        Ok(())
+        require_current(&self.conn,&self.key,self.generation,&self.checkpoint)
+    }
+
+    /// Exclude other journal writers during one local file mutation. Never
+    /// wait for input or approval inside this callback. SQLite cannot roll
+    /// back file bytes, so durable prefix recovery still applies on failure.
+    pub fn while_current<T>(&mut self, mutate: impl FnOnce() -> T) -> Result<T, JournalError> {
+        let tx=self.conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        require_current(&tx,&self.key,self.generation,&self.checkpoint)?;
+        let result=mutate();
+        tx.commit()?;
+        Ok(result)
     }
 
     /// Record only a strictly increasing, independently fsync'd and verified
     /// prefix checkpoint. A crash may leave extra unjournaled file bytes; the
     /// caller must not resume until it verifies/reconciles the exact prefix.
     pub fn checkpoint(&mut self, checkpoint: Checkpoint) -> Result<(), JournalError> {
-        if !checkpoint.valid(self.key.expected_bytes) || checkpoint.offset <= self.offset
+        if !checkpoint.valid(self.key.expected_bytes) || checkpoint.offset <= self.checkpoint.offset
             || checkpoint.offset >= self.key.expected_bytes as u64
         {
             return Err(JournalError::Invalid);
@@ -265,12 +293,14 @@ impl Session {
         let next = self.generation.checked_add(1).ok_or(JournalError::Conflict)?;
         let changed = self.conn.execute(
             "UPDATE model_stage SET generation=?1,offset=?2,prefix_sha256=?3
-             WHERE plan_sha256=?4 AND artifact_sha256=?5 AND expected_bytes=?6 AND generation=?7 AND state=0",
+             WHERE plan_sha256=?4 AND artifact_sha256=?5 AND expected_bytes=?6 AND generation=?7 AND state=0
+             AND offset=?8 AND prefix_sha256 IS ?9",
             params![next,checkpoint.offset as i64,checkpoint.prefix_sha256,self.key.plan_sha256,
-                self.key.artifact_sha256,self.key.expected_bytes,self.generation])?;
+                self.key.artifact_sha256,self.key.expected_bytes,self.generation,
+                self.checkpoint.offset as i64,self.checkpoint.prefix_sha256])?;
         if changed != 1 { return Err(JournalError::Conflict); }
         self.generation = next;
-        self.offset = checkpoint.offset;
+        self.checkpoint = checkpoint;
         Ok(())
     }
 
@@ -284,8 +314,10 @@ impl Session {
         let next = self.generation.checked_add(1).ok_or(JournalError::Conflict)?;
         let changed = self.conn.execute(
             "UPDATE model_stage SET generation=?1,state=1,offset=expected_bytes,prefix_sha256=artifact_sha256
-             WHERE plan_sha256=?2 AND artifact_sha256=?3 AND expected_bytes=?4 AND generation=?5 AND state=0",
-            params![next,self.key.plan_sha256,self.key.artifact_sha256,self.key.expected_bytes,self.generation])?;
+             WHERE plan_sha256=?2 AND artifact_sha256=?3 AND expected_bytes=?4 AND generation=?5 AND state=0
+             AND offset=?6 AND prefix_sha256 IS ?7",
+            params![next,self.key.plan_sha256,self.key.artifact_sha256,self.key.expected_bytes,self.generation,
+                self.checkpoint.offset as i64,self.checkpoint.prefix_sha256])?;
         if changed != 1 { return Err(JournalError::Conflict); }
         Ok(())
     }
@@ -355,6 +387,51 @@ mod tests {
         s.checkpoint(cp(20)).unwrap();
         assert_eq!(load(&f.path,&key()).unwrap().unwrap().checkpoint,cp(20));
     }
+    #[test]
+    fn journal_mutation_excludes_a_competing_writer_only_during_the_callback() {
+        let f=Fixture::new();
+        let mut writer=begin(&f.path,key(),true).unwrap();
+        let other=Connection::open(&f.path).unwrap();
+        other.busy_timeout(Duration::ZERO).unwrap();
+        let renew=|| other.execute("UPDATE model_stage SET generation=generation+1",[]);
+        writer.while_current(|| {
+            assert_eq!(renew().unwrap_err().sqlite_error_code(),Some(rusqlite::ErrorCode::DatabaseBusy));
+        }).unwrap();
+        assert_eq!(renew().unwrap(),1);
+        assert_eq!(writer.while_current(|| panic!("stale writer was admitted")),Err::<(),_>(JournalError::Conflict));
+    }
+
+    #[test]
+    fn preview_cannot_claim_a_newer_generation_with_unchanged_bytes() {
+        let f=Fixture::new();
+        let mut writer=begin(&f.path,key(),true).unwrap();
+        writer.checkpoint(cp(10)).unwrap();
+        let preview=load(&f.path,&key()).unwrap().unwrap();
+        assert!(matches!(resume_entry(&f.path,key(),&preview,false),Err(JournalError::NotAuthorized)));
+        let mut current=resume_entry(&f.path,key(),&preview,true).unwrap();
+        assert!(matches!(resume_entry(&f.path,key(),&preview,true),Err(JournalError::Conflict)));
+        current.ensure_current().unwrap();
+        current.checkpoint(cp(20)).unwrap();
+        current.mark_verified(100,&"b".repeat(64)).unwrap();
+        assert_eq!(load(&f.path,&key()).unwrap().unwrap().state,State::VerifiedBytes);
+    }
+
+    #[test]
+    fn resumed_session_rejects_digest_drift_at_the_same_offset_and_generation() {
+        let f=Fixture::new();
+        let mut initial=begin(&f.path,key(),true).unwrap();
+        initial.checkpoint(cp(10)).unwrap();
+        drop(initial);
+        let mut active=resume(&f.path,key(),&cp(10),true).unwrap();
+        let other=Connection::open(&f.path).unwrap();
+        other.execute("UPDATE model_stage SET prefix_sha256=?1", ["d".repeat(64)]).unwrap();
+        let changed=load(&f.path,&key()).unwrap();
+        assert_eq!(active.ensure_current(),Err(JournalError::Conflict));
+        assert_eq!(active.checkpoint(cp(15)),Err(JournalError::Conflict));
+        assert_eq!(active.mark_verified(100,&"b".repeat(64)),Err(JournalError::Conflict));
+        assert_eq!(load(&f.path,&key()).unwrap(),changed);
+    }
+
     #[test]
     fn duplicate_begin_and_stale_generation_cannot_mutate() {
         let f=Fixture::new();
