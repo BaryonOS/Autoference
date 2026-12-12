@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-12",
+  "task": "M04.1",
+  "source_commit": "1d7458d6adf76de3a5b3afcd73688a7249e7a812",
+  "status": "in_progress",
+  "summary": "Renewal before the first physical write and same-offset prefix substitution both failed their initial regressions (101). Unix recovery now claims the observed pending generation. Journaled staging excludes concurrent SQLite writers across individual file mutations and retains independent OS locks. Nine journal and 21 ownership tests passed locally, two ignored. Linux software fixtures only. No schema change, Windows writer, physical power failure or live transfer evidence.",
+  "evidence": [
+    "native/storage/src/model_journal.rs",
+    "native/models/src/model_staging/owned/journaled.rs",
+    "docs/architecture/essential-model-staging-journal.md",
+    "docs/architecture/essential-model-quarantine.md"
+  ]
+}
