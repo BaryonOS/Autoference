@@ -30,9 +30,19 @@ The trigger selects a reconciliation pass. It supplies no trusted author data.
 Listing refusals distinguish repository, base, actor type, missing or untrusted
 association and draft state without printing account names or response bodies.
 The [historical dry run](https://github.com/BaryonOS/Autoference/actions/runs/48966550679)
-reported an aggregate refusal. A separate owner read cannot establish what the
-installation saw. Compare the next hosted dry run before proposing changes
-to trust or permissions.
+reported an aggregate refusal. The [instrumented pass](https://github.com/BaryonOS/Autoference/actions/runs/48977020479)
+isolated the association check. A separate maintainer read reported membership
+and confirmed repository administration for the same author. This does not
+establish which association the installation received.
+
+For a ready same-repository human PR where GitHub reports `NONE` or
+`CONTRIBUTOR`, neither value establishes trust. Use GitHub's
+[repository collaborator permission](https://docs.github.com/en/rest/collaborators/collaborators#get-repository-permissions-for-a-user)
+with the existing installation's metadata read access. Require explicit
+write or admin access and push permission for the identical user ID and
+login at both reads. Changes in attribution, missing evidence, unexpected
+associations and failed lookups block admission. Never log the account or
+permission response. No new App grants or enabling changes are part of this fix.
 
 Check prerequisite ancestry against the current protected branch target
 (`baseRef.target.oid`). GitHub retained an earlier `baseRefOid` for dependent
