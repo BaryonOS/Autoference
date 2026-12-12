@@ -1,31 +1,45 @@
 //! R01.2 fake executable / server fixtures. The only executable path comes
 //! from this test harness. No application, model, arbitrary endpoint or
 //! production runtime can be launched by this module.
-use autoference_contracts::file_identity::digest_ordered_shards;
+use autoference_contracts::file_identity::{digest_ordered_shards, IdentityError};
 use autoference_core::runtime::{
     readiness::{
         check_fixture_log_size, ReadinessError, ReadinessNonce, MAX_FIXTURE_LOG_BYTES,
         PEER_FRAME_LEN, READY_FRAME_LEN,
     },
-    DeclaredCpuValues, ObservedRuntime, RuntimeError, RuntimePin, REVIEWED_REVISION,
+    stream::StreamError, DeclaredCpuValues, ObservedRuntime, RuntimeError, RuntimePin,
+    REVIEWED_REVISION,
 };
+use autoference_core::supervision::{linux_limits::host_resources::HostResourceError, StopReason};
 use std::fs::File;
 use std::io::{self, Read, Write};
 use std::net::{Ipv4Addr, SocketAddr, SocketAddrV4, TcpListener, TcpStream};
 use std::process::{self, Command, Stdio};
 use std::sync::atomic::AtomicBool;
-use std::sync::{mpsc, OnceLock};
+use std::sync::{mpsc, Mutex, MutexGuard, OnceLock};
 use std::thread;
 use std::time::{Duration, Instant};
 
 #[path = "support/owned_child.rs"]
 mod owned_child;
 use owned_child::OwnedChild;
+#[path = "support/guarded_runtime.rs"]
+mod guarded_runtime;
 
 const FIXTURE_BYTES: u64 = 512 * 1024 * 1024;
 const IDENTITY_TIME: Duration = Duration::from_secs(30);
 const READY_TIME: Duration = Duration::from_secs(10);
 const NONCE: [u8; 32] = [41; 32];
+
+fn fixture_launch_slot() -> MutexGuard<'static, ()> {
+    // Concurrent fixtures otherwise hash the same large debug executable
+    // repeatedly and consume each other's launch budget on small CI runners.
+    // Each top-level test acquires this slot before any child or digest work,
+    // so unrelated-child lifetimes exclude waiting for another test. Both
+    // actual identity passes remain inside the one immutable launch budget.
+    static SLOT: Mutex<()> = Mutex::new(());
+    SLOT.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+}
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum FixtureError {
@@ -39,11 +53,17 @@ enum FixtureError {
     Readiness(ReadinessError),
     Cleanup,
     LogRead,
+    Host(HostResourceError),
+    Stream(StreamError),
+    Stopped(StopReason),
 }
 
 impl From<RuntimeError> for FixtureError {
     fn from(error: RuntimeError) -> Self {
-        Self::Identity(error)
+        match error {
+            RuntimeError::Identity(IdentityError::Deadline) => Self::Deadline,
+            _ => Self::Identity(error),
+        }
     }
 }
 
@@ -121,7 +141,9 @@ fn child_role(mode: &str) -> io::Result<()> {
         thread::sleep(READY_TIME);
         return Ok(());
     }
-    if !matches!(mode, "normal" | "bad-ready" | "bad-peer" | "noisy") {
+    if !matches!(mode, "normal" | "bad-ready" | "bad-peer" | "noisy"
+        | "stream-complete" | "stream-stall" | "stream-crash")
+    {
         return Err(io::Error::new(io::ErrorKind::InvalidInput, "unknown fixture mode"));
     }
 
@@ -151,12 +173,20 @@ fn child_role(mode: &str) -> io::Result<()> {
     loop {
         match listener.accept() {
             Ok((mut stream, _)) => {
+                // Use bounded blocking I/O even if accept inherited listener flags.
+                stream.set_nonblocking(false)?;
                 let mut proof = nonce.peer_frame();
                 if mode == "bad-peer" {
                     proof[4] ^= 1;
                 }
                 stream.set_write_timeout(Some(Duration::from_secs(2)))?;
                 stream.write_all(&proof)?;
+                if mode.starts_with("stream-") {
+                    guarded_runtime::serve_fixture_body(&mut stream, mode)?;
+                    if mode == "stream-crash" {
+                        process::exit(2);
+                    }
+                }
                 drop(stream);
                 // Keep the bound listener and process alive during parent
                 // validation. No requests, prompts or user data are read.
@@ -225,22 +255,38 @@ fn run_fixture(
     digest: &str,
     timeout: Duration,
 ) -> Result<SocketAddrV4, FixtureError> {
+    with_ready_fixture(mode, port, digest, Instant::now() + timeout, || Ok(()),
+        |_, _, ()| Ok(())).map(|(endpoint, ())| endpoint)
+}
+
+fn with_ready_fixture<A, T>(
+    mode: &str,
+    port: u16,
+    digest: &str,
+    deadline: Instant,
+    preflight: impl FnOnce() -> Result<A, FixtureError>,
+    use_peer: impl FnOnce(&mut TcpStream, Instant, A) -> Result<T, FixtureError>,
+) -> Result<(SocketAddrV4, T), FixtureError> {
+    remaining(deadline)?;
     let file = File::open(std::env::current_exe().unwrap())
         .map_err(|_| FixtureError::Spawn)?;
     let cancel = AtomicBool::new(false);
+    let identity_deadline = deadline.min(Instant::now() + IDENTITY_TIME);
     let mut verified = ObservedRuntime::inspect(
-        file, fixture_pin(digest)?, FIXTURE_BYTES,
-        Instant::now() + IDENTITY_TIME, &cancel,
+        file, fixture_pin(digest)?, FIXTURE_BYTES, identity_deadline, &cancel,
     )?;
-    verified.recheck(Instant::now() + IDENTITY_TIME, &cancel)?;
+    // Each pass has its own cap, bounded by the original launch deadline.
+    verified.recheck(deadline.min(Instant::now() + IDENTITY_TIME), &cancel)?;
 
     let nonce = ReadinessNonce::from_bytes(NONCE)?;
+    remaining(deadline)?;
+    let admitted = preflight()?;
+    remaining(deadline)?;
     let mut child = OwnedChild(role_command(mode)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn().map_err(|_| FixtureError::Spawn)?);
-    let deadline = Instant::now() + timeout;
 
     let stdout = child.0.stdout.take().expect("piped fixture stdout");
     let (log_tx, log_rx) = mpsc::sync_channel(1);
@@ -286,7 +332,7 @@ fn run_fixture(
         if child.0.try_wait().map_err(|_| FixtureError::Cleanup)?.is_some() {
             return Err(FixtureError::ChildExited);
         }
-        Ok(endpoint)
+        use_peer(&mut stream, deadline, admitted).map(|result| (endpoint, result))
     })();
 
     // A success or ordinary refusal is returned only after this exact child
@@ -305,6 +351,7 @@ fn run_fixture(
 
 #[test]
 fn verified_fixture_binds_loopback_and_reaps_only_owned_child() {
+    let _slot = fixture_launch_slot();
     let digest = fixture_digest();
     let mut unrelated = OwnedChild(role_command("idle")
         .stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null())
@@ -318,12 +365,21 @@ fn verified_fixture_binds_loopback_and_reaps_only_owned_child() {
 
 #[test]
 fn wrong_binary_digest_refuses_before_launch() {
+    let _slot = fixture_launch_slot();
     assert_eq!(run_fixture("normal", 0, &"0".repeat(64), READY_TIME),
         Err(FixtureError::Identity(RuntimeError::ArtifactMismatch)));
 }
 
 #[test]
+fn expired_budget_takes_precedence_over_runtime_inspection() {
+    let _slot = fixture_launch_slot();
+    assert_eq!(run_fixture("normal", 0, &"0".repeat(64), Duration::ZERO),
+        Err(FixtureError::Deadline));
+}
+
+#[test]
 fn occupied_port_refuses_without_displacing_listener() {
+    let _slot = fixture_launch_slot();
     let other = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
     let address = other.local_addr().unwrap();
     assert_eq!(run_fixture("normal", address.port(), fixture_digest(), READY_TIME),
@@ -333,6 +389,7 @@ fn occupied_port_refuses_without_displacing_listener() {
 
 #[test]
 fn malformed_readiness_and_wrong_peer_fail_closed() {
+    let _slot = fixture_launch_slot();
     assert_eq!(run_fixture("bad-ready", 0, fixture_digest(), READY_TIME),
         Err(FixtureError::Readiness(ReadinessError::InvalidFrame)));
     assert_eq!(run_fixture("bad-peer", 0, fixture_digest(), READY_TIME),
@@ -341,12 +398,14 @@ fn malformed_readiness_and_wrong_peer_fail_closed() {
 
 #[test]
 fn missing_readiness_deadline_still_reaps_child() {
-    assert_eq!(run_fixture("silent", 0, fixture_digest(), Duration::from_millis(250)),
+    let _slot = fixture_launch_slot();
+    assert_eq!(run_fixture("silent", 0, fixture_digest(), Duration::from_secs(2)),
         Err(FixtureError::Deadline));
 }
 
 #[test]
 fn excessive_fixture_logs_are_refused() {
+    let _slot = fixture_launch_slot();
     assert_eq!(run_fixture("noisy", 0, fixture_digest(), READY_TIME),
         Err(FixtureError::Readiness(ReadinessError::LogLimit)));
 }
