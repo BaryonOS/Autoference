@@ -7,7 +7,7 @@ import scheduling as sched
 import research_session as research
 import research_campaign as campaigns
 import research_fidelity as fidelity
-from hardware import G, M, topology, snapshot, preflight, reserve, active_processes, safety, platform_inventory
+from hardware import G, M, topology, snapshot, preflight, reserve, active_processes, safety, platform_inventory, CONFLICT_NOTICE
 from gguf import discover, model_info, memory_estimate, unchanged
 from catalog import register, space, baseline, norm, key, estimate_candidate, metrics, score, pareto, Search, numeric_bounds, numeric_contains, refine_numeric, draw_value, annotate_catalog
 from adapter import probe, discover_device, require_flags, build_command, free_port, GuardClient, Server, log_evidence, guard_measurement_valid, qwen4exp_allocation_evidence, runtime_evidence_logging, verify_evidence_verbosity
@@ -1164,7 +1164,7 @@ def main():
         binary=path_server(a); topo=topology(); snap=snapshot(); ui.emit('telemetry',sample=snap); manifest['hardware']=topo; manifest['platform_inventory']=platform_inventory(binary); manifest['initial_telemetry']=snap; manifest['server']=str(binary)
         active=bool(active_processes()); manifest['active_processes']=active; manifest['preflight_blocker']=safety(snap,pre=True)
         if a.mode!='plan-only' and safety(snap,pre=True): raise RuntimeError('Veiligheidsvoorcontrole: '+safety(snap,pre=True))
-        if active and a.mode!='plan-only': raise RuntimeError('Bestaande benchmark/inference/download actief. Er wordt niets gestopt of gestart.')
+        if active and a.mode!='plan-only': raise RuntimeError(CONFLICT_NOTICE)
         ui.phase('hardware','complete','Initial hardware inspection recorded')
         ui.phase('capabilities',detail='Reading local runtime help and version')
         helptext=probe(binary,'--help',timeout=min(15,max(2,inspection_end-time.monotonic()))); (run/'llama-server-help.txt').write_text(helptext); version=probe(binary,'--version',timeout=min(12,max(2,inspection_end-time.monotonic()))); (run/'llama-server-version.txt').write_text(version); manifest['server_version']=version; ui.phase('capabilities','partial','Help and version read; device mapping pending'); ui.phase('hashing',detail='Hashing runtime binary'); manifest['server_sha256']=filehash(binary,scan_end); ui.phase('hashing','complete' if a.mode=='plan-only' else 'partial','Runtime binary hash recorded; model hashing follows if executing')

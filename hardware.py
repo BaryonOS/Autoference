@@ -98,6 +98,11 @@ def cpu_temps(s):
 def gpu_sensor(s,gpu):
     return [v for k,v in s['temps'].items() if k.startswith('amdgpu|') and gpu['pci'] in k.split('|')[1]]
 
+CONFLICT_NOTICE = (
+    'Bestaande inference/benchmark/download actief. Er wordt niets gestopt of gestart. '
+    'Wacht tot de taak klaar is en probeer het opnieuw.'
+)
+
 def active_processes():
     """Keep only transient PIDs for the guard's cgroup membership check."""
     out=[]
@@ -143,7 +148,7 @@ def safety(s,base=None,gpu_pci=None,pre=False):
 def preflight(out, topo, gpu_pci=None):
     s=snapshot(); reason=safety(s,gpu_pci=gpu_pci,pre=True)
     if reason: raise RuntimeError(reason)
-    if active_processes(): raise RuntimeError('Bestaande inference/benchmark/download actief.')
+    if active_processes(): raise RuntimeError(CONFLICT_NOTICE)
     if shutil.disk_usage(out).free<2*G: raise RuntimeError('Minder dan 2 GiB vrije opslag.')
     if s['load']>len(topo['allowed'])*.8: raise RuntimeError('Hoge bestaande systeembelasting.')
     return s
