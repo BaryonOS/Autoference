@@ -4,7 +4,7 @@
 
 use super::{BasisPoints, ByteCapacity, SwapTraffic};
 
-const MAX_MEMINFO_BYTES: usize = 64 * 1024;
+pub(super) const MAX_MEMINFO_BYTES: usize = 64 * 1024;
 const MAX_VMSTAT_BYTES: usize = 64 * 1024;
 const MAX_PSI_BYTES: usize = 4096;
 
@@ -308,7 +308,7 @@ fn collect_disk_with_clock(
     Ok(value.map(|value| super::Timed { observed_at, value }))
 }
 
-fn read_fixture_source(
+pub(super) fn read_source(
     source: Option<&mut dyn std::io::Read>,
     limit: usize,
     deadline: std::time::Instant,
@@ -356,10 +356,10 @@ fn collect_host_with_clock(
     cancelled: &mut impl FnMut() -> bool,
     clock: &mut impl FnMut() -> std::time::Instant,
 ) -> Result<super::ResourceSnapshot, FixtureReadStop> {
-    let meminfo = read_fixture_source(readers.meminfo, MAX_MEMINFO_BYTES, deadline, cancelled, clock)?;
-    let memory_pressure = read_fixture_source(readers.memory_pressure, MAX_PSI_BYTES, deadline, cancelled, clock)?;
-    let io_pressure = read_fixture_source(readers.io_pressure, MAX_PSI_BYTES, deadline, cancelled, clock)?;
-    let vmstat = read_fixture_source(readers.vmstat, MAX_VMSTAT_BYTES, deadline, cancelled, clock)?;
+    let meminfo = read_source(readers.meminfo, MAX_MEMINFO_BYTES, deadline, cancelled, clock)?;
+    let memory_pressure = read_source(readers.memory_pressure, MAX_PSI_BYTES, deadline, cancelled, clock)?;
+    let io_pressure = read_source(readers.io_pressure, MAX_PSI_BYTES, deadline, cancelled, clock)?;
+    let vmstat = read_source(readers.vmstat, MAX_VMSTAT_BYTES, deadline, cancelled, clock)?;
     fn borrowed(value: &Option<super::Timed<String>>) -> Option<super::Timed<&str>> {
         value.as_ref().map(|sample| super::Timed {
             observed_at: sample.observed_at, value: sample.value.as_str(),
@@ -575,11 +575,11 @@ mod tests {
         assert!(snapshot.pressure.unwrap().observed_at > start);
         assert!(snapshot.disk.is_none());
         let mut exact = Cursor::new(b"1234");
-        let sample = read_fixture_source(Some(&mut exact), 4, start + Duration::from_secs(1),
+        let sample = read_source(Some(&mut exact), 4, start + Duration::from_secs(1),
             &mut || false, &mut || start).unwrap().unwrap();
         assert_eq!(sample.value, "1234");
         let mut excess = Cursor::new(b"12345");
-        assert!(read_fixture_source(Some(&mut excess), 4, start + Duration::from_secs(1),
+        assert!(read_source(Some(&mut excess), 4, start + Duration::from_secs(1),
             &mut || false, &mut || start).unwrap().is_none());
     }
 

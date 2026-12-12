@@ -175,7 +175,10 @@ No ioctl, read, write or execution is attempted on the device.
 IPC returns only a status for each class. A missing device file is distinct
 from an unobserved class, denied permission, conflicting results and missing
 or inconsistent evidence. Unknown kernel support or unavailable procfs
-leaves the check unknown. Snapshots can race hotplug and permission changes.
+leaves the check unknown. Mixed access requires observed permission results.
+A missing node alongside a present one or any unresolved node makes the
+class unknown. Uniformly absent nodes report missing.
+Snapshots can race hotplug and permission changes.
 Even a positive result cannot establish future access, driver compatibility,
 device placement, a successful runtime call or safe memory admission.
 

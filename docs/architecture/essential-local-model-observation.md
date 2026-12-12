@@ -30,6 +30,8 @@ and tmpfs [filesystem types](https://man7.org/linux/man-pages/man2/statfs.2.html
 are accepted. A cached lookup can reach a separate local mount. A cache miss
 can retry only beneath a checked local root without crossing a mount. Unsupported
 kernels, mount layouts and cold entries on separate mounts can refuse selection.
+This asymmetry keeps a cached, checked local volume usable without permitting
+an uncached lookup to wake a remote mount. Neither route follows links.
 Filesystem type does not establish physical storage location or provenance.
 
 After confirmation the worker reopens only held descriptors through
@@ -41,14 +43,17 @@ cooperative deadline and cancellation cover
 structural parsing and hashing. An outstanding kernel operation may still
 block. At most one dialog sequence or worker is active. The renderer receives
 only GGUF version, file count, total bytes, tensor count, declared context, the reference
-minimum and its comparison, an optional reference KV estimate, a checksum match flag and negative authority
+minimum and its comparison, an optional reference KV estimate and CPU
+memory shortfall flag, a checksum match flag and negative authority
 flags. The context comparison
 uses the same Rust filter as the reviewed CPU plan. A missing or zero
 [context declaration](https://github.com/ggml-org/ggml/blob/master/docs/gguf.md)
 is unknown. A positive value below 524,288 tokens fails the v6 planning
 filter. Larger or equal declarations do not establish allocation or occupancy.
 The WebView discards contradictory reports and integers it cannot represent
-exactly. Refresh, replacement and cancellation clear earlier details.
+exactly. Refresh, replacement and cancellation clear earlier details. A cancel
+received before the progress dialog closes suppresses the report even when
+the worker has just finished. It makes no claim that an in-flight read stopped.
 
 For dense `llama` declarations with sufficient context, the native reader
 can also project `reference_q8_kv_bytes` from the same authorized observation.
@@ -60,6 +65,23 @@ The [existing geometry calculation](../../native/core/src/hardware/allocation.rs
 rounds each key and value row to Q8_0 blocks separately at exactly 524,288
 tokens. The estimate excludes weights, workspace and backend overhead.
 It gives no occupancy, capacity, quality or admission evidence.
+
+The Linux confirmation includes a one-time host memory check. Only after a
+successful inspection with a representable estimate and no checksum mismatch,
+the native worker opens the fixed procfs memory report through a retained
+directory descriptor. It rejects symlinks, mount crossings below that
+descriptor, oversized reads and malformed or incomplete reports. The probe
+has a one-second wait budget within the inspection deadline. A blocked kernel
+read retains its single worker slot. Busy, late or unavailable data yield
+an unknown comparison.
+
+The optional `cpu_cache_shortfall` field compares the estimate to
+`MemAvailable` after the CPU reference reserve (the larger of 8 GiB or
+15 percent of total RAM rounded up to whole bytes). Equality also reports
+a shortfall because no space remains for other allocations. False only
+describes the cache at inspection time. It cannot establish process limits,
+weight or workspace requirements, other devices, or safe admission.
+The WebView receives no raw capacity, and the observation is never persisted.
 
 Unsupported attention fields, non-scalar dimensions, recognized hybrid or
 expert layouts, numeric overflow, unsafe presentation integers and later
@@ -75,16 +97,19 @@ consuming the approved descriptors. After matching the model digest,
 runtime digest and configuration, it rejects a proposed total host budget
 that cannot exceed the estimated cache alone. This is a rejection test.
 It supplies no missing allocation, calibration or safety evidence. If
-geometry is unavailable the existing provisional arithmetic remains
-unqualified. Only separate, independently verified admission may allow
+geometry is unavailable a known resource shortfall remains reportable, but
+an apparent fit yields unknown capacity. Only separate, independently verified admission may allow
 execution.
 
 The native dialog optionally accepts an expected SHA-256 per file. Supply
 exactly 64 ASCII hexadecimal characters for every part or leave all blank.
+Malformed or missing entries stay in the native dialog for correction.
+The first part determines whether the following parts require a checksum.
+Cancel discards all choices.
 The comparison uses the ordered per-file hashes from the same observation.
 The model identity digest covers the sequence of hashes and is unsuitable
-for this comparison, including for one file. An incomplete list or any
-mismatch returns only a fixed error. A true `checksums_matched` means the
+for this comparison, including for one file. A mismatch returns only a fixed
+error. A true `checksums_matched` means the
 bytes read matched all supplied values. A false or absent flag gives no
 such assurance. A match cannot establish the source of the supplied values.
 The app saves no path, name, model bytes, digest or header text. Neither a

@@ -545,7 +545,15 @@ def probe_gguf(page, url, output):
     expect(details.get_by_text("Files checked", exact=True).locator("xpath=following-sibling::dd[1]")).to_have_text("2")
     expect(state).to_contain_text("The declared context meets the reference minimum.")
     expect(state).to_contain_text("SHA-256 computed.")
+    expect(details).not_to_contain_text("RAM for CPU inference")
     page.evaluate("Object.assign(window.__fixture.gguf, {checksums_matched:true, reference_q8_kv_bytes:35651584})")
+    for shortfall, label in ((None, "Could not check available RAM."),
+                             (False, "Total memory needs are unknown."),
+                             (True, "Too little RAM after the safety reserve.")):
+        page.evaluate("v => window.__fixture.gguf.cpu_cache_shortfall = v", shortfall)
+        choose.press("Enter")
+        expect(details).to_contain_text(label)
+        expect(details).to_contain_text("RAM for CPU inference at inspection")
     choose.press("Enter")
     expect(state).to_contain_text("Each SHA-256 matches the value you entered.")
     expect(state).to_contain_text("excludes model weights and working memory")
@@ -558,8 +566,15 @@ def probe_gguf(page, url, output):
     expect(state).to_contain_text("Elke SHA-256 komt overeen met de ingevoerde waarde.")
     expect(state).to_contain_text("exclusief modelgewichten en werkgeheugen")
     expect(details).to_contain_text("35.651.584")
+    expect(details).to_contain_text("Te weinig RAM na aftrek van de veiligheidsreserve.")
     expect(details).to_contain_text("Gecontroleerde bestanden")
     capture(page, output, "selected-gguf-nl")
+    for shortfall, label in ((False, "Het totale geheugengebruik is onbekend."),
+                             (None, "Het beschikbare RAM kon niet worden gecontroleerd.")):
+        page.evaluate("v => window.__fixture.gguf.cpu_cache_shortfall = v", shortfall)
+        choose.press("Enter")
+        expect(details).to_contain_text(label)
+        expect(details).not_to_contain_text("Te weinig RAM")
     for code, warning in (("checksum", "64 hexadecimale tekens"), ("mismatch", "SHA-256 komt niet overeen.")):
         page.evaluate("code => window.__fixture.ggufError = code", code)
         choose.press("Enter")
@@ -591,6 +606,9 @@ def probe_gguf(page, url, output):
                    dict(report, reference_q8_kv_bytes=0), dict(report, reference_q8_kv_bytes=2**53),
                    dict(report, reference_q8_kv_bytes=1.5), dict(report, reference_q8_kv_bytes="35651584"),
                    dict(report, reference_q8_kv_bytes=35651584, context=1024, declares_minimum=False),
+                   dict(report, cpu_cache_shortfall=False), dict(report, cpu_cache_shortfall=True),
+                   dict(report, reference_q8_kv_bytes=35651584, cpu_cache_shortfall="false"),
+                   dict(report, reference_q8_kv_bytes=35651584, cpu_cache_shortfall=0),
                    dict(report, file_count=0), dict(report, file_count=129), dict(report, file_count=1.5),
                    dict(report, file_count=None), dict(report, checksums_matched="true"), dict(report, checksums_matched=1),
                    dict(report, context=1024), dict(report, context=None), dict(report, declares_minimum=False),

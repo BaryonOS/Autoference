@@ -25,8 +25,12 @@ pub struct NodePermissions {
 }
 
 fn merge(slot: &mut Option<Permission>, sample: Permission) {
+    use Permission::*;
     *slot = Some(match *slot {
-        Some(previous) if previous != sample => Permission::Mixed,
+        Some(previous) if previous == sample => sample,
+        Some(Unknown | Missing) => Unknown,
+        Some(_) if matches!(sample, Unknown | Missing) => Unknown,
+        Some(_) => Mixed,
         _ => sample,
     });
 }
@@ -141,6 +145,20 @@ mod tests {
         merge(&mut slot, Permission::Denied);
         merge(&mut slot, Permission::ReadWrite);
         assert_eq!(slot, Some(Permission::Mixed));
+    }
+
+    #[test]
+    fn incomplete_node_checks_cannot_be_reported_as_mixed_access() {
+        use Permission::*;
+        for incomplete in [Unknown, Missing] {
+            for other in [ReadWrite, Denied, Mixed, Unknown, Missing] {
+                for (first, next) in [(incomplete, other), (other, incomplete)] {
+                    let mut slot = Some(first);
+                    merge(&mut slot, next);
+                    assert_eq!(slot, Some(if first == next { first } else { Unknown }));
+                }
+            }
+        }
     }
 
     #[test]

@@ -44,7 +44,7 @@ def wait_for(label, predicate, timeout=15):
             result = predicate()
             if result:
                 return result
-        except (RuntimeError, LookupError):
+        except (RuntimeError, LookupError, subprocess.CalledProcessError):
             pass
         time.sleep(0.12)
     diagnostic()
@@ -395,6 +395,10 @@ def probe_local_selection(root_dir, process):
     visible_text("File structure checked and SHA-256 computed.")
     file_status("Files checked", "1")
     file_status("Estimated Q8_0 KV cache at the reference minimum (bytes)", "35,651,584")
+    visible_text("RAM for CPU inference at inspection")
+    wait_for("Closed memory comparison", lambda: any(find(text) for text in (
+        "Too little RAM after the safety reserve.", "Total memory needs are unknown.",
+        "Could not check available RAM.")))
     visible_text("The cache estimate excludes model weights and working memory.")
     visible_text("The declared context meets the reference minimum.")
     visible_text("Runtime capacity and quality remain unverified.")
@@ -411,6 +415,7 @@ def probe_local_selection(root_dir, process):
     key("Tab", "Return")
     visible_text("SHA-256 mismatch.")
     assert not find("Files checked")
+    assert not find("RAM for CPU inference at inspection")
     restored()
     key("Return")
     active_dialog("Choose a local GGUF file")
@@ -430,6 +435,7 @@ def probe_local_selection(root_dir, process):
     key("Tab", "Return")
     visible_text("The declared context is too short for the reference run.")
     visible_text("524,287")
+    assert not find("RAM for CPU inference at inspection")
     assert not find("meets the reference minimum")
     assert not find("Estimated Q8_0 KV cache")
     restored()
@@ -456,7 +462,10 @@ def probe_local_selection(root_dir, process):
         command("xdotool", "type", "--clearmodifiers", "--delay", "8", str(last))
         enter_checksum(checksums[1])
         key("Return")
-        if first == last or bool(checksums[0]) != bool(checksums[1]):
+        if bool(checksums[0]) != bool(checksums[1]):
+            active_dialog("Choose GGUF part 2")
+            return
+        if first == last:
             active_dialog(TITLE)
             return
         active_dialog("Confirm model inspection")
@@ -483,6 +492,18 @@ def probe_local_selection(root_dir, process):
     enter_pair(selected, second, (hashes[0], None))
     visible_text("Enter exactly 64 hexadecimal characters")
     assert not find("Files checked")
+    command("xdotool", "type", "--clearmodifiers", "--delay", "4", hashes[1])
+    key("Return")
+    active_dialog("Confirm model inspection")
+    visible_text(f"Files selected · 2 ({total} bytes total)")
+    key("Tab", "Return")
+    file_status("Files checked", "2")
+    visible_text("Each SHA-256 matches the value you entered.")
+    restored()
+    enter_pair(selected, second, (None, hashes[1]))
+    visible_text("Leave this blank. The first part has no checksum.")
+    key("Escape")
+    visible_text("Inspection cancelled.")
     restored()
     enter_pair(selected, second)
     key("Return")

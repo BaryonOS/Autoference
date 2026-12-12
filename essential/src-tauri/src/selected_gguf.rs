@@ -118,7 +118,10 @@ async fn choose(
         label.set_mnemonic_widget(Some(&input));
         area.add(&label);
         area.add(&input);
-        input
+        let warning = gtk::Label::new(None);
+        warning.set_no_show_all(true);
+        area.add(&warning);
+        (input, warning)
     });
     area.show_all();
     picker.set_default_response(if purpose == Purpose::Gguf {
@@ -128,27 +131,33 @@ async fn choose(
     });
     let mut paths = Vec::new();
     let mut expected = Vec::new();
+    entry.grab_focus();
     let result = loop {
-        entry.grab_focus();
         let response = picker.run_future().await;
-        let path = std::path::PathBuf::from(entry.text().as_str());
-        entry.set_text("");
-        let value = checksum.as_ref().map(|input| {
-            let value = input.text();
-            input.set_text("");
-            value
-        });
         if !matches!(response, ResponseType::Accept | ResponseType::Apply) {
             break Err("cancelled");
         }
+        let path = std::path::PathBuf::from(entry.text().as_str());
         if path.as_os_str().is_empty() {
             break Err("location");
         }
-        if let Some(value) = value {
-            if let Err(error) = append_checksum(&mut expected, paths.len(), &value) {
-                break Err(error);
+        if let Some((input, warning)) = &checksum {
+            if append_checksum(&mut expected, paths.len(), &input.text()).is_err() {
+                warning.set_text(match (dutch, !paths.is_empty() && expected.is_empty()) {
+                    (true, true) => "Laat dit veld leeg. Het eerste deel heeft geen controlesom.",
+                    (false, true) => "Leave this blank. The first part has no checksum.",
+                    (true, false) => "Controleer de SHA-256. Vul precies 64 hexadecimale tekens in.",
+                    (false, false) => "Check the SHA-256. Enter exactly 64 hexadecimal characters.",
+                });
+                warning.show();
+                input.grab_focus();
+                input.select_region(0, -1);
+                continue;
             }
+            warning.hide();
+            input.set_text("");
         }
+        entry.set_text("");
         paths.push(path);
         if response == ResponseType::Accept {
             break Ok(());
@@ -161,7 +170,10 @@ async fn choose(
         add.set_sensitive(next < MAX_SHARDS);
         picker.set_title(&if dutch { format!("GGUF-deel {next} kiezen") }
             else { format!("Choose GGUF part {next}") });
+        entry.grab_focus();
     };
+    entry.set_text("");
+    if let Some((input, _)) = checksum { input.set_text(""); }
     picker.hide();
     picker.close();
     result?;
@@ -200,9 +212,9 @@ async fn choose(
     );
     let bytes = selected.bytes();
     let message = if dutch {
-        format!("Aantal bestanden · {count} ({bytes} bytes in totaal)\nLokaal lezen en hashen in de gekozen volgorde?\nHet model wordt niet uitgevoerd of gedeeld.")
+        format!("Aantal bestanden · {count} ({bytes} bytes in totaal)\nLokaal lezen en hashen in de gekozen volgorde?\nBij een cacheschatting controleren we eenmalig het beschikbare RAM.\nHet model wordt niet uitgevoerd of gedeeld.")
     } else {
-        format!("Files selected · {count} ({bytes} bytes total)\nRead and hash locally in the selected order?\nThe model will not run or be shared.")
+        format!("Files selected · {count} ({bytes} bytes total)\nRead and hash locally in the selected order?\nIf we can estimate the cache, we'll check available RAM once.\nThe model will not run or be shared.")
     };
     let message = if expected.is_empty() {
         message
@@ -247,19 +259,29 @@ async fn choose(
     spinner.start();
     progress.show_all();
     let token = cancelled.clone();
+    let supplied = !expected.is_empty();
     let result = spawn_blocking(move || {
         let _permit = permit;
         let deadline = Instant::now() + Duration::from_secs(300);
-        selected.authorize(true)?.observe_with_reference_kv(deadline, &token)
+        let (observation, estimate) = selected.authorize(true)?.observe_with_reference_kv(deadline, &token)?;
+        let matched = !supplied || observation.identity.shard_sha256 == expected;
+        let estimate = estimate.filter(|&n| matched && n > 0 && n < 1 << 53);
+        let shortfall = estimate.map(|bytes| cache_shortfall(bytes, deadline, token));
+        if Instant::now() >= deadline {
+            return Err(ObservationError::Deadline);
+        }
+        Ok((observation, estimate, matched, shortfall))
     })
     .await;
+    // Cancel withholds the report until the dialog closes, including a result
+    // waiting for the UI thread after hashing has finished.
     let stopped = cancelled.load(Ordering::Acquire);
     progress.hide();
     progress.close();
     if stopped {
         return Err("cancelled");
     }
-    let (observation, reference_kv) = result.map_err(|_| "unavailable")?.map_err(|e| match e {
+    let (observation, reference_kv, matched, shortfall) = result.map_err(|_| "unavailable")?.map_err(|e| match e {
         ObservationError::Cancelled => "cancelled",
         ObservationError::Deadline => "timeout",
         ObservationError::Topology => "split",
@@ -268,19 +290,32 @@ async fn choose(
             if count > 1 => "split",
         _ => "invalid",
     })?;
-    if !expected.is_empty() && observation.identity.shard_sha256 != expected {
+    if !matched {
         return Err("mismatch");
     }
     Ok(json!({
         "schema":"essential-selected-gguf-v1", "file_bytes":bytes, "file_count":count,
-        "checksums_matched":!expected.is_empty(),
+        "checksums_matched":supplied,
         "tensors":observation.tensor_count, "context":observation.context_length_reported,
         "reference_minimum":REFERENCE_CONTEXT,
-        "reference_q8_kv_bytes":reference_kv.filter(|&n| n < 1 << 53),
+        "reference_q8_kv_bytes":reference_kv,
+        "cpu_cache_shortfall":shortfall,
         "declares_minimum":declares_reference_context(observation.context_length_reported),
         "version":observation.layouts[0].version, "execution_enabled":false,
         "compatibility_verified":false
     }))
+}
+
+fn cache_shortfall(bytes: u64, deadline: Instant, cancel: Arc<AtomicBool>) -> Value {
+    use autoference_core::{hardware::resources::linux_memory, supervision::linux_limits::CpuReferenceSafety};
+    static BUSY: AtomicBool = AtomicBool::new(false);
+    let budget = Duration::from_secs(1).min(deadline.saturating_duration_since(Instant::now()));
+    let Ok(policy) = CpuReferenceSafety::new(0, budget) else { return Value::Null };
+    let until = deadline.min(Instant::now() + budget);
+    super::optional_probe(&BUSY, budget, move || {
+        let memory = linux_memory::observe(until, &cancel);
+        json!(memory.and_then(|sample| policy.cache_shortfall(&sample, bytes, Instant::now())))
+    })
 }
 
 fn append_checksum(expected: &mut Vec<String>, part: usize, value: &str) -> Result<(), &'static str> {

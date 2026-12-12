@@ -9,6 +9,12 @@ with patch.dict(sys.modules, pyatspi=Mock()):
 
 
 class OwnedWindowTests(unittest.TestCase):
+    @patch.object(probe.time, "sleep")
+    def test_dialog_focus_transition_retries_transient_command_error(self, sleep):
+        predicate = Mock(side_effect=[subprocess.CalledProcessError(1, ["xdotool"]), True])
+        self.assertTrue(probe.wait_for("dialog", predicate))
+        sleep.assert_called_once()
+
     def setUp(self):
         self.process = Mock(pid=73)
         self.process.poll.return_value = None

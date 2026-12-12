@@ -165,6 +165,10 @@ const messages: Record<Language, Messages> = {
     gguf_minimum: "Reference minimum in tokens",
     gguf_kv: "Estimated Q8_0 KV cache at the reference minimum (bytes)",
     gguf_kv_limit: "The cache estimate excludes model weights and working memory.",
+    gguf_ram: "RAM for CPU inference at inspection",
+    gguf_ram_short: "Too little RAM after the safety reserve. The cache alone would use all remaining memory or more.",
+    gguf_ram_open: "The cache alone left room after the safety reserve. Total memory needs are unknown.",
+    gguf_ram_unknown: "Could not check available RAM.",
     gguf_cancelled: "Inspection cancelled.",
     gguf_location: "Choose an accessible local GGUF file without links on ext, XFS, Btrfs or tmpfs. If the file moved, select it again.",
     gguf_timeout: "Inspection timed out. Try again when storage is less busy.",
@@ -410,6 +414,10 @@ const messages: Record<Language, Messages> = {
     gguf_minimum: "Referentieminimum in tokens",
     gguf_kv: "Geschatte Q8_0 KV-cache bij het referentieminimum (bytes)",
     gguf_kv_limit: "De schatting voor de cache is exclusief modelgewichten en werkgeheugen.",
+    gguf_ram: "RAM voor CPU-inferentie bij controle",
+    gguf_ram_short: "Te weinig RAM na aftrek van de veiligheidsreserve. Alleen de cache vraagt al het resterende geheugen of meer.",
+    gguf_ram_open: "Na aftrek van de veiligheidsreserve en de cache bleef er RAM over. Het totale geheugengebruik is onbekend.",
+    gguf_ram_unknown: "Het beschikbare RAM kon niet worden gecontroleerd.",
     gguf_cancelled: "Controle geannuleerd.",
     gguf_location: "Kies een toegankelijk lokaal GGUF-bestand zonder koppelingen op ext, XFS, Btrfs of tmpfs. Kies het opnieuw als het verplaatst is.",
     gguf_timeout: "De controle duurde te lang. Probeer het opnieuw als de opslag minder druk is.",
@@ -934,7 +942,7 @@ async function inspectLocation(folder: boolean): Promise<void> {
 
 let ggufState = "";
 let ggufMatched = false;
-let ggufDetails: [string,number | null][] = [];
+let ggufDetails: [string,number | null | "gguf_ram_short" | "gguf_ram_open" | "gguf_ram_unknown"][] = [];
 function paintGguf(): void {
   element("gguf").hidden = status?.os !== "linux";
   (element("inspect-gguf") as HTMLButtonElement).disabled = ggufState === "gguf_pending" || connection === "pending";
@@ -947,7 +955,8 @@ function paintGguf(): void {
     const term = document.createElement("dt");
     term.textContent = t(label);
     const description = document.createElement("dd");
-    description.textContent = value === null ? t("unknown") : new Intl.NumberFormat(language).format(value);
+    description.textContent = typeof value === "string" ? t(value)
+      : value === null ? t("unknown") : new Intl.NumberFormat(language).format(value);
     list.append(term, description);
   }
 }
@@ -967,6 +976,8 @@ async function inspectGguf(): Promise<void> {
         ("checksums_matched" in file && typeof file.checksums_matched !== "boolean") ||
         (file.reference_q8_kv_bytes != null &&
           (!positive(file.reference_q8_kv_bytes) || file.declares_minimum !== true)) ||
+        (file.cpu_cache_shortfall != null &&
+          (typeof file.cpu_cache_shortfall !== "boolean" || !positive(file.reference_q8_kv_bytes))) ||
         (file.version !== 2 && file.version !== 3) || !positive(file.file_bytes) ||
         !positive(file.file_count) || file.file_count > 128 ||
         !positive(file.tensors) || file.tensors > 200000 ||
@@ -976,7 +987,10 @@ async function inspectGguf(): Promise<void> {
     ggufMatched = file.checksums_matched === true;
     ggufDetails = [["gguf_version",file.version],["gguf_files",file.file_count],["gguf_bytes",file.file_bytes],
       ["gguf_tensors",file.tensors],["gguf_context",file.context],["gguf_minimum",file.reference_minimum]];
-    if (positive(file.reference_q8_kv_bytes)) ggufDetails.push(["gguf_kv", file.reference_q8_kv_bytes]);
+    if (positive(file.reference_q8_kv_bytes)) {
+      ggufDetails.push(["gguf_kv", file.reference_q8_kv_bytes], ["gguf_ram",
+        file.cpu_cache_shortfall == null ? "gguf_ram_unknown" : file.cpu_cache_shortfall ? "gguf_ram_short" : "gguf_ram_open"]);
+    }
     ggufState = file.declares_minimum ? "gguf_done" : file.context === null ? "gguf_missing" : "gguf_short";
   } catch (reason) {
     ggufState = typeof reason === "string" && ["cancelled","timeout","split","invalid","location","checksum","mismatch"].includes(reason)
