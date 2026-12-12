@@ -88,6 +88,10 @@ class QuotaError(ApiError):
     """Stop the complete reconciliation pass without retrying."""
 
 
+class NotFound(ApiError):
+    """A missing or invisible resource supplies no evidence."""
+
+
 def quota_notice(headers):
     safe = []
     headers = headers or {}
@@ -148,9 +152,12 @@ class GitHub:
             with exc:
                 if exc.code == 403 and confirmed_installation_denial(exc):
                     raise ApiError("HTTP 403: installation access denied") from None
-                if exc.code in (403, 429):
+                if (exc.code in (403, 429) or (exc.headers or {}).get("Retry-After")
+                        or (exc.headers or {}).get("X-RateLimit-Remaining") == "0"):
                     self.quota_stop = quota_notice(exc.headers)
                     raise QuotaError(self.quota_stop) from None
+                if exc.code == 404:
+                    raise NotFound("HTTP 404") from None
             raise ApiError("HTTP " + str(exc.code)) from None
         except (OSError, ValueError):
             raise ApiError("API unavailable or malformed response") from None
@@ -188,7 +195,7 @@ class GitHub:
         return self.graphql(PR_QUERY, {"number": number})["repository"]["pullRequest"]
 
 
-def trust_block(pr):
+def trust_block(pr, github=None):
     # Keep rejection messages independent of logins and untrusted API text.
     head = pr.get("head") or {}
     repo = head.get("repo") or {}
@@ -204,6 +211,24 @@ def trust_block(pr):
         return None
     if user.get("type") != "User":
         return "untrusted author type"
+    # An installation can see less membership information than a maintainer.
+    # Only a positive repository permission lookup can establish collaboration.
+    login, uid = user.get("login"), user.get("id")
+    if (github is not None and pr.get("draft") is False
+            and pr.get("author_association") in ("NONE", "CONTRIBUTOR")
+            and type(uid) is int and uid > 0 and isinstance(login, str)
+            and re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9-]{0,38}", login)):
+        try:
+            access = github.get("/collaborators/" + login + "/permission")
+        except NotFound:
+            return "repository collaborator authority not established"
+        who = access.get("user") if isinstance(access, dict) else None
+        if (isinstance(who, dict) and who.get("type") == "User"
+                and who.get("login") == login and type(who.get("id")) is int and who["id"] == uid
+                and access.get("permission") in ("admin", "write")
+                and isinstance(who.get("permissions"), dict) and who["permissions"].get("push") is True):
+            return None
+        return "repository collaborator authority not established"
     return "untrusted association" if pr.get("author_association") else "missing association"
 
 
@@ -392,7 +417,7 @@ def evidence(github, pr):
 
 
 def reconcile_one(github, listed, apply):
-    reason = trust_block(listed)
+    reason = trust_block(listed, github)
     if reason:
         return reason
     if listed.get("draft") is not False:
@@ -418,7 +443,11 @@ def reconcile_one(github, listed, apply):
     # Freshly recheck trust, head/base identity, queue/removal state and reviews.
     current_rest = github.get("/pulls/%d" % n)
     current = github.detail(n)
-    if (not trusted(current_rest) or current_rest.get("draft") is not False
+    if (current_rest.get("number") != n or current_rest.get("draft") is not False
+            or current_rest.get("author_association") != listed.get("author_association")
+            or any((current_rest.get("user") or {}).get(k) != listed["user"].get(k)
+                   for k in ("id", "login", "type"))
+            or trust_block(current_rest, github)
             or current_rest.get("head", {}).get("sha") != pr["headRefOid"]):
         return "trust or head changed"
     reason = block_reason(current)
