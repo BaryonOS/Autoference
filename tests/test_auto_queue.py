@@ -132,6 +132,17 @@ class AutoQueueTests(unittest.TestCase):
             self.assertTrue(error.closed)
             self.assertEqual(gh.api_attempts, {"REST": 1, "GraphQL": 0})
 
+    def test_draft_never_implies_a_collaborator_decision(self):
+        for association in ("NONE", "CONTRIBUTOR"):
+            for draft, expected in ((True, "draft"), (None, "draft status unavailable")):
+                gh = Fake()
+                gh.get = unittest.mock.Mock(side_effect=AssertionError("unexpected permission lookup"))
+                pr = dict(listed(), author_association=association, draft=draft)
+                pr["user"]["id"] = 17
+                self.assertEqual(q.reconcile_one(gh, pr, True), expected)
+                gh.get.assert_not_called()
+                self.assertEqual((gh.reads, gh.mutations), (0, []))
+
     def test_listing_refusals_are_specific_fixed_and_private(self):
         for change, expected in (
             ({"draft": True}, "draft"),
