@@ -5,6 +5,7 @@ use rustix::fs::{
 };
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs::File;
+use std::io::Read;
 use std::os::unix::fs::MetadataExt;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Instant;
@@ -88,16 +89,20 @@ impl Scan<'_> {
         if !file.metadata().ok()?.is_file() {
             return None;
         }
-        let value = linux_text::read_source(
-            Some(&mut file),
-            64,
-            self.deadline,
-            &mut || self.cancel.load(Ordering::Acquire),
-            &mut Instant::now,
-        )
-        .ok()??
-        .value;
-        Some(value.strip_suffix('\n').unwrap_or(&value).to_owned())
+        // One extra byte distinguishes an oversized field from exact EOF.
+        let mut bytes = [0; 65];
+        let mut length = 0;
+        while length < bytes.len() {
+            self.check()?;
+            let count = file.read(&mut bytes[length..]).ok()?;
+            self.check()?;
+            if count == 0 {
+                let value = std::str::from_utf8(&bytes[..length]).ok()?;
+                return Some(value.strip_suffix('\n').unwrap_or(value).to_owned());
+            }
+            length += count;
+        }
+        None
     }
 
     fn controllers(&self, root: &File) -> Option<BTreeMap<String, File>> {
@@ -282,6 +287,21 @@ mod tests {
     }
     fn deadline() -> Instant {
         Instant::now() + Duration::from_secs(3)
+    }
+
+    #[test]
+    fn attribute_requires_exact_bounded_utf8_without_truncation() {
+        let f = Fixture::new();
+        let root = File::open(&f.0).unwrap();
+        let cancel = AtomicBool::new(false);
+        let scan = Scan { deadline: deadline(), cancel: &cancel };
+        let path = f.0.join("name");
+        fs::write(&path, "x".repeat(64)).unwrap();
+        assert_eq!(scan.attribute(&root, "name"), Some("x".repeat(64)));
+        fs::write(&path, "x".repeat(65)).unwrap();
+        assert_eq!(scan.attribute(&root, "name"), None);
+        fs::write(&path, [0xff]).unwrap();
+        assert_eq!(scan.attribute(&root, "name"), None);
     }
 
     #[test]
