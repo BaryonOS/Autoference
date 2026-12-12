@@ -40,6 +40,10 @@ deadlines and cancellation signal. Preparation checks the durable attempt
 on both sides of setup. The owner can borrow a prepared leaf for readback
 only while Starting or Running. An uncertain setup latches recovery and
 any retained cleanup-only handle cannot supply readback evidence.
+An ordinary start failure checks the current phase and begins draining
+under one controller lock. A prior stop retains its reason. Actual cleanup
+faults and ownership loss still take precedence. If reporting a setup
+failure also fails, the caller receives both errors.
 
 The independent supervisor hands off exactly one directly spawned child
 using `retain_child`, including when cancellation races with the handoff.

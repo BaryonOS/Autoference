@@ -26,6 +26,11 @@ pub enum JobError {
     ChildUnconfirmed,
     #[cfg(target_os = "linux")]
     Scope(autoference_core::supervision::linux_limits::scope::prepare::SetupError),
+    #[cfg(target_os = "linux")]
+    ScopeReport(
+        autoference_core::supervision::linux_limits::scope::prepare::SetupError,
+        ControllerError,
+    ),
 }
 
 enum Worker {
@@ -170,18 +175,11 @@ impl ControlledJob<'_> {
             return Err(error);
         }
         self.worker = Worker::Reaped;
-        if self
-            .controller
-            .snapshot()
-            .map_err(JobError::Controller)?
-            .active
-            .is_some_and(|job| {
-                job.id == self.id() && matches!(job.phase, JobPhase::Starting | JobPhase::Running)
-            })
-        {
-            self.report(BackendEvent::Fault)?;
+        // A successful retry establishes exit only. Recovery stays latched.
+        match self.controller.fault_if_active(&self.backend) {
+            Ok(()) | Err(ControllerError::RecoveryRequired) => Ok(()),
+            Err(error) => Err(JobError::Controller(error)),
         }
-        Ok(())
     }
 
     // Hold the writer reservation across one in-memory operation only.

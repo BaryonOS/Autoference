@@ -47,16 +47,16 @@ impl ControlledJob<'_> {
             Ok(scope) => self.scope = Some(Scope::Prepared(scope)),
             Err(failure) => {
                 let error = failure.error;
-                if failure.cleanup == CleanupState::RecoveryRequired {
+                let reported = if failure.cleanup == CleanupState::RecoveryRequired {
                     self.scope = failure.into_retained_scope().map(Scope::CleanupOnly);
-                    self.report(BackendEvent::OwnershipLost)?;
-                } else if error == ScopeReadError::Cancelled.into() {
                     self.controller
-                        .cancel(self.id())
-                        .map_err(JobError::Controller)?;
-                } else if self.phase()? == JobPhase::Starting {
-                    self.report(BackendEvent::Fault)?;
-                }
+                        .report(&self.backend, BackendEvent::OwnershipLost)
+                } else if error == ScopeReadError::Cancelled.into() {
+                    self.controller.cancel(self.id())
+                } else {
+                    self.controller.fault_if_active(&self.backend)
+                };
+                reported.map_err(|cause| JobError::ScopeReport(error, cause))?;
                 return Err(JobError::Scope(error));
             }
         }
@@ -80,7 +80,9 @@ impl ControlledJob<'_> {
             return Err(JobError::Scope(ScopeReadError::Cancelled.into()));
         }
         if Instant::now() >= deadline {
-            self.report(BackendEvent::Fault)?;
+            self.controller
+                .fault_if_active(&self.backend)
+                .map_err(JobError::Controller)?;
             return Err(JobError::Scope(ScopeReadError::Deadline.into()));
         }
         Ok(())
@@ -104,7 +106,9 @@ impl ControlledJob<'_> {
         let observed = scope.observe_owned_child(child, deadline, cancel);
         self.check_linux_budget(deadline, cancel)?;
         if let Err(error) = observed {
-            self.report(BackendEvent::Fault)?;
+            self.controller
+                .fault_if_active(&self.backend)
+                .map_err(|cause| JobError::ScopeReport(error, cause))?;
             return Err(JobError::Scope(error));
         }
         let result = self.while_current(|owner, ticket| {

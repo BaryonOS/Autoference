@@ -135,6 +135,12 @@ struct State {
 }
 
 impl State {
+    fn active_for(&mut self, ticket: &BackendTicket) -> Result<&mut Active, ControllerError> {
+        self.active.as_mut().filter(|a| {
+            a.snapshot.id == ticket.id && Arc::ptr_eq(&a.identity, &ticket.identity)
+        }).ok_or(ControllerError::StaleJob)
+    }
+
     fn allocate(&mut self, kind: JobKind, planned_units: u32) -> Result<BackendTicket, ControllerError> {
         if planned_units == 0 || planned_units > MAX_PROGRESS_UNITS {
             return Err(ControllerError::InvalidProgress);
@@ -307,11 +313,25 @@ impl TaskController {
         Ok(())
     }
 
+    /// A delayed work failure cannot replace a stop already in progress.
+    /// Actual cleanup faults still use BackendEvent::Fault.
+    pub fn fault_if_active(&self, ticket: &BackendTicket) -> Result<(), ControllerError> {
+        let mut state = self.lock()?;
+        let active = state.active_for(ticket)?;
+        match active.snapshot.phase {
+            JobPhase::Starting | JobPhase::Running => {
+                active.snapshot.phase = JobPhase::Draining(DrainReason::Fault);
+                Ok(())
+            }
+            JobPhase::Draining(_) => Ok(()),
+            JobPhase::RecoveryRequired => Err(ControllerError::RecoveryRequired),
+            _ => Err(ControllerError::InvalidTransition),
+        }
+    }
+
     pub fn report(&self, ticket: &BackendTicket, event: BackendEvent) -> Result<(), ControllerError> {
         let mut state = self.lock()?;
-        let active = state.active.as_mut().filter(|a| {
-            a.snapshot.id == ticket.id && Arc::ptr_eq(&a.identity, &ticket.identity)
-        }).ok_or(ControllerError::StaleJob)?;
+        let active = state.active_for(ticket)?;
         let phase = active.snapshot.phase;
         if phase == JobPhase::RecoveryRequired {
             return Err(ControllerError::RecoveryRequired);
@@ -534,6 +554,23 @@ mod tests {
             assert_eq!(controller.cancel(ticket.id()), Err(ControllerError::RecoveryRequired));
             assert_eq!(controller.report(&ticket, BackendEvent::CleanupObserved { confirmed: true }), Err(ControllerError::RecoveryRequired));
         }
+    }
+
+    #[test]
+    fn setup_failure_after_cancel_preserves_the_first_stop_and_checks_ownership() {
+        let controller = TaskController::default();
+        let ticket = controller.reserve(JobKind::LocalInference, 1).unwrap();
+        controller.report(&ticket, BackendEvent::Admission(ResourceAdmission::Admitted)).unwrap();
+        controller.cancel(ticket.id()).unwrap();
+        controller.fault_if_active(&ticket).unwrap();
+        controller.report(&ticket, BackendEvent::CleanupObserved { confirmed: true }).unwrap();
+        assert_eq!(controller.snapshot().unwrap().last_terminal.unwrap().phase,
+            JobPhase::Terminal(Outcome::Cancelled));
+        let other = start(&controller, JobKind::LocalInference);
+        assert_eq!(controller.fault_if_active(&ticket), Err(ControllerError::StaleJob));
+        controller.fault_if_active(&other).unwrap();
+        assert_eq!(controller.snapshot().unwrap().active.unwrap().phase,
+            JobPhase::Draining(DrainReason::Fault));
     }
 
     #[test]
