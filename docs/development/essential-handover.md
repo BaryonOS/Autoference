@@ -241,6 +241,13 @@ and [roadmap](../ROADMAP.md). No score change.
   #319 remain separate integration work. Next join the observations to
   #313 memory and pressure, measured swap deltas and #317 monitoring.
   Keep missing observations terminal. No accelerator or physical evidence.
+- The combined #313 and #320 build failed on a private proc reader.
+  #320 follow-up `08e2bb4` keeps the descriptor-based sensor reader
+  independent. Exact EOF, overlength and invalid UTF-8 tests passed.
+  The combined tree passed 611 workspace tests (nine ignored), 20 Tauri
+  tests, TS, 12 Node tests, 420 software tests (five skipped), progress
+  and repository checks. #320 separately passed 43 focused checks and
+  the native keyboard and offline IPC probes. Verify the installed build.
 
 ## Objective and binding decisions
 

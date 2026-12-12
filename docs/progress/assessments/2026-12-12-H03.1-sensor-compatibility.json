@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-12",
+  "task": "H03.1",
+  "source_commit": "08e2bb48bcb31d6c203fb8cec64e361b7175604a",
+  "status": "in_progress",
+  "summary": "The combined workspace failed to compile because a sibling change made a proc reader private. The sensor reader now enforces its own 64-byte limit with a terminal probe. Forty-three focused tests and both combined locked suites passed. No workload, hardware or physical safety qualification.",
+  "evidence": [
+    "native/core/src/hardware/resources/linux_cpu.rs",
+    "https://github.com/BaryonOS/Autoference/pull/320"
+  ]
+}
