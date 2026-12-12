@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-12",
+  "task": "M04.3",
+  "source_commit": "14cd043f86a7308b148cb05f5ce57773275b8f39",
+  "status": "in_progress",
+  "summary": "One approved manifest now covers fresh, resumed and verified parts through locked observation. The synthetic TLS fixture exercised interruption and exact suffix recovery. Cancellation left the next part absent. No external model, installed weights or inference evidence.",
+  "evidence": [
+    "native/models/src/hub_artifacts/transfer/journaled.rs",
+    "native/models/src/hub_artifacts/transfer/tls_fixture.rs",
+    "native/models/src/model_staging/owned/journaled.rs",
+    "https://github.com/BaryonOS/Autoference/pull/325"
+  ]
+}
