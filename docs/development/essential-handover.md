@@ -2,7 +2,7 @@
 
 ## Unified recovery checkpoint · 2026-12-12
 
-Protected main `499d0915cc77d8aafefaa13e14dfc2848298ec54` includes #305, #306, #308, #309, #310, #312,
+Protected main `91cd9da52e8794c4aaa1e91dda69c0f426e5a4f8` includes #305, #306, #308, #309, #310, #311, #312,
 [#301](https://github.com/BaryonOS/Autoference/commit/e16df26336e3a3916fc0995159e8fefb9e55cc3d)
 and [#299](https://github.com/BaryonOS/Autoference/commit/eca19cdbeb2fc51e9a402d54d186c74839748b56).
 One owner integrates all eleven tracks. Treat older assignments and next actions
@@ -11,60 +11,40 @@ and [roadmap](../ROADMAP.md). No score change.
 
 ### Active integration
 
-- #312 passed all nine group jobs including
-  [native checks](https://github.com/BaryonOS/Autoference/actions/runs/48981519941)
-  and merged at `499d091`. The [protected dry run](https://github.com/BaryonOS/Autoference/actions/runs/48982996497)
-  accepted the permission check for #311 and waited for CodeQL. No automatic
-  enqueue or new permissions are implied.
-- #307 `3606e78` addresses the package review. Private header checks
-  remain unconditional. 43 package and 22 rebuild tests passed. #311
-  `50b3e17` addresses the transient focus review with a deadline regression.
-  Ten focused tests, 388 software tests (five skipped), locked suites and
-  the WebView passed. PR jobs passed with Graphify queued at last check.
-  #314 `469fe50` keeps unrelated command lines and PIDs out of research
-  manifests. Output stream and nested artifact regressions passed.
-  Earlier private reports can still contain unrelated diagnostics.
+- #311 `50b3e17` entered the queue at position 1 after twelve PR jobs.
+  All nine protected jobs passed for group `91cd9da` including
+  [native checks](https://github.com/BaryonOS/Autoference/actions/runs/48986271403)
+  and [CodeQL](https://github.com/BaryonOS/Autoference/actions/runs/48986271594).
+  Protected main now includes Linux model, runtime and service inspection.
+  Default refusal, local file consent and unknown compatibility remain.
+- #307 `3606e78` passed 43 package and 22 rebuild tests. Review the
+  configured Cargo home spelling before admission. #314 `ab470bf`
+  detected four synthetic PID injections after correction. #315 `61eddb9`
+  verifies configured and effective CPU placement. A Windows fixture
+  directory collision was reproduced with a fixed tick. An atomic sequence
+  passed the isolated regression. Require fresh PR and group checks.
 - Pushed `codex/unified-essential` at
-  `c99d72cd7a3b9d063788fb95c19ff024cda14b3a` combines protected main,
-  #307, #311, #313 through `2d0a6b0`, #314 and #315 at `61eddb9`. Both locked suites
-  (597 workspace passes, nine ignored, 20 Tauri passes), TS, Node,
+  `c99d72cd7a3b9d063788fb95c19ff024cda14b3a` combines #307, #311,
+  #313 through `2d0a6b0`, #314 through `469fe50` and #315. Locked
+  suites (597 workspace passes, nine ignored, 20 Tauri passes), TS, Node,
   410 software tests (five skipped), progress, repository checks,
   fixed-path Debian pair, isolated installation, installed WebView and
   lifecycle probes passed. Unsigned same-host development package only.
-  Independent reproduction remains open.
-- Draft #313 `codex/essential-cpu-workspace` at `de8a0c2` includes #311.
-  The CPU baseline includes model bytes, KV and workspace. Q8_0 requires
-  reviewed Flash Attention support. One approved local check compares
-  available RAM and aggregate pressure. Four Python/Rust boundary vectors
-  cover the 91 percent allocation limit after reserves. Optional runtime
-  SHA-256 comparison now checks the selected file without executing it or
-  exposing paths or digests to the WebView. 595 workspace passes (nine
-  ignored), 20 Tauri passes, 389 software tests (five skipped), TS, Node,
-  five browser fixtures, native WebView selection, startup and offline
-  recovery passed. No admission, inference or calibration.
-  Two dense model regressions reproduced false capacity results for a
-  missing minimum reserve and stale RAM. The advisor now shares the guard
-  floor and five-second ceiling. Six focused tests, 596 workspace passes
-  (nine ignored), 20 Tauri passes and all above application checks passed.
-  Three failure cases reproduced disclosure of synthetic diagnostic values.
-  After limiting diagnostics, 13 focused tests, 392 software tests (five
-  skipped), native onboarding, progress and repository checks passed.
-  A separate browser regression now rejects unknown GGUF report fields.
-  Optional private failure screenshots can still contain test paths.
-- #315 `61eddb9` checks the retained scope against prepared CPU and
-  memory limits. 36 focused tests passed. No live cgroup exercise.
-  [Windows verification](https://github.com/BaryonOS/Autoference/actions/runs/48984581612)
-  failed creating a test directory. Two fixtures using the same clock tick
-  reproduced the collision locally. The sequence fix passed the isolated
-  regression. Exact-head Windows CI remains required. A previously failing
-  test now passes for configured and effective CPU placement.
-- #311 passed all twelve PR jobs and entered the protected queue
-  at position 1 at 14:34 UTC. [Native group checks](https://github.com/BaryonOS/Autoference/actions/runs/48986271403)
-  at `91cd9da` are pending. Next verify merge and reconcile #313.
-  Address the #314 plan-only PID test, check #307 and #315 and admit
-  eligible PRs.
-  Continue with independent safety and reviewed runtime evidence before
-  any execution.
+- #313 `codex/essential-cpu-workspace` at `79be74c` reconciles all 18
+  squash conflicts against `91cd9da`. An independent index and stable
+  patch ID verified the original delta. The CPU estimate includes model,
+  KV and workspace. Q8_0 requires reviewed Flash Attention support.
+  Four Python/Rust vectors cover the 91 percent planning limit. Two
+  regressions reproduce the need for the CPU guard reserve and five-second
+  freshness limit. Optional runtime SHA-256 comparison, GGUF report field
+  checks and limited failure diagnostics passed software checks.
+  596 workspace passes (nine ignored), 20 Tauri passes, 398 software tests
+  (five skipped), TS, Node, five browser fixtures, native WebView and
+  offline restart and recovery passed after integration.
+- Next verify #313 on main, correct the #307 Cargo path review and
+  admit eligible heads #307, #313, #314 and #315. Verify incumbent
+  integrity before promotion and recovery. No launch, calibrated
+  acceleration, physical validation or live research service approval.
 
 ### Earlier verification evidence
 
