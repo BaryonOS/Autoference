@@ -11,6 +11,10 @@ without a request. None falls back to another action. A later refusal
 leaves earlier committed parts available for explicit recovery.
 
 The same deadline and cancellation flag cover the whole operation.
+Reported stops during acquisition, readback and ordered observation
+use the same transfer cancellation and deadline outcomes as transport.
+An observed integrity failure remains a verification error even if the
+caller requests cancellation concurrently.
 Progress counts bytes across parts, including retained prefixes. Even a
 full count can precede failure of a digest, topology or journal check.
 Only success returns the ordered observation and all locked handles.
@@ -34,7 +38,9 @@ verifies that the file is still the same owned entry. It returns the locked
 handle at offset zero. No transfer or generation renewal occurs. Missing,
 discarded and pending records refuse this operation. The distinct
 `recover_complete` path may still repair a pending commit after verifying
-the original prefix and all bytes.
+the original prefix and all bytes. It checks the reserve before readback,
+before claiming the pending generation and again before returning the
+handle. A refusal after commit requires a fresh inspection of the journal.
 
 For a complete restart use `JournaledQuarantine::observe_verified_set`.
 It consumes a freshly authorized plan and requires explicit observation

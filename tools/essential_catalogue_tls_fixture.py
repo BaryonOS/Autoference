@@ -111,8 +111,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.send_error(404)
             return
         status = 200 if fresh or self.path == "/artifact-ignore-range" else 206
-        body = {"/artifact-first": split_fixture_part(0), "/artifact-second": split_fixture_part(1)}.get(
-            self.path, b"hello")
+        part = {"/artifact-first": 0, "/artifact-second": 1}.get(self.path)
+        body = split_fixture_part(part) if part is not None else b"hello"
         full_size = len(body)
         if status == 206:
             body = body[2:]

@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-12",
+  "task": "O02.2",
+  "source_commit": "a0da65aa48419dc0c98cafbfcdb7f5b500a4ae47",
+  "status": "in_progress",
+  "summary": "Refuse symlinked ancestors even when the target engine database is absent. Linux regressions and two Python-generated SQLite readbacks passed. A separate Windows fixture naming collision reproduced with equal timestamps in the extracted portable test. Native Windows CI remains required.",
+  "evidence": [
+    "native/storage/src/lib.rs",
+    "native/models/src/model_staging/windows_probe.rs",
+    "https://github.com/BaryonOS/Autoference/pull/323"
+  ]
+}

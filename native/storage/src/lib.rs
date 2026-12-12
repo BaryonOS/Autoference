@@ -37,21 +37,77 @@ impl Inventory {
 
 pub mod historical_learning;
 
+fn unlinked_metadata(path: &Path) -> Result<Option<std::fs::Metadata>, ()> {
+    let meta = match path.symlink_metadata() {
+        Ok(meta) => meta,
+        Err(e) if e.kind() == ErrorKind::NotFound => return Ok(None),
+        _ => return Err(()),
+    };
+    if meta.file_type().is_symlink() { return Err(()); }
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        // Reject all reparse tags, including non-symlink reparse points.
+        if meta.file_attributes() & 0x400 != 0 { return Err(()); }
+    }
+    Ok(Some(meta))
+}
+
+fn ordinary_file(path: &Path) -> Result<Option<std::fs::Metadata>, ()> {
+    let file = unlinked_metadata(path)?;
+    if file.as_ref().is_some_and(|meta| !meta.is_file()) { return Err(()); }
+    Ok(file)
+}
+
+fn database_file_exists(path: &Path) -> Result<bool, ()> {
+    let file = ordinary_file(path)?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        if file.as_ref().is_some_and(|meta| meta.nlink() != 1) { return Err(()); }
+    }
+    Ok(file.is_some())
+}
+
+fn checked_database(path: &Path) -> Result<bool, ()> {
+    // Check from the root before even testing whether the database exists.
+    let parents: Vec<_> = path.ancestors().skip(1).filter(|p| !p.as_os_str().is_empty()).collect();
+    for parent in parents.into_iter().rev() {
+        match unlinked_metadata(parent)? {
+            Some(meta) if meta.is_dir() => (),
+            None => return Ok(false),
+            _ => return Err(()),
+        }
+    }
+    let exists = database_file_exists(path)?;
+    // A read-only connection can still open or create SQLite's WAL helpers.
+    for suffix in ["-wal", "-shm", "-journal"] {
+        let mut helper = path.as_os_str().to_os_string();
+        helper.push(suffix);
+        if database_file_exists(Path::new(&helper))? && !exists { return Err(()); }
+    }
+    Ok(exists)
+}
+
+fn open_read_only(path: &Path) -> Result<Option<Connection>, ()> {
+    if !checked_database(path)? { return Ok(None); }
+    let flags = OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX
+        | OpenFlags::SQLITE_OPEN_NOFOLLOW;
+    let conn = Connection::open_with_flags(path, flags).map_err(|_| ())?;
+    conn.busy_timeout(Duration::from_millis(250)).map_err(|_| ())?;
+    conn.execute_batch("PRAGMA query_only=ON; PRAGMA trusted_schema=OFF;").map_err(|_| ())?;
+    Ok(Some(conn))
+}
+
 /// No database creation, migration, recovery, mutation or raw record export.
 /// A successful inventory is only a snapshot of stored incumbent pointers.
 pub fn inspect(path: &Path) -> Inventory {
-    match path.metadata() {
-        Ok(meta) if meta.is_file() => {}
-        Err(e) if e.kind() == ErrorKind::NotFound => return Inventory::Missing,
-        _ => return Inventory::Unavailable,
-    }
+    let mut conn = match open_read_only(path) {
+        Ok(Some(conn)) => conn,
+        Ok(None) => return Inventory::Missing,
+        Err(()) => return Inventory::Unavailable,
+    };
     let result = (|| {
-        let mut conn = Connection::open_with_flags(
-            path,
-            OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
-        )?;
-        conn.busy_timeout(Duration::from_millis(250))?;
-        conn.execute_batch("PRAGMA query_only=ON; PRAGMA trusted_schema=OFF;")?;
         let deadline = Instant::now() + Duration::from_millis(350);
         conn.progress_handler(1000, Some(move || Instant::now() >= deadline))?;
         let tx = conn.unchecked_transaction()?;
@@ -291,12 +347,70 @@ mod tests {
 
     #[test]
     fn missing_path_is_not_created() {
-        let path = std::env::temp_dir().join(format!(
+        let path = std::env::temp_dir().canonicalize().unwrap().join(format!(
             "autoference-nonexistent-{}-{}", std::process::id(),
             std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()
         ));
         assert_eq!(inspect(&path), Inventory::Missing);
         assert!(!path.exists());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn engine_readers_refuse_links_and_see_live_wal() {
+        use autoference_core::historical_learning::Execution;
+        use std::{fs, os::unix::fs::{DirBuilderExt, symlink}, path::PathBuf};
+        struct Fixture(PathBuf);
+        impl Drop for Fixture {
+            fn drop(&mut self) { let _ = fs::remove_dir_all(&self.0); }
+        }
+        let dir = std::env::temp_dir().canonicalize().unwrap().join(format!(
+            "autoference-reader-{}-{}", std::process::id(),
+            std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()
+        ));
+        fs::DirBuilder::new().mode(0o700).create(&dir).unwrap();
+        let fixture = Fixture(dir);
+        let db = fixture.0.join("engine.db");
+        let learning = |path: &Path| historical_learning::analyze_latest_completed(path, Execution::Cpu).state;
+        assert_eq!(learning(&db), "missing");
+        let writer = Connection::open(&db).unwrap();
+        writer.execute_batch("PRAGMA journal_mode=WAL; PRAGMA wal_autocheckpoint=0;
+            PRAGMA user_version=1;
+            CREATE TABLE runs(id, signature, metadata, status, ended);
+            CREATE TABLE experiments(id);").unwrap();
+        assert_eq!(inspect(&db), Inventory::NotInitialized);
+        assert_eq!(learning(&db), "learning_no_session");
+        drop(writer);
+
+        let alias = fixture.0.join("alias.db");
+        symlink(&db, &alias).unwrap();
+        assert_eq!(inspect(&alias), Inventory::Unavailable);
+        assert_eq!(learning(&alias), "unavailable");
+        fs::remove_file(&alias).unwrap();
+        symlink(&fixture.0, &alias).unwrap();
+        assert_eq!(inspect(&alias.join("engine.db")), Inventory::Unavailable);
+        assert_eq!(inspect(&alias.join("absent.db")), Inventory::Unavailable);
+        assert_eq!(learning(&alias.join("absent.db")), "unavailable");
+        fs::remove_file(&alias).unwrap();
+        fs::hard_link(&db, &alias).unwrap();
+        assert_eq!(inspect(&db), Inventory::Unavailable);
+        fs::remove_file(&alias).unwrap();
+        for suffix in ["-wal", "-shm", "-journal"] {
+            let helper = fixture.0.join(format!("engine.db{suffix}"));
+            let target = fixture.0.join("absent");
+            symlink(&target, &helper).unwrap();
+            assert_eq!(inspect(&db), Inventory::Unavailable);
+            assert_eq!(learning(&db), "unavailable");
+            assert!(!target.exists());
+            fs::remove_file(&helper).unwrap();
+            fs::write(&target, b"fixture").unwrap();
+            fs::hard_link(&target, &helper).unwrap();
+            assert_eq!(inspect(&db), Inventory::Unavailable);
+            assert_eq!(fs::read(&target).unwrap(), b"fixture");
+            fs::remove_file(helper).unwrap();
+            fs::remove_file(target).unwrap();
+        }
+        assert_eq!(inspect(&db), Inventory::NotInitialized);
     }
 
     /// The existing Python store creates this disposable test-only fixture.

@@ -2,7 +2,6 @@
 //! This is not the scientific database, an OS file lock, installation record,
 //! model qualification or authority to access paths or transmit data.
 use rusqlite::{params, Connection, OpenFlags, OptionalExtension, TransactionBehavior};
-use std::io::ErrorKind;
 use std::path::Path;
 use std::time::Duration;
 
@@ -72,26 +71,9 @@ pub struct Entry {
     pub checkpoint: Checkpoint,
 }
 
-fn ordinary_file(meta: &std::fs::Metadata) -> bool {
-    if !meta.is_file() || meta.file_type().is_symlink() { return false; }
-    #[cfg(windows)]
-    {
-        use std::os::windows::fs::MetadataExt;
-        // Reject every reparse tag, not only symbolic links. Full Windows
-        // directory/ACL/handle ownership remains a separate native boundary.
-        if meta.file_attributes() & 0x400 != 0 { return false; }
-    }
-    true
-}
-
 fn path_exists(path: &Path) -> Result<bool, JournalError> {
     if !path.is_absolute() { return Err(JournalError::Invalid); }
-    match std::fs::symlink_metadata(path) {
-        Ok(m) if ordinary_file(&m) => Ok(true),
-        Ok(_) => Err(JournalError::Unavailable),
-        Err(e) if e.kind() == ErrorKind::NotFound => Ok(false),
-        Err(_) => Err(JournalError::Unavailable),
-    }
+    super::ordinary_file(path).map(|file| file.is_some()).map_err(|_| JournalError::Unavailable)
 }
 
 fn configure(conn: &Connection, writable: bool) -> Result<(), JournalError> {

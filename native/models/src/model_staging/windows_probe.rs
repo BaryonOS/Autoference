@@ -367,8 +367,13 @@ mod tests {
     struct Fixture(PathBuf);
     impl Fixture {
         fn new()->Self {
-            let path=std::env::temp_dir().join(format!("autoference-win-probe-{}-{}",
-                std::process::id(),SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos()));
+            Self::at_tick(SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos())
+        }
+        fn at_tick(tick:u128)->Self {
+            use std::sync::atomic::{AtomicUsize,Ordering};
+            static NEXT:AtomicUsize=AtomicUsize::new(0);
+            let path=std::env::temp_dir().join(format!("autoference-win-probe-{}-{}-{}",
+                std::process::id(),tick,NEXT.fetch_add(1,Ordering::Relaxed)));
             fs::create_dir(&path).unwrap();
             // The test runner's temporary base is trusted. Canonicalize it
             // only here, before intentionally constructing attack fixtures.
@@ -377,6 +382,15 @@ mod tests {
     }
     impl Drop for Fixture {
         fn drop(&mut self) {let _=fs::remove_dir_all(&self.0);}
+    }
+    #[test]
+    fn simultaneous_fixtures_do_not_share_a_directory() {
+        let tick=SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
+        let first=Fixture::at_tick(tick);
+        let second=Fixture::at_tick(tick);
+        assert_ne!(first.0,second.0);
+        drop(first);
+        assert!(second.0.is_dir());
     }
     fn ticket()->ArtifactTicket {
         PinnedModelManifest::new("fixture/model".into(),"a".repeat(40),

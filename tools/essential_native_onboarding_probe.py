@@ -8,6 +8,7 @@ Optional failure screenshot: set U02_DIAGNOSTIC_IMAGE and install scrot.
 import contextlib
 import hashlib
 from http.server import BaseHTTPRequestHandler, HTTPServer
+import json
 import os
 import pathlib
 import signal
@@ -311,6 +312,34 @@ def app(binary, env):
         log.close()
 
 
+def learning_fixture(root_dir, data):
+    """Two disposable sessions without measurements, only the older one matches."""
+    root = pathlib.Path(__file__).resolve().parents[1]
+    sys.path[:0] = [str(root), str(root / "tests")]
+    try:
+        from research_campaign import measurement_identity
+        from test_research_campaigns import manifest
+    finally:
+        del sys.path[:2]
+    db = root_dir / "home/ai/autotuner-results/experiments.sqlite3"
+    db.parent.mkdir(parents=True)
+    shard = hashlib.sha256(data).hexdigest()
+    model = hashlib.sha256(shard.encode("ascii")).hexdigest()
+    with contextlib.closing(sqlite3.connect(db)) as conn, conn:
+        conn.executescript("""PRAGMA user_version=1;
+            CREATE TABLE runs(id TEXT PRIMARY KEY,signature TEXT,status TEXT,metadata TEXT,ended REAL);
+            CREATE TABLE experiments(id INTEGER PRIMARY KEY,run_id TEXT,signature TEXT,
+                phase TEXT,category TEXT,status TEXT,config_key TEXT,config TEXT,data TEXT);""")
+        for ended, digest in enumerate((model, "e" * 64), 1):
+            entry = manifest(str(ended) * 64)
+            entry.update(session_id=f"fixture-{ended}", mode="adaptive", model={"sha256": digest},
+                         search_space={"gpu_layers": [0], "threads": [1, 2]}, numeric_bounds={})
+            entry["measurement_identity"] = measurement_identity(entry)
+            conn.execute("INSERT INTO runs VALUES(?,?,'completed',?,?)",
+                         (entry["session_id"], entry["signature"], json.dumps(entry), ended))
+    return db
+
+
 def probe_local_selection(root_dir, process):
     def text(value):
         return struct.pack("<Q", len(value)) + value
@@ -573,6 +602,32 @@ def probe_local_selection(root_dir, process):
             server.shutdown()
             thread.join(timeout=3)
     print("Native WebView: one approved metadata request to the owned loopback fixture passed.", flush=True)
+
+    selected.write_bytes(data)
+    db = learning_fixture(root_dir, data)
+    activate("Local knowledge")
+    button = "Check GGUF and train predictor"
+    for keys, expected in [
+        (("Return",), "Inspection cancelled."),
+        (("Tab", "Return"), "The selected model differs from the latest completed session."),
+        (("Tab", "Return"), "The selected model matches the session."),
+    ]:
+        before = db.read_bytes()
+        activate(button)
+        enter_path()
+        key(*keys)
+        active_dialog(TITLE)
+        visible_text(expected)
+        wait_for("Focus returned to model check", lambda: focused(button, {"push button", "button"}))
+        assert db.read_bytes() == before and selected.read_bytes() == data
+        if expected.startswith("The selected model differs"):
+            assert not find("Eligible recorded measurements")
+            with contextlib.closing(sqlite3.connect(db)) as conn, conn:
+                conn.execute("DELETE FROM runs WHERE id='fixture-2'")
+    visible_text("Too few distinct eligible configurations")
+    file_status("Eligible recorded measurements", "0")
+    activate("Local AI")
+    print("Native WebView: cancelled, mismatched and matching historical model checks passed.", flush=True)
 
 
 def read_needs(path):
