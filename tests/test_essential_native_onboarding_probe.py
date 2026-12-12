@@ -9,6 +9,17 @@ with patch.dict(sys.modules, pyatspi=Mock()):
 
 
 class OwnedWindowTests(unittest.TestCase):
+    @patch.object(probe, "diagnostic")
+    @patch.object(probe.time, "sleep")
+    @patch.object(probe.time, "monotonic", side_effect=[0, 0.1, 1])
+    def test_persistent_focus_failure_times_out_without_command_details(self, clock, sleep, diagnostic):
+        predicate = Mock(side_effect=subprocess.CalledProcessError(1, ["xdotool", "fixture"]))
+        with self.assertRaisesRegex(AssertionError, "^Timed out: dialog$"):
+            probe.wait_for("dialog", predicate, timeout=1)
+        predicate.assert_called_once()
+        sleep.assert_called_once()
+        diagnostic.assert_called_once()
+
     @patch.object(probe.time, "sleep")
     def test_dialog_focus_transition_retries_transient_command_error(self, sleep):
         predicate = Mock(side_effect=[subprocess.CalledProcessError(1, ["xdotool"]), True])
