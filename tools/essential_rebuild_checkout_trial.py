@@ -9,11 +9,14 @@ import sys
 import tempfile
 import time
 
+from tools.essential_package_development_bundle import require_clean_checkout
 from tools.essential_package_lifecycle import BINARY
-from tools.essential_package_reassembly import inspect, require_linux_user, run_dpkg, snapshot
+from tools.essential_package_reassembly import inspect, reassemble, require_linux_user, run_dpkg, snapshot
 from tools.essential_package_rebuild_diff import compare as compare_archives
 from tools.essential_rebuild_paths import build_flag, section_evidence
-from tools.essential_release_manifest import LOCKFILES, file_record
+from tools.essential_release_manifest import (
+    LOCKFILES, TARGET, build_manifest, checksum_bytes, file_record, manifest_bytes,
+)
 
 SCHEDULE = (("a", "first"), ("b", "second"), ("b", "first"), ("a", "second"))
 FIXED_SCHEDULE = (("a", "first"), ("a", "second"))
@@ -37,7 +40,36 @@ def compare(first, second):
     }
 
 
-def run_trial(repository, runner_temp, *, fixed_path=False):
+def retain_pair(repository, output, report, work):
+    """Keep only byte-matched unsigned candidates, with the original observations."""
+    source = report["source_commit"]
+    first, second = [report["builds"][label] for label in ("a-first", "a-second")]
+    if (first["executable"]["sha256"] != second["executable"]["sha256"]
+            or first["reassembly"]["candidate"] != second["reassembly"]["candidate"]):
+        return False
+    expected = first["reassembly"]["candidate"]["package"]
+    require_clean_checkout(repository, source)
+    output.mkdir(mode=0o700)
+    try:
+        artifact = output / "autoference-essential-development-amd64.deb"
+        if snapshot(work / "a-first" / "candidate.deb", artifact) != expected:
+            raise ValueError("Reassembled output changed")
+        if file_record(work / "a-second" / "candidate.deb")["sha256"] != expected:
+            raise ValueError("Second reassembled output changed")
+        manifest = build_manifest(repository, artifact, source, TARGET)
+        if (manifest["artifact"]["sha256"] != expected or manifest["lockfiles"] != [
+                {"path": name, **report["lockfiles"][name]} for name in LOCKFILES]):
+            raise ValueError("Candidate or lockfiles changed")
+        (output / "manifest.json").write_bytes(manifest_bytes(manifest))
+        (output / "SHA256SUMS").write_bytes(checksum_bytes(manifest))
+        (output / "checkout-trial.json").write_bytes(manifest_bytes(report))
+    except BaseException:
+        shutil.rmtree(output)
+        raise
+    return True
+
+
+def run_trial(repository, runner_temp, *, fixed_path=False, package_output=None):
     require_linux_user()
     revision = subprocess.check_output(
         ["git", "rev-parse", "HEAD"], cwd=repository, text=True, timeout=30).strip()
@@ -46,6 +78,14 @@ def run_trial(repository, runner_temp, *, fixed_path=False):
         cwd=repository, text=True, timeout=30))
     if epoch <= 0:
         raise ValueError("Invalid source epoch")
+
+    if package_output is not None:
+        package_output = package_output.parent.resolve(strict=True) / package_output.name
+        if not fixed_path or package_output.is_relative_to(repository.resolve(strict=True)):
+            raise ValueError("Use a new directory outside the checkout with --fixed-path")
+        if package_output.exists() or package_output.is_symlink():
+            raise FileExistsError("Output already exists")
+        require_clean_checkout(repository, revision)
 
     schedule = FIXED_SCHEDULE if fixed_path else SCHEDULE
     builds = {}
@@ -105,6 +145,11 @@ def run_trial(repository, runner_temp, *, fixed_path=False):
                     "package": {"sha256": package_hash, "size_bytes": package.stat().st_size},
                     "executable": section_evidence(executable, file_record(executable)["sha256"]),
                 }
+                if package_output is not None:
+                    result = reassemble(package, Path(work) / label, epoch)
+                    if result["original"]["package"] != package_hash:
+                        raise ValueError("Reassembly source changed")
+                    builds[label]["reassembly"] = result
             shutil.rmtree(checkout)
             shutil.rmtree(target)
         if fixed_path:
@@ -114,21 +159,29 @@ def run_trial(repository, runner_temp, *, fixed_path=False):
                                        control=name == "control")
                 for name in ARCHIVES
             }
-    report = {
-        "source_commit": revision,
-        "source_date_epoch": epoch,
-        "lockfiles": lockfiles,
-        "build_sequence": list(builds),
-        "builds": builds,
-    }
-    if fixed_path:
-        return {
-            **report,
-            "scope": "unsigned-development-debian-fixed-path-archives-v1",
-            "checkout_locations": {"a": "workspace-parent"},
-            "fixed_path_contrast": compare(builds["a-first"], builds["a-second"]),
-            "uncompressed_archives": archives,
+        report = {
+            "source_commit": revision,
+            "source_date_epoch": epoch,
+            "lockfiles": lockfiles,
+            "build_sequence": list(builds),
+            "builds": builds,
         }
+        if fixed_path:
+            report.update({
+                "scope": "unsigned-development-debian-fixed-path-archives-v1",
+                "checkout_locations": {"a": "workspace-parent"},
+                "fixed_path_contrast": compare(builds["a-first"], builds["a-second"]),
+                "uncompressed_archives": archives,
+            })
+            if package_output is not None:
+                report["scope"] = "unsigned-development-debian-fixed-path-pair-v1"
+                report["candidate_package_byte_equal"] = (
+                    builds["a-first"]["reassembly"]["candidate"]["package"]
+                    == builds["a-second"]["reassembly"]["candidate"]["package"])
+                if not retain_pair(repository, package_output, report, Path(work)):
+                    print(json.dumps(report, indent=2, sort_keys=True))
+                    raise ValueError("Fixed-path development candidates differ")
+            return report
     return {
         **report,
         "scope": "unsigned-development-debian-checkout-crossover-v1",
@@ -149,9 +202,12 @@ def main():
     parser.add_argument("--runner-temp", type=Path, required=True)
     parser.add_argument("--fixed-path", action="store_true",
                         help="Build twice at one path and compare the uncompressed package archives")
+    parser.add_argument("--package-output", type=Path,
+                        help="Retain matching audited unsigned Debian packages once in a new directory")
     args = parser.parse_args()
     try:
-        report = run_trial(Path.cwd(), args.runner_temp.resolve(strict=True), fixed_path=args.fixed_path)
+        report = run_trial(Path.cwd(), args.runner_temp.resolve(strict=True), fixed_path=args.fixed_path,
+                           package_output=args.package_output)
     except (OSError, ValueError, subprocess.SubprocessError):
         parser.exit(1, "Debian checkout trial failed or refused incomplete evidence\n")
     print(json.dumps(report, indent=2, sort_keys=True))
