@@ -121,7 +121,7 @@ class LocalProfileTests(unittest.TestCase):
             self.store.admit("other",c,r,"gen")
         self.assertEqual(self.db.db.execute("SELECT COUNT(*) FROM local_profile_history").fetchone()[0],1)
 
-    def test_wrong_context_and_rolled_back_pointer_are_not_candidates(self):
+    def test_rolled_back_pointer_blocks_promotion_but_cannot_block_quarantine(self):
         first,meta=self.admit("first",20.)
         self.admit("better",30.)
         with self.db.db:
@@ -129,11 +129,43 @@ class LocalProfileTests(unittest.TestCase):
         self.assertEqual(self.store.candidates(meta,self.space,T,"gen"),[])
         with self.assertRaises(ValueError):
             self.admit("middle",25.)
+        self.store.quarantine(first["profile"])
+        self.assertEqual(self.db.db.execute("SELECT state FROM local_profiles WHERE profile=?",
+                         (first["profile"],)).fetchone()[0],"quarantined")
+        self.assertEqual(self.store.candidates(meta,self.space,T,"gen"),[])
         with self.assertRaises(ValueError):
-            self.store.quarantine(first["profile"])
+            self.admit("still-blocked",40.)
+
+    def test_wrong_context_is_not_a_candidate(self):
+        first,meta=self.admit("first",20.)
+        self.assertEqual(self.store.candidates(meta,self.space,T,"gen")[0]["profile"],first["profile"])
         with self.db.db:
             self.db.db.execute("UPDATE local_profile_incumbents SET context='unrelated'")
         self.assertEqual(self.store.candidates(meta,self.space,T,"gen"),[])
+
+    def test_malformed_source_cannot_prevent_quarantine_or_be_restored(self):
+        self.admit("oldest",20.)
+        self.admit("damaged",30.)
+        latest,meta=self.admit("latest",40.)
+        with self.db.db:
+            self.db.db.execute("UPDATE experiments SET data='null' WHERE run_id='damaged'")
+            self.db.db.execute("UPDATE experiments SET config='[]' WHERE run_id='oldest'")
+        self.store.quarantine(latest["profile"])
+        self.assertEqual(self.store.candidates(meta,self.space,T,"gen"),[])
+        self.assertEqual(self.db.db.execute("SELECT COUNT(*) FROM local_profile_incumbents").fetchone()[0],0)
+        self.assertEqual(self.db.db.execute("SELECT state FROM local_profiles WHERE profile=?",
+                         (latest["profile"],)).fetchone()[0],"quarantined")
+
+    def test_stale_incumbent_requires_explicit_quarantine_before_replacement(self):
+        first,meta=self.admit("first",20.)
+        with self.db.db:
+            self.db.db.execute("UPDATE experiments SET data='null' WHERE run_id='first'")
+        self.assertEqual(self.store.candidates(meta,self.space,T,"gen"),[])
+        _,c,r=self.add_run("challenger",40.)
+        with self.assertRaises(ValueError):
+            self.store.admit("challenger",c,r,"gen")
+        self.store.quarantine(first["profile"])
+        self.assertTrue(self.store.admit("challenger",c,r,"gen")["promoted"])
 
     def test_quarantine_skips_stale_history_and_allows_clean_restart(self):
         first,_=self.admit("first",20.)

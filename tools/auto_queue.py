@@ -417,11 +417,11 @@ def evidence(github, pr):
 
 
 def reconcile_one(github, listed, apply):
+    if listed.get("draft") is not False:
+        return "draft" if listed.get("draft") is True else "draft status unavailable"
     reason = trust_block(listed, github)
     if reason:
         return reason
-    if listed.get("draft") is not False:
-        return "draft" if listed.get("draft") is True else "draft status unavailable"
     n = listed["number"]
     pr = github.detail(n)
     reason = block_reason(pr)

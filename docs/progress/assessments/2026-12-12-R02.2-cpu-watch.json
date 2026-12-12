@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-12",
+  "task": "R02.2",
+  "source_commit": "1604fe632d5907624ff01f1720b416e02462b66c",
+  "status": "in_progress",
+  "summary": "The Linux supervisor can couple the original empty scope and host budget to a single borrowed child. Failed scope or telemetry checks, cancellation and expired deadlines end observation. A fresh sample cannot hide an excessive gap between polls. The regression failed before correction. All 38 limit tests passed, including simulated readback loss and public refusal with a non-cgroup directory. This is software evidence only. No live containment, child placement, launch or inference claim.",
+  "evidence": [
+    "native/core/src/supervision/linux_limits/scope/prepare.rs",
+    "native/core/src/supervision/linux_limits/host_resources.rs",
+    "docs/architecture/essential-timed-host-resource-bridge.md"
+  ]
+}
