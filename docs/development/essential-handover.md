@@ -10,7 +10,7 @@ below as history. Keep every acceptance clause in the [register](../progress.jso
 and [roadmap](../ROADMAP.md). No score change.
 
 - Integration branch `codex/unified-essential` at
-  [9b6d509](https://github.com/BaryonOS/Autoference/commit/9b6d509d4927285d652589853d3fd81fe3af2db0).
+  [a37f007](https://github.com/BaryonOS/Autoference/commit/a37f007a456a899d0b55f8bb1442d1affc64e7f9).
   Recovered quality case-ID binding and deterministic stream timing from
   `f56bb22` while retaining a real stalled-stream case. #299 had a failed
   [earlier group](https://github.com/BaryonOS/Autoference/actions/runs/48962894534).
@@ -45,8 +45,8 @@ and [roadmap](../ROADMAP.md). No score change.
   `python3 tools/progress.py --check`, `python3 tools/verify_repository.py`
   and `git diff --check` exited 0.
 - #307's [fixed-path command](../architecture/essential-reproducible-build-evidence.md#local-double-build-development-package)
-  on `a0706bb` produced two identical normalized packages with SHA-256
-  `3abf588b2c3e08e8188b10c5e3a89de8f2cf53fbec63eafc23d8d0ba8f90710b`.
+  on `a12bf50` produced two identical normalized packages with SHA-256
+  `eb42d4be9cb8b0e366213630c9736f850bab3c178370ec6101d1f8e2841fb0d4`.
   Verified manifest, SBOM generation, isolated dpkg with host GTK/WebKit
   records, installed native GGUF flow and same-version replacement, reversion,
   removal and purge with synthetic preferences. Unsigned and path-constrained.
@@ -60,11 +60,16 @@ and [roadmap](../ROADMAP.md). No score change.
   five browser probes, native keyboard flow and the Python gates above
   exited 0. Two local kernel reports reached the Linux WebView. No device
   execution or physical acceptance.
+- H05.1 `a37f007` shares the runtime's context declaration check with Linux
+  GGUF inspection. The browser test failed before implementation, then
+  passed alongside native threshold and below-threshold keyboard cases.
+  Locked workspace (574 passed, nine ignored), 14 Tauri tests, TypeScript,
+  Node (nine), five browser probes and software gates above exited 0.
 - [Monitor](https://github.com/BaryonOS/Autoference/actions/runs/48968208997)
   shows #306 and #305 pending, #307 green. #306's [package jobs](https://github.com/BaryonOS/Autoference/actions/runs/48966844517)
   passed. Graphify was queued on #306 and #305. Next verify #306's review
   and protected admission before #305 and #307. Once #305 and #306
-  integrate, apply `d720a2b`, `adf6f71` and `9b6d509` to fresh
+  integrate, apply `d720a2b`, `adf6f71`, `9b6d509` and `a37f007` to fresh
   main for one protected desktop change. Never submit the combined branch as
   a competing PR.
 
