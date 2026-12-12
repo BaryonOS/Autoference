@@ -250,7 +250,7 @@ async fn choose(
     let result = spawn_blocking(move || {
         let _permit = permit;
         let deadline = Instant::now() + Duration::from_secs(300);
-        selected.authorize(true)?.observe(deadline, &token)
+        selected.authorize(true)?.observe_with_reference_kv(deadline, &token)
     })
     .await;
     let stopped = cancelled.load(Ordering::Acquire);
@@ -259,7 +259,7 @@ async fn choose(
     if stopped {
         return Err("cancelled");
     }
-    let observation = result.map_err(|_| "unavailable")?.map_err(|e| match e {
+    let (observation, reference_kv) = result.map_err(|_| "unavailable")?.map_err(|e| match e {
         ObservationError::Cancelled => "cancelled",
         ObservationError::Deadline => "timeout",
         ObservationError::Topology => "split",
@@ -276,6 +276,7 @@ async fn choose(
         "checksums_matched":!expected.is_empty(),
         "tensors":observation.tensor_count, "context":observation.context_length_reported,
         "reference_minimum":REFERENCE_CONTEXT,
+        "reference_q8_kv_bytes":reference_kv.filter(|&n| n < 1 << 53),
         "declares_minimum":declares_reference_context(observation.context_length_reported),
         "version":observation.layouts[0].version, "execution_enabled":false,
         "compatibility_verified":false

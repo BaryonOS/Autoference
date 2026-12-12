@@ -41,7 +41,7 @@ cooperative deadline and cancellation cover
 structural parsing and hashing. An outstanding kernel operation may still
 block. At most one dialog sequence or worker is active. The renderer receives
 only GGUF version, file count, total bytes, tensor count, declared context, the reference
-minimum and its comparison, a checksum match flag and negative authority
+minimum and its comparison, an optional reference KV estimate, a checksum match flag and negative authority
 flags. The context comparison
 uses the same Rust filter as the reviewed CPU plan. A missing or zero
 [context declaration](https://github.com/ggml-org/ggml/blob/master/docs/gguf.md)
@@ -49,6 +49,26 @@ is unknown. A positive value below 524,288 tokens fails the v6 planning
 filter. Larger or equal declarations do not establish allocation or occupancy.
 The WebView discards contradictory reports and integers it cannot represent
 exactly. Refresh, replacement and cancellation clear earlier details.
+
+For dense `llama` declarations with sufficient context, the native reader
+can also project `reference_q8_kv_bytes` from the same authorized observation.
+It accepts scalar unsigned 32-bit embedding and attention dimensions, positive
+bounded block count, evenly grouped heads and integral embedding width per
+head. Absent KV head counts use the query count. Absent key or value widths
+use that per-head width. Explicit widths are handled independently.
+The [existing geometry calculation](../../native/core/src/hardware/allocation.rs)
+rounds each key and value row to Q8_0 blocks separately at exactly 524,288
+tokens. The estimate excludes weights, workspace and backend overhead.
+It gives no occupancy, capacity, quality or admission evidence.
+
+Unsupported attention fields, non-scalar dimensions, recognized hybrid or
+expert layouts, numeric overflow, unsafe presentation integers and later
+parts with additional model metadata suppress the estimate. The ordered
+split case accepts only the writer's three split fields on later parts.
+The [Python parity tests](../../tests/test_h03_generic_kv_vectors.py)
+cover the synthetic scalar examples. This limited projection does not
+validate tensor semantics or establish support for all Llama variants.
+
 The native dialog optionally accepts an expected SHA-256 per file. Supply
 exactly 64 ASCII hexadecimal characters for every part or leave all blank.
 The comparison uses the ordered per-file hashes from the same observation.

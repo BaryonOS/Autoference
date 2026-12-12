@@ -545,15 +545,19 @@ def probe_gguf(page, url, output):
     expect(details.get_by_text("Files checked", exact=True).locator("xpath=following-sibling::dd[1]")).to_have_text("2")
     expect(state).to_contain_text("The declared context meets the reference minimum.")
     expect(state).to_contain_text("SHA-256 computed.")
-    page.evaluate("window.__fixture.gguf.checksums_matched = true")
+    page.evaluate("Object.assign(window.__fixture.gguf, {checksums_matched:true, reference_q8_kv_bytes:35651584})")
     choose.press("Enter")
     expect(state).to_contain_text("Each SHA-256 matches the value you entered.")
+    expect(state).to_contain_text("excludes model weights and working memory")
+    expect(details).to_contain_text("35,651,584")
     assert page.evaluate("window.__fixture.ggufArgs") == {"dutch": False}
     capture(page, output, "selected-gguf-en")
     page.locator("#language").select_option("nl")
     expect(details).to_contain_text("524.288")
     expect(state).to_contain_text("De gemelde context voldoet aan het referentieminimum.")
     expect(state).to_contain_text("Elke SHA-256 komt overeen met de ingevoerde waarde.")
+    expect(state).to_contain_text("exclusief modelgewichten en werkgeheugen")
+    expect(details).to_contain_text("35.651.584")
     expect(details).to_contain_text("Gecontroleerde bestanden")
     capture(page, output, "selected-gguf-nl")
     for code, warning in (("checksum", "64 hexadecimale tekens"), ("mismatch", "SHA-256 komt niet overeen.")):
@@ -569,6 +573,7 @@ def probe_gguf(page, url, output):
         choose.press("Enter")
         expect(state).to_contain_text(warning)
         expect(details).to_contain_text("524.288")
+        expect(details).not_to_contain_text("KV-cache")
         expect(details).to_contain_text("Onbekend" if context is None else "524.287")
     page.evaluate("window.__fixture.ggufError = 'cancelled'")
     choose.press("Enter")
@@ -583,6 +588,9 @@ def probe_gguf(page, url, output):
     page.evaluate("window.__fixture.ggufError = null")
     page.locator("#language").select_option("en")
     for unsafe in (dict(report, execution_enabled=True), dict(report, compatibility_verified=True),
+                   dict(report, reference_q8_kv_bytes=0), dict(report, reference_q8_kv_bytes=2**53),
+                   dict(report, reference_q8_kv_bytes=1.5), dict(report, reference_q8_kv_bytes="35651584"),
+                   dict(report, reference_q8_kv_bytes=35651584, context=1024, declares_minimum=False),
                    dict(report, file_count=0), dict(report, file_count=129), dict(report, file_count=1.5),
                    dict(report, file_count=None), dict(report, checksums_matched="true"), dict(report, checksums_matched=1),
                    dict(report, context=1024), dict(report, context=None), dict(report, declares_minimum=False),
@@ -934,10 +942,15 @@ def main():
                     page = context.new_page()
                     probe_chat(page, url, args.output)
                     page.close()
-                    probe_gguf(context.new_page(), url, args.output)
-                    probe_service_refresh(context.new_page(), url)
-                    probe_partial_refresh(context.new_page(), url, args.output)
-                    probe_offline_cache_status(context.new_page(), url, args.output)
+                    for check in (probe_gguf, probe_service_refresh, probe_partial_refresh, probe_offline_cache_status):
+                        page = context.new_page()
+                        try:
+                            if check is probe_service_refresh:
+                                check(page, url)
+                            else:
+                                check(page, url, args.output)
+                        finally:
+                            page.close()
                     context.close()
                 finally:
                     browser.close()
