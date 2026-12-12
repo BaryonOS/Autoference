@@ -760,7 +760,8 @@ def probe_partial_refresh(page, url, output):
     page.evaluate("""Object.assign(window.__fixture, {calls:[], knowledgeFails:true, os:"linux",
       architecture:"x86_64", processor:{process_features:["SSE2","AVX2","FMA"],
         linux_groups:{packages:1, numa_nodes:2, unified_l3:null}},
-      interfaces:{source:"linux_class_partial", rows:[
+      interfaces:{source:"linux_class_partial",
+       node_permissions:{kfd:"read_write", render:"denied", accel:"missing"}, rows:[
         {interface:"drm", driver:"amdgpu", module_version:null,
          graphics_ip_versions:[[11,0,3]], max_link:[32000,16], reported_vram_bytes:null,
          snapshot:{used_vram_bytes:null, current_link:[2500,8]}},
@@ -778,6 +779,9 @@ def probe_partial_refresh(page, url, output):
     expect(page.locator("#cpu-packages")).to_have_text("1")
     expect(page.locator("#numa-nodes")).to_have_text("2")
     expect(page.locator("#cpu-l3")).to_have_text("Unknown")
+    expect(page.locator("#node-kfd")).to_have_text("Read and write permissions reported")
+    expect(page.locator("#node-render")).to_have_text("Permission denied")
+    expect(page.locator("#node-accel")).to_have_text("Device node missing")
     expect(cards).to_have_count(2)
     expect(cards.first).to_contain_text("AMD graphics IP · 11.0.3")
     expect(cards.first).to_contain_text("PCIe maximum · 32 GT/s ×16 · PCIe at inspection · 2.5 GT/s ×8")
@@ -789,6 +793,7 @@ def probe_partial_refresh(page, url, output):
     expect(cards.first).to_contain_text("Grafische IP-versie van AMD · 11.0.3")
     expect(cards.first).to_contain_text("PCIe bij controle · 2,5 GT/s ×8")
     expect(page.locator("#device")).to_contain_text("CPU-instructies")
+    expect(page.locator("#node-render")).to_have_text("Toegang geweigerd")
     capture(page, output, "device-partial-refresh-nl")
     page.evaluate("""window.__fixture.knowledgeFails = false;
         window.__fixture.processor = {process_features:["AVX2","AVX2","not-a-feature"],
@@ -798,6 +803,7 @@ def probe_partial_refresh(page, url, output):
     expect(page.locator("#bridge")).to_have_text("Native inspectie afgerond.")
     expect(cards).to_have_count(0)
     expect(page.locator("#accelerator-state")).to_have_text("Onbekend")
+    expect(page.locator("#node-kfd")).to_have_text("Onbekend")
     for selector in ("#cpu-features", "#cpu-packages", "#numa-nodes", "#cpu-l3"):
         expect(page.locator(selector)).to_have_text("Onbekend")
     expect(page.locator("#device")).not_to_contain_text("not-a-feature")

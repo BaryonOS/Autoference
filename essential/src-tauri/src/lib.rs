@@ -160,6 +160,11 @@ async fn local_runtime_inventory() -> Value {
 #[tauri::command]
 async fn hardware_inventory() -> Value {
     hardware_inventory_with(|| {
+        #[cfg(target_os = "linux")]
+        return autoference_core::hardware::accelerator::inspect_with_permissions()
+            .map(|(inventory, permissions)| accelerator_inventory::with_permissions(inventory, permissions))
+            .unwrap_or(Value::Null);
+        #[cfg(not(target_os = "linux"))]
         accelerator_inventory::project(autoference_core::hardware::accelerator::inspect())
     }).await
 }

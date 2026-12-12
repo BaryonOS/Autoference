@@ -72,6 +72,23 @@ fn separate_kernel_interfaces_exclude_identifiers_and_cannot_grant_admission() {
     );
 }
 
+#[cfg(target_os = "linux")]
+#[test]
+fn permission_summary_has_no_association_or_launch_fields() {
+    use node_access::{NodePermissions, Permission};
+    let sample = || NodePermissions {
+        kfd: Some(Permission::Denied),
+        render: Some(Permission::Mixed),
+        accel: None,
+    };
+    let report = accelerator_inventory::with_permissions(partial(vec![example()]), sample());
+    assert_eq!(report["node_permissions"], json!({
+        "kfd":"denied","render":"mixed","accel":"not_observed"
+    }));
+    assert_eq!(report["rows"], project(partial(vec![example()]))["rows"]);
+    assert!(accelerator_inventory::with_permissions(AcceleratorInventory::default(), sample()).is_null());
+}
+
 #[test]
 fn malformed_versions_and_conflicting_width_do_not_replace_valid_capabilities() {
     let mut device = example();

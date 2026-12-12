@@ -1,4 +1,4 @@
-import { parseInterfaces } from "./accelerator-presentation.js";
+import { acceleratorReport } from "./accelerator-presentation.js";
 import { LocalChatPresentation } from "./chat-presentation.js";
 import { computeFiles, computeInspection, rocmToolNames } from "./rocm-presentation.js";
 // Presentation only. All inspection and storage operations are native commands.
@@ -107,6 +107,10 @@ const messages: Record<Language, Messages> = {
     ram_total: "Total RAM",
     graphics: "Graphics",
     accelerator_title: "Linux accelerator interfaces",
+    node_intro: "This app checks read and write permissions without using the devices. The results apply to each group of interfaces and cannot confirm runtime support.",
+    node_read_write: "Read and write permissions reported", node_denied: "Permission denied",
+    node_mixed: "Results differ across nodes", node_unknown: "Unknown",
+    node_missing: "Device node missing", node_not_observed: "No interface observed",
     accelerator_intro: "These kernel reports can overlap the graphics list. They do not confirm runtime compatibility or usable memory.",
     accelerator_empty: "No interfaces reported in this snapshot",
     accelerator_driver: "Kernel driver", accelerator_pool: "Reported VRAM pool", accelerator_used: "Used at inspection",
@@ -338,6 +342,10 @@ const messages: Record<Language, Messages> = {
     ram_total: "Totaal RAM",
     graphics: "Grafische hardware",
     accelerator_title: "Linux-interfaces voor versnellers",
+    node_intro: "De app controleert lees- en schrijfrechten zonder de apparaten te gebruiken. De uitkomst geldt per groep interfaces en zegt niet of een runtime werkt.",
+    node_read_write: "Lees- en schrijfrechten gemeld", node_denied: "Toegang geweigerd",
+    node_mixed: "Verschillende uitkomsten per apparaatbestand", node_unknown: "Onbekend",
+    node_missing: "Apparaatbestand ontbreekt", node_not_observed: "Geen interface waargenomen",
     accelerator_intro: "Deze kernelgegevens kunnen dezelfde apparaten beschrijven als de grafische lijst. Compatibiliteit en bruikbaar geheugen zijn nog onbekend.",
     accelerator_empty: "Geen interfaces gemeld in deze momentopname",
     accelerator_driver: "Kernelstuurprogramma", accelerator_pool: "Gemeld VRAM", accelerator_used: "In gebruik bij controle",
@@ -672,7 +680,12 @@ function paintHardware(): void {
       t("used_memory") + ": " + memory(res?.gpu_used_dedicated_memory_bytes?.[i]);
     item.append(title,detail); list.append(item);
   }
-  const interfaces = parseInterfaces(hardware?.accelerator_interfaces);
+  const {rows:interfaces, permissions} = acceleratorReport(hardware?.accelerator_interfaces);
+  const showPermissions = status?.os === "linux" && hardware?.source === "desktop_native_partial" &&
+    res?.admission === "unknown";
+  for (const kind of ["kfd","render","accel"] as const) {
+    element("node-" + kind).textContent = t(showPermissions && permissions ? "node_" + permissions[kind] : "unknown");
+  }
   element("accelerator-section").hidden = status?.os !== "linux";
   element("accelerator-state").textContent = t(!interfaces ? "unknown" : interfaces.length ? "partial" : "accelerator_empty");
   const devices = element("accelerator-list");

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {parseInterfaces} from "../essential/frontend/accelerator-presentation.js";
+import {parseInterfaces, acceleratorReport} from "../essential/frontend/accelerator-presentation.js";
 import {computeInspection, parseComputeFiles, parseRocmInventory, rocmInspectionState} from "../essential/frontend/rocm-presentation.js";
 
 function fixture(presence = "found") {
@@ -120,6 +120,24 @@ test("independent evidence survives a missing report, conflicting OS data fails 
   assert.equal(computeInspection(mac, compute("macos")).state, "scanned");
   const limited = computeInspection(fixture(), {...compute(), truncated:true});
   assert.deepEqual(limited.files.rows.get("vulkan"), {runtime:"found", ggml:"unknown"});
+});
+
+test("permission hints stay separate from devices and reject extra authority", () => {
+  const permissions = {kfd:"read_write", render:"mixed", accel:"not_observed"};
+  const parseNodePermissions = v => acceleratorReport(v).permissions;
+  const row = {interface:"drm", driver:"amdgpu", module_version:null,
+    reported_vram_bytes:null, snapshot:{used_vram_bytes:null}};
+  const data = {source:"linux_class_partial", rows:[row,row], node_permissions:permissions};
+  assert.deepEqual(parseNodePermissions(data), permissions);
+  for (const change of [{kfd:"mixed"}, {kfd:"admitted"}, {render:"ready"},
+      {accel:true}, {device_id:"private"}, {execution_enabled:true}]) {
+    assert.equal(parseNodePermissions({...data, node_permissions:{...permissions,...change}}), null);
+  }
+  assert.equal(parseNodePermissions({...data,source:"unsupported"}), null);
+  assert.equal(parseNodePermissions({...data,rows:[{}]}), null);
+  assert.equal(parseNodePermissions({...data,rows:[]}), null);
+  assert.equal(parseNodePermissions({...data,rows:[{...row,interface:"drm_accel"}]}), null);
+  assert.equal(parseNodePermissions({...data,node_permissions:null}), null);
 });
 
 test("kernel interface presentation has no device join or inferred free memory", () => {

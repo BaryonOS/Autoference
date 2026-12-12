@@ -53,3 +53,17 @@ export function parseInterfaces(value: unknown) {
   }
   return rows;
 }
+
+export function acceleratorReport(value: unknown) {
+  const rows = parseInterfaces(value);
+  const summary = record(value) ? value.node_permissions : null;
+  const unavailable = {rows, permissions:null};
+  if (!rows || !record(summary) || Object.keys(summary).length !== 3) return unavailable;
+  const {kfd, render, accel} = summary;
+  const valid = (v: unknown): v is string => typeof v === "string" &&
+    ["read_write", "denied", "missing", "unknown", "not_observed", "mixed"].includes(v);
+  if (!valid(kfd) || kfd === "mixed" || !valid(render) || !valid(accel)) return unavailable;
+  if (render !== "not_observed" && !rows.some(row => row.label.includes("DRM"))) return unavailable;
+  if ((accel !== "not_observed") !== rows.some(row => row.label.includes("accel"))) return unavailable;
+  return {rows, permissions:{kfd, render, accel}};
+}

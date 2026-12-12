@@ -132,7 +132,31 @@ shared memory and zero usage have distinct implications. No capacity is inferred
 from this accounting pool, or added to the independent graphics or RAM figures.
 Neither kernel class order nor the presence of a runtime file identifies the
 runtime device. Module version does not establish a userspace library version.
-The application does not open a device, load code or grant admission here.
+The application does not open a device for I/O, load code or grant admission here.
+
+### Linux node permission observations
+
+Device now shows three separate, transient permission checks. These cover
+the [KFD and DRM render interfaces used by ROCm](https://rocm.docs.amd.com/projects/install-on-linux/en/latest/how-to/docker.html)
+and the [Linux accel class](https://docs.kernel.org/accel/introduction.html).
+DRM render nodes can belong to other drivers. No check binds a device to
+a runtime or changes user groups, permissions, isolation or drivers.
+
+The existing bounded class inspection samples render and accel nodes and
+discards the report if membership changes. KFD uses one fixed sysfs entry.
+Each check pins metadata with [O_PATH](https://man7.org/linux/man-pages/man2/open.2.html),
+rejects symbolic links in device paths, requires a character node matching
+the kernel device number and reads that number back. The pinned descriptor
+is checked through the process's own procfs entry with
+[effective credentials](https://man7.org/linux/man-pages/man2/access.2.html).
+No ioctl, read, write or execution is attempted on the device.
+
+IPC returns only a status for each class. A missing device file is distinct
+from an unobserved class, denied permission, conflicting results and missing
+or inconsistent evidence. Unknown kernel support or unavailable procfs
+leaves the check unknown. Snapshots can race hotplug and permission changes.
+Even a positive result cannot establish future access, driver compatibility,
+device placement, a successful runtime call or safe memory admission.
 
 ## Runtime integration remains separate
 

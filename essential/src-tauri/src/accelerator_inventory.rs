@@ -2,6 +2,30 @@
 use autoference_core::hardware::accelerator::{AcceleratorInventory, AcceleratorSource};
 use serde_json::{json, Value};
 
+#[cfg(target_os = "linux")]
+pub(crate) fn with_permissions(
+    inventory: AcceleratorInventory,
+    permissions: autoference_core::hardware::accelerator::node_access::NodePermissions,
+) -> Value {
+    use autoference_core::hardware::accelerator::node_access::Permission;
+    let status = |value| match value {
+        Some(Permission::ReadWrite) => "read_write",
+        Some(Permission::Denied) => "denied",
+        Some(Permission::Missing) => "missing",
+        Some(Permission::Unknown) => "unknown",
+        Some(Permission::Mixed) => "mixed",
+        None => "not_observed",
+    };
+    let mut report = project(inventory);
+    if report.is_object() {
+        report["node_permissions"] = json!({
+            "kfd":status(permissions.kfd), "render":status(permissions.render),
+            "accel":status(permissions.accel)
+        });
+    }
+    report
+}
+
 fn link(rate: Option<u32>, lanes: Option<u8>) -> Option<(u32, u8)> {
     rate.zip(lanes)
         .filter(|&(r, n)| (1..=256_000).contains(&r) && (1..=64).contains(&n))
