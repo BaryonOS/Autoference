@@ -1,6 +1,6 @@
 # Essential application — persistent development handover
 
-## Unified recovery checkpoint · 2026-12-12 20:12 UTC
+## Unified recovery checkpoint · 2026-12-12 20:20 UTC
 
 This section supersedes earlier queue positions and next actions.
 Keep the integrated delivery order and acceptance register unchanged.
@@ -9,10 +9,10 @@ Keep the integrated delivery order and acceptance register unchanged.
   #305 through #324. AutoQueue is enabled. Its App admitted
   [#324](https://github.com/BaryonOS/Autoference/actions/runs/49019785194)
   at `fa6bbe9` and all nine group jobs passed. #325 `822e8e6` and
-  #326 `a1fa79a` remain open. #326 depends on #325.
+  #326 `4a83e10` remain open. #326 depends on #325.
 - Pushed [codex/unified-essential](https://github.com/BaryonOS/Autoference/commit/895a1d78dcdcab87a5ab37f149e13d122732cc8a)
   matches the installed build from `2b04895` by tree. It combines the
-  above changes and #327 at `a87a02c`. The Linux keyboard probe verified
+  protected runtime with #325, #326 at `a1fa79a` and #327 at `a87a02c`. The Linux keyboard probe verified
   private copy refusal, repair, original preservation, reuse, historical
   selection and Dutch restart on synthetic inputs. TS, 12 Node, 654
   workspace (nine ignored), 20 Tauri, two loopback TLS, 424 software
@@ -21,18 +21,17 @@ Keep the integrated delivery order and acceptance register unchanged.
   installation and removal passed. One earlier WebView close crash
   remains unexplained after four passing runs and twelve isolated
   close probes.
-- Open #327 `codex/controlled-cpu-watch` at `46067b0` reconciles #324
-  on protected main with the retained CPU monitor. Five overlapping
-  files were checked against the previous test tree, identical after
-  reconciliation. Both #322 and #324 prerequisites are merged.
-  Twenty journal tests, six disposable process tests, 639 locked
-  workspace tests (nine ignored), 20 Tauri, TS, 12 Node, 424 software
-  (five skipped), progress, repository, Linux keyboard and offline
-  restart passed. Controller tests use injected sample outcomes.
-  A separate consumer of #324 confirmed explicit late fault and normal
-  teardown produce distinct terminal outcomes.
-- Next verify the current #325 checks and reopen saved private copies
-  without external inputs in #326. Preserve independent placement,
+- #327 `codex/controlled-cpu-watch` at `742131d` includes #324 and #322.
+  A second SQLite writer reproduced stale completion on the previous
+  implementation. Expiry is now checked after reservation and under the
+  controller lock. The 46 focused tests, 641 workspace tests (nine
+  ignored), 20 Tauri, TS, 12 Node, 424 software (five skipped), progress,
+  repository, Linux keyboard and offline IPC passed. The monitor uses
+  injected samples in these tests. No launch or placement authority.
+- #326 added saved selection without the external originals. Next
+  verify the current #325 checks, finish recovery of interrupted model
+  database creation and repeat the combined installed checks.
+  Preserve independent placement,
   immutable runtime and model inputs and fail-closed monitoring before
   any launch. Real inference, quality and optimization acceptance, live
   provider access, hardware trials including ROCm, hosted authorization,

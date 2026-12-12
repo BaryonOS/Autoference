@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-12",
+  "task": "R04.2",
+  "source_commit": "742131d456f22f2a124ca48b2beca62744e9a2b9",
+  "status": "in_progress",
+  "summary": "Refused stale completion after a second SQLite writer delayed publication. Bound baseline and running observations to the original policy through controller lock acquisition. The tests inject sample outcomes and exercise real local SQLite contention without a running workload.",
+  "evidence": [
+    "native/storage/src/runtime_journal/controlled/linux/cpu.rs",
+    "native/core/src/supervision/linux_limits/scope/prepare.rs",
+    "native/core/src/task_controller.rs",
+    "docs/architecture/essential-runtime-recovery-intent.md",
+    "https://github.com/BaryonOS/Autoference/pull/327"
+  ]
+}
