@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-12",
+  "task": "R01.1",
+  "source_commit": "88537ccb506ea8656e2a04a9c71dc74e815e2930",
+  "status": "in_progress",
+  "summary": "The Linux dialog optionally compares a selected runtime file with an expected SHA-256 using one approved bounded read. Locked Rust and Tauri tests, browser fixtures and a software-only WebView check passed for synthetic inputs. No reviewed pin, driver qualification, execution or inference claim.",
+  "evidence": [
+    "native/core/src/discovery/custom.rs",
+    "essential/src-tauri/src/selected_gguf.rs",
+    "tools/essential_native_onboarding_probe.py",
+    "docs/architecture/essential-local-model-observation.md"
+  ]
+}

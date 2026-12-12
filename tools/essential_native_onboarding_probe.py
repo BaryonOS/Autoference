@@ -34,7 +34,13 @@ NEEDS = (
 
 
 def command(*args, env=None, timeout=10):
-    return subprocess.check_output(args, env=env, text=True, timeout=timeout).strip()
+    try:
+        return subprocess.check_output(args, env=env, text=True, timeout=timeout,
+                                       stderr=subprocess.DEVNULL).strip()
+    except (subprocess.SubprocessError, OSError, UnicodeError):
+        if args[:2] == ("xdotool", "type"):
+            raise RuntimeError("Could not enter fixture text") from None
+        raise
 
 
 def wait_for(label, predicate, timeout=15):
@@ -101,30 +107,20 @@ def content(obj):
 
 
 def diagnostic():
-    desktop = pyatspi.Registry.getDesktop(0)
-    print("Fixture accessibility applications:", desktop.childCount, flush=True)
-    for i in range(desktop.childCount):
-        obj = desktop.getChildAtIndex(i)
-        print("Fixture app:", repr(obj.name), "children:", obj.childCount, flush=True)
     owned = root()
     if owned is None:
+        print("Fixture accessibility root unavailable", flush=True)
         return
-    # The disposable virtual desktop contains only generated test UI.
-    # Exclude non-static hardware/model values and raw logs.
+    # Even generated picker text can contain a local path.
     for i, obj in enumerate(nodes(owned)):
         if i >= 140:
             break
         try:
             kind = role(obj)
-            names = content(obj)
             if kind in {"heading", "push button", "button", "combo box", "link", "paragraph", "text", "static", "status bar", "list item", "label"}:
-                allowed = ("preferences", "device", "native application", "local ai", "autoference", "onboarding", "skip to content", "app language", "unknown", "main use", "needs", "onderzoek", "voorkeur", "apparaat")
-                safe = [part[:240] for part in names if any(word in part.lower() for word in allowed)]
-                print("AT-SPI", kind, repr(safe), "focused:", has_state(obj, pyatspi.STATE_FOCUSED), flush=True)
-            else:
-                print("AT-SPI", kind, "children:", obj.childCount, flush=True)
-        except Exception as exc:
-            print("AT-SPI diagnostic error:", type(exc).__name__, flush=True)
+                print("AT-SPI", kind, "focused:", bool(has_state(obj, pyatspi.STATE_FOCUSED)), flush=True)
+        except Exception:
+            print("AT-SPI node unavailable", flush=True)
 
 
 def find(name, roles=None, *, focused_exact=False):
@@ -290,7 +286,7 @@ def app(binary, env):
     except BaseException:
         for line in os.pread(log.fileno(), 1024 * 1024, 0).decode(errors="replace").splitlines():
             if line.startswith(("essential-runtime-ipc:", "essential-knowledge-ipc:", "essential-hardware-ipc:")):
-                print("Owned startup marker:", line, flush=True)
+                print("Owned startup marker:", line.partition(":")[0], flush=True)
         # Capture only the one disposable test application's window.
         if (proc.poll() is None and "win" in locals()
                 and os.environ.get("U02_DIAGNOSTIC_IMAGE")):
@@ -353,17 +349,31 @@ def probe_local_selection(root_dir, process):
         activate(button)
         active_dialog(title)
         command("xdotool", "type", "--clearmodifiers", "--delay", "8", str(path))
+        if path == executable:
+            key("Tab")
         key("Tab", "Tab", "Return")
         active_dialog(TITLE)
         visible_text(result)
         wait_for("Focus returned to location inspection", lambda: focused(button, {"push button", "button"}))
+    for digest, message in ((hashlib.sha256(executable.read_bytes()).hexdigest(), "The source remains unverified."),
+                            ("0" * 64, "SHA-256 mismatch. Check the runtime file")):
+        key("Return")
+        active_dialog("Check a runtime file")
+        command("xdotool", "type", "--clearmodifiers", "--delay", "8", str(executable))
+        key("alt+s")
+        command("xdotool", "type", "--clearmodifiers", "--delay", "4", digest)
+        key("Tab", "Tab", "Return")
+        active_dialog(TITLE)
+        visible_text(message)
+        wait_for("Runtime file focus", lambda: focused("Check runtime file", {"push button", "button"}))
+    assert not find("The source remains unverified.")
     key("Return")
     active_dialog("Check a runtime file")
     command("xdotool", "type", "--clearmodifiers", "--delay", "8", str(executable))
     key("Return")
     visible_text("Inspection cancelled.")
     assert not find("Filename match · llama.cpp")
-    print("Native WebView: selected folder and runtime metadata and default refusal passed.", flush=True)
+    print("Native WebView: selected folder, runtime metadata, checksum match, mismatch and default refusal passed.", flush=True)
 
     data = struct.pack("<4sIQQ", b"GGUF", 3, 1, 6)
     data += text(b"general.architecture") + struct.pack("<I", 8) + text(b"llama")

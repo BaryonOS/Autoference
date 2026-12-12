@@ -691,16 +691,28 @@ def probe_gguf(page, url, output):
     set_location(file)
     runtime.press("Enter")
     expect(location).to_have_text("Filename match · llama.cpp · No execute bit was set.")
+    set_location(dict(file, hint=dict(file["hint"], checksum_matched=True)))
+    runtime.press("Enter")
+    expect(location).to_contain_text("SHA-256 matches the value you entered. The source remains unverified.")
     capture(page, output, "selected-runtime-en")
     page.locator("#language").select_option("nl")
     expect(location).to_contain_text("Er was geen uitvoerbit ingesteld.")
+    expect(location).to_contain_text("De bron is nog niet geverifieerd.")
     capture(page, output, "selected-runtime-nl")
+    for reason, text in (("mismatch", "Controleer het runtimebestand"), ("too_large", "limiet van 1 GiB")):
+        page.evaluate("reason => window.__fixture.locationError = reason", reason)
+        runtime.press("Enter")
+        expect(location).to_contain_text(text)
+        expect(location).not_to_contain_text("De bron is nog niet geverifieerd.")
     page.evaluate("window.__fixture.locationError = 'timeout'")
     runtime.press("Enter")
     expect(location).to_contain_text("Het resultaat is verlopen.")
     page.evaluate("window.__fixture.locationError = null")
     for unsafe in (root, dict(file, path="private"), dict(file, execution_enabled=True), dict(file, compatibility_verified=True),
                    dict(file, hint={"runtime":"__proto__", "execute_bit":True}),
+                   dict(file, hint=dict(file["hint"], checksum_matched="true")),
+                   dict(file, hint=dict(file["hint"], checksum_matched=False)),
+                   dict(file, hint=dict(file["hint"], checksum_matched=True, digest="unexpected")),
                    dict(file, hint=dict(file["hint"], path="private"))):
         set_location(unsafe)
         runtime.press("Enter")

@@ -9,6 +9,43 @@ with patch.dict(sys.modules, pyatspi=Mock()):
 
 
 class OwnedWindowTests(unittest.TestCase):
+    @patch("builtins.print")
+    def test_diagnostics_never_copy_application_names_roles_or_control_text(self, output):
+        desktop = Mock(childCount=1)
+        node = desktop.getChildAtIndex.return_value
+        node.name = "Autoference fixture-sensitive"
+        node.getRoleName.side_effect = ["text", "fixture-sensitive"]
+        node.queryText.side_effect = NotImplementedError
+        node.getState.return_value.contains.return_value = True
+        with patch.object(probe.pyatspi.Registry, "getDesktop", return_value=desktop), \
+                patch.object(probe, "nodes", return_value=[node, node]):
+            probe.diagnostic()
+        self.assertIn("focused:", str(output.call_args_list))
+        self.assertNotIn("fixture-sensitive", str(output.call_args_list))
+        node.queryText.assert_not_called()
+
+    def test_type_failures_hide_arguments_and_child_diagnostics(self):
+        args = ["xdotool", "type", "fixture-sensitive"]
+        for error in (subprocess.CalledProcessError(1, args), subprocess.TimeoutExpired(args, 2)):
+            with self.subTest(error=type(error)), patch.object(probe.subprocess, "check_output",
+                    side_effect=error) as run:
+                with self.assertRaisesRegex(RuntimeError, "^Could not enter fixture text$") as caught:
+                    probe.command(*args)
+                self.assertTrue(caught.exception.__suppress_context__)
+                self.assertEqual(run.call_args.kwargs["stderr"], subprocess.DEVNULL)
+
+    @patch("builtins.print")
+    def test_failure_logs_only_startup_marker_categories(self, output):
+        with patch.object(probe.subprocess, "Popen", return_value=self.process), \
+                patch.object(probe, "owned_window", side_effect=AssertionError("window")), \
+                patch.object(probe.os, "pread", return_value=b"essential-runtime-ipc:fixture-sensitive"), \
+                patch.object(probe.os, "killpg"):
+            with self.assertRaisesRegex(AssertionError, "window"):
+                with probe.app("fixture", {}):
+                    self.fail("unexpected activation")
+        self.assertIn("essential-runtime-ipc", str(output.call_args_list))
+        self.assertNotIn("fixture-sensitive", str(output.call_args_list))
+
     @patch.object(probe, "diagnostic")
     @patch.object(probe.time, "sleep")
     @patch.object(probe.time, "monotonic", side_effect=[0, 0.1, 1])

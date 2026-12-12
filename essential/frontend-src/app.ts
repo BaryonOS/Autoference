@@ -143,7 +143,10 @@ const messages: Record<Language, Messages> = {
     cache_truncated: "Scan incomplete",
     gguf_title: "Local GGUF model",
     location_title: "Other local installations",
-    location_intro: "Count GGUF files directly in a folder or check a runtime filename and its execute bits. No file contents are read. Compatibility remains unknown.",
+    location_intro: "Count GGUF files in a folder or check a runtime filename and its execute bits. Enter an expected SHA-256 to compare the file locally. Compatibility remains unknown.",
+    location_matched: "SHA-256 matches the value you entered. The source remains unverified.",
+    location_mismatch: "SHA-256 mismatch. Check the runtime file and the expected value.",
+    location_large: "The runtime file exceeds the 1 GiB limit for checksum comparison.",
     location_folder: "Check model folder", location_runtime: "Check runtime file",
     location_count: "GGUF entries at inspection", location_skipped: "Some entries were skipped.",
     location_limit: "The inspection limit was reached.", location_match: "Filename match",
@@ -400,7 +403,10 @@ const messages: Record<Language, Messages> = {
     cache_truncated: "Scan onvolledig",
     gguf_title: "Lokaal GGUF-model",
     location_title: "Andere lokale installaties",
-    location_intro: "Tel GGUF-bestanden direct in een map of controleer de bestandsnaam en uitvoerbits van een runtime. De inhoud wordt niet gelezen. Compatibiliteit blijft onbekend.",
+    location_intro: "Tel GGUF-bestanden in een map of controleer de bestandsnaam en uitvoerbits van een runtime. Vul de verwachte SHA-256 in om het bestand lokaal te vergelijken. Compatibiliteit blijft onbekend.",
+    location_matched: "SHA-256 komt overeen met de ingevoerde waarde. De bron is nog niet geverifieerd.",
+    location_mismatch: "SHA-256 komt niet overeen. Controleer het runtimebestand en de verwachte waarde.",
+    location_large: "Het runtimebestand is groter dan de limiet van 1 GiB voor de controlesom.",
     location_folder: "Modelmap controleren", location_runtime: "Runtimebestand controleren",
     location_count: "GGUF-vermeldingen bij controle", location_skipped: "Sommige vermeldingen zijn overgeslagen.",
     location_limit: "De controlelimiet is bereikt.", location_match: "Bestandsnaam komt overeen met",
@@ -935,10 +941,13 @@ async function inspectLocation(folder: boolean): Promise<void> {
       if (hint.truncated) notes.push("location_limit");
       if (hint.skipped) notes.push("location_skipped");
       locationResult = {state:"location_count", value:hint.entries, notes};
-    } else if (!folder && Object.keys(hint).length === 2 && typeof hint.runtime === "string" &&
+    } else if (!folder && Object.keys(hint).length === (hint.checksum_matched === true ? 3 : 2) &&
+        (!("checksum_matched" in hint) || hint.checksum_matched === true) && typeof hint.runtime === "string" &&
         Object.prototype.hasOwnProperty.call(runtimeNames, hint.runtime) && typeof hint.execute_bit === "boolean") {
+      const notes = [hint.execute_bit ? "location_mode" : "location_no_mode"];
+      if (hint.checksum_matched === true) notes.push("location_matched");
       locationResult = {state:"location_match", value:runtimeNames[hint.runtime as RuntimeId],
-        notes:[hint.execute_bit ? "location_mode" : "location_no_mode"]};
+        notes};
     } else throw new Error("Invalid location hint");
     locationTimer = window.setTimeout(() => {
       locationResult = {state:"location_expired"};
@@ -947,6 +956,8 @@ async function inspectLocation(folder: boolean): Promise<void> {
   } catch (reason) {
     if (revision === inventoryRevision) locationResult = {state:
       reason === "location" ? (folder ? "location_folder_error" : "location_runtime_error") :
+      !folder && reason === "mismatch" ? "location_mismatch" :
+      !folder && reason === "too_large" ? "location_large" :
       reason === "timeout" ? "location_expired" : reason === "inspection_busy" ? "inspection_busy" :
       reason === "cancelled" ? "gguf_cancelled" : "unavailable"};
   } finally {

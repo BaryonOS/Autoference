@@ -2,7 +2,7 @@
 //! No caller-supplied path, PID, parent controller changes, workload launch,
 //! migration, kill, recursive removal or root escalation. The caller must be
 //! the trusted independent supervisor with an exclusively managed delegation.
-use super::{check, read_leaf_membership, require_cgroup2, CgroupReader, ScopeReadError, Stamp};
+use super::{check, read_leaf_membership, require_cgroup2, CgroupReader, LimitRefusal, ScopeReadError, Stamp};
 use super::super::{counters, counter, parse_cpu_list, CgroupBudget, Field, HardLimitReadback, MAX_FIELD_BYTES};
 use rustix::fs::{mkdirat, openat2, unlinkat, AtFlags, Mode, OFlags, ResolveFlags};
 use rustix::io::Errno;
@@ -12,6 +12,7 @@ use std::fmt::Write as FmtWrite;
 use std::fs::File;
 use std::io::{Read, Write};
 use std::os::unix::fs::MetadataExt;
+use std::process::Child;
 use std::sync::atomic::AtomicBool;
 use std::time::Instant;
 
@@ -260,7 +261,27 @@ pub struct PreparedScope {
     parent_stamp: Stamp,
     name: String,
     reader: CgroupReader,
+    budget: CgroupBudget,
     removed: bool,
+}
+
+// Effective memory nodes can change even when our configured CPU list does not.
+fn with_stable_nodes(
+    scope: &File, stamp: Stamp, deadline: Instant, cancel: &AtomicBool,
+    observe: impl FnOnce() -> Result<HardLimitReadback, ScopeReadError>,
+) -> Result<HardLimitReadback, SetupError> {
+    let nodes = || {
+        if !read_meta(scope, stamp, MetaFile::SubtreeControl, deadline, cancel)?.trim_ascii().is_empty() {
+            return Err(SetupError::ChildChanged);
+        }
+        let value = read_meta(scope, stamp, MetaFile::EffectiveMems, deadline, cancel)?;
+        parse_cpu_list(value.trim_ascii()).map_err(|_| SetupError::ReadFailed)
+    };
+    let before = nodes()?;
+    let result = observe()?;
+    if nodes()? != before { return Err(SetupError::ChildChanged); }
+    check(deadline, cancel)?;
+    Ok(result)
 }
 
 impl PreparedScope {
@@ -279,15 +300,30 @@ impl PreparedScope {
         -> Result<HardLimitReadback, SetupError>
     {
         check(deadline, cancel)?;
+        if budget != &self.budget {
+            return Err(SetupError::Readback(ScopeReadError::Limit(LimitRefusal::InvalidBudget)));
+        }
         self.identity()?;
         ensure_empty(&self.reader.scope, self.reader.stamp, deadline, cancel)?;
-        // An unset cpuset.mems inherits the parent; effective nodes must
-        // nevertheless be known and nonempty.
-        let mems = read_meta(&self.reader.scope, self.reader.stamp, MetaFile::EffectiveMems, deadline, cancel)?;
-        parse_cpu_list(mems.trim_ascii()).map_err(|_| SetupError::ReadFailed)?;
-        let result = self.reader.observe_empty_leaf(budget, deadline, cancel)?;
+        let result = with_stable_nodes(&self.reader.scope, self.reader.stamp, deadline, cancel,
+            || self.reader.observe_empty_leaf(&self.budget, deadline, cancel))?;
         ensure_empty(&self.reader.scope, self.reader.stamp, deadline, cancel)?;
         self.identity()?;
+        check(deadline, cancel)?;
+        Ok(result)
+    }
+
+    /// The independent supervisor must own the child and be its sole waiter.
+    /// This verifies a running observation only. It never attaches or signals a process.
+    pub fn observe_owned_child(&self, child: &mut Child, deadline: Instant, cancel: &AtomicBool)
+        -> Result<HardLimitReadback, SetupError>
+    {
+        check(deadline, cancel)?;
+        self.identity()?;
+        let result = with_stable_nodes(&self.reader.scope, self.reader.stamp, deadline, cancel,
+            || self.reader.observe_owned_leaf(&self.budget, child, deadline, cancel))?;
+        self.identity()?;
+        super::live_child_pid(child)?;
         check(deadline, cancel)?;
         Ok(result)
     }
@@ -411,7 +447,7 @@ pub fn prepare_empty_scope(
             error: error.into(), cleanup: CleanupState::RecoveryRequired, recovery: None,
         }),
     };
-    let target = PreparedScope { parent, parent_stamp, name, reader, removed: false };
+    let target = PreparedScope { parent, parent_stamp, name, reader, budget: budget.clone(), removed: false };
     configure_new(target, budget, deadline, cleanup_deadline, cancel).map_err(|failure| SetupFailure {
         error: failure.error, cleanup: failure.cleanup, recovery: failure.retained.map(RecoveryScope),
     })
@@ -444,6 +480,69 @@ mod tests {
     fn deadlines() -> (Instant, Instant) {
         let now = Instant::now();
         (now + Duration::from_secs(5), now + Duration::from_secs(10))
+    }
+
+    #[test]
+    fn limits_require_stable_effective_nodes_and_no_child_controllers() {
+        let fixture = Fixture::new();
+        let dir = fixture.open();
+        let stamp = Stamp::capture(&dir).unwrap();
+        let (deadline, _) = deadlines();
+        let cancel = AtomicBool::new(false);
+        let nodes = fixture.0.join("cpuset.mems.effective");
+        let controllers = fixture.0.join("cgroup.subtree_control");
+        let observed = HardLimitReadback {
+            memory_max_bytes: 4096, memory_current_bytes: 512, cpu_quota_us: 100_000,
+            cpu_period_us: 100_000, effective_cpu_count: 2, tasks_max: 32, tasks_current: 1,
+        };
+        fs::write(&controllers, "").unwrap();
+        for invalid in ["", "0,0", "2-1", "unknown"] {
+            fs::write(&nodes, invalid).unwrap();
+            assert_eq!(with_stable_nodes(&dir, stamp, deadline, &cancel, || unreachable!()),
+                Err(SetupError::ReadFailed));
+        }
+        fs::write(&nodes, "0-1\n").unwrap();
+        assert_eq!(with_stable_nodes(&dir, stamp, deadline, &cancel, || Ok(observed)), Ok(observed));
+        assert_eq!(with_stable_nodes(&dir, stamp, deadline, &cancel,
+            || Err(ScopeReadError::UnexpectedMembership)),
+            Err(SetupError::Readback(ScopeReadError::UnexpectedMembership)));
+        for (file, replacement) in [(&nodes, "0,2"), (&controllers, "cpu")] {
+            assert_eq!(with_stable_nodes(&dir, stamp, deadline, &cancel, || {
+                fs::write(file, replacement).unwrap();
+                Ok(observed)
+            }), Err(SetupError::ChildChanged));
+        }
+        fs::write(&controllers, "").unwrap();
+        assert_eq!(with_stable_nodes(&dir, stamp, deadline, &cancel, || {
+            cancel.store(true, Ordering::Release);
+            Ok(observed)
+        }), Err(SetupError::Readback(ScopeReadError::Cancelled)));
+    }
+
+    #[test]
+    fn prepared_scope_rejects_replaced_budget_and_removed_leaf_before_child_use() {
+        let fixture = Fixture::new();
+        let parent = fixture.open();
+        let stamp = Stamp::capture(&parent).unwrap();
+        let mut prepared = PreparedScope {
+            parent, parent_stamp: stamp, name: "fixture".into(),
+            reader: CgroupReader { scope: fixture.open(), stamp }, budget: budget(), removed: false,
+        };
+        let (deadline, _) = deadlines();
+        let cancel = AtomicBool::new(false);
+        let mut changed = budget();
+        changed.memory_max_bytes *= 2;
+        let different_reserve = CgroupBudget::new(4096, 100_000, 100_000, 32, &[3, 1], &[0, 4]).unwrap();
+        for replacement in [changed, different_reserve] {
+            assert_eq!(prepared.observe_empty(&replacement, deadline, &cancel),
+                Err(SetupError::Readback(ScopeReadError::Limit(LimitRefusal::InvalidBudget))));
+        }
+        prepared.removed = true;
+        let mut child = std::process::Command::new(std::env::current_exe().unwrap())
+            .arg("--list").stdout(std::process::Stdio::null()).spawn().unwrap();
+        let result = prepared.observe_owned_child(&mut child, deadline, &cancel);
+        assert!(child.wait().unwrap().success());
+        assert_eq!(result, Err(SetupError::ChildChanged));
     }
 
     #[test]

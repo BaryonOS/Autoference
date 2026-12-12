@@ -102,11 +102,18 @@ security acceptance.
 The main window can also request a [Linux custom location check](essential-local-model-observation.md#linux-custom-folder-and-runtime-checks)
 with two booleans for language and purpose. The native prompt defaults to
 refusal. It accepts a folder for a bounded, nonrecursive count or a known
-runtime filename for a mode-bit check. Results are limited to a runtime
-family and boolean, or a count and two omission flags, with negative authority
-flags. They cannot select files for reading, become execution arguments or
+runtime filename for a mode-bit check. A checksum supplied only in the native
+dialog also authorizes one bounded local read on confirmation. The renderer
+cannot supply or receive a path or digest. Results are limited to a runtime
+family, mode flag and optional match flag, or a count and two omission flags,
+with negative authority flags. Results cannot become execution arguments or
 enter research. Prompt frequency, directory mutation, filesystem trust,
 delayed responses and independent target review remain relevant to B1 and B2.
+
+On the disposable Linux test desktop the onboarding probe reports fixed
+accessibility roles and focus flags on timeout. It omits application names,
+editable text, typing arguments and startup marker payloads. Keep optional
+failure screenshots local and private. They can contain test paths.
 
 For the [Linux selected service](essential-external-runtime-boundary.md#linux-desktop-selection)
 the WebView supplies only the language. The native prompt obtains a single

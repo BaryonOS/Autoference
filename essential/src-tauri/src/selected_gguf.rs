@@ -1,5 +1,5 @@
 //! The WebView can request a native dialog. It cannot supply or receive a path.
-use autoference_core::discovery::custom::{AuthorizedModelRoot, AuthorizedRuntimeFile};
+use autoference_core::discovery::custom::{AuthorizedModelRoot, AuthorizedRuntimeFile, SelectionError};
 use autoference_core::local_model::{selection_linux::SelectedGguf, ObservationError, MAX_SHARDS};
 use autoference_core::runtime::{declares_reference_context, REFERENCE_CONTEXT};
 use gtk::{prelude::*, Dialog, DialogFlags, ResponseType};
@@ -54,6 +54,21 @@ pub async fn inspect(window: tauri::WebviewWindow, dutch: bool, purpose: Purpose
     receiver.recv().await.ok_or("unavailable")?
 }
 
+fn progress_dialog(parent: &gtk::ApplicationWindow, title: &str, cancel: &str) -> (Dialog, Arc<AtomicBool>) {
+    let progress = Dialog::with_buttons(
+        Some(title), Some(parent), DialogFlags::MODAL | DialogFlags::DESTROY_WITH_PARENT,
+        &[(cancel, ResponseType::Cancel)],
+    );
+    let cancelled = Arc::new(AtomicBool::new(false));
+    let stop = cancelled.clone();
+    progress.connect_response(move |_, _| stop.store(true, Ordering::Release));
+    let spinner = gtk::Spinner::new();
+    progress.content_area().add(&spinner);
+    spinner.start();
+    progress.show_all();
+    (progress, cancelled)
+}
+
 async fn choose(
     parent: &gtk::ApplicationWindow,
     dutch: bool,
@@ -69,8 +84,8 @@ async fn choose(
         (Purpose::Gguf, true) => ("Lokaal GGUF-bestand kiezen", "Volledig lokaal _pad naar een .gguf-bestand\nVoer de delen op volgorde in. Kies Verder na het laatste deel."),
         (Purpose::ModelFolder, false) => ("Check a model folder", "Full local folder _path\nCount GGUF entries here without reading files or subfolders."),
         (Purpose::ModelFolder, true) => ("Modelmap controleren", "Volledig lokaal _pad naar de map\nTel GGUF-vermeldingen zonder bestanden of submappen te lezen."),
-        (Purpose::Runtime, false) => ("Check a runtime file", "Full local runtime _path\nCheck the filename and mode bits without running or reading the file."),
-        (Purpose::Runtime, true) => ("Runtimebestand controleren", "Volledig lokaal _pad naar de runtime\nControleer naam en modusbits zonder het bestand te lezen of uit te voeren."),
+        (Purpose::Runtime, false) => ("Check a runtime file", "Full local runtime _path\nCheck the filename and execute bits. The file will not run."),
+        (Purpose::Runtime, true) => ("Runtimebestand controleren", "Volledig lokaal _pad naar de runtime\nControleer de naam en uitvoerbits. Het bestand wordt niet uitgevoerd."),
     };
     let action = match (purpose, dutch) {
         (Purpose::Gguf, false) => "Continue",
@@ -103,17 +118,18 @@ async fn choose(
     area.set_spacing(10);
     area.add(&label);
     area.add(&entry);
-    let checksum = (purpose == Purpose::Gguf).then(|| {
+    let checksum = matches!(purpose, Purpose::Gguf | Purpose::Runtime).then(|| {
         let input = gtk::Entry::new();
         input.set_width_chars(64);
         // Keep one extra character so an overlong paste cannot become a valid digest.
         input.set_max_length(65);
         input.set_truncate_multiline(false);
         input.set_activates_default(true);
-        let label = gtk::Label::with_mnemonic(if dutch {
-            "Verwachte _SHA-256 van dit bestand (optioneel)\nVul voor elk deel 64 hexadecimale tekens in of laat alles leeg."
-        } else {
-            "Expected _SHA-256 for this file (optional)\nEnter 64 hexadecimal characters for every part or leave all blank."
+        let label = gtk::Label::with_mnemonic(match (purpose, dutch) {
+            (Purpose::Runtime, false) => "Expected _SHA-256 (optional)\nEnter 64 hexadecimal characters to read and hash the file locally\n(up to 1 GiB). Leave blank to skip reading the contents.",
+            (Purpose::Runtime, true) => "Verwachte _SHA-256 (optioneel)\nVul 64 hexadecimale tekens in om het bestand lokaal te lezen\nen te hashen (maximaal 1 GiB). Laat leeg om de inhoud over te slaan.",
+            (_, true) => "Verwachte _SHA-256 van dit bestand (optioneel)\nVul voor elk deel 64 hexadecimale tekens in of laat alles leeg.",
+            (_, false) => "Expected _SHA-256 for this file (optional)\nEnter 64 hexadecimal characters for every part or leave all blank.",
         });
         label.set_mnemonic_widget(Some(&input));
         area.add(&label);
@@ -179,12 +195,24 @@ async fn choose(
     result?;
     if purpose != Purpose::Gguf {
         let path = paths.pop().ok_or("location")?;
-        return spawn_blocking(move || {
+        let checksum = expected.pop();
+        let progress = checksum.as_ref().map(|_| progress_dialog(parent,
+            if dutch { "Runtime controleren…" } else { "Checking runtime…" }, cancel));
+        let token = progress.as_ref().map(|(_, stop)| stop.clone()).unwrap_or_default();
+        let deadline = Instant::now() + Duration::from_secs(30);
+        let report = spawn_blocking(move || {
             let _permit = permit;
-            inspect_location(&path, purpose)
+            inspect_location(&path, purpose, checksum.as_deref(), deadline, &token)
         })
-        .await
-        .map_err(|_| "unavailable")?;
+        .await;
+        if let Some((dialog, stop)) = progress {
+            let cancelled = stop.load(Ordering::Acquire);
+            dialog.hide();
+            dialog.close();
+            if cancelled { return Err("cancelled"); }
+        }
+        if Instant::now() >= deadline { return Err("timeout"); }
+        return report.map_err(|_| "unavailable")?;
     }
     let count = paths.len();
     let (file, permit) = spawn_blocking(move || (SelectedGguf::from_ordered_paths(&paths), permit))
@@ -241,23 +269,8 @@ async fn choose(
         return Err("cancelled");
     }
 
-    let progress = Dialog::with_buttons(
-        Some(if dutch {
-            "GGUF controleren…"
-        } else {
-            "Inspecting GGUF…"
-        }),
-        Some(parent),
-        flags,
-        &[(cancel, ResponseType::Cancel)],
-    );
-    let cancelled = Arc::new(AtomicBool::new(false));
-    let stop = cancelled.clone();
-    progress.connect_response(move |_, _| stop.store(true, Ordering::Release));
-    let spinner = gtk::Spinner::new();
-    progress.content_area().add(&spinner);
-    spinner.start();
-    progress.show_all();
+    let (progress, cancelled) = progress_dialog(parent,
+        if dutch { "GGUF controleren…" } else { "Inspecting GGUF…" }, cancel);
     let token = cancelled.clone();
     let supplied = !expected.is_empty();
     let result = spawn_blocking(move || {
@@ -356,7 +369,8 @@ fn checksums_are_optional_only_for_the_whole_selection() {
     assert_eq!(expected, [hex.to_ascii_lowercase(), "1".repeat(64)]);
 }
 
-fn inspect_location(path: &std::path::Path, purpose: Purpose) -> Reply {
+fn inspect_location(path: &std::path::Path, purpose: Purpose, checksum: Option<&str>,
+                    deadline: Instant, cancel: &AtomicBool) -> Reply {
     let hint = match purpose {
         Purpose::ModelFolder => {
             let snapshot = AuthorizedModelRoot::from_picker(true, path)
@@ -367,11 +381,21 @@ fn inspect_location(path: &std::path::Path, purpose: Purpose) -> Reply {
                 "skipped":root.other_entries_uninspected})
         }
         Purpose::Runtime => {
-            let snapshot = AuthorizedRuntimeFile::from_picker(true, path)
-                .and_then(AuthorizedRuntimeFile::inspect)
-                .map_err(|_| "location")?;
+            let snapshot = match checksum {
+                Some(expected) => AuthorizedRuntimeFile::compare_picker_sha256(true, path, expected, deadline, cancel),
+                None => AuthorizedRuntimeFile::from_picker(true, path).and_then(AuthorizedRuntimeFile::inspect),
+            }.map_err(|err| match err {
+                SelectionError::ChecksumMismatch => "mismatch",
+                SelectionError::TooLarge => "too_large",
+                SelectionError::Expired => "timeout",
+                SelectionError::Cancelled => "cancelled",
+                SelectionError::Unavailable => "unavailable",
+                _ => "location",
+            })?;
             let file = snapshot.current().ok_or("timeout")?;
-            json!({"runtime":file.runtime, "execute_bit":file.unix_executable_bit_reported})
+            let mut hint = json!({"runtime":file.runtime, "execute_bit":file.unix_executable_bit_reported});
+            if checksum.is_some() { hint["checksum_matched"] = json!(true); }
+            hint
         }
         Purpose::Gguf | Purpose::Service => return Err("unavailable"),
     };
