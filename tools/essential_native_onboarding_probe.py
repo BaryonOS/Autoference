@@ -213,27 +213,38 @@ def close_owned(process, window):
 
 
 def window_activation_ready():
-    supported = command("xprop", "-root", "_NET_SUPPORTED", timeout=2)
+    try:
+        supported = command("xprop", "-root", "_NET_SUPPORTED", timeout=2)
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
+        return False
     return "_NET_ACTIVE_WINDOW" in supported.replace(",", " ").split()
 
 
 def owned_window(process):
     deadline = time.monotonic() + 35
     diagnostic_seen = False
+    timed_out = False
     while True:
         code = process.poll()
         if code is not None:
             raise AssertionError(f"Essential exited before window selection (exit {code})")
         remaining = deadline - time.monotonic()
         if remaining <= 0:
+            if timed_out:
+                raise AssertionError("Essential still running, owned X11 window search timed out")
             if diagnostic_seen:
                 raise AssertionError("Essential still running, X11 reported errors during window search")
             raise AssertionError("Essential still running without a visible owned window")
-        result = subprocess.run(
-            ["xdotool", "search", "--all", "--onlyvisible", "--pid", str(process.pid),
-             "--name", "^" + TITLE + "$"],
-            capture_output=True, text=True, timeout=min(3, remaining),
-        )
+        try:
+            result = subprocess.run(
+                ["xdotool", "search", "--all", "--onlyvisible", "--pid", str(process.pid),
+                 "--name", "^" + TITLE + "$"],
+                capture_output=True, text=True, timeout=min(3, remaining),
+            )
+        except subprocess.TimeoutExpired:
+            timed_out = True
+            time.sleep(min(0.12, max(0, deadline - time.monotonic())))
+            continue
         if result.returncode == 0:
             windows = result.stdout.splitlines()
             assert len(windows) == 1 and windows[0].isdecimal(), "Expected a single owned test window"

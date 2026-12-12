@@ -15,6 +15,38 @@ class OwnedWindowTests(unittest.TestCase):
 
     @patch.object(probe.time, "sleep")
     @patch.object(probe, "command")
+    def test_transient_readiness_failures_before_activation(self, command, sleep):
+        command.side_effect = [
+            subprocess.CalledProcessError(1, ["xprop"]),
+            subprocess.TimeoutExpired(["xprop"], 2),
+            "_NET_SUPPORTED(ATOM) = _NET_ACTIVE_WINDOW",
+        ]
+        self.assertTrue(probe.wait_for("activation", probe.window_activation_ready))
+        self.assertEqual(sleep.call_count, 2)
+
+    @patch.object(probe.time, "sleep")
+    @patch.object(probe.subprocess, "run")
+    def test_window_search_recovers_after_timeout(self, search, sleep):
+        search.side_effect = [
+            subprocess.TimeoutExpired(["xdotool"], 3, output=b"888", stderr=b"private"),
+            subprocess.CompletedProcess([], 0, "481\n", ""),
+        ]
+        self.assertEqual(probe.owned_window(self.process), "481")
+        self.assertEqual(self.process.poll.call_count, 2)
+
+    @patch.object(probe.time, "monotonic", side_effect=[0, 34.5, 35, 35])
+    @patch.object(probe.time, "sleep")
+    @patch.object(probe.subprocess, "run")
+    def test_hung_search_cannot_extend_deadline(self, search, sleep, clock):
+        search.side_effect = subprocess.TimeoutExpired(["xdotool"], .5, stderr=b"private")
+        with self.assertRaisesRegex(AssertionError, "timed out") as failure:
+            probe.owned_window(self.process)
+        self.assertNotIn("private", str(failure.exception))
+        self.assertEqual(search.call_args.kwargs["timeout"], .5)
+        search.assert_called_once()
+
+    @patch.object(probe.time, "sleep")
+    @patch.object(probe, "command")
     def test_waits_until_the_window_manager_advertises_activation(self, command, sleep):
         command.side_effect = [
             "_NET_SUPPORTED: no such atom on any window.",

@@ -54,9 +54,25 @@ individual prerequisite and acceptance clause. No acceptance or score change.
 - For the package change, 23 focused tests, `python3 tools/run_tests.py`
   (378 run, five skipped), `python3 tools/progress.py --check`,
   `python3 tools/verify_repository.py` and `git diff --check` exited 0.
-  Next merge the #306 review changes, rebuild the pair and exercise the
+  Integrated the #306 review changes at `5ef0e3c` after a checkpoint-only
+  conflict. Next rebuild the pair and exercise the
   installed Linux model selection. After #305 and #306 integrate, apply only
   `d720a2b` to fresh main for protected review.
+
+- #306 review at `d444c14` found unhandled subprocess errors during X11
+  readiness. Three new failures reproduced with injected faults. Seven
+  focused tests exited 0 after handling transient xprop failures and bounded
+  xdotool timeouts. Keep PID and exact-title selection. No changes to app
+  authority, workflow triggers or required jobs.
+- [Monitor](https://github.com/BaryonOS/Autoference/actions/runs/48966326652)
+  preceded #301 integration. Its [native group](https://github.com/BaryonOS/Autoference/actions/runs/48965748439)
+  passed. The [queue dry run](https://github.com/BaryonOS/Autoference/actions/runs/48966550679)
+  grouped all five under external/untrusted or draft, despite same-repository
+  member evidence in the owner view. No credentials or policy changed.
+  #299 passed all five post-removal PR workflows and entered the protected
+  queue at `eca19cd` over `e16df26`. Next verify the corrected #306 head
+  and protected group, then check #305 and #307 against the merged prerequisite.
+  The combined app and package evidence lives on `codex/unified-essential`.
 
 ### Integrated delivery order
 
