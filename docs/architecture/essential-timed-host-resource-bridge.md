@@ -1,6 +1,6 @@
 # R02.2 — timed host-resource bridge
 
-Status: portable observational CPU-reference comparison, not live resource acquisition, verified topology, admission, actual cgroup enforcement or physical acceptance.
+The portable CPU comparison now also has a Linux observation path. Topology verification, launch admission, enforcement and physical acceptance remain outstanding.
 
 Reuse the merged H03.1 ResourceSnapshot, Timed, BasisPoints and CapacityProjection interface from #119, without duplicating hardware acquisition or reserve subtraction. The existing R02.2 CpuReferenceSafety continues to own the CPU thermal, PSI, host RAM reserve and combined host swap activity thresholds. Each RAM, pressure, thermal, swap, disk and eligible-thread observation must independently be fresh and not future-dated; H's strict freshness boundary is preserved. The oldest required safety timestamp is used when projecting into the earlier narrow R sample. Missing optional fields remain missing and fail closed; an accelerator request remains explicitly unsupported, never silently downgraded to CPU.
 
@@ -30,3 +30,21 @@ It remains responsible for scheduling, stopping and reaping the child and
 verifying cleanup after dropping the observer. No launch, placement or
 signalling path is added. Injected failures and temporary directories cannot
 establish physical containment or authorize workload execution.
+
+## Linux observations for the independent supervisor
+
+`PreparedScope::watch_linux_cpu` brackets the initial sample with empty
+leaf readbacks. Running polls bracket each host sample with readbacks of
+the same borrowed child in that leaf. The supervisor retains the scratch
+directory used for the disk reserve throughout the sequence. Each poll
+uses the original budget and the same cancellation flag and deadline.
+Cancellation after the first readback prevents starting a new sample.
+The first failed observation ends the sequence.
+
+Only this supervisor path reads both swap counters from procfs and
+converts pages to bytes using the host page size. Memory inspection and
+approved pressure inspection keep their narrower field sets. The existing
+CPU sensor, affinity, disk and timed host policies check the resulting
+observations. The checks cannot detect a change that is fully reversed
+between readbacks or interrupt a kernel read in flight. Separate deadlines,
+independent shutdown and actual containment testing remain necessary.

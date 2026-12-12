@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-12",
+  "task": "R02.2",
+  "source_commit": "bad4f0f1ce11d7fe3aa4ab29ad97e9769f94091e",
+  "status": "in_progress",
+  "summary": "Bracket Linux host sampling with checks of the retained leaf and the same owned child. Restrict swap acquisition to the independent supervisor. Enforce terminal refusal on cancelled or failed readback. The 70 focused checks, both locked suites, software and offline WebView checks passed locally. Synthetic tests and a rejected non-cgroup do not establish containment, physical safety or launch authority.",
+  "evidence": [
+    "native/core/src/supervision/linux_limits/scope/prepare.rs",
+    "native/core/src/hardware/resources/linux_memory.rs",
+    "docs/architecture/essential-timed-host-resource-bridge.md",
+    "https://github.com/BaryonOS/Autoference/pull/320"
+  ]
+}
