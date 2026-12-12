@@ -10,7 +10,7 @@ below as history. Keep every acceptance clause in the [register](../progress.jso
 and [roadmap](../ROADMAP.md). No score change.
 
 - Integration branch `codex/unified-essential` at
-  [5cd25c5](https://github.com/BaryonOS/Autoference/commit/5cd25c5046630ab0bca8dfd95817c2b8c66be07c).
+  [4e958c1](https://github.com/BaryonOS/Autoference/commit/4e958c154daff2714f2a9eaf2530d4765c1aec95).
   Recovered quality case-ID binding and deterministic stream timing from
   `f56bb22` while retaining a real stalled-stream case. #299 had a failed
   [earlier group](https://github.com/BaryonOS/Autoference/actions/runs/48962894534).
@@ -31,97 +31,43 @@ and [roadmap](../ROADMAP.md). No score change.
   classified all five together as external/untrusted or draft despite same-repo
   member evidence in the owner view. No credentials, permissions or automation
   changes. Use protected owner admission only after all published checks.
-- #305 integrates bounded Linux interface reports and the compute file matrix.
-  Local AI drops old or late service metadata on refresh. H05.1 `d720a2b`
-  adds the Linux [selected GGUF flow](../architecture/essential-local-model-observation.md#local-ai-ordered-file-inspection-on-linux).
-  Replaced a browser that started volume discovery with a native path entry.
-  Fixed lingering dialog focus. Synthetic keyboard selection, explicit read,
-  declared context, escape, default decline, invalid content and focus return
-  passed on the real Linux WebView. No user weights or hardware qualification.
-- R04.1 `adf6f71` serializes service metadata, GGUF and historical analysis.
-  On Ubuntu 26.04, Rust 1.100.1, Node 22.23.5 and npm 10.9.9, locked
-  `cargo test --manifest-path native/Cargo.toml --locked` (572 passed, nine
-  ignored), 14 Tauri tests, TypeScript, eight Node tests, sandboxed browser
-  contention, Xvfb onboarding and IPC restart, expiry and SIGKILL recovery,
-  `python3 tools/run_tests.py` (382 run, five skipped),
+- [Earlier integration record](https://github.com/BaryonOS/Autoference/blob/7e4d10f2707d6c9a026146693e9dd0194d64900d/docs/development/essential-handover.md)
+  retains each prior result and failure. H05.1 `d720a2b`, `a37f007` and
+  `5cd25c5` connect [ordered GGUF inspection](../architecture/essential-local-model-observation.md#local-ai-ordered-file-inspection-on-linux).
+  Fixed changed files after confirmation and the pinned split metadata
+  layout after two failing Rust tests. Python and Rust agree on the digest
+  of the 484-byte synthetic pair. `b59371f` and `9e4fc15` inspect an approved
+  folder, runtime file or loopback service. The first HTTP fixture was invalid.
+  Corrected it and observed one authorized GET and none on decline.
+  `adf6f71` serializes inspections with the task controller.
+- H02.1–2 `9b6d509`, `bff1d8c`, `c884f85` and `4e958c1` expose CPU features
+  and topology, Linux accelerator GC versions, PCIe, node permissions, hwmon
+  input counts and placement summaries. The private WebView probe expected
+  equal NUMA codes to imply a shared node. Both were -1. Corrected the test
+  to expect unknown (exit 1 then 0). Confirmed one shared PCI root and
+  different IOMMU groups. No runtime binding, device I/O or admission.
+- Ubuntu 26.04, Rust 1.100.1, Node 22.23.5 and npm 10.9.9 on `4e958c1`.
+  `npm run build --prefix essential`, `node --test tests/*.test.mjs` (12),
+  `cargo test --locked --manifest-path native/Cargo.toml` (582 passed, nine
+  ignored), same command for `essential/src-tauri/Cargo.toml` (17), five
+  browser probes, Xvfb native keyboard, offline IPC restart and SIGKILL,
+  `python3 tools/run_tests.py` (387 run, five skipped),
   `python3 tools/progress.py --check`, `python3 tools/verify_repository.py`
   and `git diff --check` exited 0.
 - #307's [fixed-path command](../architecture/essential-reproducible-build-evidence.md#local-double-build-development-package)
-  on `b59371f` produced two identical normalized packages with SHA-256
-  `b5987f3f875755f19b7ce0f8bde6b67dc36334cfe29c4c97edcb3f8007ecbd96`.
-  Verified manifest, SBOM generation, isolated dpkg with host GTK/WebKit
-  records, installed native GGUF flow and same-version replacement, reversion,
-  removal and purge with synthetic preferences. Unsigned and path-constrained.
-  At `8fee1f5`, raw disjoint-path Debian SHA-256 values were
-  `6e5e1c648b94c61146ff5ddf265cc47cfc0edf1b1d111c04d451693f55345d1e`
-  and `c000ce647647d8356352035e7e26fcb2b41be91edcf912145057862829aa2f0a`.
-  ELF bytes differed. No host install, signing or cross-builder claim.
-- H02.2 `9b6d509` shows bounded GC and PCIe data on Device. Extended the
-  exact JSON test after a workspace failure (101). The locked Rust rerun
-  (573 passed, nine ignored), Tauri tests (14), TypeScript, Node (nine),
-  five browser probes, native keyboard flow and the Python gates above
-  exited 0. Two local kernel reports reached the Linux WebView. No device
-  execution or physical acceptance.
-- H05.1 `a37f007` shares the runtime's context declaration check with Linux
-  GGUF inspection. The browser test failed before implementation, then
-  passed alongside native threshold and below-threshold keyboard cases.
-  Locked workspace (574 passed, nine ignored), 14 Tauri tests, TypeScript,
-  Node (nine), five browser probes and software gates above exited 0.
-- H05.1 `b59371f` connects one-level model folder and known runtime file
-  inspection. Fixed an ES2020 compile error, focus overlap at 320 pixels
-  and expiry handling. Locked workspace (575 passed, nine ignored),
-  Tauri, Node, browser, software, manifest and installed keyboard checks
-  exited 0.
-- H05.1 `9e4fc15` binds explicit native loopback approval to one metadata
-  inspection. The fixture lacked required object types and was rejected.
-  Corrected it and verified one approved GET and none on decline. Provider
-  execution locality remains unknown.
-- After [Monitor](https://github.com/BaryonOS/Autoference/actions/runs/48969660247),
-  [#305](https://github.com/BaryonOS/Autoference/pull/305) `cfc78e5` restored
-  the public PATH contract, isolated accelerator worker failure and fixed
-  focus and accessibility assertions. [#306](https://github.com/BaryonOS/Autoference/pull/306)
-  `072e13c` preserves the primary failure if diagnostic capture fails. Resolved
-  ten review threads. Require fresh checks on both heads. [#307](https://github.com/BaryonOS/Autoference/pull/307)
-  and #305 still require merged #306.
-- Combined `bb8e7d7` passed the locked workspace (576 passed, nine ignored),
-  Tauri (16), TypeScript, Node (nine), Python (386 run, five skipped), progress,
-  repository, diff, five browser fixtures, startup recovery and native keyboard
-  tests above with exit 0. Repeated the fixed-path pair, manifest, isolated
-  installation, installed WebView and lifecycle checks with exit 0. Normalized
-  unsigned Debian SHA-256 `ef9e4f23486a79defd85df692c08193cac94866351bb89d966794989c52773e7`.
-- H02.1 `bff1d8c` exposes process features and Linux CPU groups. The new
-  browser assertion failed before implementation, then passed. Same gates
-  above except startup recovery, with 17 Tauri tests. Verified the CPU check
-  and NUMA count in the installed app. Normalized unsigned Debian SHA-256
-  `4f6f412f9a5aca253d109268d64aa8a27fddd94fc8dd9f2f41e33b4eae708f8b`.
-  [Monitor](https://github.com/BaryonOS/Autoference/actions/runs/48970816655)
-  found #305 and #306 pending. #306 owner gate awaited [CodeQL](https://github.com/BaryonOS/Autoference/actions/runs/48970360829).
-- H02.2 `c884f85` shows KFD, DRM render and accel permission checks. The
-  first Linux test failed (101) because rustix rejected AT_EMPTY_PATH.
-  Checking the verified procfs descriptor fixed the regression. Locked
-  workspace (579 passed, nine ignored), 17 Tauri, 11 Node, TypeScript, five
-  browser probes, startup recovery, Python (386 run, five skipped), progress,
-  repository, diff, installed keyboard inspection and lifecycle passed (0).
-  Normalized pair SHA-256 `f0506b324e38670e11b8c4146b70fb055782e4f39ccae9da378c92962a5769f9`.
-  The installed app showed KFD and render permissions and no accel node.
-  No accelerator execution.
-- H05.1 `5cd25c5` now binds all ordered GGUF parts through explicit native
-  confirmation. A changed part and upstream-shaped split metadata each
-  exposed a separate failure (101). After fixes Python and Rust agreed on
-  484 synthetic bytes and ordered SHA-256. Locked workspace (581 passed,
-  nine ignored), Tauri (17), TypeScript, Node (11), browser (five),
-  Python (387 run, five skipped), progress, repository, diff, Xvfb native
-  onboarding and offline kill/recovery all passed (0). The normalized
-  fixed-path Debian pair matched SHA-256
-  `fb98a7450d72cdcbbcdd52619437f5c75c68a01f7c134621831d7a7573a19065`.
-  Manifest, isolated install, installed keyboard inspection, refusal,
-  reversed, duplicate and incomplete sets and lifecycle passed (0).
-  No physical run, model trust, signing or cross-path reproducibility.
-  Next connect H02.2 placement and sensor interface reports and recheck
-  #306 for protected admission. After #305 and #306 integrate, apply
-  `d720a2b`, `adf6f71`, `9b6d509`, `a37f007`, `b59371f`, `9e4fc15`,
-  `bff1d8c`, `c884f85` and `5cd25c5` to fresh main for one protected desktop
-  change. Never submit the combined branch as a competing PR.
+  produced two normalized Debian builds at SHA-256
+  `856fb37f9027f6d5039252221fcce65aed8a0dcedc75a4f58a71655dd5ed8438`.
+  Manifest, SBOM, isolated dpkg with host GTK/WebKit records, installed
+  keyboard flows, same-version replacement, reversion, removal and purge
+  with synthetic preferences passed (0). Disjoint-path ELF bytes differed
+  on `8fee1f5`. No host install, signing or cross-builder claim.
+- Next verify #306 for protected admission and bind the M04.1 Unix recovery
+  decision to the observed generation. Replaying #306, #305, #307 and the
+  ten application commits above in chronological order against current main
+  produced the identical code tree. The handover anchor in `5cd25c5` needs
+  this current checkpoint instead. Carry the append-only assessments too.
+  After #305 and #306 integrate, apply these changes to fresh main in one
+  protected desktop PR. Never submit the combined branch as a competing PR.
 
 ### Integrated delivery order
 
