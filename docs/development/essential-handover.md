@@ -337,6 +337,13 @@ and [roadmap](../ROADMAP.md). No score change.
   Next combine this change with the pushed `codex/unified-essential`
   checkpoint `875f827a25610995dc5af000f76cc37eed0e5eb4`, verify the
   installed WebView and track fresh protected checks for #323.
+- #323 `307859e` verifies a new invocation, pending state and completion
+  for each of six malformed learning replies. Five browser probes, Linux
+  WebView, offline restart, TS, 12 Node, 608 workspace (nine ignored),
+  20 Tauri and 420 software tests (five skipped) passed. Keep the final
+  deadline check and refuse a session with unknown evidence origins.
+  Main `00d4bd9` includes #321. Next integrate this regression and #325
+  `13a91d0` with the combined desktop at `9c26e20` and recheck admission.
 - Protected main `11af634b284b3feab4e220bdc5dcf428f193b2f6` includes #313
   and #316. `codex/native-profile-recheck` at `62785a3` rejects ambiguous
   JSON and unrecognized origins during explicit analysis and CPU reuse.
@@ -422,6 +429,21 @@ and [roadmap](../ROADMAP.md). No score change.
   WebView, Dutch restart and removal passed. #322 reconciled #320. One
   earlier WebView close on #322 crashed. Four serialized runs passed
   without identifying its cause. Recheck redirect deadlines on #319 next.
+- #325 `6b13364` adds complete-plan restart observation. Synthetic ordered
+  shards produced the original key and retained both locks. Missing, busy,
+  cancelled or changed sets failed closed. Both snapshots must agree.
+  Staging (41 passes, two ignored), journal (15), workspace (616 passes,
+  nine ignored), Tauri (20), TS, 12 Node, 424 software (five skipped),
+  native keyboard, offline restart, repository and progress checks passed.
+  [Hosted macOS](https://github.com/BaryonOS/Autoference/actions/runs/49001179041)
+  passed at `89be757`. Verify again on the current head.
+- Combined `codex/unified-essential` at
+  [9c26e20](https://github.com/BaryonOS/Autoference/commit/9c26e20261a4a9abab99481069fd2be44d965591)
+  contains #319 `d9c2b6a` and #325 `89be757`. Both TLS tests, 624 workspace
+  tests (nine ignored), 20 Tauri and all other local gates above passed
+  including the unsigned Debian pair, isolated installation, installed
+  WebView and removal. Main remains `00d4bd9`. Next integrate the set
+  checks and test publication recovery before any install command.
 
 ### Integrated delivery order
 

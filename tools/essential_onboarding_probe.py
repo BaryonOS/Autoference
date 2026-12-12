@@ -587,8 +587,14 @@ def probe_selected_learning(page, url, output):
                     dict(report, unique_cells=2), dict(evaluated, state="learning_abstained"),
                     dict(evaluated, hypothesis=dict(evaluated["hypothesis"], parameter="unknown")),
                     dict(evaluated, hypothesis=dict(evaluated["hypothesis"], lower=6))):
-        setup(learning=invalid)
+        setup(learning=invalid, holdLearning=True, releaseLearning=None)
+        calls = page.evaluate("window.__fixture.calls").count("analyze_local_learning")
         choose.press("Enter")
+        expect(choose).to_be_disabled()
+        expect(state).to_have_text("Checking the native application…")
+        assert page.evaluate("window.__fixture.calls").count("analyze_local_learning") == calls + 1
+        page.evaluate("window.__fixture.releaseLearning()")
+        expect(choose).to_be_enabled()
         expect(state).to_have_text("Unavailable")
         expect(details).to_be_empty()
     setup(learning=report, holdLearning=True)

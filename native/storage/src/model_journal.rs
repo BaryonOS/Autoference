@@ -197,6 +197,30 @@ pub fn load_for_recovery(path: &Path, key: &JournalKey, affirmative: bool) -> Re
     read_entry(&conn, key)
 }
 
+/// One SQLite snapshot for a freshly approved, exclusively locked set.
+/// The caller binds the keys to the complete manifest and retains the locks.
+pub fn verified_snapshot(path: &Path, keys: &[JournalKey], affirmative: bool)
+    -> Result<Vec<Entry>, JournalError> {
+    if !affirmative { return Err(JournalError::NotAuthorized); }
+    if keys.is_empty() || keys.len() > autoference_core::local_model::MAX_SHARDS {
+        return Err(JournalError::Invalid);
+    }
+    let mut seen = std::collections::BTreeSet::new();
+    if keys.iter().any(|key| key.plan_sha256 != keys[0].plan_sha256 || !seen.insert(&key.artifact_sha256)) {
+        return Err(JournalError::Invalid);
+    }
+    let mut conn = open_writable(path, false)?;
+    let tx = conn.transaction()?;
+    check_schema(&tx)?;
+    let mut entries = Vec::with_capacity(keys.len());
+    for key in keys {
+        entries.push(read_entry(&tx, key)?.filter(|e| e.state == State::VerifiedBytes)
+            .ok_or(JournalError::Conflict)?);
+    }
+    tx.commit()?;
+    Ok(entries)
+}
+
 /// A transient CAS lease tied to one open journal connection. It is not a
 /// filesystem lock or evidence that a worker is alive. The caller must acquire
 /// exclusive staging handles, verify their bytes and prevent parallel writes.
@@ -370,6 +394,35 @@ mod tests {
         assert!(!f.path.exists());
         assert!(JournalKey::new("bad".to_owned(),"b".repeat(64),100).is_err());
     }
+    #[test]
+    fn verified_snapshot_requires_one_current_plan_and_all_its_requested_parts() {
+        let f = Fixture::new();
+        let second = JournalKey::new("a".repeat(64), "c".repeat(64), 100).unwrap();
+        let foreign = JournalKey::new("d".repeat(64), "c".repeat(64), 100).unwrap();
+        let keys = [key(), second.clone()];
+        let observe = || verified_snapshot(&f.path, &keys, true);
+        assert_eq!(verified_snapshot(&f.path, &keys, false), Err(JournalError::NotAuthorized));
+        for invalid in [vec![], vec![key(),key()], vec![key(),foreign]] {
+            assert_eq!(verified_snapshot(&f.path, &invalid, true), Err(JournalError::Invalid));
+        }
+        assert!(!f.path.exists());
+        begin(&f.path,key(),true).unwrap().mark_verified(100,&"b".repeat(64)).unwrap();
+        assert_eq!(observe(), Err(JournalError::Conflict));
+        let stage = begin(&f.path,second.clone(),true).unwrap();
+        assert_eq!(observe(), Err(JournalError::Conflict));
+        stage.mark_verified(100,&"c".repeat(64)).unwrap();
+        let initial = observe().unwrap();
+        assert_eq!(initial.len(), 2);
+        Connection::open(&f.path).unwrap().execute(
+            "UPDATE model_stage SET generation=generation+1 WHERE artifact_sha256=?1",
+            [&second.artifact_sha256]).unwrap();
+        let changed = observe().unwrap();
+        assert_eq!(initial[0], changed[0]);
+        assert_ne!(initial[1], changed[1]);
+        discard(&f.path, &second, changed[1].generation, true).unwrap();
+        assert_eq!(observe(), Err(JournalError::Conflict));
+    }
+
     #[test]
     fn durable_checkpoint_reopens_and_requires_exact_fresh_resume() {
         let f=Fixture::new();
