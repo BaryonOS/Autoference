@@ -17,6 +17,12 @@ use std::time::Instant;
 pub const REVIEWED_REVISION: &str = "aace1f59402c58ada651eb08b736b2edaac597d0";
 pub const REFERENCE_CONTEXT: u32 = 524_288;
 
+/// This checks a positive model declaration only. Allocation and occupancy
+/// require separate observations from the supervised runtime.
+pub fn declares_reference_context(reported: Option<u64>) -> bool {
+    reported.is_some_and(|tokens| tokens >= u64::from(REFERENCE_CONTEXT))
+}
+
 const REQUIRED: &[&str] = &[
     "--model", "--host", "--port", "--api-key", "--no-webui", "--ctx-size",
     "--parallel", "--threads", "--threads-batch", "--batch-size", "--ubatch-size",
@@ -303,18 +309,23 @@ impl CpuReferencePlan {
     /// Consumes the approved model selection using the existing observation
     /// contract. Reported context is a conservative planning filter, not
     /// established actual context capacity, quality or admission.
-    pub fn observe(mut self, deadline: Instant, cancel: &AtomicBool) -> Result<RuntimeObservation, RuntimeError> {
+    pub fn observe(self, deadline: Instant, cancel: &AtomicBool) -> Result<RuntimeObservation, RuntimeError> {
+        self.observe_with_cache(deadline, cancel).map(|(observation, _)| observation)
+    }
+
+    pub(crate) fn observe_with_cache(mut self, deadline: Instant, cancel: &AtomicBool)
+        -> Result<(RuntimeObservation, Option<u64>), RuntimeError> {
         self.runtime.recheck(deadline, cancel)?;
-        let model = self.model.observe(deadline, cancel)?;
+        let (model, cache) = self.model.observe_for_precision(deadline, cancel, Some(self.config.precision))?;
         self.runtime.recheck(deadline, cancel)?;
-        if !model.context_length_reported.is_some_and(|n| n >= u64::from(REFERENCE_CONTEXT)) {
+        if !declares_reference_context(model.context_length_reported) {
             return Err(RuntimeError::ModelContextUnestablished);
         }
-        Ok(RuntimeObservation {
+        Ok((RuntimeObservation {
             binary_sha256: self.runtime.pin.binary_sha256,
             config: self.config,
             model,
-        })
+        }, cache))
     }
 }
 
@@ -382,6 +393,15 @@ mod tests {
     }
     impl Drop for Fixture {
         fn drop(&mut self) { let _ = fs::remove_dir_all(&self.dir); }
+    }
+
+    #[test]
+    fn declared_context_uses_the_v6_reference_boundary() {
+        for value in [None, Some(0), Some(524_287)] {
+            assert!(!declares_reference_context(value));
+        }
+        assert!(declares_reference_context(Some(524_288)));
+        assert!(declares_reference_context(Some(524_289)));
     }
 
     #[test]

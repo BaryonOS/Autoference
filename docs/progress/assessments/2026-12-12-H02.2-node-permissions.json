@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-12",
+  "task": "H02.2",
+  "source_commit": "c884f85e74f0a7b1c3fe863fa35b10dc80cb6414",
+  "status": "in_progress",
+  "summary": "The Linux Device view now shows bounded, transient permission metadata for KFD, DRM render and accel nodes separately. Effective credential checks use held metadata descriptors and kernel number readback. Verified the installed Linux WebView, missing and contradictory information, symlinks, mixed results and permission faults. No device I/O, runtime mapping, admission or inference.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/commit/c884f85e74f0a7b1c3fe863fa35b10dc80cb6414",
+    "native/core/src/hardware/accelerator/node_access.rs",
+    "native/core/tests/accelerator_inventory_projection.rs",
+    "tests/essential_rocm_presentation.test.mjs"
+  ]
+}

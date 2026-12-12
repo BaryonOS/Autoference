@@ -1,9 +1,11 @@
-//! H03.1 resource observation/arithmetic interface. No live probe or admission.
-//! Values in this slice are caller-supplied fixtures, not measured evidence.
+//! Timed resource observations and arithmetic. Only the Linux host memory
+//! adapter here reads a live source. No observation authorizes admission.
 
 use std::time::{Duration, Instant};
 
 pub mod linux_text;
+#[cfg(target_os = "linux")]
+pub mod linux_memory;
 
 /// Monotonic, process-local observation time. No persistent timestamp or
 /// identifying host/device information. Future or expired values are unknown.

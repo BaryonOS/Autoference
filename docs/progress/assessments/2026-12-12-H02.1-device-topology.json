@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-12",
+  "task": "H02.1",
+  "source_commit": "bff1d8c4c257d7e37f79b495c6b41866ff2418b3",
+  "status": "in_progress",
+  "summary": "The desktop inventory now projects process ISA checks and aggregate Linux package, NUMA and unified cache counts. The installed Linux WebView showed the observed process features and NUMA count. Twelve core topology tests, Rust projection and English and Dutch presentation probes passed, including stale, malformed and cross-architecture reports. No CPU affinity, physical validation, runtime compatibility, admission or transmission.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/commit/bff1d8c4c257d7e37f79b495c6b41866ff2418b3",
+    "essential/src-tauri/src/cpu_inventory.rs",
+    "tools/essential_onboarding_probe.py"
+  ]
+}

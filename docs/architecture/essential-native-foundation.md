@@ -62,6 +62,22 @@ Dependency review: select rusqlite 0.43.0 with bundled SQLite 3.54.1 rather than
 
 ## Native device and onboarding slice (Stage B)
 
+The desktop `hardware_inventory` command now also runs a bounded processor
+inspection independently of basic memory and accelerator reporting. Device
+shows only detected instructions from the existing x86 or Linux AArch64
+checks in the application process. Build flags can affect those checks.
+Missing or unsupported reports remain unknown. See the Rust
+[AArch64 detection limitations](https://doc.rust-lang.org/std/arch/macro.is_aarch64_feature_detected.html).
+
+On Linux the same read-only probe counts reported online processor packages,
+NUMA nodes including CPU-less nodes and unified L3 cache instances. It skips
+DIMM inspection. CPU masks, local group IDs and per-node memory values stay
+out of IPC. A changed online set discards group counts independently of
+process feature checks. Unknown or absent L3 reports give no count. None of
+these observations establish physical topology, usable thread budgets,
+runtime instruction support or permission to launch. Nothing is stored or
+sent to research services by this probe.
+
 Desktop hardware inventory uses sysinfo 0.40.5 with only its system and GPU features enabled. The adapter requests aggregate CPU and RAM details and GPU device information, not processes, network, users or personal behavior. It reports capabilities separately from available RAM and GPU memory-use snapshots; no admission is inferred from them. Dedicated VRAM can be unavailable (including unified memory). No persistent device identifier or PCI address is passed to the renderer. GPU driver/runtime mapping, topology/cgroup limits, temperature and independent safety checks remain outstanding. Mobile adapters abstain. See https://docs.rs/sysinfo/0.40.5/sysinfo/struct.System.html and https://docs.rs/sysinfo/0.40.5/sysinfo/struct.Gpus.html.
 
 The local model-cache adapter enumerates only fixed default desktop model roots, bounded per root to 2048 entries and eight levels. It never follows directory symlinks intentionally, reads file contents, or returns filenames/paths. Filesystem changes and OS-level I/O latency remain limitations; this is not a filesystem sandbox or a verified inventory. The cache paths are hints, not exhaustive installation discovery. Ollama manifest entries, GGUF directory entries and symbolic snapshot entries are not verified weights or unique model counts. See https://lmstudio.ai/docs/app/advanced/import-model and https://docs.jan.ai/desktop/data-folder. Jan thread and conversation directories are outside the inspected scope. Custom paths, running services, model integrity and compatibility are not verified.

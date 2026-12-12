@@ -19,6 +19,9 @@ tauri = { version = "2", features = [] }
 serde_json = "1"
 autoference-models = { path = "../../native/models" }
 
+[target.'cfg(target_os = "linux")'.dependencies]
+gtk = "=0.19.0"
+
 [profile.release]
 lto = "thin"
 strip = true

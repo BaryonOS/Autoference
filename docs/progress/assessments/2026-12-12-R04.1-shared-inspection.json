@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-12",
+  "task": "R04.1",
+  "source_commit": "c097ee9eed4fbea5428dca7d372a1d4f7258164e",
+  "status": "in_progress",
+  "summary": "Bound local GGUF, service metadata and historical analysis to the managed native controller. Worker ownership survives UI detachment, preserves paused progress and blocks overlap and recovery-required reuse. Native keyboard inspection and isolated browser contention fixtures passed. No process-wide persistent supervision or physical workload evidence.",
+  "evidence": [
+    "native/core/src/task_controller.rs",
+    "essential/src-tauri/src/selected_gguf.rs",
+    "essential/src-tauri/src/lib.rs",
+    "tools/essential_onboarding_probe.py",
+    "docs/architecture/essential-managed-task-status.md"
+  ]
+}

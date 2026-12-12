@@ -45,6 +45,15 @@ fn job(snapshot: JobSnapshot) -> Value {
     })
 }
 
+/// Capture the inspection flag and the job records under the same controller lock.
+pub fn controller_status_json(controller: &super::TaskController) -> Value {
+    let result = controller.snapshot_with_inspection();
+    let inspecting = result.as_ref().ok().map(|(_, active)| *active);
+    let mut status = status_json(result.map(|(jobs, _)| jobs));
+    status["inspection_active"] = json!(inspecting);
+    status
+}
+
 pub fn status_json(result: Result<ControllerSnapshot, ControllerError>) -> Value {
     let (state, active, paused, last_terminal) = match result {
         Ok(snapshot) => (
@@ -76,9 +85,24 @@ mod tests {
     #[test]
     fn unavailable_is_not_reported_as_available_idle() {
         let controller = TaskController::default();
-        let idle = status_json(controller.snapshot());
+        assert!(status_json(controller.snapshot()).get("inspection_active").is_none());
+        let idle = controller_status_json(&controller);
         let unavailable = status_json(Err(ControllerError::Poisoned));
         assert_eq!(idle["state"], "available");
+        assert_eq!(idle["inspection_active"], false);
+        let reader = controller.reserve_inspection().unwrap();
+        let reading = controller_status_json(&controller);
+        assert_eq!(reading["inspection_active"], true);
+        assert!(reading["active"].is_null());
+        drop(reader);
+        assert_eq!(controller_status_json(&controller)["inspection_active"], false);
+        let _ = std::panic::catch_unwind(|| {
+            let _guard = controller.state.lock().unwrap();
+            panic!("synthetic controller failure");
+        });
+        let failed = controller_status_json(&controller);
+        assert_eq!(failed["state"], "unavailable");
+        assert_eq!(failed.get("inspection_active"), Some(&Value::Null));
         assert_eq!(unavailable["state"], "unavailable");
         for value in [idle, unavailable] {
             for field in ["active", "paused", "last_terminal"] {

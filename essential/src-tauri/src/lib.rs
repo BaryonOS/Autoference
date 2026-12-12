@@ -2,12 +2,61 @@ use autoference_core::{DiscoveryState, KnowledgeState, NativeStatus, ResourceAdm
 use serde_json::{json, Value};
 use autoference_storage::Inventory;
 use tauri::Manager;
+use autoference_core::task_controller::{ControllerError, InspectionPermit, TaskController};
+
+fn reserve_inspection(app: &tauri::AppHandle) -> Result<InspectionPermit, &'static str> {
+    app.state::<TaskController>().reserve_inspection().map_err(|error| match error {
+        ControllerError::Busy => "inspection_busy",
+        _ => "inspection_unavailable",
+    })
+}
 
 pub mod chat_presentation;
 mod offline_collective;
 mod offline_outbox;
 mod runtime_inventory;
 mod accelerator_inventory;
+mod cpu_inventory;
+#[cfg(target_os = "linux")]
+mod selected_gguf;
+#[cfg(target_os = "linux")]
+mod selected_service;
+
+#[tauri::command]
+async fn inspect_selected_service(window: tauri::WebviewWindow, dutch: bool) -> Result<Value, &'static str> {
+    #[cfg(target_os = "linux")]
+    { selected_gguf::inspect(window, dutch, selected_gguf::Purpose::Service).await }
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = (window, dutch);
+        Err("unsupported")
+    }
+}
+
+#[tauri::command]
+async fn inspect_selected_gguf(window: tauri::WebviewWindow, dutch: bool) -> Result<Value, &'static str> {
+    #[cfg(target_os = "linux")]
+    { selected_gguf::inspect(window, dutch, selected_gguf::Purpose::Gguf).await }
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = (window, dutch);
+        Err("unsupported")
+    }
+}
+
+#[tauri::command]
+async fn inspect_selected_location(window: tauri::WebviewWindow, dutch: bool, folder: bool) -> Result<Value, &'static str> {
+    #[cfg(target_os = "linux")]
+    {
+        use selected_gguf::Purpose;
+        selected_gguf::inspect(window, dutch, if folder { Purpose::ModelFolder } else { Purpose::Runtime }).await
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = (window, dutch, folder);
+        Err("unsupported")
+    }
+}
 
 fn discovery(value: DiscoveryState) -> &'static str {
     match value {
@@ -111,8 +160,13 @@ async fn local_runtime_inventory() -> Value {
 #[tauri::command]
 async fn hardware_inventory() -> Value {
     hardware_inventory_with(autoference_core::hardware::inspect, || {
+        #[cfg(target_os = "linux")]
+        return autoference_core::hardware::accelerator::inspect_with_permissions()
+            .map(|(inventory, permissions)| accelerator_inventory::with_permissions(inventory, permissions))
+            .unwrap_or(Value::Null);
+        #[cfg(not(target_os = "linux"))]
         accelerator_inventory::project(autoference_core::hardware::accelerator::inspect())
-    }).await
+    }, cpu_inventory::inspect).await
 }
 
 // A timed-out kernel read cannot be interrupted. Keep its slot until the
@@ -144,14 +198,21 @@ fn optional_probe(
 async fn hardware_inventory_with(
     base: fn() -> autoference_core::hardware::HardwareInventory,
     accelerators: fn() -> Value,
+    topology: fn() -> Value,
 ) -> Value {
-    static BUSY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    use std::sync::atomic::AtomicBool;
+    static INTERFACES: AtomicBool = AtomicBool::new(false);
+    static PROCESSOR: AtomicBool = AtomicBool::new(false);
+    const BUDGET: std::time::Duration = std::time::Duration::from_secs(2);
     let info = tauri::async_runtime::spawn_blocking(base).await;
     match info {
         Ok(info) => {
             let interfaces = tauri::async_runtime::spawn_blocking(move ||
-                optional_probe(&BUSY, std::time::Duration::from_secs(2), accelerators)
-            ).await.unwrap_or(Value::Null);
+                optional_probe(&INTERFACES, BUDGET, accelerators));
+            let processor = tauri::async_runtime::spawn_blocking(move ||
+                optional_probe(&PROCESSOR, BUDGET, topology));
+            let interfaces = interfaces.await.unwrap_or(Value::Null);
+            let processor = processor.await.unwrap_or(Value::Null);
             #[cfg(debug_assertions)]
             if std::env::var_os("AUTOFERENCE_STARTUP_PROBE").as_deref() == Some(std::ffi::OsStr::new("1")) {
                 eprintln!("essential-hardware-ipc:{}", info.source);
@@ -160,6 +221,7 @@ async fn hardware_inventory_with(
                 "schema": "essential-hardware-v1",
                 "source": info.source,
                 "accelerator_interfaces": interfaces,
+                "processor": processor,
                 "capabilities": {
                     "cpu_models": info.cpu_models, "logical_cpus": info.logical_cpus,
                     "physical_cores": info.physical_cores, "ram_total_bytes": info.ram_total_bytes,
@@ -187,8 +249,10 @@ fn failed_accelerator_worker_preserves_the_base_report_without_admission() {
             source: "desktop_native_partial", logical_cpus: Some(3), ..Default::default()
         },
         || panic!("fixture"),
+        || json!({"process_features":[]}),
     ));
     assert_eq!(report["capabilities"]["logical_cpus"], 3);
+    assert_eq!(report["processor"], json!({"process_features":[]}));
     assert_eq!(report["resources"]["admission"], "unknown");
     assert_eq!(report.get("accelerator_interfaces"), Some(&Value::Null));
 }
@@ -200,6 +264,7 @@ fn failed_base_skips_optional_inventory() {
     static STARTED: AtomicBool = AtomicBool::new(false);
     let report = tauri::async_runtime::block_on(hardware_inventory_with(
         || panic!("fixture"),
+        || { STARTED.store(true, Ordering::SeqCst); Value::Null },
         || { STARTED.store(true, Ordering::SeqCst); Value::Null },
     ));
     assert_eq!(report, json!({"schema":"essential-hardware-v1","source":"unavailable"}));
@@ -318,48 +383,38 @@ fn local_shortlist(
 
 #[tauri::command]
 async fn inspect_local_models(app: tauri::AppHandle) -> Result<Value, &'static str> {
-    use std::sync::atomic::{AtomicBool, Ordering};
-    static ACTIVE: AtomicBool = AtomicBool::new(false);
-    if ACTIVE.compare_exchange(false,true,Ordering::AcqRel,Ordering::Acquire).is_err() {
-        return Err("inspection_busy");
-    }
-    struct Release;
-    impl Drop for Release {
-        fn drop(&mut self) { ACTIVE.store(false,Ordering::Release); }
-    }
-    let release=Release;
-    let path=preferences_path(&app);
+    let permit = reserve_inspection(&app)?;
     tauri::async_runtime::spawn_blocking(move || {
-        let _release=release;
-        let needs=path.as_deref().map(autoference_storage::preferences::load)
-            .unwrap_or(autoference_storage::preferences::Load::Unavailable);
+        let _permit = permit;
         let reports=autoference_models::inspect_local_services();
-        let (shortlist_state, shortlist)=local_shortlist(&reports,needs);
-        json!({"schema":"essential-local-models-v1",
-            "scope":if reports.is_empty() {"unsupported"} else {"fixed_loopback_metadata"},
-            "services":reports.iter().map(|r|r.to_json()).collect::<Vec<_>>(),
-            "recommendation":"insufficient_verified_evidence",
-            "shortlist_state":shortlist_state,"shortlist":shortlist,
-            "inference_enabled":false,"download_enabled":false})
+        model_report(&app, &reports, if reports.is_empty() {"unsupported"} else {"fixed_loopback_metadata"})
     }).await.map_err(|_|"inspection_unavailable")
+}
+
+fn model_report(app: &tauri::AppHandle, reports: &[autoference_models::Inventory], scope: &'static str) -> Value {
+    let needs=preferences_path(app).as_deref().map(autoference_storage::preferences::load)
+        .unwrap_or(autoference_storage::preferences::Load::Unavailable);
+    let (shortlist_state, shortlist)=local_shortlist(reports,needs);
+    json!({"schema":"essential-local-models-v1", "scope":scope,
+        "services":reports.iter().map(|r|r.to_json()).collect::<Vec<_>>(),
+        "recommendation":"insufficient_verified_evidence",
+        "shortlist_state":shortlist_state,"shortlist":shortlist,
+        "inference_enabled":false,"download_enabled":false})
 }
 
 /// Explicit, bounded native historical learning. No renderer path or SQL.
 #[tauri::command]
 async fn analyze_local_learning(app: tauri::AppHandle,scope:String)->Result<Value,&'static str>{
     use autoference_core::historical_learning::{Execution,Report};
-    use std::sync::atomic::{AtomicBool,Ordering};
     let scope=Execution::parse(&scope).ok_or("invalid_learning_scope")?;
-    static ACTIVE:AtomicBool=AtomicBool::new(false);
-    if ACTIVE.compare_exchange(false,true,Ordering::AcqRel,Ordering::Acquire).is_err(){return Err("learning_busy");}
-    struct Release;
-    impl Drop for Release{fn drop(&mut self){ACTIVE.store(false,Ordering::Release);}}
-    let release=Release;
+    let permit = reserve_inspection(&app).map_err(|error| {
+        if error == "inspection_busy" { "learning_busy" } else { "learning_unavailable" }
+    })?;
     let path=if cfg!(any(target_os="linux",target_os="macos",target_os="windows")){
         app.path().home_dir().ok().map(|p|p.join("ai").join("autotuner-results").join("experiments.sqlite3"))
     }else{None};
     let report=tauri::async_runtime::spawn_blocking(move||{
-        let _release=release;
+        let _permit = permit;
         match path{Some(path)=>autoference_storage::historical_learning::analyze_latest_completed(&path,scope),
             None=>Report::unavailable("unsupported")}
     }).await.map_err(|_|"learning_unavailable")?;
@@ -379,14 +434,14 @@ async fn analyze_local_learning(app: tauri::AppHandle,scope:String)->Result<Valu
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
-        .manage(autoference_core::task_controller::TaskController::default())
+        .manage(TaskController::default())
         .setup(|app| {
             let app_data = app.path().app_local_data_dir().ok();
             app.manage(offline_collective::OfflineCache::from_launch(app_data.clone()));
             app.manage(offline_outbox::OfflineOutbox::from_launch(app_data));
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![application_status, local_knowledge_summary, local_runtime_inventory, hardware_inventory, model_cache_inventory, load_requirements, save_requirements, inspect_local_models, analyze_local_learning])
+        .invoke_handler(tauri::generate_handler![application_status, local_knowledge_summary, local_runtime_inventory, hardware_inventory, model_cache_inventory, load_requirements, save_requirements, inspect_local_models, inspect_selected_gguf, inspect_selected_location, inspect_selected_service, analyze_local_learning])
         .run(tauri::generate_context!())
         .expect("Autoference Essential startup failed");
 }

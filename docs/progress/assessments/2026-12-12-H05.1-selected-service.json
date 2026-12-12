@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-12",
+  "task": "H05.1",
+  "source_commit": "9e4fc158435b24834774511d464183990a3bba6f",
+  "status": "in_progress",
+  "summary": "Linux Local AI now supports one explicitly selected numeric loopback endpoint through a native approval dialog. Only fixed provider metadata paths are allowed. The owned HTTP fixture observed a single approved GET and no request on decline. Malformed input, late completion, expiry, refresh and IPC tests passed. No provider control, execution locality, physical or release claim.",
+  "evidence": [
+    "essential/src-tauri/src/selected_service.rs",
+    "tools/essential_native_onboarding_probe.py",
+    "tools/essential_onboarding_probe.py",
+    "https://github.com/BaryonOS/Autoference/commit/9e4fc158435b24834774511d464183990a3bba6f"
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-12",
+  "task": "H03.2",
+  "source_commit": "1d1af3925595c90371294e5b2348bee539ae1dad",
+  "status": "in_progress",
+  "summary": "The native Linux dialog projects a bounded dense llama Q8_0 reference cache estimate from the observed scalar GGUF metadata. Synthetic single and ordered split inspection, refusal cases, localized rendering and Python arithmetic comparisons passed. No full allocation, suitability, admission or inference claim.",
+  "evidence": [
+    "native/core/src/gguf.rs",
+    "native/core/src/local_model.rs",
+    "tests/test_h03_generic_kv_vectors.py",
+    "tools/essential_native_onboarding_probe.py",
+    "docs/architecture/essential-local-model-observation.md"
+  ]
+}

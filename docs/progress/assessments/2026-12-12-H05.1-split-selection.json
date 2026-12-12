@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-12",
+  "task": "H05.1",
+  "source_commit": "5cd25c5046630ab0bca8dfd95817c2b8c66be07c",
+  "status": "in_progress",
+  "summary": "Linux native selection now binds ordered, explicitly confirmed GGUF files and their stamps to a single observation. An upstream-shaped synthetic pair first failed in Rust, then matched Python model_info on the same bytes. Duplicate, reversed, incomplete, unapproved and changed selections failed closed. Locked tests and installed WebView passed. No evidence of immutable snapshots, runtime loading, model quality or physical compatibility.",
+  "evidence": [
+    "native/core/src/local_model/selection_linux.rs",
+    "native/core/src/gguf.rs",
+    "tools/essential_native_onboarding_probe.py",
+    "tests/test_essential_split_gguf.py",
+    "docs/architecture/essential-local-model-observation.md"
+  ]
+}

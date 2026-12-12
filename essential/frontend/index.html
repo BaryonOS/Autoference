@@ -69,7 +69,17 @@
           <dt data-i18n="physical_cores">Physical cores</dt><dd id="physical-cores">—</dd>
           <dt data-i18n="logical_cpus">Logical CPUs</dt><dd id="logical-cpus">—</dd>
           <dt data-i18n="ram_total">Total RAM</dt><dd id="ram-total">—</dd>
+          <dt data-i18n="cpu_features">Detected CPU instructions</dt><dd id="cpu-features">—</dd>
         </dl>
+        <p data-i18n="cpu_features_hint">These checks describe this app process. A runtime may use different instructions.</p>
+        <div id="linux-cpu-groups" hidden>
+          <dl>
+            <dt data-i18n="cpu_packages">Processor packages</dt><dd id="cpu-packages">—</dd>
+            <dt data-i18n="numa_nodes">NUMA nodes</dt><dd id="numa-nodes">—</dd>
+            <dt data-i18n="cpu_l3">Unified L3 caches</dt><dd id="cpu-l3">—</dd>
+          </dl>
+          <p data-i18n="cpu_groups_hint">Linux reports these groups for the system. The app may have access to fewer CPUs.</p>
+        </div>
         <h3 data-i18n="graphics">Graphics</h3>
         <p id="gpu-state">—</p>
         <div id="gpu-list"></div>
@@ -78,6 +88,20 @@
           <p data-i18n="accelerator_intro">These kernel reports can overlap the graphics list. They do not confirm runtime compatibility or usable memory.</p>
           <p id="accelerator-state" role="status">—</p>
           <div id="accelerator-list"></div>
+          <div id="interface-pairs" hidden>
+            <p data-i18n="pair_intro">Each pair of interfaces is counted once per group. Sharing a group does not guarantee access to another device’s memory.</p>
+            <dl>
+              <dt data-i18n="pair_numa">NUMA node</dt><dd id="pair-numa">—</dd>
+              <dt data-i18n="pair_pci">PCI root</dt><dd id="pair-pci">—</dd>
+              <dt data-i18n="pair_iommu">IOMMU group</dt><dd id="pair-iommu">—</dd>
+            </dl>
+          </div>
+          <p data-i18n="node_intro">This app checks read and write permissions without using the devices. The results apply to each group of interfaces and cannot confirm runtime support.</p>
+          <dl>
+            <dt>AMD KFD (ROCm)</dt><dd id="node-kfd">—</dd>
+            <dt>DRM render</dt><dd id="node-render">—</dd>
+            <dt>Linux accel</dt><dd id="node-accel">—</dd>
+          </dl>
         </div>
         <h3 data-i18n="resources">Current resources</h3>
         <dl><dt data-i18n="ram_available">Available RAM</dt><dd id="ram-available">—</dd></dl>
@@ -150,9 +174,29 @@
         <p id="cache-state" role="status">—</p>
         <dl id="cache-list"></dl>
         <p data-i18n="cache_caution">Counts are directory-entry hints, not verified or unique installed models. Custom paths and linked directories may be missed.</p>
+        <div id="custom-location" hidden>
+          <h3 data-i18n="location_title">Other local installations</h3>
+          <p data-i18n="location_intro">Count GGUF files directly in a folder or check a runtime filename and its execute bits. No file contents are read. Compatibility remains unknown.</p>
+          <div class="toolbar">
+            <button type="button" id="inspect-folder" data-i18n="location_folder">Check model folder</button>
+            <button type="button" id="inspect-runtime" data-i18n="location_runtime">Check runtime file</button>
+          </div>
+          <p id="location-state" role="status" aria-live="polite"></p>
+        </div>
+        <div id="gguf" hidden>
+          <h3 data-i18n="gguf_title">Local GGUF model</h3>
+          <p data-i18n="gguf_intro">Enter a full path in the native window. For a split model, add each part in order. Autoference reads and hashes the files locally after confirmation. No upload or inference.</p>
+          <button type="button" id="inspect-gguf" data-i18n="gguf_choose">Choose GGUF file</button>
+          <p id="gguf-state" role="status" aria-live="polite"></p>
+          <dl id="gguf-details"></dl>
+        </div>
         <h3 data-i18n="services_title">Running local services and models</h3>
         <p data-i18n="services_intro">Check the documented default loopback endpoints. This sends only metadata requests and does not start or load models.</p>
-        <button id="inspect-models" type="button" data-i18n="inspect_models">Check local services</button>
+        <p id="custom-service-intro" hidden data-i18n="custom_service_intro">For a different port, choose one service and confirm its address in the native window. A service can forward requests elsewhere.</p>
+        <div class="toolbar">
+          <button id="inspect-models" type="button" data-i18n="inspect_models">Check local services</button>
+          <button id="inspect-service" type="button" hidden data-i18n="inspect_service">Check one local service</button>
+        </div>
         <p id="model-service-state" role="status" aria-live="polite">—</p>
         <h3 data-i18n="shortlist_title">Model metadata hypotheses</h3>
         <p id="shortlist-state" role="status" aria-live="polite">Check local services after saving preferences to see unverified hypotheses.</p>
