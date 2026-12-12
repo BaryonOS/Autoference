@@ -46,7 +46,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev xvfb xauth at-spi2-core libatk-bridge2.0-0 python3-pyatspi xdotool openbox dbus-x11
+          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev xvfb xauth at-spi2-core libatk-bridge2.0-0 python3-pyatspi xdotool x11-utils openbox dbus-x11
       - name: Engine-generated SQLite contract test
         if: runner.os == 'Linux'
         run: |
