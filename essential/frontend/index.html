@@ -118,19 +118,27 @@
       </section>
       <section id="runtimes" data-panel hidden aria-labelledby="runtimes-title">
         <h2 id="runtimes-title" tabindex="-1" data-i18n="runtimes">Local AI</h2>
-        <p data-i18n="runtime_scope">Local runtime file inspection: PATH and known ROCm locations. Running services are not contacted.</p>
+        <p data-i18n="runtime_scope">Autoference checks PATH and known library locations without contacting running services.</p>
         <p id="runtime-state" role="status" data-i18n="unknown">Unknown</p>
         <dl id="runtime-list"></dl>
         <article class="gpu-card" aria-labelledby="rocm-title">
-          <h3 id="rocm-title" data-i18n="rocm_title">ROCm / HIP (AMD)</h3>
-          <p data-i18n="rocm_intro">Inspect AMD GPU runtime files and tools in known local locations.</p>
+          <h3 id="rocm-title" data-i18n="rocm_title">Compute platforms and AI libraries</h3>
+          <p data-i18n="rocm_intro">Each result describes a local file or Apple framework record. GGML modules are checked separately. A CUDA file can also come from a translation layer.</p>
           <p id="rocm-state" role="status" aria-live="polite">—</p>
           <dl id="rocm-list"></dl>
+          <details>
+            <summary data-i18n="libraries">AI runtimes and translation layers</summary>
+            <dl id="library-list"></dl>
+          </details>
+          <details>
+            <summary data-i18n="npu_files">NPU libraries and frameworks</summary>
+            <dl id="npu-list"></dl>
+          </details>
           <details>
             <summary data-i18n="rocm_tools">ROCm tools</summary>
             <dl id="rocm-tool-list"></dl>
           </details>
-          <p class="notice" data-i18n="rocm_caution">Detected files do not establish that the backend can load or use your GPU. GPU execution is not enabled in this development build.</p>
+          <p class="notice" data-i18n="rocm_caution">Driver compatibility and inference have not been tested. GPU execution is not enabled. These results cannot start a workload on any device.</p>
         </article>
         <h3 data-i18n="cache_title">Known model locations</h3>
         <p id="cache-state" role="status">—</p>

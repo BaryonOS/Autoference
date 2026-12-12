@@ -146,6 +146,25 @@ def visible_text(name):
     return wait_for(name, lambda: find(name))
 
 
+def file_status(label, status):
+    def observed():
+        app = root()
+        if app is None:
+            return False
+        # The term and its description must be adjacent in the owned WebView.
+        previous = ()
+        for node in nodes(app):
+            parts = content(node)
+            if not parts or parts == previous:
+                continue
+            if any(label in part for part in previous) and any(status in part for part in parts):
+                return True
+            previous = parts
+        return False
+
+    wait_for(label + " / " + status, observed)
+
+
 def key(*keys):
     command("xdotool", "key", "--clearmodifiers", *keys)
 
@@ -285,6 +304,9 @@ def main():
         (hip / "lib").mkdir(parents=True)
         (hip / "lib/libamdhip64.so").write_bytes(b"synthetic file observation only")
         env["HIP_PATH"] = str(hip)
+        for name in ("libtpu.so", "libQnnHtp.so", "libonnxruntime.so.1", "libggml-vulkan.so"):
+            (hip / name).write_bytes(b"synthetic file observation only")
+        env["PATH"] += os.pathsep + str(hip)
         for key_name in ("XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME"):
             value = root_dir / key_name
             value.mkdir()
@@ -310,14 +332,26 @@ def main():
             wait_for("Device heading focused", lambda: focused("Device", {"heading"}))
             activate("Next: view local AI options")
             wait_for("Local AI heading focused", lambda: focused("Local AI", {"heading"}))
-            visible_text("HIP runtime library")
-            visible_text("File found")
+            file_status("HIP runtime library", "File found")
+            file_status("Google TPU / XLA", "File found")
+            file_status("Vulkan Compute", "GGML — File found")
+            file_status("Apple Metal", "Not inspected on this operating system")
+            for label in ("CUDA ABI", "OpenCL", "Intel oneAPI / SYCL", "DirectML", "WebGPU"):
+                visible_text(label)
+            tab_to("AI runtimes and translation layers")
+            key("Return")
+            file_status("ONNX Runtime", "File found")
+            tab_to("NPU libraries and frameworks")
+            key("Return")
+            file_status("Qualcomm QNN HTP", "File found")
             visible_text("GPU execution is not enabled")
             select("App language", 1)
             visible_text("App-taal op dit apparaat opgeslagen.")
-            visible_text("HIP-runtimebibliotheek")
-            visible_text("Bestand gevonden")
-            print("Native WebView: synthetic ROCm file status and execution boundary passed.", flush=True)
+            file_status("HIP-runtimebibliotheek", "Bestand gevonden")
+            file_status("Google TPU / XLA", "Bestand gevonden")
+            file_status("Qualcomm QNN HTP", "Bestand gevonden")
+            visible_text("GPU-uitvoering is uitgeschakeld")
+            print("Native WebView: synthetic compute files and execution boundary passed.", flush=True)
             close_owned(proc, window)
         with app(binary, env) as (proc, window):
             visible_text("Opgeslagen voorkeuren geladen.")

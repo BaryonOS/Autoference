@@ -56,3 +56,72 @@ export function rocmInspectionState(value: RocmInventory | null): "unknown" | "u
   const observations = [value.hip_runtime, value.llama_hip_backend, ...value.tools.map(tool => tool.presence)];
   return value.truncated || observations.includes("unknown") ? "limited" : "scanned";
 }
+
+const desktop = ["linux", "windows", "macos"];
+const pc = ["linux", "windows"];
+// Names and grouping stay in the renderer. IPC supplies only file observations.
+export const computeFiles = [
+  ["vulkan", "Vulkan Compute", desktop, "GGML", "rocm-list"],
+  ["cuda", "CUDA ABI (NVIDIA / ZLUDA)", pc, "GGML", "rocm-list"],
+  ["opencl", "OpenCL", desktop, "GGML", "rocm-list"],
+  ["metal", "Apple Metal", ["macos"], "GGML", "rocm-list"],
+  ["sycl", "Intel oneAPI / SYCL", pc, "GGML", "rocm-list"],
+  ["tpu_xla", "Google TPU / XLA (libtpu)", ["linux"], null, "rocm-list"],
+  ["directml", "DirectML", ["windows"], null, "rocm-list"],
+  ["webgpu", "WebGPU (wgpu-native / Dawn)", desktop, "GGML", "rocm-list"],
+  ["llama_cpp", "llama.cpp", desktop, null, "library-list"],
+  ["ggml", "GGML", desktop, "GGML CPU", "library-list"],
+  ["openvino", "OpenVINO", desktop, "GGML", "library-list"],
+  ["onnxruntime", "ONNX Runtime", desktop, null, "library-list"],
+  ["mlx", "MLX", ["linux", "macos"], null, "library-list"],
+  ["tensorrt", "TensorRT", pc, null, "library-list"],
+  ["executorch", "ExecuTorch", desktop, null, "library-list"],
+  ["litert", "LiteRT / TensorFlow Lite C", desktop, null, "library-list"],
+  ["zluda", "ZLUDA", pc, null, "library-list"],
+  ["qnn", "Qualcomm QNN System", pc, null, "npu-list"],
+  ["qnn_htp", "Qualcomm QNN HTP", pc, null, "npu-list"],
+  ["openvino_npu", "OpenVINO Intel NPU", pc, null, "npu-list"],
+  ["coreml", "Apple Core ML", ["macos"], null, "npu-list"],
+] as const;
+
+export function parseComputeFiles(value: unknown) {
+  if (!record(value) || value.schema !== "essential-compute-files-v1" ||
+      typeof value.platform !== "string" || !desktop.includes(value.platform) ||
+      typeof value.truncated !== "boolean" || value.compatibility_verified !== false ||
+      value.execution_verified !== false || value.execution_enabled !== false ||
+      !Array.isArray(value.rows) || value.rows.length !== computeFiles.length) return null;
+  const rows = new Map<string, {runtime: RocmPresence; ggml: RocmPresence | null}>();
+  let limited = value.truncated;
+  for (const row of value.rows) {
+    if (!record(row) || typeof row.backend !== "string" || rows.has(row.backend)) return null;
+    const entry = computeFiles.find(([key]) => key === row.backend);
+    if (!entry || !presence(row.runtime) || !(row.ggml === null || presence(row.ggml)) ||
+        (entry[3] === null) !== (row.ggml === null)) return null;
+    const platforms: readonly string[] = entry[2];
+    const inspected = platforms.includes(value.platform);
+    for (const status of [row.runtime, row.ggml]) {
+      if (status === null) continue;
+      if ((status === "unsupported") === inspected) return null;
+      if (status === "unknown") limited = true;
+    }
+    const framework = value.platform === "macos" && ["metal", "opencl", "coreml"].includes(row.backend);
+    rows.set(row.backend, {
+      runtime: value.truncated && !framework && row.runtime === "not_observed" ? "unknown" : row.runtime,
+      ggml: value.truncated && row.ggml === "not_observed" ? "unknown" : row.ggml,
+    });
+  }
+  return {platform: value.platform, rows, limited};
+}
+
+export function computeInspection(hip: unknown, compute: unknown) {
+  const rocm = parseRocmInventory(hip);
+  const files = parseComputeFiles(compute);
+  if (!files && !rocm) return {rocm, files, state: "unknown"};
+  if (files && rocm && rocm.platform !== "unknown" &&
+      rocm.platform !== (files.platform === "macos" ? "unsupported" : files.platform)) {
+    return {rocm: null, files: null, state: "unknown"};
+  }
+  const state = rocmInspectionState(rocm);
+  const limited = !files || files.limited || state === "limited" || state === "unknown";
+  return {rocm, files, state: limited ? "limited" : "scanned"};
+}
