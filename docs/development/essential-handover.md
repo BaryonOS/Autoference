@@ -141,6 +141,18 @@ status in English and Dutch through the native WebView and the disabled GPU
 execution notice. No runtime was loaded. Recheck protected CI and integrate
 with the other recovered changes before building the next package.
 
+### H02.2 compute files · 2026-12-12
+
+From #305 `518fb3e`, Local AI displays the [desktop file matrix](../architecture/essential-rocm-discovery.md#additional-local-compute-files)
+and separates GGML modules, NPU components and translation layers. Local Linux
+locked Rust workspace (561 passed, nine ignored), TypeScript, seven Node tests,
+locked Tauri build and isolated native onboarding exited 0. Keyboard checks
+matched synthetic HIP, Vulkan GGML, libtpu, ONNX Runtime and QNN HTP observations
+to their labels, switched to Dutch and reopened SQLite choices. Windows and
+macOS file layouts were simulated. No hardware support was qualified. Rebuild
+the integrated package with the #306 X11 fix, then bind reviewed executables
+and actual devices to independent supervision before testing inference.
+
 ## 2026-12-11 — Consolidated executable development snapshot
 
 The requested application snapshot starts from observed main

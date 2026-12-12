@@ -1,4 +1,4 @@
-# Essential ROCm / HIP inventory
+# Essential ROCm / HIP and local compute inventory
 
 ## Implemented scope
 
@@ -56,6 +56,45 @@ rejects true compatibility/execution flags and projects only known fields.
 These are count limits, not a hard filesystem latency guarantee. A remote or
 unresponsive filesystem can delay a metadata operation. The existing command
 runs the inspection in a blocking worker, outside the UI thread.
+
+## Additional local compute files
+
+The same IPC command adds an independent `compute` object with schema
+`essential-compute-files-v1`. Its 21 rows contain only a closed key, a runtime
+file observation and an optional separate GGML module observation. All three
+flags for compatibility, execution verification and execution enablement stay
+false. Missing or malformed sections leave valid independent observations
+visible. Conflicting platform reports invalidate both. The earlier ROCm fields
+remain available to older renderers.
+
+| File names inspected | Desktop search scope |
+| --- | --- |
+| Vulkan Compute, OpenCL, native WebGPU (wgpu-native or Dawn), llama.cpp, GGML, OpenVINO, ONNX Runtime, ExecuTorch, LiteRT / TensorFlow Lite C | Linux, Windows, macOS |
+| CUDA ABI, Intel oneAPI / SYCL, TensorRT, ZLUDA-specific names, Qualcomm QNN System and HTP, OpenVINO Intel NPU plugin | Linux, Windows |
+| MLX | Linux, macOS |
+| Google TPU / XLA (`libtpu.so` only) | Linux |
+| DirectML | Windows |
+| Metal and Core ML | macOS |
+
+The additional search uses fixed filenames under at most 64 PATH entries and
+up to eight system directories. It does not enumerate packages, inspect Python
+environments or contact devices or cloud services. On macOS, Metal, Core ML and
+OpenCL use system framework metadata. The GGML observation checks a separate
+dynamic module for CPU, Vulkan, HIP, CUDA, OpenCL, Metal, SYCL, WebGPU or OpenVINO.
+The two files can come from unrelated builds. Bundled, static, versioned and
+private installations can be missed. These limits describe the search, not a
+support matrix. File names cannot identify loaded providers, operator placement,
+fallbacks, model compatibility, driver versions or a specific device.
+
+For example, [ZLUDA](https://github.com/vosen/ZLUDA) can expose CUDA names.
+A CUDA file cannot identify NVIDIA hardware. A local
+[ONNX Runtime](https://onnxruntime.ai/docs/execution-providers/) library does
+not identify an active execution provider. A [Core ML](https://developer.apple.com/documentation/coreml/mlcomputeunits)
+framework record does not establish Neural Engine use. The [GGML build options](https://github.com/ggml-org/llama.cpp/blob/master/ggml/CMakeLists.txt),
+[DirectML distribution](https://learn.microsoft.com/windows/ai/directml/dml-version-history),
+[LiteRT releases](https://github.com/google-ai-edge/LiteRT/releases) and
+[ExecuTorch QNN guide](https://docs.pytorch.org/executorch/stable/backends-qualcomm.html)
+describe upstream components only. References checked 2026-12-12.
 
 ## Runtime integration remains separate
 

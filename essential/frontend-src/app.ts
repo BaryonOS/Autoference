@@ -1,5 +1,5 @@
 import { LocalChatPresentation } from "./chat-presentation.js";
-import { parseRocmInventory, rocmInspectionState, rocmToolNames } from "./rocm-presentation.js";
+import { computeFiles, computeInspection, rocmToolNames } from "./rocm-presentation.js";
 // Presentation only. All inspection and storage operations are native commands.
 type Language = "en" | "nl";
 type View = "overview" | "device" | "needs" | "knowledge" | "runtimes" | "settings";
@@ -32,16 +32,17 @@ const messages: Record<Language, Messages> = {
     learning_no_hypothesis: "No supported untested hypothesis within the bounded historical search.",
     learning_caution: "Historical cold-screen predictions do not establish current compatibility, model quality or permission to execute. The stored incumbent is unchanged.",
     runtime_intro: "Check known executables without starting them.",
-    rocm_title: "ROCm / HIP (AMD)",
-    rocm_intro: "Inspect AMD GPU runtime files and tools in known local locations.",
+    rocm_title: "Compute platforms and AI libraries",
+    libraries: "AI runtimes and translation layers", npu_files: "NPU libraries and frameworks",
+    rocm_intro: "Each result describes a local file or Apple framework record. GGML modules are checked separately. A CUDA file can also come from a translation layer.",
     rocm_tools: "ROCm tools", rocm_hip_runtime: "HIP runtime library",
     rocm_llama_backend: "llama.cpp HIP backend library",
-    rocm_scanned: "Local ROCm file inspection completed",
-    rocm_limited: "Incomplete inspection; additional locations may exist",
+    rocm_scanned: "Local file inspection completed",
+    rocm_limited: "Some locations or files could not be checked.",
     rocm_found: "File found", rocm_not_observed: "Not found within this inspection",
     rocm_unknown: "Unknown — inspection incomplete or unavailable",
-    rocm_unsupported: "ROCm inspection is available on Linux and Windows",
-    rocm_caution: "Detected files do not establish that the backend can load or use your GPU. GPU execution is not enabled in this development build.",
+    rocm_unsupported: "Not inspected on this operating system",
+    rocm_caution: "Driver compatibility and inference have not been tested. GPU execution is not enabled. These results cannot start a workload on any device.",
     knowledge_scope: "The app reads profile counts from the default desktop index without changing it.",
     offline_cache_label: "Offline test cache",
     offline_cache_unconfigured: "Not configured",
@@ -49,7 +50,7 @@ const messages: Record<Language, Messages> = {
     offline_cache_local_fallback: "No usable test data",
     generation: "Generation", prefill: "Prompt processing", combined: "Combined objective",
     qualification: "Stored incumbents are not verified for this environment. Native scientific qualification, guarded activation and rollback are not available yet.",
-    runtime_scope: "Local runtime file inspection: PATH and known ROCm locations. Running services are not contacted.",
+    runtime_scope: "Autoference checks PATH and known library locations without contacting running services.",
     runtime_caution: "A found executable does not prove installation health, compatibility, manageability or optimization support. Nothing is executed or modified.",
     language: "App language",
     language_local: "Choose the app language. This setting stays on this device.",
@@ -218,16 +219,17 @@ const messages: Record<Language, Messages> = {
     learning_no_hypothesis: "Geen onderbouwde ongeteste hypothese binnen de begrensde historische zoekruimte.",
     learning_caution: "Historische cold-screenvoorspellingen bewijzen geen actuele compatibiliteit, modelkwaliteit of toestemming voor uitvoering. Het opgeslagen beste profiel blijft ongewijzigd.",
     runtime_intro: "Controleer bekende uitvoerbare bestanden zonder ze te starten.",
-    rocm_title: "ROCm / HIP (AMD)",
-    rocm_intro: "Controleer bestanden en hulpmiddelen voor AMD GPU-versnelling op bekende lokale locaties.",
+    rocm_title: "Rekenplatforms en AI-bibliotheken",
+    libraries: "AI-runtimes en vertaallagen", npu_files: "NPU-bibliotheken en frameworks",
+    rocm_intro: "Elk resultaat gaat over een lokaal bestand of de gegevens van een Apple-framework. GGML-modules worden apart gecontroleerd. Een CUDA-bestand kan ook van een vertaallaag zijn.",
     rocm_tools: "ROCm-hulpmiddelen", rocm_hip_runtime: "HIP-runtimebibliotheek",
     rocm_llama_backend: "HIP-backendbibliotheek van llama.cpp",
-    rocm_scanned: "Lokale ROCm-bestandscontrole voltooid",
-    rocm_limited: "Onvolledige controle; er kunnen aanvullende locaties zijn",
+    rocm_scanned: "Lokale bestandscontrole voltooid",
+    rocm_limited: "Sommige locaties of bestanden konden niet worden gecontroleerd.",
     rocm_found: "Bestand gevonden", rocm_not_observed: "Niet gevonden binnen deze controle",
     rocm_unknown: "Onbekend — controle onvolledig of niet beschikbaar",
-    rocm_unsupported: "ROCm-detectie is beschikbaar op Linux en Windows",
-    rocm_caution: "Gevonden bestanden bewijzen niet dat de backend kan laden of jouw GPU kan gebruiken. GPU-uitvoering is nog niet beschikbaar in deze ontwikkelbuild.",
+    rocm_unsupported: "Niet gecontroleerd op dit besturingssysteem",
+    rocm_caution: "Compatibiliteit van stuurprogramma’s en inferentie zijn niet getest. GPU-uitvoering is uitgeschakeld. Deze resultaten kunnen op geen enkel apparaat een taak starten.",
     knowledge_scope: "De app leest profielaantallen uit de standaardindex op dit apparaat zonder die index te wijzigen.",
     offline_cache_label: "Offline testcache",
     offline_cache_unconfigured: "Niet ingesteld",
@@ -235,7 +237,7 @@ const messages: Record<Language, Messages> = {
     offline_cache_local_fallback: "Geen bruikbare testgegevens",
     generation: "Generatie", prefill: "Promptverwerking", combined: "Gecombineerd doel",
     qualification: "Opgeslagen voorkeursprofielen zijn niet voor deze omgeving geverifieerd. Native wetenschappelijke kwalificatie, beveiligde activatie en rollback zijn nog niet beschikbaar.",
-    runtime_scope: "Controle van lokale runtimebestanden in PATH en bekende ROCm-locaties. Draaiende diensten worden niet benaderd.",
+    runtime_scope: "Autoference controleert PATH en bekende locaties van bibliotheken zonder verbinding te maken met actieve diensten.",
     runtime_caution: "Een gevonden uitvoerbaar bestand bewijst geen werkende installatie, compatibiliteit, beheerbaarheid of optimalisatieondersteuning. Er wordt niets gestart of gewijzigd.",
     language: "App-taal",
     language_local: "Kies de app-taal. Deze instelling blijft op dit apparaat.",
@@ -416,6 +418,7 @@ interface RuntimeInventory {
   truncated: boolean;
   hints: {runtime: RuntimeId; binary_found: boolean}[];
   rocm?: unknown;
+  compute?: unknown;
 }
 interface Hardware {
   schema: "essential-hardware-v1";
@@ -748,23 +751,29 @@ function showView(next: View): void {
   paint();
   element(view + "-title").focus();
 }
-function paintRocm(): void {
-  const rocm = parseRocmInventory(inventory?.rocm);
-  element("rocm-state").textContent = t("rocm_" + rocmInspectionState(rocm));
+function paintComputeFiles(): void {
+  const {rocm, files, state} = computeInspection(inventory?.rocm, inventory?.compute);
+  element("rocm-state").textContent = t("rocm_" + state);
   const rows = element("rocm-list");
   const tools = element("rocm-tool-list");
-  rows.replaceChildren(); tools.replaceChildren();
-  const row = (list: HTMLElement, label: string, presence: string): void => {
+  for (const list of [rows, tools, element("library-list"), element("npu-list")]) list.replaceChildren();
+  const status = (value?: string | null) => t("rocm_" + (value ?? "unknown"));
+  const row = (list: HTMLElement, label: string, value: string): void => {
     const term = document.createElement("dt");
     term.textContent = label;
     const detail = document.createElement("dd");
-    detail.textContent = t("rocm_" + presence);
+    detail.textContent = value;
     list.append(term, detail);
   };
-  row(rows, t("rocm_hip_runtime"), rocm?.hip_runtime ?? "unknown");
-  row(rows, t("rocm_llama_backend"), rocm?.llama_hip_backend ?? "unknown");
+  row(rows, "ROCm / HIP (AMD) · " + t("rocm_hip_runtime"), status(rocm?.hip_runtime));
+  row(rows, t("rocm_llama_backend"), status(rocm?.llama_hip_backend));
+  for (const [key, label, , module, target] of computeFiles) {
+    const entry = files?.rows.get(key);
+    const details = module && entry?.runtime !== "unsupported" ? " · " + module + " — " + status(entry?.ggml) : "";
+    row(element(target), label, status(entry?.runtime) + details);
+  }
   for (const [tool, label] of Object.entries(rocmToolNames)) {
-    row(tools, label, rocm?.tools.find(hint => hint.tool === tool)?.presence ?? "unknown");
+    row(tools, label, status(rocm?.tools.find(hint => hint.tool === tool)?.presence));
   }
 }
 function paint(): void {
@@ -798,7 +807,7 @@ function paint(): void {
     value.textContent = t(hint.binary_found ? "found" : "not_found");
     rows.append(label, value);
   }
-  paintHardware(); paintCaches(); paintModels(); paintLearning(); paintRocm();
+  paintHardware(); paintCaches(); paintModels(); paintLearning(); paintComputeFiles();
   chatPresentation.setLanguage(language);
   if (element("needs-state").textContent !== t(needsState)) element("needs-state").textContent = t(needsState);
   paintGuide();

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {parseRocmInventory, rocmInspectionState} from "../essential/frontend/rocm-presentation.js";
+import {computeInspection, parseComputeFiles, parseRocmInventory, rocmInspectionState} from "../essential/frontend/rocm-presentation.js";
 
 function fixture(presence = "found") {
   return {
@@ -46,4 +46,64 @@ test("reject incoherent, duplicate, malformed and future authority data", () => 
     {...fixture(), tools: [...fixture().tools.slice(0, 2), {tool: "private_path", presence: "found"}]}]) {
     assert.equal(parseRocmInventory(bad), null);
   }
+});
+
+function compute(platform = "linux") {
+  const modules = ["vulkan", "cuda", "opencl", "metal", "sycl", "webgpu", "ggml", "openvino"];
+  const absent = {
+    linux: ["directml", "metal", "coreml"],
+    macos: ["cuda", "sycl", "tpu_xla", "directml", "tensorrt", "zluda", "qnn", "qnn_htp", "openvino_npu"],
+    windows: ["metal", "coreml", "mlx", "tpu_xla"],
+  }[platform];
+  return {
+    schema: "essential-compute-files-v1", platform, truncated: false, execution_verified: false,
+    compatibility_verified: false, execution_enabled: false,
+    rows: [...modules, "directml", "tpu_xla", "llama_cpp", "onnxruntime", "mlx", "tensorrt", "executorch",
+      "litert", "zluda", "qnn", "qnn_htp", "openvino_npu", "coreml"].map(backend => ({
+      backend, runtime: absent.includes(backend) ? "unsupported" : "found",
+      ggml: modules.includes(backend) ? (absent.includes(backend) ? "unsupported" : "not_observed") : null,
+      private_path: "private",
+    })),
+  };
+}
+
+test("compute projection separates module, platform and partial observations", () => {
+  for (const os of ["linux", "windows", "macos"]) {
+    const data = compute(os);
+    const parsed = parseComputeFiles(data);
+    assert.equal(parsed.limited, false);
+    assert.deepEqual(parsed.rows.get("vulkan"), {runtime:"found", ggml:"not_observed"});
+    assert.equal(parsed.rows.get("directml").runtime, os === "windows" ? "found" : "unsupported");
+    assert.equal(parsed.rows.get("tpu_xla").ggml, null);
+    assert.equal(parseComputeFiles({...data, truncated: true}).limited, true);
+    data.rows[0].ggml = "unknown";
+    assert.equal(parseComputeFiles(data).limited, true);
+  }
+});
+
+test("incomplete or inconsistent compute IPC cannot add backends or authority", () => {
+  const data = compute();
+  const [first, ...others] = data.rows;
+  for (const bad of [null, {}, {...data, platform:"windows"}, {...data, schema:"future"},
+    {...data, execution_enabled:true}, {...data, compatibility_verified:true}, {...data, execution_verified:true},
+    {...data, rows:others}, ...[others[0], null, {...first, backend:"__proto__"},
+      {...first, ggml:null}, {...first, ggml:"verified"}, {...first, runtime:"unsupported"},
+      {...first, runtime:"ready"}].map(row => ({...data, rows:[row,...others]}))]) {
+    assert.equal(parseComputeFiles(bad), null);
+  }
+});
+
+test("independent evidence survives a missing report, conflicting OS data fails closed", () => {
+  for (const hip of [undefined, {...fixture(), execution_enabled:true}]) {
+    const partial = computeInspection(hip, compute());
+    assert.equal(partial.state, "limited");
+    assert.equal(partial.files.rows.get("qnn").runtime, "found");
+    assert.equal(partial.rocm, null);
+  }
+  assert.equal(computeInspection(fixture(), undefined).rocm.hip_runtime, "found");
+  assert.deepEqual(computeInspection(fixture(), compute("windows")), {files:null, rocm:null, state:"unknown"});
+  const mac = {...fixture("unsupported"), scope:"unsupported", platform:"unsupported"};
+  assert.equal(computeInspection(mac, compute("macos")).state, "scanned");
+  const limited = computeInspection(fixture(), {...compute(), truncated:true});
+  assert.deepEqual(limited.files.rows.get("vulkan"), {runtime:"found", ggml:"unknown"});
 });

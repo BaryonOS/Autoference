@@ -2,11 +2,18 @@
 mod runtime_inventory;
 
 use autoference_core::discovery::{RuntimeInventory, rocm::{Presence, RocmInventory, ToolHint}};
+use autoference_core::discovery::compute::{ComputeFile, ComputeFiles};
 
 #[test]
 fn found_files_are_projected_without_gpu_execution_authority() {
     let inventory = RuntimeInventory {
         scope: "desktop_path_only", truncated: false, hints: vec![],
+        compute: ComputeFiles {
+            platform: "linux", truncated: false,
+            rows: vec![ComputeFile { backend: "cuda", runtime: Presence::Found,
+                ggml: Some(Presence::NotObserved) }, ComputeFile { backend: "tpu_xla",
+                runtime: Presence::Found, ggml: None }],
+        },
         rocm: RocmInventory {
             platform: "linux", scope: "bounded_desktop_locations", truncated: true,
             hip_runtime: Presence::Found, llama_hip_backend: Presence::Found,
@@ -24,12 +31,20 @@ fn found_files_are_projected_without_gpu_execution_authority() {
     assert_eq!(json["rocm"]["execution_enabled"], false);
     assert!(json["rocm"].get("path").is_none());
     assert!(json["rocm"].get("device_id").is_none());
+    let compute = &json["compute"];
+    assert_eq!(compute["rows"][0]["ggml"], "not_observed");
+    assert_eq!(compute["rows"][1]["runtime"], "found");
+    assert_eq!(compute["rows"][1]["ggml"], serde_json::Value::Null);
+    for key in ["compatibility_verified", "execution_verified", "execution_enabled"] {
+        assert_eq!(compute[key], false);
+    }
 }
 
 #[test]
 fn unavailable_inventory_is_not_an_absent_runtime() {
     let json = runtime_inventory::project(RuntimeInventory {
         scope: "unavailable", truncated: false, hints: vec![], rocm: RocmInventory::unavailable(),
+        compute: ComputeFiles::unavailable(),
     });
     assert_eq!(json["rocm"]["scope"], "unavailable");
     assert_eq!(json["rocm"]["hip_runtime"], "unknown");
