@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-12",
+  "task": "F04.3",
+  "source_commit": "02d9619586e7add8e9d6d7b7fdd607f02bd777aa",
+  "status": "in_progress",
+  "summary": "A synthetic same-repository draft with hidden membership reproduced the untrusted-association diagnostic. AutoQueue now reports draft or unavailable status before any trust lookup. All 36 offline tests passed. No changes to ready-PR trust, dependency, CI or queue requirements. A hosted dry run on the merged controller remains necessary to confirm the new diagnostic.",
+  "evidence": [
+    "tools/auto_queue.py",
+    "tests/test_auto_queue.py",
+    "docs/development/automatic-merge-queue.md"
+  ]
+}
