@@ -134,6 +134,9 @@ class DesktopAuthorityBoundaryTests(unittest.TestCase):
         services = re.findall(r"async fn inspect_selected_service\(([^)]*)\)", self.handler)
         self.assertEqual([re.sub(r"\s+", "", signature) for signature in services],
                          ["window:tauri::WebviewWindow,dutch:bool"])
+        learning = re.findall(r"async fn analyze_local_learning\(([^)]*)\)", self.handler)
+        self.assertEqual([re.sub(r"\s+", "", signature) for signature in learning],
+                         ["window:tauri::WebviewWindow,scope:String,match_gguf:Option<bool>,dutch:Option<bool>"])
 
     def test_remote_origins_and_relaxed_csp_refuse(self):
         for suffix in ("; connect-src *", "; script-src 'unsafe-inline'",

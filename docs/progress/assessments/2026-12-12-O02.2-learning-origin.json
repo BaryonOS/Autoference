@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-12",
+  "task": "O02.2",
+  "source_commit": "62785a31d451386309ba97fd0fd74b8a1c91060b",
+  "status": "in_progress",
+  "summary": "Use the existing duplicate-key rejection and shared origin and phase checks in the desktop historical predictor and explicit CPU reuse. Two failing cases passed after correction. Local cross-language vectors, SQLite readback, both locked suites and the Linux WebView with disposable data passed. No empirical measurement, activation or automatic reuse.",
+  "evidence": [
+    "native/contracts/src/historical_learning.rs",
+    "native/contracts/src/historical_learning/compatible.rs",
+    "docs/development/essential-local-learning.md"
+  ]
+}

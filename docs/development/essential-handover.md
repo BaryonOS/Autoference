@@ -318,6 +318,92 @@ and [roadmap](../ROADMAP.md). No score change.
   to bounded admission using the independent guard. No real inference,
   accelerator compatibility or scientific transfer is established here.
 
+### O02.2 local learning and reuse
+
+- #323 `242d6ae` on `codex/native-profile-recheck` extends the native
+  database checks to the onboarding form. It refuses linked destinations,
+  orphan helpers and unexpected schema objects. Both prior regressions
+  failed before the fix. A disposable consumer compiled against the old
+  and new preference implementations passed a bidirectional v1 read and
+  save. The desktop keyboard save and restart, SQLite contract readbacks,
+  611 workspace (nine ignored), 20 Tauri, TS, 12 Node, 420 software
+  (five skipped), progress and repository gates passed on Linux.
+  [All three native jobs](https://github.com/BaryonOS/Autoference/actions/runs/49012578762)
+  passed on the preceding `06d2ca9`, including Windows. Repeat on this head.
+  Main `45e489b` includes #319. Pushed `codex/unified-essential` at
+  `fcc7d93` combines #323 `06d2ca9`, #324 `a8a3820` and #325 `0e72d81`.
+  Its unsigned paired Linux build, isolated install, keyboard and removal
+  passed. Next integrate the preference checks and verify the installed
+  first-use form. All three PRs still require protected integration.
+
+- #323 `a0da65a` on `codex/native-profile-recheck` checks directory
+  components before probing for missing databases. Two generated SQLite
+  readbacks, live WAL and linked ancestor regressions passed on Linux.
+  The [Windows failure](https://github.com/BaryonOS/Autoference/actions/runs/49004923917)
+  was at exclusive test directory creation. The same-tick fixture failed
+  before the fix and passed after extraction on Linux. The Windows job
+  must verify its native context. TS, 12 Node, 609 workspace (nine
+  ignored), 20 Tauri, 420 software (five skipped), native desktop and
+  offline restart passed. Main `45e489b` includes #319 and #322.
+  Next integrate with #324 `a8a3820` and #325 after the API repair.
+
+- #323 `4d61c03` on `codex/native-profile-recheck` unifies three SQLite
+  read paths. Symbolic and hard link regressions failed before the fix.
+  The Linux test now sees committed WAL data and refuses linked files.
+  Both Python-generated SQLite readbacks passed. SQLite created the
+  ordinary WAL and shared-memory files without changing database bytes.
+  TS, 12 Node, 609 workspace (nine ignored), 20 Tauri and 420 software
+  tests (five skipped), native WebView, offline restart, repository and
+  progress checks passed. Trusted parent required. No Windows link-count
+  guarantee, hostile directory protection or qualification claim.
+  Main `00d4bd9` includes #321. [AutoQueue admitted #322](https://github.com/BaryonOS/Autoference/actions/runs/49003916992).
+  Pushed `codex/unified-essential` at `974f56a` with the previous #323
+  changes plus #319, #322, #324 and #325 (requires #319). Twelve isolated
+  close probes passed after a prior Linux WebView crash of unknown cause.
+  Next integrate this reader change and repeat the installed WebView test.
+
+- Protected main `f9bf5fd06b6d3afc78cbd21839a028b45eb2e67e` includes
+  #320 after all nine group jobs passed. AutoQueue is enabled. #322
+  retains its #320 dependency. #319 passed twelve PR jobs and Rust
+  scanning returned zero results for merge ref `9b3ca98`. #321 awaits
+  review completion. Check current heads before relying on any PR result.
+- #323 on `codex/native-profile-recheck` at `058c4ac` adds optional
+  ordered model matching to historical analysis. In the actual Linux
+  WebView, cancel withheld results, the latest mismatch blocked fallback
+  to a matching older session and a match with no measurements reported
+  insufficient data. Both the synthetic GGUF and SQLite file were unchanged.
+  Five browser suites passed with English and Dutch checks at three widths.
+  No live inference, current-device qualification or accuracy claim.
+- Locked workspace and Tauri tests passed (608 with nine ignored and 20).
+  The generated Python identity and SQLite checks also passed separately,
+  as did TS, 12 Node tests, 420 software tests with five skipped, offline
+  IPC and recovery, repository verification and progress consistency.
+  Next combine this change with the pushed `codex/unified-essential`
+  checkpoint `875f827a25610995dc5af000f76cc37eed0e5eb4`, verify the
+  installed WebView and track fresh protected checks for #323.
+- #323 `307859e` verifies a new invocation, pending state and completion
+  for each of six malformed learning replies. Five browser probes, Linux
+  WebView, offline restart, TS, 12 Node, 608 workspace (nine ignored),
+  20 Tauri and 420 software tests (five skipped) passed. Keep the final
+  deadline check and refuse a session with unknown evidence origins.
+  Main `00d4bd9` includes #321. Next integrate this regression and #325
+  `13a91d0` with the combined desktop at `9c26e20` and recheck admission.
+- Protected main `11af634b284b3feab4e220bdc5dcf428f193b2f6` includes #313
+  and #316. `codex/native-profile-recheck` at `62785a3` rejects ambiguous
+  JSON and unrecognized origins during explicit analysis and CPU reuse.
+  Two regressions failed before correction. All 32 focused contract checks,
+  six storage checks, separately generated Python vectors and SQLite checks
+  passed. The Linux WebView accepted a small synthetic history for inspection
+  and rejected both conflicting source keys and an external category.
+  No startup access to measurement payloads or new inference authority.
+- TS, 12 Node tests, 607 workspace passes (nine ignored), 20 Tauri passes,
+  420 software tests (five skipped), native onboarding, offline restart,
+  progress and repository checks passed. The separate integrated branch
+  [1714ddb](https://github.com/BaryonOS/Autoference/commit/1714ddb63fa19026cf6efe5117221ce099b4f05d)
+  includes #322 through `0dd1658`. Its same-host Debian pair and isolated
+  installed WebView passed. Next integrate the learning checks and #319
+  transport correction, verify the protected gates and repeat installation.
+
 ### O05.1 review and integrated installation
 
 - Protected main `91cd9da` includes #305, #306, #308 and #311. The
