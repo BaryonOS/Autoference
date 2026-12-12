@@ -11,7 +11,7 @@ use rusqlite::{Connection, OpenFlags};
 use std::{
     fs,
     io::{BufRead, BufReader, Write},
-    path::Path,
+    path::{Path, PathBuf},
     process::{Command, Stdio},
     sync::mpsc,
     thread,
@@ -20,6 +20,52 @@ use std::{
 
 const DATABASE: &str = "intent.sqlite";
 const TIMEOUT: Duration = Duration::from_secs(15);
+
+struct RestartDirectory(PathBuf);
+
+impl RestartDirectory {
+    fn new() -> Self {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        static NEXT: AtomicUsize = AtomicUsize::new(0);
+        let stamp = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let dir = std::env::temp_dir().join(format!(
+            "autoference-restart-{}-{stamp}-{}",
+            std::process::id(),
+            NEXT.fetch_add(1, Ordering::Relaxed)
+        ));
+        let mut builder = fs::DirBuilder::new();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::DirBuilderExt;
+            builder.mode(0o700);
+        }
+        builder.create(&dir).unwrap();
+        Self(dir)
+    }
+}
+
+impl Drop for RestartDirectory {
+    fn drop(&mut self) {
+        // Only this disposable test directory, also during assertion failure.
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+#[test]
+fn temporary_intent_is_removed_on_unwind() {
+    let fixture = RestartDirectory::new();
+    let dir = fixture.0.clone();
+    fs::File::create_new(dir.join(DATABASE)).unwrap();
+    let failed = std::panic::catch_unwind(move || {
+        let _owned = fixture;
+        panic!("synthetic early exit");
+    });
+    assert!(failed.is_err());
+    assert!(!dir.try_exists().unwrap());
+}
 
 fn reopen(path: &Path) -> RuntimeJournal {
     let flags = OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_NOFOLLOW;
@@ -66,16 +112,8 @@ fn abrupt_exit_before_verified_cleanup_blocks_fresh_controller() {
     if std::env::var("AUTOFERENCE_TEST_INTENT_WRITER").as_deref() == Ok("active") {
         return intent_writer_process();
     }
-    let stamp = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap()
-        .as_nanos();
-    let dir = std::env::temp_dir().join(format!(
-        "autoference-restart-{}-{stamp}",
-        std::process::id()
-    ));
-    fs::create_dir(&dir).unwrap();
-    let dir = dir.canonicalize().unwrap();
+    let fixture = RestartDirectory::new();
+    let dir = fixture.0.canonicalize().unwrap();
     let db = dir.join(DATABASE);
     let mut child = Command::new(std::env::current_exe().unwrap())
         .current_dir(&dir)
@@ -136,6 +174,6 @@ fn abrupt_exit_before_verified_cleanup_blocks_fresh_controller() {
             Ok(RecoveryStatus::RecoveryRequired { generation: 1 })
         );
     }
-    fs::remove_file(db).unwrap();
-    fs::remove_dir(dir).unwrap();
+    drop(fixture);
+    assert!(!dir.try_exists().unwrap());
 }
