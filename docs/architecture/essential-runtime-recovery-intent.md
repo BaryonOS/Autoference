@@ -41,7 +41,24 @@ on both sides of setup. The owner can borrow a prepared leaf for readback
 only while Starting or Running. An uncertain setup latches recovery and
 any retained cleanup-only handle cannot supply readback evidence.
 
-After stopping, call `remove_empty_linux_scope` before `finish`. Removal
+The independent supervisor hands off exactly one directly spawned child
+using `retain_child`, including when cancellation races with the handoff.
+It must be the sole waiter. A rejected second handle remains the caller's
+responsibility. A retained child or a prepared scope rules out a generic
+running event. After separate safety, readiness and placement checks,
+`report_linux_running` verifies that the retained child alone occupies
+the exact leaf with the approved limits. This sample cannot demonstrate
+continuous containment or replace the independent monitor.
+
+Call `stop_child` with a separate cleanup deadline before removing the
+leaf. It checks the direct child handle, requests termination if still
+live and polls for observed exit. It takes no PID and waits for neither
+SQLite nor controller state before stopping. An unconfirmed or late
+exit latches recovery, including after a subsequent successful reap.
+Dropping the job makes a bounded last attempt without clearing intent.
+No other process or descendant can be terminated through this interface.
+
+After reaping, call `remove_empty_linux_scope` before `finish`. Removal
 uses the original retained descriptors, verifies the empty leaf and
 does not require a responsive journal. Removal failure keeps the handles
 for an independent cleanup attempt. Premature finalization consumes the
