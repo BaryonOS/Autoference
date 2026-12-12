@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-12",
+  "task": "H02.2",
+  "source_commit": "8af3e4b7251cf0c1ab62ae136b2890be38f57334",
+  "status": "in_progress",
+  "summary": "PR 305 review on the cited parent. Keep the public PATH inventory contract and desktop-only file probes. Separate worker failure from basic hardware reporting. Verify independent framework and module evidence, mixed sanitized rows, exact summary focus and both accessibility node layouts. Linux software fixtures and an owned native WebView only. No driver, model, physical execution or admission evidence.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/305",
+    "native/core/tests/rocm_inventory_projection.rs",
+    "native/core/tests/accelerator_inventory_projection.rs",
+    "tests/test_essential_compute_probe.py",
+    "tests/essential_rocm_presentation.test.mjs"
+  ]
+}

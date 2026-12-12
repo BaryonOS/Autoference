@@ -143,26 +143,32 @@ async fn local_knowledge_summary(app: tauri::AppHandle) -> Value {
 
 #[tauri::command]
 async fn local_runtime_inventory() -> Value {
-    match tauri::async_runtime::spawn_blocking(autoference_core::discovery::runtime_inventory).await {
-        Ok(result) => {
-            #[cfg(debug_assertions)]
-            if std::env::var_os("AUTOFERENCE_STARTUP_PROBE").as_deref() == Some(std::ffi::OsStr::new("1")) {
-                eprintln!("essential-runtime-ipc:{}", result.scope);
-            }
-            runtime_inventory::project(result)
-        },
+    match tauri::async_runtime::spawn_blocking(|| {
+        let result = autoference_core::discovery::runtime_inventory();
+        #[cfg(debug_assertions)]
+        if std::env::var_os("AUTOFERENCE_STARTUP_PROBE").as_deref() == Some(std::ffi::OsStr::new("1")) {
+            eprintln!("essential-runtime-ipc:{}", result.scope);
+        }
+        runtime_inventory::project(result)
+    }).await {
+        Ok(report) => report,
         Err(_) => json!({"schema":"essential-runtime-inventory-v1","scope":"unavailable","truncated":false,"hints":[]}),
     }
 }
 
 #[tauri::command]
 async fn hardware_inventory() -> Value {
-    match tauri::async_runtime::spawn_blocking(|| {
-        let info = autoference_core::hardware::inspect();
-        let interfaces = autoference_core::hardware::accelerator::inspect();
-        (info, accelerator_inventory::project(interfaces))
-    }).await {
-        Ok((info, interfaces)) => {
+    hardware_inventory_with(|| {
+        accelerator_inventory::project(autoference_core::hardware::accelerator::inspect())
+    }).await
+}
+
+async fn hardware_inventory_with(accelerators: fn() -> Value) -> Value {
+    let interfaces = tauri::async_runtime::spawn_blocking(accelerators);
+    let info = tauri::async_runtime::spawn_blocking(autoference_core::hardware::inspect).await;
+    let interfaces = interfaces.await.unwrap_or(Value::Null);
+    match info {
+        Ok(info) => {
             #[cfg(debug_assertions)]
             if std::env::var_os("AUTOFERENCE_STARTUP_PROBE").as_deref() == Some(std::ffi::OsStr::new("1")) {
                 eprintln!("essential-hardware-ipc:{}", info.source);
@@ -188,6 +194,15 @@ async fn hardware_inventory() -> Value {
         }
         Err(_) => json!({"schema":"essential-hardware-v1","source":"unavailable"}),
     }
+}
+
+#[cfg(all(test, panic = "unwind"))]
+#[test]
+fn failed_accelerator_worker_preserves_the_base_report_without_admission() {
+    let report = tauri::async_runtime::block_on(hardware_inventory_with(|| panic!("fixture")));
+    assert!(report["capabilities"].is_object());
+    assert_eq!(report["resources"]["admission"], "unknown");
+    assert_eq!(report.get("accelerator_interfaces"), Some(&Value::Null));
 }
 
 pub mod advice_presentation;

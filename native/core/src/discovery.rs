@@ -27,28 +27,19 @@ pub struct RuntimeInventory {
     pub scope: &'static str,
     pub truncated: bool,
     pub hints: Vec<RuntimeHint>,
-    pub rocm: rocm::RocmInventory,
-    pub compute: compute::ComputeFiles,
 }
 
 /// Never execute a discovered binary, contact a service, scan private data,
 /// or change another installation. Mobile platforms do not inspect PATH.
 pub fn runtime_inventory() -> RuntimeInventory {
-    let mut result = if cfg!(any(target_os = "linux", target_os = "windows", target_os = "macos")) {
+    if cfg!(any(target_os = "linux", target_os = "windows", target_os = "macos")) {
         match std::env::var_os("PATH") {
             Some(path) => inspect_path(&path, executable),
-            None => RuntimeInventory { scope: "unavailable", truncated: false, hints: Vec::new(),
-                compute: compute::ComputeFiles::unavailable(),
-                rocm: rocm::RocmInventory::unavailable() },
+            None => RuntimeInventory { scope: "unavailable", truncated: false, hints: Vec::new() },
         }
     } else {
-        RuntimeInventory { scope: "unsupported", truncated: false, hints: Vec::new(),
-            compute: compute::ComputeFiles::unavailable(),
-            rocm: rocm::RocmInventory::unavailable() }
-    };
-    result.rocm = rocm::inspect();
-    result.compute = compute::inspect();
-    result
+        RuntimeInventory { scope: "unsupported", truncated: false, hints: Vec::new() }
+    }
 }
 
 fn inspect_path(path: &OsStr, present: impl Fn(&Path) -> bool) -> RuntimeInventory {
@@ -62,9 +53,7 @@ fn inspect_path(path: &OsStr, present: impl Fn(&Path) -> bool) -> RuntimeInvento
             present(&dir.join(filename))
         })),
     }).collect();
-    RuntimeInventory { scope: "desktop_path_only", truncated, hints,
-        compute: compute::ComputeFiles::unavailable(),
-        rocm: rocm::RocmInventory::unavailable() }
+    RuntimeInventory { scope: "desktop_path_only", truncated, hints }
 }
 
 fn executable(path: &Path) -> bool {

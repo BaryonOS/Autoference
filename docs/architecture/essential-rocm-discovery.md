@@ -31,6 +31,15 @@ rejects true compatibility/execution flags and projects only known fields.
 
 ## Locations and bounds
 
+The public Rust `RuntimeInventory` retains its PATH-only contract. The desktop
+adapter adds file observations on its blocking worker and skips these probes
+on unsupported targets. A fixed macOS framework path can give a complete
+negative observation even when a separate PATH scan for a GGML module is
+incomplete. The accelerator interface worker is separate from the basic
+hardware inventory. A failed join leaves the extra observations unavailable
+and cannot grant admission. Rust projects an unknown driver as null and
+withholds used memory without a total before sending a device row to the UI.
+
 - Inspect only absolute directories among the first 64 PATH entries. Empty
   and relative entries count toward the bound and are skipped, as in desktop
   runtime inventory. A missing PATH or truncation prevents negative findings.
