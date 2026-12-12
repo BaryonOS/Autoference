@@ -371,6 +371,22 @@ and [roadmap](../ROADMAP.md). No score change.
   Debian pair, manifest, SBOM, isolated installation, installed keyboard
   checks, Dutch restart and removal passed. #322 needs reconciliation
   with the squash of #320. Neither branch is a protected release.
+- #325 `dcf521e` addresses the [macOS fixture failure](https://github.com/BaryonOS/Autoference/actions/runs/49000253857).
+  A linked temporary ancestor reproduced SQLite refusal on Linux. Discard
+  now uses the quarantine's checked database path in the test. The negative
+  checks, 614 workspace tests (nine ignored), 20 Tauri, TS, 12 Node, 424
+  software tests (five skipped), native onboarding and offline restart
+  passed locally. Verify hosted macOS and #319 before admission.
+- Pushed `codex/unified-essential` at
+  [cad5ed8](https://github.com/BaryonOS/Autoference/commit/cad5ed852cf00cc8d73fc02afe40728f5b835b95)
+  joins #319 `0a614d3`, #322 `5121130`, #323 `c0b3afe`, #324 `8825ac4`
+  and #325 `caf16f7` on protected `00d4bd9`. All seven histories passed
+  publication checks. TS, 12 Node, 624 workspace (nine ignored), 20 Tauri,
+  424 software (five skipped), both local HTTPS cases and repository gates
+  passed. The unsigned Debian rebuild pair, isolated installation, installed
+  WebView, Dutch restart and removal passed. #322 reconciled #320. One
+  earlier WebView close on #322 crashed. Four serialized runs passed
+  without identifying its cause. Recheck redirect deadlines on #319 next.
 
 ### Integrated delivery order
 
