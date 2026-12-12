@@ -1,7 +1,7 @@
 //! O02.2: bounded CPU-only compatibility projection for a single explicitly
 //! selected trusted engine record. No database access, consent minting, runtime
 //! admission, scheduling, training, promotion or contribution authority.
-use super::{synthetic, valid_domain, StoredRow, Report, Execution, MAX_FIELD, MAX_ROWS, MAX_BYTES};
+use super::{known_attempt, known_origin, parse_record, valid_domain, StoredRow, Report, Execution, MAX_FIELD, MAX_ROWS, MAX_BYTES};
 use std::collections::{BTreeMap, BTreeSet};
 use crate::{identity_consistent, local_exploration_key, project_configuration, qualification};
 use serde_json::{json, Value};
@@ -39,15 +39,6 @@ pub struct CompatibleCell {
     pub key: String,
     /// Original immutable row identifier in the selected run.
     pub experiment_id: u64,
-}
-
-fn known_origin(v: &Value) -> bool {
-    v.is_object() && !synthetic(v)
-        && match v.get("source") {
-            None | Some(Value::Null) => true,
-            Some(Value::String(s)) => s == "autoference",
-            _ => false,
-        }
 }
 
 fn verified_scope(meta: &Value) -> Option<Value> {
@@ -105,10 +96,8 @@ pub fn cpu_screen_cell(
     {
         return Err(Refusal::InvalidEvidence);
     }
-    let current: Value = serde_json::from_str(current_metadata)
-        .map_err(|_| Refusal::Incompatible)?;
-    let prior: Value = serde_json::from_str(source.metadata)
-        .map_err(|_| Refusal::InvalidEvidence)?;
+    let current: Value = parse_record(current_metadata).ok_or(Refusal::Incompatible)?;
+    let prior: Value = parse_record(source.metadata).ok_or(Refusal::InvalidEvidence)?;
     if prior["session_id"].as_str() != Some(source.run_id)
         || prior["signature"].as_str() != Some(source.signature)
         || !matches!(prior["mode"].as_str(),
@@ -121,15 +110,11 @@ pub fn cpu_screen_cell(
     }
     // Explicitly narrow: exclude reference/final timing, failed attempts,
     // unknown or external categories, and all hybrid execution in this slice.
-    if row.phase != "screen" || row.status != "ok"
-        || !matches!(row.category.as_str(), "exploit" | "interaction" | "novelty" | "random")
-    {
+    if row.phase != "screen" || row.status != "ok" || !known_attempt(row) {
         return Err(Refusal::InvalidEvidence);
     }
-    let config: Value = serde_json::from_str(&row.config)
-        .map_err(|_| Refusal::InvalidEvidence)?;
-    let data: Value = serde_json::from_str(&row.data)
-        .map_err(|_| Refusal::InvalidEvidence)?;
+    let config: Value = parse_record(&row.config).ok_or(Refusal::InvalidEvidence)?;
+    let data: Value = parse_record(&row.data).ok_or(Refusal::InvalidEvidence)?;
     if !known_origin(&data) || data["physical_execution_started"] != Value::Bool(true)
         || !crate::projection::cpu_configuration(&config)
         || !qualification::valid_screen_observation(&json!({
@@ -199,7 +184,7 @@ pub struct CompatibleRun {
 /// trusted native caller, never copied from the historical source or IPC.
 pub fn verify_current_cpu(metadata: &str, observed: &CpuArtifacts<'_>) -> Result<(), Refusal> {
     if metadata.len() > MAX_FIELD { return Err(Refusal::Limit); }
-    let current: Value = serde_json::from_str(metadata).map_err(|_| Refusal::Incompatible)?;
+    let current: Value = parse_record(metadata).ok_or(Refusal::Incompatible)?;
     if verified_scope(&current).is_none()
         || !valid_domain(&current["search_space"], &current["numeric_bounds"])
         || observed.context_capacity != 524_288
@@ -244,8 +229,8 @@ pub fn flattened_sources(selected:Option<&str>,current_metadata:&str,
         return Err(Refusal::InvalidEvidence);
     }
     verify_current_cpu(current_metadata,observed)?;
-    let current:Value=serde_json::from_str(current_metadata).map_err(|_|Refusal::Incompatible)?;
-    let prior:Value=serde_json::from_str(source.metadata).map_err(|_|Refusal::InvalidEvidence)?;
+    let current:Value=parse_record(current_metadata).ok_or(Refusal::Incompatible)?;
+    let prior:Value=parse_record(source.metadata).ok_or(Refusal::InvalidEvidence)?;
     if prior["session_id"].as_str()!=Some(source.run_id)
         || prior["signature"].as_str()!=Some(source.signature)
         || !matches!(prior["mode"].as_str(),Some("quick"|"initial"|"adaptive"|"extended"|"long"|"custom"|"resume"))
@@ -329,8 +314,8 @@ pub fn analyze_direct_cpu_run(
         || source.status != "completed" || crate::hash(&json!(source.signature)).is_none()
     { return Err(Refusal::InvalidEvidence); }
     verify_current_cpu(current_metadata, observed)?;
-    let current: Value = serde_json::from_str(current_metadata).map_err(|_| Refusal::Incompatible)?;
-    let prior: Value = serde_json::from_str(source.metadata).map_err(|_| Refusal::InvalidEvidence)?;
+    let current: Value = parse_record(current_metadata).ok_or(Refusal::Incompatible)?;
+    let prior: Value = parse_record(source.metadata).ok_or(Refusal::InvalidEvidence)?;
     if prior["session_id"].as_str() != Some(source.run_id)
         || prior["signature"].as_str() != Some(source.signature)
         || !matches!(prior["mode"].as_str(), Some("quick" | "initial" | "adaptive" | "extended" | "long" | "custom" | "resume"))
@@ -356,7 +341,7 @@ pub fn analyze_direct_cpu_run(
         // Every original row must remain linkable. Never silently omit a
         // foreign row, malformed configuration or unknown attempt identity.
         if row.signature != source.signature { return Err(Refusal::InvalidEvidence); }
-        let config: Value = serde_json::from_str(&row.config).map_err(|_| Refusal::InvalidEvidence)?;
+        let config: Value = parse_record(&row.config).ok_or(Refusal::InvalidEvidence)?;
         let layers = config["gpu_layers"].as_u64().ok_or(Refusal::InvalidEvidence)?;
         if layers != 0 { continue; } // separate hybrid execution domain
         let projected = project_configuration(&config,&prior["search_space"],
@@ -366,15 +351,11 @@ pub fn analyze_direct_cpu_run(
         }
         // A terminal negative attempt remains an attempt. Do not let an
         // unlinked, unknown-origin or synthetic row certify complete history.
-        let linked = matches!(row.phase.as_str(), "reference" | "screen" | "verify" | "final")
+        let linked = known_attempt(row)
             && matches!(row.status.as_str(),
                 "ok" | "unsafe" | "error" | "timeout" | "interrupted" | "skipped")
-            && (matches!(row.category.as_str(),
-                "exploit" | "interaction" | "novelty" | "random" | "verify"
-                | "drift_check" | "final_validation")
-                || row.category.starts_with("reference:"))
             && crate::canonical_json(&config).as_deref() == Some(row.key.as_str())
-            && serde_json::from_str::<Value>(&row.data).is_ok_and(|data|
+            && parse_record(&row.data).is_some_and(|data|
                 known_origin(&data) && data["config"] == config);
         if !linked {
             direct_attempts = None;
@@ -466,6 +447,51 @@ mod tests {
                 metadata:&prior.to_string()},
             Evidence {run_id:"local-run", experiment_id:7, row},
             "gen", Instant::now() + Duration::from_secs(2))
+    }
+
+    #[test]
+    fn duplicate_fields_cannot_restore_a_rejected_origin_or_failed_guard() {
+        let (current, prior, mut row) = fixture();
+        let historical = |meta: &str, row: &StoredRow| super::super::analyze(
+            "local-run", &"d".repeat(64), meta, std::slice::from_ref(row), Execution::Cpu,
+            Instant::now() + Duration::from_secs(2));
+        let metadata = prior.to_string();
+        assert_eq!(historical(&metadata, &row).eligible_rows, 1);
+        let shadowed = metadata.replacen('{', r#"{"source":"fixture","so\u0075rce":"autoference","#, 1);
+        assert_eq!(historical(&shadowed, &row).state, "learning_incompatible");
+        assert_eq!(verify_current_cpu(&shadowed, &observed()), Err(Refusal::Incompatible));
+        let source = Source {run_id:"local-run", status:"completed", signature:&row.signature, metadata:&shadowed};
+        assert_eq!(cpu_screen_cell(Some("local-run"), &current.to_string(), source,
+            Evidence {run_id:"local-run",experiment_id:1,row:&row}, "gen",
+            Instant::now()+Duration::from_secs(2)), Err(Refusal::InvalidEvidence));
+        row.data = row.data.replace(r#""cleanup_confirmed":true"#,
+            r#""cleanup_confirmed":false,"cleanup_confirmed":true"#);
+        assert_eq!(historical(&metadata, &row).state, "learning_incompatible");
+        assert_eq!(check(Some("local-run"), &current, &prior, &row), Err(Refusal::InvalidEvidence));
+        let (_, _, mut row) = fixture();
+        row.config = row.config.replacen('{', r#"{"gpu_layers":1,"#, 1);
+        assert_eq!(historical(&metadata, &row).state, "learning_incompatible");
+        assert_eq!(check(Some("local-run"), &current, &prior, &row), Err(Refusal::InvalidEvidence));
+    }
+
+    #[test]
+    fn unknown_origins_and_phase_category_conflicts_do_not_train() {
+        let (_, mut prior, mut row) = fixture();
+        let analyze = |meta: &Value, row: &StoredRow| super::super::analyze("local-run",
+            &"d".repeat(64), &meta.to_string(), std::slice::from_ref(row), Execution::Cpu,
+            Instant::now() + Duration::from_secs(2));
+        for marker in [json!("predecessor"), json!("external"), json!(1)] {
+            prior["source"] = marker;
+            assert_eq!(analyze(&prior, &row).state, "learning_incompatible");
+        }
+        prior["source"] = json!("autoference");
+        for category in ["external", "verify", "reference:primary", "final_validation"] {
+            row.category = category.into();
+            assert_eq!(analyze(&prior, &row).state, "learning_incompatible");
+        }
+        row.category = "random".into();
+        row.data = row.data.replacen('{', r#"{"source":"predecessor","#, 1);
+        assert_eq!(analyze(&prior, &row).state, "learning_incompatible");
     }
 
     #[test]
@@ -620,6 +646,13 @@ mod tests {
         assert_eq!(attempts[1].effective_configuration["batch"],json!(256));
         assert_eq!(report.cells.values().next().unwrap(),&vec![1]);
         assert_eq!(report.rejected_rows,1);
+        let original = rows[1].data.clone();
+        rows[1].data = original.replacen('{', r#"{"source":"fixture","source":"autoference","#, 1);
+        let report=direct(&current,&prior,&[1,2],&rows).unwrap();
+        assert!(report.direct_attempts.is_none());
+        assert_eq!(report.analysis.state,"learning_attempts_incomplete");
+        assert_eq!(report.rejected_rows,1);
+        rows[1].data = original;
         rows[1].key="tampered".into();
         let report=direct(&current,&prior,&[1,2],&rows).unwrap();
         assert!(report.direct_attempts.is_none());

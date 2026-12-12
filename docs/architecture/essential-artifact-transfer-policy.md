@@ -27,6 +27,9 @@ additional Xet API hosts. Those and legacy or unknown endpoints remain excluded.
 See [model download documentation](https://huggingface.co/docs/hub/models-downloading)
 and the [file download API](https://huggingface.co/docs/huggingface_hub/package_reference/file_download).
 Signed URLs stay in memory and never enter diagnostics or the journal.
+The HTTPS sender discards the underlying client error before it can reach
+the transfer callback or a test assertion. Both paths use the same sender.
+Only the isolated test can substitute a loopback URL on a copy of the policy.
 
 A fresh request accepts only 200. Resume requires 206 with the exact canonical
 range and total. Require the exact remaining Content-Length, accepted MIME,

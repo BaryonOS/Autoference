@@ -32,6 +32,7 @@ pub enum PolicyError {
 /// the physical quarantine lock. This policy does not prove that observation,
 /// enforce quotas, open a connection, or authorize a download on its own.
 /// Intentionally no Debug/Display: the current URL may contain a signed query.
+#[cfg_attr(test, derive(Clone))]
 pub struct RequestPolicy {
     url:Url,
     revision:String,
@@ -293,14 +294,19 @@ fn client_builder(timeout: std::time::Duration) -> reqwest::blocking::ClientBuil
 }
 
 #[cfg(any(test, target_os = "linux", target_os = "macos"))]
-fn request(client: &reqwest::blocking::Client, policy: &RequestPolicy)
-    -> reqwest::Result<reqwest::blocking::Request>
+#[derive(Debug)]
+struct RequestFailure;
+
+#[cfg(any(test, target_os = "linux", target_os = "macos"))]
+fn send(client: &reqwest::blocking::Client, policy: &RequestPolicy)
+    -> Result<reqwest::blocking::Response, RequestFailure>
 {
     use reqwest::header::{ACCEPT, ACCEPT_ENCODING, RANGE};
     let mut request = client.get(policy.request_url().clone())
         .header(ACCEPT, "application/octet-stream").header(ACCEPT_ENCODING, "identity");
     if let Some(range) = policy.range_header() { request = request.header(RANGE, range); }
-    request.build()
+    // Transport errors may contain a signed URL, including in Debug output.
+    request.send().map_err(|_| RequestFailure)
 }
 
 #[cfg(test)]

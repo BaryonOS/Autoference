@@ -318,6 +318,24 @@ and [roadmap](../ROADMAP.md). No score change.
   to bounded admission using the independent guard. No real inference,
   accelerator compatibility or scientific transfer is established here.
 
+### O02.2 local learning and reuse
+
+- Protected main `11af634b284b3feab4e220bdc5dcf428f193b2f6` includes #313
+  and #316. `codex/native-profile-recheck` at `62785a3` rejects ambiguous
+  JSON and unrecognized origins during explicit analysis and CPU reuse.
+  Two regressions failed before correction. All 32 focused contract checks,
+  six storage checks, separately generated Python vectors and SQLite checks
+  passed. The Linux WebView accepted a small synthetic history for inspection
+  and rejected both conflicting source keys and an external category.
+  No startup access to measurement payloads or new inference authority.
+- TS, 12 Node tests, 607 workspace passes (nine ignored), 20 Tauri passes,
+  420 software tests (five skipped), native onboarding, offline restart,
+  progress and repository checks passed. The separate integrated branch
+  [1714ddb](https://github.com/BaryonOS/Autoference/commit/1714ddb63fa19026cf6efe5117221ce099b4f05d)
+  includes #322 through `0dd1658`. Its same-host Debian pair and isolated
+  installed WebView passed. Next integrate the learning checks and #319
+  transport correction, verify the protected gates and repeat installation.
+
 ### O05.1 review and integrated installation
 
 - Protected main `91cd9da` includes #305, #306, #308 and #311. The
@@ -387,6 +405,14 @@ and recheck #313 `ba76a6c`, #316 `83684cf` and #317 `03f063f` for admission.
   on transfer and recovery. Locked suites, TS, Node, software, repository,
   progress, native onboarding and offline recovery passed. Next combine
   the reviewed change with the current desktop and repeat package checks.
+- #319 `d873ebb` discards raw HTTP errors at the shared sending boundary.
+  The isolated TLS diagnostic test reproduced destination disclosure with
+  synthetic data, then passed with the correction. Both TLS cases, TS,
+  12 Node, 593 workspace passes (nine ignored), 20 Tauri, 398 software
+  tests (five skipped), native onboarding, offline restart, repository and
+  progress checks passed. Verify the fresh CodeQL analysis before admission.
+  Protected main `11af634` includes #313 and #316. Integrate with #320
+  through #323 on the verified desktop branch after `1714ddb`.
 
 | Dependency | Canonical implementation and remaining acceptance |
 | --- | --- |
