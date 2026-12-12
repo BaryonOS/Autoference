@@ -71,6 +71,48 @@ class Fake:
 
 
 class AutoQueueTests(unittest.TestCase):
+    def test_direct_collaborator_evidence_is_identity_bound_and_rechecked(self):
+        actor = {"type": "User", "login": "fixture", "id": 17}
+        pr = dict(listed(), user=actor, author_association="CONTRIBUTOR")
+        proof = {"permission": "write", "user": dict(actor, permissions={"push": True})}
+        path = "/collaborators/fixture/permission"
+        for association in ("NONE", "CONTRIBUTOR"):
+            initial = dict(pr, author_association=association)
+            for apply in (False, True):
+                gh = Fake()
+                gh.get = unittest.mock.Mock(side_effect=[proof, initial, proof])
+                self.assertEqual(q.reconcile_one(gh, initial, apply),
+                                 "enqueued" if apply else "eligible (dry run)")
+                self.assertEqual(gh.get.call_args_list, [unittest.mock.call(p)
+                                                        for p in (path, "/pulls/7", path)])
+                self.assertEqual(len(gh.mutations), int(apply))
+        for denied in ({}, dict(proof, permission="read"), dict(proof, permission="none"),
+                       dict(proof, user=actor), dict(proof, user=dict(proof["user"], id=18)),
+                       dict(proof, user=dict(proof["user"], type="Bot")),
+                       dict(proof, user=dict(proof["user"], login="other")),
+                       dict(proof, user=dict(actor, permissions={"push": 1}))):
+            for responses in ([denied], [proof, pr, denied]):
+                gh = Fake()
+                gh.get = unittest.mock.Mock(side_effect=responses)
+                self.assertNotEqual(q.reconcile_one(gh, pr, True), "enqueued")
+                self.assertFalse(gh.mutations)
+        gh = Fake()
+        gh.get = unittest.mock.Mock(side_effect=[proof, dict(pr, user=dict(actor, id=18))])
+        self.assertEqual(q.reconcile_one(gh, pr, True), "trust or head changed")
+        self.assertFalse(gh.mutations)
+
+    def test_malformed_or_external_authors_never_trigger_permission_reads(self):
+        actor = {"type": "User", "login": "fixture", "id": 17}
+        pr = dict(listed(), user=actor, author_association="NONE")
+        for change in ({"head": {"repo": None}}, {"base": {"ref": "other"}}, {"draft": True},
+                       {"author_association": "UNKNOWN"}, {"author_association": None},
+                       {"user": dict(actor, login="../other")}, {"user": dict(actor, id=True)},
+                       {"user": dict(actor, type="Bot")}):
+            gh = Fake()
+            gh.get = unittest.mock.Mock(side_effect=AssertionError)
+            self.assertNotEqual(q.reconcile_one(gh, dict(pr, **change), True), "enqueued")
+            self.assertFalse(gh.mutations)
+
     def test_listing_refusals_are_specific_fixed_and_private(self):
         for change, expected in (
             ({"draft": True}, "draft"),
