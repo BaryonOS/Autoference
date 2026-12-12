@@ -2,7 +2,7 @@
 //! reviewed CPU plan and H-owned capacity arithmetic. Until H03.2 allocation
 //! geometry and independently observed runtime compatibility are available,
 //! even a fit remains an unqualified hypothesis, never CandidateEvidence.
-use crate::hardware::resources::{CapacityComparison,MemoryPath,ResourceReserves,ResourceSnapshot};
+use crate::hardware::resources::{CapacityComparison,MemoryPath,ReservedCapacity,ResourceReserves,ResourceSnapshot};
 use crate::runtime::{CpuReferenceConfig,CpuReferencePlan,RuntimeError,RuntimeObservation};
 use std::sync::atomic::{AtomicBool,Ordering};
 use std::time::{Duration,Instant};
@@ -79,7 +79,11 @@ fn compare(observed:&RuntimeObservation,estimate:Option<&CpuAllocationEstimate>,
         return InvalidAllocation;
     }
     let capacity=resources.project_capacity(now,max_age,reserves,MemoryPath::CpuOnly);
-    let memory=capacity.compare_memory(estimate.required_host_bytes,0);
+    let memory=match capacity.host {
+        ReservedCapacity::Available(cap)=>ReservedCapacity::Available(
+            crate::hardware::weight_workspace::reference_host_limit(cap)),
+        other=>other,
+    }.compare(estimate.required_host_bytes);
     let threads=capacity.logical_threads.compare(u64::from(observed.config.threads.max(observed.config.threads_batch)));
     match (memory,threads) {
         (CapacityComparison::Insufficient,_)|(_,CapacityComparison::Insufficient)=>InsufficientCapacity,
@@ -131,7 +135,7 @@ mod tests {
                 .observe(deadline(),&cancel).unwrap().identity.model_sha256;
             let model=AuthorizedLocalSelection::from_open_files(true,vec![File::open(self.0.join("model")).unwrap()],1024).unwrap();
             (runtime.plan_cpu(model,config,8).unwrap(),CpuAllocationEstimate {
-                model_sha256:identity,runtime_sha256:RUNTIME.into(),config,required_host_bytes:50,
+                model_sha256:identity,runtime_sha256:RUNTIME.into(),config,required_host_bytes:45,
             })
         }
     }
@@ -219,6 +223,7 @@ mod tests {
             (KvPrecision::Q8_0,35_651_584,InvalidAllocation),
             (KvPrecision::Q8_0,50_000_000,InvalidAllocation),
             (KvPrecision::Q8_0,6_000_000_000,WithinReportedCapacity),
+            (KvPrecision::Q8_0,8_000_000_000,InsufficientCapacity),
             (KvPrecision::F16,50_000_000,InvalidAllocation),
             (KvPrecision::F16,67_108_864,InvalidAllocation),
             (KvPrecision::F16,100_000_000,InvalidAllocation),

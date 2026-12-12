@@ -121,6 +121,12 @@ pub fn generic_workspace_bound(
         gpu_scratch_bytes_if_offloaded })
 }
 
+/// CPU planning allowance after the host reserve. Never round a fractional
+/// byte up even when catalog.estimate_candidate's binary64 product would.
+pub(crate) fn reference_host_limit(cap_bytes: u64) -> u64 {
+    (u128::from(cap_bytes) * 91 / 100) as u64
+}
+
 /// Dense single-slot CPU estimate for mmap, no repack, no speculative
 /// decoding or recurrent state. Only the reviewed precision/flash pairs.
 pub(crate) fn reference_host_bytes(
@@ -148,7 +154,7 @@ mod tests {
         #[derive(Deserialize)]
         struct Cpu {
             file_bytes: u64, kv_bytes: u64, heads: u64, batch: u32, ubatch: u32,
-            precision: String, expected_host_bytes: u64,
+            precision: String, expected_host_bytes: u64, minimum_cap_bytes: u64,
         }
         let fixtures: Vec<Cpu> = serde_json::from_str(include_str!(
             "../../tests/fixtures/h03-cpu-reference-vectors.json"
@@ -160,6 +166,8 @@ mod tests {
             };
             assert_eq!(reference_host_bytes(v.file_bytes, v.kv_bytes, v.heads, v.batch, v.ubatch, precision),
                        Some(v.expected_host_bytes));
+            assert_eq!(reference_host_limit(v.minimum_cap_bytes), v.expected_host_bytes);
+            assert_eq!(reference_host_limit(v.minimum_cap_bytes - 1), v.expected_host_bytes - 1);
         }
         for (size, kv, heads, batch, micro) in [
             (0, 1, 1, 1, 1), (1, 0, 1, 1, 1), (1, 1, 0, 1, 1), (1, 1, 1, 1, 2),

@@ -372,8 +372,8 @@ impl CpuReferenceSafety {
         Some(self.remaining_ram(memory, now)? <= cache_bytes)
     }
 
-    /// The reference peak already includes an allowance for other allocations.
-    /// This screen omits the independent cgroup budget and runtime evidence.
+    /// Use the planning fraction of the largest possible cap after reserves.
+    /// The actual delegated ceiling can be lower and still needs verification.
     pub fn peak_shortfall(
         &self,
         memory: &crate::hardware::resources::Timed<crate::hardware::resources::ByteCapacity>,
@@ -381,7 +381,8 @@ impl CpuReferenceSafety {
         now: Instant,
     ) -> Option<bool> {
         if host_bytes == 0 { return None; }
-        Some(self.remaining_ram(memory, now)? < host_bytes)
+        let cap = self.remaining_ram(memory, now)?;
+        Some(crate::hardware::weight_workspace::reference_host_limit(cap) < host_bytes)
     }
 
     fn remaining_ram(
@@ -609,7 +610,9 @@ mod tests {
             value: ByteCapacity { total_bytes: 16 * GIB, available_bytes: 9 * GIB },
         };
         assert_eq!(policy.cache_shortfall(&sample, GIB, now), Some(true));
-        assert_eq!(policy.peak_shortfall(&sample, GIB, now), Some(false));
+        assert_eq!(policy.peak_shortfall(&sample, GIB, now), Some(true));
+        assert_eq!(policy.peak_shortfall(&sample, 977_105_059, now), Some(false));
+        assert_eq!(policy.peak_shortfall(&sample, 977_105_060, now), Some(true));
         assert_eq!(policy.peak_shortfall(&sample, GIB + 1, now), Some(true));
         assert_eq!(policy.peak_shortfall(&sample, 0, now), None);
         assert_eq!(policy.peak_shortfall(&sample, 1, now + age), None);

@@ -6,7 +6,8 @@
     "batch": 256,
     "ubatch": 64,
     "precision": "q8_0",
-    "expected_host_bytes": 5408639272
+    "expected_host_bytes": 5408639272,
+    "minimum_cap_bytes": 5943559640
   },
   {
     "file_bytes": 338,
@@ -15,7 +16,8 @@
     "batch": 256,
     "ubatch": 128,
     "precision": "f16",
-    "expected_host_bytes": 6517613250
+    "expected_host_bytes": 6517613250,
+    "minimum_cap_bytes": 7162212363
   },
   {
     "file_bytes": 8235469315,
@@ -24,7 +26,8 @@
     "batch": 1024,
     "ubatch": 256,
     "precision": "q8_0",
-    "expected_host_bytes": 20092116258
+    "expected_host_bytes": 20092116258,
+    "minimum_cap_bytes": 22079248636
   },
   {
     "file_bytes": 900000001,
@@ -33,6 +36,7 @@
     "batch": 513,
     "ubatch": 128,
     "precision": "f16",
-    "expected_host_bytes": 9124838073
+    "expected_host_bytes": 9124838073,
+    "minimum_cap_bytes": 10027294586
   }
 ]

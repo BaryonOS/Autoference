@@ -92,10 +92,15 @@ a shortfall because no space remains for other allocations. False only
 describes the cache at inspection time. It cannot establish process limits,
 weight or workspace requirements, other devices, or safe admission.
 The WebView receives no raw capacity, and the observation is never persisted.
-The optional `cpu_peak_shortfall` uses that same observation. It is true
-when the estimated peak exceeds RAM remaining after the reserve. It does
-not check the separate 91 percent cgroup budget, independently verified
-process limits, runtime availability or actual allocator behavior.
+The optional `cpu_peak_shortfall` and the CPU candidate comparison use
+the [reference planning limit](../../catalog.py) of 91 percent of the
+remaining bytes after the applicable reserve. Round down with exact integer
+arithmetic so a floating-point boundary cannot increase the limit.
+The flag is true when the estimated peak exceeds this budget. The shared
+vectors cover equality and a one-byte reduction. This screen uses the
+largest possible host allowance. A delegated cgroup may have a lower
+ceiling. Actual process limits, runtime availability and allocator behavior
+still need independent verification.
 
 The optional `cpu_pressure_exceeded` compares the Linux ten-second averages
 to the existing [CPU safety policy](../../native/core/src/supervision/linux_limits.rs).

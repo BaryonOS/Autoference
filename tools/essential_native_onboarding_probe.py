@@ -405,7 +405,7 @@ def probe_local_selection(root_dir, process):
         "Could not verify both pressure readings.")))
     wait_for("Closed memory comparison", lambda: any(find(text) for text in (
         "Too little RAM after the safety reserve.", "Process limits remain unverified.",
-        "The estimated peak exceeds available RAM",
+        "The estimated peak exceeds the CPU budget of 91%",
         "Could not check available RAM.")))
     visible_text("The cache estimate excludes model weights and working memory.")
     visible_text("The declared context meets the reference minimum.")

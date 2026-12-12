@@ -562,9 +562,9 @@ def probe_gguf(page, url, output):
         choose.press("Enter")
         expect(details).to_contain_text(label)
         expect(details).not_to_contain_text("Could not verify both pressure readings.")
-    for cache, peak, label in ((False, False, "Process limits remain unverified."),
+    for cache, peak, label in ((False, False, "within 91% of RAM left after the safety reserve. Process limits remain unverified."),
                                (None, None, "Could not check available RAM."),
-                               (False, True, "The estimated peak exceeds available RAM"),
+                               (False, True, "The estimated peak exceeds the CPU budget of 91%"),
                                (True, True, "Too little RAM after the safety reserve.")):
         page.evaluate("""v => Object.assign(window.__fixture.gguf,
             {reference_cpu_peak_bytes:6611229736, cpu_cache_shortfall:v[0], cpu_peak_shortfall:v[1]})""",
@@ -594,11 +594,12 @@ def probe_gguf(page, url, output):
     capture(page, output, "selected-gguf-nl")
     page.evaluate("Object.assign(window.__fixture.gguf, {cpu_cache_shortfall:false, cpu_pressure_exceeded:false})")
     choose.press("Enter")
-    expect(details).to_contain_text("Het geschatte piekverbruik is hoger")
+    expect(details).to_contain_text("Het geschatte piekverbruik is hoger dan 91%")
     expect(details).to_contain_text("Beide metingen bleven binnen de grenzen")
     page.evaluate("window.__fixture.gguf.cpu_pressure_exceeded = null")
     page.evaluate("window.__fixture.gguf.cpu_peak_shortfall = false")
     choose.press("Enter")
+    expect(details).to_contain_text("De schatting bleef binnen 91%")
     expect(details).to_contain_text("Proceslimieten zijn nog onbekend.")
     expect(details).to_contain_text("De druk kon niet voor beide bronnen worden vastgesteld.")
     page.evaluate("Object.assign(window.__fixture.gguf, {reference_cpu_peak_bytes:null, cpu_peak_shortfall:null})")
