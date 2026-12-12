@@ -165,14 +165,20 @@ fn read_snapshot(
     drop(stmt);
     let lineage=compatible::flattened_sources(Some(run_id),current_metadata,artifacts,source.borrowed(),deadline)
         .map_err(LookupError::Evidence)?;
+    let total=ids.len().checked_add(lineage.iter().map(|r|r.ids().len()).sum::<usize>())
+        .filter(|n|*n<=MAX_ROWS).ok_or(LookupError::Limit)?;
+    let mut requested=ids.clone();
+    for source in &lineage {requested.extend_from_slice(source.ids());}
+    if !super::sources_allowed(conn,&requested).map_err(sql_error)? {
+        return Err(LookupError::InvalidSnapshot);
+    }
+    check(deadline,cancel)?;
     if lineage.is_empty(){
         let report=compatible::analyze_direct_cpu_run(Some(run_id),current_metadata,artifacts,
             source.borrowed(),&ids,&rows,deadline).map_err(LookupError::Evidence)?;
         check(deadline,cancel)?;
         return Ok(report);
     }
-    let total=ids.len().checked_add(lineage.iter().map(|r|r.ids().len()).sum::<usize>())
-        .filter(|n|*n<=MAX_ROWS).ok_or(LookupError::Limit)?;
     let mut report=CompatibleRun{cells:BTreeMap::new(),source_runs:BTreeMap::new(),
         direct_attempts:None,rejected_rows:0,
         analysis:Report::unavailable("learning_inherited_attempts_incomplete")};
@@ -288,6 +294,64 @@ mod tests {
         META.replace("@RUN@",run).replace("@SIGNATURE@",signature).replace("@RESUME@",resume)
     }
 
+    fn quarantine_index(conn: &Connection) {
+        conn.execute_batch("CREATE TABLE local_profile_schema(version INTEGER);
+            INSERT INTO local_profile_schema VALUES(1);
+            CREATE TABLE local_profiles(experiment_id INTEGER,reference_id INTEGER,state TEXT);
+            CREATE TABLE local_profile_history(id INTEGER);
+            CREATE TABLE local_profile_incumbents(context TEXT);").unwrap();
+    }
+
+    #[test]
+    fn quarantine_check_is_bounded_and_requires_an_intact_optional_extension() {
+        use super::super::sources_allowed;
+        let conn=db();
+        let ids:Vec<u64>=(1..=MAX_ROWS as u64).collect();
+        assert!(sources_allowed(&conn,&ids).unwrap());
+        quarantine_index(&conn);
+        assert!(sources_allowed(&conn,&ids).unwrap());
+        assert!(!sources_allowed(&conn,&[0]).unwrap());
+        assert!(!sources_allowed(&conn,&[u64::MAX]).unwrap());
+        assert!(!sources_allowed(&conn,&vec![1;MAX_ROWS+1]).unwrap());
+        conn.execute("INSERT INTO local_profiles VALUES(?1,1,NULL)",[MAX_ROWS as i64]).unwrap();
+        assert!(!sources_allowed(&conn,&ids).unwrap());
+        conn.execute("UPDATE local_profile_schema SET version=2",[]).unwrap();
+        assert!(!sources_allowed(&conn,&[2]).unwrap());
+        conn.execute_batch("UPDATE local_profile_schema SET version=1;
+            DROP TABLE local_profiles; CREATE VIEW local_profiles AS SELECT 1 WHERE 0;").unwrap();
+        assert!(!sources_allowed(&conn,&[2]).unwrap());
+    }
+
+    #[test]
+    fn predictor_refuses_quarantined_sources_without_using_an_older_session() {
+        let conn=db();
+        let signature="d".repeat(64);
+        let meta=manifest("selected",&signature,"[]");
+        conn.execute_batch("ALTER TABLE runs ADD COLUMN ended REAL DEFAULT 0").unwrap();
+        conn.execute("UPDATE runs SET signature=?1,metadata=?2,ended=2 WHERE id='selected'",
+            rusqlite::params![signature,meta]).unwrap();
+        conn.execute("INSERT INTO experiments VALUES(1,'selected',?1,'screen','random','ok',?2,?2,?3)",
+            rusqlite::params![signature,CONFIG,DATA]).unwrap();
+        let read=||super::super::analyze_snapshot(&conn,super::super::Execution::Cpu,
+            Instant::now()+Duration::from_secs(2)).unwrap();
+        assert_eq!(read().eligible_rows,1);
+        quarantine_index(&conn);
+        conn.execute("INSERT INTO local_profiles VALUES(2,3,'quarantined')",[]).unwrap();
+        assert_eq!(read().eligible_rows,1);
+        for (candidate,reference,state) in [(1,3,"quarantined"),(2,1,"quarantined"),(1,3,"unknown")] {
+            conn.execute("UPDATE local_profiles SET experiment_id=?1,reference_id=?2,state=?3",
+                rusqlite::params![candidate,reference,state]).unwrap();
+            let report=read();
+            assert_eq!(report.state,"learning_incompatible");
+            assert_eq!(report.eligible_rows,0);
+            assert!(report.hypothesis.is_none() && report.evaluation.is_none());
+        }
+        conn.execute("UPDATE local_profiles SET state='eligible'",[]).unwrap();
+        assert_eq!(read().eligible_rows,1);
+        conn.execute("DROP TABLE local_profile_history",[]).unwrap();
+        assert_eq!(read().state,"learning_incompatible");
+    }
+
     #[test]
     fn flattened_lookup_reads_exact_original_ids_without_hypothesis_or_mutation(){
         let conn=db();
@@ -320,6 +384,14 @@ mod tests {
         assert!(r.analysis.hypothesis.is_none()&&r.analysis.evaluation.is_none());
         assert_eq!(r.rejected_rows,0);
         assert_eq!(conn.query_row("SELECT COUNT(*) FROM experiments",[],|r|r.get::<_,i64>(0)).unwrap(),4);
+        quarantine_index(&conn);
+        conn.execute("INSERT INTO local_profiles VALUES(3,4,'quarantined')",[]).unwrap();
+        assert_eq!(read().unwrap().source_runs.len(),2);
+        for affected in [2,1] {
+            conn.execute("UPDATE local_profiles SET experiment_id=?1",[affected]).unwrap();
+            assert!(matches!(read(),Err(LookupError::InvalidSnapshot)));
+        }
+        conn.execute("DELETE FROM local_profiles",[]).unwrap();
         conn.execute("UPDATE experiments SET status='unsafe' WHERE id=2",[]).unwrap();
         assert!(matches!(read(),Err(LookupError::Evidence(Refusal::InvalidEvidence))));
         conn.execute("UPDATE experiments SET status='ok',run_id='other' WHERE id=2",[]).unwrap();

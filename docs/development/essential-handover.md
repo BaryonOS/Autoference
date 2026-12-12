@@ -2,7 +2,7 @@
 
 ## Unified recovery checkpoint · 2026-12-12
 
-Protected main `91cd9da52e8794c4aaa1e91dda69c0f426e5a4f8` includes #305, #306, #308, #309, #310, #311, #312,
+Protected main `30af879572fe8fb4ff421c5b3f76152598d96c49` includes #305, #306, #308, #309, #310, #311, #312, #315,
 [#301](https://github.com/BaryonOS/Autoference/commit/e16df26336e3a3916fc0995159e8fefb9e55cc3d)
 and [#299](https://github.com/BaryonOS/Autoference/commit/eca19cdbeb2fc51e9a402d54d186c74839748b56).
 One owner integrates all eleven tracks. Treat older assignments and next actions
@@ -50,13 +50,22 @@ and [roadmap](../ROADMAP.md). No score change.
   399 software tests (five skipped), TS, Node, five browser fixtures,
   WebView, offline restart, repository and progress checks passed locally.
   Counts remain unverified. No activation.
-- [AutoQueue dry run](https://github.com/BaryonOS/Autoference/actions/runs/48987745826)
-  got past initial trust checks on #307, #313, #314 and #315. The dry run
-  did not enqueue. Require current CI and review evidence before admission.
-  Next assemble the exact five heads on protected main, repeat the isolated
-  installation and verify admission for each eligible PR. Connect the
-  retained CPU scope to supervised readiness. No physical validation,
-  runtime launch, calibrated acceleration or live service approval.
+- #315 `61eddb9` entered position 1 and merged as `30af879`. The
+  [native](https://github.com/BaryonOS/Autoference/actions/runs/48989902893),
+  [software](https://github.com/BaryonOS/Autoference/actions/runs/48989902889)
+  and [CodeQL](https://github.com/BaryonOS/Autoference/actions/runs/48989902853)
+  groups passed. #314 entered position 2 (group `c4a5064`), #318 position
+  3 (group `a70c1aa`). Verify both merges before relying on them.
+  Reconcile draft #317 `19681b4` against #315. #307 awaits review.
+- #313 `f7ab57d` gives the language status its localized accessible name
+  after the installed WebView intermittently exposed empty status text.
+  Two installed checks failed after restart. A browser regression failed
+  before the correction. Five browser fixtures and two native keyboard
+  runs passed after it, including restart. TS, Node, both locked suites,
+  offline recovery, software, progress and repository checks passed.
+  Next rebuild the combined package with the correction and verify the
+  installed interface. No physical validation, runtime launch, calibrated
+  acceleration or live service approval.
 
 ### Earlier verification evidence
 
@@ -288,8 +297,16 @@ and [roadmap](../ROADMAP.md). No score change.
   Thirteen reference tests, synthetic SQLite readback, 594 workspace
   passes (nine ignored), 20 Tauri passes, TS, 12 Node, 402 software tests
   (five skipped), native WebView, offline restart, repository and progress
-  checks passed. Inventory remains unverified. Next check the new head,
-  integrate the corrected profile paths and verify the installed app again.
+  checks passed. Inventory remains unverified.
+- #316 `f49a796` excludes quarantined sources from explicit analysis and
+  selected CPU reuse. Two tests reproduced acceptance before correction.
+  The native Linux WebView recognized a synthetic session as too small,
+  then refused it as incompatible after quarantine. All 38 storage unit
+  tests, separate SQLite cross-reader, 596 workspace tests (nine ignored),
+  20 Tauri tests, 12 Node tests, TS, 402 software tests (five skipped),
+  keyboard and restart probes, repository and progress checks passed.
+  This does not establish full native evidence digest parity.
+  Next combine this head with #313 `ba76a6c` and repeat installation.
 
 ### Integrated delivery order
 
