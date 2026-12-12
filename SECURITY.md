@@ -13,8 +13,12 @@ The checks cover the index, proposed message, Git identities, filenames and
 outgoing commits, including intermediate revisions. New remote refs,
 unavailable previous commits and manual verification runs scan the entire
 reachable history. Shallow checkouts cannot establish this evidence and
-are refused. Three exact synthetic
-test lines exercise Windows paths and a non-loopback refusal. Review any
+are refused. Quoted device fields, common authorization headers and model
+repository token markers are checked in addition to private paths and Git
+identities. Four exact synthetic test lines exercise Windows paths,
+a non-loopback refusal and a forbidden host field. Multiline matches
+cannot use a single-line exemption. Both quoted and unquoted access
+token and API key markers are checked. Review any
 changes to these fixtures. Local refusals report a category only. Inspect
 the affected objects privately. Never post raw hits. For an existing
 disclosure, suspend the affected publication and use private reporting.

@@ -1,6 +1,48 @@
 # Essential application — persistent development handover
 
-## Unified recovery checkpoint · 2026-12-12
+## Unified recovery checkpoint · 2026-12-12 15:59 UTC
+
+This record supersedes
+older queue positions and next actions below. Use the integrated delivery
+order in this file and keep the acceptance register unchanged.
+
+- Protected main `50175174eabddca76c4771375680571e511d878d` includes #305
+  through #312, #314, #315, #317 and #318. #317 entered position 1.
+  Its [software](https://github.com/BaryonOS/Autoference/actions/runs/48992984383),
+  [native](https://github.com/BaryonOS/Autoference/actions/runs/48992984267)
+  and [CodeQL](https://github.com/BaryonOS/Autoference/actions/runs/48992984325)
+  group jobs all passed.
+- [AutoQueue](https://github.com/BaryonOS/Autoference/actions/runs/48993735082)
+  was enabled with approval at 15:49 UTC after a successful
+  [eligibility check](https://github.com/BaryonOS/Autoference/actions/runs/48992874708).
+  The first apply run deferred the four remaining heads. #317 used
+  separate owner admission. The [App enqueued #313](https://github.com/BaryonOS/Autoference/actions/runs/48994469092).
+  Group `dc302e5` started [native](https://github.com/BaryonOS/Autoference/actions/runs/48994535176),
+  [software](https://github.com/BaryonOS/Autoference/actions/runs/48994535364)
+  and [CodeQL](https://github.com/BaryonOS/Autoference/actions/runs/48994535250).
+  Check their outcomes and the [#316 reconciliation](https://github.com/BaryonOS/Autoference/actions/runs/48994682034).
+- Pushed `codex/unified-essential` at
+  [7165184](https://github.com/BaryonOS/Autoference/commit/716518452c959ada50d14ac902735ddd5c26f3e1)
+  includes open #313 `ba76a6c`, #316 `83684cf`, #319 `9438a18` and
+  #320 `854f553`. TS, 12 Node, 611 workspace passes (nine ignored),
+  20 Tauri, 420 software tests (five skipped), progress and repository
+  checks passed. Same-host unsigned Debian pair, manifest, SBOM, isolated
+  installation, installed keyboard onboarding, Dutch restart and removal
+  passed after correcting the #313 and #320 private reader conflict.
+- `codex/publication-structured-fields` at `040165d` blocks additional
+  device fields and credentials. Two negative cases failed before the
+  change. Five focused tests and full-history scans of the above six
+  heads passed. One exact existing synthetic refusal line was reviewed.
+  Combined verification `418b1d0` included #321 `2da2963` with unchanged
+  product sources. Follow-up `db48734` fixes two further reproduced
+  cases for multiline values and unquoted keys. Seven focused tests,
+  412 software tests (five skipped), progress and repository checks
+  passed. The updated scanner checked all seven reachable histories.
+  Next inspect current review findings and combine the guarded CPU
+  observations with memory, pressure and swap. No inference, physical
+  validation, live collective transmission or release authorization.
+
+## Earlier status and supporting evidence · 2026-12-12
 
 Protected main `30af879572fe8fb4ff421c5b3f76152598d96c49` includes #305, #306, #308, #309, #310, #311, #312, #315,
 [#301](https://github.com/BaryonOS/Autoference/commit/e16df26336e3a3916fc0995159e8fefb9e55cc3d)
