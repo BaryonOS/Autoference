@@ -122,14 +122,17 @@ def diagnostic():
             print("AT-SPI diagnostic error:", type(exc).__name__, flush=True)
 
 
-def find(name, roles=None):
+def find(name, roles=None, *, focused_exact=False):
     app = root()
     if app is None:
         return None
     for obj in nodes(app):
         try:
             if roles is None:
-                if any(name in part for part in content(obj)):
+                if focused_exact:
+                    if name in content(obj) and has_state(obj, pyatspi.STATE_FOCUSED):
+                        return obj
+                elif any(name in part for part in content(obj)):
                     return obj
             elif role(obj) in roles:
                 names = content(obj)
@@ -147,17 +150,22 @@ def visible_text(name):
 
 
 def file_status(label, status):
+    def matches(value):
+        return status in value.split(" · ")
+
     def observed():
         app = root()
         if app is None:
             return False
-        # The term and its description must be adjacent in the owned WebView.
+        # A WebKit accessibility node may contain both the term and its value.
         previous = ()
         for node in nodes(app):
             parts = content(node)
             if not parts or parts == previous:
                 continue
-            if any(label in part for part in previous) and any(status in part for part in parts):
+            if any(part.startswith(label + " ") and matches(part[len(label) + 1:]) for part in parts):
+                return True
+            if label in previous and any(matches(part) for part in parts):
                 return True
             previous = parts
         return False
@@ -170,6 +178,8 @@ def key(*keys):
 
 
 def focused(name, roles=None):
+    if roles is None:
+        return find(name, focused_exact=True) is not None
     obj = find(name, roles)
     return obj is not None and has_state(obj, pyatspi.STATE_FOCUSED)
 
@@ -301,8 +311,8 @@ def main():
             visible_text("These kernel reports")
             activate("Next: view local AI options")
             wait_for("Local AI heading focused", lambda: focused("Local AI", {"heading"}))
-            file_status("HIP runtime library", "File found")
-            file_status("Google TPU / XLA", "File found")
+            file_status("ROCm / HIP (AMD) · HIP runtime library", "File found")
+            file_status("Google TPU / XLA (libtpu)", "File found")
             file_status("Vulkan Compute", "GGML — File found")
             file_status("Apple Metal", "Not inspected on this operating system")
             for label in ("CUDA ABI", "OpenCL", "Intel oneAPI / SYCL", "DirectML", "WebGPU"):
@@ -316,8 +326,8 @@ def main():
             visible_text("GPU execution is not enabled")
             select("App language", 1)
             visible_text("App-taal op dit apparaat opgeslagen.")
-            file_status("HIP-runtimebibliotheek", "Bestand gevonden")
-            file_status("Google TPU / XLA", "Bestand gevonden")
+            file_status("ROCm / HIP (AMD) · HIP-runtimebibliotheek", "Bestand gevonden")
+            file_status("Google TPU / XLA (libtpu)", "Bestand gevonden")
             file_status("Qualcomm QNN HTP", "Bestand gevonden")
             visible_text("GPU-uitvoering is uitgeschakeld")
             print("Native WebView: synthetic compute files and execution boundary passed.", flush=True)

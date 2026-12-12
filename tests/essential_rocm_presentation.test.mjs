@@ -94,6 +94,19 @@ test("incomplete or inconsistent compute IPC cannot add backends or authority", 
   }
 });
 
+test("PATH truncation affects GGML modules independently of system framework inspection", () => {
+  const data = compute("macos");
+  data.truncated = true;
+  for (const row of data.rows) {
+    if (row.runtime === "found") row.runtime = "not_observed";
+  }
+  const rows = parseComputeFiles(data).rows;
+  assert.deepEqual(rows.get("metal"), {runtime:"not_observed", ggml:"unknown"});
+  assert.deepEqual(rows.get("opencl"), {runtime:"not_observed", ggml:"unknown"});
+  assert.deepEqual(rows.get("coreml"), {runtime:"not_observed", ggml:null});
+  assert.deepEqual(rows.get("vulkan"), {runtime:"unknown", ggml:"unknown"});
+});
+
 test("independent evidence survives a missing report, conflicting OS data fails closed", () => {
   for (const hip of [undefined, {...fixture(), execution_enabled:true}]) {
     const partial = computeInspection(hip, compute());
@@ -120,6 +133,12 @@ test("kernel interface presentation has no device join or inferred free memory",
     {label:"accel", driver:"amdxdna", total:null, used:null},
   ]);
   assert.deepEqual(inspect(), []);
+  // The Rust projection discards private driver names and unpaired usage
+  // before the renderer receives a row (accelerator_inventory_projection.rs).
+  const sanitized = {...b, driver:null};
+  assert.deepEqual(inspect(a, sanitized).map(row => [row.driver, row.used]), [
+    ["amdgpu 6.2.1", 0], [null, null],
+  ]);
   assert.equal(parseInterfaces(undefined), null);
   assert.equal(inspect(...Array(65).fill(a)), null);
   for (const change of [{driver:"private"}, {driver:null}, {module_version:"6.2.local"},

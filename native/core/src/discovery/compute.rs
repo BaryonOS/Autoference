@@ -19,7 +19,7 @@ pub struct ComputeFile {
     pub ggml: Option<Presence>,
 }
 
-pub(super) fn inspect() -> ComputeFiles {
+pub fn inspect() -> ComputeFiles {
     let platform = std::env::consts::OS;
     let system: Vec<PathBuf> = match platform {
         "linux" => [
@@ -73,6 +73,8 @@ fn observe(
     let mut truncated = false;
     if let Some(path) = path {
         let mut entries = std::env::split_paths(path);
+        // Relative entries and the working directory are outside the desktop
+        // scan scope. They still consume the same budget as absolute entries.
         dirs.extend(
             entries
                 .by_ref()
@@ -403,6 +405,11 @@ mod tests {
         let limited = inspect("linux", Some(&long));
         assert!(limited.truncated);
         assert_eq!(lookup(&limited, "cuda"), (Found, Some(Unknown)));
+        let relative = std::env::join_paths(["relative", ""]).unwrap();
+        let excluded = inspect("linux", Some(&relative));
+        assert_eq!(lookup(&excluded, "cuda"), (NotObserved, Some(NotObserved)));
+        let mac_limited = inspect("macos", Some(&long));
+        assert_eq!(lookup(&mac_limited, "opencl"), (NotObserved, Some(Unknown)));
         fs::remove_dir_all(root).unwrap();
     }
 }

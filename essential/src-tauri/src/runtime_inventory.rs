@@ -1,10 +1,23 @@
 //! Presentation of bounded local file observations, never execution authority.
-use autoference_core::discovery::RuntimeInventory;
+use autoference_core::discovery::{compute, rocm, RuntimeInventory};
 use serde_json::{json, Value};
 
 pub(crate) fn project(result: RuntimeInventory) -> Value {
-    let rocm = result.rocm;
-    let compute = result.compute;
+    if result.scope == "unsupported" {
+        return with_files(
+            result,
+            rocm::RocmInventory::unavailable(),
+            compute::ComputeFiles::unavailable(),
+        );
+    }
+    with_files(result, rocm::inspect(), compute::inspect())
+}
+
+pub(crate) fn with_files(
+    result: RuntimeInventory,
+    rocm: rocm::RocmInventory,
+    compute: compute::ComputeFiles,
+) -> Value {
     json!({
         "schema": "essential-runtime-inventory-v1",
         "scope": result.scope,
