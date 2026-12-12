@@ -41,7 +41,8 @@ cooperative deadline and cancellation cover
 structural parsing and hashing. An outstanding kernel operation may still
 block. At most one dialog sequence or worker is active. The renderer receives
 only GGUF version, file count, total bytes, tensor count, declared context, the reference
-minimum and its comparison, an optional reference KV estimate, a checksum match flag and negative authority
+minimum and its comparison, an optional reference KV estimate and CPU
+memory shortfall flag, a checksum match flag and negative authority
 flags. The context comparison
 uses the same Rust filter as the reviewed CPU plan. A missing or zero
 [context declaration](https://github.com/ggml-org/ggml/blob/master/docs/gguf.md)
@@ -60,6 +61,23 @@ The [existing geometry calculation](../../native/core/src/hardware/allocation.rs
 rounds each key and value row to Q8_0 blocks separately at exactly 524,288
 tokens. The estimate excludes weights, workspace and backend overhead.
 It gives no occupancy, capacity, quality or admission evidence.
+
+The Linux confirmation includes a one-time host memory check. Only after a
+successful inspection with a representable estimate and no checksum mismatch,
+the native worker opens the fixed procfs memory report through a retained
+directory descriptor. It rejects symlinks, mount crossings below that
+descriptor, oversized reads and malformed or incomplete reports. The probe
+has a one-second wait budget within the inspection deadline. A blocked kernel
+read retains its single worker slot. Busy, late or unavailable data yield
+an unknown comparison.
+
+The optional `cpu_cache_shortfall` field compares the estimate to
+`MemAvailable` after the CPU reference reserve (the larger of 8 GiB or
+15 percent of total RAM rounded up to whole bytes). Equality also reports
+a shortfall because no space remains for other allocations. False only
+describes the cache at inspection time. It cannot establish process limits,
+weight or workspace requirements, other devices, or safe admission.
+The WebView receives no raw capacity, and the observation is never persisted.
 
 Unsupported attention fields, non-scalar dimensions, recognized hybrid or
 expert layouts, numeric overflow, unsafe presentation integers and later
