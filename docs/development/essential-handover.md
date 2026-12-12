@@ -278,6 +278,22 @@ and [roadmap](../ROADMAP.md). No score change.
 
 ### O02.2 local learning and reuse
 
+- #323 `242d6ae` on `codex/native-profile-recheck` extends the native
+  database checks to the onboarding form. It refuses linked destinations,
+  orphan helpers and unexpected schema objects. Both prior regressions
+  failed before the fix. A disposable consumer compiled against the old
+  and new preference implementations passed a bidirectional v1 read and
+  save. The desktop keyboard save and restart, SQLite contract readbacks,
+  611 workspace (nine ignored), 20 Tauri, TS, 12 Node, 420 software
+  (five skipped), progress and repository gates passed on Linux.
+  [All three native jobs](https://github.com/BaryonOS/Autoference/actions/runs/49012578762)
+  passed on the preceding `06d2ca9`, including Windows. Repeat on this head.
+  Main `45e489b` includes #319. Pushed `codex/unified-essential` at
+  `fcc7d93` combines #323 `06d2ca9`, #324 `a8a3820` and #325 `0e72d81`.
+  Its unsigned paired Linux build, isolated install, keyboard and removal
+  passed. Next integrate the preference checks and verify the installed
+  first-use form. All three PRs still require protected integration.
+
 - #323 `a0da65a` on `codex/native-profile-recheck` checks directory
   components before probing for missing databases. Two generated SQLite
   readbacks, live WAL and linked ancestor regressions passed on Linux.
