@@ -227,6 +227,21 @@ and [roadmap](../ROADMAP.md). No score change.
 | C01–07, L01–04, S01–04 | Join the closed Cloudflare fixtures to the native cache, outbox, preview and withdrawal. Require privacy, rights and security review and explicit approvals before live participation or empirical trials. |
 | P02–04 after target gates | Verify signed, source-bound artifacts and platform-specific lifecycle, accessibility, safety and physical acceptance. Keep native BaryonOS actuation separate. |
 
+### Linux supervisor observations (2026-12-12 UTC)
+
+- `codex/linux-cpu-observations` at `7396a51` binds the planned CPU sets
+  to stable supervisor affinity, retained scratch space and the highest
+  reported CPU sensor input. The Linux tests use synthetic sensor
+  trees, fake masks and disposable storage. The 42 focused checks,
+  598 workspace passes (nine ignored), 20 Tauri passes, TS, 12 Node tests,
+  398 software tests (five skipped), native keyboard and offline restart
+  probes, progress and repository checks passed. No workload execution.
+- Protected main `22c24d6` includes #307. #317 entered the queue at
+  position 1, group `5017517`. Check the merge result. #313, #316 and
+  #319 remain separate integration work. Next join the observations to
+  #313 memory and pressure, measured swap deltas and #317 monitoring.
+  Keep missing observations terminal. No accelerator or physical evidence.
+
 ## Objective and binding decisions
 
 Deliver a nontechnical-user install → onboarding → existing AI discovery → evidence-based model recommendation → reuse/install → qualified configuration retrieval → supervised optimization → local AI workflow → approved collective participation. Rust portable backend, Tauri 2 native application, TypeScript/HTML/CSS presentation only, canonical Orbitaal styling/branding. No permanent Python runtime; the independent Python scientific engine, watchdog, CLI and schema remain intact. Share SQLite, scientific identity, compatibility and qualification contracts; never activate from unverified metadata. Retain qualified incumbents, negative results, protected exploration, content-based deduplication and rollback. Preserve existing MIT rights.
