@@ -350,6 +350,28 @@ and [roadmap](../ROADMAP.md). No score change.
   This does not establish full native evidence digest parity.
   Next combine this head with #313 `ba76a6c` and repeat installation.
 
+### M04.3 verified quarantine recovery
+
+- On protected main `00d4bd9`, `codex/recover-verified-shards` at
+  `07011c3` accepts a fresh authorized ticket for already verified bytes.
+  The former pending-only recovery returned a refusal. After reopening,
+  the synthetic GGUF produced the same ordered publication key, retained
+  its lock and preserved the journal generation. Tampering, cancellation,
+  insufficient reserve and discarded records failed closed. No installation.
+- Forty staging checks (two ignored), fourteen journal checks, both locked
+  suites (614 workspace passes with nine ignored and 20 Tauri passes),
+  TS, 12 Node, 424 software tests with five skipped, WebView and offline
+  restart passed. Integration depends on #319. Next verify the combined
+  transfer, restart and complete-set observation before atomic publication.
+- Pushed `codex/unified-essential` at
+  [cf6c1af](https://github.com/BaryonOS/Autoference/commit/cf6c1afdb3b1fc19c96fb779f638fd944e0e8f12)
+  includes #322's corrected count and #324. The combined build passed
+  621 workspace tests (nine ignored), 20 Tauri, TS, 12 Node, 424 software
+  tests (five skipped), progress and repository gates. Same-host unsigned
+  Debian pair, manifest, SBOM, isolated installation, installed keyboard
+  checks, Dutch restart and removal passed. #322 needs reconciliation
+  with the squash of #320. Neither branch is a protected release.
+
 ### Integrated delivery order
 
 | Dependency | Canonical implementation and remaining acceptance |
