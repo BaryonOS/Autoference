@@ -30,6 +30,37 @@ class PublicationPrivacy(unittest.TestCase):
                         b"fixture@users.noreply.github.com", b"noreply@github.com"):
             self.assertIsNone(reason(allowed))
 
+    def test_quoted_fields_and_authentication_headers_are_private(self):
+        import json
+        samples = [json.dumps({key: value}) for key in
+                   ("hostName", "serial_number", "serialNumber", "machine-id",
+                    "machineId", "device_uuid", "deviceUUID")
+                   for value in ("synthetic-value", "synthetic field", "{synthetic-value}")]
+        samples.extend(("hostname = " + "'synthetic-value'",
+                        "Authorization: Bearer " + "X" * 24,
+                        "hf_" + "Z" * 36,
+                        "api_key: " + '"' + "A" * 32 + '"',
+                        "/" + "root/.config/private-fixture/data",
+                        "-----BEGIN " + "ENCRYPTED PRIVATE KEY-----"))
+        for sample in samples:
+            for encoding in ("utf-8", "utf-16le", "utf-16be"):
+                label = reason(sample.encode(encoding))
+                self.assertIsNotNone(label)
+                self.assertNotIn("synthetic-value", label)
+        for allowed in (b'{"hostname": null}', b'{"has_serial_number": true}',
+                        b'{"machine_id": ""}', b'{"device_uuid": false}',
+                        b"Authorization: Bearer <redacted>"):
+            self.assertIsNone(reason(allowed))
+
+    def test_synthetic_hostname_exception_binds_the_entire_negative_case(self):
+        test = SCRIPT.parents[1] / "collective/cloudflare/empirical/contract.test.mjs"
+        marker = b'hostname = ' + b'"test"'
+        line, = (line for line in test.read_bytes().splitlines() if marker in line)
+        self.assertIsNone(reason(line))
+        self.assertEqual(reason(marker), "device identity")
+        self.assertEqual(reason(line.replace(b'"test"', b'"synthetic-value"')), "device identity")
+        self.assertEqual(reason(line + b"\n" + marker), "device identity")
+
     def test_index_history_and_pre_push_use_exact_objects(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -54,6 +85,10 @@ class PublicationPrivacy(unittest.TestCase):
             run("index", expected=0)
             git("commit", "-qm", "initial")
             base = git("rev-parse", "HEAD")
+            file.write_text('{"hostname": ' + '"private-fixture"}')
+            git("add", "notes")
+            run("index")
+            run("message", str(file))
             file.write_text("/" + "home/private-fixture/notes")
             git("add", "notes")
             file.write_text("synthetic")
