@@ -1,5 +1,25 @@
 # Essential C8 — local model staging journal
 
+## Transferring an approved model into quarantine
+
+The Linux and macOS blocking worker `download_set` consumes one authorized
+manifest and a separate affirmative decision. The caller must supply one
+action per part in canonical order. A count mismatch fails before any file
+is created. `Fresh` creates an exclusive new part. `Resume` requires an
+exact, locked pending prefix. `ReuseVerified` performs full local readback
+without a request. None falls back to another action. A later refusal
+leaves earlier committed parts available for explicit recovery.
+
+The same deadline and cancellation flag cover the whole operation.
+Progress counts bytes across parts, including retained prefixes. Even a
+full count can precede failure of a digest, topology or journal check.
+Only success returns the ordered observation and all locked handles.
+The existing per-part HTTP policy, write gates and complete-set snapshot
+checks apply. The worker does not approve provider access, decide usage
+rights, register a model or authorize execution. The software probe serves
+the same synthetic GGUF pair as the desktop selection probe over loopback
+TLS and checks that only the missing suffix is requested after restart.
+
 ## Reopening completed bytes after interruption
 
 Use `JournaledQuarantine::reopen_verified` on Linux and macOS with a new

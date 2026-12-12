@@ -9,6 +9,11 @@ import tempfile
 import threading
 import time
 
+if __package__:
+    from .essential_split_fixture import split_fixture_part
+else:
+    from essential_split_fixture import split_fixture_part
+
 ROOT = Path(__file__).resolve().parents[1]
 LIMIT = 256 * 1024
 BODY = json.dumps([{"id": "fixture/model", "private": False, "disabled": False}]).encode()
@@ -86,7 +91,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 or any(self.headers.get(name) is not None for name in ("Authorization", "Cookie", "Referer", "Proxy-Authorization"))):
             self.send_error(400)
             return
-        fresh = self.path in ("/artifact-valid", "/artifact-short", "/artifact-paced", "/artifact-stalled")
+        fresh = self.path in ("/artifact-valid", "/artifact-short", "/artifact-paced", "/artifact-stalled",
+                              "/artifact-first")
         if self.headers.get("Range") != (None if fresh else "bytes=2-"):
             self.send_error(400)
             return
@@ -99,19 +105,24 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.end_headers()
             self.close_connection = True
             return
-        if not fresh and self.path not in ("/artifact-resume",
+        if not fresh and self.path not in ("/artifact-resume", "/artifact-second",
                              "/artifact-range-mismatch", "/artifact-ignore-range",
                              "/artifact-wrong-mime", "/artifact-compressed"):
             self.send_error(404)
             return
         status = 200 if fresh or self.path == "/artifact-ignore-range" else 206
-        body = b"hello" if status == 200 else b"llo"
+        body = {"/artifact-first": split_fixture_part(0), "/artifact-second": split_fixture_part(1)}.get(
+            self.path, b"hello")
+        full_size = len(body)
+        if status == 206:
+            body = body[2:]
         self.send_response(status)
         self.send_header("Content-Type", "text/html" if self.path == "/artifact-wrong-mime" else "application/octet-stream")
         if self.path == "/artifact-compressed":
             self.send_header("Content-Encoding", "gzip")
         if status == 206:
-            self.send_header("Content-Range", "bytes 1-3/5" if self.path == "/artifact-range-mismatch" else "bytes 2-4/5")
+            self.send_header("Content-Range", "bytes 1-3/5" if self.path == "/artifact-range-mismatch"
+                             else f"bytes 2-{full_size - 1}/{full_size}")
         self.send_header("Content-Length", str(len(body)))
         self.send_header("X-Repo-Commit", "a" * 40)
         self.send_header("Connection", "close")
