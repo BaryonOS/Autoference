@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-12",
+  "task": "P02.1",
+  "source_commit": "58e136b546b46d3985c9fce6c954eb643c85bfcc",
+  "status": "in_progress",
+  "summary": "With the combined application on Ubuntu 26.04, two independent clean fixed-path builds produced identical ELF bytes and different raw packages. Audited reassembly of both yielded identical unsigned Debian bytes. The local package passed isolated configured installation, Xvfb onboarding, same-version replacement, reversion and removal with synthetic asset preservation. Independent checkout paths at 8fee1f5 differed. No cross-host, different-version upgrade, production or physical claim.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/commit/58e136b546b46d3985c9fce6c954eb643c85bfcc",
+    "tools/essential_rebuild_checkout_trial.py",
+    "tests/test_essential_rebuild_checkout_trial.py",
+    "docs/architecture/essential-reproducible-build-evidence.md"
+  ]
+}
