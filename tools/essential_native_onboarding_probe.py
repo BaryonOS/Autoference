@@ -600,6 +600,29 @@ def probe_local_selection(root_dir, process):
     restored()
     print("Native WebView: ordered GGUF pair, refusal, duplicate, reversed order and missing part passed.", flush=True)
 
+    # Remove only the two disposable external inputs. The picker must
+    # reconstruct the ordered set from the application-owned copy alone.
+    selected.unlink()
+    second.unlink()
+    for approved in (False, True):
+        activate("Choose GGUF file")
+        active_dialog("Choose a local GGUF file")
+        key("alt+c")
+        active_dialog("Saved copies")
+        if not approved:
+            key("Return")
+            visible_text("Inspection cancelled.")
+        else:
+            key("Tab", "Return")
+            active_dialog("Confirm model inspection")
+            visible_text(f"Files selected · 2 ({total} bytes total)")
+            assert not find("Keep a copy…", buttons)
+            key("Tab", "Return")
+            file_status("Files checked", "2")
+        restored()
+        assert not selected.exists() and not second.exists()
+    print("Native WebView: saved model refusal and verification without original paths passed.", flush=True)
+
     # Seed a separate synthetic one-part copy in the disposable store.
     selected.write_bytes(data)
     store = library / "model-quarantine-v1"

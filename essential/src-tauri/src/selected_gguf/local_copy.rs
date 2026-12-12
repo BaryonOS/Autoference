@@ -2,7 +2,7 @@ use super::*;
 use autoference_models::model_staging::{
     owned::{
         journaled::{
-            local_copy::{copy_local_with_repair, prepare_local_store, CopyOutcome},
+            local_copy::{copy_local_with_repair, prepare_local_store, saved::{saved_copies, SavedCopy}, CopyOutcome},
             BindingError, VerifiedSetError,
         },
         OwnershipError,
@@ -19,6 +19,82 @@ pub(super) enum ResultView {
     Unavailable,
 }
 
+fn model_directory(app: &tauri::AppHandle) -> Option<std::path::PathBuf> {
+    // Keep model storage separate from the WebView's inherited group access.
+    let data = app.path().app_local_data_dir().ok()?;
+    Some(data.with_file_name(format!("{}.models", app.config().identifier)))
+}
+
+pub(super) async fn choose_saved(
+    parent: &gtk::ApplicationWindow,
+    dutch: bool,
+    app: tauri::AppHandle,
+) -> Result<SavedCopy, &'static str> {
+    let cancel = if dutch { "Annuleren" } else { "Cancel" };
+    let (progress, stop) = progress_dialog(parent,
+        if dutch { "Kopieën zoeken…" } else { "Finding saved copies…" }, cancel);
+    let token = stop.clone();
+    let deadline = Instant::now() + Duration::from_secs(10);
+    let result = spawn_blocking(move || {
+        let path = model_directory(&app)?;
+        if !path.try_exists().ok()? { return Some(Vec::new()); }
+        saved_copies(&path, true, deadline, &token).ok()
+    }).await;
+    let stopped = stop.load(Ordering::Acquire);
+    progress.hide();
+    progress.close();
+    if stopped { return Err("cancelled"); }
+    if Instant::now() >= deadline { return Err("timeout"); }
+    let title = if dutch { "Bewaarde kopieën" } else { "Saved copies" };
+    let mut copies = result.map_err(|_| "unavailable")?.ok_or("unavailable")?;
+    if copies.is_empty() {
+        show(parent, title, if dutch { "Er zijn nog geen kopieën." } else { "No copies are saved yet." },
+            &[(if dutch { "Sluiten" } else { "Close" }, ResponseType::Cancel)]).await;
+        return Err("cancelled");
+    }
+    let (prompt, action) = if dutch {
+        ("Kies een _kopie. De bestanden en registratie worden na bevestiging gecontroleerd.", "Verder")
+    } else {
+        ("Choose a _copy. Files and storage records will be checked after confirmation.", "Continue")
+    };
+    let picker = Dialog::with_buttons(Some(title), Some(parent),
+        DialogFlags::MODAL | DialogFlags::DESTROY_WITH_PARENT,
+        &[(cancel, ResponseType::Cancel), (action, ResponseType::Accept)]);
+    let list = gtk::ComboBoxText::new();
+    for (i, copy) in copies.iter().enumerate() {
+        let n = copy.paths().len();
+        let unit = match (dutch, n) {
+            (true, 1) => "bestand", (true, _) => "bestanden",
+            (false, 1) => "file", (false, _) => "files",
+        };
+        list.append_text(&format!("{} · {n} {unit} · {} bytes", i + 1, copy.bytes()));
+    }
+    list.set_active(Some(0));
+    let label = gtk::Label::with_mnemonic(prompt);
+    label.set_mnemonic_widget(Some(&list));
+    let area = picker.content_area();
+    area.set_border_width(16);
+    area.set_spacing(10);
+    area.add(&label);
+    area.add(&list);
+    area.show_all();
+    picker.set_default_response(ResponseType::Cancel);
+    if let Some(button) = picker.widget_for_response(ResponseType::Cancel) { button.grab_focus(); }
+    let response = picker.run_future().await;
+    let index = list.active().map(|n| n as usize);
+    picker.hide();
+    picker.close();
+    if response != ResponseType::Accept { return Err("cancelled"); }
+    let i = index.filter(|&i| i < copies.len()).ok_or("unavailable")?;
+    Ok(copies.swap_remove(i))
+}
+
+pub(super) fn storage_budget(app: &tauri::AppHandle) -> Option<u64> {
+    let path = crate::preferences_path(app)?;
+    let Load::Loaded(needs) = preferences::load(&path) else { return None };
+    needs.storage.parse::<u64>().ok()?.checked_mul(1 << 30)
+}
+
 pub(super) fn save(
     app: tauri::AppHandle,
     sources: Vec<std::fs::File>,
@@ -27,29 +103,15 @@ pub(super) fn save(
     cancel: &AtomicBool,
     approve: impl FnMut(usize, u64, u64) -> bool,
 ) -> ResultView {
-    let Some(path) = crate::preferences_path(&app) else {
+    let Some(budget) = storage_budget(&app) else {
         return ResultView::Budget;
     };
-    let Load::Loaded(needs) = preferences::load(&path) else {
-        return ResultView::Budget;
-    };
-    let Some(budget) = needs
-        .storage
-        .parse::<u64>()
-        .ok()
-        .and_then(|n| n.checked_mul(1 << 30))
-    else {
-        return ResultView::Budget;
-    };
-    let Ok(data) = app.path().app_local_data_dir() else {
+    let Some(models) = model_directory(&app) else {
         return ResultView::Unavailable;
     };
     if cancel.load(Ordering::Acquire) || Instant::now() >= deadline {
         return ResultView::Unavailable;
     }
-    // WebKit can create its own data directory with inherited group access.
-    // Give model bytes a separate private root without changing existing modes.
-    let models = data.with_file_name(format!("{}.models", app.config().identifier));
     let Ok(parent) = prepare_local_store(&models, true) else {
         return ResultView::Unavailable;
     };
