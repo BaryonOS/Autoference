@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-12",
+  "task": "M05.1",
+  "source_commit": "104a68cf649e823d32018dab71e5a991fb16b3c6",
+  "status": "in_progress",
+  "summary": "The Linux GGUF dialog binds an explicit choice to read-only sources, ordered verification, private publication and reuse. Keyboard and synthetic tests exercised refusal, mismatch, cumulative storage limit, exact resume and unchanged originals. No removal, activation, real weights or inference evidence.",
+  "evidence": [
+    "native/models/src/model_staging/owned/journaled/local_copy.rs",
+    "essential/src-tauri/src/selected_gguf/local_copy.rs",
+    "native/models/src/model_staging/owned/journaled/tests/local_copy.rs",
+    "tools/essential_native_onboarding_probe.py",
+    "https://github.com/BaryonOS/Autoference/pull/326"
+  ]
+}

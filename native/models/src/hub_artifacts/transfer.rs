@@ -85,6 +85,9 @@ fn cdn_url(raw:&str)->Result<Url,PolicyError> {
 
 impl RequestPolicy {
     pub fn from_ticket(ticket:&ArtifactTicket,offset:u64)->Result<Self,PolicyError> {
+        if ticket.repository().is_empty() || ticket.revision().is_empty() {
+            return Err(PolicyError::InvalidUrl);
+        }
         let total=ticket.spec().bytes;
         if total==0 || offset>=total { return Err(PolicyError::InvalidOffset); }
         // Manifest validation already restricts each component to ASCII path

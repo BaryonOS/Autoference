@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-12",
+  "task": "M05.1",
+  "source_commit": "ffb7c5b2a062b990eb586892de1bed7df2c3d300",
+  "status": "in_progress",
+  "summary": "Preserve approved private copy and separate read-only historical selection after merging the protected historical comparison and recovery fixes. Native Linux keyboard and accessibility checks with synthetic files only.",
+  "evidence": [
+    "essential/src-tauri/src/selected_gguf.rs",
+    "tools/essential_native_onboarding_probe.py",
+    "https://github.com/BaryonOS/Autoference/pull/326"
+  ]
+}

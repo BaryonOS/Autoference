@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-12",
+  "task": "M04.3",
+  "source_commit": "4c42b8a31bf39b28d7145b6c2efdedc7306f05c8",
+  "status": "in_progress",
+  "summary": "Reconcile the protected model selection probe with the shared split fixture. Reserve refusal preserves the pending generation and bytes. Ordered transfer stops remain distinct from integrity failures. Synthetic Linux software checks only.",
+  "evidence": [
+    "native/models/src/model_staging/owned/journaled.rs",
+    "native/models/src/hub_artifacts/transfer/journaled.rs",
+    "docs/architecture/essential-model-staging-journal.md",
+    "https://github.com/BaryonOS/Autoference/pull/325"
+  ]
+}

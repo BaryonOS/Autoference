@@ -22,6 +22,11 @@ import time
 
 import pyatspi
 
+if __package__:
+    from .essential_split_fixture import split_fixture_part
+else:
+    from essential_split_fixture import split_fixture_part
+
 
 TITLE = "Autoference Essential"
 NEEDS = (
@@ -307,23 +312,6 @@ def app(binary, env):
         log.close()
 
 
-def split_fixture_part(index):
-    """Follow the pinned gguf-split metadata distribution with synthetic tensors."""
-    def text(value):
-        return struct.pack("<Q", len(value)) + value
-
-    blob = struct.pack("<4sIQQ", b"GGUF", 3, 1, 6 if index == 0 else 3)
-    if index == 0:
-        blob += text(b"general.architecture") + struct.pack("<I", 8) + text(b"fixture")
-        blob += text(b"fixture.context_length") + struct.pack("<II", 4, 524288)
-        blob += text(b"fixture.block_count") + struct.pack("<II", 4, 1)
-    blob += text(b"split.no") + struct.pack("<IH", 2, index)
-    blob += text(b"split.count") + struct.pack("<IH", 2, 2)
-    blob += text(b"split.tensors.count") + struct.pack("<Ii", 5, 2)
-    blob += text(b"blk.0.weight" if index == 0 else b"output.weight") + struct.pack("<IQIQ", 1, 32, 2, 0)
-    return blob + bytes(-len(blob) % 32 + 18)
-
-
 def learning_fixture(root_dir, data):
     """Two disposable sessions without measurements, only the older one matches."""
     root = pathlib.Path(__file__).resolve().parents[1]
@@ -359,8 +347,13 @@ def probe_local_selection(root_dir, process):
     def active_dialog(title):
         def active():
             win = command("xdotool", "getactivewindow")
-            return (command("xdotool", "getwindowname", win) == title and
-                    command("xdotool", "getwindowpid", win) == str(process.pid))
+            if command("xdotool", "getwindowpid", win) != str(process.pid):
+                return False
+            actual = command("xdotool", "getwindowname", win)
+            if title in ("Local copy saved", "Local copy verified") and actual in (
+                    "Check model storage", "Copy not confirmed"):
+                raise AssertionError(actual)
+            return actual == title
         wait_for(title, active)
 
     folder = root_dir / "custom"
@@ -431,6 +424,8 @@ def probe_local_selection(root_dir, process):
 
     activate("Choose GGUF file")
     enter_path()
+    buttons = {"push button", "button"}
+    wait_for("Explicit private copy action", lambda: find("Keep a copy…", buttons))
     key("Tab", "Return")
     visible_text("File structure checked and SHA-256 computed.")
     file_status("Files checked", "1")
@@ -526,6 +521,40 @@ def probe_local_selection(root_dir, process):
     visible_text("The declared context meets the reference minimum.")
     restored()
     hashes = tuple(hashlib.sha256(path.read_bytes()).hexdigest() for path in (selected, second))
+    library = root_dir / "XDG_DATA_HOME" / "org.baryonos.autoference.models" / "local-models-v1"
+    assert not library.exists(), "Inspection must never provision a private copy"
+
+    def choose_copy(checksums):
+        enter_pair(selected, second, checksums)
+        key("Tab", "Tab", "Return")
+        active_dialog("Confirm local copy")
+
+    choose_copy(hashes)
+    key("Return")
+    visible_text("Inspection cancelled.")
+    restored()
+    assert not library.exists(), "Default refusal wrote a private copy"
+    choose_copy(hashes[::-1])
+    key("Tab", "Return")
+    visible_text("SHA-256 mismatch.")
+    restored()
+    assert not library.exists(), "Mismatched selection wrote a private copy"
+    for title in ("Local copy saved", "Local copy verified"):
+        choose_copy(hashes)
+        key("Tab", "Return")
+        active_dialog(title)
+        key("Return")
+        file_status("Files checked", "2")
+        restored()
+        published, = (library / "model-quarantine-v1").glob("installed-*")
+        assert sorted(path.name for path in published.iterdir()) == [
+            "model-00001-of-00002.gguf", "model-00002-of-00002.gguf"]
+        for i, original in enumerate((selected, second)):
+            part = published / f"model-{i+1:05d}-of-00002.gguf"
+            assert part.read_bytes() == original.read_bytes() == split_fixture_part(i)
+            assert not part.samefile(original)
+    print("Native WebView: explicit local model copy, mismatch, refusal and reuse passed.", flush=True)
+
     enter_pair(selected, second, hashes)
     key("Tab", "Return")
     file_status("Files checked", "2")
@@ -570,6 +599,41 @@ def probe_local_selection(root_dir, process):
     visible_text("Check the GGUF parts.")
     restored()
     print("Native WebView: ordered GGUF pair, refusal, duplicate, reversed order and missing part passed.", flush=True)
+
+    # Seed a separate synthetic one-part copy in the disposable store.
+    selected.write_bytes(data)
+    store = library / "model-quarantine-v1"
+    digest = hashlib.sha256(data).hexdigest()
+    plan = hashlib.sha256(
+        b"autoference:local-copy:v1\0" + struct.pack(">4Q", 0, 0, 1, len(b"model.gguf"))
+        + b"model.gguf" + struct.pack(">2Q", len(data), 64) + digest.encode("ascii")
+    ).hexdigest()
+    partial = store / f"{plan}.{digest}.stage"
+    partial.touch(mode=0o600, exist_ok=False)
+    partial.write_bytes(data[:4] + b"bad")
+    journal = store / "model-stage.sqlite3"
+    assert journal.is_file()
+    with contextlib.closing(sqlite3.connect(journal)) as conn, conn:
+        conn.execute("INSERT INTO model_stage VALUES(?,?,?,1,0,4,?)",
+                     (plan, digest, len(data), hashlib.sha256(data[:4]).hexdigest()))
+    for decision, outcome in [(("Return",), "Repair cancelled"), (("Tab", "Return"), "Local copy saved")]:
+        activate("Choose GGUF file")
+        enter_path()
+        key("Tab", "Tab", "Return")
+        active_dialog("Confirm local copy")
+        key("Tab", "Return")
+        active_dialog("Repair interrupted copy")
+        visible_text("Part 1 of the private copy has 4 verified bytes. Discard and recopy the next 3 bytes?")
+        key(*decision)
+        active_dialog(outcome)
+        key("Return")
+        restored()
+        assert selected.read_bytes() == data
+        if outcome == "Repair cancelled":
+            assert partial.read_bytes() == data[:4] + b"bad"
+    assert not partial.exists()
+    assert (store / f"installed-{plan}" / "model.gguf").read_bytes() == data
+    print("Native WebView: private tail refusal and separately approved repair passed.", flush=True)
 
     requests = []
     class Fixture(BaseHTTPRequestHandler):
@@ -627,6 +691,8 @@ def probe_local_selection(root_dir, process):
         before = db.read_bytes()
         activate(button)
         enter_path()
+        wait_for("Historical model confirmation", lambda: find("Check and train", buttons))
+        assert not find("Keep a copy…", buttons), "Training cannot authorize a private copy"
         key(*keys)
         active_dialog(TITLE)
         visible_text(expected)
@@ -675,7 +741,7 @@ def main():
         env["PATH"] += os.pathsep + str(hip)
         for key_name in ("XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME"):
             value = root_dir / key_name
-            value.mkdir()
+            value.mkdir(mode=0o700)
             env[key_name] = str(value)
         # Fresh application-owned configuration only; never use real user data.
         prefs = pathlib.Path(env["XDG_CONFIG_HOME"]) / "org.baryonos.autoference" / "preferences-v1.sqlite3"

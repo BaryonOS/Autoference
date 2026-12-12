@@ -436,6 +436,172 @@ and [roadmap](../ROADMAP.md). No score change.
   This does not establish full native evidence digest parity.
   Next combine this head with #313 `ba76a6c` and repeat installation.
 
+### M04.3 verified quarantine recovery
+
+- 2026-12-12 19:54 UTC. Protected main `59b8f5a` includes #305–323.
+  AutoQueue remains enabled. #324 `fa6bbe9` awaits Graphify. #325
+  `822e8e6` and dependent #326 were mergeable after conflict resolution,
+  with fresh checks required. No queue admission inferred.
+  Pushed `codex/unified-essential` at
+  [d50632e](https://github.com/BaryonOS/Autoference/commit/d50632eff2e03e31cc4b2df7417996d49095ad83)
+  matched protected main plus those changes through #326 `cb7bfca`.
+  648 workspace tests (nine ignored), 20 Tauri, TS, 12 Node, 424
+  software (five skipped), progress, repository, TLS, unsigned Debian
+  rebuild pair, manifest, isolated installation, keyboard, Dutch
+  restart and removal passed on one Linux host.
+- #326 `94a2bdc` adds per-part native approval before discarding
+  uncommitted private bytes. Locked preview refusal, cancellation,
+  stale data and confirmed recovery passed with synthetic inputs.
+  The GTK keyboard test verified refusal followed by explicit repair.
+  63 staging and transfer tests, two isolated TLS cases, 635 workspace
+  tests (nine ignored), 20 Tauri, TS, 12 Node, 424 software (five
+  skipped), progress, repository, WebView and offline restart passed.
+  Next integrate this delta, repeat installed verification and connect
+  the CPU safety watch to the retained child. No live model downloads,
+  inference, accelerator qualification, transmission or signed release.
+
+- #326 `ffb7c5b` on `codex/owned-model-publication` incorporates
+  #325 `822e8e6` and protected #323 `59b8f5a`. The real Linux dialog
+  offers private copy on inspection only. The keyboard probe checks
+  that the training dialog omits it. Both choices keep default refusal.
+  The pending repair reserve checks remain in the publication path.
+  Locally 62 staging and transfer tests, two isolated TLS probes, 634
+  workspace tests (nine ignored), 20 Tauri, TS, 12 Node, 424 software
+  (five skipped), progress, repository, native keyboard and offline
+  restart passed. Hosted checks and #325 merge remain required.
+  Next reassemble with #324 and add separate approval for interrupted
+  private copies with bytes beyond their last checked prefix.
+
+- Protected main `59b8f5a` includes #323 after
+  [AutoQueue admission](https://github.com/BaryonOS/Autoference/actions/runs/49017098146)
+  and nine successful group jobs. Pushed `codex/unified-essential` at
+  `f6a1bbd` has the same tree as `dd40618`. The latter combined #324
+  `fa6bbe9`, #325 `8173698` and #326 `6cfbe74` with historical selection.
+  The unsigned Debian rebuild pair, manifest, isolated installation,
+  installed WebView, Dutch restart and removal passed on one Linux host.
+- #325 `4c42b8a` on `codex/recover-verified-shards` merges #323,
+  preserves the two native selection probes, enforces reserve checks
+  on pending repair and reports stops consistently. Both regressions
+  failed before correction. Locally 55 staging and transfer tests,
+  two loopback TLS cases, 627 workspace tests (nine ignored), 20 Tauri,
+  TS, 12 Node, 424 software (five skipped), progress, repository,
+  Linux WebView and offline restart passed. Synthetic models only.
+  Next merge this head into dependent #326, verify the copy decision
+  stays absent during training and check fresh hosted results.
+
+- #326 `104a68c` on `codex/owned-model-publication` adds a separately
+  approved private local model copy in the Linux GGUF dialog. The
+  keyboard test covers refusal, wrong checksum, two-part publication,
+  unchanged originals and reuse. Unsafe directories were refused in
+  the initial probe. A dedicated private model root now passes without
+  changing WebView storage permissions. 61 staging and transfer tests,
+  two isolated TLS probes, 627 workspace (nine ignored), 20 Tauri,
+  12 Node, TS, 424 software (five skipped), repository, progress and
+  offline restart passed. No provider, hardware or inference evidence.
+  At protected main `45e489b`, #323 is in a merge group at `59b8f5a`.
+  #324 `fa6bbe9` is in pushed `codex/unified-essential` at `0619105`
+  with 643 workspace tests passed. #326 depends on #325 `8173698`.
+  Next reconcile the native selector with #323, ensure analysis cannot
+  request copying, then repeat installation and keyboard verification.
+  Interrupted uncommitted tails still require separate repair approval.
+
+- `codex/owned-model-publication` at `b0fe72c` depends on #325
+  `8173698`. The Unix adapter binds explicit prepare, rename, record
+  and inspection to the staging locks, ordered observer and publication
+  intent. Linux synthetic restart, partial gather, lock, ambiguous
+  location, unsafe helper, altered bytes and extra entry checks passed.
+  57 staging and transfer tests, two isolated TLS probes, the exhaustive
+  caller, 623 workspace (nine ignored), 20 Tauri, TS, 12 Node, 424
+  software (five skipped), Linux WebView, offline restart, repository
+  and progress passed. No provider, physical durability or activation
+  evidence. Protected main remains `45e489b`. AutoQueue is enabled.
+  Pushed `codex/unified-essential` at `de5caca` combines #323 `61211ee`,
+  #324 `a8a3820` and #325 `8173698` with both desktop probe changes.
+  639 workspace tests and paired Debian builds, isolated installation,
+  keyboard and removal checks passed there. Next verify the publisher
+  in the combined app, reconcile the shared probe on protected merge
+  and connect approved native model selection to the installation checks.
+
+- #325 `14cd043` on `codex/recover-verified-shards` joins approved
+  transfers to ordered observation. After an interrupted synthetic
+  split transfer, the loopback TLS probe requested only the suffix
+  of the second part. Cancellation prevented opening the next part.
+  Two TLS probes, the exhaustive caller, 620 workspace tests (nine
+  ignored), 20 Tauri, TS, 12 Node, 424 software (five skipped),
+  progress, repository, Linux WebView and offline restart passed.
+  No live transfer, installation of weights or inference was tested.
+  Protected main `45e489b` includes #305 through #322. AutoQueue is on.
+  #323 `61211ee` and #324 `a8a3820` passed native CI on three platforms
+  and await review. The previous #325 head `0e72d81` and both changes
+  are in pushed `codex/unified-essential` at `d04d633`. Its two Linux
+  package builds matched and isolated install, keyboard and removal
+  passed. Next integrate this worker, repeat package verification and
+  bind the owned publisher to the existing publication intent journal.
+
+- #325 `728dd7a` on `codex/recover-verified-shards` incorporates
+  protected main `45e489b` (#319 merged). The original exhaustive
+  BindingError caller failed with E0004 and now compiles unchanged.
+  Complete-set recovery distinguishes lock contention from a manifest
+  mismatch. Fifty-three staging and transfer tests, two isolated TLS
+  checks, 619 workspace (nine ignored), 20 Tauri, TS, 12 Node, 424
+  software (five skipped), Linux WebView, offline restart, repository
+  and progress checks passed. Synthetic models only.
+  Pushed `codex/unified-essential` at `f0b0f5c` includes the #324
+  process changes and passed the same-host Debian rebuild, isolated
+  installation, keyboard and removal checks. Next combine #323
+  `06d2ca9` and this repair and check the fresh PR results.
+
+- On protected main `00d4bd9`, `codex/recover-verified-shards` at
+  `07011c3` accepts a fresh authorized ticket for already verified bytes.
+  The former pending-only recovery returned a refusal. After reopening,
+  the synthetic GGUF produced the same ordered publication key, retained
+  its lock and preserved the journal generation. Tampering, cancellation,
+  insufficient reserve and discarded records failed closed. No installation.
+- Forty staging checks (two ignored), fourteen journal checks, both locked
+  suites (614 workspace passes with nine ignored and 20 Tauri passes),
+  TS, 12 Node, 424 software tests with five skipped, WebView and offline
+  restart passed. Integration depends on #319. Next verify the combined
+  transfer, restart and complete-set observation before atomic publication.
+- Pushed `codex/unified-essential` at
+  [cf6c1af](https://github.com/BaryonOS/Autoference/commit/cf6c1afdb3b1fc19c96fb779f638fd944e0e8f12)
+  includes #322's corrected count and #324. The combined build passed
+  621 workspace tests (nine ignored), 20 Tauri, TS, 12 Node, 424 software
+  tests (five skipped), progress and repository gates. Same-host unsigned
+  Debian pair, manifest, SBOM, isolated installation, installed keyboard
+  checks, Dutch restart and removal passed. #322 needs reconciliation
+  with the squash of #320. Neither branch is a protected release.
+- #325 `dcf521e` addresses the [macOS fixture failure](https://github.com/BaryonOS/Autoference/actions/runs/49000253857).
+  A linked temporary ancestor reproduced SQLite refusal on Linux. Discard
+  now uses the quarantine's checked database path in the test. The negative
+  checks, 614 workspace tests (nine ignored), 20 Tauri, TS, 12 Node, 424
+  software tests (five skipped), native onboarding and offline restart
+  passed locally. Verify hosted macOS and #319 before admission.
+- Pushed `codex/unified-essential` at
+  [cad5ed8](https://github.com/BaryonOS/Autoference/commit/cad5ed852cf00cc8d73fc02afe40728f5b835b95)
+  joins #319 `0a614d3`, #322 `5121130`, #323 `c0b3afe`, #324 `8825ac4`
+  and #325 `caf16f7` on protected `00d4bd9`. All seven histories passed
+  publication checks. TS, 12 Node, 624 workspace (nine ignored), 20 Tauri,
+  424 software (five skipped), both local HTTPS cases and repository gates
+  passed. The unsigned Debian rebuild pair, isolated installation, installed
+  WebView, Dutch restart and removal passed. #322 reconciled #320. One
+  earlier WebView close on #322 crashed. Four serialized runs passed
+  without identifying its cause. Recheck redirect deadlines on #319 next.
+- #325 `6b13364` adds complete-plan restart observation. Synthetic ordered
+  shards produced the original key and retained both locks. Missing, busy,
+  cancelled or changed sets failed closed. Both snapshots must agree.
+  Staging (41 passes, two ignored), journal (15), workspace (616 passes,
+  nine ignored), Tauri (20), TS, 12 Node, 424 software (five skipped),
+  native keyboard, offline restart, repository and progress checks passed.
+  [Hosted macOS](https://github.com/BaryonOS/Autoference/actions/runs/49001179041)
+  passed at `89be757`. Verify again on the current head.
+- Combined `codex/unified-essential` at
+  [9c26e20](https://github.com/BaryonOS/Autoference/commit/9c26e20261a4a9abab99481069fd2be44d965591)
+  contains #319 `d9c2b6a` and #325 `89be757`. Both TLS tests, 624 workspace
+  tests (nine ignored), 20 Tauri and all other local gates above passed
+  including the unsigned Debian pair, isolated installation, installed
+  WebView and removal. Main remains `00d4bd9`. Next integrate the set
+  checks and test publication recovery before any install command.
+
 ### Integrated delivery order
 
 **M04.2 and combined verification update (2026-12-12 UTC).** Protected
