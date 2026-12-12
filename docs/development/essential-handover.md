@@ -2,7 +2,7 @@
 
 ## Unified recovery checkpoint · 2026-12-12
 
-Protected main `4f6e5024a7d9dd581e04bcdbd91f4cc646dc196a` (#304).
+Protected main `e16df26336e3a3916fc0995159e8fefb9e55cc3d` (#301).
 One integration owner now maintains all eleven tracks. Use this section for
 current work. Earlier snapshots, assignments and next actions below are history.
 [The register](../progress.json) and [roadmap](../ROADMAP.md) retain every
@@ -51,9 +51,20 @@ individual prerequisite and acceptance clause. No acceptance or score change.
   Require the exact X11 activation atom before launching. The Linux probe with
   delayed Openbox, four focused tests, actionlint and locked app build exited 0.
   This diagnoses the activation failures, not the earlier search timeout.
-- Next: verify this #306 fix through Monitor and AutoQueue. Integrate the
-  corrected main into removed heads for fresh checks. Reconcile all four
-  protected merges before attributing combined package evidence to main.
+- #306 review at `d444c14` found unhandled subprocess errors during X11
+  readiness. Three new failures reproduced with injected faults. Seven
+  focused tests exited 0 after handling transient xprop failures and bounded
+  xdotool timeouts. Keep PID and exact-title selection. No changes to app
+  authority, workflow triggers or required jobs.
+- [Monitor](https://github.com/BaryonOS/Autoference/actions/runs/48966326652)
+  preceded #301 integration. Its [native group](https://github.com/BaryonOS/Autoference/actions/runs/48965748439)
+  passed. The [queue dry run](https://github.com/BaryonOS/Autoference/actions/runs/48966550679)
+  grouped all five under external/untrusted or draft, despite same-repository
+  member evidence in the owner view. No credentials or policy changed.
+  #299 passed all five post-removal PR workflows and entered the protected
+  queue at `eca19cd` over `e16df26`. Next verify the corrected #306 head
+  and protected group, then check #305 and #307 against the merged prerequisite.
+  The combined app and package evidence lives on `codex/unified-essential`.
 
 ### Integrated delivery order
 

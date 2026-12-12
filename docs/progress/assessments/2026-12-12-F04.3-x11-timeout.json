@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-12",
+  "task": "F04.3",
+  "source_commit": "d444c14f69f57fa93142b4bc8cf0dbbe2ca06934",
+  "status": "in_progress",
+  "summary": "Three injected subprocess failures reproduced before the change. Seven focused tests passed after limiting retries to readiness and bounded search errors. Preserve the owned PID, exact visible title, process exit and shared deadline. No additional application permission or queue bypass.",
+  "evidence": [
+    "tools/essential_native_onboarding_probe.py",
+    "tests/test_essential_native_onboarding_probe.py",
+    "https://github.com/BaryonOS/Autoference/pull/306"
+  ]
+}
