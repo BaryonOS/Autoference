@@ -1,4 +1,6 @@
 """Software fixtures for least-privilege Debian package lifecycle boundaries."""
+import hashlib
+import io
 import os
 from pathlib import Path
 import shutil
@@ -7,7 +9,7 @@ import tarfile
 import tempfile
 import unittest
 
-from tools.essential_package_lifecycle import BINARY, audit_members, exercise
+from tools.essential_package_lifecycle import BINARY, BLOCK, audit_members, digest, exercise
 
 
 def member(name, mode=0o644, type_=tarfile.REGTYPE):
@@ -22,11 +24,30 @@ class PackageLayoutTests(unittest.TestCase):
         from tools.essential_package_lifecycle import audit_payload
         path = "/" + "home/" + "fixture/.cargo/registry/source.rs"
         for name in (BINARY, "control", "usr/lib/autoference-essential/libgsttauriasset.so"):
-            for content in (path.encode(), path.encode("utf-16le"),
-                            b"/Users/" + b"fixture/src", b"C:\\Users\\" + b"fixture\\src"):
-                with self.assertRaisesRegex(ValueError, "^Private build path in package$"):
-                    audit_payload(name, b"normal\0" + content + b"\0")
+            for encoding in ("utf-8", "utf-16le", "utf-16be"):
+                for case, value in enumerate((path, "/Users/" + "fixture/src", "C:\\Users\\" + "fixture\\src")):
+                    with self.subTest(member=name, encoding=encoding, case=case):
+                        with self.assertRaisesRegex(ValueError, "^Private build path in package$"):
+                            audit_payload(name, b"normal\0" + value.encode(encoding) + b"\0")
         audit_payload(BINARY, b"/autoference-cargo/registry/source.rs")
+
+    def test_partial_reads_preserve_hash_and_both_wide_path_orders(self):
+        class ShortReader(io.BytesIO):
+            def read(self, size=-1):
+                if not 0 < size <= BLOCK:
+                    raise AssertionError("unbounded member read")
+                return super().read(min(3, size))
+
+        payload = b"safe\0fixture"
+        self.assertEqual(digest(ShortReader(payload), len(payload), member_name=BINARY),
+                         (len(payload), hashlib.sha256(payload).hexdigest()))
+        for length in (len(payload) - 1, len(payload) + 1):
+            with self.assertRaises(ValueError):
+                digest(ShortReader(payload), length, member_name=BINARY)
+        for encoding in ("utf-16le", "utf-16be"):
+            payload = ("C:\\" + "Users\\" + "fixture\\src").encode(encoding)
+            with self.subTest(encoding=encoding), self.assertRaisesRegex(ValueError, "^Private build path"):
+                digest(ShortReader(payload), len(payload), member_name=BINARY)
 
     def test_allowed_application_files(self):
         self.assertEqual(audit_members([

@@ -84,18 +84,42 @@ def command(args, env=None):
                           stderr=subprocess.PIPE, env=env, timeout=30).stdout
 
 
+BLOCK = 1024 * 1024
+PRIVATE_PREFIXES = (b"/home/", b"/users/", b"/root/.cargo/")
+
+
+def digest(stream, limit, *, member_name=None):
+    """Hash a bounded stream and check member contents without exposing paths."""
+    hashed = hashlib.sha256()
+    count = 0
+    tail = b""
+    matched = False
+    while True:
+        chunk = stream.read(min(BLOCK, limit - count + 1))
+        if not chunk:
+            break
+        count += len(chunk)
+        if count > limit:
+            raise ValueError("Archive byte limit exceeded")
+        hashed.update(chunk)
+        if member_name is not None and not matched:
+            # Normalize both UTF-16 byte orders before carrying the prefix overlap.
+            data = tail + chunk.replace(b"\0", b"").lower().replace(b"\\", b"/")
+            matched = any(prefix in data for prefix in PRIVATE_PREFIXES)
+            tail = data[-max(map(len, PRIVATE_PREFIXES)):]
+    checksum = hashed.hexdigest()
+    if member_name is not None:
+        if count != limit:
+            raise ValueError("Truncated archive member")
+        # This pinned Tauri media plugin embeds its upstream hosted runner Cargo path.
+        if matched and not (member_name.endswith("/libgsttauriasset.so") and checksum ==
+                            "7e94585bd146e20022df4fee574f10967840bae9ded3b5099a13b182cdb0d2f8"):
+            raise ValueError("Private build path in package")
+    return count, checksum
+
+
 def audit_payload(name, content):
-    # This pinned Tauri media plugin embeds its upstream hosted runner Cargo path.
-    if (name.endswith("/libgsttauriasset.so") and hashlib.sha256(content).hexdigest()
-            == "7e94585bd146e20022df4fee574f10967840bae9ded3b5099a13b182cdb0d2f8"):
-        return
-    # Keep UTF-16 paths and chunk-boundary matches visible with bounded scratch space.
-    block = 1024 * 1024
-    for offset in range(0, len(content), block):
-        data = content[offset:offset + block + 64].lower().replace(b"\\", b"/")
-        for prefix in (b"/home/", b"/users/", b"/root/.cargo/"):
-            if prefix in data or b"\0".join(bytes([c]) for c in prefix) in data:
-                raise ValueError("Private build path in package")
+    digest(io.BytesIO(content), len(content), member_name=name)
 
 
 def audit_deb(package):
@@ -113,7 +137,7 @@ def audit_deb(package):
             for entry in archive.getmembers():
                 if entry.isfile():
                     with archive.extractfile(entry) as stream:
-                        audit_payload(entry.name, stream.read())
+                        digest(stream, entry.size, member_name=entry.name)
     return files
 
 

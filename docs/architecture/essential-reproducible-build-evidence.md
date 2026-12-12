@@ -53,7 +53,13 @@ The checkout trial and unsigned Linux build remap the Cargo registry root
 as well as the checkout. The Debian lifecycle and rebuild comparison inspect
 both control and data members before installation or retention. They refuse
 embedded home-directory prefixes in payloads and member metadata, including
-UTF-16 paths. Diagnostics omit member values. The one known Tauri media
+UTF-16 paths in either byte order. The scanner hashes each regular member
+while inspecting blocks of at most 1 MiB, retaining normalized prefix
+overlap across short reads. The outer Debian archive extraction still uses
+buffered subprocess output. Diagnostics omit untrusted member values.
+The remapping trial requires an existing resolvable Cargo directory when
+using an explicit Cargo home or its default under the home directory.
+The one known Tauri media
 plugin contains generic upstream hosted runner paths. Only the matching
 filename and exact SHA-256 in the audit permit that payload. Review any
 replacement before changing the digest.
