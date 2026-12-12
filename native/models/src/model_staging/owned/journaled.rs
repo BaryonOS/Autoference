@@ -4,6 +4,7 @@ use super::*;
 use autoference_storage::model_journal::{self as journal, Checkpoint, JournalError, JournalKey, Session, State};
 use rustix::{fs::{open,mkdirat}, io::Errno};
 use std::path::{Path, PathBuf};
+pub mod publication;
 
 const ROOT: &str = "model-quarantine-v1";
 const DB: &str = "model-stage.sqlite3";
@@ -109,31 +110,35 @@ impl JournaledQuarantine {
     }
 
     fn journal_path(&self, create: bool) -> Result<(PathBuf,bool), BindingError> {
+        self.checked_database(DB,SIDECARS,create)
+    }
+
+    fn checked_database(&self, name:&str, sidecars:[&str;3], create:bool) -> Result<(PathBuf,bool), BindingError> {
         let directory=private_directory(&self.root.directory)?;
         let current=private_directory(&open_directory(&self.path)?)?;
         if !same_inode(&directory,&current) { return Err(BindingError::UnsafeJournal); }
-        let mut exists=self.checked_leaf(DB,&directory)?;
-        for sidecar in SIDECARS {
+        let mut exists=self.checked_leaf(name,&directory)?;
+        for sidecar in sidecars {
             if self.checked_leaf(sidecar,&directory)? && !exists {
                 return Err(BindingError::UnsafeJournal);
             }
         }
         if create && !exists {
-            match openat(&self.root.directory,DB,OFlags::RDWR | OFlags::CREATE |
+            match openat(&self.root.directory,name,OFlags::RDWR | OFlags::CREATE |
                 OFlags::EXCL | OFlags::NOFOLLOW | OFlags::CLOEXEC,Mode::from_raw_mode(0o600)) {
                 Ok(fd) => {
                     let file=File::from(fd);
-                    self.root.validate(DB,&file,u64::MAX)?;
+                    self.root.validate(name,&file,u64::MAX)?;
                     file.sync_all().map_err(|_|BindingError::UnsafeJournal)?;
                     fsync(&self.root.directory).map_err(|_|BindingError::UnsafeJournal)?;
                 }
                 Err(Errno::EXIST) => {},
                 Err(_) => return Err(BindingError::UnsafeJournal),
             }
-            exists=self.checked_leaf(DB,&directory)?;
+            exists=self.checked_leaf(name,&directory)?;
             if !exists { return Err(BindingError::UnsafeJournal); }
         }
-        Ok((self.path.join(DB),exists))
+        Ok((self.path.join(name),exists))
     }
 
     fn database_identity(&self) -> Result<Stat, BindingError> {
@@ -160,6 +165,7 @@ impl JournaledQuarantine {
         check(deadline,cancel)?;
         self.journal_path(false)?;
         quota::check_capacity(&self.root.directory,ticket.spec().bytes,ticket.reserve_bytes())?;
+        let _namespace=self.guard_fresh(ticket.plan_sha256())?;
         let key=key(&ticket)?;
         let mut stage=self.root.acquire(ticket,StagingMode::Fresh)?;
         stage.observe_prefix(deadline,cancel)?;
@@ -268,6 +274,16 @@ impl JournaledQuarantine {
         affirmative:bool,action_count:Option<usize>,deadline:Instant,cancel:&AtomicBool,
         mut acquire:impl FnMut(ArtifactTicket,u64)->Result<File,E>)
         ->Result<complete_set::ObservedStagedSet,E> {
+        self.collect_at(transfer,affirmative,action_count,deadline,cancel,|ticket,total| {
+            let name=leaf(&ticket);
+            Ok((&self.root,name,acquire(ticket,total)?))
+        })
+    }
+
+    fn collect_at<'a,E:From<VerifiedSetError>>(&'a self,transfer:AuthorizedModelTransfer,
+        affirmative:bool,action_count:Option<usize>,deadline:Instant,cancel:&AtomicBool,
+        mut acquire:impl FnMut(ArtifactTicket,u64)->Result<(&'a PrivateQuarantine,String,File),E>)
+        ->Result<complete_set::ObservedStagedSet,E> {
         let binding=VerifiedSetError::from;
         if !affirmative {return Err(binding(StageError::NotAuthorized).into());}
         if action_count.is_some_and(|count|count!=transfer.manifest.parts().len()) {
@@ -287,9 +303,8 @@ impl JournaledQuarantine {
         for ticket in transfer.into_tickets() {
             check(deadline,cancel).map_err(binding)?;
             keys.push(key(&ticket).map_err(VerifiedSetError::from)?);
-            let name=leaf(&ticket);
             let bytes=ticket.spec().bytes;
-            let file=acquire(ticket,manifest.total_bytes())?;
+            let (directory,name,file)=acquire(ticket,manifest.total_bytes())?;
             check(deadline,cancel).map_err(binding)?;
             if let Some(expected)=&database {
                 self.verify_database(expected).map_err(VerifiedSetError::from)?;
@@ -298,7 +313,7 @@ impl JournaledQuarantine {
             }
             let before=stamp(&file).map_err(binding)?;
             if before.bytes!=bytes {return Err(VerifiedSetError::from(BindingError::RecoveryRequired).into());}
-            records.push((name,before));
+            records.push((directory,name,before));
             files.push(file);
         }
         let database=database.ok_or(VerifiedSetError::from(BindingError::UnsafeJournal))?;
@@ -308,9 +323,9 @@ impl JournaledQuarantine {
             self.verify_database(&database)?;
             let observed=complete_set::ObservedStagedSet::observe_locked(manifest,files,deadline,cancel)
                 .map_err(VerifiedSetError::Observation)?;
-            for (file,(name,before)) in observed.files().zip(records) {
+            for (file,(directory,name,before)) in observed.files().zip(records) {
                 check(deadline,cancel)?;
-                self.root.validate(&name,file,before.bytes)?;
+                directory.validate(&name,file,before.bytes)?;
                 if stamp(file)?!=before {return Err(StageError::Changed.into());}
             }
             self.verify_database(&database)?;
@@ -528,6 +543,7 @@ mod tests {
     use super::super::tests::{Fixture,ticket,deadline,sha,serial_fixture};
     use std::{fs,io::Cursor,os::unix::fs::{symlink,PermissionsExt}};
     mod process_contention;
+    mod publication_steps;
     fn entry(owner:&JournaledQuarantine) -> journal::Entry {
         journal::load(&owner.path.join(DB),&key(&ticket()).unwrap()).unwrap().unwrap()
     }
