@@ -15,6 +15,7 @@ use tauri::{
 };
 
 type Reply = Result<Value, &'static str>;
+mod local_copy;
 
 #[derive(Clone, Copy, PartialEq)]
 pub enum Purpose {
@@ -44,7 +45,7 @@ pub async fn inspect(window: tauri::WebviewWindow, dutch: bool, purpose: Purpose
                         )
                         .await
                     }
-                    Ok(parent) => choose(&parent, dutch, purpose, permit).await,
+                    Ok(parent) => choose(&parent, dutch, purpose, permit, owner.app_handle().clone()).await,
                     Err(_) => Err("unavailable"),
                 };
                 let _ = sender.try_send(response);
@@ -74,6 +75,7 @@ async fn choose(
     dutch: bool,
     purpose: Purpose,
     permit: super::InspectionPermit,
+    app: tauri::AppHandle,
 ) -> Reply {
     let cancel = if dutch { "Annuleren" } else { "Cancel" };
     let flags = DialogFlags::MODAL | DialogFlags::DESTROY_WITH_PARENT;
@@ -238,6 +240,7 @@ async fn choose(
             ),
         ],
     );
+    confirm.add_button(if dutch { "Kopie bewaren…" } else { "Keep a copy…" }, ResponseType::Apply);
     let bytes = selected.bytes();
     let message = if dutch {
         format!("Aantal bestanden · {count} ({bytes} bytes in totaal)\nLokaal lezen en hashen in de gekozen volgorde?\nBij een cacheschatting controleren we eenmalig het beschikbare RAM,\nde geheugendruk en de I/O-druk.\nHet model wordt niet uitgevoerd of gedeeld.")
@@ -262,41 +265,51 @@ async fn choose(
     if let Some(button) = confirm.widget_for_response(ResponseType::Cancel) {
         button.grab_focus();
     }
-    let approved = confirm.run_future().await == ResponseType::Accept;
+    let answer = confirm.run_future().await;
     confirm.hide();
     confirm.close();
-    if !approved {
-        return Err("cancelled");
-    }
+    let copy = match answer {
+        ResponseType::Accept => false,
+        ResponseType::Apply if local_copy::confirm(parent, dutch, bytes).await => true,
+        _ => return Err("cancelled"),
+    };
 
     let (progress, cancelled) = progress_dialog(parent,
-        if dutch { "GGUF controleren…" } else { "Inspecting GGUF…" }, cancel);
+        match (copy, dutch) {
+            (true, true) => "Kopie controleren en bewaren…",
+            (true, false) => "Checking and saving copy…",
+            (false, true) => "GGUF controleren…",
+            (false, false) => "Inspecting GGUF…",
+        }, cancel);
     let token = cancelled.clone();
     let supplied = !expected.is_empty();
     let result = spawn_blocking(move || {
         let _permit = permit;
-        let deadline = Instant::now() + Duration::from_secs(300);
+        let deadline = Instant::now() + Duration::from_secs(if copy { 1800 } else { 300 });
+        let sources = copy.then(|| selected.copy_sources(true)).transpose()?;
         let (observation, estimate) = selected.authorize(true)?.observe_with_reference_memory(deadline, &token)?;
         let matched = !supplied || observation.identity.shard_sha256 == expected;
+        let saved = sources.filter(|_| matched).map(|files|
+            local_copy::save(app, files, &observation.identity.shard_sha256, deadline, &token));
         let estimate = estimate.filter(|m| matched && m.cache_bytes > 0 && m.cache_bytes < 1 << 53);
         let shortfall = estimate.as_ref().map_or(Value::Null, |m| {
             memory_shortfalls(m.cache_bytes, m.host_bytes, deadline, token)
         });
-        if Instant::now() >= deadline {
-            return Err(ObservationError::Deadline);
-        }
-        Ok((observation, estimate, matched, shortfall))
+        let expired = Instant::now() >= deadline;
+        Ok::<_, ObservationError>((observation, estimate, matched, shortfall, saved, expired))
     })
     .await;
-    // Cancel withholds the report until the dialog closes, including a result
-    // waiting for the UI thread after hashing has finished.
+    // A late stop can withhold inspection details but cannot undo a commit.
     let stopped = cancelled.load(Ordering::Acquire);
     progress.hide();
     progress.close();
+    if let Ok(Ok((_, _, _, _, Some(outcome), _))) = &result {
+        local_copy::report(parent, dutch, outcome).await;
+    }
     if stopped {
         return Err("cancelled");
     }
-    let (observation, estimate, matched, shortfall) = result.map_err(|_| "unavailable")?.map_err(|e| match e {
+    let (observation, estimate, matched, shortfall, _, expired) = result.map_err(|_| "unavailable")?.map_err(|e| match e {
         ObservationError::Cancelled => "cancelled",
         ObservationError::Deadline => "timeout",
         ObservationError::Topology => "split",
@@ -305,6 +318,9 @@ async fn choose(
             if count > 1 => "split",
         _ => "invalid",
     })?;
+    if expired {
+        return Err("timeout");
+    }
     if !matched {
         return Err("mismatch");
     }

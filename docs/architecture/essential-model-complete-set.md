@@ -32,4 +32,31 @@ The existing full budget requirement still applies. These locks coordinate
 cooperating owners and do not sandbox a hostile same-user process or filesystem.
 The software probes use synthetic files and interrupted step boundaries.
 Physical power-loss durability, Windows publication, approved live transfer,
-consumer UI integration, rights review and inference remain separate gates.
+rights review and inference remain separate gates.
+
+## Linux desktop copy of a selected local model
+
+The existing native GGUF dialog defaults to cancellation. Inspection alone
+cannot copy a file. The separate copy action previews the total, asks for
+permission and keeps the originals. The app opens read-only descriptors
+from the retained selection and checks ordered topology and hashes before
+writing model data. A mismatch with a supplied digest prevents copying.
+No renderer command can specify a source, destination, manifest or decision.
+
+The local plan uses a distinct digest domain and canonical generated names.
+It has no provider or revision and cannot form an HTTP request. Repeating
+the selection from another path with identical ordered bytes rechecks the
+existing private copy. It does not merge the ownership of the original
+and the new files. No licence, model quality or execution claim follows.
+
+The private model library has its own directory beside the WebView data.
+It refuses aliases, unsafe owners and group-writable parents without
+changing permissions. One importer at a time accounts for the complete
+model and other staged or installed payloads against the saved GiB limit.
+The filesystem must still have space for a whole copy plus a 2 GiB floor,
+even on resume. This is conservative and does not reserve physical blocks.
+Exact interrupted prefixes resume under lock. A complete pending file
+requires fresh readback. An uncommitted partial tail still requires separate
+repair approval and cannot be truncated by this action. Repeating a copy
+can continue a pending directory move or record a verified destination.
+The current interface does not remove models or start inference.
