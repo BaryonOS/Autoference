@@ -278,6 +278,17 @@ and [roadmap](../ROADMAP.md). No score change.
 
 ### O02.2 local learning and reuse
 
+- #323 `a0da65a` on `codex/native-profile-recheck` checks directory
+  components before probing for missing databases. Two generated SQLite
+  readbacks, live WAL and linked ancestor regressions passed on Linux.
+  The [Windows failure](https://github.com/BaryonOS/Autoference/actions/runs/49004923917)
+  was at exclusive test directory creation. The same-tick fixture failed
+  before the fix and passed after extraction on Linux. The Windows job
+  must verify its native context. TS, 12 Node, 609 workspace (nine
+  ignored), 20 Tauri, 420 software (five skipped), native desktop and
+  offline restart passed. Main `45e489b` includes #319 and #322.
+  Next integrate with #324 `a8a3820` and #325 after the API repair.
+
 - #323 `4d61c03` on `codex/native-profile-recheck` unifies three SQLite
   read paths. Symbolic and hard link regressions failed before the fix.
   The Linux test now sees committed WAL data and refuses linked files.
