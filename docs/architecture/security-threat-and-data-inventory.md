@@ -109,6 +109,11 @@ with negative authority flags. Results cannot become execution arguments or
 enter research. Prompt frequency, directory mutation, filesystem trust,
 delayed responses and independent target review remain relevant to B1 and B2.
 
+On the disposable Linux test desktop the onboarding probe reports fixed
+accessibility roles and focus flags on timeout. It omits application names,
+editable text, typing arguments and startup marker payloads. Keep optional
+failure screenshots local and private. They can contain test paths.
+
 For the [Linux selected service](essential-external-runtime-boundary.md#linux-desktop-selection)
 the WebView supplies only the language. The native prompt obtains a single
 provider and exact loopback address, defaults to cancel and describes the
