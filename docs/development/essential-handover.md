@@ -352,6 +352,22 @@ and [roadmap](../ROADMAP.md). No score change.
 
 ### M04.3 verified quarantine recovery
 
+- #326 `104a68c` on `codex/owned-model-publication` adds a separately
+  approved private local model copy in the Linux GGUF dialog. The
+  keyboard test covers refusal, wrong checksum, two-part publication,
+  unchanged originals and reuse. Unsafe directories were refused in
+  the initial probe. A dedicated private model root now passes without
+  changing WebView storage permissions. 61 staging and transfer tests,
+  two isolated TLS probes, 627 workspace (nine ignored), 20 Tauri,
+  12 Node, TS, 424 software (five skipped), repository, progress and
+  offline restart passed. No provider, hardware or inference evidence.
+  At protected main `45e489b`, #323 is in a merge group at `59b8f5a`.
+  #324 `fa6bbe9` is in pushed `codex/unified-essential` at `0619105`
+  with 643 workspace tests passed. #326 depends on #325 `8173698`.
+  Next reconcile the native selector with #323, ensure analysis cannot
+  request copying, then repeat installation and keyboard verification.
+  Interrupted uncommitted tails still require separate repair approval.
+
 - `codex/owned-model-publication` at `b0fe72c` depends on #325
   `8173698`. The Unix adapter binds explicit prepare, rename, record
   and inspection to the staging locks, ordered observer and publication
