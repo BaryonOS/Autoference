@@ -200,7 +200,17 @@ and [roadmap](../ROADMAP.md). No score change.
   native keyboard, startup, SIGKILL recovery and repository gates passed.
   An extra WebView check required a non-null comparison on a synthetic GGUF.
   Neither result authorizes execution or certifies available process memory.
-- Next address #311 review findings, verify the #310 group, and recheck
+- Review corrections at `61f44cdb095e83d9a3caa020bd21ae91dbb7e1db`
+  preserve checksum selections, job snapshot compatibility and explicit
+  consent. Unknown geometry and incomplete node checks now abstain.
+  The new regressions first failed on both the Rust contract and a transient
+  focus error. After correction, the 21 focused Rust cases, locked suites
+  (591 workspace passes, nine ignored, 20 Tauri passes), 387 software tests
+  with five skips, Node, TS, browser, native and restart probes passed.
+  The WebView probe corrected a missing second checksum in the same dialog.
+  #310 group `776641d74776376eccb49ada032b6459cc03319c` started
+  [verification](https://github.com/BaryonOS/Autoference/actions/runs/48980731546).
+- Next verify the #310 group and review the current #311 jobs. Recheck
   #307 and #312 against their published heads. After #312 merges, run the
   main-only AutoQueue dry run. Continue from approved model and runtime observations
   to bounded admission using the independent guard. No real inference,
