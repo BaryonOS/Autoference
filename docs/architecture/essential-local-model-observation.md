@@ -30,6 +30,8 @@ and tmpfs [filesystem types](https://man7.org/linux/man-pages/man2/statfs.2.html
 are accepted. A cached lookup can reach a separate local mount. A cache miss
 can retry only beneath a checked local root without crossing a mount. Unsupported
 kernels, mount layouts and cold entries on separate mounts can refuse selection.
+This asymmetry keeps a cached, checked local volume usable without permitting
+an uncached lookup to wake a remote mount. Neither route follows links.
 Filesystem type does not establish physical storage location or provenance.
 
 After confirmation the worker reopens only held descriptors through
@@ -49,7 +51,9 @@ uses the same Rust filter as the reviewed CPU plan. A missing or zero
 is unknown. A positive value below 524,288 tokens fails the v6 planning
 filter. Larger or equal declarations do not establish allocation or occupancy.
 The WebView discards contradictory reports and integers it cannot represent
-exactly. Refresh, replacement and cancellation clear earlier details.
+exactly. Refresh, replacement and cancellation clear earlier details. A cancel
+received before the progress dialog closes suppresses the report even when
+the worker has just finished. It makes no claim that an in-flight read stopped.
 
 For dense `llama` declarations with sufficient context, the native reader
 can also project `reference_q8_kv_bytes` from the same authorized observation.
@@ -93,16 +97,19 @@ consuming the approved descriptors. After matching the model digest,
 runtime digest and configuration, it rejects a proposed total host budget
 that cannot exceed the estimated cache alone. This is a rejection test.
 It supplies no missing allocation, calibration or safety evidence. If
-geometry is unavailable the existing provisional arithmetic remains
-unqualified. Only separate, independently verified admission may allow
+geometry is unavailable a known resource shortfall remains reportable, but
+an apparent fit yields unknown capacity. Only separate, independently verified admission may allow
 execution.
 
 The native dialog optionally accepts an expected SHA-256 per file. Supply
 exactly 64 ASCII hexadecimal characters for every part or leave all blank.
+Malformed or missing entries stay in the native dialog for correction.
+The first part determines whether the following parts require a checksum.
+Cancel discards all choices.
 The comparison uses the ordered per-file hashes from the same observation.
 The model identity digest covers the sequence of hashes and is unsuitable
-for this comparison, including for one file. An incomplete list or any
-mismatch returns only a fixed error. A true `checksums_matched` means the
+for this comparison, including for one file. A mismatch returns only a fixed
+error. A true `checksums_matched` means the
 bytes read matched all supplied values. A false or absent flag gives no
 such assurance. A match cannot establish the source of the supplied values.
 The app saves no path, name, model bytes, digest or header text. Neither a

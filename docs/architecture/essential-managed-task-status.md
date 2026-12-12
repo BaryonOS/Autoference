@@ -14,8 +14,11 @@ without queueing or preemption. Recovery-required state blocks new inspections.
 A fully paused workload retains its progress and can request fresh admission
 only after the permit is released.
 
-The optional local status field `inspection_active` is true while held, false
-when free and null when unavailable. No job ID, model fact, admission decision
+The native `controller_status_json` projection reads the jobs and inspection
+flag under one lock. The optional local status field `inspection_active` is
+true while held, false when free and null when unavailable. The original
+`ControllerSnapshot` and job-only `status_json` retain their existing fields.
+No job ID, model fact, admission decision
 or guard event is manufactured. The status projection still has no renderer
 command. This is process-local exclusion and leaves multi-process coordination,
 crash recovery and guard-backed workload integration open.

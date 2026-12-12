@@ -72,13 +72,16 @@ fn compare(observed:&RuntimeObservation,estimate:Option<&CpuAllocationEstimate>,
         return MismatchedAllocation;
     }
     // A total CPU budget must also leave room for non-cache allocations.
-    if estimate.required_host_bytes<=cache_bytes.unwrap_or(0) {return InvalidAllocation;}
+    if estimate.required_host_bytes==0 || cache_bytes.is_some_and(|n| estimate.required_host_bytes<=n) {
+        return InvalidAllocation;
+    }
     let capacity=resources.project_capacity(now,max_age,reserves,MemoryPath::CpuOnly);
     let memory=capacity.compare_memory(estimate.required_host_bytes,0);
     let threads=capacity.logical_threads.compare(u64::from(observed.config.threads.max(observed.config.threads_batch)));
     match (memory,threads) {
         (CapacityComparison::Insufficient,_)|(_,CapacityComparison::Insufficient)=>InsufficientCapacity,
-        (CapacityComparison::WithinReportedCapacity,CapacityComparison::WithinReportedCapacity)=>WithinReportedCapacity,
+        (CapacityComparison::WithinReportedCapacity,CapacityComparison::WithinReportedCapacity)
+            if cache_bytes.is_some_and(|n| n>0)=>WithinReportedCapacity,
         _=>UnknownCapacity,
     }
 }
@@ -164,12 +167,12 @@ mod tests {
         observe_cpu_candidate(plan,estimate,resources,reserves(),Duration::from_secs(10),deadline(),&AtomicBool::new(false))
     }
     #[test]
-    fn exact_open_observation_and_capacity_stay_unqualified() {
+    fn exact_open_observation_without_cache_geometry_abstains() {
         let f=Fixture::new();let (plan,estimate)=f.plan(REFERENCE_CONTEXT);
         let preflight=observe(plan,Some(&estimate),&snapshot()).unwrap();
         assert_eq!(preflight.observation().model.identity.model_sha256,estimate.model_sha256);
         assert_eq!(preflight.observation().binary_sha256,RUNTIME);
-        assert_eq!(preflight.capacity(),PreflightCapacity::WithinReportedCapacity);
+        assert_eq!(preflight.capacity(),PreflightCapacity::UnknownCapacity);
     }
     #[test]
     fn absent_or_mismatched_geometry_never_becomes_capacity_evidence() {

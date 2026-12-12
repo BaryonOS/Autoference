@@ -118,7 +118,10 @@ async fn choose(
         label.set_mnemonic_widget(Some(&input));
         area.add(&label);
         area.add(&input);
-        input
+        let warning = gtk::Label::new(None);
+        warning.set_no_show_all(true);
+        area.add(&warning);
+        (input, warning)
     });
     area.show_all();
     picker.set_default_response(if purpose == Purpose::Gguf {
@@ -128,27 +131,33 @@ async fn choose(
     });
     let mut paths = Vec::new();
     let mut expected = Vec::new();
+    entry.grab_focus();
     let result = loop {
-        entry.grab_focus();
         let response = picker.run_future().await;
-        let path = std::path::PathBuf::from(entry.text().as_str());
-        entry.set_text("");
-        let value = checksum.as_ref().map(|input| {
-            let value = input.text();
-            input.set_text("");
-            value
-        });
         if !matches!(response, ResponseType::Accept | ResponseType::Apply) {
             break Err("cancelled");
         }
+        let path = std::path::PathBuf::from(entry.text().as_str());
         if path.as_os_str().is_empty() {
             break Err("location");
         }
-        if let Some(value) = value {
-            if let Err(error) = append_checksum(&mut expected, paths.len(), &value) {
-                break Err(error);
+        if let Some((input, warning)) = &checksum {
+            if append_checksum(&mut expected, paths.len(), &input.text()).is_err() {
+                warning.set_text(match (dutch, !paths.is_empty() && expected.is_empty()) {
+                    (true, true) => "Laat dit veld leeg. Het eerste deel heeft geen controlesom.",
+                    (false, true) => "Leave this blank. The first part has no checksum.",
+                    (true, false) => "Controleer de SHA-256. Vul precies 64 hexadecimale tekens in.",
+                    (false, false) => "Check the SHA-256. Enter exactly 64 hexadecimal characters.",
+                });
+                warning.show();
+                input.grab_focus();
+                input.select_region(0, -1);
+                continue;
             }
+            warning.hide();
+            input.set_text("");
         }
+        entry.set_text("");
         paths.push(path);
         if response == ResponseType::Accept {
             break Ok(());
@@ -161,7 +170,10 @@ async fn choose(
         add.set_sensitive(next < MAX_SHARDS);
         picker.set_title(&if dutch { format!("GGUF-deel {next} kiezen") }
             else { format!("Choose GGUF part {next}") });
+        entry.grab_focus();
     };
+    entry.set_text("");
+    if let Some((input, _)) = checksum { input.set_text(""); }
     picker.hide();
     picker.close();
     result?;
@@ -261,6 +273,8 @@ async fn choose(
         Ok((observation, estimate, matched, shortfall))
     })
     .await;
+    // Cancel withholds the report until the dialog closes, including a result
+    // waiting for the UI thread after hashing has finished.
     let stopped = cancelled.load(Ordering::Acquire);
     progress.hide();
     progress.close();

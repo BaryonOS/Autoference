@@ -72,7 +72,6 @@ pub struct JobSnapshot {
 
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct ControllerSnapshot {
-    pub inspecting: bool,
     pub active: Option<JobSnapshot>,
     pub paused: Option<JobSnapshot>,
     pub last_terminal: Option<JobSnapshot>,
@@ -210,13 +209,17 @@ impl TaskController {
     }
 
     pub fn snapshot(&self) -> Result<ControllerSnapshot, ControllerError> {
+        self.snapshot_with_inspection().map(|(jobs, _)| jobs)
+    }
+
+    fn snapshot_with_inspection(&self) -> Result<(ControllerSnapshot, bool), ControllerError> {
         let state = self.lock()?;
-        Ok(ControllerSnapshot {
-            inspecting: state.inspection.strong_count() != 0,
+        let jobs = ControllerSnapshot {
             active: state.active.as_ref().map(|a| a.snapshot),
             paused: state.paused,
             last_terminal: state.last_terminal,
-        })
+        };
+        Ok((jobs, state.inspection.strong_count() != 0))
     }
 
     /// A bounded local observation has no admission, launch or backend events.
@@ -380,7 +383,8 @@ mod tests {
             wait.recv().unwrap();
             drop(permit);
         });
-        assert!(controller.snapshot().unwrap().inspecting);
+        let ControllerSnapshot {active, paused: held, last_terminal} = controller.snapshot().unwrap();
+        assert_eq!(ControllerSnapshot {active, paused: held, last_terminal}, paused);
         assert!(matches!(controller.reserve_inspection(), Err(ControllerError::Busy)));
         assert!(matches!(controller.reserve(JobKind::LocalInference, 1), Err(ControllerError::Busy)));
         assert!(matches!(controller.resume(old.id()), Err(ControllerError::Busy)));
