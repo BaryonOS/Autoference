@@ -35,6 +35,10 @@ isolated the association check. A separate maintainer read reported membership
 and confirmed repository administration for the same author. This does not
 establish which association the installation received.
 
+Check the listing's draft status first. A draft or missing status stops
+the pass before any permission lookup, so the diagnostic makes no claim
+about collaborator authority. Ready PRs still require both trust checks.
+
 For a ready same-repository human PR where GitHub reports `NONE` or
 `CONTRIBUTOR`, neither value establishes trust. Use GitHub's
 [repository collaborator permission](https://docs.github.com/en/rest/collaborators/collaborators#get-repository-permissions-for-a-user)
