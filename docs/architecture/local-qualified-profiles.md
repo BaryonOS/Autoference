@@ -16,8 +16,11 @@ Before comparing observed ranges it requalifies the incumbent and recomputes
 its evidence, bounds and local key. A failed check rolls back admission.
 Reusing a candidate also requires its index row to match the source.
 Quarantine skips stale or inconsistent earlier entries when looking for
-a prior promoted profile. Original experiments and their negative results
-remain intact.
+a prior promoted profile. A malformed current source requires explicit
+quarantine before a new comparison. If the history and pointer disagree,
+the requested profile is still quarantined. No successor is inferred and
+the context remains blocked. Original experiments and their negative
+results remain intact.
 
 The desktop inventory checks the pointer against history, recomputes the
 local key from context and evidence, checks the range and verifies that both

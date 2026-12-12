@@ -15,6 +15,7 @@ from research_campaign import (compatible_execution, digest, identity_consistent
 SCHEMA = "local-qualified-profile-v1"
 SCOPE = "v6-multicontext-smoke-7-tests"
 OBJECTIVES = ("gen", "prefill", "combined")
+_INVALID_SOURCE = (ValueError,RuntimeError,LookupError,TypeError,OverflowError,AttributeError)
 WEIGHTS = {512:.2, 2048:.3, 8192:.5}
 DDL = (
     "CREATE TABLE IF NOT EXISTS local_profile_schema(version INTEGER PRIMARY KEY CHECK(version=1))",
@@ -126,6 +127,8 @@ class LocalProfileStore:
         row = dict(r)
         row["config"] = json.loads(row["config"])
         row["data"] = json.loads(row["data"])
+        if not isinstance(row["config"],dict) or not isinstance(row["data"],dict):
+            raise ValueError("Malformed local experiment")
         row["key"] = row["config_key"]
         return row
 
@@ -136,6 +139,8 @@ class LocalProfileStore:
         if not run or run["status"] != "completed":
             raise ValueError("Only completed locally recorded runs are eligible")
         meta = run["metadata"]
+        if not isinstance(meta,dict):
+            raise ValueError("Malformed run metadata")
         identity = identity_consistent(meta)
         if (identity is None or meta.get("signature") != run["signature"]
                 or _synthetic(meta)):
@@ -250,7 +255,7 @@ class LocalProfileStore:
                 effective,_ = project_configuration(row["config"],space,topology)
                 found.append({"profile":p["profile"],"config":effective,"score":p["score"],
                               "objective":objective,"scope":SCOPE,"requires_fresh_guarded_activation":True})
-            except (ValueError,RuntimeError,KeyError,TypeError,OverflowError):
+            except _INVALID_SOURCE:
                 continue
         return found
 
@@ -261,8 +266,12 @@ class LocalProfileStore:
             if not p:
                 raise ValueError("Unknown local profile")
             context = p[0]
-            current = self._current(context)
             self.db.execute("UPDATE local_profiles SET state='quarantined' WHERE profile=?",(profile,))
+            try:
+                current = self._current(context)
+            except ValueError:
+                # Preserve the refusal without inventing a transition for a damaged index.
+                return
             if current != profile:
                 return
             previous = None
@@ -271,7 +280,7 @@ class LocalProfileStore:
               WHERE h.context=? AND p.state='eligible' ORDER BY h.id DESC""",(context,)):
                 try:
                     self._checked_source(candidate)
-                except (ValueError,RuntimeError,KeyError,TypeError,OverflowError):
+                except _INVALID_SOURCE:
                     continue
                 previous = candidate["profile"]
                 break
