@@ -17,3 +17,32 @@ The report records all four package and executable digests and per-section hashe
 ## Manual fixed-path archive comparison
 
 Protocol `P02.1-DEB-ARCHIVE-01` selects `fixed_path` on the same manual workflow. It compares two builds with independently recreated contents at one checkout path and one target path. Source, lockfiles, toolchains, remapping, source epoch and runner are held constant. The report compares the original packages, extracted executable sections, and uncompressed control and data archives. The archive comparison records digest and member order, additions, removals and changed fields, including modification times and member content hashes. It reports differences even when the extracted executables match, without altering the observed packages. Only checksummed metadata is retained. The result is a same-runner observation on unsigned development packages.
+
+## Local double-build development package
+
+On an unprivileged x86-64 Linux builder with the pinned tools and development
+dependencies, start in a clean checkout. Use a new output directory outside
+that checkout. The command performs two independent builds at the same paths.
+
+```sh
+work="$(mktemp -d)"
+python3 -m tools.essential_rebuild_checkout_trial --runner-temp "$work" \
+  --fixed-path --package-output "$work/verified" > "$work/observations.json"
+(cd "$work/verified" && sha256sum --check SHA256SUMS)
+```
+
+The optional output uses the existing audited Debian reassembly procedure
+on each original with the source commit epoch, deterministic gzip, root
+archive ownership and one compression thread. Both payloads must retain
+their audited original semantics and pass the isolated lifecycle probe.
+The original package, executable and archive digests remain in the report.
+A difference in executable or reassembled bytes prevents export and leaves
+the negative comparison on standard output. The tool checks the checkout,
+lockfiles and artifact hashes again before returning one unsigned package,
+manifest, checksum and comparison. It refuses to overwrite an existing
+directory. The ordinary fixed-path and crossover diagnostics stay unchanged.
+
+Equal reassembled bytes here cover only the same builder, checkout and target
+paths within this invocation. Separate runs can have different temporary paths.
+Independent paths, other hosts, raw Tauri output, installation, signing and
+release acceptance require separate evidence.

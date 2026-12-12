@@ -1,6 +1,7 @@
 """Software fixtures for both Debian checkout trials."""
 import hashlib
 import io
+import json
 from pathlib import Path
 import tarfile
 import tempfile
@@ -8,8 +9,8 @@ import unittest
 from unittest.mock import patch
 
 from tools.essential_package_lifecycle import BINARY
-from tools.essential_rebuild_checkout_trial import compare, run_trial
-from tools.essential_release_manifest import LOCKFILES
+from tools.essential_rebuild_checkout_trial import compare, retain_pair, run_trial
+from tools.essential_release_manifest import LOCKFILES, file_record
 
 
 def observation(section, offset, executable="a", package="p"):
@@ -147,6 +148,78 @@ class CheckoutTrialTests(unittest.TestCase):
     def test_fixed_path_refuses_invalid_archive_evidence(self):
         with self.assertRaises(ValueError):
             self.simulate_trial(fixed_path=True, invalid_archive=True)
+
+
+class FixedPairTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.work = Path(temp.name)
+        self.repo = self.work / "source"
+        self.output = self.work / "out"
+        for name in LOCKFILES:
+            path = self.repo / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(b"lock")
+        self.report = {"source_commit": "a" * 40, "builds": {},
+                       "lockfiles": {name: file_record(self.repo / name) for name in LOCKFILES}}
+        for label in ("a-first", "a-second"):
+            candidate = self.work / label / "candidate.deb"
+            candidate.parent.mkdir()
+            candidate.write_bytes(b"audited fixture")
+            self.report["builds"][label] = {
+                "executable": {"sha256": "b" * 64},
+                "reassembly": {"candidate": {"package": file_record(candidate)["sha256"]}},
+            }
+
+    def retain(self):
+        with patch("tools.essential_rebuild_checkout_trial.require_clean_checkout") as clean:
+            result = retain_pair(self.repo, self.output, self.report, self.work)
+            if result:
+                clean.assert_called_once_with(self.repo, "a" * 40)
+            return result
+
+    def test_equal_candidates_emit_bound_receipt_without_overwrite(self):
+        self.assertTrue(self.retain())
+        package, = self.output.glob("*.deb")
+        metadata = json.loads((self.output / "manifest.json").read_bytes())
+        self.assertEqual(metadata["artifact"], {"name": package.name, **file_record(package)})
+        self.assertEqual(json.loads((self.output / "checkout-trial.json").read_bytes()), self.report)
+        self.assertEqual((self.output / "SHA256SUMS").read_text(),
+                         metadata["artifact"]["sha256"] + "  " + package.name + "\n")
+        with self.assertRaises(FileExistsError):
+            self.retain()
+        self.assertEqual(package.read_bytes(), b"audited fixture")
+
+    def test_unequal_executables_or_reassembled_packages_do_not_export(self):
+        second = self.report["builds"]["a-second"]
+        second["executable"]["sha256"] = "c" * 64
+        self.assertFalse(self.retain())
+        second["executable"]["sha256"] = "b" * 64
+        second["reassembly"]["candidate"]["package"] = "c" * 64
+        self.assertFalse(self.retain())
+        self.assertFalse(self.output.exists())
+
+    def test_changed_either_candidate_or_lockfile_leaves_no_partial_output(self):
+        for path in (self.work / "a-first/candidate.deb", self.work / "a-second/candidate.deb",
+                     self.repo / LOCKFILES[0]):
+            original = path.read_bytes()
+            path.write_bytes(b"changed")
+            with self.assertRaises(ValueError):
+                self.retain()
+            self.assertFalse(self.output.exists())
+            path.write_bytes(original)
+
+    def test_crossed_schedule_and_in_tree_destinations_refused_before_build(self):
+        with (patch("tools.essential_rebuild_checkout_trial.require_linux_user"),
+              patch("tools.essential_rebuild_checkout_trial.subprocess.check_output",
+                    side_effect=["a" * 40, "1234"] * 2),
+              patch("tools.essential_rebuild_checkout_trial.subprocess.run") as command):
+            with self.assertRaises(ValueError):
+                run_trial(self.repo, self.work, package_output=self.output)
+            with self.assertRaises(ValueError):
+                run_trial(self.repo, self.work, fixed_path=True, package_output=self.repo / "out")
+            command.assert_not_called()
 
 
 if __name__ == "__main__":
