@@ -315,9 +315,10 @@ async fn choose(
     let (progress, cancelled) = progress_dialog(parent, progress_label, cancel);
     let token = cancelled.clone();
     let supplied = !expected.is_empty();
+    let deadline = Instant::now() + Duration::from_secs(if copy { 1800 } else { 300 });
+    let repair = copy.then(|| local_copy::repair_prompt(&progress, dutch, deadline, token.clone()));
     let result = spawn_blocking(move || {
         let _permit = permit;
-        let deadline = Instant::now() + Duration::from_secs(if copy { 1800 } else { 300 });
         let sources = copy.then(|| selected.copy_sources(true)).transpose()?;
         let selection = selected.authorize(true)?;
         let (observation, estimate) = if model_required {
@@ -326,8 +327,8 @@ async fn choose(
             selection.observe_with_reference_memory(deadline, &token)?
         };
         let matched = !supplied || observation.identity.shard_sha256 == expected;
-        let saved = sources.filter(|_| matched).map(|files|
-            local_copy::save(app, files, &observation.identity.shard_sha256, deadline, &token));
+        let saved = sources.zip(repair).filter(|_| matched).map(|(files, approve)|
+            local_copy::save(app, files, &observation.identity.shard_sha256, deadline, &token, approve));
         let estimate = estimate.filter(|m| matched && m.cache_bytes > 0 && m.cache_bytes < 1 << 53);
         let details = match learning {
             Some((scope, database)) if matched => {
