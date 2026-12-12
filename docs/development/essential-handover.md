@@ -8,59 +8,56 @@ current work. Earlier snapshots, assignments and next actions below are history.
 [The register](../progress.json) and [roadmap](../ROADMAP.md) retain every
 individual prerequisite and acceptance clause. No acceptance or score change.
 
-- Active #306, `codex/essential-tauri-generated-outputs-20261211`, starting at
-  `b9e2594`. Group `bbf05d1` failed [Linux onboarding](https://github.com/BaryonOS/Autoference/actions/runs/48869616230/job/150282236377)
-  despite startup IPC. The failure did not reproduce locally. The probe now
-  checks process exit between bounded X11 searches and requires the owned PID
-  and exact visible title within the original 35 seconds. An initial strict
-  diagnostic check failed on restart. Transient empty searches with diagnostics
-  now remain bounded, and expiry reports the distinction without raw output.
-- Ubuntu 26.04 x86-64, Rust 1.100.1, Node 26.15.0. Locked npm install and
-  `npm run build` in essential, `cargo test --locked --manifest-path native/Cargo.toml`
-  (545 passed, nine ignored), `cargo build --locked --manifest-path essential/src-tauri/Cargo.toml`,
-  the Linux Xvfb startup and native onboarding commands in
-  [Essential verification](../../.github/workflows/essential-verify.yml), and
-  `python3 tools/run_tests.py` (372 run, five skipped) exited 0. Real WebView
-  IPC, synthetic offline recovery, keyboard save and normal restart passed.
-  No installer, inference or cross-platform claim.
-- Recovery branch `codex/unified-essential` at
-  `8bde81a4d1e71de162894d34baa3cf2ee4b0fbda` combines #299 `cd9d9c9`,
-  #301 `1bf62b5`, #305 `518fb3e` and #306 `df546cf`. The original four PRs
-  remain the protected integration path. This build retains the earlier
-  `f56bb22` case-ID and deterministic guard fixes plus a real stalled-stream
-  deadline test, bounded absolute PATH discovery and native ROCm status checks.
-  The previous [package run](https://github.com/BaryonOS/Autoference/actions/runs/48868506920)
-  belongs to `0b9dd83`. Repeat Linux bytes differed.
-- At `8bde81a`, locked workspace tests (566 passed, nine ignored),
-  `python3 tools/run_tests.py` (373 run, five skipped), progress and repository
-  verification exited 0. With Rust 1.100.1, Node 22.23.5 and npm 10.9.9 on
-  Ubuntu 26.04, the locked unsigned Tauri deb build, manifest verification,
-  SBOM generation, package lifecycle, external collection and SHA-256 checks
-  exited 0. Package SHA-256
-  `495c3db1a4a7dbfce1db83b4aee083fcc1cc642d5f89cc00d63356a84cb64bfc`.
-  Unprivileged isolated dpkg with host GTK/WebKit dependency records configured
-  the package and verified four files. The extracted byte-identical executable
-  passed Xvfb launch, English and Dutch synthetic HIP status, keyboard save and
-  normal restart. Initial collection inside the checkout was correctly refused.
-  The first launch harness lacked libxdo for xdotool. Supplying it to the test
-  tool alone resolved the failure. No host install or physical qualification.
-- [Monitor 518](https://github.com/BaryonOS/Autoference/actions/runs/48963342230)
-  and job logs identified missing window-manager activation support on
+- Integration branch `codex/unified-essential`. Source
+  [58e136b](https://github.com/BaryonOS/Autoference/commit/58e136b546b46d3985c9fce6c954eb643c85bfcc)
+  includes #299 `cd9d9c9` (quality case binding), #301 `1bf62b5` (guarded
+  stream deadlines), #305 `caa7111` (Local AI and Device) and #306 `d444c14`
+  (generated outputs and X11 readiness). These preserve the case-ID and timing
+  fixes recovered from `f56bb22`. Publish through protected topic PRs only.
+- [Monitor](https://github.com/BaryonOS/Autoference/actions/runs/48965192606)
+  reported all four above heads pending, no hold or exception. Earlier
   [#306](https://github.com/BaryonOS/Autoference/actions/runs/48962793626)
-  and [#299 group e669a94](https://github.com/BaryonOS/Autoference/actions/runs/48962894534).
-  Require the exact X11 activation atom before launching. The Linux probe with
-  delayed Openbox, four focused tests, actionlint and locked app build exited 0.
-  This diagnoses the activation failures, not the earlier search timeout.
-- Next: verify this #306 fix through Monitor and AutoQueue. Integrate the
-  corrected main into removed heads for fresh checks. Reconcile all four
-  protected merges before attributing combined package evidence to main.
+  and [#299 group](https://github.com/BaryonOS/Autoference/actions/runs/48962894534)
+  lacked Openbox activation support. Delayed startup and normal startup passed
+  locally after checking the X11 atom. The cause of the earlier
+  [search timeout](https://github.com/BaryonOS/Autoference/actions/runs/48869616230)
+  remains unconfirmed. No known local merge conflicts.
+- On Ubuntu 26.04 x86-64, Rust 1.100.1, Node 22.23.5 and npm 10.9.9, combined
+  application `8fee1f5` passed `cargo test --locked --manifest-path native/Cargo.toml`
+  (569 passed, nine ignored), explicitly generated Python identity and SQLite
+  fixtures, isolated catalogue TLS tests, TypeScript, eight Node tests and
+  locked Tauri build. The native Linux WebView exercised synthetic HIP, Vulkan
+  GGML, libtpu, ONNX and QNN labels, keyboard save, English/Dutch and normal
+  SQLite restart. Linux interfaces are separate kernel observations. No device
+  binding or accelerator inference. All five optional Playwright presentation
+  probes passed with Chrome 159 and Playwright 1.57.0 on `58e136b`.
+- On `8fee1f5`, raw disjoint-path Debian SHA-256 values were
+  `6e5e1c648b94c61146ff5ddf265cc47cfc0edf1b1d111c04d451693f55345d1e`
+  and `c000ce647647d8356352035e7e26fcb2b41be91edcf912145057862829aa2f0a`.
+  ELF bytes differed. With the new [fixed-path command](../architecture/essential-reproducible-build-evidence.md#local-double-build-development-package)
+  on `58e136b` both executable hashes were
+  `ce48c7eeb55881402c18935f64617705388b65f25f0750083dd5b1242409e439`.
+  The two raw packages differed, while audited reassembly produced identical
+  SHA-256 `4d75605c78a14c8d80b5c6e255eaf4bbcb58fa95f9093d7a1f19aaedac10910b`.
+  Unsigned, same host and paths only. Manifest, SBOM, checksums, isolated
+  dpkg configuration with host GTK/WebKit records and delivered WebView
+  onboarding exited 0. The first local install harness expected bare control
+  names. Matching the audited dpkg layout with ./ prefixes fixed the harness.
+  Same-version replacement and reversion with `8bde81a`, removal and purge
+  preserved a synthetic preferences file. No system install or release signing.
+- For the package change, 23 focused tests, `python3 tools/run_tests.py`
+  (378 run, five skipped), `python3 tools/progress.py --check`,
+  `python3 tools/verify_repository.py` and `git diff --check` exited 0.
+  Next integrate the package change through the protected workflow. After #306
+  merges, fetch main and merge it into the removed #299 head for fresh checks.
+  Confirm each protected merge before attributing combined evidence to main.
 
 ### Integrated delivery order
 
 | Dependency | Canonical implementation and remaining acceptance |
 | --- | --- |
 | F01–04, P01–02, U01–02 | Keep the locked Tauri build, real WebView and package gates green. Verify reproducibility and isolated installation, upgrades and removal. |
-| H01–05, M01–06, R01–02 | Bind core hardware and runtime discovery to current resource evidence, model storage, verified GGUF acquisition, independent enforcement and restoration. Verify CPU, ROCm/HIP, Vulkan and CUDA separately. |
+| H01–05, M01–06, R01–02 | Bind core hardware and runtime discovery to current resource evidence, model storage, verified GGUF acquisition, independent enforcement and restoration. Verify CPU and each [compute path](https://github.com/BaryonOS/Autoference/blob/caa7111511ed7b82c46091a66c80d53c7619e661/docs/architecture/essential-rocm-discovery.md) separately, including provider selection, translation, model formats, accelerator placement and fallback. |
 | R03–06, U03–04 after admission | Connect the managed controller, owned transport, cancellation and restart to native chat, then verify physical reference and adapter behavior. |
 | O01–07 with H/R/M, W01–08 in parallel | Preserve Python protocol and Rust contract parity. Connect guarded generated workloads, reference quality, comparable search, incumbent storage and rollback, then test performance, transfer and portable policy evidence. |
 | C01–07, L01–04, S01–04 | Join the closed Cloudflare fixtures to the native cache, outbox, preview and withdrawal. Require privacy, rights and security review and explicit approvals before live participation or empirical trials. |
