@@ -27,6 +27,10 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+      - name: Check publication privacy before building
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before || github.sha }}
+        run: python3 -I tools/publication_privacy.py range "$BASE_SHA" "$GITHUB_SHA"
       - name: Create isolated Python environment
         run: python3 -m venv .venv
       - name: Install package and verification dependencies
