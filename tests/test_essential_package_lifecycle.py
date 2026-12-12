@@ -20,6 +20,14 @@ def member(name, mode=0o644, type_=tarfile.REGTYPE):
 
 
 class PackageLayoutTests(unittest.TestCase):
+    def test_metadata_is_never_exempt_and_errors_identify_only_the_entry(self):
+        plugin = member("usr/lib/autoference-essential/libgsttauriasset.so")
+        plugin.pax_headers["comment"] = "/" + "home/" + "fixture/build"
+        with self.assertRaisesRegex(ValueError, "^Private build path in package$"):
+            audit_members([member(BINARY), plugin])
+        with self.assertRaisesRegex(ValueError, "^Unexpected installation file at archive entry 2$"):
+            audit_members([member(BINARY), member("usr/bin/untrusted-fixture")])
+
     def test_private_paths_fail_without_disclosing_member_content(self):
         from tools.essential_package_lifecycle import audit_payload
         path = "/" + "home/" + "fixture/.cargo/registry/source.rs"

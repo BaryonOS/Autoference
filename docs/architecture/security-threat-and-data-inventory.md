@@ -53,6 +53,7 @@ These are classifications and candidate data families, **not an approved field s
 | Data family | Legitimate purpose and handling | External boundary and constraints |
 | --- | --- | --- |
 | Current aggregate memory/pressure/thermal/resource signals, owned process state, deadlines | Transient local admission, stop and cleanup. Record only necessary owned-test safety outcomes in private evidence; no unrelated process traces. | Never stream live telemetry or export unrelated activity. A future minimized experiment guard outcome/category may be eligible under approved schema, not raw samples or process IDs. |
+| Conflicting workloads in the Python engine | Match locally in memory. Only the guard needs transient PIDs for cgroup membership. New private manifests store a boolean in `active_processes`. Older lists remain readable by truth value. | Do not include process details in errors, reports or contributions. Earlier manifests can contain unrelated command arguments and must remain private. |
 | Reported/measured normalized CPU/GPU/memory/storage/interconnect classes, capabilities and relevant software versions | Local compatibility, component effects and evidence strata. Separate measurement from report, missing from zero. | Candidate scientific features only after approved per-field necessity, coarsening and combined rarity review. No serials, MAC, hardware UUIDs, full bus addresses or complete raw inventory. |
 | Scientific domain/protocol/metric/generator version, generated scenario ID, seed, effective typed parameters, execution environment | Reproducibility, conditional comparisons and deduplication. No actual-use timeline. | Candidate normalized scoped fields. Reject executable parameters, free-text labels, unrelated settings and private inputs. Non-AI domains do not fabricate model or KV fields. |
 | Model/runtime scientific content identity, configuration and observed quality/throughput/latency/energy/correctness/outcomes | Local qualification, provenance and compatible comparison. Private hashes may be necessary for equality checks. | Candidate approved identity/aggregate metrics/outcomes only if necessary, rights-cleared and non-identifying; private or rare model identity can fingerprint. No filenames, file paths, raw prompts/outputs, arbitrary hashes or raw logs. Preserve eligible negative results and distinguish invalid/aborted from measured valid. |
@@ -88,10 +89,11 @@ Expected per-file SHA-256 values are optional native inputs. A match is
 relative only to those values. No path, digest, text metadata, authorization
 token or executable capability returns to the renderer. The numeric
 observations (including optional cache and CPU peak estimates), checksum match
-flag, one-time RAM comparisons and reference check are transient
-local data. The confirmed inspection uses a bounded read of the fixed
-Linux procfs memory report. Only the optional comparison flags from that
-report cross IPC. Host samples and comparisons are excluded from research.
+flag, one-time RAM and pressure comparisons and reference check are transient
+local data. The confirmed inspection uses bounded reads of the fixed
+Linux procfs memory, memory pressure and I/O pressure reports. Only the
+optional comparison flags from these reports cross IPC. Host samples and
+comparisons are excluded from research.
 The Linux tests cover refusal, ordinary
 mutation, cancellation and synthetic inspection. They do not establish an
 immutable snapshot, a trusted system, blocking I/O interruption or independent

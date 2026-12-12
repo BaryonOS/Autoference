@@ -25,6 +25,12 @@ class WeightWorkspaceVectors(unittest.TestCase):
                 self.assertIsNone(error)
                 self.assertEqual(actual["host_bytes"], row["expected_host_bytes"])
                 self.assertEqual(actual["vram_bytes"], 0)
+                for delta in (0, -1):
+                    cap = row["minimum_cap_bytes"] + delta
+                    bounded, blocked = estimate_candidate(config, {"bytes": row["file_bytes"]},
+                                                          geometry, 524288, cap, None, details=True)
+                    self.assertEqual(bounded["host_budget_bytes"], row["expected_host_bytes"] + delta)
+                    self.assertEqual(blocked is None, delta == 0)
 
     def test_shared_vectors_match_python_reference(self):
         path = (pathlib.Path(__file__).resolve().parents[1] /

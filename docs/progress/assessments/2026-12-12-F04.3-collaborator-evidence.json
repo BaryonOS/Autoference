@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-12",
+  "task": "F04.3",
+  "source_commit": "4c376b7a1c84c8b05deb22e47b314fa48bac5a63",
+  "status": "in_progress",
+  "summary": "The hosted dry run isolated the association refusal. Local synthetic tests now require fresh, positive repository collaborator evidence for the same human author when the visible association cannot establish membership. All 34 queue tests and the local software suite passed with five software skips. Hosted App behavior remains unverified until protected integration and another trusted-main dry run.",
+  "evidence": [
+    "tools/auto_queue.py",
+    "tests/test_auto_queue.py",
+    "docs/development/automatic-merge-queue.md",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48977020479"
+  ]
+}

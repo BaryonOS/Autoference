@@ -44,7 +44,7 @@ structural parsing and hashing. An outstanding kernel operation may still
 block. At most one dialog sequence or worker is active. The renderer receives
 only GGUF version, file count, total bytes, tensor count, declared context, the reference
 minimum and its comparison, optional reference cache and peak estimates,
-CPU memory shortfall flags, a checksum match flag and negative authority
+CPU memory shortfall and pressure flags, a checksum match flag and negative authority
 flags. The context comparison
 uses the same Rust filter as the reviewed CPU plan. A missing or zero
 [context declaration](https://github.com/ggml-org/ggml/blob/master/docs/gguf.md)
@@ -75,9 +75,10 @@ speculative decoding, accelerator staging or recurrent state is assumed.
 The [shared vectors](../../tests/test_h03_weight_workspace_vectors.py)
 also cover the separate F16 CPU projection with Flash Attention off.
 
-The Linux confirmation includes a one-time host memory check. Only after a
+The Linux confirmation includes one check of available RAM and aggregate
+memory and I/O pressure. Only after a
 successful inspection with a representable estimate and no checksum mismatch,
-the native worker opens the fixed procfs memory report through a retained
+the native worker opens the fixed procfs reports through a retained
 directory descriptor. It rejects symlinks, mount crossings below that
 descriptor, oversized reads and malformed or incomplete reports. The probe
 has a one-second wait budget within the inspection deadline. A blocked kernel
@@ -91,10 +92,25 @@ a shortfall because no space remains for other allocations. False only
 describes the cache at inspection time. It cannot establish process limits,
 weight or workspace requirements, other devices, or safe admission.
 The WebView receives no raw capacity, and the observation is never persisted.
-The optional `cpu_peak_shortfall` uses that same observation. It is true
-when the estimated peak exceeds RAM remaining after the reserve. It does
-not check the separate 91 percent cgroup budget, independently verified
-process limits, runtime availability or actual allocator behavior.
+The optional `cpu_peak_shortfall` and the CPU candidate comparison use
+the [reference planning limit](../../catalog.py) of 91 percent of the
+remaining bytes after the applicable reserve. Round down with exact integer
+arithmetic so a floating-point boundary cannot increase the limit.
+The flag is true when the estimated peak exceeds this budget. The shared
+vectors cover equality and a one-byte reduction. This screen uses the
+largest possible host allowance. A delegated cgroup may have a lower
+ceiling. Actual process limits, runtime availability and allocator behavior
+still need independent verification.
+
+The optional `cpu_pressure_exceeded` compares the Linux ten-second averages
+to the existing [CPU safety policy](../../native/core/src/supervision/linux_limits.rs).
+Memory stalls affecting some tasks above 5%, full memory stalls above 0.5%
+or full I/O stalls above 15% exceed the limits. Equality stays within them.
+Both pressure reports must be fresh and complete. A missing, invalid or
+stale pressure reading yields unknown independently of the RAM comparison.
+Cancellation or an expired deadline discards the whole sample. The UI shows
+the comparison at inspection time only. Admission still needs fresh
+independently supervised measurements, including temperature and swap.
 
 Unsupported attention fields, non-scalar dimensions, recognized hybrid or
 expert layouts, numeric overflow, unsafe presentation integers and later

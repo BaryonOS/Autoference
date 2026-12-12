@@ -171,8 +171,12 @@ const messages: Record<Language, Messages> = {
     gguf_ram_unknown: "Could not check available RAM.",
     gguf_peak: "Estimated peak RAM for CPU inference (bytes)",
     gguf_peak_note: "The peak includes model files, cache and working memory for Q8_0 with Flash Attention, batch 256 and microbatch 64.",
-    gguf_peak_short: "The estimated peak exceeds available RAM after the safety reserve.",
-    gguf_peak_open: "The estimate was within available RAM after the safety reserve. Process limits remain unverified.",
+    gguf_peak_short: "The estimated peak exceeds the CPU budget of 91% of RAM left after the safety reserve.",
+    gguf_peak_open: "The estimate was within 91% of RAM left after the safety reserve. Process limits remain unverified.",
+    gguf_pressure: "Memory and I/O pressure at inspection",
+    gguf_pressure_high: "Pressure exceeded the CPU limits. Check again when the system is less busy.",
+    gguf_pressure_low: "Both readings were within the CPU limits.",
+    gguf_pressure_unknown: "Could not verify both pressure readings.",
     gguf_cancelled: "Inspection cancelled.",
     gguf_location: "Choose an accessible local GGUF file without links on ext, XFS, Btrfs or tmpfs. If the file moved, select it again.",
     gguf_timeout: "Inspection timed out. Try again when storage is less busy.",
@@ -424,8 +428,12 @@ const messages: Record<Language, Messages> = {
     gguf_ram_unknown: "Het beschikbare RAM kon niet worden gecontroleerd.",
     gguf_peak: "Geschat piekverbruik van RAM voor CPU-inferentie (bytes)",
     gguf_peak_note: "De piekschatting omvat modelbestanden, cache en werkgeheugen voor Q8_0 met Flash Attention, batch 256 en microbatch 64.",
-    gguf_peak_short: "Het geschatte piekverbruik is hoger dan het beschikbare RAM na aftrek van de veiligheidsreserve.",
-    gguf_peak_open: "De schatting bleef binnen het beschikbare RAM na aftrek van de veiligheidsreserve. Proceslimieten zijn nog onbekend.",
+    gguf_peak_short: "Het geschatte piekverbruik is hoger dan 91% van het RAM dat na de veiligheidsreserve overblijft.",
+    gguf_peak_open: "De schatting bleef binnen 91% van het RAM dat na de veiligheidsreserve overblijft. Proceslimieten zijn nog onbekend.",
+    gguf_pressure: "Geheugen- en I/O-druk bij controle",
+    gguf_pressure_high: "De druk was te hoog voor de CPU-test. Controleer opnieuw als het systeem minder belast is.",
+    gguf_pressure_low: "Beide metingen bleven binnen de grenzen voor de CPU-test.",
+    gguf_pressure_unknown: "De druk kon niet voor beide bronnen worden vastgesteld.",
     gguf_cancelled: "Controle geannuleerd.",
     gguf_location: "Kies een toegankelijk lokaal GGUF-bestand zonder koppelingen op ext, XFS, Btrfs of tmpfs. Kies het opnieuw als het verplaatst is.",
     gguf_timeout: "De controle duurde te lang. Probeer het opnieuw als de opslag minder druk is.",
@@ -951,7 +959,8 @@ async function inspectLocation(folder: boolean): Promise<void> {
 let ggufState = "";
 let ggufMatched = false;
 type RamResult = "gguf_ram_short" | "gguf_ram_open" | "gguf_ram_unknown" | "gguf_peak_open" | "gguf_peak_short";
-let ggufDetails: [string,number | null | RamResult][] = [];
+type PressureResult = "gguf_pressure_high" | "gguf_pressure_low" | "gguf_pressure_unknown";
+let ggufDetails: [string,number | null | RamResult | PressureResult][] = [];
 function paintGguf(): void {
   element("gguf").hidden = status?.os !== "linux";
   (element("inspect-gguf") as HTMLButtonElement).disabled = ggufState === "gguf_pending" || connection === "pending";
@@ -988,6 +997,8 @@ async function inspectGguf(): Promise<void> {
           (!positive(file.reference_q8_kv_bytes) || file.declares_minimum !== true)) ||
         (file.cpu_cache_shortfall != null &&
           (typeof file.cpu_cache_shortfall !== "boolean" || !positive(file.reference_q8_kv_bytes))) ||
+        (file.cpu_pressure_exceeded != null &&
+          (typeof file.cpu_pressure_exceeded !== "boolean" || !positive(file.reference_q8_kv_bytes))) ||
         (file.reference_cpu_peak_bytes != null &&
           (!positive(file.reference_cpu_peak_bytes) || !positive(file.reference_q8_kv_bytes) ||
            !positive(file.file_bytes) || file.reference_cpu_peak_bytes <= file.reference_q8_kv_bytes + file.file_bytes ||
@@ -1012,6 +1023,8 @@ async function inspectGguf(): Promise<void> {
         : file.cpu_peak_shortfall == null ? "gguf_ram_open"
         : file.cpu_peak_shortfall ? "gguf_peak_short" : "gguf_peak_open";
       ggufDetails.push(["gguf_ram", ram]);
+      ggufDetails.push(["gguf_pressure", file.cpu_pressure_exceeded == null ? "gguf_pressure_unknown"
+        : file.cpu_pressure_exceeded ? "gguf_pressure_high" : "gguf_pressure_low"]);
     }
     ggufState = file.declares_minimum ? "gguf_done" : file.context === null ? "gguf_missing" : "gguf_short";
   } catch (reason) {

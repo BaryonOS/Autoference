@@ -1,6 +1,6 @@
-//! Single-use Linux host memory observation for a local, approved inspection.
+//! Single-use Linux host memory and optional pressure observations for a local, approved inspection.
 //! A host report cannot establish a process or cgroup allowance.
-use super::{linux_text, ByteCapacity, Timed};
+use super::{linux_text, ByteCapacity, ResourceSnapshot, Timed};
 use rustix::fs::{fstatfs, openat2, Mode, OFlags, ResolveFlags, CWD, PROC_SUPER_MAGIC};
 use std::fs::File;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -9,6 +9,19 @@ use std::time::Instant;
 /// The caller also bounds the wait and concurrency. A kernel read in flight
 /// cannot be preempted by a cooperative deadline.
 pub fn observe(deadline: Instant, cancel: &AtomicBool) -> Option<Timed<ByteCapacity>> {
+    observe_host(deadline, cancel, false)?.host_memory
+}
+
+/// Requires confirmation covering both host memory and aggregate memory and I/O pressure.
+pub fn observe_with_pressure(deadline: Instant, cancel: &AtomicBool) -> Option<ResourceSnapshot> {
+    observe_host(deadline, cancel, true)
+}
+
+fn observe_host(
+    deadline: Instant,
+    cancel: &AtomicBool,
+    pressure: bool,
+) -> Option<ResourceSnapshot> {
     if cancel.load(Ordering::Acquire) || Instant::now() >= deadline {
         return None;
     }
@@ -20,19 +33,50 @@ pub fn observe(deadline: Instant, cancel: &AtomicBool) -> Option<Timed<ByteCapac
         ResolveFlags::NO_SYMLINKS | ResolveFlags::NO_MAGICLINKS,
     )
     .ok()?;
-    from_proc(&File::from(root), deadline, cancel)
+    from_proc(&File::from(root), deadline, cancel, pressure)
 }
 
-fn from_proc(root: &File, deadline: Instant, cancel: &AtomicBool) -> Option<Timed<ByteCapacity>> {
-    if fstatfs(root).ok()?.f_type != PROC_SUPER_MAGIC
-        || cancel.load(Ordering::Acquire)
-        || Instant::now() >= deadline
-    {
+fn from_proc(
+    root: &File,
+    deadline: Instant,
+    cancel: &AtomicBool,
+    pressure: bool,
+) -> Option<ResourceSnapshot> {
+    if fstatfs(root).ok()?.f_type != PROC_SUPER_MAGIC {
         return None;
     }
+    let open = |name| {
+        if cancel.load(Ordering::Acquire) || Instant::now() >= deadline {
+            return None;
+        }
+        open_report(root, name)
+    };
+    let mut ram = open("meminfo");
+    let mut memory = if pressure {
+        open("pressure/memory")
+    } else {
+        None
+    };
+    let mut io = if pressure { open("pressure/io") } else { None };
+    let readers = linux_text::HostTextReaders {
+        meminfo: ram.as_mut().map(|f| f as &mut dyn std::io::Read),
+        memory_pressure: memory.as_mut().map(|f| f as &mut dyn std::io::Read),
+        io_pressure: io.as_mut().map(|f| f as &mut dyn std::io::Read),
+        ..Default::default()
+    };
+    linux_text::collect_host_with_clock(
+        readers,
+        deadline,
+        &mut || cancel.load(Ordering::Acquire),
+        &mut Instant::now,
+    )
+    .ok()
+}
+
+fn open_report(root: &File, name: &str) -> Option<File> {
     let fd = openat2(
         root,
-        "meminfo",
+        name,
         OFlags::RDONLY | OFlags::CLOEXEC | OFlags::NONBLOCK | OFlags::NOFOLLOW,
         Mode::empty(),
         ResolveFlags::BENEATH
@@ -41,26 +85,8 @@ fn from_proc(root: &File, deadline: Instant, cancel: &AtomicBool) -> Option<Time
             | ResolveFlags::NO_XDEV,
     )
     .ok()?;
-    let mut file = File::from(fd);
-    if !file.metadata().ok()?.is_file() {
-        return None;
-    }
-    let sample = linux_text::read_source(
-        Some(&mut file),
-        linux_text::MAX_MEMINFO_BYTES,
-        deadline,
-        &mut || cancel.load(Ordering::Acquire),
-        &mut Instant::now,
-    )
-    .ok()??;
-    let value = linux_text::parse_meminfo(&sample.value)?;
-    if cancel.load(Ordering::Acquire) || Instant::now() >= deadline {
-        return None;
-    }
-    Some(Timed {
-        observed_at: sample.observed_at,
-        value,
-    })
+    let file = File::from(fd);
+    file.metadata().ok()?.is_file().then_some(file)
 }
 
 #[cfg(test)]
@@ -74,8 +100,10 @@ mod tests {
         let later = start + Duration::from_secs(2);
         let cancel = AtomicBool::new(false);
         assert!(observe(start, &cancel).is_none());
-        assert!(from_proc(&File::open(".").unwrap(), later, &cancel).is_none());
+        assert!(observe_with_pressure(start, &cancel).is_none());
+        assert!(from_proc(&File::open(".").unwrap(), later, &cancel, true).is_none());
         cancel.store(true, Ordering::Release);
         assert!(observe(later, &cancel).is_none());
+        assert!(observe_with_pressure(later, &cancel).is_none());
     }
 }

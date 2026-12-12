@@ -4,7 +4,7 @@
 
 use super::{BasisPoints, ByteCapacity, SwapTraffic};
 
-pub(super) const MAX_MEMINFO_BYTES: usize = 64 * 1024;
+const MAX_MEMINFO_BYTES: usize = 64 * 1024;
 const MAX_VMSTAT_BYTES: usize = 64 * 1024;
 const MAX_PSI_BYTES: usize = 4096;
 
@@ -221,7 +221,7 @@ pub fn project_host_text(
     ResourceSnapshot { host_memory, pressure, swap_traffic, ..Default::default() }
 }
 
-/// Bounded, caller-supplied aggregate source readers for an isolated fixture.
+/// Bounded, caller-supplied aggregate source readers.
 /// The source owner must establish the scope and association before supplying
 /// any real handle. This interface opens no paths and proves no host identity.
 #[derive(Default)]
@@ -308,7 +308,7 @@ fn collect_disk_with_clock(
     Ok(value.map(|value| super::Timed { observed_at, value }))
 }
 
-pub(super) fn read_source(
+fn read_source(
     source: Option<&mut dyn std::io::Read>,
     limit: usize,
     deadline: std::time::Instant,
@@ -350,7 +350,7 @@ pub fn collect_host_fixture(
     collect_host_with_clock(readers, deadline, &mut cancelled, &mut std::time::Instant::now)
 }
 
-fn collect_host_with_clock(
+pub(super) fn collect_host_with_clock(
     readers: HostTextReaders<'_>,
     deadline: std::time::Instant,
     cancelled: &mut impl FnMut() -> bool,

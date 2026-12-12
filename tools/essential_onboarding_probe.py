@@ -546,6 +546,7 @@ def probe_gguf(page, url, output):
     expect(state).to_contain_text("The declared context meets the reference minimum.")
     expect(state).to_contain_text("SHA-256 computed.")
     expect(details).not_to_contain_text("RAM for CPU inference")
+    expect(details).not_to_contain_text("Memory and I/O pressure")
     page.evaluate("Object.assign(window.__fixture.gguf, {checksums_matched:true, reference_q8_kv_bytes:35651584})")
     for shortfall, label in ((None, "Could not check available RAM."),
                              (False, "Total memory needs are unknown."),
@@ -554,9 +555,16 @@ def probe_gguf(page, url, output):
         choose.press("Enter")
         expect(details).to_contain_text(label)
         expect(details).to_contain_text("RAM for CPU inference at inspection")
-    for cache, peak, label in ((False, False, "Process limits remain unverified."),
+        expect(details).to_contain_text("Could not verify both pressure readings.")
+    for exceeded, label in ((False, "Both readings were within the CPU limits."),
+                            (True, "Check again when the system is less busy.")):
+        page.evaluate("v => window.__fixture.gguf.cpu_pressure_exceeded = v", exceeded)
+        choose.press("Enter")
+        expect(details).to_contain_text(label)
+        expect(details).not_to_contain_text("Could not verify both pressure readings.")
+    for cache, peak, label in ((False, False, "within 91% of RAM left after the safety reserve. Process limits remain unverified."),
                                (None, None, "Could not check available RAM."),
-                               (False, True, "The estimated peak exceeds available RAM"),
+                               (False, True, "The estimated peak exceeds the CPU budget of 91%"),
                                (True, True, "Too little RAM after the safety reserve.")):
         page.evaluate("""v => Object.assign(window.__fixture.gguf,
             {reference_cpu_peak_bytes:6611229736, cpu_cache_shortfall:v[0], cpu_peak_shortfall:v[1]})""",
@@ -580,14 +588,20 @@ def probe_gguf(page, url, output):
     expect(details).to_contain_text("6.611.229.736")
     expect(state).to_contain_text("Flash Attention, batch 256 en microbatch 64")
     expect(details).to_contain_text("Te weinig RAM na aftrek van de veiligheidsreserve.")
+    expect(details).to_contain_text("Geheugen- en I/O-druk bij controle")
+    expect(details).to_contain_text("Controleer opnieuw als het systeem minder belast is.")
     expect(details).to_contain_text("Gecontroleerde bestanden")
     capture(page, output, "selected-gguf-nl")
-    page.evaluate("window.__fixture.gguf.cpu_cache_shortfall = false")
+    page.evaluate("Object.assign(window.__fixture.gguf, {cpu_cache_shortfall:false, cpu_pressure_exceeded:false})")
     choose.press("Enter")
-    expect(details).to_contain_text("Het geschatte piekverbruik is hoger")
+    expect(details).to_contain_text("Het geschatte piekverbruik is hoger dan 91%")
+    expect(details).to_contain_text("Beide metingen bleven binnen de grenzen")
+    page.evaluate("window.__fixture.gguf.cpu_pressure_exceeded = null")
     page.evaluate("window.__fixture.gguf.cpu_peak_shortfall = false")
     choose.press("Enter")
+    expect(details).to_contain_text("De schatting bleef binnen 91%")
     expect(details).to_contain_text("Proceslimieten zijn nog onbekend.")
+    expect(details).to_contain_text("De druk kon niet voor beide bronnen worden vastgesteld.")
     page.evaluate("Object.assign(window.__fixture.gguf, {reference_cpu_peak_bytes:null, cpu_peak_shortfall:null})")
     for shortfall, label in ((False, "Het totale geheugengebruik is onbekend."),
                              (None, "Het beschikbare RAM kon niet worden gecontroleerd.")):
@@ -625,6 +639,8 @@ def probe_gguf(page, url, output):
     peak_report = dict(report, reference_q8_kv_bytes=35651584, reference_cpu_peak_bytes=6611229736,
                        cpu_cache_shortfall=False, cpu_peak_shortfall=False)
     for unsafe in (dict(report, execution_enabled=True), dict(report, compatibility_verified=True),
+                   dict(report, cpu_pressure_exceeded=True), dict(peak_report, cpu_pressure_exceeded="false"),
+                   dict(peak_report, cpu_pressure_exceeded=0),
                    dict(peak_report, reference_cpu_peak_bytes=1073741824),
                    dict(peak_report, reference_cpu_peak_bytes=2**53),
                    dict(peak_report, cpu_cache_shortfall=True), dict(peak_report, cpu_peak_shortfall=None),

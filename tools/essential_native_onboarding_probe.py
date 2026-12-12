@@ -45,6 +45,7 @@ def wait_for(label, predicate, timeout=15):
             if result:
                 return result
         except (RuntimeError, LookupError, subprocess.CalledProcessError):
+            # Focus and accessibility nodes can disappear during dialog transitions. Retry until the original deadline.
             pass
         time.sleep(0.12)
     diagnostic()
@@ -398,9 +399,13 @@ def probe_local_selection(root_dir, process):
     file_status("Estimated peak RAM for CPU inference (bytes)", "5,408,639,272")
     visible_text("Flash Attention, batch 256 and microbatch 64")
     visible_text("RAM for CPU inference at inspection")
+    visible_text("Memory and I/O pressure at inspection")
+    wait_for("Closed pressure comparison", lambda: any(find(text) for text in (
+        "Pressure exceeded the CPU limits.", "Both readings were within the CPU limits.",
+        "Could not verify both pressure readings.")))
     wait_for("Closed memory comparison", lambda: any(find(text) for text in (
         "Too little RAM after the safety reserve.", "Process limits remain unverified.",
-        "The estimated peak exceeds available RAM",
+        "The estimated peak exceeds the CPU budget of 91%",
         "Could not check available RAM.")))
     visible_text("The cache estimate excludes model weights and working memory.")
     visible_text("The declared context meets the reference minimum.")
