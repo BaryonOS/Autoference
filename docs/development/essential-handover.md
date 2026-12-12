@@ -2,26 +2,32 @@
 
 ## Unified recovery checkpoint · 2026-12-12
 
-Protected main `4f6e5024a7d9dd581e04bcdbd91f4cc646dc196a` (#304).
+Protected main `e16df26336e3a3916fc0995159e8fefb9e55cc3d` (#301).
 One integration owner now maintains all eleven tracks. Use this section for
 current work. Earlier snapshots, assignments and next actions below are history.
 [The register](../progress.json) and [roadmap](../ROADMAP.md) retain every
 individual prerequisite and acceptance clause. No acceptance or score change.
 
-- Integration branch `codex/unified-essential`. Source
-  [58e136b](https://github.com/BaryonOS/Autoference/commit/58e136b546b46d3985c9fce6c954eb643c85bfcc)
-  includes #299 `cd9d9c9` (quality case binding), #301 `1bf62b5` (guarded
-  stream deadlines), #305 `caa7111` (Local AI and Device) and #306 `d444c14`
-  (generated outputs and X11 readiness). These preserve the case-ID and timing
-  fixes recovered from `f56bb22`. Publish through protected topic PRs only.
-- [Monitor](https://github.com/BaryonOS/Autoference/actions/runs/48965192606)
-  reported all four above heads pending, no hold or exception. Earlier
-  [#306](https://github.com/BaryonOS/Autoference/actions/runs/48962793626)
-  and [#299 group](https://github.com/BaryonOS/Autoference/actions/runs/48962894534)
-  lacked Openbox activation support. Delayed startup and normal startup passed
-  locally after checking the X11 atom. The cause of the earlier
-  [search timeout](https://github.com/BaryonOS/Autoference/actions/runs/48869616230)
-  remains unconfirmed. No known local merge conflicts.
+- Integration branch `codex/unified-essential`. Combined
+  [d720a2b](https://github.com/BaryonOS/Autoference/commit/d720a2bfc31498a15c6b79bbc09bbc9326fc4fad)
+  includes #299 `cd9d9c9`, #301 `1bf62b5`, #305 `8af3e4b`, #306 `d444c14`
+  and the paired package change from #307 `77375d4`. Preserves the case-ID
+  and timing fixes recovered from `f56bb22`. Integrate through protected PRs.
+- H05.1 adds the Linux [selected GGUF flow](../architecture/essential-local-model-observation.md#local-ai-single-file-inspection-on-linux).
+  Replaced a browser that started volume discovery with a native path entry.
+  Fixed lingering dialog focus. Synthetic keyboard selection, explicit read,
+  declared context, escape, default decline, invalid content and focus return
+  passed on the real Linux WebView. Locked core workspace (571 passed, nine
+  ignored), Tauri tests (14), TypeScript, Node (eight), five browser fixture
+  probes, software (379 run, five skipped), progress and repository checks
+  exited 0. No user weights, hardware claims or activation.
+- At `089624f`, the locked Rust workspace (569 passed, nine ignored),
+  explicit identity, SQLite and catalogue TLS probes, software (378 run,
+  five skipped), progress and repository checks exited 0. The repeated
+  fixed-path build below produced normalized Debian SHA-256
+  `bf7c0310e227accad70336bebb0630bff660a1da72de7f160a395eada374e64e`.
+  Manifest, isolated dpkg install, window launch, installed keyboard save
+  and SQLite restart exited 0. This build predates the native GGUF dialog.
 - On Ubuntu 26.04 x86-64, Rust 1.100.1, Node 22.23.5 and npm 10.9.9, combined
   application `8fee1f5` passed `cargo test --locked --manifest-path native/Cargo.toml`
   (569 passed, nine ignored), explicitly generated Python identity and SQLite
@@ -48,9 +54,9 @@ individual prerequisite and acceptance clause. No acceptance or score change.
 - For the package change, 23 focused tests, `python3 tools/run_tests.py`
   (378 run, five skipped), `python3 tools/progress.py --check`,
   `python3 tools/verify_repository.py` and `git diff --check` exited 0.
-  Next integrate the package change through the protected workflow. After #306
-  merges, fetch main and merge it into the removed #299 head for fresh checks.
-  Confirm each protected merge before attributing combined evidence to main.
+  Next merge the #306 review changes, rebuild the pair and exercise the
+  installed Linux model selection. After #305 and #306 integrate, apply only
+  `d720a2b` to fresh main for protected review.
 
 ### Integrated delivery order
 
