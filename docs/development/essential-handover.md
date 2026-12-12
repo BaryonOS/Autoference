@@ -1,6 +1,6 @@
 # Essential application — persistent development handover
 
-## Unified recovery checkpoint · 2026-12-12 17:16 UTC
+## Unified recovery checkpoint · 2026-12-12 17:25 UTC
 
 This section supersedes earlier queue positions and next actions. Use the
 integrated delivery order below. No formal acceptance scores changed.
@@ -9,22 +9,24 @@ integrated delivery order below. No formal acceptance scores changed.
   #305 through #318, #320 and #321. AutoQueue is enabled. Its App enqueued
   [#313](https://github.com/BaryonOS/Autoference/actions/runs/48994469092)
   and [#316](https://github.com/BaryonOS/Autoference/actions/runs/48994682034).
-  Both merged. The [17:15 reconciliation](https://github.com/BaryonOS/Autoference/actions/runs/49002574094)
-  admitted none of the five remaining changes. #323 awaited CodeQL and
-  the other heads lacked a clean merge status. Recheck exact heads.
+  Both merged. The [17:20 reconciliation](https://github.com/BaryonOS/Autoference/actions/runs/49003074664)
+  admitted none of the five open changes. At 17:24 all awaited Graphify
+  and #324 also had CI in progress. No trust rejection. Recheck exact heads.
 - Pushed `codex/unified-essential` at
-  [6b54613](https://github.com/BaryonOS/Autoference/commit/6b5461397eb5d4e0fd69a79799c21fc70f90452a)
+  [851c36f](https://github.com/BaryonOS/Autoference/commit/851c36f8740604788ad263fe6b4a823b53a6fe8a)
   combines #319 `d9c2b6a` (per-hop HTTPS budgets), #322 `5121130`
   (Linux CPU guard after merged #320), #323 `d8da3ff` (native GGUF
-  matching to the latest session), #324 `8825ac4` (controller intent)
+  matching to the latest session), #324 `d67c5f9` (controller intent)
   and #325 `13a91d0` (ordered restart, depends on #319). All require
   protected integration. Earlier #322 WebView exit crashed once.
   Four isolated runs passed without establishing a cause.
-- Combined TS build, Node (12), workspace (626 passed, nine ignored),
+- Combined TS build, Node (12), workspace (629 passed, nine ignored),
   Tauri (20), two loopback HTTPS tests, software (424 tests, five skipped),
   progress and repository gates passed. The unsigned same-host Debian
   rebuild pair, manifest, SBOM, isolated installation, installed keyboard
   and Dutch restart checks and removal passed. Synthetic model data only.
+  The combined tree matched an independent application of all five PRs.
+  Publication checks passed on all seven histories.
 - #324 `codex/runtime-intent-controller` at `4fffa15` prevents
   stale task transitions after intent replacement. Thirteen journal tests,
   a forced process interruption, workspace (617 passed, nine ignored),
@@ -32,8 +34,13 @@ integrated delivery order below. No formal acceptance scores changed.
   WebView, offline restart, repository and progress checks passed locally.
   Test-only follow-up `f69fd46` cleans the private restart fixture on
   unwind. Both process tests passed, including forced interruption.
-- Next integrate this correction, verify the installed desktop and bind
-  guarded Linux setup and teardown to the exact durable attempt. Keep
+- #324 `cce9aea` binds delegated Linux scope setup and empty removal to
+  the controlled attempt. Cancellation now records the correct outcome.
+  Fourteen journal tests, 619 workspace (nine ignored), 20 Tauri, TS,
+  12 Node, 424 software (five skipped), native WebView, offline restart,
+  progress and repository gates passed. Only negative scope setup tested.
+- Next integrate this binding and verify the installed desktop. Connect
+  the independent supervisor to verified placement and teardown. Keep
   model publication, guarded launch, physical acceleration, real inference,
   quality acceptance, live collective approvals, signed packages and
   independent platform evidence open.
