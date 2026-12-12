@@ -4,6 +4,7 @@ Use only trusted development build outputs. Do not configure dependencies, run
 package executables, invoke maintainer scripts, or touch the host package DB.
 """
 import argparse
+import hashlib
 import io
 import os
 from pathlib import Path, PurePosixPath
@@ -45,7 +46,9 @@ def approved_file(name):
 def audit_members(members, *, control=False):
     files = set()
     dirs = set()
-    for member in members:
+    for entry, member in enumerate(members, 1):
+        # A pinned file digest authenticates only the payload, never its archive headers.
+        audit_payload("metadata", repr((member.name, member.uname, member.gname, member.pax_headers)).encode())
         name = member.name.removeprefix("./")
         if member.mode & 0o6022 or not (member.isfile() or member.isdir()):
             raise ValueError("Privileged, writable or nonregular package archive member")
@@ -63,7 +66,7 @@ def audit_members(members, *, control=False):
                 if name not in ("control", "md5sums"):
                     raise ValueError("Unexpected control file or maintainer script")
             elif not approved_file(name):
-                raise ValueError("Unexpected installation file: " + name)
+                raise ValueError(f"Unexpected installation file at archive entry {entry}")
             files.add(name)
     if control:
         if dirs or "control" not in files:
@@ -82,6 +85,44 @@ def command(args, env=None):
                           stderr=subprocess.PIPE, env=env, timeout=30).stdout
 
 
+BLOCK = 1024 * 1024
+PRIVATE_PREFIXES = (b"/home/", b"/users/", b"/root/.cargo/")
+
+
+def digest(stream, limit, *, member_name=None):
+    """Hash a bounded stream and check member contents without exposing paths."""
+    hashed = hashlib.sha256()
+    count = 0
+    tail = b""
+    matched = False
+    while True:
+        chunk = stream.read(min(BLOCK, limit - count + 1))
+        if not chunk:
+            break
+        count += len(chunk)
+        if count > limit:
+            raise ValueError("Archive byte limit exceeded")
+        hashed.update(chunk)
+        if member_name is not None and not matched:
+            # Normalize both UTF-16 byte orders before carrying the prefix overlap.
+            data = tail + chunk.replace(b"\0", b"").lower().replace(b"\\", b"/")
+            matched = any(prefix in data for prefix in PRIVATE_PREFIXES)
+            tail = data[-max(map(len, PRIVATE_PREFIXES)):]
+    checksum = hashed.hexdigest()
+    if member_name is not None:
+        if count != limit:
+            raise ValueError("Truncated archive member")
+        # This pinned Tauri media plugin embeds its upstream hosted runner Cargo path.
+        if matched and not (member_name.endswith("/libgsttauriasset.so") and checksum ==
+                            "7e94585bd146e20022df4fee574f10967840bae9ded3b5099a13b182cdb0d2f8"):
+            raise ValueError("Private build path in package")
+    return count, checksum
+
+
+def audit_payload(name, content):
+    digest(io.BytesIO(content), len(content), member_name=name)
+
+
 def audit_deb(package):
     if not stat.S_ISREG(package.lstat().st_mode):
         raise ValueError("Expected a regular Debian build output")
@@ -90,11 +131,15 @@ def audit_deb(package):
         if value != expected:
             raise ValueError("Unexpected Debian package " + field)
     control = command(["dpkg-deb", "--ctrl-tarfile", str(package)])
-    with tarfile.open(fileobj=io.BytesIO(control), mode="r:") as archive:
-        audit_members(archive, control=True)
     data = command(["dpkg-deb", "--fsys-tarfile", str(package)])
-    with tarfile.open(fileobj=io.BytesIO(data), mode="r:") as archive:
-        return audit_members(archive)
+    for payload, is_control in ((control, True), (data, False)):
+        with tarfile.open(fileobj=io.BytesIO(payload), mode="r:") as archive:
+            files = audit_members(archive, control=is_control)
+            for entry in archive.getmembers():
+                if entry.isfile():
+                    with archive.extractfile(entry) as stream:
+                        digest(stream, entry.size, member_name=entry.name)
+    return files
 
 
 def exercise(package):

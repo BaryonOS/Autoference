@@ -4,30 +4,15 @@ Development evidence only. Compare exact archive bytes and explain observed
 member-level differences without normalizing or publishing package contents.
 """
 import argparse
-import hashlib
 import json
 from pathlib import Path
 import stat
 import tarfile
 
-from tools.essential_package_lifecycle import audit_members
+from tools.essential_package_lifecycle import audit_members, digest
 
 MAX_BYTES = 128 * 1024 * 1024
 MAX_MEMBERS = 1024
-BLOCK = 1024 * 1024
-
-
-def digest(stream, limit):
-    hashed = hashlib.sha256()
-    count = 0
-    while True:
-        chunk = stream.read(min(BLOCK, limit - count + 1))
-        if not chunk:
-            return count, hashed.hexdigest()
-        count += len(chunk)
-        if count > limit:
-            raise ValueError("Archive byte limit exceeded")
-        hashed.update(chunk)
 
 
 def scan(path, *, control):
@@ -70,9 +55,7 @@ def scan(path, *, control):
                 record["pax_headers"] = member.pax_headers
                 if member.isfile():
                     with archive.extractfile(member) as content:
-                        count, record["sha256"] = digest(content, member.size)
-                    if count != member.size:
-                        raise ValueError("Truncated archive member")
+                        _, record["sha256"] = digest(content, member.size, member_name=name)
                 records[name] = record
         stream.seek(0)
         if digest(stream, MAX_BYTES) != (observed, raw):
