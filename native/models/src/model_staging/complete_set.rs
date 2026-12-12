@@ -56,6 +56,24 @@ pub enum ObserveSetError {
 impl ObservedStagedSet {
     pub fn key(&self)->&autoference_storage::model_journal::publication::PublicationKey {&self.key}
     pub fn into_set(self)->CompleteStagedSet {self.set}
+
+    pub(super) fn files(&self)->impl Iterator<Item=&File> {
+        self.set.parts.iter().map(|part|&part.file)
+    }
+
+    // Keep the candidate private until the shared observer has matched every
+    // locked file to the ordered manifest, including topology and digests.
+    pub(super) fn observe_locked(manifest:PinnedModelManifest,files:Vec<File>,
+        deadline:Instant,cancel:&AtomicBool)->Result<Self,ObserveSetError> {
+        if files.len()!=manifest.parts.len() {
+            return Err(ObserveSetError::Staging(StageError::Changed));
+        }
+        let plan_sha256=manifest.plan_sha256();
+        let parts=manifest.parts.into_iter().zip(files).map(|(spec,file)|
+            StagedArtifact{file,spec,plan_sha256:plan_sha256.clone()}).collect();
+        CompleteStagedSet{plan_sha256,total_bytes:manifest.total_bytes,parts}
+            .observe_publication(true,deadline,cancel)
+    }
 }
 
 #[cfg(any(target_os="linux",target_os="macos"))]
@@ -150,16 +168,21 @@ pub fn verify_complete_set(manifest:&PinnedModelManifest,mut staged:Vec<StagedAr
 }
 
 #[cfg(all(test,any(target_os="linux",target_os="macos")))]
-pub(super) fn synthetic_gguf() -> Vec<u8> {
+pub(super) fn synthetic_gguf(split:Option<u32>) -> Vec<u8> {
     fn u32b(v:&mut Vec<u8>,n:u32){v.extend(n.to_le_bytes());}
     fn u64b(v:&mut Vec<u8>,n:u64){v.extend(n.to_le_bytes());}
     fn string(v:&mut Vec<u8>,s:&str){u64b(v,s.len() as u64);v.extend(s.as_bytes());}
     let mut bytes=b"GGUF".to_vec();
-    u32b(&mut bytes,3);u64b(&mut bytes,1);u64b(&mut bytes,3);
+    u32b(&mut bytes,3);u64b(&mut bytes,1);u64b(&mut bytes,if split.is_some(){6}else{3});
     string(&mut bytes,"general.architecture");u32b(&mut bytes,8);string(&mut bytes,"llama");
     string(&mut bytes,"llama.context_length");u32b(&mut bytes,4);u32b(&mut bytes,4096);
     string(&mut bytes,"llama.block_count");u32b(&mut bytes,4);u32b(&mut bytes,1);
-    string(&mut bytes,"a");u32b(&mut bytes,1);u64b(&mut bytes,32);
+    if let Some(index)=split {
+        for (key,value) in [("split.no",index),("split.count",2),("split.tensors.count",2)] {
+            string(&mut bytes,key);u32b(&mut bytes,4);u32b(&mut bytes,value);
+        }
+    }
+    string(&mut bytes,if split==Some(1){"b"}else{"a"});u32b(&mut bytes,1);u64b(&mut bytes,32);
     u32b(&mut bytes,2);u64b(&mut bytes,0);
     bytes.resize((bytes.len()+31)&!31,0);bytes.resize(bytes.len()+18,0);
     bytes
@@ -239,7 +262,7 @@ mod tests {
     #[cfg(any(target_os="linux",target_os="macos"))]
     #[test]
     fn publication_observation_reuses_shared_topology_and_retains_original_files() {
-        let bytes=synthetic_gguf();
+        let bytes=synthetic_gguf(None);
         let fixture=Fixture::new();let c=AtomicBool::new(false);
         let manifest=PinnedModelManifest::new("fixture/model".into(),"a".repeat(40),
             vec![ArtifactSpec{filename:"fixture.gguf".into(),bytes:bytes.len() as u64,

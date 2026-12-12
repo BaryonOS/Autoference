@@ -16,10 +16,22 @@ discarded and pending records refuse this operation. The distinct
 `recover_complete` path may still repair a pending commit after verifying
 the original prefix and all bytes.
 
-Feed the retained handles into the ordered complete-set and GGUF topology
-checks before a separate publication decision. The file lock coordinates
-cooperating owners. The result is a point-in-time observation and cannot
-guarantee immutability or authorize installation, loading or publication.
+For a complete restart use `JournaledQuarantine::observe_verified_set`.
+It consumes a freshly authorized plan and requires explicit observation
+approval. It locks every existing part in manifest order before reading
+the journal. One SQLite transaction checks all keys against the same
+snapshot. A missing, pending, discarded, duplicated or foreign-plan part
+fails the set. The shared ordered GGUF observer validates topology, lengths
+and digests directly on copies of the retained handles. This avoids an
+additional full hash pass per part. A second short transaction must match
+every entry and generation. No transaction spans model reading.
+
+The adapter checks file stamps, owned entries, database identity and the
+live reserve again. Failure releases all locks. Success retains the original
+locked handles at offset zero. The locks coordinate cooperating owners.
+The observation cannot guarantee immutability or authorize installation,
+loading or publication. A publisher must repeat current ownership and
+journal checks before any mutation.
 
 Status: separate app-owned SQLite journal foundation, not a scientific data store, installation database, file lock or runtime authorization. Use a fixed private app data directory verified by the native caller; never accept renderer paths, reuse the research database or preferences database, or create directories implicitly.
 

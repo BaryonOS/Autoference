@@ -13,6 +13,7 @@ const SIDECARS: [&str;3] = ["model-stage.sqlite3-journal", "model-stage.sqlite3-
 pub enum BindingError {
     Ownership(OwnershipError),
     Journal(JournalError),
+    Observation(complete_set::ObserveSetError),
     UnsafeJournal,
     RecoveryRequired,
 }
@@ -240,6 +241,50 @@ impl JournaledQuarantine {
     pub fn reopen_verified(&self,ticket: ArtifactTicket,deadline: Instant,cancel: &AtomicBool)
         -> Result<StagedArtifact,BindingError> {
         self.read_complete(ticket,State::VerifiedBytes,deadline,cancel)
+    }
+
+    /// Recover the entire approved plan in canonical order after restart.
+    /// Retain all exclusive locks through a single shared GGUF observation.
+    /// This grants no permission to install or execute the model.
+    pub fn observe_verified_set(&self,transfer:AuthorizedModelTransfer,affirmative:bool,
+        deadline:Instant,cancel:&AtomicBool)->Result<complete_set::ObservedStagedSet,BindingError> {
+        if !affirmative {return Err(StageError::NotAuthorized.into());}
+        check(deadline,cancel)?;
+        let reserve=transfer.reserve_bytes;
+        quota::check_capacity(&self.root.directory,0,reserve)?;
+        let database=self.database_identity()?;
+        let path=self.path.join(DB);
+        let manifest=transfer.manifest.clone();
+        let mut files=Vec::with_capacity(manifest.parts().len());
+        let mut keys=Vec::with_capacity(manifest.parts().len());
+        let mut records=Vec::with_capacity(manifest.parts().len());
+        for ticket in transfer.into_tickets() {
+            check(deadline,cancel)?;
+            keys.push(key(&ticket)?);
+            let stage=self.root.acquire_impl(ticket,StagingMode::Fresh,false)?;
+            let before=stamp(&stage.file)?;
+            if before.bytes!=stage.ticket.spec().bytes {return Err(BindingError::RecoveryRequired);}
+            records.push((stage.name,before));
+            files.push(stage.file);
+        }
+        self.verify_database(&database)?;
+        let entries=journal::verified_snapshot(&path,&keys,true)?;
+        self.verify_database(&database)?;
+        let observed=complete_set::ObservedStagedSet::observe_locked(manifest,files,deadline,cancel)
+            .map_err(BindingError::Observation)?;
+        for (file,(name,before)) in observed.files().zip(records) {
+            check(deadline,cancel)?;
+            self.root.validate(&name,file,before.bytes)?;
+            if stamp(file)?!=before {return Err(StageError::Changed.into());}
+        }
+        self.verify_database(&database)?;
+        if journal::verified_snapshot(&path,&keys,true)?!=entries {
+            return Err(JournalError::Conflict.into());
+        }
+        self.verify_database(&database)?;
+        quota::check_capacity(&self.root.directory,0,reserve)?;
+        check(deadline,cancel)?;
+        Ok(observed)
     }
 
     fn read_complete(&self,ticket: ArtifactTicket,expected:State,deadline:Instant,cancel:&AtomicBool)
@@ -516,7 +561,7 @@ mod tests {
         let _serial=serial_fixture();
         let f=Fixture::new();
         let c=AtomicBool::new(false);
-        let bytes=complete_set::synthetic_gguf();
+        let bytes=complete_set::synthetic_gguf(None);
         let manifest=PinnedModelManifest::new("example/fixture".into(),"a".repeat(40),
             vec![ArtifactSpec {filename:"sample.gguf".into(),bytes:bytes.len() as u64,
                 expected_sha256:sha(&bytes)}]).unwrap();
@@ -535,6 +580,62 @@ mod tests {
         assert_eq!(recovered.key(),&original);
         assert!(matches!(owner.reopen_verified(fresh(),deadline(),&c),
             Err(BindingError::Ownership(OwnershipError::LockUnavailable))));
+    }
+
+    #[test]
+    fn verified_set_reopens_all_shards_or_releases_every_lock() {
+        let _serial=serial_fixture();
+        let f=Fixture::new();
+        let c=AtomicBool::new(false);
+        let bytes=[complete_set::synthetic_gguf(Some(0)),complete_set::synthetic_gguf(Some(1))];
+        let manifest=PinnedModelManifest::new("example/fixture".into(),"a".repeat(40),
+            bytes.iter().enumerate().rev().map(|(i,b)| ArtifactSpec {
+                filename:format!("fixture-{:05}-of-00002.gguf",i+1),
+                bytes:b.len() as u64,expected_sha256:sha(b),
+            }).collect()).unwrap();
+        let fresh=||manifest.clone().authorize(true,StorageBudget { free_bytes:Some(1024),
+            reserve_bytes:0,authorized_additional_bytes:1024 }).unwrap();
+        let mut tickets=fresh().into_tickets().into_iter();
+        let first=tickets.next().unwrap();
+        let second=tickets.next().unwrap();
+        let last=f.root.join(leaf(&second));
+        let original={
+            let q=JournaledQuarantine::from_trusted_directory(&f.root).unwrap();
+            let part=q.begin(first,deadline(),&c).unwrap()
+                .stage(&mut Cursor::new(&bytes[0]),deadline(),&c,|_,_|{}).unwrap();
+            drop(part);
+            assert!(q.observe_verified_set(fresh(),true,deadline(),&c).is_err());
+            assert!(!last.exists());
+            let first=q.reopen_verified(fresh().into_tickets().remove(0),deadline(),&c).unwrap();
+            let second=q.begin(second,deadline(),&c).unwrap()
+                .stage(&mut Cursor::new(&bytes[1]),deadline(),&c,|_,_|{}).unwrap();
+            complete_set::verify_complete_set(&manifest,vec![second,first],deadline(),&c).unwrap()
+                .observe_publication(true,deadline(),&c).unwrap().key().clone()
+        };
+        let q=JournaledQuarantine::from_trusted_directory(&f.root).unwrap();
+        assert!(q.observe_verified_set(fresh(),false,deadline(),&c).is_err());
+        assert!(q.observe_verified_set(fresh(),true,Instant::now(),&c).is_err());
+        assert!(q.observe_verified_set(fresh(),true,deadline(),&AtomicBool::new(true)).is_err());
+        let blocked=q.reopen_verified(fresh().into_tickets().pop().unwrap(),deadline(),&c).unwrap();
+        assert!(matches!(q.observe_verified_set(fresh(),true,deadline(),&c),
+            Err(BindingError::Ownership(OwnershipError::LockUnavailable))));
+        drop(blocked);
+        let recovered=q.observe_verified_set(fresh(),true,deadline(),&c).unwrap();
+        assert_eq!(recovered.key(),&original);
+        for ticket in fresh().into_tickets() {
+            assert!(matches!(q.reopen_verified(ticket,deadline(),&c),
+                Err(BindingError::Ownership(OwnershipError::LockUnavailable))));
+        }
+        for (part,expected) in recovered.into_set().into_parts().into_iter().zip(&bytes) {
+            let mut actual=Vec::new();
+            part.into_file().read_to_end(&mut actual).unwrap();
+            assert_eq!(&actual,expected);
+        }
+        let mut changed=bytes[1].clone();
+        *changed.last_mut().unwrap()^=1;
+        fs::write(&last,&changed).unwrap();
+        assert!(q.observe_verified_set(fresh(),true,deadline(),&c).is_err());
+        assert_eq!(fs::read(last).unwrap(),changed);
     }
 
     #[test]
