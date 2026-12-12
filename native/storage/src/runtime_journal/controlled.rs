@@ -1,5 +1,7 @@
 //! A native supervisor's one-to-one binding between task and durable intent.
 use super::{CleanupObservation, IntentTicket, JournalError, RuntimeJournal};
+#[cfg(target_os = "linux")]
+mod linux;
 use autoference_core::{
     task_controller::{
         BackendEvent, BackendTicket, ControllerError, JobId, JobKind, JobPhase, TaskController,
@@ -17,6 +19,8 @@ pub enum JobError {
     Refused,
     Controller(ControllerError),
     Journal(JournalError),
+    #[cfg(target_os = "linux")]
+    Scope(autoference_core::supervision::linux_limits::scope::prepare::SetupError),
 }
 
 /// No clone, serialized identity or access to either underlying ticket.
@@ -27,6 +31,8 @@ pub struct ControlledJob<'a> {
     journal: &'a mut RuntimeJournal,
     backend: BackendTicket,
     intent: IntentTicket,
+    #[cfg(target_os = "linux")]
+    scope: Option<linux::Scope>,
     released: bool,
 }
 
@@ -73,6 +79,8 @@ impl RuntimeJournal {
             journal: self,
             backend,
             intent,
+            #[cfg(target_os = "linux")]
+            scope: None,
             released: false,
         };
         if let Err(error) = job
@@ -144,6 +152,10 @@ impl ControlledJob<'_> {
     /// The independent owner must verify the exact child and scope are gone.
     /// Keep the controller occupied through the **commit**, including on fault.
     pub fn finish(mut self, observed: CleanupObservation) -> Result<(), JobError> {
+        #[cfg(target_os = "linux")]
+        if self.scope.is_some() {
+            return Err(JobError::Controller(ControllerError::InvalidTransition));
+        }
         if !matches!(self.phase()?, JobPhase::Draining(_)) {
             return Err(JobError::Controller(ControllerError::InvalidTransition));
         }
