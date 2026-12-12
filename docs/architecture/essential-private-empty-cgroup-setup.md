@@ -27,6 +27,10 @@ and named leaf before and after the membership and limit checks. It also
 rechecks child liveness before returning. The supervisor must remain the
 sole waiter in the same PID namespace. No caller-supplied PID or path is accepted.
 
+Both observations compare the configured `cpuset.cpus` to the exact
+allowed set before and after the existing effective CPU check. An empty
+inherited request or an extra offline CPU fails even if the kernel currently
+grants exactly the requested CPUs. See the [cgroup v2 cpuset interface](https://docs.kernel.org/admin-guide/cgroup-v2.html#cpuset-interface-files).
 Both observations require an empty subtree controller set and the same
 nonempty effective memory node set on either side of the limit readback.
 These are separate observations. They cannot rule out temporary changes

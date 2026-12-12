@@ -25,14 +25,14 @@ and [roadmap](../ROADMAP.md). No score change.
   manifests. Output stream and nested artifact regressions passed.
   Earlier private reports can still contain unrelated diagnostics.
 - Pushed `codex/unified-essential` at
-  `4a8305ee1b2268d769504c2151f901c8abbd0768` combines protected main,
-  #307, #311, #313 through `3567ac8` and #314. Both locked suites
-  (594 workspace passes, nine ignored, 20 Tauri passes), TS, Node,
-  407 software tests (five skipped), progress, repository checks,
+  `fb97da71346fe57789896a0842358112f1df66a1` combines protected main,
+  #307, #311, #313 through `d403f5a`, #314 and #315. Both locked suites
+  (597 workspace passes, nine ignored, 20 Tauri passes), TS, Node,
+  410 software tests (five skipped), progress, repository checks,
   fixed-path Debian pair, isolated installation, installed WebView and
   lifecycle probes passed. Unsigned same-host development package only.
   Independent reproduction remains open.
-- Draft #313 `codex/essential-cpu-workspace` at `2059875` includes #311.
+- Draft #313 `codex/essential-cpu-workspace` at `f4c0884` includes #311.
   The CPU baseline includes model bytes, KV and workspace. Q8_0 requires
   reviewed Flash Attention support. One approved local check compares
   available RAM and aggregate pressure. Four Python/Rust boundary vectors
@@ -45,9 +45,13 @@ and [roadmap](../ROADMAP.md). No score change.
   Three failure cases reproduced disclosure of synthetic diagnostic values.
   After limiting diagnostics, 13 focused tests, 392 software tests (five
   skipped), native onboarding, progress and repository checks passed.
+  A separate browser regression now rejects unknown GGUF report fields.
   Optional private failure screenshots can still contain test paths.
 - #315 `1dd057f` checks the retained scope against prepared CPU and
   memory limits. 36 focused tests passed. No live cgroup exercise.
+  [Windows verification](https://github.com/BaryonOS/Autoference/actions/runs/48984581612)
+  failed creating a test directory. Two fixtures using the same clock tick
+  reproduced the collision locally. Isolate fixture names before admission.
 - Next check exact-head CI and admit eligible PRs #307, #311, #314
   and #315. After #311 merges, reconcile #313 with protected main.
   Continue with independent safety and reviewed runtime evidence before

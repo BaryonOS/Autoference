@@ -115,7 +115,7 @@ fn check_owner(directory: &File) -> Result<(), SetupError> {
 }
 
 #[derive(Clone, Copy)]
-enum MetaFile { Type, Events, SubtreeControl, PidsCurrent, EffectiveMems }
+enum MetaFile { Type, Events, SubtreeControl, PidsCurrent, ConfiguredCpus, EffectiveMems }
 impl MetaFile {
     fn name(self) -> &'static str {
         match self {
@@ -123,6 +123,7 @@ impl MetaFile {
             Self::Events => "cgroup.events",
             Self::SubtreeControl => "cgroup.subtree_control",
             Self::PidsCurrent => "pids.current",
+            Self::ConfiguredCpus => Setting::CpuPlacement.name(),
             Self::EffectiveMems => "cpuset.mems.effective",
         }
     }
@@ -266,12 +267,17 @@ pub struct PreparedScope {
 }
 
 // Effective memory nodes can change even when our configured CPU list does not.
-fn with_stable_nodes(
-    scope: &File, stamp: Stamp, deadline: Instant, cancel: &AtomicBool,
+fn with_stable_placement(
+    scope: &File, stamp: Stamp, budget: &CgroupBudget, deadline: Instant, cancel: &AtomicBool,
     observe: impl FnOnce() -> Result<HardLimitReadback, ScopeReadError>,
 ) -> Result<HardLimitReadback, SetupError> {
     let nodes = || {
         if !read_meta(scope, stamp, MetaFile::SubtreeControl, deadline, cancel)?.trim_ascii().is_empty() {
+            return Err(SetupError::ChildChanged);
+        }
+        // A wider request can match the effective mask while a CPU is offline.
+        let configured = read_meta(scope, stamp, MetaFile::ConfiguredCpus, deadline, cancel)?;
+        if parse_cpu_list(configured.trim_ascii()).map_err(|_| SetupError::ReadFailed)? != budget.allowed {
             return Err(SetupError::ChildChanged);
         }
         let value = read_meta(scope, stamp, MetaFile::EffectiveMems, deadline, cancel)?;
@@ -305,7 +311,7 @@ impl PreparedScope {
         }
         self.identity()?;
         ensure_empty(&self.reader.scope, self.reader.stamp, deadline, cancel)?;
-        let result = with_stable_nodes(&self.reader.scope, self.reader.stamp, deadline, cancel,
+        let result = with_stable_placement(&self.reader.scope, self.reader.stamp, &self.budget, deadline, cancel,
             || self.reader.observe_empty_leaf(&self.budget, deadline, cancel))?;
         ensure_empty(&self.reader.scope, self.reader.stamp, deadline, cancel)?;
         self.identity()?;
@@ -320,7 +326,7 @@ impl PreparedScope {
     {
         check(deadline, cancel)?;
         self.identity()?;
-        let result = with_stable_nodes(&self.reader.scope, self.reader.stamp, deadline, cancel,
+        let result = with_stable_placement(&self.reader.scope, self.reader.stamp, &self.budget, deadline, cancel,
             || self.reader.observe_owned_leaf(&self.budget, child, deadline, cancel))?;
         self.identity()?;
         super::live_child_pid(child)?;
@@ -483,7 +489,7 @@ mod tests {
     }
 
     #[test]
-    fn limits_require_stable_effective_nodes_and_no_child_controllers() {
+    fn limits_require_configured_cpus_stable_nodes_and_no_child_controllers() {
         let fixture = Fixture::new();
         let dir = fixture.open();
         let stamp = Stamp::capture(&dir).unwrap();
@@ -491,29 +497,38 @@ mod tests {
         let cancel = AtomicBool::new(false);
         let nodes = fixture.0.join("cpuset.mems.effective");
         let controllers = fixture.0.join("cgroup.subtree_control");
+        let cpus = fixture.0.join("cpuset.cpus");
         let observed = HardLimitReadback {
             memory_max_bytes: 4096, memory_current_bytes: 512, cpu_quota_us: 100_000,
             cpu_period_us: 100_000, effective_cpu_count: 2, tasks_max: 32, tasks_current: 1,
         };
         fs::write(&controllers, "").unwrap();
+        fs::write(&nodes, "0-1\n").unwrap();
+        for invalid in ["", "0-3", "0,2", "1,1,3", "1", "unknown"] {
+            fs::write(&cpus, invalid).unwrap();
+            assert!(with_stable_placement(&dir, stamp, &budget(), deadline, &cancel, || Ok(observed)).is_err());
+        }
+        fs::write(&cpus, "1,3\n").unwrap();
         for invalid in ["", "0,0", "2-1", "unknown"] {
             fs::write(&nodes, invalid).unwrap();
-            assert_eq!(with_stable_nodes(&dir, stamp, deadline, &cancel, || unreachable!()),
+            assert_eq!(with_stable_placement(&dir, stamp, &budget(), deadline, &cancel, || unreachable!()),
                 Err(SetupError::ReadFailed));
         }
         fs::write(&nodes, "0-1\n").unwrap();
-        assert_eq!(with_stable_nodes(&dir, stamp, deadline, &cancel, || Ok(observed)), Ok(observed));
-        assert_eq!(with_stable_nodes(&dir, stamp, deadline, &cancel,
+        assert_eq!(with_stable_placement(&dir, stamp, &budget(), deadline, &cancel, || Ok(observed)), Ok(observed));
+        assert_eq!(with_stable_placement(&dir, stamp, &budget(), deadline, &cancel,
             || Err(ScopeReadError::UnexpectedMembership)),
             Err(SetupError::Readback(ScopeReadError::UnexpectedMembership)));
-        for (file, replacement) in [(&nodes, "0,2"), (&controllers, "cpu")] {
-            assert_eq!(with_stable_nodes(&dir, stamp, deadline, &cancel, || {
+        for (file, replacement) in [(&nodes, "0,2"), (&cpus, "1-3"), (&controllers, "cpu")] {
+            fs::write(&nodes, "0-1\n").unwrap();
+            fs::write(&cpus, "1,3\n").unwrap();
+            assert_eq!(with_stable_placement(&dir, stamp, &budget(), deadline, &cancel, || {
                 fs::write(file, replacement).unwrap();
                 Ok(observed)
             }), Err(SetupError::ChildChanged));
         }
         fs::write(&controllers, "").unwrap();
-        assert_eq!(with_stable_nodes(&dir, stamp, deadline, &cancel, || {
+        assert_eq!(with_stable_placement(&dir, stamp, &budget(), deadline, &cancel, || {
             cancel.store(true, Ordering::Release);
             Ok(observed)
         }), Err(SetupError::Readback(ScopeReadError::Cancelled)));

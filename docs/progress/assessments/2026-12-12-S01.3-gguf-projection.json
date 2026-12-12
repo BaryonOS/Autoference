@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-12",
+  "task": "S01.3",
+  "source_commit": "f4c0884c45c43f76aa6538f68922fc7128622662",
+  "status": "in_progress",
+  "summary": "The renderer rejects selected GGUF reports containing unexpected fields, including otherwise valid estimates with additional authority or identifying data. A synthetic negative fixture failed before the change. All five browser probes, Linux WebView, software and locked suites passed after correction. Native data minimization is still required before sending a reply.",
+  "evidence": [
+    "essential/frontend-src/app.ts",
+    "tools/essential_onboarding_probe.py",
+    "docs/architecture/security-threat-and-data-inventory.md"
+  ]
+}
