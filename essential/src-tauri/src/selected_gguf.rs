@@ -103,6 +103,23 @@ async fn choose(
     area.set_spacing(10);
     area.add(&label);
     area.add(&entry);
+    let checksum = (purpose == Purpose::Gguf).then(|| {
+        let input = gtk::Entry::new();
+        input.set_width_chars(64);
+        // Keep one extra character so an overlong paste cannot become a valid digest.
+        input.set_max_length(65);
+        input.set_truncate_multiline(false);
+        input.set_activates_default(true);
+        let label = gtk::Label::with_mnemonic(if dutch {
+            "Verwachte _SHA-256 van dit bestand (optioneel)\nVul voor elk deel 64 hexadecimale tekens in of laat alles leeg."
+        } else {
+            "Expected _SHA-256 for this file (optional)\nEnter 64 hexadecimal characters for every part or leave all blank."
+        });
+        label.set_mnemonic_widget(Some(&input));
+        area.add(&label);
+        area.add(&input);
+        input
+    });
     area.show_all();
     picker.set_default_response(if purpose == Purpose::Gguf {
         ResponseType::Accept
@@ -110,16 +127,27 @@ async fn choose(
         ResponseType::Cancel
     });
     let mut paths = Vec::new();
+    let mut expected = Vec::new();
     let result = loop {
         entry.grab_focus();
         let response = picker.run_future().await;
         let path = std::path::PathBuf::from(entry.text().as_str());
         entry.set_text("");
+        let value = checksum.as_ref().map(|input| {
+            let value = input.text();
+            input.set_text("");
+            value
+        });
         if !matches!(response, ResponseType::Accept | ResponseType::Apply) {
             break Err("cancelled");
         }
         if path.as_os_str().is_empty() {
             break Err("location");
+        }
+        if let Some(value) = value {
+            if let Err(error) = append_checksum(&mut expected, paths.len(), &value) {
+                break Err(error);
+            }
         }
         paths.push(path);
         if response == ResponseType::Accept {
@@ -175,6 +203,13 @@ async fn choose(
         format!("Aantal bestanden · {count} ({bytes} bytes in totaal)\nLokaal lezen en hashen in de gekozen volgorde?\nHet model wordt niet uitgevoerd of gedeeld.")
     } else {
         format!("Files selected · {count} ({bytes} bytes total)\nRead and hash locally in the selected order?\nThe model will not run or be shared.")
+    };
+    let message = if expected.is_empty() {
+        message
+    } else if dutch {
+        format!("{message}\nElke SHA-256 wordt vergeleken met de ingevoerde waarde.")
+    } else {
+        format!("{message}\nEach SHA-256 will be compared with the value you entered.")
     };
     let label = gtk::Label::new(Some(&message));
     label.set_margin_start(20);
@@ -233,14 +268,44 @@ async fn choose(
             if count > 1 => "split",
         _ => "invalid",
     })?;
+    if !expected.is_empty() && observation.identity.shard_sha256 != expected {
+        return Err("mismatch");
+    }
     Ok(json!({
         "schema":"essential-selected-gguf-v1", "file_bytes":bytes, "file_count":count,
+        "checksums_matched":!expected.is_empty(),
         "tensors":observation.tensor_count, "context":observation.context_length_reported,
         "reference_minimum":REFERENCE_CONTEXT,
         "declares_minimum":declares_reference_context(observation.context_length_reported),
         "version":observation.layouts[0].version, "execution_enabled":false,
         "compatibility_verified":false
     }))
+}
+
+fn append_checksum(expected: &mut Vec<String>, part: usize, value: &str) -> Result<(), &'static str> {
+    if value.is_empty() && expected.is_empty() {
+        return Ok(());
+    }
+    if expected.len() != part || value.len() != 64 || !value.bytes().all(|c| c.is_ascii_hexdigit()) {
+        return Err("checksum");
+    }
+    expected.push(value.to_ascii_lowercase());
+    Ok(())
+}
+
+#[test]
+fn checksums_are_optional_only_for_the_whole_selection() {
+    let mut expected = Vec::new();
+    let hex = "Ab09".repeat(16);
+    assert_eq!(append_checksum(&mut expected, 0, ""), Ok(()));
+    assert_eq!(append_checksum(&mut expected, 1, &hex), Err("checksum"));
+    for bad in ["0".repeat(63), "g".repeat(64), "é".repeat(32), format!("{hex}\n"), format!("{hex}0")] {
+        assert_eq!(append_checksum(&mut expected, 0, &bad), Err("checksum"));
+    }
+    append_checksum(&mut expected, 0, &hex).unwrap();
+    assert_eq!(append_checksum(&mut expected, 1, ""), Err("checksum"));
+    append_checksum(&mut expected, 1, &"1".repeat(64)).unwrap();
+    assert_eq!(expected, [hex.to_ascii_lowercase(), "1".repeat(64)]);
 }
 
 fn inspect_location(path: &std::path::Path, purpose: Purpose) -> Reply {

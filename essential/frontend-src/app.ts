@@ -156,6 +156,9 @@ const messages: Record<Language, Messages> = {
     gguf_choose: "Choose GGUF file",
     gguf_pending: "Model inspection in progress. You can cancel in the native window.",
     gguf_checked: "File structure checked and SHA-256 computed.",
+    gguf_matched: "File structure checked. Each SHA-256 matches the value you entered.",
+    gguf_checksum: "Enter exactly 64 hexadecimal characters for each file or leave all SHA-256 fields blank.",
+    gguf_mismatch: "SHA-256 mismatch. Check the files, their order and the expected values before using this model.",
     gguf_done: "The declared context meets the reference minimum. Runtime capacity and quality remain unverified.",
     gguf_short: "The declared context is too short for the reference run. Choose a model with a longer context.",
     gguf_missing: "The file reports no usable context length. The reference run requires a declared minimum.",
@@ -396,6 +399,9 @@ const messages: Record<Language, Messages> = {
     gguf_choose: "GGUF-bestand kiezen",
     gguf_pending: "Modelcontrole bezig. Je kunt annuleren in het systeemvenster.",
     gguf_checked: "Bestandsstructuur gecontroleerd en SHA-256 berekend.",
+    gguf_matched: "Bestandsstructuur gecontroleerd. Elke SHA-256 komt overeen met de ingevoerde waarde.",
+    gguf_checksum: "Vul per bestand precies 64 hexadecimale tekens in of laat alle SHA-256-velden leeg.",
+    gguf_mismatch: "SHA-256 komt niet overeen. Controleer de bestanden, de volgorde en de verwachte waarden voordat je dit model gebruikt.",
     gguf_done: "De gemelde context voldoet aan het referentieminimum. Runtimecapaciteit en kwaliteit zijn nog onbekend.",
     gguf_short: "De gemelde context is te klein voor de referentietest. Kies een model met een langere context.",
     gguf_missing: "Het bestand vermeldt geen bruikbare contextlengte. De referentietest vereist een opgegeven minimum.",
@@ -923,11 +929,12 @@ async function inspectLocation(folder: boolean): Promise<void> {
 }
 
 let ggufState = "";
+let ggufMatched = false;
 let ggufDetails: [string,number | null][] = [];
 function paintGguf(): void {
   element("gguf").hidden = status?.os !== "linux";
   (element("inspect-gguf") as HTMLButtonElement).disabled = ggufState === "gguf_pending" || connection === "pending";
-  element("gguf-state").textContent = (ggufDetails.length ? t("gguf_checked") + " " : "") +
+  element("gguf-state").textContent = (ggufDetails.length ? t(ggufMatched ? "gguf_matched" : "gguf_checked") + " " : "") +
     (ggufState ? t(ggufState) : "");
   const list = element("gguf-details");
   list.replaceChildren();
@@ -952,17 +959,19 @@ async function inspectGguf(): Promise<void> {
     const positive = (n: unknown): n is number => typeof n === "number" && Number.isSafeInteger(n) && n > 0;
     if (!objectRecord(file) || file.schema !== "essential-selected-gguf-v1" ||
         file.execution_enabled !== false || file.compatibility_verified !== false ||
+        ("checksums_matched" in file && typeof file.checksums_matched !== "boolean") ||
         (file.version !== 2 && file.version !== 3) || !positive(file.file_bytes) ||
         !positive(file.file_count) || file.file_count > 128 ||
         !positive(file.tensors) || file.tensors > 200000 ||
         (file.context !== null && !positive(file.context)) || file.reference_minimum !== 524288 ||
         file.declares_minimum !== (file.context !== null && file.context >= file.reference_minimum))
       throw new Error("Invalid GGUF report");
+    ggufMatched = file.checksums_matched === true;
     ggufDetails = [["gguf_version",file.version],["gguf_files",file.file_count],["gguf_bytes",file.file_bytes],
       ["gguf_tensors",file.tensors],["gguf_context",file.context],["gguf_minimum",file.reference_minimum]];
     ggufState = file.declares_minimum ? "gguf_done" : file.context === null ? "gguf_missing" : "gguf_short";
   } catch (reason) {
-    ggufState = typeof reason === "string" && ["cancelled","timeout","split","invalid","location"].includes(reason)
+    ggufState = typeof reason === "string" && ["cancelled","timeout","split","invalid","location","checksum","mismatch"].includes(reason)
       ? "gguf_" + reason : reason === "inspection_busy" ? "inspection_busy" : "unavailable";
   } finally {
     if (revision !== inventoryRevision) { ggufDetails = []; ggufState = ""; }
