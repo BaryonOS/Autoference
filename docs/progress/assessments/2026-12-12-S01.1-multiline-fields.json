@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-12",
+  "task": "S01.1",
+  "source_commit": "db48734b85b52b0c689e8ba0163f0108cd420d6b",
+  "status": "in_progress",
+  "summary": "Review found that the synthetic line exception could hide device matches across line boundaries. Two additional failures reproduced the regression and unquoted key handling. After correction all seven focused cases and reachable-history checks on main and the six active heads passed. This is a marker check only.",
+  "evidence": [
+    "tools/publication_privacy.py",
+    "tests/test_publication_privacy.py",
+    "https://github.com/BaryonOS/Autoference/pull/321"
+  ]
+}

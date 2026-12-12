@@ -1,6 +1,6 @@
 # Essential application — persistent development handover
 
-## Unified recovery checkpoint · 2026-12-12 15:52 UTC
+## Unified recovery checkpoint · 2026-12-12 15:59 UTC
 
 This record supersedes
 older queue positions and next actions below. Use the integrated delivery
@@ -16,7 +16,11 @@ order in this file and keep the acceptance register unchanged.
   was enabled with approval at 15:49 UTC after a successful
   [eligibility check](https://github.com/BaryonOS/Autoference/actions/runs/48992874708).
   The first apply run deferred the four remaining heads. #317 used
-  separate owner admission. Confirm an actual App enqueue and group CI.
+  separate owner admission. The [App enqueued #313](https://github.com/BaryonOS/Autoference/actions/runs/48994469092).
+  Group `dc302e5` started [native](https://github.com/BaryonOS/Autoference/actions/runs/48994535176),
+  [software](https://github.com/BaryonOS/Autoference/actions/runs/48994535364)
+  and [CodeQL](https://github.com/BaryonOS/Autoference/actions/runs/48994535250).
+  Check their outcomes and the [#316 reconciliation](https://github.com/BaryonOS/Autoference/actions/runs/48994682034).
 - Pushed `codex/unified-essential` at
   [7165184](https://github.com/BaryonOS/Autoference/commit/716518452c959ada50d14ac902735ddd5c26f3e1)
   includes open #313 `ba76a6c`, #316 `83684cf`, #319 `9438a18` and
@@ -29,6 +33,11 @@ order in this file and keep the acceptance register unchanged.
   device fields and credentials. Two negative cases failed before the
   change. Five focused tests and full-history scans of the above six
   heads passed. One exact existing synthetic refusal line was reviewed.
+  Combined verification `418b1d0` included #321 `2da2963` with unchanged
+  product sources. Follow-up `db48734` fixes two further reproduced
+  cases for multiline values and unquoted keys. Seven focused tests,
+  412 software tests (five skipped), progress and repository checks
+  passed. The updated scanner checked all seven reachable histories.
   Next inspect current review findings and combine the guarded CPU
   observations with memory, pressure and swap. No inference, physical
   validation, live collective transmission or release authorization.
