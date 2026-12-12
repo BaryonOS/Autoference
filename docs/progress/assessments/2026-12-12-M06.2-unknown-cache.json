@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-12",
+  "task": "M06.2",
+  "source_commit": "61f44cdb095e83d9a3caa020bd21ae91dbb7e1db",
+  "status": "in_progress",
+  "summary": "The inspected CPU candidate now abstains on apparent capacity fits when the validated geometry cannot supply a cache estimate. A separately proven shortfall remains reportable. Tested conclusive and unknown geometry, incomplete node checks, original task snapshots and recovery of mistyped checksums in an isolated Linux WebView. Software-only evidence with synthetic files. This is not a calibration, safety or runtime qualification.",
+  "evidence": [
+    "native/core/src/advisor/preflight.rs",
+    "native/core/src/hardware/accelerator/node_access.rs",
+    "tools/essential_native_onboarding_probe.py",
+    "docs/architecture/essential-local-model-observation.md"
+  ]
+}

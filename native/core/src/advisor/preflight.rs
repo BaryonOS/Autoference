@@ -51,7 +51,7 @@ pub fn observe_cpu_candidate(
     resources:&ResourceSnapshot,reserves:ResourceReserves,max_age:Duration,
     deadline:Instant,cancel:&AtomicBool,
 )->Result<CpuCandidatePreflight,RuntimeError> {
-    let observation=plan.observe(deadline,cancel)?;
+    let (observation,cache_bytes)=plan.observe_with_cache(deadline,cancel)?;
     if cancel.load(Ordering::Acquire) {
         return Err(RuntimeError::Identity(autoference_contracts::file_identity::IdentityError::Cancelled));
     }
@@ -59,11 +59,11 @@ pub fn observe_cpu_candidate(
     if now>=deadline {
         return Err(RuntimeError::Identity(autoference_contracts::file_identity::IdentityError::Deadline));
     }
-    let capacity=compare(&observation,estimate,resources,reserves,max_age,now);
+    let capacity=compare(&observation,estimate,cache_bytes,resources,reserves,max_age,now);
     Ok(CpuCandidatePreflight{observation,capacity})
 }
 
-fn compare(observed:&RuntimeObservation,estimate:Option<&CpuAllocationEstimate>,
+fn compare(observed:&RuntimeObservation,estimate:Option<&CpuAllocationEstimate>,cache_bytes:Option<u64>,
     resources:&ResourceSnapshot,reserves:ResourceReserves,max_age:Duration,now:Instant)->PreflightCapacity {
     use PreflightCapacity::*;
     let Some(estimate)=estimate else {return MissingAllocation;};
@@ -71,13 +71,17 @@ fn compare(observed:&RuntimeObservation,estimate:Option<&CpuAllocationEstimate>,
         || estimate.runtime_sha256!=observed.binary_sha256||estimate.config!=observed.config {
         return MismatchedAllocation;
     }
-    if estimate.required_host_bytes==0 {return InvalidAllocation;}
+    // A total CPU budget must also leave room for non-cache allocations.
+    if estimate.required_host_bytes==0 || cache_bytes.is_some_and(|n| estimate.required_host_bytes<=n) {
+        return InvalidAllocation;
+    }
     let capacity=resources.project_capacity(now,max_age,reserves,MemoryPath::CpuOnly);
     let memory=capacity.compare_memory(estimate.required_host_bytes,0);
     let threads=capacity.logical_threads.compare(u64::from(observed.config.threads.max(observed.config.threads_batch)));
     match (memory,threads) {
         (CapacityComparison::Insufficient,_)|(_,CapacityComparison::Insufficient)=>InsufficientCapacity,
-        (CapacityComparison::WithinReportedCapacity,CapacityComparison::WithinReportedCapacity)=>WithinReportedCapacity,
+        (CapacityComparison::WithinReportedCapacity,CapacityComparison::WithinReportedCapacity)
+            if cache_bytes.is_some_and(|n| n>0)=>WithinReportedCapacity,
         _=>UnknownCapacity,
     }
 }
@@ -104,19 +108,22 @@ mod tests {
             let path=self.0.join(name);fs::write(&path,bytes).unwrap();File::open(path).unwrap()
         }
         fn plan(&self,context:u32)->(CpuReferencePlan,CpuAllocationEstimate) {
-            let config=CpuReferenceConfig{threads:2,threads_batch:4,batch:256,ubatch:128,precision:KvPrecision::Q8_0};
+            self.plan_for(&model(context, false), KvPrecision::Q8_0)
+        }
+        fn plan_for(&self,bytes:&[u8],precision:KvPrecision)->(CpuReferencePlan,CpuAllocationEstimate) {
+            let config=CpuReferenceConfig{threads:2,threads_batch:4,batch:256,ubatch:128,precision};
             let flags=["--model","--host","--port","--api-key","--no-webui","--ctx-size",
                 "--parallel","--threads","--threads-batch","--batch-size","--ubatch-size",
                 "--device","--no-kv-offload","--cache-type-k","--cache-type-v",
                 "--no-context-shift","--no-repack","--flash-attn","--cache-ram","--fit","--spec-type","--no-op-offload",
                 "--gpu-layers","--swa-checkpoints","-lv","--mmap"];
             let pin=RuntimePin::from_reviewed_manifest(REVIEWED_REVISION,RUNTIME,&flags,DeclaredCpuValues {
-                q8_0_k_and_v:true,f16_k_and_v:false,device_none:true,flash_off:true,fit_off:true,
+                q8_0_k_and_v:true,f16_k_and_v:precision==KvPrecision::F16,device_none:true,flash_off:true,fit_off:true,
                 speculative_none:true,mmap:true,evidence_log4:true,
             }).unwrap();
             let cancel=AtomicBool::new(false);
             let runtime=ObservedRuntime::inspect(self.file("runtime",b"fixture-runtime-alpha"),pin,1024,deadline(),&cancel).unwrap();
-            let file=self.file("model",&model(context));
+            let file=self.file("model",bytes);
             let identity=AuthorizedLocalSelection::from_open_files(true,vec![file],1024).unwrap()
                 .observe(deadline(),&cancel).unwrap().identity.model_sha256;
             let model=AuthorizedLocalSelection::from_open_files(true,vec![File::open(self.0.join("model")).unwrap()],1024).unwrap();
@@ -129,11 +136,17 @@ mod tests {
     fn u32b(v:&mut Vec<u8>,n:u32){v.extend(n.to_le_bytes());}
     fn u64b(v:&mut Vec<u8>,n:u64){v.extend(n.to_le_bytes());}
     fn string(v:&mut Vec<u8>,s:&str){u64b(v,s.len() as u64);v.extend(s.as_bytes());}
-    fn model(context:u32)->Vec<u8> {
-        let mut v=b"GGUF".to_vec();u32b(&mut v,3);u64b(&mut v,1);u64b(&mut v,3);
+    fn model(context:u32,dense:bool)->Vec<u8> {
+        let mut v=b"GGUF".to_vec();u32b(&mut v,3);u64b(&mut v,1);u64b(&mut v,if dense {6} else {3});
         string(&mut v,"general.architecture");u32b(&mut v,8);string(&mut v,"llama");
         string(&mut v,"llama.context_length");u32b(&mut v,4);u32b(&mut v,context);
         string(&mut v,"llama.block_count");u32b(&mut v,4);u32b(&mut v,1);
+        if dense {
+            for (key,n) in [("llama.attention.head_count",4),("llama.attention.head_count_kv",1),
+                            ("llama.embedding_length",128)] {
+                string(&mut v,key);u32b(&mut v,4);u32b(&mut v,n);
+            }
+        }
         string(&mut v,"a");u32b(&mut v,1);u64b(&mut v,32);u32b(&mut v,2);u64b(&mut v,0);
         v.resize((v.len()+31)&!31,0);v.resize(v.len()+18,0);v
     }
@@ -154,12 +167,12 @@ mod tests {
         observe_cpu_candidate(plan,estimate,resources,reserves(),Duration::from_secs(10),deadline(),&AtomicBool::new(false))
     }
     #[test]
-    fn exact_open_observation_and_capacity_stay_unqualified() {
+    fn exact_open_observation_without_cache_geometry_abstains() {
         let f=Fixture::new();let (plan,estimate)=f.plan(REFERENCE_CONTEXT);
         let preflight=observe(plan,Some(&estimate),&snapshot()).unwrap();
         assert_eq!(preflight.observation().model.identity.model_sha256,estimate.model_sha256);
         assert_eq!(preflight.observation().binary_sha256,RUNTIME);
-        assert_eq!(preflight.capacity(),PreflightCapacity::WithinReportedCapacity);
+        assert_eq!(preflight.capacity(),PreflightCapacity::UnknownCapacity);
     }
     #[test]
     fn absent_or_mismatched_geometry_never_becomes_capacity_evidence() {
@@ -189,6 +202,32 @@ mod tests {
         assert_eq!(observe_cpu_candidate(plan,Some(&e),&snapshot(),reserves(),Duration::ZERO,deadline(),&AtomicBool::new(false))
             .unwrap().capacity(),PreflightCapacity::UnknownCapacity);
     }
+    #[test]
+    fn cache_alone_cannot_cover_a_cpu_plan_and_precision_must_match() {
+        use PreflightCapacity::*;
+        let f=Fixture::new();
+        let bytes=model(REFERENCE_CONTEXT,true);
+        let mut resources=snapshot();
+        resources.host_memory.as_mut().unwrap().value=ByteCapacity {
+            total_bytes:1 << 30,available_bytes:1 << 29,
+        };
+        for (precision,required,expected) in [
+            (KvPrecision::Q8_0,35_651_583,InvalidAllocation),
+            (KvPrecision::Q8_0,35_651_584,InvalidAllocation),
+            (KvPrecision::Q8_0,50_000_000,WithinReportedCapacity),
+            (KvPrecision::F16,50_000_000,InvalidAllocation),
+            (KvPrecision::F16,67_108_864,InvalidAllocation),
+            (KvPrecision::F16,100_000_000,WithinReportedCapacity),
+        ] {
+            let (plan,mut e)=f.plan_for(&bytes,precision);
+            e.required_host_bytes=required;
+            assert_eq!(observe(plan,Some(&e),&resources).unwrap().capacity(),expected);
+        }
+        let (plan,mut e)=f.plan_for(&bytes,KvPrecision::F16);
+        e.config.precision=KvPrecision::Q8_0;
+        assert_eq!(observe(plan,Some(&e),&resources).unwrap().capacity(),MismatchedAllocation);
+    }
+
     #[test]
     fn insufficient_reported_context_is_rejected_by_existing_runtime_contract() {
         let f=Fixture::new();let (plan,e)=f.plan(4096);

@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-12",
+  "task": "H02.2",
+  "source_commit": "4e958c154daff2714f2a9eaf2530d4765c1aec95",
+  "status": "in_progress",
+  "summary": "Bounded Linux hwmon input and multi-interface pair counts reached the Device view without group IDs or offsets. Malformed, incomplete and oversized input tests passed. A private native test initially treated two unknown NUMA codes as a shared node. Correcting that expectation confirmed the app reports an unknown relationship, one shared PCI root and different IOMMU groups on this host. Local software and kernel reports only. No peer access, telemetry accuracy, safety, launch or runtime support established.",
+  "evidence": [
+    "native/core/tests/accelerator_inventory_projection.rs",
+    "essential/src-tauri/src/accelerator_inventory.rs",
+    "tests/essential_rocm_presentation.test.mjs",
+    "tools/essential_onboarding_probe.py",
+    "docs/architecture/essential-rocm-discovery.md"
+  ]
+}

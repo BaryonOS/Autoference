@@ -2,76 +2,226 @@
 
 ## Unified recovery checkpoint · 2026-12-12
 
-Protected main `e16df26336e3a3916fc0995159e8fefb9e55cc3d` (#301).
-One integration owner now maintains all eleven tracks. Use this section for
-current work. Earlier snapshots, assignments and next actions below are history.
-[The register](../progress.json) and [roadmap](../ROADMAP.md) retain every
-individual prerequisite and acceptance clause. No acceptance or score change.
+Protected main `a7437768d04e8cbe6477e9936e3a3db7e2cbd9a6` includes #305, #306, #308, #309,
+[#301](https://github.com/BaryonOS/Autoference/commit/e16df26336e3a3916fc0995159e8fefb9e55cc3d)
+and [#299](https://github.com/BaryonOS/Autoference/commit/eca19cdbeb2fc51e9a402d54d186c74839748b56).
+One owner integrates all eleven tracks. Treat older assignments and next actions
+below as history. Keep every acceptance clause in the [register](../progress.json)
+and [roadmap](../ROADMAP.md). No score change.
 
-- Active #306, `codex/essential-tauri-generated-outputs-20261211`, starting at
-  `b9e2594`. Group `bbf05d1` failed [Linux onboarding](https://github.com/BaryonOS/Autoference/actions/runs/48869616230/job/150282236377)
-  despite startup IPC. The failure did not reproduce locally. The probe now
-  checks process exit between bounded X11 searches and requires the owned PID
-  and exact visible title within the original 35 seconds. An initial strict
-  diagnostic check failed on restart. Transient empty searches with diagnostics
-  now remain bounded, and expiry reports the distinction without raw output.
-- Ubuntu 26.04 x86-64, Rust 1.100.1, Node 26.15.0. Locked npm install and
-  `npm run build` in essential, `cargo test --locked --manifest-path native/Cargo.toml`
-  (545 passed, nine ignored), `cargo build --locked --manifest-path essential/src-tauri/Cargo.toml`,
-  the Linux Xvfb startup and native onboarding commands in
-  [Essential verification](../../.github/workflows/essential-verify.yml), and
-  `python3 tools/run_tests.py` (372 run, five skipped) exited 0. Real WebView
-  IPC, synthetic offline recovery, keyboard save and normal restart passed.
-  No installer, inference or cross-platform claim.
-- Recovery branch `codex/unified-essential` at
-  `8bde81a4d1e71de162894d34baa3cf2ee4b0fbda` combines #299 `cd9d9c9`,
-  #301 `1bf62b5`, #305 `518fb3e` and #306 `df546cf`. The original four PRs
-  remain the protected integration path. This build retains the earlier
-  `f56bb22` case-ID and deterministic guard fixes plus a real stalled-stream
-  deadline test, bounded absolute PATH discovery and native ROCm status checks.
-  The previous [package run](https://github.com/BaryonOS/Autoference/actions/runs/48868506920)
-  belongs to `0b9dd83`. Repeat Linux bytes differed.
-- At `8bde81a`, locked workspace tests (566 passed, nine ignored),
-  `python3 tools/run_tests.py` (373 run, five skipped), progress and repository
-  verification exited 0. With Rust 1.100.1, Node 22.23.5 and npm 10.9.9 on
-  Ubuntu 26.04, the locked unsigned Tauri deb build, manifest verification,
-  SBOM generation, package lifecycle, external collection and SHA-256 checks
-  exited 0. Package SHA-256
-  `495c3db1a4a7dbfce1db83b4aee083fcc1cc642d5f89cc00d63356a84cb64bfc`.
-  Unprivileged isolated dpkg with host GTK/WebKit dependency records configured
-  the package and verified four files. The extracted byte-identical executable
-  passed Xvfb launch, English and Dutch synthetic HIP status, keyboard save and
-  normal restart. Initial collection inside the checkout was correctly refused.
-  The first launch harness lacked libxdo for xdotool. Supplying it to the test
-  tool alone resolved the failure. No host install or physical qualification.
-- [Monitor 518](https://github.com/BaryonOS/Autoference/actions/runs/48963342230)
-  and job logs identified missing window-manager activation support on
-  [#306](https://github.com/BaryonOS/Autoference/actions/runs/48962793626)
-  and [#299 group e669a94](https://github.com/BaryonOS/Autoference/actions/runs/48962894534).
-  Require the exact X11 activation atom before launching. The Linux probe with
-  delayed Openbox, four focused tests, actionlint and locked app build exited 0.
-  This diagnoses the activation failures, not the earlier search timeout.
-- #306 review at `d444c14` found unhandled subprocess errors during X11
-  readiness. Three new failures reproduced with injected faults. Seven
-  focused tests exited 0 after handling transient xprop failures and bounded
-  xdotool timeouts. Keep PID and exact-title selection. No changes to app
-  authority, workflow triggers or required jobs.
-- [Monitor](https://github.com/BaryonOS/Autoference/actions/runs/48966326652)
-  preceded #301 integration. Its [native group](https://github.com/BaryonOS/Autoference/actions/runs/48965748439)
-  passed. The [queue dry run](https://github.com/BaryonOS/Autoference/actions/runs/48966550679)
-  grouped all five under external/untrusted or draft, despite same-repository
-  member evidence in the owner view. No credentials or policy changed.
-  #299 passed all five post-removal PR workflows and entered the protected
-  queue at `eca19cd` over `e16df26`. Next verify the corrected #306 head
-  and protected group, then check #305 and #307 against the merged prerequisite.
-  The combined app and package evidence lives on `codex/unified-essential`.
+- Combined verification on `codex/unified-essential` at
+  [4f8ad7f](https://github.com/BaryonOS/Autoference/commit/4f8ad7f7f81eb802d69a74af8ce09516e8c2561f).
+  Recovered quality case-ID binding and deterministic stream timing from
+  `f56bb22` while retaining a real stalled-stream case. #299 had a failed
+  [earlier group](https://github.com/BaryonOS/Autoference/actions/runs/48962894534).
+  Five fresh PR workflows passed after removal. Protected group
+  [software](https://github.com/BaryonOS/Autoference/actions/runs/48966719708),
+  [native](https://github.com/BaryonOS/Autoference/actions/runs/48966719749)
+  and [CodeQL](https://github.com/BaryonOS/Autoference/actions/runs/48966719643)
+  passed all nine jobs.
+- [Monitor](https://github.com/BaryonOS/Autoference/actions/runs/48974539187)
+  on protected main followed #306 `072e13c`.
+  #306 handles delayed Openbox and diagnostic failures. Eight focused tests
+  and native onboarding passed. #305 preserves Rust API and limits stale,
+  unsupported and ambiguous evidence. Resolved nine review threads after
+  fixes or regression checks. #305 and #307 `77375d4` require merged #306.
+  #306 passed all twelve PR jobs and Graphify. Its isolation advisory did
+  not reproduce on the exact head or any of six combined import orders
+  without pyatspi. Protected admission at 12:22:33 UTC, position 1.
+  Group `4fcc1fe54f2ab3d7b551780a04a06b0040610131` on `eca19cd` passed
+  [software](https://github.com/BaryonOS/Autoference/actions/runs/48973723700),
+  [native](https://github.com/BaryonOS/Autoference/actions/runs/48973723777)
+  and [CodeQL](https://github.com/BaryonOS/Autoference/actions/runs/48973723710).
+  Merged at 12:30:27 UTC. Both dependent PRs still reported pre-merge
+  `baseRefOid`. Integrated protected main into each, preserving the
+  dependency trailer. GitHub now reports `4fcc1fe` as base for #305
+  `fc1761c` and #307 `bdb44d9`. Both Linux builds, locked suites,
+  WebView, software and repository checks passed. Fresh PR CI required.
+  Six follow-up threads on #305 addressed in `c2a8550` and the test
+  tuple advisory in `fc1761c`. Keep CPU and accelerator timeouts separate.
+  The
+  [AutoQueue dry run](https://github.com/BaryonOS/Autoference/actions/runs/48966550679)
+  classified all five together as external/untrusted or draft despite same-repo
+  member evidence in the owner view. No credentials, permissions or automation
+  changes in that run. Automatic admission was disabled. The same REST
+  list and predicate accepted three current member PRs in the owner view.
+  The original installation payload remains unknown.
+- [#309](https://github.com/BaryonOS/Autoference/pull/309) `7ce352e` verifies
+  live target ancestry and distinguishes bounded rejection reasons.
+  Nine PR jobs and 32 focused tests passed. Admitted in position 1.
+  Merged group `9ba134e` on `4fcc1fe` passed
+  [software](https://github.com/BaryonOS/Autoference/actions/runs/48976269813),
+  [native](https://github.com/BaryonOS/Autoference/actions/runs/48976269835)
+  and [CodeQL](https://github.com/BaryonOS/Autoference/actions/runs/48976269850).
+  [Dry run](https://github.com/BaryonOS/Autoference/actions/runs/48977020479)
+  isolated association refusals. [#312](https://github.com/BaryonOS/Autoference/pull/312)
+  `b01369e` requires fresh repository collaborator evidence for the same
+  author twice when membership is unclear. Missing collaborator records
+  withhold trust. All 35 offline tests passed.
+  [#310](https://github.com/BaryonOS/Autoference/pull/310) `d9597d4` adds
+  Git publication checks and both required software matrix invocations.
+  Hooks, full history scan and 382 software tests including five skips passed locally.
+  No live-service activation or CI settings change.
+- [Earlier integration record](https://github.com/BaryonOS/Autoference/blob/7e4d10f2707d6c9a026146693e9dd0194d64900d/docs/development/essential-handover.md)
+  retains each prior result and failure. H05.1 `d720a2b`, `a37f007` and
+  `5cd25c5` connect [ordered GGUF inspection](../architecture/essential-local-model-observation.md#local-ai-ordered-file-inspection-on-linux).
+  Fixed changed files after confirmation and the pinned split metadata
+  layout after two failing Rust tests. Python and Rust agree on the digest
+  of the 484-byte synthetic pair. `b59371f` and `9e4fc15` inspect an approved
+  folder, runtime file or loopback service. The first HTTP fixture was invalid.
+  Corrected it and observed one authorized GET and none on decline.
+  `adf6f71` serializes inspections with the task controller.
+- H02.1–2 `9b6d509`, `bff1d8c`, `c884f85` and `4e958c1` expose CPU features
+  and topology, Linux accelerator GC versions, PCIe, node permissions, hwmon
+  input counts and placement summaries. A local WebView test initially
+  expected matching unknown NUMA codes to imply a shared node. Corrected
+  the test to expect unknown (exit 1 then 0). No runtime binding, device
+  I/O or admission.
+- Ubuntu 26.04, Rust 1.100.1, Node 22.23.5 and npm 10.9.9 on `4e958c1`.
+  `npm run build --prefix essential`, `node --test tests/*.test.mjs` (12),
+  `cargo test --locked --manifest-path native/Cargo.toml` (582 passed, nine
+  ignored), same command for `essential/src-tauri/Cargo.toml` (17), five
+  browser probes, Xvfb native keyboard, offline IPC restart and SIGKILL,
+  `python3 tools/run_tests.py` (387 run, five skipped),
+  `python3 tools/progress.py --check`, `python3 tools/verify_repository.py`
+  and `git diff --check` exited 0.
+- #307's [fixed-path command](../architecture/essential-reproducible-build-evidence.md#local-double-build-development-package)
+  produced two normalized Debian builds at SHA-256
+  `856fb37f9027f6d5039252221fcce65aed8a0dcedc75a4f58a71655dd5ed8438`.
+  Manifest, SBOM, isolated dpkg with host GTK/WebKit records, installed
+  keyboard flows, same-version replacement, reversion, removal and purge
+  with synthetic preferences passed (0). Disjoint-path ELF bytes differed
+  on `8fee1f5`. No host install, signing or cross-builder claim.
+- M04.1 `1d7458d` fixed a stale session writing all six test bytes and an
+  undetected same-offset digest change. Both regressions failed (101) then
+  passed. The same local gates as above passed with 586 workspace tests
+  and nine ignored. Normalized Debian pair SHA-256
+  `364ec6b7985a27c755aa3e4a9dd7f25ae3329f28dcf6c13d94cb49aa895ff87d`.
+  [#308](https://github.com/BaryonOS/Autoference/pull/308) `f33bf29`
+  isolates this fix against protected main. Local locked suites (555
+  workspace with nine ignored, 14 Tauri), native onboarding, Python (368
+  run, five skipped), progress and repository checks passed. Twelve PR jobs
+  passed. Admitted 12:33:23 UTC in position 1. Group `5bbcb70` on `4fcc1fe`
+  started [software](https://github.com/BaryonOS/Autoference/actions/runs/48974726728),
+  [native](https://github.com/BaryonOS/Autoference/actions/runs/48974726778)
+  and [CodeQL](https://github.com/BaryonOS/Autoference/actions/runs/48974726716).
+  Withdrew that group before merge during an attribution check. Public
+  GitHub attribution remains permitted. Reconciled protected base in
+  `217a77d`. Only new verification after removal counts for re-admission.
+- Combined `4f8ad7f` passed the same local gates (586 workspace, nine
+  ignored, 19 Tauri, 12 Node, five browser, 387 Python including five
+  skipped), native startup, keyboard onboarding and isolated package
+  lifecycle (0). Normalized pair SHA-256
+  `09fc0daca41da11414c05bd159a9688f7f61eed25e1963734432f6a1fd9ad6c6`.
+  P02.1-DEB-PATH-HYP-01 on `1d7458d` held remap arguments fixed over
+  four builds. Both runs per path agreed on ELF bytes, paths differed
+  (`78b3ce5c` vs `f2800d2b`). No raw Debian pair matched.
+- Exclude earlier local packages from distribution. A Cargo path survived
+  checkout remapping. [#307](https://github.com/BaryonOS/Autoference/pull/307)
+  `f2b07b3` refuses that package. `e7cae34` passed two new builds,
+  isolated installation, keyboard onboarding, lifecycle, SBOM, manifest
+  and a separate path scan. The normalized package SHA-256 is
+  `dcc9e24e534968e7817fd937f083cae83ed6a36d8a2b29c4119c83a7fa6b74af`.
+  This Linux package does not include the desktop follow-up.
+- Desktop branch `codex/essential-linux-integration` originally targeted
+  [#305](https://github.com/BaryonOS/Autoference/pull/305) `fc1761c`.
+  The original delta at `7607941` reproduces the combined tree at `a362015` except
+  the separate #307 and #308 changes and this updated handover. Never
+  submit the combined branch as a competing PR. The earlier assembled
+  trees `96f2448` and `f56bb22` supplied application and test changes.
+  Preserve the [older download records](https://github.com/BaryonOS/Autoference/tree/f56bb2234851cf5e3f27d8cd0802cfda821f3e30/docs/progress/assessments)
+  and [optimization records](https://github.com/BaryonOS/Autoference/tree/7a586233cbc1562bdb12bb94c5fab9ffad60e457/docs/progress/assessments).
+  Keep the ARM64 workflow experiment `9442622` and earlier build probes
+  `85a279b`, `22379ff` separate from required workflows.
+  Running Node before TypeScript generation failed (1). After the normal
+  build, 12 Node, 582 workspace (nine ignored), 19 Tauri, five browser
+  suites, 383 Python (five skipped), native onboarding, restart and
+  outbox recovery passed (0). The hardware and model reports remain
+  observations only.
+- [#311](https://github.com/BaryonOS/Autoference/pull/311) draft integration
+  `75b7e31f80d1c83c5279ef88120286ef165b6058` adds optional native per-file
+  SHA-256 comparison. Linux synthetic single and split checks, mismatched and
+  incomplete checksums, native restart, offline recovery and five browser
+  suites passed. TypeScript, Node (12), locked Rust (582 with nine ignored
+  separately, 20 Tauri), software (383 with five skips), repository and progress
+  checks passed. A match establishes no provenance or runtime permission.
+  [Monitor](https://github.com/BaryonOS/Autoference/actions/runs/48977535085)
+  observed checks pending for #305, #307, #308, #310 and #312.
+- [Combined package source](https://github.com/BaryonOS/Autoference/commit/57da09ff75a37dd16eec66207a0f4de6412c7958)
+  includes #305, #307, #308 and #311 through `b9c2926`. Both fixed-path
+  builds produced the normalized Linux development package SHA-256
+  `64ef54481f9f4352e5ca41667a8e37f2d58cea69f196dd74d803f546aa5cefc3`.
+  Manifest, archive checks, isolated dpkg root with host dependencies,
+  launch and native synthetic onboarding passed. The wider marker scan
+  found adjacent public strings in the executable. No independent rebuild,
+  general release, clean OS installation or physical evidence.
+- [#311](https://github.com/BaryonOS/Autoference/pull/311) now at
+  `1d1af3925595c90371294e5b2348bee539ae1dad` projects dense llama Q8_0 KV
+  bytes from authorized GGUF observations. Three Python reference cases,
+  native keyboard selection, five browser suites, TS, Node, locked Rust
+  (583 workspace, nine ignored, 20 Tauri), 384 software tests with five
+  skipped, progress and repository gates passed. No allocation permission.
+- #305 passed all twelve PR jobs and entered position 1 on `9ba134e`.
+  Group `a9a6d87` started [native checks](https://github.com/BaryonOS/Autoference/actions/runs/48978356197).
+  #308 `217a77d` passed all twelve fresh PR jobs including
+  [packaging](https://github.com/BaryonOS/Autoference/actions/runs/48975554683)
+  and re-entered position 2 at 13:15 UTC. The [Monitor](https://github.com/BaryonOS/Autoference/actions/runs/48979124261)
+  confirmed both admissions and pending checks on #307, #310 and #312.
+  Group `a743776` on `a9a6d87` started
+  [native checks](https://github.com/BaryonOS/Autoference/actions/runs/48978698617).
+- Desktop `be4afffd846cf0b6aea0e04709b080853e02b82b` rejects a proposed
+  CPU total at or below the cache estimate for the plan's precision. The
+  regression failed first (101). After the fix five preflight tests, Python
+  parity, locked Rust suites (584 workspace, nine ignored, 20 Tauri),
+  native keyboard, recovery, five browser suites and software checks
+  (384 with five skips) passed. This remains provisional arithmetic.
+- Protected #305 integrated in `a9a6d87` and #308 in `a743776`. All nine
+  jobs passed on each group, including [#305 CodeQL](https://github.com/BaryonOS/Autoference/actions/runs/48978356185)
+  and [#308 CodeQL](https://github.com/BaryonOS/Autoference/actions/runs/48978698623).
+  #311 now targets main. Reconciled the squash against the original #305
+  head and verified an identical desktop patch on both protected bases.
+  At `3ce1f4ad3ac9b5ae1d1905ad6308c6ec214b19f8` both locked suites passed
+  (588 workspace with nine separately ignored, 20 Tauri). TS, Node, five
+  browser suites, native onboarding, restart, outbox recovery, 386 software
+  tests with five skipped, repository, progress and privacy checks passed.
+- Integrated Linux verification on `codex/unified-essential` at
+  `764be14c22ddcda1ee5d024669c48002f71a52fa` combines #311 at `6a91a15`
+  and #307 at `622c424`. All 394 software tests finished with five skips.
+  Locked Rust, TS, Node, progress and repository gates passed. The two
+  fixed-path Debian builds matched. The isolated package database install,
+  installed WebView keyboard onboarding and lifecycle probes passed.
+  This excludes independent builders, a clean OS install and release approval.
+  The package review is addressed. #310 at `d9597d4` entered the protected
+  queue at position one after all nine named PR jobs passed.
+- #311 on `codex/essential-linux-integration` now includes the approved
+  one-shot Linux memory comparison at `ef3729d90b6c81c403f3859572bedfedff5448e2`.
+  The locked workspace (590 passed and nine ignored), 20 Tauri tests,
+  TS, Node, 386 software tests with five skipped, five browser fixtures,
+  native keyboard, startup, SIGKILL recovery and repository gates passed.
+  An extra WebView check required a non-null comparison on a synthetic GGUF.
+  Neither result authorizes execution or certifies available process memory.
+- Review corrections at `61f44cdb095e83d9a3caa020bd21ae91dbb7e1db`
+  preserve checksum selections, job snapshot compatibility and explicit
+  consent. Unknown geometry and incomplete node checks now abstain.
+  The new regressions first failed on both the Rust contract and a transient
+  focus error. After correction, the 21 focused Rust cases, locked suites
+  (591 workspace passes, nine ignored, 20 Tauri passes), 387 software tests
+  with five skips, Node, TS, browser, native and restart probes passed.
+  The WebView probe corrected a missing second checksum in the same dialog.
+  #310 group `776641d74776376eccb49ada032b6459cc03319c` started
+  [verification](https://github.com/BaryonOS/Autoference/actions/runs/48980731546).
+- Next verify the #310 group and review the current #311 jobs. Recheck
+  #307 and #312 against their published heads. After #312 merges, run the
+  main-only AutoQueue dry run. Continue from approved model and runtime observations
+  to bounded admission using the independent guard. No real inference,
+  accelerator compatibility or scientific transfer is established here.
 
 ### Integrated delivery order
 
 | Dependency | Canonical implementation and remaining acceptance |
 | --- | --- |
 | F01–04, P01–02, U01–02 | Keep the locked Tauri build, real WebView and package gates green. Verify reproducibility and isolated installation, upgrades and removal. |
-| H01–05, M01–06, R01–02 | Bind core hardware and runtime discovery to current resource evidence, model storage, verified GGUF acquisition, independent enforcement and restoration. Verify CPU, ROCm/HIP, Vulkan and CUDA separately. |
+| H01–05, M01–06, R01–02 | Bind core hardware and runtime discovery to current resource evidence, model storage, verified GGUF acquisition, independent enforcement and restoration. Verify CPU and each [compute path](https://github.com/BaryonOS/Autoference/blob/caa7111511ed7b82c46091a66c80d53c7619e661/docs/architecture/essential-rocm-discovery.md) separately, including provider selection, translation, model formats, accelerator placement and fallback. |
 | R03–06, U03–04 after admission | Connect the managed controller, owned transport, cancellation and restart to native chat, then verify physical reference and adapter behavior. |
 | O01–07 with H/R/M, W01–08 in parallel | Preserve Python protocol and Rust contract parity. Connect guarded generated workloads, reference quality, comparable search, incumbent storage and rollback, then test performance, transfer and portable policy evidence. |
 | C01–07, L01–04, S01–04 | Join the closed Cloudflare fixtures to the native cache, outbox, preview and withdrawal. Require privacy, rights and security review and explicit approvals before live participation or empirical trials. |

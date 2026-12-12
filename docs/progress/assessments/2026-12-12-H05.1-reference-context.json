@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-12",
+  "task": "H05.1",
+  "source_commit": "a37f007a456a899d0b55f8bb1442d1affc64e7f9",
+  "status": "in_progress",
+  "summary": "The one-file Linux GGUF inspection shares the v6 declared context filter with the reviewed CPU plan. The native WebView exercised synthetic inputs at the threshold and one token below. Browser probes covered missing and inconsistent reports alongside English and Dutch rendering. No immutable snapshot, occupancy, inference or quality evidence.",
+  "evidence": [
+    "native/core/src/runtime.rs",
+    "tools/essential_native_onboarding_probe.py",
+    "tools/essential_onboarding_probe.py",
+    "docs/architecture/essential-local-model-observation.md",
+    "https://github.com/BaryonOS/Autoference/commit/a37f007a456a899d0b55f8bb1442d1affc64e7f9"
+  ]
+}

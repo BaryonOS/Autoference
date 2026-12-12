@@ -354,6 +354,27 @@ impl CpuReferenceSafety {
         Ok(Self { minimum_ram_reserve_bytes, maximum_age })
     }
 
+    fn ram_reserve(&self, total: u64) -> u64 {
+        // Round the 15% reserve upward, conservatively, without overflow.
+        let percent = ((u128::from(total) * 15 + 99) / 100) as u64;
+        (8 * GIB).max(percent).max(self.minimum_ram_reserve_bytes)
+    }
+
+    /// A negative result leaves weights, workspace, cgroup and all other
+    /// admission checks open. The cache alone must leave room for them.
+    pub fn cache_shortfall(
+        &self,
+        memory: &crate::hardware::resources::Timed<crate::hardware::resources::ByteCapacity>,
+        cache_bytes: u64,
+        now: Instant,
+    ) -> Option<bool> {
+        let ram = memory.fresh(now, self.maximum_age)?;
+        if cache_bytes == 0 || ram.total_bytes == 0 || ram.available_bytes > ram.total_bytes {
+            return None;
+        }
+        Some(ram.available_bytes.saturating_sub(self.ram_reserve(ram.total_bytes)) <= cache_bytes)
+    }
+
     /// Apply the existing CPU reference's RAM/temperature/PSI/swap bounds.
     /// No temperature or pressure is a hard kernel limit. These are
     /// conservative fixture thresholds, not universal hardware guarantees.
@@ -377,9 +398,7 @@ impl CpuReferenceSafety {
         if total == 0 || available > total {
             return Err(SafetyRefusal::InvalidRam);
         }
-        // Round the 15% reserve upward, conservatively, without overflow.
-        let percent = ((u128::from(total) * 15 + 99) / 100) as u64;
-        let reserve = (8 * GIB).max(percent).max(self.minimum_ram_reserve_bytes);
+        let reserve = self.ram_reserve(total);
         if available < reserve {
             return Err(SafetyRefusal::RamReserve);
         }
@@ -512,6 +531,35 @@ mod tests {
         }
         let input = CgroupReadback { memory_current: Some("960000"), ..running() };
         assert!(budget.compare(&input, Stage::Running).is_ok());
+    }
+
+    #[test]
+    fn cpu_cache_shortfall_keeps_reserve_and_requires_room_beyond_cache() {
+        use crate::hardware::resources::{ByteCapacity, Timed};
+        let now = Instant::now();
+        let age = Duration::from_secs(1);
+        let policy = CpuReferenceSafety::new(0, age).unwrap();
+        let mut sample = Timed {
+            observed_at: now,
+            value: ByteCapacity { total_bytes: 16 * GIB, available_bytes: 9 * GIB },
+        };
+        assert_eq!(policy.cache_shortfall(&sample, GIB, now), Some(true));
+        assert_eq!(policy.cache_shortfall(&sample, GIB - 1, now), Some(false));
+        assert_eq!(policy.cache_shortfall(&sample, 0, now), None);
+        assert_eq!(policy.cache_shortfall(&sample, 1, now + age), None);
+        assert_eq!(policy.cache_shortfall(&sample, 1, now - age), None);
+        let strict = CpuReferenceSafety::new(10 * GIB, age).unwrap();
+        assert_eq!(strict.cache_shortfall(&sample, 1, now), Some(true));
+        sample.value.total_bytes = 100 * GIB + 1;
+        sample.value.available_bytes = 16 * GIB + 1;
+        assert_eq!(policy.cache_shortfall(&sample, GIB, now), Some(true));
+        assert_eq!(policy.cache_shortfall(&sample, GIB - 1, now), Some(false));
+        sample.value.available_bytes = u64::MAX;
+        assert_eq!(policy.cache_shortfall(&sample, 1, now), None);
+        sample.value.total_bytes = u64::MAX;
+        assert_eq!(policy.cache_shortfall(&sample, u64::MAX, now), Some(true));
+        sample.value = ByteCapacity { total_bytes: 0, available_bytes: 0 };
+        assert_eq!(policy.cache_shortfall(&sample, 1, now), None);
     }
 
     fn sample(now: Instant) -> HostSafetySample {

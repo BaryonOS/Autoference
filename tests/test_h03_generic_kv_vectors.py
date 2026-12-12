@@ -11,6 +11,17 @@ from gguf import memory_estimate
 
 
 class GenericKvVectors(unittest.TestCase):
+    def test_selected_llama_scalar_reference_bytes(self):
+        meta = {"llama.attention.head_count": 4, "llama.embedding_length": 128,
+                "llama.context_length": 524288, "llama.block_count": 1}
+        info = {"arch": "llama", "layers": 1, "meta": meta}
+        self.assertEqual(memory_estimate(info, 524288)["kv_bytes"], 142_606_336)
+        meta["llama.attention.head_count_kv"] = 1
+        self.assertEqual(memory_estimate(info, 524288)["kv_bytes"], 35_651_584)
+        self.assertEqual(memory_estimate(info, 524288, "f16")["kv_bytes"], 67_108_864)
+        meta["llama.attention.key_length"] = 33
+        self.assertEqual(memory_estimate(info, 524288)["kv_bytes"], 53_477_376)
+
     def test_shared_vectors_match_python_reference(self):
         path = (pathlib.Path(__file__).resolve().parents[1] /
                 "native/core/tests/fixtures/h03-generic-kv-vectors.json")

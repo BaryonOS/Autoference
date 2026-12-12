@@ -75,3 +75,42 @@ Combination risk: a CPU/GPU/firmware/runtime tuple, exact model digest, distinct
 - H/R/M/O/C/L/U/P/W owners address their respective implementation boundaries and provide evidence; S and the central acceptance guard review, do not claim their work or alter the register.
 
 **Evidence classification:** source inspection, including merged F02.1 [PR #31](https://github.com/BaryonOS/Autoference/pull/31), C01.1 [PR #33](https://github.com/BaryonOS/Autoference/pull/33), and baseline successful [software](https://github.com/BaryonOS/Autoference/actions/runs/48159075912), [native](https://github.com/BaryonOS/Autoference/actions/runs/48159075885), and [CodeQL](https://github.com/BaryonOS/Autoference/actions/runs/48159075784) push workflows. Those are historical baseline software checks, not tests of this inventory or independent review. No code path, physical hardware, real participant, production configuration or live service was exercised for this document. The next review must reconcile changes since the pinned baseline and distinguish software fixtures, target/runtime tests, physical evidence and independent approvals.
+
+## Desktop inspection addendum
+
+For B1, B2, T01 and T03, the main window may request the
+[native GGUF dialog](essential-local-model-observation.md#local-ai-ordered-file-inspection-on-linux).
+The only renderer input is a language flag. Native entry is required for every
+path. Each ordered selection requires separate approval of its file count and
+aggregate byte budget. Modal serialization limits concurrent work but
+cannot prevent a compromised renderer from repeatedly requesting prompts.
+Expected per-file SHA-256 values are optional native inputs. A match is
+relative only to those values. No path, digest, text metadata, authorization
+token or executable capability returns to the renderer. The numeric
+observations (including the optional cache estimate), checksum match flag,
+one-time CPU cache shortfall comparison and reference check are transient
+local data. The confirmed inspection uses a bounded read of the fixed
+Linux procfs memory report. Only the optional comparison flag crosses IPC.
+The raw host memory values and the comparison are excluded from research.
+The Linux tests cover refusal, ordinary
+mutation, cancellation and synthetic inspection. They do not establish an
+immutable snapshot, a trusted system, blocking I/O interruption or independent
+security acceptance.
+
+The main window can also request a [Linux custom location check](essential-local-model-observation.md#linux-custom-folder-and-runtime-checks)
+with two booleans for language and purpose. The native prompt defaults to
+refusal. It accepts a folder for a bounded, nonrecursive count or a known
+runtime filename for a mode-bit check. Results are limited to a runtime
+family and boolean, or a count and two omission flags, with negative authority
+flags. They cannot select files for reading, become execution arguments or
+enter research. Prompt frequency, directory mutation, filesystem trust,
+delayed responses and independent target review remain relevant to B1 and B2.
+
+For the [Linux selected service](essential-external-runtime-boundary.md#linux-desktop-selection)
+the WebView supplies only the language. The native prompt obtains a single
+provider and exact loopback address, defaults to cancel and describes the
+fixed metadata requests. The existing transport disables proxy discovery
+and redirects. No address, credential, user prompt or model bytes enter
+the request payload. A local listener can forward requests or return
+misleading model details. Keep metadata transient and unverified. Never
+infer permission to execute, configure, control or upload from the response.

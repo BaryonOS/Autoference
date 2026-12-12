@@ -1,6 +1,33 @@
 # R06.1 — external runtime authority boundary (first portable slice)
 
-Status: pure policy and software fixtures only. Not a complete H05.1 integration, a provider adapter with execution authority, physical compatibility or a production feature.
+Status covers the portable policy and explicit Linux metadata inspection.
+Provider execution, physical compatibility and production acceptance remain open.
+
+## Linux desktop selection
+
+The Local AI page can request a native dialog for a single endpoint. Only the
+language flag crosses from the main WebView. The user chooses a provider and
+types a numeric socket address in GTK. The dialog shows the fixed GET paths
+and warns about forwarding. Cancel is the default. Consent applies once to
+that provider and address. The dialog accepts only canonical `127.0.0.1:port`
+or `[::1]:port` with a nonzero port. It never accepts a URL or credentials.
+
+The shared inspection permit covers the dialog and blocking worker. The
+worker consumes the existing one-use selection after the external metadata
+policy check. It uses the same provider parser, saved-needs shortlist and
+negative authority flags as default discovery. A selected response must
+contain one service. It cannot replace a default scan in flight. Refresh
+invalidates pending results. A new check clears the earlier list and
+shortlist. A selected snapshot expires in the active view after 30 seconds.
+The address is neither saved nor returned to the WebView.
+
+The isolated keyboard test serves a generated OpenAI-compatible model list
+on one owned ephemeral IPv4 loopback listener. It requires one approved
+metadata request without credentials. Default refusal and an invalid path
+must produce no request. This is software evidence only. A loopback service
+can itself forward requests.
+
+## Portable policy and original evidence
 
 Ollama, LM Studio and generic local OpenAI-compatible inventory remain H-owned read-only metadata adapters. The R-side portable policy strictly projects their existing canonical Provider::id values (ollama, lm_studio, openai_compatible), without introducing another transport, URL parser, endpoint scanner or dependency. The trusted native adapter supplies an observational endpoint classification; a canonical loopback address does not establish actual local execution, backend/model identity or authority to manage an external process. Provider metadata never upgrades locality or control authority. The classification is not trusted proof and no decision can grant execution.
 

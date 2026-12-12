@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-12",
+  "task": "R02.2",
+  "source_commit": "ef3729d90b6c81c403f3859572bedfedff5448e2",
+  "status": "in_progress",
+  "summary": "On Linux the confirmed GGUF inspection can now reject a cache-only memory fit at the reference minimum using the existing CPU reserve. Timed procfs reads supply a transient bounded comparison. Missing data and checks with no observed shortfall grant no authority. The isolated Linux WebView returned a non-null comparison on a synthetic GGUF. Both locked Rust suites, negative and boundary cases, browser fixtures, startup and offline recovery passed locally. No cgroup allowance, independent guard launch, physical workload or release qualification was tested.",
+  "evidence": [
+    "native/core/src/hardware/resources/linux_memory.rs",
+    "native/core/src/supervision/linux_limits.rs",
+    "tools/essential_native_onboarding_probe.py",
+    "tools/essential_onboarding_probe.py",
+    "docs/architecture/essential-local-model-observation.md"
+  ]
+}

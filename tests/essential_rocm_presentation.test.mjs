@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {parseInterfaces} from "../essential/frontend/accelerator-presentation.js";
+import {parseInterfaces, acceleratorReport} from "../essential/frontend/accelerator-presentation.js";
 import {computeInspection, parseComputeFiles, parseRocmInventory, rocmInspectionState} from "../essential/frontend/rocm-presentation.js";
 
 function fixture(presence = "found") {
@@ -122,6 +122,50 @@ test("independent evidence survives a missing report, conflicting OS data fails 
   assert.deepEqual(limited.files.rows.get("vulkan"), {runtime:"found", ggml:"unknown"});
 });
 
+test("permission hints stay separate from devices and reject extra authority", () => {
+  const permissions = {kfd:"read_write", render:"mixed", accel:"not_observed"};
+  const parseNodePermissions = v => acceleratorReport(v).permissions;
+  const row = {interface:"drm", driver:"amdgpu", module_version:null,
+    reported_vram_bytes:null, snapshot:{used_vram_bytes:null}};
+  const data = {source:"linux_class_partial", rows:[row,row], node_permissions:permissions};
+  assert.deepEqual(parseNodePermissions(data), permissions);
+  for (const change of [{kfd:"mixed"}, {kfd:"admitted"}, {render:"ready"},
+      {accel:true}, {device_id:"private"}, {execution_enabled:true}]) {
+    assert.equal(parseNodePermissions({...data, node_permissions:{...permissions,...change}}), null);
+  }
+  assert.equal(parseNodePermissions({...data,source:"unsupported"}), null);
+  assert.equal(parseNodePermissions({...data,rows:[{}]}), null);
+  assert.equal(parseNodePermissions({...data,rows:[]}), null);
+  assert.equal(parseNodePermissions({...data,rows:[{...row,interface:"drm_accel"}]}), null);
+  assert.equal(parseNodePermissions({...data,node_permissions:null}), null);
+});
+
+test("topology counts use the current row count and never imply sensor readings", () => {
+  const row = {interface:"drm", driver:"amdgpu", module_version:null,
+    reported_vram_bytes:null, snapshot:{used_vram_bytes:null}, sensor_inputs:[0,1,2]};
+  const pairs = {numa:[1,0,0], pci:[0,0,1], iommu:[0,1,0]};
+  const data = {source:"linux_class_partial", rows:[row,row], pairs};
+  const good = acceleratorReport(data);
+  assert.deepEqual(good.pairs, pairs);
+  assert.deepEqual(good.rows[0].sensors,[0,1,2]);
+  assert.equal(good.permissions,null);
+  for (const change of [{numa:[1,1,0]}, {pci:[-1,2,0]}, {iommu:[0.5,0.5,0]},
+    {numa:["1",0,0]}, {pci:null}, {iommu:[0,1]}, {device_id:"private"}]) {
+    const result = acceleratorReport({...data, pairs:{...pairs,...change}});
+    assert.equal(result.pairs,null);
+    assert.deepEqual(result.rows,good.rows);
+  }
+  for (const count of [0,1,3,64,65]) {
+    assert.equal(acceleratorReport({...data,rows:Array(count).fill(row)}).pairs,null);
+  }
+  for (const bad of [[4096,1,0], [1,2], [-1,0,1], ["1",0,0], [0,0,0.5], {temp:1}]) {
+    const result = acceleratorReport({...data,rows:[{...row,sensor_inputs:bad},row]});
+    assert.equal(result.rows[0].sensors,undefined);
+    assert.deepEqual(result.rows[1].sensors,[0,1,2]);
+    assert.deepEqual(result.pairs,pairs);
+  }
+});
+
 test("kernel interface presentation has no device join or inferred free memory", () => {
   const a = {interface:"drm_accel", driver:"amdgpu", module_version:"6.2.1",
     reported_vram_bytes:1024, snapshot:{used_vram_bytes:0}, device_id:"private"};
@@ -129,8 +173,8 @@ test("kernel interface presentation has no device join or inferred free memory",
     reported_vram_bytes:null, snapshot:{used_vram_bytes:null}};
   const inspect = (...rows) => parseInterfaces({source:"linux_class_partial", rows});
   assert.deepEqual(inspect(a, b), [
-    {label:"DRM + accel", driver:"amdgpu 6.2.1", total:1024, used:0},
-    {label:"accel", driver:"amdxdna", total:null, used:null},
+    {label:"DRM + accel", driver:"amdgpu 6.2.1", total:1024, used:0, gc:null, max:null, current:null},
+    {label:"accel", driver:"amdxdna", total:null, used:null, gc:null, max:null, current:null},
   ]);
   assert.deepEqual(inspect(), []);
   // The Rust projection discards private driver names and unpaired usage
@@ -145,5 +189,25 @@ test("kernel interface presentation has no device join or inferred free memory",
     {interface:"__proto__"}, {reported_vram_bytes:2**53}, {reported_vram_bytes:null},
     {snapshot:{used_vram_bytes:1025}}, {snapshot:{used_vram_bytes:-1}}]) {
     assert.equal(inspect({...a, ...change}), null);
+  }
+});
+
+test("AMD GC and PCIe reports remain bounded, ordered and local to one interface", () => {
+  const row = {interface:"drm", driver:"amdgpu", module_version:null,
+    graphics_ip_versions:[[9, 0, 1], [10, 3, 6]], max_link:[32000,16],
+    reported_vram_bytes:null, snapshot:{used_vram_bytes:null, current_link:[2500,8]}};
+  const inspect = change => parseInterfaces({source:"linux_class_partial", rows:[{...row, ...change}]});
+  assert.deepEqual(inspect({})[0], {label:"DRM", driver:"amdgpu", total:null, used:null,
+    gc:"9.0.1, 10.3.6", max:[32000,16], current:[2500,8]});
+  assert.deepEqual(inspect({max_link:null})[0].current, [2500,8]);
+  for (const change of [{driver:"xe"}, {driver:null}, {graphics_ip_versions:[]},
+    ...[[[1,2]], [[1,2,256]], [[0,0,1]], [[2,0,1],[1,0,1]], [[1,0,1],[1,0,1]],
+      [["private",0,1]], Array.from({length:9}, (_,i) => [1,i,0])]
+      .map(graphics_ip_versions => ({graphics_ip_versions})),
+    ...[[0,8], [32000], [256001,8], [2500,0], [2500,65], [2500,8.5], ["2500",8], [2500,8,2]]
+      .map(max_link => ({max_link})),
+    ...[[32001,8], [2500,17], [2500,null], false]
+      .map(current_link => ({snapshot:{used_vram_bytes:null, current_link}}))]) {
+    assert.equal(inspect(change), null);
   }
 });

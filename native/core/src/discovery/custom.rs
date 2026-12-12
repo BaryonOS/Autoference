@@ -134,6 +134,15 @@ pub struct ModelRootHint {
 }
 
 impl AuthorizedModelRoot {
+    #[cfg(target_os = "linux")]
+    pub fn from_picker(affirmative: bool, path: &std::path::Path) -> Result<Self, SelectionError> {
+        if !affirmative { return Err(SelectionError::NotAuthorized); }
+        if path.file_name().is_none() { return Err(SelectionError::InvalidSelection); }
+        let directory = crate::local_model::selection_linux::picker_handle(path)
+            .map_err(|_| SelectionError::InvalidSelection)?;
+        Self::from_open_directory(true, directory)
+    }
+
     pub fn from_open_directory(affirmative: bool, directory: File) -> Result<Self, SelectionError> {
         if !affirmative { return Err(SelectionError::NotAuthorized); }
         if !cfg!(target_os = "linux") { return Err(SelectionError::UnsupportedPlatform); }
@@ -176,6 +185,21 @@ pub struct RuntimeFileHint {
 }
 
 impl AuthorizedRuntimeFile {
+    /// Only match a known basename and inspect mode bits on a path-only handle.
+    #[cfg(target_os = "linux")]
+    pub fn from_picker(affirmative: bool, path: &std::path::Path) -> Result<Self, SelectionError> {
+        use std::os::unix::fs::MetadataExt;
+        if !affirmative { return Err(SelectionError::NotAuthorized); }
+        let name = path.file_name().and_then(|n| n.to_str()).ok_or(SelectionError::InvalidSelection)?;
+        let (runtime, _) = RUNTIMES.iter().find(|(_, names)| names.contains(&name))
+            .ok_or(SelectionError::InvalidSelection)?;
+        let file = crate::local_model::selection_linux::picker_handle(path)
+            .map_err(|_| SelectionError::InvalidSelection)?;
+        let meta = file.metadata().map_err(|_| SelectionError::Unavailable)?;
+        if meta.nlink() != 1 || meta.len() == 0 { return Err(SelectionError::InvalidSelection); }
+        Self::from_open_file(true, runtime, file)
+    }
+
     pub fn from_open_file(affirmative: bool, runtime: &str, file: File) -> Result<Self, SelectionError> {
         if !affirmative { return Err(SelectionError::NotAuthorized); }
         if !cfg!(any(target_os = "linux", target_os = "macos", target_os = "windows")) {
@@ -269,6 +293,40 @@ mod tests {
     }
     impl Drop for Temp {
         fn drop(&mut self) { let _ = fs::remove_dir_all(&self.0); }
+    }
+
+    #[test]
+    #[cfg(target_os = "linux")]
+    fn picker_inspects_only_approved_immediate_entries_or_known_runtime_metadata() {
+        use std::os::unix::fs::{symlink, PermissionsExt};
+        let temp = Temp::new();
+        let folder = &temp.0;
+        fs::write(folder.join("fiction.GGUF"), b"not inspected").unwrap();
+        fs::create_dir(folder.join("private")).unwrap();
+        fs::write(folder.join("private/nested.gguf"), b"not inspected").unwrap();
+        symlink(folder.join("private"), folder.join("linked")).unwrap();
+        let runtime = folder.join("llama-server");
+        fs::write(&runtime, b"inert fixture").unwrap();
+        fs::set_permissions(&runtime, fs::Permissions::from_mode(0o100)).unwrap();
+        assert!(AuthorizedRuntimeFile::from_picker(false, &runtime).is_err());
+        assert!(AuthorizedModelRoot::from_picker(false, folder).is_err());
+        assert!(AuthorizedModelRoot::from_picker(true, "/".as_ref()).is_err());
+        assert!(AuthorizedModelRoot::from_picker(true, &runtime).is_err());
+        assert!(AuthorizedModelRoot::from_picker(true, &folder.join("linked")).is_err());
+        let root = AuthorizedModelRoot::from_picker(true, folder).unwrap().inspect().unwrap();
+        assert_eq!(root.current().unwrap().direct_gguf_entries, 1);
+        assert!(root.current().unwrap().other_entries_uninspected);
+        let hint = AuthorizedRuntimeFile::from_picker(true, &runtime).unwrap().inspect().unwrap();
+        assert_eq!(hint.current().unwrap().runtime, "llama_cpp");
+        assert_eq!(hint.current().unwrap().unix_executable_bit_reported, Some(true));
+        symlink(&runtime, folder.join("ollama")).unwrap();
+        fs::write(folder.join("other"), b"unknown").unwrap();
+        fs::create_dir(folder.join("jan")).unwrap();
+        for name in ["ollama", "other", "jan", "linked/../llama-server"] {
+            assert!(AuthorizedRuntimeFile::from_picker(true, &folder.join(name)).is_err());
+        }
+        fs::hard_link(&runtime, folder.join("lms")).unwrap();
+        assert!(AuthorizedRuntimeFile::from_picker(true, &runtime).is_err());
     }
 
     #[test]
