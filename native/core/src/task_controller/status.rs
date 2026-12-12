@@ -46,6 +46,7 @@ fn job(snapshot: JobSnapshot) -> Value {
 }
 
 pub fn status_json(result: Result<ControllerSnapshot, ControllerError>) -> Value {
+    let inspecting = result.as_ref().ok().map(|snapshot| snapshot.inspecting);
     let (state, active, paused, last_terminal) = match result {
         Ok(snapshot) => (
             "available",
@@ -58,6 +59,7 @@ pub fn status_json(result: Result<ControllerSnapshot, ControllerError>) -> Value
     json!({
         "schema": "essential-local-task-status-v1",
         "state": state,
+        "inspection_active": inspecting,
         "active": active,
         "paused": paused,
         "last_terminal": last_terminal,
@@ -79,6 +81,12 @@ mod tests {
         let idle = status_json(controller.snapshot());
         let unavailable = status_json(Err(ControllerError::Poisoned));
         assert_eq!(idle["state"], "available");
+        assert_eq!(idle["inspection_active"], false);
+        let _reader = controller.reserve_inspection().unwrap();
+        let reading = status_json(controller.snapshot());
+        assert_eq!(reading["inspection_active"], true);
+        assert!(reading["active"].is_null());
+        assert!(unavailable["inspection_active"].is_null());
         assert_eq!(unavailable["state"], "unavailable");
         for value in [idle, unavailable] {
             for field in ["active", "paused", "last_terminal"] {

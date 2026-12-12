@@ -25,8 +25,8 @@ window.__TAURI__ = {core: {invoke: async (command, args) => {
   switch (command) {
     case "application_status":
       if (f.invalidStatus) return {schema:"invalid"};
-      return {schema:"essential-status-v1", os:"fixture",
-      architecture:"fixture", available_parallelism:4, development_mode:true,
+      return {schema:"essential-status-v1", os:f.os || "fixture",
+      architecture:f.architecture || "fixture", available_parallelism:4, development_mode:true,
       research_transmission_enabled:false, inference_enabled:false};
     case "local_knowledge_summary":
       if (f.knowledgeFails) throw new Error("fixture knowledge read failure");
@@ -38,9 +38,10 @@ window.__TAURI__ = {core: {invoke: async (command, args) => {
     case "hardware_inventory": return f.hardwareUnavailable ?
       {schema:"essential-hardware-v1", source:"unavailable"} :
       {schema:"essential-hardware-v1", source:"desktop_native_partial",
+       accelerator_interfaces:f.interfaces, processor:f.processor,
        capabilities:{cpu_models:["Fixture CPU"], logical_cpus:4, physical_cores:null,
          ram_total_bytes:8589934592, gpu_state:"unknown", gpus:[]},
-       resources:{ram_available_bytes:null, gpu_used_dedicated_memory_bytes:[], admission:"unknown"}};
+       resources:{ram_available_bytes:null, gpu_used_dedicated_memory_bytes:[], admission:f.admission || "unknown"}};
     case "model_cache_inventory": return {schema:"essential-model-cache-v1",
       scope:"default_desktop_cache_hints", hints:[]};
     case "load_requirements": return needs(saved());
@@ -48,7 +49,26 @@ window.__TAURI__ = {core: {invoke: async (command, args) => {
       if (f.saveFails) throw new Error("fixture save failure");
       sessionStorage.setItem("u02-test-requirements", JSON.stringify(args.request));
       return needs(saved());
+    case "analyze_local_learning":
+      if (f.busy) throw "learning_busy";
+      throw "learning_unavailable";
+    case "inspect_selected_gguf":
+      f.ggufArgs = args;
+      if (f.holdGguf) await new Promise(resolve => {f.releaseGguf = resolve});
+      if (f.ggufError) throw f.ggufError;
+      return f.gguf;
+    case "inspect_selected_location":
+      f.locationArgs = args;
+      if (f.holdLocation) await new Promise(resolve => {f.releaseLocation = resolve});
+      if (f.locationError) throw f.locationError;
+      return f.locationReport;
+    case "inspect_selected_service":
+      f.serviceArgs = args;
+      if (f.holdService) await new Promise(resolve => {f.releaseService = resolve});
+      if (f.serviceError) throw f.serviceError;
+      return f.serviceReport;
     case "inspect_local_models":
+      if (f.busy) throw "inspection_busy";
       if (f.holdModelResponse) await new Promise(resolve => {f.releaseModel = resolve});
       return f.modelResponse || {schema:"essential-local-models-v1",
         scope:"fixed_loopback_metadata", inference_enabled:false,
@@ -92,6 +112,13 @@ def capture(page, output, label):
           });
         }""")
         assert not clipped, (label, width, "option text exceeds width budget", clipped)
+        if label.startswith("selected-runtime-"):
+            separation = page.evaluate("""() => {
+              const a = document.querySelector("#inspect-folder").getBoundingClientRect();
+              const b = document.querySelector("#inspect-runtime").getBoundingClientRect();
+              return Math.max(b.top - a.bottom, b.left - a.right);
+            }""")
+            assert separation >= 5, (label, width, "focus outline overlaps another button", separation)
         if label == "chat-stream-fixture-en":
             gap = page.evaluate("""() => {
               const response = document.querySelector("[data-chat-response]");
@@ -495,6 +522,174 @@ def probe_chat(page, url, output):
 
 
 
+def probe_gguf(page, url, output):
+    page.goto(url)
+    expect(page.locator("#refresh")).to_be_enabled()
+    page.locator("#language").select_option("en")
+    open_panel(page, "Local AI", "#runtimes-title")
+    expect(page.locator("#gguf")).to_be_hidden()
+    report = {"schema": "essential-selected-gguf-v1", "version": 3, "file_bytes": 1073741824, "file_count": 2,
+              "reference_minimum": 524288, "declares_minimum": True,
+              "context": 524288, "tensors": 2, "execution_enabled": False, "compatibility_verified": False}
+    page.evaluate("report => Object.assign(window.__fixture, {os:'linux', gguf:report})", report)
+    page.locator("#refresh").press("Enter")
+    choose = page.locator("#inspect-gguf")
+    details = page.locator("#gguf-details")
+    state = page.locator("#gguf-state")
+    expect(choose).to_be_enabled()
+    assert "inspect_selected_gguf" not in page.evaluate("window.__fixture.calls")
+    choose.press("Enter")
+    expect(choose).to_be_focused()
+    expect(details).to_contain_text("524,288")
+    expect(details).to_contain_text("Reference minimum in tokens")
+    expect(details.get_by_text("Files checked", exact=True).locator("xpath=following-sibling::dd[1]")).to_have_text("2")
+    expect(state).to_contain_text("The declared context meets the reference minimum.")
+    assert page.evaluate("window.__fixture.ggufArgs") == {"dutch": False}
+    capture(page, output, "selected-gguf-en")
+    page.locator("#language").select_option("nl")
+    expect(details).to_contain_text("524.288")
+    expect(state).to_contain_text("De gemelde context voldoet aan het referentieminimum.")
+    expect(details).to_contain_text("Gecontroleerde bestanden")
+    capture(page, output, "selected-gguf-nl")
+    for context, warning in ((524287, "De gemelde context is te klein"),
+                             (None, "Het bestand vermeldt geen bruikbare contextlengte")):
+        page.evaluate("r => window.__fixture.gguf = r", dict(report, context=context, declares_minimum=False))
+        choose.press("Enter")
+        expect(state).to_contain_text(warning)
+        expect(details).to_contain_text("524.288")
+        expect(details).to_contain_text("Onbekend" if context is None else "524.287")
+    page.evaluate("window.__fixture.ggufError = 'cancelled'")
+    choose.press("Enter")
+    expect(state).to_have_text("Controle geannuleerd.")
+    expect(choose).to_be_focused()
+    expect(details).to_be_empty()
+    assert page.evaluate("window.__fixture.ggufArgs") == {"dutch": True}
+    page.evaluate("window.__fixture.ggufError = 'inspection_busy'")
+    choose.press("Enter")
+    expect(state).to_contain_text("Er loopt al een lokale taak.")
+    expect(details).to_be_empty()
+    page.evaluate("window.__fixture.ggufError = null")
+    page.locator("#language").select_option("en")
+    for unsafe in (dict(report, execution_enabled=True), dict(report, compatibility_verified=True),
+                   dict(report, file_count=0), dict(report, file_count=129), dict(report, file_count=1.5),
+                   dict(report, file_count=None),
+                   dict(report, context=1024), dict(report, context=None), dict(report, declares_minimum=False),
+                   dict(report, reference_minimum=1024), dict(report, declares_minimum=1),
+                   dict(report, version=4), dict(report, tensors=0), dict(report, file_bytes=2**53)):
+        page.evaluate("report => window.__fixture.gguf = report", unsafe)
+        choose.press("Enter")
+        expect(state).to_have_text("Unavailable")
+        expect(details).to_be_empty()
+    page.evaluate("report => Object.assign(window.__fixture, {holdGguf:true, gguf:report})", report)
+    choose.press("Enter")
+    expect(choose).to_be_disabled()
+    page.locator("#refresh").press("Enter")
+    expect(page.locator("#refresh")).to_be_enabled()
+    page.evaluate("window.__fixture.releaseGguf()")
+    expect(choose).to_be_enabled()
+    expect(state).to_be_empty()
+    expect(details).to_be_empty()
+    assert set(page.evaluate("window.__fixture.calls")) == READ_ONLY | {"inspect_selected_gguf"}
+    folder = page.locator("#inspect-folder")
+    runtime = page.locator("#inspect-runtime")
+    location = page.locator("#location-state")
+    root = {"schema": "essential-location-v1", "hint": {"entries": 0, "skipped": True, "truncated": True},
+            "execution_enabled": False, "compatibility_verified": False}
+    file = dict(root, hint={"runtime": "llama_cpp", "execute_bit": False})
+    def set_location(value):
+        page.evaluate("r => window.__fixture.locationReport = r", value)
+
+    page.clock.install()
+    set_location(root)
+    folder.press("Enter")
+    expect(folder).to_be_focused()
+    expect(location).to_contain_text("GGUF entries at inspection · 0 · The inspection limit was reached.")
+    assert page.evaluate("window.__fixture.locationArgs") == {"folder": True, "dutch": False}
+    page.clock.fast_forward(30001)
+    expect(location).to_contain_text("The result expired.")
+    set_location(file)
+    runtime.press("Enter")
+    expect(location).to_have_text("Filename match · llama.cpp · No execute bit was set.")
+    capture(page, output, "selected-runtime-en")
+    page.locator("#language").select_option("nl")
+    expect(location).to_contain_text("Er was geen uitvoerbit ingesteld.")
+    capture(page, output, "selected-runtime-nl")
+    page.evaluate("window.__fixture.locationError = 'timeout'")
+    runtime.press("Enter")
+    expect(location).to_contain_text("Het resultaat is verlopen.")
+    page.evaluate("window.__fixture.locationError = null")
+    for unsafe in (root, dict(file, path="private"), dict(file, execution_enabled=True), dict(file, compatibility_verified=True),
+                   dict(file, hint={"runtime":"__proto__", "execute_bit":True}),
+                   dict(file, hint=dict(file["hint"], path="private"))):
+        set_location(unsafe)
+        runtime.press("Enter")
+        expect(location).to_have_text("Niet beschikbaar")
+    assert page.evaluate("window.__fixture.locationArgs") == {"folder": False, "dutch": True}
+    for count in (-1, 2049, 0.5):
+        set_location(dict(root, hint=dict(root["hint"], entries=count)))
+        folder.press("Enter")
+        expect(location).to_have_text("Niet beschikbaar")
+    set_location(root)
+    page.evaluate("window.__fixture.holdLocation = true")
+    folder.press("Enter")
+    expect(runtime).to_be_disabled()
+    page.locator("#refresh").press("Enter")
+    expect(page.locator("#refresh")).to_be_enabled()
+    page.evaluate("window.__fixture.releaseLocation()")
+    expect(runtime).to_be_enabled()
+    expect(location).to_be_empty()
+    assert set(page.evaluate("window.__fixture.calls")) == READ_ONLY | {"inspect_selected_gguf", "inspect_selected_location"}
+    choose_service = page.locator("#inspect-service")
+    default_scan = page.locator("#inspect-models")
+    cards = page.locator("#model-service-list article")
+    state = page.locator("#model-service-state")
+    selected = {"schema": "essential-local-models-v1", "scope": "selected_loopback_metadata",
+                "inference_enabled": False, "download_enabled": False, "shortlist_state": "preferences_missing",
+                "services": [{"provider": "openai_compatible", "truncated": False, "state": "metadata_responded",
+                              "models": [{"name": "fixture-local", "kind": "unknown"}]}]}
+    page.evaluate("r => window.__fixture.serviceReport = r", selected)
+    choose_service.press("Enter")
+    expect(choose_service).to_be_focused()
+    expect(cards).to_have_count(1)
+    expect(cards.first).to_contain_text("fixture-local")
+    assert page.evaluate("window.__fixture.serviceArgs") == {"dutch": True}
+    expect(state).to_contain_text("Waar de modellen draaien is onbekend.")
+    capture(page, output, "selected-service-nl")
+    page.locator("#language").select_option("en")
+    expect(state).to_contain_text("Where models run is unknown.")
+    capture(page, output, "selected-service-en")
+    page.clock.fast_forward(30001)
+    expect(cards).to_have_count(0)
+    expect(state).to_contain_text("Service metadata expired.")
+    expect(page.locator("#shortlist-state")).to_contain_text("expired model list")
+    for reason, text in (("cancelled", "Service check cancelled."), ("endpoint", "Enter 127.0.0.1")):
+        page.evaluate("reason => window.__fixture.serviceError = reason", reason)
+        choose_service.press("Enter")
+        expect(state).to_contain_text(text)
+        expect(page.locator("#guide-ai-state")).to_contain_text("Local services have not been checked.")
+        expect(page.locator("#shortlist-state")).to_contain_text("Check local services")
+    page.evaluate("window.__fixture.serviceError = null")
+    for unsafe in (dict(selected, scope="fixed_loopback_metadata"), dict(selected, services=[]),
+                   dict(selected, services=selected["services"] + [dict(selected["services"][0], provider="ollama")]),
+                   dict(selected, inference_enabled=True), dict(selected, download_enabled=True)):
+        page.evaluate("r => window.__fixture.serviceReport = r", unsafe)
+        choose_service.press("Enter")
+        expect(state).to_have_text("Unavailable")
+        expect(cards).to_have_count(0)
+    page.evaluate("r => window.__fixture.modelResponse = r", selected)
+    default_scan.press("Enter")
+    expect(state).to_have_text("Unavailable")
+    page.evaluate("r => Object.assign(window.__fixture, {holdService:true, serviceReport:r})", selected)
+    choose_service.press("Enter")
+    expect(default_scan).to_be_disabled()
+    page.locator("#refresh").press("Enter")
+    expect(page.locator("#refresh")).to_be_enabled()
+    page.evaluate("window.__fixture.releaseService()")
+    expect(default_scan).to_be_enabled()
+    expect(cards).to_have_count(0)
+    expect(state).to_have_text("Unknown")
+
+
 def probe_service_refresh(page, url):
     page.goto(url)
     expect(page.locator("#refresh")).to_be_enabled()
@@ -532,6 +727,17 @@ def probe_service_refresh(page, url):
     expect(cards).to_have_count(0)
     assert page.evaluate("window.__fixture.calls.filter(c => c === 'inspect_local_models').length") == 2
 
+    page.evaluate("window.__fixture.busy = true")
+    check.press("Enter")
+    expect(page.locator("#model-service-state")).to_contain_text("Another local task is active.")
+    expect(cards).to_have_count(0)
+    open_panel(page, "Local knowledge", "#knowledge-title")
+    page.locator("#learn-local").press("Enter")
+    expect(page.locator("#learning-state")).to_contain_text("Another local task is active.")
+    expect(page.locator("#learn-local")).to_be_enabled()
+    open_panel(page, "Local AI", "#runtimes-title")
+    page.evaluate("window.__fixture.busy = false")
+
     model = {"name": "example", "kind": "unknown", "provider": "ollama"}
     report = {"provider": "ollama", "state": "metadata_responded", "models": [model], "truncated": False}
     for services in (
@@ -559,7 +765,18 @@ def probe_partial_refresh(page, url, output):
     open_panel(page, "Device", "#device-title")
     expect(page.locator("#cpu-model")).to_have_text("Fixture CPU")
 
-    page.evaluate("window.__fixture.calls = []; window.__fixture.knowledgeFails = true")
+    page.evaluate("""Object.assign(window.__fixture, {calls:[], knowledgeFails:true, os:"linux",
+      architecture:"x86_64", processor:{process_features:["SSE2","AVX2","FMA"],
+        linux_groups:{packages:1, numa_nodes:2, unified_l3:null}},
+      interfaces:{source:"linux_class_partial",
+       pairs:{numa:[1,0,0],pci:[0,1,0],iommu:[0,0,1]},
+       node_permissions:{kfd:"read_write", render:"denied", accel:"missing"}, rows:[
+        {interface:"drm", driver:"amdgpu", module_version:null,
+         sensor_inputs:[2,1,0],
+         graphics_ip_versions:[[11,0,3]], max_link:[32000,16], reported_vram_bytes:null,
+         snapshot:{used_vram_bytes:null, current_link:[2500,8]}},
+        {interface:"accel", driver:"ivpu", module_version:null,
+         reported_vram_bytes:null, snapshot:{used_vram_bytes:null}}]}})""")
     page.locator("#refresh").press("Enter")
     expect(page.locator("#bridge")).to_contain_text("Some native inspection results are unavailable.")
     expect(page.locator("#cpu-model")).to_have_text("Fixture CPU", timeout=2000)
@@ -567,14 +784,60 @@ def probe_partial_refresh(page, url, output):
         "application_status", "local_knowledge_summary", "local_runtime_inventory",
         "hardware_inventory", "model_cache_inventory",
     ]
+    cards = page.locator("#accelerator-list article")
+    expect(page.locator("#cpu-features")).to_have_text("SSE2, AVX2, FMA")
+    expect(page.locator("#cpu-packages")).to_have_text("1")
+    expect(page.locator("#numa-nodes")).to_have_text("2")
+    expect(page.locator("#cpu-l3")).to_have_text("Unknown")
+    expect(page.locator("#node-kfd")).to_have_text("Read and write permissions reported")
+    expect(page.locator("#node-render")).to_have_text("Permission denied")
+    expect(page.locator("#node-accel")).to_have_text("Device node missing")
+    expect(cards).to_have_count(2)
+    expect(cards.first).to_contain_text("AMD graphics IP · 11.0.3")
+    expect(cards.first).to_contain_text("Sensor input counts · Temperature 2 · Power 1 · Energy 0")
+    expect(cards.last).not_to_contain_text("Sensor input counts")
+    expect(page.locator("#pair-numa")).to_have_text("Same 1 · Different 0 · Unknown 0")
+    expect(page.locator("#pair-pci")).to_have_text("Same 0 · Different 1 · Unknown 0")
+    expect(page.locator("#pair-iommu")).to_have_text("Same 0 · Different 0 · Unknown 1")
+    expect(cards.first).to_contain_text("PCIe maximum · 32 GT/s ×16 · PCIe at inspection · 2.5 GT/s ×8")
+    expect(cards.last).not_to_contain_text("PCIe")
     capture(page, output, "device-partial-refresh-en")
 
     page.get_by_role("combobox", name="App language").select_option("nl")
     expect(page.locator("#bridge")).to_contain_text("Een deel van de native inspectie is niet beschikbaar.")
+    expect(cards.first).to_contain_text("Grafische IP-versie van AMD · 11.0.3")
+    expect(cards.first).to_contain_text("Aantal sensoringangen · Temperatuur 2 · Vermogen 1 · Energie 0")
+    expect(page.locator("#pair-pci")).to_have_text("Gelijk 0 · Verschillend 1 · Onbekend 0")
+    expect(cards.first).to_contain_text("PCIe bij controle · 2,5 GT/s ×8")
+    expect(page.locator("#device")).to_contain_text("CPU-instructies")
+    expect(page.locator("#node-render")).to_have_text("Toegang geweigerd")
     capture(page, output, "device-partial-refresh-nl")
-    page.evaluate("window.__fixture.knowledgeFails = false")
+    page.evaluate("""window.__fixture.knowledgeFails = false;
+        window.__fixture.processor = {process_features:["AVX2","AVX2","not-a-feature"],
+            linux_groups:{packages:0, numa_nodes:2.5, unified_l3:32769}};
+        window.__fixture.interfaces.rows[0].snapshot.current_link = [64000, 16]""")
     page.locator("#refresh").press("Enter")
     expect(page.locator("#bridge")).to_have_text("Native inspectie afgerond.")
+    expect(cards).to_have_count(0)
+    expect(page.locator("#accelerator-state")).to_have_text("Onbekend")
+    expect(page.locator("#node-kfd")).to_have_text("Onbekend")
+    expect(page.locator("#interface-pairs")).to_be_hidden()
+    expect(page.locator("#pair-numa")).to_have_text("Onbekend")
+    for selector in ("#cpu-features", "#cpu-packages", "#numa-nodes", "#cpu-l3"):
+        expect(page.locator(selector)).to_have_text("Onbekend")
+    expect(page.locator("#device")).not_to_contain_text("not-a-feature")
+    page.evaluate("""Object.assign(window.__fixture, {architecture:"aarch64",
+      processor:{process_features:["AVX2"], linux_groups:null}})""")
+    page.locator("#refresh").press("Enter")
+    expect(page.locator("#platform")).to_contain_text("aarch64")
+    expect(page.locator("#cpu-features")).to_have_text("Onbekend")
+    page.evaluate("window.__fixture.processor.process_features = ['NEON','SVE2']")
+    page.locator("#refresh").press("Enter")
+    expect(page.locator("#cpu-features")).to_have_text("NEON, SVE2")
+    page.evaluate("window.__fixture.admission = 'admitted'")
+    page.locator("#refresh").press("Enter")
+    expect(page.locator("#bridge")).to_have_text("Native inspectie afgerond.")
+    expect(page.locator("#cpu-features")).to_have_text("Onbekend")
 
     page.evaluate("window.__fixture.calls = []; window.__fixture.invalidStatus = true")
     page.locator("#refresh").press("Enter")
@@ -659,6 +922,7 @@ def main():
                     page = context.new_page()
                     probe_chat(page, url, args.output)
                     page.close()
+                    probe_gguf(context.new_page(), url, args.output)
                     probe_service_refresh(context.new_page(), url)
                     probe_partial_refresh(context.new_page(), url, args.output)
                     probe_offline_cache_status(context.new_page(), url, args.output)

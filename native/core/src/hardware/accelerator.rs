@@ -2,6 +2,11 @@
 //! No backend support, physical device identity, admission or peer access is inferred.
 use super::component_io::{GraphicsIpVersion, NumericVersion, SensorInterfaces};
 
+#[cfg(target_os = "linux")]
+pub mod node_access;
+#[cfg(target_os = "linux")]
+pub use linux::inspect_with_permissions;
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum AcceleratorSource {
     #[default]
@@ -305,6 +310,7 @@ mod linux {
     #[cfg(target_os = "linux")]
     mod sysfs {
         use super::*;
+        use super::super::node_access::{self, NodePermissions};
         use std::{fs, io::ErrorKind, path::Path};
         use crate::hardware::component_io::{attribute, graphics_ip, sensor_interfaces, version};
 
@@ -423,7 +429,22 @@ mod linux {
         pub(super) fn inspect() -> Option<AcceleratorInventory> {
             inspect_consistent(membership, read_node)
         }
+
+        /// Aggregate permission metadata during the same membership readback.
+        pub fn inspect_with_permissions() -> Option<(AcceleratorInventory, NodePermissions)> {
+            let mut permissions = NodePermissions::default();
+            let inventory = inspect_consistent(membership, |member| {
+                let row = read_node(member)?;
+                permissions.observe(&member.entry);
+                Some(row)
+            })?;
+            permissions.kfd = node_access::kfd();
+            Some((inventory, permissions))
+        }
     }
+
+    #[cfg(target_os = "linux")]
+    pub use sysfs::inspect_with_permissions;
 
     #[cfg(target_os = "linux")]
     pub(super) fn inspect() -> Option<AcceleratorInventory> {

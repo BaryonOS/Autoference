@@ -35,6 +35,7 @@ pub struct FileLayout {
     /// Declared tensor spans, excluding padding. Not a runtime memory budget.
     pub tensor_bytes: u64,
     pub tensor_type_counts: BTreeMap<u32, u64>,
+    /// Later parts with split metadata alone use the first part's declaration.
     pub architecture_reported: String,
     pub context_length_reported: Option<u64>,
     pub block_count_reported: Option<u64>,
@@ -166,10 +167,12 @@ fn remember(names: &mut BTreeSet<String>, bytes: &mut usize, name: String) -> Re
 /// cannot be interrupted by this function. Do not equate this with a digest,
 /// complete model validation, shard assembly, trusted metadata or admission.
 pub fn inspect<R: Read + Seek>(input: &mut R, deadline: Instant) -> Result<FileLayout> {
-    Ok(inspect_details(input, deadline, None)?.layout)
+    Ok(inspect_details(input, deadline, None, None)?.layout)
 }
 
-pub(crate) fn inspect_details<R: Read + Seek>(input: &mut R, deadline: Instant, cancel: Option<&AtomicBool>) -> Result<InspectedFile> {
+pub(crate) fn inspect_details<R: Read + Seek>(
+    input: &mut R, deadline: Instant, cancel: Option<&AtomicBool>, first_architecture: Option<&str>,
+) -> Result<InspectedFile> {
     if cancel.is_some_and(|c| c.load(Ordering::Acquire)) { return Err(InspectError::Cancelled); }
     if Instant::now()>=deadline { return Err(InspectError::Deadline); }
     let file_len=input.seek(SeekFrom::End(0)).map_err(|_| InspectError::Io)?;
@@ -214,7 +217,14 @@ pub(crate) fn inspect_details<R: Read + Seek>(input: &mut R, deadline: Instant, 
         }
         remember(&mut keys,&mut retained,key)?;
     }
-    let architecture=architecture.ok_or(InspectError::InvalidStructure)?;
+    // The pinned gguf-split writer copies model metadata only to part zero.
+    let architecture = match architecture {
+        Some(value) => value,
+        None if metadata_count == 3 && numeric.get("split.no").is_some_and(|&n| n > 0)
+            && numeric.contains_key("split.count") && numeric.contains_key("split.tensors.count") =>
+            first_architecture.ok_or(InspectError::InvalidStructure)?.to_owned(),
+        None => return Err(InspectError::InvalidStructure),
+    };
     let context_length_reported=numeric.get(&format!("{architecture}.context_length")).copied().filter(|n| *n>0);
     let block_count_reported=numeric.get(&format!("{architecture}.block_count")).copied().filter(|n| *n>0);
     let shard_index_reported=numeric.get("split.no").copied();

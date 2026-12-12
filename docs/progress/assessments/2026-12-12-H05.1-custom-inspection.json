@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-12",
+  "task": "H05.1",
+  "source_commit": "b59371f19555d37de3b463f09e7fa646fe9ad80d",
+  "status": "in_progress",
+  "summary": "Linux native path-only inspection now reaches the approved one-level folder and known runtime metadata adapters. Isolated installed keyboard checks covered explicit approval, skipped nested entries, clear execute bits and default refusal. Fixed a reproduced narrow-screen focus overlap and verified expiry and late response handling. No persistent registration, runtime use or execution qualification.",
+  "evidence": [
+    "native/core/src/discovery/custom.rs",
+    "tools/essential_native_onboarding_probe.py",
+    "tools/essential_onboarding_probe.py",
+    "docs/architecture/essential-local-model-observation.md",
+    "https://github.com/BaryonOS/Autoference/commit/b59371f19555d37de3b463f09e7fa646fe9ad80d"
+  ]
+}

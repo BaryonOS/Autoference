@@ -3,7 +3,7 @@
 //! must independently obtain fresh admission and enforce cleanup; neither a
 //! reservation nor a UI status grants process/resource authority.
 use crate::ResourceAdmission;
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex, MutexGuard, Weak};
 
 const MAX_PROGRESS_UNITS: u32 = 1_000_000;
 
@@ -72,6 +72,7 @@ pub struct JobSnapshot {
 
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct ControllerSnapshot {
+    pub inspecting: bool,
     pub active: Option<JobSnapshot>,
     pub paused: Option<JobSnapshot>,
     pub last_terminal: Option<JobSnapshot>,
@@ -128,6 +129,7 @@ struct Active {
 
 #[derive(Default)]
 struct State {
+    inspection: Weak<()>,
     active: Option<Active>,
     paused: Option<JobSnapshot>,
     last_terminal: Option<JobSnapshot>,
@@ -167,12 +169,15 @@ impl State {
         }
     }
 
-    fn check_idle(&self, requested: JobKind) -> Result<(), ControllerError> {
+    fn check_idle(&self, requested: Option<JobKind>) -> Result<(), ControllerError> {
+        if self.inspection.strong_count() != 0 {
+            return Err(ControllerError::Busy);
+        }
         if let Some(active) = &self.active {
             if active.snapshot.phase == JobPhase::RecoveryRequired {
                 return Err(ControllerError::RecoveryRequired);
             }
-            if requested == JobKind::LocalInference && active.snapshot.kind.background()
+            if requested == Some(JobKind::LocalInference) && active.snapshot.kind.background()
                 && self.paused.is_none()
                 && matches!(active.snapshot.phase, JobPhase::AwaitingAdmission | JobPhase::Starting | JobPhase::Running)
             {
@@ -192,6 +197,13 @@ pub struct TaskController {
     state: Mutex<State>,
 }
 
+/// Move into the blocking reader. Dropping the UI request must not release
+/// the slot while native work is still in flight. This grants no job authority.
+#[must_use]
+pub struct InspectionPermit {
+    _owner: Arc<()>,
+}
+
 impl TaskController {
     fn lock(&self) -> Result<MutexGuard<'_, State>, ControllerError> {
         self.state.lock().map_err(|_| ControllerError::Poisoned)
@@ -200,10 +212,20 @@ impl TaskController {
     pub fn snapshot(&self) -> Result<ControllerSnapshot, ControllerError> {
         let state = self.lock()?;
         Ok(ControllerSnapshot {
+            inspecting: state.inspection.strong_count() != 0,
             active: state.active.as_ref().map(|a| a.snapshot),
             paused: state.paused,
             last_terminal: state.last_terminal,
         })
+    }
+
+    /// A bounded local observation has no admission, launch or backend events.
+    pub fn reserve_inspection(&self) -> Result<InspectionPermit, ControllerError> {
+        let mut state = self.lock()?;
+        state.check_idle(None)?;
+        let owner = Arc::new(());
+        state.inspection = Arc::downgrade(&owner);
+        Ok(InspectionPermit { _owner: owner })
     }
 
     /// Reserve one local slot, initially awaiting separate fresh admission.
@@ -211,7 +233,7 @@ impl TaskController {
     /// never automatically preempt, queue, start or allocate OS resources.
     pub fn reserve(&self, kind: JobKind, planned_units: u32) -> Result<BackendTicket, ControllerError> {
         let mut state = self.lock()?;
-        state.check_idle(kind)?;
+        state.check_idle(Some(kind))?;
         if state.paused.is_some() && kind.background() {
             return Err(ControllerError::PausedJobExists);
         }
@@ -222,7 +244,7 @@ impl TaskController {
     /// cannot authorize reuse of a previous workload or admission decision.
     pub fn resume(&self, id: JobId) -> Result<BackendTicket, ControllerError> {
         let mut state = self.lock()?;
-        state.check_idle(JobKind::InferenceBenchmark)?;
+        state.check_idle(Some(JobKind::InferenceBenchmark))?;
         let paused = state.paused.filter(|s| s.id == id).ok_or(ControllerError::StaleJob)?;
         let ticket = state.allocate(paused.kind, paused.planned_units)?;
         state.paused = None;
@@ -342,6 +364,32 @@ mod tests {
         controller.report(&ticket, BackendEvent::Admission(ResourceAdmission::Admitted)).unwrap();
         controller.report(&ticket, BackendEvent::RunningObserved).unwrap();
         ticket
+    }
+
+    #[test]
+    fn blocking_reader_holds_slot_across_views_and_preserves_a_paused_job() {
+        let controller = TaskController::default();
+        let old = start(&controller, JobKind::InferenceBenchmark);
+        assert!(matches!(controller.reserve_inspection(), Err(ControllerError::Busy)));
+        controller.pause(old.id()).unwrap();
+        controller.report(&old, BackendEvent::CleanupObserved { confirmed: true }).unwrap();
+        let paused = controller.snapshot().unwrap();
+        let permit = controller.reserve_inspection().unwrap();
+        let (release, wait) = std::sync::mpsc::channel();
+        let worker = thread::spawn(move || {
+            wait.recv().unwrap();
+            drop(permit);
+        });
+        assert!(controller.snapshot().unwrap().inspecting);
+        assert!(matches!(controller.reserve_inspection(), Err(ControllerError::Busy)));
+        assert!(matches!(controller.reserve(JobKind::LocalInference, 1), Err(ControllerError::Busy)));
+        assert!(matches!(controller.resume(old.id()), Err(ControllerError::Busy)));
+        release.send(()).unwrap();
+        worker.join().unwrap();
+        assert_eq!(controller.snapshot().unwrap(), paused);
+        let fresh = controller.resume(old.id()).unwrap();
+        controller.report(&fresh, BackendEvent::OwnershipLost).unwrap();
+        assert!(matches!(controller.reserve_inspection(), Err(ControllerError::RecoveryRequired)));
     }
 
     #[test]

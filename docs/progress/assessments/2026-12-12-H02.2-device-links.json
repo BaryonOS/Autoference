@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-12",
+  "task": "H02.2",
+  "source_commit": "9b6d509d4927285d652589853d3fd81fe3af2db0",
+  "status": "in_progress",
+  "summary": "Linux Device displays per-interface AMD GC revisions and paired PCIe link samples. The exact JSON privacy assertion first failed on the added fields. The revised contract with conflicting-width coverage and the locked workspace passed. A Linux WebView probe matched two local kernel reports. English and Dutch synthetic refresh checks covered malformed data and stale rows. No driver loading, bandwidth measurement, device join, backend use or inference qualification.",
+  "evidence": [
+    "native/core/tests/accelerator_inventory_projection.rs",
+    "tests/essential_rocm_presentation.test.mjs",
+    "tools/essential_onboarding_probe.py",
+    "docs/architecture/essential-rocm-discovery.md",
+    "https://github.com/BaryonOS/Autoference/commit/9b6d509d4927285d652589853d3fd81fe3af2db0"
+  ]
+}

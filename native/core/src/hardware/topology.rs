@@ -60,8 +60,8 @@ pub struct CpuMemoryTopology {
     pub memory_controllers: Option<usize>,
 }
 
-/// Explicit, bounded, read-only local probe. Not called by the existing startup inventory.
-pub fn inspect() -> CpuMemoryTopology {
+/// Read process features and reported CPU groups without inspecting DIMMs.
+pub fn inspect_processor() -> CpuMemoryTopology {
     #[cfg(target_os = "linux")]
     let mut topology = linux::probe(linux::read_attribute);
     #[cfg(not(target_os = "linux"))]
@@ -70,8 +70,15 @@ pub fn inspect() -> CpuMemoryTopology {
         ..Default::default()
     };
     topology.process_isa = features::process_isa();
+    topology
+}
+
+/// Include the Linux memory controller observations for an explicit full probe.
+pub fn inspect() -> CpuMemoryTopology {
+    let topology = inspect_processor();
     #[cfg(target_os = "linux")]
-    { topology.edac_memory = features::edac_memory(); }
+    return CpuMemoryTopology { edac_memory: features::edac_memory(), ..topology };
+    #[cfg(not(target_os = "linux"))]
     topology
 }
 

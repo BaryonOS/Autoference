@@ -1,18 +1,21 @@
 """Isolated Linux native WebView onboarding and accessibility probe.
 
 Run only on a disposable software-test desktop (Xvfb and private D-Bus session).
-No model load, inference, service scan, research data or actual user profile.
+One owned loopback fixture. No model load, inference, service scan, research data or actual user profile.
 Requires python3-pyatspi, xdotool, xprop and a window manager in the test environment.
 Optional failure screenshot: set U02_DIAGNOSTIC_IMAGE and install scrot.
 """
 import contextlib
+from http.server import BaseHTTPRequestHandler, HTTPServer
 import os
 import pathlib
 import signal
 import sqlite3
+import struct
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 
 import pyatspi
@@ -305,6 +308,205 @@ def app(binary, env):
         log.close()
 
 
+def split_fixture_part(index):
+    """Follow the pinned gguf-split metadata distribution with synthetic tensors."""
+    def text(value):
+        return struct.pack("<Q", len(value)) + value
+
+    blob = struct.pack("<4sIQQ", b"GGUF", 3, 1, 6 if index == 0 else 3)
+    if index == 0:
+        blob += text(b"general.architecture") + struct.pack("<I", 8) + text(b"fixture")
+        blob += text(b"fixture.context_length") + struct.pack("<II", 4, 524288)
+        blob += text(b"fixture.block_count") + struct.pack("<II", 4, 1)
+    blob += text(b"split.no") + struct.pack("<IH", 2, index)
+    blob += text(b"split.count") + struct.pack("<IH", 2, 2)
+    blob += text(b"split.tensors.count") + struct.pack("<Ii", 5, 2)
+    blob += text(b"blk.0.weight" if index == 0 else b"output.weight") + struct.pack("<IQIQ", 1, 32, 2, 0)
+    return blob + bytes(-len(blob) % 32 + 18)
+
+
+def probe_local_selection(root_dir, process):
+    def text(value):
+        return struct.pack("<Q", len(value)) + value
+
+    def active_dialog(title):
+        def active():
+            win = command("xdotool", "getactivewindow")
+            return (command("xdotool", "getwindowname", win) == title and
+                    command("xdotool", "getwindowpid", win) == str(process.pid))
+        wait_for(title, active)
+
+    folder = root_dir / "custom"
+    folder.mkdir()
+    (folder / "direct.gguf").write_bytes(b"synthetic entry")
+    (folder / "nested").mkdir()
+    (folder / "nested" / "ignored.gguf").write_bytes(b"ignored")
+    executable = folder / "llama-server"
+    executable.write_bytes(b"synthetic runtime hint")
+    executable.chmod(0o600)
+    for button, title, path, result in (
+        ("Check model folder", "Check a model folder", folder, "GGUF entries at inspection · 1 · Some entries were skipped."),
+        ("Check runtime file", "Check a runtime file", executable, "Filename match · llama.cpp · No execute bit was set."),
+    ):
+        activate(button)
+        active_dialog(title)
+        command("xdotool", "type", "--clearmodifiers", "--delay", "8", str(path))
+        key("Tab", "Tab", "Return")
+        active_dialog(TITLE)
+        visible_text(result)
+        wait_for("Focus returned to location inspection", lambda: focused(button, {"push button", "button"}))
+    key("Return")
+    active_dialog("Check a runtime file")
+    command("xdotool", "type", "--clearmodifiers", "--delay", "8", str(executable))
+    key("Return")
+    visible_text("Inspection cancelled.")
+    assert not find("Filename match · llama.cpp")
+    print("Native WebView: selected folder and runtime metadata and default refusal passed.", flush=True)
+
+    data = struct.pack("<4sIQQ", b"GGUF", 3, 1, 2)
+    data += text(b"general.architecture") + struct.pack("<I", 8) + text(b"fixture")
+    data += text(b"fixture.context_length") + struct.pack("<II", 4, 524288)
+    data += text(b"sample") + struct.pack("<IQIQ", 1, 32, 2, 0)
+    data += bytes(-len(data) % 32 + 18)
+    selected = root_dir / "synthetic.gguf"
+    selected.write_bytes(data)
+    def enter_path():
+        active_dialog("Choose a local GGUF file")
+        command("xdotool", "type", "--clearmodifiers", "--delay", "8", str(selected))
+        key("Return")
+        active_dialog("Confirm model inspection")
+
+    def restored():
+        wait_for("Focus returned to model selection",
+                 lambda: focused("Choose GGUF file", {"push button", "button"}))
+
+    activate("Choose GGUF file")
+    enter_path()
+    key("Tab", "Return")
+    visible_text("File structure checked and SHA-256 computed.")
+    file_status("Files checked", "1")
+    visible_text("The declared context meets the reference minimum.")
+    visible_text("Runtime capacity and quality remain unverified.")
+    visible_text("524,288")
+    assert selected.read_bytes() == data
+    restored()
+    key("Return")
+    active_dialog("Choose a local GGUF file")
+    key("Escape")
+    visible_text("Inspection cancelled.")
+    assert not find("524,288")
+    restored()
+    key("Return")
+    enter_path()
+    key("Return")  # The default native response must decline the content read.
+    active_dialog(TITLE)
+    visible_text("Inspection cancelled.")
+    restored()
+    selected.write_bytes(data.replace(struct.pack("<II", 4, 524288), struct.pack("<II", 4, 524287)))
+    key("Return")
+    enter_path()
+    key("Tab", "Return")
+    visible_text("The declared context is too short for the reference run.")
+    visible_text("524,287")
+    assert not find("meets the reference minimum")
+    restored()
+    selected.write_bytes(b"invalid model")
+    key("Return")
+    enter_path()
+    key("Tab", "Return")
+    visible_text("Could not verify the file structure.")
+    restored()
+    print("Native WebView: selected synthetic GGUF, confirmed inspection and cancelled reselection.", flush=True)
+
+    second = root_dir / "second.gguf"
+    selected.write_bytes(split_fixture_part(0))
+    second.write_bytes(split_fixture_part(1))
+    total = selected.stat().st_size + second.stat().st_size
+
+    def enter_pair(first, last):
+        key("Return")
+        active_dialog("Choose a local GGUF file")
+        command("xdotool", "type", "--clearmodifiers", "--delay", "8", str(first))
+        key("alt+a")
+        active_dialog("Choose GGUF part 2")
+        command("xdotool", "type", "--clearmodifiers", "--delay", "8", str(last))
+        key("Return")
+        if first == last:
+            active_dialog(TITLE)
+            return
+        active_dialog("Confirm model inspection")
+        visible_text(f"Files selected · 2 ({total} bytes total)")
+
+    enter_pair(selected, second)
+    key("Tab", "Return")
+    file_status("Files checked", "2")
+    file_status("Total size in bytes", str(total))
+    visible_text("The declared context meets the reference minimum.")
+    restored()
+    enter_pair(selected, second)
+    key("Return")
+    visible_text("Inspection cancelled.")
+    assert not find("Files checked")
+    restored()
+    enter_pair(selected, selected)
+    visible_text("Check the GGUF parts.")
+    restored()
+    enter_pair(second, selected)
+    key("Tab", "Return")
+    visible_text("Check the GGUF parts.")
+    restored()
+    key("Return")
+    enter_path()
+    key("Tab", "Return")
+    visible_text("Check the GGUF parts.")
+    restored()
+    print("Native WebView: ordered GGUF pair, refusal, duplicate, reversed order and missing part passed.", flush=True)
+
+    requests = []
+    class Fixture(BaseHTTPRequestHandler):
+        timeout = 3
+
+        def do_GET(self):
+            requests.append((self.path == "/v1/models", self.headers.get("Authorization") is None,
+                             self.headers.get("Cookie") is None))
+            payload = b'{"object":"list","data":[{"object":"model","id":"owned-fixture-model"}]}'
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+
+        def log_message(self, *_):
+            pass
+
+    with HTTPServer(("127.0.0.1", 0), Fixture) as server:
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            button = "Check one local service"
+            address = f"127.0.0.1:{server.server_port}"
+            for value, keys, result in [
+                (address, ("Return",), "Service check cancelled."),
+                (address + "/path", ("Tab", "Tab", "Return"), "Enter 127.0.0.1"),
+                (address, ("Tab", "Tab", "Return"), "owned-fixture-model"),
+            ]:
+                activate(button)
+                active_dialog(button)
+                command("xdotool", "type", "--clearmodifiers", "--delay", "8", value)
+                key(*keys)
+                active_dialog(TITLE)
+                visible_text(result)
+                wait_for("Focus returned to selected service", lambda: focused(button, {"push button", "button"}))
+                if result != "owned-fixture-model":
+                    assert not requests
+            visible_text("Where models run is unknown.")
+            assert requests == [(True, True, True)]
+        finally:
+            server.shutdown()
+            thread.join(timeout=3)
+    print("Native WebView: one approved metadata request to the owned loopback fixture passed.", flush=True)
+
+
 def read_needs(path):
     if not path.is_file():
         return None
@@ -359,8 +561,12 @@ def main():
             print("Native WebView: accessible keyboard form, explicit save and exact SQLite choices passed.", flush=True)
             activate("Next: review device")
             wait_for("Device heading focused", lambda: focused("Device", {"heading"}))
+            visible_text("Detected CPU instructions")
+            visible_text("Linux reports these groups")
             visible_text("Linux accelerator interfaces")
             visible_text("These kernel reports")
+            visible_text("AMD KFD (ROCm)")
+            visible_text("This app checks read and write permissions")
             activate("Next: view local AI options")
             wait_for("Local AI heading focused", lambda: focused("Local AI", {"heading"}))
             visible_text("It skips relative paths and empty entries")
@@ -377,6 +583,7 @@ def main():
             key("Return")
             file_status("Qualcomm QNN HTP", "File found")
             visible_text("GPU execution is not enabled")
+            probe_local_selection(root_dir, proc)
             select("App language", 1)
             visible_text("App-taal op dit apparaat opgeslagen.")
             visible_text("Relatieve paden en lege vermeldingen worden overgeslagen")
@@ -393,6 +600,9 @@ def main():
             assert read_needs(prefs) == expected
             activate("Bekijk apparaatinformatie")
             wait_for("Dutch device heading focused", lambda: focused("Apparaat", {"heading"}))
+            visible_text("Gedetecteerde CPU-instructies")
+            visible_text("NUMA-knooppunten")
+            visible_text("De app controleert lees- en schrijfrechten")
             visible_text("Linux-interfaces voor versnellers")
             print("Native WebView: Dutch interface and native preferences survived normal process restart.", flush=True)
             close_owned(proc, window)

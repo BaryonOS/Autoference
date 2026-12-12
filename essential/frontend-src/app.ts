@@ -1,4 +1,4 @@
-import { parseInterfaces } from "./accelerator-presentation.js";
+import { acceleratorReport } from "./accelerator-presentation.js";
 import { LocalChatPresentation } from "./chat-presentation.js";
 import { computeFiles, computeInspection, rocmToolNames } from "./rocm-presentation.js";
 // Presentation only. All inspection and storage operations are native commands.
@@ -98,14 +98,27 @@ const messages: Record<Language, Messages> = {
     needs_intro: "Tell us what you want to use AI for.",
     capabilities: "Hardware capabilities",
     cpu_model: "CPU model",
+    cpu_features: "Detected CPU instructions",
+    cpu_features_hint: "These checks describe this app process. A runtime may use different instructions.",
+    cpu_packages: "Processor packages", numa_nodes: "NUMA nodes", cpu_l3: "Unified L3 caches",
+    cpu_groups_hint: "Linux reports these groups for the system. The app may have access to fewer CPUs.",
     physical_cores: "Physical cores",
     logical_cpus: "Logical CPUs",
     ram_total: "Total RAM",
     graphics: "Graphics",
     accelerator_title: "Linux accelerator interfaces",
+    node_intro: "This app checks read and write permissions without using the devices. The results apply to each group of interfaces and cannot confirm runtime support.",
+    node_read_write: "Read and write permissions reported", node_denied: "Permission denied",
+    node_mixed: "Results differ across nodes", node_unknown: "Unknown",
+    node_missing: "Device node missing", node_not_observed: "No interface observed",
     accelerator_intro: "These kernel reports can overlap the graphics list. They do not confirm runtime compatibility or usable memory.",
     accelerator_empty: "No interfaces reported in this snapshot",
     accelerator_driver: "Kernel driver", accelerator_pool: "Reported VRAM pool", accelerator_used: "Used at inspection",
+    accelerator_gc: "AMD graphics IP", accelerator_max: "PCIe maximum", accelerator_link: "PCIe at inspection",
+    sensor_inputs: "Sensor input counts", sensor_temp: "Temperature", sensor_power: "Power", sensor_energy: "Energy",
+    pair_intro: "Each pair of interfaces is counted once per group. Sharing a group does not guarantee access to another device’s memory.",
+    pair_numa: "NUMA node", pair_pci: "PCI root", pair_iommu: "IOMMU group",
+    pair_same: "Same", pair_different: "Different",
     resources: "Current resources",
     ram_available: "Available RAM",
     hardware_caution: "Hardware discovery is not a safety check. Available memory is a snapshot, not an authorized budget. Missing GPU memory may mean shared memory or unavailable information.",
@@ -128,6 +141,35 @@ const messages: Record<Language, Messages> = {
     cache_not_found: "Not detected at this location",
     cache_entries: "matching entries",
     cache_truncated: "Scan incomplete",
+    gguf_title: "Local GGUF model",
+    location_title: "Other local installations",
+    location_intro: "Count GGUF files directly in a folder or check a runtime filename and its execute bits. No file contents are read. Compatibility remains unknown.",
+    location_folder: "Check model folder", location_runtime: "Check runtime file",
+    location_count: "GGUF entries at inspection", location_skipped: "Some entries were skipped.",
+    location_limit: "The inspection limit was reached.", location_match: "Filename match",
+    location_mode: "An execute bit was set.", location_no_mode: "No execute bit was set.",
+    location_folder_error: "Choose an accessible local folder without links.",
+    location_runtime_error: "Choose a regular local runtime file without links and with a recognized name, such as llama-server.",
+    location_expired: "The result expired. Check the location again to refresh it.",
+    inspection_busy: "Another local task is active. Try again when it finishes.",
+    gguf_intro: "Enter a full path in the native window. For a split model, add each part in order. Autoference reads and hashes the files locally after confirmation. No upload or inference.",
+    gguf_choose: "Choose GGUF file",
+    gguf_pending: "Model inspection in progress. You can cancel in the native window.",
+    gguf_checked: "File structure checked and SHA-256 computed.",
+    gguf_done: "The declared context meets the reference minimum. Runtime capacity and quality remain unverified.",
+    gguf_short: "The declared context is too short for the reference run. Choose a model with a longer context.",
+    gguf_missing: "The file reports no usable context length. The reference run requires a declared minimum.",
+    gguf_minimum: "Reference minimum in tokens",
+    gguf_cancelled: "Inspection cancelled.",
+    gguf_location: "Choose an accessible local GGUF file without links on ext, XFS, Btrfs or tmpfs. If the file moved, select it again.",
+    gguf_timeout: "Inspection timed out. Try again when storage is less busy.",
+    gguf_split: "Check the GGUF parts. Select every part of the same model once, in order.",
+    gguf_invalid: "Could not verify the file structure. Check for an incomplete, changed or unsupported file.",
+    gguf_version: "GGUF version",
+    gguf_files: "Files checked",
+    gguf_bytes: "Total size in bytes",
+    gguf_tensors: "Tensors",
+    gguf_context: "Reported context in tokens",
     cache_caution: "Counts are directory-entry hints, not verified or unique installed models. Custom paths and linked directories may be missed.",
     need_task: "Main use",
     option_task_general: "Everyday questions",
@@ -156,6 +198,13 @@ const messages: Record<Language, Messages> = {
     services_intro: "Check the documented default loopback endpoints. Only metadata requests are sent; no models are started or loaded.",
     inspect_models: "Check local services",
     fixed_loopback_metadata: "Default loopback endpoints inspected",
+    custom_service_intro: "For a different port, choose one service and confirm its address in the native window. A service can forward requests elsewhere.",
+    inspect_service: "Check one local service",
+    selected_loopback_metadata: "Selected service inspected. Where models run is unknown.",
+    service_cancelled: "Service check cancelled.",
+    shortlist_expired: "Check the service again to update the expired model list.",
+    service_endpoint_error: "Enter 127.0.0.1 or [::1] followed by a colon and a port from 1 to 65535.",
+    service_expired: "Service metadata expired. Check the service again to refresh it.",
     local_service_no_metadata: "No local service returned usable model metadata. Check that your local service is running and accessible, then try again.",
     metadata_responded: "Metadata response received — service identity not independently verified",
     authentication_required: "Authentication required — not inspected",
@@ -289,14 +338,27 @@ const messages: Record<Language, Messages> = {
     needs_intro: "Geef aan waarvoor je AI wilt gebruiken.",
     capabilities: "Hardwarecapaciteiten",
     cpu_model: "Processormodel",
+    cpu_features: "Gedetecteerde CPU-instructies",
+    cpu_features_hint: "Deze controle geldt voor het proces van deze app. Een runtime kan andere instructies gebruiken.",
+    cpu_packages: "Processorpakketten", numa_nodes: "NUMA-knooppunten", cpu_l3: "Gecombineerde L3-caches",
+    cpu_groups_hint: "Linux meldt deze groepen voor het systeem. De app heeft mogelijk toegang tot minder CPU’s.",
     physical_cores: "Fysieke cores",
     logical_cpus: "Logische CPU's",
     ram_total: "Totaal RAM",
     graphics: "Grafische hardware",
     accelerator_title: "Linux-interfaces voor versnellers",
+    node_intro: "De app controleert lees- en schrijfrechten zonder de apparaten te gebruiken. De uitkomst geldt per groep interfaces en zegt niet of een runtime werkt.",
+    node_read_write: "Lees- en schrijfrechten gemeld", node_denied: "Toegang geweigerd",
+    node_mixed: "Verschillende uitkomsten per apparaatbestand", node_unknown: "Onbekend",
+    node_missing: "Apparaatbestand ontbreekt", node_not_observed: "Geen interface waargenomen",
     accelerator_intro: "Deze kernelgegevens kunnen dezelfde apparaten beschrijven als de grafische lijst. Compatibiliteit en bruikbaar geheugen zijn nog onbekend.",
     accelerator_empty: "Geen interfaces gemeld in deze momentopname",
     accelerator_driver: "Kernelstuurprogramma", accelerator_pool: "Gemeld VRAM", accelerator_used: "In gebruik bij controle",
+    accelerator_gc: "Grafische IP-versie van AMD", accelerator_max: "PCIe-maximum", accelerator_link: "PCIe bij controle",
+    sensor_inputs: "Aantal sensoringangen", sensor_temp: "Temperatuur", sensor_power: "Vermogen", sensor_energy: "Energie",
+    pair_intro: "Elk paar interfaces telt één keer per groep. Een gedeelde groep garandeert geen toegang tot het geheugen van een ander apparaat.",
+    pair_numa: "NUMA-knooppunt", pair_pci: "PCI-hoofdbus", pair_iommu: "IOMMU-groep",
+    pair_same: "Gelijk", pair_different: "Verschillend",
     resources: "Actuele resources",
     ram_available: "Beschikbaar RAM",
     hardware_caution: "Hardwaredetectie is geen veiligheidscontrole. Beschikbaar geheugen is een momentopname, geen toegestaan budget. Onbekend GPU-geheugen kan gedeeld geheugen of ontbrekende informatie betekenen.",
@@ -319,6 +381,35 @@ const messages: Record<Language, Messages> = {
     cache_not_found: "Niet gedetecteerd op deze locatie",
     cache_entries: "passende vermeldingen",
     cache_truncated: "Scan onvolledig",
+    gguf_title: "Lokaal GGUF-model",
+    location_title: "Andere lokale installaties",
+    location_intro: "Tel GGUF-bestanden direct in een map of controleer de bestandsnaam en uitvoerbits van een runtime. De inhoud wordt niet gelezen. Compatibiliteit blijft onbekend.",
+    location_folder: "Modelmap controleren", location_runtime: "Runtimebestand controleren",
+    location_count: "GGUF-vermeldingen bij controle", location_skipped: "Sommige vermeldingen zijn overgeslagen.",
+    location_limit: "De controlelimiet is bereikt.", location_match: "Bestandsnaam komt overeen met",
+    location_mode: "Er was een uitvoerbit ingesteld.", location_no_mode: "Er was geen uitvoerbit ingesteld.",
+    location_folder_error: "Kies een toegankelijke lokale map zonder koppelingen.",
+    location_runtime_error: "Kies een lokaal runtimebestand zonder koppelingen en met een bekende naam, zoals llama-server.",
+    location_expired: "Het resultaat is verlopen. Controleer de locatie opnieuw voor een actueel resultaat.",
+    inspection_busy: "Er loopt al een lokale taak. Probeer het opnieuw zodra die klaar is.",
+    gguf_intro: "Voer het volledige pad in het systeemvenster in. Voeg bij een gesplitst model alle delen op volgorde toe. Na bevestiging leest en hasht Autoference de bestanden lokaal. Geen upload of inferentie.",
+    gguf_choose: "GGUF-bestand kiezen",
+    gguf_pending: "Modelcontrole bezig. Je kunt annuleren in het systeemvenster.",
+    gguf_checked: "Bestandsstructuur gecontroleerd en SHA-256 berekend.",
+    gguf_done: "De gemelde context voldoet aan het referentieminimum. Runtimecapaciteit en kwaliteit zijn nog onbekend.",
+    gguf_short: "De gemelde context is te klein voor de referentietest. Kies een model met een langere context.",
+    gguf_missing: "Het bestand vermeldt geen bruikbare contextlengte. De referentietest vereist een opgegeven minimum.",
+    gguf_minimum: "Referentieminimum in tokens",
+    gguf_cancelled: "Controle geannuleerd.",
+    gguf_location: "Kies een toegankelijk lokaal GGUF-bestand zonder koppelingen op ext, XFS, Btrfs of tmpfs. Kies het opnieuw als het verplaatst is.",
+    gguf_timeout: "De controle duurde te lang. Probeer het opnieuw als de opslag minder druk is.",
+    gguf_split: "Controleer de GGUF-delen. Kies alle delen van hetzelfde model één keer, in de juiste volgorde.",
+    gguf_invalid: "Bestandsstructuur niet bevestigd. Controleer of het bestand compleet, ongewijzigd en van een ondersteund type is.",
+    gguf_version: "GGUF-versie",
+    gguf_files: "Gecontroleerde bestanden",
+    gguf_bytes: "Totale grootte in bytes",
+    gguf_tensors: "Tensoren",
+    gguf_context: "Gemelde context in tokens",
     cache_caution: "Aantallen zijn aanwijzingen uit mapvermeldingen, geen geverifieerde of unieke geïnstalleerde modellen. Aangepaste paden en gekoppelde mappen kunnen ontbreken.",
     need_task: "Belangrijkste toepassing",
     option_task_general: "Dagelijkse vragen",
@@ -347,6 +438,13 @@ const messages: Record<Language, Messages> = {
     services_intro: "Controleer de gedocumenteerde standaard-loopbackendpoints. Er worden alleen metadata opgevraagd; geen modellen gestart of geladen.",
     inspect_models: "Lokale diensten controleren",
     fixed_loopback_metadata: "Standaard-loopbackendpoints gecontroleerd",
+    custom_service_intro: "Kies voor een afwijkende poort één dienst en bevestig het adres in het systeemvenster. Een dienst kan verzoeken doorsturen.",
+    inspect_service: "Eén lokale dienst controleren",
+    selected_loopback_metadata: "Gekozen dienst gecontroleerd. Waar de modellen draaien is onbekend.",
+    service_cancelled: "Dienstcontrole geannuleerd.",
+    shortlist_expired: "Controleer de dienst opnieuw om de verlopen modellenlijst te verversen.",
+    service_endpoint_error: "Vul 127.0.0.1 of [::1] in, gevolgd door een dubbele punt en een poort van 1 tot en met 65535.",
+    service_expired: "De metadata zijn verlopen. Controleer de dienst opnieuw voor actuele gegevens.",
     local_service_no_metadata: "Geen lokale dienst heeft bruikbare modelmetadata teruggegeven. Controleer of je lokale dienst draait en bereikbaar is. Probeer het daarna opnieuw.",
     metadata_responded: "Metadata ontvangen — dienstidentiteit niet onafhankelijk geverifieerd",
     authentication_required: "Authenticatie vereist — niet geïnspecteerd",
@@ -432,6 +530,7 @@ interface RuntimeInventory {
 interface Hardware {
   schema: "essential-hardware-v1";
   accelerator_interfaces?: unknown;
+  processor?: unknown;
   source: string;
   capabilities?: {cpu_models: string[]; logical_cpus: number | null; physical_cores: number | null;
     ram_total_bytes: number | null; gpu_state: string;
@@ -547,13 +646,34 @@ async function analyzeLearning():Promise<void>{
       result.compatibility_verified!==false||result.activation_enabled!==false||
       result.research_transmission_enabled!==false)throw new Error("Unexpected learning response");
     localLearning=result;learningState=result.state;
-  }catch{learningState="unavailable";}
+  }catch(reason){learningState=reason==="learning_busy"?"inspection_busy":"unavailable";}
   finally{learningBusy=false;button.disabled=false;scope.disabled=false;paintLearning();}
+}
+function paintProcessor(value: unknown): void {
+  const cpu = objectRecord(value) ? value : null;
+  const arch = status?.architecture;
+  const allowed = arch === "x86" || arch === "x86_64"
+    ? ["SSE2", "SSSE3", "SSE4.1", "SSE4.2", "AVX", "AVX2", "FMA", "AVX-512F"]
+    : arch === "aarch64" && status?.os === "linux" ? ["NEON", "DotProd", "FP16", "SVE", "SVE2"] : [];
+  const features = cpu?.process_features;
+  element("cpu-features").textContent = Array.isArray(features) && features.length > 0 &&
+    features.length <= allowed.length && new Set(features).size === features.length &&
+    features.every(feature => allowed.includes(feature)) ? features.join(", ") : t("unknown");
+
+  element("linux-cpu-groups").hidden = status?.os !== "linux";
+  const groups = status?.os === "linux" && objectRecord(cpu?.linux_groups) ? cpu.linux_groups : null;
+  const count = (n: unknown, limit: number) => typeof n === "number" && Number.isInteger(n) &&
+    n > 0 && n <= limit ? String(n) : t("unknown");
+  element("cpu-packages").textContent = count(groups?.packages, 1024);
+  element("numa-nodes").textContent = count(groups?.numa_nodes, 1024);
+  element("cpu-l3").textContent = count(groups?.unified_l3, 1024 * 16);
 }
 function paintHardware(): void {
   const cap = hardware?.capabilities, res = hardware?.resources;
   element("hardware-state").textContent = t(hardware?.source ?? "unknown");
   element("cpu-model").textContent = cap?.cpu_models?.join(" / ") || t("unknown");
+  paintProcessor(hardware?.source === "desktop_native_partial" && res?.admission === "unknown"
+    ? hardware.processor : null);
   element("physical-cores").textContent = String(cap?.physical_cores ?? t("unknown"));
   element("logical-cpus").textContent = String(cap?.logical_cpus ?? t("unknown"));
   element("ram-total").textContent = memory(cap?.ram_total_bytes);
@@ -570,11 +690,25 @@ function paintHardware(): void {
       t("used_memory") + ": " + memory(res?.gpu_used_dedicated_memory_bytes?.[i]);
     item.append(title,detail); list.append(item);
   }
-  const interfaces = parseInterfaces(hardware?.accelerator_interfaces);
+  const {rows:interfaces, permissions, pairs} = acceleratorReport(hardware?.accelerator_interfaces);
+  const showPermissions = status?.os === "linux" && hardware?.source === "desktop_native_partial" &&
+    res?.admission === "unknown";
+  for (const kind of ["kfd","render","accel"] as const) {
+    element("node-" + kind).textContent = t(showPermissions && permissions ? "node_" + permissions[kind] : "unknown");
+  }
   element("accelerator-section").hidden = status?.os !== "linux";
+  element("interface-pairs").hidden = !interfaces || interfaces.length < 2;
+  for (const kind of ["numa","pci","iommu"] as const) {
+    const counts = pairs?.[kind];
+    element("pair-" + kind).textContent = counts ?
+      [t("pair_same") + " " + counts[0], t("pair_different") + " " + counts[1],
+        t("unknown") + " " + counts[2]].join(" · ") : t("unknown");
+  }
   element("accelerator-state").textContent = t(!interfaces ? "unknown" : interfaces.length ? "partial" : "accelerator_empty");
   const devices = element("accelerator-list");
   devices.replaceChildren();
+  const link = (pair: [number,number] | null) => pair ?
+    (pair[0] / 1000).toLocaleString(language) + " GT/s ×" + pair[1] : t("unknown");
   for (const device of interfaces ?? []) {
     const item = document.createElement("article");
     item.className = "gpu-card";
@@ -583,6 +717,23 @@ function paintHardware(): void {
     const detail = document.createElement("p");
     detail.textContent = [t("accelerator_pool"), memory(device.total), t("accelerator_used"), memory(device.used)].join(" · ");
     item.append(title, detail);
+    if (device.gc) {
+      const gc = document.createElement("p");
+      gc.textContent = t("accelerator_gc") + " · " + device.gc;
+      item.append(gc);
+    }
+    if (device.max || device.current) {
+      const pci = document.createElement("p");
+      pci.textContent = [t("accelerator_max"), link(device.max), t("accelerator_link"), link(device.current)].join(" · ");
+      item.append(pci);
+    }
+    if (device.sensors) {
+      const inputs = document.createElement("p");
+      const [temperature, power, energy] = device.sensors;
+      inputs.textContent = [t("sensor_inputs"), t("sensor_temp") + " " + temperature,
+        t("sensor_power") + " " + power, t("sensor_energy") + " " + energy].join(" · ");
+      item.append(inputs);
+    }
     devices.append(item);
   }
 }
@@ -646,6 +797,10 @@ function readLocalShortlist(value: unknown): {reason:string; entries:Map<string,
   return value.reason === reason ? {reason,entries} : null;
 }
 
+function serviceUnchecked(): boolean {
+  return ["unknown","service_cancelled","service_endpoint_error","inspection_busy"].includes(modelServiceState);
+}
+
 function paintShortlist(): Map<string,ShortlistEntry> {
   const status = element("shortlist-state");
   let message = "shortlist_check";
@@ -671,15 +826,17 @@ function paintShortlist(): Map<string,ShortlistEntry> {
       message = "shortlist_"+localModels.shortlist_state;
     } else message = "shortlist_unavailable";
   } else if (modelServiceState === "pending") message = "pending";
-  else if (modelServiceState !== "unknown") message = "shortlist_metadata_unavailable";
+  else if (modelServiceState === "service_expired") message = "shortlist_expired";
+  else if (!serviceUnchecked()) message = "shortlist_metadata_unavailable";
   if (status.textContent !== t(message)) status.textContent = t(message);
   return result?.entries ?? new Map();
 }
 
-function validServiceReports(response: ServiceModels): boolean {
+function validServiceReports(response: ServiceModels, selected: boolean): boolean {
   if (!Array.isArray(response.services) || response.services.length > 3) return false;
-  if (response.scope === "unsupported") return response.services.length === 0;
-  if (response.scope !== "fixed_loopback_metadata" || response.services.length === 0) return false;
+  if (response.scope === "unsupported") return !selected && response.services.length === 0;
+  if (selected ? response.scope !== "selected_loopback_metadata" || response.services.length !== 1 :
+      response.scope !== "fixed_loopback_metadata" || response.services.length === 0) return false;
   const seen = new Set<string>();
   const label = (value: unknown) => typeof value === "string" && value.length > 0 &&
     value.length <= 512 && [...value].length <= 256 && !/\p{Cc}/u.test(value);
@@ -709,8 +866,116 @@ function validServiceReports(response: ServiceModels): boolean {
   return true;
 }
 
+let locationBusy = false;
+let locationTimer: number | undefined;
+let locationResult: {state: string; value?: string | number; notes?: string[]} | null = null;
+function paintLocation(): void {
+  element("custom-location").hidden = status?.os !== "linux";
+  for (const id of ["inspect-folder", "inspect-runtime"]) {
+    (element(id) as HTMLButtonElement).disabled = locationBusy || connection === "pending";
+  }
+  const result = locationResult;
+  element("location-state").textContent = locationBusy ? t("pending") : !result ? "" :
+    [t(result.state), result.value, ...(result.notes ?? []).map(t)].filter(x => x !== undefined).join(" · ");
+}
+
+async function inspectLocation(folder: boolean): Promise<void> {
+  const bridge = window.__TAURI__?.core;
+  if (!bridge || status?.os !== "linux" || locationBusy || connection === "pending") return;
+  const revision = inventoryRevision;
+  window.clearTimeout(locationTimer);
+  locationBusy = true;
+  locationResult = null;
+  paintLocation();
+  try {
+    const report = await bridge.invoke<unknown>("inspect_selected_location", {dutch:language === "nl", folder});
+    if (revision !== inventoryRevision) return;
+    if (!objectRecord(report) || Object.keys(report).length !== 4 || report.schema !== "essential-location-v1" ||
+        report.compatibility_verified !== false || report.execution_enabled !== false ||
+        !objectRecord(report.hint)) throw new Error("Invalid location report");
+    const hint = report.hint;
+    if (folder && Object.keys(hint).length === 3 && typeof hint.entries === "number" &&
+        Number.isInteger(hint.entries) && hint.entries >= 0 && hint.entries <= 2048 &&
+        typeof hint.truncated === "boolean" && typeof hint.skipped === "boolean") {
+      const notes = [];
+      if (hint.truncated) notes.push("location_limit");
+      if (hint.skipped) notes.push("location_skipped");
+      locationResult = {state:"location_count", value:hint.entries, notes};
+    } else if (!folder && Object.keys(hint).length === 2 && typeof hint.runtime === "string" &&
+        Object.prototype.hasOwnProperty.call(runtimeNames, hint.runtime) && typeof hint.execute_bit === "boolean") {
+      locationResult = {state:"location_match", value:runtimeNames[hint.runtime as RuntimeId],
+        notes:[hint.execute_bit ? "location_mode" : "location_no_mode"]};
+    } else throw new Error("Invalid location hint");
+    locationTimer = window.setTimeout(() => {
+      locationResult = {state:"location_expired"};
+      paintLocation();
+    }, 30000);
+  } catch (reason) {
+    if (revision === inventoryRevision) locationResult = {state:
+      reason === "location" ? (folder ? "location_folder_error" : "location_runtime_error") :
+      reason === "timeout" ? "location_expired" : reason === "inspection_busy" ? "inspection_busy" :
+      reason === "cancelled" ? "gguf_cancelled" : "unavailable"};
+  } finally {
+    locationBusy = false;
+    paintLocation();
+    if (revision === inventoryRevision && view === "runtimes") element(folder ? "inspect-folder" : "inspect-runtime").focus();
+  }
+}
+
+let ggufState = "";
+let ggufDetails: [string,number | null][] = [];
+function paintGguf(): void {
+  element("gguf").hidden = status?.os !== "linux";
+  (element("inspect-gguf") as HTMLButtonElement).disabled = ggufState === "gguf_pending" || connection === "pending";
+  element("gguf-state").textContent = (ggufDetails.length ? t("gguf_checked") + " " : "") +
+    (ggufState ? t(ggufState) : "");
+  const list = element("gguf-details");
+  list.replaceChildren();
+  for (const [label, value] of ggufDetails) {
+    const term = document.createElement("dt");
+    term.textContent = t(label);
+    const description = document.createElement("dd");
+    description.textContent = value === null ? t("unknown") : new Intl.NumberFormat(language).format(value);
+    list.append(term, description);
+  }
+}
+
+async function inspectGguf(): Promise<void> {
+  const bridge = window.__TAURI__?.core;
+  if (!bridge || status?.os !== "linux" || connection === "pending" || ggufState === "gguf_pending") return;
+  const revision = inventoryRevision;
+  ggufDetails = [];
+  ggufState = "gguf_pending";
+  paintGguf();
+  try {
+    const file = await bridge.invoke<unknown>("inspect_selected_gguf", {dutch:language === "nl"});
+    const positive = (n: unknown): n is number => typeof n === "number" && Number.isSafeInteger(n) && n > 0;
+    if (!objectRecord(file) || file.schema !== "essential-selected-gguf-v1" ||
+        file.execution_enabled !== false || file.compatibility_verified !== false ||
+        (file.version !== 2 && file.version !== 3) || !positive(file.file_bytes) ||
+        !positive(file.file_count) || file.file_count > 128 ||
+        !positive(file.tensors) || file.tensors > 200000 ||
+        (file.context !== null && !positive(file.context)) || file.reference_minimum !== 524288 ||
+        file.declares_minimum !== (file.context !== null && file.context >= file.reference_minimum))
+      throw new Error("Invalid GGUF report");
+    ggufDetails = [["gguf_version",file.version],["gguf_files",file.file_count],["gguf_bytes",file.file_bytes],
+      ["gguf_tensors",file.tensors],["gguf_context",file.context],["gguf_minimum",file.reference_minimum]];
+    ggufState = file.declares_minimum ? "gguf_done" : file.context === null ? "gguf_missing" : "gguf_short";
+  } catch (reason) {
+    ggufState = typeof reason === "string" && ["cancelled","timeout","split","invalid","location"].includes(reason)
+      ? "gguf_" + reason : reason === "inspection_busy" ? "inspection_busy" : "unavailable";
+  } finally {
+    if (revision !== inventoryRevision) { ggufDetails = []; ggufState = ""; }
+    paintGguf();
+    if (revision === inventoryRevision && view === "runtimes") element("inspect-gguf").focus();
+  }
+}
+
 function paintModels(): void {
-  (element("inspect-models") as HTMLButtonElement).disabled = modelScanBusy || connection === "pending" || !status;
+  element("inspect-service").hidden = element("custom-service-intro").hidden = status?.os !== "linux";
+  for (const id of ["inspect-models", "inspect-service"]) {
+    (element(id) as HTMLButtonElement).disabled = modelScanBusy || connection === "pending" || !status;
+  }
   element("model-service-state").textContent=t(modelServiceState);
   const shortlist=paintShortlist();
   const list=element("model-service-list"); list.replaceChildren();
@@ -770,29 +1035,44 @@ function paintModels(): void {
     list.append(card);
   }
 }
-async function inspectModels(): Promise<void> {
-  if (modelScanBusy || connection === "pending" || !status) return;
+let serviceTimer: number | undefined;
+async function inspectModels(selected = false): Promise<void> {
+  if (modelScanBusy || connection === "pending" || !status || (selected && status.os !== "linux")) return;
+  window.clearTimeout(serviceTimer);
   const revision=needsRevision;
   const inventoryAtStart = inventoryRevision;
   modelScanBusy=true;localModels=null;shortlistRevision=null;modelServiceState="pending";paint();
   try {
     const bridge=window.__TAURI__?.core;
     if (!bridge) throw new Error("Native bridge unavailable");
-    const response=await bridge.invoke<ServiceModels>("inspect_local_models");
+    const response = selected ?
+      await bridge.invoke<ServiceModels>("inspect_selected_service", {dutch:language === "nl"}) :
+      await bridge.invoke<ServiceModels>("inspect_local_models");
     if (inventoryAtStart !== inventoryRevision) return;
     if (response.schema!=="essential-local-models-v1"||response.inference_enabled!==false||
-        response.download_enabled!==false||!validServiceReports(response)) throw new Error("Unexpected model metadata");
-    modelServiceState = response.scope === "fixed_loopback_metadata" &&
+        response.download_enabled!==false||!validServiceReports(response, selected)) throw new Error("Unexpected model metadata");
+    modelServiceState = response.scope !== "unsupported" &&
       !response.services.some(report => report.state === "metadata_responded")
       ? "local_service_no_metadata" : response.scope;
     localModels=response;
     shortlistRevision=revision;
-  } catch {
-    if (inventoryAtStart === inventoryRevision) modelServiceState="unavailable";
+    if (selected) serviceTimer = window.setTimeout(() => {
+      localModels = null;
+      shortlistRevision = null;
+      modelServiceState = "service_expired";
+      paint();
+    }, 30000);
+  } catch (reason) {
+    if (inventoryAtStart === inventoryRevision)
+      modelServiceState = reason === "inspection_busy" ? "inspection_busy" :
+        selected && reason === "cancelled" ? "service_cancelled" :
+        selected && reason === "endpoint" ? "service_endpoint_error" :
+        selected && reason === "timeout" ? "service_expired" : "unavailable";
   } finally {
     modelScanBusy=false;
     if (inventoryAtStart !== inventoryRevision) modelServiceState="unknown";
     paint();
+    if (selected && inventoryAtStart === inventoryRevision && view === "runtimes") element("inspect-service").focus();
   }
 }
 function savedNeeds(): boolean {
@@ -809,9 +1089,10 @@ function paintGuide(): void {
   element("guide-device-state").textContent = t(connection === "pending" ? "pending" :
     hardware?.source === "desktop_native_partial" && hardware.capabilities ?
       "guide_device_partial" : "guide_device_unknown") + (deviceReviewed ? " " + t("guide_reviewed") : "");
-  element("guide-ai-state").textContent = t(modelServiceState === "unknown" ? "guide_ai_not_checked" :
+  element("guide-ai-state").textContent = t(serviceUnchecked() ? "guide_ai_not_checked" :
+    modelServiceState === "service_expired" ? "service_expired" :
     modelServiceState === "pending" ? "guide_ai_checking" :
-    modelServiceState === "fixed_loopback_metadata" ? "guide_ai_checked" : "guide_ai_unavailable");
+    ["fixed_loopback_metadata","selected_loopback_metadata"].includes(modelServiceState) ? "guide_ai_checked" : "guide_ai_unavailable");
   element("guide-next").textContent = t(next === "needs" ? "guide_goal_action" :
     next === "device" ? "guide_device_action" : "guide_ai_action");
   element("needs-next").hidden = !savedNeeds();
@@ -881,7 +1162,7 @@ function paint(): void {
     value.textContent = t(hint.binary_found ? "found" : "not_found");
     rows.append(label, value);
   }
-  paintHardware(); paintCaches(); paintModels(); paintLearning(); paintComputeFiles();
+  paintHardware(); paintCaches(); paintLocation(); paintGguf(); paintModels(); paintLearning(); paintComputeFiles();
   chatPresentation.setLanguage(language);
   if (element("needs-state").textContent !== t(needsState)) element("needs-state").textContent = t(needsState);
   paintGuide();
@@ -898,6 +1179,11 @@ async function refresh(): Promise<void> {
   deviceReviewed = false;
   // Refresh invalidates old service results without initiating another loopback request.
   inventoryRevision++;
+  window.clearTimeout(serviceTimer);
+  window.clearTimeout(locationTimer);
+  locationResult = null;
+  ggufDetails = [];
+  if (ggufState !== "gguf_pending") ggufState = "";
   localModels = null; shortlistRevision = null; modelServiceState = modelScanBusy ? "pending" : "unknown";
   status = null; knowledge = null; inventory = null; hardware = null; caches = null;
   paint();
@@ -1004,7 +1290,11 @@ element("review-device").addEventListener("click", () => {
   showView("runtimes");
 });
 element("refresh").addEventListener("click", () => { void refresh(); });
+element("inspect-gguf").addEventListener("click", () => { void inspectGguf(); });
+element("inspect-folder").addEventListener("click", () => { void inspectLocation(true); });
+element("inspect-runtime").addEventListener("click", () => { void inspectLocation(false); });
 element("inspect-models").addEventListener("click", () => { void inspectModels(); });
+element("inspect-service").addEventListener("click", () => { void inspectModels(true); });
 element("learn-local").addEventListener("click",()=>{void analyzeLearning();});
 element("learning-execution").addEventListener("change",()=>{localLearning=null;learningState="unknown";paintLearning();});
 void refresh();

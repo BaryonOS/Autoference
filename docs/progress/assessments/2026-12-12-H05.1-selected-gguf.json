@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-12",
+  "task": "H05.1",
+  "source_commit": "089624f482e34b224eac0a4d1a511b8c582eb345",
+  "status": "in_progress",
+  "summary": "Local AI invokes native Linux single-file confirmation and the existing GGUF parser and ordered digest. An isolated synthetic model reached the WebView, which showed its reported context. Cancellation, declined read, invalid file, focus recovery, stale and malformed responses and file mutation were tested. No model provenance, inference or physical evidence.",
+  "evidence": [
+    "native/core/src/local_model/selection_linux.rs",
+    "essential/src-tauri/src/selected_gguf.rs",
+    "tools/essential_native_onboarding_probe.py",
+    "tests/test_security_desktop_authority.py",
+    "docs/architecture/essential-local-model-observation.md"
+  ]
+}

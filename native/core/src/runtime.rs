@@ -17,6 +17,12 @@ use std::time::Instant;
 pub const REVIEWED_REVISION: &str = "aace1f59402c58ada651eb08b736b2edaac597d0";
 pub const REFERENCE_CONTEXT: u32 = 524_288;
 
+/// This checks a positive model declaration only. Allocation and occupancy
+/// require separate observations from the supervised runtime.
+pub fn declares_reference_context(reported: Option<u64>) -> bool {
+    reported.is_some_and(|tokens| tokens >= u64::from(REFERENCE_CONTEXT))
+}
+
 const REQUIRED: &[&str] = &[
     "--model", "--host", "--port", "--api-key", "--no-webui", "--ctx-size",
     "--parallel", "--threads", "--threads-batch", "--batch-size", "--ubatch-size",
@@ -307,7 +313,7 @@ impl CpuReferencePlan {
         self.runtime.recheck(deadline, cancel)?;
         let model = self.model.observe(deadline, cancel)?;
         self.runtime.recheck(deadline, cancel)?;
-        if !model.context_length_reported.is_some_and(|n| n >= u64::from(REFERENCE_CONTEXT)) {
+        if !declares_reference_context(model.context_length_reported) {
             return Err(RuntimeError::ModelContextUnestablished);
         }
         Ok(RuntimeObservation {
@@ -382,6 +388,15 @@ mod tests {
     }
     impl Drop for Fixture {
         fn drop(&mut self) { let _ = fs::remove_dir_all(&self.dir); }
+    }
+
+    #[test]
+    fn declared_context_uses_the_v6_reference_boundary() {
+        for value in [None, Some(0), Some(524_287)] {
+            assert!(!declares_reference_context(value));
+        }
+        assert!(declares_reference_context(Some(524_288)));
+        assert!(declares_reference_context(Some(524_289)));
     }
 
     #[test]
