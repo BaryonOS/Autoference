@@ -387,6 +387,21 @@ and [roadmap](../ROADMAP.md). No score change.
   WebView, Dutch restart and removal passed. #322 reconciled #320. One
   earlier WebView close on #322 crashed. Four serialized runs passed
   without identifying its cause. Recheck redirect deadlines on #319 next.
+- #325 `6b13364` adds complete-plan restart observation. Synthetic ordered
+  shards produced the original key and retained both locks. Missing, busy,
+  cancelled or changed sets failed closed. Both snapshots must agree.
+  Staging (41 passes, two ignored), journal (15), workspace (616 passes,
+  nine ignored), Tauri (20), TS, 12 Node, 424 software (five skipped),
+  native keyboard, offline restart, repository and progress checks passed.
+  [Hosted macOS](https://github.com/BaryonOS/Autoference/actions/runs/49001179041)
+  passed at `89be757`. Verify again on the current head.
+- Combined `codex/unified-essential` at
+  [9c26e20](https://github.com/BaryonOS/Autoference/commit/9c26e20261a4a9abab99481069fd2be44d965591)
+  contains #319 `d9c2b6a` and #325 `89be757`. Both TLS tests, 624 workspace
+  tests (nine ignored), 20 Tauri and all other local gates above passed
+  including the unsigned Debian pair, isolated installation, installed
+  WebView and removal. Main remains `00d4bd9`. Next integrate the set
+  checks and test publication recovery before any install command.
 
 ### Integrated delivery order
 

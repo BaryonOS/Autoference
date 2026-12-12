@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-12",
+  "task": "M04.3",
+  "source_commit": "6b1336427c5aa5d1a8176ecc50a8205b65e9a765",
+  "status": "in_progress",
+  "summary": "Freshly approved ordered GGUF recovery locks all parts and compares two verified SQLite snapshots around the shared content observation. Synthetic split recovery retained both locks and the original publication key. Missing, busy and changed sets were refused. No installation, runtime or provider authorization.",
+  "evidence": [
+    "native/storage/src/model_journal.rs",
+    "native/models/src/model_staging/owned/journaled.rs",
+    "native/models/src/model_staging/complete_set.rs",
+    "docs/architecture/essential-model-staging-journal.md"
+  ]
+}
