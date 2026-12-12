@@ -278,6 +278,25 @@ and [roadmap](../ROADMAP.md). No score change.
 
 ### O02.2 local learning and reuse
 
+- Protected main `f9bf5fd06b6d3afc78cbd21839a028b45eb2e67e` includes
+  #320 after all nine group jobs passed. AutoQueue is enabled. #322
+  retains its #320 dependency. #319 passed twelve PR jobs and Rust
+  scanning returned zero results for merge ref `9b3ca98`. #321 awaits
+  review completion. Check current heads before relying on any PR result.
+- #323 on `codex/native-profile-recheck` at `058c4ac` adds optional
+  ordered model matching to historical analysis. In the actual Linux
+  WebView, cancel withheld results, the latest mismatch blocked fallback
+  to a matching older session and a match with no measurements reported
+  insufficient data. Both the synthetic GGUF and SQLite file were unchanged.
+  Five browser suites passed with English and Dutch checks at three widths.
+  No live inference, current-device qualification or accuracy claim.
+- Locked workspace and Tauri tests passed (608 with nine ignored and 20).
+  The generated Python identity and SQLite checks also passed separately,
+  as did TS, 12 Node tests, 420 software tests with five skipped, offline
+  IPC and recovery, repository verification and progress consistency.
+  Next combine this change with the pushed `codex/unified-essential`
+  checkpoint `875f827a25610995dc5af000f76cc37eed0e5eb4`, verify the
+  installed WebView and track fresh protected checks for #323.
 - Protected main `11af634b284b3feab4e220bdc5dcf428f193b2f6` includes #313
   and #316. `codex/native-profile-recheck` at `62785a3` rejects ambiguous
   JSON and unrecognized origins during explicit analysis and CPU reuse.
