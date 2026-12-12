@@ -2,7 +2,7 @@
 
 ## Unified recovery checkpoint · 2026-12-12
 
-Protected main `4fcc1fe54f2ab3d7b551780a04a06b0040610131` includes
+Protected main `9ba134e47ce507007ac9c5a93846c0d95d1c4667` includes #306, #309,
 [#301](https://github.com/BaryonOS/Autoference/commit/e16df26336e3a3916fc0995159e8fefb9e55cc3d)
 and [#299](https://github.com/BaryonOS/Autoference/commit/eca19cdbeb2fc51e9a402d54d186c74839748b56).
 One owner integrates all eleven tracks. Treat older assignments and next actions
@@ -49,13 +49,17 @@ and [roadmap](../ROADMAP.md). No score change.
 - [#309](https://github.com/BaryonOS/Autoference/pull/309) `7ce352e` verifies
   live target ancestry and distinguishes bounded rejection reasons.
   Nine PR jobs and 32 focused tests passed. Admitted in position 1.
-  Group `9ba134e` on `4fcc1fe` started
+  Merged group `9ba134e` on `4fcc1fe` passed
   [software](https://github.com/BaryonOS/Autoference/actions/runs/48976269813),
   [native](https://github.com/BaryonOS/Autoference/actions/runs/48976269835)
   and [CodeQL](https://github.com/BaryonOS/Autoference/actions/runs/48976269850).
-  [#310](https://github.com/BaryonOS/Autoference/pull/310) `76f1587` adds
+  [Dry run](https://github.com/BaryonOS/Autoference/actions/runs/48977020479)
+  isolated association refusals. [#312](https://github.com/BaryonOS/Autoference/pull/312)
+  `d400d77` requires fresh repository collaborator evidence for the same
+  author twice when membership is unclear. All 34 offline tests passed.
+  [#310](https://github.com/BaryonOS/Autoference/pull/310) `d9597d4` adds
   Git publication checks and both required software matrix invocations.
-  Hooks and 382 software tests including five skips passed locally.
+  Hooks, full history scan and 382 software tests including five skips passed locally.
   No live-service activation or CI settings change.
 - [Earlier integration record](https://github.com/BaryonOS/Autoference/blob/7e4d10f2707d6c9a026146693e9dd0194d64900d/docs/development/essential-handover.md)
   retains each prior result and failure. H05.1 `d720a2b`, `a37f007` and
@@ -120,7 +124,7 @@ and [roadmap](../ROADMAP.md). No score change.
   This Linux package does not include the desktop follow-up.
 - Active desktop branch `codex/essential-linux-integration` depends on
   [#305](https://github.com/BaryonOS/Autoference/pull/305) `fc1761c`.
-  The application delta reproduces the combined tree at `a362015` except
+  The original delta at `7607941` reproduces the combined tree at `a362015` except
   the separate #307 and #308 changes and this updated handover. Never
   submit the combined branch as a competing PR. The earlier assembled
   trees `96f2448` and `f56bb22` supplied application and test changes.
@@ -133,8 +137,17 @@ and [roadmap](../ROADMAP.md). No score change.
   suites, 383 Python (five skipped), native onboarding, restart and
   outbox recovery passed (0). The hardware and model reports remain
   observations only.
-- Next verify the #309 group, evaluate #308 against fresh evidence and
-  run the main-only AutoQueue dry run after #309 lands. After #305 merges,
+- [#311](https://github.com/BaryonOS/Autoference/pull/311) draft integration
+  `75b7e31f80d1c83c5279ef88120286ef165b6058` adds optional native per-file
+  SHA-256 comparison. Linux synthetic single and split checks, mismatched and
+  incomplete checksums, native restart, offline recovery and five browser
+  suites passed. TypeScript, Node (12), locked Rust (582 with nine ignored
+  separately, 20 Tauri), software (383 with five skips), repository and progress
+  checks passed. A match establishes no provenance or runtime permission.
+  [Monitor](https://github.com/BaryonOS/Autoference/actions/runs/48977535085)
+  observed checks pending for #305, #307, #308, #310 and #312.
+- Next evaluate #308 against fresh evidence. After #312 merges, run the
+  main-only AutoQueue dry run. After #305 merges,
   retarget the desktop change to main, integrate that base and obtain fresh
   protected checks. Continue from approved model and runtime observations
   to bounded admission using the independent guard. No real inference,
