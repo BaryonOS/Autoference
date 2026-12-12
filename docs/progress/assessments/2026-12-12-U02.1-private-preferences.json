@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-12",
+  "task": "U02.1",
+  "source_commit": "242d6aefdce3e66afa4f5704bf791537284fd4e2",
+  "status": "in_progress",
+  "summary": "Explicit saves and onboarding reads share native database entry checks. Unix synthetic fixtures refuse linked paths and orphan helpers. Foreign schema objects block updates. Prior v1 settings and the native Linux WebView round trip passed. This regression assessment leaves formal acceptance unchanged. Windows file ownership and hostile directory mutation remain outside the check.",
+  "evidence": [
+    "native/storage/src/preferences.rs",
+    "native/storage/src/lib.rs",
+    "docs/architecture/essential-native-foundation.md",
+    "https://github.com/BaryonOS/Autoference/pull/323"
+  ]
+}

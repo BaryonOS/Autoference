@@ -90,6 +90,14 @@ The local model-cache adapter enumerates only fixed default desktop model roots,
 
 The new six-field first-use preferences form is validated by a portable Rust finite-choice contract. A native SQLite app-preferences file in the application configuration directory is created only on explicit save; it contains local user-declared intended task, language, priority, input modality, storage budget and responsiveness preferences, not experiments, research identity or behavior history. Transactional saves and version checks preserve prior settings. The scientific database remains the single authoritative research store. No model selection, download, permission to compute or contribution authorization follows from preference submission. The UI language is still session-scoped. No Python application runtime, inference library or external connection is introduced. Platform builds and actual startup verification are required before merge; no empirical resource or compatibility claim is made here.
 
+Preference reads and saves share the local database path checks above.
+An orphaned SQLite helper prevents first use. The first explicit save
+creates a new file exclusively and requests owner-only permissions for new
+Unix directories and files. Existing permissions are left intact. The v1
+reader and writer accept only the original table declaration and no extra
+schema objects. An unexpected schema prevents both presentation and update.
+The directory must remain under trusted local control throughout the call.
+
 ## A2 native scientific identity contract slice
 
 The new dependency-light Rust contracts crate ports the existing `research_campaign.py` v1/v2 measurement identity, stored-identity verification, GPU mapping and link identity, `catalog.py` inactive GPU configuration projection and `knowledge_contract.py` local exploration key for the existing v6 cold-screen protocol. It is not a second schema or a collective key. Python remains the reference for cross-language tests. Test vectors are generated in disposable CI storage from the original Python functions (not from manually invented expected hashes). Canonical JSON reproduces Python's sorted ASCII escaping for integer-only JSON values; unsupported float spellings, nonstandard CPU inventory text, invalid or oversized fields abstain. Full malformed-input parity and future protocols require additional tests. This slice is not connected to activation or native application IPC, does not verify measured source qualification or deduplicate physical experiments, and does not change the existing Python engine or records. No runtime Python dependency is introduced. Native admission, safety, evidence validation and authoritative current domain construction remain required before use.

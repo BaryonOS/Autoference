@@ -51,7 +51,7 @@ pub fn analyze_selected_cpu(
     compatible::verify_current_cpu(current_metadata,&artifacts).map_err(LookupError::Evidence)?;
     let lookup_deadline=deadline.min(Instant::now()+Duration::from_secs(5));
     check(lookup_deadline,cancel)?;
-    let opened=super::super::open_engine(path);
+    let opened=super::super::open_read_only(path);
     check(lookup_deadline,cancel)?;
     let mut conn=opened.map_err(|_|LookupError::InvalidSnapshot)?.ok_or(LookupError::Missing)?;
     let sql_error=|_:rusqlite::Error| {

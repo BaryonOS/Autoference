@@ -21,7 +21,7 @@ pub fn analyze_latest_for_model(path:&Path,scope:Execution,model:&autoference_co
 fn analyze_latest(path:&Path,scope:Execution,model:Option<&str>,deadline:Instant,cancel:Arc<AtomicBool>)->Report {
     let stopped=||cancel.load(Ordering::Acquire)||Instant::now()>=deadline;
     if stopped(){return Report::unavailable("learning_deadline");}
-    let mut conn=match super::open_engine(path) {
+    let mut conn=match super::open_read_only(path) {
         Ok(Some(conn))=>conn,
         _ if stopped()=>return Report::unavailable("learning_deadline"),
         Ok(None)=>return Report::unavailable("missing"),

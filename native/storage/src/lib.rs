@@ -59,7 +59,7 @@ fn ordinary_file(path: &Path) -> Result<Option<std::fs::Metadata>, ()> {
     Ok(file)
 }
 
-fn engine_file_exists(path: &Path) -> Result<bool, ()> {
+fn database_file_exists(path: &Path) -> Result<bool, ()> {
     let file = ordinary_file(path)?;
     #[cfg(unix)]
     {
@@ -69,23 +69,28 @@ fn engine_file_exists(path: &Path) -> Result<bool, ()> {
     Ok(file.is_some())
 }
 
-fn open_engine(path: &Path) -> Result<Option<Connection>, ()> {
+fn checked_database(path: &Path) -> Result<bool, ()> {
     // Check from the root before even testing whether the database exists.
     let parents: Vec<_> = path.ancestors().skip(1).filter(|p| !p.as_os_str().is_empty()).collect();
     for parent in parents.into_iter().rev() {
         match unlinked_metadata(parent)? {
             Some(meta) if meta.is_dir() => (),
-            None => return Ok(None),
+            None => return Ok(false),
             _ => return Err(()),
         }
     }
-    if !engine_file_exists(path)? { return Ok(None); }
+    let exists = database_file_exists(path)?;
     // A read-only connection can still open or create SQLite's WAL helpers.
     for suffix in ["-wal", "-shm", "-journal"] {
         let mut helper = path.as_os_str().to_os_string();
         helper.push(suffix);
-        engine_file_exists(Path::new(&helper))?;
+        if database_file_exists(Path::new(&helper))? && !exists { return Err(()); }
     }
+    Ok(exists)
+}
+
+fn open_read_only(path: &Path) -> Result<Option<Connection>, ()> {
+    if !checked_database(path)? { return Ok(None); }
     let flags = OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX
         | OpenFlags::SQLITE_OPEN_NOFOLLOW;
     let conn = Connection::open_with_flags(path, flags).map_err(|_| ())?;
@@ -97,7 +102,7 @@ fn open_engine(path: &Path) -> Result<Option<Connection>, ()> {
 /// No database creation, migration, recovery, mutation or raw record export.
 /// A successful inventory is only a snapshot of stored incumbent pointers.
 pub fn inspect(path: &Path) -> Inventory {
-    let mut conn = match open_engine(path) {
+    let mut conn = match open_read_only(path) {
         Ok(Some(conn)) => conn,
         Ok(None) => return Inventory::Missing,
         Err(()) => return Inventory::Unavailable,
