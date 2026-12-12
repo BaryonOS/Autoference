@@ -1,6 +1,6 @@
 # Essential application — persistent development handover
 
-## Unified recovery checkpoint · 2026-12-12 18:48 UTC
+## Unified recovery checkpoint · 2026-12-12 19:28 UTC
 
 This section supersedes earlier queue positions and next actions. The
 integrated delivery order below remains in effect. No score changes.
@@ -11,13 +11,14 @@ integrated delivery order below remains in effect. No score changes.
   and [#319](https://github.com/BaryonOS/Autoference/actions/runs/49005190978).
   Both merged after all nine group jobs passed.
 - Pushed `codex/unified-essential` at
-  [c14e08d](https://github.com/BaryonOS/Autoference/commit/c14e08db052c4343518a1f1c574c4114fa4d1d17)
-  combines #319, #322, #323 `5b1dd6c` (linked database refusal),
-  #324 `4a05dbf` (durable scope ownership) and #325 `13a91d0`
-  (ordered model recovery). The independent tree comparison matched.
-  TS, 12 Node, 631 workspace (nine ignored), 20 Tauri, two loopback TLS,
-  424 software (five skipped), progress, repository and seven history
-  scans passed. The unsigned same-host Debian rebuild pair, manifest,
+  [d6d91af](https://github.com/BaryonOS/Autoference/commit/d6d91af62a5d206d7ba98959631780a6e951b6a9)
+  combines #323 `61211ee` (including Windows fixture repair),
+  #324 `a8a3820` (durable scope ownership), #325 `8173698`
+  (ordered model transfer) and #326 `7f52442` (owned publication,
+  depends on #325). Both changes to the shared selection probe survive.
+  TS, 12 Node, 642 workspace (nine ignored), 20 Tauri, two loopback TLS,
+  424 software (five skipped), progress, repository and publication
+  checks passed. The unsigned same-host Debian rebuild pair, manifest,
   SBOM, isolated installation, installed keyboard and Dutch restart
   checks and removal passed. One previous WebView close crash remains
   unexplained after four passing runs and twelve isolated close probes.
@@ -29,11 +30,15 @@ integrated delivery order below remains in effect. No score changes.
   624 workspace (nine ignored), 20 Tauri, 12 Node, TS, 424 software
   (five skipped), Linux WebView, offline restart, repository and progress
   checks passed locally. Disposable children only. Fresh PR CI required.
-- Next repair the parallel Windows fixture collision in #323
-  [native checks](https://github.com/BaryonOS/Autoference/actions/runs/49004923917).
-  Preserve the existing BindingError variants in #325 now that its
-  prerequisite #319 merged. Verify the resulting combined install.
-  Guarded placement, live monitoring, model publication, actual inference,
+- #324 review repair `59606b8` retains child and observation failures,
+  distinguishes cancellation after setup and preserves the refusal to
+  remove any unidentified leaf. Fifteen journal and six process tests,
+  625 workspace (nine ignored), 20 Tauri, TS, 12 Node, 424 software
+  (five skipped), repository, progress, Linux WebView and offline restart
+  checks passed locally. No live delegation or physical inference.
+  Next integrate this correction, verify the local copy interaction
+  and reconcile the shared selection probe as protected heads land.
+  Guarded placement, live monitoring, live model acquisition, actual inference,
   quality acceptance, hardware trials including ROCm, hosted authorization,
   signed packaging and independent platform evidence remain open.
 
