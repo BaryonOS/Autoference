@@ -10,7 +10,7 @@ below as history. Keep every acceptance clause in the [register](../progress.jso
 and [roadmap](../ROADMAP.md). No score change.
 
 - Integration branch `codex/unified-essential` at
-  [d76ba7d](https://github.com/BaryonOS/Autoference/commit/d76ba7deee178d2bddcc4907899eb16636c67f43).
+  [9b6d509](https://github.com/BaryonOS/Autoference/commit/9b6d509d4927285d652589853d3fd81fe3af2db0).
   Recovered quality case-ID binding and deterministic stream timing from
   `f56bb22` while retaining a real stalled-stream case. #299 had a failed
   [earlier group](https://github.com/BaryonOS/Autoference/actions/runs/48962894534).
@@ -45,8 +45,8 @@ and [roadmap](../ROADMAP.md). No score change.
   `python3 tools/progress.py --check`, `python3 tools/verify_repository.py`
   and `git diff --check` exited 0.
 - #307's [fixed-path command](../architecture/essential-reproducible-build-evidence.md#local-double-build-development-package)
-  on `c097ee9` produced two identical normalized packages with SHA-256
-  `df7236cdf724c1c55b26d2df51d505ae976cfac0d969420d1ed3eccae8b4066f`.
+  on `a0706bb` produced two identical normalized packages with SHA-256
+  `3abf588b2c3e08e8188b10c5e3a89de8f2cf53fbec63eafc23d8d0ba8f90710b`.
   Verified manifest, SBOM generation, isolated dpkg with host GTK/WebKit
   records, installed native GGUF flow and same-version replacement, reversion,
   removal and purge with synthetic preferences. Unsigned and path-constrained.
@@ -54,9 +54,17 @@ and [roadmap](../ROADMAP.md). No score change.
   `6e5e1c648b94c61146ff5ddf265cc47cfc0edf1b1d111c04d451693f55345d1e`
   and `c000ce647647d8356352035e7e26fcb2b41be91edcf912145057862829aa2f0a`.
   ELF bytes differed. No host install, signing or cross-builder claim.
-- Next rebuild the current combined package. Check #306's Windows job and
-  review status, then verify protected admission and merge before #305 and
-  #307. Once #305 and #306 integrate, apply `d720a2b` then `adf6f71` to fresh
+- H02.2 `9b6d509` shows bounded GC and PCIe data on Device. Extended the
+  exact JSON test after a workspace failure (101). The locked Rust rerun
+  (573 passed, nine ignored), Tauri tests (14), TypeScript, Node (nine),
+  five browser probes, native keyboard flow and the Python gates above
+  exited 0. Two local kernel reports reached the Linux WebView. No device
+  execution or physical acceptance.
+- [Monitor](https://github.com/BaryonOS/Autoference/actions/runs/48968208997)
+  shows #306 and #305 pending, #307 green. #306's [package jobs](https://github.com/BaryonOS/Autoference/actions/runs/48966844517)
+  passed. Graphify was queued on #306 and #305. Next verify #306's review
+  and protected admission before #305 and #307. Once #305 and #306
+  integrate, apply `d720a2b`, `adf6f71` and `9b6d509` to fresh
   main for one protected desktop change. Never submit the combined branch as
   a competing PR.
 
