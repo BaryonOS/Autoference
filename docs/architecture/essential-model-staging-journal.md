@@ -26,6 +26,11 @@ and digests directly on copies of the retained handles. This avoids an
 additional full hash pass per part. A second short transaction must match
 every entry and generation. No transaction spans model reading.
 
+Only complete-set recovery returns `VerifiedSetError`. Its binding case
+preserves the original ownership, journal and recovery failures. Its
+observation case retains the specific ordered GGUF error. Existing
+single-artifact callers can still exhaustively match `BindingError`.
+
 The adapter checks file stamps, owned entries, database identity and the
 live reserve again. Failure releases all locks. Success retains the original
 locked handles at offset zero. The locks coordinate cooperating owners.

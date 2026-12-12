@@ -13,7 +13,6 @@ const SIDECARS: [&str;3] = ["model-stage.sqlite3-journal", "model-stage.sqlite3-
 pub enum BindingError {
     Ownership(OwnershipError),
     Journal(JournalError),
-    Observation(complete_set::ObserveSetError),
     UnsafeJournal,
     RecoveryRequired,
 }
@@ -25,6 +24,17 @@ impl From<StageError> for BindingError {
 }
 impl From<JournalError> for BindingError {
     fn from(error: JournalError) -> Self { Self::Journal(error) }
+}
+
+/// Only complete-set recovery performs the ordered GGUF observation.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum VerifiedSetError {
+    Binding(BindingError),
+    Observation(complete_set::ObserveSetError),
+}
+
+impl<T: Into<BindingError>> From<T> for VerifiedSetError {
+    fn from(error: T) -> Self { Self::Binding(error.into()) }
 }
 
 /// The directory must have been selected by trusted native application
@@ -247,7 +257,7 @@ impl JournaledQuarantine {
     /// Retain all exclusive locks through a single shared GGUF observation.
     /// This grants no permission to install or execute the model.
     pub fn observe_verified_set(&self,transfer:AuthorizedModelTransfer,affirmative:bool,
-        deadline:Instant,cancel:&AtomicBool)->Result<complete_set::ObservedStagedSet,BindingError> {
+        deadline:Instant,cancel:&AtomicBool)->Result<complete_set::ObservedStagedSet,VerifiedSetError> {
         if !affirmative {return Err(StageError::NotAuthorized.into());}
         check(deadline,cancel)?;
         let reserve=transfer.reserve_bytes;
@@ -263,7 +273,7 @@ impl JournaledQuarantine {
             keys.push(key(&ticket)?);
             let stage=self.root.acquire_impl(ticket,StagingMode::Fresh,false)?;
             let before=stamp(&stage.file)?;
-            if before.bytes!=stage.ticket.spec().bytes {return Err(BindingError::RecoveryRequired);}
+            if before.bytes!=stage.ticket.spec().bytes {return Err(BindingError::RecoveryRequired.into());}
             records.push((stage.name,before));
             files.push(stage.file);
         }
@@ -271,7 +281,7 @@ impl JournaledQuarantine {
         let entries=journal::verified_snapshot(&path,&keys,true)?;
         self.verify_database(&database)?;
         let observed=complete_set::ObservedStagedSet::observe_locked(manifest,files,deadline,cancel)
-            .map_err(BindingError::Observation)?;
+            .map_err(VerifiedSetError::Observation)?;
         for (file,(name,before)) in observed.files().zip(records) {
             check(deadline,cancel)?;
             self.root.validate(&name,file,before.bytes)?;
@@ -624,7 +634,7 @@ mod tests {
         assert!(q.observe_verified_set(fresh(),true,deadline(),&AtomicBool::new(true)).is_err());
         let blocked=q.reopen_verified(fresh().into_tickets().pop().unwrap(),deadline(),&c).unwrap();
         assert!(matches!(q.observe_verified_set(fresh(),true,deadline(),&c),
-            Err(BindingError::Ownership(OwnershipError::LockUnavailable))));
+            Err(VerifiedSetError::Binding(BindingError::Ownership(OwnershipError::LockUnavailable)))));
         drop(blocked);
         let recovered=q.observe_verified_set(fresh(),true,deadline(),&c).unwrap();
         assert_eq!(recovered.key(),&original);
@@ -640,7 +650,9 @@ mod tests {
         let mut changed=bytes[1].clone();
         *changed.last_mut().unwrap()^=1;
         fs::write(&last,&changed).unwrap();
-        assert!(q.observe_verified_set(fresh(),true,deadline(),&c).is_err());
+        assert_eq!(q.observe_verified_set(fresh(),true,deadline(),&c).err(),
+            Some(VerifiedSetError::Observation(complete_set::ObserveSetError::Observe(
+                journal::publication::PublicationObservationError::ManifestMismatch))));
         assert_eq!(fs::read(last).unwrap(),changed);
     }
 
