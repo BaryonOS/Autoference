@@ -438,6 +438,18 @@ and [roadmap](../ROADMAP.md). No score change.
 
 ### M04.3 verified quarantine recovery
 
+- #326 `ffb7c5b` on `codex/owned-model-publication` incorporates
+  #325 `822e8e6` and protected #323 `59b8f5a`. The real Linux dialog
+  offers private copy on inspection only. The keyboard probe checks
+  that the training dialog omits it. Both choices keep default refusal.
+  The pending repair reserve checks remain in the publication path.
+  Locally 62 staging and transfer tests, two isolated TLS probes, 634
+  workspace tests (nine ignored), 20 Tauri, TS, 12 Node, 424 software
+  (five skipped), progress, repository, native keyboard and offline
+  restart passed. Hosted checks and #325 merge remain required.
+  Next reassemble with #324 and add separate approval for interrupted
+  private copies with bytes beyond their last checked prefix.
+
 - Protected main `59b8f5a` includes #323 after
   [AutoQueue admission](https://github.com/BaryonOS/Autoference/actions/runs/49017098146)
   and nine successful group jobs. Pushed `codex/unified-essential` at
