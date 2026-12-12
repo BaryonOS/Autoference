@@ -24,6 +24,7 @@ pub enum JobError {
     Controller(ControllerError),
     Journal(JournalError),
     ChildUnconfirmed,
+    ChildUnconfirmedReport(ControllerError),
     #[cfg(target_os = "linux")]
     Scope(autoference_core::supervision::linux_limits::scope::prepare::SetupError),
     #[cfg(target_os = "linux")]
@@ -171,7 +172,9 @@ impl ControlledJob<'_> {
             return Err(JobError::Controller(ControllerError::InvalidTransition));
         };
         if let Err(error) = stop_and_reap(child, deadline) {
-            self.report(BackendEvent::OwnershipLost)?;
+            self.controller
+                .report(&self.backend, BackendEvent::OwnershipLost)
+                .map_err(JobError::ChildUnconfirmedReport)?;
             return Err(error);
         }
         self.worker = Worker::Reaped;

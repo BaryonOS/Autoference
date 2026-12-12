@@ -2,11 +2,12 @@
 use super::{BackendEvent, ControlledJob, ControllerError, JobError, JobPhase, Worker};
 use autoference_core::supervision::linux_limits::{
     scope::{
-        prepare::{prepare_empty_scope, CleanupState, PreparedScope, RecoveryScope},
+        prepare::{prepare_empty_scope, CleanupState, PreparedScope, RecoveryScope, SetupError},
         ScopeReadError,
     },
     CgroupBudget,
 };
+use autoference_core::task_controller::DrainReason;
 use std::{
     fs::File,
     sync::atomic::{AtomicBool, Ordering},
@@ -61,10 +62,21 @@ impl ControlledJob<'_> {
             }
         }
         // Keep the handle for cleanup even when cancellation won during setup.
-        if self.phase()? != JobPhase::Starting {
-            return Err(JobError::Controller(ControllerError::InvalidTransition));
+        self.confirm_linux_start(deadline, cancel)
+    }
+
+    fn confirm_linux_start(
+        &mut self,
+        deadline: Instant,
+        cancel: &AtomicBool,
+    ) -> Result<(), JobError> {
+        match self.phase()? {
+            JobPhase::Starting => self.check_linux_budget(deadline, cancel),
+            JobPhase::Draining(DrainReason::Cancel) => {
+                Err(JobError::Scope(ScopeReadError::Cancelled.into()))
+            }
+            _ => Err(JobError::Controller(ControllerError::InvalidTransition)),
         }
-        self.check_linux_budget(deadline, cancel)
     }
 
     // The journal recheck itself may have waited for a concurrent writer.
@@ -103,14 +115,27 @@ impl ControlledJob<'_> {
         else {
             return Err(JobError::Controller(ControllerError::InvalidTransition));
         };
-        let observed = scope.observe_owned_child(child, deadline, cancel);
-        self.check_linux_budget(deadline, cancel)?;
+        let observed = scope.observe_owned_child(child, deadline, cancel).map(drop);
+        self.finish_linux_observation(observed, deadline, cancel)
+    }
+
+    fn finish_linux_observation(
+        &mut self,
+        observed: Result<(), SetupError>,
+        deadline: Instant,
+        cancel: &AtomicBool,
+    ) -> Result<(), JobError> {
         if let Err(error) = observed {
-            self.controller
-                .fault_if_active(&self.backend)
-                .map_err(|cause| JobError::ScopeReport(error, cause))?;
+            let reported =
+                if error == ScopeReadError::Cancelled.into() || cancel.load(Ordering::Acquire) {
+                    self.controller.cancel(self.id())
+                } else {
+                    self.controller.fault_if_active(&self.backend)
+                };
+            reported.map_err(|cause| JobError::ScopeReport(error, cause))?;
             return Err(JobError::Scope(error));
         }
+        self.check_linux_budget(deadline, cancel)?;
         let result = self.while_current(|owner, ticket| {
             if cancel.load(Ordering::Acquire) || Instant::now() >= deadline {
                 return Err(ControllerError::InvalidTransition);
@@ -159,5 +184,49 @@ impl ControlledJob<'_> {
         .map_err(JobError::Scope)?;
         self.scope = None;
         Ok(())
+    }
+}
+
+#[test]
+fn observation_preserves_the_scope_failure_across_competing_stop_signals() {
+    use crate::runtime_journal::{tests::Fixture, JobKind, JobStart};
+    use autoference_core::{task_controller::TaskController, ResourceAdmission};
+    let active = AtomicBool::new(false);
+    let cancelled = JobError::Scope(ScopeReadError::Cancelled.into());
+    for reason in [DrainReason::Cancel, DrainReason::Fault] {
+        let fixture = Fixture::new();
+        let mut journal = fixture.init();
+        let controller = TaskController::default();
+        let mut job = journal
+            .begin_job(
+                &controller,
+                JobStart::New(JobKind::LocalInference, 1),
+                ResourceAdmission::Admitted,
+                true,
+                [1; 32],
+            )
+            .unwrap();
+        if reason == DrainReason::Cancel {
+            controller.cancel(job.id()).unwrap();
+            assert_eq!(
+                job.confirm_linux_start(Instant::now(), &active),
+                Err(cancelled)
+            );
+        }
+        let failure = SetupError::ChildChanged;
+        let stop = AtomicBool::new(reason == DrainReason::Cancel);
+        assert_eq!(
+            job.finish_linux_observation(Err(failure), Instant::now(), &stop),
+            Err(JobError::Scope(failure))
+        );
+        assert_eq!(job.phase(), Ok(JobPhase::Draining(reason)));
+        job.report(BackendEvent::OwnershipLost).unwrap();
+        assert_eq!(
+            job.finish_linux_observation(Err(failure), Instant::now(), &stop),
+            Err(JobError::ScopeReport(
+                failure,
+                ControllerError::RecoveryRequired
+            ))
+        );
     }
 }

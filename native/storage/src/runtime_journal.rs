@@ -329,9 +329,9 @@ mod tests {
     use rusqlite::OpenFlags;
     static SEQ: AtomicU64 = AtomicU64::new(0);
 
-    struct Fixture(PathBuf);
+    pub(super) struct Fixture(PathBuf);
     impl Fixture {
-        fn new() -> Self {
+        pub(super) fn new() -> Self {
             let path = std::env::temp_dir().join(format!(
                 "autoference-runtime-intent-{}-{}-{}", std::process::id(),
                 SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos(),
@@ -347,7 +347,7 @@ mod tests {
         fn existing_conn(&self) -> Connection {
             Connection::open_with_flags(self.path(), OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_NOFOLLOW).unwrap()
         }
-        fn init(&self) -> RuntimeJournal { RuntimeJournal::initialize_new(self.new_conn(), true).ok().unwrap() }
+        pub(super) fn init(&self) -> RuntimeJournal { RuntimeJournal::initialize_new(self.new_conn(), true).ok().unwrap() }
         fn reopen(&self) -> RuntimeJournal { RuntimeJournal::open_existing(self.existing_conn()).ok().unwrap() }
     }
     impl Drop for Fixture {
