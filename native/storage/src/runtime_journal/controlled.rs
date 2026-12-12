@@ -68,18 +68,25 @@ impl RuntimeJournal {
             })?;
         // Until this transition succeeds only this function has the ticket.
         // A concurrent pre-admission cancellation or pause is side-effect free.
-        if let Err(error) = controller.report(&backend, BackendEvent::Admission(admission)) {
-            self.confirm_cleanup(&intent, CleanupObservation::Confirmed)
-                .map_err(JobError::Journal)?;
-            return Err(JobError::Controller(error));
-        }
-        Ok(ControlledJob {
+        let mut job = ControlledJob {
             controller,
             journal: self,
             backend,
             intent,
             released: false,
-        })
+        };
+        if let Err(error) = job
+            .while_current(|owner, ticket| owner.report(ticket, BackendEvent::Admission(admission)))
+        {
+            if matches!(error, JobError::Controller(_)) {
+                job.journal
+                    .confirm_cleanup(&job.intent, CleanupObservation::Confirmed)
+                    .map_err(JobError::Journal)?;
+                job.released = true;
+            }
+            return Err(error);
+        }
+        Ok(job)
     }
 }
 
@@ -88,27 +95,50 @@ impl ControlledJob<'_> {
         self.backend.id()
     }
 
-    pub fn phase(&self) -> Result<JobPhase, JobError> {
-        self.controller
-            .snapshot()
-            .map_err(JobError::Controller)?
-            .active
-            .filter(|s| s.id == self.id())
-            .map(|s| s.phase)
-            .ok_or(JobError::Controller(ControllerError::StaleJob))
+    // Hold the writer reservation across one in-memory operation only.
+    fn while_current<T>(
+        &mut self,
+        apply: impl FnOnce(&TaskController, &BackendTicket) -> Result<T, ControllerError>,
+    ) -> Result<T, JobError> {
+        let lost = |error| {
+            let _ = self
+                .controller
+                .report(&self.backend, BackendEvent::OwnershipLost);
+            JobError::Journal(error)
+        };
+        let tx = self.journal.current_intent(&self.intent).map_err(lost)?;
+        let result = apply(self.controller, &self.backend);
+        tx.commit().map_err(|error| lost(error.into()))?;
+        result.map_err(JobError::Controller)
     }
 
-    pub fn report(&self, event: BackendEvent) -> Result<(), JobError> {
-        // Neither another admission nor a raw cleanup event may skip SQLite.
-        if matches!(
-            event,
-            BackendEvent::Admission(_) | BackendEvent::CleanupObserved { .. }
-        ) {
-            return Err(JobError::Controller(ControllerError::InvalidTransition));
+    pub fn phase(&mut self) -> Result<JobPhase, JobError> {
+        self.while_current(|owner, ticket| {
+            owner
+                .snapshot()?
+                .active
+                .filter(|s| s.id == ticket.id())
+                .map(|s| s.phase)
+                .ok_or(ControllerError::StaleJob)
+        })
+    }
+
+    pub fn report(&mut self, event: BackendEvent) -> Result<(), JobError> {
+        match event {
+            BackendEvent::Admission(_) | BackendEvent::CleanupObserved { .. } => {
+                Err(JobError::Controller(ControllerError::InvalidTransition))
+            }
+            // Stopping must never wait for the journal.
+            BackendEvent::Fault | BackendEvent::OwnershipLost => self
+                .controller
+                .report(&self.backend, event)
+                .map_err(JobError::Controller),
+            BackendEvent::RunningObserved
+            | BackendEvent::Progress(_)
+            | BackendEvent::WorkComplete => {
+                self.while_current(|owner, ticket| owner.report(ticket, event))
+            }
         }
-        self.controller
-            .report(&self.backend, event)
-            .map_err(JobError::Controller)
     }
 
     /// The independent owner must verify the exact child and scope are gone.

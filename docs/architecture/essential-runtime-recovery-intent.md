@@ -16,6 +16,15 @@ clears only its own unused intent. No other code has received its backend
 ticket and no workload may have started. The caller must observe subsequent
 cancellation and repeat all required live checks before each side effect.
 
+The supervisor rechecks the journal instance, generation, attempt and job
+kind under a short SQLite writer reservation for admission, phase reads,
+running reports, progress and completion. An unavailable or replaced intent
+latches recovery. The reservation spans one in-memory controller operation.
+It never covers a workload, independent safety sampling or teardown. A phase
+read is a point-in-time check and grants no right to start a process. Fault
+and ownership-loss reports bypass SQLite so that stopping can proceed even
+when another connection holds the writer lock.
+
 The returned handle keeps both tickets private. Work completion, pause,
 cancellation and faults initiate draining. Only the independent owner can
 confirm teardown. The journal must commit the exact cleanup before the

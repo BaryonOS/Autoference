@@ -1,44 +1,42 @@
 # Essential application — persistent development handover
 
-## Unified recovery checkpoint · 2026-12-12 16:42 UTC
+## Unified recovery checkpoint · 2026-12-12 17:16 UTC
 
 This section supersedes earlier queue positions and next actions. Use the
 integrated delivery order below. No formal acceptance scores changed.
 
 - Protected main `00d4bd9a26faeefc118d3f5599d20239a0067b1a` includes
-  #305 through #318, #320 and #321. AutoQueue is enabled on main after the
-  [dry run](https://github.com/BaryonOS/Autoference/actions/runs/48992874708).
-  The App enqueued [#313](https://github.com/BaryonOS/Autoference/actions/runs/48994469092)
+  #305 through #318, #320 and #321. AutoQueue is enabled. Its App enqueued
+  [#313](https://github.com/BaryonOS/Autoference/actions/runs/48994469092)
   and [#316](https://github.com/BaryonOS/Autoference/actions/runs/48994682034).
-  Both merged. All nine group jobs passed for
-  [#320](https://github.com/BaryonOS/Autoference/actions/runs/48997181845)
-  and [#321](https://github.com/BaryonOS/Autoference/actions/runs/48998252220).
-  The protected publication scanner passed full-history checks on main,
-  the integrated branch and the three open product heads below.
+  Both merged. The [17:15 reconciliation](https://github.com/BaryonOS/Autoference/actions/runs/49002574094)
+  admitted none of the five remaining changes. #323 awaited CodeQL and
+  the other heads lacked a clean merge status. Recheck exact heads.
 - Pushed `codex/unified-essential` at
-  [ecf3241](https://github.com/BaryonOS/Autoference/commit/ecf3241cb108a70461ac27564fe2a4b9de8e4091)
-  combines #319 `0a614d3`, #322 `0dd1658` and #323 `c0b3afe` with
-  the merged changes. These three heads still require protected integration.
-  #319 has clean Rust scanning after the transport diagnostic correction.
-  #322 depends on merged #320 and needs a tighter CPU count. #323 keeps
-  strict provenance refusal and requires fresh checks for the model picker.
-- TS, Node (12), workspace (616 passed, nine ignored), Tauri (20),
-  software (424 tests, five skipped), progress and repository checks
-  passed on the combined tree. A same-host unsigned Debian rebuild pair,
-  manifest, SBOM, isolated installation, installed WebView and removal
-  passed. The installed app verified cancel, mismatch without older-session
-  fallback, insufficient data for a match and Dutch restart. Synthetic data.
-- `codex/runtime-intent-controller` at `b2fed2e` joins R04.2 recovery
-  and the R04.1 controller. Eleven journal tests and a separate forced
-  process interruption passed. The latter blocked a fresh controller on
-  reopen. The branch also passed the locked workspace (615 passed, nine
-  ignored), Tauri (20), TS, 12 Node checks, WebView and offline restart.
-  A durable ownership record grants no workload or cleanup authority.
-- Next cap #322's host projection at the exact allowed and reserved union,
-  test excess affinity, recheck current heads and verify the combined
-  application. Guarded placement, verified teardown, physical acceleration,
-  real inference, quality acceptance, live collective approvals, signed
-  packages and independent platform validation remain open.
+  [6b54613](https://github.com/BaryonOS/Autoference/commit/6b5461397eb5d4e0fd69a79799c21fc70f90452a)
+  combines #319 `d9c2b6a` (per-hop HTTPS budgets), #322 `5121130`
+  (Linux CPU guard after merged #320), #323 `d8da3ff` (native GGUF
+  matching to the latest session), #324 `8825ac4` (controller intent)
+  and #325 `13a91d0` (ordered restart, depends on #319). All require
+  protected integration. Earlier #322 WebView exit crashed once.
+  Four isolated runs passed without establishing a cause.
+- Combined TS build, Node (12), workspace (626 passed, nine ignored),
+  Tauri (20), two loopback HTTPS tests, software (424 tests, five skipped),
+  progress and repository gates passed. The unsigned same-host Debian
+  rebuild pair, manifest, SBOM, isolated installation, installed keyboard
+  and Dutch restart checks and removal passed. Synthetic model data only.
+- #324 `codex/runtime-intent-controller` at `4fffa15` prevents
+  stale task transitions after intent replacement. Thirteen journal tests,
+  a forced process interruption, workspace (617 passed, nine ignored),
+  Tauri (20), TS, 12 Node, software (424 tests, five skipped), native
+  WebView, offline restart, repository and progress checks passed locally.
+  Test-only follow-up `f69fd46` cleans the private restart fixture on
+  unwind. Both process tests passed, including forced interruption.
+- Next integrate this correction, verify the installed desktop and bind
+  guarded Linux setup and teardown to the exact durable attempt. Keep
+  model publication, guarded launch, physical acceleration, real inference,
+  quality acceptance, live collective approvals, signed packages and
+  independent platform evidence open.
 
 ## Earlier status and supporting evidence · 2026-12-12
 
