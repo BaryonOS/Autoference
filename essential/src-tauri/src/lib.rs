@@ -159,24 +159,60 @@ async fn local_runtime_inventory() -> Value {
 
 #[tauri::command]
 async fn hardware_inventory() -> Value {
-    hardware_inventory_with(|| {
+    hardware_inventory_with(autoference_core::hardware::inspect, || {
         #[cfg(target_os = "linux")]
         return autoference_core::hardware::accelerator::inspect_with_permissions()
             .map(|(inventory, permissions)| accelerator_inventory::with_permissions(inventory, permissions))
             .unwrap_or(Value::Null);
         #[cfg(not(target_os = "linux"))]
         accelerator_inventory::project(autoference_core::hardware::accelerator::inspect())
-    }).await
+    }, cpu_inventory::inspect).await
 }
 
-async fn hardware_inventory_with(accelerators: fn() -> Value) -> Value {
-    let interfaces = tauri::async_runtime::spawn_blocking(accelerators);
-    let processor = tauri::async_runtime::spawn_blocking(cpu_inventory::inspect);
-    let info = tauri::async_runtime::spawn_blocking(autoference_core::hardware::inspect).await;
-    let interfaces = interfaces.await.unwrap_or(Value::Null);
-    let processor = processor.await.unwrap_or(Value::Null);
+// A timed-out kernel read cannot be interrupted. Keep its slot until the
+// worker exits, discard late data and never pile up workers on refresh.
+fn optional_probe(
+    busy: &'static std::sync::atomic::AtomicBool,
+    budget: std::time::Duration,
+    inspect: impl FnOnce() -> Value + Send + 'static,
+) -> Value {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    struct Slot(&'static AtomicBool);
+    impl Drop for Slot {
+        fn drop(&mut self) { self.0.store(false, Ordering::Release); }
+    }
+    if busy.swap(true, Ordering::AcqRel) {
+        return Value::Null;
+    }
+    let slot = Slot(busy);
+    let (send, receive) = std::sync::mpsc::sync_channel(1);
+    let worker = std::thread::Builder::new().spawn(move || {
+        let report = inspect();
+        drop(slot);
+        let _ = send.send(report);
+    });
+    if worker.is_err() { return Value::Null; }
+    receive.recv_timeout(budget).unwrap_or(Value::Null)
+}
+
+async fn hardware_inventory_with(
+    base: fn() -> autoference_core::hardware::HardwareInventory,
+    accelerators: fn() -> Value,
+    topology: fn() -> Value,
+) -> Value {
+    use std::sync::atomic::AtomicBool;
+    static INTERFACES: AtomicBool = AtomicBool::new(false);
+    static PROCESSOR: AtomicBool = AtomicBool::new(false);
+    const BUDGET: std::time::Duration = std::time::Duration::from_secs(2);
+    let info = tauri::async_runtime::spawn_blocking(base).await;
     match info {
         Ok(info) => {
+            let interfaces = tauri::async_runtime::spawn_blocking(move ||
+                optional_probe(&INTERFACES, BUDGET, accelerators));
+            let processor = tauri::async_runtime::spawn_blocking(move ||
+                optional_probe(&PROCESSOR, BUDGET, topology));
+            let interfaces = interfaces.await.unwrap_or(Value::Null);
+            let processor = processor.await.unwrap_or(Value::Null);
             #[cfg(debug_assertions)]
             if std::env::var_os("AUTOFERENCE_STARTUP_PROBE").as_deref() == Some(std::ffi::OsStr::new("1")) {
                 eprintln!("essential-hardware-ipc:{}", info.source);
@@ -208,10 +244,52 @@ async fn hardware_inventory_with(accelerators: fn() -> Value) -> Value {
 #[cfg(all(test, panic = "unwind"))]
 #[test]
 fn failed_accelerator_worker_preserves_the_base_report_without_admission() {
-    let report = tauri::async_runtime::block_on(hardware_inventory_with(|| panic!("fixture")));
-    assert!(report["capabilities"].is_object());
+    let report = tauri::async_runtime::block_on(hardware_inventory_with(
+        || autoference_core::hardware::HardwareInventory {
+            source: "desktop_native_partial", logical_cpus: Some(3), ..Default::default()
+        },
+        || panic!("fixture"),
+        || json!({"process_features":[]}),
+    ));
+    assert_eq!(report["capabilities"]["logical_cpus"], 3);
+    assert_eq!(report["processor"], json!({"process_features":[]}));
     assert_eq!(report["resources"]["admission"], "unknown");
     assert_eq!(report.get("accelerator_interfaces"), Some(&Value::Null));
+}
+
+#[cfg(all(test, panic = "unwind"))]
+#[test]
+fn failed_base_skips_optional_inventory() {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    static STARTED: AtomicBool = AtomicBool::new(false);
+    let report = tauri::async_runtime::block_on(hardware_inventory_with(
+        || panic!("fixture"),
+        || { STARTED.store(true, Ordering::SeqCst); Value::Null },
+        || { STARTED.store(true, Ordering::SeqCst); Value::Null },
+    ));
+    assert_eq!(report, json!({"schema":"essential-hardware-v1","source":"unavailable"}));
+    assert!(!STARTED.load(Ordering::SeqCst));
+}
+
+#[test]
+fn slow_probe_refuses_refresh_until_exit_and_never_reuses_late_results() {
+    use std::sync::{atomic::{AtomicBool, Ordering}, mpsc};
+    use std::time::{Duration, Instant};
+    static BUSY: AtomicBool = AtomicBool::new(false);
+    let (release, wait) = mpsc::channel();
+    let limit = Duration::from_secs(3);
+    assert!(optional_probe(&BUSY, Duration::from_millis(5), move || {
+        let _ = wait.recv_timeout(limit);
+        json!("late")
+    }).is_null());
+    assert!(BUSY.load(Ordering::Acquire));
+    assert!(optional_probe(&BUSY, limit, || json!("overlap")).is_null());
+    release.send(()).unwrap();
+    let deadline = Instant::now() + limit;
+    while BUSY.load(Ordering::Acquire) && Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    assert_eq!(optional_probe(&BUSY, limit, || json!("fresh")), "fresh");
 }
 
 pub mod advice_presentation;

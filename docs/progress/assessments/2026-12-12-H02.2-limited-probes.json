@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-12",
+  "task": "H02.2",
+  "source_commit": "e4c0f863bfdf9d905fe4b77d6e508d10b0de59d4",
+  "status": "in_progress",
+  "summary": "The optional accelerator worker now follows a successful base read, limits response wait to two seconds, discards late results and prevents overlapping workers. The deterministic panic and stall fixtures, locked native and Tauri suites, Node, browser and Linux Xvfb checks passed. The native status test initially failed against unrelated sibling roles and then against a stale WebKit parent. It now checks terms and their definitions within one list. Both locales describe absolute PATH scope and translate the whole HIP label. Kernel reads can still outlive the response. No compatibility or runtime execution evidence.",
+  "evidence": [
+    "essential/src-tauri/src/lib.rs",
+    "tools/essential_native_onboarding_probe.py",
+    "tests/test_essential_compute_probe.py",
+    "docs/architecture/essential-rocm-discovery.md"
+  ]
+}

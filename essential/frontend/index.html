@@ -148,7 +148,7 @@
       </section>
       <section id="runtimes" data-panel hidden aria-labelledby="runtimes-title">
         <h2 id="runtimes-title" tabindex="-1" data-i18n="runtimes">Local AI</h2>
-        <p data-i18n="runtime_scope">Autoference checks PATH and known library locations without contacting running services.</p>
+        <p data-i18n="runtime_scope">Autoference checks absolute folders in PATH and known library locations. It skips relative paths and empty entries and does not contact running services.</p>
         <p id="runtime-state" role="status" data-i18n="unknown">Unknown</p>
         <dl id="runtime-list"></dl>
         <article class="gpu-card" aria-labelledby="rocm-title">

@@ -17,16 +17,31 @@ class ComputeProbe(unittest.TestCase):
             self.assertTrue(probe.focused(label))
             self.assertFalse(probe.focused("libraries"))
 
-    def test_status_accepts_combined_and_adjacent_values_only(self):
-        for nodes, expected in [
-            ([("Google TPU / XLA File found",)], True),
-            ([("Google TPU / XLA",), ("File found",)], True),
-            ([("Google TPU / XLA",), ("Unknown",), ("CUDA ABI File found",)], False),
-            ([("Other Google TPU / XLA File found",)], False),
-            ([("Google TPU / XLA",), ("CUDA ABI File found",)], False),
+    def test_status_requires_the_definition_of_the_matching_term(self):
+        term, value = "description term", "description value"
+        label = "Google TPU / XLA"
+        for entries, expected in [
+            ([(term, label + " File found")], True),
+            ([(term, label), (value, "File found")], True),
+            ([(term, label), (value, "Unknown"), (term, "CUDA ABI File found")], False),
+            ([(term, "Other " + label + " File found")], False),
+            ([(term, label), (term, "CUDA ABI File found")], False),
+            ([(term, label), (term, "CUDA ABI"), (value, "File found")], False),
+            ([(term, label), (term, "File found")], False),
+            ([(term, label), ("paragraph", "File found")], False),
+            ([(term, label), (value, ""), (term, "CUDA ABI"), (value, "File found")], False),
         ]:
-            with self.subTest(nodes=nodes), patch.object(probe, "root", return_value=True), \
-                    patch.object(probe, "nodes", return_value=nodes), \
-                    patch.object(probe, "content", side_effect=lambda n: n), \
+            parent = Mock(childCount=len(entries))
+            parent.getRoleName.return_value = "description list"
+            nodes = []
+            for role, text in entries:
+                node = Mock()
+                node.getRoleName.return_value = role
+                node.name = text
+                nodes.append(node)
+            parent.getChildAtIndex.side_effect = nodes.__getitem__
+            with self.subTest(entries=entries), patch.object(probe, "root", return_value=True), \
+                    patch.object(probe, "nodes", return_value=[parent, *nodes]), \
+                    patch.object(probe, "content", side_effect=lambda n: (n.name,) if n.name else ()), \
                     patch.object(probe, "wait_for", side_effect=lambda _, observe: self.assertEqual(observe(), expected)):
-                probe.file_status("Google TPU / XLA", "File found")
+                probe.file_status(label, "File found")

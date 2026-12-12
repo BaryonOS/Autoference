@@ -184,6 +184,8 @@ def probe(page, url, output):
     expect(page.locator("#ram-available")).to_have_text("Unknown")
     capture(page, output, "device-en")
     open_panel(page, "Next: view local AI options", "#runtimes-title")
+    expect(page.locator("#runtimes")).to_contain_text("It skips relative paths and empty entries")
+    expect(page.locator("#rocm-list dt").first).to_have_text("ROCm / HIP (AMD) · HIP runtime library")
     assert "inspect_local_models" not in page.evaluate("window.__fixture.calls")
     unavailable = {
         "schema": "essential-local-models-v1", "scope": "fixed_loopback_metadata",
@@ -234,6 +236,8 @@ def probe(page, url, output):
     page.get_by_role("combobox", name="App language").select_option("nl")
     expect(page.locator("html")).to_have_attribute("lang", "nl")
     expect(page.locator("#language-state")).to_have_text("App-taal op dit apparaat opgeslagen.")
+    expect(page.locator("#runtimes")).to_contain_text("Relatieve paden en lege vermeldingen worden overgeslagen")
+    expect(page.locator("#rocm-list dt").first).to_have_text("ROCm / HIP (AMD) · HIP-runtimebibliotheek")
     page.reload()
     expect(page.locator("#guide-goal-state")).to_have_text("Opgeslagen voorkeuren geladen.")
     expect(page.locator("html")).to_have_attribute("lang", "nl")
