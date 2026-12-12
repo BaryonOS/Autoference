@@ -363,6 +363,48 @@ and [roadmap](../ROADMAP.md). No score change.
 
 ### Linux supervisor observations (2026-12-12 UTC)
 
+- #322 at `8879aeb` excludes supervisor CPUs outside the allowed and
+  reserved sets from projected capacity. Both excess-affinity cases failed
+  before the correction. All 80 focused tests, 614 workspace passes (nine
+  ignored), 20 Tauri passes, TS, 12 Node tests, 420 software tests (five
+  skipped), native onboarding, offline restart, progress and repository
+  checks passed. Synthetic masks establish no physical isolation.
+  #320 and #321 merged through protected main `00d4bd9`. Reconciliation
+  commit `1634f4b` retains the tested `ecf3241` tree with that main as
+  its second parent. Next combine the corrected count and #324, verify
+  fresh protected checks and repeat the isolated installation.
+- #322 follow-up `332705b` checks the actual retained CPU plan against the
+  prepared leaf before fresh sampling. All 97 focused tests, 613 workspace
+  passes (nine ignored), 20 Tauri passes, TS, 12 Node tests, 420 software
+  tests (five skipped), native keyboard and offline IPC checks passed.
+  The earlier [combined tree](https://github.com/BaryonOS/Autoference/commit/f2d382ee2ae876e8f96b519d8d5bc622120e4bea)
+  contains #319 through #322 at `9438a18`, `854f553`, `cd1ce9c`, `4d0994c`.
+  Both clean fixed-path Debian builds matched locally. Isolated installation,
+  installed onboarding, restart and removal passed. Unsigned development
+  evidence only. Rebuild with the plan check and verify protected admission
+  after #320. Launch and calibration remain blocked.
+
+- By 16:09 UTC the [App admitted #313](https://github.com/BaryonOS/Autoference/actions/runs/48994469092)
+  and [#316](https://github.com/BaryonOS/Autoference/actions/runs/48994682034).
+  Both are now on protected main. The #313 group `dc302e5` passed
+  [software](https://github.com/BaryonOS/Autoference/actions/runs/48994535364),
+  [native](https://github.com/BaryonOS/Autoference/actions/runs/48994535176)
+  and [scanning](https://github.com/BaryonOS/Autoference/actions/runs/48994535250).
+  The #316 group `11af634b284b3feab4e220bdc5dcf428f193b2f6` passed
+  [software](https://github.com/BaryonOS/Autoference/actions/runs/48994737297),
+  [native](https://github.com/BaryonOS/Autoference/actions/runs/48994737249)
+  and [scanning](https://github.com/BaryonOS/Autoference/actions/runs/48994737195).
+- `codex/sampled-cpu-guard` at `bad4f0f` requires #320. It samples host
+  resources between retained leaf checks. The cancellation regression
+  failed before the additional check and passed afterward. Local results
+  include 70 focused tests, 612 workspace passes (nine ignored), 20 Tauri
+  passes, TS, 12 Node passes, 420 software tests (five skipped), native
+  keyboard and offline recovery, progress and repository checks. No live
+  delegated cgroup, inference, safety certification or physical acceptance.
+  Next verify the combined package from `codex/unified-essential` after
+  `4cb45ae`, check #319 through #321 and bind fresh post-hash capacity to
+  the CPU plan before any future launch decision.
+
 - `codex/linux-cpu-observations` at `7396a51` binds the planned CPU sets
   to stable supervisor affinity, retained scratch space and the highest
   reported CPU sensor input. The Linux tests use synthetic sensor

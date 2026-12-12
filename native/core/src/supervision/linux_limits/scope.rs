@@ -110,7 +110,9 @@ impl CgroupBudget {
         }) {
             return None;
         }
-        Some(before.count())
+        // The budget sets are disjoint. The host projection subtracts the
+        // reserve once, leaving only CPUs available to the owned workload.
+        u32::try_from(self.allowed.len().checked_add(self.reserved.len())?).ok()
     }
 
     /// Only the trusted supervisor may supply the approved scratch directory
@@ -490,7 +492,7 @@ mod tests {
     fn requires_stable_affinity_covering_allowed_and_reserved_ids() {
         let mut original = CpuSet::new();
         for id in 0..5 { original.set(id); }
-        assert_eq!(budget().eligible_count(original, original), Some(5));
+        assert_eq!(budget().eligible_count(original, original), Some(4));
         for id in [0, 3, 4] {
             let mut changed = original;
             changed.unset(id);
@@ -500,6 +502,20 @@ mod tests {
         }
         let oversized = CgroupBudget::new(1, 1, 1, 1, &[0], &[CpuSet::MAX_CPU as u32]).unwrap();
         assert_eq!(oversized.eligible_count(original, original), None);
+    }
+
+    #[test]
+    fn excess_affinity_never_increases_the_workload_capacity() {
+        let sparse = CgroupBudget::new(1, 1, 1, 1, &[1, 7], &[4]).unwrap();
+        let mut mask = CpuSet::new();
+        for id in [1, 4, 7] { mask.set(id); }
+        assert_eq!(sparse.eligible_count(mask, mask), Some(3));
+        for id in [0, 3, 5, 9] {
+            mask.set(id);
+            assert_eq!(sparse.eligible_count(mask, mask), Some(3));
+        }
+        mask.unset(4);
+        assert_eq!(sparse.eligible_count(mask, mask), None);
     }
 
     #[test]

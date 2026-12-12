@@ -5,7 +5,9 @@
 use super::{check, read_leaf_membership, require_cgroup2, CgroupReader, LimitRefusal, ScopeReadError, Stamp};
 use super::super::{counters, counter, parse_cpu_list, CgroupBudget, Field, HardLimitReadback, MAX_FIELD_BYTES};
 use super::super::{CpuReferenceSafety, host_resources::{CpuResourceMonitor, DiskBudget, HostResourceError, SnapshotReadback}};
-use crate::hardware::resources::ResourceSnapshot;
+use crate::advisor::preflight::{compare_allocation, CpuAllocationEstimate, PreflightCapacity};
+use crate::hardware::resources::{ReservedCapacity, ResourceSnapshot};
+use crate::runtime::{CpuReferencePlan, RuntimeError, RuntimeObservation};
 use rustix::fs::{mkdirat, openat2, unlinkat, AtFlags, Mode, OFlags, ResolveFlags};
 use rustix::io::Errno;
 use rustix::process::geteuid;
@@ -298,6 +300,31 @@ pub enum CpuWatchError {
     Host(HostResourceError),
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum CpuPlanWatchError {
+    Runtime(RuntimeError),
+    Allocation(PreflightCapacity),
+    Watch(CpuWatchError),
+}
+
+impl CgroupBudget {
+    pub(crate) fn observe_cpu_plan(&self, plan: CpuReferencePlan, estimate: &CpuAllocationEstimate,
+        deadline: Instant, cancel: &AtomicBool) -> Result<RuntimeObservation, CpuPlanWatchError>
+    {
+        let (observed, geometry) = plan.observe_with_memory(deadline, cancel)
+            .map_err(CpuPlanWatchError::Runtime)?;
+        // A host with spare RAM or CPUs cannot raise a narrower leaf ceiling.
+        // The task count is only an upper bound. Runtime helpers also use it.
+        let threads = (self.allowed.len() as u64).min(u64::from(self.tasks_max));
+        let capacity = compare_allocation(&observed, Some(estimate), geometry,
+            ReservedCapacity::Available(self.memory_max_bytes), ReservedCapacity::Available(threads));
+        if capacity != PreflightCapacity::WithinReportedCapacity {
+            return Err(CpuPlanWatchError::Allocation(capacity));
+        }
+        Ok(observed)
+    }
+}
+
 /// One monitoring sequence. The independent supervisor retains cleanup authority.
 pub struct CpuWatch<'a> {
     scope: &'a PreparedScope,
@@ -305,6 +332,26 @@ pub struct CpuWatch<'a> {
     deadline: Instant,
     cancel: &'a AtomicBool,
     refusal: Option<CpuWatchError>,
+}
+
+/// One preflight and its running polls share the approved scratch descriptor.
+/// Only the independent scope owner may construct this watch.
+pub struct LinuxCpuWatch<'a> {
+    watch: CpuWatch<'a>,
+    scratch: &'a File,
+}
+
+impl<'a> LinuxCpuWatch<'a> {
+    /// No sample, PID or path is accepted from a workload or renderer.
+    pub fn for_child(mut self, child: &'a mut Child)
+        -> impl FnMut() -> Result<(HardLimitReadback, SnapshotReadback), CpuWatchError> + 'a
+    {
+        let scope = self.watch.scope;
+        move || self.watch.poll_sampled(
+            |end, token| scope.observe_owned_child(child, end, token),
+            |end, token| scope.sample_cpu(self.scratch, end, token),
+        )
+    }
 }
 
 impl<'a> CpuWatch<'a> {
@@ -317,17 +364,38 @@ impl<'a> CpuWatch<'a> {
         move |snapshot| self.poll(snapshot, |deadline, cancel| scope.observe_owned_child(child, deadline, cancel))
     }
 
+    fn active(&self) -> Result<(), CpuWatchError> {
+        check(self.deadline, self.cancel).map_err(|e| CpuWatchError::Scope(e.into()))
+    }
+
+    fn poll_sampled(&mut self,
+        mut limits: impl FnMut(Instant, &AtomicBool) -> Result<HardLimitReadback, SetupError>,
+        sample: impl FnOnce(Instant, &AtomicBool) -> Result<ResourceSnapshot, CpuWatchError>)
+        -> Result<(HardLimitReadback, SnapshotReadback), CpuWatchError>
+    {
+        if let Some(error) = self.refusal { return Err(error); }
+        let result = (|| {
+            self.active()?;
+            // Bracket host acquisition with readbacks of the same owned child.
+            limits(self.deadline, self.cancel).map_err(CpuWatchError::Scope)?;
+            self.active()?;
+            let snapshot = sample(self.deadline, self.cancel)?;
+            self.poll(&snapshot, limits)
+        })();
+        self.refusal = result.err();
+        result
+    }
+
     fn poll(&mut self, snapshot: &ResourceSnapshot,
         read: impl FnOnce(Instant, &AtomicBool) -> Result<HardLimitReadback, SetupError>)
         -> Result<(HardLimitReadback, SnapshotReadback), CpuWatchError>
     {
         if let Some(error) = self.refusal { return Err(error); }
-        let active = || check(self.deadline, self.cancel).map_err(|e| CpuWatchError::Scope(e.into()));
         let result = (|| {
-            active()?;
+            self.active()?;
             let limits = read(self.deadline, self.cancel).map_err(CpuWatchError::Scope)?;
             let observed = self.host.observe(snapshot, Instant::now()).map_err(CpuWatchError::Host)?;
-            active()?;
+            self.active()?;
             Ok((limits, observed))
         })();
         self.refusal = result.err();
@@ -336,6 +404,40 @@ impl<'a> CpuWatch<'a> {
 }
 
 impl PreparedScope {
+    /// Observe the exact reviewed plan before acquiring the fresh host
+    /// baseline. File observations are consumed here and cannot launch a child.
+    pub fn watch_linux_cpu_plan<'a>(&'a self, plan: CpuReferencePlan, estimate: &CpuAllocationEstimate,
+        policy: CpuReferenceSafety, scratch: &'a File, disk: DiskBudget, deadline: Instant,
+        cancel: &'a AtomicBool) -> Result<(RuntimeObservation, LinuxCpuWatch<'a>), CpuPlanWatchError>
+    {
+        let observed = self.budget.observe_cpu_plan(plan, estimate, deadline, cancel)?;
+        let watch = self.watch_linux_cpu(policy, scratch, disk, deadline, cancel)
+            .map_err(CpuPlanWatchError::Watch)?;
+        Ok((observed, watch))
+    }
+
+    fn sample_cpu(&self, scratch: &File, deadline: Instant, cancel: &AtomicBool)
+        -> Result<ResourceSnapshot, CpuWatchError>
+    {
+        let host = crate::hardware::resources::linux_memory::observe_for_supervisor(deadline, cancel);
+        check(deadline, cancel).map_err(|e| CpuWatchError::Scope(e.into()))?;
+        let host = host.ok_or(CpuWatchError::Host(HostResourceError::Missing(
+            super::super::host_resources::HostField::Memory)))?;
+        self.budget.observe_cpu_scope(host, scratch, deadline, cancel)
+            .map_err(|e| CpuWatchError::Scope(e.into()))
+    }
+
+    /// Acquire host data only for an explicitly authorized empty scope.
+    /// The caller still owns independent scheduling, interruption and cleanup.
+    pub fn watch_linux_cpu<'a>(&'a self, policy: CpuReferenceSafety, scratch: &'a File,
+        disk: DiskBudget, deadline: Instant, cancel: &'a AtomicBool) -> Result<LinuxCpuWatch<'a>, CpuWatchError>
+    {
+        self.observe_empty(&self.budget, deadline, cancel).map_err(CpuWatchError::Scope)?;
+        let host = self.sample_cpu(scratch, deadline, cancel)?;
+        let watch = self.watch_cpu(policy, &host, disk, deadline, cancel)?;
+        Ok(LinuxCpuWatch { watch, scratch })
+    }
+
     /// Couple preflight to the empty leaf's original budget. No launch or placement authority.
     pub fn watch_cpu<'a>(&'a self, policy: CpuReferenceSafety, snapshot: &ResourceSnapshot,
         disk: DiskBudget, deadline: Instant, cancel: &'a AtomicBool) -> Result<CpuWatch<'a>, CpuWatchError>
@@ -560,6 +662,8 @@ mod tests {
         let disk = DiskBudget { minimum_reserve_bytes: 0, additional_scratch_bytes: 0 };
         // A regular directory must never enable the public monitor constructor.
         assert!(scope.watch_cpu(policy(), &snapshot(Instant::now()), disk, deadline, &cancel).is_err());
+        let scratch = fixture.open();
+        assert!(scope.watch_linux_cpu(policy(), &scratch, disk, deadline, &cancel).is_err());
         let simulated = || {
             let start = Instant::now() - Duration::from_millis(1);
             let host = policy().begin_cpu_monitor(&snapshot(start), &scope.budget, disk, start).unwrap();
@@ -602,13 +706,62 @@ mod tests {
         cancel.store(false, Ordering::Release);
         assert_eq!(watch.poll(&sample, |_, _| unreachable!()), Err(stopped));
 
+        let mut watch = simulated();
+        let phase = std::cell::Cell::new(0);
+        let (hard, _) = watch.poll_sampled(|end, token| {
+            assert_eq!(end, deadline);
+            assert!(std::ptr::eq(token, &cancel));
+            assert!(matches!(phase.get(), 0 | 2));
+            phase.set(phase.get() + 1);
+            Ok(limits)
+        }, |end, token| {
+            assert_eq!(end, deadline);
+            assert!(std::ptr::eq(token, &cancel));
+            assert_eq!(phase.replace(2), 1);
+            Ok(snapshot(Instant::now()))
+        }).unwrap();
+        assert_eq!((phase.get(), hard), (3, limits));
+        assert_eq!(watch.poll_sampled(|_, _| Err(SetupError::ChildChanged),
+            |_, _| unreachable!()), Err(lost));
+        assert_eq!(watch.poll_sampled(|_, _| unreachable!(), |_, _| unreachable!()), Err(lost));
+
+        let mut watch = simulated();
+        let mut first_read = true;
+        assert_eq!(watch.poll_sampled(|_, _| {
+            if !first_read { return Err(SetupError::ChildChanged); }
+            first_read = false;
+            Ok(limits)
+        }, |_, _| Ok(snapshot(Instant::now()))), Err(lost));
+        assert_eq!(watch.poll_sampled(|_, _| unreachable!(), |_, _| unreachable!()), Err(lost));
+
+        let mut watch = simulated();
+        let mut reads = 0;
+        assert_eq!(watch.poll_sampled(|_, _| { reads += 1; Ok(limits) },
+            |_, _| Err(unsafe_host)), Err(unsafe_host));
+        assert_eq!(reads, 1);
+        assert_eq!(watch.poll_sampled(|_, _| unreachable!(), |_, _| unreachable!()), Err(unsafe_host));
+
+        let mut watch = simulated();
+        assert_eq!(watch.poll_sampled(|_, token| {
+            token.store(true, Ordering::Release);
+            Ok(limits)
+        }, |_, _| unreachable!()), Err(stopped));
+        cancel.store(false, Ordering::Release);
+        assert_eq!(watch.poll_sampled(|_, _| unreachable!(), |_, _| unreachable!()), Err(stopped));
+
         let mut child = std::process::Command::new(std::env::current_exe().unwrap())
             .arg("--list").stdout(std::process::Stdio::null()).spawn().unwrap();
         let (first, retry) = {
             let mut observe = simulated().for_child(&mut child);
             (observe(&snapshot(Instant::now())), observe(&snapshot(Instant::now())))
         };
+        let (live, again) = {
+            let mut observe = LinuxCpuWatch { watch: simulated(), scratch: &scratch }.for_child(&mut child);
+            (observe(), observe())
+        };
         assert!(child.wait().unwrap().success());
+        assert!(matches!(live, Err(CpuWatchError::Scope(_))));
+        assert_eq!(again, live);
         assert!(matches!(first, Err(CpuWatchError::Scope(_))));
         assert_eq!(retry, first);
     }
