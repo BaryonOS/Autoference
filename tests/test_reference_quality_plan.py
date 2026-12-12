@@ -2,6 +2,7 @@
 
 import copy
 import hashlib
+import itertools
 import json
 from pathlib import Path
 import struct
@@ -43,20 +44,22 @@ class ReferenceQualityPlanTests(unittest.TestCase):
         manifest = json.loads(FIXTURE.read_text(encoding="utf-8"))
         vectors_path = FIXTURE.with_name("reference_quality_verdicts_v1.json")
         vectors = json.loads(vectors_path.read_text(encoding="utf-8"))
-        for vector in vectors:
-            with self.subTest(vector=vector["name"]):
+        for vector, renamed_ids in itertools.product(vectors, (False, True)):
+            with self.subTest(vector=vector["name"], renamed_ids=renamed_ids):
                 plan = copy.deepcopy(manifest["plan"])
+                if renamed_ids:
+                    for index, case in enumerate(plan["held_out_cases"]):
+                        case["id"] = f"renamed-held-{index}"
                 batch = {
                     "protocol": plan["protocol"],
                     "plan_id": plan["plan_id"],
-                    "plan_sha256": manifest["sha256"],
+                    "plan_sha256": plan_sha256(plan) if renamed_ids else manifest["sha256"],
                     "scope": plan["scope"],
                     "observations": [
-                        {"case_id": case, "repeat": repeat, "seed": seed, "output": output}
+                        {"case_id": case["id"], "repeat": repeat, "seed": seed, "output": output}
                         for repeat, seed in enumerate(plan["repeat_seeds"])
-                        for case, output in (
-                            ("held-exact-001", "correct"),
-                            ("held-numeric-001", [0.0, 1.0]),
+                        for case, output in zip(
+                            plan["held_out_cases"], ("correct", [0.0, 1.0]), strict=True,
                         )
                     ],
                 }
@@ -75,7 +78,7 @@ class ReferenceQualityPlanTests(unittest.TestCase):
                     if vector.get("rebind_changed_plan"):
                         reference["plan_sha256"] = candidate["plan_sha256"] = changed
                 if vector.get("overlap_split"):
-                    plan["tuning_case_ids"].append("held-exact-001")
+                    plan["tuning_case_ids"].append(plan["held_out_cases"][0]["id"])
                 rows = candidate["observations"]
                 if vector.get("remove_last_candidate_row"):
                     rows.pop()

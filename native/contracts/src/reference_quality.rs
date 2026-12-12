@@ -307,9 +307,9 @@ mod tests {
         };
         let mut observations = Vec::new();
         for repeat in 0..2 {
-            observations.push(Observation { case_id: "held-exact-001".into(), repeat, seed: 42,
+            observations.push(Observation { case_id: plan.held_out_cases[0].id.clone(), repeat, seed: 42,
                 output: Output::Label("correct".into()) });
-            observations.push(Observation { case_id: "held-numeric-001".into(), repeat, seed: 42,
+            observations.push(Observation { case_id: plan.held_out_cases[1].id.clone(), repeat, seed: 42,
                 output: Output::Numeric(vec![0.0, 1.0]) });
         }
         let batch = Batch { protocol: PROTOCOL.into(), plan_id: plan.plan_id.clone(),
@@ -403,7 +403,7 @@ mod tests {
                 }
             }
             if vector["overlap_split"] == true {
-                plan.tuning_case_ids.push("held-exact-001".into());
+                plan.tuning_case_ids.push(plan.held_out_cases[0].id.clone());
                 assert!(plan.fingerprint().is_none());
             }
             if vector["remove_last_candidate_row"] == true {
@@ -492,7 +492,7 @@ mod tests {
     #[test]
     fn invalid_plans_do_not_pass() {
         let (mut p, r) = fixture();
-        p.tuning_case_ids.push("held-exact-001".into());
+        p.tuning_case_ids.push(p.held_out_cases[0].id.clone());
         assert_eq!(evaluate(&p, &r, &r), Verdict::InvalidPlan);
         p.tuning_case_ids.pop();
         p.scope.context_capacity = 4096;
