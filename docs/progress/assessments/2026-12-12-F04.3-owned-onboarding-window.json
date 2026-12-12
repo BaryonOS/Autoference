@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-12",
+  "task": "F04.3",
+  "source_commit": "b9e2594e274ae5f62042462ce1b37b798806f539",
+  "status": "in_progress",
+  "summary": "PR #306 group onboarding timed out after native IPC. Require a live owned PID and title within the original search limit. Three focused regressions and isolated Linux native keyboard save and restart passed. The original CI cause remains unconfirmed. Verify a fresh protected group before integration.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/actions/runs/48869616230",
+    "tools/essential_native_onboarding_probe.py",
+    "tests/test_essential_native_onboarding_probe.py",
+    "docs/development/essential-handover.md"
+  ]
+}

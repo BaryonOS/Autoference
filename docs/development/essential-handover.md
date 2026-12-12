@@ -1,6 +1,48 @@
 # Essential application — persistent development handover
 
-Checkpoint: 2026-12-08. Last observed main: `ea39bf474c53873f085eeda2cf417d98fc9f9885` (includes #41 and #43). Reconcile against current main, branch refs, open PRs, CI and this ledger before starting any slice. This document records observed evidence, not a completion claim.
+## Unified recovery checkpoint · 2026-12-12
+
+Protected main `4f6e5024a7d9dd581e04bcdbd91f4cc646dc196a` (#304).
+One integration owner now maintains all eleven tracks. Use this section for
+current work. Earlier snapshots, assignments and next actions below are history.
+[The register](../progress.json) and [roadmap](../ROADMAP.md) retain every
+individual prerequisite and acceptance clause. No acceptance or score change.
+
+- Active #306, `codex/essential-tauri-generated-outputs-20261211`, starting at
+  `b9e2594`. Group `bbf05d1` failed [Linux onboarding](https://github.com/BaryonOS/Autoference/actions/runs/48869616230/job/150282236377)
+  despite startup IPC. The failure did not reproduce locally. The probe now
+  checks process exit between bounded X11 searches and requires the owned PID
+  and exact visible title within the original 35 seconds. An initial strict
+  diagnostic check failed on restart. Transient empty searches with diagnostics
+  now remain bounded, and expiry reports the distinction without raw output.
+- Ubuntu 26.04 x86-64, Rust 1.100.1, Node 26.15.0. Locked npm install and
+  `npm run build` in essential, `cargo test --locked --manifest-path native/Cargo.toml`
+  (545 passed, nine ignored), `cargo build --locked --manifest-path essential/src-tauri/Cargo.toml`,
+  the Linux Xvfb startup and native onboarding commands in
+  [Essential verification](../../.github/workflows/essential-verify.yml), and
+  `python3 tools/run_tests.py` (372 run, five skipped) exited 0. Real WebView
+  IPC, synthetic offline recovery, keyboard save and normal restart passed.
+  No installer, inference or cross-platform claim.
+- Also open at recovery: #299 `127988a`, #301 `bbe19a4`, #305 `0729a5c`.
+  Preserve the consolidated branch `codex/essential-rocm-app-20261211`
+  (`f56bb22`). Its earlier [package run](https://github.com/BaryonOS/Autoference/actions/runs/48868506920)
+  belongs to `0b9dd83`. Repeat Linux bytes differed. ROCm file presence
+  cannot establish runtime compatibility.
+- Next: port the reviewed case-ID and guarded deadline test corrections from
+  `f56bb22` to #299 and #301 respectively, then resolve #305's PATH handling.
+  Require fresh head, review, group and merge evidence through Monitor and
+  AutoQueue for all four. No competing snapshot PR.
+
+### Integrated delivery order
+
+| Dependency | Canonical implementation and remaining acceptance |
+| --- | --- |
+| F01–04, P01–02, U01–02 | Keep the locked Tauri build, real WebView and package gates green. Verify reproducibility and isolated installation, upgrades and removal. |
+| H01–05, M01–06, R01–02 | Bind core hardware and runtime discovery to current resource evidence, model storage, verified GGUF acquisition, independent enforcement and restoration. Verify CPU, ROCm/HIP, Vulkan and CUDA separately. |
+| R03–06, U03–04 after admission | Connect the managed controller, owned transport, cancellation and restart to native chat, then verify physical reference and adapter behavior. |
+| O01–07 with H/R/M, W01–08 in parallel | Preserve Python protocol and Rust contract parity. Connect guarded generated workloads, reference quality, comparable search, incumbent storage and rollback, then test performance, transfer and portable policy evidence. |
+| C01–07, L01–04, S01–04 | Join the closed Cloudflare fixtures to the native cache, outbox, preview and withdrawal. Require privacy, rights and security review and explicit approvals before live participation or empirical trials. |
+| P02–04 after target gates | Verify signed, source-bound artifacts and platform-specific lifecycle, accessibility, safety and physical acceptance. Keep native BaryonOS actuation separate. |
 
 ## Objective and binding decisions
 

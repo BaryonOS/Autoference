@@ -192,26 +192,52 @@ def close_owned(process, window):
     assert process.returncode == 0, f"Application did not close normally: {process.returncode}"
 
 
+def owned_window(process):
+    deadline = time.monotonic() + 35
+    diagnostic_seen = False
+    while True:
+        code = process.poll()
+        if code is not None:
+            raise AssertionError(f"Essential exited before window selection (exit {code})")
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            if diagnostic_seen:
+                raise AssertionError("Essential still running, X11 reported errors during window search")
+            raise AssertionError("Essential still running without a visible owned window")
+        result = subprocess.run(
+            ["xdotool", "search", "--all", "--onlyvisible", "--pid", str(process.pid),
+             "--name", "^" + TITLE + "$"],
+            capture_output=True, text=True, timeout=min(3, remaining),
+        )
+        if result.returncode == 0:
+            windows = result.stdout.splitlines()
+            assert len(windows) == 1 and windows[0].isdecimal(), "Expected a single owned test window"
+            return windows[0]
+        # X11 can report transient errors while windows are being remapped.
+        if result.returncode != 1 or result.stdout:
+            raise AssertionError(f"X11 window search failed (exit {result.returncode})")
+        diagnostic_seen |= bool(result.stderr)
+        time.sleep(min(0.12, max(0, deadline - time.monotonic())))
+
+
 @contextlib.contextmanager
 def app(binary, env):
     log = tempfile.TemporaryFile()
     proc = subprocess.Popen([str(binary)], env=env, stdout=log,
                             stderr=subprocess.STDOUT, start_new_session=True)
     try:
-        win = command("xdotool", "search", "--sync", "--onlyvisible",
-                      "--name", "^" + TITLE + "$", timeout=35).splitlines()
-        assert len(win) == 1, "Expected a single owned test window"
-        command("xdotool", "windowactivate", "--sync", win[0])
+        win = owned_window(proc)
+        command("xdotool", "windowactivate", "--sync", win)
         wait_for("Autoference accessibility root", root, timeout=35)
-        yield proc, win[0]
+        yield proc, win
     except BaseException:
         for line in os.pread(log.fileno(), 1024 * 1024, 0).decode(errors="replace").splitlines():
             if line.startswith(("essential-runtime-ipc:", "essential-knowledge-ipc:", "essential-hardware-ipc:")):
                 print("Owned startup marker:", line, flush=True)
         # Capture only the one disposable test application's window.
-        if (proc.poll() is None and "win" in locals() and len(win) == 1
+        if (proc.poll() is None and "win" in locals()
                 and os.environ.get("U02_DIAGNOSTIC_IMAGE")):
-            subprocess.run(["scrot", "--window", win[0],
+            subprocess.run(["scrot", "--window", win,
                             os.environ["U02_DIAGNOSTIC_IMAGE"]],
                            check=False, timeout=10)
         raise

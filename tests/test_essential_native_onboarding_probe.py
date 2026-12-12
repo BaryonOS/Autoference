@@ -1,0 +1,54 @@
+"""Window selection uses only the owned process on the disposable desktop."""
+import subprocess
+import sys
+import unittest
+from unittest.mock import Mock, patch
+
+with patch.dict(sys.modules, pyatspi=Mock()):
+    from tools import essential_native_onboarding_probe as probe
+
+
+class OwnedWindowTests(unittest.TestCase):
+    def setUp(self):
+        self.process = Mock(pid=73)
+        self.process.poll.return_value = None
+
+    @patch.object(probe.time, "sleep")
+    @patch.object(probe.subprocess, "run")
+    def test_waits_for_one_visible_owned_title(self, search, sleep):
+        search.side_effect = [
+            subprocess.CompletedProcess([], 1, "", "transient"),
+            subprocess.CompletedProcess([], 0, "481\n", ""),
+        ]
+        self.assertEqual(probe.owned_window(self.process), "481")
+        self.assertEqual(search.call_args.args[0], [
+            "xdotool", "search", "--all", "--onlyvisible", "--pid", "73",
+            "--name", "^Autoference Essential$",
+        ])
+        sleep.assert_called_once()
+
+    @patch.object(probe.subprocess, "run")
+    def test_exit_and_ambiguous_search_fail_before_activation(self, search):
+        self.process.poll.return_value = 19
+        with self.assertRaisesRegex(AssertionError, "exit 19"):
+            probe.owned_window(self.process)
+        search.assert_not_called()
+        self.process.poll.return_value = None
+        search.return_value = subprocess.CompletedProcess([], 0, "42\n43\n", "")
+        with self.assertRaisesRegex(AssertionError, "single owned"):
+            probe.owned_window(self.process)
+
+    def test_search_and_sleep_share_deadline_without_exposing_diagnostics(self):
+        for error, reason in [("", "without a visible"), ("private", "X11 reported errors")]:
+            with (
+                self.subTest(reason=reason),
+                patch.object(probe.time, "monotonic", side_effect=[0, 34.93, 34.98, 35]),
+                patch.object(probe.time, "sleep") as sleep,
+                patch.object(probe.subprocess, "run", return_value=subprocess.CompletedProcess(
+                    [], 1, "", error)) as search,
+                self.assertRaisesRegex(AssertionError, reason) as failure,
+            ):
+                probe.owned_window(self.process)
+            self.assertNotIn("private", str(failure.exception))
+            self.assertAlmostEqual(search.call_args.kwargs["timeout"], 0.07)
+            self.assertAlmostEqual(sleep.call_args.args[0], 0.02)
