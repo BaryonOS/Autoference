@@ -48,7 +48,7 @@ pub fn download_stage(
         .build()
         .map_err(|_| TransferError::Transport)?;
     transfer_with(stage, deadline, cancel, progress, |policy| {
-        client.execute(super::request(&client, policy)?)
+        super::send(&client, policy)
     })
 }
 
@@ -57,7 +57,7 @@ pub(super) fn transfer_with(
     deadline: Instant,
     cancel: &AtomicBool,
     progress: impl FnMut(u64, u64),
-    mut send: impl FnMut(&RequestPolicy) -> reqwest::Result<Response>,
+    mut send: impl FnMut(&RequestPolicy) -> Result<Response, super::RequestFailure>,
 ) -> Result<StagedArtifact, TransferError> {
     let mut policy = RequestPolicy::from_ticket(stage.ticket(), stage.offset())
         .map_err(TransferError::Policy)?;

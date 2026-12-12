@@ -20,12 +20,12 @@ fn ticket()->ArtifactTicket {
         .unwrap().authorize(true,StorageBudget{free_bytes:Some(5),reserve_bytes:0,
             authorized_additional_bytes:5}).unwrap().into_tickets().pop().unwrap()
 }
-fn request(client:&Client,url:&str,policy:&RequestPolicy)->Result<Response,reqwest::Error>{
+fn request(client:&Client,url:&str,policy:&RequestPolicy)->Result<Response,super::RequestFailure>{
     // Only the test controls this URL; production must use request_url()
     // and never accept a renderer-supplied endpoint or fixture trust root.
-    let mut req=super::request(client,policy)?;
-    *req.url_mut()=url.parse().unwrap();
-    client.execute(req)
+    let mut local=policy.clone();
+    local.url=url.parse().unwrap();
+    super::send(client,&local)
 }
 fn expect(response:&Response,policy:&RequestPolicy)->Result<BodyExpectation,PolicyError> {
     policy.validate_body(response.status(),response.headers())
@@ -52,7 +52,10 @@ fn verifies_artifact_loopback_tls_range_redirect_and_readback() {
     let url=|host:&str,path:&str|format!("https://{host}:{port}/{path}");
     let cancel=AtomicBool::new(false);
     let policy=RequestPolicy::from_ticket(&ticket(),0).unwrap();
-    assert!(request(&untrusted,&url("localhost","artifact-valid"),&policy).is_err());
+    let failure=request(&untrusted,&url("localhost","artifact-valid?test=fixture-only"),&policy)
+        .err().expect("untrusted CA must fail");
+    let diagnostic=format!("{failure:?}");
+    assert!(!diagnostic.contains("fixture-only") && !diagnostic.contains("localhost"));
     assert!(request(&trusted,&url("127.0.0.1","artifact-valid"),&policy).is_err());
     for (offset,route,prefix) in [(0,"artifact-valid",b"".as_slice()),(2,"artifact-resume",b"he".as_slice())] {
         let t=ticket();
