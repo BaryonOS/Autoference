@@ -307,9 +307,9 @@ mod tests {
         };
         let mut observations = Vec::new();
         for repeat in 0..2 {
-            observations.push(Observation { case_id: "held-exact-001".into(), repeat, seed: 42,
+            observations.push(Observation { case_id: plan.held_out_cases[0].id.clone(), repeat, seed: 42,
                 output: Output::Label("correct".into()) });
-            observations.push(Observation { case_id: "held-numeric-001".into(), repeat, seed: 42,
+            observations.push(Observation { case_id: plan.held_out_cases[1].id.clone(), repeat, seed: 42,
                 output: Output::Numeric(vec![0.0, 1.0]) });
         }
         let batch = Batch { protocol: PROTOCOL.into(), plan_id: plan.plan_id.clone(),
@@ -343,6 +343,84 @@ mod tests {
             plan.fingerprint().unwrap(),
             vectors["adjacent_tolerance_sha256"].as_str().unwrap()
         );
+    }
+
+    #[test]
+    fn quality_verdicts_match_independent_python_vectors() {
+        let vectors: Vec<serde_json::Value> = serde_json::from_str(include_str!(
+            "../tests/fixtures/reference_quality_verdicts_v1.json"
+        )).unwrap();
+        let fingerprint: serde_json::Value = serde_json::from_str(include_str!(
+            "../tests/fixtures/reference_quality_plan_v1.json"
+        )).unwrap();
+        for vector in vectors {
+            let (mut plan, mut reference) = fixture();
+            plan.repeat_seeds = vec![u64::MAX, (1 << 53) + 1];
+            reference.plan_sha256 = plan.fingerprint().unwrap();
+            assert_eq!(reference.plan_sha256, fingerprint["sha256"].as_str().unwrap());
+            for row in &mut reference.observations {
+                row.seed = plan.repeat_seeds[row.repeat];
+            }
+            let mut candidate = reference.clone();
+            for (field, batch) in [
+                ("reference_outputs", &mut reference),
+                ("candidate_outputs", &mut candidate),
+            ] {
+                for patch in vector[field].as_array().into_iter().flatten() {
+                    let index = patch[0].as_u64().unwrap() as usize;
+                    batch.observations[index].output = match patch[1].as_str() {
+                        Some(label) => Output::Label(label.into()),
+                        None => Output::Numeric(serde_json::from_value(patch[1].clone()).unwrap()),
+                    };
+                }
+            }
+            if let Some(scope) = vector["candidate_scope"].as_object() {
+                for (field, value) in scope {
+                    match field.as_str() {
+                        "kv_precision" => candidate.scope.kv_precision = value.as_str().unwrap().into(),
+                        "context_capacity" => candidate.scope.context_capacity = value.as_u64().unwrap(),
+                        "model_sha256" => candidate.scope.model_sha256 = value.as_str().unwrap().into(),
+                        "sampling_protocol" => candidate.scope.sampling_protocol = value.as_str().unwrap().into(),
+                        _ => panic!("unexpected scope field {field}"),
+                    }
+                }
+            }
+            if let Some(seed) = vector["first_candidate_seed"].as_u64() {
+                candidate.observations[0].seed = seed;
+            }
+            if let Some(delta) = vector["relative_bits_delta"].as_u64() {
+                let Rule::Numeric { tolerance, .. } = &mut plan.held_out_cases[1].rule else {
+                    panic!("expected numeric fixture case");
+                };
+                tolerance.relative = f64::from_bits(tolerance.relative.to_bits() + delta);
+                let changed = plan.fingerprint().expect("changed plan is valid");
+                assert_ne!(changed, reference.plan_sha256);
+                // The stale-plan case intentionally keeps both original batch
+                // fingerprints. The paired positive control rebinds them.
+                if vector["rebind_changed_plan"] == true {
+                    reference.plan_sha256 = changed.clone();
+                    candidate.plan_sha256 = changed;
+                }
+            }
+            if vector["overlap_split"] == true {
+                plan.tuning_case_ids.push(plan.held_out_cases[0].id.clone());
+                assert!(plan.fingerprint().is_none());
+            }
+            if vector["remove_last_candidate_row"] == true {
+                candidate.observations.pop();
+            }
+            if vector["duplicate_first_candidate_row"] == true {
+                *candidate.observations.last_mut().unwrap() = candidate.observations[0].clone();
+            }
+            if vector["reverse_candidate_rows"] == true {
+                candidate.observations.reverse();
+            }
+            assert_eq!(
+                format!("{:?}", evaluate(&plan, &reference, &candidate)),
+                vector["verdict"].as_str().unwrap(),
+                "{}", vector["name"],
+            );
+        }
     }
 
     #[test]
@@ -414,7 +492,7 @@ mod tests {
     #[test]
     fn invalid_plans_do_not_pass() {
         let (mut p, r) = fixture();
-        p.tuning_case_ids.push("held-exact-001".into());
+        p.tuning_case_ids.push(p.held_out_cases[0].id.clone());
         assert_eq!(evaluate(&p, &r, &r), Verdict::InvalidPlan);
         p.tuning_case_ids.pop();
         p.scope.context_capacity = 4096;

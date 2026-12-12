@@ -1,0 +1,87 @@
+[
+  {
+    "name": "reviewed_bounds_and_reordered_rows",
+    "candidate_outputs": [[1, [0.0000005, 1.00005]], [3, [0.0000005, 1.00005]]],
+    "reverse_candidate_rows": true,
+    "verdict": "WithinDeclaredBounds"
+  },
+  {
+    "name": "finite_wrong_label",
+    "candidate_outputs": [[0, "incorrect"]],
+    "verdict": "CandidateFailed"
+  },
+  {
+    "name": "separate_precision",
+    "candidate_scope": {"kv_precision": "f16"},
+    "verdict": "InvalidEvidence"
+  },
+  {
+    "name": "separate_allocated_context",
+    "candidate_scope": {"context_capacity": 1048576},
+    "verdict": "InvalidEvidence"
+  },
+  {
+    "name": "separate_model",
+    "candidate_scope": {"model_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"},
+    "verdict": "InvalidEvidence"
+  },
+  {
+    "name": "separate_sampling",
+    "candidate_scope": {"sampling_protocol": "different-v1"},
+    "verdict": "InvalidEvidence"
+  },
+  {
+    "name": "paired_seed_mismatch",
+    "first_candidate_seed": 1,
+    "verdict": "InvalidEvidence"
+  },
+  {
+    "name": "changed_tolerance_with_same_plan_id",
+    "relative_bits_delta": 1,
+    "verdict": "InvalidEvidence"
+  },
+  {
+    "name": "changed_tolerance_with_both_batches_rebound",
+    "relative_bits_delta": 1,
+    "rebind_changed_plan": true,
+    "verdict": "WithinDeclaredBounds"
+  },
+  {
+    "name": "missing_repeat",
+    "remove_last_candidate_row": true,
+    "verdict": "InvalidEvidence"
+  },
+  {
+    "name": "duplicate_row",
+    "duplicate_first_candidate_row": true,
+    "verdict": "InvalidEvidence"
+  },
+  {
+    "name": "candidate_repeat_spread",
+    "candidate_outputs": [[1, [0.0, 0.99992]], [3, [0.0, 1.00008]]],
+    "verdict": "CandidateFailed"
+  },
+  {
+    "name": "reference_failure_precedes_candidate_quality",
+    "reference_outputs": [[3, [0.0, 1.001]]],
+    "candidate_outputs": [[0, "incorrect"]],
+    "verdict": "ReferenceFailed"
+  },
+  {
+    "name": "malformed_candidate_refuses_before_quality_scoring",
+    "reference_outputs": [[3, [0.0, 1.001]]],
+    "candidate_outputs": [[1, [0.0]]],
+    "verdict": "InvalidEvidence"
+  },
+  {
+    "name": "subtraction_overflow",
+    "reference_outputs": [[1, [0.0, -1.7e308]], [3, [0.0, -1.7e308]]],
+    "candidate_outputs": [[1, [0.0, 1.7e308]], [3, [0.0, 1.7e308]]],
+    "verdict": "CandidateFailed"
+  },
+  {
+    "name": "heldout_leakage",
+    "overlap_split": true,
+    "verdict": "InvalidPlan"
+  }
+]
