@@ -261,6 +261,16 @@ and recheck #313 `ba76a6c`, #316 `83684cf` and #317 `03f063f` for admission.
   progress checks passed. Verify the fresh CodeQL analysis before admission.
   Protected main `11af634` includes #313 and #316. Integrate with #320
   through #323 on the verified desktop branch after `1714ddb`.
+- #319 `a97fc55` on `codex/journaled-transfer` fixes a reproduced redirect
+  wait that reused time spent on a previous request. The two local HTTPS
+  checks now pass including a shrinking redirect budget, paced reads beyond
+  one wait, a stalled stream, truncated body and diagnostic redaction.
+  TS, 12 Node, 593 workspace (nine ignored), 20 Tauri, 398 software (five
+  skipped), native WebView, offline restart, repository and progress checks
+  passed. The deadline remains cooperative. No provider or model contact.
+  Protected main `00d4bd9` includes #320 and #321. Combined `cad5ed8` also
+  contains #319 through #325 before this change and #325's fixture repair.
+  Rebuild with both fixes and verify the hosted checks before integration.
 
 | Dependency | Canonical implementation and remaining acceptance |
 | --- | --- |
