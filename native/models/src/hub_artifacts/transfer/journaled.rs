@@ -92,11 +92,12 @@ pub(super) fn transfer_with(
                     BindingError::Ownership(OwnershipError::Staging(StageError::Deadline)) => {
                         TransferError::Deadline
                     }
-                    // A body read can observe cancellation before the stage does.
-                    BindingError::Ownership(OwnershipError::Staging(StageError::Io)) => {
+                    // The staging reader erases source details, including signed URLs.
+                    BindingError::Ownership(OwnershipError::Staging(StageError::Io))
+                        if body.failed() => {
                         remaining(deadline, cancel)
                             .err()
-                            .unwrap_or(TransferError::Staging(error))
+                            .unwrap_or(TransferError::Transport)
                     }
                     _ => TransferError::Staging(error),
                 }

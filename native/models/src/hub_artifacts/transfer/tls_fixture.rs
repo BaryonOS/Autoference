@@ -96,6 +96,8 @@ fn verifies_artifact_loopback_tls_range_redirect_and_readback() {
     assert!(bytes.len()<5);
     #[cfg(any(target_os = "linux", target_os = "macos"))]
     journaled_requests(&trusted, &untrusted, |route|url("localhost",route));
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    journaled_timeouts(&ca, |route|url("localhost",route));
 }
 
 #[cfg(any(target_os = "linux", target_os = "macos"))]
@@ -114,7 +116,7 @@ fn journaled_requests(trusted:&Client, untrusted:&Client, url:impl Fn(&str)->Str
         if offset==0 {
             let result=transfer_with(initial,until,&cancel,|_,_|{},|policy|
                 request(trusted,&url("artifact-short"),policy));
-            assert_eq!(result.err(),Some(TransferError::Staging(StageError::Io.into())));
+            assert_eq!(result.err(),Some(TransferError::Transport));
             assert!(owner.resume(ticket(),until,&cancel).is_err());
             let tail=owner.prepare_pending_tail(ticket(),until,&cancel).unwrap();
             assert_eq!((tail.resume_offset(),tail.discarded_bytes()),(0,2));
@@ -174,5 +176,43 @@ fn journaled_requests(trusted:&Client, untrusted:&Client, url:impl Fn(&str)->Str
         assert_eq!(bytes,b"hello");
         assert!(matches!(owner.resume(ticket(),until,&cancel),
             Err(crate::model_staging::owned::journaled::BindingError::RecoveryRequired)));
+    }
+}
+
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+fn journaled_timeouts(ca:&[u8], url:impl Fn(&str)->String) {
+    use super::journaled::{transfer_with,TransferError};
+    use crate::model_staging::owned::journaled::JournaledQuarantine;
+    use std::os::unix::fs::PermissionsExt;
+
+    let wait=Duration::from_millis(1500);
+    let trusted=super::client_builder(wait)
+        .tls_certs_only([reqwest::Certificate::from_pem(ca).unwrap()]).build().unwrap();
+    let cancel=AtomicBool::new(false);
+    for route in ["artifact-paced","artifact-stalled","artifact-resume"] {
+        let f=Fixture::new();
+        fs::set_permissions(&f.0,fs::Permissions::from_mode(0o700)).unwrap();
+        let owner=JournaledQuarantine::provision(&f.0).unwrap();
+        let until=Instant::now()+TOTAL;
+        let stage=owner.begin(ticket(),until,&cancel).unwrap();
+        let stage=if route=="artifact-resume" {
+            assert!(stage.stage_fixture_prefix(b"xx",until,&cancel).is_err());
+            owner.resume(ticket(),until,&cancel).unwrap()
+        } else { stage };
+        let start=Instant::now();
+        let result=transfer_with(stage,until,&cancel,|_,_|{},|policy|
+            request(&trusted,&url(route),policy));
+        if route=="artifact-paced" {
+            assert_eq!(result.unwrap().spec().expected_sha256,HELLO);
+            assert!(start.elapsed()>wait);
+        } else if route=="artifact-stalled" {
+            assert_eq!(result.err(),Some(TransferError::Transport));
+            let tail=owner.prepare_pending_tail(ticket(),until,&cancel).unwrap();
+            assert_eq!(tail.discarded_bytes(),1);
+        } else {
+            let mismatch=crate::model_staging::StageError::HashMismatch.into();
+            assert_eq!(result.err(),Some(TransferError::Staging(mismatch)));
+            assert_eq!(owner.recover_complete(ticket(),until,&cancel).err(),Some(mismatch));
+        }
     }
 }
