@@ -2,7 +2,7 @@
 //! Files are neither loaded nor executed. Paths and device identities stay local.
 use std::{collections::HashSet, ffi::{OsStr, OsString}, io, path::{Path, PathBuf}};
 
-const MAX_PATH_ENTRIES: usize = 64;
+use super::MAX_PATH_ENTRIES;
 const MAX_VERSION_ENTRIES: usize = 64;
 const MAX_LIBRARY_ENTRIES: usize = 128;
 const MAX_METADATA_PROBES: usize = 1_024;
@@ -223,7 +223,7 @@ fn inspect_locations(platform: Platform, path: Option<&OsStr>, configured: &[OsS
         Some(path) => {
             for (index, entry) in std::env::split_paths(path).enumerate() {
                 if index == MAX_PATH_ENTRIES { inspector.mark_truncated(); break; }
-                inspector.directory(&entry, platform);
+                if entry.is_absolute() { inspector.directory(&entry, platform); }
             }
         },
         None => inspector.incomplete = true,
@@ -295,6 +295,28 @@ mod tests {
         assert_eq!(result.llama_hip_backend, Presence::NotObserved);
         assert!(result.tools.iter().all(|tool| tool.presence == Presence::NotObserved));
         assert!(!result.truncated);
+    }
+
+    #[test]
+    fn out_of_scope_path_entries_are_ignored_but_consume_the_scan_budget() {
+        let fixture = Fixture::new();
+        fixture.file("bin/rocminfo");
+        fixture.file("bin/rocminfo.exe");
+        let bin = fixture.0.join("bin");
+        let mixed = std::env::join_paths([Path::new("relative"), &bin, Path::new("")]).unwrap();
+        let over = std::env::join_paths(std::iter::repeat(Path::new(""))
+            .take(MAX_PATH_ENTRIES).chain([bin.as_path()])).unwrap();
+        for platform in [Platform::Linux, Platform::Windows] {
+            let inspect = |path: &OsStr| inspect_locations(platform, Some(path), &[],
+                &fixture.0.join("system"), &[]);
+            let result = inspect(&mixed);
+            assert_eq!(result, fixture.inspect(platform));
+            assert_eq!(result.tools[0].presence, Presence::Found);
+            assert_eq!(result.hip_runtime, Presence::NotObserved);
+            let limited = inspect(&over);
+            assert!(limited.truncated);
+            assert_eq!(limited.tools[0].presence, Presence::Unknown);
+        }
     }
 
     #[test]

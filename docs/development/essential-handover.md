@@ -129,6 +129,18 @@ integration remain required for this follow-up; prior checks are not relabeled.
 The focused local discovery run passed 23 tests, including the new Linux/Windows
 empty-root regression; TypeScript compilation and the progress check passed.
 
+### H02.2 PATH and WebView follow-up · 2026-12-12
+
+On #305 from `0729a5c`, relative and empty PATH entries now consume the same
+bounded slots as in desktop discovery without affecting results for absolute
+locations. Explicit relative HIP roots still prevent negative observations.
+Ubuntu 26.04 x86-64 locked Rust workspace (560 passed, nine ignored),
+Tauri debug build, TypeScript build and four Node ROCm presentation tests
+exited 0. The isolated Xvfb onboarding probe verified the synthetic HIP file
+status in English and Dutch through the native WebView and the disabled GPU
+execution notice. No runtime was loaded. Recheck protected CI and integrate
+with the other recovered changes before building the next package.
+
 ## 2026-12-11 — Consolidated executable development snapshot
 
 The requested application snapshot starts from observed main

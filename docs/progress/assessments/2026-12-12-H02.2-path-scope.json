@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-12",
+  "task": "H02.2",
+  "source_commit": "0729a5c29a41caa594b19427dd617df4882171d0",
+  "status": "in_progress",
+  "summary": "Preserve the 64-entry desktop PATH budget, ignore empty and relative entries without following them, and retain unknown on truncation or missing inputs. Linux native WebView projected synthetic HIP file presence in English and Dutch with execution disabled. Discovery, projection and presentation tests passed. Driver, device, memory and inference compatibility remain unverified.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/305",
+    "native/core/src/discovery/rocm.rs",
+    "tools/essential_native_onboarding_probe.py",
+    "docs/architecture/essential-rocm-discovery.md"
+  ]
+}

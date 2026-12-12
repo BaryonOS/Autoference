@@ -31,9 +31,11 @@ rejects true compatibility/execution flags and projects only known fields.
 
 ## Locations and bounds
 
-- Inspect at most 64 absolute PATH entries and the absolute `HIP_PATH` and
-  `ROCM_PATH` roots. Empty configured roots are treated as unset. Nonempty
-  relative locations are not followed and make missing observations unknown.
+- Inspect only absolute directories among the first 64 PATH entries. Empty
+  and relative entries count toward the bound and are skipped, as in desktop
+  runtime inventory. A missing PATH or truncation prevents negative findings.
+  Empty `HIP_PATH` and `ROCM_PATH` roots are treated as unset. Nonempty
+  relative configured roots make missing observations unknown.
 - On Linux, inspect `/opt/rocm`, numeric `/opt/rocm-*` installations and known
   system library directories. On Windows, inspect `ProgramFiles/AMD/ROCm` and
   numeric installation subdirectories. Canonical installation symlinks are

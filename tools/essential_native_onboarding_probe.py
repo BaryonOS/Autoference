@@ -248,6 +248,10 @@ def main():
                    NO_AT_BRIDGE="0", GTK_MODULES="atk-bridge",
                    AUTOFERENCE_STARTUP_PROBE="1")
         pathlib.Path(env["HOME"]).mkdir()
+        hip = root_dir / "hip"
+        (hip / "lib").mkdir(parents=True)
+        (hip / "lib/libamdhip64.so").write_bytes(b"synthetic file observation only")
+        env["HIP_PATH"] = str(hip)
         for key_name in ("XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME"):
             value = root_dir / key_name
             value.mkdir()
@@ -273,8 +277,14 @@ def main():
             wait_for("Device heading focused", lambda: focused("Device", {"heading"}))
             activate("Next: view local AI options")
             wait_for("Local AI heading focused", lambda: focused("Local AI", {"heading"}))
+            visible_text("HIP runtime library")
+            visible_text("File found")
+            visible_text("GPU execution is not enabled")
             select("App language", 1)
             visible_text("App-taal op dit apparaat opgeslagen.")
+            visible_text("HIP-runtimebibliotheek")
+            visible_text("Bestand gevonden")
+            print("Native WebView: synthetic ROCm file status and execution boundary passed.", flush=True)
             close_owned(proc, window)
         with app(binary, env) as (proc, window):
             visible_text("Opgeslagen voorkeuren geladen.")
