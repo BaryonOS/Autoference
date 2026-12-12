@@ -10,7 +10,7 @@ below as history. Keep every acceptance clause in the [register](../progress.jso
 and [roadmap](../ROADMAP.md). No score change.
 
 - Integration branch `codex/unified-essential` at
-  [bff1d8c](https://github.com/BaryonOS/Autoference/commit/bff1d8c4c257d7e37f79b495c6b41866ff2418b3).
+  [c884f85](https://github.com/BaryonOS/Autoference/commit/c884f85e74f0a7b1c3fe863fa35b10dc80cb6414).
   Recovered quality case-ID binding and deterministic stream timing from
   `f56bb22` while retaining a real stalled-stream case. #299 had a failed
   [earlier group](https://github.com/BaryonOS/Autoference/actions/runs/48962894534).
@@ -94,9 +94,19 @@ and [roadmap](../ROADMAP.md). No score change.
   `4f6f412f9a5aca253d109268d64aa8a27fddd94fc8dd9f2f41e33b4eae708f8b`.
   [Monitor](https://github.com/BaryonOS/Autoference/actions/runs/48970816655)
   found #305 and #306 pending. #306 owner gate awaited [CodeQL](https://github.com/BaryonOS/Autoference/actions/runs/48970360829).
-  Next inspect Linux compute node permission metadata. Recheck #306 before
+- H02.2 `c884f85` shows KFD, DRM render and accel permission checks. The
+  first Linux test failed (101) because rustix rejected AT_EMPTY_PATH.
+  Checking the verified procfs descriptor fixed the regression. Locked
+  workspace (579 passed, nine ignored), 17 Tauri, 11 Node, TypeScript, five
+  browser probes, startup recovery, Python (386 run, five skipped), progress,
+  repository, diff, installed keyboard inspection and lifecycle passed (0).
+  Normalized pair SHA-256 `f0506b324e38670e11b8c4146b70fb055782e4f39ccae9da378c92962a5769f9`.
+  The installed app showed KFD and render permissions and no accel node.
+  No accelerator execution. #306 CodeQL succeeded, Graphify pending on
+  both heads at 11:56 UTC. Next connect ordered GGUF part selection.
+  Recheck #306 before
   protected admission. After #305 and #306 integrate, apply
-  `d720a2b`, `adf6f71`, `9b6d509`, `a37f007`, `b59371f`, `9e4fc15` and `bff1d8c` to fresh
+  `d720a2b`, `adf6f71`, `9b6d509`, `a37f007`, `b59371f`, `9e4fc15`, `bff1d8c` and `c884f85` to fresh
   main for one protected desktop change. Never submit the combined branch as
   a competing PR.
 
