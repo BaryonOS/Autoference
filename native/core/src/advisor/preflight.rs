@@ -257,6 +257,7 @@ mod tests {
         for (total,available,minimum,expected) in [
             (16*GIB,8*GIB,0,InsufficientCapacity),
             (16*GIB,16*GIB,0,WithinReportedCapacity),
+            (16*GIB,16*GIB,9*GIB,WithinReportedCapacity),
             (16*GIB,16*GIB,11*GIB,InsufficientCapacity),
             (100*GIB,21*GIB,0,InsufficientCapacity),
             (100*GIB,23*GIB,0,WithinReportedCapacity),
@@ -272,9 +273,14 @@ mod tests {
                 deadline(),&AtomicBool::new(false)).unwrap();
             assert_eq!(result.capacity(),expected);
             if expected==WithinReportedCapacity {
-                let (plan,_)=f.plan_for(&bytes,KvPrecision::Q8_0);
-                resources.host_memory.as_mut().unwrap().observed_at=Instant::now()-Duration::from_secs(6);
-                assert_eq!(observe(plan,Some(&e),&resources).unwrap().capacity(),UnknownCapacity);
+                // Both a shorter caller limit and the five-second guard limit apply.
+                for (max_age,age) in [(2,3),(10,6)] {
+                    let (plan,_)=f.plan_for(&bytes,KvPrecision::Q8_0);
+                    resources.host_memory.as_mut().unwrap().observed_at=Instant::now()-Duration::from_secs(age);
+                    let stale=observe_cpu_candidate(plan,Some(&e),&resources,reserve,Duration::from_secs(max_age),
+                        deadline(),&AtomicBool::new(false)).unwrap();
+                    assert_eq!(stale.capacity(),UnknownCapacity);
+                }
             }
         }
     }

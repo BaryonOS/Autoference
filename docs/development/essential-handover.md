@@ -17,8 +17,8 @@ and [roadmap](../ROADMAP.md). No score change.
   and [CodeQL](https://github.com/BaryonOS/Autoference/actions/runs/48986271594).
   Protected main now includes Linux model, runtime and service inspection.
   Default refusal, local file consent and unknown compatibility remain.
-- #307 `3606e78` passed 43 package and 22 rebuild tests. Review the
-  configured Cargo home spelling before admission. #314 `ab470bf`
+- #307 `c4f1a7e` passed 43 package and 23 rebuild tests. Remap both
+  configured and canonical Cargo paths after an alias regression. #314 `ab470bf`
   detected four synthetic PID injections after correction. #315 `61eddb9`
   verifies configured and effective CPU placement. A Windows fixture
   directory collision was reproduced with a fixed tick. An atomic sequence
@@ -40,11 +40,23 @@ and [roadmap](../ROADMAP.md). No score change.
   checks and limited failure diagnostics passed software checks.
   596 workspace passes (nine ignored), 20 Tauri passes, 398 software tests
   (five skipped), TS, Node, five browser fixtures, native WebView and
-  offline restart and recovery passed after integration.
-- Next verify #313 on main, correct the #307 Cargo path review and
-  admit eligible heads #307, #313, #314 and #315. Verify incumbent
-  integrity before promotion and recovery. No launch, calibrated
-  acceleration, physical validation or live research service approval.
+  offline restart and recovery passed after integration and after checking
+  three-second samples against a two-second limit and six-second samples
+  against the five-second guard ceiling with the same reserve.
+- [#316](https://github.com/BaryonOS/Autoference/pull/316) `1738fd6`
+  protects the reference incumbent and native inventory through source,
+  history and range checks. Ten reference and 36 storage tests, synthetic
+  SQLite cross-reader, 594 workspace passes (nine ignored), 20 Tauri,
+  399 software tests (five skipped), TS, Node, five browser fixtures,
+  WebView, offline restart, repository and progress checks passed locally.
+  Counts remain unverified. No activation.
+- [AutoQueue dry run](https://github.com/BaryonOS/Autoference/actions/runs/48987745826)
+  got past initial trust checks on #307, #313, #314 and #315. The dry run
+  did not enqueue. Require current CI and review evidence before admission.
+  Next assemble the exact five heads on protected main, repeat the isolated
+  installation and verify admission for each eligible PR. Connect the
+  retained CPU scope to supervised readiness. No physical validation,
+  runtime launch, calibrated acceleration or live service approval.
 
 ### Earlier verification evidence
 
