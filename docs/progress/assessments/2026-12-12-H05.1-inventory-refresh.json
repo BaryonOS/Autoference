@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-12",
+  "task": "H05.1",
+  "source_commit": "caa7111511ed7b82c46091a66c80d53c7619e661",
+  "status": "in_progress",
+  "summary": "Refresh invalidates stale local service responses and hypotheses without rechecking automatically. Reproduced three stale service cards before the change. Sandboxed Chrome fixtures cover delayed metadata, malformed service and shortlist reports and recovery. Locked Linux Tauri build, keyboard onboarding and SQLite restart passed. No live service or inference evidence.",
+  "evidence": [
+    "essential/frontend-src/app.ts",
+    "tools/essential_onboarding_probe.py",
+    "docs/architecture/essential-model-shortlist.md"
+  ]
+}

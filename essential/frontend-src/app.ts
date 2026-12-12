@@ -455,7 +455,8 @@ interface ServiceModels {
   schema: "essential-local-models-v1"; scope: string; inference_enabled: false; download_enabled: false;
   shortlist_state?: unknown; shortlist?: unknown;
   services: {provider: string; state: string; truncated: boolean;
-    models: {name: string; size_bytes: number | null; architecture: string | null;
+    manageability?: string; optimization?: string;
+    models: {provider?: string; compatibility?: string; name: string; size_bytes: number | null; architecture: string | null;
       quantization: string | null; format: string | null; kind: string; loaded: boolean | null;
       parameters_reported?: string | null; max_context_tokens?: number | null;
       bits_per_weight_reported?: string | null; vision_reported?: boolean | null;
@@ -498,6 +499,8 @@ let localModels: ServiceModels | null = null;
 let needsRevision = 0;
 let shortlistRevision: number | null = null;
 let modelServiceState = "unknown";
+let modelScanBusy = false;
+let inventoryRevision = 0;
 let view: View = "overview";
 const views: View[] = ["overview", "device", "needs", "knowledge", "runtimes", "settings"];
 const t = (key: string) => messages[language][key] ?? messages[language].unknown;
@@ -636,7 +639,11 @@ function readLocalShortlist(value: unknown): {reason:string; entries:Map<string,
       context_fit:raw.context_fit
     });
   }
-  return {reason:value.reason,entries};
+  const rows = [...entries.values()];
+  const plausible = rows.filter(row => row.hypothesis === "plausible").length;
+  const reason = plausible > 1 ? "ambiguous_hypotheses" : plausible === 1 ? "unqualified_hypothesis" :
+    rows.some(row => row.hypothesis === "needs_evidence") ? "insufficient_metadata" : "no_matching_hints";
+  return value.reason === reason ? {reason,entries} : null;
 }
 
 function paintShortlist(): Map<string,ShortlistEntry> {
@@ -648,7 +655,8 @@ function paintShortlist(): Map<string,ShortlistEntry> {
       message = savedNeeds() ? "shortlist_stale" :
         needsState === "needs_unavailable" ? "shortlist_preferences_unavailable" : "shortlist_preferences_missing";
     } else if (localModels.shortlist_state === "available") {
-      result = readLocalShortlist(localModels.shortlist);
+      if (localModels.services.some(service => service.state === "metadata_responded"))
+        result = readLocalShortlist(localModels.shortlist);
       if (result) {
         const entries = result.entries;
         const keys = localModels.services.flatMap(service =>
@@ -668,7 +676,41 @@ function paintShortlist(): Map<string,ShortlistEntry> {
   return result?.entries ?? new Map();
 }
 
+function validServiceReports(response: ServiceModels): boolean {
+  if (!Array.isArray(response.services) || response.services.length > 3) return false;
+  if (response.scope === "unsupported") return response.services.length === 0;
+  if (response.scope !== "fixed_loopback_metadata" || response.services.length === 0) return false;
+  const seen = new Set<string>();
+  const label = (value: unknown) => typeof value === "string" && value.length > 0 &&
+    value.length <= 512 && [...value].length <= 256 && !/\p{Cc}/u.test(value);
+  for (const service of response.services) {
+    if (!objectRecord(service) || !["ollama","lm_studio","openai_compatible"].includes(service.provider) ||
+        (service.manageability !== undefined && service.manageability !== "not_verified") ||
+        (service.optimization !== undefined && service.optimization !== "not_verified") ||
+        seen.has(service.provider) || typeof service.truncated !== "boolean" ||
+        !["metadata_responded","authentication_required","unavailable","invalid_response"].includes(service.state) ||
+        !Array.isArray(service.models) || service.models.length > 256 ||
+        (service.state !== "metadata_responded" && service.models.length > 0)) return false;
+    seen.add(service.provider);
+    for (const model of service.models) {
+      if (!objectRecord(model) || !label(model.name) ||
+          (model.provider !== undefined && model.provider !== service.provider) ||
+          (model.compatibility !== undefined && model.compatibility !== "not_verified") ||
+          !["llm","embedding","decision","unknown"].includes(model.kind) ||
+          [model.architecture, model.quantization, model.format, model.parameters_reported,
+            model.bits_per_weight_reported].some(value => value != null && !label(value)) ||
+          [model.loaded, model.vision_reported, model.tool_use_reported].some(value =>
+            value != null && typeof value !== "boolean") ||
+          (model.max_context_tokens != null && model.max_context_tokens > 0xffff_ffff) ||
+          [model.size_bytes, model.max_context_tokens].some(value =>
+            value != null && (!Number.isSafeInteger(value) || value <= 0))) return false;
+    }
+  }
+  return true;
+}
+
 function paintModels(): void {
+  (element("inspect-models") as HTMLButtonElement).disabled = modelScanBusy || connection === "pending" || !status;
   element("model-service-state").textContent=t(modelServiceState);
   const shortlist=paintShortlist();
   const list=element("model-service-list"); list.replaceChildren();
@@ -729,22 +771,29 @@ function paintModels(): void {
   }
 }
 async function inspectModels(): Promise<void> {
-  const button=element("inspect-models") as HTMLButtonElement;
+  if (modelScanBusy || connection === "pending" || !status) return;
   const revision=needsRevision;
-  button.disabled=true;localModels=null;shortlistRevision=null;modelServiceState="pending";paint();
+  const inventoryAtStart = inventoryRevision;
+  modelScanBusy=true;localModels=null;shortlistRevision=null;modelServiceState="pending";paint();
   try {
     const bridge=window.__TAURI__?.core;
     if (!bridge) throw new Error("Native bridge unavailable");
     const response=await bridge.invoke<ServiceModels>("inspect_local_models");
+    if (inventoryAtStart !== inventoryRevision) return;
     if (response.schema!=="essential-local-models-v1"||response.inference_enabled!==false||
-        response.download_enabled!==false||!Array.isArray(response.services)) throw new Error("Unexpected model metadata");
+        response.download_enabled!==false||!validServiceReports(response)) throw new Error("Unexpected model metadata");
     modelServiceState = response.scope === "fixed_loopback_metadata" &&
       !response.services.some(report => report.state === "metadata_responded")
       ? "local_service_no_metadata" : response.scope;
     localModels=response;
     shortlistRevision=revision;
-  } catch {modelServiceState="unavailable";}
-  finally {button.disabled=false;paint();}
+  } catch {
+    if (inventoryAtStart === inventoryRevision) modelServiceState="unavailable";
+  } finally {
+    modelScanBusy=false;
+    if (inventoryAtStart !== inventoryRevision) modelServiceState="unknown";
+    paint();
+  }
 }
 function savedNeeds(): boolean {
   return needsState === "needs_loaded" || needsState === "needs_saved";
@@ -782,7 +831,7 @@ function paintComputeFiles(): void {
   const rows = element("rocm-list");
   const tools = element("rocm-tool-list");
   for (const list of [rows, tools, element("library-list"), element("npu-list")]) list.replaceChildren();
-  const status = (value?: string | null) => t("rocm_" + (value ?? "unknown"));
+  const status = (value?: string | null) => t(!value || value === "unknown" ? "unknown" : "rocm_" + value);
   const row = (list: HTMLElement, label: string, value: string): void => {
     const term = document.createElement("dt");
     term.textContent = label;
@@ -847,6 +896,9 @@ async function refresh(): Promise<void> {
   button.disabled = true;
   connection = "pending";
   deviceReviewed = false;
+  // Refresh invalidates old service results without initiating another loopback request.
+  inventoryRevision++;
+  localModels = null; shortlistRevision = null; modelServiceState = modelScanBusy ? "pending" : "unknown";
   status = null; knowledge = null; inventory = null; hardware = null; caches = null;
   paint();
   try {
