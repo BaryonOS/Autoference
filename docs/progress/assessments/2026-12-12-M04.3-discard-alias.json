@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-12",
+  "task": "M04.3",
+  "source_commit": "dcf521ea7a481b0306bed9e1344b285d65727d3c",
+  "status": "in_progress",
+  "summary": "Reproduced the macOS discard fixture refusal on Linux using a linked temporary ancestor. The test now obtains the checked database path from the retained quarantine. SQLite no-follow behavior, explicit discard and rejection of altered bytes remain enforced. Hosted macOS rerun required.",
+  "evidence": [
+    "native/models/src/model_staging/owned/journaled.rs",
+    "https://github.com/BaryonOS/Autoference/actions/runs/49000253857"
+  ]
+}

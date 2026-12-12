@@ -2,7 +2,8 @@
 //! scientific store. A journal row never authorizes rename or execution and
 //! is never sufficient evidence that a model is currently installed.
 use super::{configure, hash, identity, path_exists, JournalError};
-use autoference_core::local_model::{AuthorizedLocalSelection, LocalModelObservation, ObservationError};
+use autoference_core::local_model::{AuthorizedLocalSelection, LocalModelObservation};
+pub use autoference_core::local_model::ObservationError;
 use std::{fs::File,sync::atomic::AtomicBool,time::Instant};
 use rusqlite::{params, Connection, OpenFlags, OptionalExtension, TransactionBehavior};
 use std::path::Path;
