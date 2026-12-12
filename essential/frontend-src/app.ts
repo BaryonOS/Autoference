@@ -969,6 +969,12 @@ async function inspectLocation(folder: boolean): Promise<void> {
 
 let ggufState = "";
 let ggufMatched = false;
+const ggufFields = new Set([
+  "schema", "file_bytes", "file_count", "checksums_matched", "tensors", "context",
+  "reference_minimum", "reference_q8_kv_bytes", "reference_cpu_peak_bytes",
+  "cpu_cache_shortfall", "cpu_peak_shortfall", "cpu_pressure_exceeded",
+  "declares_minimum", "version", "execution_enabled", "compatibility_verified",
+]);
 type RamResult = "gguf_ram_short" | "gguf_ram_open" | "gguf_ram_unknown" | "gguf_peak_open" | "gguf_peak_short";
 type PressureResult = "gguf_pressure_high" | "gguf_pressure_low" | "gguf_pressure_unknown";
 let ggufDetails: [string,number | null | RamResult | PressureResult][] = [];
@@ -1002,6 +1008,7 @@ async function inspectGguf(): Promise<void> {
     const file = await bridge.invoke<unknown>("inspect_selected_gguf", {dutch:language === "nl"});
     const positive = (n: unknown): n is number => typeof n === "number" && Number.isSafeInteger(n) && n > 0;
     if (!objectRecord(file) || file.schema !== "essential-selected-gguf-v1" ||
+        Object.keys(file).some(key => !ggufFields.has(key)) ||
         file.execution_enabled !== false || file.compatibility_verified !== false ||
         ("checksums_matched" in file && typeof file.checksums_matched !== "boolean") ||
         (file.reference_q8_kv_bytes != null &&

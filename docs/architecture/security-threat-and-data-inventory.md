@@ -114,6 +114,11 @@ accessibility roles and focus flags on timeout. It omits application names,
 editable text, typing arguments and startup marker payloads. Keep optional
 failure screenshots local and private. They can contain test paths.
 
+The renderer rejects unknown fields in the selected GGUF v1 report,
+including extra fields alongside valid memory estimates. This check
+prevents displaying an unexpected report as valid. The native producer
+must still exclude paths and digests before crossing the IPC boundary.
+
 For the [Linux selected service](essential-external-runtime-boundary.md#linux-desktop-selection)
 the WebView supplies only the language. The native prompt obtains a single
 provider and exact loopback address, defaults to cancel and describes the

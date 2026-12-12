@@ -639,6 +639,8 @@ def probe_gguf(page, url, output):
     peak_report = dict(report, reference_q8_kv_bytes=35651584, reference_cpu_peak_bytes=6611229736,
                        cpu_cache_shortfall=False, cpu_peak_shortfall=False)
     for unsafe in (dict(report, execution_enabled=True), dict(report, compatibility_verified=True),
+                   dict(report, path="fixture"), dict(report, digest="fixture"),
+                   dict(peak_report, approved=True), dict(peak_report, extra=None),
                    dict(report, cpu_pressure_exceeded=True), dict(peak_report, cpu_pressure_exceeded="false"),
                    dict(peak_report, cpu_pressure_exceeded=0),
                    dict(peak_report, reference_cpu_peak_bytes=1073741824),
