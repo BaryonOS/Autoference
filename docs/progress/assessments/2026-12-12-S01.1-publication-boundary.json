@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-12",
+  "task": "S01.1",
+  "source_commit": "2ced9c3493c4b381b1ef64406f1aec1b8d9c49c8",
+  "status": "in_progress",
+  "summary": "Added offline Git index, message, outgoing revision and required software matrix checks for accidental disclosure. Local negative tests refused synthetic private paths, identity fields, keys, a removed intermediate disclosure, unsuitable author mail and tag metadata. The index and outgoing checks passed for the four open pull branches and the combined source after narrowing exceptions to exact synthetic lines. No empirical approval or independent privacy guarantee.",
+  "evidence": [
+    "tools/publication_privacy.py",
+    "tests/test_publication_privacy.py",
+    ".github/workflows/verify.yml",
+    "SECURITY.md"
+  ]
+}
