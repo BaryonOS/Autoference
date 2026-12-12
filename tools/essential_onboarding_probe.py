@@ -50,7 +50,11 @@ window.__TAURI__ = {core: {invoke: async (command, args) => {
       sessionStorage.setItem("u02-test-requirements", JSON.stringify(args.request));
       return needs(saved());
     case "analyze_local_learning":
+      f.learningArgs = args;
       if (f.busy) throw "learning_busy";
+      if (f.holdLearning) await new Promise(resolve => { f.releaseLearning = resolve; });
+      if (f.learningError) throw f.learningError;
+      if (f.learning) return f.learning;
       throw "learning_unavailable";
     case "inspect_selected_gguf":
       f.ggufArgs = args;
@@ -525,6 +529,89 @@ def probe_chat(page, url, output):
     assert page.evaluate("JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage)])") == initial_storage
     print("Local chat presentation fixtures passed; no new IPC or storage.")
 
+
+
+def probe_selected_learning(page, url, output):
+    page.goto(url)
+    expect(page.locator("#refresh")).to_be_enabled()
+    page.locator("#language").select_option("en")
+    open_panel(page, "Local knowledge", "#knowledge-title")
+    choose = page.locator("#learn-gguf")
+    plain = page.locator("#learn-local")
+    scope = page.locator("#learning-execution")
+    details = page.locator("#learning-details")
+    state = page.locator("#learning-state")
+    expect(choose).to_be_hidden()
+    report = dict(schema="essential-local-learning-v1", state="learning_insufficient", scope="cpu",
+                  source="latest_completed_local_session", objective="cold_screen_combined",
+                  model_match_required=True, compatibility_verified=False, activation_enabled=False,
+                  research_transmission_enabled=False, eligible_rows=1, unique_cells=1,
+                  evaluation=None, hypothesis=None)
+
+    def setup(**kwargs):
+        page.evaluate("opts => Object.assign(window.__fixture, opts)", kwargs)
+
+    setup(os="linux", learning=report, holdLearning=True)
+    page.locator("#refresh").press("Enter")
+    expect(choose).to_be_visible()
+    assert "analyze_local_learning" not in page.evaluate("window.__fixture.calls")
+    choose.press("Enter")
+    for control in (choose, plain, scope):
+        expect(control).to_be_disabled()
+    assert page.evaluate("window.__fixture.learningArgs") == dict(scope="cpu", matchGguf=True, dutch=False)
+    page.evaluate("window.__fixture.releaseLearning()")
+    expect(choose).to_be_focused()
+    expect(state).to_contain_text("The selected model matches the session.")
+    expect(details).to_contain_text("Eligible recorded measurements")
+    capture(page, output, "selected-learning-en")
+    setup(holdLearning=False, learningError="cancelled")
+    choose.press("Enter")
+    expect(state).to_have_text("Inspection cancelled.")
+    expect(details).to_be_empty()
+    setup(learningError=None, busy=True)
+    choose.press("Enter")
+    expect(state).to_contain_text("Another local task is active.")
+    setup(busy=False, learning=dict(report, model_match_required=False))
+    plain.press("Enter")
+    expect(plain).to_be_focused()
+    expect(state).to_have_text("Too few distinct eligible configurations for separate training, calibration and evaluation.")
+    assert page.evaluate("window.__fixture.learningArgs.matchGguf") is False
+    evaluated = dict(report, state="learning_validated", eligible_rows=20, unique_cells=20,
+                     evaluation=dict(training=10, calibration=5, evaluated=5, predicted=4, accepted=True,
+                                     kernel_mae_with_fallback=1, median_mae=2, interval_coverage=1),
+                     hypothesis=dict(parameter="threads", value=2, prediction=3, lower=1, upper=5))
+    setup(learning=evaluated)
+    choose.press("Enter")
+    expect(details).to_contain_text("threads = 2")
+    for invalid in (dict(report, model_match_required=False), dict(report, model_sha256="fixture"),
+                    dict(report, unique_cells=2), dict(evaluated, state="learning_abstained"),
+                    dict(evaluated, hypothesis=dict(evaluated["hypothesis"], parameter="unknown")),
+                    dict(evaluated, hypothesis=dict(evaluated["hypothesis"], lower=6))):
+        setup(learning=invalid)
+        choose.press("Enter")
+        expect(state).to_have_text("Unavailable")
+        expect(details).to_be_empty()
+    setup(learning=report, holdLearning=True)
+    choose.press("Enter")
+    expect(choose).to_be_disabled()
+    page.locator("#refresh").press("Enter")
+    page.evaluate("window.__fixture.releaseLearning()")
+    expect(choose).to_be_enabled()
+    expect(state).to_have_text("Unknown")
+    expect(details).to_be_empty()
+    setup(holdLearning=False)
+    choose.press("Enter")
+    expect(details).to_contain_text("Eligible recorded measurements")
+    scope.select_option("hybrid")
+    expect(details).to_be_empty()
+    page.locator("#language").select_option("nl")
+    setup(learning=dict(report, state="learning_model_mismatch", scope="hybrid", eligible_rows=0, unique_cells=0))
+    choose.press("Enter")
+    expect(choose).to_be_focused()
+    assert page.evaluate("window.__fixture.learningArgs") == dict(scope="hybrid", matchGguf=True, dutch=True)
+    expect(state).to_contain_text("Het gekozen model wijkt af")
+    expect(details).to_be_empty()
+    capture(page, output, "selected-learning-nl")
 
 
 def probe_gguf(page, url, output):
@@ -1022,7 +1109,8 @@ def main():
                     page = context.new_page()
                     probe_chat(page, url, args.output)
                     page.close()
-                    for check in (probe_gguf, probe_service_refresh, probe_partial_refresh, probe_offline_cache_status):
+                    for check in (probe_gguf, probe_selected_learning, probe_service_refresh,
+                                  probe_partial_refresh, probe_offline_cache_status):
                         page = context.new_page()
                         try:
                             if check is probe_service_refresh:

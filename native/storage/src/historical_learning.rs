@@ -2,28 +2,43 @@
 use autoference_core::historical_learning::{self,Execution,Report,StoredRow,MAX_FIELD,MAX_ROWS,MAX_BYTES};
 use rusqlite::{Connection,OpenFlags,OptionalExtension};
 use std::path::Path;
+use std::sync::{Arc, atomic::{AtomicBool, Ordering}};
 use std::time::{Duration,Instant};
 
 /// Caller obtains explicit consent to analyze the latest completed session.
 /// Never create, migrate, recover, write, transmit or silently select older runs.
 pub fn analyze_latest_completed(path:&Path,scope:Execution)->Report {
+    analyze_latest(path,scope,None,Instant::now()+Duration::from_secs(5),Arc::new(AtomicBool::new(false)))
+}
+
+/// Reuse only the caller's approved native model observation for this request.
+pub fn analyze_latest_for_model(path:&Path,scope:Execution,model:&autoference_core::local_model::LocalModelObservation,
+    deadline:Instant,cancel:Arc<AtomicBool>)->Report {
+    analyze_latest(path,scope,Some(&model.identity.model_sha256),
+        deadline.min(Instant::now()+Duration::from_secs(5)),cancel)
+}
+
+fn analyze_latest(path:&Path,scope:Execution,model:Option<&str>,deadline:Instant,cancel:Arc<AtomicBool>)->Report {
+    let stopped=||cancel.load(Ordering::Acquire)||Instant::now()>=deadline;
+    if stopped(){return Report::unavailable("learning_deadline");}
     match path.metadata(){
         Ok(m)if m.is_file()=>(),
         Err(e)if e.kind()==std::io::ErrorKind::NotFound=>return Report::unavailable("missing"),
         _=>return Report::unavailable("unavailable"),
     }
-    let deadline=Instant::now()+Duration::from_secs(5);
     let result=(||{
         let mut conn=Connection::open_with_flags(path,OpenFlags::SQLITE_OPEN_READ_ONLY|OpenFlags::SQLITE_OPEN_NO_MUTEX)?;
         conn.busy_timeout(Duration::from_millis(250))?;
         conn.execute_batch("PRAGMA query_only=ON; PRAGMA trusted_schema=OFF;")?;
-        conn.progress_handler(1000,Some(move||Instant::now()>=deadline))?;
+        let token=cancel.clone();
+        conn.progress_handler(1000,Some(move||token.load(Ordering::Acquire)||Instant::now()>=deadline))?;
         let tx=conn.unchecked_transaction()?;
-        let report=analyze_snapshot(&tx,scope,deadline)?;
+        let report=analyze_snapshot(&tx,scope,deadline,model,&cancel)?;
         tx.commit()?;
         Ok::<Report,rusqlite::Error>(report)
     })();
-    result.unwrap_or_else(|_|Report::unavailable(if Instant::now()>=deadline{"learning_deadline"}else{"unavailable"}))
+    if stopped(){return Report::unavailable("learning_deadline");}
+    result.unwrap_or_else(|_|Report::unavailable("unavailable"))
 }
 // A profile can invalidate evidence even though the original experiment still says "ok".
 // Bound the query to the authorized row IDs in the same read transaction.
@@ -46,7 +61,10 @@ fn sources_allowed(conn: &Connection, ids: &[u64]) -> rusqlite::Result<bool> {
         rusqlite::params_from_iter(ids.iter().map(|&id| id as i64)), |row| row.get(0))
 }
 
-fn analyze_snapshot(conn:&Connection,scope:Execution,deadline:Instant)->rusqlite::Result<Report>{
+fn analyze_snapshot(conn:&Connection,scope:Execution,deadline:Instant,model:Option<&str>,
+    cancel:&AtomicBool)->rusqlite::Result<Report>{
+    let stopped=||cancel.load(Ordering::Acquire)||Instant::now()>=deadline;
+    if stopped(){return Ok(Report::unavailable("learning_deadline"));}
     let version:i64=conn.query_row("PRAGMA user_version",[],|r|r.get(0))?;
     if version!=1{return Ok(Report::unavailable("unsupported_schema"));}
     let session:Option<(Option<String>,Option<String>,Option<String>)>=conn.query_row(
@@ -57,6 +75,14 @@ fn analyze_snapshot(conn:&Connection,scope:Execution,deadline:Instant)->rusqlite
         [MAX_FIELD as i64],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?))).optional()?;
     let Some(session)=session else{return Ok(Report::unavailable("learning_no_session"));};
     let (Some(id),Some(signature),Some(metadata))=session else{return Ok(Report::unavailable("learning_limit"));};
+    if let Some(expected)=model {
+        match historical_learning::matches_recorded_model(&id,&signature,&metadata,expected) {
+            Some(true)=>(),
+            Some(false)=>return Ok(Report::unavailable("learning_model_mismatch")),
+            None=>return Ok(Report::unavailable("learning_incompatible")),
+        }
+    }
+    if stopped(){return Ok(Report::unavailable("learning_deadline"));}
     let mut statement=conn.prepare(
         "SELECT CASE WHEN length(CAST(signature AS BLOB))<=64 THEN signature END,
          CASE WHEN length(CAST(phase AS BLOB))<=128 THEN phase END,
@@ -69,7 +95,7 @@ fn analyze_snapshot(conn:&Connection,scope:Execution,deadline:Instant)->rusqlite
     let mut cursor=statement.query(rusqlite::params![id,MAX_FIELD as i64,(MAX_ROWS+1)as i64])?;
     let mut rows=Vec::new();let mut ids=Vec::new();let mut bytes=metadata.len();
     while let Some(r)=cursor.next()?{
-        if Instant::now()>=deadline{return Ok(Report::unavailable("learning_deadline"));}
+        if stopped(){return Ok(Report::unavailable("learning_deadline"));}
         if rows.len()>=MAX_ROWS{return Ok(Report::unavailable("learning_limit"));}
         let row_id:i64=r.get(7)?;
         if row_id<=0 {return Ok(Report::unavailable("learning_incompatible"));}
@@ -85,6 +111,7 @@ fn analyze_snapshot(conn:&Connection,scope:Execution,deadline:Instant)->rusqlite
             status:i.next().unwrap(),key:i.next().unwrap(),config:i.next().unwrap(),data:i.next().unwrap()});
     }
     if !sources_allowed(conn,&ids)? {return Ok(Report::unavailable("learning_incompatible"));}
+    if stopped(){return Ok(Report::unavailable("learning_deadline"));}
     Ok(historical_learning::analyze(&id,&signature,&metadata,&rows,scope,deadline))
 }
 #[cfg(test)]
@@ -97,9 +124,10 @@ mod tests{
             CREATE TABLE runs(id TEXT,signature TEXT,status TEXT,ended REAL,metadata TEXT);
             CREATE TABLE experiments(id INTEGER,run_id TEXT,signature TEXT,phase TEXT,category TEXT,status TEXT,config_key TEXT,config TEXT,data TEXT);").unwrap();
         let deadline=Instant::now()+Duration::from_secs(2);
-        assert_eq!(analyze_snapshot(&conn,Execution::Cpu,deadline).unwrap().state,"learning_no_session");
+        let read=||analyze_snapshot(&conn,Execution::Cpu,deadline,None,&AtomicBool::new(false)).unwrap();
+        assert_eq!(read().state,"learning_no_session");
         conn.execute("INSERT INTO runs VALUES('fixture','bad','completed',1,?1)",[r#"{"synthetic":true}"#]).unwrap();
-        let r=analyze_snapshot(&conn,Execution::Cpu,deadline).unwrap();
+        let r=read();
         assert_eq!(r.state,"learning_incompatible");assert!(r.evaluation.is_none());
         assert_eq!(conn.query_row("SELECT COUNT(*) FROM runs",[],|r|r.get::<_,i64>(0)).unwrap(),1);
     }
