@@ -438,6 +438,23 @@ and [roadmap](../ROADMAP.md). No score change.
 
 ### M04.3 verified quarantine recovery
 
+- Protected main `59b8f5a` includes #323 after
+  [AutoQueue admission](https://github.com/BaryonOS/Autoference/actions/runs/49017098146)
+  and nine successful group jobs. Pushed `codex/unified-essential` at
+  `f6a1bbd` has the same tree as `dd40618`. The latter combined #324
+  `fa6bbe9`, #325 `8173698` and #326 `6cfbe74` with historical selection.
+  The unsigned Debian rebuild pair, manifest, isolated installation,
+  installed WebView, Dutch restart and removal passed on one Linux host.
+- #325 `4c42b8a` on `codex/recover-verified-shards` merges #323,
+  preserves the two native selection probes, enforces reserve checks
+  on pending repair and reports stops consistently. Both regressions
+  failed before correction. Locally 55 staging and transfer tests,
+  two loopback TLS cases, 627 workspace tests (nine ignored), 20 Tauri,
+  TS, 12 Node, 424 software (five skipped), progress, repository,
+  Linux WebView and offline restart passed. Synthetic models only.
+  Next merge this head into dependent #326, verify the copy decision
+  stays absent during training and check fresh hosted results.
+
 - #325 `14cd043` on `codex/recover-verified-shards` joins approved
   transfers to ordered observation. After an interrupted synthetic
   split transfer, the loopback TLS probe requested only the suffix
