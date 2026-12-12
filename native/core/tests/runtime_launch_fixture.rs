@@ -16,7 +16,7 @@ use std::io::{self, Read, Write};
 use std::net::{Ipv4Addr, SocketAddr, SocketAddrV4, TcpListener, TcpStream};
 use std::process::{self, Command, Stdio};
 use std::sync::atomic::AtomicBool;
-use std::sync::{mpsc, OnceLock};
+use std::sync::{mpsc, Mutex, MutexGuard, OnceLock};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -30,6 +30,16 @@ const FIXTURE_BYTES: u64 = 512 * 1024 * 1024;
 const IDENTITY_TIME: Duration = Duration::from_secs(30);
 const READY_TIME: Duration = Duration::from_secs(10);
 const NONCE: [u8; 32] = [41; 32];
+
+fn fixture_launch_slot() -> MutexGuard<'static, ()> {
+    // Concurrent fixtures otherwise hash the same large debug executable
+    // repeatedly and consume each other's launch budget on small CI runners.
+    // Each top-level test acquires this slot before any child or digest work,
+    // so unrelated-child lifetimes exclude waiting for another test. Both
+    // actual identity passes remain inside the one immutable launch budget.
+    static SLOT: Mutex<()> = Mutex::new(());
+    SLOT.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+}
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum FixtureError {
@@ -265,7 +275,8 @@ fn with_ready_fixture<A, T>(
     let mut verified = ObservedRuntime::inspect(
         file, fixture_pin(digest)?, FIXTURE_BYTES, identity_deadline, &cancel,
     )?;
-    verified.recheck(identity_deadline, &cancel)?;
+    // Each pass has its own cap, bounded by the original launch deadline.
+    verified.recheck(deadline.min(Instant::now() + IDENTITY_TIME), &cancel)?;
 
     let nonce = ReadinessNonce::from_bytes(NONCE)?;
     remaining(deadline)?;
@@ -340,6 +351,7 @@ fn with_ready_fixture<A, T>(
 
 #[test]
 fn verified_fixture_binds_loopback_and_reaps_only_owned_child() {
+    let _slot = fixture_launch_slot();
     let digest = fixture_digest();
     let mut unrelated = OwnedChild(role_command("idle")
         .stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null())
@@ -353,18 +365,21 @@ fn verified_fixture_binds_loopback_and_reaps_only_owned_child() {
 
 #[test]
 fn wrong_binary_digest_refuses_before_launch() {
+    let _slot = fixture_launch_slot();
     assert_eq!(run_fixture("normal", 0, &"0".repeat(64), READY_TIME),
         Err(FixtureError::Identity(RuntimeError::ArtifactMismatch)));
 }
 
 #[test]
 fn expired_budget_takes_precedence_over_runtime_inspection() {
+    let _slot = fixture_launch_slot();
     assert_eq!(run_fixture("normal", 0, &"0".repeat(64), Duration::ZERO),
         Err(FixtureError::Deadline));
 }
 
 #[test]
 fn occupied_port_refuses_without_displacing_listener() {
+    let _slot = fixture_launch_slot();
     let other = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
     let address = other.local_addr().unwrap();
     assert_eq!(run_fixture("normal", address.port(), fixture_digest(), READY_TIME),
@@ -374,6 +389,7 @@ fn occupied_port_refuses_without_displacing_listener() {
 
 #[test]
 fn malformed_readiness_and_wrong_peer_fail_closed() {
+    let _slot = fixture_launch_slot();
     assert_eq!(run_fixture("bad-ready", 0, fixture_digest(), READY_TIME),
         Err(FixtureError::Readiness(ReadinessError::InvalidFrame)));
     assert_eq!(run_fixture("bad-peer", 0, fixture_digest(), READY_TIME),
@@ -382,12 +398,14 @@ fn malformed_readiness_and_wrong_peer_fail_closed() {
 
 #[test]
 fn missing_readiness_deadline_still_reaps_child() {
+    let _slot = fixture_launch_slot();
     assert_eq!(run_fixture("silent", 0, fixture_digest(), Duration::from_secs(2)),
         Err(FixtureError::Deadline));
 }
 
 #[test]
 fn excessive_fixture_logs_are_refused() {
+    let _slot = fixture_launch_slot();
     assert_eq!(run_fixture("noisy", 0, fixture_digest(), READY_TIME),
         Err(FixtureError::Readiness(ReadinessError::LogLimit)));
 }

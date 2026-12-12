@@ -27,3 +27,13 @@ The integration test now also checks one full lifecycle using the same fixed exe
 For U, the native status source is the process-lifetime `TaskController::snapshot()` and its `essential-local-task-status-v1` projection. The attempt label identifies a view of one local job. A trusted native caller requests cancellation for the exact typed `JobId` through `TaskController::cancel`. The request is idempotent and a started job stays active in `draining/cancel` until the owner reports verified cleanup through the backend ticket. A stale ID cannot cancel a different job. Unknown cleanup enters `recovery_required`. The supervisor owns deadline, stop and cleanup decisions. The renderer command, its permissions and any future mapping from UI labels to native job IDs require separate R/U/S review.
 
 The tests cover refused preflight when a mandatory field is absent or stale, mid-stream telemetry loss, cancellation, a deadline while the peer remains open, unrelated-child survival, byte-stream accounting, and a fresh attempt after a failed child exits. This combines software test components in the test driver. Separate R02.1 tests retain the independent process/parent-loss checks. Production still requires verified allocation and live resource sources, immutable owned launch, platform containment and separately authorized physical tests.
+
+Each test acquires a shared fixture slot before starting its child or budget to
+avoid contention between repeated debug-executable hashes. Inspection and
+recheck each use the earlier of the original deadline and their individual
+identity cap. The stalled-stream test uses the same five-second overall budget
+as its cancellation and telemetry peers. It checks both real monotonic expiry
+and an injected observation at the original deadline after a verified chunk
+and a non-completing socket peek. Each requires exactly one completed unit,
+a failed terminal state, owned cleanup and survival of the unrelated child.
+Neither clock observation qualifies physical runtime performance.

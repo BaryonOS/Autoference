@@ -1,5 +1,5 @@
 //! Software-only lifecycle over the same peer that proved fixture readiness.
-use super::{fixture_digest, role_command, with_ready_fixture, FixtureError, OwnedChild};
+use super::{fixture_digest, fixture_launch_slot, role_command, with_ready_fixture, FixtureError, OwnedChild};
 use autoference_core::{
     hardware::resources::{
         BasisPoints, ByteCapacity, PressureObservation, ResourceSnapshot, SwapTraffic,
@@ -119,6 +119,7 @@ enum Fault {
     StaleAtStart,
     MissingAfterChunk,
     CancelAfterChunk,
+    DeadlineAfterChunk,
 }
 
 fn stop_token() -> StopToken {
@@ -144,8 +145,25 @@ fn consume(
         .map_err(|_| FixtureError::PeerIo)?;
     peer.write_all(&[1]).map_err(|_| FixtureError::PeerIo)?;
     loop {
-        let now = Instant::now();
+        let mut now = Instant::now();
         let active = controller.snapshot().unwrap().active.unwrap();
+        if saw_chunk && matches!(fault, Fault::DeadlineAfterChunk) {
+            assert_eq!(active.phase, JobPhase::Running);
+            assert_eq!(active.completed_units, 1);
+            assert!(now < deadline, "fixture did not reach running before its deadline");
+            // Prove the verified peer is still open and waiting, rather than
+            // treating a disconnected child as a successful deadline stop.
+            peer.set_read_timeout(Some(POLL.min(guard.remaining(now))))
+                .map_err(|_| FixtureError::PeerIo)?;
+            let mut probe = [0];
+            assert!(matches!(peer.peek(&mut probe), Err(error) if matches!(
+                error.kind(), io::ErrorKind::TimedOut | io::ErrorKind::WouldBlock
+            )), "stalled fixture peer must remain open without completing");
+            // Advance only this software fixture's observation clock to the
+            // original deadline. Identity, startup and streaming retain that
+            // one budget; no new guard or deadline is created after readiness.
+            now = deadline;
+        }
         let stop = (active.phase == JobPhase::Draining(DrainReason::Cancel))
             .then(|| ControllerEvent::Stop(stop_token().stop_frame()));
         if let Some(reason) = guard.stop_reason(now, stop) {
@@ -189,7 +207,9 @@ fn consume(
                                 Some(ControllerError::Busy)
                             );
                         }
-                        if matches!(fault, Fault::CancelAfterChunk | Fault::MissingAfterChunk) {
+                        if matches!(fault, Fault::CancelAfterChunk | Fault::MissingAfterChunk
+                            | Fault::DeadlineAfterChunk)
+                        {
                             // Recheck the terminal condition before consuming more bytes.
                             break;
                         }
@@ -297,6 +317,7 @@ fn assert_terminal(controller: &TaskController, ticket: &BackendTicket, outcome:
 
 #[test]
 fn guarded_runtime_completes_only_after_checked_stream_and_reaping() {
+    let _slot = fixture_launch_slot();
     let controller = TaskController::default();
     let ticket = controller.reserve(JobKind::LocalInference, 1).unwrap();
     let accounting = run(&controller, &ticket, "stream-complete", Fault::None, 5_000).unwrap();
@@ -311,6 +332,7 @@ fn guarded_runtime_completes_only_after_checked_stream_and_reaping() {
 
 #[test]
 fn guarded_runtime_missing_or_stale_preflight_never_reaches_spawn() {
+    let _slot = fixture_launch_slot();
     let controller = TaskController::default();
     for (fault, error) in [
         (
@@ -341,7 +363,8 @@ fn guarded_runtime_missing_or_stale_preflight_never_reaches_spawn() {
 }
 
 #[test]
-fn guarded_runtime_cancels_or_stops_without_touching_an_unrelated_child() {
+fn guarded_runtime_cancel_telemetry_and_both_deadlines_preserve_unrelated_child() {
+    let _slot = fixture_launch_slot();
     let controller = TaskController::default();
     let mut unrelated = OwnedChild(
         role_command("idle")
@@ -351,29 +374,31 @@ fn guarded_runtime_cancels_or_stops_without_touching_an_unrelated_child() {
             .spawn()
             .unwrap(),
     );
-    for (fault, timeout, error, outcome) in [
+    for (fault, error, outcome) in [
         (
             Fault::CancelAfterChunk,
-            5_000,
             FixtureError::Stopped(StopReason::Cancelled),
             Outcome::Cancelled,
         ),
         (
             Fault::MissingAfterChunk,
-            5_000,
             FixtureError::Host(HostResourceError::Missing(HostField::Thermal)),
             Outcome::Failed,
         ),
         (
             Fault::None,
-            2_000,
+            FixtureError::Stopped(StopReason::Deadline),
+            Outcome::Failed,
+        ),
+        (
+            Fault::DeadlineAfterChunk,
             FixtureError::Stopped(StopReason::Deadline),
             Outcome::Failed,
         ),
     ] {
         let ticket = controller.reserve(JobKind::LocalInference, 1).unwrap();
         assert_eq!(
-            run(&controller, &ticket, "stream-stall", fault, timeout),
+            run(&controller, &ticket, "stream-stall", fault, 5_000),
             Err(error)
         );
         assert_terminal(&controller, &ticket, outcome);
@@ -393,6 +418,7 @@ fn guarded_runtime_cancels_or_stops_without_touching_an_unrelated_child() {
 
 #[test]
 fn guarded_runtime_crash_reaps_and_requires_a_new_attempt() {
+    let _slot = fixture_launch_slot();
     let controller = TaskController::default();
     let crashed = controller.reserve(JobKind::LocalInference, 1).unwrap();
     assert_eq!(
