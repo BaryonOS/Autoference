@@ -263,10 +263,12 @@ async fn choose(
     let result = spawn_blocking(move || {
         let _permit = permit;
         let deadline = Instant::now() + Duration::from_secs(300);
-        let (observation, estimate) = selected.authorize(true)?.observe_with_reference_kv(deadline, &token)?;
+        let (observation, estimate) = selected.authorize(true)?.observe_with_reference_memory(deadline, &token)?;
         let matched = !supplied || observation.identity.shard_sha256 == expected;
-        let estimate = estimate.filter(|&n| matched && n > 0 && n < 1 << 53);
-        let shortfall = estimate.map(|bytes| cache_shortfall(bytes, deadline, token));
+        let estimate = estimate.filter(|m| matched && m.cache_bytes > 0 && m.cache_bytes < 1 << 53);
+        let shortfall = estimate.as_ref().map_or(Value::Null, |m| {
+            memory_shortfalls(m.cache_bytes, m.host_bytes, deadline, token)
+        });
         if Instant::now() >= deadline {
             return Err(ObservationError::Deadline);
         }
@@ -281,7 +283,7 @@ async fn choose(
     if stopped {
         return Err("cancelled");
     }
-    let (observation, reference_kv, matched, shortfall) = result.map_err(|_| "unavailable")?.map_err(|e| match e {
+    let (observation, estimate, matched, shortfall) = result.map_err(|_| "unavailable")?.map_err(|e| match e {
         ObservationError::Cancelled => "cancelled",
         ObservationError::Deadline => "timeout",
         ObservationError::Topology => "split",
@@ -298,23 +300,29 @@ async fn choose(
         "checksums_matched":supplied,
         "tensors":observation.tensor_count, "context":observation.context_length_reported,
         "reference_minimum":REFERENCE_CONTEXT,
-        "reference_q8_kv_bytes":reference_kv,
-        "cpu_cache_shortfall":shortfall,
+        "reference_q8_kv_bytes":estimate.as_ref().map(|m| m.cache_bytes),
+        "reference_cpu_peak_bytes":estimate.and_then(|m| m.host_bytes),
+        "cpu_cache_shortfall":shortfall.get("cache"),
+        "cpu_peak_shortfall":shortfall.get("peak"),
         "declares_minimum":declares_reference_context(observation.context_length_reported),
         "version":observation.layouts[0].version, "execution_enabled":false,
         "compatibility_verified":false
     }))
 }
 
-fn cache_shortfall(bytes: u64, deadline: Instant, cancel: Arc<AtomicBool>) -> Value {
+fn memory_shortfalls(cache: u64, peak: Option<u64>, deadline: Instant, cancel: Arc<AtomicBool>) -> Value {
     use autoference_core::{hardware::resources::linux_memory, supervision::linux_limits::CpuReferenceSafety};
     static BUSY: AtomicBool = AtomicBool::new(false);
     let budget = Duration::from_secs(1).min(deadline.saturating_duration_since(Instant::now()));
     let Ok(policy) = CpuReferenceSafety::new(0, budget) else { return Value::Null };
     let until = deadline.min(Instant::now() + budget);
     super::optional_probe(&BUSY, budget, move || {
-        let memory = linux_memory::observe(until, &cancel);
-        json!(memory.and_then(|sample| policy.cache_shortfall(&sample, bytes, Instant::now())))
+        let Some(memory) = linux_memory::observe(until, &cancel) else { return Value::Null };
+        let now = Instant::now();
+        json!({
+            "cache":policy.cache_shortfall(&memory, cache, now),
+            "peak":peak.and_then(|n| policy.peak_shortfall(&memory, n, now)),
+        })
     })
 }
 

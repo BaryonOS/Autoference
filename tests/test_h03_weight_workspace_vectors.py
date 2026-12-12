@@ -7,6 +7,25 @@ from catalog import estimate_candidate
 
 
 class WeightWorkspaceVectors(unittest.TestCase):
+    def test_reference_cpu_peaks_include_weights_cache_and_workspace(self):
+        path = (pathlib.Path(__file__).resolve().parents[1] /
+                "native/core/tests/fixtures/h03-cpu-reference-vectors.json")
+        vectors = json.loads(path.read_text(encoding="utf-8"))
+        self.assertEqual({row["precision"] for row in vectors}, {"q8_0", "f16"})
+        for row in vectors:
+            with self.subTest(precision=row["precision"], batch=row["batch"]):
+                config = {"batch": row["batch"], "ubatch": row["ubatch"], "gpu_layers": 0,
+                          "flash": "on" if row["precision"] == "q8_0" else "off",
+                          "kv_cache": row["precision"], "load_mode": "mmap",
+                          "speculative": "none", "repack": False}
+                geometry = {"max_heads": row["heads"], "kv_type": row["precision"],
+                            "kv_bytes": row["kv_bytes"], "recurrent_allow": 0}
+                actual, error = estimate_candidate(config, {"bytes": row["file_bytes"]},
+                                                   geometry, 524288, 1 << 60, None, details=True)
+                self.assertIsNone(error)
+                self.assertEqual(actual["host_bytes"], row["expected_host_bytes"])
+                self.assertEqual(actual["vram_bytes"], 0)
+
     def test_shared_vectors_match_python_reference(self):
         path = (pathlib.Path(__file__).resolve().parents[1] /
                 "native/core/tests/fixtures/h03-weight-workspace-vectors.json")

@@ -395,9 +395,12 @@ def probe_local_selection(root_dir, process):
     visible_text("File structure checked and SHA-256 computed.")
     file_status("Files checked", "1")
     file_status("Estimated Q8_0 KV cache at the reference minimum (bytes)", "35,651,584")
+    file_status("Estimated peak RAM for CPU inference (bytes)", "5,408,639,272")
+    visible_text("Flash Attention, batch 256 and microbatch 64")
     visible_text("RAM for CPU inference at inspection")
     wait_for("Closed memory comparison", lambda: any(find(text) for text in (
-        "Too little RAM after the safety reserve.", "Total memory needs are unknown.",
+        "Too little RAM after the safety reserve.", "Process limits remain unverified.",
+        "The estimated peak exceeds available RAM",
         "Could not check available RAM.")))
     visible_text("The cache estimate excludes model weights and working memory.")
     visible_text("The declared context meets the reference minimum.")

@@ -2,12 +2,43 @@
 
 ## Unified recovery checkpoint · 2026-12-12
 
-Protected main `a7437768d04e8cbe6477e9936e3a3db7e2cbd9a6` includes #305, #306, #308, #309,
+Protected main `776641d74776376eccb49ada032b6459cc03319c` includes #305, #306, #308, #309, #310,
 [#301](https://github.com/BaryonOS/Autoference/commit/e16df26336e3a3916fc0995159e8fefb9e55cc3d)
 and [#299](https://github.com/BaryonOS/Autoference/commit/eca19cdbeb2fc51e9a402d54d186c74839748b56).
 One owner integrates all eleven tracks. Treat older assignments and next actions
 below as history. Keep every acceptance clause in the [register](../progress.json)
 and [roadmap](../ROADMAP.md). No score change.
+
+### Active integration
+
+- #310 merged after all nine group jobs passed, including
+  [Rust analysis](https://github.com/BaryonOS/Autoference/actions/runs/48980731454).
+  Local Git checks used the same publication scanner without global changes.
+- #312 at `b01369e` entered at position two. Group
+  `499d0915cc77d8aafefaa13e14dfc2848298ec54` started
+  [native checks](https://github.com/BaryonOS/Autoference/actions/runs/48981519941).
+  Keep both explicit write permission and push evidence. After integration,
+  dispatch the protected main-only AutoQueue dry run and inspect the installation result.
+- #307 at `622c424` and #311 at `b972ecc` await current-head review and
+  protected admission. Their exact union on `codex/unified-essential` at
+  `ea74a33fb3a5ef1bcc327898c9278539d60e8dd9` passed both locked suites,
+  TS, Node, 395 software tests with five skipped, repository and progress
+  checks, fixed-path Debian pair, isolated package installation, installed
+  WebView selection, lifecycle and privacy probes. This unsigned development
+  package excludes the next change. No independent reproduction is claimed.
+- `codex/essential-cpu-workspace` at `c374c8c1f75c214c911dde230da04ad2477c7050`
+  depends on #311. The reference CPU peak now includes ordered file bytes,
+  KV and workspace. Q8_0 requires reviewed Flash Attention on support.
+  The former off-only plan and undercount each failed new regressions.
+  Four Python/Rust parity vectors, 593 locked workspace tests (nine ignored),
+  20 Tauri tests, 388 software tests (five skipped), TS, Node, five browser
+  probes, native WebView selection, startup and offline recovery passed.
+  No execution, launch approval, runtime compatibility or calibration follows.
+- Next verify the #312 protected group, resolve #307 and #311 review
+  exceptions, and run the CPU peak change against protected main after
+  #311 lands. Continue with the independent supervisor and dynamic resources.
+
+### Earlier verification evidence
 
 - Combined verification on `codex/unified-essential` at
   [4f8ad7f](https://github.com/BaryonOS/Autoference/commit/4f8ad7f7f81eb802d69a74af8ce09516e8c2561f).
