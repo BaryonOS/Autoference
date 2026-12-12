@@ -48,12 +48,16 @@ window.__TAURI__ = {core: {invoke: async (command, args) => {
       if (f.saveFails) throw new Error("fixture save failure");
       sessionStorage.setItem("u02-test-requirements", JSON.stringify(args.request));
       return needs(saved());
+    case "analyze_local_learning":
+      if (f.busy) throw "learning_busy";
+      throw "learning_unavailable";
     case "inspect_selected_gguf":
       f.ggufArgs = args;
       if (f.holdGguf) await new Promise(resolve => {f.releaseGguf = resolve});
       if (f.ggufError) throw f.ggufError;
       return f.gguf;
     case "inspect_local_models":
+      if (f.busy) throw "inspection_busy";
       if (f.holdModelResponse) await new Promise(resolve => {f.releaseModel = resolve});
       return f.modelResponse || {schema:"essential-local-models-v1",
         scope:"fixed_loopback_metadata", inference_enabled:false,
@@ -525,6 +529,10 @@ def probe_gguf(page, url, output):
     expect(choose).to_be_focused()
     expect(details).to_be_empty()
     assert page.evaluate("window.__fixture.ggufArgs") == {"dutch": True}
+    page.evaluate("window.__fixture.ggufError = 'inspection_busy'")
+    choose.press("Enter")
+    expect(state).to_contain_text("Er loopt al een lokale taak.")
+    expect(details).to_be_empty()
     page.evaluate("window.__fixture.ggufError = null")
     page.locator("#language").select_option("en")
     for unsafe in (dict(report, execution_enabled=True), dict(report, compatibility_verified=True),
@@ -581,6 +589,17 @@ def probe_service_refresh(page, url):
     page.locator("#language").select_option("en")
     expect(cards).to_have_count(0)
     assert page.evaluate("window.__fixture.calls.filter(c => c === 'inspect_local_models').length") == 2
+
+    page.evaluate("window.__fixture.busy = true")
+    check.press("Enter")
+    expect(page.locator("#model-service-state")).to_contain_text("Another local task is active.")
+    expect(cards).to_have_count(0)
+    open_panel(page, "Local knowledge", "#knowledge-title")
+    page.locator("#learn-local").press("Enter")
+    expect(page.locator("#learning-state")).to_contain_text("Another local task is active.")
+    expect(page.locator("#learn-local")).to_be_enabled()
+    open_panel(page, "Local AI", "#runtimes-title")
+    page.evaluate("window.__fixture.busy = false")
 
     model = {"name": "example", "kind": "unknown", "provider": "ollama"}
     report = {"provider": "ollama", "state": "metadata_responded", "models": [model], "truncated": False}

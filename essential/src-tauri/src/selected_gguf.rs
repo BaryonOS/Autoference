@@ -7,30 +7,25 @@ use std::sync::{
     Arc,
 };
 use std::time::{Duration, Instant};
-use tauri::async_runtime::{channel, spawn_blocking};
+use tauri::{
+    async_runtime::{channel, spawn_blocking},
+    Manager,
+};
 
 type Reply = Result<Value, &'static str>;
 
 pub async fn inspect(window: tauri::WebviewWindow, dutch: bool) -> Reply {
-    static ACTIVE: AtomicBool = AtomicBool::new(false);
-    if window.label() != "main" || ACTIVE.swap(true, Ordering::AcqRel) {
+    if window.label() != "main" {
         return Err("unavailable");
     }
-    struct Release;
-    impl Drop for Release {
-        fn drop(&mut self) {
-            ACTIVE.store(false, Ordering::Release);
-        }
-    }
-    let release = Release;
+    let permit = super::reserve_inspection(window.app_handle())?;
     let (sender, mut receiver) = channel(1);
     let owner = window.clone();
     window
         .run_on_main_thread(move || {
             gtk::glib::MainContext::default().spawn_local(async move {
-                let _release = release;
                 let response = match owner.gtk_window() {
-                    Ok(parent) => choose(&parent, dutch).await,
+                    Ok(parent) => choose(&parent, dutch, permit).await,
                     Err(_) => Err("unavailable"),
                 };
                 let _ = sender.try_send(response);
@@ -40,7 +35,11 @@ pub async fn inspect(window: tauri::WebviewWindow, dutch: bool) -> Reply {
     receiver.recv().await.ok_or("unavailable")?
 }
 
-async fn choose(parent: &gtk::ApplicationWindow, dutch: bool) -> Reply {
+async fn choose(
+    parent: &gtk::ApplicationWindow,
+    dutch: bool,
+    permit: super::InspectionPermit,
+) -> Reply {
     let cancel = if dutch { "Annuleren" } else { "Cancel" };
     let flags = DialogFlags::MODAL | DialogFlags::DESTROY_WITH_PARENT;
     // A native path entry avoids browsing unrelated folders or waking volume monitors.
@@ -87,10 +86,10 @@ async fn choose(parent: &gtk::ApplicationWindow, dutch: bool) -> Reply {
     if !accepted {
         return Err("cancelled");
     }
-    let selected = spawn_blocking(move || SelectedGguf::from_picker(&path))
+    let (file, permit) = spawn_blocking(move || (SelectedGguf::from_picker(&path), permit))
         .await
-        .map_err(|_| "unavailable")?
-        .map_err(|_| "location")?;
+        .map_err(|_| "unavailable")?;
+    let selected = file.map_err(|_| "location")?;
     let confirm = Dialog::with_buttons(
         Some(if dutch {
             "Modelcontrole bevestigen"
@@ -150,6 +149,7 @@ async fn choose(parent: &gtk::ApplicationWindow, dutch: bool) -> Reply {
     progress.show_all();
     let token = cancelled.clone();
     let result = spawn_blocking(move || {
+        let _permit = permit;
         let deadline = Instant::now() + Duration::from_secs(300);
         selected.authorize(true)?.observe(deadline, &token)
     })

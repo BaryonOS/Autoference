@@ -129,6 +129,7 @@ const messages: Record<Language, Messages> = {
     cache_entries: "matching entries",
     cache_truncated: "Scan incomplete",
     gguf_title: "Local GGUF model",
+    inspection_busy: "Another local task is active. Try again when it finishes.",
     gguf_intro: "Paste the full local path to one standalone file in the native window. After confirmation, Autoference reads and hashes it locally. No upload or inference.",
     gguf_choose: "Choose GGUF file",
     gguf_pending: "Model inspection in progress. You can cancel in the native window.",
@@ -334,6 +335,7 @@ const messages: Record<Language, Messages> = {
     cache_entries: "passende vermeldingen",
     cache_truncated: "Scan onvolledig",
     gguf_title: "Lokaal GGUF-model",
+    inspection_busy: "Er loopt al een lokale taak. Probeer het opnieuw zodra die klaar is.",
     gguf_intro: "Plak het volledige lokale pad van één zelfstandig bestand in het systeemvenster. Na bevestiging leest en hasht Autoference het lokaal. Geen upload of inferentie.",
     gguf_choose: "GGUF-bestand kiezen",
     gguf_pending: "Modelcontrole bezig. Je kunt annuleren in het systeemvenster.",
@@ -575,7 +577,7 @@ async function analyzeLearning():Promise<void>{
       result.compatibility_verified!==false||result.activation_enabled!==false||
       result.research_transmission_enabled!==false)throw new Error("Unexpected learning response");
     localLearning=result;learningState=result.state;
-  }catch{learningState="unavailable";}
+  }catch(reason){learningState=reason==="learning_busy"?"inspection_busy":"unavailable";}
   finally{learningBusy=false;button.disabled=false;scope.disabled=false;paintLearning();}
 }
 function paintHardware(): void {
@@ -774,7 +776,7 @@ async function inspectGguf(): Promise<void> {
     ggufState = "gguf_done";
   } catch (reason) {
     ggufState = typeof reason === "string" && ["cancelled","timeout","split","invalid","location"].includes(reason)
-      ? "gguf_" + reason : "unavailable";
+      ? "gguf_" + reason : reason === "inspection_busy" ? "inspection_busy" : "unavailable";
   } finally {
     if (revision !== inventoryRevision) { ggufDetails = []; ggufState = ""; }
     paintGguf();
@@ -860,8 +862,9 @@ async function inspectModels(): Promise<void> {
       ? "local_service_no_metadata" : response.scope;
     localModels=response;
     shortlistRevision=revision;
-  } catch {
-    if (inventoryAtStart === inventoryRevision) modelServiceState="unavailable";
+  } catch (reason) {
+    if (inventoryAtStart === inventoryRevision)
+      modelServiceState = reason === "inspection_busy" ? "inspection_busy" : "unavailable";
   } finally {
     modelScanBusy=false;
     if (inventoryAtStart !== inventoryRevision) modelServiceState="unknown";

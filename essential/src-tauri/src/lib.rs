@@ -2,6 +2,14 @@ use autoference_core::{DiscoveryState, KnowledgeState, NativeStatus, ResourceAdm
 use serde_json::{json, Value};
 use autoference_storage::Inventory;
 use tauri::Manager;
+use autoference_core::task_controller::{ControllerError, InspectionPermit, TaskController};
+
+fn reserve_inspection(app: &tauri::AppHandle) -> Result<InspectionPermit, &'static str> {
+    app.state::<TaskController>().reserve_inspection().map_err(|error| match error {
+        ControllerError::Busy => "inspection_busy",
+        _ => "inspection_unavailable",
+    })
+}
 
 pub mod chat_presentation;
 mod offline_collective;
@@ -246,19 +254,10 @@ fn local_shortlist(
 
 #[tauri::command]
 async fn inspect_local_models(app: tauri::AppHandle) -> Result<Value, &'static str> {
-    use std::sync::atomic::{AtomicBool, Ordering};
-    static ACTIVE: AtomicBool = AtomicBool::new(false);
-    if ACTIVE.compare_exchange(false,true,Ordering::AcqRel,Ordering::Acquire).is_err() {
-        return Err("inspection_busy");
-    }
-    struct Release;
-    impl Drop for Release {
-        fn drop(&mut self) { ACTIVE.store(false,Ordering::Release); }
-    }
-    let release=Release;
+    let permit = reserve_inspection(&app)?;
     let path=preferences_path(&app);
     tauri::async_runtime::spawn_blocking(move || {
-        let _release=release;
+        let _permit = permit;
         let needs=path.as_deref().map(autoference_storage::preferences::load)
             .unwrap_or(autoference_storage::preferences::Load::Unavailable);
         let reports=autoference_models::inspect_local_services();
@@ -276,18 +275,15 @@ async fn inspect_local_models(app: tauri::AppHandle) -> Result<Value, &'static s
 #[tauri::command]
 async fn analyze_local_learning(app: tauri::AppHandle,scope:String)->Result<Value,&'static str>{
     use autoference_core::historical_learning::{Execution,Report};
-    use std::sync::atomic::{AtomicBool,Ordering};
     let scope=Execution::parse(&scope).ok_or("invalid_learning_scope")?;
-    static ACTIVE:AtomicBool=AtomicBool::new(false);
-    if ACTIVE.compare_exchange(false,true,Ordering::AcqRel,Ordering::Acquire).is_err(){return Err("learning_busy");}
-    struct Release;
-    impl Drop for Release{fn drop(&mut self){ACTIVE.store(false,Ordering::Release);}}
-    let release=Release;
+    let permit = reserve_inspection(&app).map_err(|error| {
+        if error == "inspection_busy" { "learning_busy" } else { "learning_unavailable" }
+    })?;
     let path=if cfg!(any(target_os="linux",target_os="macos",target_os="windows")){
         app.path().home_dir().ok().map(|p|p.join("ai").join("autotuner-results").join("experiments.sqlite3"))
     }else{None};
     let report=tauri::async_runtime::spawn_blocking(move||{
-        let _release=release;
+        let _permit = permit;
         match path{Some(path)=>autoference_storage::historical_learning::analyze_latest_completed(&path,scope),
             None=>Report::unavailable("unsupported")}
     }).await.map_err(|_|"learning_unavailable")?;
@@ -307,7 +303,7 @@ async fn analyze_local_learning(app: tauri::AppHandle,scope:String)->Result<Valu
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
-        .manage(autoference_core::task_controller::TaskController::default())
+        .manage(TaskController::default())
         .setup(|app| {
             let app_data = app.path().app_local_data_dir().ok();
             app.manage(offline_collective::OfflineCache::from_launch(app_data.clone()));
