@@ -46,8 +46,9 @@ def approved_file(name):
 def audit_members(members, *, control=False):
     files = set()
     dirs = set()
-    for member in members:
-        audit_payload("", repr((member.name, member.uname, member.gname, member.pax_headers)).encode())
+    for entry, member in enumerate(members, 1):
+        # A pinned file digest authenticates only the payload, never its archive headers.
+        audit_payload("metadata", repr((member.name, member.uname, member.gname, member.pax_headers)).encode())
         name = member.name.removeprefix("./")
         if member.mode & 0o6022 or not (member.isfile() or member.isdir()):
             raise ValueError("Privileged, writable or nonregular package archive member")
@@ -65,7 +66,7 @@ def audit_members(members, *, control=False):
                 if name not in ("control", "md5sums"):
                     raise ValueError("Unexpected control file or maintainer script")
             elif not approved_file(name):
-                raise ValueError("Unexpected installation file")
+                raise ValueError(f"Unexpected installation file at archive entry {entry}")
             files.add(name)
     if control:
         if dirs or "control" not in files:

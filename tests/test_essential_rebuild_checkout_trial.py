@@ -174,12 +174,15 @@ class FixedPairTests(unittest.TestCase):
                 "reassembly": {"candidate": {"package": file_record(candidate)["sha256"]}},
             }
 
-    def retain(self):
+    def retain(self, *, mismatch=False):
         with patch("tools.essential_rebuild_checkout_trial.require_clean_checkout") as clean:
-            result = retain_pair(self.repo, self.output, self.report, self.work)
-            if result:
-                clean.assert_called_once_with(self.repo, "a" * 40)
-            return result
+            try:
+                return retain_pair(self.repo, self.output, self.report, self.work)
+            finally:
+                if mismatch:
+                    clean.assert_not_called()
+                else:
+                    clean.assert_called_once_with(self.repo, "a" * 40)
 
     def test_equal_candidates_emit_bound_receipt_without_overwrite(self):
         self.assertTrue(self.retain())
@@ -196,10 +199,10 @@ class FixedPairTests(unittest.TestCase):
     def test_unequal_executables_or_reassembled_packages_do_not_export(self):
         second = self.report["builds"]["a-second"]
         second["executable"]["sha256"] = "c" * 64
-        self.assertFalse(self.retain())
+        self.assertFalse(self.retain(mismatch=True))
         second["executable"]["sha256"] = "b" * 64
         second["reassembly"]["candidate"]["package"] = "c" * 64
-        self.assertFalse(self.retain())
+        self.assertFalse(self.retain(mismatch=True))
         self.assertFalse(self.output.exists())
 
     def test_changed_either_candidate_or_lockfile_leaves_no_partial_output(self):
@@ -217,9 +220,9 @@ class FixedPairTests(unittest.TestCase):
               patch("tools.essential_rebuild_checkout_trial.subprocess.check_output",
                     side_effect=["a" * 40, "1234"] * 2),
               patch("tools.essential_rebuild_checkout_trial.subprocess.run") as command):
-            with self.assertRaises(ValueError):
+            with self.assertRaisesRegex(ValueError, "^Use a new directory outside the checkout with --fixed-path$"):
                 run_trial(self.repo, self.work, package_output=self.output)
-            with self.assertRaises(ValueError):
+            with self.assertRaisesRegex(ValueError, "^Use a new directory outside the checkout with --fixed-path$"):
                 run_trial(self.repo, self.work, fixed_path=True, package_output=self.repo / "out")
             command.assert_not_called()
 
