@@ -600,6 +600,41 @@ def probe_local_selection(root_dir, process):
     restored()
     print("Native WebView: ordered GGUF pair, refusal, duplicate, reversed order and missing part passed.", flush=True)
 
+    # Seed a separate synthetic one-part copy in the disposable store.
+    selected.write_bytes(data)
+    store = library / "model-quarantine-v1"
+    digest = hashlib.sha256(data).hexdigest()
+    plan = hashlib.sha256(
+        b"autoference:local-copy:v1\0" + struct.pack(">4Q", 0, 0, 1, len(b"model.gguf"))
+        + b"model.gguf" + struct.pack(">2Q", len(data), 64) + digest.encode("ascii")
+    ).hexdigest()
+    partial = store / f"{plan}.{digest}.stage"
+    partial.touch(mode=0o600, exist_ok=False)
+    partial.write_bytes(data[:4] + b"bad")
+    journal = store / "model-stage.sqlite3"
+    assert journal.is_file()
+    with contextlib.closing(sqlite3.connect(journal)) as conn, conn:
+        conn.execute("INSERT INTO model_stage VALUES(?,?,?,1,0,4,?)",
+                     (plan, digest, len(data), hashlib.sha256(data[:4]).hexdigest()))
+    for decision, outcome in [(("Return",), "Repair cancelled"), (("Tab", "Return"), "Local copy saved")]:
+        activate("Choose GGUF file")
+        enter_path()
+        key("Tab", "Tab", "Return")
+        active_dialog("Confirm local copy")
+        key("Tab", "Return")
+        active_dialog("Repair interrupted copy")
+        visible_text("Part 1 of the private copy has 4 verified bytes. Discard and recopy the next 3 bytes?")
+        key(*decision)
+        active_dialog(outcome)
+        key("Return")
+        restored()
+        assert selected.read_bytes() == data
+        if outcome == "Repair cancelled":
+            assert partial.read_bytes() == data[:4] + b"bad"
+    assert not partial.exists()
+    assert (store / f"installed-{plan}" / "model.gguf").read_bytes() == data
+    print("Native WebView: private tail refusal and separately approved repair passed.", flush=True)
+
     requests = []
     class Fixture(BaseHTTPRequestHandler):
         timeout = 3

@@ -438,6 +438,28 @@ and [roadmap](../ROADMAP.md). No score change.
 
 ### M04.3 verified quarantine recovery
 
+- 2026-12-12 19:54 UTC. Protected main `59b8f5a` includes #305–323.
+  AutoQueue remains enabled. #324 `fa6bbe9` awaits Graphify. #325
+  `822e8e6` and dependent #326 were mergeable after conflict resolution,
+  with fresh checks required. No queue admission inferred.
+  Pushed `codex/unified-essential` at
+  [d50632e](https://github.com/BaryonOS/Autoference/commit/d50632eff2e03e31cc4b2df7417996d49095ad83)
+  matched protected main plus those changes through #326 `cb7bfca`.
+  648 workspace tests (nine ignored), 20 Tauri, TS, 12 Node, 424
+  software (five skipped), progress, repository, TLS, unsigned Debian
+  rebuild pair, manifest, isolated installation, keyboard, Dutch
+  restart and removal passed on one Linux host.
+- #326 `94a2bdc` adds per-part native approval before discarding
+  uncommitted private bytes. Locked preview refusal, cancellation,
+  stale data and confirmed recovery passed with synthetic inputs.
+  The GTK keyboard test verified refusal followed by explicit repair.
+  63 staging and transfer tests, two isolated TLS cases, 635 workspace
+  tests (nine ignored), 20 Tauri, TS, 12 Node, 424 software (five
+  skipped), progress, repository, WebView and offline restart passed.
+  Next integrate this delta, repeat installed verification and connect
+  the CPU safety watch to the retained child. No live model downloads,
+  inference, accelerator qualification, transmission or signed release.
+
 - #326 `ffb7c5b` on `codex/owned-model-publication` incorporates
   #325 `822e8e6` and protected #323 `59b8f5a`. The real Linux dialog
   offers private copy on inspection only. The keyboard probe checks

@@ -62,6 +62,59 @@ fn local_copy_resumes_the_exact_journaled_prefix() {
 }
 
 #[test]
+fn interrupted_private_copy_requires_a_fresh_locked_repair_decision() {
+    use super::super::local_copy::{copy_local_with_repair, manifest};
+    let _serial = serial_fixture();
+    let f = Fixture::new();
+    let bytes = complete_set::synthetic_gguf(None);
+    let path = f.parent.join("selected");
+    fs::write(&path, &bytes).unwrap();
+    let files = || vec![File::open(&path).unwrap()];
+    let digests = [sha(&bytes)];
+    let cancel = AtomicBool::new(false);
+    let ticket = manifest(&files(), &digests).unwrap().authorize(true, StorageBudget {
+        free_bytes: Some(1024), reserve_bytes: 0, authorized_additional_bytes: 1024,
+    }).unwrap().into_tickets().remove(0);
+    let q = JournaledQuarantine::provision(&f.root).unwrap();
+    let stage = q.path.join(leaf(&ticket));
+    let id = key(&ticket).unwrap();
+    assert!(q.begin(ticket, deadline(), &cancel).unwrap()
+        .stage_fixture_prefix(&bytes[..2], deadline(), &cancel).is_err());
+    let mut partial = bytes[..2].to_vec();
+    partial.extend(b"bad");
+    fs::write(&stage, &partial).unwrap();
+    let before = journal::load(&q.path.join(DB), &id).unwrap().unwrap();
+    assert_eq!(before.checkpoint.offset, 2);
+    assert!(copy_local(&f.root, files(), &digests, 1024, true, deadline(), &cancel).is_err());
+    for stop in [false, true] {
+        let mut asked = 0;
+        let result = copy_local_with_repair(&f.root, files(), &digests, 1024, true, deadline(), &cancel,
+            |part, keep, drop_bytes| {
+                assert_eq!((part, keep, drop_bytes), (1, 2, 3));
+                asked += 1;
+                cancel.store(stop, Ordering::Release);
+                stop
+            });
+        assert!(result.is_err());
+        assert_eq!(asked, 1);
+        assert_eq!(fs::read(&stage).unwrap(), partial);
+        assert_eq!(journal::load(&q.path.join(DB), &id).unwrap().unwrap(), before);
+        cancel.store(false, Ordering::Release);
+    }
+    assert!(copy_local_with_repair(&f.root, files(), &digests, 1024, true, deadline(), &cancel,
+        |_, _, _| {
+            fs::write(&stage, b"changed").unwrap();
+            true
+        }).is_err());
+    assert_eq!(fs::read(&stage).unwrap(), b"changed");
+    assert_eq!(journal::load(&q.path.join(DB), &id).unwrap().unwrap(), before);
+    fs::write(&stage, &partial).unwrap();
+    assert_eq!(copy_local_with_repair(&f.root, files(), &digests, 1024, true, deadline(), &cancel,
+        |part, keep, drop_bytes| (part, keep, drop_bytes) == (1, 2, 3)), Ok(Saved));
+    assert_eq!(fs::read(path).unwrap(), bytes);
+}
+
+#[test]
 fn explicit_local_copy_reuses_content_and_protects_external_sources() {
     let _serial = serial_fixture();
     let f = Fixture::new();

@@ -157,6 +157,7 @@ impl JournaledQuarantine {
         mut source: File,
         deadline: Instant,
         cancel: &AtomicBool,
+        repair: impl FnOnce(&File, u64, u64) -> Result<bool, BindingError>,
     ) -> Result<(), BindingError> {
         check(deadline, cancel)?;
         let (path, exists) = self.journal_path(false)?;
@@ -166,20 +167,34 @@ impl JournaledQuarantine {
             None
         };
         let name = leaf(&ticket);
-        let stage = match entry.map(|e| e.state) {
+        let stage = match entry.map(|e| (e.state, e.checkpoint.offset)) {
             None if present(&self.root.directory, &name)? => {
                 self.recover_empty_orphan(ticket, deadline, cancel)?
             }
             None => self.begin(ticket, deadline, cancel)?,
-            Some(State::Discarded) => return Err(BindingError::RecoveryRequired),
-            Some(State::VerifiedBytes) => return self.reopen_verified(ticket, deadline, cancel).map(drop),
-            Some(State::Pending) => {
+            Some((State::Discarded, _)) => return Err(BindingError::RecoveryRequired),
+            Some((State::VerifiedBytes, _)) => return self.reopen_verified(ticket, deadline, cancel).map(drop),
+            Some((State::Pending, offset)) => {
                 let stat = statat(&self.root.directory, name.as_str(), AtFlags::SYMLINK_NOFOLLOW)
                     .map_err(|_| OwnershipError::UnsafeArtifact)?;
-                if u64::try_from(stat.st_size) == Ok(ticket.spec().bytes) {
+                let bytes = u64::try_from(stat.st_size).map_err(|_| OwnershipError::UnsafeArtifact)?;
+                if bytes == ticket.spec().bytes {
                     return self.recover_complete(ticket, deadline, cancel).map(drop);
                 }
-                self.resume(ticket, deadline, cancel)?
+                if bytes > offset {
+                    let preview = self.prepare_pending_tail(ticket, deadline, cancel)?;
+                    let keep = preview.resume_offset();
+                    let approved = repair(&preview.stage.file, keep, preview.discarded_bytes())?;
+                    check(deadline, cancel)?;
+                    if !approved {
+                        return Err(StageError::NotAuthorized.into());
+                    }
+                    quota::check_capacity(&preview.stage.file, preview.stage.ticket.spec().bytes - keep,
+                        preview.stage.ticket.reserve_bytes())?;
+                    preview.confirm(true, deadline, cancel)?
+                } else {
+                    self.resume(ticket, deadline, cancel)?
+                }
             }
         };
         let offset = stage.offset();
@@ -201,6 +216,21 @@ pub fn copy_local(
     affirmative: bool,
     deadline: Instant,
     cancel: &AtomicBool,
+) -> Result<CopyOutcome, VerifiedSetError> {
+    copy_local_with_repair(parent, files, digests, budget, affirmative, deadline, cancel, |_, _, _| false)
+}
+
+/// A separate decision for each interrupted part, under its exclusive lock.
+/// The callback receives the one-based part, verified offset and tail length.
+pub fn copy_local_with_repair(
+    parent: &Path,
+    files: Vec<File>,
+    digests: &[String],
+    budget: u64,
+    affirmative: bool,
+    deadline: Instant,
+    cancel: &AtomicBool,
+    mut approve: impl FnMut(usize, u64, u64) -> bool,
 ) -> Result<CopyOutcome, VerifiedSetError> {
     if !affirmative {
         return Err(StageError::NotAuthorized.into());
@@ -240,8 +270,16 @@ pub fn copy_local(
     let (pending, installed) = names(&plan);
     let publishing = present(root, &pending)? || present(root, &installed)?;
     if !publishing {
-        for (ticket, file) in transfer.into_tickets().into_iter().zip(files) {
-            owner.copy_part(ticket, file, deadline, cancel)?;
+        let originals = files.iter().map(|file| fstat(file).map_err(|_| OwnershipError::Io))
+            .collect::<Result<Vec<_>, _>>()?;
+        for (i, (ticket, file)) in transfer.into_tickets().into_iter().zip(files).enumerate() {
+            owner.copy_part(ticket, file, deadline, cancel, |stage, keep, tail| {
+                let target = fstat(stage).map_err(|_| OwnershipError::Io)?;
+                if originals.iter().any(|source| same_inode(source, &target)) {
+                    return Err(OwnershipError::UnsafeArtifact.into());
+                }
+                Ok(approve(i + 1, keep, tail))
+            })?;
         }
     }
     use PublicationStep::*;

@@ -2,7 +2,7 @@ use super::*;
 use autoference_models::model_staging::{
     owned::{
         journaled::{
-            local_copy::{copy_local, prepare_local_store, CopyOutcome},
+            local_copy::{copy_local_with_repair, prepare_local_store, CopyOutcome},
             BindingError, VerifiedSetError,
         },
         OwnershipError,
@@ -15,6 +15,7 @@ pub(super) enum ResultView {
     Saved,
     Reused,
     Budget,
+    Declined,
     Unavailable,
 }
 
@@ -24,6 +25,7 @@ pub(super) fn save(
     digests: &[String],
     deadline: Instant,
     cancel: &AtomicBool,
+    approve: impl FnMut(usize, u64, u64) -> bool,
 ) -> ResultView {
     let Some(path) = crate::preferences_path(&app) else {
         return ResultView::Budget;
@@ -51,13 +53,62 @@ pub(super) fn save(
     let Ok(parent) = prepare_local_store(&models, true) else {
         return ResultView::Unavailable;
     };
-    match copy_local(&parent, sources, digests, budget, true, deadline, cancel) {
+    match copy_local_with_repair(&parent, sources, digests, budget, true, deadline, cancel, approve) {
         Ok(CopyOutcome::Saved) => ResultView::Saved,
         Ok(CopyOutcome::Reused) => ResultView::Reused,
+        Err(VerifiedSetError::Binding(BindingError::Ownership(OwnershipError::Staging(
+            StageError::NotAuthorized,
+        )))) => ResultView::Declined,
         Err(VerifiedSetError::Binding(BindingError::Ownership(OwnershipError::Staging(
             StageError::InsufficientStorage | StageError::StorageUnknown,
         )))) => ResultView::Budget,
         Err(_) => ResultView::Unavailable,
+    }
+}
+
+// Only the copy worker waits with the locked preview. GTK receives counts
+// and a one-use reply channel, never a descriptor or a model path.
+pub(super) fn repair_prompt(
+    progress: &Dialog,
+    dutch: bool,
+    deadline: Instant,
+    cancel: Arc<AtomicBool>,
+) -> impl FnMut(usize, u64, u64) -> bool + Send + 'static {
+    use std::sync::mpsc::{sync_channel, SyncSender};
+    let (send, mut requests) = channel::<(usize, u64, u64, SyncSender<bool>)>(1);
+    let parent = progress.clone();
+    let stopped = cancel.clone();
+    gtk::glib::MainContext::default().spawn_local(async move {
+        while let Some((part, keep, tail, reply)) = requests.recv().await {
+            if stopped.load(Ordering::Acquire) || Instant::now() >= deadline || !parent.is_visible() {
+                break;
+            }
+            let (title, message, action, refuse) = if dutch {
+                ("Onderbroken kopie herstellen", format!(
+                    "Deel {part} van de privékopie heeft {keep} gecontroleerde bytes.\nDe volgende {tail} bytes verwijderen en opnieuw kopiëren?\nHet origineel blijft intact."),
+                 "Herstellen", "Annuleren")
+            } else {
+                ("Repair interrupted copy", format!(
+                    "Part {part} of the private copy has {keep} verified bytes.\nDiscard and recopy the next {tail} bytes?\nThe original stays intact."),
+                 "Repair", "Cancel")
+            };
+            let prompt = dialog(&parent, title, &message,
+                &[(refuse, ResponseType::Cancel), (action, ResponseType::Accept)]);
+            let child = prompt.clone();
+            let stop = parent.connect_response(move |_, _| child.response(ResponseType::Cancel));
+            let answer = gtk::glib::future_with_timeout(
+                deadline.saturating_duration_since(Instant::now()), prompt.run_future()).await;
+            parent.disconnect(stop);
+            prompt.hide();
+            prompt.close();
+            let _ = reply.try_send(matches!(answer, Ok(ResponseType::Accept)));
+        }
+    });
+    move |part, keep, tail| {
+        let (reply, result) = sync_channel(1);
+        !cancel.load(Ordering::Acquire) && Instant::now() < deadline
+            && send.try_send((part, keep, tail, reply)).is_ok()
+            && result.recv_timeout(deadline.saturating_duration_since(Instant::now())).unwrap_or(false)
     }
 }
 
@@ -81,6 +132,8 @@ pub(super) async fn confirm(parent: &gtk::ApplicationWindow, dutch: bool, bytes:
 pub(super) async fn report(parent: &gtk::ApplicationWindow, dutch: bool, result: &ResultView) {
     use ResultView::*;
     let (title,message)=match (result,dutch) {
+        (Declined,false)=>("Repair cancelled","The interrupted part was left unchanged."),
+        (Declined,true)=>("Herstel geannuleerd","Het onderbroken deel is ongewijzigd gebleven."),
         (Saved,false)=>("Local copy saved","Autoference verified and saved the complete model.\nThe original is unchanged."),
         (Saved,true)=>("Lokale kopie bewaard","Autoference heeft het volledige model gecontroleerd en bewaard.\nHet origineel is ongewijzigd."),
         (Reused,false)=>("Local copy verified","The same model is already in private storage.\nNo second copy was made."),
@@ -105,6 +158,19 @@ async fn show(
     message: &str,
     buttons: &[(&str, ResponseType)],
 ) -> ResponseType {
+    let prompt = dialog(parent, title, message, buttons);
+    let answer = prompt.run_future().await;
+    prompt.hide();
+    prompt.close();
+    answer
+}
+
+fn dialog(
+    parent: &impl IsA<gtk::Window>,
+    title: &str,
+    message: &str,
+    buttons: &[(&str, ResponseType)],
+) -> Dialog {
     let dialog = Dialog::with_buttons(
         Some(title),
         Some(parent),
@@ -122,8 +188,5 @@ async fn show(
     if let Some(button) = dialog.widget_for_response(ResponseType::Cancel) {
         button.grab_focus();
     }
-    let answer = dialog.run_future().await;
-    dialog.hide();
-    dialog.close();
-    answer
+    dialog
 }

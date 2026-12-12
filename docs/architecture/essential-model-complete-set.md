@@ -56,7 +56,14 @@ model and other staged or installed payloads against the saved GiB limit.
 The filesystem must still have space for a whole copy plus a 2 GiB floor,
 even on resume. This is conservative and does not reserve physical blocks.
 Exact interrupted prefixes resume under lock. A complete pending file
-requires fresh readback. An uncommitted partial tail still requires separate
-repair approval and cannot be truncated by this action. Repeating a copy
+requires fresh readback. Ordinary copy permission never allows truncation.
+For each incomplete part with excess bytes, the Linux app holds the
+verified prefix and locked file while a separate native dialog shows the
+part number, retained length and number of bytes to recopy. Refusal is
+the default. A fresh approval applies only to that preview. The worker
+rechecks capacity, identity, journal generation, prefix, deadline and
+cancellation before truncating the private tail. No original file may
+be the repair target. The original copy deadline includes decision time.
+Repeating a copy
 can continue a pending directory move or record a verified destination.
 The current interface does not remove models or start inference.
