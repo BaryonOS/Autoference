@@ -3,6 +3,7 @@ from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
 import json
 from pathlib import Path
+import re
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -45,6 +46,8 @@ class ConflictPrivacyTests(unittest.TestCase):
             self.assertIn("probeer het opnieuw", str(refusal.exception))
 
     def test_blocked_run_and_plan_persist_only_a_flag(self):
+        # Match a whole PID, not digits embedded in a timestamp. Never echo a failing payload.
+        conflict_details = re.compile(rb"fixture-only|(?<![0-9])73011(?![0-9])")
         for mode, conflict in (("quick", True), ("plan-only", True), ("plan-only", False)):
             with self.subTest(mode=mode, conflict=conflict), tempfile.TemporaryDirectory() as tmp:
                 root = Path(tmp)
@@ -71,11 +74,10 @@ class ConflictPrivacyTests(unittest.TestCase):
                 self.assertIs(manifest["active_processes"], conflict)
                 if mode == "quick":
                     self.assertIn("actief", manifest["reason"])
-                    self.assertNotIn("73011", manifest["reason"])
-                self.assertIn(manifest["reason"], stdout.getvalue())
                 for stream in (stdout, stderr):
-                    self.assertNotIn("fixture-only", stream.getvalue())
-                for artifact in run.rglob("*"):
-                    self.assertNotIn("fixture-only", artifact.name)
+                    self.assertTrue(conflict_details.search(stream.getvalue().encode()) is None, "process detail in output")
+                for artifact in output.rglob("*"):
+                    self.assertTrue(conflict_details.search(artifact.name.encode()) is None, "process detail in name")
                     if artifact.is_file():
-                        self.assertNotIn(b"fixture-only", artifact.read_bytes())
+                        self.assertTrue(conflict_details.search(artifact.read_bytes()) is None, "process detail in file")
+                self.assertTrue(manifest["reason"] in stdout.getvalue(), "missing refusal reason")
