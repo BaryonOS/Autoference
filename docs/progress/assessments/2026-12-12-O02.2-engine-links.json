@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-12",
+  "task": "O02.2",
+  "source_commit": "4d61c0361b7ee9aa6049e52805cbc6d6ee96067f",
+  "status": "in_progress",
+  "summary": "Inventory, historical analysis and selected CPU reuse share a bounded read-only SQLite opener. The Linux synthetic reader test rejects linked database and helper files and observes committed WAL data. Both Python-generated contract readbacks and the Linux WebView passed. Directory ownership, concurrent substitution, current hardware compatibility, activation and empirical validation remain separate.",
+  "evidence": [
+    "native/storage/src/lib.rs",
+    "native/storage/src/historical_learning.rs",
+    "native/storage/src/historical_learning/selected.rs",
+    "docs/architecture/essential-native-foundation.md",
+    "https://github.com/BaryonOS/Autoference/pull/323"
+  ]
+}

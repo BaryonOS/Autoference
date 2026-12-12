@@ -402,33 +402,53 @@ fn model_report(app: &tauri::AppHandle, reports: &[autoference_models::Inventory
         "inference_enabled":false,"download_enabled":false})
 }
 
-/// Explicit, bounded native historical learning. No renderer path or SQL.
+fn learning_path(app:&tauri::AppHandle)->Option<std::path::PathBuf> {
+    if cfg!(any(target_os="linux",target_os="macos",target_os="windows")){
+        app.path().home_dir().ok().map(|p|p.join("ai").join("autotuner-results").join("experiments.sqlite3"))
+    }else{None}
+}
+
+/// Explicit, bounded native historical learning. No renderer path, digest or SQL.
 #[tauri::command]
-async fn analyze_local_learning(app: tauri::AppHandle,scope:String)->Result<Value,&'static str>{
+async fn analyze_local_learning(window:tauri::WebviewWindow,scope:String,
+    match_gguf:Option<bool>,dutch:Option<bool>)->Result<Value,&'static str>{
     use autoference_core::historical_learning::{Execution,Report};
+    if window.label()!="main" {return Err("learning_unavailable");}
     let scope=Execution::parse(&scope).ok_or("invalid_learning_scope")?;
-    let permit = reserve_inspection(&app).map_err(|error| {
+    let app=window.app_handle();
+    let path=learning_path(app);
+    if match_gguf==Some(true) {
+        #[cfg(target_os="linux")]
+        return selected_gguf::learn(window,dutch.ok_or("learning_unavailable")?,scope,
+            path.ok_or("learning_unavailable")?).await;
+        #[cfg(not(target_os="linux"))]
+        {let _=dutch;return Err("unsupported");}
+    }
+    let permit = reserve_inspection(app).map_err(|error| {
         if error == "inspection_busy" { "learning_busy" } else { "learning_unavailable" }
     })?;
-    let path=if cfg!(any(target_os="linux",target_os="macos",target_os="windows")){
-        app.path().home_dir().ok().map(|p|p.join("ai").join("autotuner-results").join("experiments.sqlite3"))
-    }else{None};
     let report=tauri::async_runtime::spawn_blocking(move||{
         let _permit = permit;
         match path{Some(path)=>autoference_storage::historical_learning::analyze_latest_completed(&path,scope),
             None=>Report::unavailable("unsupported")}
     }).await.map_err(|_|"learning_unavailable")?;
+    Ok(learning_view(scope,report,false))
+}
+
+fn learning_view(scope:autoference_core::historical_learning::Execution,
+    report:autoference_core::historical_learning::Report,match_gguf:bool)->Value {
     let evaluation=report.evaluation.as_ref().map(|e|json!({
         "training":e.training,"calibration":e.calibration,"evaluated":e.evaluated,"predicted":e.predicted,
         "kernel_mae_with_fallback":e.kernel_mae_with_fallback,"median_mae":e.median_mae,
         "interval_coverage":e.interval_coverage,"accepted":e.accepted}));
     let hypothesis=report.hypothesis.as_ref().map(|h|json!({"parameter":h.parameter,"value":h.value,
         "prediction":h.prediction,"lower":h.lower,"upper":h.upper}));
-    Ok(json!({"schema":"essential-local-learning-v1","state":report.state,"scope":scope.id(),
+    json!({"schema":"essential-local-learning-v1","state":report.state,"scope":scope.id(),
+        "model_match_required":match_gguf,
         "source":"latest_completed_local_session","objective":"cold_screen_combined",
         "eligible_rows":report.eligible_rows,"unique_cells":report.unique_cells,"evaluation":evaluation,
         "hypothesis":hypothesis,"compatibility_verified":false,"activation_enabled":false,
-        "research_transmission_enabled":false}))
+        "research_transmission_enabled":false})
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]

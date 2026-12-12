@@ -40,7 +40,24 @@ pub enum SetTransferError {
 
 impl From<VerifiedSetError> for SetTransferError {
     fn from(error: VerifiedSetError) -> Self {
-        Self::Verification(error)
+        use crate::model_staging::complete_set::ObserveSetError;
+        use autoference_storage::model_journal::publication::{ObservationError, PublicationObservationError};
+        use VerifiedSetError::{Binding, Observation};
+        // Preserve the actual stop reason without masking a concurrent integrity failure.
+        match error {
+            Binding(BindingError::Ownership(OwnershipError::Staging(cause)))
+            | Observation(ObserveSetError::Staging(cause)) => match cause {
+                StageError::Cancelled => Self::Transfer(TransferError::Cancelled),
+                StageError::Deadline => Self::Transfer(TransferError::Deadline),
+                _ => Self::Verification(error),
+            },
+            Observation(ObserveSetError::Observe(PublicationObservationError::Observe(cause))) => match cause {
+                ObservationError::Cancelled => Self::Transfer(TransferError::Cancelled),
+                ObservationError::Deadline => Self::Transfer(TransferError::Deadline),
+                _ => Self::Verification(error),
+            },
+            _ => Self::Verification(error),
+        }
     }
 }
 
