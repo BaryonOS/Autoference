@@ -2,7 +2,7 @@
 
 ## Unified recovery checkpoint · 2026-12-12
 
-Protected main `9ba134e47ce507007ac9c5a93846c0d95d1c4667` includes #306, #309,
+Protected main `a7437768d04e8cbe6477e9936e3a3db7e2cbd9a6` includes #305, #306, #308, #309,
 [#301](https://github.com/BaryonOS/Autoference/commit/e16df26336e3a3916fc0995159e8fefb9e55cc3d)
 and [#299](https://github.com/BaryonOS/Autoference/commit/eca19cdbeb2fc51e9a402d54d186c74839748b56).
 One owner integrates all eleven tracks. Treat older assignments and next actions
@@ -123,7 +123,7 @@ and [roadmap](../ROADMAP.md). No score change.
   and a separate path scan. The normalized package SHA-256 is
   `dcc9e24e534968e7817fd937f083cae83ed6a36d8a2b29c4119c83a7fa6b74af`.
   This Linux package does not include the desktop follow-up.
-- Active desktop branch `codex/essential-linux-integration` depends on
+- Desktop branch `codex/essential-linux-integration` originally targeted
   [#305](https://github.com/BaryonOS/Autoference/pull/305) `fc1761c`.
   The original delta at `7607941` reproduces the combined tree at `a362015` except
   the separate #307 and #308 changes and this updated handover. Never
@@ -175,10 +175,18 @@ and [roadmap](../ROADMAP.md). No score change.
   parity, locked Rust suites (584 workspace, nine ignored, 20 Tauri),
   native keyboard, recovery, five browser suites and software checks
   (384 with five skips) passed. This remains provisional arithmetic.
-- Next verify the protected groups for #305 and #308. After #312 merges,
-  run the main-only AutoQueue dry run. After #305 merges,
-  retarget the desktop change to main, integrate that base and obtain fresh
-  protected checks. Continue from approved model and runtime observations
+- Protected #305 integrated in `a9a6d87` and #308 in `a743776`. All nine
+  jobs passed on each group, including [#305 CodeQL](https://github.com/BaryonOS/Autoference/actions/runs/48978356185)
+  and [#308 CodeQL](https://github.com/BaryonOS/Autoference/actions/runs/48978698623).
+  #311 now targets main. Reconciled the squash against the original #305
+  head and verified an identical desktop patch on both protected bases.
+  At `3ce1f4ad3ac9b5ae1d1905ad6308c6ec214b19f8` both locked suites passed
+  (588 workspace with nine separately ignored, 20 Tauri). TS, Node, five
+  browser suites, native onboarding, restart, outbox recovery, 386 software
+  tests with five skipped, repository, progress and privacy checks passed.
+- Next resolve the package review on #307, then check #311's exact head
+  and the pending #310 and #312 reviews. After #312 merges, run the
+  main-only AutoQueue dry run. Continue from approved model and runtime observations
   to bounded admission using the independent guard. No real inference,
   accelerator compatibility or scientific transfer is established here.
 
