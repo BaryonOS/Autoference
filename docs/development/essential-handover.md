@@ -321,6 +321,16 @@ and [roadmap](../ROADMAP.md). No score change.
 
 ### Linux supervisor observations (2026-12-12 UTC)
 
+- #322 at `8879aeb` excludes supervisor CPUs outside the allowed and
+  reserved sets from projected capacity. Both excess-affinity cases failed
+  before the correction. All 80 focused tests, 614 workspace passes (nine
+  ignored), 20 Tauri passes, TS, 12 Node tests, 420 software tests (five
+  skipped), native onboarding, offline restart, progress and repository
+  checks passed. Synthetic masks establish no physical isolation.
+  #320 and #321 merged through protected main `00d4bd9`. Reconciliation
+  commit `1634f4b` retains the tested `ecf3241` tree with that main as
+  its second parent. Next combine the corrected count and #324, verify
+  fresh protected checks and repeat the isolated installation.
 - #322 follow-up `332705b` checks the actual retained CPU plan against the
   prepared leaf before fresh sampling. All 97 focused tests, 613 workspace
   passes (nine ignored), 20 Tauri passes, TS, 12 Node tests, 420 software
