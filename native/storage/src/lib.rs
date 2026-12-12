@@ -74,43 +74,83 @@ fn inspect_snapshot(conn: &Connection) -> rusqlite::Result<Inventory> {
     if tables != 2 {
         return Ok(Inventory::Unavailable);
     }
-    let tables: i64 = conn.query_row(
-        "SELECT COUNT(*) FROM sqlite_schema WHERE type='table' AND name IN
+    if let Some(state) = profile_schema_issue(conn)? { return Ok(state); }
+    inspect_profiles(conn)
+}
+
+fn profile_schema_issue(conn: &Connection) -> rusqlite::Result<Option<Inventory>> {
+    let (objects, tables): (i64, i64) = conn.query_row(
+        "SELECT COUNT(*), COUNT(*) FILTER (WHERE type='table') FROM sqlite_schema WHERE name COLLATE NOCASE IN
         ('local_profile_schema','local_profiles','local_profile_incumbents','local_profile_history')",
-        [], |row| row.get(0),
+        [], |row| Ok((row.get(0)?, row.get(1)?)),
     )?;
-    if tables == 0 {
-        return Ok(Inventory::NotInitialized);
+    if objects == 0 {
+        return Ok(Some(Inventory::NotInitialized));
     }
-    if tables != 4 {
-        return Ok(Inventory::Unavailable);
+    if objects != 4 || tables != 4 {
+        return Ok(Some(Inventory::Unavailable));
     }
     let schema: (i64, Option<i64>, Option<i64>) = conn.query_row(
         "SELECT COUNT(*), MIN(version), MAX(version) FROM local_profile_schema",
         [], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
     )?;
     if schema != (1, Some(1), Some(1)) {
-        return Ok(Inventory::UnsupportedSchema);
+        return Ok(Some(Inventory::UnsupportedSchema));
     }
+    Ok(None)
+}
+
+fn inspect_profiles(conn: &Connection) -> rusqlite::Result<Inventory> {
     let total: i64 = conn.query_row(
         "SELECT COUNT(*) FROM local_profile_incumbents", [], |r| r.get(0),
     )?;
     let Ok(total) = u64::try_from(total) else { return Ok(Inventory::Unavailable); };
+    if conn.query_row(
+        "SELECT EXISTS(SELECT context FROM local_profiles EXCEPT SELECT context FROM local_profile_history)",
+        [], |r| r.get::<_, bool>(0),
+    )? {
+        return Ok(Inventory::Unavailable);
+    }
+    // Start from history so a lost incumbent pointer cannot look like an empty store.
     let mut statement = conn.prepare(
-        "SELECT p.objective, COUNT(*) FROM local_profile_incumbents i
-         JOIN local_profiles p ON p.profile=i.profile AND p.context=i.context
-         WHERE p.state='eligible' GROUP BY p.objective",
+        "WITH latest AS (SELECT context, MAX(id) AS id FROM local_profile_history GROUP BY context)
+         SELECT p.objective, p.profile, p.context, p.evidence, p.lower, p.score, p.upper,
+                candidate.id IS NOT NULL AND reference.id IS NOT NULL
+         FROM latest l JOIN local_profile_history h ON h.id=l.id
+         LEFT JOIN local_profile_incumbents i ON i.context=l.context AND i.profile=h.current
+         LEFT JOIN local_profiles p ON p.profile=i.profile AND p.context=i.context AND p.state='eligible'
+         LEFT JOIN runs r ON r.id=p.run_id AND r.status='completed'
+         LEFT JOIN experiments candidate ON candidate.id=p.experiment_id AND candidate.run_id=r.id
+              AND candidate.signature=r.signature AND candidate.phase='final' AND candidate.status='ok'
+         LEFT JOIN experiments reference ON reference.id=p.reference_id AND reference.run_id=r.id
+              AND reference.signature=r.signature AND reference.phase='final' AND reference.status='ok'
+         WHERE h.current IS NOT NULL OR h.reason IS NOT 'quarantine' ORDER BY l.context",
     )?;
     let mut rows = statement.query([])?;
     let (mut generation, mut prefill, mut combined) = (0u64, 0u64, 0u64);
+    let mut previous = None;
     while let Some(row) = rows.next()? {
-        let objective: String = row.get(0)?;
-        let count: i64 = row.get(1)?;
-        let Ok(count) = u64::try_from(count) else { return Ok(Inventory::Unavailable); };
-        match objective.as_str() {
-            "gen" => generation = count,
-            "prefill" => prefill = count,
-            "combined" => combined = count,
+        let text = |index: usize| row.get_ref(index).ok()?.as_str().ok();
+        let (Some(key), Some(context), Some(evidence)) = (text(1), text(2), text(3)) else {
+            return Ok(Inventory::Unavailable);
+        };
+        if !row.get::<_, bool>(7)? || key.len() != 64
+            || previous.as_deref() == Some(context)
+            || autoference_core::local_profile_key(context, evidence).as_deref() != Some(key) {
+            return Ok(Inventory::Unavailable);
+        }
+        previous = Some(context.to_owned());
+        let (Ok(lower), Ok(score), Ok(upper)) =
+            (row.get::<_, f64>(4), row.get::<_, f64>(5), row.get::<_, f64>(6)) else {
+            return Ok(Inventory::Unavailable);
+        };
+        if !(0.0 < lower && lower <= score && score <= upper && upper.is_finite()) {
+            return Ok(Inventory::Unavailable);
+        }
+        match text(0) {
+            Some("gen") => generation += 1,
+            Some("prefill") => prefill += 1,
+            Some("combined") => combined += 1,
             _ => return Ok(Inventory::Unavailable),
         }
     }
@@ -127,8 +167,8 @@ mod tests {
         let conn = Connection::open_in_memory().unwrap();
         conn.execute_batch(
             "PRAGMA user_version=1;
-             CREATE TABLE runs(id TEXT PRIMARY KEY);
-             CREATE TABLE experiments(id INTEGER PRIMARY KEY);",
+             CREATE TABLE runs(id TEXT PRIMARY KEY, signature TEXT, status TEXT);
+             CREATE TABLE experiments(id INTEGER PRIMARY KEY, run_id TEXT, signature TEXT, phase TEXT, status TEXT);",
         ).unwrap();
         conn
     }
@@ -138,10 +178,25 @@ mod tests {
             "CREATE TABLE local_profile_schema(version INTEGER PRIMARY KEY);
              INSERT INTO local_profile_schema VALUES(1);
              CREATE TABLE local_profiles(profile TEXT PRIMARY KEY, context TEXT,
-                 objective TEXT, state TEXT);
+                 objective TEXT, state TEXT, evidence TEXT, score REAL, lower REAL, upper REAL,
+                 run_id TEXT, experiment_id INTEGER, reference_id INTEGER);
              CREATE TABLE local_profile_incumbents(context TEXT PRIMARY KEY, profile TEXT);
-             CREATE TABLE local_profile_history(id INTEGER PRIMARY KEY);",
+             CREATE TABLE local_profile_history(id INTEGER PRIMARY KEY, context TEXT, current TEXT,
+                 reason TEXT DEFAULT 'strict-observed-range-improvement');
+             INSERT INTO runs VALUES('r','sig','completed');
+             INSERT INTO experiments VALUES(1,'r','sig','final','ok'),(2,'r','sig','final','ok');",
         ).unwrap();
+    }
+
+    fn add_profile(conn: &Connection, evidence: &str, objective: &str) {
+        let context = "c".repeat(64);
+        let key = autoference_core::local_profile_key(&context, evidence).unwrap();
+        conn.execute("INSERT INTO local_profiles VALUES(?1,?2,?3,'eligible',?4,2,1,3,'r',1,2)",
+                     [&key, &context, objective, evidence]).unwrap();
+        conn.execute("INSERT OR REPLACE INTO local_profile_incumbents VALUES(?1,?2)",
+                     [&context, &key]).unwrap();
+        conn.execute("INSERT INTO local_profile_history(context,current) VALUES(?1,?2)",
+                     [&context, &key]).unwrap();
     }
 
     #[test]
@@ -161,17 +216,66 @@ mod tests {
     fn counts_only_structurally_consistent_pointers() {
         let conn = schema();
         profiles(&conn);
-        conn.execute_batch(
-            "INSERT INTO local_profiles VALUES('old','c','gen','eligible');
-             INSERT INTO local_profiles VALUES('best','c','gen','eligible');
-             INSERT INTO local_profile_incumbents VALUES('c','best');",
-        ).unwrap();
+        add_profile(&conn, &"a".repeat(64), "gen");
+        add_profile(&conn, &"b".repeat(64), "gen");
         assert_eq!(inspect_snapshot(&conn).unwrap(),
             Inventory::Stored { generation: 1, prefill: 0, combined: 0 });
-        conn.execute("UPDATE local_profiles SET state='quarantined' WHERE profile='best'", []).unwrap();
+        conn.execute("UPDATE local_profiles SET state='quarantined' WHERE evidence=?1", ["b".repeat(64)]).unwrap();
         assert_eq!(inspect_snapshot(&conn).unwrap(), Inventory::Unavailable);
-        conn.execute("UPDATE local_profile_incumbents SET profile='old'", []).unwrap();
+        conn.execute("UPDATE local_profile_incumbents SET profile=(SELECT current FROM local_profile_history WHERE id=1)", []).unwrap();
+        assert_eq!(inspect_snapshot(&conn).unwrap(), Inventory::Unavailable);
+        conn.execute("INSERT INTO local_profile_history(context,current) SELECT context,profile FROM local_profile_incumbents", []).unwrap();
         assert_eq!(inspect_snapshot(&conn).unwrap().state(), "stored_unverified");
+    }
+
+    #[test]
+    fn broken_index_cannot_look_empty_or_consistent() {
+        for change in [
+            "DELETE FROM local_profile_incumbents",
+            "DELETE FROM local_profile_history",
+            "DELETE FROM local_profile_history; DELETE FROM local_profile_incumbents",
+            "UPDATE local_profiles SET evidence=lower(hex(zeroblob(32)))",
+            "UPDATE local_profiles SET lower=0",
+            "UPDATE local_profiles SET upper=1",
+            "UPDATE local_profiles SET score=4",
+            "UPDATE local_profiles SET upper=1e999",
+        ] {
+            let conn = schema();
+            profiles(&conn);
+            add_profile(&conn, &"a".repeat(64), "combined");
+            conn.execute_batch(change).unwrap();
+            assert_eq!(inspect_snapshot(&conn).unwrap(), Inventory::Unavailable, "{change}");
+        }
+    }
+
+    #[test]
+    fn only_quarantine_can_clear_the_last_incumbent_pointer() {
+        let conn = schema();
+        profiles(&conn);
+        add_profile(&conn, &"a".repeat(64), "gen");
+        conn.execute_batch("DELETE FROM local_profile_incumbents;
+                            UPDATE local_profile_history SET current=NULL;").unwrap();
+        assert_eq!(inspect_snapshot(&conn).unwrap(), Inventory::Unavailable);
+        conn.execute("UPDATE local_profile_history SET reason='quarantine'", []).unwrap();
+        assert_eq!(inspect_snapshot(&conn).unwrap().state(), "empty");
+    }
+
+    #[test]
+    fn both_sources_must_still_belong_to_the_completed_run() {
+        for change in [
+            "UPDATE runs SET status='interrupted'",
+            "DELETE FROM experiments WHERE id=2",
+            "UPDATE experiments SET status='unsafe' WHERE id=1",
+            "UPDATE experiments SET run_id='other' WHERE id=2",
+            "UPDATE experiments SET phase='screen' WHERE id=1",
+            "UPDATE experiments SET signature='other' WHERE id=2",
+        ] {
+            let conn = schema();
+            profiles(&conn);
+            add_profile(&conn, &"a".repeat(64), "prefill");
+            conn.execute(change, []).unwrap();
+            assert_eq!(inspect_snapshot(&conn).unwrap(), Inventory::Unavailable, "{change}");
+        }
     }
 
     #[test]
@@ -181,10 +285,7 @@ mod tests {
         conn.execute("UPDATE local_profile_schema SET version=2", []).unwrap();
         assert_eq!(inspect_snapshot(&conn).unwrap(), Inventory::UnsupportedSchema);
         conn.execute("UPDATE local_profile_schema SET version=1", []).unwrap();
-        conn.execute_batch(
-            "INSERT INTO local_profiles VALUES('p','c','unknown','eligible');
-             INSERT INTO local_profile_incumbents VALUES('c','p');",
-        ).unwrap();
+        add_profile(&conn, &"a".repeat(64), "unknown");
         assert_eq!(inspect_snapshot(&conn).unwrap(), Inventory::Unavailable);
     }
 

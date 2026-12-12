@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-12",
+  "task": "O05.1",
+  "source_commit": "f49a7964bee1518106eeb11c61ee19ed36c25e37",
+  "status": "in_progress",
+  "summary": "Both historical learning and selected CPU reuse previously accepted a source after quarantine. The explicit local analysis now checks only selected experiment IDs including authorized inherited IDs in the same read transaction. Two synthetic regressions failed before correction. All 38 storage tests and the separate SQLite cross-reader passed. A Linux WebView check observed the same synthetic session before and after quarantine. No physical or activation evidence.",
+  "evidence": [
+    "native/storage/src/historical_learning.rs",
+    "native/storage/src/historical_learning/selected.rs",
+    "docs/architecture/local-qualified-profiles.md"
+  ]
+}

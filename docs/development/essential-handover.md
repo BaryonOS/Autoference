@@ -276,6 +276,38 @@ and [roadmap](../ROADMAP.md). No score change.
   to bounded admission using the independent guard. No real inference,
   accelerator compatibility or scientific transfer is established here.
 
+### O05.1 review and integrated installation
+
+- Protected main `91cd9da` includes #305, #306, #308 and #311. The
+  [trusted dry run](https://github.com/BaryonOS/Autoference/actions/runs/48989113725)
+  reached the merge-state check for #307, #313, #314, #315 and #316.
+  None entered the queue in that run.
+- Pushed `codex/unified-essential` at
+  `a7cef36747914a88b69fad5b49e23cf8edbc1721` combines #307 `c4f1a7e`,
+  #313 `bf38c9c`, #314 `ab470bf`, #315 `61eddb9` and #316 `1738fd6`.
+  Independent tree comparison, locked Rust suites (601 workspace passes,
+  nine ignored, 20 Tauri passes), TS, 12 Node, 416 software tests (five
+  skipped), repository and progress checks passed. Fixed-path normalized
+  Debian pair, manifest, SBOM, isolated installation, installed WebView
+  and removal passed. Same-host unsigned development evidence only.
+- [#316](https://github.com/BaryonOS/Autoference/pull/316)
+  `codex/local-incumbent-integrity` follow-up `7fd8045` preserves explicit
+  quarantine with malformed sources or broken history. No implicit
+  replacement on stale evidence. Three reproduced failures now pass.
+  Thirteen reference tests, synthetic SQLite readback, 594 workspace
+  passes (nine ignored), 20 Tauri passes, TS, 12 Node, 402 software tests
+  (five skipped), native WebView, offline restart, repository and progress
+  checks passed. Inventory remains unverified.
+- #316 `f49a796` excludes quarantined sources from explicit analysis and
+  selected CPU reuse. Two tests reproduced acceptance before correction.
+  The native Linux WebView recognized a synthetic session as too small,
+  then refused it as incompatible after quarantine. All 38 storage unit
+  tests, separate SQLite cross-reader, 596 workspace tests (nine ignored),
+  20 Tauri tests, 12 Node tests, TS, 402 software tests (five skipped),
+  keyboard and restart probes, repository and progress checks passed.
+  This does not establish full native evidence digest parity.
+  Next combine this head with #313 `ba76a6c` and repeat installation.
+
 ### Integrated delivery order
 
 | Dependency | Canonical implementation and remaining acceptance |
