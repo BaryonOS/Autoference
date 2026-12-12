@@ -433,6 +433,22 @@ and [roadmap](../ROADMAP.md). No score change.
 
 ### M04.3 verified quarantine recovery
 
+- #325 `14cd043` on `codex/recover-verified-shards` joins approved
+  transfers to ordered observation. After an interrupted synthetic
+  split transfer, the loopback TLS probe requested only the suffix
+  of the second part. Cancellation prevented opening the next part.
+  Two TLS probes, the exhaustive caller, 620 workspace tests (nine
+  ignored), 20 Tauri, TS, 12 Node, 424 software (five skipped),
+  progress, repository, Linux WebView and offline restart passed.
+  No live transfer, installation of weights or inference was tested.
+  Protected main `45e489b` includes #305 through #322. AutoQueue is on.
+  #323 `61211ee` and #324 `a8a3820` passed native CI on three platforms
+  and await review. The previous #325 head `0e72d81` and both changes
+  are in pushed `codex/unified-essential` at `d04d633`. Its two Linux
+  package builds matched and isolated install, keyboard and removal
+  passed. Next integrate this worker, repeat package verification and
+  bind the owned publisher to the existing publication intent journal.
+
 - #325 `728dd7a` on `codex/recover-verified-shards` incorporates
   protected main `45e489b` (#319 merged). The original exhaustive
   BindingError caller failed with E0004 and now compiles unchanged.

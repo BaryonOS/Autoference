@@ -1,11 +1,12 @@
-//! Blocking worker for one expressly authorized, locked artifact.
+//! Blocking workers for expressly authorized, locked artifacts.
 use super::{body::BoundedBody, PolicyError, RequestPolicy};
 use crate::model_staging::{
+    complete_set::ObservedStagedSet,
     owned::{
-        journaled::{BindingError, JournaledStage},
+        journaled::{BindingError, JournaledQuarantine, JournaledStage, VerifiedSetError},
         OwnershipError,
     },
-    StageError, StagedArtifact,
+    AuthorizedModelTransfer, StageError, StagedArtifact,
 };
 use reqwest::blocking::Response;
 use std::{
@@ -21,6 +22,100 @@ pub enum TransferError {
     Transport,
     Policy(PolicyError),
     Staging(BindingError),
+}
+
+/// One explicit decision per artifact in canonical manifest order.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum PartAction {
+    Fresh,
+    Resume,
+    ReuseVerified,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum SetTransferError {
+    Transfer(TransferError),
+    Verification(VerifiedSetError),
+}
+
+impl From<VerifiedSetError> for SetTransferError {
+    fn from(error: VerifiedSetError) -> Self {
+        Self::Verification(error)
+    }
+}
+
+/// Byte progress includes approved prefixes and reused parts. Only the return
+/// value confirms full observation. No retry, tail removal or installation.
+pub fn download_set(
+    owner: &JournaledQuarantine,
+    transfer: AuthorizedModelTransfer,
+    actions: &[PartAction],
+    affirmative: bool,
+    deadline: Instant,
+    cancel: &AtomicBool,
+    progress: impl FnMut(u64, u64),
+) -> Result<ObservedStagedSet, SetTransferError> {
+    download_set_with(
+        owner,
+        transfer,
+        actions,
+        affirmative,
+        deadline,
+        cancel,
+        progress,
+        |stage, report| download_stage(stage, deadline, cancel, report),
+    )
+}
+
+pub(crate) fn download_set_with(
+    owner: &JournaledQuarantine,
+    transfer: AuthorizedModelTransfer,
+    actions: &[PartAction],
+    affirmative: bool,
+    deadline: Instant,
+    cancel: &AtomicBool,
+    mut progress: impl FnMut(u64, u64),
+    mut download: impl FnMut(
+        JournaledStage<'_>,
+        &mut dyn FnMut(u64, u64),
+    ) -> Result<StagedArtifact, TransferError>,
+) -> Result<ObservedStagedSet, SetTransferError> {
+    let mut completed = 0;
+    let mut actions = actions.iter();
+    owner.collect_set(
+        transfer,
+        affirmative,
+        Some(actions.len()),
+        deadline,
+        cancel,
+        |ticket, total| {
+            let bytes = ticket.spec().bytes;
+            let action = actions
+                .next()
+                .ok_or(VerifiedSetError::from(StageError::InvalidManifest))?;
+            let artifact = match action {
+                PartAction::ReuseVerified => {
+                    let part = owner
+                        .reopen_verified(ticket, deadline, cancel)
+                        .map_err(VerifiedSetError::from)?;
+                    progress(completed + bytes, total);
+                    part
+                }
+                PartAction::Fresh | PartAction::Resume => {
+                    let stage = if *action == PartAction::Fresh {
+                        owner.begin(ticket, deadline, cancel)
+                    } else {
+                        owner.resume(ticket, deadline, cancel)
+                    }
+                    .map_err(VerifiedSetError::from)?;
+                    download(stage, &mut |done, _| progress(completed + done, total))
+                        .map_err(SetTransferError::Transfer)?
+                }
+            };
+            completed += bytes;
+            Ok(artifact.into_file())
+        },
+    )
 }
 
 fn remaining(deadline: Instant, cancel: &AtomicBool) -> Result<Duration, TransferError> {
@@ -96,7 +191,8 @@ pub(super) fn transfer_with(
                     }
                     // The staging reader erases source details, including signed URLs.
                     BindingError::Ownership(OwnershipError::Staging(StageError::Io))
-                        if body.failed() => {
+                        if body.failed() =>
+                    {
                         remaining(deadline, cancel)
                             .err()
                             .unwrap_or(TransferError::Transport)
