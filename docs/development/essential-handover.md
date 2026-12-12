@@ -2,77 +2,63 @@
 
 ## Unified recovery checkpoint · 2026-12-12
 
-Protected main `e16df26336e3a3916fc0995159e8fefb9e55cc3d` (#301).
-One integration owner now maintains all eleven tracks. Use this section for
-current work. Earlier snapshots, assignments and next actions below are history.
-[The register](../progress.json) and [roadmap](../ROADMAP.md) retain every
-individual prerequisite and acceptance clause. No acceptance or score change.
+Protected main `eca19cdbeb2fc51e9a402d54d186c74839748b56` includes
+[#301](https://github.com/BaryonOS/Autoference/commit/e16df26336e3a3916fc0995159e8fefb9e55cc3d)
+and [#299](https://github.com/BaryonOS/Autoference/commit/eca19cdbeb2fc51e9a402d54d186c74839748b56).
+One owner integrates all eleven tracks. Treat older assignments and next actions
+below as history. Keep every acceptance clause in the [register](../progress.json)
+and [roadmap](../ROADMAP.md). No score change.
 
-- Integration branch `codex/unified-essential`. Combined
-  [d720a2b](https://github.com/BaryonOS/Autoference/commit/d720a2bfc31498a15c6b79bbc09bbc9326fc4fad)
-  includes #299 `cd9d9c9`, #301 `1bf62b5`, #305 `8af3e4b`, #306 `d444c14`
-  and the paired package change from #307 `77375d4`. Preserves the case-ID
-  and timing fixes recovered from `f56bb22`. Integrate through protected PRs.
-- H05.1 adds the Linux [selected GGUF flow](../architecture/essential-local-model-observation.md#local-ai-single-file-inspection-on-linux).
+- Integration branch `codex/unified-essential` at
+  [d76ba7d](https://github.com/BaryonOS/Autoference/commit/d76ba7deee178d2bddcc4907899eb16636c67f43).
+  Recovered quality case-ID binding and deterministic stream timing from
+  `f56bb22` while retaining a real stalled-stream case. #299 had a failed
+  [earlier group](https://github.com/BaryonOS/Autoference/actions/runs/48962894534).
+  Five fresh PR workflows passed after removal. Protected group
+  [software](https://github.com/BaryonOS/Autoference/actions/runs/48966719708),
+  [native](https://github.com/BaryonOS/Autoference/actions/runs/48966719749)
+  and [CodeQL](https://github.com/BaryonOS/Autoference/actions/runs/48966719643)
+  passed all nine jobs.
+- [Monitor](https://github.com/BaryonOS/Autoference/actions/runs/48967376107)
+  preceded #299 merge. #306 `5ef0e3c` handles startup, xprop and xdotool
+  failures. Seven focused tests and delayed Openbox passed. Original
+  [search timeout](https://github.com/BaryonOS/Autoference/actions/runs/48869616230)
+  remains unexplained. Resolved its checkpoint conflict locally.
+  #305 `8af3e4b` and #307 `77375d4` require merged #306. The
+  [AutoQueue dry run](https://github.com/BaryonOS/Autoference/actions/runs/48966550679)
+  classified all five together as external/untrusted or draft despite same-repo
+  member evidence in the owner view. No credentials, permissions or automation
+  changes. Use protected owner admission only after all published checks.
+- #305 integrates bounded Linux interface reports and the compute file matrix.
+  Local AI drops old or late service metadata on refresh. H05.1 `d720a2b`
+  adds the Linux [selected GGUF flow](../architecture/essential-local-model-observation.md#local-ai-single-file-inspection-on-linux).
   Replaced a browser that started volume discovery with a native path entry.
   Fixed lingering dialog focus. Synthetic keyboard selection, explicit read,
   declared context, escape, default decline, invalid content and focus return
-  passed on the real Linux WebView. Locked core workspace (571 passed, nine
-  ignored), Tauri tests (14), TypeScript, Node (eight), five browser fixture
-  probes, software (379 run, five skipped), progress and repository checks
-  exited 0. No user weights, hardware claims or activation.
-- At `089624f`, the locked Rust workspace (569 passed, nine ignored),
-  explicit identity, SQLite and catalogue TLS probes, software (378 run,
-  five skipped), progress and repository checks exited 0. The repeated
-  fixed-path build below produced normalized Debian SHA-256
-  `bf7c0310e227accad70336bebb0630bff660a1da72de7f160a395eada374e64e`.
-  Manifest, isolated dpkg install, window launch, installed keyboard save
-  and SQLite restart exited 0. This build predates the native GGUF dialog.
-- On Ubuntu 26.04 x86-64, Rust 1.100.1, Node 22.23.5 and npm 10.9.9, combined
-  application `8fee1f5` passed `cargo test --locked --manifest-path native/Cargo.toml`
-  (569 passed, nine ignored), explicitly generated Python identity and SQLite
-  fixtures, isolated catalogue TLS tests, TypeScript, eight Node tests and
-  locked Tauri build. The native Linux WebView exercised synthetic HIP, Vulkan
-  GGML, libtpu, ONNX and QNN labels, keyboard save, English/Dutch and normal
-  SQLite restart. Linux interfaces are separate kernel observations. No device
-  binding or accelerator inference. All five optional Playwright presentation
-  probes passed with Chrome 159 and Playwright 1.57.0 on `58e136b`.
-- On `8fee1f5`, raw disjoint-path Debian SHA-256 values were
+  passed on the real Linux WebView. No user weights or hardware qualification.
+- R04.1 `adf6f71` serializes service metadata, GGUF and historical analysis.
+  On Ubuntu 26.04, Rust 1.100.1, Node 22.23.5 and npm 10.9.9, locked
+  `cargo test --manifest-path native/Cargo.toml --locked` (572 passed, nine
+  ignored), 14 Tauri tests, TypeScript, eight Node tests, sandboxed browser
+  contention, Xvfb onboarding and IPC restart, expiry and SIGKILL recovery,
+  `python3 tools/run_tests.py` (382 run, five skipped),
+  `python3 tools/progress.py --check`, `python3 tools/verify_repository.py`
+  and `git diff --check` exited 0.
+- #307's [fixed-path command](../architecture/essential-reproducible-build-evidence.md#local-double-build-development-package)
+  on `c097ee9` produced two identical normalized packages with SHA-256
+  `df7236cdf724c1c55b26d2df51d505ae976cfac0d969420d1ed3eccae8b4066f`.
+  Verified manifest, SBOM generation, isolated dpkg with host GTK/WebKit
+  records, installed native GGUF flow and same-version replacement, reversion,
+  removal and purge with synthetic preferences. Unsigned and path-constrained.
+  At `8fee1f5`, raw disjoint-path Debian SHA-256 values were
   `6e5e1c648b94c61146ff5ddf265cc47cfc0edf1b1d111c04d451693f55345d1e`
   and `c000ce647647d8356352035e7e26fcb2b41be91edcf912145057862829aa2f0a`.
-  ELF bytes differed. With the new [fixed-path command](../architecture/essential-reproducible-build-evidence.md#local-double-build-development-package)
-  on `58e136b` both executable hashes were
-  `ce48c7eeb55881402c18935f64617705388b65f25f0750083dd5b1242409e439`.
-  The two raw packages differed, while audited reassembly produced identical
-  SHA-256 `4d75605c78a14c8d80b5c6e255eaf4bbcb58fa95f9093d7a1f19aaedac10910b`.
-  Unsigned, same host and paths only. Manifest, SBOM, checksums, isolated
-  dpkg configuration with host GTK/WebKit records and delivered WebView
-  onboarding exited 0. The first local install harness expected bare control
-  names. Matching the audited dpkg layout with ./ prefixes fixed the harness.
-  Same-version replacement and reversion with `8bde81a`, removal and purge
-  preserved a synthetic preferences file. No system install or release signing.
-- For the package change, 23 focused tests, `python3 tools/run_tests.py`
-  (378 run, five skipped), `python3 tools/progress.py --check`,
-  `python3 tools/verify_repository.py` and `git diff --check` exited 0.
-  Integrated the #306 review changes at `5ef0e3c` after a checkpoint-only
-  conflict. Next rebuild the pair and exercise the
-  installed Linux model selection. After #305 and #306 integrate, apply only
-  `d720a2b` to fresh main for protected review.
-
-- #306 review at `d444c14` found unhandled subprocess errors during X11
-  readiness. Three new failures reproduced with injected faults. Seven
-  focused tests exited 0 after handling transient xprop failures and bounded
-  xdotool timeouts. Keep PID and exact-title selection. No changes to app
-  authority, workflow triggers or required jobs.
-- [Monitor](https://github.com/BaryonOS/Autoference/actions/runs/48966326652)
-  preceded #301 integration. Its [native group](https://github.com/BaryonOS/Autoference/actions/runs/48965748439)
-  passed. The [queue dry run](https://github.com/BaryonOS/Autoference/actions/runs/48966550679)
-  grouped all five under external/untrusted or draft, despite same-repository
-  member evidence in the owner view. No credentials or policy changed.
-  #299 passed all five post-removal PR workflows and entered the protected
-  queue at `eca19cd` over `e16df26`. Next verify the corrected #306 head
-  and protected group, then check #305 and #307 against the merged prerequisite.
-  The combined app and package evidence lives on `codex/unified-essential`.
+  ELF bytes differed. No host install, signing or cross-builder claim.
+- Next rebuild the current combined package. Check #306's Windows job and
+  review status, then verify protected admission and merge before #305 and
+  #307. Once #305 and #306 integrate, apply `d720a2b` then `adf6f71` to fresh
+  main for one protected desktop change. Never submit the combined branch as
+  a competing PR.
 
 ### Integrated delivery order
 
