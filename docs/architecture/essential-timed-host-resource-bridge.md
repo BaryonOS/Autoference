@@ -48,3 +48,18 @@ CPU sensor, affinity, disk and timed host policies check the resulting
 observations. The checks cannot detect a change that is fully reversed
 between readbacks or interrupt a kernel read in flight. Separate deadlines,
 independent shutdown and actual containment testing remain necessary.
+
+## Connecting the CPU plan
+
+`watch_linux_cpu_plan` consumes the retained reviewed runtime and model
+handles. It checks the binary around model hashing and compares the
+identity-bound estimate with the exact configuration and GGUF geometry.
+The estimated peak must fit within 91% of the prepared memory ceiling.
+Neither CPU thread count may exceed the allowed set or task ceiling.
+The check cannot account for all helper tasks or prove CPU bandwidth.
+
+Only then does the supervisor acquire the host baseline and verify the
+entire ceiling against memory remaining after system reserves. A pre-hash
+reading cannot be reused as a fresh baseline. The observation and watch
+carry no launch authority. Calibration, immutable executable and model
+ownership, containment and independent execution checks remain separate.

@@ -399,6 +399,17 @@ and recheck #313 `ba76a6c`, #316 `83684cf` and #317 `03f063f` for admission.
 
 ### Linux supervisor observations (2026-12-12 UTC)
 
+- #322 follow-up `332705b` checks the actual retained CPU plan against the
+  prepared leaf before fresh sampling. All 97 focused tests, 613 workspace
+  passes (nine ignored), 20 Tauri passes, TS, 12 Node tests, 420 software
+  tests (five skipped), native keyboard and offline IPC checks passed.
+  The earlier [combined tree](https://github.com/BaryonOS/Autoference/commit/f2d382ee2ae876e8f96b519d8d5bc622120e4bea)
+  contains #319 through #322 at `9438a18`, `854f553`, `cd1ce9c`, `4d0994c`.
+  Both clean fixed-path Debian builds matched locally. Isolated installation,
+  installed onboarding, restart and removal passed. Unsigned development
+  evidence only. Rebuild with the plan check and verify protected admission
+  after #320. Launch and calibration remain blocked.
+
 - By 16:09 UTC the [App admitted #313](https://github.com/BaryonOS/Autoference/actions/runs/48994469092)
   and [#316](https://github.com/BaryonOS/Autoference/actions/runs/48994682034).
   Both are now on protected main. The #313 group `dc302e5` passed

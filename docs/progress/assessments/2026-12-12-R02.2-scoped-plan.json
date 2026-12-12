@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-12",
+  "task": "R02.2",
+  "source_commit": "332705ba01e5460af7c62d28c4023bfdd2577859",
+  "status": "in_progress",
+  "summary": "Check the observed CPU plan and independent estimate against leaf memory, allowed CPUs and task ceiling. Acquire the host baseline only after runtime and model observation. All 97 focused checks, locked software suites and native offline WebView probes passed. No workload, calibration or execution authority.",
+  "evidence": [
+    "native/core/src/advisor/preflight.rs",
+    "native/core/src/supervision/linux_limits/scope/prepare.rs",
+    "docs/architecture/essential-timed-host-resource-bridge.md",
+    "https://github.com/BaryonOS/Autoference/pull/322"
+  ]
+}
