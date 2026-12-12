@@ -55,8 +55,9 @@ and [roadmap](../ROADMAP.md). No score change.
   and [CodeQL](https://github.com/BaryonOS/Autoference/actions/runs/48976269850).
   [Dry run](https://github.com/BaryonOS/Autoference/actions/runs/48977020479)
   isolated association refusals. [#312](https://github.com/BaryonOS/Autoference/pull/312)
-  `d400d77` requires fresh repository collaborator evidence for the same
-  author twice when membership is unclear. All 34 offline tests passed.
+  `b01369e` requires fresh repository collaborator evidence for the same
+  author twice when membership is unclear. Missing collaborator records
+  withhold trust. All 35 offline tests passed.
   [#310](https://github.com/BaryonOS/Autoference/pull/310) `d9597d4` adds
   Git publication checks and both required software matrix invocations.
   Hooks, full history scan and 382 software tests including five skips passed locally.
@@ -146,8 +147,27 @@ and [roadmap](../ROADMAP.md). No score change.
   checks passed. A match establishes no provenance or runtime permission.
   [Monitor](https://github.com/BaryonOS/Autoference/actions/runs/48977535085)
   observed checks pending for #305, #307, #308, #310 and #312.
-- Next evaluate #308 against fresh evidence. After #312 merges, run the
-  main-only AutoQueue dry run. After #305 merges,
+- [Combined package source](https://github.com/BaryonOS/Autoference/commit/57da09ff75a37dd16eec66207a0f4de6412c7958)
+  includes #305, #307, #308 and #311 through `b9c2926`. Both fixed-path
+  builds produced the normalized Linux development package SHA-256
+  `64ef54481f9f4352e5ca41667a8e37f2d58cea69f196dd74d803f546aa5cefc3`.
+  Manifest, archive checks, isolated dpkg root with host dependencies,
+  launch and native synthetic onboarding passed. The wider marker scan
+  found adjacent public strings in the executable. No independent rebuild,
+  general release, clean OS installation or physical evidence.
+- [#311](https://github.com/BaryonOS/Autoference/pull/311) now at
+  `1d1af3925595c90371294e5b2348bee539ae1dad` projects dense llama Q8_0 KV
+  bytes from authorized GGUF observations. Three Python reference cases,
+  native keyboard selection, five browser suites, TS, Node, locked Rust
+  (583 workspace, nine ignored, 20 Tauri), 384 software tests with five
+  skipped, progress and repository gates passed. No allocation permission.
+- #305 passed all twelve PR jobs and entered position 1 on `9ba134e`.
+  Group `a9a6d87` started [native checks](https://github.com/BaryonOS/Autoference/actions/runs/48978356197).
+  #308 `217a77d` passed all twelve fresh PR jobs including
+  [packaging](https://github.com/BaryonOS/Autoference/actions/runs/48975554683)
+  and re-entered position 2 at 13:15 UTC. #307 still awaited Graphify.
+- Next verify the protected groups for #305 and #308. After #312 merges,
+  run the main-only AutoQueue dry run. After #305 merges,
   retarget the desktop change to main, integrate that base and obtain fresh
   protected checks. Continue from approved model and runtime observations
   to bounded admission using the independent guard. No real inference,
