@@ -438,6 +438,16 @@ and [roadmap](../ROADMAP.md). No score change.
 
 ### M04.3 verified quarantine recovery
 
+- #326 `5ed1025` recovered interrupted initialization of both private
+  databases. Both regressions returned WrongSchema before the change.
+  66 model tests, two loopback TLS cases, 638 workspace tests (nine
+  ignored), 20 Tauri, TS, 12 Node, 424 software (five skipped), progress,
+  repository, Linux keyboard and offline IPC passed. #325 was
+  [automatically admitted](https://github.com/BaryonOS/Autoference/actions/runs/49021657408)
+  at position one. Group `6279c5a` matches the local merge with
+  protected `ceaab35`. Verify main before reconciling its squash.
+  This tests synthetic interruption points, not physical power loss.
+
 - #326 `b31a041` on `codex/owned-model-publication` reopens a saved
   copy through the native picker without an external source. Replaced
   parents previously survived the preview. The regression now passes
