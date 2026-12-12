@@ -10,7 +10,7 @@ from pathlib import Path
 import stat
 import tarfile
 
-from tools.essential_package_lifecycle import audit_members
+from tools.essential_package_lifecycle import audit_members, audit_payload
 
 MAX_BYTES = 128 * 1024 * 1024
 MAX_MEMBERS = 1024
@@ -70,9 +70,11 @@ def scan(path, *, control):
                 record["pax_headers"] = member.pax_headers
                 if member.isfile():
                     with archive.extractfile(member) as content:
-                        count, record["sha256"] = digest(content, member.size)
-                    if count != member.size:
+                        payload = content.read()
+                    if len(payload) != member.size:
                         raise ValueError("Truncated archive member")
+                    audit_payload(name, payload)
+                    record["sha256"] = hashlib.sha256(payload).hexdigest()
                 records[name] = record
         stream.seek(0)
         if digest(stream, MAX_BYTES) != (observed, raw):

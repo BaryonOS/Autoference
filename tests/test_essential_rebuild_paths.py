@@ -48,6 +48,16 @@ class BuildPathTests(unittest.TestCase):
                 with self.subTest(name=name, value=value), self.assertRaises(ValueError):
                     build_flag(self.a, {name: value})
 
+    def test_remaps_default_and_explicit_cargo_roots_without_flag_injection(self):
+        cargo = self.b / ".cargo"
+        cargo.mkdir()
+        for env in ({"HOME": str(self.b)}, {"CARGO_HOME": str(cargo)}):
+            self.assertEqual(build_flag(self.a, env).split("\x1f"), [
+                f"--remap-path-prefix={cargo}=/autoference-cargo", remap_flag(self.a)])
+        for bad in ("", "relative", "/", str(self.a), "bad\x1f-Copt-level=1"):
+            with self.subTest(case=bad), self.assertRaises(ValueError):
+                build_flag(self.a, {"CARGO_HOME": bad})
+
     def test_counts_hashes_and_no_path_disclosure(self):
         first = executable_bytes(f"{self.a}/src/a.rs".encode(), f"{self.a}/src/b.rs".encode(),
                                  f"{self.b}/src/c.rs".encode())

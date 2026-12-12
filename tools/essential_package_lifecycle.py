@@ -4,6 +4,7 @@ Use only trusted development build outputs. Do not configure dependencies, run
 package executables, invoke maintainer scripts, or touch the host package DB.
 """
 import argparse
+import hashlib
 import io
 import os
 from pathlib import Path, PurePosixPath
@@ -46,6 +47,7 @@ def audit_members(members, *, control=False):
     files = set()
     dirs = set()
     for member in members:
+        audit_payload("", repr((member.name, member.uname, member.gname, member.pax_headers)).encode())
         name = member.name.removeprefix("./")
         if member.mode & 0o6022 or not (member.isfile() or member.isdir()):
             raise ValueError("Privileged, writable or nonregular package archive member")
@@ -63,7 +65,7 @@ def audit_members(members, *, control=False):
                 if name not in ("control", "md5sums"):
                     raise ValueError("Unexpected control file or maintainer script")
             elif not approved_file(name):
-                raise ValueError("Unexpected installation file: " + name)
+                raise ValueError("Unexpected installation file")
             files.add(name)
     if control:
         if dirs or "control" not in files:
@@ -82,6 +84,20 @@ def command(args, env=None):
                           stderr=subprocess.PIPE, env=env, timeout=30).stdout
 
 
+def audit_payload(name, content):
+    # This pinned Tauri media plugin embeds its upstream hosted runner Cargo path.
+    if (name.endswith("/libgsttauriasset.so") and hashlib.sha256(content).hexdigest()
+            == "7e94585bd146e20022df4fee574f10967840bae9ded3b5099a13b182cdb0d2f8"):
+        return
+    # Keep UTF-16 paths and chunk-boundary matches visible with bounded scratch space.
+    block = 1024 * 1024
+    for offset in range(0, len(content), block):
+        data = content[offset:offset + block + 64].lower().replace(b"\\", b"/")
+        for prefix in (b"/home/", b"/users/", b"/root/.cargo/"):
+            if prefix in data or b"\0".join(bytes([c]) for c in prefix) in data:
+                raise ValueError("Private build path in package")
+
+
 def audit_deb(package):
     if not stat.S_ISREG(package.lstat().st_mode):
         raise ValueError("Expected a regular Debian build output")
@@ -90,11 +106,15 @@ def audit_deb(package):
         if value != expected:
             raise ValueError("Unexpected Debian package " + field)
     control = command(["dpkg-deb", "--ctrl-tarfile", str(package)])
-    with tarfile.open(fileobj=io.BytesIO(control), mode="r:") as archive:
-        audit_members(archive, control=True)
     data = command(["dpkg-deb", "--fsys-tarfile", str(package)])
-    with tarfile.open(fileobj=io.BytesIO(data), mode="r:") as archive:
-        return audit_members(archive)
+    for payload, is_control in ((control, True), (data, False)):
+        with tarfile.open(fileobj=io.BytesIO(payload), mode="r:") as archive:
+            files = audit_members(archive, control=is_control)
+            for entry in archive.getmembers():
+                if entry.isfile():
+                    with archive.extractfile(entry) as stream:
+                        audit_payload(entry.name, stream.read())
+    return files
 
 
 def exercise(package):

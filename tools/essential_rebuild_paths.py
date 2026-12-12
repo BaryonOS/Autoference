@@ -47,7 +47,18 @@ def build_flag(path, environ):
     # already specified compiler flag source in this controlled CI trial.
     if any(name in environ for name in AMBIENT_FLAGS):
         raise ValueError("Ambient Rust compiler flags are not supported in this trial")
-    return remap_flag(path)
+    checkout = remap_flag(path)
+    if "CARGO_HOME" in environ:
+        cargo = environ["CARGO_HOME"]
+    elif "HOME" in environ:
+        cargo = Path(environ["HOME"]) / ".cargo"
+    else:
+        return checkout
+    cargo = checkout_root(cargo)
+    if cargo == checkout_root(path):
+        raise ValueError("Cargo home must differ from the checkout")
+    # Rust uses the last matching prefix. Keep the specific checkout mapping last.
+    return f"--remap-path-prefix={cargo}=/autoference-cargo\x1f{checkout}"
 
 
 def read_executable(path):
