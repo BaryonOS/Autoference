@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-12",
+  "task": "S01.3",
+  "source_commit": "2059875a896cd23a0219bebe0b56fef75de37c9d",
+  "status": "in_progress",
+  "summary": "Failure diagnostics omit application names, editable text, unrecognized roles, startup marker contents and arguments from failed typing commands. Synthetic negative tests reproduced disclosure before the change. Thirteen focused tests and a disposable Linux native onboarding check passed after correction. Optional failure screenshots remain local and may contain paths. Independent review remains open.",
+  "evidence": [
+    "tests/test_essential_native_onboarding_probe.py",
+    "tools/essential_native_onboarding_probe.py",
+    "docs/architecture/security-threat-and-data-inventory.md"
+  ]
+}

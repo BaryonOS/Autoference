@@ -32,7 +32,7 @@ and [roadmap](../ROADMAP.md). No score change.
   fixed-path Debian pair, isolated installation, installed WebView and
   lifecycle probes passed. Unsigned same-host development package only.
   Independent reproduction remains open.
-- Draft #313 `codex/essential-cpu-workspace` at `88537cc` includes #311.
+- Draft #313 `codex/essential-cpu-workspace` at `2059875` includes #311.
   The CPU baseline includes model bytes, KV and workspace. Q8_0 requires
   reviewed Flash Attention support. One approved local check compares
   available RAM and aggregate pressure. Four Python/Rust boundary vectors
@@ -42,6 +42,10 @@ and [roadmap](../ROADMAP.md). No score change.
   ignored), 20 Tauri passes, 389 software tests (five skipped), TS, Node,
   five browser fixtures, native WebView selection, startup and offline
   recovery passed. No admission, inference or calibration.
+  Three failure cases reproduced disclosure of synthetic diagnostic values.
+  After limiting diagnostics, 13 focused tests, 392 software tests (five
+  skipped), native onboarding, progress and repository checks passed.
+  Optional private failure screenshots can still contain test paths.
 - #315 `1dd057f` checks the retained scope against prepared CPU and
   memory limits. 36 focused tests passed. No live cgroup exercise.
 - Next check exact-head CI and admit eligible PRs #307, #311, #314
