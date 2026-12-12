@@ -38,6 +38,7 @@ window.__TAURI__ = {core: {invoke: async (command, args) => {
     case "hardware_inventory": return f.hardwareUnavailable ?
       {schema:"essential-hardware-v1", source:"unavailable"} :
       {schema:"essential-hardware-v1", source:"desktop_native_partial",
+       accelerator_interfaces:f.interfaces,
        capabilities:{cpu_models:["Fixture CPU"], logical_cpus:4, physical_cores:null,
          ram_total_bytes:8589934592, gpu_state:"unknown", gpus:[]},
        resources:{ram_available_bytes:null, gpu_used_dedicated_memory_bytes:[], admission:"unknown"}};
@@ -628,7 +629,13 @@ def probe_partial_refresh(page, url, output):
     open_panel(page, "Device", "#device-title")
     expect(page.locator("#cpu-model")).to_have_text("Fixture CPU")
 
-    page.evaluate("window.__fixture.calls = []; window.__fixture.knowledgeFails = true")
+    page.evaluate("""Object.assign(window.__fixture, {calls:[], knowledgeFails:true, os:"linux",
+      interfaces:{source:"linux_class_partial", rows:[
+        {interface:"drm", driver:"amdgpu", module_version:null,
+         graphics_ip_versions:[[11,0,3]], max_link:[32000,16], reported_vram_bytes:null,
+         snapshot:{used_vram_bytes:null, current_link:[2500,8]}},
+        {interface:"accel", driver:"ivpu", module_version:null,
+         reported_vram_bytes:null, snapshot:{used_vram_bytes:null}}]}})""")
     page.locator("#refresh").press("Enter")
     expect(page.locator("#bridge")).to_contain_text("Some native inspection results are unavailable.")
     expect(page.locator("#cpu-model")).to_have_text("Fixture CPU", timeout=2000)
@@ -636,14 +643,24 @@ def probe_partial_refresh(page, url, output):
         "application_status", "local_knowledge_summary", "local_runtime_inventory",
         "hardware_inventory", "model_cache_inventory",
     ]
+    cards = page.locator("#accelerator-list article")
+    expect(cards).to_have_count(2)
+    expect(cards.first).to_contain_text("AMD graphics IP · 11.0.3")
+    expect(cards.first).to_contain_text("PCIe maximum · 32 GT/s ×16 · PCIe at inspection · 2.5 GT/s ×8")
+    expect(cards.last).not_to_contain_text("PCIe")
     capture(page, output, "device-partial-refresh-en")
 
     page.get_by_role("combobox", name="App language").select_option("nl")
     expect(page.locator("#bridge")).to_contain_text("Een deel van de native inspectie is niet beschikbaar.")
+    expect(cards.first).to_contain_text("Grafische IP-versie van AMD · 11.0.3")
+    expect(cards.first).to_contain_text("PCIe bij controle · 2,5 GT/s ×8")
     capture(page, output, "device-partial-refresh-nl")
-    page.evaluate("window.__fixture.knowledgeFails = false")
+    page.evaluate("""window.__fixture.knowledgeFails = false;
+        window.__fixture.interfaces.rows[0].snapshot.current_link = [64000, 16]""")
     page.locator("#refresh").press("Enter")
     expect(page.locator("#bridge")).to_have_text("Native inspectie afgerond.")
+    expect(cards).to_have_count(0)
+    expect(page.locator("#accelerator-state")).to_have_text("Onbekend")
 
     page.evaluate("window.__fixture.calls = []; window.__fixture.invalidStatus = true")
     page.locator("#refresh").press("Enter")

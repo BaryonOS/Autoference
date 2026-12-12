@@ -107,6 +107,17 @@ that no interfaces were observed. One device with both interface classes yields
 a single row. The view omits PCI addresses and product codes, paths, placement
 groups, unrecognized driver strings and persistent identifiers.
 
+For the amdgpu driver the view accepts up to eight distinct, ordered
+[GC IP revisions](https://github.com/torvalds/linux/blob/master/drivers/gpu/drm/amd/amdgpu/amdgpu_discovery.c)
+from one observation. Missing or inconsistent revisions stay unknown.
+Each [PCIe report](https://github.com/torvalds/linux/blob/master/drivers/pci/pci-sysfs.c)
+pairs a link rate in MT/s per lane with its lane count. Device displays GT/s
+and width separately for the reported maximum and current sample. A partial
+pair or a sample exceeding either known maximum is withheld. The kernel reads
+are sequential. They cannot establish sustained bandwidth. Refresh replaces
+the whole view, including on failure. No GC revision or link observation
+selects a runtime, changes a scientific identity or grants execution.
+
 The reported VRAM pool and its transient usage stay separate. Unknown memory,
 shared memory and zero usage have distinct implications. No capacity is inferred
 from this accounting pool, or added to the independent graphics or RAM figures.

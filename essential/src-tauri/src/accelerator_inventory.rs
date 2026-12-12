@@ -2,6 +2,11 @@
 use autoference_core::hardware::accelerator::{AcceleratorInventory, AcceleratorSource};
 use serde_json::{json, Value};
 
+fn link(rate: Option<u32>, lanes: Option<u8>) -> Option<(u32, u8)> {
+    rate.zip(lanes)
+        .filter(|&(r, n)| (1..=256_000).contains(&r) && (1..=64).contains(&n))
+}
+
 pub(crate) fn project(inventory: AcceleratorInventory) -> Value {
     let (AcceleratorSource::LinuxClassPartial, Some(devices)) =
         (inventory.source, inventory.devices)
@@ -50,6 +55,32 @@ pub(crate) fn project(inventory: AcceleratorInventory) -> Value {
             }
             label
         });
+        let gc = cap
+            .graphics_ip_versions
+            .filter(|ips| {
+                driver == Some("amdgpu")
+                    && (1..=8).contains(&ips.len())
+                    && ips.iter().all(|ip| ip.major > 0)
+                    && ips.windows(2).all(|pair| pair[0] < pair[1])
+            })
+            .map(|ips| {
+                ips.into_iter()
+                    .map(|v| [v.major, v.minor, v.revision])
+                    .collect::<Vec<_>>()
+            });
+        let maximum = link(
+            cap.max_link_transfers_per_second_million,
+            cap.max_link_lanes,
+        );
+        let current = link(
+            device.resources.current_link_transfers_per_second_million,
+            device.resources.current_link_lanes,
+        )
+        .filter(|&(r, n)| {
+            cap.max_link_transfers_per_second_million
+                .is_none_or(|m| r <= m)
+                && cap.max_link_lanes.is_none_or(|m| n <= m)
+        });
         let total = cap
             .reported_vram_pool_bytes
             .filter(|&n| n > 0 && n < 1 << 53);
@@ -61,8 +92,10 @@ pub(crate) fn project(inventory: AcceleratorInventory) -> Value {
             "interface": interface,
             "driver": driver,
             "module_version": version,
+            "graphics_ip_versions": gc,
+            "max_link": maximum,
             "reported_vram_bytes": total,
-            "snapshot": {"used_vram_bytes": used}
+            "snapshot": {"used_vram_bytes": used, "current_link": current}
         }));
     }
     json!({"source": "linux_class_partial", "rows": rows})

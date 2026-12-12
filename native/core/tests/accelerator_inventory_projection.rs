@@ -2,7 +2,10 @@
 mod accelerator_inventory;
 
 use accelerator_inventory::project;
-use autoference_core::hardware::{accelerator::*, component_io::NumericVersion};
+use autoference_core::hardware::{
+    accelerator::*,
+    component_io::{GraphicsIpVersion, NumericVersion},
+};
 use serde_json::json;
 
 fn example() -> AcceleratorObservation {
@@ -11,6 +14,13 @@ fn example() -> AcceleratorObservation {
             graphics_interface: true,
             compute_interface: true,
             pci_product: Some(0x1234),
+            graphics_ip_versions: Some(vec![GraphicsIpVersion {
+                major: 12,
+                minor: 0,
+                revision: 1,
+            }]),
+            max_link_transfers_per_second_million: Some(32000),
+            max_link_lanes: Some(16),
             kernel_driver: Some("amdgpu".into()),
             kernel_module_version: Some(NumericVersion {
                 major: 6,
@@ -23,6 +33,8 @@ fn example() -> AcceleratorObservation {
         },
         resources: AcceleratorResources {
             reported_vram_used_bytes: Some(0),
+            current_link_transfers_per_second_million: Some(2500),
+            current_link_lanes: Some(8),
             ..Default::default()
         },
     }
@@ -42,18 +54,35 @@ fn separate_kernel_interfaces_exclude_identifiers_and_cannot_grant_admission() {
     other.capabilities.graphics_interface = false;
     other.capabilities.kernel_driver = Some("private_device_name".into());
     other.capabilities.reported_vram_pool_bytes = None;
+    other.capabilities.max_link_lanes = None;
+    other.resources.current_link_transfers_per_second_million = Some(64000);
     assert_eq!(
         project(partial(vec![example(), other])),
         json!({
             "source": "linux_class_partial",
             "rows": [
                 {"interface":"drm_accel", "driver":"amdgpu", "module_version":"6.0.1",
-                 "reported_vram_bytes":1024, "snapshot":{"used_vram_bytes":0}},
+                 "graphics_ip_versions":[[12,0,1]], "max_link":[32000,16],
+                 "reported_vram_bytes":1024, "snapshot":{"used_vram_bytes":0, "current_link":[2500,8]}},
                 {"interface":"accel", "driver":null, "module_version":null,
-                 "reported_vram_bytes":null, "snapshot":{"used_vram_bytes":null}}
+                 "graphics_ip_versions":null, "max_link":null,
+                 "reported_vram_bytes":null, "snapshot":{"used_vram_bytes":null, "current_link":null}}
             ]
         })
     );
+}
+
+#[test]
+fn malformed_versions_and_conflicting_width_do_not_replace_valid_capabilities() {
+    let mut device = example();
+    let ips = device.capabilities.graphics_ip_versions.as_mut().unwrap();
+    ips.push(ips[0]);
+    device.resources.current_link_lanes = Some(32);
+    let output = project(partial(vec![device]));
+    let row = &output["rows"][0];
+    assert!(row["graphics_ip_versions"].is_null());
+    assert!(row["snapshot"]["current_link"].is_null());
+    assert_eq!(row["max_link"], json!([32000, 16]));
 }
 
 #[test]

@@ -106,6 +106,7 @@ const messages: Record<Language, Messages> = {
     accelerator_intro: "These kernel reports can overlap the graphics list. They do not confirm runtime compatibility or usable memory.",
     accelerator_empty: "No interfaces reported in this snapshot",
     accelerator_driver: "Kernel driver", accelerator_pool: "Reported VRAM pool", accelerator_used: "Used at inspection",
+    accelerator_gc: "AMD graphics IP", accelerator_max: "PCIe maximum", accelerator_link: "PCIe at inspection",
     resources: "Current resources",
     ram_available: "Available RAM",
     hardware_caution: "Hardware discovery is not a safety check. Available memory is a snapshot, not an authorized budget. Missing GPU memory may mean shared memory or unavailable information.",
@@ -312,6 +313,7 @@ const messages: Record<Language, Messages> = {
     accelerator_intro: "Deze kernelgegevens kunnen dezelfde apparaten beschrijven als de grafische lijst. Compatibiliteit en bruikbaar geheugen zijn nog onbekend.",
     accelerator_empty: "Geen interfaces gemeld in deze momentopname",
     accelerator_driver: "Kernelstuurprogramma", accelerator_pool: "Gemeld VRAM", accelerator_used: "In gebruik bij controle",
+    accelerator_gc: "Grafische IP-versie van AMD", accelerator_max: "PCIe-maximum", accelerator_link: "PCIe bij controle",
     resources: "Actuele resources",
     ram_available: "Beschikbaar RAM",
     hardware_caution: "Hardwaredetectie is geen veiligheidscontrole. Beschikbaar geheugen is een momentopname, geen toegestaan budget. Onbekend GPU-geheugen kan gedeeld geheugen of ontbrekende informatie betekenen.",
@@ -605,6 +607,8 @@ function paintHardware(): void {
   element("accelerator-state").textContent = t(!interfaces ? "unknown" : interfaces.length ? "partial" : "accelerator_empty");
   const devices = element("accelerator-list");
   devices.replaceChildren();
+  const link = (pair: [number,number] | null) => pair ?
+    (pair[0] / 1000).toLocaleString(language) + " GT/s ×" + pair[1] : t("unknown");
   for (const device of interfaces ?? []) {
     const item = document.createElement("article");
     item.className = "gpu-card";
@@ -613,6 +617,16 @@ function paintHardware(): void {
     const detail = document.createElement("p");
     detail.textContent = [t("accelerator_pool"), memory(device.total), t("accelerator_used"), memory(device.used)].join(" · ");
     item.append(title, detail);
+    if (device.gc) {
+      const gc = document.createElement("p");
+      gc.textContent = t("accelerator_gc") + " · " + device.gc;
+      item.append(gc);
+    }
+    if (device.max || device.current) {
+      const pci = document.createElement("p");
+      pci.textContent = [t("accelerator_max"), link(device.max), t("accelerator_link"), link(device.current)].join(" · ");
+      item.append(pci);
+    }
     devices.append(item);
   }
 }

@@ -116,8 +116,8 @@ test("kernel interface presentation has no device join or inferred free memory",
     reported_vram_bytes:null, snapshot:{used_vram_bytes:null}};
   const inspect = (...rows) => parseInterfaces({source:"linux_class_partial", rows});
   assert.deepEqual(inspect(a, b), [
-    {label:"DRM + accel", driver:"amdgpu 6.2.1", total:1024, used:0},
-    {label:"accel", driver:"amdxdna", total:null, used:null},
+    {label:"DRM + accel", driver:"amdgpu 6.2.1", total:1024, used:0, gc:null, max:null, current:null},
+    {label:"accel", driver:"amdxdna", total:null, used:null, gc:null, max:null, current:null},
   ]);
   assert.deepEqual(inspect(), []);
   assert.equal(parseInterfaces(undefined), null);
@@ -126,5 +126,25 @@ test("kernel interface presentation has no device join or inferred free memory",
     {interface:"__proto__"}, {reported_vram_bytes:2**53}, {reported_vram_bytes:null},
     {snapshot:{used_vram_bytes:1025}}, {snapshot:{used_vram_bytes:-1}}]) {
     assert.equal(inspect({...a, ...change}), null);
+  }
+});
+
+test("AMD GC and PCIe reports remain bounded, ordered and local to one interface", () => {
+  const row = {interface:"drm", driver:"amdgpu", module_version:null,
+    graphics_ip_versions:[[9, 0, 1], [10, 3, 6]], max_link:[32000,16],
+    reported_vram_bytes:null, snapshot:{used_vram_bytes:null, current_link:[2500,8]}};
+  const inspect = change => parseInterfaces({source:"linux_class_partial", rows:[{...row, ...change}]});
+  assert.deepEqual(inspect({})[0], {label:"DRM", driver:"amdgpu", total:null, used:null,
+    gc:"9.0.1, 10.3.6", max:[32000,16], current:[2500,8]});
+  assert.deepEqual(inspect({max_link:null})[0].current, [2500,8]);
+  for (const change of [{driver:"xe"}, {driver:null}, {graphics_ip_versions:[]},
+    ...[[[1,2]], [[1,2,256]], [[0,0,1]], [[2,0,1],[1,0,1]], [[1,0,1],[1,0,1]],
+      [["private",0,1]], Array.from({length:9}, (_,i) => [1,i,0])]
+      .map(graphics_ip_versions => ({graphics_ip_versions})),
+    ...[[0,8], [32000], [256001,8], [2500,0], [2500,65], [2500,8.5], ["2500",8], [2500,8,2]]
+      .map(max_link => ({max_link})),
+    ...[[32001,8], [2500,17], [2500,null], false]
+      .map(current_link => ({snapshot:{used_vram_bytes:null, current_link}}))]) {
+    assert.equal(inspect(change), null);
   }
 });
