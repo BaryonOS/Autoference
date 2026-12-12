@@ -321,6 +321,27 @@ and [roadmap](../ROADMAP.md). No score change.
 
 ### Linux supervisor observations (2026-12-12 UTC)
 
+- By 16:09 UTC the [App admitted #313](https://github.com/BaryonOS/Autoference/actions/runs/48994469092)
+  and [#316](https://github.com/BaryonOS/Autoference/actions/runs/48994682034).
+  Both are now on protected main. The #313 group `dc302e5` passed
+  [software](https://github.com/BaryonOS/Autoference/actions/runs/48994535364),
+  [native](https://github.com/BaryonOS/Autoference/actions/runs/48994535176)
+  and [scanning](https://github.com/BaryonOS/Autoference/actions/runs/48994535250).
+  The #316 group `11af634b284b3feab4e220bdc5dcf428f193b2f6` passed
+  [software](https://github.com/BaryonOS/Autoference/actions/runs/48994737297),
+  [native](https://github.com/BaryonOS/Autoference/actions/runs/48994737249)
+  and [scanning](https://github.com/BaryonOS/Autoference/actions/runs/48994737195).
+- `codex/sampled-cpu-guard` at `bad4f0f` requires #320. It samples host
+  resources between retained leaf checks. The cancellation regression
+  failed before the additional check and passed afterward. Local results
+  include 70 focused tests, 612 workspace passes (nine ignored), 20 Tauri
+  passes, TS, 12 Node passes, 420 software tests (five skipped), native
+  keyboard and offline recovery, progress and repository checks. No live
+  delegated cgroup, inference, safety certification or physical acceptance.
+  Next verify the combined package from `codex/unified-essential` after
+  `4cb45ae`, check #319 through #321 and bind fresh post-hash capacity to
+  the CPU plan before any future launch decision.
+
 - `codex/linux-cpu-observations` at `7396a51` binds the planned CPU sets
   to stable supervisor affinity, retained scratch space and the highest
   reported CPU sensor input. The Linux tests use synthetic sensor
