@@ -438,6 +438,19 @@ and [roadmap](../ROADMAP.md). No score change.
 
 ### M04.3 verified quarantine recovery
 
+- #326 `b31a041` on `codex/owned-model-publication` reopens a saved
+  copy through the native picker without an external source. Replaced
+  parents previously survived the preview. The regression now passes
+  with retained directories, file metadata checks and the shared budget
+  and lock. The Linux WebView probe removed its own two external files,
+  cancelled selection, then reopened and verified both private parts.
+  64 staging and transfer tests, two loopback TLS cases, 636 workspace
+  tests (nine ignored), 20 Tauri, TS, 12 Node, 424 software (five skipped),
+  progress, repository, keyboard and offline IPC passed. Protected main
+  reached `ceaab35` via #324. #325 `822e8e6` is still required. Next
+  combine with the #327 freshness correction and test the installed
+  build. No activation or live inference evidence.
+
 - 2026-12-12 19:54 UTC. Protected main `59b8f5a` includes #305–323.
   AutoQueue remains enabled. #324 `fa6bbe9` awaits Graphify. #325
   `822e8e6` and dependent #326 were mergeable after conflict resolution,
