@@ -118,9 +118,20 @@
       </section>
       <section id="runtimes" data-panel hidden aria-labelledby="runtimes-title">
         <h2 id="runtimes-title" tabindex="-1" data-i18n="runtimes">Local AI</h2>
-        <p data-i18n="runtime_scope">Desktop PATH hints only. This does not inspect installed models or contact running services.</p>
+        <p data-i18n="runtime_scope">Local runtime file inspection: PATH and known ROCm locations. Running services are not contacted.</p>
         <p id="runtime-state" role="status" data-i18n="unknown">Unknown</p>
         <dl id="runtime-list"></dl>
+        <article class="gpu-card" aria-labelledby="rocm-title">
+          <h3 id="rocm-title" data-i18n="rocm_title">ROCm / HIP (AMD)</h3>
+          <p data-i18n="rocm_intro">Inspect AMD GPU runtime files and tools in known local locations.</p>
+          <p id="rocm-state" role="status" aria-live="polite">—</p>
+          <dl id="rocm-list"></dl>
+          <details>
+            <summary data-i18n="rocm_tools">ROCm tools</summary>
+            <dl id="rocm-tool-list"></dl>
+          </details>
+          <p class="notice" data-i18n="rocm_caution">Detected files do not establish that the backend can load or use your GPU. GPU execution is not enabled in this development build.</p>
+        </article>
         <h3 data-i18n="cache_title">Known model locations</h3>
         <p id="cache-state" role="status">—</p>
         <dl id="cache-list"></dl>

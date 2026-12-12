@@ -3,6 +3,7 @@ use std::path::Path;
 use std::ffi::OsStr;
 
 pub mod custom;
+pub mod rocm;
 
 const RUNTIMES: &[(&str, &[&str])] = &[
     ("llama_cpp", &["llama-server", "llama-cli"]),
@@ -25,19 +26,24 @@ pub struct RuntimeInventory {
     pub scope: &'static str,
     pub truncated: bool,
     pub hints: Vec<RuntimeHint>,
+    pub rocm: rocm::RocmInventory,
 }
 
 /// Never execute a discovered binary, contact a service, scan private data,
 /// or change another installation. Mobile platforms do not inspect PATH.
 pub fn runtime_inventory() -> RuntimeInventory {
-    if cfg!(any(target_os = "linux", target_os = "windows", target_os = "macos")) {
+    let mut result = if cfg!(any(target_os = "linux", target_os = "windows", target_os = "macos")) {
         match std::env::var_os("PATH") {
             Some(path) => inspect_path(&path, executable),
-            None => RuntimeInventory { scope: "unavailable", truncated: false, hints: Vec::new() },
+            None => RuntimeInventory { scope: "unavailable", truncated: false, hints: Vec::new(),
+                rocm: rocm::RocmInventory::unavailable() },
         }
     } else {
-        RuntimeInventory { scope: "unsupported", truncated: false, hints: Vec::new() }
-    }
+        RuntimeInventory { scope: "unsupported", truncated: false, hints: Vec::new(),
+            rocm: rocm::RocmInventory::unavailable() }
+    };
+    result.rocm = rocm::inspect();
+    result
 }
 
 fn inspect_path(path: &OsStr, present: impl Fn(&Path) -> bool) -> RuntimeInventory {
@@ -51,7 +57,8 @@ fn inspect_path(path: &OsStr, present: impl Fn(&Path) -> bool) -> RuntimeInvento
             present(&dir.join(filename))
         })),
     }).collect();
-    RuntimeInventory { scope: "desktop_path_only", truncated, hints }
+    RuntimeInventory { scope: "desktop_path_only", truncated, hints,
+        rocm: rocm::RocmInventory::unavailable() }
 }
 
 fn executable(path: &Path) -> bool {

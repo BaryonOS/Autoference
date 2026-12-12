@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-11",
+  "task": "H02.2",
+  "source_commit": "b7961c62977b331c0b89522b49a3a0d1fe23ed7a",
+  "status": "in_progress",
+  "summary": "Continuation from the recorded base adds bounded native ROCm/HIP file observations and a closed UI projection. Local software tests passed; the change is not merged or physically verified at this checkpoint. Found files confer no backend compatibility, selected-device association, GPU admission or execution authority. No acceptance points awarded.",
+  "evidence": [
+    "docs/architecture/essential-rocm-discovery.md",
+    "docs/development/essential-handover.md",
+    "native/core/src/discovery/rocm.rs",
+    "native/core/tests/rocm_inventory_projection.rs",
+    "tests/essential_rocm_presentation.test.mjs"
+  ]
+}
