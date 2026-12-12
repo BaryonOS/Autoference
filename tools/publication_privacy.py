@@ -26,7 +26,7 @@ RULES = {
     ),
     "credential": (
         rb"-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----|\b(?:gh[pousr]_|github_pat_|sk-(?:proj-)?|hf_)[\w-]{20,}|\bAKIA[A-Z0-9]{16}\b"
-        rb"""|\b(?:authorization['"]?\s*[:=]\s*['"]?bearer\s+|(?:api[-_]?key|access[-_]?token)['"]?\s*[:=]\s*['"])[\w.+/=-]{20,}"""
+        rb"""|\b(?:authorization['"]?\s*[:=]\s*['"]?bearer\s+|(?:api[-_]?key|access[-_]?token)['"]?\s*[:=]\s*['"]?)[\w.+/=-]{20,}"""
     ),
 }
 PATTERNS = [(name, re.compile(pattern, re.I)) for name, pattern in RULES.items()]
@@ -43,13 +43,16 @@ def reason(data):
     raw = data.replace(b"\0", b"")
     normalized = raw.replace(b"\\", b"/")
     for label, pattern in PATTERNS:
-        if pattern.search(normalized):
-            if label not in ("private network", "home path", "device identity"):
+        for match in pattern.finditer(normalized):
+            # A fixture exemption covers one complete line, never a match
+            # that crosses the boundary between two lines.
+            if label not in ("private network", "home path", "device identity") or b"\n" in match[0]:
                 return label
-            for line in raw.split(b"\n"):
-                if (pattern.search(line.replace(b"\\", b"/"))
-                        and hashlib.sha256(line.strip()).hexdigest() not in FIXTURES):
-                    return label
+            start = raw.rfind(b"\n", 0, match.start()) + 1
+            end = raw.find(b"\n", match.end())
+            line = raw[start:end if end >= 0 else len(raw)]
+            if hashlib.sha256(line.strip()).hexdigest() not in FIXTURES:
+                return label
     # Historical GitHub messages link its public help desk. Never use it as an identity.
     if b"@" in normalized and any(not public_mail(m[0]) and m[0].lower() != b"support@github.com"
                                   for m in MAIL.finditer(normalized)):

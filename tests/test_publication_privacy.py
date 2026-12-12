@@ -45,8 +45,8 @@ class PublicationPrivacy(unittest.TestCase):
         for sample in samples:
             for encoding in ("utf-8", "utf-16le", "utf-16be"):
                 label = reason(sample.encode(encoding))
-                self.assertIsNotNone(label)
-                self.assertNotIn("synthetic-value", label)
+                self.assertIn(label, ("credential", "home path", "device identity"))
+                self.assertNotIn(sample, label)
         for allowed in (b'{"hostname": null}', b'{"has_serial_number": true}',
                         b'{"machine_id": ""}', b'{"device_uuid": false}',
                         b"Authorization: Bearer <redacted>"):
@@ -60,6 +60,19 @@ class PublicationPrivacy(unittest.TestCase):
         self.assertEqual(reason(marker), "device identity")
         self.assertEqual(reason(line.replace(b'"test"', b'"synthetic-value"')), "device identity")
         self.assertEqual(reason(line + b"\n" + marker), "device identity")
+
+    def test_device_matches_cannot_be_split_around_a_fixture_line(self):
+        test = SCRIPT.parents[1] / "collective/cloudflare/empirical/contract.test.mjs"
+        line, = (line for line in test.read_bytes().splitlines() if b"environment.hostname" in line)
+        for field in (b"hostname =\n" + b"private-fixture", b"machine_id:\r\n" + b"synthetic-machine",
+                      b'"serialNumber":\n' + b'"synthetic-value"'):
+            for value in (field, line + b"\n" + field, field + b"\n" + line):
+                self.assertEqual(reason(value), "device identity")
+
+    def test_unquoted_access_keys_are_refused_including_wide_encodings(self):
+        for key in ("api_key: ", "access_token=", "apiKey = "):
+            for encoding in ("utf-8", "utf-16le", "utf-16be"):
+                self.assertEqual(reason((key + "A" * 32).encode(encoding)), "credential")
 
     def test_index_history_and_pre_push_use_exact_objects(self):
         with tempfile.TemporaryDirectory() as tmp:
