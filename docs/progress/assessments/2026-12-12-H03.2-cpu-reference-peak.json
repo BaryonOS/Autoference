@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-12",
+  "task": "H03.2",
+  "source_commit": "c374c8c1f75c214c911dde230da04ad2477c7050",
+  "status": "in_progress",
+  "summary": "Use the ordered file total, declared dense geometry and plan-specific scratch for a bounded CPU peak estimate. Correct a contradictory Q8_0 flash-off projection. Require explicit evidence for flash on with Q8_0, preserve a separate F16 path and refuse underestimates. Four synthetic vectors matched the Python estimator. Linux WebView inspection and browser tests passed. No runtime execution, empirical calibration, process admission or accelerator support is established.",
+  "evidence": [
+    "native/core/src/hardware/weight_workspace.rs",
+    "native/core/src/runtime.rs",
+    "native/core/src/advisor/preflight.rs",
+    "native/core/tests/fixtures/h03-cpu-reference-vectors.json",
+    "tests/test_h03_weight_workspace_vectors.py",
+    "tools/essential_native_onboarding_probe.py"
+  ]
+}

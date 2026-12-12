@@ -1,7 +1,7 @@
 //! H03.2 independent fixture of the conservative repeating-layer union
 //! and generic scratch bounds in catalog.estimate_candidate. It does not
 //! establish model identity, runtime revision, placement or admission.
-use crate::runtime::REFERENCE_CONTEXT;
+use crate::runtime::{KvPrecision, REFERENCE_CONTEXT};
 
 const GIB: u64 = 1024 * 1024 * 1024;
 const MAX_LAYERS: usize = 4096;
@@ -121,10 +121,67 @@ pub fn generic_workspace_bound(
         gpu_scratch_bytes_if_offloaded })
 }
 
+/// The caller may raise the CPU reference floor. Round a fractional reserve up.
+pub(crate) fn reference_ram_reserve(total: u64, minimum: u64) -> u64 {
+    let percent = (u128::from(total) * 15).div_ceil(100) as u64;
+    (8 * GIB).max(percent).max(minimum)
+}
+
+/// CPU planning allowance after the host reserve. Never round a fractional
+/// byte up even when catalog.estimate_candidate's binary64 product would.
+pub(crate) fn reference_host_limit(cap_bytes: u64) -> u64 {
+    (u128::from(cap_bytes) * 91 / 100) as u64
+}
+
+/// Dense single-slot CPU estimate for mmap, no repack, no speculative
+/// decoding or recurrent state. Only the reviewed precision/flash pairs.
+pub(crate) fn reference_host_bytes(
+    file_bytes: u64, kv_bytes: u64, heads: u64, batch: u32, ubatch: u32, precision: KvPrecision,
+) -> Option<u64> {
+    if file_bytes == 0 || kv_bytes == 0 { return None; }
+    let workspace = generic_workspace_bound(
+        u64::from(REFERENCE_CONTEXT), u64::from(batch), u64::from(ubatch), heads,
+        precision == KvPrecision::Q8_0,
+    ).ok()?;
+    // Match catalog.estimate_candidate's binary64 operation order and integer
+    // truncation. Refuse totals outside the exact whole-byte range for IPC.
+    let host = file_bytes as f64 * 1.12 + kv_bytes as f64 * 1.12
+        + workspace.host_scratch_bytes as f64 + (2 * GIB) as f64;
+    (host < (1u64 << 53) as f64).then(|| host as u64)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use serde::Deserialize;
+
+    #[test]
+    fn dense_cpu_host_peaks_match_python_and_reject_invalid_geometry() {
+        #[derive(Deserialize)]
+        struct Cpu {
+            file_bytes: u64, kv_bytes: u64, heads: u64, batch: u32, ubatch: u32,
+            precision: String, expected_host_bytes: u64, minimum_cap_bytes: u64,
+        }
+        let fixtures: Vec<Cpu> = serde_json::from_str(include_str!(
+            "../../tests/fixtures/h03-cpu-reference-vectors.json"
+        )).unwrap();
+        assert_eq!(fixtures.len(), 4);
+        for v in fixtures {
+            let precision = match v.precision.as_str() {
+                "q8_0" => KvPrecision::Q8_0, "f16" => KvPrecision::F16, _ => unreachable!(),
+            };
+            assert_eq!(reference_host_bytes(v.file_bytes, v.kv_bytes, v.heads, v.batch, v.ubatch, precision),
+                       Some(v.expected_host_bytes));
+            assert_eq!(reference_host_limit(v.minimum_cap_bytes), v.expected_host_bytes);
+            assert_eq!(reference_host_limit(v.minimum_cap_bytes - 1), v.expected_host_bytes - 1);
+        }
+        for (size, kv, heads, batch, micro) in [
+            (0, 1, 1, 1, 1), (1, 0, 1, 1, 1), (1, 1, 0, 1, 1), (1, 1, 1, 1, 2),
+            (u64::MAX, 1, 1, 1, 1), (1, 1 << 53, 1, 1, 1), (1, 1, u64::MAX, 1, 1),
+        ] {
+            assert_eq!(reference_host_bytes(size, kv, heads, batch, micro, KvPrecision::F16), None);
+        }
+    }
 
     #[derive(Deserialize)]
     struct Vector {

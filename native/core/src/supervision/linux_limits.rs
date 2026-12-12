@@ -346,19 +346,19 @@ pub struct CpuReferenceSafety {
 }
 
 impl CpuReferenceSafety {
+    pub(crate) const MAXIMUM_AGE: Duration = Duration::from_secs(5);
+
     /// Initial strict freshness ceiling is at most five seconds. The caller
     /// may choose a shorter bound; no renderer/provider may extend it.
     pub fn new(minimum_ram_reserve_bytes: u64, maximum_age: Duration) -> Result<Self, SafetyRefusal> {
-        if maximum_age.is_zero() || maximum_age > Duration::from_secs(5) {
+        if maximum_age.is_zero() || maximum_age > Self::MAXIMUM_AGE {
             return Err(SafetyRefusal::InvalidPolicy);
         }
         Ok(Self { minimum_ram_reserve_bytes, maximum_age })
     }
 
     fn ram_reserve(&self, total: u64) -> u64 {
-        // Round the 15% reserve upward, conservatively, without overflow.
-        let percent = ((u128::from(total) * 15 + 99) / 100) as u64;
-        (8 * GIB).max(percent).max(self.minimum_ram_reserve_bytes)
+        crate::hardware::weight_workspace::reference_ram_reserve(total, self.minimum_ram_reserve_bytes)
     }
 
     /// A negative result leaves weights, workspace, cgroup and all other
@@ -369,11 +369,60 @@ impl CpuReferenceSafety {
         cache_bytes: u64,
         now: Instant,
     ) -> Option<bool> {
+        if cache_bytes == 0 { return None; }
+        Some(self.remaining_ram(memory, now)? <= cache_bytes)
+    }
+
+    /// Use the planning fraction of the largest possible cap after reserves.
+    /// The actual delegated ceiling can be lower and still needs verification.
+    pub fn peak_shortfall(
+        &self,
+        memory: &crate::hardware::resources::Timed<crate::hardware::resources::ByteCapacity>,
+        host_bytes: u64,
+        now: Instant,
+    ) -> Option<bool> {
+        if host_bytes == 0 { return None; }
+        let cap = self.remaining_ram(memory, now)?;
+        Some(crate::hardware::weight_workspace::reference_host_limit(cap) < host_bytes)
+    }
+
+    fn remaining_ram(
+        &self,
+        memory: &crate::hardware::resources::Timed<crate::hardware::resources::ByteCapacity>,
+        now: Instant,
+    ) -> Option<u64> {
         let ram = memory.fresh(now, self.maximum_age)?;
-        if cache_bytes == 0 || ram.total_bytes == 0 || ram.available_bytes > ram.total_bytes {
+        if ram.total_bytes == 0 || ram.available_bytes > ram.total_bytes {
             return None;
         }
-        Some(ram.available_bytes.saturating_sub(self.ram_reserve(ram.total_bytes)) <= cache_bytes)
+        Some(ram.available_bytes.saturating_sub(self.ram_reserve(ram.total_bytes)))
+    }
+
+    /// One local comparison. Missing or inconsistent PSI never establishes headroom.
+    pub fn pressure_exceeded(
+        &self,
+        pressure: &crate::hardware::resources::Timed<crate::hardware::resources::PressureObservation>,
+        now: Instant,
+    ) -> Option<bool> {
+        let p = pressure.fresh(now, self.maximum_age)?;
+        match Self::check_pressure(p.memory_some?.get(), p.memory_full?.get(), p.io_full?.get()) {
+            Ok(()) => Some(false),
+            Err(SafetyRefusal::MemoryPressure | SafetyRefusal::IoPressure) => Some(true),
+            Err(_) => None,
+        }
+    }
+
+    fn check_pressure(some: u16, full: u16, io: u16) -> Result<(), SafetyRefusal> {
+        if some > 10_000 || full > some || io > 10_000 {
+            return Err(SafetyRefusal::InvalidPressure);
+        }
+        if some > 500 || full > 50 {
+            return Err(SafetyRefusal::MemoryPressure);
+        }
+        if io > 1500 {
+            return Err(SafetyRefusal::IoPressure);
+        }
+        Ok(())
     }
 
     /// Apply the existing CPU reference's RAM/temperature/PSI/swap bounds.
@@ -413,15 +462,7 @@ impl CpuReferenceSafety {
         let some = sample.memory_some_hundredths.ok_or(SafetyRefusal::MissingPressure)?;
         let full = sample.memory_full_hundredths.ok_or(SafetyRefusal::MissingPressure)?;
         let io = sample.io_full_hundredths.ok_or(SafetyRefusal::MissingPressure)?;
-        if some > 10_000 || full > some || io > 10_000 {
-            return Err(SafetyRefusal::InvalidPressure);
-        }
-        if some > 500 || full > 50 {
-            return Err(SafetyRefusal::MemoryPressure);
-        }
-        if io > 1500 {
-            return Err(SafetyRefusal::IoPressure);
-        }
+        Self::check_pressure(some, full, io)?;
         let swap = sample.swap.ok_or(SafetyRefusal::MissingSwap)?;
         if stage == Stage::Running {
             let base = preflight_swap.ok_or(SafetyRefusal::MissingSwap)?;
@@ -535,6 +576,31 @@ mod tests {
     }
 
     #[test]
+    fn cpu_pressure_screen_requires_fresh_complete_readings_and_respects_limits() {
+        use crate::hardware::resources::{BasisPoints, PressureObservation, Timed};
+        let now = Instant::now();
+        let age = Duration::from_secs(1);
+        let policy = CpuReferenceSafety::new(0, age).unwrap();
+        let screen = |some, full, io, observed_at| policy.pressure_exceeded(&Timed {
+            observed_at,
+            value: PressureObservation {
+                memory_some: BasisPoints::new(some),
+                memory_full: BasisPoints::new(full),
+                io_full: BasisPoints::new(io),
+            },
+        }, now);
+        assert_eq!(screen(500, 50, 1500, now), Some(false));
+        for (some, full, io) in [(501, 50, 1500), (500, 51, 1500), (500, 50, 1501)] {
+            assert_eq!(screen(some, full, io, now), Some(true));
+        }
+        for (some, full, io) in [(0, 1, 0), (10001, 0, 0), (500, 10001, 0), (501, 50, 10001)] {
+            assert_eq!(screen(some, full, io, now), None);
+        }
+        assert_eq!(screen(0, 0, 0, now + age), None);
+        assert_eq!(screen(0, 0, 0, now - age - Duration::from_nanos(1)), None);
+    }
+
+    #[test]
     fn cpu_cache_shortfall_keeps_reserve_and_requires_room_beyond_cache() {
         use crate::hardware::resources::{ByteCapacity, Timed};
         let now = Instant::now();
@@ -545,6 +611,12 @@ mod tests {
             value: ByteCapacity { total_bytes: 16 * GIB, available_bytes: 9 * GIB },
         };
         assert_eq!(policy.cache_shortfall(&sample, GIB, now), Some(true));
+        assert_eq!(policy.peak_shortfall(&sample, GIB, now), Some(true));
+        assert_eq!(policy.peak_shortfall(&sample, 977_105_059, now), Some(false));
+        assert_eq!(policy.peak_shortfall(&sample, 977_105_060, now), Some(true));
+        assert_eq!(policy.peak_shortfall(&sample, GIB + 1, now), Some(true));
+        assert_eq!(policy.peak_shortfall(&sample, 0, now), None);
+        assert_eq!(policy.peak_shortfall(&sample, 1, now + age), None);
         assert_eq!(policy.cache_shortfall(&sample, GIB - 1, now), Some(false));
         assert_eq!(policy.cache_shortfall(&sample, 0, now), None);
         assert_eq!(policy.cache_shortfall(&sample, 1, now + age), None);

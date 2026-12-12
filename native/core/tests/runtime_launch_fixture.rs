@@ -90,7 +90,7 @@ fn fixture_digest() -> &'static str {
 fn fixture_pin(digest: &str) -> Result<RuntimePin, RuntimeError> {
     // Explicit selected-manifest test vector, never an executable's help text
     // or a claim that the fixture actually implements llama.cpp.
-    RuntimePin::from_reviewed_manifest(
+    RuntimePin::from_reviewed_manifest_with_flash_on(
         REVIEWED_REVISION,
         digest,
         &[

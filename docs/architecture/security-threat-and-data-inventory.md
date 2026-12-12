@@ -88,11 +88,12 @@ cannot prevent a compromised renderer from repeatedly requesting prompts.
 Expected per-file SHA-256 values are optional native inputs. A match is
 relative only to those values. No path, digest, text metadata, authorization
 token or executable capability returns to the renderer. The numeric
-observations (including the optional cache estimate), checksum match flag,
-one-time CPU cache shortfall comparison and reference check are transient
-local data. The confirmed inspection uses a bounded read of the fixed
-Linux procfs memory report. Only the optional comparison flag crosses IPC.
-The raw host memory values and the comparison are excluded from research.
+observations (including optional cache and CPU peak estimates), checksum match
+flag, one-time RAM and pressure comparisons and reference check are transient
+local data. The confirmed inspection uses bounded reads of the fixed
+Linux procfs memory, memory pressure and I/O pressure reports. Only the
+optional comparison flags from these reports cross IPC. Host samples and
+comparisons are excluded from research.
 The Linux tests cover refusal, ordinary
 mutation, cancellation and synthetic inspection. They do not establish an
 immutable snapshot, a trusted system, blocking I/O interruption or independent
@@ -101,11 +102,23 @@ security acceptance.
 The main window can also request a [Linux custom location check](essential-local-model-observation.md#linux-custom-folder-and-runtime-checks)
 with two booleans for language and purpose. The native prompt defaults to
 refusal. It accepts a folder for a bounded, nonrecursive count or a known
-runtime filename for a mode-bit check. Results are limited to a runtime
-family and boolean, or a count and two omission flags, with negative authority
-flags. They cannot select files for reading, become execution arguments or
+runtime filename for a mode-bit check. A checksum supplied only in the native
+dialog also authorizes one bounded local read on confirmation. The renderer
+cannot supply or receive a path or digest. Results are limited to a runtime
+family, mode flag and optional match flag, or a count and two omission flags,
+with negative authority flags. Results cannot become execution arguments or
 enter research. Prompt frequency, directory mutation, filesystem trust,
 delayed responses and independent target review remain relevant to B1 and B2.
+
+On the disposable Linux test desktop the onboarding probe reports fixed
+accessibility roles and focus flags on timeout. It omits application names,
+editable text, typing arguments and startup marker payloads. Keep optional
+failure screenshots local and private. They can contain test paths.
+
+The renderer rejects unknown fields in the selected GGUF v1 report,
+including extra fields alongside valid memory estimates. This check
+prevents displaying an unexpected report as valid. The native producer
+must still exclude paths and digests before crossing the IPC boundary.
 
 For the [Linux selected service](essential-external-runtime-boundary.md#linux-desktop-selection)
 the WebView supplies only the language. The native prompt obtains a single

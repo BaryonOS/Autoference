@@ -1,0 +1,42 @@
+[
+  {
+    "file_bytes": 338,
+    "kv_bytes": 35651584,
+    "heads": 4,
+    "batch": 256,
+    "ubatch": 64,
+    "precision": "q8_0",
+    "expected_host_bytes": 5408639272,
+    "minimum_cap_bytes": 5943559640
+  },
+  {
+    "file_bytes": 338,
+    "kv_bytes": 67108864,
+    "heads": 4,
+    "batch": 256,
+    "ubatch": 128,
+    "precision": "f16",
+    "expected_host_bytes": 6517613250,
+    "minimum_cap_bytes": 7162212363
+  },
+  {
+    "file_bytes": 8235469315,
+    "kv_bytes": 3712057344,
+    "heads": 32,
+    "batch": 1024,
+    "ubatch": 256,
+    "precision": "q8_0",
+    "expected_host_bytes": 20092116258,
+    "minimum_cap_bytes": 22079248636
+  },
+  {
+    "file_bytes": 900000001,
+    "kv_bytes": 535822336,
+    "heads": 8,
+    "batch": 513,
+    "ubatch": 128,
+    "precision": "f16",
+    "expected_host_bytes": 9124838073,
+    "minimum_cap_bytes": 10027294586
+  }
+]

@@ -2,12 +2,72 @@
 
 ## Unified recovery checkpoint · 2026-12-12
 
-Protected main `a7437768d04e8cbe6477e9936e3a3db7e2cbd9a6` includes #305, #306, #308, #309,
+Protected main `30af879572fe8fb4ff421c5b3f76152598d96c49` includes #305, #306, #308, #309, #310, #311, #312, #315,
 [#301](https://github.com/BaryonOS/Autoference/commit/e16df26336e3a3916fc0995159e8fefb9e55cc3d)
 and [#299](https://github.com/BaryonOS/Autoference/commit/eca19cdbeb2fc51e9a402d54d186c74839748b56).
 One owner integrates all eleven tracks. Treat older assignments and next actions
 below as history. Keep every acceptance clause in the [register](../progress.json)
 and [roadmap](../ROADMAP.md). No score change.
+
+### Active integration
+
+- #311 `50b3e17` entered the queue at position 1 after twelve PR jobs.
+  All nine protected jobs passed for group `91cd9da` including
+  [native checks](https://github.com/BaryonOS/Autoference/actions/runs/48986271403)
+  and [CodeQL](https://github.com/BaryonOS/Autoference/actions/runs/48986271594).
+  Protected main now includes Linux model, runtime and service inspection.
+  Default refusal, local file consent and unknown compatibility remain.
+- #307 `c4f1a7e` passed 43 package and 23 rebuild tests. Remap both
+  configured and canonical Cargo paths after an alias regression. #314 `ab470bf`
+  detected four synthetic PID injections after correction. #315 `61eddb9`
+  verifies configured and effective CPU placement. A Windows fixture
+  directory collision was reproduced with a fixed tick. An atomic sequence
+  passed the isolated regression. Require fresh PR and group checks.
+- Pushed `codex/unified-essential` at
+  `c99d72cd7a3b9d063788fb95c19ff024cda14b3a` combines #307, #311,
+  #313 through `2d0a6b0`, #314 through `469fe50` and #315. Locked
+  suites (597 workspace passes, nine ignored, 20 Tauri passes), TS, Node,
+  410 software tests (five skipped), progress, repository checks,
+  fixed-path Debian pair, isolated installation, installed WebView and
+  lifecycle probes passed. Unsigned same-host development package only.
+- #313 `codex/essential-cpu-workspace` at `79be74c` reconciles all 18
+  squash conflicts against `91cd9da`. An independent index and stable
+  patch ID verified the original delta. The CPU estimate includes model,
+  KV and workspace. Q8_0 requires reviewed Flash Attention support.
+  Four Python/Rust vectors cover the 91 percent planning limit. Two
+  regressions reproduce the need for the CPU guard reserve and five-second
+  freshness limit. Optional runtime SHA-256 comparison, GGUF report field
+  checks and limited failure diagnostics passed software checks.
+  596 workspace passes (nine ignored), 20 Tauri passes, 398 software tests
+  (five skipped), TS, Node, five browser fixtures, native WebView and
+  offline restart and recovery passed after integration and after checking
+  three-second samples against a two-second limit and six-second samples
+  against the five-second guard ceiling with the same reserve.
+- [#316](https://github.com/BaryonOS/Autoference/pull/316) `1738fd6`
+  protects the reference incumbent and native inventory through source,
+  history and range checks. Ten reference and 36 storage tests, synthetic
+  SQLite cross-reader, 594 workspace passes (nine ignored), 20 Tauri,
+  399 software tests (five skipped), TS, Node, five browser fixtures,
+  WebView, offline restart, repository and progress checks passed locally.
+  Counts remain unverified. No activation.
+- #315 `61eddb9` entered position 1 and merged as `30af879`. The
+  [native](https://github.com/BaryonOS/Autoference/actions/runs/48989902893),
+  [software](https://github.com/BaryonOS/Autoference/actions/runs/48989902889)
+  and [CodeQL](https://github.com/BaryonOS/Autoference/actions/runs/48989902853)
+  groups passed. #314 entered position 2 (group `c4a5064`), #318 position
+  3 (group `a70c1aa`). Verify both merges before relying on them.
+  Reconcile draft #317 `19681b4` against #315. #307 awaits review.
+- #313 `f7ab57d` gives the language status its localized accessible name
+  after the installed WebView intermittently exposed empty status text.
+  Two installed checks failed after restart. A browser regression failed
+  before the correction. Five browser fixtures and two native keyboard
+  runs passed after it, including restart. TS, Node, both locked suites,
+  offline recovery, software, progress and repository checks passed.
+  Next rebuild the combined package with the correction and verify the
+  installed interface. No physical validation, runtime launch, calibrated
+  acceleration or live service approval.
+
+### Earlier verification evidence
 
 - Combined verification on `codex/unified-essential` at
   [4f8ad7f](https://github.com/BaryonOS/Autoference/commit/4f8ad7f7f81eb802d69a74af8ce09516e8c2561f).

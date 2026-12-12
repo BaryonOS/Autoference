@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-12",
+  "task": "U02.1",
+  "source_commit": "f7ab57d89c359ae11826b97b99eef0f7be455d77",
+  "status": "in_progress",
+  "summary": "The installed WebView intermittently exposed an empty language status despite a visible saved value. A role-name regression failed before correction. The status now uses the same localized accessible name and visible text. Browser checks cover reload and storage denial. Two native Linux keyboard and restart probes passed locally. This is software evidence only. Recheck the next installed package and retain separate assistive-technology and target-platform acceptance.",
+  "evidence": [
+    "essential/frontend-src/app.ts",
+    "tools/essential_onboarding_probe.py",
+    "tools/essential_native_onboarding_probe.py"
+  ]
+}

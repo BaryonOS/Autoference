@@ -1,5 +1,5 @@
 //! One-use custom installation hints from already acquired native handles.
-//! This is not a trusted picker, content verification, execution, or admission.
+//! A match against a supplied checksum cannot establish origin, execution or admission.
 use super::RUNTIMES;
 use std::{fs::File, sync::Arc, time::{Duration, Instant}};
 
@@ -11,6 +11,10 @@ pub enum SelectionError {
     UnsupportedPlatform,
     InvalidSelection,
     Unavailable,
+    ChecksumMismatch,
+    TooLarge,
+    Expired,
+    Cancelled,
 }
 
 /// Local in-memory observation, never persisted. Expiry is a presentation
@@ -185,6 +189,47 @@ pub struct RuntimeFileHint {
 }
 
 impl AuthorizedRuntimeFile {
+    /// One locally requested comparison only. The expected digest is not a trusted runtime pin.
+    #[cfg(target_os = "linux")]
+    pub fn compare_picker_sha256(
+        affirmative: bool, path: &std::path::Path, expected: &str,
+        deadline: Instant, cancel: &std::sync::atomic::AtomicBool,
+    ) -> Result<FreshHint<RuntimeFileHint>, SelectionError> {
+        use autoference_contracts::file_identity::{digest_ordered_shards, FileStamp, IdentityError};
+        const LIMIT: u64 = 1 << 30;
+        if !affirmative { return Err(SelectionError::NotAuthorized); }
+        if expected.len() != 64 || !expected.bytes().all(|b| b.is_ascii_hexdigit()) {
+            return Err(SelectionError::InvalidSelection);
+        }
+        let started = Instant::now();
+        let deadline = deadline.min(started + MAX_AGE);
+        let check = || {
+            if cancel.load(std::sync::atomic::Ordering::Acquire) { return Err(SelectionError::Cancelled); }
+            if Instant::now() >= deadline { return Err(SelectionError::Expired); }
+            Ok(())
+        };
+        check()?;
+        let selected = Self::from_picker(true, path)?;
+        let stamp = FileStamp::capture(&selected.file).map_err(|_| SelectionError::Unavailable)?;
+        if stamp.byte_len() > LIMIT { return Err(SelectionError::TooLarge); }
+        check()?;
+        let file = crate::local_model::selection_linux::reopen_selected(&selected.file, &stamp)
+            .map_err(|_| SelectionError::Unavailable)?;
+        let observation = digest_ordered_shards(&mut [file], LIMIT, deadline, cancel)
+            .map_err(|error| match error {
+                IdentityError::Cancelled => SelectionError::Cancelled,
+                IdentityError::Deadline => SelectionError::Expired,
+                _ => SelectionError::Unavailable,
+            })?;
+        let hint = selected.metadata_hint()?;
+        stamp.verify(&selected.file).map_err(|_| SelectionError::Unavailable)?;
+        check()?;
+        if !observation.shard_sha256[0].eq_ignore_ascii_case(expected) {
+            return Err(SelectionError::ChecksumMismatch);
+        }
+        Ok(FreshHint { started, hint })
+    }
+
     /// Only match a known basename and inspect mode bits on a path-only handle.
     #[cfg(target_os = "linux")]
     pub fn from_picker(affirmative: bool, path: &std::path::Path) -> Result<Self, SelectionError> {
@@ -217,7 +262,10 @@ impl AuthorizedRuntimeFile {
     /// Never establishes installation integrity, reachability, runtime identity,
     /// compatibility or authorization to execute; no read, hash or launch.
     pub fn inspect(self) -> Result<FreshHint<RuntimeFileHint>, SelectionError> {
-        let started = Instant::now();
+        Ok(FreshHint { started: Instant::now(), hint: self.metadata_hint()? })
+    }
+
+    fn metadata_hint(&self) -> Result<RuntimeFileHint, SelectionError> {
         let metadata = self.file.metadata().map_err(|_| SelectionError::Unavailable)?;
         if !metadata.is_file() { return Err(SelectionError::InvalidSelection); }
         #[cfg(unix)]
@@ -227,9 +275,9 @@ impl AuthorizedRuntimeFile {
         };
         #[cfg(not(unix))]
         let unix_executable_bit_reported = None;
-        Ok(FreshHint { started, hint: RuntimeFileHint {
+        Ok(RuntimeFileHint {
             runtime: self.runtime, unix_executable_bit_reported,
-        } })
+        })
     }
 }
 
@@ -293,6 +341,32 @@ mod tests {
     }
     impl Drop for Temp {
         fn drop(&mut self) { let _ = fs::remove_dir_all(&self.0); }
+    }
+
+    #[test]
+    #[cfg(target_os = "linux")]
+    fn runtime_checksum_requires_consent_and_the_exact_file_digest() {
+        use std::sync::atomic::AtomicBool;
+        const HASH: &str = "12b3ebb9ca1cbbe2ab870ab43766a3521c2a7503c983812816d2a7a7881005a1";
+        let temp = Temp::new();
+        let runtime = temp.0.join("llama-server");
+        fs::write(&runtime, b"synthetic runtime hint").unwrap();
+        let deadline = Instant::now() + Duration::from_secs(5);
+        let compare = |approved, expected: &str, until, cancel|
+            AuthorizedRuntimeFile::compare_picker_sha256(approved, &runtime, expected, until, &AtomicBool::new(cancel))
+                .map(|report| report.current().unwrap().runtime);
+        assert_eq!(compare(false, HASH, deadline, false), Err(SelectionError::NotAuthorized));
+        assert_eq!(compare(true, &HASH[1..], deadline, false), Err(SelectionError::InvalidSelection));
+        assert_eq!(compare(true, HASH, Instant::now(), false), Err(SelectionError::Expired));
+        assert_eq!(compare(true, HASH, deadline, true), Err(SelectionError::Cancelled));
+        assert_eq!(compare(true, &HASH.to_uppercase(), deadline, false), Ok("llama_cpp"));
+        fs::write(&runtime, b"synthetic runtime test").unwrap();
+        assert_eq!(compare(true, HASH, deadline, false), Err(SelectionError::ChecksumMismatch));
+        File::options().write(true).open(&runtime).unwrap().set_len((1 << 30) + 1).unwrap();
+        assert_eq!(compare(true, HASH, deadline, false), Err(SelectionError::TooLarge));
+        assert!(AuthorizedRuntimeFile::from_picker(true, &runtime).unwrap().inspect().is_ok());
+        fs::hard_link(&runtime, temp.0.join("alias")).unwrap();
+        assert_eq!(compare(true, HASH, deadline, false), Err(SelectionError::InvalidSelection));
     }
 
     #[test]

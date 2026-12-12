@@ -236,12 +236,15 @@ def probe(page, url, output):
     page.get_by_role("combobox", name="App language").select_option("nl")
     expect(page.locator("html")).to_have_attribute("lang", "nl")
     expect(page.locator("#language-state")).to_have_text("App-taal op dit apparaat opgeslagen.")
+    expect(page.get_by_role("status", name="App-taal op dit apparaat opgeslagen.", exact=True)).to_be_visible()
     expect(page.locator("#runtimes")).to_contain_text("Relatieve paden en lege vermeldingen worden overgeslagen")
     expect(page.locator("#rocm-list dt").first).to_have_text("ROCm / HIP (AMD) · HIP-runtimebibliotheek")
     page.reload()
     expect(page.locator("#guide-goal-state")).to_have_text("Opgeslagen voorkeuren geladen.")
     expect(page.locator("html")).to_have_attribute("lang", "nl")
     expect(page.get_by_role("combobox", name="App-taal")).to_have_value("nl")
+    expect(page.locator("#language-state")).to_have_accessible_name("App-taal op dit apparaat opgeslagen.")
+    expect(page.locator("#language")).to_have_accessible_description("App-taal op dit apparaat opgeslagen.")
     expect(page.get_by_role("heading", name="Waarom Autoference bestaat")).to_be_visible()
     expect(page.locator('[data-i18n="research_purpose"]')).to_contain_text(
         "niet je persoonlijke activiteiten")
@@ -271,6 +274,8 @@ def probe(page, url, output):
     }""")
     page.get_by_role("combobox", name="App-taal").select_option("en")
     expect(page.locator("#language-state")).to_have_text(
+        "Language changed for this session; it could not be saved.")
+    expect(page.locator("#language-state")).to_have_accessible_name(
         "Language changed for this session; it could not be saved.")
     assert set(page.evaluate("window.__fixture.calls")) == READ_ONLY
 
@@ -546,6 +551,7 @@ def probe_gguf(page, url, output):
     expect(state).to_contain_text("The declared context meets the reference minimum.")
     expect(state).to_contain_text("SHA-256 computed.")
     expect(details).not_to_contain_text("RAM for CPU inference")
+    expect(details).not_to_contain_text("Memory and I/O pressure")
     page.evaluate("Object.assign(window.__fixture.gguf, {checksums_matched:true, reference_q8_kv_bytes:35651584})")
     for shortfall, label in ((None, "Could not check available RAM."),
                              (False, "Total memory needs are unknown."),
@@ -554,8 +560,26 @@ def probe_gguf(page, url, output):
         choose.press("Enter")
         expect(details).to_contain_text(label)
         expect(details).to_contain_text("RAM for CPU inference at inspection")
-    choose.press("Enter")
+        expect(details).to_contain_text("Could not verify both pressure readings.")
+    for exceeded, label in ((False, "Both readings were within the CPU limits."),
+                            (True, "Check again when the system is less busy.")):
+        page.evaluate("v => window.__fixture.gguf.cpu_pressure_exceeded = v", exceeded)
+        choose.press("Enter")
+        expect(details).to_contain_text(label)
+        expect(details).not_to_contain_text("Could not verify both pressure readings.")
+    for cache, peak, label in ((False, False, "within 91% of RAM left after the safety reserve. Process limits remain unverified."),
+                               (None, None, "Could not check available RAM."),
+                               (False, True, "The estimated peak exceeds the CPU budget of 91%"),
+                               (True, True, "Too little RAM after the safety reserve.")):
+        page.evaluate("""v => Object.assign(window.__fixture.gguf,
+            {reference_cpu_peak_bytes:6611229736, cpu_cache_shortfall:v[0], cpu_peak_shortfall:v[1]})""",
+                      [cache, peak])
+        choose.press("Enter")
+        expect(details).to_contain_text(label)
+        expect(details).to_contain_text("6,611,229,736")
+        expect(details).not_to_contain_text("Total memory needs are unknown.")
     expect(state).to_contain_text("Each SHA-256 matches the value you entered.")
+    expect(state).to_contain_text("Flash Attention, batch 256 and microbatch 64")
     expect(state).to_contain_text("excludes model weights and working memory")
     expect(details).to_contain_text("35,651,584")
     assert page.evaluate("window.__fixture.ggufArgs") == {"dutch": False}
@@ -566,9 +590,24 @@ def probe_gguf(page, url, output):
     expect(state).to_contain_text("Elke SHA-256 komt overeen met de ingevoerde waarde.")
     expect(state).to_contain_text("exclusief modelgewichten en werkgeheugen")
     expect(details).to_contain_text("35.651.584")
+    expect(details).to_contain_text("6.611.229.736")
+    expect(state).to_contain_text("Flash Attention, batch 256 en microbatch 64")
     expect(details).to_contain_text("Te weinig RAM na aftrek van de veiligheidsreserve.")
+    expect(details).to_contain_text("Geheugen- en I/O-druk bij controle")
+    expect(details).to_contain_text("Controleer opnieuw als het systeem minder belast is.")
     expect(details).to_contain_text("Gecontroleerde bestanden")
     capture(page, output, "selected-gguf-nl")
+    page.evaluate("Object.assign(window.__fixture.gguf, {cpu_cache_shortfall:false, cpu_pressure_exceeded:false})")
+    choose.press("Enter")
+    expect(details).to_contain_text("Het geschatte piekverbruik is hoger dan 91%")
+    expect(details).to_contain_text("Beide metingen bleven binnen de grenzen")
+    page.evaluate("window.__fixture.gguf.cpu_pressure_exceeded = null")
+    page.evaluate("window.__fixture.gguf.cpu_peak_shortfall = false")
+    choose.press("Enter")
+    expect(details).to_contain_text("De schatting bleef binnen 91%")
+    expect(details).to_contain_text("Proceslimieten zijn nog onbekend.")
+    expect(details).to_contain_text("De druk kon niet voor beide bronnen worden vastgesteld.")
+    page.evaluate("Object.assign(window.__fixture.gguf, {reference_cpu_peak_bytes:null, cpu_peak_shortfall:null})")
     for shortfall, label in ((False, "Het totale geheugengebruik is onbekend."),
                              (None, "Het beschikbare RAM kon niet worden gecontroleerd.")):
         page.evaluate("v => window.__fixture.gguf.cpu_cache_shortfall = v", shortfall)
@@ -602,7 +641,18 @@ def probe_gguf(page, url, output):
     expect(details).to_be_empty()
     page.evaluate("window.__fixture.ggufError = null")
     page.locator("#language").select_option("en")
+    peak_report = dict(report, reference_q8_kv_bytes=35651584, reference_cpu_peak_bytes=6611229736,
+                       cpu_cache_shortfall=False, cpu_peak_shortfall=False)
     for unsafe in (dict(report, execution_enabled=True), dict(report, compatibility_verified=True),
+                   dict(report, path="fixture"), dict(report, digest="fixture"),
+                   dict(peak_report, approved=True), dict(peak_report, extra=None),
+                   dict(report, cpu_pressure_exceeded=True), dict(peak_report, cpu_pressure_exceeded="false"),
+                   dict(peak_report, cpu_pressure_exceeded=0),
+                   dict(peak_report, reference_cpu_peak_bytes=1073741824),
+                   dict(peak_report, reference_cpu_peak_bytes=2**53),
+                   dict(peak_report, cpu_cache_shortfall=True), dict(peak_report, cpu_peak_shortfall=None),
+                   dict(peak_report, reference_cpu_peak_bytes=None), dict(peak_report, cpu_peak_shortfall=1),
+                   dict(peak_report, reference_q8_kv_bytes=None),
                    dict(report, reference_q8_kv_bytes=0), dict(report, reference_q8_kv_bytes=2**53),
                    dict(report, reference_q8_kv_bytes=1.5), dict(report, reference_q8_kv_bytes="35651584"),
                    dict(report, reference_q8_kv_bytes=35651584, context=1024, declares_minimum=False),
@@ -648,16 +698,28 @@ def probe_gguf(page, url, output):
     set_location(file)
     runtime.press("Enter")
     expect(location).to_have_text("Filename match · llama.cpp · No execute bit was set.")
+    set_location(dict(file, hint=dict(file["hint"], checksum_matched=True)))
+    runtime.press("Enter")
+    expect(location).to_contain_text("SHA-256 matches the value you entered. The source remains unverified.")
     capture(page, output, "selected-runtime-en")
     page.locator("#language").select_option("nl")
     expect(location).to_contain_text("Er was geen uitvoerbit ingesteld.")
+    expect(location).to_contain_text("De bron is nog niet geverifieerd.")
     capture(page, output, "selected-runtime-nl")
+    for reason, text in (("mismatch", "Controleer het runtimebestand"), ("too_large", "limiet van 1 GiB")):
+        page.evaluate("reason => window.__fixture.locationError = reason", reason)
+        runtime.press("Enter")
+        expect(location).to_contain_text(text)
+        expect(location).not_to_contain_text("De bron is nog niet geverifieerd.")
     page.evaluate("window.__fixture.locationError = 'timeout'")
     runtime.press("Enter")
     expect(location).to_contain_text("Het resultaat is verlopen.")
     page.evaluate("window.__fixture.locationError = null")
     for unsafe in (root, dict(file, path="private"), dict(file, execution_enabled=True), dict(file, compatibility_verified=True),
                    dict(file, hint={"runtime":"__proto__", "execute_bit":True}),
+                   dict(file, hint=dict(file["hint"], checksum_matched="true")),
+                   dict(file, hint=dict(file["hint"], checksum_matched=False)),
+                   dict(file, hint=dict(file["hint"], checksum_matched=True, digest="unexpected")),
                    dict(file, hint=dict(file["hint"], path="private"))):
         set_location(unsafe)
         runtime.press("Enter")

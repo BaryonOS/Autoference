@@ -143,7 +143,10 @@ const messages: Record<Language, Messages> = {
     cache_truncated: "Scan incomplete",
     gguf_title: "Local GGUF model",
     location_title: "Other local installations",
-    location_intro: "Count GGUF files directly in a folder or check a runtime filename and its execute bits. No file contents are read. Compatibility remains unknown.",
+    location_intro: "Count GGUF files in a folder or check a runtime filename and its execute bits. Enter an expected SHA-256 to compare the file locally. Compatibility remains unknown.",
+    location_matched: "SHA-256 matches the value you entered. The source remains unverified.",
+    location_mismatch: "SHA-256 mismatch. Check the runtime file and the expected value.",
+    location_large: "The runtime file exceeds the 1 GiB limit for checksum comparison.",
     location_folder: "Check model folder", location_runtime: "Check runtime file",
     location_count: "GGUF entries at inspection", location_skipped: "Some entries were skipped.",
     location_limit: "The inspection limit was reached.", location_match: "Filename match",
@@ -169,6 +172,14 @@ const messages: Record<Language, Messages> = {
     gguf_ram_short: "Too little RAM after the safety reserve. The cache alone would use all remaining memory or more.",
     gguf_ram_open: "The cache alone left room after the safety reserve. Total memory needs are unknown.",
     gguf_ram_unknown: "Could not check available RAM.",
+    gguf_peak: "Estimated peak RAM for CPU inference (bytes)",
+    gguf_peak_note: "The peak includes model files, cache and working memory for Q8_0 with Flash Attention, batch 256 and microbatch 64.",
+    gguf_peak_short: "The estimated peak exceeds the CPU budget of 91% of RAM left after the safety reserve.",
+    gguf_peak_open: "The estimate was within 91% of RAM left after the safety reserve. Process limits remain unverified.",
+    gguf_pressure: "Memory and I/O pressure at inspection",
+    gguf_pressure_high: "Pressure exceeded the CPU limits. Check again when the system is less busy.",
+    gguf_pressure_low: "Both readings were within the CPU limits.",
+    gguf_pressure_unknown: "Could not verify both pressure readings.",
     gguf_cancelled: "Inspection cancelled.",
     gguf_location: "Choose an accessible local GGUF file without links on ext, XFS, Btrfs or tmpfs. If the file moved, select it again.",
     gguf_timeout: "Inspection timed out. Try again when storage is less busy.",
@@ -392,7 +403,10 @@ const messages: Record<Language, Messages> = {
     cache_truncated: "Scan onvolledig",
     gguf_title: "Lokaal GGUF-model",
     location_title: "Andere lokale installaties",
-    location_intro: "Tel GGUF-bestanden direct in een map of controleer de bestandsnaam en uitvoerbits van een runtime. De inhoud wordt niet gelezen. Compatibiliteit blijft onbekend.",
+    location_intro: "Tel GGUF-bestanden in een map of controleer de bestandsnaam en uitvoerbits van een runtime. Vul de verwachte SHA-256 in om het bestand lokaal te vergelijken. Compatibiliteit blijft onbekend.",
+    location_matched: "SHA-256 komt overeen met de ingevoerde waarde. De bron is nog niet geverifieerd.",
+    location_mismatch: "SHA-256 komt niet overeen. Controleer het runtimebestand en de verwachte waarde.",
+    location_large: "Het runtimebestand is groter dan de limiet van 1 GiB voor de controlesom.",
     location_folder: "Modelmap controleren", location_runtime: "Runtimebestand controleren",
     location_count: "GGUF-vermeldingen bij controle", location_skipped: "Sommige vermeldingen zijn overgeslagen.",
     location_limit: "De controlelimiet is bereikt.", location_match: "Bestandsnaam komt overeen met",
@@ -418,6 +432,14 @@ const messages: Record<Language, Messages> = {
     gguf_ram_short: "Te weinig RAM na aftrek van de veiligheidsreserve. Alleen de cache vraagt al het resterende geheugen of meer.",
     gguf_ram_open: "Na aftrek van de veiligheidsreserve en de cache bleef er RAM over. Het totale geheugengebruik is onbekend.",
     gguf_ram_unknown: "Het beschikbare RAM kon niet worden gecontroleerd.",
+    gguf_peak: "Geschat piekverbruik van RAM voor CPU-inferentie (bytes)",
+    gguf_peak_note: "De piekschatting omvat modelbestanden, cache en werkgeheugen voor Q8_0 met Flash Attention, batch 256 en microbatch 64.",
+    gguf_peak_short: "Het geschatte piekverbruik is hoger dan 91% van het RAM dat na de veiligheidsreserve overblijft.",
+    gguf_peak_open: "De schatting bleef binnen 91% van het RAM dat na de veiligheidsreserve overblijft. Proceslimieten zijn nog onbekend.",
+    gguf_pressure: "Geheugen- en I/O-druk bij controle",
+    gguf_pressure_high: "De druk was te hoog voor de CPU-test. Controleer opnieuw als het systeem minder belast is.",
+    gguf_pressure_low: "Beide metingen bleven binnen de grenzen voor de CPU-test.",
+    gguf_pressure_unknown: "De druk kon niet voor beide bronnen worden vastgesteld.",
     gguf_cancelled: "Controle geannuleerd.",
     gguf_location: "Kies een toegankelijk lokaal GGUF-bestand zonder koppelingen op ext, XFS, Btrfs of tmpfs. Kies het opnieuw als het verplaatst is.",
     gguf_timeout: "De controle duurde te lang. Probeer het opnieuw als de opslag minder druk is.",
@@ -919,10 +941,13 @@ async function inspectLocation(folder: boolean): Promise<void> {
       if (hint.truncated) notes.push("location_limit");
       if (hint.skipped) notes.push("location_skipped");
       locationResult = {state:"location_count", value:hint.entries, notes};
-    } else if (!folder && Object.keys(hint).length === 2 && typeof hint.runtime === "string" &&
+    } else if (!folder && Object.keys(hint).length === (hint.checksum_matched === true ? 3 : 2) &&
+        (!("checksum_matched" in hint) || hint.checksum_matched === true) && typeof hint.runtime === "string" &&
         Object.prototype.hasOwnProperty.call(runtimeNames, hint.runtime) && typeof hint.execute_bit === "boolean") {
+      const notes = [hint.execute_bit ? "location_mode" : "location_no_mode"];
+      if (hint.checksum_matched === true) notes.push("location_matched");
       locationResult = {state:"location_match", value:runtimeNames[hint.runtime as RuntimeId],
-        notes:[hint.execute_bit ? "location_mode" : "location_no_mode"]};
+        notes};
     } else throw new Error("Invalid location hint");
     locationTimer = window.setTimeout(() => {
       locationResult = {state:"location_expired"};
@@ -931,6 +956,8 @@ async function inspectLocation(folder: boolean): Promise<void> {
   } catch (reason) {
     if (revision === inventoryRevision) locationResult = {state:
       reason === "location" ? (folder ? "location_folder_error" : "location_runtime_error") :
+      !folder && reason === "mismatch" ? "location_mismatch" :
+      !folder && reason === "too_large" ? "location_large" :
       reason === "timeout" ? "location_expired" : reason === "inspection_busy" ? "inspection_busy" :
       reason === "cancelled" ? "gguf_cancelled" : "unavailable"};
   } finally {
@@ -942,13 +969,22 @@ async function inspectLocation(folder: boolean): Promise<void> {
 
 let ggufState = "";
 let ggufMatched = false;
-let ggufDetails: [string,number | null | "gguf_ram_short" | "gguf_ram_open" | "gguf_ram_unknown"][] = [];
+const ggufFields = new Set([
+  "schema", "file_bytes", "file_count", "checksums_matched", "tensors", "context",
+  "reference_minimum", "reference_q8_kv_bytes", "reference_cpu_peak_bytes",
+  "cpu_cache_shortfall", "cpu_peak_shortfall", "cpu_pressure_exceeded",
+  "declares_minimum", "version", "execution_enabled", "compatibility_verified",
+]);
+type RamResult = "gguf_ram_short" | "gguf_ram_open" | "gguf_ram_unknown" | "gguf_peak_open" | "gguf_peak_short";
+type PressureResult = "gguf_pressure_high" | "gguf_pressure_low" | "gguf_pressure_unknown";
+let ggufDetails: [string,number | null | RamResult | PressureResult][] = [];
 function paintGguf(): void {
   element("gguf").hidden = status?.os !== "linux";
   (element("inspect-gguf") as HTMLButtonElement).disabled = ggufState === "gguf_pending" || connection === "pending";
   element("gguf-state").textContent = (ggufDetails.length ? t(ggufMatched ? "gguf_matched" : "gguf_checked") + " " : "") +
     (ggufState ? t(ggufState) : "") +
-    (ggufDetails.some(([label]) => label === "gguf_kv") ? " " + t("gguf_kv_limit") : "");
+    (ggufDetails.some(([label]) => label === "gguf_kv") ? " " + t("gguf_kv_limit") : "") +
+    (ggufDetails.some(([label]) => label === "gguf_peak") ? " " + t("gguf_peak_note") : "");
   const list = element("gguf-details");
   list.replaceChildren();
   for (const [label, value] of ggufDetails) {
@@ -972,12 +1008,22 @@ async function inspectGguf(): Promise<void> {
     const file = await bridge.invoke<unknown>("inspect_selected_gguf", {dutch:language === "nl"});
     const positive = (n: unknown): n is number => typeof n === "number" && Number.isSafeInteger(n) && n > 0;
     if (!objectRecord(file) || file.schema !== "essential-selected-gguf-v1" ||
+        Object.keys(file).some(key => !ggufFields.has(key)) ||
         file.execution_enabled !== false || file.compatibility_verified !== false ||
         ("checksums_matched" in file && typeof file.checksums_matched !== "boolean") ||
         (file.reference_q8_kv_bytes != null &&
           (!positive(file.reference_q8_kv_bytes) || file.declares_minimum !== true)) ||
         (file.cpu_cache_shortfall != null &&
           (typeof file.cpu_cache_shortfall !== "boolean" || !positive(file.reference_q8_kv_bytes))) ||
+        (file.cpu_pressure_exceeded != null &&
+          (typeof file.cpu_pressure_exceeded !== "boolean" || !positive(file.reference_q8_kv_bytes))) ||
+        (file.reference_cpu_peak_bytes != null &&
+          (!positive(file.reference_cpu_peak_bytes) || !positive(file.reference_q8_kv_bytes) ||
+           !positive(file.file_bytes) || file.reference_cpu_peak_bytes <= file.reference_q8_kv_bytes + file.file_bytes ||
+           (file.cpu_cache_shortfall == null) !== (file.cpu_peak_shortfall == null))) ||
+        (file.cpu_peak_shortfall != null &&
+          (!positive(file.reference_cpu_peak_bytes) || typeof file.cpu_peak_shortfall !== "boolean" ||
+           (file.cpu_cache_shortfall === true && !file.cpu_peak_shortfall))) ||
         (file.version !== 2 && file.version !== 3) || !positive(file.file_bytes) ||
         !positive(file.file_count) || file.file_count > 128 ||
         !positive(file.tensors) || file.tensors > 200000 ||
@@ -988,8 +1034,15 @@ async function inspectGguf(): Promise<void> {
     ggufDetails = [["gguf_version",file.version],["gguf_files",file.file_count],["gguf_bytes",file.file_bytes],
       ["gguf_tensors",file.tensors],["gguf_context",file.context],["gguf_minimum",file.reference_minimum]];
     if (positive(file.reference_q8_kv_bytes)) {
-      ggufDetails.push(["gguf_kv", file.reference_q8_kv_bytes], ["gguf_ram",
-        file.cpu_cache_shortfall == null ? "gguf_ram_unknown" : file.cpu_cache_shortfall ? "gguf_ram_short" : "gguf_ram_open"]);
+      ggufDetails.push(["gguf_kv", file.reference_q8_kv_bytes]);
+      if (positive(file.reference_cpu_peak_bytes)) ggufDetails.push(["gguf_peak", file.reference_cpu_peak_bytes]);
+      const ram: RamResult = file.cpu_cache_shortfall == null ? "gguf_ram_unknown"
+        : file.cpu_cache_shortfall ? "gguf_ram_short"
+        : file.cpu_peak_shortfall == null ? "gguf_ram_open"
+        : file.cpu_peak_shortfall ? "gguf_peak_short" : "gguf_peak_open";
+      ggufDetails.push(["gguf_ram", ram]);
+      ggufDetails.push(["gguf_pressure", file.cpu_pressure_exceeded == null ? "gguf_pressure_unknown"
+        : file.cpu_pressure_exceeded ? "gguf_pressure_high" : "gguf_pressure_low"]);
     }
     ggufState = file.declares_minimum ? "gguf_done" : file.context === null ? "gguf_missing" : "gguf_short";
   } catch (reason) {
@@ -1130,7 +1183,10 @@ function paintGuide(): void {
   (element("review-device") as HTMLButtonElement).disabled = connection === "pending";
   (element("language") as HTMLSelectElement).value = language;
   const state = element("language-state");
-  if (state.textContent !== t(languageState)) state.textContent = t(languageState);
+  const message = t(languageState);
+  // WebKit can expose a status with an empty Text interface after restart.
+  if (state.getAttribute("aria-label") !== message) state.setAttribute("aria-label", message);
+  if (state.textContent !== message) state.textContent = message;
 }
 function showView(next: View): void {
   view = next;
