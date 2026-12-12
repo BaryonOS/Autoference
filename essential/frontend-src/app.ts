@@ -148,7 +148,7 @@ const messages: Record<Language, Messages> = {
     location_runtime_error: "Choose a regular local runtime file without links and with a recognized name, such as llama-server.",
     location_expired: "The result expired. Check the location again to refresh it.",
     inspection_busy: "Another local task is active. Try again when it finishes.",
-    gguf_intro: "Paste the full local path to one standalone file in the native window. After confirmation, Autoference reads and hashes it locally. No upload or inference.",
+    gguf_intro: "Enter a full path in the native window. For a split model, add each part in order. Autoference reads and hashes the files locally after confirmation. No upload or inference.",
     gguf_choose: "Choose GGUF file",
     gguf_pending: "Model inspection in progress. You can cancel in the native window.",
     gguf_checked: "File structure checked and SHA-256 computed.",
@@ -159,10 +159,11 @@ const messages: Record<Language, Messages> = {
     gguf_cancelled: "Inspection cancelled.",
     gguf_location: "Choose an accessible local GGUF file without links on ext, XFS, Btrfs or tmpfs. If the file moved, select it again.",
     gguf_timeout: "Inspection timed out. Try again when storage is less busy.",
-    gguf_split: "This model needs multiple files. Choose a standalone GGUF file.",
+    gguf_split: "Check the GGUF parts. Select every part of the same model once, in order.",
     gguf_invalid: "Could not verify the file structure. Check for an incomplete, changed or unsupported file.",
     gguf_version: "GGUF version",
-    gguf_bytes: "File size in bytes",
+    gguf_files: "Files checked",
+    gguf_bytes: "Total size in bytes",
     gguf_tensors: "Tensors",
     gguf_context: "Reported context in tokens",
     cache_caution: "Counts are directory-entry hints, not verified or unique installed models. Custom paths and linked directories may be missed.",
@@ -383,7 +384,7 @@ const messages: Record<Language, Messages> = {
     location_runtime_error: "Kies een lokaal runtimebestand zonder koppelingen en met een bekende naam, zoals llama-server.",
     location_expired: "Het resultaat is verlopen. Controleer de locatie opnieuw voor een actueel resultaat.",
     inspection_busy: "Er loopt al een lokale taak. Probeer het opnieuw zodra die klaar is.",
-    gguf_intro: "Plak het volledige lokale pad van één zelfstandig bestand in het systeemvenster. Na bevestiging leest en hasht Autoference het lokaal. Geen upload of inferentie.",
+    gguf_intro: "Voer het volledige pad in het systeemvenster in. Voeg bij een gesplitst model alle delen op volgorde toe. Na bevestiging leest en hasht Autoference de bestanden lokaal. Geen upload of inferentie.",
     gguf_choose: "GGUF-bestand kiezen",
     gguf_pending: "Modelcontrole bezig. Je kunt annuleren in het systeemvenster.",
     gguf_checked: "Bestandsstructuur gecontroleerd en SHA-256 berekend.",
@@ -394,10 +395,11 @@ const messages: Record<Language, Messages> = {
     gguf_cancelled: "Controle geannuleerd.",
     gguf_location: "Kies een toegankelijk lokaal GGUF-bestand zonder koppelingen op ext, XFS, Btrfs of tmpfs. Kies het opnieuw als het verplaatst is.",
     gguf_timeout: "De controle duurde te lang. Probeer het opnieuw als de opslag minder druk is.",
-    gguf_split: "Dit model bestaat uit meerdere bestanden. Kies een zelfstandig GGUF-bestand.",
+    gguf_split: "Controleer de GGUF-delen. Kies alle delen van hetzelfde model één keer, in de juiste volgorde.",
     gguf_invalid: "Bestandsstructuur niet bevestigd. Controleer of het bestand compleet, ongewijzigd en van een ondersteund type is.",
     gguf_version: "GGUF-versie",
-    gguf_bytes: "Bestandsgrootte in bytes",
+    gguf_files: "Gecontroleerde bestanden",
+    gguf_bytes: "Totale grootte in bytes",
     gguf_tensors: "Tensoren",
     gguf_context: "Gemelde context in tokens",
     cache_caution: "Aantallen zijn aanwijzingen uit mapvermeldingen, geen geverifieerde of unieke geïnstalleerde modellen. Aangepaste paden en gekoppelde mappen kunnen ontbreken.",
@@ -929,11 +931,12 @@ async function inspectGguf(): Promise<void> {
     if (!objectRecord(file) || file.schema !== "essential-selected-gguf-v1" ||
         file.execution_enabled !== false || file.compatibility_verified !== false ||
         (file.version !== 2 && file.version !== 3) || !positive(file.file_bytes) ||
+        !positive(file.file_count) || file.file_count > 128 ||
         !positive(file.tensors) || file.tensors > 200000 ||
         (file.context !== null && !positive(file.context)) || file.reference_minimum !== 524288 ||
         file.declares_minimum !== (file.context !== null && file.context >= file.reference_minimum))
       throw new Error("Invalid GGUF report");
-    ggufDetails = [["gguf_version",file.version],["gguf_bytes",file.file_bytes],
+    ggufDetails = [["gguf_version",file.version],["gguf_files",file.file_count],["gguf_bytes",file.file_bytes],
       ["gguf_tensors",file.tensors],["gguf_context",file.context],["gguf_minimum",file.reference_minimum]];
     ggufState = file.declares_minimum ? "gguf_done" : file.context === null ? "gguf_missing" : "gguf_short";
   } catch (reason) {

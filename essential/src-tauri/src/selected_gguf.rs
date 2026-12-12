@@ -1,6 +1,6 @@
 //! The WebView can request a native dialog. It cannot supply or receive a path.
 use autoference_core::discovery::custom::{AuthorizedModelRoot, AuthorizedRuntimeFile};
-use autoference_core::local_model::{selection_linux::SelectedGguf, ObservationError};
+use autoference_core::local_model::{selection_linux::SelectedGguf, ObservationError, MAX_SHARDS};
 use autoference_core::runtime::{declares_reference_context, REFERENCE_CONTEXT};
 use gtk::{prelude::*, Dialog, DialogFlags, ResponseType};
 use serde_json::{json, Value};
@@ -65,8 +65,8 @@ async fn choose(
     // A native path entry avoids browsing unrelated folders or waking volume monitors.
     let (title, prompt) = match (purpose, dutch) {
         (Purpose::Service, _) => return Err("unavailable"),
-        (Purpose::Gguf, false) => ("Choose a local GGUF file", "Full local _path to one .gguf file"),
-        (Purpose::Gguf, true) => ("Lokaal GGUF-bestand kiezen", "Volledig lokaal _pad naar één .gguf-bestand"),
+        (Purpose::Gguf, false) => ("Choose a local GGUF file", "Full local _path to a .gguf file\nFor a split model, enter each part in order. Continue after the last part."),
+        (Purpose::Gguf, true) => ("Lokaal GGUF-bestand kiezen", "Volledig lokaal _pad naar een .gguf-bestand\nVoer de delen op volgorde in. Kies Verder na het laatste deel."),
         (Purpose::ModelFolder, false) => ("Check a model folder", "Full local folder _path\nCount GGUF entries here without reading files or subfolders."),
         (Purpose::ModelFolder, true) => ("Modelmap controleren", "Volledig lokaal _pad naar de map\nTel GGUF-vermeldingen zonder bestanden of submappen te lezen."),
         (Purpose::Runtime, false) => ("Check a runtime file", "Full local runtime _path\nCheck the filename and mode bits without running or reading the file."),
@@ -87,6 +87,10 @@ async fn choose(
             (action, ResponseType::Accept),
         ],
     );
+    let add_part = (purpose == Purpose::Gguf).then(|| picker.add_button(
+        if dutch { "Volgend _deel" } else { "_Add next part" },
+        ResponseType::Apply,
+    ));
     let entry = gtk::Entry::new();
     entry.set_width_chars(48);
     entry.set_max_length(4096);
@@ -105,16 +109,36 @@ async fn choose(
     } else {
         ResponseType::Cancel
     });
-    entry.grab_focus();
-    let accepted = picker.run_future().await == ResponseType::Accept;
-    let path = std::path::PathBuf::from(entry.text().as_str());
-    entry.set_text("");
+    let mut paths = Vec::new();
+    let result = loop {
+        entry.grab_focus();
+        let response = picker.run_future().await;
+        let path = std::path::PathBuf::from(entry.text().as_str());
+        entry.set_text("");
+        if !matches!(response, ResponseType::Accept | ResponseType::Apply) {
+            break Err("cancelled");
+        }
+        if path.as_os_str().is_empty() {
+            break Err("location");
+        }
+        paths.push(path);
+        if response == ResponseType::Accept {
+            break Ok(());
+        }
+        let Some(add) = &add_part else { break Err("cancelled") };
+        if paths.len() >= MAX_SHARDS {
+            break Err("split");
+        }
+        let next = paths.len() + 1;
+        add.set_sensitive(next < MAX_SHARDS);
+        picker.set_title(&if dutch { format!("GGUF-deel {next} kiezen") }
+            else { format!("Choose GGUF part {next}") });
+    };
     picker.hide();
     picker.close();
-    if !accepted {
-        return Err("cancelled");
-    }
+    result?;
     if purpose != Purpose::Gguf {
+        let path = paths.pop().ok_or("location")?;
         return spawn_blocking(move || {
             let _permit = permit;
             inspect_location(&path, purpose)
@@ -122,10 +146,14 @@ async fn choose(
         .await
         .map_err(|_| "unavailable")?;
     }
-    let (file, permit) = spawn_blocking(move || (SelectedGguf::from_picker(&path), permit))
+    let count = paths.len();
+    let (file, permit) = spawn_blocking(move || (SelectedGguf::from_ordered_paths(&paths), permit))
         .await
         .map_err(|_| "unavailable")?;
-    let selected = file.map_err(|_| "location")?;
+    let selected = file.map_err(|error| match error {
+        ObservationError::Topology => "split",
+        _ => "location",
+    })?;
     let confirm = Dialog::with_buttons(
         Some(if dutch {
             "Modelcontrole bevestigen"
@@ -144,9 +172,9 @@ async fn choose(
     );
     let bytes = selected.bytes();
     let message = if dutch {
-        format!("Dit bestand lokaal lezen en hashen ({bytes} bytes)?\nHet model wordt niet uitgevoerd of gedeeld.")
+        format!("Aantal bestanden · {count} ({bytes} bytes in totaal)\nLokaal lezen en hashen in de gekozen volgorde?\nHet model wordt niet uitgevoerd of gedeeld.")
     } else {
-        format!("Read and hash this file locally ({bytes} bytes)?\nThe model will not run or be shared.")
+        format!("Files selected · {count} ({bytes} bytes total)\nRead and hash locally in the selected order?\nThe model will not run or be shared.")
     };
     let label = gtk::Label::new(Some(&message));
     label.set_margin_start(20);
@@ -200,10 +228,13 @@ async fn choose(
         ObservationError::Cancelled => "cancelled",
         ObservationError::Deadline => "timeout",
         ObservationError::Topology => "split",
+        ObservationError::MetadataConflict
+        | ObservationError::Inspect(autoference_core::gguf::InspectError::InvalidStructure)
+            if count > 1 => "split",
         _ => "invalid",
     })?;
     Ok(json!({
-        "schema":"essential-selected-gguf-v1", "file_bytes":bytes,
+        "schema":"essential-selected-gguf-v1", "file_bytes":bytes, "file_count":count,
         "tensors":observation.tensor_count, "context":observation.context_length_reported,
         "reference_minimum":REFERENCE_CONTEXT,
         "declares_minimum":declares_reference_context(observation.context_length_reported),

@@ -79,9 +79,10 @@ Combination risk: a CPU/GPU/firmware/runtime tuple, exact model digest, distinct
 ## Desktop inspection addendum
 
 For B1, B2, T01 and T03, the main window may request the
-[native GGUF dialog](essential-local-model-observation.md#local-ai-single-file-inspection-on-linux).
-The only renderer input is a language flag. Native entry and separate approval
-are required for each read. Modal serialization limits concurrent work but
+[native GGUF dialog](essential-local-model-observation.md#local-ai-ordered-file-inspection-on-linux).
+The only renderer input is a language flag. Native entry is required for every
+path. Each ordered selection requires separate approval of its file count and
+aggregate byte budget. Modal serialization limits concurrent work but
 cannot prevent a compromised renderer from repeatedly requesting prompts.
 No path, digest, text metadata, authorization token or executable capability
 returns to the renderer. The numeric observations and reference check are transient

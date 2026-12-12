@@ -524,7 +524,7 @@ def probe_gguf(page, url, output):
     page.locator("#language").select_option("en")
     open_panel(page, "Local AI", "#runtimes-title")
     expect(page.locator("#gguf")).to_be_hidden()
-    report = {"schema": "essential-selected-gguf-v1", "version": 3, "file_bytes": 1073741824,
+    report = {"schema": "essential-selected-gguf-v1", "version": 3, "file_bytes": 1073741824, "file_count": 2,
               "reference_minimum": 524288, "declares_minimum": True,
               "context": 524288, "tensors": 2, "execution_enabled": False, "compatibility_verified": False}
     page.evaluate("report => Object.assign(window.__fixture, {os:'linux', gguf:report})", report)
@@ -538,12 +538,14 @@ def probe_gguf(page, url, output):
     expect(choose).to_be_focused()
     expect(details).to_contain_text("524,288")
     expect(details).to_contain_text("Reference minimum in tokens")
+    expect(details.get_by_text("Files checked", exact=True).locator("xpath=following-sibling::dd[1]")).to_have_text("2")
     expect(state).to_contain_text("The declared context meets the reference minimum.")
     assert page.evaluate("window.__fixture.ggufArgs") == {"dutch": False}
     capture(page, output, "selected-gguf-en")
     page.locator("#language").select_option("nl")
     expect(details).to_contain_text("524.288")
     expect(state).to_contain_text("De gemelde context voldoet aan het referentieminimum.")
+    expect(details).to_contain_text("Gecontroleerde bestanden")
     capture(page, output, "selected-gguf-nl")
     for context, warning in ((524287, "De gemelde context is te klein"),
                              (None, "Het bestand vermeldt geen bruikbare contextlengte")):
@@ -565,6 +567,8 @@ def probe_gguf(page, url, output):
     page.evaluate("window.__fixture.ggufError = null")
     page.locator("#language").select_option("en")
     for unsafe in (dict(report, execution_enabled=True), dict(report, compatibility_verified=True),
+                   dict(report, file_count=0), dict(report, file_count=129), dict(report, file_count=1.5),
+                   dict(report, file_count=None),
                    dict(report, context=1024), dict(report, context=None), dict(report, declares_minimum=False),
                    dict(report, reference_minimum=1024), dict(report, declares_minimum=1),
                    dict(report, version=4), dict(report, tensors=0), dict(report, file_bytes=2**53)):

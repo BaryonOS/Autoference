@@ -301,6 +301,23 @@ def app(binary, env):
         log.close()
 
 
+def split_fixture_part(index):
+    """Follow the pinned gguf-split metadata distribution with synthetic tensors."""
+    def text(value):
+        return struct.pack("<Q", len(value)) + value
+
+    blob = struct.pack("<4sIQQ", b"GGUF", 3, 1, 6 if index == 0 else 3)
+    if index == 0:
+        blob += text(b"general.architecture") + struct.pack("<I", 8) + text(b"fixture")
+        blob += text(b"fixture.context_length") + struct.pack("<II", 4, 524288)
+        blob += text(b"fixture.block_count") + struct.pack("<II", 4, 1)
+    blob += text(b"split.no") + struct.pack("<IH", 2, index)
+    blob += text(b"split.count") + struct.pack("<IH", 2, 2)
+    blob += text(b"split.tensors.count") + struct.pack("<Ii", 5, 2)
+    blob += text(b"blk.0.weight" if index == 0 else b"output.weight") + struct.pack("<IQIQ", 1, 32, 2, 0)
+    return blob + bytes(-len(blob) % 32 + 18)
+
+
 def probe_local_selection(root_dir, process):
     def text(value):
         return struct.pack("<Q", len(value)) + value
@@ -360,6 +377,7 @@ def probe_local_selection(root_dir, process):
     enter_path()
     key("Tab", "Return")
     visible_text("File structure checked and SHA-256 computed.")
+    file_status("Files checked", "1")
     visible_text("The declared context meets the reference minimum.")
     visible_text("Runtime capacity and quality remain unverified.")
     visible_text("524,288")
@@ -392,6 +410,50 @@ def probe_local_selection(root_dir, process):
     visible_text("Could not verify the file structure.")
     restored()
     print("Native WebView: selected synthetic GGUF, confirmed inspection and cancelled reselection.", flush=True)
+
+    second = root_dir / "second.gguf"
+    selected.write_bytes(split_fixture_part(0))
+    second.write_bytes(split_fixture_part(1))
+    total = selected.stat().st_size + second.stat().st_size
+
+    def enter_pair(first, last):
+        key("Return")
+        active_dialog("Choose a local GGUF file")
+        command("xdotool", "type", "--clearmodifiers", "--delay", "8", str(first))
+        key("alt+a")
+        active_dialog("Choose GGUF part 2")
+        command("xdotool", "type", "--clearmodifiers", "--delay", "8", str(last))
+        key("Return")
+        if first == last:
+            active_dialog(TITLE)
+            return
+        active_dialog("Confirm model inspection")
+        visible_text(f"Files selected · 2 ({total} bytes total)")
+
+    enter_pair(selected, second)
+    key("Tab", "Return")
+    file_status("Files checked", "2")
+    file_status("Total size in bytes", str(total))
+    visible_text("The declared context meets the reference minimum.")
+    restored()
+    enter_pair(selected, second)
+    key("Return")
+    visible_text("Inspection cancelled.")
+    assert not find("Files checked")
+    restored()
+    enter_pair(selected, selected)
+    visible_text("Check the GGUF parts.")
+    restored()
+    enter_pair(second, selected)
+    key("Tab", "Return")
+    visible_text("Check the GGUF parts.")
+    restored()
+    key("Return")
+    enter_path()
+    key("Tab", "Return")
+    visible_text("Check the GGUF parts.")
+    restored()
+    print("Native WebView: ordered GGUF pair, refusal, duplicate, reversed order and missing part passed.", flush=True)
 
     requests = []
     class Fixture(BaseHTTPRequestHandler):

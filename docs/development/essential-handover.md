@@ -31,7 +31,7 @@ and [roadmap](../ROADMAP.md). No score change.
   changes. Use protected owner admission only after all published checks.
 - #305 integrates bounded Linux interface reports and the compute file matrix.
   Local AI drops old or late service metadata on refresh. H05.1 `d720a2b`
-  adds the Linux [selected GGUF flow](../architecture/essential-local-model-observation.md#local-ai-single-file-inspection-on-linux).
+  adds the Linux [selected GGUF flow](../architecture/essential-local-model-observation.md#local-ai-ordered-file-inspection-on-linux).
   Replaced a browser that started volume discovery with a native path entry.
   Fixed lingering dialog focus. Synthetic keyboard selection, explicit read,
   declared context, escape, default decline, invalid content and focus return

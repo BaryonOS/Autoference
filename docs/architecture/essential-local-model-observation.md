@@ -1,6 +1,6 @@
 # Essential C5 — authorized local model observation
 
-Status: portable Rust implementation proposed for protected integration. This is a read-only observation boundary over explicitly authorized, ordered, already open file handles; not a native file-picker implementation, immutable snapshot, authentic model verification, qualified evidence or admission.
+The portable Rust observer reads explicitly authorized, ordered, already open file handles. Linux connects the native picker described below. An observation conveys no assurance of immutability, authenticity, qualification or admission.
 
 The consumer-side caller must acquire approved local regular files using a reviewed native selection/snapshot mechanism, outside renderer authority, and schedule I/O off the UI thread. The selection consumes handles and a user-authorized aggregate byte budget. The observer uses the same handles for C3 inspection and the existing scientific ordered SHA-256 identity. No path is reopened or returned. Ordinary file size and timestamp (including Unix ctime) checks cover the interval before inspection, between stages and after hashing. These checks are not protection against all hostile mutation. Cancellation and deadlines are cooperative, including checks within the parser; blocking OS I/O cannot be interrupted.
 
@@ -8,14 +8,17 @@ For a split model the caller supplies files in canonical order; require the decl
 
 Six synthetic regression tests cover single/multi-shard independent Python hashlib vectors, ordering, missing shards, duplicate names, inconsistent metadata, incomplete declared tensors, authorization, byte budget, cancellation/deadline and ordinary mutation checks. The core now references the existing local contracts crate; the two committed locks add that path dependency edge and the previously absent local contracts package entry in the Tauri graph, without changing registry dependencies or versions. Locked CI must validate both graphs. No physical inference, network access or model download is involved.
 
-Next: native explicit file selection, immutable/snapshot acquisition and re-verification of identities, complete cross-engine metadata and topology parity, actual qualified evidence acquisition, advisor integration. Do not expose this observation as a verified model recommendation or runtime admission.
+The [pinned gguf-split writer](https://github.com/ggml-org/llama.cpp/blob/aace1f59402c58ada651eb08b736b2edaac597d0/tools/gguf-split/gguf-split.cpp#L225-L232) copies model metadata to part zero. A later part without its own architecture must contain exactly the three split fields. Only an ordered selection can supply the architecture from part zero. The observer still requires tensors in every part, including the first. A synthetic pair exercises both Python and Rust readers against the same ordered digest. Full metadata parity, snapshot acquisition, identity re-verification, qualification and advisor integration remain open.
 
-## Local AI single-file inspection on Linux
+## Local AI ordered file inspection on Linux
 
 `inspect_selected_gguf` accepts a language flag. The main WebView cannot
 supply a path, descriptor, byte budget or consent. A modal GTK entry accepts
-the full local path to one standalone GGUF. A separate confirmation defaults
-to cancellation and displays the size of the held file. This avoids directory
+one full local path at a time. For a split model the user selects **Add next
+part** between parts and **Continue** after the last part. Each of the 1–128
+paths must be entered explicitly. The picker never derives sibling paths.
+Repeated file identities are refused. A separate confirmation defaults to
+cancellation and displays the number and total bytes of held files. This avoids directory
 enumeration and recent-file lists. A discarded GTK browser experiment started
 volume discovery in a disposable session. The application uses no such browser.
 
@@ -29,12 +32,15 @@ can retry only beneath a checked local root without crossing a mount. Unsupporte
 kernels, mount layouts and cold entries on separate mounts can refuse selection.
 Filesystem type does not establish physical storage location or provenance.
 
-After confirmation the worker reopens only the held descriptor through
+After confirmation the worker reopens only held descriptors through
 procfs, checks file identity, length and timestamps and consumes the existing
-one-use selection. A five-minute cooperative deadline and cancellation cover
+one-use selection in the approved order. The stamps from the confirmation
+also bind the start of observation. The same split numbering, aggregate
+tensor and metadata checks described above apply. A single five-minute
+cooperative deadline and cancellation cover
 structural parsing and hashing. An outstanding kernel operation may still
 block. At most one dialog sequence or worker is active. The renderer receives
-only GGUF version, file bytes, tensor count, declared context, the reference
+only GGUF version, file count, total bytes, tensor count, declared context, the reference
 minimum and its comparison, and negative authority flags. The comparison
 uses the same Rust filter as the reviewed CPU plan. A missing or zero
 [context declaration](https://github.com/ggml-org/ggml/blob/master/docs/gguf.md)
