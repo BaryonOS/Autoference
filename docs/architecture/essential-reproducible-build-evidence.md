@@ -59,6 +59,9 @@ overlap across short reads. The outer Debian archive extraction still uses
 buffered subprocess output. Diagnostics omit untrusted member values.
 The remapping trial requires an existing resolvable Cargo directory when
 using an explicit Cargo home or its default under the home directory.
+For a symlinked Cargo home it remaps both the configured and resolved
+directory names. Both prefixes must be safe compiler arguments. An absent
+directory, parent traversal or an unsafe alias stops the trial.
 The one known Tauri media
 plugin contains generic upstream hosted runner paths. Only the matching
 filename and exact SHA-256 in the audit permit that payload. Review any
