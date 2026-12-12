@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-12",
+  "task": "R02.2",
+  "source_commit": "f24d1b5cffab10598267e481d08ad11201fadd78",
+  "status": "in_progress",
+  "summary": "Reuse the supervisor thresholds and timed aggregate projection during an explicitly approved local GGUF inspection. Missing fields are unknown and cancellation discards partial data. 36 limit and 23 resource tests passed. A Linux WebView run with synthetic GGUF input also required non-null memory and pressure comparisons. No raw pressure in IPC. No launch, enforcement or physical inference claim.",
+  "evidence": [
+    "native/core/src/hardware/resources/linux_memory.rs",
+    "native/core/src/supervision/linux_limits.rs",
+    "tools/essential_native_onboarding_probe.py",
+    "tools/essential_onboarding_probe.py",
+    "docs/architecture/essential-local-model-observation.md"
+  ]
+}
