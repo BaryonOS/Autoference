@@ -68,6 +68,13 @@ Repeating a copy
 can continue a pending directory move or record a verified destination.
 The current interface does not remove models or start inference.
 
+An interruption before the first SQLite schema commit can leave a
+zero-byte private database. On a freshly approved copy, only a verified
+empty file without sidecars can take the existing initialization path.
+An orphan stage must itself be empty. Publication still requires all
+verified stages and a separate prepare step. No nonempty database is
+reset and inspection alone cannot initialize a journal.
+
 ## Reopening a private copy
 
 The Linux picker offers saved copies only before a path, checksum or part

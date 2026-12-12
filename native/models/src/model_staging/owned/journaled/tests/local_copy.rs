@@ -62,6 +62,56 @@ fn local_copy_resumes_the_exact_journaled_prefix() {
 }
 
 #[test]
+fn copy_recovers_only_a_private_empty_staging_database() {
+    interrupted_schema(DB, true);
+    interrupted_schema(DB, false);
+}
+
+#[test]
+fn copy_recovers_only_a_private_empty_publication_database() {
+    interrupted_schema("model-publication.sqlite3", false);
+}
+
+fn interrupted_schema(name: &str, orphan: bool) {
+    use super::super::local_copy::manifest;
+    let _serial = serial_fixture();
+    let f = Fixture::new();
+    let bytes = complete_set::synthetic_gguf(None);
+    let input = f.parent.join("selected");
+    fs::write(&input, &bytes).unwrap();
+    let files = || vec![File::open(&input).unwrap()];
+    let digests = [sha(&bytes)];
+    let q = JournaledQuarantine::provision(&f.root).unwrap();
+    let empty = |path: &Path| {
+        fs::write(path, []).unwrap();
+        fs::set_permissions(path, fs::Permissions::from_mode(0o600)).unwrap();
+    };
+    if orphan {
+        let ticket = manifest(&files(), &digests).unwrap().authorize(true, StorageBudget {
+            free_bytes: Some(1024), reserve_bytes: 0, authorized_additional_bytes: 1024,
+        }).unwrap().into_tickets().remove(0);
+        empty(&q.path.join(leaf(&ticket)));
+    }
+    let db = q.path.join(name);
+    let copy = |approve| copy_local(&f.root, files(), &digests, 1024, approve, deadline(), &AtomicBool::new(false));
+    empty(&db);
+    assert!(copy(false).is_err());
+    assert_eq!(fs::metadata(&db).unwrap().len(), 0);
+    fs::write(&db, b"foreign").unwrap();
+    assert!(copy(true).is_err());
+    assert_eq!(fs::read(&db).unwrap(), b"foreign");
+    empty(&db);
+    let sidecar = q.path.join(format!("{name}-journal"));
+    empty(&sidecar);
+    assert!(copy(true).is_err());
+    assert_eq!(fs::metadata(&db).unwrap().len(), 0);
+    fs::remove_file(sidecar).unwrap();
+    assert_eq!(copy(true), Ok(Saved));
+    assert_eq!(copy(true), Ok(Reused));
+    assert_eq!(fs::read(input).unwrap(), bytes);
+}
+
+#[test]
 fn saved_picker_rechecks_exact_files_and_record_without_external_sources() {
     use super::super::local_copy::{prepare_local_store, saved::saved_copies};
     let _serial = serial_fixture();

@@ -177,6 +177,21 @@ fn storage_budget(
 }
 
 impl JournaledQuarantine {
+    // Interruption can leave a synced private file before SQLite commits
+    // its first schema. Never infer that a nonempty file is disposable.
+    pub(super) fn uninitialized(&self, db: &Stat, sidecars: [&str; 3]) -> Result<bool, BindingError> {
+        if db.st_size != 0 {
+            return Ok(false);
+        }
+        let directory = private_directory(&self.root.directory)?;
+        for sidecar in sidecars {
+            if self.checked_leaf(sidecar, &directory)? {
+                return Err(BindingError::UnsafeJournal);
+            }
+        }
+        Ok(true)
+    }
+
     fn copy_part(
         &self,
         ticket: ArtifactTicket,
@@ -187,7 +202,7 @@ impl JournaledQuarantine {
     ) -> Result<(), BindingError> {
         check(deadline, cancel)?;
         let (path, exists) = self.journal_path(false)?;
-        let entry = if exists {
+        let entry = if exists && !self.uninitialized(&self.database_identity()?, SIDECARS)? {
             journal::load_for_recovery(&path, &key(&ticket)?, true)?
         } else {
             None
