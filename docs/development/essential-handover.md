@@ -237,8 +237,16 @@ and [roadmap](../ROADMAP.md). No score change.
   Thirteen reference tests, synthetic SQLite readback, 594 workspace
   passes (nine ignored), 20 Tauri passes, TS, 12 Node, 402 software tests
   (five skipped), native WebView, offline restart, repository and progress
-  checks passed. Inventory remains unverified. Next check the new head,
-  integrate the corrected profile paths and verify the installed app again.
+  checks passed. Inventory remains unverified.
+- #316 `f49a796` excludes quarantined sources from explicit analysis and
+  selected CPU reuse. Two tests reproduced acceptance before correction.
+  The native Linux WebView recognized a synthetic session as too small,
+  then refused it as incompatible after quarantine. All 38 storage unit
+  tests, separate SQLite cross-reader, 596 workspace tests (nine ignored),
+  20 Tauri tests, 12 Node tests, TS, 402 software tests (five skipped),
+  keyboard and restart probes, repository and progress checks passed.
+  This does not establish full native evidence digest parity.
+  Next combine this head with #313 `ba76a6c` and repeat installation.
 
 ### Integrated delivery order
 
