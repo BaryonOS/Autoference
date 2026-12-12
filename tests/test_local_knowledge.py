@@ -87,6 +87,66 @@ class LocalProfileTests(unittest.TestCase):
                 self.admit(rid,40.,**kwargs)
         self.assertEqual(self.db.db.execute("SELECT COUNT(*) FROM local_profiles").fetchone()[0],0)
 
+    def test_tampered_upper_cannot_promote_a_worse_candidate(self):
+        first,_=self.admit("first",20.)
+        with self.db.db:
+            self.db.db.execute("UPDATE local_profiles SET upper=1")
+        with self.assertRaises(ValueError):
+            self.admit("worse",19.)
+        self.assertEqual(self.db.db.execute("SELECT profile FROM local_profile_incumbents").fetchone()[0],
+                         first["profile"])
+        for table in ("local_profiles","local_profile_history"):
+            self.assertEqual(self.db.db.execute("SELECT COUNT(*) FROM "+table).fetchone()[0],1)
+
+    def test_missing_pointer_does_not_restart_the_comparison(self):
+        self.admit("first",20.)
+        with self.db.db:
+            self.db.db.execute("DELETE FROM local_profile_incumbents")
+        with self.assertRaises(ValueError):
+            self.admit("worse",15.)
+        with self.db.db:
+            self.db.db.execute("DELETE FROM local_profile_history")
+        with self.assertRaises(ValueError):
+            self.admit("still-worse",14.)
+
+    def test_repeated_candidate_cannot_reuse_a_corrupt_index_row(self):
+        self.admit("first",20.)
+        _,c,r=self.add_run("other",19.)
+        other=self.store.admit("other",c,r,"gen")
+        self.assertFalse(other["promoted"])
+        self.assertEqual(self.store.admit("other",c,r,"gen"),other)
+        with self.db.db:
+            self.db.db.execute("UPDATE local_profiles SET lower=0 WHERE profile=?",(other["profile"],))
+        with self.assertRaises(ValueError):
+            self.store.admit("other",c,r,"gen")
+        self.assertEqual(self.db.db.execute("SELECT COUNT(*) FROM local_profile_history").fetchone()[0],1)
+
+    def test_wrong_context_and_rolled_back_pointer_are_not_candidates(self):
+        first,meta=self.admit("first",20.)
+        self.admit("better",30.)
+        with self.db.db:
+            self.db.db.execute("UPDATE local_profile_incumbents SET profile=?",(first["profile"],))
+        self.assertEqual(self.store.candidates(meta,self.space,T,"gen"),[])
+        with self.assertRaises(ValueError):
+            self.admit("middle",25.)
+        with self.assertRaises(ValueError):
+            self.store.quarantine(first["profile"])
+        with self.db.db:
+            self.db.db.execute("UPDATE local_profile_incumbents SET context='unrelated'")
+        self.assertEqual(self.store.candidates(meta,self.space,T,"gen"),[])
+
+    def test_quarantine_skips_stale_history_and_allows_clean_restart(self):
+        first,_=self.admit("first",20.)
+        self.admit("second",30.)
+        third,meta=self.admit("third",40.)
+        with self.db.db:
+            self.db.db.execute("UPDATE experiments SET status='unsafe' WHERE run_id='second'")
+        self.store.quarantine(third["profile"])
+        self.assertEqual([p["profile"] for p in self.store.candidates(meta,self.space,T,"gen")],
+                         [first["profile"]])
+        self.store.quarantine(first["profile"])
+        self.assertTrue(self.admit("replacement",21.)[0]["promoted"])
+
     def test_incompatible_and_stale_sources_abstain(self):
         first,meta=self.admit("first",20.)
         changed=copy.deepcopy(meta); changed["context"]*=2

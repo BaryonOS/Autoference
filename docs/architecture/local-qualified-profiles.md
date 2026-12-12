@@ -10,6 +10,22 @@ For generation, prefill, and a new explicitly scoped absolute geometric-mean obj
 
 ## Persistence and failure behavior
 
+The reference store compares the current pointer with the latest transition
+in the same context. Only an explicit quarantine may record no successor.
+Before comparing observed ranges it requalifies the incumbent and recomputes
+its evidence, bounds and local key. A failed check rolls back admission.
+Reusing a candidate also requires its index row to match the source.
+Quarantine skips stale or inconsistent earlier entries when looking for
+a prior promoted profile. Original experiments and their negative results
+remain intact.
+
+The desktop inventory checks the pointer against history, recomputes the
+local key from context and evidence, checks the range and verifies that both
+final rows still belong to the same completed run with matching signatures.
+It reads no measurement payloads for this count. A damaged index reports
+unavailable. This check cannot authenticate the database or requalify a
+measurement, and the renderer receives only the existing unverified totals.
+
 The local_profile tables are an explicitly initialized extension of the authoritative SQLite connection, with an independent schema version. Original data are not rewritten. Admission and history are transactional; poorer or unqualified candidates cannot replace the incumbent, and quarantining a profile restores an earlier promoted eligible profile or abstains. Readback revalidates the original source evidence and the current environment; a stale source is not returned for activation. The evidence digest is a local integrity check, not remote authentication or a privacy-approved export identifier.
 
 No raw record import, historical automatic backfill, collection, network access, user-device identifier, or hosted promotion is implemented. No physical benchmark is required by CI. The current explicit API is an integration point for the engine and Essential; automatic scheduling, review of uncertainty rules, distributed schema and signed published profiles remain separate work under [ADR-002](adr-002-collective-adaptive-optimization.md), [ADR-003](adr-003-autonomous-workload-research.md) and [ADR-004](adr-004-mandatory-reciprocal-participation.md).

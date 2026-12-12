@@ -34,6 +34,10 @@ DDL = (
 )
 
 
+def _profile_id(evidence):
+    return digest({"schema":SCHEMA,"context":evidence["context"],"evidence":evidence["evidence"]})
+
+
 def _synthetic(*records):
     return any(r.get("synthetic") is not None and r["synthetic"] is not False
                for r in records)
@@ -160,6 +164,28 @@ class LocalProfileStore:
         return meta,row,{"context":digest(scope),"measurement":identity["signature"],
                          "evidence":evidence,"score":score,"lower":lower,"upper":upper}
 
+    def _checked_source(self,p):
+        if p["state"] != "eligible" or p["objective"] not in OBJECTIVES:
+            raise ValueError("Ineligible local profile")
+        meta,row,x = self._source(p["run_id"],p["experiment_id"],p["reference_id"],p["objective"])
+        if p["profile"] != _profile_id(x) or any(p[k] != value for k,value in x.items()):
+            raise ValueError("Local profile does not match the recorded source")
+        return meta,row
+
+    def _current(self,context):
+        current = self.db.execute("SELECT profile FROM local_profile_incumbents WHERE context=?",
+                                  (context,)).fetchone()
+        last = self.db.execute("""SELECT current,reason FROM local_profile_history
+            WHERE context=? ORDER BY id DESC LIMIT 1""",(context,)).fetchone()
+        profile = current[0] if current else None
+        if not last and self.db.execute("SELECT 1 FROM local_profiles WHERE context=? LIMIT 1",
+                                        (context,)).fetchone():
+            raise ValueError("Missing local profile history")
+        if (profile != (last[0] if last else None)
+                or (last and last[0] is None and last[1] != "quarantine")):
+            raise ValueError("Local profile history disagrees with the incumbent")
+        return profile
+
     def admit(self,run_id,experiment_id,reference_id,objective):
         """Explicitly index one complete engine-qualified final observation.
 
@@ -170,24 +196,31 @@ class LocalProfileStore:
             raise ValueError("Unsupported objective")
         with self.transaction():
             _,_,x = self._source(run_id,experiment_id,reference_id,objective)
-            profile = digest({"schema":SCHEMA,"context":x["context"],"evidence":x["evidence"]})
+            profile = _profile_id(x)
+            old = self._current(x["context"])
+            if old is not None:
+                incumbent = self.db.execute("SELECT * FROM local_profiles WHERE profile=? AND context=?",
+                                            (old,x["context"])).fetchone()
+                if not incumbent:
+                    raise ValueError("Missing local incumbent")
+                self._checked_source(incumbent)
             self.db.execute("""INSERT OR IGNORE INTO local_profiles VALUES(
                 ?,?,?,?,?,?,?,?,?,?,?,'eligible')""",
                 (profile,x["context"],x["measurement"],objective,run_id,experiment_id,
                  reference_id,x["evidence"],x["score"],x["lower"],x["upper"]))
-            state = self.db.execute("SELECT state FROM local_profiles WHERE profile=?",(profile,)).fetchone()[0]
-            if state != "eligible":
-                raise ValueError("Previously quarantined source")
-            old = self.db.execute("""SELECT p.profile,p.upper,p.state
-                FROM local_profile_incumbents i JOIN local_profiles p ON p.profile=i.profile
-                WHERE i.context=?""",(x["context"],)).fetchone()
-            if old and (old[2] != "eligible" or x["lower"] <= old[1]):
+            stored = self.db.execute("SELECT * FROM local_profiles WHERE profile=?",(profile,)).fetchone()
+            if (not stored or stored["state"] != "eligible" or stored["objective"] != objective
+                    or (stored["run_id"],stored["experiment_id"],stored["reference_id"]) !=
+                       (run_id,experiment_id,reference_id)
+                    or any(stored[k] != value for k,value in x.items())):
+                raise ValueError("Missing, inconsistent or quarantined local profile")
+            if old is not None and x["lower"] <= incumbent["upper"]:
                 return {"profile":profile,"promoted":False,"context":x["context"]}
             self.db.execute("""INSERT INTO local_profile_incumbents VALUES(?,?)
                 ON CONFLICT(context) DO UPDATE SET profile=excluded.profile""",(x["context"],profile))
             self.db.execute("""INSERT INTO local_profile_history(context,previous,current,reason)
                 VALUES(?,?,?,'strict-observed-range-improvement')""",
-                (x["context"],old[0] if old else None,profile))
+                (x["context"],old,profile))
             return {"profile":profile,"promoted":True,"context":x["context"]}
 
     def candidates(self,manifest,space,topology,objective):
@@ -202,17 +235,17 @@ class LocalProfileStore:
         if identity is None or _synthetic(manifest):
             return []
         rows = self.db.execute("""SELECT p.* FROM local_profile_incumbents i
-             JOIN local_profiles p ON p.profile=i.profile
+             JOIN local_profiles p ON p.profile=i.profile AND p.context=i.context
              WHERE p.measurement=? AND p.objective=? AND p.state='eligible'
              ORDER BY p.score DESC,p.profile LIMIT 128""",(identity["signature"],objective)).fetchall()
         found = []
         for r in rows:
             p = dict(r)
             try:
-                meta,row,x = self._source(p["run_id"],p["experiment_id"],p["reference_id"],objective)
-                if (x["evidence"] != p["evidence"] or x["context"] != p["context"]
-                        or any(x[k] != p[k] for k in ("score","lower","upper"))
-                        or not compatible_execution(meta,manifest,row)[0]):
+                if self._current(p["context"]) != p["profile"]:
+                    continue
+                meta,row = self._checked_source(p)
+                if not compatible_execution(meta,manifest,row)[0]:
                     continue
                 effective,_ = project_configuration(row["config"],space,topology)
                 found.append({"profile":p["profile"],"config":effective,"score":p["score"],
@@ -228,16 +261,23 @@ class LocalProfileStore:
             if not p:
                 raise ValueError("Unknown local profile")
             context = p[0]
+            current = self._current(context)
             self.db.execute("UPDATE local_profiles SET state='quarantined' WHERE profile=?",(profile,))
-            current = self.db.execute("SELECT profile FROM local_profile_incumbents WHERE context=?",(context,)).fetchone()
-            if not current or current[0] != profile:
+            if current != profile:
                 return
-            previous = self.db.execute("""SELECT h.current FROM local_profile_history h
-              JOIN local_profiles p ON p.profile=h.current WHERE h.context=? AND p.state='eligible'
-              ORDER BY h.id DESC LIMIT 1""",(context,)).fetchone()
+            previous = None
+            for candidate in self.db.execute("""SELECT p.* FROM local_profile_history h
+              JOIN local_profiles p ON p.profile=h.current AND p.context=h.context
+              WHERE h.context=? AND p.state='eligible' ORDER BY h.id DESC""",(context,)):
+                try:
+                    self._checked_source(candidate)
+                except (ValueError,RuntimeError,KeyError,TypeError,OverflowError):
+                    continue
+                previous = candidate["profile"]
+                break
             if previous:
-                self.db.execute("UPDATE local_profile_incumbents SET profile=? WHERE context=?",(previous[0],context))
+                self.db.execute("UPDATE local_profile_incumbents SET profile=? WHERE context=?",(previous,context))
             else:
                 self.db.execute("DELETE FROM local_profile_incumbents WHERE context=?",(context,))
             self.db.execute("""INSERT INTO local_profile_history(context,previous,current,reason)
-                VALUES(?,?,?,'quarantine')""",(context,profile,previous[0] if previous else None))
+                VALUES(?,?,?,'quarantine')""",(context,profile,previous))
