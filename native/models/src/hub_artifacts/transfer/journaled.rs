@@ -43,11 +43,12 @@ pub fn download_stage(
     cancel: &AtomicBool,
     progress: impl FnMut(u64, u64),
 ) -> Result<StagedArtifact, TransferError> {
-    let timeout = remaining(deadline, cancel)?.min(Duration::from_secs(5));
-    let client = super::client_builder(timeout)
-        .build()
-        .map_err(|_| TransferError::Transport)?;
-    transfer_with(stage, deadline, cancel, progress, |policy| {
+    transfer_with(stage, deadline, cancel, progress, |policy, wait| {
+        // A request-wide timeout would also expire a progressing body.
+        let client = super::client_builder(wait)
+            .build()
+            .map_err(|_| super::RequestFailure)?;
+        remaining(deadline, cancel).map_err(|_| super::RequestFailure)?;
         super::send(&client, policy)
     })
 }
@@ -57,15 +58,16 @@ pub(super) fn transfer_with(
     deadline: Instant,
     cancel: &AtomicBool,
     progress: impl FnMut(u64, u64),
-    mut send: impl FnMut(&RequestPolicy) -> Result<Response, super::RequestFailure>,
+    mut send: impl FnMut(&RequestPolicy, Duration) -> Result<Response, super::RequestFailure>,
 ) -> Result<StagedArtifact, TransferError> {
+    remaining(deadline, cancel)?;
     let mut policy = RequestPolicy::from_ticket(stage.ticket(), stage.offset())
         .map_err(TransferError::Policy)?;
     loop {
         remaining(deadline, cancel)?;
         stage.check_storage().map_err(TransferError::Staging)?;
-        remaining(deadline, cancel)?;
-        let response = send(&policy);
+        let wait = remaining(deadline, cancel)?.min(Duration::from_secs(5));
+        let response = send(&policy, wait);
         remaining(deadline, cancel)?;
         let response = response.map_err(|_| TransferError::Transport)?;
         if response.status().is_redirection() {
