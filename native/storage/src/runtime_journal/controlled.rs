@@ -8,6 +8,10 @@ use autoference_core::{
     },
     ResourceAdmission,
 };
+use std::{
+    process::Child,
+    time::{Duration, Instant},
+};
 
 pub enum JobStart {
     New(JobKind, u32),
@@ -19,8 +23,52 @@ pub enum JobError {
     Refused,
     Controller(ControllerError),
     Journal(JournalError),
+    ChildUnconfirmed,
     #[cfg(target_os = "linux")]
     Scope(autoference_core::supervision::linux_limits::scope::prepare::SetupError),
+    #[cfg(target_os = "linux")]
+    ScopeReport(
+        autoference_core::supervision::linux_limits::scope::prepare::SetupError,
+        ControllerError,
+    ),
+}
+
+enum Worker {
+    Unbound,
+    Owned(Child),
+    Reaped,
+}
+
+// Sole waiter, direct child only. A wait error leaves identity uncertain.
+fn stop_and_reap(child: &mut Child, deadline: Instant) -> Result<(), JobError> {
+    let exited = |child: &mut Child| {
+        child
+            .try_wait()
+            .map(|status| status.is_some())
+            .map_err(|_| JobError::ChildUnconfirmed)
+    };
+    let confirmed = || {
+        if Instant::now() < deadline {
+            Ok(())
+        } else {
+            Err(JobError::ChildUnconfirmed)
+        }
+    };
+    if exited(child)? {
+        return confirmed();
+    }
+    // Still request a stop if the cleanup budget is already exhausted.
+    let sent = child.kill().is_ok();
+    loop {
+        if exited(child)? {
+            return confirmed();
+        }
+        let remaining = deadline.saturating_duration_since(Instant::now());
+        if !sent || remaining.is_zero() {
+            return Err(JobError::ChildUnconfirmed);
+        }
+        std::thread::sleep(remaining.min(Duration::from_millis(10)));
+    }
 }
 
 /// No clone, serialized identity or access to either underlying ticket.
@@ -31,6 +79,7 @@ pub struct ControlledJob<'a> {
     journal: &'a mut RuntimeJournal,
     backend: BackendTicket,
     intent: IntentTicket,
+    worker: Worker,
     #[cfg(target_os = "linux")]
     scope: Option<linux::Scope>,
     released: bool,
@@ -79,6 +128,7 @@ impl RuntimeJournal {
             journal: self,
             backend,
             intent,
+            worker: Worker::Unbound,
             #[cfg(target_os = "linux")]
             scope: None,
             released: false,
@@ -101,6 +151,35 @@ impl RuntimeJournal {
 impl ControlledJob<'_> {
     pub fn id(&self) -> JobId {
         self.backend.id()
+    }
+
+    /// The independent supervisor transfers its one direct child immediately
+    /// after a separately authorized spawn, even if cancellation has won.
+    /// A rejected second handle remains the caller's cleanup responsibility.
+    pub fn retain_child(&mut self, child: Child) -> Result<(), Child> {
+        if !matches!(self.worker, Worker::Unbound) {
+            return Err(child);
+        }
+        self.worker = Worker::Owned(child);
+        Ok(())
+    }
+
+    /// Stop before removing the scope. Neither signaling nor reaping waits
+    /// for the controller or SQLite. Failed verification latches recovery.
+    pub fn stop_child(&mut self, deadline: Instant) -> Result<(), JobError> {
+        let Worker::Owned(child) = &mut self.worker else {
+            return Err(JobError::Controller(ControllerError::InvalidTransition));
+        };
+        if let Err(error) = stop_and_reap(child, deadline) {
+            self.report(BackendEvent::OwnershipLost)?;
+            return Err(error);
+        }
+        self.worker = Worker::Reaped;
+        // A successful retry establishes exit only. Recovery stays latched.
+        match self.controller.fault_if_active(&self.backend) {
+            Ok(()) | Err(ControllerError::RecoveryRequired) => Ok(()),
+            Err(error) => Err(JobError::Controller(error)),
+        }
     }
 
     // Hold the writer reservation across one in-memory operation only.
@@ -132,6 +211,16 @@ impl ControlledJob<'_> {
     }
 
     pub fn report(&mut self, event: BackendEvent) -> Result<(), JobError> {
+        if event == BackendEvent::RunningObserved {
+            // A retained child needs a platform-specific placement check.
+            if !matches!(self.worker, Worker::Unbound) {
+                return Err(JobError::Controller(ControllerError::InvalidTransition));
+            }
+            #[cfg(target_os = "linux")]
+            if self.scope.is_some() {
+                return Err(JobError::Controller(ControllerError::InvalidTransition));
+            }
+        }
         match event {
             BackendEvent::Admission(_) | BackendEvent::CleanupObserved { .. } => {
                 Err(JobError::Controller(ControllerError::InvalidTransition))
@@ -152,6 +241,9 @@ impl ControlledJob<'_> {
     /// The independent owner must verify the exact child and scope are gone.
     /// Keep the controller occupied through the **commit**, including on fault.
     pub fn finish(mut self, observed: CleanupObservation) -> Result<(), JobError> {
+        if matches!(self.worker, Worker::Owned(_)) {
+            return Err(JobError::Controller(ControllerError::InvalidTransition));
+        }
         #[cfg(target_os = "linux")]
         if self.scope.is_some() {
             return Err(JobError::Controller(ControllerError::InvalidTransition));
@@ -176,6 +268,10 @@ impl ControlledJob<'_> {
 impl Drop for ControlledJob<'_> {
     fn drop(&mut self) {
         if !self.released {
+            if let Worker::Owned(child) = &mut self.worker {
+                // Last resort only. Drop never certifies cleanup.
+                let _ = stop_and_reap(child, Instant::now() + Duration::from_millis(250));
+            }
             let _ = self
                 .controller
                 .report(&self.backend, BackendEvent::OwnershipLost);
