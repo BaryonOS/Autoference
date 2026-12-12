@@ -315,6 +315,17 @@ and [roadmap](../ROADMAP.md). No score change.
 
 ### O02.2 local learning and reuse
 
+- #323 `a0da65a` on `codex/native-profile-recheck` checks directory
+  components before probing for missing databases. Two generated SQLite
+  readbacks, live WAL and linked ancestor regressions passed on Linux.
+  The [Windows failure](https://github.com/BaryonOS/Autoference/actions/runs/49004923917)
+  was at exclusive test directory creation. The same-tick fixture failed
+  before the fix and passed after extraction on Linux. The Windows job
+  must verify its native context. TS, 12 Node, 609 workspace (nine
+  ignored), 20 Tauri, 420 software (five skipped), native desktop and
+  offline restart passed. Main `45e489b` includes #319 and #322.
+  Next integrate with #324 `a8a3820` and #325 after the API repair.
+
 - #323 `4d61c03` on `codex/native-profile-recheck` unifies three SQLite
   read paths. Symbolic and hard link regressions failed before the fix.
   The Linux test now sees committed WAL data and refuses linked files.
@@ -405,6 +416,19 @@ and [roadmap](../ROADMAP.md). No score change.
   Next combine this head with #313 `ba76a6c` and repeat installation.
 
 ### M04.3 verified quarantine recovery
+
+- #325 `728dd7a` on `codex/recover-verified-shards` incorporates
+  protected main `45e489b` (#319 merged). The original exhaustive
+  BindingError caller failed with E0004 and now compiles unchanged.
+  Complete-set recovery distinguishes lock contention from a manifest
+  mismatch. Fifty-three staging and transfer tests, two isolated TLS
+  checks, 619 workspace (nine ignored), 20 Tauri, TS, 12 Node, 424
+  software (five skipped), Linux WebView, offline restart, repository
+  and progress checks passed. Synthetic models only.
+  Pushed `codex/unified-essential` at `f0b0f5c` includes the #324
+  process changes and passed the same-host Debian rebuild, isolated
+  installation, keyboard and removal checks. Next combine #323
+  `06d2ca9` and this repair and check the fresh PR results.
 
 - On protected main `00d4bd9`, `codex/recover-verified-shards` at
   `07011c3` accepts a fresh authorized ticket for already verified bytes.
