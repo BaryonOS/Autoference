@@ -285,7 +285,7 @@ impl JournaledQuarantine {
         affirmative:bool,action_count:Option<usize>,deadline:Instant,cancel:&AtomicBool,
         mut acquire:impl FnMut(ArtifactTicket,u64)->Result<(&'a PrivateQuarantine,String,File),E>)
         ->Result<complete_set::ObservedStagedSet,E> {
-        let binding=VerifiedSetError::from;
+        let binding:fn(StageError)->VerifiedSetError=VerifiedSetError::from;
         if !affirmative {return Err(binding(StageError::NotAuthorized).into());}
         if action_count.is_some_and(|count|count!=transfer.manifest.parts().len()) {
             return Err(binding(StageError::InvalidManifest).into());
@@ -358,10 +358,9 @@ impl JournaledQuarantine {
         };
         let spec=stage.ticket.spec().clone();
         check(deadline,cancel)?;
+        quota::check_capacity(&self.root.directory,0,stage.ticket.reserve_bytes())?;
         if repair {
             stage.file.sync_all().map_err(|_|StageError::Io)?;
-        } else {
-            quota::check_capacity(&self.root.directory,0,stage.ticket.reserve_bytes())?;
         }
         let before=stamp(&stage.file)?;
         if before.bytes!=spec.bytes { return Err(BindingError::RecoveryRequired); }
@@ -382,6 +381,7 @@ impl JournaledQuarantine {
         check(deadline,cancel)?;
         self.verify_database(&database)?;
         if repair {
+            quota::check_capacity(&self.root.directory,0,stage.ticket.reserve_bytes())?;
             let session=journal::resume_entry(&path,key,&entry,true)?;
             self.verify_database(&database)?;
             check(deadline,cancel)?;
@@ -390,9 +390,9 @@ impl JournaledQuarantine {
             if journal::load(&path,&key)?.as_ref()!=Some(&entry) {
                 return Err(JournalError::Conflict.into());
             }
-            quota::check_capacity(&self.root.directory,0,stage.ticket.reserve_bytes())?;
         }
         self.verify_database(&database)?;
+        quota::check_capacity(&self.root.directory,0,stage.ticket.reserve_bytes())?;
         stage.root.validate(&stage.name,&stage.file,spec.bytes)?;
         if stamp(&stage.file)?!=before {return Err(StageError::Changed.into());}
         check(deadline,cancel)?;
@@ -655,6 +655,26 @@ mod tests {
     }
 
     #[test]
+    fn set_transfer_preserves_observer_stops_and_integrity_failures() {
+        use crate::hub_artifacts::transfer::journaled::{SetTransferError,TransferError};
+        use complete_set::ObserveSetError;
+        use journal::publication::{ObservationError,PublicationObservationError};
+        let observed=|cause|VerifiedSetError::Observation(ObserveSetError::Observe(
+            PublicationObservationError::Observe(cause)));
+        for (stage,observer,stop) in [
+            (StageError::Cancelled,ObservationError::Cancelled,TransferError::Cancelled),
+            (StageError::Deadline,ObservationError::Deadline,TransferError::Deadline),
+        ] {
+            for error in [stage.into(),VerifiedSetError::Observation(ObserveSetError::Staging(stage)),observed(observer)] {
+                assert_eq!(SetTransferError::from(error),SetTransferError::Transfer(stop));
+            }
+        }
+        for error in [StageError::HashMismatch.into(),observed(ObservationError::Topology)] {
+            assert_eq!(SetTransferError::from(error),SetTransferError::Verification(error));
+        }
+    }
+
+    #[test]
     fn download_set_checks_every_decision_and_stops_before_the_next_request() {
         use crate::hub_artifacts::transfer::journaled::{download_set_with,PartAction::*,SetTransferError,TransferError};
         let _serial=serial_fixture();
@@ -670,7 +690,7 @@ mod tests {
         assert_eq!(refuse(&[Fresh,Fresh],false,deadline()),denied(StageError::NotAuthorized));
         assert_eq!(refuse(&[Fresh],true,deadline()),denied(StageError::InvalidManifest));
         assert_eq!(refuse(&[Fresh,Fresh,Fresh],true,deadline()),denied(StageError::InvalidManifest));
-        assert_eq!(refuse(&[Fresh,Fresh],true,Instant::now()),denied(StageError::Deadline));
+        assert_eq!(refuse(&[Fresh,Fresh],true,Instant::now()),SetTransferError::Transfer(TransferError::Deadline));
         refuse(&[Resume,Fresh],true,deadline());
         refuse(&[ReuseVerified,Fresh],true,deadline());
         assert_eq!(fs::read_dir(&f.root).unwrap().count(),0);
@@ -682,7 +702,7 @@ mod tests {
             c.store(true,Ordering::Release);
             Ok(part)
         });
-        assert_eq!(result.err(),Some(denied(StageError::Cancelled)));
+        assert_eq!(result.err(),Some(SetTransferError::Transfer(TransferError::Cancelled)));
         c.store(false,Ordering::Release);
         refuse(&[Fresh,Fresh],true,until);
         let mut tickets=plan().into_tickets();
@@ -764,6 +784,13 @@ mod tests {
         drop(q.begin(ticket(),deadline(),&c).unwrap());
         fs::write(&path,b"abcdef").unwrap();
         assert!(matches!(q.reopen_verified(ticket(),deadline(),&c),Err(BindingError::RecoveryRequired)));
+        let pending=entry(&q);
+        let mut constrained=ticket();
+        constrained.reserve_bytes=u64::MAX;
+        assert!(matches!(q.recover_complete(constrained,deadline(),&c),
+            Err(BindingError::Ownership(OwnershipError::Staging(StageError::InsufficientStorage)))));
+        assert_eq!(entry(&q),pending);
+        assert_eq!(fs::read(&path).unwrap(),b"abcdef");
         drop(q.recover_complete(ticket(),deadline(),&c).unwrap());
         let verified=entry(&q);
         assert!(q.reopen_verified(ticket(),Instant::now(),&c).is_err());

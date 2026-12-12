@@ -424,6 +424,8 @@ def probe_local_selection(root_dir, process):
 
     activate("Choose GGUF file")
     enter_path()
+    buttons = {"push button", "button"}
+    wait_for("Explicit private copy action", lambda: find("Keep a copy…", buttons))
     key("Tab", "Return")
     visible_text("File structure checked and SHA-256 computed.")
     file_status("Files checked", "1")
@@ -654,6 +656,8 @@ def probe_local_selection(root_dir, process):
         before = db.read_bytes()
         activate(button)
         enter_path()
+        wait_for("Historical model confirmation", lambda: find("Check and train", buttons))
+        assert not find("Keep a copy…", buttons), "Training cannot authorize a private copy"
         key(*keys)
         active_dialog(TITLE)
         visible_text(expected)
