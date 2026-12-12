@@ -29,6 +29,16 @@ It reads no measurement payloads for this count. A damaged index reports
 unavailable. This check cannot authenticate the database or requalify a
 measurement, and the renderer receives only the existing unverified totals.
 
+On explicit local analysis or CPU reuse, the native reader checks the
+requested experiment IDs in the same SQLite snapshot, including only the
+authorized inherited IDs. A quarantined or unknown profile state linked
+to a requested candidate or reference blocks analysis of that selection.
+This avoids silently learning from invalidated evidence or filtering out
+attempts. There is no fallback to another session. Older databases without
+the optional extension remain readable. An incomplete extension or unknown
+version requires abstention. Passing this exclusion check does not qualify
+the source or bypass the existing per-row checks.
+
 The local_profile tables are an explicitly initialized extension of the authoritative SQLite connection, with an independent schema version. Original data are not rewritten. Admission and history are transactional; poorer or unqualified candidates cannot replace the incumbent, and quarantining a profile restores an earlier promoted eligible profile or abstains. Readback revalidates the original source evidence and the current environment; a stale source is not returned for activation. The evidence digest is a local integrity check, not remote authentication or a privacy-approved export identifier.
 
 No raw record import, historical automatic backfill, collection, network access, user-device identifier, or hosted promotion is implemented. No physical benchmark is required by CI. The current explicit API is an integration point for the engine and Essential; automatic scheduling, review of uncertainty rules, distributed schema and signed published profiles remain separate work under [ADR-002](adr-002-collective-adaptive-optimization.md), [ADR-003](adr-003-autonomous-workload-research.md) and [ADR-004](adr-004-mandatory-reciprocal-participation.md).

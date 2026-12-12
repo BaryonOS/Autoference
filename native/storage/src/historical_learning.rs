@@ -25,6 +25,27 @@ pub fn analyze_latest_completed(path:&Path,scope:Execution)->Report {
     })();
     result.unwrap_or_else(|_|Report::unavailable(if Instant::now()>=deadline{"learning_deadline"}else{"unavailable"}))
 }
+// A profile can invalidate evidence even though the original experiment still says "ok".
+// Bound the query to the authorized row IDs in the same read transaction.
+fn sources_allowed(conn: &Connection, ids: &[u64]) -> rusqlite::Result<bool> {
+    if ids.len() > MAX_ROWS || ids.iter().any(|&id| id == 0 || id > i64::MAX as u64) {
+        return Ok(false);
+    }
+    match super::profile_schema_issue(conn)? {
+        Some(super::Inventory::NotInitialized) => return Ok(true),
+        Some(_) => return Ok(false),
+        None => (),
+    }
+    if ids.is_empty() { return Ok(true); }
+    let values = vec!["(?)"; ids.len()].join(",");
+    conn.query_row(&format!(
+        "WITH requested(id) AS (VALUES {values})
+         SELECT NOT EXISTS (SELECT 1 FROM local_profiles
+           WHERE state IS NOT 'eligible' AND
+           (experiment_id IN (SELECT id FROM requested) OR reference_id IN (SELECT id FROM requested)))"),
+        rusqlite::params_from_iter(ids.iter().map(|&id| id as i64)), |row| row.get(0))
+}
+
 fn analyze_snapshot(conn:&Connection,scope:Execution,deadline:Instant)->rusqlite::Result<Report>{
     let version:i64=conn.query_row("PRAGMA user_version",[],|r|r.get(0))?;
     if version!=1{return Ok(Report::unavailable("unsupported_schema"));}
@@ -43,13 +64,16 @@ fn analyze_snapshot(conn:&Connection,scope:Execution,deadline:Instant)->rusqlite
          CASE WHEN length(CAST(status AS BLOB))<=128 THEN status END,
          CASE WHEN length(CAST(config_key AS BLOB))<=?2 THEN config_key END,
          CASE WHEN length(CAST(config AS BLOB))<=?2 THEN config END,
-         CASE WHEN length(CAST(data AS BLOB))<=?2 THEN data END
+         CASE WHEN length(CAST(data AS BLOB))<=?2 THEN data END, id
          FROM experiments WHERE run_id=?1 ORDER BY id LIMIT ?3")?;
     let mut cursor=statement.query(rusqlite::params![id,MAX_FIELD as i64,(MAX_ROWS+1)as i64])?;
-    let mut rows=Vec::new();let mut bytes=metadata.len();
+    let mut rows=Vec::new();let mut ids=Vec::new();let mut bytes=metadata.len();
     while let Some(r)=cursor.next()?{
         if Instant::now()>=deadline{return Ok(Report::unavailable("learning_deadline"));}
         if rows.len()>=MAX_ROWS{return Ok(Report::unavailable("learning_limit"));}
+        let row_id:i64=r.get(7)?;
+        if row_id<=0 {return Ok(Report::unavailable("learning_incompatible"));}
+        ids.push(row_id as u64);
         let mut values=Vec::new();
         for i in 0..7{
             let Some(s)=r.get::<_,Option<String>>(i)? else{return Ok(Report::unavailable("learning_limit"));};
@@ -60,6 +84,7 @@ fn analyze_snapshot(conn:&Connection,scope:Execution,deadline:Instant)->rusqlite
         rows.push(StoredRow{signature:i.next().unwrap(),phase:i.next().unwrap(),category:i.next().unwrap(),
             status:i.next().unwrap(),key:i.next().unwrap(),config:i.next().unwrap(),data:i.next().unwrap()});
     }
+    if !sources_allowed(conn,&ids)? {return Ok(Report::unavailable("learning_incompatible"));}
     Ok(historical_learning::analyze(&id,&signature,&metadata,&rows,scope,deadline))
 }
 #[cfg(test)]

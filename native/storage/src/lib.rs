@@ -74,24 +74,33 @@ fn inspect_snapshot(conn: &Connection) -> rusqlite::Result<Inventory> {
     if tables != 2 {
         return Ok(Inventory::Unavailable);
     }
-    let tables: i64 = conn.query_row(
-        "SELECT COUNT(*) FROM sqlite_schema WHERE type='table' AND name IN
+    if let Some(state) = profile_schema_issue(conn)? { return Ok(state); }
+    inspect_profiles(conn)
+}
+
+fn profile_schema_issue(conn: &Connection) -> rusqlite::Result<Option<Inventory>> {
+    let (objects, tables): (i64, i64) = conn.query_row(
+        "SELECT COUNT(*), COUNT(*) FILTER (WHERE type='table') FROM sqlite_schema WHERE name COLLATE NOCASE IN
         ('local_profile_schema','local_profiles','local_profile_incumbents','local_profile_history')",
-        [], |row| row.get(0),
+        [], |row| Ok((row.get(0)?, row.get(1)?)),
     )?;
-    if tables == 0 {
-        return Ok(Inventory::NotInitialized);
+    if objects == 0 {
+        return Ok(Some(Inventory::NotInitialized));
     }
-    if tables != 4 {
-        return Ok(Inventory::Unavailable);
+    if objects != 4 || tables != 4 {
+        return Ok(Some(Inventory::Unavailable));
     }
     let schema: (i64, Option<i64>, Option<i64>) = conn.query_row(
         "SELECT COUNT(*), MIN(version), MAX(version) FROM local_profile_schema",
         [], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
     )?;
     if schema != (1, Some(1), Some(1)) {
-        return Ok(Inventory::UnsupportedSchema);
+        return Ok(Some(Inventory::UnsupportedSchema));
     }
+    Ok(None)
+}
+
+fn inspect_profiles(conn: &Connection) -> rusqlite::Result<Inventory> {
     let total: i64 = conn.query_row(
         "SELECT COUNT(*) FROM local_profile_incumbents", [], |r| r.get(0),
     )?;
