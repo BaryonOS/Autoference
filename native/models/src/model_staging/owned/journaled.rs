@@ -231,6 +231,19 @@ impl JournaledQuarantine {
     /// network, publication, deletion, or recovery of an incomplete tail.
     pub fn recover_complete(&self,ticket: ArtifactTicket,deadline: Instant,cancel: &AtomicBool)
         -> Result<StagedArtifact,BindingError> {
+        self.read_complete(ticket,State::Pending,deadline,cancel)
+    }
+
+    /// Reacquire one verified part with a fresh ticket after losing the
+    /// original handle. The journal alone never establishes content identity.
+    /// The returned file retains the lock for ordered complete-set checks.
+    pub fn reopen_verified(&self,ticket: ArtifactTicket,deadline: Instant,cancel: &AtomicBool)
+        -> Result<StagedArtifact,BindingError> {
+        self.read_complete(ticket,State::VerifiedBytes,deadline,cancel)
+    }
+
+    fn read_complete(&self,ticket: ArtifactTicket,expected:State,deadline:Instant,cancel:&AtomicBool)
+        -> Result<StagedArtifact,BindingError> {
         check(deadline,cancel)?;
         let key=key(&ticket)?;
         let mut stage=self.root.acquire_impl(ticket,StagingMode::Fresh,false)?;
@@ -239,13 +252,24 @@ impl JournaledQuarantine {
         let database=self.database_identity()?;
         let entry=journal::load_for_recovery(&path,&key,true)?.ok_or(BindingError::RecoveryRequired)?;
         self.verify_database(&database)?;
-        if entry.state!=State::Pending { return Err(BindingError::RecoveryRequired); }
+        let repair=match (entry.state,expected) {
+            (State::Pending,State::Pending)=>true,
+            (State::VerifiedBytes,State::VerifiedBytes)=>false,
+            _=>return Err(BindingError::RecoveryRequired),
+        };
         let spec=stage.ticket.spec().clone();
-        stage.file.sync_all().map_err(|_|StageError::Io)?;
+        check(deadline,cancel)?;
+        if repair {
+            stage.file.sync_all().map_err(|_|StageError::Io)?;
+        } else {
+            quota::check_capacity(&self.root.directory,0,stage.ticket.reserve_bytes())?;
+        }
         let before=stamp(&stage.file)?;
         if before.bytes!=spec.bytes { return Err(BindingError::RecoveryRequired); }
         let mut buffer=vec![0;CHUNK];
-        if let Some(prefix)=entry.checkpoint.prefix_sha256.as_deref() {
+        // Verified entries have a full-length prefix equal to the pinned
+        // digest. Hash them exactly once during this readback.
+        if let Some(prefix)=entry.checkpoint.prefix_sha256.as_deref().filter(|_|repair) {
             if digest_prefix(&mut stage.file,entry.checkpoint.offset,&mut buffer,deadline,cancel)?!=prefix {
                 return Err(StageError::ResumeMismatch.into());
             }
@@ -258,10 +282,21 @@ impl JournaledQuarantine {
         stage.file.seek(SeekFrom::Start(0)).map_err(|_|StageError::Io)?;
         check(deadline,cancel)?;
         self.verify_database(&database)?;
-        let session=journal::resume_entry(&path,key,&entry,true)?;
+        if repair {
+            let session=journal::resume_entry(&path,key,&entry,true)?;
+            self.verify_database(&database)?;
+            check(deadline,cancel)?;
+            session.mark_verified(spec.bytes,&spec.expected_sha256)?;
+        } else {
+            if journal::load(&path,&key)?.as_ref()!=Some(&entry) {
+                return Err(JournalError::Conflict.into());
+            }
+            quota::check_capacity(&self.root.directory,0,stage.ticket.reserve_bytes())?;
+        }
         self.verify_database(&database)?;
-        session.mark_verified(spec.bytes,&spec.expected_sha256)?;
-        self.verify_database(&database)?;
+        stage.root.validate(&stage.name,&stage.file,spec.bytes)?;
+        if stamp(&stage.file)?!=before {return Err(StageError::Changed.into());}
+        check(deadline,cancel)?;
         Ok(StagedArtifact { file:stage.file,spec,plan_sha256:stage.ticket.plan_sha256 })
     }
 }
@@ -454,6 +489,85 @@ mod tests {
         assert_eq!(v.spec().expected_sha256,sha(b"abcdef"));
         assert_eq!(entry(&q).state,State::VerifiedBytes);
     }
+    #[test]
+    fn verified_bytes_survive_restart_with_fresh_authorization_and_lock() {
+        let _serial = serial_fixture();
+        let f=Fixture::new();
+        let c=AtomicBool::new(false);
+        let original={
+            let q=JournaledQuarantine::from_trusted_directory(&f.root).unwrap();
+            let s=q.begin(ticket(),deadline(),&c).unwrap();
+            drop(s.stage(&mut Cursor::new(b"abcdef"),deadline(),&c,|_,_|{}).unwrap());
+            entry(&q)
+        };
+        let reopened=JournaledQuarantine::from_trusted_directory(&f.root).unwrap();
+        assert!(matches!(reopened.recover_complete(ticket(),deadline(),&c),Err(BindingError::RecoveryRequired)));
+        let artifact=reopened.reopen_verified(ticket(),deadline(),&c).unwrap();
+        assert_eq!(entry(&reopened),original);
+        assert!(matches!(reopened.resume(ticket(),deadline(),&c),
+            Err(BindingError::Ownership(OwnershipError::LockUnavailable))));
+        let mut contents=Vec::new();
+        artifact.into_file().read_to_end(&mut contents).unwrap();
+        assert_eq!(contents,b"abcdef");
+    }
+
+    #[test]
+    fn reopened_gguf_retains_the_original_ordered_publication_identity() {
+        let _serial=serial_fixture();
+        let f=Fixture::new();
+        let c=AtomicBool::new(false);
+        let bytes=complete_set::synthetic_gguf();
+        let manifest=PinnedModelManifest::new("example/fixture".into(),"a".repeat(40),
+            vec![ArtifactSpec {filename:"sample.gguf".into(),bytes:bytes.len() as u64,
+                expected_sha256:sha(&bytes)}]).unwrap();
+        let fresh=||manifest.clone().authorize(true,StorageBudget { free_bytes:Some(1024),
+            reserve_bytes:0,authorized_additional_bytes:1024 }).unwrap().into_tickets().pop().unwrap();
+        let observe=|part|complete_set::verify_complete_set(&manifest,vec![part],deadline(),&c)
+            .unwrap().observe_publication(true,deadline(),&c).unwrap();
+        let original={
+            let owner=JournaledQuarantine::from_trusted_directory(&f.root).unwrap();
+            let staged=owner.begin(fresh(),deadline(),&c).unwrap()
+                .stage(&mut Cursor::new(bytes),deadline(),&c,|_,_|{}).unwrap();
+            observe(staged).key().clone()
+        };
+        let owner=JournaledQuarantine::from_trusted_directory(&f.root).unwrap();
+        let recovered=observe(owner.reopen_verified(fresh(),deadline(),&c).unwrap());
+        assert_eq!(recovered.key(),&original);
+        assert!(matches!(owner.reopen_verified(fresh(),deadline(),&c),
+            Err(BindingError::Ownership(OwnershipError::LockUnavailable))));
+    }
+
+    #[test]
+    fn verified_reopen_refuses_stale_or_altered_bytes_and_never_resurrects_discard() {
+        let _serial=serial_fixture();
+        let f=Fixture::new();
+        let q=JournaledQuarantine::from_trusted_directory(&f.root).unwrap();
+        let c=AtomicBool::new(false);
+        let path=f.root.join(leaf(&ticket()));
+        assert!(q.reopen_verified(ticket(),deadline(),&c).is_err());
+        assert!(!path.exists()&&!f.root.join(DB).exists());
+        drop(q.begin(ticket(),deadline(),&c).unwrap());
+        fs::write(&path,b"abcdef").unwrap();
+        assert!(matches!(q.reopen_verified(ticket(),deadline(),&c),Err(BindingError::RecoveryRequired)));
+        drop(q.recover_complete(ticket(),deadline(),&c).unwrap());
+        let verified=entry(&q);
+        assert!(q.reopen_verified(ticket(),Instant::now(),&c).is_err());
+        assert!(q.reopen_verified(ticket(),deadline(),&AtomicBool::new(true)).is_err());
+        let mut no_space=ticket();
+        no_space.reserve_bytes=u64::MAX;
+        assert!(matches!(q.reopen_verified(no_space,deadline(),&c),
+            Err(BindingError::Ownership(OwnershipError::Staging(StageError::InsufficientStorage)))));
+        fs::write(&path,b"abcdeg").unwrap();
+        assert!(matches!(q.reopen_verified(ticket(),deadline(),&c),
+            Err(BindingError::Ownership(OwnershipError::Staging(StageError::HashMismatch)))));
+        assert_eq!(entry(&q),verified);
+        assert_eq!(fs::read(&path).unwrap(),b"abcdeg");
+        fs::write(&path,b"abcdef").unwrap();
+        journal::discard(&f.root.join(DB),&key(&ticket()).unwrap(),verified.generation,true).unwrap();
+        assert!(matches!(q.reopen_verified(ticket(),deadline(),&c),Err(BindingError::RecoveryRequired)));
+        assert_eq!(entry(&q).state,State::Discarded);
+    }
+
     #[test]
     fn renewal_after_readiness_prevents_the_next_physical_write() {
         let _serial = serial_fixture();

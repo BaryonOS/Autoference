@@ -149,6 +149,22 @@ pub fn verify_complete_set(manifest:&PinnedModelManifest,mut staged:Vec<StagedAr
     Ok(CompleteStagedSet{plan_sha256:plan,total_bytes:manifest.total_bytes(),parts:staged})
 }
 
+#[cfg(all(test,any(target_os="linux",target_os="macos")))]
+pub(super) fn synthetic_gguf() -> Vec<u8> {
+    fn u32b(v:&mut Vec<u8>,n:u32){v.extend(n.to_le_bytes());}
+    fn u64b(v:&mut Vec<u8>,n:u64){v.extend(n.to_le_bytes());}
+    fn string(v:&mut Vec<u8>,s:&str){u64b(v,s.len() as u64);v.extend(s.as_bytes());}
+    let mut bytes=b"GGUF".to_vec();
+    u32b(&mut bytes,3);u64b(&mut bytes,1);u64b(&mut bytes,3);
+    string(&mut bytes,"general.architecture");u32b(&mut bytes,8);string(&mut bytes,"llama");
+    string(&mut bytes,"llama.context_length");u32b(&mut bytes,4);u32b(&mut bytes,4096);
+    string(&mut bytes,"llama.block_count");u32b(&mut bytes,4);u32b(&mut bytes,1);
+    string(&mut bytes,"a");u32b(&mut bytes,1);u64b(&mut bytes,32);
+    u32b(&mut bytes,2);u64b(&mut bytes,0);
+    bytes.resize((bytes.len()+31)&!31,0);bytes.resize(bytes.len()+18,0);
+    bytes
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -223,17 +239,7 @@ mod tests {
     #[cfg(any(target_os="linux",target_os="macos"))]
     #[test]
     fn publication_observation_reuses_shared_topology_and_retains_original_files() {
-        fn u32b(v:&mut Vec<u8>,n:u32){v.extend(n.to_le_bytes());}
-        fn u64b(v:&mut Vec<u8>,n:u64){v.extend(n.to_le_bytes());}
-        fn string(v:&mut Vec<u8>,s:&str){u64b(v,s.len() as u64);v.extend(s.as_bytes());}
-        let mut bytes=b"GGUF".to_vec();
-        u32b(&mut bytes,3);u64b(&mut bytes,1);u64b(&mut bytes,3);
-        string(&mut bytes,"general.architecture");u32b(&mut bytes,8);string(&mut bytes,"llama");
-        string(&mut bytes,"llama.context_length");u32b(&mut bytes,4);u32b(&mut bytes,4096);
-        string(&mut bytes,"llama.block_count");u32b(&mut bytes,4);u32b(&mut bytes,1);
-        string(&mut bytes,"a");u32b(&mut bytes,1);u64b(&mut bytes,32);
-        u32b(&mut bytes,2);u64b(&mut bytes,0);
-        bytes.resize((bytes.len()+31)&!31,0);bytes.resize(bytes.len()+18,0);
+        let bytes=synthetic_gguf();
         let fixture=Fixture::new();let c=AtomicBool::new(false);
         let manifest=PinnedModelManifest::new("fixture/model".into(),"a".repeat(40),
             vec![ArtifactSpec{filename:"fixture.gguf".into(),bytes:bytes.len() as u64,

@@ -1,5 +1,26 @@
 # Essential C8 — local model staging journal
 
+## Reopening completed bytes after interruption
+
+Use `JournaledQuarantine::reopen_verified` on Linux and macOS with a new
+ticket for the exact approved plan and artifact. The native caller retains
+the same whole-model budget requirement. Reopening checks the live storage
+reserve before and after readback. The existing private file must be locked
+exclusively and its entry must already be in the verified state. A matching
+record alone cannot substitute for a full digest and length check.
+
+The adapter checks the journal database identity and generation again and
+verifies that the file is still the same owned entry. It returns the locked
+handle at offset zero. No transfer or generation renewal occurs. Missing,
+discarded and pending records refuse this operation. The distinct
+`recover_complete` path may still repair a pending commit after verifying
+the original prefix and all bytes.
+
+Feed the retained handles into the ordered complete-set and GGUF topology
+checks before a separate publication decision. The file lock coordinates
+cooperating owners. The result is a point-in-time observation and cannot
+guarantee immutability or authorize installation, loading or publication.
+
 Status: separate app-owned SQLite journal foundation, not a scientific data store, installation database, file lock or runtime authorization. Use a fixed private app data directory verified by the native caller; never accept renderer paths, reuse the research database or preferences database, or create directories implicitly.
 
 The schema is identified by application ID AUMJ and version 1. Unknown or nonempty unrelated schemas are rejected; reads do not create a database. Rows contain only a local versioned manifest digest, expected artifact digest and byte count, generation, pending/verified-bytes/discarded state and optional prefix checkpoint. No raw file paths, provider credentials, device IDs, prompts, behavior or research results. A manifest identity producer must bind the exact canonical ordered pinned manifest before using this journal; this slice accepts the already derived key and does not invent a second identity contract.
