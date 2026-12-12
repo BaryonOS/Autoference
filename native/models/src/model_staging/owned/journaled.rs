@@ -178,7 +178,7 @@ impl JournaledQuarantine {
         stage.observe_prefix(deadline,cancel)?;
         check(deadline,cancel)?;
         self.verify_database(&database)?;
-        let session=journal::resume(&path,key,&entry.checkpoint,true)?;
+        let session=journal::resume_entry(&path,key,&entry,true)?;
         self.verify_database(&database)?;
         Ok(JournaledStage { owner:self,stage,session,offset:entry.checkpoint.offset,database })
     }
@@ -258,7 +258,7 @@ impl JournaledQuarantine {
         stage.file.seek(SeekFrom::Start(0)).map_err(|_|StageError::Io)?;
         check(deadline,cancel)?;
         self.verify_database(&database)?;
-        let session=journal::resume(&path,key,&entry.checkpoint,true)?;
+        let session=journal::resume_entry(&path,key,&entry,true)?;
         self.verify_database(&database)?;
         session.mark_verified(spec.bytes,&spec.expected_sha256)?;
         self.verify_database(&database)?;
@@ -308,11 +308,13 @@ impl<'a> PendingTailRecovery<'a> {
         if current!=entry { return Err(JournalError::Conflict.into()); }
         verify_prefix_for_tail(&mut stage,cp,&before,deadline,cancel)?;
         owner.verify_database(&database)?;
-        let session=journal::resume(&path,key,cp,true)?;
-        owner.verify_database(&database)?;
-        session.ensure_current()?;
-        check(deadline,cancel)?;
-        stage.file.set_len(cp.offset).map_err(|_|StageError::Io)?;
+        let mut session=journal::resume_entry(&path,key,&entry,true)?;
+        session.while_current(|| {
+            owner.verify_database(&database)?;
+            check(deadline,cancel)?;
+            if stamp(&stage.file)?!=before { return Err(StageError::Changed.into()); }
+            stage.file.set_len(cp.offset).map_err(|_|BindingError::from(StageError::Io))
+        })??;
         stage.file.sync_all().map_err(|_|StageError::Io)?;
         stage.mode=mode(&stage.ticket,cp)?;
         stage.observe_prefix(deadline,cancel)?;
@@ -360,21 +362,37 @@ impl JournaledStage<'_> {
     fn stage_with_writer<R:Read,P:FnMut(u64,u64)>(self,source:&mut R,deadline:Instant,cancel:&AtomicBool,
         progress:P,interval:u64,write_chunk:&mut dyn FnMut(&mut File,&[u8])->std::io::Result<()>)
         -> Result<StagedArtifact,BindingError> {
-        let Self { owner,stage,mut session,database,.. }=self;
+        let Self { owner,stage,session,database,.. }=self;
         owner.verify_database(&database)?;
         session.ensure_current()?;
+        // The two sequential callbacks share the last durable checkpoint.
+        let session=std::cell::RefCell::new(session);
         let mut rejected=None;
+        let mut write_refusal=None;
         let result=stage.stage_with_writer(source,deadline,cancel,progress,|cp| {
             let committed=owner.verify_database(&database).and_then(|_|{
-                session.checkpoint(Checkpoint { offset:cp.offset,prefix_sha256:Some(cp.prefix_sha256.clone()) })?;
+                session.borrow_mut().checkpoint(Checkpoint { offset:cp.offset,prefix_sha256:Some(cp.prefix_sha256.clone()) })?;
                 owner.verify_database(&database)
             });
             match committed { Ok(())=>true, Err(error)=>{ rejected=Some(error); false } }
-        },interval,write_chunk);
-        if let Some(error)=rejected { return Err(error); }
+        },interval,&mut |file,bytes| {
+            let write=session.borrow_mut().while_current(|| {
+                owner.verify_database(&database)?;
+                check(deadline,cancel)?;
+                Ok::<_,BindingError>(write_chunk(file,bytes))
+            }).map_err(BindingError::from).and_then(|r|r);
+            match write {
+                Ok(result)=>result,
+                Err(error)=>{
+                    write_refusal=Some(error);
+                    Err(std::io::Error::other("journal refused artifact write"))
+                }
+            }
+        });
+        if let Some(error)=rejected.or(write_refusal) { return Err(error); }
         let verified=result?;
         owner.verify_database(&database)?;
-        session.mark_verified(verified.spec().bytes,&verified.spec().expected_sha256)?;
+        session.into_inner().mark_verified(verified.spec().bytes,&verified.spec().expected_sha256)?;
         owner.verify_database(&database)?;
         Ok(verified)
     }
@@ -436,6 +454,24 @@ mod tests {
         assert_eq!(v.spec().expected_sha256,sha(b"abcdef"));
         assert_eq!(entry(&q).state,State::VerifiedBytes);
     }
+    #[test]
+    fn renewal_after_readiness_prevents_the_next_physical_write() {
+        let _serial = serial_fixture();
+        let f=Fixture::new();
+        let q=JournaledQuarantine::from_trusted_directory(&f.root).unwrap();
+        let c=AtomicBool::new(false);
+        let s=q.begin(ticket(),deadline(),&c).unwrap();
+        let mut renewal=None;
+        let outcome=s.stage(&mut Cursor::new(b"abcdef"),deadline(),&c,|done,_| {
+            if done==0 {
+                renewal=Some(journal::resume(&q.path.join(DB),key(&ticket()).unwrap(),&Checkpoint::empty(),true).unwrap());
+            }
+        });
+        assert!(matches!(outcome,Err(BindingError::Journal(JournalError::Conflict))));
+        renewal.unwrap().ensure_current().unwrap();
+        assert_eq!(fs::read(f.root.join(leaf(&ticket()))).unwrap(),b"");
+    }
+
     #[test]
     fn stale_generation_never_records_verified_bytes() {
         let _serial = serial_fixture();
