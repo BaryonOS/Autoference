@@ -236,12 +236,15 @@ def probe(page, url, output):
     page.get_by_role("combobox", name="App language").select_option("nl")
     expect(page.locator("html")).to_have_attribute("lang", "nl")
     expect(page.locator("#language-state")).to_have_text("App-taal op dit apparaat opgeslagen.")
+    expect(page.get_by_role("status", name="App-taal op dit apparaat opgeslagen.", exact=True)).to_be_visible()
     expect(page.locator("#runtimes")).to_contain_text("Relatieve paden en lege vermeldingen worden overgeslagen")
     expect(page.locator("#rocm-list dt").first).to_have_text("ROCm / HIP (AMD) · HIP-runtimebibliotheek")
     page.reload()
     expect(page.locator("#guide-goal-state")).to_have_text("Opgeslagen voorkeuren geladen.")
     expect(page.locator("html")).to_have_attribute("lang", "nl")
     expect(page.get_by_role("combobox", name="App-taal")).to_have_value("nl")
+    expect(page.locator("#language-state")).to_have_accessible_name("App-taal op dit apparaat opgeslagen.")
+    expect(page.locator("#language")).to_have_accessible_description("App-taal op dit apparaat opgeslagen.")
     expect(page.get_by_role("heading", name="Waarom Autoference bestaat")).to_be_visible()
     expect(page.locator('[data-i18n="research_purpose"]')).to_contain_text(
         "niet je persoonlijke activiteiten")
@@ -271,6 +274,8 @@ def probe(page, url, output):
     }""")
     page.get_by_role("combobox", name="App-taal").select_option("en")
     expect(page.locator("#language-state")).to_have_text(
+        "Language changed for this session; it could not be saved.")
+    expect(page.locator("#language-state")).to_have_accessible_name(
         "Language changed for this session; it could not be saved.")
     assert set(page.evaluate("window.__fixture.calls")) == READ_ONLY
 

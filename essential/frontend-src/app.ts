@@ -1183,7 +1183,10 @@ function paintGuide(): void {
   (element("review-device") as HTMLButtonElement).disabled = connection === "pending";
   (element("language") as HTMLSelectElement).value = language;
   const state = element("language-state");
-  if (state.textContent !== t(languageState)) state.textContent = t(languageState);
+  const message = t(languageState);
+  // WebKit can expose a status with an empty Text interface after restart.
+  if (state.getAttribute("aria-label") !== message) state.setAttribute("aria-label", message);
+  if (state.textContent !== message) state.textContent = message;
 }
 function showView(next: View): void {
   view = next;
