@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-12",
+  "task": "M04.3",
+  "source_commit": "728dd7a515b6d8db06b41125ab38d32dad49a4a8",
+  "status": "in_progress",
+  "summary": "Keep single-artifact binding errors exhaustive after merging the protected transport changes. The separate verified set error preserves ownership and observation causes. A separate caller reproduced E0004 before the fix and compiled unchanged after it. Synthetic model transfer and recovery only.",
+  "evidence": [
+    "native/models/src/model_staging/owned/journaled.rs",
+    "docs/architecture/essential-model-staging-journal.md",
+    "https://github.com/BaryonOS/Autoference/pull/325"
+  ]
+}

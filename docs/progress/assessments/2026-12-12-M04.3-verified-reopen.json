@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-12",
+  "task": "M04.3",
+  "source_commit": "07011c3b4ab1473f2b35848aa9cba8bbf0a1a144",
+  "status": "in_progress",
+  "summary": "Restarted native quarantine readback requires a fresh ticket, verified journal generation, storage reserve, unchanged locked bytes and matching full digest. A generated GGUF preserved its publication identity through the complete-set checks. No publication or installation authority.",
+  "evidence": [
+    "native/models/src/model_staging/owned/journaled.rs",
+    "native/models/src/model_staging/complete_set.rs",
+    "docs/architecture/essential-model-staging-journal.md"
+  ]
+}

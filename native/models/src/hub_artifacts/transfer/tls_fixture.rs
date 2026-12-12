@@ -100,7 +100,65 @@ fn verifies_artifact_loopback_tls_range_redirect_and_readback() {
     #[cfg(any(target_os = "linux", target_os = "macos"))]
     journaled_requests(&trusted, &untrusted, |route|url("localhost",route));
     #[cfg(any(target_os = "linux", target_os = "macos"))]
+    journaled_split(&trusted, |route|url("localhost",route));
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
     journaled_timeouts(&ca, |route|url("localhost",route));
+}
+
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+fn journaled_split(trusted:&Client, url:impl Fn(&str)->String) {
+    use super::journaled::{download_set,download_set_with,transfer_with,PartAction::*,SetTransferError,TransferError};
+    use crate::model_staging::{owned::journaled::JournaledQuarantine,StageError};
+    use std::os::unix::fs::PermissionsExt;
+
+    let f=Fixture::new();
+    fs::set_permissions(&f.0,fs::Permissions::from_mode(0o700)).unwrap();
+    let cancel=AtomicBool::new(false);
+    let until=Instant::now()+TOTAL;
+    let manifest=PinnedModelManifest::new("fixture/model".into(),"a".repeat(40),vec![
+        ArtifactSpec{filename:"fixture-00002-of-00002.gguf".into(),bytes:178,
+            expected_sha256:"a126f04c601afd8430f3f0ad3af1db9a89ca91f0d27a300b80a4d1dde13f87af".into()},
+        ArtifactSpec{filename:"fixture-00001-of-00002.gguf".into(),bytes:306,
+            expected_sha256:"3746e1b4d490f461e9450bd9f533d7a418720d622e8a4baf714762f0f7201e96".into()},
+    ]).unwrap();
+    let plan=||manifest.clone().authorize(true,StorageBudget{
+        free_bytes:Some(484),reserve_bytes:0,authorized_additional_bytes:484}).unwrap();
+    let first=JournaledQuarantine::provision(&f.0).unwrap();
+    let mut started=0;
+    let result=download_set_with(&first,plan(),&[Fresh,Fresh],true,until,&cancel,|_,_|{},|stage,report|{
+        started+=1;
+        if started==2 {
+            assert_eq!(stage.stage_fixture_prefix(b"GG",until,&cancel).err(),Some(StageError::SourceTooShort.into()));
+            return Err(TransferError::Transport);
+        }
+        transfer_with(stage,until,&cancel,report,|policy,_|{
+            assert!(policy.request_url().path().ends_with("fixture-00001-of-00002.gguf"));
+            assert_eq!(policy.range_header(),None);
+            request(trusted,&url("artifact-first"),policy)
+        })
+    });
+    assert_eq!(result.err(),Some(SetTransferError::Transfer(TransferError::Transport)));
+    assert_eq!(started,2);
+    drop(first);
+
+    let owner=JournaledQuarantine::provision(&f.0).unwrap();
+    let mut progress=Vec::new();
+    let mut requests=0;
+    let observed=download_set_with(&owner,plan(),&[ReuseVerified,Resume],true,until,&cancel,
+        |done,total|progress.push((done,total)),|stage,report|{
+            transfer_with(stage,until,&cancel,report,|policy,_|{
+                requests+=1;
+                assert!(policy.request_url().path().ends_with("fixture-00002-of-00002.gguf"));
+                assert_eq!(policy.range_header().as_deref(),Some("bytes=2-"));
+                request(trusted,&url("artifact-second"),policy)
+            })
+        }).unwrap();
+    assert_eq!(requests,1);
+    assert_eq!(progress,[(306,484),(308,484),(484,484)]);
+    let original=observed.key().clone();
+    drop(observed);
+    let reopened=download_set(&owner,plan(),&[ReuseVerified,ReuseVerified],true,until,&cancel,|_,_|{}).unwrap();
+    assert_eq!(reopened.key(),&original);
 }
 
 #[cfg(any(target_os = "linux", target_os = "macos"))]

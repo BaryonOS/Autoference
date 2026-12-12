@@ -1,15 +1,11 @@
 """Verify the synthetic desktop split against the independent Python reader."""
 from pathlib import Path
-import sys
 import tempfile
 import time
 import unittest
-from unittest.mock import Mock, patch
 
 from gguf import model_info
-
-with patch.dict(sys.modules, pyatspi=Mock()):
-    from tools.essential_native_onboarding_probe import split_fixture_part
+from tools.essential_split_fixture import split_fixture_part
 
 
 class EssentialSplit(unittest.TestCase):
