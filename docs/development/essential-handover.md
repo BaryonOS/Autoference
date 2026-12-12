@@ -433,6 +433,23 @@ and [roadmap](../ROADMAP.md). No score change.
 
 ### M04.3 verified quarantine recovery
 
+- `codex/owned-model-publication` at `b0fe72c` depends on #325
+  `8173698`. The Unix adapter binds explicit prepare, rename, record
+  and inspection to the staging locks, ordered observer and publication
+  intent. Linux synthetic restart, partial gather, lock, ambiguous
+  location, unsafe helper, altered bytes and extra entry checks passed.
+  57 staging and transfer tests, two isolated TLS probes, the exhaustive
+  caller, 623 workspace (nine ignored), 20 Tauri, TS, 12 Node, 424
+  software (five skipped), Linux WebView, offline restart, repository
+  and progress passed. No provider, physical durability or activation
+  evidence. Protected main remains `45e489b`. AutoQueue is enabled.
+  Pushed `codex/unified-essential` at `de5caca` combines #323 `61211ee`,
+  #324 `a8a3820` and #325 `8173698` with both desktop probe changes.
+  639 workspace tests and paired Debian builds, isolated installation,
+  keyboard and removal checks passed there. Next verify the publisher
+  in the combined app, reconcile the shared probe on protected merge
+  and connect approved native model selection to the installation checks.
+
 - #325 `14cd043` on `codex/recover-verified-shards` joins approved
   transfers to ordered observation. After an interrupted synthetic
   split transfer, the loopback TLS probe requested only the suffix

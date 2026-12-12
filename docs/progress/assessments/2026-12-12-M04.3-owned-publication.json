@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-12",
+  "task": "M04.3",
+  "source_commit": "b0fe72cb63b208b67c4855462a149e4460c44844",
+  "status": "in_progress",
+  "summary": "The Unix adapter binds staged locks to the publication journal. Linux synthetic checks cover a partial gather, atomic directory rename, interruption before recording, reinspection and refusal of conflicting namespaces. Physical durability, approved live transfer, Windows and consumer integration remain open.",
+  "evidence": [
+    "native/models/src/model_staging/owned/journaled/publication.rs",
+    "native/models/src/model_staging/owned/journaled/tests/publication_steps.rs",
+    "docs/architecture/essential-model-complete-set.md"
+  ]
+}
