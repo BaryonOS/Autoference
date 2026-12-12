@@ -1,5 +1,5 @@
 """Read-only Linux discovery and conservative safety policy (bytes, Celsius)."""
-import os, re, time, shutil, pathlib, json
+import os, re, time, shutil, pathlib
 from dataclasses import dataclass
 P=pathlib.Path
 G=1024**3
@@ -99,6 +99,7 @@ def gpu_sensor(s,gpu):
     return [v for k,v in s['temps'].items() if k.startswith('amdgpu|') and gpu['pci'] in k.split('|')[1]]
 
 def active_processes():
+    """Keep only transient PIDs for the guard's cgroup membership check."""
     out=[]
     for p in P('/proc').glob('[0-9]*'):
         try:
@@ -107,10 +108,10 @@ def active_processes():
             names=[P(x).name for x in cmd[:3]]
             exe=names[0]
             if exe in ('llama-server','llama-bench','llama-cli','ollama','aria2c','huggingface-cli','hf','vllm','sglang') or any(n in ('baryon_ai_benchmark.py','llama-server','llama-bench','ollama','hf_transfer') for n in names[1:]) or any(P(x).name=='baryon_ai_benchmark.py' for x in cmd[:12]) or ('download' in cmd and any('huggingface' in x for x in cmd[:5])) or (exe in ('wget','curl') and any('huggingface.co' in x or '.gguf' in x.lower() for x in cmd)):
-                out.append({'pid':int(p.name),'command':cmd[:6]})
+                out.append({'pid':int(p.name)})
         except (OSError,ValueError):
             comm=read(p/'comm','')
-            if comm in ('llama-server','llama-bench','ollama','aria2c','vllm','sglang'): out.append({'pid':int(p.name),'command':[comm]})
+            if comm in ('llama-server','llama-bench','ollama','aria2c','vllm','sglang'): out.append({'pid':int(p.name)})
     return out
 
 def safety(s,base=None,gpu_pci=None,pre=False):
@@ -142,7 +143,7 @@ def safety(s,base=None,gpu_pci=None,pre=False):
 def preflight(out, topo, gpu_pci=None):
     s=snapshot(); reason=safety(s,gpu_pci=gpu_pci,pre=True)
     if reason: raise RuntimeError(reason)
-    if active_processes(): raise RuntimeError('Bestaande inference/benchmark/download actief: '+json.dumps(active_processes(),ensure_ascii=False))
+    if active_processes(): raise RuntimeError('Bestaande inference/benchmark/download actief.')
     if shutil.disk_usage(out).free<2*G: raise RuntimeError('Minder dan 2 GiB vrije opslag.')
     if s['load']>len(topo['allowed'])*.8: raise RuntimeError('Hoge bestaande systeembelasting.')
     return s
