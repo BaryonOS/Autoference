@@ -125,7 +125,12 @@ the same declaration against the plan's own Q8_0 or F16 precision while
 consuming the approved descriptors. After matching the model digest,
 runtime digest and configuration, it rejects a proposed total host budget
 that cannot exceed the estimated cache alone or falls below the projected
-peak for the actual batch and microbatch. This is a rejection test.
+peak for the actual batch and microbatch. Before applying the 91 percent
+planning limit, the advisor uses the same reserve as the CPU guard.
+It retains at least 8 GiB, 15 percent of total RAM rounded up, or the
+requested minimum, whichever is greatest. A caller may shorten the
+five-second freshness window for RAM and thread observations. Older
+values cannot establish available capacity. This is a rejection test.
 It supplies no missing allocation, calibration or safety evidence. If
 geometry is unavailable a known resource shortfall remains reportable, but
 an apparent fit yields unknown capacity. Only separate, independently verified admission may allow

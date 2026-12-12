@@ -78,6 +78,12 @@ fn compare(observed:&RuntimeObservation,estimate:Option<&CpuAllocationEstimate>,
         || peak.is_some_and(|bytes| estimate.required_host_bytes < bytes) {
         return InvalidAllocation;
     }
+    let max_age=max_age.min(crate::supervision::linux_limits::CpuReferenceSafety::MAXIMUM_AGE);
+    let mut reserves=reserves;
+    if let Some(ram)=&resources.host_memory {
+        reserves.host_bytes=crate::hardware::weight_workspace::reference_ram_reserve(
+            ram.value.total_bytes,reserves.host_bytes);
+    }
     let capacity=resources.project_capacity(now,max_age,reserves,MemoryPath::CpuOnly);
     let memory=match capacity.host {
         ReservedCapacity::Available(cap)=>ReservedCapacity::Available(
@@ -162,7 +168,10 @@ mod tests {
     fn snapshot()->ResourceSnapshot {
         let now=Instant::now();
         ResourceSnapshot {
-            host_memory:Some(Timed{observed_at:now,value:ByteCapacity{total_bytes:100,available_bytes:60}}),
+            // Leave exactly 50 bytes after the system reserve for boundary checks.
+            host_memory:Some(Timed{observed_at:now,value:ByteCapacity{
+                total_bytes:16 << 30,available_bytes:(8 << 30)+50,
+            }}),
             eligible_logical_threads:Some(Timed{observed_at:now,value:5}),
             // This CPU path must never borrow a separate accelerator pool.
             selected_accelerator_memory:Some(Timed{observed_at:now,value:AcceleratorMemory::Dedicated(ByteCapacity{total_bytes:1000,available_bytes:1000})}),
@@ -216,7 +225,7 @@ mod tests {
         let bytes=model(REFERENCE_CONTEXT,true);
         let mut resources=snapshot();
         resources.host_memory.as_mut().unwrap().value=ByteCapacity {
-            total_bytes:16 << 30,available_bytes:8 << 30,
+            total_bytes:16 << 30,available_bytes:16 << 30,
         };
         for (precision,required,expected) in [
             (KvPrecision::Q8_0,35_651_583,InvalidAllocation),
@@ -237,6 +246,37 @@ mod tests {
         let (plan,mut e)=f.plan_for(&bytes,KvPrecision::F16);
         e.config.precision=KvPrecision::Q8_0;
         assert_eq!(observe(plan,Some(&e),&resources).unwrap().capacity(),MismatchedAllocation);
+    }
+
+    #[test]
+    fn capacity_cannot_spend_the_system_reserve_or_a_stricter_minimum() {
+        use PreflightCapacity::*;
+        const GIB: u64 = 1 << 30;
+        let f=Fixture::new();
+        let bytes=model(REFERENCE_CONTEXT,true);
+        for (total,available,minimum,expected) in [
+            (16*GIB,8*GIB,0,InsufficientCapacity),
+            (16*GIB,16*GIB,0,WithinReportedCapacity),
+            (16*GIB,16*GIB,11*GIB,InsufficientCapacity),
+            (100*GIB,21*GIB,0,InsufficientCapacity),
+            (100*GIB,23*GIB,0,WithinReportedCapacity),
+        ] {
+            let (plan,mut e)=f.plan_for(&bytes,KvPrecision::Q8_0);
+            e.required_host_bytes=6_000_000_000;
+            let mut resources=snapshot();
+            resources.host_memory.as_mut().unwrap().value=ByteCapacity {
+                total_bytes:total,available_bytes:available,
+            };
+            let reserve=ResourceReserves{host_bytes:minimum,..reserves()};
+            let result=observe_cpu_candidate(plan,Some(&e),&resources,reserve,Duration::from_secs(2),
+                deadline(),&AtomicBool::new(false)).unwrap();
+            assert_eq!(result.capacity(),expected);
+            if expected==WithinReportedCapacity {
+                let (plan,_)=f.plan_for(&bytes,KvPrecision::Q8_0);
+                resources.host_memory.as_mut().unwrap().observed_at=Instant::now()-Duration::from_secs(6);
+                assert_eq!(observe(plan,Some(&e),&resources).unwrap().capacity(),UnknownCapacity);
+            }
+        }
     }
 
     #[test]

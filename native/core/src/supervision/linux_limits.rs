@@ -345,19 +345,19 @@ pub struct CpuReferenceSafety {
 }
 
 impl CpuReferenceSafety {
+    pub(crate) const MAXIMUM_AGE: Duration = Duration::from_secs(5);
+
     /// Initial strict freshness ceiling is at most five seconds. The caller
     /// may choose a shorter bound; no renderer/provider may extend it.
     pub fn new(minimum_ram_reserve_bytes: u64, maximum_age: Duration) -> Result<Self, SafetyRefusal> {
-        if maximum_age.is_zero() || maximum_age > Duration::from_secs(5) {
+        if maximum_age.is_zero() || maximum_age > Self::MAXIMUM_AGE {
             return Err(SafetyRefusal::InvalidPolicy);
         }
         Ok(Self { minimum_ram_reserve_bytes, maximum_age })
     }
 
     fn ram_reserve(&self, total: u64) -> u64 {
-        // Round the 15% reserve upward, conservatively, without overflow.
-        let percent = ((u128::from(total) * 15 + 99) / 100) as u64;
-        (8 * GIB).max(percent).max(self.minimum_ram_reserve_bytes)
+        crate::hardware::weight_workspace::reference_ram_reserve(total, self.minimum_ram_reserve_bytes)
     }
 
     /// A negative result leaves weights, workspace, cgroup and all other
