@@ -185,6 +185,13 @@ const messages: Record<Language, Messages> = {
     services_intro: "Check the documented default loopback endpoints. Only metadata requests are sent; no models are started or loaded.",
     inspect_models: "Check local services",
     fixed_loopback_metadata: "Default loopback endpoints inspected",
+    custom_service_intro: "For a different port, choose one service and confirm its address in the native window. A service can forward requests elsewhere.",
+    inspect_service: "Check one local service",
+    selected_loopback_metadata: "Selected service inspected. Where models run is unknown.",
+    service_cancelled: "Service check cancelled.",
+    shortlist_expired: "Check the service again to update the expired model list.",
+    service_endpoint_error: "Enter 127.0.0.1 or [::1] followed by a colon and a port from 1 to 65535.",
+    service_expired: "Service metadata expired. Check the service again to refresh it.",
     local_service_no_metadata: "No local service returned usable model metadata. Check that your local service is running and accessible, then try again.",
     metadata_responded: "Metadata response received — service identity not independently verified",
     authentication_required: "Authentication required — not inspected",
@@ -405,6 +412,13 @@ const messages: Record<Language, Messages> = {
     services_intro: "Controleer de gedocumenteerde standaard-loopbackendpoints. Er worden alleen metadata opgevraagd; geen modellen gestart of geladen.",
     inspect_models: "Lokale diensten controleren",
     fixed_loopback_metadata: "Standaard-loopbackendpoints gecontroleerd",
+    custom_service_intro: "Kies voor een afwijkende poort één dienst en bevestig het adres in het systeemvenster. Een dienst kan verzoeken doorsturen.",
+    inspect_service: "Eén lokale dienst controleren",
+    selected_loopback_metadata: "Gekozen dienst gecontroleerd. Waar de modellen draaien is onbekend.",
+    service_cancelled: "Dienstcontrole geannuleerd.",
+    shortlist_expired: "Controleer de dienst opnieuw om de verlopen modellenlijst te verversen.",
+    service_endpoint_error: "Vul 127.0.0.1 of [::1] in, gevolgd door een dubbele punt en een poort van 1 tot en met 65535.",
+    service_expired: "De metadata zijn verlopen. Controleer de dienst opnieuw voor actuele gegevens.",
     local_service_no_metadata: "Geen lokale dienst heeft bruikbare modelmetadata teruggegeven. Controleer of je lokale dienst draait en bereikbaar is. Probeer het daarna opnieuw.",
     metadata_responded: "Metadata ontvangen — dienstidentiteit niet onafhankelijk geverifieerd",
     authentication_required: "Authenticatie vereist — niet geïnspecteerd",
@@ -716,6 +730,10 @@ function readLocalShortlist(value: unknown): {reason:string; entries:Map<string,
   return value.reason === reason ? {reason,entries} : null;
 }
 
+function serviceUnchecked(): boolean {
+  return ["unknown","service_cancelled","service_endpoint_error","inspection_busy"].includes(modelServiceState);
+}
+
 function paintShortlist(): Map<string,ShortlistEntry> {
   const status = element("shortlist-state");
   let message = "shortlist_check";
@@ -741,15 +759,17 @@ function paintShortlist(): Map<string,ShortlistEntry> {
       message = "shortlist_"+localModels.shortlist_state;
     } else message = "shortlist_unavailable";
   } else if (modelServiceState === "pending") message = "pending";
-  else if (modelServiceState !== "unknown") message = "shortlist_metadata_unavailable";
+  else if (modelServiceState === "service_expired") message = "shortlist_expired";
+  else if (!serviceUnchecked()) message = "shortlist_metadata_unavailable";
   if (status.textContent !== t(message)) status.textContent = t(message);
   return result?.entries ?? new Map();
 }
 
-function validServiceReports(response: ServiceModels): boolean {
+function validServiceReports(response: ServiceModels, selected: boolean): boolean {
   if (!Array.isArray(response.services) || response.services.length > 3) return false;
-  if (response.scope === "unsupported") return response.services.length === 0;
-  if (response.scope !== "fixed_loopback_metadata" || response.services.length === 0) return false;
+  if (response.scope === "unsupported") return !selected && response.services.length === 0;
+  if (selected ? response.scope !== "selected_loopback_metadata" || response.services.length !== 1 :
+      response.scope !== "fixed_loopback_metadata" || response.services.length === 0) return false;
   const seen = new Set<string>();
   const label = (value: unknown) => typeof value === "string" && value.length > 0 &&
     value.length <= 512 && [...value].length <= 256 && !/\p{Cc}/u.test(value);
@@ -884,7 +904,10 @@ async function inspectGguf(): Promise<void> {
 }
 
 function paintModels(): void {
-  (element("inspect-models") as HTMLButtonElement).disabled = modelScanBusy || connection === "pending" || !status;
+  element("inspect-service").hidden = element("custom-service-intro").hidden = status?.os !== "linux";
+  for (const id of ["inspect-models", "inspect-service"]) {
+    (element(id) as HTMLButtonElement).disabled = modelScanBusy || connection === "pending" || !status;
+  }
   element("model-service-state").textContent=t(modelServiceState);
   const shortlist=paintShortlist();
   const list=element("model-service-list"); list.replaceChildren();
@@ -944,30 +967,44 @@ function paintModels(): void {
     list.append(card);
   }
 }
-async function inspectModels(): Promise<void> {
-  if (modelScanBusy || connection === "pending" || !status) return;
+let serviceTimer: number | undefined;
+async function inspectModels(selected = false): Promise<void> {
+  if (modelScanBusy || connection === "pending" || !status || (selected && status.os !== "linux")) return;
+  window.clearTimeout(serviceTimer);
   const revision=needsRevision;
   const inventoryAtStart = inventoryRevision;
   modelScanBusy=true;localModels=null;shortlistRevision=null;modelServiceState="pending";paint();
   try {
     const bridge=window.__TAURI__?.core;
     if (!bridge) throw new Error("Native bridge unavailable");
-    const response=await bridge.invoke<ServiceModels>("inspect_local_models");
+    const response = selected ?
+      await bridge.invoke<ServiceModels>("inspect_selected_service", {dutch:language === "nl"}) :
+      await bridge.invoke<ServiceModels>("inspect_local_models");
     if (inventoryAtStart !== inventoryRevision) return;
     if (response.schema!=="essential-local-models-v1"||response.inference_enabled!==false||
-        response.download_enabled!==false||!validServiceReports(response)) throw new Error("Unexpected model metadata");
-    modelServiceState = response.scope === "fixed_loopback_metadata" &&
+        response.download_enabled!==false||!validServiceReports(response, selected)) throw new Error("Unexpected model metadata");
+    modelServiceState = response.scope !== "unsupported" &&
       !response.services.some(report => report.state === "metadata_responded")
       ? "local_service_no_metadata" : response.scope;
     localModels=response;
     shortlistRevision=revision;
+    if (selected) serviceTimer = window.setTimeout(() => {
+      localModels = null;
+      shortlistRevision = null;
+      modelServiceState = "service_expired";
+      paint();
+    }, 30000);
   } catch (reason) {
     if (inventoryAtStart === inventoryRevision)
-      modelServiceState = reason === "inspection_busy" ? "inspection_busy" : "unavailable";
+      modelServiceState = reason === "inspection_busy" ? "inspection_busy" :
+        selected && reason === "cancelled" ? "service_cancelled" :
+        selected && reason === "endpoint" ? "service_endpoint_error" :
+        selected && reason === "timeout" ? "service_expired" : "unavailable";
   } finally {
     modelScanBusy=false;
     if (inventoryAtStart !== inventoryRevision) modelServiceState="unknown";
     paint();
+    if (selected && inventoryAtStart === inventoryRevision && view === "runtimes") element("inspect-service").focus();
   }
 }
 function savedNeeds(): boolean {
@@ -984,9 +1021,10 @@ function paintGuide(): void {
   element("guide-device-state").textContent = t(connection === "pending" ? "pending" :
     hardware?.source === "desktop_native_partial" && hardware.capabilities ?
       "guide_device_partial" : "guide_device_unknown") + (deviceReviewed ? " " + t("guide_reviewed") : "");
-  element("guide-ai-state").textContent = t(modelServiceState === "unknown" ? "guide_ai_not_checked" :
+  element("guide-ai-state").textContent = t(serviceUnchecked() ? "guide_ai_not_checked" :
+    modelServiceState === "service_expired" ? "service_expired" :
     modelServiceState === "pending" ? "guide_ai_checking" :
-    modelServiceState === "fixed_loopback_metadata" ? "guide_ai_checked" : "guide_ai_unavailable");
+    ["fixed_loopback_metadata","selected_loopback_metadata"].includes(modelServiceState) ? "guide_ai_checked" : "guide_ai_unavailable");
   element("guide-next").textContent = t(next === "needs" ? "guide_goal_action" :
     next === "device" ? "guide_device_action" : "guide_ai_action");
   element("needs-next").hidden = !savedNeeds();
@@ -1073,6 +1111,7 @@ async function refresh(): Promise<void> {
   deviceReviewed = false;
   // Refresh invalidates old service results without initiating another loopback request.
   inventoryRevision++;
+  window.clearTimeout(serviceTimer);
   window.clearTimeout(locationTimer);
   locationResult = null;
   ggufDetails = [];
@@ -1187,6 +1226,7 @@ element("inspect-gguf").addEventListener("click", () => { void inspectGguf(); })
 element("inspect-folder").addEventListener("click", () => { void inspectLocation(true); });
 element("inspect-runtime").addEventListener("click", () => { void inspectLocation(false); });
 element("inspect-models").addEventListener("click", () => { void inspectModels(); });
+element("inspect-service").addEventListener("click", () => { void inspectModels(true); });
 element("learn-local").addEventListener("click",()=>{void analyzeLearning();});
 element("learning-execution").addEventListener("change",()=>{localLearning=null;learningState="unknown";paintLearning();});
 void refresh();

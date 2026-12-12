@@ -98,3 +98,12 @@ family and boolean, or a count and two omission flags, with negative authority
 flags. They cannot select files for reading, become execution arguments or
 enter research. Prompt frequency, directory mutation, filesystem trust,
 delayed responses and independent target review remain relevant to B1 and B2.
+
+For the [Linux selected service](essential-external-runtime-boundary.md#linux-desktop-selection)
+the WebView supplies only the language. The native prompt obtains a single
+provider and exact loopback address, defaults to cancel and describes the
+fixed metadata requests. The existing transport disables proxy discovery
+and redirects. No address, credential, user prompt or model bytes enter
+the request payload. A local listener can forward requests or return
+misleading model details. Keep metadata transient and unverified. Never
+infer permission to execute, configure, control or upload from the response.

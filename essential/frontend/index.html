@@ -168,7 +168,11 @@
         </div>
         <h3 data-i18n="services_title">Running local services and models</h3>
         <p data-i18n="services_intro">Check the documented default loopback endpoints. This sends only metadata requests and does not start or load models.</p>
-        <button id="inspect-models" type="button" data-i18n="inspect_models">Check local services</button>
+        <p id="custom-service-intro" hidden data-i18n="custom_service_intro">For a different port, choose one service and confirm its address in the native window. A service can forward requests elsewhere.</p>
+        <div class="toolbar">
+          <button id="inspect-models" type="button" data-i18n="inspect_models">Check local services</button>
+          <button id="inspect-service" type="button" hidden data-i18n="inspect_service">Check one local service</button>
+        </div>
         <p id="model-service-state" role="status" aria-live="polite">—</p>
         <h3 data-i18n="shortlist_title">Model metadata hypotheses</h3>
         <p id="shortlist-state" role="status" aria-live="polite">Check local services after saving preferences to see unverified hypotheses.</p>

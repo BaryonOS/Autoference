@@ -1,11 +1,12 @@
 """Isolated Linux native WebView onboarding and accessibility probe.
 
 Run only on a disposable software-test desktop (Xvfb and private D-Bus session).
-No model load, inference, service scan, research data or actual user profile.
+One owned loopback fixture. No model load, inference, service scan, research data or actual user profile.
 Requires python3-pyatspi, xdotool, xprop and a window manager in the test environment.
 Optional failure screenshot: set U02_DIAGNOSTIC_IMAGE and install scrot.
 """
 import contextlib
+from http.server import BaseHTTPRequestHandler, HTTPServer
 import os
 import pathlib
 import signal
@@ -14,6 +15,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 
 import pyatspi
@@ -379,6 +381,50 @@ def probe_local_selection(root_dir, process):
     visible_text("Could not verify the file structure.")
     restored()
     print("Native WebView: selected synthetic GGUF, confirmed inspection and cancelled reselection.", flush=True)
+
+    requests = []
+    class Fixture(BaseHTTPRequestHandler):
+        timeout = 3
+
+        def do_GET(self):
+            requests.append((self.path == "/v1/models", self.headers.get("Authorization") is None,
+                             self.headers.get("Cookie") is None))
+            payload = b'{"object":"list","data":[{"object":"model","id":"owned-fixture-model"}]}'
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+
+        def log_message(self, *_):
+            pass
+
+    with HTTPServer(("127.0.0.1", 0), Fixture) as server:
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            button = "Check one local service"
+            address = f"127.0.0.1:{server.server_port}"
+            for value, keys, result in [
+                (address, ("Return",), "Service check cancelled."),
+                (address + "/path", ("Tab", "Tab", "Return"), "Enter 127.0.0.1"),
+                (address, ("Tab", "Tab", "Return"), "owned-fixture-model"),
+            ]:
+                activate(button)
+                active_dialog(button)
+                command("xdotool", "type", "--clearmodifiers", "--delay", "8", value)
+                key(*keys)
+                active_dialog(TITLE)
+                visible_text(result)
+                wait_for("Focus returned to selected service", lambda: focused(button, {"push button", "button"}))
+                if result != "owned-fixture-model":
+                    assert not requests
+            visible_text("Where models run is unknown.")
+            assert requests == [(True, True, True)]
+        finally:
+            server.shutdown()
+            thread.join(timeout=3)
+    print("Native WebView: one approved metadata request to the owned loopback fixture passed.", flush=True)
 
 
 def read_needs(path):

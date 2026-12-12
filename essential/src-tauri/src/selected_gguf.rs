@@ -21,6 +21,7 @@ pub enum Purpose {
     Gguf,
     ModelFolder,
     Runtime,
+    Service,
 }
 
 pub async fn inspect(window: tauri::WebviewWindow, dutch: bool, purpose: Purpose) -> Reply {
@@ -34,6 +35,15 @@ pub async fn inspect(window: tauri::WebviewWindow, dutch: bool, purpose: Purpose
         .run_on_main_thread(move || {
             gtk::glib::MainContext::default().spawn_local(async move {
                 let response = match owner.gtk_window() {
+                    Ok(parent) if purpose == Purpose::Service => {
+                        super::selected_service::choose(
+                            &parent,
+                            owner.app_handle().clone(),
+                            dutch,
+                            permit,
+                        )
+                        .await
+                    }
                     Ok(parent) => choose(&parent, dutch, purpose, permit).await,
                     Err(_) => Err("unavailable"),
                 };
@@ -54,6 +64,7 @@ async fn choose(
     let flags = DialogFlags::MODAL | DialogFlags::DESTROY_WITH_PARENT;
     // A native path entry avoids browsing unrelated folders or waking volume monitors.
     let (title, prompt) = match (purpose, dutch) {
+        (Purpose::Service, _) => return Err("unavailable"),
         (Purpose::Gguf, false) => ("Choose a local GGUF file", "Full local _path to one .gguf file"),
         (Purpose::Gguf, true) => ("Lokaal GGUF-bestand kiezen", "Volledig lokaal _pad naar één .gguf-bestand"),
         (Purpose::ModelFolder, false) => ("Check a model folder", "Full local folder _path\nCount GGUF entries here without reading files or subfolders."),
@@ -218,7 +229,7 @@ fn inspect_location(path: &std::path::Path, purpose: Purpose) -> Reply {
             let file = snapshot.current().ok_or("timeout")?;
             json!({"runtime":file.runtime, "execute_bit":file.unix_executable_bit_reported})
         }
-        Purpose::Gguf => return Err("unavailable"),
+        Purpose::Gguf | Purpose::Service => return Err("unavailable"),
     };
     Ok(json!({"schema":"essential-location-v1", "hint":hint,
         "execution_enabled":false, "compatibility_verified":false}))

@@ -15,6 +15,7 @@
     "allow-inspect-local-models",
     "allow-inspect-selected-gguf",
     "allow-inspect-selected-location",
+    "allow-inspect-selected-service",
     "allow-analyze-local-learning"
   ]
 }

@@ -18,6 +18,19 @@ mod runtime_inventory;
 mod accelerator_inventory;
 #[cfg(target_os = "linux")]
 mod selected_gguf;
+#[cfg(target_os = "linux")]
+mod selected_service;
+
+#[tauri::command]
+async fn inspect_selected_service(window: tauri::WebviewWindow, dutch: bool) -> Result<Value, &'static str> {
+    #[cfg(target_os = "linux")]
+    { selected_gguf::inspect(window, dutch, selected_gguf::Purpose::Service).await }
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = (window, dutch);
+        Err("unsupported")
+    }
+}
 
 #[tauri::command]
 async fn inspect_selected_gguf(window: tauri::WebviewWindow, dutch: bool) -> Result<Value, &'static str> {
@@ -269,20 +282,22 @@ fn local_shortlist(
 #[tauri::command]
 async fn inspect_local_models(app: tauri::AppHandle) -> Result<Value, &'static str> {
     let permit = reserve_inspection(&app)?;
-    let path=preferences_path(&app);
     tauri::async_runtime::spawn_blocking(move || {
         let _permit = permit;
-        let needs=path.as_deref().map(autoference_storage::preferences::load)
-            .unwrap_or(autoference_storage::preferences::Load::Unavailable);
         let reports=autoference_models::inspect_local_services();
-        let (shortlist_state, shortlist)=local_shortlist(&reports,needs);
-        json!({"schema":"essential-local-models-v1",
-            "scope":if reports.is_empty() {"unsupported"} else {"fixed_loopback_metadata"},
-            "services":reports.iter().map(|r|r.to_json()).collect::<Vec<_>>(),
-            "recommendation":"insufficient_verified_evidence",
-            "shortlist_state":shortlist_state,"shortlist":shortlist,
-            "inference_enabled":false,"download_enabled":false})
+        model_report(&app, &reports, if reports.is_empty() {"unsupported"} else {"fixed_loopback_metadata"})
     }).await.map_err(|_|"inspection_unavailable")
+}
+
+fn model_report(app: &tauri::AppHandle, reports: &[autoference_models::Inventory], scope: &'static str) -> Value {
+    let needs=preferences_path(app).as_deref().map(autoference_storage::preferences::load)
+        .unwrap_or(autoference_storage::preferences::Load::Unavailable);
+    let (shortlist_state, shortlist)=local_shortlist(reports,needs);
+    json!({"schema":"essential-local-models-v1", "scope":scope,
+        "services":reports.iter().map(|r|r.to_json()).collect::<Vec<_>>(),
+        "recommendation":"insufficient_verified_evidence",
+        "shortlist_state":shortlist_state,"shortlist":shortlist,
+        "inference_enabled":false,"download_enabled":false})
 }
 
 /// Explicit, bounded native historical learning. No renderer path or SQL.
@@ -324,7 +339,7 @@ pub fn run() {
             app.manage(offline_outbox::OfflineOutbox::from_launch(app_data));
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![application_status, local_knowledge_summary, local_runtime_inventory, hardware_inventory, model_cache_inventory, load_requirements, save_requirements, inspect_local_models, inspect_selected_gguf, inspect_selected_location, analyze_local_learning])
+        .invoke_handler(tauri::generate_handler![application_status, local_knowledge_summary, local_runtime_inventory, hardware_inventory, model_cache_inventory, load_requirements, save_requirements, inspect_local_models, inspect_selected_gguf, inspect_selected_location, inspect_selected_service, analyze_local_learning])
         .run(tauri::generate_context!())
         .expect("Autoference Essential startup failed");
 }

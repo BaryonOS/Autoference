@@ -62,6 +62,11 @@ window.__TAURI__ = {core: {invoke: async (command, args) => {
       if (f.holdLocation) await new Promise(resolve => {f.releaseLocation = resolve});
       if (f.locationError) throw f.locationError;
       return f.locationReport;
+    case "inspect_selected_service":
+      f.serviceArgs = args;
+      if (f.holdService) await new Promise(resolve => {f.releaseService = resolve});
+      if (f.serviceError) throw f.serviceError;
+      return f.serviceReport;
     case "inspect_local_models":
       if (f.busy) throw "inspection_busy";
       if (f.holdModelResponse) await new Promise(resolve => {f.releaseModel = resolve});
@@ -626,6 +631,55 @@ def probe_gguf(page, url, output):
     expect(runtime).to_be_enabled()
     expect(location).to_be_empty()
     assert set(page.evaluate("window.__fixture.calls")) == READ_ONLY | {"inspect_selected_gguf", "inspect_selected_location"}
+    choose_service = page.locator("#inspect-service")
+    default_scan = page.locator("#inspect-models")
+    cards = page.locator("#model-service-list article")
+    state = page.locator("#model-service-state")
+    selected = {"schema": "essential-local-models-v1", "scope": "selected_loopback_metadata",
+                "inference_enabled": False, "download_enabled": False, "shortlist_state": "preferences_missing",
+                "services": [{"provider": "openai_compatible", "truncated": False, "state": "metadata_responded",
+                              "models": [{"name": "fixture-local", "kind": "unknown"}]}]}
+    page.evaluate("r => window.__fixture.serviceReport = r", selected)
+    choose_service.press("Enter")
+    expect(choose_service).to_be_focused()
+    expect(cards).to_have_count(1)
+    expect(cards.first).to_contain_text("fixture-local")
+    assert page.evaluate("window.__fixture.serviceArgs") == {"dutch": True}
+    expect(state).to_contain_text("Waar de modellen draaien is onbekend.")
+    capture(page, output, "selected-service-nl")
+    page.locator("#language").select_option("en")
+    expect(state).to_contain_text("Where models run is unknown.")
+    capture(page, output, "selected-service-en")
+    page.clock.fast_forward(30001)
+    expect(cards).to_have_count(0)
+    expect(state).to_contain_text("Service metadata expired.")
+    expect(page.locator("#shortlist-state")).to_contain_text("expired model list")
+    for reason, text in (("cancelled", "Service check cancelled."), ("endpoint", "Enter 127.0.0.1")):
+        page.evaluate("reason => window.__fixture.serviceError = reason", reason)
+        choose_service.press("Enter")
+        expect(state).to_contain_text(text)
+        expect(page.locator("#guide-ai-state")).to_contain_text("Local services have not been checked.")
+        expect(page.locator("#shortlist-state")).to_contain_text("Check local services")
+    page.evaluate("window.__fixture.serviceError = null")
+    for unsafe in (dict(selected, scope="fixed_loopback_metadata"), dict(selected, services=[]),
+                   dict(selected, services=selected["services"] + [dict(selected["services"][0], provider="ollama")]),
+                   dict(selected, inference_enabled=True), dict(selected, download_enabled=True)):
+        page.evaluate("r => window.__fixture.serviceReport = r", unsafe)
+        choose_service.press("Enter")
+        expect(state).to_have_text("Unavailable")
+        expect(cards).to_have_count(0)
+    page.evaluate("r => window.__fixture.modelResponse = r", selected)
+    default_scan.press("Enter")
+    expect(state).to_have_text("Unavailable")
+    page.evaluate("r => Object.assign(window.__fixture, {holdService:true, serviceReport:r})", selected)
+    choose_service.press("Enter")
+    expect(default_scan).to_be_disabled()
+    page.locator("#refresh").press("Enter")
+    expect(page.locator("#refresh")).to_be_enabled()
+    page.evaluate("window.__fixture.releaseService()")
+    expect(default_scan).to_be_enabled()
+    expect(cards).to_have_count(0)
+    expect(state).to_have_text("Unknown")
 
 
 def probe_service_refresh(page, url):

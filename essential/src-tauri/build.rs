@@ -12,6 +12,7 @@ fn main() {
                 "inspect_local_models",
                 "inspect_selected_gguf",
                 "inspect_selected_location",
+                "inspect_selected_service",
                 "analyze_local_learning",
             ]),
         ),
