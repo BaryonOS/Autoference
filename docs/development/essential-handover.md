@@ -10,7 +10,7 @@ below as history. Keep every acceptance clause in the [register](../progress.jso
 and [roadmap](../ROADMAP.md). No score change.
 
 - Integration branch `codex/unified-essential` at
-  [b59371f](https://github.com/BaryonOS/Autoference/commit/b59371f19555d37de3b463f09e7fa646fe9ad80d).
+  [bb8e7d7](https://github.com/BaryonOS/Autoference/commit/bb8e7d71463628f06616b62e1fecde2c57eb9c57).
   Recovered quality case-ID binding and deterministic stream timing from
   `f56bb22` while retaining a real stalled-stream case. #299 had a failed
   [earlier group](https://github.com/BaryonOS/Autoference/actions/runs/48962894534).
@@ -69,13 +69,27 @@ and [roadmap](../ROADMAP.md). No score change.
   inspection. Fixed an ES2020 compile error, focus overlap at 320 pixels
   and expiry handling. Locked workspace (575 passed, nine ignored),
   Tauri, Node, browser, software, manifest and installed keyboard checks
-  exited 0. Next bind one explicit native loopback approval to read-only
-  metadata. Keep proxies and execution locality unverified.
-- [Monitor](https://github.com/BaryonOS/Autoference/actions/runs/48968208997)
-  shows #306 and #305 pending, #307 green. #306's [package jobs](https://github.com/BaryonOS/Autoference/actions/runs/48966844517)
-  passed. Graphify was queued on #306 and #305. Next verify #306's review
-  and protected admission before #305 and #307. Once #305 and #306
-  integrate, apply `d720a2b`, `adf6f71`, `9b6d509`, `a37f007` and `b59371f` to fresh
+  exited 0.
+- H05.1 `9e4fc15` binds explicit native loopback approval to one metadata
+  inspection. The fixture lacked required object types and was rejected.
+  Corrected it and verified one approved GET and none on decline. Provider
+  execution locality remains unknown.
+- After [Monitor](https://github.com/BaryonOS/Autoference/actions/runs/48969660247),
+  [#305](https://github.com/BaryonOS/Autoference/pull/305) `cfc78e5` restored
+  the public PATH contract, isolated accelerator worker failure and fixed
+  focus and accessibility assertions. [#306](https://github.com/BaryonOS/Autoference/pull/306)
+  `072e13c` preserves the primary failure if diagnostic capture fails. Resolved
+  ten review threads. Require fresh checks on both heads. [#307](https://github.com/BaryonOS/Autoference/pull/307)
+  and #305 still require merged #306.
+- Combined `bb8e7d7` passed the locked workspace (576 passed, nine ignored),
+  Tauri (16), TypeScript, Node (nine), Python (386 run, five skipped), progress,
+  repository, diff, five browser fixtures, startup recovery and native keyboard
+  tests above with exit 0. Repeated the fixed-path pair, manifest, isolated
+  installation, installed WebView and lifecycle checks with exit 0. Normalized
+  unsigned Debian SHA-256 `ef9e4f23486a79defd85df692c08193cac94866351bb89d966794989c52773e7`.
+  Next integrate H02.1 processor observations in hardware_inventory. Check the
+  hosted snapshot for #306 admission. After #305 and #306 integrate, apply
+  `d720a2b`, `adf6f71`, `9b6d509`, `a37f007`, `b59371f` and `9e4fc15` to fresh
   main for one protected desktop change. Never submit the combined branch as
   a competing PR.
 
