@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-12",
+  "task": "O03.2",
+  "source_commit": "127988a5d26b3fe60a2a7bee7f38643ded86a4b0",
+  "status": "in_progress",
+  "summary": "Recover the consolidated Python case-ID regression and bind the Rust test rows and overlap checks to their frozen plan too. Both focused suites passed. Python checks the 16 vectors with original and renamed held-out IDs. The independent expected payloads, fingerprints, verdicts and protocol remain unchanged. This establishes synthetic conformance only. Protected integration remains open.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/299",
+    "tests/test_reference_quality_plan.py",
+    "native/contracts/src/reference_quality.rs"
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-11",
+  "task": "P02.1",
+  "source_commit": "4f6e5024a7d9dd581e04bcdbd91f4cc646dc196a",
+  "status": "in_progress",
+  "summary": "Continuation from merged PR304 corrects a concrete manual-package collector mismatch: nine reviewed Tauri-generated command permission files were treated as dirty source. Exact-file ignore rules retain refusal of unknown or manual permissions, and a closed CLI diagnostic preserves path privacy. Eighteen local synthetic tests passed; new-head hosted and real manual collection evidence is still required. Original failed run retained, no release or acceptance claim.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/actions/runs/48864468669",
+    "docs/development/essential-handover.md",
+    "essential/src-tauri/.gitignore",
+    "tools/essential_package_development_bundle.py",
+    "tests/test_essential_package_development_bundle.py"
+  ]
+}

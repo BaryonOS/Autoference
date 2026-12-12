@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-10",
+  "task": "R03.2",
+  "source_commit": "22c60a48bc01da423412b1e879241be911b7eb7a",
+  "status": "in_progress",
+  "summary": "The fixed owned fake executable exercises resource preflight, one monotonic startup/stream budget, verified fixture readiness, bounded SSE accounting, native task status and reaping. Missing and stale preflight refuse, telemetry loss and expiry stop the active path, cancellation waits for owned cleanup, an unrelated child survives, and a crashed child requires a new attempt. Local Linux locked targeted tests (19 passed) and workspace (542 passed, nine ignored), Python discovery (347 including five skips), repository and progress checks exited zero. H confirmed that available H03.2 evidence is fixture-only. The changes do not activate native admission, real inference, renderer controls, physical validation or empirical measurement.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/22c60a48bc01da423412b1e879241be911b7eb7a/native/core/tests/support/guarded_runtime.rs",
+    "https://github.com/BaryonOS/Autoference/blob/22c60a48bc01da423412b1e879241be911b7eb7a/native/core/tests/runtime_launch_fixture.rs",
+    "https://github.com/BaryonOS/Autoference/pull/193",
+    "https://github.com/BaryonOS/Autoference/pull/221",
+    "docs/architecture/essential-owned-runtime-readiness.md",
+    "docs/development/track-r-handover.md"
+  ]
+}

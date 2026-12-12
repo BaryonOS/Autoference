@@ -1,6 +1,81 @@
 # Essential application — persistent development handover
 
-Checkpoint: 2026-12-08. Last observed main: `ea39bf474c53873f085eeda2cf417d98fc9f9885` (includes #41 and #43). Reconcile against current main, branch refs, open PRs, CI and this ledger before starting any slice. This document records observed evidence, not a completion claim.
+## Unified recovery checkpoint · 2026-12-12
+
+Protected main `e16df26336e3a3916fc0995159e8fefb9e55cc3d` (#301).
+One integration owner now maintains all eleven tracks. Use this section for
+current work. Earlier snapshots, assignments and next actions below are history.
+[The register](../progress.json) and [roadmap](../ROADMAP.md) retain every
+individual prerequisite and acceptance clause. No acceptance or score change.
+
+- Active #306, `codex/essential-tauri-generated-outputs-20261211`, starting at
+  `b9e2594`. Group `bbf05d1` failed [Linux onboarding](https://github.com/BaryonOS/Autoference/actions/runs/48869616230/job/150282236377)
+  despite startup IPC. The failure did not reproduce locally. The probe now
+  checks process exit between bounded X11 searches and requires the owned PID
+  and exact visible title within the original 35 seconds. An initial strict
+  diagnostic check failed on restart. Transient empty searches with diagnostics
+  now remain bounded, and expiry reports the distinction without raw output.
+- Ubuntu 26.04 x86-64, Rust 1.100.1, Node 26.15.0. Locked npm install and
+  `npm run build` in essential, `cargo test --locked --manifest-path native/Cargo.toml`
+  (545 passed, nine ignored), `cargo build --locked --manifest-path essential/src-tauri/Cargo.toml`,
+  the Linux Xvfb startup and native onboarding commands in
+  [Essential verification](../../.github/workflows/essential-verify.yml), and
+  `python3 tools/run_tests.py` (372 run, five skipped) exited 0. Real WebView
+  IPC, synthetic offline recovery, keyboard save and normal restart passed.
+  No installer, inference or cross-platform claim.
+- Recovery branch `codex/unified-essential` at
+  `8bde81a4d1e71de162894d34baa3cf2ee4b0fbda` combines #299 `cd9d9c9`,
+  #301 `1bf62b5`, #305 `518fb3e` and #306 `df546cf`. The original four PRs
+  remain the protected integration path. This build retains the earlier
+  `f56bb22` case-ID and deterministic guard fixes plus a real stalled-stream
+  deadline test, bounded absolute PATH discovery and native ROCm status checks.
+  The previous [package run](https://github.com/BaryonOS/Autoference/actions/runs/48868506920)
+  belongs to `0b9dd83`. Repeat Linux bytes differed.
+- At `8bde81a`, locked workspace tests (566 passed, nine ignored),
+  `python3 tools/run_tests.py` (373 run, five skipped), progress and repository
+  verification exited 0. With Rust 1.100.1, Node 22.23.5 and npm 10.9.9 on
+  Ubuntu 26.04, the locked unsigned Tauri deb build, manifest verification,
+  SBOM generation, package lifecycle, external collection and SHA-256 checks
+  exited 0. Package SHA-256
+  `495c3db1a4a7dbfce1db83b4aee083fcc1cc642d5f89cc00d63356a84cb64bfc`.
+  Unprivileged isolated dpkg with host GTK/WebKit dependency records configured
+  the package and verified four files. The extracted byte-identical executable
+  passed Xvfb launch, English and Dutch synthetic HIP status, keyboard save and
+  normal restart. Initial collection inside the checkout was correctly refused.
+  The first launch harness lacked libxdo for xdotool. Supplying it to the test
+  tool alone resolved the failure. No host install or physical qualification.
+- [Monitor 518](https://github.com/BaryonOS/Autoference/actions/runs/48963342230)
+  and job logs identified missing window-manager activation support on
+  [#306](https://github.com/BaryonOS/Autoference/actions/runs/48962793626)
+  and [#299 group e669a94](https://github.com/BaryonOS/Autoference/actions/runs/48962894534).
+  Require the exact X11 activation atom before launching. The Linux probe with
+  delayed Openbox, four focused tests, actionlint and locked app build exited 0.
+  This diagnoses the activation failures, not the earlier search timeout.
+- #306 review at `d444c14` found unhandled subprocess errors during X11
+  readiness. Three new failures reproduced with injected faults. Seven
+  focused tests exited 0 after handling transient xprop failures and bounded
+  xdotool timeouts. Keep PID and exact-title selection. No changes to app
+  authority, workflow triggers or required jobs.
+- [Monitor](https://github.com/BaryonOS/Autoference/actions/runs/48966326652)
+  preceded #301 integration. Its [native group](https://github.com/BaryonOS/Autoference/actions/runs/48965748439)
+  passed. The [queue dry run](https://github.com/BaryonOS/Autoference/actions/runs/48966550679)
+  grouped all five under external/untrusted or draft, despite same-repository
+  member evidence in the owner view. No credentials or policy changed.
+  #299 passed all five post-removal PR workflows and entered the protected
+  queue at `eca19cd` over `e16df26`. Next verify the corrected #306 head
+  and protected group, then check #305 and #307 against the merged prerequisite.
+  The combined app and package evidence lives on `codex/unified-essential`.
+
+### Integrated delivery order
+
+| Dependency | Canonical implementation and remaining acceptance |
+| --- | --- |
+| F01–04, P01–02, U01–02 | Keep the locked Tauri build, real WebView and package gates green. Verify reproducibility and isolated installation, upgrades and removal. |
+| H01–05, M01–06, R01–02 | Bind core hardware and runtime discovery to current resource evidence, model storage, verified GGUF acquisition, independent enforcement and restoration. Verify CPU, ROCm/HIP, Vulkan and CUDA separately. |
+| R03–06, U03–04 after admission | Connect the managed controller, owned transport, cancellation and restart to native chat, then verify physical reference and adapter behavior. |
+| O01–07 with H/R/M, W01–08 in parallel | Preserve Python protocol and Rust contract parity. Connect guarded generated workloads, reference quality, comparable search, incumbent storage and rollback, then test performance, transfer and portable policy evidence. |
+| C01–07, L01–04, S01–04 | Join the closed Cloudflare fixtures to the native cache, outbox, preview and withdrawal. Require privacy, rights and security review and explicit approvals before live participation or empirical trials. |
+| P02–04 after target gates | Verify signed, source-bound artifacts and platform-specific lifecycle, accessibility, safety and physical acceptance. Keep native BaryonOS actuation separate. |
 
 ## Objective and binding decisions
 
@@ -267,3 +342,30 @@ explicit: source cleanliness does not authenticate preexisting binaries. The
 fresh hosted checkout, build and verification steps provide that context. This
 is the reasoned disposition of the ignored-output review finding, not a new
 provenance guarantee. Exact-new-head CI and protected integration remain pending.
+
+## Generated Tauri output collection recovery (2026-12-11)
+
+- PR #304 merged at `4f6e5024a7d9dd581e04bcdbd91f4cc646dc196a`.
+  The separately dispatched consolidated source
+  `32fbbad0e2a67ef7d580dbfbfe8d445663a945e8` failed collection on all three
+  platforms in [manual package run 48864468669](https://github.com/BaryonOS/Autoference/actions/runs/48864468669),
+  after platform build/verification steps succeeded. Its generic collector
+  error did not expose a cause; preserve that negative observation.
+- Source review of pinned [tauri-build 2.8.0](https://docs.rs/crate/tauri-build/latest/source/src/acl.rs)
+  and [tauri-utils 2.11.0](https://docs.rs/crate/tauri-utils/latest/source/src/acl/build.rs)
+  established a concrete mismatch: the reviewed nine AppManifest commands
+  generate nine `permissions/autogenerated/<command>.toml` files in the source
+  tree. They were neither tracked nor ignored, so the clean-source check refused
+  normal generated output. These nine exact filenames are now ignored; no whole
+  permission directory or unknown command is exempted.
+- The collector retains both clean-source checks and emits the closed diagnostic
+  `source_checkout_dirty` for this failure, without exposing local paths or
+  filenames. Other errors retain the previous generic diagnostic. This does not
+  authenticate preexisting binaries or weaken the documented fresh-build
+  provenance requirement.
+- All 18 local synthetic collector tests passed. New regressions use the actual
+  ignore rules, allow the nine generated files, refuse unknown/manual permission
+  files and check the actual CLI's path-free failure. Progress and whitespace
+  checks passed. A fresh exact-source manual three-platform package run is still
+  required to verify the real collector and downloads; routine PR packaging
+  alone does not execute this manual-only step. No physical GPU execution.
