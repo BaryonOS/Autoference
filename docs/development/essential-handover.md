@@ -1,40 +1,38 @@
 # Essential application — persistent development handover
 
-## Unified recovery checkpoint · 2026-12-12 20:03 UTC
+## Unified recovery checkpoint · 2026-12-12 20:12 UTC
 
 This section supersedes earlier queue positions and next actions.
 Keep the integrated delivery order and acceptance register unchanged.
 
-- Protected main `59b8f5aedec243bdfa3c5fb979bb4c0c04dbacfe` includes
-  #305 through #323. AutoQueue is enabled. Its App admitted
-  [#323](https://github.com/BaryonOS/Autoference/actions/runs/49017098146)
-  and all nine group jobs passed. [#324](https://github.com/BaryonOS/Autoference/actions/runs/49019785194)
-  at `fa6bbe9` entered position one in group `ceaab35`. Its group tree
-  matches the local merge with #323. Verify hosted completion before
-  attributing integration. #325 `822e8e6` and #326 `a1fa79a` remain
-  open. #326 depends on #325. Both include protected #323.
-- Pushed [codex/unified-essential](https://github.com/BaryonOS/Autoference/commit/099b781d7c625f411f91e4ea28fd9eee294557b7)
-  at `099b781` matches those three PRs on protected main. Native
-  historical comparison omits the private copy action. Private copy
-  repair requires a fresh locked preview and decision. The installed
-  Linux keyboard probe verified refusal, repair, original preservation,
-  reuse, historical selection and Dutch restart on synthetic inputs.
-  TS, 12 Node, 649 workspace (nine ignored), 20 Tauri, two loopback TLS,
-  424 software (five skipped), progress, repository and publication
-  checks passed. The unsigned same-host Debian rebuild pair, manifest,
-  SBOM, isolated installation and removal passed. One earlier WebView
-  close crash remains unexplained after four passing runs and twelve
-  isolated close probes.
-- `codex/controlled-cpu-watch` at `e37f57e` joins #324 and protected
-  #322 to the retained CPU monitor. It needs both prerequisites.
+- Protected main `ceaab35fa84f5dedbe038f211166185d02b91a8a` includes
+  #305 through #324. AutoQueue is enabled. Its App admitted
+  [#324](https://github.com/BaryonOS/Autoference/actions/runs/49019785194)
+  at `fa6bbe9` and all nine group jobs passed. #325 `822e8e6` and
+  #326 `a1fa79a` remain open. #326 depends on #325.
+- Pushed [codex/unified-essential](https://github.com/BaryonOS/Autoference/commit/895a1d78dcdcab87a5ab37f149e13d122732cc8a)
+  matches the installed build from `2b04895` by tree. It combines the
+  above changes and #327 at `a87a02c`. The Linux keyboard probe verified
+  private copy refusal, repair, original preservation, reuse, historical
+  selection and Dutch restart on synthetic inputs. TS, 12 Node, 654
+  workspace (nine ignored), 20 Tauri, two loopback TLS, 424 software
+  (five skipped), progress, repository and publication checks passed.
+  The unsigned same-host Debian rebuild pair, manifest, SBOM, isolated
+  installation and removal passed. One earlier WebView close crash
+  remains unexplained after four passing runs and twelve isolated
+  close probes.
+- Open #327 `codex/controlled-cpu-watch` at `46067b0` reconciles #324
+  on protected main with the retained CPU monitor. Five overlapping
+  files were checked against the previous test tree, identical after
+  reconciliation. Both #322 and #324 prerequisites are merged.
   Twenty journal tests, six disposable process tests, 639 locked
   workspace tests (nine ignored), 20 Tauri, TS, 12 Node, 424 software
   (five skipped), progress, repository, Linux keyboard and offline
   restart passed. Controller tests use injected sample outcomes.
   A separate consumer of #324 confirmed explicit late fault and normal
   teardown produce distinct terminal outcomes.
-- Next verify #324 on main, reconcile the watch against its squash and
-  repeat the combined installed checks. Preserve independent placement,
+- Next verify the current #325 checks and reopen saved private copies
+  without external inputs in #326. Preserve independent placement,
   immutable runtime and model inputs and fail-closed monitoring before
   any launch. Real inference, quality and optimization acceptance, live
   provider access, hardware trials including ROCm, hosted authorization,
