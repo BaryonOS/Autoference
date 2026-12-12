@@ -115,6 +115,10 @@ const messages: Record<Language, Messages> = {
     accelerator_empty: "No interfaces reported in this snapshot",
     accelerator_driver: "Kernel driver", accelerator_pool: "Reported VRAM pool", accelerator_used: "Used at inspection",
     accelerator_gc: "AMD graphics IP", accelerator_max: "PCIe maximum", accelerator_link: "PCIe at inspection",
+    sensor_inputs: "Sensor input counts", sensor_temp: "Temperature", sensor_power: "Power", sensor_energy: "Energy",
+    pair_intro: "Each pair of interfaces is counted once per group. Sharing a group does not guarantee access to another device’s memory.",
+    pair_numa: "NUMA node", pair_pci: "PCI root", pair_iommu: "IOMMU group",
+    pair_same: "Same", pair_different: "Different",
     resources: "Current resources",
     ram_available: "Available RAM",
     hardware_caution: "Hardware discovery is not a safety check. Available memory is a snapshot, not an authorized budget. Missing GPU memory may mean shared memory or unavailable information.",
@@ -351,6 +355,10 @@ const messages: Record<Language, Messages> = {
     accelerator_empty: "Geen interfaces gemeld in deze momentopname",
     accelerator_driver: "Kernelstuurprogramma", accelerator_pool: "Gemeld VRAM", accelerator_used: "In gebruik bij controle",
     accelerator_gc: "Grafische IP-versie van AMD", accelerator_max: "PCIe-maximum", accelerator_link: "PCIe bij controle",
+    sensor_inputs: "Aantal sensoringangen", sensor_temp: "Temperatuur", sensor_power: "Vermogen", sensor_energy: "Energie",
+    pair_intro: "Elk paar interfaces telt één keer per groep. Een gedeelde groep garandeert geen toegang tot het geheugen van een ander apparaat.",
+    pair_numa: "NUMA-knooppunt", pair_pci: "PCI-hoofdbus", pair_iommu: "IOMMU-groep",
+    pair_same: "Gelijk", pair_different: "Verschillend",
     resources: "Actuele resources",
     ram_available: "Beschikbaar RAM",
     hardware_caution: "Hardwaredetectie is geen veiligheidscontrole. Beschikbaar geheugen is een momentopname, geen toegestaan budget. Onbekend GPU-geheugen kan gedeeld geheugen of ontbrekende informatie betekenen.",
@@ -682,13 +690,20 @@ function paintHardware(): void {
       t("used_memory") + ": " + memory(res?.gpu_used_dedicated_memory_bytes?.[i]);
     item.append(title,detail); list.append(item);
   }
-  const {rows:interfaces, permissions} = acceleratorReport(hardware?.accelerator_interfaces);
+  const {rows:interfaces, permissions, pairs} = acceleratorReport(hardware?.accelerator_interfaces);
   const showPermissions = status?.os === "linux" && hardware?.source === "desktop_native_partial" &&
     res?.admission === "unknown";
   for (const kind of ["kfd","render","accel"] as const) {
     element("node-" + kind).textContent = t(showPermissions && permissions ? "node_" + permissions[kind] : "unknown");
   }
   element("accelerator-section").hidden = status?.os !== "linux";
+  element("interface-pairs").hidden = !interfaces || interfaces.length < 2;
+  for (const kind of ["numa","pci","iommu"] as const) {
+    const counts = pairs?.[kind];
+    element("pair-" + kind).textContent = counts ?
+      [t("pair_same") + " " + counts[0], t("pair_different") + " " + counts[1],
+        t("unknown") + " " + counts[2]].join(" · ") : t("unknown");
+  }
   element("accelerator-state").textContent = t(!interfaces ? "unknown" : interfaces.length ? "partial" : "accelerator_empty");
   const devices = element("accelerator-list");
   devices.replaceChildren();
@@ -711,6 +726,13 @@ function paintHardware(): void {
       const pci = document.createElement("p");
       pci.textContent = [t("accelerator_max"), link(device.max), t("accelerator_link"), link(device.current)].join(" · ");
       item.append(pci);
+    }
+    if (device.sensors) {
+      const inputs = document.createElement("p");
+      const [temperature, power, energy] = device.sensors;
+      inputs.textContent = [t("sensor_inputs"), t("sensor_temp") + " " + temperature,
+        t("sensor_power") + " " + power, t("sensor_energy") + " " + energy].join(" · ");
+      item.append(inputs);
     }
     devices.append(item);
   }

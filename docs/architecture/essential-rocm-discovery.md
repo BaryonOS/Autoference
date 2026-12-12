@@ -134,6 +134,21 @@ Neither kernel class order nor the presence of a runtime file identifies the
 runtime device. Module version does not establish a userspace library version.
 The application does not open a device for I/O, load code or grant admission here.
 
+### Multi-device topology and sensor inputs
+
+Device counts unordered pairs in the same or different NUMA nodes, PCI roots
+and IOMMU groups. An absent endpoint fact contributes to the unknown count.
+The projection requires the complete canonical sequence of pairs for the
+current rows. Each set of three counts must sum to the number of pairs.
+Neither group identities nor row indices leave Rust. No pairing carries over
+to the next refresh or implies peer access, isolation or throughput.
+
+The existing bounded hwmon scan counts temperature, power and energy input
+channels per interface. It combines matching power input and average indices
+within one directory. A missing count remains unavailable. Zero denotes an
+observed absence of matching channels. These counts give no readings, safety
+limits or assurance of telemetry availability during inference.
+
 ### Linux node permission observations
 
 Device now shows three separate, transient permission checks. These cover

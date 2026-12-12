@@ -765,8 +765,10 @@ def probe_partial_refresh(page, url, output):
       architecture:"x86_64", processor:{process_features:["SSE2","AVX2","FMA"],
         linux_groups:{packages:1, numa_nodes:2, unified_l3:null}},
       interfaces:{source:"linux_class_partial",
+       pairs:{numa:[1,0,0],pci:[0,1,0],iommu:[0,0,1]},
        node_permissions:{kfd:"read_write", render:"denied", accel:"missing"}, rows:[
         {interface:"drm", driver:"amdgpu", module_version:null,
+         sensor_inputs:[2,1,0],
          graphics_ip_versions:[[11,0,3]], max_link:[32000,16], reported_vram_bytes:null,
          snapshot:{used_vram_bytes:null, current_link:[2500,8]}},
         {interface:"accel", driver:"ivpu", module_version:null,
@@ -788,6 +790,11 @@ def probe_partial_refresh(page, url, output):
     expect(page.locator("#node-accel")).to_have_text("Device node missing")
     expect(cards).to_have_count(2)
     expect(cards.first).to_contain_text("AMD graphics IP · 11.0.3")
+    expect(cards.first).to_contain_text("Sensor input counts · Temperature 2 · Power 1 · Energy 0")
+    expect(cards.last).not_to_contain_text("Sensor input counts")
+    expect(page.locator("#pair-numa")).to_have_text("Same 1 · Different 0 · Unknown 0")
+    expect(page.locator("#pair-pci")).to_have_text("Same 0 · Different 1 · Unknown 0")
+    expect(page.locator("#pair-iommu")).to_have_text("Same 0 · Different 0 · Unknown 1")
     expect(cards.first).to_contain_text("PCIe maximum · 32 GT/s ×16 · PCIe at inspection · 2.5 GT/s ×8")
     expect(cards.last).not_to_contain_text("PCIe")
     capture(page, output, "device-partial-refresh-en")
@@ -795,6 +802,8 @@ def probe_partial_refresh(page, url, output):
     page.get_by_role("combobox", name="App language").select_option("nl")
     expect(page.locator("#bridge")).to_contain_text("Een deel van de native inspectie is niet beschikbaar.")
     expect(cards.first).to_contain_text("Grafische IP-versie van AMD · 11.0.3")
+    expect(cards.first).to_contain_text("Aantal sensoringangen · Temperatuur 2 · Vermogen 1 · Energie 0")
+    expect(page.locator("#pair-pci")).to_have_text("Gelijk 0 · Verschillend 1 · Onbekend 0")
     expect(cards.first).to_contain_text("PCIe bij controle · 2,5 GT/s ×8")
     expect(page.locator("#device")).to_contain_text("CPU-instructies")
     expect(page.locator("#node-render")).to_have_text("Toegang geweigerd")
@@ -808,6 +817,8 @@ def probe_partial_refresh(page, url, output):
     expect(cards).to_have_count(0)
     expect(page.locator("#accelerator-state")).to_have_text("Onbekend")
     expect(page.locator("#node-kfd")).to_have_text("Onbekend")
+    expect(page.locator("#interface-pairs")).to_be_hidden()
+    expect(page.locator("#pair-numa")).to_have_text("Onbekend")
     for selector in ("#cpu-features", "#cpu-packages", "#numa-nodes", "#cpu-l3"):
         expect(page.locator(selector)).to_have_text("Onbekend")
     expect(page.locator("#device")).not_to_contain_text("not-a-feature")

@@ -14,11 +14,26 @@ function validLink(value: unknown): value is Link | null {
     Number.isInteger(value[1]) && value[1] > 0 && value[1] <= 64);
 }
 
+type Counts = [number, number, number];
+function counts(value: unknown): Counts | null {
+  if (!Array.isArray(value) || value.length !== 3) return null;
+  const [a,b,c] = value;
+  return [a,b,c].every(n => Number.isInteger(n) && n >= 0) && a+b+c <= 4096 ? [a,b,c] : null;
+}
+
+function pairCounts(value: unknown, devices: number) {
+  if (!record(value) || Object.keys(value).length !== 3 || devices < 2) return null;
+  const expected = devices * (devices - 1) / 2;
+  const numa = counts(value.numa), pci = counts(value.pci), iommu = counts(value.iommu);
+  if (!numa || !pci || !iommu || ![numa, pci, iommu].every(([a,b,c]) => a+b+c === expected)) return null;
+  return {numa, pci, iommu};
+}
+
 export function parseInterfaces(value: unknown) {
   if (!record(value) || value.source !== "linux_class_partial" ||
       !Array.isArray(value.rows) || value.rows.length > 64) return null;
   const rows: {label: string; driver: string | null; total: number | null; used: number | null;
-    gc: string | null; max: Link | null; current: Link | null}[] = [];
+    gc: string | null; max: Link | null; current: Link | null; sensors?: Counts}[] = [];
   for (const row of value.rows) {
     if (!record(row) || !record(row.snapshot) || typeof row.interface !== "string" ||
         !Object.prototype.hasOwnProperty.call(interfaces, row.interface)) return null;
@@ -49,7 +64,9 @@ export function parseInterfaces(value: unknown) {
       }
       gc = ips.map(ip => ip.join(".")).join(", ");
     }
-    rows.push({label, driver: version ? driver + " " + version : driver, total, used, gc, max, current});
+    const sensors = counts(row.sensor_inputs);
+    rows.push({label, driver: version ? driver + " " + version : driver, total, used, gc, max, current,
+      ...(sensors ? {sensors} : {})});
   }
   return rows;
 }
@@ -57,7 +74,8 @@ export function parseInterfaces(value: unknown) {
 export function acceleratorReport(value: unknown) {
   const rows = parseInterfaces(value);
   const summary = record(value) ? value.node_permissions : null;
-  const unavailable = {rows, permissions:null};
+  const pairs = rows && record(value) ? pairCounts(value.pairs, rows.length) : null;
+  const unavailable = {rows, pairs, permissions:null};
   if (!rows || !record(summary) || Object.keys(summary).length !== 3) return unavailable;
   const {kfd, render, accel} = summary;
   const valid = (v: unknown): v is string => typeof v === "string" &&
@@ -65,5 +83,5 @@ export function acceleratorReport(value: unknown) {
   if (!valid(kfd) || kfd === "mixed" || !valid(render) || !valid(accel)) return unavailable;
   if (render !== "not_observed" && !rows.some(row => row.label.includes("DRM"))) return unavailable;
   if ((accel !== "not_observed") !== rows.some(row => row.label.includes("accel"))) return unavailable;
-  return {rows, permissions:{kfd, render, accel}};
+  return {rows, pairs, permissions:{kfd, render, accel}};
 }

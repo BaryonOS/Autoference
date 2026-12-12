@@ -140,6 +140,32 @@ test("permission hints stay separate from devices and reject extra authority", (
   assert.equal(parseNodePermissions({...data,node_permissions:null}), null);
 });
 
+test("topology counts use the current row count and never imply sensor readings", () => {
+  const row = {interface:"drm", driver:"amdgpu", module_version:null,
+    reported_vram_bytes:null, snapshot:{used_vram_bytes:null}, sensor_inputs:[0,1,2]};
+  const pairs = {numa:[1,0,0], pci:[0,0,1], iommu:[0,1,0]};
+  const data = {source:"linux_class_partial", rows:[row,row], pairs};
+  const good = acceleratorReport(data);
+  assert.deepEqual(good.pairs, pairs);
+  assert.deepEqual(good.rows[0].sensors,[0,1,2]);
+  assert.equal(good.permissions,null);
+  for (const change of [{numa:[1,1,0]}, {pci:[-1,2,0]}, {iommu:[0.5,0.5,0]},
+    {numa:["1",0,0]}, {pci:null}, {iommu:[0,1]}, {device_id:"private"}]) {
+    const result = acceleratorReport({...data, pairs:{...pairs,...change}});
+    assert.equal(result.pairs,null);
+    assert.deepEqual(result.rows,good.rows);
+  }
+  for (const count of [0,1,3,64,65]) {
+    assert.equal(acceleratorReport({...data,rows:Array(count).fill(row)}).pairs,null);
+  }
+  for (const bad of [[4096,1,0], [1,2], [-1,0,1], ["1",0,0], [0,0,0.5], {temp:1}]) {
+    const result = acceleratorReport({...data,rows:[{...row,sensor_inputs:bad},row]});
+    assert.equal(result.rows[0].sensors,undefined);
+    assert.deepEqual(result.rows[1].sensors,[0,1,2]);
+    assert.deepEqual(result.pairs,pairs);
+  }
+});
+
 test("kernel interface presentation has no device join or inferred free memory", () => {
   const a = {interface:"drm_accel", driver:"amdgpu", module_version:"6.2.1",
     reported_vram_bytes:1024, snapshot:{used_vram_bytes:0}, device_id:"private"};
