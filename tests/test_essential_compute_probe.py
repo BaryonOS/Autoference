@@ -38,10 +38,10 @@ class ComputeProbe(unittest.TestCase):
                 node = Mock()
                 node.getRoleName.return_value = role
                 node.name = text
+                node.queryText.side_effect = NotImplementedError
                 nodes.append(node)
             parent.getChildAtIndex.side_effect = nodes.__getitem__
             with self.subTest(entries=entries), patch.object(probe, "root", return_value=True), \
                     patch.object(probe, "nodes", return_value=[parent, *nodes]), \
-                    patch.object(probe, "content", side_effect=lambda n: (n.name,) if n.name else ()), \
                     patch.object(probe, "wait_for", side_effect=lambda _, observe: self.assertEqual(observe(), expected)):
                 probe.file_status(label, "File found")

@@ -2,7 +2,7 @@
 
 ## Unified recovery checkpoint · 2026-12-12
 
-Protected main `eca19cdbeb2fc51e9a402d54d186c74839748b56` includes
+Protected main `4fcc1fe54f2ab3d7b551780a04a06b0040610131` includes
 [#301](https://github.com/BaryonOS/Autoference/commit/e16df26336e3a3916fc0995159e8fefb9e55cc3d)
 and [#299](https://github.com/BaryonOS/Autoference/commit/eca19cdbeb2fc51e9a402d54d186c74839748b56).
 One owner integrates all eleven tracks. Treat older assignments and next actions
@@ -10,7 +10,7 @@ below as history. Keep every acceptance clause in the [register](../progress.jso
 and [roadmap](../ROADMAP.md). No score change.
 
 - Integration branch `codex/unified-essential` at
-  [1d7458d](https://github.com/BaryonOS/Autoference/commit/1d7458d6adf76de3a5b3afcd73688a7249e7a812).
+  [4f8ad7f](https://github.com/BaryonOS/Autoference/commit/4f8ad7f7f81eb802d69a74af8ce09516e8c2561f).
   Recovered quality case-ID binding and deterministic stream timing from
   `f56bb22` while retaining a real stalled-stream case. #299 had a failed
   [earlier group](https://github.com/BaryonOS/Autoference/actions/runs/48962894534).
@@ -19,8 +19,8 @@ and [roadmap](../ROADMAP.md). No score change.
   [native](https://github.com/BaryonOS/Autoference/actions/runs/48966719749)
   and [CodeQL](https://github.com/BaryonOS/Autoference/actions/runs/48966719643)
   passed all nine jobs.
-- [Monitor](https://github.com/BaryonOS/Autoference/actions/runs/48973132281)
-  on protected main recorded #306 `072e13c` and #305 `cfc78e5`.
+- [Monitor](https://github.com/BaryonOS/Autoference/actions/runs/48974539187)
+  on protected main followed #306 `072e13c`.
   #306 handles delayed Openbox and diagnostic failures. Eight focused tests
   and native onboarding passed. #305 preserves Rust API and limits stale,
   unsupported and ambiguous evidence. Resolved nine review threads after
@@ -28,11 +28,17 @@ and [roadmap](../ROADMAP.md). No score change.
   #306 passed all twelve PR jobs and Graphify. Its isolation advisory did
   not reproduce on the exact head or any of six combined import orders
   without pyatspi. Protected admission at 12:22:33 UTC, position 1.
-  Group `4fcc1fe54f2ab3d7b551780a04a06b0040610131` on `eca19cd` started
+  Group `4fcc1fe54f2ab3d7b551780a04a06b0040610131` on `eca19cd` passed
   [software](https://github.com/BaryonOS/Autoference/actions/runs/48973723700),
   [native](https://github.com/BaryonOS/Autoference/actions/runs/48973723777)
   and [CodeQL](https://github.com/BaryonOS/Autoference/actions/runs/48973723710).
-  Six new review threads on #305 include unbounded optional hardware waits.
+  Merged at 12:30:27 UTC. Both dependent PRs still reported pre-merge
+  `baseRefOid`. Integrated protected main into each, preserving the
+  dependency trailer. GitHub now reports `4fcc1fe` as base for #305
+  `fc1761c` and #307 `bdb44d9`. Both Linux builds, locked suites,
+  WebView, software and repository checks passed. Fresh PR CI required.
+  Six follow-up threads on #305 addressed in `c2a8550` and the test
+  tuple advisory in `fc1761c`. Keep CPU and accelerator timeouts separate.
   The
   [AutoQueue dry run](https://github.com/BaryonOS/Autoference/actions/runs/48966550679)
   classified all five together as external/untrusted or draft despite same-repo
@@ -76,13 +82,23 @@ and [roadmap](../ROADMAP.md). No score change.
   [#308](https://github.com/BaryonOS/Autoference/pull/308) `f33bf29`
   isolates this fix against protected main. Local locked suites (555
   workspace with nine ignored, 14 Tauri), native onboarding, Python (368
-  run, five skipped), progress and repository checks passed. CI pending.
-- Next address #305 and inspect the #306 group before admitting #307.
-  Replaying #306, #305, #307 and the
-  ten application commits above in chronological order against current main
-  produced the identical code tree. The handover anchor in `5cd25c5` needs
-  this current checkpoint instead. Carry the append-only assessments too.
-  After #305 and #306 integrate, apply these changes to fresh main in one
+  run, five skipped), progress and repository checks passed. Twelve PR jobs
+  passed. Admitted 12:33:23 UTC in position 1. Group `5bbcb70` on `4fcc1fe`
+  started [software](https://github.com/BaryonOS/Autoference/actions/runs/48974726728),
+  [native](https://github.com/BaryonOS/Autoference/actions/runs/48974726778)
+  and [CodeQL](https://github.com/BaryonOS/Autoference/actions/runs/48974726716).
+- Combined `4f8ad7f` passed the same local gates (586 workspace, nine
+  ignored, 19 Tauri, 12 Node, five browser, 387 Python including five
+  skipped), native startup, keyboard onboarding and isolated package
+  lifecycle (0). Normalized pair SHA-256
+  `09fc0daca41da11414c05bd159a9688f7f61eed25e1963734432f6a1fd9ad6c6`.
+  P02.1-DEB-PATH-HYP-01 on `1d7458d` held remap arguments fixed over
+  four builds. Both runs per path agreed on ELF bytes, paths differed
+  (`78b3ce5c` vs `f2800d2b`). No raw Debian pair matched.
+- Next verify the #308 group and the exact #305 and #307 PR jobs.
+  Reconstruct only the desktop delta against protected main plus those
+  three PRs in a disposable index. Include the assessments and this
+  checkpoint. After #305 integrates, apply the delta to fresh main in one
   protected desktop PR. Never submit the combined branch as a competing PR.
 
 ### Integrated delivery order
