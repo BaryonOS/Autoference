@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-12",
+  "task": "S01.1",
+  "source_commit": "8cccdb3b83d012083d3bf6bbe00d35802a25a10b",
+  "status": "in_progress",
+  "summary": "Private run manifests retain a conflict flag. Admission still refuses matching workloads and the independent guard retains transient PID access for membership checks. Five synthetic failures reproduced before the change. Three focused tests passed afterwards, covering plan inspection, early refusal, fallback detection and private output. The software suite ran 392 tests with five skipped. No historical artifact migration, live process experiment or independent audit.",
+  "evidence": [
+    "hardware.py",
+    "autotune.py",
+    "tests/test_process_privacy.py",
+    "docs/architecture/security-threat-and-data-inventory.md"
+  ]
+}
