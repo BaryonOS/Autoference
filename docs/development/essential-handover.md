@@ -310,6 +310,29 @@ and [roadmap](../ROADMAP.md). No score change.
 
 ### Integrated delivery order
 
+**M04.2 and combined verification update (2026-12-12 UTC).** Protected
+main `a70c1aa` includes #314 and #318. After all twelve PR jobs passed,
+#307 `c4f1a7e` entered position 1 in group `22c24d6`. The
+[main-only dry run](https://github.com/BaryonOS/Autoference/actions/runs/48991165069)
+no longer reported a trust refusal on ready PRs. Verify group completion
+and recheck #313 `ba76a6c`, #316 `83684cf` and #317 `03f063f` for admission.
+
+- Pushed `codex/unified-essential` at
+  [8cf71a6](https://github.com/BaryonOS/Autoference/commit/8cf71a624754655dbf4bee52435df4ebd3a9ad50)
+  combines those four PRs on that main tree. TS, 12 Node, 605 workspace
+  (nine ignored), 20 Tauri and 420 software tests (five skipped), progress
+  and repository checks passed. Same-host fixed-path Debian pair, isolated
+  installation, installed keyboard and Dutch restart checks twice, refusal of
+  quarantined synthetic history and removal passed. Unsigned development only.
+- `codex/journaled-transfer` at `aa81799` joins approved HTTPS transfer to
+  locked native storage. Both local TLS cases passed with interrupted
+  tail recovery and exact resume. TS, 12 Node tests, both locked suites
+  (593 workspace passes, nine ignored, 20 Tauri passes), 398 software tests
+  (five skipped), progress, repository, native keyboard and offline IPC
+  recovery passed. Next bind the approved plan to a native controller and
+  verify the public provider separately. No public model request, desktop
+  download command, accelerator execution or live research service.
+
 | Dependency | Canonical implementation and remaining acceptance |
 | --- | --- |
 | F01–04, P01–02, U01–02 | Keep the locked Tauri build, real WebView and package gates green. Verify reproducibility and isolated installation, upgrades and removal. |
