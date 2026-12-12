@@ -2,7 +2,7 @@
 
 Run only on a disposable software-test desktop (Xvfb and private D-Bus session).
 No model load, inference, service scan, research data or actual user profile.
-Requires python3-pyatspi, xdotool and a window manager in the test environment.
+Requires python3-pyatspi, xdotool, xprop and a window manager in the test environment.
 Optional failure screenshot: set U02_DIAGNOSTIC_IMAGE and install scrot.
 """
 import contextlib
@@ -192,28 +192,71 @@ def close_owned(process, window):
     assert process.returncode == 0, f"Application did not close normally: {process.returncode}"
 
 
+def window_activation_ready():
+    try:
+        supported = command("xprop", "-root", "_NET_SUPPORTED", timeout=2)
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
+        return False
+    return "_NET_ACTIVE_WINDOW" in supported.replace(",", " ").split()
+
+
+def owned_window(process):
+    deadline = time.monotonic() + 35
+    diagnostic_seen = False
+    timed_out = False
+    while True:
+        code = process.poll()
+        if code is not None:
+            raise AssertionError(f"Essential exited before window selection (exit {code})")
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            if timed_out:
+                raise AssertionError("Essential still running, owned X11 window search timed out")
+            if diagnostic_seen:
+                raise AssertionError("Essential still running, X11 reported errors during window search")
+            raise AssertionError("Essential still running without a visible owned window")
+        try:
+            result = subprocess.run(
+                ["xdotool", "search", "--all", "--onlyvisible", "--pid", str(process.pid),
+                 "--name", "^" + TITLE + "$"],
+                capture_output=True, text=True, timeout=min(3, remaining),
+            )
+        except subprocess.TimeoutExpired:
+            timed_out = True
+            time.sleep(min(0.12, max(0, deadline - time.monotonic())))
+            continue
+        if result.returncode == 0:
+            windows = result.stdout.splitlines()
+            assert len(windows) == 1 and windows[0].isdecimal(), "Expected a single owned test window"
+            return windows[0]
+        # X11 can report transient errors while windows are being remapped.
+        if result.returncode != 1 or result.stdout:
+            raise AssertionError(f"X11 window search failed (exit {result.returncode})")
+        diagnostic_seen |= bool(result.stderr)
+        time.sleep(min(0.12, max(0, deadline - time.monotonic())))
+
+
 @contextlib.contextmanager
 def app(binary, env):
     log = tempfile.TemporaryFile()
     proc = subprocess.Popen([str(binary)], env=env, stdout=log,
                             stderr=subprocess.STDOUT, start_new_session=True)
     try:
-        win = command("xdotool", "search", "--sync", "--onlyvisible",
-                      "--name", "^" + TITLE + "$", timeout=35).splitlines()
-        assert len(win) == 1, "Expected a single owned test window"
-        command("xdotool", "windowactivate", "--sync", win[0])
+        win = owned_window(proc)
+        command("xdotool", "windowactivate", "--sync", win)
         wait_for("Autoference accessibility root", root, timeout=35)
-        yield proc, win[0]
+        yield proc, win
     except BaseException:
         for line in os.pread(log.fileno(), 1024 * 1024, 0).decode(errors="replace").splitlines():
             if line.startswith(("essential-runtime-ipc:", "essential-knowledge-ipc:", "essential-hardware-ipc:")):
                 print("Owned startup marker:", line, flush=True)
         # Capture only the one disposable test application's window.
-        if (proc.poll() is None and "win" in locals() and len(win) == 1
+        if (proc.poll() is None and "win" in locals()
                 and os.environ.get("U02_DIAGNOSTIC_IMAGE")):
-            subprocess.run(["scrot", "--window", win[0],
-                            os.environ["U02_DIAGNOSTIC_IMAGE"]],
-                           check=False, timeout=10)
+            with contextlib.suppress(OSError, subprocess.TimeoutExpired):
+                subprocess.run(["scrot", "--window", win,
+                                os.environ["U02_DIAGNOSTIC_IMAGE"]],
+                               check=False, timeout=10)
         raise
     finally:
         if proc.poll() is None:
@@ -242,6 +285,8 @@ def read_needs(path):
 def main():
     binary = pathlib.Path(sys.argv[1]).resolve(strict=True)
     assert os.environ.get("DISPLAY") and os.environ.get("DBUS_SESSION_BUS_ADDRESS")
+    # Openbox starts asynchronously and must manage the display before launch.
+    wait_for("window manager activation support", window_activation_ready, timeout=10)
     with tempfile.TemporaryDirectory(prefix="essential-native-u02-") as directory:
         root_dir = pathlib.Path(directory)
         env = dict(os.environ, HOME=str(root_dir / "home"), PATH="/usr/bin:/bin",
