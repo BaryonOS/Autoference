@@ -1,45 +1,43 @@
 # Essential application — persistent development handover
 
-## Unified recovery checkpoint · 2026-12-12 19:28 UTC
+## Unified recovery checkpoint · 2026-12-12 20:03 UTC
 
-This section supersedes earlier queue positions and next actions. The
-integrated delivery order below remains in effect. No score changes.
+This section supersedes earlier queue positions and next actions.
+Keep the integrated delivery order and acceptance register unchanged.
 
-- Protected main `45e489b78127a784f1a88dc9f1f0956019ca2da6` includes
-  #305 through #322. AutoQueue is enabled. Its App admitted
-  [#322](https://github.com/BaryonOS/Autoference/actions/runs/49003916992)
-  and [#319](https://github.com/BaryonOS/Autoference/actions/runs/49005190978).
-  Both merged after all nine group jobs passed.
-- Pushed `codex/unified-essential` at
-  [d6d91af](https://github.com/BaryonOS/Autoference/commit/d6d91af62a5d206d7ba98959631780a6e951b6a9)
-  combines #323 `61211ee` (including Windows fixture repair),
-  #324 `a8a3820` (durable scope ownership), #325 `8173698`
-  (ordered model transfer) and #326 `7f52442` (owned publication,
-  depends on #325). Both changes to the shared selection probe survive.
-  TS, 12 Node, 642 workspace (nine ignored), 20 Tauri, two loopback TLS,
+- Protected main `59b8f5aedec243bdfa3c5fb979bb4c0c04dbacfe` includes
+  #305 through #323. AutoQueue is enabled. Its App admitted
+  [#323](https://github.com/BaryonOS/Autoference/actions/runs/49017098146)
+  and all nine group jobs passed. [#324](https://github.com/BaryonOS/Autoference/actions/runs/49019785194)
+  at `fa6bbe9` entered position one in group `ceaab35`. Its group tree
+  matches the local merge with #323. Verify hosted completion before
+  attributing integration. #325 `822e8e6` and #326 `a1fa79a` remain
+  open. #326 depends on #325. Both include protected #323.
+- Pushed [codex/unified-essential](https://github.com/BaryonOS/Autoference/commit/099b781d7c625f411f91e4ea28fd9eee294557b7)
+  at `099b781` matches those three PRs on protected main. Native
+  historical comparison omits the private copy action. Private copy
+  repair requires a fresh locked preview and decision. The installed
+  Linux keyboard probe verified refusal, repair, original preservation,
+  reuse, historical selection and Dutch restart on synthetic inputs.
+  TS, 12 Node, 649 workspace (nine ignored), 20 Tauri, two loopback TLS,
   424 software (five skipped), progress, repository and publication
   checks passed. The unsigned same-host Debian rebuild pair, manifest,
-  SBOM, isolated installation, installed keyboard and Dutch restart
-  checks and removal passed. One previous WebView close crash remains
-  unexplained after four passing runs and twelve isolated close probes.
-- #324 `codex/runtime-intent-controller` adds direct child retention,
-  bounded shutdown and reaping before release at `1890ec8`. Review
-  follow-up `9589b56` preserves prior cancellation under one controller
-  lock and retains both failures when scope setup and reporting fail.
-  Thirteen controller tests, fourteen journal tests, six process tests,
-  624 workspace (nine ignored), 20 Tauri, 12 Node, TS, 424 software
-  (five skipped), Linux WebView, offline restart, repository and progress
-  checks passed locally. Disposable children only. Fresh PR CI required.
-- #324 review repair `59606b8` retains child and observation failures,
-  distinguishes cancellation after setup and preserves the refusal to
-  remove any unidentified leaf. Fifteen journal and six process tests,
-  625 workspace (nine ignored), 20 Tauri, TS, 12 Node, 424 software
-  (five skipped), repository, progress, Linux WebView and offline restart
-  checks passed locally. No live delegation or physical inference.
-  Next integrate this correction, verify the local copy interaction
-  and reconcile the shared selection probe as protected heads land.
-  Guarded placement, live monitoring, live model acquisition, actual inference,
-  quality acceptance, hardware trials including ROCm, hosted authorization,
+  SBOM, isolated installation and removal passed. One earlier WebView
+  close crash remains unexplained after four passing runs and twelve
+  isolated close probes.
+- `codex/controlled-cpu-watch` at `e37f57e` joins #324 and protected
+  #322 to the retained CPU monitor. It needs both prerequisites.
+  Twenty journal tests, six disposable process tests, 639 locked
+  workspace tests (nine ignored), 20 Tauri, TS, 12 Node, 424 software
+  (five skipped), progress, repository, Linux keyboard and offline
+  restart passed. Controller tests use injected sample outcomes.
+  A separate consumer of #324 confirmed explicit late fault and normal
+  teardown produce distinct terminal outcomes.
+- Next verify #324 on main, reconcile the watch against its squash and
+  repeat the combined installed checks. Preserve independent placement,
+  immutable runtime and model inputs and fail-closed monitoring before
+  any launch. Real inference, quality and optimization acceptance, live
+  provider access, hardware trials including ROCm, hosted authorization,
   signed packaging and independent platform evidence remain open.
 
 ## Earlier status and supporting evidence · 2026-12-12
