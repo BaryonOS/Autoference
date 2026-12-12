@@ -5,7 +5,9 @@
 pub mod prepare;
 
 use super::{CgroupBudget, CgroupReadback, Field, HardLimitReadback, LimitRefusal, Stage, MAX_FIELD_BYTES};
+use crate::hardware::resources::{linux_cpu, ResourceSnapshot, Timed};
 use rustix::fs::{fstatfs, openat2, Mode, OFlags, ResolveFlags};
+use rustix::thread::{sched_getaffinity, CpuSet};
 use std::fs::File;
 use std::io::Read;
 use std::os::unix::fs::MetadataExt;
@@ -98,6 +100,39 @@ fn check(deadline: Instant, cancel: &AtomicBool) -> Result<(), ScopeReadError> {
         return Err(ScopeReadError::Deadline);
     }
     Ok(())
+}
+
+impl CgroupBudget {
+    fn eligible_count(&self, before: CpuSet, after: CpuSet) -> Option<u32> {
+        if before != after || !self.allowed.iter().chain(&self.reserved).all(|&id| {
+            let id = id as usize;
+            id < CpuSet::MAX_CPU && before.is_set(id)
+        }) {
+            return None;
+        }
+        Some(before.count())
+    }
+
+    /// Only the trusted supervisor may supply the approved scratch directory
+    /// and the host's independently timed memory, pressure and swap samples.
+    /// Calling-thread affinity is an additional constraint, never evidence of
+    /// child membership, physical-core isolation or an effective CPU quota.
+    pub fn observe_cpu_scope(
+        &self, mut host: ResourceSnapshot, scratch: &File, deadline: Instant, cancel: &AtomicBool,
+    ) -> Result<ResourceSnapshot, ScopeReadError> {
+        check(deadline, cancel)?;
+        let observed_at = Instant::now();
+        let before = sched_getaffinity(None).ok();
+        host.disk = linux_cpu::disk(scratch, deadline, cancel);
+        host.thermal = linux_cpu::thermal(deadline, cancel);
+        check(deadline, cancel)?;
+        host.eligible_logical_threads = before.and_then(|before| {
+            let value = self.eligible_count(before, sched_getaffinity(None).ok()?)?;
+            Some(Timed { observed_at, value })
+        });
+        check(deadline, cancel)?;
+        Ok(host)
+    }
 }
 
 /// Read a fixed kernel field relative to the retained descriptor. No path
@@ -449,6 +484,34 @@ mod tests {
 
     fn budget() -> CgroupBudget {
         CgroupBudget::new(1_000_000, 200_000, 100_000, 512, &[0, 1], &[2, 3]).unwrap()
+    }
+
+    #[test]
+    fn requires_stable_affinity_covering_allowed_and_reserved_ids() {
+        let mut original = CpuSet::new();
+        for id in 0..5 { original.set(id); }
+        assert_eq!(budget().eligible_count(original, original), Some(5));
+        for id in [0, 3, 4] {
+            let mut changed = original;
+            changed.unset(id);
+            changed.set(5);
+            assert_eq!(budget().eligible_count(original, changed), None);
+            if id < 4 { assert_eq!(budget().eligible_count(changed, changed), None); }
+        }
+        let oversized = CgroupBudget::new(1, 1, 1, 1, &[0], &[CpuSet::MAX_CPU as u32]).unwrap();
+        assert_eq!(oversized.eligible_count(original, original), None);
+    }
+
+    #[test]
+    fn cancelled_or_expired_host_observation_returns_no_partial_snapshot() {
+        let scratch = Fixture::new();
+        for (until, cancelled, error) in [
+            (Instant::now(), false, ScopeReadError::Deadline),
+            (deadline(), true, ScopeReadError::Cancelled),
+        ] {
+            assert_eq!(budget().observe_cpu_scope(ResourceSnapshot::default(), &scratch.open(),
+                until, &AtomicBool::new(cancelled)), Err(error));
+        }
     }
 
     #[test]

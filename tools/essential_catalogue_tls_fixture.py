@@ -7,6 +7,7 @@ import ssl
 import subprocess
 import tempfile
 import threading
+import time
 
 ROOT = Path(__file__).resolve().parents[1]
 LIMIT = 256 * 1024
@@ -85,7 +86,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 or any(self.headers.get(name) is not None for name in ("Authorization", "Cookie", "Referer", "Proxy-Authorization"))):
             self.send_error(400)
             return
-        fresh = self.path in ("/artifact-valid", "/artifact-short")
+        fresh = self.path in ("/artifact-valid", "/artifact-short", "/artifact-paced", "/artifact-stalled")
         if self.headers.get("Range") != (None if fresh else "bytes=2-"):
             self.send_error(400)
             return
@@ -98,7 +99,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.end_headers()
             self.close_connection = True
             return
-        if self.path not in ("/artifact-valid", "/artifact-short", "/artifact-resume",
+        if not fresh and self.path not in ("/artifact-resume",
                              "/artifact-range-mismatch", "/artifact-ignore-range",
                              "/artifact-wrong-mime", "/artifact-compressed"):
             self.send_error(404)
@@ -116,7 +117,16 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.send_header("Connection", "close")
         self.end_headers()
         try:
-            self.wfile.write(body[:2] if self.path == "/artifact-short" else body)
+            if self.path == "/artifact-paced":
+                for byte in body:
+                    time.sleep(0.5)
+                    self.wfile.write(bytes([byte]))
+            elif self.path == "/artifact-stalled":
+                self.wfile.write(body[:1])
+                time.sleep(3)
+                self.wfile.write(body[1:])
+            else:
+                self.wfile.write(body[:2] if self.path == "/artifact-short" else body)
         except (BrokenPipeError, ConnectionResetError, ssl.SSLError):
             pass
         self.close_connection = True

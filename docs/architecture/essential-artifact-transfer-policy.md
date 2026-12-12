@@ -15,6 +15,10 @@ live check of the available space and approved reserve. The connection timeout
 is at most three seconds and the blocking I/O timeout at most five seconds.
 The overall deadline and cancellation are cooperative. They do not interrupt
 a blocking OS call. A bounded pull reader feeds the journaled writer directly.
+The pinned blocking client applies the timeout to each response read. A
+continuous stream may therefore take longer than one read timeout. A
+truncated or stalled body is a transport failure. Storage and journal
+errors remain distinct from that failure.
 
 The reviewed redirect subset is four exact Hugging Face file-content CDN hosts
 (US/EU LFS and US AWS/GCP CDN), HTTPS 443 only, at most three transitions,

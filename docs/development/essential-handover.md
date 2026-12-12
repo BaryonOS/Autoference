@@ -332,6 +332,19 @@ and recheck #313 `ba76a6c`, #316 `83684cf` and #317 `03f063f` for admission.
   recovery passed. Next bind the approved plan to a native controller and
   verify the public provider separately. No public model request, desktop
   download command, accelerator execution or live research service.
+- #307 merged into protected main at `22c24d6`. All nine group jobs passed
+  including [CodeQL](https://github.com/BaryonOS/Autoference/actions/runs/48991812008).
+  The [hosted dry run](https://github.com/BaryonOS/Autoference/actions/runs/48992874708)
+  found #317 eligible. It entered position 1 in group `5017517`. Check the
+  result before counting that integration. #313 and #316 await review.
+- Pushed `codex/unified-essential` at `dce41ac` including #319 `a24f1cc`.
+  Same-host Debian pair, isolated installation, installed WebView and
+  removal passed. #319 follow-up `6d372a7` fixes a reproduced body-read
+  error classification. Local TLS probes verified paced reads beyond one
+  wait, stalled and truncated responses, and refusal of a digest mismatch
+  on transfer and recovery. Locked suites, TS, Node, software, repository,
+  progress, native onboarding and offline recovery passed. Next combine
+  the reviewed change with the current desktop and repeat package checks.
 
 | Dependency | Canonical implementation and remaining acceptance |
 | --- | --- |
@@ -341,6 +354,28 @@ and recheck #313 `ba76a6c`, #316 `83684cf` and #317 `03f063f` for admission.
 | O01–07 with H/R/M, W01–08 in parallel | Preserve Python protocol and Rust contract parity. Connect guarded generated workloads, reference quality, comparable search, incumbent storage and rollback, then test performance, transfer and portable policy evidence. |
 | C01–07, L01–04, S01–04 | Join the closed Cloudflare fixtures to the native cache, outbox, preview and withdrawal. Require privacy, rights and security review and explicit approvals before live participation or empirical trials. |
 | P02–04 after target gates | Verify signed, source-bound artifacts and platform-specific lifecycle, accessibility, safety and physical acceptance. Keep native BaryonOS actuation separate. |
+
+### Linux supervisor observations (2026-12-12 UTC)
+
+- `codex/linux-cpu-observations` at `7396a51` binds the planned CPU sets
+  to stable supervisor affinity, retained scratch space and the highest
+  reported CPU sensor input. The Linux tests use synthetic sensor
+  trees, fake masks and disposable storage. The 42 focused checks,
+  598 workspace passes (nine ignored), 20 Tauri passes, TS, 12 Node tests,
+  398 software tests (five skipped), native keyboard and offline restart
+  probes, progress and repository checks passed. No workload execution.
+- Protected main `22c24d6` includes #307. #317 entered the queue at
+  position 1, group `5017517`. Check the merge result. #313, #316 and
+  #319 remain separate integration work. Next join the observations to
+  #313 memory and pressure, measured swap deltas and #317 monitoring.
+  Keep missing observations terminal. No accelerator or physical evidence.
+- The combined #313 and #320 build failed on a private proc reader.
+  #320 follow-up `08e2bb4` keeps the descriptor-based sensor reader
+  independent. Exact EOF, overlength and invalid UTF-8 tests passed.
+  The combined tree passed 611 workspace tests (nine ignored), 20 Tauri
+  tests, TS, 12 Node tests, 420 software tests (five skipped), progress
+  and repository checks. #320 separately passed 43 focused checks and
+  the native keyboard and offline IPC probes. Verify the installed build.
 
 ## Objective and binding decisions
 
