@@ -37,13 +37,13 @@ impl Inventory {
 
 pub mod historical_learning;
 
-fn ordinary_file(path: &Path) -> Result<Option<std::fs::Metadata>, ()> {
+fn unlinked_metadata(path: &Path) -> Result<Option<std::fs::Metadata>, ()> {
     let meta = match path.symlink_metadata() {
         Ok(meta) => meta,
         Err(e) if e.kind() == ErrorKind::NotFound => return Ok(None),
         _ => return Err(()),
     };
-    if !meta.is_file() || meta.file_type().is_symlink() { return Err(()); }
+    if meta.file_type().is_symlink() { return Err(()); }
     #[cfg(windows)]
     {
         use std::os::windows::fs::MetadataExt;
@@ -51,6 +51,12 @@ fn ordinary_file(path: &Path) -> Result<Option<std::fs::Metadata>, ()> {
         if meta.file_attributes() & 0x400 != 0 { return Err(()); }
     }
     Ok(Some(meta))
+}
+
+fn ordinary_file(path: &Path) -> Result<Option<std::fs::Metadata>, ()> {
+    let file = unlinked_metadata(path)?;
+    if file.as_ref().is_some_and(|meta| !meta.is_file()) { return Err(()); }
+    Ok(file)
 }
 
 fn engine_file_exists(path: &Path) -> Result<bool, ()> {
@@ -64,6 +70,15 @@ fn engine_file_exists(path: &Path) -> Result<bool, ()> {
 }
 
 fn open_engine(path: &Path) -> Result<Option<Connection>, ()> {
+    // Check from the root before even testing whether the database exists.
+    let parents: Vec<_> = path.ancestors().skip(1).filter(|p| !p.as_os_str().is_empty()).collect();
+    for parent in parents.into_iter().rev() {
+        match unlinked_metadata(parent)? {
+            Some(meta) if meta.is_dir() => (),
+            None => return Ok(None),
+            _ => return Err(()),
+        }
+    }
     if !engine_file_exists(path)? { return Ok(None); }
     // A read-only connection can still open or create SQLite's WAL helpers.
     for suffix in ["-wal", "-shm", "-journal"] {
@@ -327,7 +342,7 @@ mod tests {
 
     #[test]
     fn missing_path_is_not_created() {
-        let path = std::env::temp_dir().join(format!(
+        let path = std::env::temp_dir().canonicalize().unwrap().join(format!(
             "autoference-nonexistent-{}-{}", std::process::id(),
             std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()
         ));
@@ -369,6 +384,8 @@ mod tests {
         fs::remove_file(&alias).unwrap();
         symlink(&fixture.0, &alias).unwrap();
         assert_eq!(inspect(&alias.join("engine.db")), Inventory::Unavailable);
+        assert_eq!(inspect(&alias.join("absent.db")), Inventory::Unavailable);
+        assert_eq!(learning(&alias.join("absent.db")), "unavailable");
         fs::remove_file(&alias).unwrap();
         fs::hard_link(&db, &alias).unwrap();
         assert_eq!(inspect(&db), Inventory::Unavailable);
