@@ -282,17 +282,8 @@ impl RuntimeJournal {
         })
     }
 
-    /// Only clear the exact pending generation/attempt after separately
-    /// verified cleanup. Unknown/failed cleanup remains dirty, even after
-    /// restart; no resume, guessed PID, endpoint or process kill is implied.
-    pub fn confirm_cleanup(
-        &mut self, ticket: &IntentTicket, observed: CleanupObservation,
-    ) -> Result<(), JournalError> {
-        if observed != CleanupObservation::Confirmed {
-            return Err(JournalError::NotAuthorized);
-        }
-        // A ticket from another connection or database must not clear this
-        // journal even if fixture nonces and generation happen to match.
+    fn current_intent(&mut self, ticket: &IntentTicket) -> Result<rusqlite::Transaction<'_>, JournalError> {
+        // Even a matching nonce and generation never cross journal instances.
         if !Arc::ptr_eq(&ticket.instance, &self.instance) {
             return Err(JournalError::Conflict);
         }
@@ -303,6 +294,19 @@ impl RuntimeJournal {
         if current.generation != ticket.generation || current.attempt != ticket.attempt || current.kind != ticket.kind {
             return Err(JournalError::Conflict);
         }
+        Ok(tx)
+    }
+
+    /// Only clear the exact pending generation/attempt after separately
+    /// verified cleanup. Unknown/failed cleanup remains dirty, even after
+    /// restart; no resume, guessed PID, endpoint or process kill is implied.
+    pub fn confirm_cleanup(
+        &mut self, ticket: &IntentTicket, observed: CleanupObservation,
+    ) -> Result<(), JournalError> {
+        if observed != CleanupObservation::Confirmed {
+            return Err(JournalError::NotAuthorized);
+        }
+        let tx = self.current_intent(ticket)?;
         let changed = tx.execute(
             "UPDATE runtime_intent SET kind=NULL,attempt=NULL
              WHERE slot=1 AND generation=?1 AND kind=?2 AND attempt=?3",
@@ -355,7 +359,7 @@ mod tests {
         let fixture = Fixture::new();
         let mut journal = fixture.init();
         let controller = TaskController::default();
-        let job = journal.begin_job(&controller, JobStart::New(JobKind::InferenceBenchmark, 2),
+        let mut job = journal.begin_job(&controller, JobStart::New(JobKind::InferenceBenchmark, 2),
             ResourceAdmission::Admitted, true, [1; 32]).unwrap();
         assert_eq!(job.phase(), Ok(JobPhase::Starting));
         assert_eq!(fixture.reopen().status(), Ok(RecoveryStatus::RecoveryRequired { generation: 1 }));
@@ -371,7 +375,7 @@ mod tests {
         assert_eq!(fixture.reopen().status(), Ok(RecoveryStatus::Clean { generation: 1 }));
         assert_eq!(journal.begin_job(&controller, JobStart::Resume(id),
             ResourceAdmission::Unknown, true, [2; 32]).err(), Some(JobError::Refused));
-        let next = journal.begin_job(&controller, JobStart::Resume(id),
+        let mut next = journal.begin_job(&controller, JobStart::Resume(id),
             ResourceAdmission::Admitted, true, [2; 32]).unwrap();
         assert_ne!(id, next.id());
         assert_eq!(controller.cancel(id), Err(ControllerError::StaleJob));
@@ -402,7 +406,7 @@ mod tests {
             Some(JobError::Controller(ControllerError::Busy)));
         assert_eq!(fixture.reopen().status(), Ok(RecoveryStatus::Clean { generation: 0 }));
         drop(permit);
-        let job = journal.begin_job(&controller, new(), ResourceAdmission::Admitted, true, [1; 32]).unwrap();
+        let mut job = journal.begin_job(&controller, new(), ResourceAdmission::Admitted, true, [1; 32]).unwrap();
         job.report(BackendEvent::RunningObserved).unwrap();
         job.report(BackendEvent::WorkComplete).unwrap();
         assert_eq!(fixture.reopen().restart_disposition(), RestartDisposition::Blocked);
@@ -413,13 +417,68 @@ mod tests {
     }
 
     #[test]
+    fn replacement_blocks_stale_start_progress_and_completion_before_cleanup() {
+        for event in [None, Some(BackendEvent::RunningObserved), Some(BackendEvent::Progress(1)),
+                      Some(BackendEvent::WorkComplete)] {
+            let fixture = Fixture::new();
+            let mut journal = fixture.init();
+            let controller = TaskController::default();
+            let kind = JobKind::InferenceBenchmark;
+            let mut job = journal.begin_job(&controller, JobStart::New(kind, 1),
+                ResourceAdmission::Admitted, true, [1; 32]).unwrap();
+            if matches!(event, Some(BackendEvent::Progress(_) | BackendEvent::WorkComplete)) {
+                job.report(BackendEvent::RunningObserved).unwrap();
+            }
+            let mut recovery = fixture.reopen();
+            let prior = recovery.pending_for_recovery(true).unwrap().unwrap();
+            recovery.confirm_cleanup(&prior, CleanupObservation::Confirmed).unwrap();
+            let replacement = recovery.record_intent(kind, [2; 32], true).unwrap();
+            let result = match event {
+                None => job.phase().map(|_| ()),
+                Some(event) => job.report(event),
+            };
+            assert_eq!(result, Err(JobError::Journal(JournalError::Conflict)));
+            assert_eq!(controller.snapshot().unwrap().active.unwrap().phase, JobPhase::RecoveryRequired);
+            assert!(job.finish(CleanupObservation::Confirmed).is_err());
+            assert_eq!(recovery.status(), Ok(RecoveryStatus::RecoveryRequired {
+                generation: replacement.generation(),
+            }));
+        }
+    }
+
+    #[test]
+    fn fault_does_not_need_sql_but_a_busy_start_latches_recovery() {
+        for event in [BackendEvent::Fault, BackendEvent::RunningObserved] {
+            let fixture = Fixture::new();
+            let mut journal = fixture.init();
+            let controller = TaskController::default();
+            let mut job = journal.begin_job(&controller, JobStart::New(JobKind::LocalInference, 1),
+                ResourceAdmission::Admitted, true, [1; 32]).unwrap();
+            let lock = fixture.existing_conn();
+            lock.execute_batch("BEGIN IMMEDIATE").unwrap();
+            let observed = job.report(event);
+            lock.execute_batch("ROLLBACK").unwrap();
+            if event == BackendEvent::Fault {
+                observed.unwrap();
+                assert_eq!(job.phase(), Ok(JobPhase::Draining(DrainReason::Fault)));
+                job.finish(CleanupObservation::Confirmed).unwrap();
+            } else {
+                assert_eq!(observed, Err(JobError::Journal(JournalError::Unavailable)));
+                assert_eq!(job.phase(), Ok(JobPhase::RecoveryRequired));
+                assert!(job.report(BackendEvent::RunningObserved).is_err());
+                assert_eq!(fixture.reopen().restart_disposition(), RestartDisposition::Blocked);
+            }
+        }
+    }
+
+    #[test]
     fn unverified_or_abandoned_attempt_never_releases_either_gate() {
         for fault in ["unknown", "abandon", "early", "lost", "busy", "replaced"] {
             let fixture = Fixture::new();
             let mut journal = fixture.init();
             let controller = TaskController::default();
             let kind = JobKind::GeneratedExperiment;
-            let job = journal.begin_job(&controller, JobStart::New(kind, 1),
+            let mut job = journal.begin_job(&controller, JobStart::New(kind, 1),
                 ResourceAdmission::Admitted, true, [1; 32]).unwrap();
             if fault != "early" {
                 job.report(BackendEvent::Fault).unwrap();

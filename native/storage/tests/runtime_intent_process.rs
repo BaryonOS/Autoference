@@ -44,7 +44,7 @@ fn intent_writer_process() {
     let conn = Connection::open_with_flags(db, flags).unwrap();
     let mut journal = RuntimeJournal::initialize_new(conn, true).unwrap();
     let controller = TaskController::default();
-    let job = journal
+    let mut job = journal
         .begin_job(
             &controller,
             JobStart::New(JobKind::InferenceBenchmark, 1),
