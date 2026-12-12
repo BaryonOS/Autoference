@@ -10,7 +10,7 @@ below as history. Keep every acceptance clause in the [register](../progress.jso
 and [roadmap](../ROADMAP.md). No score change.
 
 - Integration branch `codex/unified-essential` at
-  [4e958c1](https://github.com/BaryonOS/Autoference/commit/4e958c154daff2714f2a9eaf2530d4765c1aec95).
+  [1d7458d](https://github.com/BaryonOS/Autoference/commit/1d7458d6adf76de3a5b3afcd73688a7249e7a812).
   Recovered quality case-ID binding and deterministic stream timing from
   `f56bb22` while retaining a real stalled-stream case. #299 had a failed
   [earlier group](https://github.com/BaryonOS/Autoference/actions/runs/48962894534).
@@ -19,13 +19,20 @@ and [roadmap](../ROADMAP.md). No score change.
   [native](https://github.com/BaryonOS/Autoference/actions/runs/48966719749)
   and [CodeQL](https://github.com/BaryonOS/Autoference/actions/runs/48966719643)
   passed all nine jobs.
-- [Monitor](https://github.com/BaryonOS/Autoference/actions/runs/48970816655)
+- [Monitor](https://github.com/BaryonOS/Autoference/actions/runs/48973132281)
   on protected main recorded #306 `072e13c` and #305 `cfc78e5`.
   #306 handles delayed Openbox and diagnostic failures. Eight focused tests
   and native onboarding passed. #305 preserves Rust API and limits stale,
   unsupported and ambiguous evidence. Resolved nine review threads after
   fixes or regression checks. #305 and #307 `77375d4` require merged #306.
-  Latest owner check at 11:56 UTC found Graphify pending on #305 and #306.
+  #306 passed all twelve PR jobs and Graphify. Its isolation advisory did
+  not reproduce on the exact head or any of six combined import orders
+  without pyatspi. Protected admission at 12:22:33 UTC, position 1.
+  Group `4fcc1fe54f2ab3d7b551780a04a06b0040610131` on `eca19cd` started
+  [software](https://github.com/BaryonOS/Autoference/actions/runs/48973723700),
+  [native](https://github.com/BaryonOS/Autoference/actions/runs/48973723777)
+  and [CodeQL](https://github.com/BaryonOS/Autoference/actions/runs/48973723710).
+  Six new review threads on #305 include unbounded optional hardware waits.
   The
   [AutoQueue dry run](https://github.com/BaryonOS/Autoference/actions/runs/48966550679)
   classified all five together as external/untrusted or draft despite same-repo
@@ -61,8 +68,17 @@ and [roadmap](../ROADMAP.md). No score change.
   keyboard flows, same-version replacement, reversion, removal and purge
   with synthetic preferences passed (0). Disjoint-path ELF bytes differed
   on `8fee1f5`. No host install, signing or cross-builder claim.
-- Next verify #306 for protected admission and bind the M04.1 Unix recovery
-  decision to the observed generation. Replaying #306, #305, #307 and the
+- M04.1 `1d7458d` fixed a stale session writing all six test bytes and an
+  undetected same-offset digest change. Both regressions failed (101) then
+  passed. The same local gates as above passed with 586 workspace tests
+  and nine ignored. Normalized Debian pair SHA-256
+  `364ec6b7985a27c755aa3e4a9dd7f25ae3329f28dcf6c13d94cb49aa895ff87d`.
+  [#308](https://github.com/BaryonOS/Autoference/pull/308) `f33bf29`
+  isolates this fix against protected main. Local locked suites (555
+  workspace with nine ignored, 14 Tauri), native onboarding, Python (368
+  run, five skipped), progress and repository checks passed. CI pending.
+- Next address #305 and inspect the #306 group before admitting #307.
+  Replaying #306, #305, #307 and the
   ten application commits above in chronological order against current main
   produced the identical code tree. The handover anchor in `5cd25c5` needs
   this current checkpoint instead. Carry the append-only assessments too.
