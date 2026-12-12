@@ -2,6 +2,7 @@
 //! This is not a trusted path picker, immutable snapshot, complete model
 //! verification, qualification or execution boundary.
 use crate::gguf::{self, FileLayout, InspectError};
+use crate::runtime::KvPrecision;
 use autoference_contracts::file_identity::{digest_ordered_shards, ContentIdentity, FileStamp, IdentityError};
 use std::collections::BTreeSet;
 use std::fs::File;
@@ -86,15 +87,24 @@ impl AuthorizedLocalSelection {
         deadline: Instant,
         cancel: &AtomicBool,
     ) -> Result<LocalModelObservation, ObservationError> {
-        self.observe_with_reference_kv(deadline, cancel).map(|(model, _)| model)
+        self.observe_for_precision(deadline, cancel, None).map(|(model, _)| model)
     }
 
     /// Also project a dense Q8_0 KV byte estimate at the fixed reference capacity.
     /// This excludes weights and workspace and cannot establish resource admission.
     pub fn observe_with_reference_kv(
+        self,
+        deadline: Instant,
+        cancel: &AtomicBool,
+    ) -> Result<(LocalModelObservation, Option<u64>), ObservationError> {
+        self.observe_for_precision(deadline, cancel, Some(KvPrecision::Q8_0))
+    }
+
+    pub(crate) fn observe_for_precision(
         mut self,
         deadline: Instant,
         cancel: &AtomicBool,
+        precision: Option<KvPrecision>,
     ) -> Result<(LocalModelObservation, Option<u64>), ObservationError> {
         check(deadline, cancel)?;
         let mut stamps = Vec::with_capacity(self.files.len());
@@ -126,7 +136,7 @@ impl AuthorizedLocalSelection {
             check(deadline, cancel)?;
             stamp.verify(file)?;
             let first_architecture = layouts.first().map(|first| first.architecture_reported.as_str());
-            let details = gguf::inspect_details(file, deadline, Some(cancel), first_architecture)?;
+            let details = gguf::inspect_details(file, deadline, Some(cancel), first_architecture, precision)?;
             if index == 0 {
                 reference_kv_bytes = details.reference_kv_bytes;
             } else if !details.split_metadata_only {

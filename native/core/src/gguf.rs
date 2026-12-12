@@ -1,5 +1,6 @@
 //! Bounded structural inspection of a caller-authorized, seekable GGUF file.
 //! No path discovery, weight decoding, inference, identity verification or execution.
+use crate::runtime::KvPrecision;
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::{Read, Seek, SeekFrom};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -57,9 +58,10 @@ const LLAMA_DIMENSIONS: [&str; 5] = [
 ];
 
 // Only scalar dense llama declarations. Never infer dimensions from file size.
-fn reference_kv(arch: &str, keys: &BTreeSet<String>, values: &BTreeMap<String, u64>) -> Option<u64> {
+fn reference_kv(arch: &str, keys: &BTreeSet<String>, values: &BTreeMap<String, u64>,
+                precision: KvPrecision) -> Option<u64> {
     use crate::hardware::allocation::{generic_kv_geometry, LayerGeometry, MAX_LAYERS};
-    use crate::runtime::{declares_reference_context, KvPrecision, REFERENCE_CONTEXT};
+    use crate::runtime::{declares_reference_context, REFERENCE_CONTEXT};
     if arch != "llama" || !declares_reference_context(values.get("llama.context_length").copied())
         || keys.iter().any(|key| {
             key.starts_with("llama.ssm.") || key.starts_with("llama.expert_")
@@ -87,7 +89,7 @@ fn reference_kv(arch: &str, keys: &BTreeSet<String>, values: &BTreeMap<String, u
         value_width: *values.get("llama.attention.value_length").unwrap_or(&width),
     };
     let geometry = generic_kv_geometry(arch, u64::from(REFERENCE_CONTEXT), &vec![layer; count],
-                                       KvPrecision::Q8_0).ok()?;
+                                       precision).ok()?;
     Some(geometry.regular_kv_bytes)
 }
 
@@ -209,11 +211,12 @@ fn remember(names: &mut BTreeSet<String>, bytes: &mut usize, name: String) -> Re
 /// cannot be interrupted by this function. Do not equate this with a digest,
 /// complete model validation, shard assembly, trusted metadata or admission.
 pub fn inspect<R: Read + Seek>(input: &mut R, deadline: Instant) -> Result<FileLayout> {
-    Ok(inspect_details(input, deadline, None, None)?.layout)
+    Ok(inspect_details(input, deadline, None, None, None)?.layout)
 }
 
 pub(crate) fn inspect_details<R: Read + Seek>(
     input: &mut R, deadline: Instant, cancel: Option<&AtomicBool>, first_architecture: Option<&str>,
+    precision: Option<KvPrecision>,
 ) -> Result<InspectedFile> {
     if cancel.is_some_and(|c| c.load(Ordering::Acquire)) { return Err(InspectError::Cancelled); }
     if Instant::now()>=deadline { return Err(InspectError::Deadline); }
@@ -280,7 +283,7 @@ pub(crate) fn inspect_details<R: Read + Seek>(
         (Some(index),Some(count)) if count>0 && count<=128 && index<count=>{},
         _=>return Err(InspectError::InvalidStructure),
     }
-    let reference_kv_bytes = reference_kv(&architecture, &keys, &numeric);
+    let reference_kv_bytes = precision.and_then(|p| reference_kv(&architecture, &keys, &numeric, p));
     drop(keys);
     drop(numeric);
     let mut names=BTreeSet::new();

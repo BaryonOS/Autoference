@@ -69,6 +69,16 @@ The [Python parity tests](../../tests/test_h03_generic_kv_vectors.py)
 cover the synthetic scalar examples. This limited projection does not
 validate tensor semantics or establish support for all Llama variants.
 
+The [CPU preflight](../../native/core/src/advisor/preflight.rs) checks
+the same declaration against the plan's own Q8_0 or F16 precision while
+consuming the approved descriptors. After matching the model digest,
+runtime digest and configuration, it rejects a proposed total host budget
+that cannot exceed the estimated cache alone. This is a rejection test.
+It supplies no missing allocation, calibration or safety evidence. If
+geometry is unavailable the existing provisional arithmetic remains
+unqualified. Only separate, independently verified admission may allow
+execution.
+
 The native dialog optionally accepts an expected SHA-256 per file. Supply
 exactly 64 ASCII hexadecimal characters for every part or leave all blank.
 The comparison uses the ordered per-file hashes from the same observation.

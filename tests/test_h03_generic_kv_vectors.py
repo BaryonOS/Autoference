@@ -18,6 +18,7 @@ class GenericKvVectors(unittest.TestCase):
         self.assertEqual(memory_estimate(info, 524288)["kv_bytes"], 142_606_336)
         meta["llama.attention.head_count_kv"] = 1
         self.assertEqual(memory_estimate(info, 524288)["kv_bytes"], 35_651_584)
+        self.assertEqual(memory_estimate(info, 524288, "f16")["kv_bytes"], 67_108_864)
         meta["llama.attention.key_length"] = 33
         self.assertEqual(memory_estimate(info, 524288)["kv_bytes"], 53_477_376)
 
