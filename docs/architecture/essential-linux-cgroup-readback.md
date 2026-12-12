@@ -19,3 +19,35 @@ Accelerator execution always abstains in this initial CPU reference. No reported
 The existing Python guard/hardware code remains unchanged. Kernel ABI reference: Linux kernel documentation, [Control Group v2](https://docs.kernel.org/admin-guide/cgroup-v2.html), including CPU bandwidth, cpuset effective placement, memory.max/swap/event semantics and PID controller limits. Tests exercise exact limit/scope readbacks, malformed/unlimited/missing fields, placement outside reserve, counter faults, thresholds, stale/missing telemetry, swap counter reset/overflow and accelerator refusal. No dependencies, physical workloads or live cgroup reads/writes. Exact-head CI and protected integration must be observed; no local Rust compiler.
 
 H03.1 remains unfinished; R02.2 is a separately reviewed non-actuating contract/fixture slice allowed by the specialist workflow. It does not claim full task acceptance or bypass H's resource-envelope ownership. R02.1 #56 is merged; R03.1 #114 is independently owned by track R and is undergoing CI. R02.3/R02.4 wait for actual R02.2 integration and applicable dependencies/authorization. No score or shared register edit.
+
+## Linux supervisor observations
+
+The independent supervisor can use `CgroupBudget::observe_cpu_scope` to
+replace disk, CPU thermal and thread observations in a timed host snapshot
+before checking preflight or running resources. RAM, pressure and swap
+retain their original timestamps. The caller must own the scratch directory
+descriptor, obtain the other observations independently and bound the worker.
+Cancellation or deadline expiry discards the result. A kernel call in flight
+can outlast a cooperative deadline.
+
+- Capacity uses available filesystem blocks on the retained directory.
+  The observation excludes reserved blocks and refuses a read-only mount.
+  It cannot prove permission to write, quota availability or future capacity.
+- The [calling thread's affinity](https://man7.org/linux/man-pages/man2/sched_getaffinity.2.html)
+  must be stable across both reads and contain every allowed and reserved
+  CPU. An unrepresentable mask or missing CPU leaves the count unknown.
+  Child membership, topology, physical core reservation and effective
+  cgroup limits still require independent verification.
+- Bounded [hwmon](https://docs.kernel.org/hwmon/sysfs-interface.html)
+  reads consider only coretemp, k10temp, x86_pkg_temp and cpu_thermal.
+  Use the highest reported input for the existing safety comparison.
+  [AMD control readings](https://docs.kernel.org/hwmon/k10temp.html) may
+  include an offset. This is a conservative signal, not a calibrated die
+  temperature or evidence of complete sensor coverage. An absent CPU
+  source, unstable membership, missing or broken recognized channel,
+  disabled input or a reported fault or high alarm yields unknown.
+  No raw attributes, affinity masks or device identifiers enter the snapshot.
+
+The tests use temporary sensor trees, artificial masks and a disposable
+directory. They establish no platform support, physical sensor validation,
+admission, workload placement or execution. No new UI or automatic probe.

@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-12",
+  "task": "H03.1",
+  "source_commit": "7396a516be62e953fc49508ed891323dcf4d78d4",
+  "status": "in_progress",
+  "summary": "Linux supervision can check stable calling-thread affinity for every allowed and reserved CPU, retained directory capacity and bounded CPU sensor inputs. Forty-two focused checks passed with simulated fault, membership and mask cases plus temporary disk observations. No admission, process placement or physical verification.",
+  "evidence": [
+    "native/core/src/hardware/resources/linux_cpu.rs",
+    "native/core/src/supervision/linux_limits/scope.rs",
+    "docs/architecture/essential-linux-cgroup-readback.md"
+  ]
+}
