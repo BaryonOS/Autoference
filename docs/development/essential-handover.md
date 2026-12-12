@@ -240,6 +240,19 @@ and recheck #313 `ba76a6c`, #316 `83684cf` and #317 `03f063f` for admission.
   recovery passed. Next bind the approved plan to a native controller and
   verify the public provider separately. No public model request, desktop
   download command, accelerator execution or live research service.
+- #307 merged into protected main at `22c24d6`. All nine group jobs passed
+  including [CodeQL](https://github.com/BaryonOS/Autoference/actions/runs/48991812008).
+  The [hosted dry run](https://github.com/BaryonOS/Autoference/actions/runs/48992874708)
+  found #317 eligible. It entered position 1 in group `5017517`. Check the
+  result before counting that integration. #313 and #316 await review.
+- Pushed `codex/unified-essential` at `dce41ac` including #319 `a24f1cc`.
+  Same-host Debian pair, isolated installation, installed WebView and
+  removal passed. #319 follow-up `6d372a7` fixes a reproduced body-read
+  error classification. Local TLS probes verified paced reads beyond one
+  wait, stalled and truncated responses, and refusal of a digest mismatch
+  on transfer and recovery. Locked suites, TS, Node, software, repository,
+  progress, native onboarding and offline recovery passed. Next combine
+  the reviewed change with the current desktop and repeat package checks.
 
 | Dependency | Canonical implementation and remaining acceptance |
 | --- | --- |
