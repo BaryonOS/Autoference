@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-12",
+  "task": "R02.2",
+  "source_commit": "22e71af6e76d3a2f9ca61427a1b2aa4ae71056d6",
+  "status": "in_progress",
+  "summary": "The CPU advisor and approved desktop inspection now apply the planning limit after system reserves using conservative integer arithmetic. Two Rust regressions failed before this change. Four shared Python and Rust vectors cover equality and a one-byte reduction. All 336 core unit tests, the locked workspace and Tauri suites, browser fixtures, native WebView and restart checks passed. Actual cgroup admission and measured calibration remain unverified.",
+  "evidence": [
+    "native/core/src/hardware/weight_workspace.rs",
+    "native/core/src/advisor/preflight.rs",
+    "native/core/tests/fixtures/h03-cpu-reference-vectors.json",
+    "tests/test_h03_weight_workspace_vectors.py"
+  ]
+}

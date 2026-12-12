@@ -16,12 +16,14 @@ and [roadmap](../ROADMAP.md). No score change.
   and merged at `499d091`. The [protected dry run](https://github.com/BaryonOS/Autoference/actions/runs/48982996497)
   accepted the permission check for #311 and waited for CodeQL. No automatic
   enqueue or new permissions are implied.
-- #307 `622c424` awaits a stable merge status with Graphify running.
-  #311 `50b3e17` addresses the transient focus review with a deadline
-  regression. Ten focused tests, 388 software tests (five skipped), locked
-  suites and the WebView passed. PR checks were running. #314 `f99fd57`
-  keeps unrelated command lines and PIDs out of research manifests.
-  Review pending. Earlier local reports may contain sensitive diagnostics.
+- #307 `3606e78` addresses the package review. Private header checks
+  remain unconditional. 43 package and 22 rebuild tests passed. #311
+  `50b3e17` addresses the transient focus review with a deadline regression.
+  Ten focused tests, 388 software tests (five skipped), locked suites and
+  the WebView passed. PR jobs passed with Graphify queued at last check.
+  #314 `469fe50` keeps unrelated command lines and PIDs out of research
+  manifests. Output stream and nested artifact regressions passed.
+  Earlier private reports can still contain unrelated diagnostics.
 - Pushed `codex/unified-essential` at
   `c383ff18509d0967ecae2f3cbbd4ac0e5d4fe1b9` combines #310, #307,
   #311 before the retry test and #313 before the pressure screen.
@@ -29,14 +31,16 @@ and [roadmap](../ROADMAP.md). No score change.
   progress, repository checks, fixed-path Debian pair, isolated installation,
   installed WebView and lifecycle probes passed. Unsigned same-host development
   package only. Independent reproduction remains open.
-- Draft #313 `codex/essential-cpu-workspace` at `f24d1b5` includes #311.
+- Draft #313 `codex/essential-cpu-workspace` at `22e71af` includes #311.
   The CPU baseline includes model bytes, KV and workspace. Q8_0 requires
   reviewed Flash Attention support. One approved local check now compares
-  available RAM and aggregate pressure. Four Python/Rust memory vectors,
+  available RAM and aggregate pressure. Apply the 91 percent allocation
+  limit after system reserves. Two regressions failed before this change.
+  Four Python/Rust memory vectors including exact and one-byte boundaries,
   594 workspace passes (nine ignored), 20 Tauri passes, 389 software tests
   (five skipped), TS, Node, five browser fixtures, native WebView selection,
   startup and offline recovery passed. No admission, inference or calibration.
-- Next strengthen #314 output coverage, resolve #307 and #311 exceptions,
+- Next resolve #307, #311 and #314 review exceptions,
   check exact-head CI and admit eligible PRs. After #311 merges, reconcile
   #313 with protected main. Continue with independent scope verification,
   safety and reviewed runtime evidence before any execution.
