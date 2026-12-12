@@ -165,7 +165,16 @@ and [roadmap](../ROADMAP.md). No score change.
   Group `a9a6d87` started [native checks](https://github.com/BaryonOS/Autoference/actions/runs/48978356197).
   #308 `217a77d` passed all twelve fresh PR jobs including
   [packaging](https://github.com/BaryonOS/Autoference/actions/runs/48975554683)
-  and re-entered position 2 at 13:15 UTC. #307 still awaited Graphify.
+  and re-entered position 2 at 13:15 UTC. The [Monitor](https://github.com/BaryonOS/Autoference/actions/runs/48979124261)
+  confirmed both admissions and pending checks on #307, #310 and #312.
+  Group `a743776` on `a9a6d87` started
+  [native checks](https://github.com/BaryonOS/Autoference/actions/runs/48978698617).
+- Desktop `be4afffd846cf0b6aea0e04709b080853e02b82b` rejects a proposed
+  CPU total at or below the cache estimate for the plan's precision. The
+  regression failed first (101). After the fix five preflight tests, Python
+  parity, locked Rust suites (584 workspace, nine ignored, 20 Tauri),
+  native keyboard, recovery, five browser suites and software checks
+  (384 with five skips) passed. This remains provisional arithmetic.
 - Next verify the protected groups for #305 and #308. After #312 merges,
   run the main-only AutoQueue dry run. After #305 merges,
   retarget the desktop change to main, integrate that base and obtain fresh
