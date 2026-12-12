@@ -1,4 +1,6 @@
+import { parseInterfaces } from "./accelerator-presentation.js";
 import { LocalChatPresentation } from "./chat-presentation.js";
+import { computeFiles, computeInspection, rocmToolNames } from "./rocm-presentation.js";
 // Presentation only. All inspection and storage operations are native commands.
 type Language = "en" | "nl";
 type View = "overview" | "device" | "needs" | "knowledge" | "runtimes" | "settings";
@@ -31,6 +33,17 @@ const messages: Record<Language, Messages> = {
     learning_no_hypothesis: "No supported untested hypothesis within the bounded historical search.",
     learning_caution: "Historical cold-screen predictions do not establish current compatibility, model quality or permission to execute. The stored incumbent is unchanged.",
     runtime_intro: "Check known executables without starting them.",
+    rocm_title: "Compute platforms and AI libraries",
+    libraries: "AI runtimes and translation layers", npu_files: "NPU libraries and frameworks",
+    rocm_intro: "Each result describes a local file or Apple framework record. GGML modules are checked separately. A CUDA file can also come from a translation layer.",
+    rocm_tools: "ROCm tools", rocm_hip_runtime: "ROCm / HIP (AMD) · HIP runtime library",
+    rocm_llama_backend: "llama.cpp HIP backend library",
+    rocm_scanned: "Local file inspection completed",
+    rocm_limited: "Some locations or files could not be checked.",
+    rocm_found: "File found", rocm_not_observed: "Not found within this inspection",
+    rocm_unknown: "Unknown — inspection incomplete or unavailable",
+    rocm_unsupported: "Not inspected on this operating system",
+    rocm_caution: "Driver compatibility and inference have not been tested. GPU execution is not enabled. These results cannot start a workload on any device.",
     knowledge_scope: "The app reads profile counts from the default desktop index without changing it.",
     offline_cache_label: "Offline test cache",
     offline_cache_unconfigured: "Not configured",
@@ -38,7 +51,7 @@ const messages: Record<Language, Messages> = {
     offline_cache_local_fallback: "No usable test data",
     generation: "Generation", prefill: "Prompt processing", combined: "Combined objective",
     qualification: "Stored incumbents are not verified for this environment. Native scientific qualification, guarded activation and rollback are not available yet.",
-    runtime_scope: "Desktop PATH hints only. Running services are not contacted.",
+    runtime_scope: "Autoference checks absolute folders in PATH and known library locations. It skips relative paths and empty entries and does not contact running services.",
     runtime_caution: "A found executable does not prove installation health, compatibility, manageability or optimization support. Nothing is executed or modified.",
     language: "App language",
     language_local: "Choose the app language. This setting stays on this device.",
@@ -89,6 +102,10 @@ const messages: Record<Language, Messages> = {
     logical_cpus: "Logical CPUs",
     ram_total: "Total RAM",
     graphics: "Graphics",
+    accelerator_title: "Linux accelerator interfaces",
+    accelerator_intro: "These kernel reports can overlap the graphics list. They do not confirm runtime compatibility or usable memory.",
+    accelerator_empty: "No interfaces reported in this snapshot",
+    accelerator_driver: "Kernel driver", accelerator_pool: "Reported VRAM pool", accelerator_used: "Used at inspection",
     resources: "Current resources",
     ram_available: "Available RAM",
     hardware_caution: "Hardware discovery is not a safety check. Available memory is a snapshot, not an authorized budget. Missing GPU memory may mean shared memory or unavailable information.",
@@ -207,6 +224,17 @@ const messages: Record<Language, Messages> = {
     learning_no_hypothesis: "Geen onderbouwde ongeteste hypothese binnen de begrensde historische zoekruimte.",
     learning_caution: "Historische cold-screenvoorspellingen bewijzen geen actuele compatibiliteit, modelkwaliteit of toestemming voor uitvoering. Het opgeslagen beste profiel blijft ongewijzigd.",
     runtime_intro: "Controleer bekende uitvoerbare bestanden zonder ze te starten.",
+    rocm_title: "Rekenplatforms en AI-bibliotheken",
+    libraries: "AI-runtimes en vertaallagen", npu_files: "NPU-bibliotheken en frameworks",
+    rocm_intro: "Elk resultaat gaat over een lokaal bestand of de gegevens van een Apple-framework. GGML-modules worden apart gecontroleerd. Een CUDA-bestand kan ook van een vertaallaag zijn.",
+    rocm_tools: "ROCm-hulpmiddelen", rocm_hip_runtime: "ROCm / HIP (AMD) · HIP-runtimebibliotheek",
+    rocm_llama_backend: "HIP-backendbibliotheek van llama.cpp",
+    rocm_scanned: "Lokale bestandscontrole voltooid",
+    rocm_limited: "Sommige locaties of bestanden konden niet worden gecontroleerd.",
+    rocm_found: "Bestand gevonden", rocm_not_observed: "Niet gevonden binnen deze controle",
+    rocm_unknown: "Onbekend — controle onvolledig of niet beschikbaar",
+    rocm_unsupported: "Niet gecontroleerd op dit besturingssysteem",
+    rocm_caution: "Compatibiliteit van stuurprogramma’s en inferentie zijn niet getest. GPU-uitvoering is uitgeschakeld. Deze resultaten kunnen op geen enkel apparaat een taak starten.",
     knowledge_scope: "De app leest profielaantallen uit de standaardindex op dit apparaat zonder die index te wijzigen.",
     offline_cache_label: "Offline testcache",
     offline_cache_unconfigured: "Niet ingesteld",
@@ -214,7 +242,7 @@ const messages: Record<Language, Messages> = {
     offline_cache_local_fallback: "Geen bruikbare testgegevens",
     generation: "Generatie", prefill: "Promptverwerking", combined: "Gecombineerd doel",
     qualification: "Opgeslagen voorkeursprofielen zijn niet voor deze omgeving geverifieerd. Native wetenschappelijke kwalificatie, beveiligde activatie en rollback zijn nog niet beschikbaar.",
-    runtime_scope: "Alleen aanwijzingen uit desktop-PATH. Draaiende diensten worden niet benaderd.",
+    runtime_scope: "Autoference controleert absolute mappaden in PATH en bekende bibliotheeklocaties. Relatieve paden en lege vermeldingen worden overgeslagen. De app maakt hierbij geen verbinding met actieve diensten.",
     runtime_caution: "Een gevonden uitvoerbaar bestand bewijst geen werkende installatie, compatibiliteit, beheerbaarheid of optimalisatieondersteuning. Er wordt niets gestart of gewijzigd.",
     language: "App-taal",
     language_local: "Kies de app-taal. Deze instelling blijft op dit apparaat.",
@@ -265,6 +293,10 @@ const messages: Record<Language, Messages> = {
     logical_cpus: "Logische CPU's",
     ram_total: "Totaal RAM",
     graphics: "Grafische hardware",
+    accelerator_title: "Linux-interfaces voor versnellers",
+    accelerator_intro: "Deze kernelgegevens kunnen dezelfde apparaten beschrijven als de grafische lijst. Compatibiliteit en bruikbaar geheugen zijn nog onbekend.",
+    accelerator_empty: "Geen interfaces gemeld in deze momentopname",
+    accelerator_driver: "Kernelstuurprogramma", accelerator_pool: "Gemeld VRAM", accelerator_used: "In gebruik bij controle",
     resources: "Actuele resources",
     ram_available: "Beschikbaar RAM",
     hardware_caution: "Hardwaredetectie is geen veiligheidscontrole. Beschikbaar geheugen is een momentopname, geen toegestaan budget. Onbekend GPU-geheugen kan gedeeld geheugen of ontbrekende informatie betekenen.",
@@ -394,9 +426,12 @@ interface RuntimeInventory {
   scope: "desktop_path_only" | "unavailable" | "unsupported";
   truncated: boolean;
   hints: {runtime: RuntimeId; binary_found: boolean}[];
+  rocm?: unknown;
+  compute?: unknown;
 }
 interface Hardware {
   schema: "essential-hardware-v1";
+  accelerator_interfaces?: unknown;
   source: string;
   capabilities?: {cpu_models: string[]; logical_cpus: number | null; physical_cores: number | null;
     ram_total_bytes: number | null; gpu_state: string;
@@ -420,7 +455,8 @@ interface ServiceModels {
   schema: "essential-local-models-v1"; scope: string; inference_enabled: false; download_enabled: false;
   shortlist_state?: unknown; shortlist?: unknown;
   services: {provider: string; state: string; truncated: boolean;
-    models: {name: string; size_bytes: number | null; architecture: string | null;
+    manageability?: string; optimization?: string;
+    models: {provider?: string; compatibility?: string; name: string; size_bytes: number | null; architecture: string | null;
       quantization: string | null; format: string | null; kind: string; loaded: boolean | null;
       parameters_reported?: string | null; max_context_tokens?: number | null;
       bits_per_weight_reported?: string | null; vision_reported?: boolean | null;
@@ -463,6 +499,8 @@ let localModels: ServiceModels | null = null;
 let needsRevision = 0;
 let shortlistRevision: number | null = null;
 let modelServiceState = "unknown";
+let modelScanBusy = false;
+let inventoryRevision = 0;
 let view: View = "overview";
 const views: View[] = ["overview", "device", "needs", "knowledge", "runtimes", "settings"];
 const t = (key: string) => messages[language][key] ?? messages[language].unknown;
@@ -532,6 +570,21 @@ function paintHardware(): void {
       t("used_memory") + ": " + memory(res?.gpu_used_dedicated_memory_bytes?.[i]);
     item.append(title,detail); list.append(item);
   }
+  const interfaces = parseInterfaces(hardware?.accelerator_interfaces);
+  element("accelerator-section").hidden = status?.os !== "linux";
+  element("accelerator-state").textContent = t(!interfaces ? "unknown" : interfaces.length ? "partial" : "accelerator_empty");
+  const devices = element("accelerator-list");
+  devices.replaceChildren();
+  for (const device of interfaces ?? []) {
+    const item = document.createElement("article");
+    item.className = "gpu-card";
+    const title = document.createElement("strong");
+    title.textContent = [device.label, t("accelerator_driver"), device.driver ?? t("unknown")].join(" · ");
+    const detail = document.createElement("p");
+    detail.textContent = [t("accelerator_pool"), memory(device.total), t("accelerator_used"), memory(device.used)].join(" · ");
+    item.append(title, detail);
+    devices.append(item);
+  }
 }
 function paintCaches(): void {
   element("cache-state").textContent = t(caches?.scope ?? "unknown");
@@ -586,7 +639,11 @@ function readLocalShortlist(value: unknown): {reason:string; entries:Map<string,
       context_fit:raw.context_fit
     });
   }
-  return {reason:value.reason,entries};
+  const rows = [...entries.values()];
+  const plausible = rows.filter(row => row.hypothesis === "plausible").length;
+  const reason = plausible > 1 ? "ambiguous_hypotheses" : plausible === 1 ? "unqualified_hypothesis" :
+    rows.some(row => row.hypothesis === "needs_evidence") ? "insufficient_metadata" : "no_matching_hints";
+  return value.reason === reason ? {reason,entries} : null;
 }
 
 function paintShortlist(): Map<string,ShortlistEntry> {
@@ -598,7 +655,8 @@ function paintShortlist(): Map<string,ShortlistEntry> {
       message = savedNeeds() ? "shortlist_stale" :
         needsState === "needs_unavailable" ? "shortlist_preferences_unavailable" : "shortlist_preferences_missing";
     } else if (localModels.shortlist_state === "available") {
-      result = readLocalShortlist(localModels.shortlist);
+      if (localModels.services.some(service => service.state === "metadata_responded"))
+        result = readLocalShortlist(localModels.shortlist);
       if (result) {
         const entries = result.entries;
         const keys = localModels.services.flatMap(service =>
@@ -618,7 +676,41 @@ function paintShortlist(): Map<string,ShortlistEntry> {
   return result?.entries ?? new Map();
 }
 
+function validServiceReports(response: ServiceModels): boolean {
+  if (!Array.isArray(response.services) || response.services.length > 3) return false;
+  if (response.scope === "unsupported") return response.services.length === 0;
+  if (response.scope !== "fixed_loopback_metadata" || response.services.length === 0) return false;
+  const seen = new Set<string>();
+  const label = (value: unknown) => typeof value === "string" && value.length > 0 &&
+    value.length <= 512 && [...value].length <= 256 && !/\p{Cc}/u.test(value);
+  for (const service of response.services) {
+    if (!objectRecord(service) || !["ollama","lm_studio","openai_compatible"].includes(service.provider) ||
+        (service.manageability !== undefined && service.manageability !== "not_verified") ||
+        (service.optimization !== undefined && service.optimization !== "not_verified") ||
+        seen.has(service.provider) || typeof service.truncated !== "boolean" ||
+        !["metadata_responded","authentication_required","unavailable","invalid_response"].includes(service.state) ||
+        !Array.isArray(service.models) || service.models.length > 256 ||
+        (service.state !== "metadata_responded" && service.models.length > 0)) return false;
+    seen.add(service.provider);
+    for (const model of service.models) {
+      if (!objectRecord(model) || !label(model.name) ||
+          (model.provider !== undefined && model.provider !== service.provider) ||
+          (model.compatibility !== undefined && model.compatibility !== "not_verified") ||
+          !["llm","embedding","decision","unknown"].includes(model.kind) ||
+          [model.architecture, model.quantization, model.format, model.parameters_reported,
+            model.bits_per_weight_reported].some(value => value != null && !label(value)) ||
+          [model.loaded, model.vision_reported, model.tool_use_reported].some(value =>
+            value != null && typeof value !== "boolean") ||
+          (model.max_context_tokens != null && model.max_context_tokens > 0xffff_ffff) ||
+          [model.size_bytes, model.max_context_tokens].some(value =>
+            value != null && (!Number.isSafeInteger(value) || value <= 0))) return false;
+    }
+  }
+  return true;
+}
+
 function paintModels(): void {
+  (element("inspect-models") as HTMLButtonElement).disabled = modelScanBusy || connection === "pending" || !status;
   element("model-service-state").textContent=t(modelServiceState);
   const shortlist=paintShortlist();
   const list=element("model-service-list"); list.replaceChildren();
@@ -679,22 +771,29 @@ function paintModels(): void {
   }
 }
 async function inspectModels(): Promise<void> {
-  const button=element("inspect-models") as HTMLButtonElement;
+  if (modelScanBusy || connection === "pending" || !status) return;
   const revision=needsRevision;
-  button.disabled=true;localModels=null;shortlistRevision=null;modelServiceState="pending";paint();
+  const inventoryAtStart = inventoryRevision;
+  modelScanBusy=true;localModels=null;shortlistRevision=null;modelServiceState="pending";paint();
   try {
     const bridge=window.__TAURI__?.core;
     if (!bridge) throw new Error("Native bridge unavailable");
     const response=await bridge.invoke<ServiceModels>("inspect_local_models");
+    if (inventoryAtStart !== inventoryRevision) return;
     if (response.schema!=="essential-local-models-v1"||response.inference_enabled!==false||
-        response.download_enabled!==false||!Array.isArray(response.services)) throw new Error("Unexpected model metadata");
+        response.download_enabled!==false||!validServiceReports(response)) throw new Error("Unexpected model metadata");
     modelServiceState = response.scope === "fixed_loopback_metadata" &&
       !response.services.some(report => report.state === "metadata_responded")
       ? "local_service_no_metadata" : response.scope;
     localModels=response;
     shortlistRevision=revision;
-  } catch {modelServiceState="unavailable";}
-  finally {button.disabled=false;paint();}
+  } catch {
+    if (inventoryAtStart === inventoryRevision) modelServiceState="unavailable";
+  } finally {
+    modelScanBusy=false;
+    if (inventoryAtStart !== inventoryRevision) modelServiceState="unknown";
+    paint();
+  }
 }
 function savedNeeds(): boolean {
   return needsState === "needs_loaded" || needsState === "needs_saved";
@@ -725,6 +824,31 @@ function showView(next: View): void {
   view = next;
   paint();
   element(view + "-title").focus();
+}
+function paintComputeFiles(): void {
+  const {rocm, files, state} = computeInspection(inventory?.rocm, inventory?.compute);
+  element("rocm-state").textContent = t("rocm_" + state);
+  const rows = element("rocm-list");
+  const tools = element("rocm-tool-list");
+  for (const list of [rows, tools, element("library-list"), element("npu-list")]) list.replaceChildren();
+  const status = (value?: string | null) => t(!value || value === "unknown" ? "unknown" : "rocm_" + value);
+  const row = (list: HTMLElement, label: string, value: string): void => {
+    const term = document.createElement("dt");
+    term.textContent = label;
+    const detail = document.createElement("dd");
+    detail.textContent = value;
+    list.append(term, detail);
+  };
+  row(rows, t("rocm_hip_runtime"), status(rocm?.hip_runtime));
+  row(rows, t("rocm_llama_backend"), status(rocm?.llama_hip_backend));
+  for (const [key, label, , module, target] of computeFiles) {
+    const entry = files?.rows.get(key);
+    const details = module && entry?.runtime !== "unsupported" ? " · " + module + " — " + status(entry?.ggml) : "";
+    row(element(target), label, status(entry?.runtime) + details);
+  }
+  for (const [tool, label] of Object.entries(rocmToolNames)) {
+    row(tools, label, status(rocm?.tools.find(hint => hint.tool === tool)?.presence));
+  }
 }
 function paint(): void {
   document.documentElement.lang = language;
@@ -757,7 +881,7 @@ function paint(): void {
     value.textContent = t(hint.binary_found ? "found" : "not_found");
     rows.append(label, value);
   }
-  paintHardware(); paintCaches(); paintModels(); paintLearning();
+  paintHardware(); paintCaches(); paintModels(); paintLearning(); paintComputeFiles();
   chatPresentation.setLanguage(language);
   if (element("needs-state").textContent !== t(needsState)) element("needs-state").textContent = t(needsState);
   paintGuide();
@@ -772,6 +896,9 @@ async function refresh(): Promise<void> {
   button.disabled = true;
   connection = "pending";
   deviceReviewed = false;
+  // Refresh invalidates old service results without initiating another loopback request.
+  inventoryRevision++;
+  localModels = null; shortlistRevision = null; modelServiceState = modelScanBusy ? "pending" : "unknown";
   status = null; knowledge = null; inventory = null; hardware = null; caches = null;
   paint();
   try {

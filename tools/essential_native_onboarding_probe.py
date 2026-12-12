@@ -122,14 +122,17 @@ def diagnostic():
             print("AT-SPI diagnostic error:", type(exc).__name__, flush=True)
 
 
-def find(name, roles=None):
+def find(name, roles=None, *, focused_exact=False):
     app = root()
     if app is None:
         return None
     for obj in nodes(app):
         try:
             if roles is None:
-                if any(name in part for part in content(obj)):
+                if focused_exact:
+                    if name in content(obj) and has_state(obj, pyatspi.STATE_FOCUSED):
+                        return obj
+                elif any(name in part for part in content(obj)):
                     return obj
             elif role(obj) in roles:
                 names = content(obj)
@@ -146,11 +149,44 @@ def visible_text(name):
     return wait_for(name, lambda: find(name))
 
 
+def file_status(label, status):
+    def matches(value):
+        return status in value.split(" · ")
+
+    def observed():
+        app = root()
+        if app is None:
+            return False
+        # WebKit can report a stale parent after a details panel opens.
+        # Walk the list's own children rather than the flattened tree.
+        for group in nodes(app):
+            if role(group) != "description list":
+                continue
+            previous_label = False
+            for index in range(group.childCount):
+                child = group.getChildAtIndex(index)
+                kind = role(child) if child is not None else None
+                if kind == "description term":
+                    parts = content(child)
+                    if any(part.startswith(label + " ") and matches(part[len(label) + 1:]) for part in parts):
+                        return True
+                    previous_label = label in parts
+                else:
+                    if previous_label and kind == "description value" and any(matches(p) for p in content(child)):
+                        return True
+                    previous_label = False
+        return False
+
+    wait_for(label + " / " + status, observed)
+
+
 def key(*keys):
     command("xdotool", "key", "--clearmodifiers", *keys)
 
 
 def focused(name, roles=None):
+    if roles is None:
+        return find(name, focused_exact=True) is not None
     obj = find(name, roles)
     return obj is not None and has_state(obj, pyatspi.STATE_FOCUSED)
 
@@ -293,6 +329,13 @@ def main():
                    NO_AT_BRIDGE="0", GTK_MODULES="atk-bridge",
                    AUTOFERENCE_STARTUP_PROBE="1")
         pathlib.Path(env["HOME"]).mkdir()
+        hip = root_dir / "hip"
+        (hip / "lib").mkdir(parents=True)
+        (hip / "lib/libamdhip64.so").write_bytes(b"synthetic file observation only")
+        env["HIP_PATH"] = str(hip)
+        for name in ("libtpu.so", "libQnnHtp.so", "libonnxruntime.so.1", "libggml-vulkan.so"):
+            (hip / name).write_bytes(b"synthetic file observation only")
+        env["PATH"] += os.pathsep + str(hip)
         for key_name in ("XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME"):
             value = root_dir / key_name
             value.mkdir()
@@ -316,10 +359,32 @@ def main():
             print("Native WebView: accessible keyboard form, explicit save and exact SQLite choices passed.", flush=True)
             activate("Next: review device")
             wait_for("Device heading focused", lambda: focused("Device", {"heading"}))
+            visible_text("Linux accelerator interfaces")
+            visible_text("These kernel reports")
             activate("Next: view local AI options")
             wait_for("Local AI heading focused", lambda: focused("Local AI", {"heading"}))
+            visible_text("It skips relative paths and empty entries")
+            file_status("ROCm / HIP (AMD) · HIP runtime library", "File found")
+            file_status("Google TPU / XLA (libtpu)", "File found")
+            file_status("Vulkan Compute", "GGML — File found")
+            file_status("Apple Metal", "Not inspected on this operating system")
+            for label in ("CUDA ABI", "OpenCL", "Intel oneAPI / SYCL", "DirectML", "WebGPU"):
+                visible_text(label)
+            tab_to("AI runtimes and translation layers")
+            key("Return")
+            file_status("ONNX Runtime", "File found")
+            tab_to("NPU libraries and frameworks")
+            key("Return")
+            file_status("Qualcomm QNN HTP", "File found")
+            visible_text("GPU execution is not enabled")
             select("App language", 1)
             visible_text("App-taal op dit apparaat opgeslagen.")
+            visible_text("Relatieve paden en lege vermeldingen worden overgeslagen")
+            file_status("ROCm / HIP (AMD) · HIP-runtimebibliotheek", "Bestand gevonden")
+            file_status("Google TPU / XLA (libtpu)", "Bestand gevonden")
+            file_status("Qualcomm QNN HTP", "Bestand gevonden")
+            visible_text("GPU-uitvoering is uitgeschakeld")
+            print("Native WebView: synthetic compute files and execution boundary passed.", flush=True)
             close_owned(proc, window)
         with app(binary, env) as (proc, window):
             visible_text("Opgeslagen voorkeuren geladen.")
@@ -328,6 +393,7 @@ def main():
             assert read_needs(prefs) == expected
             activate("Bekijk apparaatinformatie")
             wait_for("Dutch device heading focused", lambda: focused("Apparaat", {"heading"}))
+            visible_text("Linux-interfaces voor versnellers")
             print("Native WebView: Dutch interface and native preferences survived normal process restart.", flush=True)
             close_owned(proc, window)
     print("Software-only Linux WebView accessibility and persistence probe passed.")

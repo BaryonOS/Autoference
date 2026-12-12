@@ -73,6 +73,12 @@
         <h3 data-i18n="graphics">Graphics</h3>
         <p id="gpu-state">—</p>
         <div id="gpu-list"></div>
+        <div id="accelerator-section" hidden>
+          <h3 data-i18n="accelerator_title">Linux accelerator interfaces</h3>
+          <p data-i18n="accelerator_intro">These kernel reports can overlap the graphics list. They do not confirm runtime compatibility or usable memory.</p>
+          <p id="accelerator-state" role="status">—</p>
+          <div id="accelerator-list"></div>
+        </div>
         <h3 data-i18n="resources">Current resources</h3>
         <dl><dt data-i18n="ram_available">Available RAM</dt><dd id="ram-available">—</dd></dl>
         <p class="notice" data-i18n="hardware_caution">Hardware discovery is not a safety check. Available memory is a snapshot, not an authorized budget. Missing GPU memory may mean shared memory or unavailable information.</p>
@@ -118,9 +124,28 @@
       </section>
       <section id="runtimes" data-panel hidden aria-labelledby="runtimes-title">
         <h2 id="runtimes-title" tabindex="-1" data-i18n="runtimes">Local AI</h2>
-        <p data-i18n="runtime_scope">Desktop PATH hints only. This does not inspect installed models or contact running services.</p>
+        <p data-i18n="runtime_scope">Autoference checks absolute folders in PATH and known library locations. It skips relative paths and empty entries and does not contact running services.</p>
         <p id="runtime-state" role="status" data-i18n="unknown">Unknown</p>
         <dl id="runtime-list"></dl>
+        <article class="gpu-card" aria-labelledby="rocm-title">
+          <h3 id="rocm-title" data-i18n="rocm_title">Compute platforms and AI libraries</h3>
+          <p data-i18n="rocm_intro">Each result describes a local file or Apple framework record. GGML modules are checked separately. A CUDA file can also come from a translation layer.</p>
+          <p id="rocm-state" role="status" aria-live="polite">—</p>
+          <dl id="rocm-list"></dl>
+          <details>
+            <summary data-i18n="libraries">AI runtimes and translation layers</summary>
+            <dl id="library-list"></dl>
+          </details>
+          <details>
+            <summary data-i18n="npu_files">NPU libraries and frameworks</summary>
+            <dl id="npu-list"></dl>
+          </details>
+          <details>
+            <summary data-i18n="rocm_tools">ROCm tools</summary>
+            <dl id="rocm-tool-list"></dl>
+          </details>
+          <p class="notice" data-i18n="rocm_caution">Driver compatibility and inference have not been tested. GPU execution is not enabled. These results cannot start a workload on any device.</p>
+        </article>
         <h3 data-i18n="cache_title">Known model locations</h3>
         <p id="cache-state" role="status">—</p>
         <dl id="cache-list"></dl>

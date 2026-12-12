@@ -3,6 +3,8 @@ use std::path::Path;
 use std::ffi::OsStr;
 
 pub mod custom;
+pub mod rocm;
+pub mod compute;
 
 const RUNTIMES: &[(&str, &[&str])] = &[
     ("llama_cpp", &["llama-server", "llama-cli"]),

@@ -35,6 +35,7 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
           npm run build
           node --check frontend/app.js
+          node --test ../tests/essential_rocm_presentation.test.mjs
       - name: Python-generated native scientific identity vectors
         if: runner.os == 'Linux'
         run: |

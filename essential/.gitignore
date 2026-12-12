@@ -1,6 +1,8 @@
 /node_modules/
 # JavaScript emitted from the tracked frontend-src TypeScript modules.
 /frontend/app.js
+/frontend/rocm-presentation.js
+/frontend/accelerator-presentation.js
 /frontend/chat-presentation.js
 /frontend/model-advice-presentation.js
 /frontend/model-publication-presentation.js

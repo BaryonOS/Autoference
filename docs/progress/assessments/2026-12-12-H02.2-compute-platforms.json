@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-12",
+  "task": "H02.2",
+  "source_commit": "518fb3e45e2a0156e4fd1aad1f8bab6e52841c11",
+  "status": "in_progress",
+  "summary": "Add bounded native file observations for compute libraries, runtimes, translation and NPU components. Linux software tests exercised three filename matrices and the actual Tauri keyboard path with inert fixtures. This does not establish hardware, runtime compatibility, model execution or admission.",
+  "evidence": [
+    "native/core/src/discovery/compute.rs",
+    "native/core/tests/rocm_inventory_projection.rs",
+    "tests/essential_rocm_presentation.test.mjs",
+    "tools/essential_native_onboarding_probe.py",
+    "docs/architecture/essential-rocm-discovery.md"
+  ]
+}

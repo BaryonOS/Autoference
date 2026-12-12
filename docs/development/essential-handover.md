@@ -161,6 +161,94 @@ time on each verification, bounds it with elapsed time, and falls
 back when a clock moves backward. See the [Track L cache handover](track-l-fixture-client-handover.md)
 for the signed regression and remaining production trust limits.
 
+## ROCm / HIP discovery continuation (2026-12-11)
+
+- Reconciled source base `b7961c62977b331c0b89522b49a3a0d1fe23ed7a` and
+  [hosted Monitor #466](https://github.com/BaryonOS/Autoference/actions/runs/48861823772).
+  Open #299, #301 and #304 retain their ownership; none supplies ROCm discovery.
+  Work is isolated on `codex/essential-rocm-discovery-20261211`.
+- Added bounded native Linux/Windows HIP runtime, ROCm tool and llama.cpp HIP
+  backend file observations, an additive projection through the existing runtime
+  inventory command, and English/Dutch presentation in Local AI. No paths or
+  device IDs leave discovery; no binary is loaded or executed. The existing nine
+  renderer commands and CPU-only admission policy are unchanged.
+- Local software verification: 22 discovery tests, two tests of the actual JSON
+  projection, TypeScript compilation and four frontend contract/status tests
+  passed. A separate read-only review found one misleading completeness label
+  for unknown observations; the corrected label has a regression test. These
+  checks do not establish physical support, GPU execution or protected merge.
+- See the [ROCm inventory contract](../architecture/essential-rocm-discovery.md)
+  for count bounds, unknown/absent distinctions and the remaining R/H/F runtime
+  requirements. Do not describe this as an operational ROCm inference backend.
+- Exact next action: verify this head using native/software/CodeQL and applicable
+  package jobs, address actual review findings, and use the protected queue when
+  eligible. Include this change in the isolated consolidated development build;
+  record its exact source and actual package results. Production ROCm launch,
+  selected-device verification, GPU safety and physical validation remain open.
+
+### ROCm review follow-up (2026-12-11)
+
+Initial source `0f61f78bff8ed31b5e8f51efe5250033205e77a8` passed all four
+applicable PR workflows: [software](https://github.com/BaryonOS/Autoference/actions/runs/48863540890),
+[native](https://github.com/BaryonOS/Autoference/actions/runs/48863540973),
+[packages](https://github.com/BaryonOS/Autoference/actions/runs/48863540962) and
+[CodeQL](https://github.com/BaryonOS/Autoference/actions/runs/48863540974).
+Review identified an empty configured ROCm root being treated as a relative
+location and outdated PATH-only section wording. The follow-up treats empty
+roots as unset, retains unknown for nonempty relative roots and corrects both
+languages plus the fallback HTML. The suggested removal or increase of the
+library-enumeration limit is not adopted: uncommon filenames beyond it remain
+unknown, with existing truncation regression coverage. No false absence or
+compatibility claim is introduced. Fresh exact-head checks and protected
+integration remain required for this follow-up; prior checks are not relabeled.
+The focused local discovery run passed 23 tests, including the new Linux/Windows
+empty-root regression; TypeScript compilation and the progress check passed.
+
+### H02.2 PATH and WebView follow-up · 2026-12-12
+
+On #305 from `0729a5c`, relative and empty PATH entries now consume the same
+bounded slots as in desktop discovery without affecting results for absolute
+locations. Explicit relative HIP roots still prevent negative observations.
+Ubuntu 26.04 x86-64 locked Rust workspace (560 passed, nine ignored),
+Tauri debug build, TypeScript build and four Node ROCm presentation tests
+exited 0. The isolated Xvfb onboarding probe verified the synthetic HIP file
+status in English and Dutch through the native WebView and the disabled GPU
+execution notice. No runtime was loaded. Recheck protected CI and integrate
+with the other recovered changes before building the next package.
+
+### H02.2 compute files · 2026-12-12
+
+From #305 `518fb3e`, Local AI displays the [desktop file matrix](../architecture/essential-rocm-discovery.md#additional-local-compute-files)
+and separates GGML modules, NPU components and translation layers. Local Linux
+locked Rust workspace (561 passed, nine ignored), TypeScript, seven Node tests,
+locked Tauri build and isolated native onboarding exited 0. Keyboard checks
+matched synthetic HIP, Vulkan GGML, libtpu, ONNX Runtime and QNN HTP observations
+to their labels, switched to Dutch and reopened SQLite choices. Windows and
+macOS file layouts were simulated. No hardware support was qualified. Rebuild
+the integrated package with the #306 X11 fix, then bind reviewed executables
+and actual devices to independent supervision before testing inference.
+
+### H02.2 Linux device observations · 2026-12-12
+
+From #305 `750f025`, Device now displays the existing bounded Linux interface
+snapshot without correlating independent inventories by position. Local locked
+workspace tests (563 passed, nine ignored), 14 Tauri tests, TypeScript, eight
+Node tests, native build and Xvfb onboarding exited 0. An extra local AT-SPI
+check observed the kernel driver and pool labels in a real row. No identifiers,
+runtime selection or accelerator use. Next verify packaging and independent
+resource and runtime bindings. Keep the CPU reference isolated.
+
+### H05.1 service inventory refresh · 2026-12-12
+
+From #305 `caa7111`, reproduced three stale service cards after device
+refresh. The renderer now invalidates outstanding replies and checks the
+[metadata contract](../architecture/essential-model-shortlist.md#refresh-and-service-metadata-integrity).
+Five sandboxed Chrome fixture suites, eight Node tests, TypeScript, locked
+Tauri build and isolated Linux WebView onboarding and restart exited 0.
+No live provider, model inference or physical validation. Rebuild the
+combined Debian package and verify the installed executable. Keep #306
+as a prerequisite for protected integration.
+
 ## 2026-12-11 — Consolidated executable development snapshot
 
 The requested application snapshot starts from observed main

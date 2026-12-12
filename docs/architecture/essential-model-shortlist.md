@@ -11,3 +11,19 @@ The local presentation contract distinguishes plausible hypotheses, unknown/insu
 Seven added source regression cases cover scope-bound previews, card projection, mixed local/public ambiguity, pinned artifact size semantics, unknown/no match, reported incompatibility, and invalid/duplicate/bounded input. No new dependency or lockfile. Local compilation unavailable; actual-head CI and central acceptance required.
 
 Post-integration M06.1 projection hardening: the native shortlist also accepts public hint structs, which can be constructed outside the bounded JSON parser. Reuse the parser's revision/task/token/language/repository-size validators at this boundary before copying optional metadata. Invalid or oversized optional fields remain unknown; a malformed revision cannot identify a selected manifest. Local revision reporting requires the existing Ollama digest format rather than arbitrary nonempty metadata. These checks do not prove provider provenance or qualify a recommendation. Two focused source regression tests exercise malformed and oversized directly constructed hints and equivalent valid normalization. No remote request, new authority, dependency, shared progress change or additional acceptance point.
+
+## Refresh and service metadata integrity
+
+Device refresh clears the local service cards and hypotheses immediately,
+including on failure. An outstanding inspection keeps its pending status and
+blocks a second inspection until it finishes. Its reply cannot repopulate a
+newer inventory. Only an explicit check with a valid native status can query
+the fixed loopback services again. Preference edits independently invalidate
+the previous shortlist.
+
+The renderer checks provider uniqueness, response states, model limits and
+reported fields before displaying cards. It rejects an available shortlist
+without a responding service, mismatched identities or a summary inconsistent
+with the native hypothesis counts. Invalid hypotheses confer no authority.
+The browser regression uses synthetic IPC replies, including a delayed one
+across failed and successful refreshes. It makes no actual service requests.
