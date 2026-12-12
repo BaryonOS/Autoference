@@ -45,6 +45,7 @@ def wait_for(label, predicate, timeout=15):
             if result:
                 return result
         except (RuntimeError, LookupError, subprocess.CalledProcessError):
+            # Focus and accessibility nodes can disappear during dialog transitions. Retry until the original deadline.
             pass
         time.sleep(0.12)
     diagnostic()
