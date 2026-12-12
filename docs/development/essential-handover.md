@@ -1,46 +1,44 @@
 # Essential application — persistent development handover
 
-## Unified recovery checkpoint · 2026-12-12 15:59 UTC
+## Unified recovery checkpoint · 2026-12-12 16:42 UTC
 
-This record supersedes
-older queue positions and next actions below. Use the integrated delivery
-order in this file and keep the acceptance register unchanged.
+This section supersedes earlier queue positions and next actions. Use the
+integrated delivery order below. No formal acceptance scores changed.
 
-- Protected main `50175174eabddca76c4771375680571e511d878d` includes #305
-  through #312, #314, #315, #317 and #318. #317 entered position 1.
-  Its [software](https://github.com/BaryonOS/Autoference/actions/runs/48992984383),
-  [native](https://github.com/BaryonOS/Autoference/actions/runs/48992984267)
-  and [CodeQL](https://github.com/BaryonOS/Autoference/actions/runs/48992984325)
-  group jobs all passed.
-- [AutoQueue](https://github.com/BaryonOS/Autoference/actions/runs/48993735082)
-  was enabled with approval at 15:49 UTC after a successful
-  [eligibility check](https://github.com/BaryonOS/Autoference/actions/runs/48992874708).
-  The first apply run deferred the four remaining heads. #317 used
-  separate owner admission. The [App enqueued #313](https://github.com/BaryonOS/Autoference/actions/runs/48994469092).
-  Group `dc302e5` started [native](https://github.com/BaryonOS/Autoference/actions/runs/48994535176),
-  [software](https://github.com/BaryonOS/Autoference/actions/runs/48994535364)
-  and [CodeQL](https://github.com/BaryonOS/Autoference/actions/runs/48994535250).
-  Check their outcomes and the [#316 reconciliation](https://github.com/BaryonOS/Autoference/actions/runs/48994682034).
+- Protected main `00d4bd9a26faeefc118d3f5599d20239a0067b1a` includes
+  #305 through #318, #320 and #321. AutoQueue is enabled on main after the
+  [dry run](https://github.com/BaryonOS/Autoference/actions/runs/48992874708).
+  The App enqueued [#313](https://github.com/BaryonOS/Autoference/actions/runs/48994469092)
+  and [#316](https://github.com/BaryonOS/Autoference/actions/runs/48994682034).
+  Both merged. All nine group jobs passed for
+  [#320](https://github.com/BaryonOS/Autoference/actions/runs/48997181845)
+  and [#321](https://github.com/BaryonOS/Autoference/actions/runs/48998252220).
+  The protected publication scanner passed full-history checks on main,
+  the integrated branch and the three open product heads below.
 - Pushed `codex/unified-essential` at
-  [7165184](https://github.com/BaryonOS/Autoference/commit/716518452c959ada50d14ac902735ddd5c26f3e1)
-  includes open #313 `ba76a6c`, #316 `83684cf`, #319 `9438a18` and
-  #320 `854f553`. TS, 12 Node, 611 workspace passes (nine ignored),
-  20 Tauri, 420 software tests (five skipped), progress and repository
-  checks passed. Same-host unsigned Debian pair, manifest, SBOM, isolated
-  installation, installed keyboard onboarding, Dutch restart and removal
-  passed after correcting the #313 and #320 private reader conflict.
-- `codex/publication-structured-fields` at `040165d` blocks additional
-  device fields and credentials. Two negative cases failed before the
-  change. Five focused tests and full-history scans of the above six
-  heads passed. One exact existing synthetic refusal line was reviewed.
-  Combined verification `418b1d0` included #321 `2da2963` with unchanged
-  product sources. Follow-up `db48734` fixes two further reproduced
-  cases for multiline values and unquoted keys. Seven focused tests,
-  412 software tests (five skipped), progress and repository checks
-  passed. The updated scanner checked all seven reachable histories.
-  Next inspect current review findings and combine the guarded CPU
-  observations with memory, pressure and swap. No inference, physical
-  validation, live collective transmission or release authorization.
+  [ecf3241](https://github.com/BaryonOS/Autoference/commit/ecf3241cb108a70461ac27564fe2a4b9de8e4091)
+  combines #319 `0a614d3`, #322 `0dd1658` and #323 `c0b3afe` with
+  the merged changes. These three heads still require protected integration.
+  #319 has clean Rust scanning after the transport diagnostic correction.
+  #322 depends on merged #320 and needs a tighter CPU count. #323 keeps
+  strict provenance refusal and requires fresh checks for the model picker.
+- TS, Node (12), workspace (616 passed, nine ignored), Tauri (20),
+  software (424 tests, five skipped), progress and repository checks
+  passed on the combined tree. A same-host unsigned Debian rebuild pair,
+  manifest, SBOM, isolated installation, installed WebView and removal
+  passed. The installed app verified cancel, mismatch without older-session
+  fallback, insufficient data for a match and Dutch restart. Synthetic data.
+- `codex/runtime-intent-controller` at `b2fed2e` joins R04.2 recovery
+  and the R04.1 controller. Eleven journal tests and a separate forced
+  process interruption passed. The latter blocked a fresh controller on
+  reopen. The branch also passed the locked workspace (615 passed, nine
+  ignored), Tauri (20), TS, 12 Node checks, WebView and offline restart.
+  A durable ownership record grants no workload or cleanup authority.
+- Next cap #322's host projection at the exact allowed and reserved union,
+  test excess affinity, recheck current heads and verify the combined
+  application. Guarded placement, verified teardown, physical acceleration,
+  real inference, quality acceptance, live collective approvals, signed
+  packages and independent platform validation remain open.
 
 ## Earlier status and supporting evidence · 2026-12-12
 
@@ -444,6 +442,16 @@ and recheck #313 `ba76a6c`, #316 `83684cf` and #317 `03f063f` for admission.
 
 ### Linux supervisor observations (2026-12-12 UTC)
 
+- #322 at `8879aeb` excludes supervisor CPUs outside the allowed and
+  reserved sets from projected capacity. Both excess-affinity cases failed
+  before the correction. All 80 focused tests, 614 workspace passes (nine
+  ignored), 20 Tauri passes, TS, 12 Node tests, 420 software tests (five
+  skipped), native onboarding, offline restart, progress and repository
+  checks passed. Synthetic masks establish no physical isolation.
+  #320 and #321 merged through protected main `00d4bd9`. Reconciliation
+  commit `1634f4b` retains the tested `ecf3241` tree with that main as
+  its second parent. Next combine the corrected count and #324, verify
+  fresh protected checks and repeat the isolated installation.
 - #322 follow-up `332705b` checks the actual retained CPU plan against the
   prepared leaf before fresh sampling. All 97 focused tests, 613 workspace
   passes (nine ignored), 20 Tauri passes, TS, 12 Node tests, 420 software

@@ -41,6 +41,12 @@ uses the original budget and the same cancellation flag and deadline.
 Cancellation after the first readback prevents starting a new sample.
 The first failed observation ends the sequence.
 
+Both supervisor affinity reads must agree on every CPU and include all
+allowed and reserved IDs. The reported thread count includes only those
+two disjoint sets. Subtracting the reserve once leaves the exact allowed
+count. Extra CPUs in the supervisor mask cannot increase the projected
+workload capacity or replace a missing required CPU.
+
 Only this supervisor path reads both swap counters from procfs and
 converts pages to bytes using the host page size. Memory inspection and
 approved pressure inspection keep their narrower field sets. The existing

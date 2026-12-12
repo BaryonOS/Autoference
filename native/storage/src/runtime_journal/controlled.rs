@@ -1,0 +1,142 @@
+//! A native supervisor's one-to-one binding between task and durable intent.
+use super::{CleanupObservation, IntentTicket, JournalError, RuntimeJournal};
+use autoference_core::{
+    task_controller::{
+        BackendEvent, BackendTicket, ControllerError, JobId, JobKind, JobPhase, TaskController,
+    },
+    ResourceAdmission,
+};
+
+pub enum JobStart {
+    New(JobKind, u32),
+    Resume(JobId),
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum JobError {
+    Refused,
+    Controller(ControllerError),
+    Journal(JournalError),
+}
+
+/// No clone, serialized identity or access to either underlying ticket.
+/// Abandoning an active attempt must never advertise a free slot.
+#[must_use]
+pub struct ControlledJob<'a> {
+    controller: &'a TaskController,
+    journal: &'a mut RuntimeJournal,
+    backend: BackendTicket,
+    intent: IntentTicket,
+    released: bool,
+}
+
+impl RuntimeJournal {
+    /// Only the trusted native owner supplies fresh admission, local approval
+    /// and an independent random attempt nonce. No process or scope may exist
+    /// yet. The caller must still check cancellation before each side effect.
+    pub fn begin_job<'a>(
+        &'a mut self,
+        controller: &'a TaskController,
+        start: JobStart,
+        admission: ResourceAdmission,
+        affirmative: bool,
+        attempt: [u8; 32],
+    ) -> Result<ControlledJob<'a>, JobError> {
+        if !affirmative || admission != ResourceAdmission::Admitted {
+            return Err(JobError::Refused);
+        }
+        if attempt == [0; 32] {
+            return Err(JobError::Journal(JournalError::InvalidAttempt));
+        }
+        let backend = match start {
+            JobStart::New(kind, units) => controller.reserve(kind, units),
+            JobStart::Resume(id) => controller.resume(id),
+        }
+        .map_err(JobError::Controller)?;
+        let job = controller
+            .snapshot()
+            .map_err(JobError::Controller)?
+            .active
+            .filter(|s| s.id == backend.id() && s.phase == JobPhase::AwaitingAdmission)
+            .ok_or(JobError::Controller(ControllerError::StaleJob))?;
+        let intent = self
+            .record_intent(job.kind, attempt, affirmative)
+            .map_err(|error| {
+                // A failed commit can have an unknown durable outcome.
+                let _ = controller.report(&backend, BackendEvent::OwnershipLost);
+                JobError::Journal(error)
+            })?;
+        // Until this transition succeeds only this function has the ticket.
+        // A concurrent pre-admission cancellation or pause is side-effect free.
+        if let Err(error) = controller.report(&backend, BackendEvent::Admission(admission)) {
+            self.confirm_cleanup(&intent, CleanupObservation::Confirmed)
+                .map_err(JobError::Journal)?;
+            return Err(JobError::Controller(error));
+        }
+        Ok(ControlledJob {
+            controller,
+            journal: self,
+            backend,
+            intent,
+            released: false,
+        })
+    }
+}
+
+impl ControlledJob<'_> {
+    pub fn id(&self) -> JobId {
+        self.backend.id()
+    }
+
+    pub fn phase(&self) -> Result<JobPhase, JobError> {
+        self.controller
+            .snapshot()
+            .map_err(JobError::Controller)?
+            .active
+            .filter(|s| s.id == self.id())
+            .map(|s| s.phase)
+            .ok_or(JobError::Controller(ControllerError::StaleJob))
+    }
+
+    pub fn report(&self, event: BackendEvent) -> Result<(), JobError> {
+        // Neither another admission nor a raw cleanup event may skip SQLite.
+        if matches!(
+            event,
+            BackendEvent::Admission(_) | BackendEvent::CleanupObserved { .. }
+        ) {
+            return Err(JobError::Controller(ControllerError::InvalidTransition));
+        }
+        self.controller
+            .report(&self.backend, event)
+            .map_err(JobError::Controller)
+    }
+
+    /// The independent owner must verify the exact child and scope are gone.
+    /// Keep the controller occupied through the **commit**, including on fault.
+    pub fn finish(mut self, observed: CleanupObservation) -> Result<(), JobError> {
+        if !matches!(self.phase()?, JobPhase::Draining(_)) {
+            return Err(JobError::Controller(ControllerError::InvalidTransition));
+        }
+        self.journal
+            .confirm_cleanup(&self.intent, observed)
+            .map_err(JobError::Journal)?;
+        self.controller
+            .report(
+                &self.backend,
+                BackendEvent::CleanupObserved { confirmed: true },
+            )
+            .map_err(JobError::Controller)?;
+        self.released = true;
+        Ok(())
+    }
+}
+
+impl Drop for ControlledJob<'_> {
+    fn drop(&mut self) {
+        if !self.released {
+            let _ = self
+                .controller
+                .report(&self.backend, BackendEvent::OwnershipLost);
+        }
+    }
+}

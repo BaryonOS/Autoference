@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-12",
+  "task": "R02.2",
+  "source_commit": "8879aeb1eac3f25b21b0638a05d55f45b1ca0eb3",
+  "status": "in_progress",
+  "summary": "Exclude CPUs outside the disjoint allowed and reserved sets from capacity while requiring stable complete affinity and rejecting missing CPUs. Excess and sparse synthetic masks reproduced the overcount. No physical placement or isolation claim.",
+  "evidence": [
+    "native/core/src/supervision/linux_limits/scope.rs",
+    "docs/architecture/essential-timed-host-resource-bridge.md",
+    "https://github.com/BaryonOS/Autoference/pull/322"
+  ]
+}
