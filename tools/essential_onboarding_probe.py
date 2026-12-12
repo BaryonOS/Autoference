@@ -554,8 +554,19 @@ def probe_gguf(page, url, output):
         choose.press("Enter")
         expect(details).to_contain_text(label)
         expect(details).to_contain_text("RAM for CPU inference at inspection")
-    choose.press("Enter")
+    for cache, peak, label in ((False, False, "Process limits remain unverified."),
+                               (None, None, "Could not check available RAM."),
+                               (False, True, "The estimated peak exceeds available RAM"),
+                               (True, True, "Too little RAM after the safety reserve.")):
+        page.evaluate("""v => Object.assign(window.__fixture.gguf,
+            {reference_cpu_peak_bytes:6611229736, cpu_cache_shortfall:v[0], cpu_peak_shortfall:v[1]})""",
+                      [cache, peak])
+        choose.press("Enter")
+        expect(details).to_contain_text(label)
+        expect(details).to_contain_text("6,611,229,736")
+        expect(details).not_to_contain_text("Total memory needs are unknown.")
     expect(state).to_contain_text("Each SHA-256 matches the value you entered.")
+    expect(state).to_contain_text("Flash Attention, batch 256 and microbatch 64")
     expect(state).to_contain_text("excludes model weights and working memory")
     expect(details).to_contain_text("35,651,584")
     assert page.evaluate("window.__fixture.ggufArgs") == {"dutch": False}
@@ -566,9 +577,18 @@ def probe_gguf(page, url, output):
     expect(state).to_contain_text("Elke SHA-256 komt overeen met de ingevoerde waarde.")
     expect(state).to_contain_text("exclusief modelgewichten en werkgeheugen")
     expect(details).to_contain_text("35.651.584")
+    expect(details).to_contain_text("6.611.229.736")
+    expect(state).to_contain_text("Flash Attention, batch 256 en microbatch 64")
     expect(details).to_contain_text("Te weinig RAM na aftrek van de veiligheidsreserve.")
     expect(details).to_contain_text("Gecontroleerde bestanden")
     capture(page, output, "selected-gguf-nl")
+    page.evaluate("window.__fixture.gguf.cpu_cache_shortfall = false")
+    choose.press("Enter")
+    expect(details).to_contain_text("Het geschatte piekverbruik is hoger")
+    page.evaluate("window.__fixture.gguf.cpu_peak_shortfall = false")
+    choose.press("Enter")
+    expect(details).to_contain_text("Proceslimieten zijn nog onbekend.")
+    page.evaluate("Object.assign(window.__fixture.gguf, {reference_cpu_peak_bytes:null, cpu_peak_shortfall:null})")
     for shortfall, label in ((False, "Het totale geheugengebruik is onbekend."),
                              (None, "Het beschikbare RAM kon niet worden gecontroleerd.")):
         page.evaluate("v => window.__fixture.gguf.cpu_cache_shortfall = v", shortfall)
@@ -602,7 +622,14 @@ def probe_gguf(page, url, output):
     expect(details).to_be_empty()
     page.evaluate("window.__fixture.ggufError = null")
     page.locator("#language").select_option("en")
+    peak_report = dict(report, reference_q8_kv_bytes=35651584, reference_cpu_peak_bytes=6611229736,
+                       cpu_cache_shortfall=False, cpu_peak_shortfall=False)
     for unsafe in (dict(report, execution_enabled=True), dict(report, compatibility_verified=True),
+                   dict(peak_report, reference_cpu_peak_bytes=1073741824),
+                   dict(peak_report, reference_cpu_peak_bytes=2**53),
+                   dict(peak_report, cpu_cache_shortfall=True), dict(peak_report, cpu_peak_shortfall=None),
+                   dict(peak_report, reference_cpu_peak_bytes=None), dict(peak_report, cpu_peak_shortfall=1),
+                   dict(peak_report, reference_q8_kv_bytes=None),
                    dict(report, reference_q8_kv_bytes=0), dict(report, reference_q8_kv_bytes=2**53),
                    dict(report, reference_q8_kv_bytes=1.5), dict(report, reference_q8_kv_bytes="35651584"),
                    dict(report, reference_q8_kv_bytes=35651584, context=1024, declares_minimum=False),

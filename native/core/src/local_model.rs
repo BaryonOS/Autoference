@@ -62,6 +62,13 @@ pub struct AuthorizedLocalSelection {
     approved_stamps: Option<Vec<FileStamp>>,
 }
 
+/// Provisional CPU memory for a single inspected dense declaration. The
+/// cache can be representable even when the peak calculation overflows.
+pub struct CpuMemoryEstimate {
+    pub cache_bytes: u64,
+    pub host_bytes: Option<u64>,
+}
+
 impl AuthorizedLocalSelection {
     pub fn from_open_files(
         affirmative: bool,
@@ -97,15 +104,23 @@ impl AuthorizedLocalSelection {
         deadline: Instant,
         cancel: &AtomicBool,
     ) -> Result<(LocalModelObservation, Option<u64>), ObservationError> {
-        self.observe_for_precision(deadline, cancel, Some(KvPrecision::Q8_0))
+        self.observe_with_reference_memory(deadline, cancel)
+            .map(|(model, memory)| (model, memory.map(|m| m.cache_bytes)))
+    }
+
+    /// CPU baseline from catalog.baseline, Q8_0, batch 256, microbatch 64.
+    pub fn observe_with_reference_memory(
+        self, deadline: Instant, cancel: &AtomicBool,
+    ) -> Result<(LocalModelObservation, Option<CpuMemoryEstimate>), ObservationError> {
+        self.observe_for_precision(deadline, cancel, Some((KvPrecision::Q8_0, 256, 64)))
     }
 
     pub(crate) fn observe_for_precision(
         mut self,
         deadline: Instant,
         cancel: &AtomicBool,
-        precision: Option<KvPrecision>,
-    ) -> Result<(LocalModelObservation, Option<u64>), ObservationError> {
+        plan: Option<(KvPrecision, u32, u32)>,
+    ) -> Result<(LocalModelObservation, Option<CpuMemoryEstimate>), ObservationError> {
         check(deadline, cancel)?;
         let mut stamps = Vec::with_capacity(self.files.len());
         let mut total_bytes = 0u64;
@@ -130,17 +145,17 @@ impl AuthorizedLocalSelection {
         let mut declared_total = None;
         let mut context = None;
         let mut blocks = None;
-        let mut reference_kv_bytes = None;
+        let mut cache = None;
 
         for (index, (file, stamp)) in self.files.iter_mut().zip(stamps.iter()).enumerate() {
             check(deadline, cancel)?;
             stamp.verify(file)?;
             let first_architecture = layouts.first().map(|first| first.architecture_reported.as_str());
-            let details = gguf::inspect_details(file, deadline, Some(cancel), first_architecture, precision)?;
+            let details = gguf::inspect_details(file, deadline, Some(cancel), first_architecture, plan.map(|p| p.0))?;
             if index == 0 {
-                reference_kv_bytes = details.reference_kv_bytes;
+                cache = details.reference_cache;
             } else if !details.split_metadata_only {
-                reference_kv_bytes = None;
+                cache = None;
             }
             stamp.verify(file)?;
             let layout = details.layout;
@@ -192,13 +207,19 @@ impl AuthorizedLocalSelection {
             return Err(ObservationError::Identity(IdentityError::Changed));
         }
         check(deadline, cancel)?;
+        let memory = cache.zip(plan).map(|(cache, (precision, batch, ubatch))| CpuMemoryEstimate {
+            cache_bytes: cache.bytes,
+            host_bytes: crate::hardware::weight_workspace::reference_host_bytes(
+                identity.total_bytes, cache.bytes, cache.heads, batch, ubatch, precision,
+            ),
+        });
         Ok((LocalModelObservation {
             layouts,
             identity,
             tensor_count,
             context_length_reported: context,
             block_count_reported: blocks,
-        }, reference_kv_bytes))
+        }, memory))
     }
 }
 
@@ -366,6 +387,14 @@ mod tests {
         assert_eq!(estimate(&fields, true), Some(142_606_336));
         fields.push(("llama.attention.head_count_kv", 1));
         assert_eq!(estimate(&fields, true), Some(35_651_584));
+        let pair = [part(0, &fields, false), part(1, &[], true)];
+        let bytes = pair.iter().map(Vec::len).sum::<usize>();
+        let mut f = Fixture::new(&pair);
+        let memory = AuthorizedLocalSelection::from_open_files(true, f.take(), 1024 * 1024).unwrap()
+            .observe_with_reference_memory(Instant::now() + Duration::from_secs(5), &AtomicBool::new(false))
+            .unwrap().1.unwrap();
+        assert_eq!(memory.cache_bytes, 35_651_584);
+        assert_eq!(memory.host_bytes, Some(((bytes as u64 + 35_651_584) * 112 / 100) + (5 << 30)));
         assert_eq!(estimate(&fields, false), None);
         for field in ["llama.attention.recurrent_layers", "llama.attention.sliding_window",
                       "llama.attention.shared_kv_layers", "llama.ssm.inner_size", "llama.expert_count"] {

@@ -169,6 +169,10 @@ const messages: Record<Language, Messages> = {
     gguf_ram_short: "Too little RAM after the safety reserve. The cache alone would use all remaining memory or more.",
     gguf_ram_open: "The cache alone left room after the safety reserve. Total memory needs are unknown.",
     gguf_ram_unknown: "Could not check available RAM.",
+    gguf_peak: "Estimated peak RAM for CPU inference (bytes)",
+    gguf_peak_note: "The peak includes model files, cache and working memory for Q8_0 with Flash Attention, batch 256 and microbatch 64.",
+    gguf_peak_short: "The estimated peak exceeds available RAM after the safety reserve.",
+    gguf_peak_open: "The estimate was within available RAM after the safety reserve. Process limits remain unverified.",
     gguf_cancelled: "Inspection cancelled.",
     gguf_location: "Choose an accessible local GGUF file without links on ext, XFS, Btrfs or tmpfs. If the file moved, select it again.",
     gguf_timeout: "Inspection timed out. Try again when storage is less busy.",
@@ -418,6 +422,10 @@ const messages: Record<Language, Messages> = {
     gguf_ram_short: "Te weinig RAM na aftrek van de veiligheidsreserve. Alleen de cache vraagt al het resterende geheugen of meer.",
     gguf_ram_open: "Na aftrek van de veiligheidsreserve en de cache bleef er RAM over. Het totale geheugengebruik is onbekend.",
     gguf_ram_unknown: "Het beschikbare RAM kon niet worden gecontroleerd.",
+    gguf_peak: "Geschat piekverbruik van RAM voor CPU-inferentie (bytes)",
+    gguf_peak_note: "De piekschatting omvat modelbestanden, cache en werkgeheugen voor Q8_0 met Flash Attention, batch 256 en microbatch 64.",
+    gguf_peak_short: "Het geschatte piekverbruik is hoger dan het beschikbare RAM na aftrek van de veiligheidsreserve.",
+    gguf_peak_open: "De schatting bleef binnen het beschikbare RAM na aftrek van de veiligheidsreserve. Proceslimieten zijn nog onbekend.",
     gguf_cancelled: "Controle geannuleerd.",
     gguf_location: "Kies een toegankelijk lokaal GGUF-bestand zonder koppelingen op ext, XFS, Btrfs of tmpfs. Kies het opnieuw als het verplaatst is.",
     gguf_timeout: "De controle duurde te lang. Probeer het opnieuw als de opslag minder druk is.",
@@ -942,13 +950,15 @@ async function inspectLocation(folder: boolean): Promise<void> {
 
 let ggufState = "";
 let ggufMatched = false;
-let ggufDetails: [string,number | null | "gguf_ram_short" | "gguf_ram_open" | "gguf_ram_unknown"][] = [];
+type RamResult = "gguf_ram_short" | "gguf_ram_open" | "gguf_ram_unknown" | "gguf_peak_open" | "gguf_peak_short";
+let ggufDetails: [string,number | null | RamResult][] = [];
 function paintGguf(): void {
   element("gguf").hidden = status?.os !== "linux";
   (element("inspect-gguf") as HTMLButtonElement).disabled = ggufState === "gguf_pending" || connection === "pending";
   element("gguf-state").textContent = (ggufDetails.length ? t(ggufMatched ? "gguf_matched" : "gguf_checked") + " " : "") +
     (ggufState ? t(ggufState) : "") +
-    (ggufDetails.some(([label]) => label === "gguf_kv") ? " " + t("gguf_kv_limit") : "");
+    (ggufDetails.some(([label]) => label === "gguf_kv") ? " " + t("gguf_kv_limit") : "") +
+    (ggufDetails.some(([label]) => label === "gguf_peak") ? " " + t("gguf_peak_note") : "");
   const list = element("gguf-details");
   list.replaceChildren();
   for (const [label, value] of ggufDetails) {
@@ -978,6 +988,13 @@ async function inspectGguf(): Promise<void> {
           (!positive(file.reference_q8_kv_bytes) || file.declares_minimum !== true)) ||
         (file.cpu_cache_shortfall != null &&
           (typeof file.cpu_cache_shortfall !== "boolean" || !positive(file.reference_q8_kv_bytes))) ||
+        (file.reference_cpu_peak_bytes != null &&
+          (!positive(file.reference_cpu_peak_bytes) || !positive(file.reference_q8_kv_bytes) ||
+           !positive(file.file_bytes) || file.reference_cpu_peak_bytes <= file.reference_q8_kv_bytes + file.file_bytes ||
+           (file.cpu_cache_shortfall == null) !== (file.cpu_peak_shortfall == null))) ||
+        (file.cpu_peak_shortfall != null &&
+          (!positive(file.reference_cpu_peak_bytes) || typeof file.cpu_peak_shortfall !== "boolean" ||
+           (file.cpu_cache_shortfall === true && !file.cpu_peak_shortfall))) ||
         (file.version !== 2 && file.version !== 3) || !positive(file.file_bytes) ||
         !positive(file.file_count) || file.file_count > 128 ||
         !positive(file.tensors) || file.tensors > 200000 ||
@@ -988,8 +1005,13 @@ async function inspectGguf(): Promise<void> {
     ggufDetails = [["gguf_version",file.version],["gguf_files",file.file_count],["gguf_bytes",file.file_bytes],
       ["gguf_tensors",file.tensors],["gguf_context",file.context],["gguf_minimum",file.reference_minimum]];
     if (positive(file.reference_q8_kv_bytes)) {
-      ggufDetails.push(["gguf_kv", file.reference_q8_kv_bytes], ["gguf_ram",
-        file.cpu_cache_shortfall == null ? "gguf_ram_unknown" : file.cpu_cache_shortfall ? "gguf_ram_short" : "gguf_ram_open"]);
+      ggufDetails.push(["gguf_kv", file.reference_q8_kv_bytes]);
+      if (positive(file.reference_cpu_peak_bytes)) ggufDetails.push(["gguf_peak", file.reference_cpu_peak_bytes]);
+      const ram: RamResult = file.cpu_cache_shortfall == null ? "gguf_ram_unknown"
+        : file.cpu_cache_shortfall ? "gguf_ram_short"
+        : file.cpu_peak_shortfall == null ? "gguf_ram_open"
+        : file.cpu_peak_shortfall ? "gguf_peak_short" : "gguf_peak_open";
+      ggufDetails.push(["gguf_ram", ram]);
     }
     ggufState = file.declares_minimum ? "gguf_done" : file.context === null ? "gguf_missing" : "gguf_short";
   } catch (reason) {

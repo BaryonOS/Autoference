@@ -368,11 +368,32 @@ impl CpuReferenceSafety {
         cache_bytes: u64,
         now: Instant,
     ) -> Option<bool> {
+        if cache_bytes == 0 { return None; }
+        Some(self.remaining_ram(memory, now)? <= cache_bytes)
+    }
+
+    /// The reference peak already includes an allowance for other allocations.
+    /// This screen omits the independent cgroup budget and runtime evidence.
+    pub fn peak_shortfall(
+        &self,
+        memory: &crate::hardware::resources::Timed<crate::hardware::resources::ByteCapacity>,
+        host_bytes: u64,
+        now: Instant,
+    ) -> Option<bool> {
+        if host_bytes == 0 { return None; }
+        Some(self.remaining_ram(memory, now)? < host_bytes)
+    }
+
+    fn remaining_ram(
+        &self,
+        memory: &crate::hardware::resources::Timed<crate::hardware::resources::ByteCapacity>,
+        now: Instant,
+    ) -> Option<u64> {
         let ram = memory.fresh(now, self.maximum_age)?;
-        if cache_bytes == 0 || ram.total_bytes == 0 || ram.available_bytes > ram.total_bytes {
+        if ram.total_bytes == 0 || ram.available_bytes > ram.total_bytes {
             return None;
         }
-        Some(ram.available_bytes.saturating_sub(self.ram_reserve(ram.total_bytes)) <= cache_bytes)
+        Some(ram.available_bytes.saturating_sub(self.ram_reserve(ram.total_bytes)))
     }
 
     /// Apply the existing CPU reference's RAM/temperature/PSI/swap bounds.
@@ -544,6 +565,10 @@ mod tests {
             value: ByteCapacity { total_bytes: 16 * GIB, available_bytes: 9 * GIB },
         };
         assert_eq!(policy.cache_shortfall(&sample, GIB, now), Some(true));
+        assert_eq!(policy.peak_shortfall(&sample, GIB, now), Some(false));
+        assert_eq!(policy.peak_shortfall(&sample, GIB + 1, now), Some(true));
+        assert_eq!(policy.peak_shortfall(&sample, 0, now), None);
+        assert_eq!(policy.peak_shortfall(&sample, 1, now + age), None);
         assert_eq!(policy.cache_shortfall(&sample, GIB - 1, now), Some(false));
         assert_eq!(policy.cache_shortfall(&sample, 0, now), None);
         assert_eq!(policy.cache_shortfall(&sample, 1, now + age), None);

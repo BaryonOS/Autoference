@@ -51,7 +51,7 @@ pub fn observe_cpu_candidate(
     resources:&ResourceSnapshot,reserves:ResourceReserves,max_age:Duration,
     deadline:Instant,cancel:&AtomicBool,
 )->Result<CpuCandidatePreflight,RuntimeError> {
-    let (observation,cache_bytes)=plan.observe_with_cache(deadline,cancel)?;
+    let (observation,memory)=plan.observe_with_memory(deadline,cancel)?;
     if cancel.load(Ordering::Acquire) {
         return Err(RuntimeError::Identity(autoference_contracts::file_identity::IdentityError::Cancelled));
     }
@@ -59,11 +59,12 @@ pub fn observe_cpu_candidate(
     if now>=deadline {
         return Err(RuntimeError::Identity(autoference_contracts::file_identity::IdentityError::Deadline));
     }
-    let capacity=compare(&observation,estimate,cache_bytes,resources,reserves,max_age,now);
+    let capacity=compare(&observation,estimate,memory,resources,reserves,max_age,now);
     Ok(CpuCandidatePreflight{observation,capacity})
 }
 
-fn compare(observed:&RuntimeObservation,estimate:Option<&CpuAllocationEstimate>,cache_bytes:Option<u64>,
+fn compare(observed:&RuntimeObservation,estimate:Option<&CpuAllocationEstimate>,
+    geometry:Option<crate::local_model::CpuMemoryEstimate>,
     resources:&ResourceSnapshot,reserves:ResourceReserves,max_age:Duration,now:Instant)->PreflightCapacity {
     use PreflightCapacity::*;
     let Some(estimate)=estimate else {return MissingAllocation;};
@@ -72,7 +73,9 @@ fn compare(observed:&RuntimeObservation,estimate:Option<&CpuAllocationEstimate>,
         return MismatchedAllocation;
     }
     // A total CPU budget must also leave room for non-cache allocations.
-    if estimate.required_host_bytes==0 || cache_bytes.is_some_and(|n| estimate.required_host_bytes<=n) {
+    let peak = geometry.as_ref().and_then(|m| m.host_bytes);
+    if estimate.required_host_bytes==0 || geometry.is_some_and(|m| estimate.required_host_bytes<=m.cache_bytes)
+        || peak.is_some_and(|bytes| estimate.required_host_bytes < bytes) {
         return InvalidAllocation;
     }
     let capacity=resources.project_capacity(now,max_age,reserves,MemoryPath::CpuOnly);
@@ -81,7 +84,7 @@ fn compare(observed:&RuntimeObservation,estimate:Option<&CpuAllocationEstimate>,
     match (memory,threads) {
         (CapacityComparison::Insufficient,_)|(_,CapacityComparison::Insufficient)=>InsufficientCapacity,
         (CapacityComparison::WithinReportedCapacity,CapacityComparison::WithinReportedCapacity)
-            if cache_bytes.is_some_and(|n| n>0)=>WithinReportedCapacity,
+            if peak.is_some()=>WithinReportedCapacity,
         _=>UnknownCapacity,
     }
 }
@@ -117,7 +120,7 @@ mod tests {
                 "--device","--no-kv-offload","--cache-type-k","--cache-type-v",
                 "--no-context-shift","--no-repack","--flash-attn","--cache-ram","--fit","--spec-type","--no-op-offload",
                 "--gpu-layers","--swa-checkpoints","-lv","--mmap"];
-            let pin=RuntimePin::from_reviewed_manifest(REVIEWED_REVISION,RUNTIME,&flags,DeclaredCpuValues {
+            let pin=RuntimePin::from_reviewed_manifest_with_flash_on(REVIEWED_REVISION,RUNTIME,&flags,DeclaredCpuValues {
                 q8_0_k_and_v:true,f16_k_and_v:precision==KvPrecision::F16,device_none:true,flash_off:true,fit_off:true,
                 speculative_none:true,mmap:true,evidence_log4:true,
             }).unwrap();
@@ -209,15 +212,18 @@ mod tests {
         let bytes=model(REFERENCE_CONTEXT,true);
         let mut resources=snapshot();
         resources.host_memory.as_mut().unwrap().value=ByteCapacity {
-            total_bytes:1 << 30,available_bytes:1 << 29,
+            total_bytes:16 << 30,available_bytes:8 << 30,
         };
         for (precision,required,expected) in [
             (KvPrecision::Q8_0,35_651_583,InvalidAllocation),
             (KvPrecision::Q8_0,35_651_584,InvalidAllocation),
-            (KvPrecision::Q8_0,50_000_000,WithinReportedCapacity),
+            (KvPrecision::Q8_0,50_000_000,InvalidAllocation),
+            (KvPrecision::Q8_0,6_000_000_000,WithinReportedCapacity),
             (KvPrecision::F16,50_000_000,InvalidAllocation),
             (KvPrecision::F16,67_108_864,InvalidAllocation),
-            (KvPrecision::F16,100_000_000,WithinReportedCapacity),
+            (KvPrecision::F16,100_000_000,InvalidAllocation),
+            (KvPrecision::F16,6_000_000_000,InvalidAllocation),
+            (KvPrecision::F16,7_000_000_000,WithinReportedCapacity),
         ] {
             let (plan,mut e)=f.plan_for(&bytes,precision);
             e.required_host_bytes=required;

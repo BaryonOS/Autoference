@@ -43,8 +43,8 @@ cooperative deadline and cancellation cover
 structural parsing and hashing. An outstanding kernel operation may still
 block. At most one dialog sequence or worker is active. The renderer receives
 only GGUF version, file count, total bytes, tensor count, declared context, the reference
-minimum and its comparison, an optional reference KV estimate and CPU
-memory shortfall flag, a checksum match flag and negative authority
+minimum and its comparison, optional reference cache and peak estimates,
+CPU memory shortfall flags, a checksum match flag and negative authority
 flags. The context comparison
 uses the same Rust filter as the reviewed CPU plan. A missing or zero
 [context declaration](https://github.com/ggml-org/ggml/blob/master/docs/gguf.md)
@@ -66,6 +66,15 @@ rounds each key and value row to Q8_0 blocks separately at exactly 524,288
 tokens. The estimate excludes weights, workspace and backend overhead.
 It gives no occupancy, capacity, quality or admission evidence.
 
+The separate `reference_cpu_peak_bytes` estimates single-slot CPU RAM using
+the [Python reference](../../catalog.py) for Q8_0, Flash Attention on, batch
+256 and microbatch 64. Use all approved file bytes and the full KV estimate
+with their 12 percent allowances, generic host scratch and 2 GiB overhead.
+Retain the reference operation order and integer truncation. No repack,
+speculative decoding, accelerator staging or recurrent state is assumed.
+The [shared vectors](../../tests/test_h03_weight_workspace_vectors.py)
+also cover the separate F16 CPU projection with Flash Attention off.
+
 The Linux confirmation includes a one-time host memory check. Only after a
 successful inspection with a representable estimate and no checksum mismatch,
 the native worker opens the fixed procfs memory report through a retained
@@ -82,6 +91,10 @@ a shortfall because no space remains for other allocations. False only
 describes the cache at inspection time. It cannot establish process limits,
 weight or workspace requirements, other devices, or safe admission.
 The WebView receives no raw capacity, and the observation is never persisted.
+The optional `cpu_peak_shortfall` uses that same observation. It is true
+when the estimated peak exceeds RAM remaining after the reserve. It does
+not check the separate 91 percent cgroup budget, independently verified
+process limits, runtime availability or actual allocator behavior.
 
 Unsupported attention fields, non-scalar dimensions, recognized hybrid or
 expert layouts, numeric overflow, unsafe presentation integers and later
@@ -95,7 +108,8 @@ The [CPU preflight](../../native/core/src/advisor/preflight.rs) checks
 the same declaration against the plan's own Q8_0 or F16 precision while
 consuming the approved descriptors. After matching the model digest,
 runtime digest and configuration, it rejects a proposed total host budget
-that cannot exceed the estimated cache alone. This is a rejection test.
+that cannot exceed the estimated cache alone or falls below the projected
+peak for the actual batch and microbatch. This is a rejection test.
 It supplies no missing allocation, calibration or safety evidence. If
 geometry is unavailable a known resource shortfall remains reportable, but
 an apparent fit yields unknown capacity. Only separate, independently verified admission may allow

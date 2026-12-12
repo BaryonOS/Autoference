@@ -48,8 +48,13 @@ pub(crate) struct InspectedFile {
     pub(crate) layout: FileLayout,
     pub(crate) tensor_names: BTreeSet<String>,
     pub(crate) total_tensor_count_reported: Option<u64>,
-    pub(crate) reference_kv_bytes: Option<u64>,
+    pub(crate) reference_cache: Option<ReferenceCache>,
     pub(crate) split_metadata_only: bool,
+}
+
+pub(crate) struct ReferenceCache {
+    pub(crate) bytes: u64,
+    pub(crate) heads: u64,
 }
 
 const LLAMA_DIMENSIONS: [&str; 5] = [
@@ -59,7 +64,7 @@ const LLAMA_DIMENSIONS: [&str; 5] = [
 
 // Only scalar dense llama declarations. Never infer dimensions from file size.
 fn reference_kv(arch: &str, keys: &BTreeSet<String>, values: &BTreeMap<String, u64>,
-                precision: KvPrecision) -> Option<u64> {
+                precision: KvPrecision) -> Option<ReferenceCache> {
     use crate::hardware::allocation::{generic_kv_geometry, LayerGeometry, MAX_LAYERS};
     use crate::runtime::{declares_reference_context, REFERENCE_CONTEXT};
     if arch != "llama" || !declares_reference_context(values.get("llama.context_length").copied())
@@ -90,7 +95,7 @@ fn reference_kv(arch: &str, keys: &BTreeSet<String>, values: &BTreeMap<String, u
     };
     let geometry = generic_kv_geometry(arch, u64::from(REFERENCE_CONTEXT), &vec![layer; count],
                                        precision).ok()?;
-    Some(geometry.regular_kv_bytes)
+    Some(ReferenceCache { bytes: geometry.regular_kv_bytes, heads })
 }
 
 type Result<T> = std::result::Result<T, InspectError>;
@@ -283,7 +288,7 @@ pub(crate) fn inspect_details<R: Read + Seek>(
         (Some(index),Some(count)) if count>0 && count<=128 && index<count=>{},
         _=>return Err(InspectError::InvalidStructure),
     }
-    let reference_kv_bytes = precision.and_then(|p| reference_kv(&architecture, &keys, &numeric, p));
+    let reference_cache = precision.and_then(|p| reference_kv(&architecture, &keys, &numeric, p));
     drop(keys);
     drop(numeric);
     let mut names=BTreeSet::new();
@@ -332,7 +337,7 @@ pub(crate) fn inspect_details<R: Read + Seek>(
     Ok(InspectedFile { layout: FileLayout{version,file_bytes:file_len,tensor_count,tensor_elements,tensor_bytes,tensor_type_counts,
         architecture_reported:architecture,context_length_reported,block_count_reported,
         shard_index_reported,shard_count_reported}, tensor_names: names, total_tensor_count_reported,
-        reference_kv_bytes, split_metadata_only })
+        reference_cache, split_metadata_only })
 }
 
 #[cfg(test)]

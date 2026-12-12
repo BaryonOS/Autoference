@@ -157,11 +157,34 @@ pub struct RuntimePin {
 }
 
 impl RuntimePin {
+    /// The original manifest shape attests only to flash-off support.
+    /// It cannot establish the flash-on requirement for Q8_0.
     pub fn from_reviewed_manifest(
         revision: &str,
         binary_sha256: &str,
         selected_flags: &[&str],
         values: DeclaredCpuValues,
+    ) -> Result<Self, RuntimeError> {
+        Self::review(revision, binary_sha256, selected_flags, values, false)
+    }
+
+    /// Use only with separate reviewed evidence for the explicit "on" value.
+    /// The presence of the flag or support for "off" does not establish this.
+    pub fn from_reviewed_manifest_with_flash_on(
+        revision: &str,
+        binary_sha256: &str,
+        selected_flags: &[&str],
+        values: DeclaredCpuValues,
+    ) -> Result<Self, RuntimeError> {
+        Self::review(revision, binary_sha256, selected_flags, values, true)
+    }
+
+    fn review(
+        revision: &str,
+        binary_sha256: &str,
+        selected_flags: &[&str],
+        mut values: DeclaredCpuValues,
+        flash_on: bool,
     ) -> Result<Self, RuntimeError> {
         if revision != REVIEWED_REVISION {
             return Err(RuntimeError::RevisionMismatch);
@@ -172,7 +195,10 @@ impl RuntimePin {
             return Err(RuntimeError::InvalidDigest);
         }
         let flags = FlagProjection::new(selected_flags)?;
-        if !(values.device_none && values.flash_off && values.fit_off && values.speculative_none
+        // Keep only combinations supported by the reference CPU projection.
+        values.q8_0_k_and_v &= flash_on;
+        values.f16_k_and_v &= values.flash_off;
+        if !(values.device_none && values.fit_off && values.speculative_none
             && values.mmap && values.evidence_log4 && (values.q8_0_k_and_v || values.f16_k_and_v))
         {
             return Err(RuntimeError::MissingDeclaredValue);
@@ -214,7 +240,7 @@ impl RuntimePin {
             Switch("--no-kv-offload"),
             Switch("--no-context-shift"),
             Switch("--no-repack"),
-            fixed("--flash-attn", "off"),
+            fixed("--flash-attn", if config.precision == KvPrecision::Q8_0 { "on" } else { "off" }),
             fixed("--cache-ram", "0"),
             fixed(self.flags.checkpoints, "0"),
             fixed(self.flags.verbosity, "4"),
@@ -310,13 +336,14 @@ impl CpuReferencePlan {
     /// contract. Reported context is a conservative planning filter, not
     /// established actual context capacity, quality or admission.
     pub fn observe(self, deadline: Instant, cancel: &AtomicBool) -> Result<RuntimeObservation, RuntimeError> {
-        self.observe_with_cache(deadline, cancel).map(|(observation, _)| observation)
+        self.observe_with_memory(deadline, cancel).map(|(observation, _)| observation)
     }
 
-    pub(crate) fn observe_with_cache(mut self, deadline: Instant, cancel: &AtomicBool)
-        -> Result<(RuntimeObservation, Option<u64>), RuntimeError> {
+    pub(crate) fn observe_with_memory(mut self, deadline: Instant, cancel: &AtomicBool)
+        -> Result<(RuntimeObservation, Option<crate::local_model::CpuMemoryEstimate>), RuntimeError> {
         self.runtime.recheck(deadline, cancel)?;
-        let (model, cache) = self.model.observe_for_precision(deadline, cancel, Some(self.config.precision))?;
+        let spec = (self.config.precision, self.config.batch, self.config.ubatch);
+        let (model, memory) = self.model.observe_for_precision(deadline, cancel, Some(spec))?;
         self.runtime.recheck(deadline, cancel)?;
         if !declares_reference_context(model.context_length_reported) {
             return Err(RuntimeError::ModelContextUnestablished);
@@ -325,7 +352,7 @@ impl CpuReferencePlan {
             binary_sha256: self.runtime.pin.binary_sha256,
             config: self.config,
             model,
-        }, cache))
+        }, memory))
     }
 }
 
@@ -361,7 +388,7 @@ mod tests {
         flags
     }
     fn pin() -> RuntimePin {
-        RuntimePin::from_reviewed_manifest(REVIEWED_REVISION, FIXTURE_DIGEST, &flags(), values()).unwrap()
+        RuntimePin::from_reviewed_manifest_with_flash_on(REVIEWED_REVISION, FIXTURE_DIGEST, &flags(), values()).unwrap()
     }
     fn config() -> CpuReferenceConfig {
         CpuReferenceConfig { threads: 2, threads_batch: 2, batch: 256, ubatch: 128, precision: KvPrecision::Q8_0 }
@@ -419,7 +446,27 @@ mod tests {
         assert!(matches!(RuntimePin::from_reviewed_manifest(REVIEWED_REVISION, FIXTURE_DIGEST, &missing, values()), Err(RuntimeError::MissingFlag("--api-key"))));
         let mut unsupported = values();
         unsupported.fit_off = false;
-        assert!(matches!(RuntimePin::from_reviewed_manifest(REVIEWED_REVISION, FIXTURE_DIGEST, &flags(), unsupported), Err(RuntimeError::MissingDeclaredValue)));
+        assert!(matches!(RuntimePin::from_reviewed_manifest_with_flash_on(REVIEWED_REVISION, FIXTURE_DIGEST, &flags(), unsupported), Err(RuntimeError::MissingDeclaredValue)));
+    }
+
+    #[test]
+    fn q8_requires_flash_on_evidence_and_off_only_stays_f16() {
+        let both = DeclaredCpuValues { f16_k_and_v: true, ..values() };
+        let off = RuntimePin::from_reviewed_manifest(
+            REVIEWED_REVISION, FIXTURE_DIGEST, &flags(), both,
+        ).unwrap();
+        assert_eq!(off.project(config(), 4), Err(RuntimeError::UnsupportedPrecision));
+        let f16 = CpuReferenceConfig { precision: KvPrecision::F16, ..config() };
+        let on = RuntimePin::from_reviewed_manifest_with_flash_on(
+            REVIEWED_REVISION, FIXTURE_DIGEST, &flags(), DeclaredCpuValues { flash_off: false, ..both },
+        ).unwrap();
+        assert!(on.project(config(), 4).is_ok());
+        assert_eq!(on.project(f16, 4), Err(RuntimeError::UnsupportedPrecision));
+        let options = off.project(f16, 4).unwrap();
+        assert!(options.contains(&PlannedOption::Value("--flash-attn", "off".into())));
+        assert!(matches!(RuntimePin::from_reviewed_manifest(
+            REVIEWED_REVISION, FIXTURE_DIGEST, &flags(), values(),
+        ), Err(RuntimeError::MissingDeclaredValue)));
     }
 
     #[test]
@@ -429,6 +476,7 @@ mod tests {
         for (flag, value) in [
             ("--host", "127.0.0.1"), ("--ctx-size", "524288"), ("--gpu-layers", "0"),
             ("--cache-type-k", "q8_0"), ("--cache-type-v", "q8_0"), ("-lv", "4"),
+            ("--flash-attn", "on"),
             ("--swa-checkpoints", "0"), ("--fit", "off"), ("--spec-type", "none"),
         ] {
             assert!(options.contains(&PlannedOption::Value(flag, value.to_owned())));
