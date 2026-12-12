@@ -278,6 +278,21 @@ and [roadmap](../ROADMAP.md). No score change.
 
 ### O02.2 local learning and reuse
 
+- #323 `4d61c03` on `codex/native-profile-recheck` unifies three SQLite
+  read paths. Symbolic and hard link regressions failed before the fix.
+  The Linux test now sees committed WAL data and refuses linked files.
+  Both Python-generated SQLite readbacks passed. SQLite created the
+  ordinary WAL and shared-memory files without changing database bytes.
+  TS, 12 Node, 609 workspace (nine ignored), 20 Tauri and 420 software
+  tests (five skipped), native WebView, offline restart, repository and
+  progress checks passed. Trusted parent required. No Windows link-count
+  guarantee, hostile directory protection or qualification claim.
+  Main `00d4bd9` includes #321. [AutoQueue admitted #322](https://github.com/BaryonOS/Autoference/actions/runs/49003916992).
+  Pushed `codex/unified-essential` at `974f56a` with the previous #323
+  changes plus #319, #322, #324 and #325 (requires #319). Twelve isolated
+  close probes passed after a prior Linux WebView crash of unknown cause.
+  Next integrate this reader change and repeat the installed WebView test.
+
 - Protected main `f9bf5fd06b6d3afc78cbd21839a028b45eb2e67e` includes
   #320 after all nine group jobs passed. AutoQueue is enabled. #322
   retains its #320 dependency. #319 passed twelve PR jobs and Rust
