@@ -95,6 +95,7 @@ class CheckoutTrialTests(unittest.TestCase):
 
             prefix = "tools.essential_rebuild_checkout_trial"
             with (
+                patch.dict(prefix + ".os.environ", {"CARGO_HOME": str(runner_temp)}, clear=True),
                 patch(prefix + ".require_linux_user"),
                 patch(prefix + ".subprocess.check_output", side_effect=["c" * 40, "1234"]),
                 patch(prefix + ".subprocess.run", side_effect=command),
@@ -124,7 +125,8 @@ class CheckoutTrialTests(unittest.TestCase):
             "sha256": hashlib.sha256(b"committed lock").hexdigest(),
             "size_bytes": len(b"committed lock"),
         } for name in LOCKFILES})
-        self.assertEqual(flags, tuple(f"--remap-path-prefix={src}=/autoference-source"
+        self.assertEqual(flags, tuple(f"--remap-path-prefix={runner_temp}=/autoference-cargo\x1f"
+                                      f"--remap-path-prefix={src}=/autoference-source"
                                       for src in sources))
         self.assertEqual(report["build_sequence"], ["a-first", "b-second", "b-first", "a-second"])
         self.assertTrue(report["path_contrasts_at_same_position"]["first"]["executable_equal"])

@@ -2,14 +2,14 @@
 
 ## Unified recovery checkpoint · 2026-12-12
 
-Protected main `4fcc1fe54f2ab3d7b551780a04a06b0040610131` includes
+Protected main `9ba134e47ce507007ac9c5a93846c0d95d1c4667` includes #306, #309,
 [#301](https://github.com/BaryonOS/Autoference/commit/e16df26336e3a3916fc0995159e8fefb9e55cc3d)
 and [#299](https://github.com/BaryonOS/Autoference/commit/eca19cdbeb2fc51e9a402d54d186c74839748b56).
 One owner integrates all eleven tracks. Treat older assignments and next actions
 below as history. Keep every acceptance clause in the [register](../progress.json)
 and [roadmap](../ROADMAP.md). No score change.
 
-- Integration branch `codex/unified-essential` at
+- Combined verification on `codex/unified-essential` at
   [4f8ad7f](https://github.com/BaryonOS/Autoference/commit/4f8ad7f7f81eb802d69a74af8ce09516e8c2561f).
   Recovered quality case-ID binding and deterministic stream timing from
   `f56bb22` while retaining a real stalled-stream case. #299 had a failed
@@ -43,7 +43,24 @@ and [roadmap](../ROADMAP.md). No score change.
   [AutoQueue dry run](https://github.com/BaryonOS/Autoference/actions/runs/48966550679)
   classified all five together as external/untrusted or draft despite same-repo
   member evidence in the owner view. No credentials, permissions or automation
-  changes. Use protected owner admission only after all published checks.
+  changes in that run. Automatic admission was disabled. The same REST
+  list and predicate accepted three current member PRs in the owner view.
+  The original installation payload remains unknown.
+- [#309](https://github.com/BaryonOS/Autoference/pull/309) `7ce352e` verifies
+  live target ancestry and distinguishes bounded rejection reasons.
+  Nine PR jobs and 32 focused tests passed. Admitted in position 1.
+  Merged group `9ba134e` on `4fcc1fe` passed
+  [software](https://github.com/BaryonOS/Autoference/actions/runs/48976269813),
+  [native](https://github.com/BaryonOS/Autoference/actions/runs/48976269835)
+  and [CodeQL](https://github.com/BaryonOS/Autoference/actions/runs/48976269850).
+  [Dry run](https://github.com/BaryonOS/Autoference/actions/runs/48977020479)
+  isolated association refusals. [#312](https://github.com/BaryonOS/Autoference/pull/312)
+  `d400d77` requires fresh repository collaborator evidence for the same
+  author twice when membership is unclear. All 34 offline tests passed.
+  [#310](https://github.com/BaryonOS/Autoference/pull/310) `d9597d4` adds
+  Git publication checks and both required software matrix invocations.
+  Hooks, full history scan and 382 software tests including five skips passed locally.
+  No live-service activation or CI settings change.
 - [Earlier integration record](https://github.com/BaryonOS/Autoference/blob/7e4d10f2707d6c9a026146693e9dd0194d64900d/docs/development/essential-handover.md)
   retains each prior result and failure. H05.1 `d720a2b`, `a37f007` and
   `5cd25c5` connect [ordered GGUF inspection](../architecture/essential-local-model-observation.md#local-ai-ordered-file-inspection-on-linux).
@@ -55,10 +72,10 @@ and [roadmap](../ROADMAP.md). No score change.
   `adf6f71` serializes inspections with the task controller.
 - H02.1–2 `9b6d509`, `bff1d8c`, `c884f85` and `4e958c1` expose CPU features
   and topology, Linux accelerator GC versions, PCIe, node permissions, hwmon
-  input counts and placement summaries. The private WebView probe expected
-  equal NUMA codes to imply a shared node. Both were -1. Corrected the test
-  to expect unknown (exit 1 then 0). Confirmed one shared PCI root and
-  different IOMMU groups. No runtime binding, device I/O or admission.
+  input counts and placement summaries. A local WebView test initially
+  expected matching unknown NUMA codes to imply a shared node. Corrected
+  the test to expect unknown (exit 1 then 0). No runtime binding, device
+  I/O or admission.
 - Ubuntu 26.04, Rust 1.100.1, Node 22.23.5 and npm 10.9.9 on `4e958c1`.
   `npm run build --prefix essential`, `node --test tests/*.test.mjs` (12),
   `cargo test --locked --manifest-path native/Cargo.toml` (582 passed, nine
@@ -87,6 +104,9 @@ and [roadmap](../ROADMAP.md). No score change.
   started [software](https://github.com/BaryonOS/Autoference/actions/runs/48974726728),
   [native](https://github.com/BaryonOS/Autoference/actions/runs/48974726778)
   and [CodeQL](https://github.com/BaryonOS/Autoference/actions/runs/48974726716).
+  Withdrew that group before merge during an attribution check. Public
+  GitHub attribution remains permitted. Reconciled protected base in
+  `217a77d`. Only new verification after removal counts for re-admission.
 - Combined `4f8ad7f` passed the same local gates (586 workspace, nine
   ignored, 19 Tauri, 12 Node, five browser, 387 Python including five
   skipped), native startup, keyboard onboarding and isolated package
@@ -95,11 +115,43 @@ and [roadmap](../ROADMAP.md). No score change.
   P02.1-DEB-PATH-HYP-01 on `1d7458d` held remap arguments fixed over
   four builds. Both runs per path agreed on ELF bytes, paths differed
   (`78b3ce5c` vs `f2800d2b`). No raw Debian pair matched.
-- Next verify the #308 group and the exact #305 and #307 PR jobs.
-  Reconstruct only the desktop delta against protected main plus those
-  three PRs in a disposable index. Include the assessments and this
-  checkpoint. After #305 integrates, apply the delta to fresh main in one
-  protected desktop PR. Never submit the combined branch as a competing PR.
+- Exclude earlier local packages from distribution. A Cargo path survived
+  checkout remapping. [#307](https://github.com/BaryonOS/Autoference/pull/307)
+  `f2b07b3` refuses that package. `e7cae34` passed two new builds,
+  isolated installation, keyboard onboarding, lifecycle, SBOM, manifest
+  and a separate path scan. The normalized package SHA-256 is
+  `dcc9e24e534968e7817fd937f083cae83ed6a36d8a2b29c4119c83a7fa6b74af`.
+  This Linux package does not include the desktop follow-up.
+- Active desktop branch `codex/essential-linux-integration` depends on
+  [#305](https://github.com/BaryonOS/Autoference/pull/305) `fc1761c`.
+  The original delta at `7607941` reproduces the combined tree at `a362015` except
+  the separate #307 and #308 changes and this updated handover. Never
+  submit the combined branch as a competing PR. The earlier assembled
+  trees `96f2448` and `f56bb22` supplied application and test changes.
+  Preserve the [older download records](https://github.com/BaryonOS/Autoference/tree/f56bb2234851cf5e3f27d8cd0802cfda821f3e30/docs/progress/assessments)
+  and [optimization records](https://github.com/BaryonOS/Autoference/tree/7a586233cbc1562bdb12bb94c5fab9ffad60e457/docs/progress/assessments).
+  Keep the ARM64 workflow experiment `9442622` and earlier build probes
+  `85a279b`, `22379ff` separate from required workflows.
+  Running Node before TypeScript generation failed (1). After the normal
+  build, 12 Node, 582 workspace (nine ignored), 19 Tauri, five browser
+  suites, 383 Python (five skipped), native onboarding, restart and
+  outbox recovery passed (0). The hardware and model reports remain
+  observations only.
+- [#311](https://github.com/BaryonOS/Autoference/pull/311) draft integration
+  `75b7e31f80d1c83c5279ef88120286ef165b6058` adds optional native per-file
+  SHA-256 comparison. Linux synthetic single and split checks, mismatched and
+  incomplete checksums, native restart, offline recovery and five browser
+  suites passed. TypeScript, Node (12), locked Rust (582 with nine ignored
+  separately, 20 Tauri), software (383 with five skips), repository and progress
+  checks passed. A match establishes no provenance or runtime permission.
+  [Monitor](https://github.com/BaryonOS/Autoference/actions/runs/48977535085)
+  observed checks pending for #305, #307, #308, #310 and #312.
+- Next evaluate #308 against fresh evidence. After #312 merges, run the
+  main-only AutoQueue dry run. After #305 merges,
+  retarget the desktop change to main, integrate that base and obtain fresh
+  protected checks. Continue from approved model and runtime observations
+  to bounded admission using the independent guard. No real inference,
+  accelerator compatibility or scientific transfer is established here.
 
 ### Integrated delivery order
 

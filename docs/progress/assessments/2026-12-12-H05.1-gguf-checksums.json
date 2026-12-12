@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-12",
+  "task": "H05.1",
+  "source_commit": "75b7e31f80d1c83c5279ef88120286ef165b6058",
+  "status": "in_progress",
+  "summary": "Optional expected SHA-256 values for individual GGUF files stay in the native dialog and observation path. Linux Xvfb verified matches, mismatches and partial refusal using synthetic files. The browser fixtures exercised localized status and stale-result removal. No real model, provenance, execution or accelerator validation.",
+  "evidence": [
+    "essential/src-tauri/src/selected_gguf.rs",
+    "tools/essential_native_onboarding_probe.py",
+    "tools/essential_onboarding_probe.py",
+    "docs/architecture/essential-local-model-observation.md"
+  ]
+}

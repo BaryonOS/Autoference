@@ -46,3 +46,20 @@ Equal reassembled bytes here cover only the same builder, checkout and target
 paths within this invocation. Separate runs can have different temporary paths.
 Independent paths, other hosts, raw Tauri output, installation, signing and
 release acceptance require separate evidence.
+
+### Linux package privacy
+
+The checkout trial and unsigned Linux build remap the Cargo registry root
+as well as the checkout. The Debian lifecycle and rebuild comparison inspect
+both control and data members before installation or retention. They refuse
+embedded home-directory prefixes in payloads and member metadata, including
+UTF-16 paths. Diagnostics omit member values. The one known Tauri media
+plugin contains generic upstream hosted runner paths. Only the matching
+filename and exact SHA-256 in the audit permit that payload. Review any
+replacement before changing the digest.
+
+The earlier local fixed-path pair matched but retained a local Cargo prefix.
+Keep that negative result private and exclude those builds from distribution.
+Matching hashes alone cannot establish privacy. This check covers common
+path encodings in uncompressed members. It cannot certify arbitrary embedded
+formats, signing, or the absence of all identifying data.

@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-12",
+  "task": "F04.3",
+  "source_commit": "4fcc1fe54f2ab3d7b551780a04a06b0040610131",
+  "status": "in_progress",
+  "summary": "After #306 landed, the dependent pulls still exposed earlier comparison bases. Validate prerequisite ancestry against the live protected target, require both commit identities to remain stable, and report distinct fixed trust refusal categories. Eight focused failures on the parent and 32 passing policy/controller tests after correction. The historical App refusal remains unattributed until new hosted evidence. No policy, credential or permission expansion.",
+  "evidence": [
+    "tools/auto_queue.py",
+    "tests/test_auto_queue.py",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48966550679",
+    "https://github.com/BaryonOS/Autoference/pull/306"
+  ]
+}

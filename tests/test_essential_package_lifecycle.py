@@ -18,6 +18,16 @@ def member(name, mode=0o644, type_=tarfile.REGTYPE):
 
 
 class PackageLayoutTests(unittest.TestCase):
+    def test_private_paths_fail_without_disclosing_member_content(self):
+        from tools.essential_package_lifecycle import audit_payload
+        path = "/" + "home/" + "fixture/.cargo/registry/source.rs"
+        for name in (BINARY, "control", "usr/lib/autoference-essential/libgsttauriasset.so"):
+            for content in (path.encode(), path.encode("utf-16le"),
+                            b"/Users/" + b"fixture/src", b"C:\\Users\\" + b"fixture\\src"):
+                with self.assertRaisesRegex(ValueError, "^Private build path in package$"):
+                    audit_payload(name, b"normal\0" + content + b"\0")
+        audit_payload(BINARY, b"/autoference-cargo/registry/source.rs")
+
     def test_allowed_application_files(self):
         self.assertEqual(audit_members([
             member("./usr/bin/autoference-essential", 0o755),

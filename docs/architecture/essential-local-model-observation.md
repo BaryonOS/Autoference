@@ -41,17 +41,26 @@ cooperative deadline and cancellation cover
 structural parsing and hashing. An outstanding kernel operation may still
 block. At most one dialog sequence or worker is active. The renderer receives
 only GGUF version, file count, total bytes, tensor count, declared context, the reference
-minimum and its comparison, and negative authority flags. The comparison
+minimum and its comparison, a checksum match flag and negative authority
+flags. The context comparison
 uses the same Rust filter as the reviewed CPU plan. A missing or zero
 [context declaration](https://github.com/ggml-org/ggml/blob/master/docs/gguf.md)
 is unknown. A positive value below 524,288 tokens fails the v6 planning
 filter. Larger or equal declarations do not establish allocation or occupancy.
 The WebView discards contradictory reports and integers it cannot represent
 exactly. Refresh, replacement and cancellation clear earlier details.
+The native dialog optionally accepts an expected SHA-256 per file. Supply
+exactly 64 ASCII hexadecimal characters for every part or leave all blank.
+The comparison uses the ordered per-file hashes from the same observation.
+The model identity digest covers the sequence of hashes and is unsuitable
+for this comparison, including for one file. An incomplete list or any
+mismatch returns only a fixed error. A true `checksums_matched` means the
+bytes read matched all supplied values. A false or absent flag gives no
+such assurance. A match cannot establish the source of the supplied values.
 The app saves no path, name, model bytes, digest or header text. Neither a
-successful hash nor reported context verifies the model, reserves resources
-or permits execution. Multi-file selection and other native choosers remain
-unimplemented. Test only with generated files on the isolated software desktop.
+match nor reported context authenticates the model, reserves resources
+or permits execution. Other native choosers remain unimplemented.
+Test only with generated files on the isolated software desktop.
 
 ## Linux custom folder and runtime checks
 

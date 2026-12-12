@@ -6,6 +6,7 @@ Requires python3-pyatspi, xdotool, xprop and a window manager in the test enviro
 Optional failure screenshot: set U02_DIAGNOSTIC_IMAGE and install scrot.
 """
 import contextlib
+import hashlib
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import os
 import pathlib
@@ -370,9 +371,15 @@ def probe_local_selection(root_dir, process):
     data += bytes(-len(data) % 32 + 18)
     selected = root_dir / "synthetic.gguf"
     selected.write_bytes(data)
-    def enter_path():
+    def enter_checksum(value):
+        if value:
+            key("alt+s")
+            command("xdotool", "type", "--clearmodifiers", "--delay", "4", value)
+
+    def enter_path(checksum=None):
         active_dialog("Choose a local GGUF file")
         command("xdotool", "type", "--clearmodifiers", "--delay", "8", str(selected))
+        enter_checksum(checksum)
         key("Return")
         active_dialog("Confirm model inspection")
 
@@ -389,6 +396,17 @@ def probe_local_selection(root_dir, process):
     visible_text("Runtime capacity and quality remain unverified.")
     visible_text("524,288")
     assert selected.read_bytes() == data
+    restored()
+    key("Return")
+    enter_path(hashlib.sha256(data).hexdigest())
+    key("Tab", "Return")
+    visible_text("Each SHA-256 matches the value you entered.")
+    restored()
+    key("Return")
+    enter_path("0" * 64)
+    key("Tab", "Return")
+    visible_text("SHA-256 mismatch.")
+    assert not find("Files checked")
     restored()
     key("Return")
     active_dialog("Choose a local GGUF file")
@@ -423,15 +441,17 @@ def probe_local_selection(root_dir, process):
     second.write_bytes(split_fixture_part(1))
     total = selected.stat().st_size + second.stat().st_size
 
-    def enter_pair(first, last):
+    def enter_pair(first, last, checksums=(None, None)):
         key("Return")
         active_dialog("Choose a local GGUF file")
         command("xdotool", "type", "--clearmodifiers", "--delay", "8", str(first))
+        enter_checksum(checksums[0])
         key("alt+a")
         active_dialog("Choose GGUF part 2")
         command("xdotool", "type", "--clearmodifiers", "--delay", "8", str(last))
+        enter_checksum(checksums[1])
         key("Return")
-        if first == last:
+        if first == last or bool(checksums[0]) != bool(checksums[1]):
             active_dialog(TITLE)
             return
         active_dialog("Confirm model inspection")
@@ -442,6 +462,21 @@ def probe_local_selection(root_dir, process):
     file_status("Files checked", "2")
     file_status("Total size in bytes", str(total))
     visible_text("The declared context meets the reference minimum.")
+    restored()
+    hashes = tuple(hashlib.sha256(path.read_bytes()).hexdigest() for path in (selected, second))
+    enter_pair(selected, second, hashes)
+    key("Tab", "Return")
+    file_status("Files checked", "2")
+    visible_text("Each SHA-256 matches the value you entered.")
+    restored()
+    enter_pair(selected, second, hashes[::-1])
+    key("Tab", "Return")
+    visible_text("SHA-256 mismatch.")
+    assert not find("Files checked")
+    restored()
+    enter_pair(selected, second, (hashes[0], None))
+    visible_text("Enter exactly 64 hexadecimal characters")
+    assert not find("Files checked")
     restored()
     enter_pair(selected, second)
     key("Return")

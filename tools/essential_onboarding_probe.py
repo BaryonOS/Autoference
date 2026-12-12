@@ -544,13 +544,25 @@ def probe_gguf(page, url, output):
     expect(details).to_contain_text("Reference minimum in tokens")
     expect(details.get_by_text("Files checked", exact=True).locator("xpath=following-sibling::dd[1]")).to_have_text("2")
     expect(state).to_contain_text("The declared context meets the reference minimum.")
+    expect(state).to_contain_text("SHA-256 computed.")
+    page.evaluate("window.__fixture.gguf.checksums_matched = true")
+    choose.press("Enter")
+    expect(state).to_contain_text("Each SHA-256 matches the value you entered.")
     assert page.evaluate("window.__fixture.ggufArgs") == {"dutch": False}
     capture(page, output, "selected-gguf-en")
     page.locator("#language").select_option("nl")
     expect(details).to_contain_text("524.288")
     expect(state).to_contain_text("De gemelde context voldoet aan het referentieminimum.")
+    expect(state).to_contain_text("Elke SHA-256 komt overeen met de ingevoerde waarde.")
     expect(details).to_contain_text("Gecontroleerde bestanden")
     capture(page, output, "selected-gguf-nl")
+    for code, warning in (("checksum", "64 hexadecimale tekens"), ("mismatch", "SHA-256 komt niet overeen.")):
+        page.evaluate("code => window.__fixture.ggufError = code", code)
+        choose.press("Enter")
+        expect(state).to_contain_text(warning)
+        expect(state).not_to_contain_text("Elke SHA-256")
+        expect(details).to_be_empty()
+    page.evaluate("window.__fixture.ggufError = null")
     for context, warning in ((524287, "De gemelde context is te klein"),
                              (None, "Het bestand vermeldt geen bruikbare contextlengte")):
         page.evaluate("r => window.__fixture.gguf = r", dict(report, context=context, declares_minimum=False))
@@ -572,7 +584,7 @@ def probe_gguf(page, url, output):
     page.locator("#language").select_option("en")
     for unsafe in (dict(report, execution_enabled=True), dict(report, compatibility_verified=True),
                    dict(report, file_count=0), dict(report, file_count=129), dict(report, file_count=1.5),
-                   dict(report, file_count=None),
+                   dict(report, file_count=None), dict(report, checksums_matched="true"), dict(report, checksums_matched=1),
                    dict(report, context=1024), dict(report, context=None), dict(report, declares_minimum=False),
                    dict(report, reference_minimum=1024), dict(report, declares_minimum=1),
                    dict(report, version=4), dict(report, tensors=0), dict(report, file_bytes=2**53)):

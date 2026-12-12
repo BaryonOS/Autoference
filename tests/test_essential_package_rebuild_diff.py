@@ -39,6 +39,15 @@ class ArchiveDifferenceTests(unittest.TestCase):
         self.assertTrue(result["member_order_equal"])
         self.assertFalse(result["changed_members"])
 
+    def test_retention_rejects_embedded_private_paths_before_comparison(self):
+        path = "/" + "home/" + "fixture/checkout"
+        for entries, headers in (([(BINARY, b"x" * (1024 * 1024 - 2) + path.encode())], {}),
+                                 (self.entries, {"comment": path}),
+                                 ([("control", path.encode())], {})):
+            build(self.second, entries, pax=headers)
+            with self.assertRaisesRegex(ValueError, "^Private build path in package$"):
+                compare(self.second, self.second, control=entries[0][0] == "control")
+
     def test_content_and_metadata_differences(self):
         build(self.second, [(BINARY, b"changed fixture"), (EXTRA, b"notice")], mtime=2)
         result = compare(self.first, self.second)

@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-12",
+  "task": "P02.1",
+  "source_commit": "e7cae34c951c33c22b5fd4ebe0fe49ff7c7edd45",
+  "status": "in_progress",
+  "summary": "An earlier unsigned development executable retained a private Cargo root despite checkout remapping. The revised Debian boundary refused the previous package. Both remaps passed 63 focused rebuild and package tests. Two new clean builds yielded a matching normalized pair. Isolated installation, WebView onboarding, lifecycle, manifest and a separate executable path check passed. A standalone audit initially lacked its local Git configuration inside the disposable GUI environment and succeeded outside it. No release approval, signing or broad privacy claim.",
+  "evidence": [
+    "tools/essential_package_lifecycle.py",
+    "tests/test_essential_package_rebuild_diff.py",
+    "tests/test_essential_rebuild_paths.py",
+    "https://github.com/BaryonOS/Autoference/pull/307"
+  ]
+}
