@@ -297,6 +297,13 @@ and [roadmap](../ROADMAP.md). No score change.
   Next combine this change with the pushed `codex/unified-essential`
   checkpoint `875f827a25610995dc5af000f76cc37eed0e5eb4`, verify the
   installed WebView and track fresh protected checks for #323.
+- #323 `307859e` verifies a new invocation, pending state and completion
+  for each of six malformed learning replies. Five browser probes, Linux
+  WebView, offline restart, TS, 12 Node, 608 workspace (nine ignored),
+  20 Tauri and 420 software tests (five skipped) passed. Keep the final
+  deadline check and refuse a session with unknown evidence origins.
+  Main `00d4bd9` includes #321. Next integrate this regression and #325
+  `13a91d0` with the combined desktop at `9c26e20` and recheck admission.
 - Protected main `11af634b284b3feab4e220bdc5dcf428f193b2f6` includes #313
   and #316. `codex/native-profile-recheck` at `62785a3` rejects ambiguous
   JSON and unrecognized origins during explicit analysis and CPU reuse.
