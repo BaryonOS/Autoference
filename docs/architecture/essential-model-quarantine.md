@@ -15,6 +15,15 @@ The Unix-only JournaledQuarantine uses the existing AUMJ journal in a fixed cano
 
 Fresh and resumed operations acquire the stage flock before journal generation changes. Resume observes the exact durable prefix, including the empty pending state. Verified readback checkpoints update the CAS while the descriptor remains locked; failure stops staging and final verified-byte state requires the matching generation. Complete pending files may be reconciled only with a fresh ticket, sync, old-prefix and complete-digest readback, and generation check. Unknown records, incomplete extra tails, and unsafe journal paths remain fail-closed; nothing is truncated or deleted. SQLite hot-journal recovery failures and filesystem races outside the stated trusted-root boundary are not claimed solved. Five further synthetic tests are proposed. This does not provide app directory provisioning, Windows support, physical disk-full/crash evidence, transport, installation, or authorization to execute a model.
 
+Unix resume, complete recovery and confirmed tail removal compare the exact
+pending entry from the earlier observation inside the generation claim.
+After each source read, the owner takes an immediate SQLite transaction,
+checks the session, database identity, cancellation and deadline, and holds
+the writer reservation through one local write. Tail truncation also
+rechecks the file stamp in that reservation. No source read, progress callback,
+user decision or prefix hash runs inside it. The OS lock remains necessary
+for file ownership. These checks do not isolate hostile same-user processes.
+
 ## Explicit ownership and crash recovery continuation
 
 Provisioning is limited to one fixed mode-0700 child of an already private, trusted native app data directory, with descriptor-relative no-follow creation and same-filesystem checks. This is not application IPC or arbitrary user directory selection. Journal identity is checked before and after generation acquisition, durable checkpoint and verified-byte transitions; a stale generation is refused before writing. Recovery opens SQLite writable only after explicit ticket authorization and an artifact lock, so the database may reconcile its own interrupted transaction. Empty orphan acquisition never overwrites an existing record. Normal resume still never truncates. Explicit tail rollback additionally requires affirmation and only discards an incomplete unjournaled tail after exact durable-prefix and ownership checks. Complete pending files use the existing independent full digest recovery path. No deletion, publication or external asset access. Windows journal path inspection rejects reparse attributes, but Windows staging acquisition remains unavailable until a reviewed ACL/handle identity boundary exists.
