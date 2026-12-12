@@ -45,6 +45,19 @@ under one controller lock. A prior stop retains its reason. Actual cleanup
 faults and ownership loss still take precedence. If reporting a setup
 failure also fails, the caller receives both errors.
 
+If cancellation won during successful setup, the owner retains the
+prepared leaf for cleanup and reports cancellation. A failed child
+observation remains the primary error even if the deadline expired or
+cancellation arrived during the read. A concurrent reporting error
+is retained alongside it.
+
+When creation succeeded but opening or identifying the leaf failed,
+there is no verified cleanup handle. The job deliberately remains
+blocked for independent recovery. Reopening an unverified name or
+removing a guessed entry would violate owned-only cleanup. Only the
+later configuration failures with established identity can supply
+a cleanup-only handle.
+
 The independent supervisor hands off exactly one directly spawned child
 using `retain_child`, including when cancellation races with the handoff.
 It must be the sole waiter. A rejected second handle remains the caller's
@@ -59,6 +72,8 @@ leaf. It checks the direct child handle, requests termination if still
 live and polls for observed exit. It takes no PID and waits for neither
 SQLite nor controller state before stopping. An unconfirmed or late
 exit latches recovery, including after a subsequent successful reap.
+If the ownership-loss report fails too, `ChildUnconfirmedReport`
+preserves the unconfirmed exit and the controller failure.
 Dropping the job makes a bounded last attempt without clearing intent.
 No other process or descendant can be terminated through this interface.
 

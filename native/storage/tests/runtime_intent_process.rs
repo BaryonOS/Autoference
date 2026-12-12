@@ -238,6 +238,12 @@ fn expired_cleanup_cannot_be_retried_into_success() {
         job.stop_child(Instant::now()),
         Err(JobError::ChildUnconfirmed)
     );
+    assert_eq!(
+        job.stop_child(Instant::now()),
+        Err(JobError::ChildUnconfirmedReport(
+            ControllerError::RecoveryRequired
+        ))
+    );
     job.stop_child(Instant::now() + TIMEOUT).unwrap();
     assert_eq!(job.phase(), Ok(JobPhase::RecoveryRequired));
     assert!(job.finish(CleanupObservation::Confirmed).is_err());
