@@ -129,17 +129,20 @@ impl SelectedGguf {
         self.bytes
     }
 
+    /// Only after separate local-copy approval. Keep read-only handles
+    /// to the exact selected files, without reopening their pathnames.
+    pub fn copy_sources(&self, affirmative: bool) -> Result<Vec<File>, ObservationError> {
+        if !affirmative {
+            return Err(ObservationError::NotAuthorized);
+        }
+        self.parts.iter().map(|(held, stamp)| reopen_selected(held, stamp)).collect()
+    }
+
     pub fn authorize(
         self,
         affirmative: bool,
     ) -> Result<AuthorizedLocalSelection, ObservationError> {
-        if !affirmative {
-            return Err(ObservationError::NotAuthorized);
-        }
-        let mut files = Vec::with_capacity(self.parts.len());
-        for (held, stamp) in &self.parts {
-            files.push(reopen_selected(held, stamp)?);
-        }
+        let files = self.copy_sources(affirmative)?;
         let mut selection = AuthorizedLocalSelection::from_open_files(true, files, self.bytes)?;
         selection.approved_stamps = Some(self.parts.into_iter().map(|(_, stamp)| stamp).collect());
         Ok(selection)

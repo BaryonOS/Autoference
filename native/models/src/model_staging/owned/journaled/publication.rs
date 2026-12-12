@@ -27,11 +27,11 @@ struct Member {
     before: Stamp,
 }
 
-fn names(plan: &str) -> (String, String) {
+pub(super) fn names(plan: &str) -> (String, String) {
     (format!(".pending-{plan}"), format!("installed-{plan}"))
 }
 
-fn part_name(index: usize, count: usize) -> String {
+pub(super) fn part_name(index: usize, count: usize) -> String {
     if count == 1 {
         "model.gguf".into()
     } else {
@@ -39,7 +39,7 @@ fn part_name(index: usize, count: usize) -> String {
     }
 }
 
-fn present(root: &File, name: &str) -> Result<bool, BindingError> {
+pub(super) fn present(root: &File, name: &str) -> Result<bool, BindingError> {
     match statat(root, name, AtFlags::SYMLINK_NOFOLLOW) {
         Ok(_) => Ok(true),
         Err(Errno::NOENT) => Ok(false),
@@ -51,7 +51,7 @@ fn sync(dir: &File) -> Result<(), OwnershipError> {
     fsync(dir).map_err(|_| OwnershipError::Io)
 }
 
-fn open_child(root: &File, name: &str) -> Result<PrivateQuarantine, OwnershipError> {
+pub(super) fn open_child(root: &File, name: &str) -> Result<PrivateQuarantine, OwnershipError> {
     let fd = openat(
         root,
         name,

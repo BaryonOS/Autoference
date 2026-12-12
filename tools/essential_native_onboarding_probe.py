@@ -347,8 +347,13 @@ def probe_local_selection(root_dir, process):
     def active_dialog(title):
         def active():
             win = command("xdotool", "getactivewindow")
-            return (command("xdotool", "getwindowname", win) == title and
-                    command("xdotool", "getwindowpid", win) == str(process.pid))
+            if command("xdotool", "getwindowpid", win) != str(process.pid):
+                return False
+            actual = command("xdotool", "getwindowname", win)
+            if title in ("Local copy saved", "Local copy verified") and actual in (
+                    "Check model storage", "Copy not confirmed"):
+                raise AssertionError(actual)
+            return actual == title
         wait_for(title, active)
 
     folder = root_dir / "custom"
@@ -514,6 +519,40 @@ def probe_local_selection(root_dir, process):
     visible_text("The declared context meets the reference minimum.")
     restored()
     hashes = tuple(hashlib.sha256(path.read_bytes()).hexdigest() for path in (selected, second))
+    library = root_dir / "XDG_DATA_HOME" / "org.baryonos.autoference.models" / "local-models-v1"
+    assert not library.exists(), "Inspection must never provision a private copy"
+
+    def choose_copy(checksums):
+        enter_pair(selected, second, checksums)
+        key("Tab", "Tab", "Return")
+        active_dialog("Confirm local copy")
+
+    choose_copy(hashes)
+    key("Return")
+    visible_text("Inspection cancelled.")
+    restored()
+    assert not library.exists(), "Default refusal wrote a private copy"
+    choose_copy(hashes[::-1])
+    key("Tab", "Return")
+    visible_text("SHA-256 mismatch.")
+    restored()
+    assert not library.exists(), "Mismatched selection wrote a private copy"
+    for title in ("Local copy saved", "Local copy verified"):
+        choose_copy(hashes)
+        key("Tab", "Return")
+        active_dialog(title)
+        key("Return")
+        file_status("Files checked", "2")
+        restored()
+        published, = (library / "model-quarantine-v1").glob("installed-*")
+        assert sorted(path.name for path in published.iterdir()) == [
+            "model-00001-of-00002.gguf", "model-00002-of-00002.gguf"]
+        for i, original in enumerate((selected, second)):
+            part = published / f"model-{i+1:05d}-of-00002.gguf"
+            assert part.read_bytes() == original.read_bytes() == split_fixture_part(i)
+            assert not part.samefile(original)
+    print("Native WebView: explicit local model copy, mismatch, refusal and reuse passed.", flush=True)
+
     enter_pair(selected, second, hashes)
     key("Tab", "Return")
     file_status("Files checked", "2")
@@ -663,7 +702,7 @@ def main():
         env["PATH"] += os.pathsep + str(hip)
         for key_name in ("XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME"):
             value = root_dir / key_name
-            value.mkdir()
+            value.mkdir(mode=0o700)
             env[key_name] = str(value)
         # Fresh application-owned configuration only; never use real user data.
         prefs = pathlib.Path(env["XDG_CONFIG_HOME"]) / "org.baryonos.autoference" / "preferences-v1.sqlite3"

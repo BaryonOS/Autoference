@@ -16,6 +16,7 @@ use tauri::{
 };
 
 type Reply = Result<Value, &'static str>;
+mod local_copy;
 type Learning = (Execution, std::path::PathBuf);
 
 #[derive(Clone, Copy, PartialEq)]
@@ -54,7 +55,7 @@ async fn dispatch(window: tauri::WebviewWindow, dutch: bool, purpose: Purpose, l
                         )
                         .await
                     }
-                    Ok(parent) => choose(&parent, dutch, purpose, permit, learning).await,
+                    Ok(parent) => choose(&parent, dutch, purpose, permit, learning, owner.app_handle().clone()).await,
                     Err(_) => Err("unavailable"),
                 };
                 let _ = sender.try_send(response);
@@ -85,6 +86,7 @@ async fn choose(
     purpose: Purpose,
     permit: super::InspectionPermit,
     learning: Option<Learning>,
+    app: tauri::AppHandle,
 ) -> Reply {
     let cancel = if dutch { "Annuleren" } else { "Cancel" };
     let flags = DialogFlags::MODAL | DialogFlags::DESTROY_WITH_PARENT;
@@ -254,6 +256,9 @@ async fn choose(
             ),
         ],
     );
+    if learning.is_none() {
+        confirm.add_button(if dutch { "Kopie bewaren…" } else { "Keep a copy…" }, ResponseType::Apply);
+    }
     let bytes = selected.bytes();
     let model_required = learning.is_some();
     let message = if let Some((scope, _)) = &learning {
@@ -290,14 +295,18 @@ async fn choose(
     if let Some(button) = confirm.widget_for_response(ResponseType::Cancel) {
         button.grab_focus();
     }
-    let approved = confirm.run_future().await == ResponseType::Accept;
+    let answer = confirm.run_future().await;
     confirm.hide();
     confirm.close();
-    if !approved {
-        return Err("cancelled");
-    }
+    let copy = match answer {
+        ResponseType::Accept => false,
+        ResponseType::Apply if !model_required && local_copy::confirm(parent, dutch, bytes).await => true,
+        _ => return Err("cancelled"),
+    };
 
     let progress_label = match (model_required, dutch) {
+        (false, true) if copy => "Kopie controleren en bewaren…",
+        (false, false) if copy => "Checking and saving copy…",
         (true, true) => "GGUF en lokale sessie controleren…",
         (true, false) => "Checking GGUF and local session…",
         (false, true) => "GGUF controleren…",
@@ -308,7 +317,8 @@ async fn choose(
     let supplied = !expected.is_empty();
     let result = spawn_blocking(move || {
         let _permit = permit;
-        let deadline = Instant::now() + Duration::from_secs(300);
+        let deadline = Instant::now() + Duration::from_secs(if copy { 1800 } else { 300 });
+        let sources = copy.then(|| selected.copy_sources(true)).transpose()?;
         let selection = selected.authorize(true)?;
         let (observation, estimate) = if model_required {
             (selection.observe(deadline, &token)?, None)
@@ -316,6 +326,8 @@ async fn choose(
             selection.observe_with_reference_memory(deadline, &token)?
         };
         let matched = !supplied || observation.identity.shard_sha256 == expected;
+        let saved = sources.filter(|_| matched).map(|files|
+            local_copy::save(app, files, &observation.identity.shard_sha256, deadline, &token));
         let estimate = estimate.filter(|m| matched && m.cache_bytes > 0 && m.cache_bytes < 1 << 53);
         let details = match learning {
             Some((scope, database)) if matched => {
@@ -328,21 +340,21 @@ async fn choose(
                 memory_shortfalls(m.cache_bytes, m.host_bytes, deadline, token)
             }),
         };
-        if Instant::now() >= deadline {
-            return Err(ObservationError::Deadline);
-        }
-        Ok((observation, estimate, matched, details))
+        let expired = Instant::now() >= deadline;
+        Ok::<_, ObservationError>((observation, estimate, matched, details, saved, expired))
     })
     .await;
-    // Cancel withholds the report until the dialog closes, including a result
-    // waiting for the UI thread after hashing has finished.
+    // A late stop can withhold inspection details but cannot undo a commit.
     let stopped = cancelled.load(Ordering::Acquire);
     progress.hide();
     progress.close();
+    if let Ok(Ok((_, _, _, _, Some(outcome), _))) = &result {
+        local_copy::report(parent, dutch, outcome).await;
+    }
     if stopped {
         return Err("cancelled");
     }
-    let (observation, estimate, matched, details) = result.map_err(|_| "unavailable")?.map_err(|e| match e {
+    let (observation, estimate, matched, details, _, expired) = result.map_err(|_| "unavailable")?.map_err(|e| match e {
         ObservationError::Cancelled => "cancelled",
         ObservationError::Deadline => "timeout",
         ObservationError::Topology => "split",
@@ -351,6 +363,9 @@ async fn choose(
             if count > 1 => "split",
         _ => "invalid",
     })?;
+    if expired {
+        return Err("timeout");
+    }
     if !matched {
         return Err("mismatch");
     }
