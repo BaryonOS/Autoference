@@ -1,5 +1,6 @@
 //! The WebView can request a native dialog. It cannot supply or receive a path.
 use autoference_core::discovery::custom::{AuthorizedModelRoot, AuthorizedRuntimeFile, SelectionError};
+use autoference_core::historical_learning::Execution;
 use autoference_core::local_model::{selection_linux::SelectedGguf, ObservationError, MAX_SHARDS};
 use autoference_core::runtime::{declares_reference_context, REFERENCE_CONTEXT};
 use gtk::{prelude::*, Dialog, DialogFlags, ResponseType};
@@ -15,6 +16,7 @@ use tauri::{
 };
 
 type Reply = Result<Value, &'static str>;
+type Learning = (Execution, std::path::PathBuf);
 
 #[derive(Clone, Copy, PartialEq)]
 pub enum Purpose {
@@ -25,6 +27,14 @@ pub enum Purpose {
 }
 
 pub async fn inspect(window: tauri::WebviewWindow, dutch: bool, purpose: Purpose) -> Reply {
+    dispatch(window, dutch, purpose, None).await
+}
+
+pub async fn learn(window: tauri::WebviewWindow, dutch: bool, scope: Execution, database: std::path::PathBuf) -> Reply {
+    dispatch(window, dutch, Purpose::Gguf, Some((scope, database))).await
+}
+
+async fn dispatch(window: tauri::WebviewWindow, dutch: bool, purpose: Purpose, learning: Option<Learning>) -> Reply {
     if window.label() != "main" {
         return Err("unavailable");
     }
@@ -44,7 +54,7 @@ pub async fn inspect(window: tauri::WebviewWindow, dutch: bool, purpose: Purpose
                         )
                         .await
                     }
-                    Ok(parent) => choose(&parent, dutch, purpose, permit).await,
+                    Ok(parent) => choose(&parent, dutch, purpose, permit, learning).await,
                     Err(_) => Err("unavailable"),
                 };
                 let _ = sender.try_send(response);
@@ -74,6 +84,7 @@ async fn choose(
     dutch: bool,
     purpose: Purpose,
     permit: super::InspectionPermit,
+    learning: Option<Learning>,
 ) -> Reply {
     let cancel = if dutch { "Annuleren" } else { "Cancel" };
     let flags = DialogFlags::MODAL | DialogFlags::DESTROY_WITH_PARENT;
@@ -233,13 +244,30 @@ async fn choose(
         &[
             (cancel, ResponseType::Cancel),
             (
-                if dutch { "Controleren" } else { "Inspect" },
+                match (learning.is_some(), dutch) {
+                    (true, true) => "Controleren en trainen",
+                    (true, false) => "Check and train",
+                    (false, true) => "Controleren",
+                    (false, false) => "Inspect",
+                },
                 ResponseType::Accept,
             ),
         ],
     );
     let bytes = selected.bytes();
-    let message = if dutch {
+    let model_required = learning.is_some();
+    let message = if let Some((scope, _)) = &learning {
+        let target = match (scope, dutch) {
+            (Execution::Cpu, _) => "CPU",
+            (Execution::Hybrid, true) => "GPU / hybride",
+            (Execution::Hybrid, false) => "GPU / hybrid",
+        };
+        if dutch {
+            format!("Aantal bestanden · {count} ({bytes} bytes in totaal)\nDe bestanden lokaal lezen en hashen?\nAlleen als het model overeenkomt met de laatste afgeronde sessie\ntrainen en testen we de lokale voorspeller ({target}).\nWe voeren het model niet uit en delen geen gegevens.")
+        } else {
+            format!("Files selected · {count} ({bytes} bytes total)\nRead and hash these files locally?\nOnly if the model matches the latest completed session will we\ntrain and evaluate the local predictor ({target}).\nThe model will not run. No data will be shared.")
+        }
+    } else if dutch {
         format!("Aantal bestanden · {count} ({bytes} bytes in totaal)\nLokaal lezen en hashen in de gekozen volgorde?\nBij een cacheschatting controleren we eenmalig het beschikbare RAM,\nde geheugendruk en de I/O-druk.\nHet model wordt niet uitgevoerd of gedeeld.")
     } else {
         format!("Files selected · {count} ({bytes} bytes total)\nRead and hash locally in the selected order?\nIf we can estimate the cache, we'll check available RAM,\nmemory pressure and I/O pressure once.\nThe model will not run or be shared.")
@@ -269,23 +297,41 @@ async fn choose(
         return Err("cancelled");
     }
 
-    let (progress, cancelled) = progress_dialog(parent,
-        if dutch { "GGUF controleren…" } else { "Inspecting GGUF…" }, cancel);
+    let progress_label = match (model_required, dutch) {
+        (true, true) => "GGUF en lokale sessie controleren…",
+        (true, false) => "Checking GGUF and local session…",
+        (false, true) => "GGUF controleren…",
+        (false, false) => "Inspecting GGUF…",
+    };
+    let (progress, cancelled) = progress_dialog(parent, progress_label, cancel);
     let token = cancelled.clone();
     let supplied = !expected.is_empty();
     let result = spawn_blocking(move || {
         let _permit = permit;
         let deadline = Instant::now() + Duration::from_secs(300);
-        let (observation, estimate) = selected.authorize(true)?.observe_with_reference_memory(deadline, &token)?;
+        let selection = selected.authorize(true)?;
+        let (observation, estimate) = if model_required {
+            (selection.observe(deadline, &token)?, None)
+        } else {
+            selection.observe_with_reference_memory(deadline, &token)?
+        };
         let matched = !supplied || observation.identity.shard_sha256 == expected;
         let estimate = estimate.filter(|m| matched && m.cache_bytes > 0 && m.cache_bytes < 1 << 53);
-        let shortfall = estimate.as_ref().map_or(Value::Null, |m| {
-            memory_shortfalls(m.cache_bytes, m.host_bytes, deadline, token)
-        });
+        let details = match learning {
+            Some((scope, database)) if matched => {
+                let report = autoference_storage::historical_learning::analyze_latest_for_model(
+                    &database, scope, &observation, deadline, token);
+                super::learning_view(scope, report, true)
+            }
+            Some(_) => Value::Null,
+            None => estimate.as_ref().map_or(Value::Null, |m| {
+                memory_shortfalls(m.cache_bytes, m.host_bytes, deadline, token)
+            }),
+        };
         if Instant::now() >= deadline {
             return Err(ObservationError::Deadline);
         }
-        Ok((observation, estimate, matched, shortfall))
+        Ok((observation, estimate, matched, details))
     })
     .await;
     // Cancel withholds the report until the dialog closes, including a result
@@ -296,7 +342,7 @@ async fn choose(
     if stopped {
         return Err("cancelled");
     }
-    let (observation, estimate, matched, shortfall) = result.map_err(|_| "unavailable")?.map_err(|e| match e {
+    let (observation, estimate, matched, details) = result.map_err(|_| "unavailable")?.map_err(|e| match e {
         ObservationError::Cancelled => "cancelled",
         ObservationError::Deadline => "timeout",
         ObservationError::Topology => "split",
@@ -308,6 +354,10 @@ async fn choose(
     if !matched {
         return Err("mismatch");
     }
+    if model_required {
+        return Ok(details);
+    }
+    let shortfall = details;
     Ok(json!({
         "schema":"essential-selected-gguf-v1", "file_bytes":bytes, "file_count":count,
         "checksums_matched":supplied,

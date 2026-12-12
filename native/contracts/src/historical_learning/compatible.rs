@@ -450,6 +450,23 @@ mod tests {
     }
 
     #[test]
+    fn model_match_requires_verified_session_and_unique_identity() {
+        let (_, mut meta, row) = fixture();
+        let check = |text:&str, sha:&str| super::super::matches_recorded_model(
+            "local-run", &row.signature, text, sha);
+        let expected = "b".repeat(64);
+        let different = "c".repeat(64);
+        let original = meta.to_string();
+        assert_eq!(check(&original, &expected), Some(true));
+        assert_eq!(check(&original, &different), Some(false));
+        assert_eq!(check(&original, "invalid"), None);
+        let duplicate = original.replacen('{', r#"{"model":{},"#, 1);
+        assert_eq!(check(&duplicate, &expected), None);
+        meta["model"]["sha256"] = json!(different);
+        assert_eq!(check(&meta.to_string(), &different), None);
+    }
+
+    #[test]
     fn duplicate_fields_cannot_restore_a_rejected_origin_or_failed_guard() {
         let (current, prior, mut row) = fixture();
         let historical = |meta: &str, row: &StoredRow| super::super::analyze(

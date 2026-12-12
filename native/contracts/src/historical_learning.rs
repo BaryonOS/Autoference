@@ -271,6 +271,25 @@ fn propose(train:&[Cell],attempted:&BTreeSet<String>,model:&Model,space:&Value,b
     best
 }
 
+fn verified_session(run_id:&str,signature:&str,metadata:&str)->Option<Value> {
+    let meta=parse_record(metadata)?;
+    if run_id.is_empty()||run_id.len()>128||meta["session_id"].as_str()!=Some(run_id)
+        ||meta["signature"].as_str()!=Some(signature)||super::hash(&json!(signature)).is_none()
+        ||!matches!(meta["mode"].as_str(),Some("quick"|"initial"|"adaptive"|"extended"|"long"|"custom"|"resume"))
+        ||!known_origin(&meta)||meta["measurement_identity"].is_null() {
+        return None;
+    }
+    super::identity_consistent(&meta)?;
+    Some(meta)
+}
+
+/// Compare the ordered model identity before reading any experiment payload.
+/// A match is local historical scope only, never current runtime compatibility.
+pub fn matches_recorded_model(run_id:&str,signature:&str,metadata:&str,model_sha256:&str)->Option<bool> {
+    let meta=verified_session(run_id,signature,metadata)?;
+    Some(super::hash(&meta["model"]["sha256"])? == super::hash(&json!(model_sha256))?)
+}
+
 /// Analyze a single completed trusted engine session, selected by an explicit
 /// local user action. No automatic import, activation, export or current-device claim.
 pub fn analyze(run_id:&str,signature:&str,metadata:&str,rows:&[StoredRow],scope:Execution,
@@ -285,13 +304,9 @@ fn analyze_filtered(run_id:&str,signature:&str,metadata:&str,rows:&[StoredRow],s
     let unavailable=Report::unavailable;
     if Instant::now()>=deadline{return unavailable("learning_deadline");}
     if rows.len()>MAX_ROWS||metadata.len()>MAX_FIELD{return unavailable("learning_limit");}
-    let Some(meta)=parse_record(metadata) else{return unavailable("learning_incompatible");};
-    if run_id.is_empty()||run_id.len()>128||meta["session_id"].as_str()!=Some(run_id)
-        ||meta["signature"].as_str()!=Some(signature)||super::hash(&json!(signature)).is_none()
-        ||!matches!(meta["mode"].as_str(),Some("quick"|"initial"|"adaptive"|"extended"|"long"|"custom"|"resume"))
-        ||!known_origin(&meta)||meta["measurement_identity"].is_null()||super::identity_consistent(&meta).is_none(){
+    let Some(meta)=verified_session(run_id,signature,metadata) else {
         return unavailable("learning_incompatible");
-    }
+    };
     let (space,bounds,topology)=(&meta["search_space"],&meta["numeric_bounds"],&meta["hardware"]);
     if !valid_domain(space,bounds){return unavailable("learning_incompatible");}
     let mut bytes=metadata.len();

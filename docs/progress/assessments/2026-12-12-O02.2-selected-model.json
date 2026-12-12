@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-12",
+  "task": "O02.2",
+  "source_commit": "058c4aca016c02fc1ca214ae279ca5c759fdc034",
+  "status": "in_progress",
+  "summary": "The Linux desktop can require a locally selected ordered GGUF match before analyzing the latest completed session. Native keyboard tests with generated sessions verified cancellation, mismatch without fallback and insufficient evidence after a match. Historical analysis only. Current runtime qualification and empirical validation remain open.",
+  "evidence": [
+    "native/storage/src/historical_learning.rs",
+    "native/contracts/src/historical_learning.rs",
+    "essential/src-tauri/src/selected_gguf.rs",
+    "tools/essential_native_onboarding_probe.py",
+    "tools/essential_onboarding_probe.py"
+  ]
+}

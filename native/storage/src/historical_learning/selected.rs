@@ -332,9 +332,15 @@ mod tests {
             rusqlite::params![signature,meta]).unwrap();
         conn.execute("INSERT INTO experiments VALUES(1,'selected',?1,'screen','random','ok',?2,?2,?3)",
             rusqlite::params![signature,CONFIG,DATA]).unwrap();
-        let read=||super::super::analyze_snapshot(&conn,super::super::Execution::Cpu,
-            Instant::now()+Duration::from_secs(2)).unwrap();
+        let scoped=|model:Option<&str>,stopped|super::super::analyze_snapshot(&conn,super::super::Execution::Cpu,
+            Instant::now()+Duration::from_secs(2),model,&AtomicBool::new(stopped)).unwrap();
+        let read=||scoped(None,false);
         assert_eq!(read().eligible_rows,1);
+        let expected="b".repeat(64);
+        assert_eq!(scoped(Some(&expected),false).eligible_rows,1);
+        assert_eq!(scoped(Some(&expected),true).state,"learning_deadline");
+        assert_eq!(scoped(Some(&"a".repeat(64)),false).state,"learning_model_mismatch");
+        assert_eq!(scoped(Some(""),false).state,"learning_incompatible");
         quarantine_index(&conn);
         conn.execute("INSERT INTO local_profiles VALUES(2,3,'quarantined')",[]).unwrap();
         assert_eq!(read().eligible_rows,1);
@@ -342,6 +348,7 @@ mod tests {
             conn.execute("UPDATE local_profiles SET experiment_id=?1,reference_id=?2,state=?3",
                 rusqlite::params![candidate,reference,state]).unwrap();
             let report=read();
+            assert_eq!(scoped(Some(&expected),false).state,"learning_incompatible");
             assert_eq!(report.state,"learning_incompatible");
             assert_eq!(report.eligible_rows,0);
             assert!(report.hypothesis.is_none() && report.evaluation.is_none());

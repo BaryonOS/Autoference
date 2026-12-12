@@ -1,6 +1,6 @@
 # Essential local learning — application integration
 
-Status: proposed implementation. Verify actual CI and live application behavior before claiming operational readiness.
+The desktop application can analyze one historical session. This is a local research feature with no authority to run inference.
 
 This native Rust/Tauri slice adds an actual historical learning operation to the bilingual Orbitaal Local knowledge view. It reads the latest completed session of the existing trusted local Autoference SQLite database (default desktop engine location) only following an explicit user action and CPU/hybrid selection. It is not a fixture viewer, never starts a workload, never silently falls back to another run or creates/modifies a database, and does not send data externally.
 
@@ -11,6 +11,31 @@ This native Rust/Tauri slice adds an actual historical learning operation to the
 - Limit 1024 rows, 512 unique eligible cells, 1 MiB per field, 32 MiB retained input, 64 domain fields and 256 levels per field, one native request and a cooperative five-second deadline. Exceeding limits or unknown evidence does not substitute invented results or a partial dataset. Blocking OS I/O is not forcibly interrupted. UI exposes aggregates and one numeric hypothesis description; complete declarative configuration stays native. No raw metadata, prompts, device identifiers or paths leave the native boundary.
 
 No new dependency or lockfile change; independent Python research engine unchanged. Software tests use artificial inputs only. No physical benchmark, empirical accuracy, current-environment compatibility, actual package launch or real-user dataset test is claimed by this commit.
+
+## Checking the model before learning
+
+On Linux, **Check GGUF and train predictor** adds a model check to the
+selected CPU or hybrid analysis. The native dialog asks for approval to
+hash the selected files in order and conditionally train the predictor.
+Cancel is the default. Supplied per-file SHA-256 values must match before
+the app opens the session database. The native worker compares the ordered
+model identity with the verified metadata of the latest completed session
+in the same read transaction used for analysis. A mismatch ends the request
+before reading experiment rows, even if an older session matches.
+
+The five-second analysis limit runs inside the existing five-minute limit
+for the approved operation. Cancellation interrupts hashing and SQLite
+work cooperatively and suppresses a late result. An in-progress fit may run
+until the analysis deadline. File paths and digests stay in native memory.
+The interface clears results when the scope changes or the inventory is
+refreshed. A matching model alone establishes neither runtime compatibility
+nor sufficient evidence for a prediction.
+
+The ordinary **Train and evaluate local predictor** action analyzes the
+latest session without opening model files. Neither action persists a
+model association. Run the Linux WebView onboarding probe on a disposable
+desktop to exercise cancellation and both comparison outcomes using two
+generated sessions without measurements.
 
 ## Continuation and scope
 
