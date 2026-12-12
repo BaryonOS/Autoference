@@ -1,22 +1,18 @@
-//! Isolated TLS wire fixtures only. No public artifact download path.
+//! Isolated TLS wire fixtures only. No public requests.
 //! Reuses the existing test CA/server. Every request is to loopback and
 //! redirect responses are inspected, never followed by this test harness.
 use super::{BodyExpectation,PolicyError,RequestPolicy};
 use super::body::BoundedBody;
 use crate::model_staging::{stage_artifact,ArtifactSpec,ArtifactTicket,PinnedModelManifest,
     ResumeCheckpoint,StagingMode,StorageBudget};
-use reqwest::{blocking::{Client,ClientBuilder,Response},header::{ACCEPT,ACCEPT_ENCODING,RANGE},StatusCode};
+use reqwest::{blocking::{Client,ClientBuilder,Response},StatusCode};
 use std::{fs::{self,OpenOptions},io::{Read,Write},path::PathBuf,sync::atomic::AtomicBool,time::{Duration,Instant,SystemTime,UNIX_EPOCH}};
 const TOTAL:Duration=Duration::from_secs(8);
 const HELLO:&str="2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824";
 const HE:&str="372f7e2fd2d01ce2a1d71dc072acbba4c6fd25a1087cd7f153f4ec0ce37e1ede";
 
 fn builder()->ClientBuilder {
-    Client::builder().tls_backend_native().tls_version_min(reqwest::tls::Version::TLS_1_2)
-        .https_only(true).no_proxy().redirect(reqwest::redirect::Policy::none())
-        .retry(reqwest::retry::never()).referer(false).no_gzip().no_brotli().no_deflate().no_zstd()
-        .http1_only().http1_max_headers(32).pool_max_idle_per_host(0)
-        .connect_timeout(Duration::from_secs(3)).timeout(Duration::from_secs(3))
+    super::client_builder(Duration::from_secs(3))
 }
 fn ticket()->ArtifactTicket {
     PinnedModelManifest::new("fixture/model".into(),"a".repeat(40),
@@ -27,9 +23,9 @@ fn ticket()->ArtifactTicket {
 fn request(client:&Client,url:&str,policy:&RequestPolicy)->Result<Response,reqwest::Error>{
     // Only the test controls this URL; production must use request_url()
     // and never accept a renderer-supplied endpoint or fixture trust root.
-    let mut req=client.get(url).header(ACCEPT,"application/octet-stream").header(ACCEPT_ENCODING,"identity");
-    if let Some(range)=policy.range_header(){req=req.header(RANGE,range);}
-    req.send()
+    let mut req=super::request(client,policy)?;
+    *req.url_mut()=url.parse().unwrap();
+    client.execute(req)
 }
 fn expect(response:&Response,policy:&RequestPolicy)->Result<BodyExpectation,PolicyError> {
     policy.validate_body(response.status(),response.headers())
@@ -98,4 +94,85 @@ fn verifies_artifact_loopback_tls_range_redirect_and_readback() {
     let mut bytes=Vec::new();
     assert!(body.read_to_end(&mut bytes).is_err());
     assert!(bytes.len()<5);
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    journaled_requests(&trusted, &untrusted, |route|url("localhost",route));
+}
+
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+fn journaled_requests(trusted:&Client, untrusted:&Client, url:impl Fn(&str)->String) {
+    use super::journaled::{download_stage,transfer_with,TransferError};
+    use crate::model_staging::{owned::journaled::JournaledQuarantine,StageError};
+    use std::{os::unix::fs::PermissionsExt,sync::atomic::Ordering};
+
+    let cancel=AtomicBool::new(false);
+    let until=Instant::now()+TOTAL;
+    for offset in [0,2] {
+        let f=Fixture::new();
+        fs::set_permissions(&f.0,fs::Permissions::from_mode(0o700)).unwrap();
+        let owner=JournaledQuarantine::provision(&f.0).unwrap();
+        let initial=owner.begin(ticket(),until,&cancel).unwrap();
+        if offset==0 {
+            let result=transfer_with(initial,until,&cancel,|_,_|{},|policy|
+                request(trusted,&url("artifact-short"),policy));
+            assert_eq!(result.err(),Some(TransferError::Staging(StageError::Io.into())));
+            assert!(owner.resume(ticket(),until,&cancel).is_err());
+            let tail=owner.prepare_pending_tail(ticket(),until,&cancel).unwrap();
+            assert_eq!((tail.resume_offset(),tail.discarded_bytes()),(0,2));
+            assert!(tail.confirm(false,until,&cancel).is_err());
+            let tail=owner.prepare_pending_tail(ticket(),until,&cancel).unwrap();
+            let recovered=tail.confirm(true,until,&cancel).unwrap();
+            let result=transfer_with(recovered,until,&cancel,|_,_|panic!(),|policy|
+                request(untrusted,&url("artifact-valid"),policy));
+            assert_eq!(result.err(),Some(TransferError::Transport));
+        } else {
+            assert_eq!(initial.stage_fixture_prefix(b"he",until,&cancel).err(),
+                Some(StageError::SourceTooShort.into()));
+        }
+        let resume=|| {
+            let stage=owner.resume(ticket(),until,&cancel).unwrap();
+            assert_eq!(stage.offset(),offset);
+            stage
+        };
+        assert_eq!(download_stage(resume(),Instant::now(),&cancel,|_,_|panic!()).err(),
+            Some(TransferError::Deadline));
+        assert_eq!(download_stage(resume(),until,&AtomicBool::new(true),|_,_|panic!()).err(),
+            Some(TransferError::Cancelled));
+        if offset>0 {
+            for (route,error) in [("artifact-denied-redirect",PolicyError::RedirectDenied),
+                                  ("artifact-ignore-range",PolicyError::HttpStatus(200)),
+                                  ("artifact-range-mismatch",PolicyError::RangeMismatch)] {
+                let result=transfer_with(resume(),until,&cancel,|_,_|panic!(),|policy| {
+                    assert_eq!(policy.request_url().host_str(),Some("huggingface.co"));
+                    request(trusted,&url(route),policy)
+                });
+                assert_eq!(result.err(),Some(TransferError::Policy(error)));
+            }
+            let result=transfer_with(resume(),until,&cancel,|_,_|panic!(),|policy| {
+                let response=request(trusted,&url("artifact-redirect"),policy)?;
+                cancel.store(true,Ordering::Release);
+                Ok(response)
+            });
+            assert_eq!(result.err(),Some(TransferError::Cancelled));
+            cancel.store(false,Ordering::Release);
+        }
+        let mut progress=Vec::new();
+        let mut hops=0;
+        let staged=transfer_with(resume(),until,&cancel,|n,total|progress.push((n,total)),|policy| {
+            let (host,route)=match (offset,hops) {
+                (0,0)=>("huggingface.co","artifact-valid"),
+                (2,0)=>("huggingface.co","artifact-redirect"),
+                (2,1)=>("cdn-lfs-us-1.hf.co","artifact-resume"),
+                _=>panic!("unexpected request"),
+            };
+            assert_eq!(policy.request_url().host_str(),Some(host));
+            hops+=1;
+            request(trusted,&url(route),policy)
+        }).unwrap();
+        assert_eq!(progress,[(offset,5),(5,5)]);
+        let mut bytes=Vec::new();
+        staged.into_file().read_to_end(&mut bytes).unwrap();
+        assert_eq!(bytes,b"hello");
+        assert!(matches!(owner.resume(ticket(),until,&cancel),
+            Err(crate::model_staging::owned::journaled::BindingError::RecoveryRequired)));
+    }
 }

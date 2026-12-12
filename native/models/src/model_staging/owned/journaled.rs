@@ -354,6 +354,12 @@ impl JournaledStage<'_> {
         self.stage_with_interval(source,deadline,cancel,progress,CHECKPOINT_INTERVAL)
     }
 
+    #[cfg(test)]
+    pub(crate) fn stage_fixture_prefix(self, prefix:&[u8], deadline:Instant, cancel:&AtomicBool)
+        -> Result<StagedArtifact,BindingError> {
+        self.stage_with_interval(&mut std::io::Cursor::new(prefix), deadline, cancel, |_,_|{}, prefix.len() as u64)
+    }
+
     fn stage_with_interval<R:Read,P:FnMut(u64,u64)>(self,source:&mut R,deadline:Instant,cancel:&AtomicBool,progress:P,interval:u64)
         -> Result<StagedArtifact,BindingError> {
         self.stage_with_writer(source,deadline,cancel,progress,interval,&mut |file,bytes| file.write_all(bytes))

@@ -1,5 +1,5 @@
-//! Offline pinned HTTP artifact response policy. No network request, storage,
-//! download, execution or research authority. Signed redirect URLs are
+//! Pinned HTTP artifact response policy. Only the Unix journaled adapter
+//! can initiate an authorized staged transfer. Signed redirect URLs are
 //! transient transport inputs, never journal fields, diagnostics or evidence.
 use crate::model_staging::ArtifactTicket;
 use reqwest::{header::{HeaderMap,HeaderName,CONTENT_ENCODING,CONTENT_LENGTH,CONTENT_RANGE,
@@ -94,7 +94,7 @@ impl RequestPolicy {
         Ok(Self {url,revision:ticket.revision().into(),offset,total,redirects:0})
     }
 
-    /// The future native adapter uses only this URL, never arbitrary caller
+    /// The native adapter uses only this URL, never arbitrary caller
     /// strings. Do not log, serialize or expose redirect URLs to a renderer.
     pub fn request_url(&self)->&Url { &self.url }
     pub fn range_header(&self)->Option<String> {
@@ -278,6 +278,30 @@ mod tests {
 }
 
 pub mod body;
+
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+pub mod journaled;
+
+#[cfg(any(test, target_os = "linux", target_os = "macos"))]
+fn client_builder(timeout: std::time::Duration) -> reqwest::blocking::ClientBuilder {
+    reqwest::blocking::Client::builder()
+        .tls_backend_native().tls_version_min(reqwest::tls::Version::TLS_1_2)
+        .https_only(true).no_proxy().redirect(reqwest::redirect::Policy::none())
+        .retry(reqwest::retry::never()).referer(false).no_gzip().no_brotli().no_deflate().no_zstd()
+        .http1_only().http1_max_headers(32).pool_max_idle_per_host(0)
+        .connect_timeout(timeout.min(std::time::Duration::from_secs(3))).timeout(timeout)
+}
+
+#[cfg(any(test, target_os = "linux", target_os = "macos"))]
+fn request(client: &reqwest::blocking::Client, policy: &RequestPolicy)
+    -> reqwest::Result<reqwest::blocking::Request>
+{
+    use reqwest::header::{ACCEPT, ACCEPT_ENCODING, RANGE};
+    let mut request = client.get(policy.request_url().clone())
+        .header(ACCEPT, "application/octet-stream").header(ACCEPT_ENCODING, "identity");
+    if let Some(range) = policy.range_header() { request = request.header(RANGE, range); }
+    request.build()
+}
 
 #[cfg(test)]
 mod tls_fixture;
