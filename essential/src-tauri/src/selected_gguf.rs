@@ -1,4 +1,5 @@
 //! The WebView can request a native dialog. It cannot supply or receive a path.
+use autoference_core::discovery::custom::{AuthorizedModelRoot, AuthorizedRuntimeFile};
 use autoference_core::local_model::{selection_linux::SelectedGguf, ObservationError};
 use autoference_core::runtime::{declares_reference_context, REFERENCE_CONTEXT};
 use gtk::{prelude::*, Dialog, DialogFlags, ResponseType};
@@ -15,7 +16,14 @@ use tauri::{
 
 type Reply = Result<Value, &'static str>;
 
-pub async fn inspect(window: tauri::WebviewWindow, dutch: bool) -> Reply {
+#[derive(Clone, Copy, PartialEq)]
+pub enum Purpose {
+    Gguf,
+    ModelFolder,
+    Runtime,
+}
+
+pub async fn inspect(window: tauri::WebviewWindow, dutch: bool, purpose: Purpose) -> Reply {
     if window.label() != "main" {
         return Err("unavailable");
     }
@@ -26,7 +34,7 @@ pub async fn inspect(window: tauri::WebviewWindow, dutch: bool) -> Reply {
         .run_on_main_thread(move || {
             gtk::glib::MainContext::default().spawn_local(async move {
                 let response = match owner.gtk_window() {
-                    Ok(parent) => choose(&parent, dutch, permit).await,
+                    Ok(parent) => choose(&parent, dutch, purpose, permit).await,
                     Err(_) => Err("unavailable"),
                 };
                 let _ = sender.try_send(response);
@@ -39,25 +47,33 @@ pub async fn inspect(window: tauri::WebviewWindow, dutch: bool) -> Reply {
 async fn choose(
     parent: &gtk::ApplicationWindow,
     dutch: bool,
+    purpose: Purpose,
     permit: super::InspectionPermit,
 ) -> Reply {
     let cancel = if dutch { "Annuleren" } else { "Cancel" };
     let flags = DialogFlags::MODAL | DialogFlags::DESTROY_WITH_PARENT;
     // A native path entry avoids browsing unrelated folders or waking volume monitors.
+    let (title, prompt) = match (purpose, dutch) {
+        (Purpose::Gguf, false) => ("Choose a local GGUF file", "Full local _path to one .gguf file"),
+        (Purpose::Gguf, true) => ("Lokaal GGUF-bestand kiezen", "Volledig lokaal _pad naar één .gguf-bestand"),
+        (Purpose::ModelFolder, false) => ("Check a model folder", "Full local folder _path\nCount GGUF entries here without reading files or subfolders."),
+        (Purpose::ModelFolder, true) => ("Modelmap controleren", "Volledig lokaal _pad naar de map\nTel GGUF-vermeldingen zonder bestanden of submappen te lezen."),
+        (Purpose::Runtime, false) => ("Check a runtime file", "Full local runtime _path\nCheck the filename and mode bits without running or reading the file."),
+        (Purpose::Runtime, true) => ("Runtimebestand controleren", "Volledig lokaal _pad naar de runtime\nControleer naam en modusbits zonder het bestand te lezen of uit te voeren."),
+    };
+    let action = match (purpose, dutch) {
+        (Purpose::Gguf, false) => "Continue",
+        (Purpose::Gguf, true) => "Verder",
+        (_, false) => "Inspect",
+        (_, true) => "Controleren",
+    };
     let picker = Dialog::with_buttons(
-        Some(if dutch {
-            "Lokaal GGUF-bestand kiezen"
-        } else {
-            "Choose a local GGUF file"
-        }),
+        Some(title),
         Some(parent),
         flags,
         &[
             (cancel, ResponseType::Cancel),
-            (
-                if dutch { "Verder" } else { "Continue" },
-                ResponseType::Accept,
-            ),
+            (action, ResponseType::Accept),
         ],
     );
     let entry = gtk::Entry::new();
@@ -65,11 +81,7 @@ async fn choose(
     entry.set_max_length(4096);
     entry.set_truncate_multiline(false);
     entry.set_activates_default(true);
-    let label = gtk::Label::with_mnemonic(if dutch {
-        "Volledig lokaal _pad naar één .gguf-bestand"
-    } else {
-        "Full local _path to one .gguf file"
-    });
+    let label = gtk::Label::with_mnemonic(prompt);
     label.set_mnemonic_widget(Some(&entry));
     let area = picker.content_area();
     area.set_border_width(16);
@@ -77,7 +89,11 @@ async fn choose(
     area.add(&label);
     area.add(&entry);
     area.show_all();
-    picker.set_default_response(ResponseType::Accept);
+    picker.set_default_response(if purpose == Purpose::Gguf {
+        ResponseType::Accept
+    } else {
+        ResponseType::Cancel
+    });
     entry.grab_focus();
     let accepted = picker.run_future().await == ResponseType::Accept;
     let path = std::path::PathBuf::from(entry.text().as_str());
@@ -86,6 +102,14 @@ async fn choose(
     picker.close();
     if !accepted {
         return Err("cancelled");
+    }
+    if purpose != Purpose::Gguf {
+        return spawn_blocking(move || {
+            let _permit = permit;
+            inspect_location(&path, purpose)
+        })
+        .await
+        .map_err(|_| "unavailable")?;
     }
     let (file, permit) = spawn_blocking(move || (SelectedGguf::from_picker(&path), permit))
         .await
@@ -175,4 +199,27 @@ async fn choose(
         "version":observation.layouts[0].version, "execution_enabled":false,
         "compatibility_verified":false
     }))
+}
+
+fn inspect_location(path: &std::path::Path, purpose: Purpose) -> Reply {
+    let hint = match purpose {
+        Purpose::ModelFolder => {
+            let snapshot = AuthorizedModelRoot::from_picker(true, path)
+                .and_then(AuthorizedModelRoot::inspect)
+                .map_err(|_| "location")?;
+            let root = snapshot.current().ok_or("timeout")?;
+            json!({"entries":root.direct_gguf_entries, "truncated":root.truncated,
+                "skipped":root.other_entries_uninspected})
+        }
+        Purpose::Runtime => {
+            let snapshot = AuthorizedRuntimeFile::from_picker(true, path)
+                .and_then(AuthorizedRuntimeFile::inspect)
+                .map_err(|_| "location")?;
+            let file = snapshot.current().ok_or("timeout")?;
+            json!({"runtime":file.runtime, "execute_bit":file.unix_executable_bit_reported})
+        }
+        Purpose::Gguf => return Err("unavailable"),
+    };
+    Ok(json!({"schema":"essential-location-v1", "hint":hint,
+        "execution_enabled":false, "compatibility_verified":false}))
 }

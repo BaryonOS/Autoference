@@ -11,6 +11,7 @@ fn main() {
                 "save_requirements",
                 "inspect_local_models",
                 "inspect_selected_gguf",
+                "inspect_selected_location",
                 "analyze_local_learning",
             ]),
         ),

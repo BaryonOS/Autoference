@@ -288,7 +288,7 @@ def app(binary, env):
         log.close()
 
 
-def probe_gguf(root_dir, process):
+def probe_local_selection(root_dir, process):
     def text(value):
         return struct.pack("<Q", len(value)) + value
 
@@ -298,6 +298,33 @@ def probe_gguf(root_dir, process):
             return (command("xdotool", "getwindowname", win) == title and
                     command("xdotool", "getwindowpid", win) == str(process.pid))
         wait_for(title, active)
+
+    folder = root_dir / "custom"
+    folder.mkdir()
+    (folder / "direct.gguf").write_bytes(b"synthetic entry")
+    (folder / "nested").mkdir()
+    (folder / "nested" / "ignored.gguf").write_bytes(b"ignored")
+    executable = folder / "llama-server"
+    executable.write_bytes(b"synthetic runtime hint")
+    executable.chmod(0o600)
+    for button, title, path, result in (
+        ("Check model folder", "Check a model folder", folder, "GGUF entries at inspection · 1 · Some entries were skipped."),
+        ("Check runtime file", "Check a runtime file", executable, "Filename match · llama.cpp · No execute bit was set."),
+    ):
+        activate(button)
+        active_dialog(title)
+        command("xdotool", "type", "--clearmodifiers", "--delay", "8", str(path))
+        key("Tab", "Tab", "Return")
+        active_dialog(TITLE)
+        visible_text(result)
+        wait_for("Focus returned to location inspection", lambda: focused(button, {"push button", "button"}))
+    key("Return")
+    active_dialog("Check a runtime file")
+    command("xdotool", "type", "--clearmodifiers", "--delay", "8", str(executable))
+    key("Return")
+    visible_text("Inspection cancelled.")
+    assert not find("Filename match · llama.cpp")
+    print("Native WebView: selected folder and runtime metadata and default refusal passed.", flush=True)
 
     data = struct.pack("<4sIQQ", b"GGUF", 3, 1, 2)
     data += text(b"general.architecture") + struct.pack("<I", 8) + text(b"fixture")
@@ -425,7 +452,7 @@ def main():
             key("Return")
             file_status("Qualcomm QNN HTP", "File found")
             visible_text("GPU execution is not enabled")
-            probe_gguf(root_dir, proc)
+            probe_local_selection(root_dir, proc)
             select("App language", 1)
             visible_text("App-taal op dit apparaat opgeslagen.")
             file_status("HIP-runtimebibliotheek", "Bestand gevonden")

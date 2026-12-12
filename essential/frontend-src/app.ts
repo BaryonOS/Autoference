@@ -130,6 +130,15 @@ const messages: Record<Language, Messages> = {
     cache_entries: "matching entries",
     cache_truncated: "Scan incomplete",
     gguf_title: "Local GGUF model",
+    location_title: "Other local installations",
+    location_intro: "Count GGUF files directly in a folder or check a runtime filename and its execute bits. No file contents are read. Compatibility remains unknown.",
+    location_folder: "Check model folder", location_runtime: "Check runtime file",
+    location_count: "GGUF entries at inspection", location_skipped: "Some entries were skipped.",
+    location_limit: "The inspection limit was reached.", location_match: "Filename match",
+    location_mode: "An execute bit was set.", location_no_mode: "No execute bit was set.",
+    location_folder_error: "Choose an accessible local folder without links.",
+    location_runtime_error: "Choose a regular local runtime file without links and with a recognized name, such as llama-server.",
+    location_expired: "The result expired. Check the location again to refresh it.",
     inspection_busy: "Another local task is active. Try again when it finishes.",
     gguf_intro: "Paste the full local path to one standalone file in the native window. After confirmation, Autoference reads and hashes it locally. No upload or inference.",
     gguf_choose: "Choose GGUF file",
@@ -341,6 +350,15 @@ const messages: Record<Language, Messages> = {
     cache_entries: "passende vermeldingen",
     cache_truncated: "Scan onvolledig",
     gguf_title: "Lokaal GGUF-model",
+    location_title: "Andere lokale installaties",
+    location_intro: "Tel GGUF-bestanden direct in een map of controleer de bestandsnaam en uitvoerbits van een runtime. De inhoud wordt niet gelezen. Compatibiliteit blijft onbekend.",
+    location_folder: "Modelmap controleren", location_runtime: "Runtimebestand controleren",
+    location_count: "GGUF-vermeldingen bij controle", location_skipped: "Sommige vermeldingen zijn overgeslagen.",
+    location_limit: "De controlelimiet is bereikt.", location_match: "Bestandsnaam komt overeen met",
+    location_mode: "Er was een uitvoerbit ingesteld.", location_no_mode: "Er was geen uitvoerbit ingesteld.",
+    location_folder_error: "Kies een toegankelijke lokale map zonder koppelingen.",
+    location_runtime_error: "Kies een lokaal runtimebestand zonder koppelingen en met een bekende naam, zoals llama-server.",
+    location_expired: "Het resultaat is verlopen. Controleer de locatie opnieuw voor een actueel resultaat.",
     inspection_busy: "Er loopt al een lokale taak. Probeer het opnieuw zodra die klaar is.",
     gguf_intro: "Plak het volledige lokale pad van één zelfstandig bestand in het systeemvenster. Na bevestiging leest en hasht Autoference het lokaal. Geen upload of inferentie.",
     gguf_choose: "GGUF-bestand kiezen",
@@ -761,6 +779,62 @@ function validServiceReports(response: ServiceModels): boolean {
   return true;
 }
 
+let locationBusy = false;
+let locationTimer: number | undefined;
+let locationResult: {state: string; value?: string | number; notes?: string[]} | null = null;
+function paintLocation(): void {
+  element("custom-location").hidden = status?.os !== "linux";
+  for (const id of ["inspect-folder", "inspect-runtime"]) {
+    (element(id) as HTMLButtonElement).disabled = locationBusy || connection === "pending";
+  }
+  const result = locationResult;
+  element("location-state").textContent = locationBusy ? t("pending") : !result ? "" :
+    [t(result.state), result.value, ...(result.notes ?? []).map(t)].filter(x => x !== undefined).join(" · ");
+}
+
+async function inspectLocation(folder: boolean): Promise<void> {
+  const bridge = window.__TAURI__?.core;
+  if (!bridge || status?.os !== "linux" || locationBusy || connection === "pending") return;
+  const revision = inventoryRevision;
+  window.clearTimeout(locationTimer);
+  locationBusy = true;
+  locationResult = null;
+  paintLocation();
+  try {
+    const report = await bridge.invoke<unknown>("inspect_selected_location", {dutch:language === "nl", folder});
+    if (revision !== inventoryRevision) return;
+    if (!objectRecord(report) || Object.keys(report).length !== 4 || report.schema !== "essential-location-v1" ||
+        report.compatibility_verified !== false || report.execution_enabled !== false ||
+        !objectRecord(report.hint)) throw new Error("Invalid location report");
+    const hint = report.hint;
+    if (folder && Object.keys(hint).length === 3 && typeof hint.entries === "number" &&
+        Number.isInteger(hint.entries) && hint.entries >= 0 && hint.entries <= 2048 &&
+        typeof hint.truncated === "boolean" && typeof hint.skipped === "boolean") {
+      const notes = [];
+      if (hint.truncated) notes.push("location_limit");
+      if (hint.skipped) notes.push("location_skipped");
+      locationResult = {state:"location_count", value:hint.entries, notes};
+    } else if (!folder && Object.keys(hint).length === 2 && typeof hint.runtime === "string" &&
+        Object.prototype.hasOwnProperty.call(runtimeNames, hint.runtime) && typeof hint.execute_bit === "boolean") {
+      locationResult = {state:"location_match", value:runtimeNames[hint.runtime as RuntimeId],
+        notes:[hint.execute_bit ? "location_mode" : "location_no_mode"]};
+    } else throw new Error("Invalid location hint");
+    locationTimer = window.setTimeout(() => {
+      locationResult = {state:"location_expired"};
+      paintLocation();
+    }, 30000);
+  } catch (reason) {
+    if (revision === inventoryRevision) locationResult = {state:
+      reason === "location" ? (folder ? "location_folder_error" : "location_runtime_error") :
+      reason === "timeout" ? "location_expired" : reason === "inspection_busy" ? "inspection_busy" :
+      reason === "cancelled" ? "gguf_cancelled" : "unavailable"};
+  } finally {
+    locationBusy = false;
+    paintLocation();
+    if (revision === inventoryRevision && view === "runtimes") element(folder ? "inspect-folder" : "inspect-runtime").focus();
+  }
+}
+
 let ggufState = "";
 let ggufDetails: [string,number | null][] = [];
 function paintGguf(): void {
@@ -982,7 +1056,7 @@ function paint(): void {
     value.textContent = t(hint.binary_found ? "found" : "not_found");
     rows.append(label, value);
   }
-  paintHardware(); paintCaches(); paintGguf(); paintModels(); paintLearning(); paintComputeFiles();
+  paintHardware(); paintCaches(); paintLocation(); paintGguf(); paintModels(); paintLearning(); paintComputeFiles();
   chatPresentation.setLanguage(language);
   if (element("needs-state").textContent !== t(needsState)) element("needs-state").textContent = t(needsState);
   paintGuide();
@@ -999,6 +1073,8 @@ async function refresh(): Promise<void> {
   deviceReviewed = false;
   // Refresh invalidates old service results without initiating another loopback request.
   inventoryRevision++;
+  window.clearTimeout(locationTimer);
+  locationResult = null;
   ggufDetails = [];
   if (ggufState !== "gguf_pending") ggufState = "";
   localModels = null; shortlistRevision = null; modelServiceState = modelScanBusy ? "pending" : "unknown";
@@ -1108,6 +1184,8 @@ element("review-device").addEventListener("click", () => {
 });
 element("refresh").addEventListener("click", () => { void refresh(); });
 element("inspect-gguf").addEventListener("click", () => { void inspectGguf(); });
+element("inspect-folder").addEventListener("click", () => { void inspectLocation(true); });
+element("inspect-runtime").addEventListener("click", () => { void inspectLocation(false); });
 element("inspect-models").addEventListener("click", () => { void inspectModels(); });
 element("learn-local").addEventListener("click",()=>{void analyzeLearning();});
 element("learning-execution").addEventListener("change",()=>{localLearning=null;learningState="unknown";paintLearning();});

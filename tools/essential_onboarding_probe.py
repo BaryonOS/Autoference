@@ -57,6 +57,11 @@ window.__TAURI__ = {core: {invoke: async (command, args) => {
       if (f.holdGguf) await new Promise(resolve => {f.releaseGguf = resolve});
       if (f.ggufError) throw f.ggufError;
       return f.gguf;
+    case "inspect_selected_location":
+      f.locationArgs = args;
+      if (f.holdLocation) await new Promise(resolve => {f.releaseLocation = resolve});
+      if (f.locationError) throw f.locationError;
+      return f.locationReport;
     case "inspect_local_models":
       if (f.busy) throw "inspection_busy";
       if (f.holdModelResponse) await new Promise(resolve => {f.releaseModel = resolve});
@@ -102,6 +107,13 @@ def capture(page, output, label):
           });
         }""")
         assert not clipped, (label, width, "option text exceeds width budget", clipped)
+        if label.startswith("selected-runtime-"):
+            separation = page.evaluate("""() => {
+              const a = document.querySelector("#inspect-folder").getBoundingClientRect();
+              const b = document.querySelector("#inspect-runtime").getBoundingClientRect();
+              return Math.max(b.top - a.bottom, b.left - a.right);
+            }""")
+            assert separation >= 5, (label, width, "focus outline overlaps another button", separation)
         if label == "chat-stream-fixture-en":
             gap = page.evaluate("""() => {
               const response = document.querySelector("[data-chat-response]");
@@ -565,6 +577,55 @@ def probe_gguf(page, url, output):
     expect(state).to_be_empty()
     expect(details).to_be_empty()
     assert set(page.evaluate("window.__fixture.calls")) == READ_ONLY | {"inspect_selected_gguf"}
+    folder = page.locator("#inspect-folder")
+    runtime = page.locator("#inspect-runtime")
+    location = page.locator("#location-state")
+    root = {"schema": "essential-location-v1", "hint": {"entries": 0, "skipped": True, "truncated": True},
+            "execution_enabled": False, "compatibility_verified": False}
+    file = dict(root, hint={"runtime": "llama_cpp", "execute_bit": False})
+    def set_location(value):
+        page.evaluate("r => window.__fixture.locationReport = r", value)
+
+    page.clock.install()
+    set_location(root)
+    folder.press("Enter")
+    expect(folder).to_be_focused()
+    expect(location).to_contain_text("GGUF entries at inspection · 0 · The inspection limit was reached.")
+    assert page.evaluate("window.__fixture.locationArgs") == {"folder": True, "dutch": False}
+    page.clock.fast_forward(30001)
+    expect(location).to_contain_text("The result expired.")
+    set_location(file)
+    runtime.press("Enter")
+    expect(location).to_have_text("Filename match · llama.cpp · No execute bit was set.")
+    capture(page, output, "selected-runtime-en")
+    page.locator("#language").select_option("nl")
+    expect(location).to_contain_text("Er was geen uitvoerbit ingesteld.")
+    capture(page, output, "selected-runtime-nl")
+    page.evaluate("window.__fixture.locationError = 'timeout'")
+    runtime.press("Enter")
+    expect(location).to_contain_text("Het resultaat is verlopen.")
+    page.evaluate("window.__fixture.locationError = null")
+    for unsafe in (root, dict(file, path="private"), dict(file, execution_enabled=True), dict(file, compatibility_verified=True),
+                   dict(file, hint={"runtime":"__proto__", "execute_bit":True}),
+                   dict(file, hint=dict(file["hint"], path="private"))):
+        set_location(unsafe)
+        runtime.press("Enter")
+        expect(location).to_have_text("Niet beschikbaar")
+    assert page.evaluate("window.__fixture.locationArgs") == {"folder": False, "dutch": True}
+    for count in (-1, 2049, 0.5):
+        set_location(dict(root, hint=dict(root["hint"], entries=count)))
+        folder.press("Enter")
+        expect(location).to_have_text("Niet beschikbaar")
+    set_location(root)
+    page.evaluate("window.__fixture.holdLocation = true")
+    folder.press("Enter")
+    expect(runtime).to_be_disabled()
+    page.locator("#refresh").press("Enter")
+    expect(page.locator("#refresh")).to_be_enabled()
+    page.evaluate("window.__fixture.releaseLocation()")
+    expect(runtime).to_be_enabled()
+    expect(location).to_be_empty()
+    assert set(page.evaluate("window.__fixture.calls")) == READ_ONLY | {"inspect_selected_gguf", "inspect_selected_location"}
 
 
 def probe_service_refresh(page, url):

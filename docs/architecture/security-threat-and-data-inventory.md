@@ -84,8 +84,17 @@ The only renderer input is a language flag. Native entry and separate approval
 are required for each read. Modal serialization limits concurrent work but
 cannot prevent a compromised renderer from repeatedly requesting prompts.
 No path, digest, text metadata, authorization token or executable capability
-returns to the renderer. The four displayed numeric observations are transient
+returns to the renderer. The numeric observations and reference check are transient
 local data and excluded from research. The Linux tests cover refusal, ordinary
 mutation, cancellation and synthetic inspection. They do not establish an
 immutable snapshot, a trusted system, blocking I/O interruption or independent
 security acceptance.
+
+The main window can also request a [Linux custom location check](essential-local-model-observation.md#linux-custom-folder-and-runtime-checks)
+with two booleans for language and purpose. The native prompt defaults to
+refusal. It accepts a folder for a bounded, nonrecursive count or a known
+runtime filename for a mode-bit check. Results are limited to a runtime
+family and boolean, or a count and two omission flags, with negative authority
+flags. They cannot select files for reading, become execution arguments or
+enter research. Prompt frequency, directory mutation, filesystem trust,
+delayed responses and independent target review remain relevant to B1 and B2.

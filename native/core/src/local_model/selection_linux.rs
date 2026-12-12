@@ -19,53 +19,63 @@ fn checked_filesystem(file: &File) -> bool {
     })
 }
 
+/// Retain a path-only handle. Callers must check the object type before use.
+pub(crate) fn picker_handle(path: &Path) -> Result<File, ObservationError> {
+    let invalid = ObservationError::InvalidSelection;
+    if !path.is_absolute()
+        || !path
+            .to_str()
+            .is_some_and(|s| s.len() < 4096 && !s.chars().any(char::is_control))
+        || path.components().any(|part| part == Component::ParentDir)
+    {
+        return Err(invalid);
+    }
+    // On a cache miss, permit disk I/O only beneath a checked local root
+    // without crossing a mount. Never open devices or FIFOs for reading.
+    let flags = OFlags::PATH | OFlags::CLOEXEC;
+    let resolve = ResolveFlags::NO_SYMLINKS | ResolveFlags::NO_MAGICLINKS;
+    let fd = match openat2(
+        CWD,
+        path,
+        flags,
+        Mode::empty(),
+        resolve | ResolveFlags::CACHED,
+    ) {
+        Ok(fd) => fd,
+        Err(rustix::io::Errno::AGAIN) => {
+            let root = File::open("/").map_err(|_| invalid)?;
+            if !checked_filesystem(&root) {
+                return Err(invalid);
+            }
+            let relative = path.strip_prefix("/").map_err(|_| invalid)?;
+            openat2(
+                &root,
+                relative,
+                flags,
+                Mode::empty(),
+                resolve | ResolveFlags::BENEATH | ResolveFlags::NO_XDEV,
+            )
+            .map_err(|_| invalid)?
+        }
+        Err(_) => return Err(invalid),
+    };
+    let file = File::from(fd);
+    if !checked_filesystem(&file) {
+        return Err(invalid);
+    }
+    Ok(file)
+}
+
 impl SelectedGguf {
     pub fn from_picker(path: &Path) -> Result<Self, ObservationError> {
         let invalid = ObservationError::InvalidSelection;
-        if !path.is_absolute()
-            || !path
-                .to_str()
-                .is_some_and(|s| s.len() < 4096 && !s.chars().any(char::is_control))
-            || path.components().any(|part| part == Component::ParentDir)
-            || !path
-                .extension()
-                .is_some_and(|ext| ext.eq_ignore_ascii_case("gguf"))
+        if !path
+            .extension()
+            .is_some_and(|ext| ext.eq_ignore_ascii_case("gguf"))
         {
             return Err(invalid);
         }
-        // On a cache miss, permit disk I/O only beneath a checked local root
-        // without crossing a mount. Never open devices or FIFOs for reading.
-        let flags = OFlags::PATH | OFlags::CLOEXEC;
-        let resolve = ResolveFlags::NO_SYMLINKS | ResolveFlags::NO_MAGICLINKS;
-        let fd = match openat2(
-            CWD,
-            path,
-            flags,
-            Mode::empty(),
-            resolve | ResolveFlags::CACHED,
-        ) {
-            Ok(fd) => fd,
-            Err(rustix::io::Errno::AGAIN) => {
-                let root = File::open("/").map_err(|_| invalid)?;
-                if !checked_filesystem(&root) {
-                    return Err(invalid);
-                }
-                let relative = path.strip_prefix("/").map_err(|_| invalid)?;
-                openat2(
-                    &root,
-                    relative,
-                    flags,
-                    Mode::empty(),
-                    resolve | ResolveFlags::BENEATH | ResolveFlags::NO_XDEV,
-                )
-                .map_err(|_| invalid)?
-            }
-            Err(_) => return Err(invalid),
-        };
-        let file = File::from(fd);
-        if !checked_filesystem(&file) {
-            return Err(invalid);
-        }
+        let file = picker_handle(path)?;
         let meta = file.metadata().map_err(|_| invalid)?;
         if !meta.is_file() || meta.nlink() != 1 || meta.len() == 0 {
             return Err(invalid);

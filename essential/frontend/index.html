@@ -150,6 +150,15 @@
         <p id="cache-state" role="status">—</p>
         <dl id="cache-list"></dl>
         <p data-i18n="cache_caution">Counts are directory-entry hints, not verified or unique installed models. Custom paths and linked directories may be missed.</p>
+        <div id="custom-location" hidden>
+          <h3 data-i18n="location_title">Other local installations</h3>
+          <p data-i18n="location_intro">Count GGUF files directly in a folder or check a runtime filename and its execute bits. No file contents are read. Compatibility remains unknown.</p>
+          <div class="toolbar">
+            <button type="button" id="inspect-folder" data-i18n="location_folder">Check model folder</button>
+            <button type="button" id="inspect-runtime" data-i18n="location_runtime">Check runtime file</button>
+          </div>
+          <p id="location-state" role="status" aria-live="polite"></p>
+        </div>
         <div id="gguf" hidden>
           <h3 data-i18n="gguf_title">Local GGUF model</h3>
           <p data-i18n="gguf_intro">Paste the full local path to one standalone file in the native window. After confirmation, Autoference reads and hashes it locally. No upload or inference.</p>

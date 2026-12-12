@@ -46,3 +46,28 @@ The app saves no path, name, model bytes, digest or header text. Neither a
 successful hash nor reported context verifies the model, reserves resources
 or permits execution. Multi-file selection and other native choosers remain
 unimplemented. Test only with generated files on the isolated software desktop.
+
+## Linux custom folder and runtime checks
+
+The Local AI page has separate actions for a model folder and a runtime file.
+Both use the same local-only native path entry as GGUF inspection. The native
+dialog identifies the requested operation. Cancel is the default. Only an
+explicit Inspect action opens a path-only handle with the same filesystem
+and link restrictions. No user path crosses the WebView boundary.
+
+- A model folder must be a directory other than the filesystem root.
+  `AuthorizedModelRoot` counts direct regular GGUF entries. It checks at most
+  2,048 entries plus a truncation check, skips links and subfolders, and
+  returns only the count and omission flags. Concurrent changes may affect
+  the count. No content is opened and the count does not identify models.
+- A runtime must have a basename from the existing desktop discovery table,
+  for example `llama-server` or `llama-cli`. `AuthorizedRuntimeFile` checks a
+  nonempty, singly linked regular file. It reports the matching runtime family
+  and whether any Unix execute bit was set. It neither reads nor starts the
+  file. A name match cannot establish install integrity or permission to run.
+
+The shared native inspection slot covers selection and the worker. The core
+refuses stale hints at projection. Presentation expires a returned snapshot
+after 30 seconds in the active view and clears it on a new selection or device
+refresh. A suspended view may delay timer delivery. There is no persistent
+registration, automatic rescan, upload, recommendation or execution use.

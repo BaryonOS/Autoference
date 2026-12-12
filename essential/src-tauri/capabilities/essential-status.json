@@ -14,6 +14,7 @@
     "allow-save-requirements",
     "allow-inspect-local-models",
     "allow-inspect-selected-gguf",
+    "allow-inspect-selected-location",
     "allow-analyze-local-learning"
   ]
 }
