@@ -25,14 +25,14 @@ and [roadmap](../ROADMAP.md). No score change.
   manifests. Output stream and nested artifact regressions passed.
   Earlier private reports can still contain unrelated diagnostics.
 - Pushed `codex/unified-essential` at
-  `fb97da71346fe57789896a0842358112f1df66a1` combines protected main,
-  #307, #311, #313 through `d403f5a`, #314 and #315. Both locked suites
+  `c99d72cd7a3b9d063788fb95c19ff024cda14b3a` combines protected main,
+  #307, #311, #313 through `2d0a6b0`, #314 and #315 at `61eddb9`. Both locked suites
   (597 workspace passes, nine ignored, 20 Tauri passes), TS, Node,
   410 software tests (five skipped), progress, repository checks,
   fixed-path Debian pair, isolated installation, installed WebView and
   lifecycle probes passed. Unsigned same-host development package only.
   Independent reproduction remains open.
-- Draft #313 `codex/essential-cpu-workspace` at `f4c0884` includes #311.
+- Draft #313 `codex/essential-cpu-workspace` at `de8a0c2` includes #311.
   The CPU baseline includes model bytes, KV and workspace. Q8_0 requires
   reviewed Flash Attention support. One approved local check compares
   available RAM and aggregate pressure. Four Python/Rust boundary vectors
@@ -42,18 +42,27 @@ and [roadmap](../ROADMAP.md). No score change.
   ignored), 20 Tauri passes, 389 software tests (five skipped), TS, Node,
   five browser fixtures, native WebView selection, startup and offline
   recovery passed. No admission, inference or calibration.
+  Two dense model regressions reproduced false capacity results for a
+  missing minimum reserve and stale RAM. The advisor now shares the guard
+  floor and five-second ceiling. Six focused tests, 596 workspace passes
+  (nine ignored), 20 Tauri passes and all above application checks passed.
   Three failure cases reproduced disclosure of synthetic diagnostic values.
   After limiting diagnostics, 13 focused tests, 392 software tests (five
   skipped), native onboarding, progress and repository checks passed.
   A separate browser regression now rejects unknown GGUF report fields.
   Optional private failure screenshots can still contain test paths.
-- #315 `1dd057f` checks the retained scope against prepared CPU and
+- #315 `61eddb9` checks the retained scope against prepared CPU and
   memory limits. 36 focused tests passed. No live cgroup exercise.
   [Windows verification](https://github.com/BaryonOS/Autoference/actions/runs/48984581612)
   failed creating a test directory. Two fixtures using the same clock tick
-  reproduced the collision locally. Isolate fixture names before admission.
-- Next check exact-head CI and admit eligible PRs #307, #311, #314
-  and #315. After #311 merges, reconcile #313 with protected main.
+  reproduced the collision locally. The sequence fix passed the isolated
+  regression. Exact-head Windows CI remains required. A previously failing
+  test now passes for configured and effective CPU placement.
+- #311 passed all twelve PR jobs and entered the protected queue
+  at position 1 at 14:34 UTC. [Native group checks](https://github.com/BaryonOS/Autoference/actions/runs/48986271403)
+  at `91cd9da` are pending. Next verify merge and reconcile #313.
+  Address the #314 plan-only PID test, check #307 and #315 and admit
+  eligible PRs.
   Continue with independent safety and reviewed runtime evidence before
   any execution.
 

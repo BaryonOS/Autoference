@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-12",
+  "task": "M06.2",
+  "source_commit": "de8a0c2b2685ea76e7eb2c0889da2dde2fe6687f",
+  "status": "in_progress",
+  "summary": "Native CPU candidate assessment shares the guard RAM reserve and caps sample age at five seconds before comparing available bytes and threads. Dense synthetic plans reproduced a false apparent fit at the reserve and with a six-second-old memory observation. Six focused tests and both locked suites passed after correction. Capacity estimates alone do not authorize execution.",
+  "evidence": [
+    "native/core/src/advisor/preflight.rs",
+    "native/core/src/hardware/weight_workspace.rs",
+    "native/core/src/supervision/linux_limits.rs",
+    "docs/architecture/essential-local-model-observation.md"
+  ]
+}
