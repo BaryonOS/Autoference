@@ -23,6 +23,22 @@ Declare an optional PR prerequisite in the exact current head commit message as 
 
 Quota and unexplained access refusals stop the pass. A confirmed installation access denial with positive quota and no Retry-After blocks the affected PR and allows evaluation of later PRs. The controller prints REST and GraphQL transport attempt counts and reports validated limit deadlines when provided. Mint and revoke requests are separate from these counts. If a pass reports throttling, suspend routine triggers through the existing enable switch until the reported deadline. The pass-local stop does not persist across separate GitHub Actions invocations. Resume through the existing event or recovery trigger, and use the read-only dry-run for diagnosis.
 
+### Diagnosing admission
+
+The trusted-main job lists open PRs using its own repository-scoped token.
+The trigger selects a reconciliation pass. It supplies no trusted author data.
+Listing refusals distinguish repository, base, actor type, missing or untrusted
+association and draft state without printing account names or response bodies.
+The [historical dry run](https://github.com/BaryonOS/Autoference/actions/runs/48966550679)
+reported an aggregate refusal. A separate owner read cannot establish what the
+installation saw. Compare the next hosted dry run before proposing changes
+to trust or permissions.
+
+Check prerequisite ancestry against the current protected branch target
+(`baseRef.target.oid`). GitHub retained an earlier `baseRefOid` for dependent
+PRs after #306 merged. Require both identities and recheck both before
+admission. Missing or changed evidence defers the PR to a later pass.
+
 ## Verification
 
 Run the offline unit tests: `python3 -m unittest discover -s tests -p 'test_auto_queue*.py' -v` (install the existing `[verification]` extra for YAML consistency tests). The existing repository test harness discovers these tests. They exercise eligibility, path filters, latest current-head runs, missing/skipped jobs, removal history, exact-head enqueue payload, dry-run and race prevention. No live mutation or credential provisioning is claimed by this implementation. A dry run validates installation-token generation and read access; it does not prove that enqueue mutations or downstream merge-group jobs succeed.

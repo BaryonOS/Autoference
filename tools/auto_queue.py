@@ -59,6 +59,7 @@ query($number:Int!) {
     pullRequest(number:$number) {
       id number state isDraft isCrossRepository isInMergeQueue isMergeQueueEnabled
       baseRefName baseRefOid headRefName headRefOid changedFiles
+      baseRef { target { oid } }
       headRepository { nameWithOwner }
       commits(last:1) { nodes { commit { oid message } } }
       mergeable mergeStateStatus reviewDecision
@@ -187,16 +188,31 @@ class GitHub:
         return self.graphql(PR_QUERY, {"number": number})["repository"]["pullRequest"]
 
 
-def trusted(pr):
+def trust_block(pr):
+    # Keep rejection messages independent of logins and untrusted API text.
     head = pr.get("head") or {}
     repo = head.get("repo") or {}
     user = pr.get("user") or {}
-    if repo.get("full_name") != REPO or pr.get("base", {}).get("ref") != BASE:
-        return False
+    if repo.get("full_name") != REPO:
+        return "external or missing head repository"
+    if (pr.get("base") or {}).get("ref") != BASE:
+        return "wrong or missing base"
     if pr.get("author_association") in TRUSTED and user.get("type") == "User":
-        return True
-    return (user.get("login") == "dependabot[bot]" and user.get("type") == "Bot"
-            and head.get("ref", "").startswith("dependabot/"))
+        return None
+    if (user.get("login") == "dependabot[bot]" and user.get("type") == "Bot"
+            and (head.get("ref") or "").startswith("dependabot/")):
+        return None
+    if user.get("type") != "User":
+        return "untrusted author type"
+    return "untrusted association" if pr.get("author_association") else "missing association"
+
+
+def trusted(pr):
+    return trust_block(pr) is None
+
+
+def main_tip(pr):
+    return ((pr.get("baseRef") or {}).get("target") or {}).get("oid")
 
 
 def block_reason(pr):
@@ -224,7 +240,8 @@ def block_reason(pr):
         return "explicit hold"
     if any(thread.get("isResolved") is not True for thread in pr["reviewThreads"]["nodes"]):
         return "unresolved review thread"
-    if not SHA.fullmatch(pr.get("headRefOid") or "") or not SHA.fullmatch(pr.get("baseRefOid") or ""):
+    if not all(SHA.fullmatch(oid or "") for oid in
+               (pr.get("headRefOid"), pr.get("baseRefOid"), main_tip(pr))):
         return "unverified commit identity"
     return None
 
@@ -375,8 +392,11 @@ def evidence(github, pr):
 
 
 def reconcile_one(github, listed, apply):
-    if not trusted(listed) or listed.get("draft") is not False:
-        return "external/untrusted or draft"
+    reason = trust_block(listed)
+    if reason:
+        return reason
+    if listed.get("draft") is not False:
+        return "draft" if listed.get("draft") is True else "draft status unavailable"
     n = listed["number"]
     pr = github.detail(n)
     reason = block_reason(pr)
@@ -388,7 +408,8 @@ def reconcile_one(github, listed, apply):
         dependencies = declared_dependencies(pr)
     except ApiError as exc:
         return str(exc)
-    reason = dependency_block(github, dependencies, pr["baseRefOid"])
+    # baseRefOid can retain the comparison base from before a prerequisite merged.
+    reason = dependency_block(github, dependencies, main_tip(pr))
     if reason:
         return reason
     reason = evidence(github, pr)
@@ -397,12 +418,14 @@ def reconcile_one(github, listed, apply):
     # Freshly recheck trust, head/base identity, queue/removal state and reviews.
     current_rest = github.get("/pulls/%d" % n)
     current = github.detail(n)
-    if not trusted(current_rest) or current_rest.get("head", {}).get("sha") != pr["headRefOid"]:
+    if (not trusted(current_rest) or current_rest.get("draft") is not False
+            or current_rest.get("head", {}).get("sha") != pr["headRefOid"]):
         return "trust or head changed"
     reason = block_reason(current)
     if reason:
         return reason
-    if any(current[k] != pr[k] for k in ("id", "headRefOid", "baseRefOid", "headRefName", "changedFiles")):
+    if main_tip(current) != main_tip(pr) or any(
+            current[k] != pr[k] for k in ("id", "headRefOid", "baseRefOid", "headRefName", "changedFiles")):
         return "identity changed during evaluation"
     if last_removal(current) != last_removal(pr):
         return "queue history changed"
