@@ -7,6 +7,9 @@ use rusqlite::{params, Connection, TransactionBehavior};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+mod controlled;
+pub use controlled::{ControlledJob, JobError, JobStart};
+
 const APP_ID: i64 = 0x4155524a; // AURJ
 const VERSION: i64 = 1;
 const OPERATION_BUDGET: Duration = Duration::from_secs(2);
@@ -314,6 +317,10 @@ impl RuntimeJournal {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use autoference_core::{
+        task_controller::{BackendEvent, ControllerError, DrainReason, JobPhase, Outcome, TaskController},
+        ResourceAdmission,
+    };
     use std::{fs, path::PathBuf, sync::atomic::{AtomicU64, Ordering}, time::{SystemTime, UNIX_EPOCH}};
     use rusqlite::OpenFlags;
     static SEQ: AtomicU64 = AtomicU64::new(0);
@@ -341,6 +348,116 @@ mod tests {
     }
     impl Drop for Fixture {
         fn drop(&mut self) { let _ = fs::remove_dir_all(&self.0); }
+    }
+
+    #[test]
+    fn controlled_pause_resume_and_cancel_bind_fresh_intent() {
+        let fixture = Fixture::new();
+        let mut journal = fixture.init();
+        let controller = TaskController::default();
+        let job = journal.begin_job(&controller, JobStart::New(JobKind::InferenceBenchmark, 2),
+            ResourceAdmission::Admitted, true, [1; 32]).unwrap();
+        assert_eq!(job.phase(), Ok(JobPhase::Starting));
+        assert_eq!(fixture.reopen().status(), Ok(RecoveryStatus::RecoveryRequired { generation: 1 }));
+        job.report(BackendEvent::RunningObserved).unwrap();
+        job.report(BackendEvent::Progress(1)).unwrap();
+        let id = job.id();
+        controller.pause(id).unwrap();
+        assert_eq!(job.report(BackendEvent::CleanupObserved { confirmed: true }),
+            Err(JobError::Controller(ControllerError::InvalidTransition)));
+        assert_eq!(controller.reserve_inspection().err(), Some(ControllerError::Busy));
+        assert_eq!(fixture.reopen().restart_disposition(), RestartDisposition::Blocked);
+        job.finish(CleanupObservation::Confirmed).unwrap();
+        assert_eq!(fixture.reopen().status(), Ok(RecoveryStatus::Clean { generation: 1 }));
+        assert_eq!(journal.begin_job(&controller, JobStart::Resume(id),
+            ResourceAdmission::Unknown, true, [2; 32]).err(), Some(JobError::Refused));
+        let next = journal.begin_job(&controller, JobStart::Resume(id),
+            ResourceAdmission::Admitted, true, [2; 32]).unwrap();
+        assert_ne!(id, next.id());
+        assert_eq!(controller.cancel(id), Err(ControllerError::StaleJob));
+        controller.cancel(next.id()).unwrap();
+        controller.cancel(next.id()).unwrap();
+        assert_eq!(next.phase(), Ok(JobPhase::Draining(DrainReason::Cancel)));
+        next.finish(CleanupObservation::Confirmed).unwrap();
+        assert_eq!(fixture.reopen().status(), Ok(RecoveryStatus::Clean { generation: 2 }));
+        assert_eq!(controller.snapshot().unwrap().last_terminal.unwrap().phase,
+            JobPhase::Terminal(Outcome::Cancelled));
+    }
+
+    #[test]
+    fn job_refusal_and_conflict_do_not_mutate_a_clean_journal() {
+        let fixture = Fixture::new();
+        let mut journal = fixture.init();
+        let controller = TaskController::default();
+        let new = || JobStart::New(JobKind::LocalInference, 1);
+        for (admission, approved) in [(ResourceAdmission::Unknown, true),
+            (ResourceAdmission::Rejected, true), (ResourceAdmission::Admitted, false)] {
+            assert_eq!(journal.begin_job(&controller, new(), admission, approved, [1; 32]).err(),
+                Some(JobError::Refused));
+        }
+        assert_eq!(journal.begin_job(&controller, new(), ResourceAdmission::Admitted, true, [0; 32]).err(),
+            Some(JobError::Journal(JournalError::InvalidAttempt)));
+        let permit = controller.reserve_inspection().unwrap();
+        assert_eq!(journal.begin_job(&controller, new(), ResourceAdmission::Admitted, true, [1; 32]).err(),
+            Some(JobError::Controller(ControllerError::Busy)));
+        assert_eq!(fixture.reopen().status(), Ok(RecoveryStatus::Clean { generation: 0 }));
+        drop(permit);
+        let job = journal.begin_job(&controller, new(), ResourceAdmission::Admitted, true, [1; 32]).unwrap();
+        job.report(BackendEvent::RunningObserved).unwrap();
+        job.report(BackendEvent::WorkComplete).unwrap();
+        assert_eq!(fixture.reopen().restart_disposition(), RestartDisposition::Blocked);
+        job.finish(CleanupObservation::Confirmed).unwrap();
+        assert_eq!(controller.snapshot().unwrap().last_terminal.unwrap().phase,
+            JobPhase::Terminal(Outcome::Completed));
+        assert_eq!(fixture.reopen().restart_disposition(), RestartDisposition::FreshAdmissionOnly);
+    }
+
+    #[test]
+    fn unverified_or_abandoned_attempt_never_releases_either_gate() {
+        for fault in ["unknown", "abandon", "early", "lost", "busy", "replaced"] {
+            let fixture = Fixture::new();
+            let mut journal = fixture.init();
+            let controller = TaskController::default();
+            let kind = JobKind::GeneratedExperiment;
+            let job = journal.begin_job(&controller, JobStart::New(kind, 1),
+                ResourceAdmission::Admitted, true, [1; 32]).unwrap();
+            if fault != "early" {
+                job.report(BackendEvent::Fault).unwrap();
+            }
+            match fault {
+                "unknown" => assert_eq!(job.finish(CleanupObservation::Unknown),
+                    Err(JobError::Journal(JournalError::NotAuthorized))),
+                "abandon" => drop(job),
+                "early" => assert!(job.finish(CleanupObservation::Confirmed).is_err()),
+                "lost" => {
+                    job.report(BackendEvent::OwnershipLost).unwrap();
+                    assert!(job.finish(CleanupObservation::Confirmed).is_err());
+                }
+                "busy" => {
+                    let lock = fixture.existing_conn();
+                    lock.execute_batch("BEGIN IMMEDIATE").unwrap();
+                    assert_eq!(job.finish(CleanupObservation::Confirmed),
+                        Err(JobError::Journal(JournalError::Unavailable)));
+                    lock.execute_batch("ROLLBACK").unwrap();
+                }
+                _ => {
+                    let mut other = fixture.reopen();
+                    let ticket = other.pending_for_recovery(true).unwrap().unwrap();
+                    other.confirm_cleanup(&ticket, CleanupObservation::Confirmed).unwrap();
+                    other.record_intent(kind, [2; 32], true).unwrap();
+                    assert_eq!(job.finish(CleanupObservation::Confirmed),
+                        Err(JobError::Journal(JournalError::Conflict)));
+                }
+            }
+            assert_eq!(controller.reserve(kind, 1).err(), Some(ControllerError::RecoveryRequired));
+            let mut reopened = fixture.reopen();
+            assert_eq!(reopened.restart_disposition(), RestartDisposition::Blocked);
+            let restart = TaskController::default();
+            assert_eq!(reopened.begin_job(&restart, JobStart::New(kind, 1),
+                ResourceAdmission::Admitted, true, [3; 32]).err(),
+                Some(JobError::Journal(JournalError::Conflict)));
+            assert_eq!(restart.reserve(kind, 1).err(), Some(ControllerError::RecoveryRequired));
+        }
     }
 
     #[test]
