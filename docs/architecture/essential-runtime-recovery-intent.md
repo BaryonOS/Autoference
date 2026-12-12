@@ -1,4 +1,97 @@
-# R04.2 — local runtime recovery intent (independent fixture slice)
+# R04.2 — local runtime recovery intent
+
+## Controller binding
+
+The trusted native owner calls `RuntimeJournal::begin_job` with the shared
+`TaskController` before creating a scope or starting a child. Fresh admission,
+authorization and a new random nonce are required for every attempt, including
+an explicit resume after a clean pause. The owner must acquire the private
+journal and verify admission independently. No renderer or provider supplies
+these values.
+
+The controller reserves the local slot. SQLite commits the intent before the
+job can enter Starting. A cancellation or pause before admission can release
+the reservation. In that case the caller receives no job and the function
+clears only its own unused intent. No other code has received its backend
+ticket and no workload may have started. The caller must observe subsequent
+cancellation and repeat all required live checks before each side effect.
+
+The supervisor rechecks the journal instance, generation, attempt and job
+kind under a short SQLite writer reservation for admission, phase reads,
+running reports, progress and completion. An unavailable or replaced intent
+latches recovery. The reservation spans one in-memory controller operation.
+It never covers a workload, independent safety sampling or teardown. A phase
+read is a point-in-time check and grants no right to start a process. Fault
+and ownership-loss reports bypass SQLite so that stopping can proceed even
+when another connection holds the writer lock.
+
+The returned handle keeps both tickets private. Work completion, pause,
+cancellation and faults initiate draining. Only the independent owner can
+confirm teardown. The journal must commit the exact cleanup before the
+controller releases the slot. A failed cleanup, ownership loss or abandoned
+job leaves the controller blocked for recovery. A newly opened connection
+refuses another attempt while an intent remains pending. Resolving a stale
+intent still requires independent ownership and cleanup evidence.
+
+On Linux the independent supervisor can bind one empty delegated scope
+to an attempt in Starting with `prepare_linux_scope`. It must supply
+separate approval, the already owned parent descriptor, reviewed budget,
+deadlines and cancellation signal. Preparation checks the durable attempt
+on both sides of setup. The owner can borrow a prepared leaf for readback
+only while Starting or Running. An uncertain setup latches recovery and
+any retained cleanup-only handle cannot supply readback evidence.
+An ordinary start failure checks the current phase and begins draining
+under one controller lock. A prior stop retains its reason. Actual cleanup
+faults and ownership loss still take precedence. If reporting a setup
+failure also fails, the caller receives both errors.
+
+If cancellation won during successful setup, the owner retains the
+prepared leaf for cleanup and reports cancellation. A failed child
+observation remains the primary error even if the deadline expired or
+cancellation arrived during the read. A concurrent reporting error
+is retained alongside it.
+
+When creation succeeded but opening or identifying the leaf failed,
+there is no verified cleanup handle. The job deliberately remains
+blocked for independent recovery. Reopening an unverified name or
+removing a guessed entry would violate owned-only cleanup. Only the
+later configuration failures with established identity can supply
+a cleanup-only handle.
+
+The independent supervisor hands off exactly one directly spawned child
+using `retain_child`, including when cancellation races with the handoff.
+It must be the sole waiter. A rejected second handle remains the caller's
+responsibility. A retained child or a prepared scope rules out a generic
+running event. After separate safety, readiness and placement checks,
+`report_linux_running` verifies that the retained child alone occupies
+the exact leaf with the approved limits. This sample cannot demonstrate
+continuous containment or replace the independent monitor.
+
+Call `stop_child` with a separate cleanup deadline before removing the
+leaf. It checks the direct child handle, requests termination if still
+live and polls for observed exit. It takes no PID and waits for neither
+SQLite nor controller state before stopping. An unconfirmed or late
+exit latches recovery, including after a subsequent successful reap.
+If the ownership-loss report fails too, `ChildUnconfirmedReport`
+preserves the unconfirmed exit and the controller failure.
+Dropping the job makes a bounded last attempt without clearing intent.
+No other process or descendant can be terminated through this interface.
+
+After reaping, call `remove_empty_linux_scope` before `finish`. Removal
+uses the original retained descriptors, verifies the empty leaf and
+does not require a responsive journal. Removal failure keeps the handles
+for an independent cleanup attempt. Premature finalization consumes the
+job and blocks reuse. Removal alone cannot clear the durable intent or
+prove child teardown. No renderer path, delegation creation, placement,
+process launch or global controller change is provided.
+
+The process regression terminates a disposable test owner between work
+completion and cleanup, then checks a fresh controller on the reopened
+database. The test starts no runtime or model. Production path acquisition,
+guarded workload admission, suspension, power loss and physical durability
+remain separate requirements.
+
+## Journal contract and original fixture evidence
 
 One separate app-private SQLite database holds a single local recovery intent. This is not the scientific profile/experiment DB, model staging/publication journal, a device ID, process locator or remote record. The caller provides an already opened exclusive private database connection and independently establishes durable file/directory ownership. No path acquisition, arbitrary database selection, model/incumbent change, transmission or production wiring. The existing pinned rusqlite dependency is reused; no package or lock changes.
 
