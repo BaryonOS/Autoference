@@ -5,7 +5,7 @@ use autoference_core::historical_learning::{
     Report, StoredRow, MAX_BYTES, MAX_FIELD, MAX_ROWS,
 };
 use autoference_core::runtime::{CpuReferencePlan, KvPrecision, RuntimeError, RuntimeObservation, REFERENCE_CONTEXT};
-use rusqlite::{Connection, OpenFlags, OptionalExtension};
+use rusqlite::{Connection, OptionalExtension};
 use std::{collections::{BTreeMap,BTreeSet},path::Path};
 use std::sync::{Arc, atomic::{AtomicBool, Ordering}};
 use std::time::{Duration, Instant};
@@ -51,18 +51,12 @@ pub fn analyze_selected_cpu(
     compatible::verify_current_cpu(current_metadata,&artifacts).map_err(LookupError::Evidence)?;
     let lookup_deadline=deadline.min(Instant::now()+Duration::from_secs(5));
     check(lookup_deadline,cancel)?;
-    match path.metadata() {
-        Ok(meta) if meta.is_file()=>(),
-        Err(e) if e.kind()==std::io::ErrorKind::NotFound=>return Err(LookupError::Missing),
-        _=>return Err(LookupError::InvalidSnapshot),
-    }
+    let opened=super::super::open_engine(path);
+    check(lookup_deadline,cancel)?;
+    let mut conn=opened.map_err(|_|LookupError::InvalidSnapshot)?.ok_or(LookupError::Missing)?;
     let sql_error=|_:rusqlite::Error| {
         check(lookup_deadline,cancel).err().unwrap_or(LookupError::InvalidSnapshot)
     };
-    let mut conn=Connection::open_with_flags(path,OpenFlags::SQLITE_OPEN_READ_ONLY|OpenFlags::SQLITE_OPEN_NO_MUTEX)
-        .map_err(sql_error)?;
-    conn.busy_timeout(Duration::from_millis(250)).map_err(sql_error)?;
-    conn.execute_batch("PRAGMA query_only=ON; PRAGMA trusted_schema=OFF;").map_err(sql_error)?;
     let cancellation=Arc::clone(cancel);
     conn.progress_handler(1000,Some(move||cancellation.load(Ordering::Acquire)||Instant::now()>=lookup_deadline))
         .map_err(sql_error)?;

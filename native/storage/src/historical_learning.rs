@@ -1,6 +1,6 @@
 //! Read-only native analysis of the actual engine-owned local SQLite database.
 use autoference_core::historical_learning::{self,Execution,Report,StoredRow,MAX_FIELD,MAX_ROWS,MAX_BYTES};
-use rusqlite::{Connection,OpenFlags,OptionalExtension};
+use rusqlite::{Connection,OptionalExtension};
 use std::path::Path;
 use std::sync::{Arc, atomic::{AtomicBool, Ordering}};
 use std::time::{Duration,Instant};
@@ -21,15 +21,13 @@ pub fn analyze_latest_for_model(path:&Path,scope:Execution,model:&autoference_co
 fn analyze_latest(path:&Path,scope:Execution,model:Option<&str>,deadline:Instant,cancel:Arc<AtomicBool>)->Report {
     let stopped=||cancel.load(Ordering::Acquire)||Instant::now()>=deadline;
     if stopped(){return Report::unavailable("learning_deadline");}
-    match path.metadata(){
-        Ok(m)if m.is_file()=>(),
-        Err(e)if e.kind()==std::io::ErrorKind::NotFound=>return Report::unavailable("missing"),
-        _=>return Report::unavailable("unavailable"),
-    }
+    let mut conn=match super::open_engine(path) {
+        Ok(Some(conn))=>conn,
+        _ if stopped()=>return Report::unavailable("learning_deadline"),
+        Ok(None)=>return Report::unavailable("missing"),
+        Err(())=>return Report::unavailable("unavailable"),
+    };
     let result=(||{
-        let mut conn=Connection::open_with_flags(path,OpenFlags::SQLITE_OPEN_READ_ONLY|OpenFlags::SQLITE_OPEN_NO_MUTEX)?;
-        conn.busy_timeout(Duration::from_millis(250))?;
-        conn.execute_batch("PRAGMA query_only=ON; PRAGMA trusted_schema=OFF;")?;
         let token=cancel.clone();
         conn.progress_handler(1000,Some(move||token.load(Ordering::Acquire)||Instant::now()>=deadline))?;
         let tx=conn.unchecked_transaction()?;
