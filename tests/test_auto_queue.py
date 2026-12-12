@@ -23,7 +23,8 @@ def listed():
 def detail():
     return {"id": "test-pr", "number": 7, "state": "OPEN", "isDraft": False,
             "isCrossRepository": False, "isInMergeQueue": False, "isMergeQueueEnabled": True,
-            "baseRefName": "main", "baseRefOid": BASE, "headRefName": "feature/example",
+            "baseRefName": "main", "baseRefOid": BASE, "baseRef": {"target": {"oid": BASE}},
+            "headRefName": "feature/example",
             "headRefOid": HEAD, "changedFiles": 1, "headRepository": {"nameWithOwner": q.REPO},
             "commits": {"nodes": [{"commit": {"oid": HEAD, "message": "Test feature"}}]},
             "mergeable": "MERGEABLE", "mergeStateStatus": "CLEAN", "reviewDecision": None,
@@ -70,6 +71,41 @@ class Fake:
 
 
 class AutoQueueTests(unittest.TestCase):
+    def test_listing_refusals_are_specific_fixed_and_private(self):
+        for change, expected in (
+            ({"draft": True}, "draft"),
+            ({"draft": None}, "draft status unavailable"),
+            ({"base": {"ref": "fixture"}}, "wrong or missing base"),
+            ({"head": {"repo": None}}, "external or missing head repository"),
+            ({"author_association": "fixture-value"}, "untrusted association"),
+            ({"author_association": None}, "missing association"),
+            ({"user": {"type": "Bot", "login": "fixture-value"}}, "untrusted author type"),
+        ):
+            with self.subTest(expected=expected):
+                gh = Fake()
+                self.assertEqual(q.reconcile_one(gh, dict(listed(), **change), True), expected)
+                self.assertEqual((gh.reads, gh.mutations), (0, []))
+
+    def test_dependency_can_land_after_pr_creation_but_live_base_must_stay_fixed(self):
+        gh = Fake()
+        gh.pr["baseRefOid"] = "d" * 40
+        gh.pr["commits"]["nodes"][0]["commit"]["message"] = "Autoference-Depends-On: #8"
+        def get(suffix, **params):
+            if suffix == "/pulls/8":
+                return {"number": 8, "merged": True, "merge_commit_sha": BASE,
+                        "base": {"ref": "main", "repo": {"full_name": q.REPO}},
+                        "head": {"repo": {"full_name": q.REPO}}}
+            self.assertEqual(suffix, "/pulls/7")
+            return listed()
+        gh.get = get
+        self.assertEqual(q.reconcile_one(gh, listed(), False), "eligible (dry run)")
+        for ref in (None, {}, {"target": None}, {"target": {"oid": "bad"}},
+                    {"target": {"oid": "e" * 40}}):
+            gh.reads = 0
+            gh.latest = dict(gh.pr, baseRef=ref)
+            self.assertNotEqual(q.reconcile_one(gh, listed(), True), "enqueued")
+            self.assertEqual(gh.mutations, [])
+
     def test_trust_and_dependabot(self):
         p = listed()
         self.assertTrue(q.trusted(p))
