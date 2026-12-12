@@ -26,6 +26,10 @@ TARGETS = {
 SCHEMA = "autoference-essential-development-download-v1"
 
 
+class DirtyCheckoutError(ValueError):
+    """The source index or working tree contains uncommitted changes."""
+
+
 def require_clean_checkout(root: Path, source_commit: str) -> None:
     """Check source state; ignored build outputs are not artifact provenance."""
     head = subprocess.run(
@@ -40,7 +44,7 @@ def require_clean_checkout(root: Path, source_commit: str) -> None:
         check=True, capture_output=True, timeout=10,
     ).stdout
     if status:
-        raise ValueError("Development bundle requires a clean index and working tree")
+        raise DirtyCheckoutError("Development bundle requires a clean index and working tree")
 
 
 def file_record(path: Path) -> dict:
@@ -216,6 +220,8 @@ def main() -> None:
     args = parser.parse_args()
     try:
         receipt = build_bundle(args.root, args.output, args.platform, args.source_commit, args.target)
+    except DirtyCheckoutError:
+        parser.exit(1, "Development bundle failed: source_checkout_dirty.\n")
     except (OSError, ValueError, subprocess.SubprocessError):
         parser.exit(1, "Development bundle failed: missing, inconsistent or unsupported build inputs.\n")
     print(json.dumps(receipt, sort_keys=True, indent=2))
