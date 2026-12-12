@@ -111,7 +111,26 @@ class AutoQueueTests(unittest.TestCase):
             gh = Fake()
             gh.get = unittest.mock.Mock(side_effect=AssertionError)
             self.assertNotEqual(q.reconcile_one(gh, dict(pr, **change), True), "enqueued")
+            gh.get.assert_not_called()
             self.assertFalse(gh.mutations)
+
+    def test_missing_collaborator_is_a_refusal_but_throttling_still_stops_the_pass(self):
+        pr = dict(listed(), author_association="NONE")
+        pr["user"]["id"] = 17
+        for headers in ({}, {"Retry-After": "30"}, {"X-RateLimit-Remaining": "0"}):
+            gh = q.GitHub("fixture")
+            error = urllib.error.HTTPError("https://api.github.com/", 404, "unavailable",
+                                           headers, io.BytesIO(b"private"))
+            with unittest.mock.patch.object(gh.opener, "open", side_effect=error):
+                if headers:
+                    with self.assertRaises(q.QuotaError):
+                        q.reconcile_one(gh, pr, True)
+                else:
+                    self.assertEqual(q.reconcile_one(gh, pr, True),
+                                     "repository collaborator authority not established")
+                    self.assertIsNone(gh.quota_stop)
+            self.assertTrue(error.closed)
+            self.assertEqual(gh.api_attempts, {"REST": 1, "GraphQL": 0})
 
     def test_listing_refusals_are_specific_fixed_and_private(self):
         for change, expected in (

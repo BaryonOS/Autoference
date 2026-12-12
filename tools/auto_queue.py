@@ -88,6 +88,10 @@ class QuotaError(ApiError):
     """Stop the complete reconciliation pass without retrying."""
 
 
+class NotFound(ApiError):
+    """A missing or invisible resource supplies no evidence."""
+
+
 def quota_notice(headers):
     safe = []
     headers = headers or {}
@@ -148,9 +152,12 @@ class GitHub:
             with exc:
                 if exc.code == 403 and confirmed_installation_denial(exc):
                     raise ApiError("HTTP 403: installation access denied") from None
-                if exc.code in (403, 429):
+                if (exc.code in (403, 429) or (exc.headers or {}).get("Retry-After")
+                        or (exc.headers or {}).get("X-RateLimit-Remaining") == "0"):
                     self.quota_stop = quota_notice(exc.headers)
                     raise QuotaError(self.quota_stop) from None
+                if exc.code == 404:
+                    raise NotFound("HTTP 404") from None
             raise ApiError("HTTP " + str(exc.code)) from None
         except (OSError, ValueError):
             raise ApiError("API unavailable or malformed response") from None
@@ -211,7 +218,10 @@ def trust_block(pr, github=None):
             and pr.get("author_association") in ("NONE", "CONTRIBUTOR")
             and type(uid) is int and uid > 0 and isinstance(login, str)
             and re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9-]{0,38}", login)):
-        access = github.get("/collaborators/" + login + "/permission")
+        try:
+            access = github.get("/collaborators/" + login + "/permission")
+        except NotFound:
+            return "repository collaborator authority not established"
         who = access.get("user") if isinstance(access, dict) else None
         if (isinstance(who, dict) and who.get("type") == "User"
                 and who.get("login") == login and type(who.get("id")) is int and who["id"] == uid
