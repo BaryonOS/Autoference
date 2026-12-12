@@ -1,46 +1,44 @@
 # Essential application — persistent development handover
 
-## Unified recovery checkpoint · 2026-12-12 15:59 UTC
+## Unified recovery checkpoint · 2026-12-12 20:03 UTC
 
-This record supersedes
-older queue positions and next actions below. Use the integrated delivery
-order in this file and keep the acceptance register unchanged.
+This section supersedes earlier queue positions and next actions.
+Keep the integrated delivery order and acceptance register unchanged.
 
-- Protected main `50175174eabddca76c4771375680571e511d878d` includes #305
-  through #312, #314, #315, #317 and #318. #317 entered position 1.
-  Its [software](https://github.com/BaryonOS/Autoference/actions/runs/48992984383),
-  [native](https://github.com/BaryonOS/Autoference/actions/runs/48992984267)
-  and [CodeQL](https://github.com/BaryonOS/Autoference/actions/runs/48992984325)
-  group jobs all passed.
-- [AutoQueue](https://github.com/BaryonOS/Autoference/actions/runs/48993735082)
-  was enabled with approval at 15:49 UTC after a successful
-  [eligibility check](https://github.com/BaryonOS/Autoference/actions/runs/48992874708).
-  The first apply run deferred the four remaining heads. #317 used
-  separate owner admission. The [App enqueued #313](https://github.com/BaryonOS/Autoference/actions/runs/48994469092).
-  Group `dc302e5` started [native](https://github.com/BaryonOS/Autoference/actions/runs/48994535176),
-  [software](https://github.com/BaryonOS/Autoference/actions/runs/48994535364)
-  and [CodeQL](https://github.com/BaryonOS/Autoference/actions/runs/48994535250).
-  Check their outcomes and the [#316 reconciliation](https://github.com/BaryonOS/Autoference/actions/runs/48994682034).
-- Pushed `codex/unified-essential` at
-  [7165184](https://github.com/BaryonOS/Autoference/commit/716518452c959ada50d14ac902735ddd5c26f3e1)
-  includes open #313 `ba76a6c`, #316 `83684cf`, #319 `9438a18` and
-  #320 `854f553`. TS, 12 Node, 611 workspace passes (nine ignored),
-  20 Tauri, 420 software tests (five skipped), progress and repository
-  checks passed. Same-host unsigned Debian pair, manifest, SBOM, isolated
-  installation, installed keyboard onboarding, Dutch restart and removal
-  passed after correcting the #313 and #320 private reader conflict.
-- `codex/publication-structured-fields` at `040165d` blocks additional
-  device fields and credentials. Two negative cases failed before the
-  change. Five focused tests and full-history scans of the above six
-  heads passed. One exact existing synthetic refusal line was reviewed.
-  Combined verification `418b1d0` included #321 `2da2963` with unchanged
-  product sources. Follow-up `db48734` fixes two further reproduced
-  cases for multiline values and unquoted keys. Seven focused tests,
-  412 software tests (five skipped), progress and repository checks
-  passed. The updated scanner checked all seven reachable histories.
-  Next inspect current review findings and combine the guarded CPU
-  observations with memory, pressure and swap. No inference, physical
-  validation, live collective transmission or release authorization.
+- Protected main `59b8f5aedec243bdfa3c5fb979bb4c0c04dbacfe` includes
+  #305 through #323. AutoQueue is enabled. Its App admitted
+  [#323](https://github.com/BaryonOS/Autoference/actions/runs/49017098146)
+  and all nine group jobs passed. [#324](https://github.com/BaryonOS/Autoference/actions/runs/49019785194)
+  at `fa6bbe9` entered position one in group `ceaab35`. Its group tree
+  matches the local merge with #323. Verify hosted completion before
+  attributing integration. #325 `822e8e6` and #326 `a1fa79a` remain
+  open. #326 depends on #325. Both include protected #323.
+- Pushed [codex/unified-essential](https://github.com/BaryonOS/Autoference/commit/099b781d7c625f411f91e4ea28fd9eee294557b7)
+  at `099b781` matches those three PRs on protected main. Native
+  historical comparison omits the private copy action. Private copy
+  repair requires a fresh locked preview and decision. The installed
+  Linux keyboard probe verified refusal, repair, original preservation,
+  reuse, historical selection and Dutch restart on synthetic inputs.
+  TS, 12 Node, 649 workspace (nine ignored), 20 Tauri, two loopback TLS,
+  424 software (five skipped), progress, repository and publication
+  checks passed. The unsigned same-host Debian rebuild pair, manifest,
+  SBOM, isolated installation and removal passed. One earlier WebView
+  close crash remains unexplained after four passing runs and twelve
+  isolated close probes.
+- `codex/controlled-cpu-watch` at `e37f57e` joins #324 and protected
+  #322 to the retained CPU monitor. It needs both prerequisites.
+  Twenty journal tests, six disposable process tests, 639 locked
+  workspace tests (nine ignored), 20 Tauri, TS, 12 Node, 424 software
+  (five skipped), progress, repository, Linux keyboard and offline
+  restart passed. Controller tests use injected sample outcomes.
+  A separate consumer of #324 confirmed explicit late fault and normal
+  teardown produce distinct terminal outcomes.
+- Next verify #324 on main, reconcile the watch against its squash and
+  repeat the combined installed checks. Preserve independent placement,
+  immutable runtime and model inputs and fail-closed monitoring before
+  any launch. Real inference, quality and optimization acceptance, live
+  provider access, hardware trials including ROCm, hosted authorization,
+  signed packaging and independent platform evidence remain open.
 
 ## Earlier status and supporting evidence · 2026-12-12
 

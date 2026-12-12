@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-12",
+  "task": "R04.2",
+  "source_commit": "59606b8728d23b749160c5932b49d3c46f0593d4",
+  "status": "in_progress",
+  "summary": "Recovery remains latched when child termination cannot be confirmed. Preserve reporting failures alongside child or observation failures, including cancellation during setup. Unverified cgroup entries are never removed by guessed identity. Synthetic controller and process tests only.",
+  "evidence": [
+    "native/storage/src/runtime_journal/controlled/linux.rs",
+    "native/storage/tests/runtime_intent_process.rs",
+    "https://github.com/BaryonOS/Autoference/pull/324"
+  ]
+}

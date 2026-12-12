@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-12",
+  "task": "R04.2",
+  "source_commit": "4fffa1507e30d47b7a8bd54ee89398671cf0a13a",
+  "status": "in_progress",
+  "summary": "A replacement intent previously left the stale handle reporting Starting. Admission, phase reads, running, progress and completion now check the exact pending attempt under a short writer reservation. Fault and ownership loss can still stop without SQLite. Temporary database tests and an interrupted disposable owner passed. No live guard or model.",
+  "evidence": [
+    "native/storage/src/runtime_journal.rs",
+    "native/storage/src/runtime_journal/controlled.rs",
+    "native/storage/tests/runtime_intent_process.rs",
+    "docs/architecture/essential-runtime-recovery-intent.md"
+  ]
+}
