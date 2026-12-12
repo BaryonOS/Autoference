@@ -2,7 +2,7 @@
 
 ## Unified recovery checkpoint · 2026-12-12
 
-Protected main `499d0915cc77d8aafefaa13e14dfc2848298ec54` includes #305, #306, #308, #309, #310, #312,
+Protected main `91cd9da52e8794c4aaa1e91dda69c0f426e5a4f8` includes #305, #306, #308, #309, #310, #311, #312,
 [#301](https://github.com/BaryonOS/Autoference/commit/e16df26336e3a3916fc0995159e8fefb9e55cc3d)
 and [#299](https://github.com/BaryonOS/Autoference/commit/eca19cdbeb2fc51e9a402d54d186c74839748b56).
 One owner integrates all eleven tracks. Treat older assignments and next actions
@@ -11,51 +11,52 @@ and [roadmap](../ROADMAP.md). No score change.
 
 ### Active integration
 
-- #312 passed all nine group jobs including
-  [native checks](https://github.com/BaryonOS/Autoference/actions/runs/48981519941)
-  and merged at `499d091`. The [protected dry run](https://github.com/BaryonOS/Autoference/actions/runs/48982996497)
-  accepted the permission check for #311 and waited for CodeQL. No automatic
-  enqueue or new permissions are implied.
-- #307 `3606e78` addresses the package review. Private header checks
-  remain unconditional. 43 package and 22 rebuild tests passed. #311
-  `50b3e17` addresses the transient focus review with a deadline regression.
-  Ten focused tests, 388 software tests (five skipped), locked suites and
-  the WebView passed. PR jobs passed with Graphify queued at last check.
-  #314 `469fe50` keeps unrelated command lines and PIDs out of research
-  manifests. Output stream and nested artifact regressions passed.
-  Earlier private reports can still contain unrelated diagnostics.
+- #311 `50b3e17` entered the queue at position 1 after twelve PR jobs.
+  All nine protected jobs passed for group `91cd9da` including
+  [native checks](https://github.com/BaryonOS/Autoference/actions/runs/48986271403)
+  and [CodeQL](https://github.com/BaryonOS/Autoference/actions/runs/48986271594).
+  Protected main now includes Linux model, runtime and service inspection.
+  Default refusal, local file consent and unknown compatibility remain.
+- #307 `c4f1a7e` passed 43 package and 23 rebuild tests. Remap both
+  configured and canonical Cargo paths after an alias regression. #314 `ab470bf`
+  detected four synthetic PID injections after correction. #315 `61eddb9`
+  verifies configured and effective CPU placement. A Windows fixture
+  directory collision was reproduced with a fixed tick. An atomic sequence
+  passed the isolated regression. Require fresh PR and group checks.
 - Pushed `codex/unified-essential` at
-  `fb97da71346fe57789896a0842358112f1df66a1` combines protected main,
-  #307, #311, #313 through `d403f5a`, #314 and #315. Both locked suites
-  (597 workspace passes, nine ignored, 20 Tauri passes), TS, Node,
+  `c99d72cd7a3b9d063788fb95c19ff024cda14b3a` combines #307, #311,
+  #313 through `2d0a6b0`, #314 through `469fe50` and #315. Locked
+  suites (597 workspace passes, nine ignored, 20 Tauri passes), TS, Node,
   410 software tests (five skipped), progress, repository checks,
   fixed-path Debian pair, isolated installation, installed WebView and
   lifecycle probes passed. Unsigned same-host development package only.
-  Independent reproduction remains open.
-- Draft #313 `codex/essential-cpu-workspace` at `f4c0884` includes #311.
-  The CPU baseline includes model bytes, KV and workspace. Q8_0 requires
-  reviewed Flash Attention support. One approved local check compares
-  available RAM and aggregate pressure. Four Python/Rust boundary vectors
-  cover the 91 percent allocation limit after reserves. Optional runtime
-  SHA-256 comparison now checks the selected file without executing it or
-  exposing paths or digests to the WebView. 595 workspace passes (nine
-  ignored), 20 Tauri passes, 389 software tests (five skipped), TS, Node,
-  five browser fixtures, native WebView selection, startup and offline
-  recovery passed. No admission, inference or calibration.
-  Three failure cases reproduced disclosure of synthetic diagnostic values.
-  After limiting diagnostics, 13 focused tests, 392 software tests (five
-  skipped), native onboarding, progress and repository checks passed.
-  A separate browser regression now rejects unknown GGUF report fields.
-  Optional private failure screenshots can still contain test paths.
-- #315 `1dd057f` checks the retained scope against prepared CPU and
-  memory limits. 36 focused tests passed. No live cgroup exercise.
-  [Windows verification](https://github.com/BaryonOS/Autoference/actions/runs/48984581612)
-  failed creating a test directory. Two fixtures using the same clock tick
-  reproduced the collision locally. Isolate fixture names before admission.
-- Next check exact-head CI and admit eligible PRs #307, #311, #314
-  and #315. After #311 merges, reconcile #313 with protected main.
-  Continue with independent safety and reviewed runtime evidence before
-  any execution.
+- #313 `codex/essential-cpu-workspace` at `79be74c` reconciles all 18
+  squash conflicts against `91cd9da`. An independent index and stable
+  patch ID verified the original delta. The CPU estimate includes model,
+  KV and workspace. Q8_0 requires reviewed Flash Attention support.
+  Four Python/Rust vectors cover the 91 percent planning limit. Two
+  regressions reproduce the need for the CPU guard reserve and five-second
+  freshness limit. Optional runtime SHA-256 comparison, GGUF report field
+  checks and limited failure diagnostics passed software checks.
+  596 workspace passes (nine ignored), 20 Tauri passes, 398 software tests
+  (five skipped), TS, Node, five browser fixtures, native WebView and
+  offline restart and recovery passed after integration and after checking
+  three-second samples against a two-second limit and six-second samples
+  against the five-second guard ceiling with the same reserve.
+- [#316](https://github.com/BaryonOS/Autoference/pull/316) `1738fd6`
+  protects the reference incumbent and native inventory through source,
+  history and range checks. Ten reference and 36 storage tests, synthetic
+  SQLite cross-reader, 594 workspace passes (nine ignored), 20 Tauri,
+  399 software tests (five skipped), TS, Node, five browser fixtures,
+  WebView, offline restart, repository and progress checks passed locally.
+  Counts remain unverified. No activation.
+- [AutoQueue dry run](https://github.com/BaryonOS/Autoference/actions/runs/48987745826)
+  got past initial trust checks on #307, #313, #314 and #315. The dry run
+  did not enqueue. Require current CI and review evidence before admission.
+  Next assemble the exact five heads on protected main, repeat the isolated
+  installation and verify admission for each eligible PR. Connect the
+  retained CPU scope to supervised readiness. No physical validation,
+  runtime launch, calibrated acceleration or live service approval.
 
 ### Earlier verification evidence
 

@@ -46,6 +46,10 @@ The branch now preserves the merged [ADR-004](adr-004-mandatory-reciprocal-parti
 
 ## Native Rust-first continuation: A2 inventory and first B presentation slice
 
+The [local profile integrity checks](local-qualified-profiles.md#persistence-and-failure-behavior)
+apply before the desktop counts stored incumbents. Missing history or
+inconsistent source links suppress the whole inventory.
+
 The maintainer's 2026-12-08 clarification binds all new consumer application/backend functionality to Rust; TypeScript, HTML and CSS are presentation only. The independently functioning Python research engine is not rewritten here and must not become a production runtime dependency. Native implementations must share the existing scientific schema, identity, evidence, compatibility and qualification rules, with cross-language contract tests; an unverified native path must abstain.
 
 This slice adds a portable Rust storage crate using the existing default desktop `~/ai/autotuner-results/experiments.sqlite3`. It opens SQLite read-only and query-only with a short busy timeout and bounded SQLite progress handler, checks schema versions, and counts structurally consistent incumbent pointers by objective. It does not initialize, migrate, recover, quarantine or change research records. SQLite may require its ordinary WAL shared-memory sidecar; no empirical data or SQL is returned to the frontend. A missing default path is not a statement about other stores. No arbitrary renderer-selected paths, commands or queries are allowed.

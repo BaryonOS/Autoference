@@ -121,6 +121,12 @@ pub fn generic_workspace_bound(
         gpu_scratch_bytes_if_offloaded })
 }
 
+/// The caller may raise the CPU reference floor. Round a fractional reserve up.
+pub(crate) fn reference_ram_reserve(total: u64, minimum: u64) -> u64 {
+    let percent = (u128::from(total) * 15).div_ceil(100) as u64;
+    (8 * GIB).max(percent).max(minimum)
+}
+
 /// CPU planning allowance after the host reserve. Never round a fractional
 /// byte up even when catalog.estimate_candidate's binary64 product would.
 pub(crate) fn reference_host_limit(cap_bytes: u64) -> u64 {

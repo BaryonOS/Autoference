@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-12",
+  "task": "P02.1",
+  "source_commit": "bd6b06a2a6154249485c0eef159ed86de2a5380f",
+  "status": "in_progress",
+  "summary": "The Debian trial remaps both validated Cargo home prefixes for symlinked installations. A rustc file macro retained the alias before correction. Both probes, 23 rebuild tests and 43 package tests passed after correction. The same-host fixed-path pair with a temporary Cargo alias, package audit, isolated installation and installed Linux WebView passed. No independent reproduction, signing or release approval.",
+  "evidence": [
+    "tools/essential_rebuild_paths.py",
+    "tests/test_essential_rebuild_paths.py",
+    "docs/architecture/essential-reproducible-build-evidence.md"
+  ]
+}

@@ -24,17 +24,23 @@ AMBIENT_FLAGS = ("RUSTFLAGS", "CARGO_ENCODED_RUSTFLAGS", "CARGO_BUILD_RUSTFLAGS"
                  "CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUSTFLAGS")
 
 
+def checked_prefix(root):
+    value = str(root)
+    if (not root.is_absolute() or root == root.parent or ".." in root.parts or not value.isascii()
+            or any(ord(char) < 32 or ord(char) == 127 for char in value)
+            or "=" in value or value == REMAPPED or value.startswith(REMAPPED + "/")):
+        raise ValueError("Unsupported checkout directory")
+    return value
+
+
 def checkout_root(path):
     root = Path(path)
     if not root.is_absolute():
         raise ValueError("Expected an absolute checkout directory")
     root = root.resolve(strict=True)
-    value = str(root)
-    if (root == root.parent or not root.is_dir() or not value.isascii()
-            or any(ord(char) < 32 or ord(char) == 127 for char in value)
-            or "=" in value or value == REMAPPED or value.startswith(REMAPPED + "/")):
+    if not root.is_dir():
         raise ValueError("Unsupported checkout directory")
-    return value
+    return checked_prefix(root)
 
 
 def remap_flag(path):
@@ -54,14 +60,17 @@ def build_flag(path, environ):
         cargo = Path(environ["HOME"]) / ".cargo"
     else:
         return checkout
+    configured = checked_prefix(Path(cargo))
     try:
-        cargo = checkout_root(cargo)
+        resolved = checkout_root(cargo)
     except (OSError, RuntimeError):
         raise ValueError("Cargo home must resolve to an existing directory") from None
-    if cargo == checkout_root(path):
+    if resolved == checkout_root(path):
         raise ValueError("Cargo home must differ from the checkout")
-    # Rust uses the last matching prefix. Keep the specific checkout mapping last.
-    return f"--remap-path-prefix={cargo}=/autoference-cargo\x1f{checkout}"
+    # Rust can see either spelling. Keep the specific checkout mapping last.
+    flags = [f"--remap-path-prefix={prefix}=/autoference-cargo"
+             for prefix in dict.fromkeys((configured, resolved))]
+    return "\x1f".join([*flags, checkout])
 
 
 def read_executable(path):

@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-12",
+  "task": "O05.1",
+  "source_commit": "09f26cf98f5fa399f8b3a7e25bd1f32cfe8f6d0d",
+  "status": "in_progress",
+  "summary": "The reference store requalifies the incumbent before comparison, verifies retries and skips stale rollback evidence. The read-only native inventory checks the pointer, history, local key, score range and both source links. Ten synthetic reference tests, 36 storage unit tests and the separate engine-generated SQLite reader passed. These checks do not authenticate a local database, admit a profile in Rust, validate physical inference or authorize activation.",
+  "evidence": [
+    "native/storage/src/lib.rs",
+    "local_knowledge.py",
+    "tests/test_local_knowledge.py",
+    "docs/architecture/local-qualified-profiles.md"
+  ]
+}

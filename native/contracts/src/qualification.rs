@@ -6,6 +6,17 @@ const QUALITY: [&str; 7] = ["arithmetic","instruction","rust","logic","refactor"
 const METRICS: [&str; 4] = ["gen","prefill","ttft","wall"];
 const WORKLOADS: [(u64,f64);3] = [(512,0.2),(2048,0.3),(8192,0.5)];
 
+/// Structural key of an existing local index entry. Neither input authenticates its source.
+pub fn local_profile_key(context: &str, evidence: &str) -> Option<String> {
+    if context.len() != 64 || evidence.len() != 64 { return None; }
+    let fields = serde_json::json!({
+        "schema": "local-qualified-profile-v1", "context": context, "evidence": evidence
+    });
+    super::hash(&fields["context"])?;
+    super::hash(&fields["evidence"])?;
+    super::digest(&fields)
+}
+
 fn number(v:&Value)->Option<f64> {v.as_f64().filter(|n|n.is_finite())}
 fn positive(v:&Value)->Option<f64> {number(v).filter(|n|*n>0.0)}
 fn close(a:f64,b:f64)->bool {
