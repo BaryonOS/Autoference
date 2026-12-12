@@ -25,25 +25,29 @@ and [roadmap](../ROADMAP.md). No score change.
   manifests. Output stream and nested artifact regressions passed.
   Earlier private reports can still contain unrelated diagnostics.
 - Pushed `codex/unified-essential` at
-  `c383ff18509d0967ecae2f3cbbd4ac0e5d4fe1b9` combines #310, #307,
-  #311 before the retry test and #313 before the pressure screen.
-  Both locked suites, TS, Node, 399 software tests (five skipped),
-  progress, repository checks, fixed-path Debian pair, isolated installation,
-  installed WebView and lifecycle probes passed. Unsigned same-host development
-  package only. Independent reproduction remains open.
-- Draft #313 `codex/essential-cpu-workspace` at `22e71af` includes #311.
+  `4a8305ee1b2268d769504c2151f901c8abbd0768` combines protected main,
+  #307, #311, #313 through `3567ac8` and #314. Both locked suites
+  (594 workspace passes, nine ignored, 20 Tauri passes), TS, Node,
+  407 software tests (five skipped), progress, repository checks,
+  fixed-path Debian pair, isolated installation, installed WebView and
+  lifecycle probes passed. Unsigned same-host development package only.
+  Independent reproduction remains open.
+- Draft #313 `codex/essential-cpu-workspace` at `88537cc` includes #311.
   The CPU baseline includes model bytes, KV and workspace. Q8_0 requires
-  reviewed Flash Attention support. One approved local check now compares
-  available RAM and aggregate pressure. Apply the 91 percent allocation
-  limit after system reserves. Two regressions failed before this change.
-  Four Python/Rust memory vectors including exact and one-byte boundaries,
-  594 workspace passes (nine ignored), 20 Tauri passes, 389 software tests
-  (five skipped), TS, Node, five browser fixtures, native WebView selection,
-  startup and offline recovery passed. No admission, inference or calibration.
-- Next resolve #307, #311 and #314 review exceptions,
-  check exact-head CI and admit eligible PRs. After #311 merges, reconcile
-  #313 with protected main. Continue with independent scope verification,
-  safety and reviewed runtime evidence before any execution.
+  reviewed Flash Attention support. One approved local check compares
+  available RAM and aggregate pressure. Four Python/Rust boundary vectors
+  cover the 91 percent allocation limit after reserves. Optional runtime
+  SHA-256 comparison now checks the selected file without executing it or
+  exposing paths or digests to the WebView. 595 workspace passes (nine
+  ignored), 20 Tauri passes, 389 software tests (five skipped), TS, Node,
+  five browser fixtures, native WebView selection, startup and offline
+  recovery passed. No admission, inference or calibration.
+- #315 `1dd057f` checks the retained scope against prepared CPU and
+  memory limits. 36 focused tests passed. No live cgroup exercise.
+- Next check exact-head CI and admit eligible PRs #307, #311, #314
+  and #315. After #311 merges, reconcile #313 with protected main.
+  Continue with independent safety and reviewed runtime evidence before
+  any execution.
 
 ### Earlier verification evidence
 
