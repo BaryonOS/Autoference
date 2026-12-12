@@ -5,7 +5,9 @@
 use super::{check, read_leaf_membership, require_cgroup2, CgroupReader, LimitRefusal, ScopeReadError, Stamp};
 use super::super::{counters, counter, parse_cpu_list, CgroupBudget, Field, HardLimitReadback, MAX_FIELD_BYTES};
 use super::super::{CpuReferenceSafety, host_resources::{CpuResourceMonitor, DiskBudget, HostResourceError, SnapshotReadback}};
-use crate::hardware::resources::ResourceSnapshot;
+use crate::advisor::preflight::{compare_allocation, CpuAllocationEstimate, PreflightCapacity};
+use crate::hardware::resources::{ReservedCapacity, ResourceSnapshot};
+use crate::runtime::{CpuReferencePlan, RuntimeError, RuntimeObservation};
 use rustix::fs::{mkdirat, openat2, unlinkat, AtFlags, Mode, OFlags, ResolveFlags};
 use rustix::io::Errno;
 use rustix::process::geteuid;
@@ -298,6 +300,31 @@ pub enum CpuWatchError {
     Host(HostResourceError),
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum CpuPlanWatchError {
+    Runtime(RuntimeError),
+    Allocation(PreflightCapacity),
+    Watch(CpuWatchError),
+}
+
+impl CgroupBudget {
+    pub(crate) fn observe_cpu_plan(&self, plan: CpuReferencePlan, estimate: &CpuAllocationEstimate,
+        deadline: Instant, cancel: &AtomicBool) -> Result<RuntimeObservation, CpuPlanWatchError>
+    {
+        let (observed, geometry) = plan.observe_with_memory(deadline, cancel)
+            .map_err(CpuPlanWatchError::Runtime)?;
+        // A host with spare RAM or CPUs cannot raise a narrower leaf ceiling.
+        // The task count is only an upper bound. Runtime helpers also use it.
+        let threads = (self.allowed.len() as u64).min(u64::from(self.tasks_max));
+        let capacity = compare_allocation(&observed, Some(estimate), geometry,
+            ReservedCapacity::Available(self.memory_max_bytes), ReservedCapacity::Available(threads));
+        if capacity != PreflightCapacity::WithinReportedCapacity {
+            return Err(CpuPlanWatchError::Allocation(capacity));
+        }
+        Ok(observed)
+    }
+}
+
 /// One monitoring sequence. The independent supervisor retains cleanup authority.
 pub struct CpuWatch<'a> {
     scope: &'a PreparedScope,
@@ -377,6 +404,18 @@ impl<'a> CpuWatch<'a> {
 }
 
 impl PreparedScope {
+    /// Observe the exact reviewed plan before acquiring the fresh host
+    /// baseline. File observations are consumed here and cannot launch a child.
+    pub fn watch_linux_cpu_plan<'a>(&'a self, plan: CpuReferencePlan, estimate: &CpuAllocationEstimate,
+        policy: CpuReferenceSafety, scratch: &'a File, disk: DiskBudget, deadline: Instant,
+        cancel: &'a AtomicBool) -> Result<(RuntimeObservation, LinuxCpuWatch<'a>), CpuPlanWatchError>
+    {
+        let observed = self.budget.observe_cpu_plan(plan, estimate, deadline, cancel)?;
+        let watch = self.watch_linux_cpu(policy, scratch, disk, deadline, cancel)
+            .map_err(CpuPlanWatchError::Watch)?;
+        Ok((observed, watch))
+    }
+
     fn sample_cpu(&self, scratch: &File, deadline: Instant, cancel: &AtomicBool)
         -> Result<ResourceSnapshot, CpuWatchError>
     {
