@@ -16,6 +16,7 @@ mod offline_collective;
 mod offline_outbox;
 mod runtime_inventory;
 mod accelerator_inventory;
+mod cpu_inventory;
 #[cfg(target_os = "linux")]
 mod selected_gguf;
 #[cfg(target_os = "linux")]
@@ -165,8 +166,10 @@ async fn hardware_inventory() -> Value {
 
 async fn hardware_inventory_with(accelerators: fn() -> Value) -> Value {
     let interfaces = tauri::async_runtime::spawn_blocking(accelerators);
+    let processor = tauri::async_runtime::spawn_blocking(cpu_inventory::inspect);
     let info = tauri::async_runtime::spawn_blocking(autoference_core::hardware::inspect).await;
     let interfaces = interfaces.await.unwrap_or(Value::Null);
+    let processor = processor.await.unwrap_or(Value::Null);
     match info {
         Ok(info) => {
             #[cfg(debug_assertions)]
@@ -177,6 +180,7 @@ async fn hardware_inventory_with(accelerators: fn() -> Value) -> Value {
                 "schema": "essential-hardware-v1",
                 "source": info.source,
                 "accelerator_interfaces": interfaces,
+                "processor": processor,
                 "capabilities": {
                     "cpu_models": info.cpu_models, "logical_cpus": info.logical_cpus,
                     "physical_cores": info.physical_cores, "ram_total_bytes": info.ram_total_bytes,

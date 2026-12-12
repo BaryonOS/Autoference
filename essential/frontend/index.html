@@ -69,7 +69,17 @@
           <dt data-i18n="physical_cores">Physical cores</dt><dd id="physical-cores">—</dd>
           <dt data-i18n="logical_cpus">Logical CPUs</dt><dd id="logical-cpus">—</dd>
           <dt data-i18n="ram_total">Total RAM</dt><dd id="ram-total">—</dd>
+          <dt data-i18n="cpu_features">Detected CPU instructions</dt><dd id="cpu-features">—</dd>
         </dl>
+        <p data-i18n="cpu_features_hint">These checks describe this app process. A runtime may use different instructions.</p>
+        <div id="linux-cpu-groups" hidden>
+          <dl>
+            <dt data-i18n="cpu_packages">Processor packages</dt><dd id="cpu-packages">—</dd>
+            <dt data-i18n="numa_nodes">NUMA nodes</dt><dd id="numa-nodes">—</dd>
+            <dt data-i18n="cpu_l3">Unified L3 caches</dt><dd id="cpu-l3">—</dd>
+          </dl>
+          <p data-i18n="cpu_groups_hint">Linux reports these groups for the system. The app may have access to fewer CPUs.</p>
+        </div>
         <h3 data-i18n="graphics">Graphics</h3>
         <p id="gpu-state">—</p>
         <div id="gpu-list"></div>

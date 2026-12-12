@@ -98,6 +98,10 @@ const messages: Record<Language, Messages> = {
     needs_intro: "Tell us what you want to use AI for.",
     capabilities: "Hardware capabilities",
     cpu_model: "CPU model",
+    cpu_features: "Detected CPU instructions",
+    cpu_features_hint: "These checks describe this app process. A runtime may use different instructions.",
+    cpu_packages: "Processor packages", numa_nodes: "NUMA nodes", cpu_l3: "Unified L3 caches",
+    cpu_groups_hint: "Linux reports these groups for the system. The app may have access to fewer CPUs.",
     physical_cores: "Physical cores",
     logical_cpus: "Logical CPUs",
     ram_total: "Total RAM",
@@ -325,6 +329,10 @@ const messages: Record<Language, Messages> = {
     needs_intro: "Geef aan waarvoor je AI wilt gebruiken.",
     capabilities: "Hardwarecapaciteiten",
     cpu_model: "Processormodel",
+    cpu_features: "Gedetecteerde CPU-instructies",
+    cpu_features_hint: "Deze controle geldt voor het proces van deze app. Een runtime kan andere instructies gebruiken.",
+    cpu_packages: "Processorpakketten", numa_nodes: "NUMA-knooppunten", cpu_l3: "Gecombineerde L3-caches",
+    cpu_groups_hint: "Linux meldt deze groepen voor het systeem. De app heeft mogelijk toegang tot minder CPU’s.",
     physical_cores: "Fysieke cores",
     logical_cpus: "Logische CPU's",
     ram_total: "Totaal RAM",
@@ -504,6 +512,7 @@ interface RuntimeInventory {
 interface Hardware {
   schema: "essential-hardware-v1";
   accelerator_interfaces?: unknown;
+  processor?: unknown;
   source: string;
   capabilities?: {cpu_models: string[]; logical_cpus: number | null; physical_cores: number | null;
     ram_total_bytes: number | null; gpu_state: string;
@@ -622,10 +631,31 @@ async function analyzeLearning():Promise<void>{
   }catch(reason){learningState=reason==="learning_busy"?"inspection_busy":"unavailable";}
   finally{learningBusy=false;button.disabled=false;scope.disabled=false;paintLearning();}
 }
+function paintProcessor(value: unknown): void {
+  const cpu = objectRecord(value) ? value : null;
+  const arch = status?.architecture;
+  const allowed = arch === "x86" || arch === "x86_64"
+    ? ["SSE2", "SSSE3", "SSE4.1", "SSE4.2", "AVX", "AVX2", "FMA", "AVX-512F"]
+    : arch === "aarch64" && status?.os === "linux" ? ["NEON", "DotProd", "FP16", "SVE", "SVE2"] : [];
+  const features = cpu?.process_features;
+  element("cpu-features").textContent = Array.isArray(features) && features.length > 0 &&
+    features.length <= allowed.length && new Set(features).size === features.length &&
+    features.every(feature => allowed.includes(feature)) ? features.join(", ") : t("unknown");
+
+  element("linux-cpu-groups").hidden = status?.os !== "linux";
+  const groups = status?.os === "linux" && objectRecord(cpu?.linux_groups) ? cpu.linux_groups : null;
+  const count = (n: unknown, limit: number) => typeof n === "number" && Number.isInteger(n) &&
+    n > 0 && n <= limit ? String(n) : t("unknown");
+  element("cpu-packages").textContent = count(groups?.packages, 1024);
+  element("numa-nodes").textContent = count(groups?.numa_nodes, 1024);
+  element("cpu-l3").textContent = count(groups?.unified_l3, 1024 * 16);
+}
 function paintHardware(): void {
   const cap = hardware?.capabilities, res = hardware?.resources;
   element("hardware-state").textContent = t(hardware?.source ?? "unknown");
   element("cpu-model").textContent = cap?.cpu_models?.join(" / ") || t("unknown");
+  paintProcessor(hardware?.source === "desktop_native_partial" && res?.admission === "unknown"
+    ? hardware.processor : null);
   element("physical-cores").textContent = String(cap?.physical_cores ?? t("unknown"));
   element("logical-cpus").textContent = String(cap?.logical_cpus ?? t("unknown"));
   element("ram-total").textContent = memory(cap?.ram_total_bytes);

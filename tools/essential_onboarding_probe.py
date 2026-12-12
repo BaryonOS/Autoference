@@ -26,7 +26,7 @@ window.__TAURI__ = {core: {invoke: async (command, args) => {
     case "application_status":
       if (f.invalidStatus) return {schema:"invalid"};
       return {schema:"essential-status-v1", os:f.os || "fixture",
-      architecture:"fixture", available_parallelism:4, development_mode:true,
+      architecture:f.architecture || "fixture", available_parallelism:4, development_mode:true,
       research_transmission_enabled:false, inference_enabled:false};
     case "local_knowledge_summary":
       if (f.knowledgeFails) throw new Error("fixture knowledge read failure");
@@ -38,10 +38,10 @@ window.__TAURI__ = {core: {invoke: async (command, args) => {
     case "hardware_inventory": return f.hardwareUnavailable ?
       {schema:"essential-hardware-v1", source:"unavailable"} :
       {schema:"essential-hardware-v1", source:"desktop_native_partial",
-       accelerator_interfaces:f.interfaces,
+       accelerator_interfaces:f.interfaces, processor:f.processor,
        capabilities:{cpu_models:["Fixture CPU"], logical_cpus:4, physical_cores:null,
          ram_total_bytes:8589934592, gpu_state:"unknown", gpus:[]},
-       resources:{ram_available_bytes:null, gpu_used_dedicated_memory_bytes:[], admission:"unknown"}};
+       resources:{ram_available_bytes:null, gpu_used_dedicated_memory_bytes:[], admission:f.admission || "unknown"}};
     case "model_cache_inventory": return {schema:"essential-model-cache-v1",
       scope:"default_desktop_cache_hints", hints:[]};
     case "load_requirements": return needs(saved());
@@ -758,6 +758,8 @@ def probe_partial_refresh(page, url, output):
     expect(page.locator("#cpu-model")).to_have_text("Fixture CPU")
 
     page.evaluate("""Object.assign(window.__fixture, {calls:[], knowledgeFails:true, os:"linux",
+      architecture:"x86_64", processor:{process_features:["SSE2","AVX2","FMA"],
+        linux_groups:{packages:1, numa_nodes:2, unified_l3:null}},
       interfaces:{source:"linux_class_partial", rows:[
         {interface:"drm", driver:"amdgpu", module_version:null,
          graphics_ip_versions:[[11,0,3]], max_link:[32000,16], reported_vram_bytes:null,
@@ -772,6 +774,10 @@ def probe_partial_refresh(page, url, output):
         "hardware_inventory", "model_cache_inventory",
     ]
     cards = page.locator("#accelerator-list article")
+    expect(page.locator("#cpu-features")).to_have_text("SSE2, AVX2, FMA")
+    expect(page.locator("#cpu-packages")).to_have_text("1")
+    expect(page.locator("#numa-nodes")).to_have_text("2")
+    expect(page.locator("#cpu-l3")).to_have_text("Unknown")
     expect(cards).to_have_count(2)
     expect(cards.first).to_contain_text("AMD graphics IP · 11.0.3")
     expect(cards.first).to_contain_text("PCIe maximum · 32 GT/s ×16 · PCIe at inspection · 2.5 GT/s ×8")
@@ -782,13 +788,31 @@ def probe_partial_refresh(page, url, output):
     expect(page.locator("#bridge")).to_contain_text("Een deel van de native inspectie is niet beschikbaar.")
     expect(cards.first).to_contain_text("Grafische IP-versie van AMD · 11.0.3")
     expect(cards.first).to_contain_text("PCIe bij controle · 2,5 GT/s ×8")
+    expect(page.locator("#device")).to_contain_text("CPU-instructies")
     capture(page, output, "device-partial-refresh-nl")
     page.evaluate("""window.__fixture.knowledgeFails = false;
+        window.__fixture.processor = {process_features:["AVX2","AVX2","not-a-feature"],
+            linux_groups:{packages:0, numa_nodes:2.5, unified_l3:32769}};
         window.__fixture.interfaces.rows[0].snapshot.current_link = [64000, 16]""")
     page.locator("#refresh").press("Enter")
     expect(page.locator("#bridge")).to_have_text("Native inspectie afgerond.")
     expect(cards).to_have_count(0)
     expect(page.locator("#accelerator-state")).to_have_text("Onbekend")
+    for selector in ("#cpu-features", "#cpu-packages", "#numa-nodes", "#cpu-l3"):
+        expect(page.locator(selector)).to_have_text("Onbekend")
+    expect(page.locator("#device")).not_to_contain_text("not-a-feature")
+    page.evaluate("""Object.assign(window.__fixture, {architecture:"aarch64",
+      processor:{process_features:["AVX2"], linux_groups:null}})""")
+    page.locator("#refresh").press("Enter")
+    expect(page.locator("#platform")).to_contain_text("aarch64")
+    expect(page.locator("#cpu-features")).to_have_text("Onbekend")
+    page.evaluate("window.__fixture.processor.process_features = ['NEON','SVE2']")
+    page.locator("#refresh").press("Enter")
+    expect(page.locator("#cpu-features")).to_have_text("NEON, SVE2")
+    page.evaluate("window.__fixture.admission = 'admitted'")
+    page.locator("#refresh").press("Enter")
+    expect(page.locator("#bridge")).to_have_text("Native inspectie afgerond.")
+    expect(page.locator("#cpu-features")).to_have_text("Onbekend")
 
     page.evaluate("window.__fixture.calls = []; window.__fixture.invalidStatus = true")
     page.locator("#refresh").press("Enter")
