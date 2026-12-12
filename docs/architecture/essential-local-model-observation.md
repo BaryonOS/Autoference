@@ -9,3 +9,34 @@ For a split model the caller supplies files in canonical order; require the decl
 Six synthetic regression tests cover single/multi-shard independent Python hashlib vectors, ordering, missing shards, duplicate names, inconsistent metadata, incomplete declared tensors, authorization, byte budget, cancellation/deadline and ordinary mutation checks. The core now references the existing local contracts crate; the two committed locks add that path dependency edge and the previously absent local contracts package entry in the Tauri graph, without changing registry dependencies or versions. Locked CI must validate both graphs. No physical inference, network access or model download is involved.
 
 Next: native explicit file selection, immutable/snapshot acquisition and re-verification of identities, complete cross-engine metadata and topology parity, actual qualified evidence acquisition, advisor integration. Do not expose this observation as a verified model recommendation or runtime admission.
+
+## Local AI single-file inspection on Linux
+
+`inspect_selected_gguf` accepts a language flag. The main WebView cannot
+supply a path, descriptor, byte budget or consent. A modal GTK entry accepts
+the full local path to one standalone GGUF. A separate confirmation defaults
+to cancellation and displays the size of the held file. This avoids directory
+enumeration and recent-file lists. A discarded GTK browser experiment started
+volume discovery in a disposable session. The application uses no such browser.
+
+Acquisition uses the existing locked rustix and [Linux openat2](https://man7.org/linux/man-pages/man2/openat2.2.html)
+with [O_PATH](https://man7.org/linux/man-pages/man2/open.2.html). It rejects
+relative paths, parent traversal, symbolic and magic links, empty files, special
+files, multiple hard links and unknown filesystems. Only ext2/3/4, Btrfs, XFS
+and tmpfs [filesystem types](https://man7.org/linux/man-pages/man2/statfs.2.html)
+are accepted. A cached lookup can reach a separate local mount. A cache miss
+can retry only beneath a checked local root without crossing a mount. Unsupported
+kernels, mount layouts and cold entries on separate mounts can refuse selection.
+Filesystem type does not establish physical storage location or provenance.
+
+After confirmation the worker reopens only the held descriptor through
+procfs, checks file identity, length and timestamps and consumes the existing
+one-use selection. A five-minute cooperative deadline and cancellation cover
+structural parsing and hashing. An outstanding kernel operation may still
+block. At most one dialog sequence or worker is active. The renderer receives
+only GGUF version, file bytes, tensor count, declared context and negative
+authority flags. Refresh, replacement and cancellation clear earlier details.
+The app saves no path, name, model bytes, digest or header text. Neither a
+successful hash nor reported context verifies the model, reserves resources
+or permits execution. Multi-file selection and other native choosers remain
+unimplemented. Test only with generated files on the isolated software desktop.

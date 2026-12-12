@@ -9,6 +9,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Instant;
 
 pub mod lifecycle;
+#[cfg(target_os = "linux")]
+pub mod selection_linux;
 
 const MAX_SHARDS: usize = 128;
 const MAX_TENSORS: u64 = 200_000;

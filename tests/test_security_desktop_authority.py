@@ -14,7 +14,7 @@ TAURI = Path(__file__).resolve().parents[1] / "essential/src-tauri"
 COMMANDS = frozenset({
     "application_status", "local_knowledge_summary", "local_runtime_inventory",
     "hardware_inventory", "model_cache_inventory", "load_requirements",
-    "save_requirements", "inspect_local_models", "analyze_local_learning",
+    "save_requirements", "inspect_local_models", "inspect_selected_gguf", "analyze_local_learning",
 })
 CSP = {
     "default-src": ("'self'",),
@@ -122,6 +122,12 @@ class DesktopAuthorityBoundaryTests(unittest.TestCase):
             {"essential-status.json"},
         )
         self.check()
+
+    def test_selected_model_command_accepts_only_window_and_language(self):
+        signatures = re.findall(r"async fn inspect_selected_gguf\(([^)]*)\)", self.handler)
+        self.assertEqual(len(signatures), 1)
+        self.assertEqual(re.sub(r"\s+", "", signatures[0]),
+                         "window:tauri::WebviewWindow,dutch:bool")
 
     def test_remote_origins_and_relaxed_csp_refuse(self):
         for suffix in ("; connect-src *", "; script-src 'unsafe-inline'",

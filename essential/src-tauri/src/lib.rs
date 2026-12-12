@@ -8,6 +8,19 @@ mod offline_collective;
 mod offline_outbox;
 mod runtime_inventory;
 mod accelerator_inventory;
+#[cfg(target_os = "linux")]
+mod selected_gguf;
+
+#[tauri::command]
+async fn inspect_selected_gguf(window: tauri::WebviewWindow, dutch: bool) -> Result<Value, &'static str> {
+    #[cfg(target_os = "linux")]
+    { selected_gguf::inspect(window, dutch).await }
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = (window, dutch);
+        Err("unsupported")
+    }
+}
 
 fn discovery(value: DiscoveryState) -> &'static str {
     match value {
@@ -301,7 +314,7 @@ pub fn run() {
             app.manage(offline_outbox::OfflineOutbox::from_launch(app_data));
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![application_status, local_knowledge_summary, local_runtime_inventory, hardware_inventory, model_cache_inventory, load_requirements, save_requirements, inspect_local_models, analyze_local_learning])
+        .invoke_handler(tauri::generate_handler![application_status, local_knowledge_summary, local_runtime_inventory, hardware_inventory, model_cache_inventory, load_requirements, save_requirements, inspect_local_models, inspect_selected_gguf, analyze_local_learning])
         .run(tauri::generate_context!())
         .expect("Autoference Essential startup failed");
 }

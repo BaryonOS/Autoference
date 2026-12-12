@@ -75,3 +75,17 @@ Combination risk: a CPU/GPU/firmware/runtime tuple, exact model digest, distinct
 - H/R/M/O/C/L/U/P/W owners address their respective implementation boundaries and provide evidence; S and the central acceptance guard review, do not claim their work or alter the register.
 
 **Evidence classification:** source inspection, including merged F02.1 [PR #31](https://github.com/BaryonOS/Autoference/pull/31), C01.1 [PR #33](https://github.com/BaryonOS/Autoference/pull/33), and baseline successful [software](https://github.com/BaryonOS/Autoference/actions/runs/48159075912), [native](https://github.com/BaryonOS/Autoference/actions/runs/48159075885), and [CodeQL](https://github.com/BaryonOS/Autoference/actions/runs/48159075784) push workflows. Those are historical baseline software checks, not tests of this inventory or independent review. No code path, physical hardware, real participant, production configuration or live service was exercised for this document. The next review must reconcile changes since the pinned baseline and distinguish software fixtures, target/runtime tests, physical evidence and independent approvals.
+
+## Desktop inspection addendum
+
+For B1, B2, T01 and T03, the main window may request the
+[native GGUF dialog](essential-local-model-observation.md#local-ai-single-file-inspection-on-linux).
+The only renderer input is a language flag. Native entry and separate approval
+are required for each read. Modal serialization limits concurrent work but
+cannot prevent a compromised renderer from repeatedly requesting prompts.
+No path, digest, text metadata, authorization token or executable capability
+returns to the renderer. The four displayed numeric observations are transient
+local data and excluded from research. The Linux tests cover refusal, ordinary
+mutation, cancellation and synthetic inspection. They do not establish an
+immutable snapshot, a trusted system, blocking I/O interruption or independent
+security acceptance.

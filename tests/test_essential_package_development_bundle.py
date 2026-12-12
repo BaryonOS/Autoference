@@ -198,7 +198,7 @@ class EssentialDevelopmentBundleTests(TestCase):
         generated.mkdir(parents=True)
         commands = ("application_status", "local_knowledge_summary", "local_runtime_inventory",
                     "hardware_inventory", "model_cache_inventory", "load_requirements",
-                    "save_requirements", "inspect_local_models", "analyze_local_learning")
+                    "save_requirements", "inspect_local_models", "inspect_selected_gguf", "analyze_local_learning")
         for command in commands:
             slug = command.replace("_", "-")
             (generated / f"{command}.toml").write_text(

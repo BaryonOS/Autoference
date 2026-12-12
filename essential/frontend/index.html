@@ -150,6 +150,13 @@
         <p id="cache-state" role="status">—</p>
         <dl id="cache-list"></dl>
         <p data-i18n="cache_caution">Counts are directory-entry hints, not verified or unique installed models. Custom paths and linked directories may be missed.</p>
+        <div id="gguf" hidden>
+          <h3 data-i18n="gguf_title">Local GGUF model</h3>
+          <p data-i18n="gguf_intro">Paste the full local path to one standalone file in the native window. After confirmation, Autoference reads and hashes it locally. No upload or inference.</p>
+          <button type="button" id="inspect-gguf" data-i18n="gguf_choose">Choose GGUF file</button>
+          <p id="gguf-state" role="status" aria-live="polite"></p>
+          <dl id="gguf-details"></dl>
+        </div>
         <h3 data-i18n="services_title">Running local services and models</h3>
         <p data-i18n="services_intro">Check the documented default loopback endpoints. This sends only metadata requests and does not start or load models.</p>
         <button id="inspect-models" type="button" data-i18n="inspect_models">Check local services</button>

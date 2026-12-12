@@ -10,6 +10,7 @@ import os
 import pathlib
 import signal
 import sqlite3
+import struct
 import subprocess
 import sys
 import tempfile
@@ -276,6 +277,62 @@ def app(binary, env):
         log.close()
 
 
+def probe_gguf(root_dir, process):
+    def text(value):
+        return struct.pack("<Q", len(value)) + value
+
+    def active_dialog(title):
+        def active():
+            win = command("xdotool", "getactivewindow")
+            return (command("xdotool", "getwindowname", win) == title and
+                    command("xdotool", "getwindowpid", win) == str(process.pid))
+        wait_for(title, active)
+
+    data = struct.pack("<4sIQQ", b"GGUF", 3, 1, 2)
+    data += text(b"general.architecture") + struct.pack("<I", 8) + text(b"fixture")
+    data += text(b"fixture.context_length") + struct.pack("<II", 4, 524288)
+    data += text(b"sample") + struct.pack("<IQIQ", 1, 32, 2, 0)
+    data += bytes(-len(data) % 32 + 18)
+    selected = root_dir / "synthetic.gguf"
+    selected.write_bytes(data)
+    def enter_path():
+        active_dialog("Choose a local GGUF file")
+        command("xdotool", "type", "--clearmodifiers", "--delay", "8", str(selected))
+        key("Return")
+        active_dialog("Confirm model inspection")
+
+    def restored():
+        wait_for("Focus returned to model selection",
+                 lambda: focused("Choose GGUF file", {"push button", "button"}))
+
+    activate("Choose GGUF file")
+    enter_path()
+    key("Tab", "Return")
+    visible_text("File structure checked and SHA-256 computed. Compatibility and quality remain unverified.")
+    visible_text("524,288")
+    assert selected.read_bytes() == data
+    restored()
+    key("Return")
+    active_dialog("Choose a local GGUF file")
+    key("Escape")
+    visible_text("Inspection cancelled.")
+    assert not find("524,288")
+    restored()
+    key("Return")
+    enter_path()
+    key("Return")  # The default native response must decline the content read.
+    active_dialog(TITLE)
+    visible_text("Inspection cancelled.")
+    restored()
+    selected.write_bytes(b"invalid model")
+    key("Return")
+    enter_path()
+    key("Tab", "Return")
+    visible_text("Could not verify the file structure.")
+    restored()
+    print("Native WebView: selected synthetic GGUF, confirmed inspection and cancelled reselection.", flush=True)
+
+
 def read_needs(path):
     if not path.is_file():
         return None
@@ -347,6 +404,7 @@ def main():
             key("Return")
             file_status("Qualcomm QNN HTP", "File found")
             visible_text("GPU execution is not enabled")
+            probe_gguf(root_dir, proc)
             select("App language", 1)
             visible_text("App-taal op dit apparaat opgeslagen.")
             file_status("HIP-runtimebibliotheek", "Bestand gevonden")

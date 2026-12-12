@@ -128,6 +128,20 @@ const messages: Record<Language, Messages> = {
     cache_not_found: "Not detected at this location",
     cache_entries: "matching entries",
     cache_truncated: "Scan incomplete",
+    gguf_title: "Local GGUF model",
+    gguf_intro: "Paste the full local path to one standalone file in the native window. After confirmation, Autoference reads and hashes it locally. No upload or inference.",
+    gguf_choose: "Choose GGUF file",
+    gguf_pending: "Model inspection in progress. You can cancel in the native window.",
+    gguf_done: "File structure checked and SHA-256 computed. Compatibility and quality remain unverified.",
+    gguf_cancelled: "Inspection cancelled.",
+    gguf_location: "Choose an accessible local GGUF file without links on ext, XFS, Btrfs or tmpfs. If the file moved, select it again.",
+    gguf_timeout: "Inspection timed out. Try again when storage is less busy.",
+    gguf_split: "This model needs multiple files. Choose a standalone GGUF file.",
+    gguf_invalid: "Could not verify the file structure. Check for an incomplete, changed or unsupported file.",
+    gguf_version: "GGUF version",
+    gguf_bytes: "File size in bytes",
+    gguf_tensors: "Tensors",
+    gguf_context: "Reported context in tokens",
     cache_caution: "Counts are directory-entry hints, not verified or unique installed models. Custom paths and linked directories may be missed.",
     need_task: "Main use",
     option_task_general: "Everyday questions",
@@ -319,6 +333,20 @@ const messages: Record<Language, Messages> = {
     cache_not_found: "Niet gedetecteerd op deze locatie",
     cache_entries: "passende vermeldingen",
     cache_truncated: "Scan onvolledig",
+    gguf_title: "Lokaal GGUF-model",
+    gguf_intro: "Plak het volledige lokale pad van één zelfstandig bestand in het systeemvenster. Na bevestiging leest en hasht Autoference het lokaal. Geen upload of inferentie.",
+    gguf_choose: "GGUF-bestand kiezen",
+    gguf_pending: "Modelcontrole bezig. Je kunt annuleren in het systeemvenster.",
+    gguf_done: "Bestandsstructuur gecontroleerd en SHA-256 berekend. Compatibiliteit en kwaliteit zijn nog onbekend.",
+    gguf_cancelled: "Controle geannuleerd.",
+    gguf_location: "Kies een toegankelijk lokaal GGUF-bestand zonder koppelingen op ext, XFS, Btrfs of tmpfs. Kies het opnieuw als het verplaatst is.",
+    gguf_timeout: "De controle duurde te lang. Probeer het opnieuw als de opslag minder druk is.",
+    gguf_split: "Dit model bestaat uit meerdere bestanden. Kies een zelfstandig GGUF-bestand.",
+    gguf_invalid: "Bestandsstructuur niet bevestigd. Controleer of het bestand compleet, ongewijzigd en van een ondersteund type is.",
+    gguf_version: "GGUF-versie",
+    gguf_bytes: "Bestandsgrootte in bytes",
+    gguf_tensors: "Tensoren",
+    gguf_context: "Gemelde context in tokens",
     cache_caution: "Aantallen zijn aanwijzingen uit mapvermeldingen, geen geverifieerde of unieke geïnstalleerde modellen. Aangepaste paden en gekoppelde mappen kunnen ontbreken.",
     need_task: "Belangrijkste toepassing",
     option_task_general: "Dagelijkse vragen",
@@ -709,6 +737,51 @@ function validServiceReports(response: ServiceModels): boolean {
   return true;
 }
 
+let ggufState = "";
+let ggufDetails: [string,number | null][] = [];
+function paintGguf(): void {
+  element("gguf").hidden = status?.os !== "linux";
+  (element("inspect-gguf") as HTMLButtonElement).disabled = ggufState === "gguf_pending" || connection === "pending";
+  element("gguf-state").textContent = ggufState ? t(ggufState) : "";
+  const list = element("gguf-details");
+  list.replaceChildren();
+  for (const [label, value] of ggufDetails) {
+    const term = document.createElement("dt");
+    term.textContent = t(label);
+    const description = document.createElement("dd");
+    description.textContent = value === null ? t("unknown") : new Intl.NumberFormat(language).format(value);
+    list.append(term, description);
+  }
+}
+
+async function inspectGguf(): Promise<void> {
+  const bridge = window.__TAURI__?.core;
+  if (!bridge || status?.os !== "linux" || connection === "pending" || ggufState === "gguf_pending") return;
+  const revision = inventoryRevision;
+  ggufDetails = [];
+  ggufState = "gguf_pending";
+  paintGguf();
+  try {
+    const file = await bridge.invoke<unknown>("inspect_selected_gguf", {dutch:language === "nl"});
+    const positive = (n: unknown): n is number => typeof n === "number" && Number.isSafeInteger(n) && n > 0;
+    if (!objectRecord(file) || file.schema !== "essential-selected-gguf-v1" ||
+        file.execution_enabled !== false || file.compatibility_verified !== false ||
+        (file.version !== 2 && file.version !== 3) || !positive(file.file_bytes) ||
+        !positive(file.tensors) || file.tensors > 200000 ||
+        (file.context !== null && !positive(file.context))) throw new Error("Invalid GGUF report");
+    ggufDetails = [["gguf_version",file.version],["gguf_bytes",file.file_bytes],
+      ["gguf_tensors",file.tensors],["gguf_context",file.context]];
+    ggufState = "gguf_done";
+  } catch (reason) {
+    ggufState = typeof reason === "string" && ["cancelled","timeout","split","invalid","location"].includes(reason)
+      ? "gguf_" + reason : "unavailable";
+  } finally {
+    if (revision !== inventoryRevision) { ggufDetails = []; ggufState = ""; }
+    paintGguf();
+    if (revision === inventoryRevision && view === "runtimes") element("inspect-gguf").focus();
+  }
+}
+
 function paintModels(): void {
   (element("inspect-models") as HTMLButtonElement).disabled = modelScanBusy || connection === "pending" || !status;
   element("model-service-state").textContent=t(modelServiceState);
@@ -881,7 +954,7 @@ function paint(): void {
     value.textContent = t(hint.binary_found ? "found" : "not_found");
     rows.append(label, value);
   }
-  paintHardware(); paintCaches(); paintModels(); paintLearning(); paintComputeFiles();
+  paintHardware(); paintCaches(); paintGguf(); paintModels(); paintLearning(); paintComputeFiles();
   chatPresentation.setLanguage(language);
   if (element("needs-state").textContent !== t(needsState)) element("needs-state").textContent = t(needsState);
   paintGuide();
@@ -898,6 +971,8 @@ async function refresh(): Promise<void> {
   deviceReviewed = false;
   // Refresh invalidates old service results without initiating another loopback request.
   inventoryRevision++;
+  ggufDetails = [];
+  if (ggufState !== "gguf_pending") ggufState = "";
   localModels = null; shortlistRevision = null; modelServiceState = modelScanBusy ? "pending" : "unknown";
   status = null; knowledge = null; inventory = null; hardware = null; caches = null;
   paint();
@@ -1004,6 +1079,7 @@ element("review-device").addEventListener("click", () => {
   showView("runtimes");
 });
 element("refresh").addEventListener("click", () => { void refresh(); });
+element("inspect-gguf").addEventListener("click", () => { void inspectGguf(); });
 element("inspect-models").addEventListener("click", () => { void inspectModels(); });
 element("learn-local").addEventListener("click",()=>{void analyzeLearning();});
 element("learning-execution").addEventListener("change",()=>{localLearning=null;learningState="unknown";paintLearning();});

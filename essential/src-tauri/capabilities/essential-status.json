@@ -13,6 +13,7 @@
     "allow-load-requirements",
     "allow-save-requirements",
     "allow-inspect-local-models",
+    "allow-inspect-selected-gguf",
     "allow-analyze-local-learning"
   ]
 }

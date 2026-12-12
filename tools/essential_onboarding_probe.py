@@ -25,7 +25,7 @@ window.__TAURI__ = {core: {invoke: async (command, args) => {
   switch (command) {
     case "application_status":
       if (f.invalidStatus) return {schema:"invalid"};
-      return {schema:"essential-status-v1", os:"fixture",
+      return {schema:"essential-status-v1", os:f.os || "fixture",
       architecture:"fixture", available_parallelism:4, development_mode:true,
       research_transmission_enabled:false, inference_enabled:false};
     case "local_knowledge_summary":
@@ -48,6 +48,11 @@ window.__TAURI__ = {core: {invoke: async (command, args) => {
       if (f.saveFails) throw new Error("fixture save failure");
       sessionStorage.setItem("u02-test-requirements", JSON.stringify(args.request));
       return needs(saved());
+    case "inspect_selected_gguf":
+      f.ggufArgs = args;
+      if (f.holdGguf) await new Promise(resolve => {f.releaseGguf = resolve});
+      if (f.ggufError) throw f.ggufError;
+      return f.gguf;
     case "inspect_local_models":
       if (f.holdModelResponse) await new Promise(resolve => {f.releaseModel = resolve});
       return f.modelResponse || {schema:"essential-local-models-v1",
@@ -491,6 +496,55 @@ def probe_chat(page, url, output):
 
 
 
+def probe_gguf(page, url, output):
+    page.goto(url)
+    expect(page.locator("#refresh")).to_be_enabled()
+    page.locator("#language").select_option("en")
+    open_panel(page, "Local AI", "#runtimes-title")
+    expect(page.locator("#gguf")).to_be_hidden()
+    report = {"schema": "essential-selected-gguf-v1", "version": 3, "file_bytes": 1073741824,
+              "context": 524288, "tensors": 2, "execution_enabled": False, "compatibility_verified": False}
+    page.evaluate("report => Object.assign(window.__fixture, {os:'linux', gguf:report})", report)
+    page.locator("#refresh").press("Enter")
+    choose = page.locator("#inspect-gguf")
+    details = page.locator("#gguf-details")
+    state = page.locator("#gguf-state")
+    expect(choose).to_be_enabled()
+    assert "inspect_selected_gguf" not in page.evaluate("window.__fixture.calls")
+    choose.press("Enter")
+    expect(choose).to_be_focused()
+    expect(details).to_contain_text("524,288")
+    assert page.evaluate("window.__fixture.ggufArgs") == {"dutch": False}
+    capture(page, output, "selected-gguf-en")
+    page.locator("#language").select_option("nl")
+    expect(details).to_contain_text("524.288")
+    capture(page, output, "selected-gguf-nl")
+    page.evaluate("window.__fixture.ggufError = 'cancelled'")
+    choose.press("Enter")
+    expect(state).to_have_text("Controle geannuleerd.")
+    expect(choose).to_be_focused()
+    expect(details).to_be_empty()
+    assert page.evaluate("window.__fixture.ggufArgs") == {"dutch": True}
+    page.evaluate("window.__fixture.ggufError = null")
+    page.locator("#language").select_option("en")
+    for unsafe in (dict(report, execution_enabled=True), dict(report, compatibility_verified=True),
+                   dict(report, version=4), dict(report, tensors=0), dict(report, file_bytes=2**53)):
+        page.evaluate("report => window.__fixture.gguf = report", unsafe)
+        choose.press("Enter")
+        expect(state).to_have_text("Unavailable")
+        expect(details).to_be_empty()
+    page.evaluate("report => Object.assign(window.__fixture, {holdGguf:true, gguf:report})", report)
+    choose.press("Enter")
+    expect(choose).to_be_disabled()
+    page.locator("#refresh").press("Enter")
+    expect(page.locator("#refresh")).to_be_enabled()
+    page.evaluate("window.__fixture.releaseGguf()")
+    expect(choose).to_be_enabled()
+    expect(state).to_be_empty()
+    expect(details).to_be_empty()
+    assert set(page.evaluate("window.__fixture.calls")) == READ_ONLY | {"inspect_selected_gguf"}
+
+
 def probe_service_refresh(page, url):
     page.goto(url)
     expect(page.locator("#refresh")).to_be_enabled()
@@ -655,6 +709,7 @@ def main():
                     page = context.new_page()
                     probe_chat(page, url, args.output)
                     page.close()
+                    probe_gguf(context.new_page(), url, args.output)
                     probe_service_refresh(context.new_page(), url)
                     probe_partial_refresh(context.new_page(), url, args.output)
                     probe_offline_cache_status(context.new_page(), url, args.output)
