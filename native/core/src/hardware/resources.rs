@@ -1,11 +1,13 @@
-//! Timed resource observations and arithmetic. Only the Linux host memory
-//! adapter here reads a live source. No observation authorizes admission.
+//! Timed resource observations and arithmetic. Linux source adapters are
+//! separate from the portable projection. No observation authorizes admission.
 
 use std::time::{Duration, Instant};
 
 pub mod linux_text;
 #[cfg(target_os = "linux")]
 pub mod linux_memory;
+#[cfg(target_os = "linux")]
+pub(crate) mod linux_cpu;
 
 /// Monotonic, process-local observation time. No persistent timestamp or
 /// identifying host/device information. Future or expired values are unknown.
