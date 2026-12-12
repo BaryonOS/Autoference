@@ -134,7 +134,11 @@ const messages: Record<Language, Messages> = {
     gguf_intro: "Paste the full local path to one standalone file in the native window. After confirmation, Autoference reads and hashes it locally. No upload or inference.",
     gguf_choose: "Choose GGUF file",
     gguf_pending: "Model inspection in progress. You can cancel in the native window.",
-    gguf_done: "File structure checked and SHA-256 computed. Compatibility and quality remain unverified.",
+    gguf_checked: "File structure checked and SHA-256 computed.",
+    gguf_done: "The declared context meets the reference minimum. Runtime capacity and quality remain unverified.",
+    gguf_short: "The declared context is too short for the reference run. Choose a model with a longer context.",
+    gguf_missing: "The file reports no usable context length. The reference run requires a declared minimum.",
+    gguf_minimum: "Reference minimum in tokens",
     gguf_cancelled: "Inspection cancelled.",
     gguf_location: "Choose an accessible local GGUF file without links on ext, XFS, Btrfs or tmpfs. If the file moved, select it again.",
     gguf_timeout: "Inspection timed out. Try again when storage is less busy.",
@@ -341,7 +345,11 @@ const messages: Record<Language, Messages> = {
     gguf_intro: "Plak het volledige lokale pad van één zelfstandig bestand in het systeemvenster. Na bevestiging leest en hasht Autoference het lokaal. Geen upload of inferentie.",
     gguf_choose: "GGUF-bestand kiezen",
     gguf_pending: "Modelcontrole bezig. Je kunt annuleren in het systeemvenster.",
-    gguf_done: "Bestandsstructuur gecontroleerd en SHA-256 berekend. Compatibiliteit en kwaliteit zijn nog onbekend.",
+    gguf_checked: "Bestandsstructuur gecontroleerd en SHA-256 berekend.",
+    gguf_done: "De gemelde context voldoet aan het referentieminimum. Runtimecapaciteit en kwaliteit zijn nog onbekend.",
+    gguf_short: "De gemelde context is te klein voor de referentietest. Kies een model met een langere context.",
+    gguf_missing: "Het bestand vermeldt geen bruikbare contextlengte. De referentietest vereist een opgegeven minimum.",
+    gguf_minimum: "Referentieminimum in tokens",
     gguf_cancelled: "Controle geannuleerd.",
     gguf_location: "Kies een toegankelijk lokaal GGUF-bestand zonder koppelingen op ext, XFS, Btrfs of tmpfs. Kies het opnieuw als het verplaatst is.",
     gguf_timeout: "De controle duurde te lang. Probeer het opnieuw als de opslag minder druk is.",
@@ -758,7 +766,8 @@ let ggufDetails: [string,number | null][] = [];
 function paintGguf(): void {
   element("gguf").hidden = status?.os !== "linux";
   (element("inspect-gguf") as HTMLButtonElement).disabled = ggufState === "gguf_pending" || connection === "pending";
-  element("gguf-state").textContent = ggufState ? t(ggufState) : "";
+  element("gguf-state").textContent = (ggufDetails.length ? t("gguf_checked") + " " : "") +
+    (ggufState ? t(ggufState) : "");
   const list = element("gguf-details");
   list.replaceChildren();
   for (const [label, value] of ggufDetails) {
@@ -784,10 +793,12 @@ async function inspectGguf(): Promise<void> {
         file.execution_enabled !== false || file.compatibility_verified !== false ||
         (file.version !== 2 && file.version !== 3) || !positive(file.file_bytes) ||
         !positive(file.tensors) || file.tensors > 200000 ||
-        (file.context !== null && !positive(file.context))) throw new Error("Invalid GGUF report");
+        (file.context !== null && !positive(file.context)) || file.reference_minimum !== 524288 ||
+        file.declares_minimum !== (file.context !== null && file.context >= file.reference_minimum))
+      throw new Error("Invalid GGUF report");
     ggufDetails = [["gguf_version",file.version],["gguf_bytes",file.file_bytes],
-      ["gguf_tensors",file.tensors],["gguf_context",file.context]];
-    ggufState = "gguf_done";
+      ["gguf_tensors",file.tensors],["gguf_context",file.context],["gguf_minimum",file.reference_minimum]];
+    ggufState = file.declares_minimum ? "gguf_done" : file.context === null ? "gguf_missing" : "gguf_short";
   } catch (reason) {
     ggufState = typeof reason === "string" && ["cancelled","timeout","split","invalid","location"].includes(reason)
       ? "gguf_" + reason : reason === "inspection_busy" ? "inspection_busy" : "unavailable";

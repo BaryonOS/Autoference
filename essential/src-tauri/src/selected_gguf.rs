@@ -1,5 +1,6 @@
 //! The WebView can request a native dialog. It cannot supply or receive a path.
 use autoference_core::local_model::{selection_linux::SelectedGguf, ObservationError};
+use autoference_core::runtime::{declares_reference_context, REFERENCE_CONTEXT};
 use gtk::{prelude::*, Dialog, DialogFlags, ResponseType};
 use serde_json::{json, Value};
 use std::sync::{
@@ -169,6 +170,8 @@ async fn choose(
     Ok(json!({
         "schema":"essential-selected-gguf-v1", "file_bytes":bytes,
         "tensors":observation.tensor_count, "context":observation.context_length_reported,
+        "reference_minimum":REFERENCE_CONTEXT,
+        "declares_minimum":declares_reference_context(observation.context_length_reported),
         "version":observation.layouts[0].version, "execution_enabled":false,
         "compatibility_verified":false
     }))

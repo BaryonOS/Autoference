@@ -508,6 +508,7 @@ def probe_gguf(page, url, output):
     open_panel(page, "Local AI", "#runtimes-title")
     expect(page.locator("#gguf")).to_be_hidden()
     report = {"schema": "essential-selected-gguf-v1", "version": 3, "file_bytes": 1073741824,
+              "reference_minimum": 524288, "declares_minimum": True,
               "context": 524288, "tensors": 2, "execution_enabled": False, "compatibility_verified": False}
     page.evaluate("report => Object.assign(window.__fixture, {os:'linux', gguf:report})", report)
     page.locator("#refresh").press("Enter")
@@ -519,11 +520,21 @@ def probe_gguf(page, url, output):
     choose.press("Enter")
     expect(choose).to_be_focused()
     expect(details).to_contain_text("524,288")
+    expect(details).to_contain_text("Reference minimum in tokens")
+    expect(state).to_contain_text("The declared context meets the reference minimum.")
     assert page.evaluate("window.__fixture.ggufArgs") == {"dutch": False}
     capture(page, output, "selected-gguf-en")
     page.locator("#language").select_option("nl")
     expect(details).to_contain_text("524.288")
+    expect(state).to_contain_text("De gemelde context voldoet aan het referentieminimum.")
     capture(page, output, "selected-gguf-nl")
+    for context, warning in ((524287, "De gemelde context is te klein"),
+                             (None, "Het bestand vermeldt geen bruikbare contextlengte")):
+        page.evaluate("r => window.__fixture.gguf = r", dict(report, context=context, declares_minimum=False))
+        choose.press("Enter")
+        expect(state).to_contain_text(warning)
+        expect(details).to_contain_text("524.288")
+        expect(details).to_contain_text("Onbekend" if context is None else "524.287")
     page.evaluate("window.__fixture.ggufError = 'cancelled'")
     choose.press("Enter")
     expect(state).to_have_text("Controle geannuleerd.")
@@ -537,6 +548,8 @@ def probe_gguf(page, url, output):
     page.evaluate("window.__fixture.ggufError = null")
     page.locator("#language").select_option("en")
     for unsafe in (dict(report, execution_enabled=True), dict(report, compatibility_verified=True),
+                   dict(report, context=1024), dict(report, context=None), dict(report, declares_minimum=False),
+                   dict(report, reference_minimum=1024), dict(report, declares_minimum=1),
                    dict(report, version=4), dict(report, tensors=0), dict(report, file_bytes=2**53)):
         page.evaluate("report => window.__fixture.gguf = report", unsafe)
         choose.press("Enter")

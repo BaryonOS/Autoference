@@ -34,8 +34,14 @@ procfs, checks file identity, length and timestamps and consumes the existing
 one-use selection. A five-minute cooperative deadline and cancellation cover
 structural parsing and hashing. An outstanding kernel operation may still
 block. At most one dialog sequence or worker is active. The renderer receives
-only GGUF version, file bytes, tensor count, declared context and negative
-authority flags. Refresh, replacement and cancellation clear earlier details.
+only GGUF version, file bytes, tensor count, declared context, the reference
+minimum and its comparison, and negative authority flags. The comparison
+uses the same Rust filter as the reviewed CPU plan. A missing or zero
+[context declaration](https://github.com/ggml-org/ggml/blob/master/docs/gguf.md)
+is unknown. A positive value below 524,288 tokens fails the v6 planning
+filter. Larger or equal declarations do not establish allocation or occupancy.
+The WebView discards contradictory reports and integers it cannot represent
+exactly. Refresh, replacement and cancellation clear earlier details.
 The app saves no path, name, model bytes, digest or header text. Neither a
 successful hash nor reported context verifies the model, reserves resources
 or permits execution. Multi-file selection and other native choosers remain
