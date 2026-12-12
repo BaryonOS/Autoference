@@ -224,6 +224,17 @@ check observed the kernel driver and pool labels in a real row. No identifiers,
 runtime selection or accelerator use. Next verify packaging and independent
 resource and runtime bindings. Keep the CPU reference isolated.
 
+### H05.1 service inventory refresh · 2026-12-12
+
+From #305 `caa7111`, reproduced three stale service cards after device
+refresh. The renderer now invalidates outstanding replies and checks the
+[metadata contract](../architecture/essential-model-shortlist.md#refresh-and-service-metadata-integrity).
+Five sandboxed Chrome fixture suites, eight Node tests, TypeScript, locked
+Tauri build and isolated Linux WebView onboarding and restart exited 0.
+No live provider, model inference or physical validation. Rebuild the
+combined Debian package and verify the installed executable. Keep #306
+as a prerequisite for protected integration.
+
 ## 2026-12-11 — Consolidated executable development snapshot
 
 The requested application snapshot starts from observed main

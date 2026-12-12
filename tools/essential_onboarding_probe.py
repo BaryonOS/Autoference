@@ -323,7 +323,17 @@ def probe_shortlist(page, url, output):
     expect(page.locator("#shortlist-state")).to_have_text(
         "The metadata hypotheses are unavailable or invalid; no recommendation.")
     expect(page.locator(".model-hypothesis")).to_have_count(0)
-    response["shortlist_state"], response["shortlist"], response["services"] = "metadata_unavailable", None, []
+    response["shortlist"]["entries"] = []
+    response["services"][0]["models"] = []
+    for scope in ("fixed_loopback_metadata", "unsupported"):
+        response["scope"] = scope
+        if scope == "unsupported":
+            response["services"] = []
+        page.evaluate("(response) => {window.__fixture.modelResponse = response}", response)
+        page.get_by_role("button", name="Check local services").press("Enter")
+        expect(page.locator("#shortlist-state")).to_have_text(
+            "The metadata hypotheses are unavailable or invalid; no recommendation.")
+    response["shortlist_state"], response["shortlist"] = "metadata_unavailable", None
     page.evaluate("(response) => {window.__fixture.modelResponse = response}", response)
     page.get_by_role("button", name="Check local services").press("Enter")
     expect(page.locator("#shortlist-state")).to_have_text(
@@ -481,6 +491,64 @@ def probe_chat(page, url, output):
 
 
 
+def probe_service_refresh(page, url):
+    page.goto(url)
+    expect(page.locator("#refresh")).to_be_enabled()
+    page.locator("#language").select_option("en")
+    open_panel(page, "Local AI", "#runtimes-title")
+    check = page.locator("#inspect-models")
+    cards = page.locator("#model-service-list article")
+    check.press("Enter")
+    expect(cards).to_have_count(3)
+    page.locator("#refresh").press("Enter")
+    expect(page.locator("#refresh")).to_be_enabled()
+    expect(cards).to_have_count(0, timeout=1500)
+    expect(page.locator("#model-service-state")).to_have_text("Unknown")
+    assert page.evaluate("window.__fixture.calls.filter(c => c === 'inspect_local_models').length") == 1
+
+    page.evaluate("window.__fixture.holdModelResponse = true")
+    check.press("Enter")
+    page.wait_for_function("typeof window.__fixture.releaseModel === 'function'")
+    page.evaluate("window.__fixture.invalidStatus = true")
+    page.locator("#refresh").press("Enter")
+    expect(page.locator("#refresh")).to_be_enabled()
+    expect(check).to_be_disabled()
+    expect(cards).to_have_count(0)
+    page.evaluate("window.__fixture.invalidStatus = false")
+    page.locator("#refresh").press("Enter")
+    expect(page.locator("#refresh")).to_be_enabled()
+    expect(check).to_be_disabled()
+    expect(page.locator("#model-service-state")).to_have_text("Checking the native application…")
+    page.locator("#language").select_option("nl")
+    expect(page.locator("#model-service-state")).to_have_text("Native applicatie controleren…")
+    page.evaluate("window.__fixture.holdModelResponse = false; window.__fixture.releaseModel()")
+    expect(check).to_be_enabled()
+    expect(page.locator("#model-service-state")).to_have_text("Onbekend")
+    page.locator("#language").select_option("en")
+    expect(cards).to_have_count(0)
+    assert page.evaluate("window.__fixture.calls.filter(c => c === 'inspect_local_models').length") == 2
+
+    model = {"name": "example", "kind": "unknown", "provider": "ollama"}
+    report = {"provider": "ollama", "state": "metadata_responded", "models": [model], "truncated": False}
+    for services in (
+        [dict(report, models=None)], [report, report], [dict(report, optimization="verified")],
+        [dict(report, models=[dict(model, max_context_tokens=2**32)])],
+        [dict(report, models=[dict(model, provider="lm_studio")])],
+        [dict(report, models=[dict(model, name="x"*257)])],
+    ):
+        page.evaluate("""services => window.__fixture.modelResponse = {
+            schema:"essential-local-models-v1", scope:"fixed_loopback_metadata",
+            inference_enabled:false, download_enabled:false, services
+        }""", services)
+        check.press("Enter")
+        expect(check).to_be_enabled()
+        expect(cards).to_have_count(0)
+        expect(page.locator("#model-service-state")).to_have_text("Unavailable")
+    page.evaluate("window.__fixture.modelResponse = null")
+    check.press("Enter")
+    expect(cards).to_have_count(3)
+
+
 def probe_partial_refresh(page, url, output):
     page.goto(url)
     expect(page.locator("#bridge")).to_have_text("Native inspection completed.")
@@ -587,6 +655,7 @@ def main():
                     page = context.new_page()
                     probe_chat(page, url, args.output)
                     page.close()
+                    probe_service_refresh(context.new_page(), url)
                     probe_partial_refresh(context.new_page(), url, args.output)
                     probe_offline_cache_status(context.new_page(), url, args.output)
                     context.close()
