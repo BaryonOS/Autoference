@@ -33,6 +33,22 @@ job leaves the controller blocked for recovery. A newly opened connection
 refuses another attempt while an intent remains pending. Resolving a stale
 intent still requires independent ownership and cleanup evidence.
 
+On Linux the independent supervisor can bind one empty delegated scope
+to an attempt in Starting with `prepare_linux_scope`. It must supply
+separate approval, the already owned parent descriptor, reviewed budget,
+deadlines and cancellation signal. Preparation checks the durable attempt
+on both sides of setup. The owner can borrow a prepared leaf for readback
+only while Starting or Running. An uncertain setup latches recovery and
+any retained cleanup-only handle cannot supply readback evidence.
+
+After stopping, call `remove_empty_linux_scope` before `finish`. Removal
+uses the original retained descriptors, verifies the empty leaf and
+does not require a responsive journal. Removal failure keeps the handles
+for an independent cleanup attempt. Premature finalization consumes the
+job and blocks reuse. Removal alone cannot clear the durable intent or
+prove child teardown. No renderer path, delegation creation, placement,
+process launch or global controller change is provided.
+
 The process regression terminates a disposable test owner between work
 completion and cleanup, then checks a fresh controller on the reopened
 database. The test starts no runtime or model. Production path acquisition,

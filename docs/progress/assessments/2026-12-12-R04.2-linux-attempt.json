@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-12",
+  "task": "R04.2",
+  "source_commit": "cce9aea9e37b6fd37b3b255d9c330166d2f21ee0",
+  "status": "in_progress",
+  "summary": "Linux controlled attempts can retain one prepared delegated scope through empty removal. Unknown cleanup blocks reuse. Tests refused an ordinary directory, declined or cancelled setup, invalid deadlines, stale ownership and a draining controller. A regression corrected cancellation previously reported as failure. No live delegated scope or execution was tested.",
+  "evidence": [
+    "native/storage/src/runtime_journal/controlled/linux.rs",
+    "native/storage/src/runtime_journal.rs",
+    "docs/architecture/essential-runtime-recovery-intent.md"
+  ]
+}

@@ -417,6 +417,60 @@ mod tests {
     }
 
     #[test]
+    #[cfg(target_os = "linux")]
+    fn refused_linux_scope_never_runs_or_clears_an_unconfirmed_attempt() {
+        use autoference_core::supervision::linux_limits::{CgroupBudget, scope::prepare::SetupError};
+        use std::sync::atomic::AtomicBool;
+        let budget = CgroupBudget::new(1 << 30, 50_000, 100_000, 8, &[0], &[1]).unwrap();
+        for case in ["declined", "cancelled", "timeout", "ordinary", "stale", "draining"] {
+            let fixture = Fixture::new();
+            let mut journal = fixture.init();
+            let controller = TaskController::default();
+            let mut job = journal.begin_job(&controller, JobStart::New(JobKind::InferenceBenchmark, 1),
+                ResourceAdmission::Admitted, true, [1; 32]).unwrap();
+            assert!(job.linux_scope().is_err());
+            if case == "draining" { controller.cancel(job.id()).unwrap(); }
+            if case == "stale" {
+                let mut other = fixture.reopen();
+                let old = other.pending_for_recovery(true).unwrap().unwrap();
+                other.confirm_cleanup(&old, CleanupObservation::Confirmed).unwrap();
+                other.record_intent(JobKind::LocalInference, [2; 32], true).unwrap();
+            }
+            let deadline = Instant::now() + Duration::from_secs(2);
+            let cleanup = if case == "timeout" { deadline } else { deadline + Duration::from_secs(1) };
+            let result = job.prepare_linux_scope(fs::File::open(&fixture.0).unwrap(),
+                case != "declined", &budget, deadline, cleanup, &AtomicBool::new(case == "cancelled"));
+            match case {
+                "declined" => assert_eq!(result, Err(JobError::Scope(SetupError::NotAuthorized))),
+                "timeout" => assert_eq!(result, Err(JobError::Scope(SetupError::InvalidDeadline))),
+                "stale" => assert_eq!(result, Err(JobError::Journal(JournalError::Conflict))),
+                "draining" => assert_eq!(result, Err(JobError::Controller(ControllerError::InvalidTransition))),
+                _ => assert!(matches!(result, Err(JobError::Scope(_)))),
+            }
+            assert!(job.report(BackendEvent::RunningObserved).is_err());
+            assert!(job.linux_scope().is_err());
+            assert!(job.remove_empty_linux_scope(cleanup).is_err());
+            assert_eq!(fixture.reopen().restart_disposition(), RestartDisposition::Blocked);
+            assert_eq!(fs::read_dir(&fixture.0).unwrap().count(), 1);
+            if case == "stale" {
+                assert!(job.finish(CleanupObservation::Confirmed).is_err());
+                assert_eq!(fixture.reopen().status(), Ok(RecoveryStatus::RecoveryRequired { generation: 2 }));
+            } else {
+                assert!(matches!(job.phase(), Ok(JobPhase::Draining(_))));
+                job.finish(CleanupObservation::Confirmed).unwrap();
+                let expected = if matches!(case, "cancelled" | "draining") {
+                    Outcome::Cancelled
+                } else {
+                    Outcome::Failed
+                };
+                assert_eq!(controller.snapshot().unwrap().last_terminal.unwrap().phase,
+                    JobPhase::Terminal(expected));
+                assert_eq!(journal.restart_disposition(), RestartDisposition::FreshAdmissionOnly);
+            }
+        }
+    }
+
+    #[test]
     fn replacement_blocks_stale_start_progress_and_completion_before_cleanup() {
         for event in [None, Some(BackendEvent::RunningObserved), Some(BackendEvent::Progress(1)),
                       Some(BackendEvent::WorkComplete)] {
