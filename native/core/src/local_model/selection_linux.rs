@@ -69,6 +69,24 @@ pub(crate) fn picker_handle(path: &Path) -> Result<File, ObservationError> {
     Ok(file)
 }
 
+/// Reopen only an approved regular file through its retained descriptor.
+pub(crate) fn reopen_selected(held: &File, stamp: &FileStamp) -> Result<File, ObservationError> {
+    let invalid = ObservationError::InvalidSelection;
+    let expected = held.metadata().map_err(|_| invalid)?;
+    if !expected.is_file() || expected.nlink() != 1 {
+        return Err(invalid);
+    }
+    let file = File::open(format!("/proc/self/fd/{}", held.as_raw_fd())).map_err(|_| invalid)?;
+    let actual = file.metadata().map_err(|_| invalid)?;
+    if !actual.is_file() || actual.nlink() != 1
+        || actual.dev() != expected.dev() || actual.ino() != expected.ino()
+    {
+        return Err(invalid);
+    }
+    stamp.verify(&file)?;
+    Ok(file)
+}
+
 impl SelectedGguf {
     pub fn from_picker(path: &Path) -> Result<Self, ObservationError> {
         Self::from_ordered_paths(&[path])
@@ -118,23 +136,9 @@ impl SelectedGguf {
         if !affirmative {
             return Err(ObservationError::NotAuthorized);
         }
-        let invalid = ObservationError::InvalidSelection;
         let mut files = Vec::with_capacity(self.parts.len());
         for (held, stamp) in &self.parts {
-            let expected = held.metadata().map_err(|_| invalid)?;
-            // Reopen only our held descriptor, never the picker pathname.
-            let file =
-                File::open(format!("/proc/self/fd/{}", held.as_raw_fd())).map_err(|_| invalid)?;
-            let actual = file.metadata().map_err(|_| invalid)?;
-            if !actual.is_file()
-                || actual.nlink() != 1
-                || actual.dev() != expected.dev()
-                || actual.ino() != expected.ino()
-            {
-                return Err(invalid);
-            }
-            stamp.verify(&file)?;
-            files.push(file);
+            files.push(reopen_selected(held, stamp)?);
         }
         let mut selection = AuthorizedLocalSelection::from_open_files(true, files, self.bytes)?;
         selection.approved_stamps = Some(self.parts.into_iter().map(|(_, stamp)| stamp).collect());

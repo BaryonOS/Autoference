@@ -163,8 +163,21 @@ and link restrictions. No user path crosses the WebView boundary.
 - A runtime must have a basename from the existing desktop discovery table,
   for example `llama-server` or `llama-cli`. `AuthorizedRuntimeFile` checks a
   nonempty, singly linked regular file. It reports the matching runtime family
-  and whether any Unix execute bit was set. It neither reads nor starts the
-  file. A name match cannot establish install integrity or permission to run.
+  and whether any Unix execute bit was set. Without an expected checksum
+  the contents remain unread. No inspection starts the file.
+
+The optional runtime SHA-256 field is local to the native dialog.
+Entering 64 hexadecimal digits and choosing Inspect requests a single
+comparison. The worker reopens only the retained regular file descriptor,
+checks ordinary mutation stamps, and compares the raw file SHA-256 using
+the same file identity contract as the reference adapter. It refuses files
+over 1 GiB. Cancellation or the 30-second cooperative deadline suppresses
+the result. Neither preempts a blocking kernel call.
+
+Only a successful comparison adds `checksum_matched: true` to the hint.
+A mismatch discards the hint and returns a fixed error. A supplied hash
+can itself be untrusted. A match does not establish a reviewed runtime
+pin, source authenticity, dependencies, compatibility or launch permission.
 
 The shared native inspection slot covers selection and the worker. The core
 refuses stale hints at projection. Presentation expires a returned snapshot
