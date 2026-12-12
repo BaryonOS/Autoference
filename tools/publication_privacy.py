@@ -9,18 +9,25 @@ OID = re.compile(rb"[0-9a-f]{40}")
 ZERO = b"0" * 40
 LIMIT = 8 * 1024 * 1024
 MAIL = re.compile(rb"[\w.+-]{1,64}@[\w.-]{1,253}\.[a-z]{2,}", re.I)
-# Exact existing synthetic test lines for non-loopback I/O and Windows path chains.
+# Exact existing negative tests for network I/O, path chains and a forbidden hostname.
 FIXTURES = {
     "7b3af0aac49beb2ba7550b2892becb71eeb1bc2c330ffddc0633c08ed342d3fe",
     "a0446e3e841c6d2da138489508635bdbbe051429ac7fce0db036042aac5b3280",
     "0b64d4836c1f844008b0013f5dafbcbddfb604b2576741d647965b68301857c1",
+    "e9b67f43d0ae32a2ef5baddc85833926fa4370c4aba629e3248abec6f8a0d002",
 }
 RULES = {
-    "home path": rb"/(?:home|users)/+[^/\s\x00\x22\x27]+",
+    "home path": rb"/(?:home|users|root/\.(?:cargo|cache|config|ssh))/+[^/\s\x00\x22\x27]+",
     "private network": rb"(?<![\d.])(?:10\.\d{1,3}|192\.168|172\.(?:1[6-9]|2\d|3[01]))(?:\.\d{1,3}){2}(?![\d.])",
     "hardware address": rb"\b(?:[a-f0-9]{2}[:-]){5}[a-f0-9]{2}\b",
-    "device identity": rb"\bGPU-[0-9a-f]{8}-[0-9a-f-]{27,}|\b(?:hostname|serial_number|machine_id|device_uuid)\s*[:=]\s*[\w.-]{5,}",
-    "credential": rb"-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----|\b(?:gh[pousr]_|github_pat_|sk-(?:proj-)?)[\w-]{20,}|\bAKIA[A-Z0-9]{16}\b",
+    "device identity": (
+        rb"\bGPU-[0-9a-f]{8}-[0-9a-f-]{27,}|\b(?:hostname|serial_number|machine_id|device_uuid)\s*[:=]\s*[\w.-]{5,}"
+        rb"""|\b(?:host[-_]?name|serial[-_]?number|machine[-_]?id|device[-_]?uuid)['"]?\s*[:=]\s*['"]\s*[\w.{}-]"""
+    ),
+    "credential": (
+        rb"-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----|\b(?:gh[pousr]_|github_pat_|sk-(?:proj-)?|hf_)[\w-]{20,}|\bAKIA[A-Z0-9]{16}\b"
+        rb"""|\b(?:authorization['"]?\s*[:=]\s*['"]?bearer\s+|(?:api[-_]?key|access[-_]?token)['"]?\s*[:=]\s*['"]?)[\w.+/=-]{20,}"""
+    ),
 }
 PATTERNS = [(name, re.compile(pattern, re.I)) for name, pattern in RULES.items()]
 SENSITIVE_FILE = re.compile(rb"(?:^|/)(?:\.env(?:\..*)?|id_rsa|id_ed25519)$|"
@@ -36,13 +43,16 @@ def reason(data):
     raw = data.replace(b"\0", b"")
     normalized = raw.replace(b"\\", b"/")
     for label, pattern in PATTERNS:
-        if pattern.search(normalized):
-            if label not in ("private network", "home path"):
+        for match in pattern.finditer(normalized):
+            # A fixture exemption covers one complete line, never a match
+            # that crosses the boundary between two lines.
+            if label not in ("private network", "home path", "device identity") or b"\n" in match[0]:
                 return label
-            for line in raw.split(b"\n"):
-                if (pattern.search(line.replace(b"\\", b"/"))
-                        and hashlib.sha256(line.strip()).hexdigest() not in FIXTURES):
-                    return label
+            start = raw.rfind(b"\n", 0, match.start()) + 1
+            end = raw.find(b"\n", match.end())
+            line = raw[start:end if end >= 0 else len(raw)]
+            if hashlib.sha256(line.strip()).hexdigest() not in FIXTURES:
+                return label
     # Historical GitHub messages link its public help desk. Never use it as an identity.
     if b"@" in normalized and any(not public_mail(m[0]) and m[0].lower() != b"support@github.com"
                                   for m in MAIL.finditer(normalized)):
