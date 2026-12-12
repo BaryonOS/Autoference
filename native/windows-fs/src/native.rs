@@ -431,13 +431,26 @@ mod tests {
     use windows_sys::Win32::Security::Authorization::{ConvertStringSecurityDescriptorToSecurityDescriptorW,SetSecurityInfo};
     struct Fixture(PathBuf);
     impl Fixture {
-        fn new()->Self {
-            let p=std::env::temp_dir().join(format!("autoference-win-fs-{}-{}",
-                std::process::id(),SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos()));
+        fn new()->Self { Self::at(SystemTime::now()) }
+        fn at(time: SystemTime)->Self {
+            use std::sync::atomic::{AtomicU64, Ordering};
+            static SEQ: AtomicU64 = AtomicU64::new(0);
+            let p=std::env::temp_dir().join(format!("autoference-win-fs-{}-{}-{}",
+                std::process::id(),time.duration_since(UNIX_EPOCH).unwrap().as_nanos(),
+                SEQ.fetch_add(1, Ordering::Relaxed)));
             fs::create_dir(&p).unwrap();Self(p)
         }
     }
     impl Drop for Fixture {fn drop(&mut self){let _=fs::remove_dir_all(&self.0);}}
+    #[test]
+    fn same_clock_tick_keeps_fixture_directories_independent() {
+        let tick = SystemTime::now();
+        let first = Fixture::at(tick);
+        let second = Fixture::at(tick);
+        assert_ne!(first.0, second.0);
+        drop(first);
+        assert!(second.0.is_dir());
+    }
     // Test only: apply a private or intentionally broad ACL solely to the
     // already-opened disposable fixture. Never use this in production.
     fn fixture_acl(file:&File,broad:bool) {

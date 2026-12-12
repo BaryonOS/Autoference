@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-12",
+  "task": "R02.2",
+  "source_commit": "826d835afb5851961edcf5b4fcd771ec0ff378bf",
+  "status": "in_progress",
+  "summary": "The prepared scope now checks the original CPU sets and limits around retained-child observation. Effective memory nodes and subtree controller state are checked on both sides. A same-count reserve substitution initially escaped budget validation. All 36 focused tests passed after retaining the exact reserve. Locked workspace passed 576 tests with nine ignored, Tauri passed 17, software ran 389 with five skipped, and native WebView and restart probes passed locally. No live delegation, launch or physical enforcement evidence.",
+  "evidence": [
+    "native/core/src/supervision/linux_limits/scope/prepare.rs",
+    "native/core/src/supervision/linux_limits/host_resources.rs",
+    "docs/architecture/essential-private-empty-cgroup-setup.md"
+  ]
+}

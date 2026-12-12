@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-12",
+  "task": "R02.2",
+  "source_commit": "9825e4e4b0b0710f0f2b91bb916fb2dfbdfdcef0",
+  "status": "in_progress",
+  "summary": "The retained Linux scope verifies the configured cpuset against its immutable budget around effective readback. A descriptor fixture reproduced acceptance of a mismatched request before correction. All 36 focused tests, both locked suites, 389 software tests (five skipped), Linux WebView and restart probes passed after correction. The checks cannot establish physical isolation, continuous placement or actual workload safety.",
+  "evidence": [
+    "native/core/src/supervision/linux_limits/scope/prepare.rs",
+    "docs/architecture/essential-private-empty-cgroup-setup.md"
+  ]
+}

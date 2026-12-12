@@ -243,7 +243,7 @@ impl CpuReferenceSafety {
         let monitoring = self.monitor_snapshot(snapshot, now, Stage::BeforeLaunch, device, None)?;
         let disk_reserve = MIN_DISK_RESERVE.max(disk.minimum_reserve_bytes);
         // Both counts were bounded to MAX_CPUS by CgroupBudget::new.
-        let reserved_threads = budget.reserved_cpu_count as u32;
+        let reserved_threads = budget.reserved.len() as u32;
         let allowed_threads = budget.allowed.len() as u64;
         let observed = self.project_snapshot(
             snapshot, now, monitoring, disk_reserve, reserved_threads, allowed_threads,

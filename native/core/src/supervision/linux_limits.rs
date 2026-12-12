@@ -60,13 +60,14 @@ pub enum Stage {
 /// These are the kernel-normalized expected readbacks, not renderer-selected
 /// values. The H/R planner must first establish actual allowed/reserved
 /// topology, page rounding, user authorization and a safe resource envelope.
+#[derive(Clone, PartialEq, Eq)]
 pub struct CgroupBudget {
     memory_max_bytes: u64,
     cpu_quota_us: u64,
     cpu_period_us: u64,
     tasks_max: u32,
     allowed: BTreeSet<u32>,
-    reserved_cpu_count: usize,
+    reserved: BTreeSet<u32>,
 }
 
 fn cpu_set(ids: &[u32]) -> Result<BTreeSet<u32>, LimitRefusal> {
@@ -100,7 +101,7 @@ impl CgroupBudget {
         }
         Ok(Self {
             memory_max_bytes, cpu_quota_us, cpu_period_us, tasks_max,
-            allowed, reserved_cpu_count: reserved.len(),
+            allowed, reserved,
         })
     }
 
