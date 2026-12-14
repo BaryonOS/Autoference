@@ -203,16 +203,11 @@ impl SavedCopy {
             return Err(StageError::Changed.into());
         }
         let storage = storage_budget(&root, &plan, budget, deadline, cancel)?;
-        let transfer = plan.authorize(true, storage)?;
         let owner = JournaledQuarantine {
             root: PrivateQuarantine::from_directory(root)?,
             path: self.app.join("local-models-v1").join(ROOT),
         };
-        let state =
-            owner.publication_step(transfer, PublicationStep::Inspect, true, deadline, cancel)?;
-        if state != Recovery::RecordedAndObserved {
-            return Err(BindingError::RecoveryRequired.into());
-        }
+        owner.inspect_installed(plan, storage, deadline, cancel)?;
         self.check_selection(files, deadline, cancel)?;
         Ok(())
     }

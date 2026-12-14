@@ -385,9 +385,9 @@ async fn choose(
                 memory_shortfalls(m.cache_bytes, m.host_bytes, deadline, token)
             }),
         };
-        // The inspection and copy return authoritative bounded outcomes.
-        // A later optional memory probe cannot retroactively time them out.
-        let expired = model_required && Instant::now() >= deadline;
+        // The optional resource probe is bounded by the same inspection deadline.
+        // A durable copy outcome is reported separately from inspection details.
+        let expired = Instant::now() >= deadline;
         Ok::<_, ObservationError>((observation, estimate, matched, details, saved, expired))
     })
     .await;
@@ -395,8 +395,8 @@ async fn choose(
     let stopped = cancelled.load(Ordering::Acquire);
     progress.hide();
     progress.close();
-    if let Ok(Ok((_, _, _, _, Some(outcome), _))) = &result {
-        local_copy::report(parent, dutch, outcome).await;
+    if let Ok(Ok((_, _, _, _, Some(outcome), expired))) = &result {
+        local_copy::report(parent, dutch, outcome, *expired || stopped).await;
     }
     if stopped {
         return Err("cancelled");
@@ -410,14 +410,7 @@ async fn choose(
             if count > 1 => "split",
         _ => "invalid",
     })?;
-    match saved {
-        Some(local_copy::ResultView::Cancelled) => return Err("cancelled"),
-        Some(local_copy::ResultView::TimedOut) => return Err("timeout"),
-        _ => {}
-    }
-    if expired {
-        return Err("timeout");
-    }
+    local_copy::inspection_status(saved, expired)?;
     if !matched {
         return Err("mismatch");
     }

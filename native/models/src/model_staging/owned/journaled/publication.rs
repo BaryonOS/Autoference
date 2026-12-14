@@ -47,6 +47,31 @@ pub(super) fn present(root: &File, name: &str) -> Result<bool, BindingError> {
     }
 }
 
+fn check_inspection_budget(bytes: u64, storage: StorageBudget) -> Result<(), StageError> {
+    let free = storage.free_bytes.ok_or(StageError::StorageUnknown)?;
+    // The existing set still counts against its storage allowance. Only
+    // the independent free-space floor is needed for a read-only inspection.
+    if storage.authorized_additional_bytes < bytes || free < storage.reserve_bytes {
+        return Err(StageError::InsufficientStorage);
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod inspection_budget_tests {
+    use super::*;
+
+    #[test]
+    fn existing_set_does_not_require_room_for_another_model() {
+        let bytes = 4096;
+        let storage = StorageBudget { free_bytes: Some(1024), reserve_bytes: 1024, authorized_additional_bytes: bytes };
+        assert_eq!(check_inspection_budget(bytes, storage), Ok(()));
+        assert_eq!(check_inspection_budget(bytes, StorageBudget { free_bytes: Some(1023), ..storage }), Err(StageError::InsufficientStorage));
+        assert_eq!(check_inspection_budget(bytes, StorageBudget { authorized_additional_bytes: bytes - 1, ..storage }), Err(StageError::InsufficientStorage));
+        assert_eq!(check_inspection_budget(bytes, StorageBudget { free_bytes: None, ..storage }), Err(StageError::StorageUnknown));
+    }
+}
+
 fn sync(dir: &File) -> Result<(), OwnershipError> {
     fsync(dir).map_err(|_| OwnershipError::Io)
 }
@@ -129,6 +154,26 @@ impl JournaledQuarantine {
             return Err(BindingError::UnsafeJournal);
         }
         Ok((path, stat))
+    }
+
+    /// Verify a previously installed set without reserving space for a
+    /// second copy. This private path can only inspect: it never returns a
+    /// transfer ticket, prepares a publication or authorizes another write.
+    pub(super) fn inspect_installed(
+        &self,
+        manifest: PinnedModelManifest,
+        storage: StorageBudget,
+        deadline: Instant,
+        cancel: &AtomicBool,
+    ) -> Result<(), VerifiedSetError> {
+        check(deadline, cancel)?;
+        check_inspection_budget(manifest.total_bytes(), storage)?;
+        let transfer = AuthorizedModelTransfer { manifest, reserve_bytes: storage.reserve_bytes };
+        let state = self.publication_step(transfer, PublicationStep::Inspect, true, deadline, cancel)?;
+        if state != Recovery::RecordedAndObserved {
+            return Err(BindingError::RecoveryRequired.into());
+        }
+        Ok(())
     }
 
     /// One affirmative step at a time. Reopen every part, including after

@@ -267,7 +267,19 @@ pub(super) async fn confirm(parent: &gtk::ApplicationWindow, dutch: bool, bytes:
         == ResponseType::Accept
 }
 
-pub(super) async fn report(parent: &gtk::ApplicationWindow, dutch: bool, result: &ResultView) {
+// The inspection may expire even though the copy was durably committed.
+// The caller reports the copy outcome first; stale inspection details are
+// withheld separately and cannot change the recorded copy result.
+pub(super) fn inspection_status(saved: Option<ResultView>, expired: bool) -> Result<(), &'static str> {
+    match saved {
+        Some(ResultView::Cancelled) => Err("cancelled"),
+        Some(ResultView::TimedOut) => Err("timeout"),
+        _ if expired => Err("timeout"),
+        _ => Ok(()),
+    }
+}
+
+pub(super) async fn report(parent: &gtk::ApplicationWindow, dutch: bool, result: &ResultView, details_withheld: bool) {
     use ResultView::*;
     let (title,message)=match (result,dutch) {
         (Declined,false)=>("Repair cancelled","The interrupted part was left unchanged."),
@@ -285,10 +297,19 @@ pub(super) async fn report(parent: &gtk::ApplicationWindow, dutch: bool, result:
         (Unavailable,false)=>("Copy not confirmed","The private copy could not be verified.\nCheck local storage and try the same files again.\nThe originals are unchanged."),
         (Unavailable,true)=>("Kopie niet bevestigd","De privékopie kon niet worden gecontroleerd.\nControleer de lokale opslag en probeer dezelfde bestanden opnieuw.\nDe originelen zijn ongewijzigd."),
     };
+    let message = if details_withheld && matches!(result, Saved | Reused) {
+        format!("{message}\n{}", if dutch {
+            "De kopie blijft bewaard; de inspectiedetails worden niet getoond."
+        } else {
+            "The copy remains saved; inspection details are withheld."
+        })
+    } else {
+        message.to_owned()
+    };
     show(
         parent,
         title,
-        message,
+        &message,
         &[(if dutch { "Sluiten" } else { "Close" }, ResponseType::Cancel)],
     )
     .await;
@@ -337,6 +358,17 @@ fn dialog(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn inspection_deadline_does_not_change_a_completed_copy_outcome() {
+        for outcome in [ResultView::Saved, ResultView::Reused] {
+            assert_eq!(inspection_status(Some(outcome), false), Ok(()));
+            assert_eq!(inspection_status(Some(outcome), true), Err("timeout"));
+        }
+        assert_eq!(inspection_status(None, true), Err("timeout"));
+        assert_eq!(inspection_status(None, false), Ok(()));
+        assert_eq!(inspection_status(Some(ResultView::Cancelled), true), Err("cancelled"));
+    }
 
     #[test]
     fn deadline_and_cancellation_remain_distinct_from_invalid_storage() {
