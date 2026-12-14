@@ -347,7 +347,7 @@ impl<'a> LinuxCpuWatch<'a> {
     /// Charge all sampling and lock waits, without charging model hashing
     /// that precedes the baseline. Subsequent polls start their own window.
     pub fn publication_window(&self) -> (Instant, std::time::Duration) {
-        (self.baseline_start + self.maximum_age, self.maximum_age)
+        ((self.baseline_start + self.maximum_age).min(self.watch.host.baseline_valid_until()), self.maximum_age)
     }
 
     /// No sample, PID or path is accepted from a workload or renderer.

@@ -88,6 +88,7 @@ pub enum ControllerError {
     RecoveryRequired,
     StaleJob,
     InvalidTransition,
+    ObservationExpired,
     UnsupportedPause,
 }
 
@@ -342,8 +343,13 @@ impl TaskController {
         if phase == JobPhase::RecoveryRequired {
             return Err(ControllerError::RecoveryRequired);
         }
-        if valid_until.is_some_and(|end| std::time::Instant::now() >= end) {
-            return Err(ControllerError::InvalidTransition);
+        // A stale positive observation cannot authorize progress or completion.
+        // The same active ticket may still report that ownership or cleanup
+        // is unconfirmed: withholding recovery would be less safe.
+        if valid_until.is_some_and(|end| std::time::Instant::now() >= end)
+            && !matches!(event, BackendEvent::OwnershipLost | BackendEvent::CleanupObserved { confirmed: false })
+        {
+            return Err(ControllerError::ObservationExpired);
         }
         match (phase, event) {
             (JobPhase::AwaitingAdmission, BackendEvent::Admission(ResourceAdmission::Admitted)) => {
@@ -405,9 +411,27 @@ mod tests {
         let before = controller.snapshot().unwrap();
         let expired = Some(std::time::Instant::now());
         for event in [BackendEvent::Progress(1), BackendEvent::WorkComplete] {
-            assert_eq!(controller.report_before(&ticket, event, expired), Err(ControllerError::InvalidTransition));
+            assert_eq!(controller.report_before(&ticket, event, expired), Err(ControllerError::ObservationExpired));
             assert_eq!(controller.snapshot().unwrap(), before);
         }
+    }
+
+    #[test]
+    fn expired_negative_ownership_reports_still_require_recovery() {
+        for event in [BackendEvent::OwnershipLost, BackendEvent::CleanupObserved { confirmed: false }] {
+            let controller = TaskController::default();
+            let ticket = start(&controller, JobKind::InferenceBenchmark);
+            let expired = Some(std::time::Instant::now());
+            controller.report_before(&ticket, event, expired).unwrap();
+            assert_eq!(controller.snapshot().unwrap().active.unwrap().phase, JobPhase::RecoveryRequired);
+            assert!(matches!(controller.reserve(JobKind::LocalInference, 1), Err(ControllerError::RecoveryRequired)));
+        }
+        let controller = TaskController::default();
+        let ticket = start(&controller, JobKind::InferenceBenchmark);
+        controller.report(&ticket, BackendEvent::WorkComplete).unwrap();
+        assert_eq!(controller.report_before(&ticket, BackendEvent::CleanupObserved { confirmed: true },
+            Some(std::time::Instant::now())), Err(ControllerError::ObservationExpired));
+        assert_eq!(controller.snapshot().unwrap().active.unwrap().phase, JobPhase::Draining(DrainReason::Complete));
     }
 
     #[test]

@@ -106,8 +106,11 @@ impl Attempt<'_> {
             self.journal,
             self.intent,
             |owner, ticket| {
-                if self.cancel.load(Ordering::Acquire) || Instant::now() >= end {
+                if self.cancel.load(Ordering::Acquire) {
                     return Err(ControllerError::InvalidTransition);
+                }
+                if Instant::now() >= end {
+                    return Err(ControllerError::ObservationExpired);
                 }
                 let event = match update {
                     CpuUpdate::Sample => {
@@ -218,7 +221,7 @@ impl<'a> CpuStart<'a> {
         move |update| {
             attempt.update(update, || {
                 let valid_until = Instant::now() + maximum_age;
-                poll().map(|_| valid_until)
+                poll().map(|(_, readback)| valid_until.min(readback.valid_until))
             })
         }
     }

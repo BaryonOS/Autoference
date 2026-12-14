@@ -49,6 +49,8 @@ pub struct DiskBudget {
 pub struct SnapshotReadback {
     pub monitoring: HostSafetyReadback,
     pub capacity: CapacityProjection,
+    /// Process-local upper bound from the oldest required host observation.
+    pub valid_until: Instant,
 }
 
 /// Retains the exact preflight swap baseline and capacity bounds for a later
@@ -74,6 +76,10 @@ pub struct CpuResourceMonitor {
 }
 
 impl CpuResourceMonitor {
+    pub(crate) fn baseline_valid_until(&self) -> Instant {
+        self.preflight.observed.valid_until
+    }
+
     pub fn observe(
         &mut self,
         snapshot: &ResourceSnapshot,
@@ -213,8 +219,13 @@ impl CpuReferenceSafety {
     ) -> Result<SnapshotReadback, HostResourceError> {
         // Explicit missing/stale checks; the H projection handles invalid
         // capacities and checked subtraction without duplicating arithmetic.
-        fresh(snapshot.disk.as_ref(), now, self.maximum_age, HostField::Disk)?;
-        fresh(snapshot.eligible_logical_threads.as_ref(), now, self.maximum_age, HostField::Threads)?;
+        let oldest = fresh(snapshot.disk.as_ref(), now, self.maximum_age, HostField::Disk)?.observed_at
+            .min(fresh(snapshot.eligible_logical_threads.as_ref(), now, self.maximum_age, HostField::Threads)?.observed_at)
+            .min(fresh(snapshot.host_memory.as_ref(), now, self.maximum_age, HostField::Memory)?.observed_at)
+            .min(fresh(snapshot.pressure.as_ref(), now, self.maximum_age, HostField::Pressure)?.observed_at)
+            .min(fresh(snapshot.thermal.as_ref(), now, self.maximum_age, HostField::Thermal)?.observed_at)
+            .min(fresh(snapshot.swap_traffic.as_ref(), now, self.maximum_age, HostField::Swap)?.observed_at);
+        let valid_until = oldest.checked_add(self.maximum_age).ok_or(HostResourceError::MonitoringGap)?;
         let capacity = snapshot.project_capacity(
             now,
             self.maximum_age,
@@ -229,7 +240,7 @@ impl CpuReferenceSafety {
         within(capacity.compare_memory(additional_memory, 0), HostField::Memory)?;
         within(capacity.disk.compare(additional_disk), HostField::Disk)?;
         within(capacity.logical_threads.compare(allowed_threads), HostField::Threads)?;
-        Ok(SnapshotReadback { monitoring, capacity })
+        Ok(SnapshotReadback { monitoring, capacity, valid_until })
     }
 
     /// Check that the *entire* planned cgroup memory ceiling fits after the
@@ -355,6 +366,27 @@ pub(super) mod tests {
         assert_eq!(watcher.observe(&running_sample(late, 2), late), Err(HostResourceError::MonitoringGap));
         let next = late + Duration::from_millis(100);
         assert_eq!(watcher.observe(&running_sample(next, 3), next), Err(HostResourceError::MonitoringGap));
+    }
+
+    #[test]
+    fn publication_expires_with_the_oldest_required_observation() {
+        let start = Instant::now();
+        let now = start + Duration::from_secs(1);
+        let oldest = start + Duration::from_millis(100);
+        for field in 0..6 {
+            let mut monitor = monitor(start);
+            let mut sample = running_sample(now, 1);
+            match field {
+                0 => sample.host_memory.as_mut().unwrap().observed_at = oldest,
+                1 => sample.pressure.as_mut().unwrap().observed_at = oldest,
+                2 => sample.thermal.as_mut().unwrap().observed_at = oldest,
+                3 => sample.swap_traffic.as_mut().unwrap().observed_at = oldest,
+                4 => sample.disk.as_mut().unwrap().observed_at = oldest,
+                5 => sample.eligible_logical_threads.as_mut().unwrap().observed_at = oldest,
+                _ => unreachable!(),
+            }
+            assert_eq!(monitor.observe(&sample, now).unwrap().valid_until, oldest + Duration::from_secs(2));
+        }
     }
 
     #[test]
