@@ -176,11 +176,12 @@ impl CpuReferenceSafety {
         let preflight = self.check_preflight_resources(
             snapshot, budget, disk, WorkloadDevice::CpuOnly, now,
         )?;
+        let valid_until = self.sample_valid_until(snapshot, now)?;
         Ok(CpuResourceMonitor {
             policy: self,
             last_now: now,
             last_swap: preflight.swap_baseline.clone(),
-            valid_until: self.sample_valid_until(snapshot, now)?,
+            valid_until,
             preflight,
             refusal: None,
         })
