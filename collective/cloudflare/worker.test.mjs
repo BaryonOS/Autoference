@@ -91,7 +91,7 @@ test("deployment contract has no public ingress or scheduled execution", async (
   assert.equal(cfg.archive.public_access,false);
   assert.equal(cfg.archive.provisioned,true);
   assert.equal(cfg.archive.binding_verified,true);
-  assert.equal(cfg.archive.bucket_settings_verified,false);
+  assert.equal(cfg.archive.bucket_settings_verified,true);
   assert.equal(cfg.spending.account_billing_verified,false);
 });
 
