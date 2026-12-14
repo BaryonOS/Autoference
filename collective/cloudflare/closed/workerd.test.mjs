@@ -25,7 +25,7 @@ async function runFixture(t,timed=false){
   const options={modulesRoot,modules:moduleNames.map(name=>({type:"ESModule",path:join(modulesRoot,name)})),
     compatibilityDate:"2026-07-30",cf:false,host:"127.0.0.1",
     bindings:{RESEARCH_COLLECTION_ENABLED:"false",STAGING_MODE:"fixture-only",STAGING_CREDENTIAL:credential,STAGING_VERIFY_KEY:spki},
-    d1Databases:{RESEARCH_DB:"autoference-fixture-d1"},r2Buckets:{RESEARCH_ARCHIVE:"autoference-fixture-r2",PRODUCTION_ROLE_FIXTURE_ARCHIVE:"autoference-production-role-fixture-r2"},
+    d1Databases:{RESEARCH_DB:"autoference-fixture-d1",...(!timed?{WAKE_TEST_DB:"autoference-wake-fixture-d1"}:{})},r2Buckets:{RESEARCH_ARCHIVE:"autoference-fixture-r2",PRODUCTION_ROLE_FIXTURE_ARCHIVE:"autoference-production-role-fixture-r2"},
     queueProducers:{RESEARCH_QUEUE:{queueName:"autoference-fixture-queue"}},
     queueConsumers:{"autoference-fixture-queue":{maxBatchSize:32,maxBatchTimeout:1,maxRetries:2}},
     resourcePersistencePath:join(dir,"state")};
@@ -64,6 +64,40 @@ async function runFixture(t,timed=false){
     await assert.rejects(readArtifact(isolated,corruptKey,digest),{code:"artifact_integrity_failure"});
     await assert.rejects(putImmutable(isolated,keys[3],"oversized",4),{code:"archive_budget"});
     assert.equal(await isolated.get(keys[3]),null);
+  });
+  if(!timed)await t.test("actual D1 conditional wake reservation and early consumer acknowledgement",async ()=>{
+    const isolated=await mf.getD1Database("WAKE_TEST_DB");
+    await isolated.batch(sql.map(x=>isolated.prepare(x)));
+    const ledger=new Ledger(isolated),other=new Ledger(isolated),now=1000;
+    async function add(row){
+      const r=await ledger.claim(descriptor(row),now);
+      assert.ok(r);
+      await ledger.submit(row,r.attempt,r.lease,now);
+    }
+    const rows=fixtures([0]);
+    await add(rows[0]);
+    let sends=0;
+    const early={send:async m=>{sends++;await other.acknowledgeWake(m.sequence);}};
+    assert.equal(await ledger.flush(early,now),true);
+    let signal=await ledger.one("SELECT * FROM staging_signal");
+    assert.equal(signal.last_sent,signal.last_consumed);
+    assert.equal(await ledger.flush(early,now),false);
+    await add(rows[1]);
+    let unblock,entered;
+    const held=new Promise(resolve=>{unblock=resolve;});
+    const started=new Promise(resolve=>{entered=resolve;});
+    const slow={send:async m=>{sends++;entered();await held;await other.acknowledgeWake(m.sequence);}};
+    const pending=ledger.flush(slow,now);
+    await started;
+    try{assert.equal(await other.flush(slow,now),false);assert.equal(sends,2);}
+    finally{unblock();}
+    assert.equal(await pending,true);
+    await add(rows[2]);
+    await assert.rejects(ledger.flush({send:async()=>{throw Error("fixture queue unavailable");}},now));
+    assert.equal(await other.flush(early,now),true);
+    signal=await ledger.one("SELECT * FROM staging_signal");
+    assert.equal(signal.last_sent,signal.last_consumed);
+    assert.equal((await ledger.status()).eligible,3);
   });
   const ledger=new Ledger(db),executor=new LocalExecutor(dir),evaluator=new LocalEvaluator(executor);
   const lifetime=600;
