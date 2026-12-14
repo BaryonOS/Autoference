@@ -41,7 +41,7 @@
     "public_access": false,
     "provisioned": true,
     "binding_verified": true,
-    "bucket_settings_verified": false,
+    "bucket_settings_verified": true,
     "storage_class": "Standard"
   },
   "spending": {
