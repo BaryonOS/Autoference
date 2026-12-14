@@ -118,7 +118,7 @@ fn saved_picker_rechecks_exact_files_and_record_without_external_sources() {
     let f = Fixture::new();
     let app = f.root.canonicalize().unwrap().join("private-models");
     let c = AtomicBool::new(false);
-    let list = || saved_copies(&app, true, deadline(), &c);
+    let list = || saved_copies(&app, true, deadline(), &c, None).map(|page| page.copies);
     assert!(list().is_err() && !app.exists());
     let store = prepare_local_store(&app, true).unwrap();
     let (parts, _) = split_fixture();
@@ -127,8 +127,8 @@ fn saved_picker_rechecks_exact_files_and_record_without_external_sources() {
     let open = |paths: &[PathBuf]| paths.iter().map(|p| File::open(p).unwrap()).collect::<Vec<_>>();
     for (p, bytes) in originals.iter().zip(&parts) { fs::write(p, bytes).unwrap(); }
     assert_eq!(copy_local(&store, open(&originals), &digests, 1024, true, deadline(), &c), Ok(Saved));
-    assert!(saved_copies(&app, false, deadline(), &c).is_err());
-    assert!(saved_copies(&app, true, Instant::now(), &c).is_err());
+    assert!(saved_copies(&app, false, deadline(), &c, None).is_err());
+    assert!(saved_copies(&app, true, Instant::now(), &c, None).is_err());
     let copies = list().unwrap();
     assert_eq!(copies.len(), 1);
     let copy = &copies[0];
@@ -330,4 +330,34 @@ fn changed_local_source_cannot_be_recorded_or_requested_from_a_hub() {
     .is_err());
     assert!(!f.root.join(ROOT).join("model-publication.sqlite3").exists());
     assert_eq!(fs::read(&path).unwrap(), bad);
+}
+
+
+#[test]
+fn saved_picker_pages_large_libraries_without_retaining_all_handles() {
+    use super::super::{local_copy::{prepare_local_store, saved::saved_copies}, publication::part_name};
+    let _serial = serial_fixture();
+    let f = Fixture::new();
+    let app = f.root.canonicalize().unwrap().join("paged-models");
+    let store = prepare_local_store(&app, true).unwrap();
+    let q = JournaledQuarantine::provision(&store).unwrap();
+    for i in (0..129u32).rev() {
+        let installed = q.path.join(format!("installed-{i:064x}"));
+        fs::create_dir(&installed).unwrap();
+        fs::set_permissions(&installed, fs::Permissions::from_mode(0o700)).unwrap();
+        let part = installed.join(part_name(0, 1));
+        fs::write(&part, [1u8]).unwrap();
+        fs::set_permissions(&part, fs::Permissions::from_mode(0o600)).unwrap();
+    }
+    let c = AtomicBool::new(false);
+    let first = saved_copies(&app, true, deadline(), &c, None).unwrap();
+    assert_eq!(first.copies.len(), 128);
+    assert_eq!(first.next_after.as_deref(), Some(format!("{:064x}", 127).as_str()));
+    let cursor = first.next_after.unwrap();
+    drop(first.copies);
+    let second = saved_copies(&app, true, deadline(), &c, Some(&cursor)).unwrap();
+    assert_eq!(second.copies.len(), 1);
+    assert!(second.next_after.is_none());
+    assert!(second.copies[0].paths()[0].starts_with(q.path.join(format!("installed-{:064x}", 128))));
+    assert!(saved_copies(&app, true, deadline(), &c, Some("invalid")).is_err());
 }

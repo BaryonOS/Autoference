@@ -355,7 +355,7 @@ async fn choose(
         let sources = (copy || stored.is_some()).then(|| selected.copy_sources(true)).transpose()?;
         if let Some(saved) = &stored {
             saved.check_selection(sources.as_deref().ok_or(ObservationError::InvalidSelection)?, deadline, &token)
-                .map_err(|_| ObservationError::InvalidSelection)?;
+                .map_err(local_copy::binding_observation_error)?;
         }
         let selection = selected.authorize(true)?;
         let (observation, estimate) = if model_required {
@@ -369,8 +369,7 @@ async fn choose(
                 &observation.identity.shard_sha256,
                 local_copy::storage_budget(&app).ok_or(ObservationError::InvalidSelection)?,
                 true, deadline, &token)
-                .map_err(|_| if Instant::now() >= deadline { ObservationError::Deadline }
-                    else { ObservationError::InvalidSelection })?;
+                .map_err(local_copy::verified_observation_error)?;
         }
         let saved = sources.zip(repair).filter(|_| matched).map(|(files, approve)|
             local_copy::save(app, files, &observation.identity.shard_sha256, deadline, &token, approve));
@@ -386,7 +385,9 @@ async fn choose(
                 memory_shortfalls(m.cache_bytes, m.host_bytes, deadline, token)
             }),
         };
-        let expired = Instant::now() >= deadline;
+        // The inspection and copy return authoritative bounded outcomes.
+        // A later optional memory probe cannot retroactively time them out.
+        let expired = model_required && Instant::now() >= deadline;
         Ok::<_, ObservationError>((observation, estimate, matched, details, saved, expired))
     })
     .await;
@@ -400,7 +401,7 @@ async fn choose(
     if stopped {
         return Err("cancelled");
     }
-    let (observation, estimate, matched, details, _, expired) = result.map_err(|_| "unavailable")?.map_err(|e| match e {
+    let (observation, estimate, matched, details, saved, expired) = result.map_err(|_| "unavailable")?.map_err(|e| match e {
         ObservationError::Cancelled => "cancelled",
         ObservationError::Deadline => "timeout",
         ObservationError::Topology => "split",
@@ -409,6 +410,11 @@ async fn choose(
             if count > 1 => "split",
         _ => "invalid",
     })?;
+    match saved {
+        Some(local_copy::ResultView::Cancelled) => return Err("cancelled"),
+        Some(local_copy::ResultView::TimedOut) => return Err("timeout"),
+        _ => {}
+    }
     if expired {
         return Err("timeout");
     }

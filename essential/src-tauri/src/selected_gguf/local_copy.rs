@@ -1,8 +1,9 @@
 use super::*;
 use autoference_models::model_staging::{
+    complete_set::ObserveSetError,
     owned::{
         journaled::{
-            local_copy::{copy_local_with_repair, prepare_local_store, saved::{saved_copies, SavedCopy}, CopyOutcome},
+            local_copy::{copy_local_with_repair, prepare_local_store, saved::{saved_copies, SavedCopy, SavedCopyPage}, CopyOutcome},
             BindingError, VerifiedSetError,
         },
         OwnershipError,
@@ -11,12 +12,48 @@ use autoference_models::model_staging::{
 };
 use autoference_storage::preferences::{self, Load};
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(super) enum ResultView {
     Saved,
     Reused,
     Budget,
     Declined,
+    Cancelled,
+    TimedOut,
     Unavailable,
+}
+
+fn stage_observation_error(error: StageError) -> ObservationError {
+    match error {
+        StageError::Cancelled => ObservationError::Cancelled,
+        StageError::Deadline => ObservationError::Deadline,
+        _ => ObservationError::InvalidSelection,
+    }
+}
+
+pub(super) fn binding_observation_error(error: BindingError) -> ObservationError {
+    match error {
+        BindingError::Ownership(OwnershipError::Staging(error)) => stage_observation_error(error),
+        _ => ObservationError::InvalidSelection,
+    }
+}
+
+pub(super) fn verified_observation_error(error: VerifiedSetError) -> ObservationError {
+    use autoference_storage::model_journal::publication::PublicationObservationError;
+    match error {
+        VerifiedSetError::Binding(error) => binding_observation_error(error),
+        VerifiedSetError::Observation(ObserveSetError::Staging(error)) => stage_observation_error(error),
+        VerifiedSetError::Observation(ObserveSetError::Observe(PublicationObservationError::Observe(error))) => error,
+        _ => ObservationError::InvalidSelection,
+    }
+}
+
+fn search_error(error: BindingError) -> &'static str {
+    match binding_observation_error(error) {
+        ObservationError::Cancelled => "cancelled",
+        ObservationError::Deadline => "timeout",
+        _ => "unavailable",
+    }
 }
 
 fn model_directory(app: &tauri::AppHandle) -> Option<std::path::PathBuf> {
@@ -31,62 +68,88 @@ pub(super) async fn choose_saved(
     app: tauri::AppHandle,
 ) -> Result<SavedCopy, &'static str> {
     let cancel = if dutch { "Annuleren" } else { "Cancel" };
-    let (progress, stop) = progress_dialog(parent,
-        if dutch { "Kopieën zoeken…" } else { "Finding saved copies…" }, cancel);
-    let token = stop.clone();
-    let deadline = Instant::now() + Duration::from_secs(10);
-    let result = spawn_blocking(move || {
-        let path = model_directory(&app)?;
-        if !path.try_exists().ok()? { return Some(Vec::new()); }
-        saved_copies(&path, true, deadline, &token).ok()
-    }).await;
-    let stopped = stop.load(Ordering::Acquire);
-    progress.hide();
-    progress.close();
-    if stopped { return Err("cancelled"); }
-    if Instant::now() >= deadline { return Err("timeout"); }
-    let title = if dutch { "Bewaarde kopieën" } else { "Saved copies" };
-    let mut copies = result.map_err(|_| "unavailable")?.ok_or("unavailable")?;
-    if copies.is_empty() {
-        show(parent, title, if dutch { "Er zijn nog geen kopieën." } else { "No copies are saved yet." },
-            &[(if dutch { "Sluiten" } else { "Close" }, ResponseType::Cancel)]).await;
-        return Err("cancelled");
-    }
-    let (prompt, action) = if dutch {
-        ("Kies een _kopie. De bestanden en registratie worden na bevestiging gecontroleerd.", "Verder")
-    } else {
-        ("Choose a _copy. Files and storage records will be checked after confirmation.", "Continue")
-    };
-    let picker = Dialog::with_buttons(Some(title), Some(parent),
-        DialogFlags::MODAL | DialogFlags::DESTROY_WITH_PARENT,
-        &[(cancel, ResponseType::Cancel), (action, ResponseType::Accept)]);
-    let list = gtk::ComboBoxText::new();
-    for (i, copy) in copies.iter().enumerate() {
-        let n = copy.paths().len();
-        let unit = match (dutch, n) {
-            (true, 1) => "bestand", (true, _) => "bestanden",
-            (false, 1) => "file", (false, _) => "files",
+    let mut cursor: Option<String> = None;
+    let mut previous: Vec<Option<String>> = Vec::new();
+    loop {
+        let (progress, stop) = progress_dialog(parent,
+            if dutch { "Kopieën zoeken…" } else { "Finding saved copies…" }, cancel);
+        let token = stop.clone();
+        let deadline = Instant::now() + Duration::from_secs(10);
+        let handle = app.clone();
+        let after = cursor.clone();
+        let result = spawn_blocking(move || {
+            let path = model_directory(&handle).ok_or("unavailable")?;
+            if !path.try_exists().map_err(|_| "unavailable")? {
+                return Ok(SavedCopyPage::default());
+            }
+            saved_copies(&path, true, deadline, &token, after.as_deref()).map_err(search_error)
+        }).await;
+        let stopped = stop.load(Ordering::Acquire);
+        progress.hide();
+        progress.close();
+        if stopped { return Err("cancelled"); }
+        let title = if dutch { "Bewaarde kopieën" } else { "Saved copies" };
+        let SavedCopyPage { mut copies, next_after } = result.map_err(|_| "unavailable")??;
+        if copies.is_empty() {
+            show(parent, title, if dutch { "Er zijn nog geen kopieën." } else { "No copies are saved yet." },
+                &[(if dutch { "Sluiten" } else { "Close" }, ResponseType::Cancel)]).await;
+            return Err("cancelled");
+        }
+        let (prompt, action) = if dutch {
+            ("Kies een _kopie. De bestanden en registratie worden na bevestiging gecontroleerd.", "Verder")
+        } else {
+            ("Choose a _copy. Files and storage records will be checked after confirmation.", "Continue")
         };
-        list.append_text(&format!("{} · {n} {unit} · {} bytes", i + 1, copy.bytes()));
+        let picker = Dialog::with_buttons(Some(title), Some(parent),
+            DialogFlags::MODAL | DialogFlags::DESTROY_WITH_PARENT,
+            &[(cancel, ResponseType::Cancel), (action, ResponseType::Accept)]);
+        if !previous.is_empty() {
+            picker.add_button(if dutch { "Vorige" } else { "Previous" }, ResponseType::Other(2));
+        }
+        if next_after.is_some() {
+            picker.add_button(if dutch { "Volgende" } else { "Next" }, ResponseType::Other(3));
+        }
+        let list = gtk::ComboBoxText::new();
+        for (i, copy) in copies.iter().enumerate() {
+            let n = copy.paths().len();
+            let unit = match (dutch, n) {
+                (true, 1) => "bestand", (true, _) => "bestanden",
+                (false, 1) => "file", (false, _) => "files",
+            };
+            list.append_text(&format!("{} · {n} {unit} · {} bytes", i + 1, copy.bytes()));
+        }
+        list.set_active(Some(0));
+        let label = gtk::Label::with_mnemonic(prompt);
+        label.set_mnemonic_widget(Some(&list));
+        let area = picker.content_area();
+        area.set_border_width(16);
+        area.set_spacing(10);
+        area.add(&label);
+        area.add(&list);
+        area.show_all();
+        picker.set_default_response(ResponseType::Cancel);
+        if let Some(button) = picker.widget_for_response(ResponseType::Cancel) { button.grab_focus(); }
+        let response = picker.run_future().await;
+        let index = list.active().map(|n| n as usize);
+        picker.hide();
+        picker.close();
+        if response == ResponseType::Other(2) {
+            if let Some(prior) = previous.pop() {
+                cursor = prior;
+                continue;
+            }
+        }
+        if response == ResponseType::Other(3) {
+            if let Some(next) = next_after {
+                previous.push(cursor.take());
+                cursor = Some(next);
+                continue;
+            }
+        }
+        if response != ResponseType::Accept { return Err("cancelled"); }
+        let i = index.filter(|&i| i < copies.len()).ok_or("unavailable")?;
+        return Ok(copies.swap_remove(i));
     }
-    list.set_active(Some(0));
-    let label = gtk::Label::with_mnemonic(prompt);
-    label.set_mnemonic_widget(Some(&list));
-    let area = picker.content_area();
-    area.set_border_width(16);
-    area.set_spacing(10);
-    area.add(&label);
-    area.add(&list);
-    area.show_all();
-    picker.set_default_response(ResponseType::Cancel);
-    if let Some(button) = picker.widget_for_response(ResponseType::Cancel) { button.grab_focus(); }
-    let response = picker.run_future().await;
-    let index = list.active().map(|n| n as usize);
-    picker.hide();
-    picker.close();
-    if response != ResponseType::Accept { return Err("cancelled"); }
-    let i = index.filter(|&i| i < copies.len()).ok_or("unavailable")?;
-    Ok(copies.swap_remove(i))
 }
 
 pub(super) fn storage_budget(app: &tauri::AppHandle) -> Option<u64> {
@@ -103,14 +166,23 @@ pub(super) fn save(
     cancel: &AtomicBool,
     approve: impl FnMut(usize, u64, u64) -> bool,
 ) -> ResultView {
+    if cancel.load(Ordering::Acquire) {
+        return ResultView::Cancelled;
+    }
+    if Instant::now() >= deadline {
+        return ResultView::TimedOut;
+    }
     let Some(budget) = storage_budget(&app) else {
         return ResultView::Budget;
     };
     let Some(models) = model_directory(&app) else {
         return ResultView::Unavailable;
     };
-    if cancel.load(Ordering::Acquire) || Instant::now() >= deadline {
-        return ResultView::Unavailable;
+    if cancel.load(Ordering::Acquire) {
+        return ResultView::Cancelled;
+    }
+    if Instant::now() >= deadline {
+        return ResultView::TimedOut;
     }
     let Ok(parent) = prepare_local_store(&models, true) else {
         return ResultView::Unavailable;
@@ -124,7 +196,11 @@ pub(super) fn save(
         Err(VerifiedSetError::Binding(BindingError::Ownership(OwnershipError::Staging(
             StageError::InsufficientStorage | StageError::StorageUnknown,
         )))) => ResultView::Budget,
-        Err(_) => ResultView::Unavailable,
+        Err(error) => match verified_observation_error(error) {
+            ObservationError::Cancelled => ResultView::Cancelled,
+            ObservationError::Deadline => ResultView::TimedOut,
+            _ => ResultView::Unavailable,
+        },
     }
 }
 
@@ -202,6 +278,10 @@ pub(super) async fn report(parent: &gtk::ApplicationWindow, dutch: bool, result:
         (Reused,true)=>("Lokale kopie gecontroleerd","Dit model staat al in de privéopslag.\nEr is geen tweede kopie gemaakt."),
         (Budget,false)=>("Check model storage","Save a model storage budget in Your needs.\nAllow enough free space for the whole model and a 2 GiB reserve."),
         (Budget,true)=>("Modelopslag controleren","Sla een opslagbudget voor modellen op bij Jouw wensen.\nZorg voor vrije ruimte voor het hele model en 2 GiB reserve."),
+        (Cancelled,false)=>("Copy cancelled","The operation was cancelled. A private partial copy may remain; the originals are unchanged."),
+        (Cancelled,true)=>("Kopie geannuleerd","De bewerking is geannuleerd. Een gedeeltelijke privékopie kan achterblijven; de originelen zijn ongewijzigd."),
+        (TimedOut,false)=>("Copy timed out","The time limit was reached. A private partial copy may remain; the originals are unchanged."),
+        (TimedOut,true)=>("Kopietijd verstreken","De tijdslimiet is bereikt. Een gedeeltelijke privékopie kan achterblijven; de originelen zijn ongewijzigd."),
         (Unavailable,false)=>("Copy not confirmed","The private copy could not be verified.\nCheck local storage and try the same files again.\nThe originals are unchanged."),
         (Unavailable,true)=>("Kopie niet bevestigd","De privékopie kon niet worden gecontroleerd.\nControleer de lokale opslag en probeer dezelfde bestanden opnieuw.\nDe originelen zijn ongewijzigd."),
     };
@@ -251,4 +331,25 @@ fn dialog(
         button.grab_focus();
     }
     dialog
+}
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn deadline_and_cancellation_remain_distinct_from_invalid_storage() {
+        for (stage, observation, label) in [
+            (StageError::Deadline, ObservationError::Deadline, "timeout"),
+            (StageError::Cancelled, ObservationError::Cancelled, "cancelled"),
+            (StageError::Changed, ObservationError::InvalidSelection, "unavailable"),
+        ] {
+            let binding = BindingError::from(stage);
+            assert_eq!(binding_observation_error(binding), observation);
+            assert_eq!(search_error(binding), label);
+            assert_eq!(verified_observation_error(VerifiedSetError::Binding(binding)), observation);
+            assert_eq!(verified_observation_error(VerifiedSetError::Observation(ObserveSetError::Staging(stage))), observation);
+        }
+    }
 }

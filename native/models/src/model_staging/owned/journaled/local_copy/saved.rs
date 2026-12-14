@@ -12,6 +12,14 @@ pub struct SavedCopy {
     bytes: u64,
 }
 
+const PAGE_SIZE: usize = 128;
+
+#[derive(Default)]
+pub struct SavedCopyPage {
+    pub copies: Vec<SavedCopy>,
+    pub next_after: Option<String>,
+}
+
 fn library(app: &Path) -> Result<(File, File), BindingError> {
     let path = app.join("local-models-v1").join(ROOT);
     if !path.is_absolute() || std::fs::canonicalize(&path).ok().as_deref() != Some(&path) {
@@ -34,16 +42,20 @@ pub fn saved_copies(
     affirmative: bool,
     deadline: Instant,
     cancel: &AtomicBool,
-) -> Result<Vec<SavedCopy>, BindingError> {
+    after: Option<&str>,
+) -> Result<SavedCopyPage, BindingError> {
     if !affirmative {
         return Err(StageError::NotAuthorized.into());
     }
     check(deadline, cancel)?;
+    if after.is_some_and(|cursor| !lower_hex(cursor, 64)) {
+        return Err(StageError::InvalidManifest.into());
+    }
     let (_, root) = library(app)?;
     let path = app.join("local-models-v1").join(ROOT);
     let root = Arc::new(root);
     let mut scan = Dir::read_from(root.as_ref()).map_err(|_| OwnershipError::Io)?;
-    let mut copies = Vec::new();
+    let mut candidates = Vec::new();
     let mut remaining = 16384usize;
     while let Some(entry) = scan.read() {
         check(deadline, cancel)?;
@@ -56,10 +68,22 @@ pub fn saved_copies(
         let Some(plan) = name.strip_prefix("installed-") else {
             continue;
         };
-        if !lower_hex(plan, 64) || copies.len() >= 128 {
+        if !lower_hex(plan, 64) {
             return Err(OwnershipError::UnsafeArtifact.into());
         }
-        let child = open_child(&root, name)?;
+        if after.is_none_or(|cursor| plan > cursor) {
+            candidates.push(plan.to_owned());
+        }
+    }
+    // Sort only bounded names. Retain at most one page of directory handles.
+    candidates.sort_unstable();
+    let next_after = (candidates.len() > PAGE_SIZE).then(|| candidates[PAGE_SIZE - 1].clone());
+    candidates.truncate(PAGE_SIZE);
+    let mut copies = Vec::with_capacity(candidates.len());
+    for plan in candidates {
+        check(deadline, cancel)?;
+        let name = format!("installed-{plan}");
+        let child = open_child(&root, &name)?;
         let directory = private_directory(&child.directory)?;
         let mut members = Dir::read_from(&child.directory).map_err(|_| OwnershipError::Io)?;
         let mut count = 0;
@@ -92,21 +116,20 @@ pub fn saved_copies(
                 .checked_add(info.st_size as u64)
                 .ok_or(StageError::InvalidManifest)?;
             stamps.push(info);
-            paths.push(path.join(name).join(part));
+            paths.push(path.join(&name).join(part));
         }
         copies.push(SavedCopy {
             app: app.to_owned(),
             root: root.clone(),
             installed: child.directory,
             stamps,
-            plan: plan.to_owned(),
+            plan,
             paths,
             bytes,
         });
     }
-    copies.sort_by(|a, b| a.plan.cmp(&b.plan));
     check(deadline, cancel)?;
-    Ok(copies)
+    Ok(SavedCopyPage { copies, next_after })
 }
 
 impl SavedCopy {
@@ -149,6 +172,7 @@ impl SavedCopy {
             }
             child.validate(&part_name(i, files.len()), file, prior.st_size as u64)?;
         }
+        check(deadline, cancel)?;
         Ok(())
     }
 
