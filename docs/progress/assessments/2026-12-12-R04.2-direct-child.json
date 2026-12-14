@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-12",
+  "task": "R04.2",
+  "source_commit": "9589b56114ecaae4eb10d3d782dfaa25b83985ad",
+  "status": "in_progress",
+  "summary": "The supervisor retains a direct child and requires bounded reaping before scope removal or release. Delayed setup failures respect cancellation under the controller lock. Synthetic process and journal tests passed, including SQLite contention, late cleanup, emergency stop and independent sibling survival. No production placement, inference or physical evidence.",
+  "evidence": [
+    "native/storage/src/runtime_journal/controlled.rs",
+    "native/storage/src/runtime_journal/controlled/linux.rs",
+    "native/storage/tests/runtime_intent_process.rs",
+    "https://github.com/BaryonOS/Autoference/pull/324"
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-12",
+  "task": "R04.2",
+  "source_commit": "b2fed2e1d9a3ef30379c551f5b99f8f63b955200",
+  "status": "in_progress",
+  "summary": "Bind a native task to a single committed intent before starting. Release the slot only after confirmed cleanup commits. A disposable process interrupted after work completion left a dirty intent that blocked a fresh controller. No inference launch, physical durability or automated recovery claimed.",
+  "evidence": [
+    "native/storage/src/runtime_journal/controlled.rs",
+    "native/storage/tests/runtime_intent_process.rs",
+    "native/storage/src/runtime_journal.rs",
+    "docs/architecture/essential-runtime-recovery-intent.md"
+  ]
+}

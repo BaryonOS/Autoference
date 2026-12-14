@@ -1,46 +1,46 @@
 # Essential application — persistent development handover
 
-## Unified recovery checkpoint · 2026-12-12 15:59 UTC
+## Unified recovery checkpoint · 2026-12-12 19:28 UTC
 
-This record supersedes
-older queue positions and next actions below. Use the integrated delivery
-order in this file and keep the acceptance register unchanged.
+This section supersedes earlier queue positions and next actions. The
+integrated delivery order below remains in effect. No score changes.
 
-- Protected main `50175174eabddca76c4771375680571e511d878d` includes #305
-  through #312, #314, #315, #317 and #318. #317 entered position 1.
-  Its [software](https://github.com/BaryonOS/Autoference/actions/runs/48992984383),
-  [native](https://github.com/BaryonOS/Autoference/actions/runs/48992984267)
-  and [CodeQL](https://github.com/BaryonOS/Autoference/actions/runs/48992984325)
-  group jobs all passed.
-- [AutoQueue](https://github.com/BaryonOS/Autoference/actions/runs/48993735082)
-  was enabled with approval at 15:49 UTC after a successful
-  [eligibility check](https://github.com/BaryonOS/Autoference/actions/runs/48992874708).
-  The first apply run deferred the four remaining heads. #317 used
-  separate owner admission. The [App enqueued #313](https://github.com/BaryonOS/Autoference/actions/runs/48994469092).
-  Group `dc302e5` started [native](https://github.com/BaryonOS/Autoference/actions/runs/48994535176),
-  [software](https://github.com/BaryonOS/Autoference/actions/runs/48994535364)
-  and [CodeQL](https://github.com/BaryonOS/Autoference/actions/runs/48994535250).
-  Check their outcomes and the [#316 reconciliation](https://github.com/BaryonOS/Autoference/actions/runs/48994682034).
+- Protected main `45e489b78127a784f1a88dc9f1f0956019ca2da6` includes
+  #305 through #322. AutoQueue is enabled. Its App admitted
+  [#322](https://github.com/BaryonOS/Autoference/actions/runs/49003916992)
+  and [#319](https://github.com/BaryonOS/Autoference/actions/runs/49005190978).
+  Both merged after all nine group jobs passed.
 - Pushed `codex/unified-essential` at
-  [7165184](https://github.com/BaryonOS/Autoference/commit/716518452c959ada50d14ac902735ddd5c26f3e1)
-  includes open #313 `ba76a6c`, #316 `83684cf`, #319 `9438a18` and
-  #320 `854f553`. TS, 12 Node, 611 workspace passes (nine ignored),
-  20 Tauri, 420 software tests (five skipped), progress and repository
-  checks passed. Same-host unsigned Debian pair, manifest, SBOM, isolated
-  installation, installed keyboard onboarding, Dutch restart and removal
-  passed after correcting the #313 and #320 private reader conflict.
-- `codex/publication-structured-fields` at `040165d` blocks additional
-  device fields and credentials. Two negative cases failed before the
-  change. Five focused tests and full-history scans of the above six
-  heads passed. One exact existing synthetic refusal line was reviewed.
-  Combined verification `418b1d0` included #321 `2da2963` with unchanged
-  product sources. Follow-up `db48734` fixes two further reproduced
-  cases for multiline values and unquoted keys. Seven focused tests,
-  412 software tests (five skipped), progress and repository checks
-  passed. The updated scanner checked all seven reachable histories.
-  Next inspect current review findings and combine the guarded CPU
-  observations with memory, pressure and swap. No inference, physical
-  validation, live collective transmission or release authorization.
+  [d6d91af](https://github.com/BaryonOS/Autoference/commit/d6d91af62a5d206d7ba98959631780a6e951b6a9)
+  combines #323 `61211ee` (including Windows fixture repair),
+  #324 `a8a3820` (durable scope ownership), #325 `8173698`
+  (ordered model transfer) and #326 `7f52442` (owned publication,
+  depends on #325). Both changes to the shared selection probe survive.
+  TS, 12 Node, 642 workspace (nine ignored), 20 Tauri, two loopback TLS,
+  424 software (five skipped), progress, repository and publication
+  checks passed. The unsigned same-host Debian rebuild pair, manifest,
+  SBOM, isolated installation, installed keyboard and Dutch restart
+  checks and removal passed. One previous WebView close crash remains
+  unexplained after four passing runs and twelve isolated close probes.
+- #324 `codex/runtime-intent-controller` adds direct child retention,
+  bounded shutdown and reaping before release at `1890ec8`. Review
+  follow-up `9589b56` preserves prior cancellation under one controller
+  lock and retains both failures when scope setup and reporting fail.
+  Thirteen controller tests, fourteen journal tests, six process tests,
+  624 workspace (nine ignored), 20 Tauri, 12 Node, TS, 424 software
+  (five skipped), Linux WebView, offline restart, repository and progress
+  checks passed locally. Disposable children only. Fresh PR CI required.
+- #324 review repair `59606b8` retains child and observation failures,
+  distinguishes cancellation after setup and preserves the refusal to
+  remove any unidentified leaf. Fifteen journal and six process tests,
+  625 workspace (nine ignored), 20 Tauri, TS, 12 Node, 424 software
+  (five skipped), repository, progress, Linux WebView and offline restart
+  checks passed locally. No live delegation or physical inference.
+  Next integrate this correction, verify the local copy interaction
+  and reconcile the shared selection probe as protected heads land.
+  Guarded placement, live monitoring, live model acquisition, actual inference,
+  quality acceptance, hardware trials including ROCm, hosted authorization,
+  signed packaging and independent platform evidence remain open.
 
 ## Earlier status and supporting evidence · 2026-12-12
 
