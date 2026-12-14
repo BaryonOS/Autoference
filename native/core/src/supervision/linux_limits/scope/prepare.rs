@@ -347,18 +347,29 @@ impl<'a> LinuxCpuWatch<'a> {
     /// Charge all sampling and lock waits, without charging model hashing
     /// that precedes the baseline. Subsequent polls start their own window.
     pub fn publication_window(&self) -> (Instant, std::time::Duration) {
-        ((self.baseline_start + self.maximum_age).min(self.watch.host.baseline_valid_until()), self.maximum_age)
+        ((self.baseline_start + self.maximum_age).min(self.watch.host.current_valid_until()), self.maximum_age)
     }
 
     /// No sample, PID or path is accepted from a workload or renderer.
-    pub fn for_child(mut self, child: &'a mut Child)
+    pub fn for_child(self, child: &'a mut Child)
         -> impl FnMut() -> Result<(HardLimitReadback, SnapshotReadback), CpuWatchError> + 'a
     {
+        let mut timed = self.for_child_timed(child);
+        move || timed().map(|(limits, readback, _)| (limits, readback))
+    }
+
+    /// The deadline belongs to the exact successful readback of this poll.
+    pub fn for_child_timed(mut self, child: &'a mut Child)
+        -> impl FnMut() -> Result<(HardLimitReadback, SnapshotReadback, Instant), CpuWatchError> + 'a
+    {
         let scope = self.watch.scope;
-        move || self.watch.poll_sampled(
-            |end, token| scope.observe_owned_child(child, end, token),
-            |end, token| scope.sample_cpu(self.scratch, end, token),
-        )
+        move || {
+            let (limits, readback) = self.watch.poll_sampled(
+                |end, token| scope.observe_owned_child(child, end, token),
+                |end, token| scope.sample_cpu(self.scratch, end, token),
+            )?;
+            Ok((limits, readback, self.watch.host.current_valid_until()))
+        }
     }
 }
 

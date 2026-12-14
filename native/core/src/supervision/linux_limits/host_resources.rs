@@ -49,8 +49,6 @@ pub struct DiskBudget {
 pub struct SnapshotReadback {
     pub monitoring: HostSafetyReadback,
     pub capacity: CapacityProjection,
-    /// Process-local upper bound from the oldest required host observation.
-    pub valid_until: Instant,
 }
 
 /// Retains the exact preflight swap baseline and capacity bounds for a later
@@ -72,12 +70,13 @@ pub struct CpuResourceMonitor {
     preflight: CpuPreflightReadback,
     last_now: Instant,
     last_swap: Timed<SwapTraffic>,
+    valid_until: Instant,
     refusal: Option<HostResourceError>,
 }
 
 impl CpuResourceMonitor {
-    pub(crate) fn baseline_valid_until(&self) -> Instant {
-        self.preflight.observed.valid_until
+    pub(crate) fn current_valid_until(&self) -> Instant {
+        self.valid_until
     }
 
     pub fn observe(
@@ -89,9 +88,10 @@ impl CpuResourceMonitor {
             return Err(refusal);
         }
         match self.check_sample(snapshot, now) {
-            Ok((readback, swap)) => {
+            Ok((readback, swap, valid_until)) => {
                 self.last_now = now;
                 self.last_swap = swap;
+                self.valid_until = valid_until;
                 Ok(readback)
             }
             Err(refusal) => {
@@ -105,7 +105,7 @@ impl CpuResourceMonitor {
         &self,
         snapshot: &ResourceSnapshot,
         now: Instant,
-    ) -> Result<(SnapshotReadback, Timed<SwapTraffic>), HostResourceError> {
+    ) -> Result<(SnapshotReadback, Timed<SwapTraffic>, Instant), HostResourceError> {
         if now < self.last_now {
             return Err(HostResourceError::ClockRegression);
         }
@@ -124,7 +124,7 @@ impl CpuResourceMonitor {
         let readback = self.policy.check_running_resources(
             snapshot, &self.preflight, WorkloadDevice::CpuOnly, now,
         )?;
-        Ok((readback, swap.clone()))
+        Ok((readback, swap.clone(), self.policy.sample_valid_until(snapshot, now)?))
     }
 }
 
@@ -151,6 +151,19 @@ fn swap_counters(value: SwapTraffic) -> SwapCounters {
 }
 
 impl CpuReferenceSafety {
+    // All six required observations have been validated at the same instant.
+    // Keep this process-local bound outside the public readback struct.
+    fn sample_valid_until(&self, snapshot: &ResourceSnapshot, now: Instant)
+        -> Result<Instant, HostResourceError> {
+        let oldest = fresh(snapshot.disk.as_ref(), now, self.maximum_age, HostField::Disk)?.observed_at
+            .min(fresh(snapshot.eligible_logical_threads.as_ref(), now, self.maximum_age, HostField::Threads)?.observed_at)
+            .min(fresh(snapshot.host_memory.as_ref(), now, self.maximum_age, HostField::Memory)?.observed_at)
+            .min(fresh(snapshot.pressure.as_ref(), now, self.maximum_age, HostField::Pressure)?.observed_at)
+            .min(fresh(snapshot.thermal.as_ref(), now, self.maximum_age, HostField::Thermal)?.observed_at)
+            .min(fresh(snapshot.swap_traffic.as_ref(), now, self.maximum_age, HostField::Swap)?.observed_at);
+        oldest.checked_add(self.maximum_age).ok_or(HostResourceError::MonitoringGap)
+    }
+
     /// Begin an observational CPU sequence only after the whole preflight
     /// passes. The same policy and original swap ceiling apply to every poll.
     pub fn begin_cpu_monitor(
@@ -167,6 +180,7 @@ impl CpuReferenceSafety {
             policy: self,
             last_now: now,
             last_swap: preflight.swap_baseline.clone(),
+            valid_until: self.sample_valid_until(snapshot, now)?,
             preflight,
             refusal: None,
         })
@@ -219,13 +233,8 @@ impl CpuReferenceSafety {
     ) -> Result<SnapshotReadback, HostResourceError> {
         // Explicit missing/stale checks; the H projection handles invalid
         // capacities and checked subtraction without duplicating arithmetic.
-        let oldest = fresh(snapshot.disk.as_ref(), now, self.maximum_age, HostField::Disk)?.observed_at
-            .min(fresh(snapshot.eligible_logical_threads.as_ref(), now, self.maximum_age, HostField::Threads)?.observed_at)
-            .min(fresh(snapshot.host_memory.as_ref(), now, self.maximum_age, HostField::Memory)?.observed_at)
-            .min(fresh(snapshot.pressure.as_ref(), now, self.maximum_age, HostField::Pressure)?.observed_at)
-            .min(fresh(snapshot.thermal.as_ref(), now, self.maximum_age, HostField::Thermal)?.observed_at)
-            .min(fresh(snapshot.swap_traffic.as_ref(), now, self.maximum_age, HostField::Swap)?.observed_at);
-        let valid_until = oldest.checked_add(self.maximum_age).ok_or(HostResourceError::MonitoringGap)?;
+        fresh(snapshot.disk.as_ref(), now, self.maximum_age, HostField::Disk)?;
+        fresh(snapshot.eligible_logical_threads.as_ref(), now, self.maximum_age, HostField::Threads)?;
         let capacity = snapshot.project_capacity(
             now,
             self.maximum_age,
@@ -240,7 +249,7 @@ impl CpuReferenceSafety {
         within(capacity.compare_memory(additional_memory, 0), HostField::Memory)?;
         within(capacity.disk.compare(additional_disk), HostField::Disk)?;
         within(capacity.logical_threads.compare(allowed_threads), HostField::Threads)?;
-        Ok(SnapshotReadback { monitoring, capacity, valid_until })
+        Ok(SnapshotReadback { monitoring, capacity })
     }
 
     /// Check that the *entire* planned cgroup memory ceiling fits after the
@@ -385,7 +394,10 @@ pub(super) mod tests {
                 5 => sample.eligible_logical_threads.as_mut().unwrap().observed_at = oldest,
                 _ => unreachable!(),
             }
-            assert_eq!(monitor.observe(&sample, now).unwrap().valid_until, oldest + Duration::from_secs(2));
+            let readback = monitor.observe(&sample, now).unwrap();
+            assert_eq!(monitor.current_valid_until(), oldest + Duration::from_secs(2));
+            // An existing caller can still construct the original two-field readback.
+            assert_eq!(readback, SnapshotReadback { monitoring: readback.monitoring, capacity: readback.capacity });
         }
     }
 

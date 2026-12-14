@@ -110,7 +110,7 @@ impl Attempt<'_> {
                     return Err(ControllerError::InvalidTransition);
                 }
                 if Instant::now() >= end {
-                    return Err(ControllerError::ObservationExpired);
+                    return Err(ControllerError::InvalidTransition);
                 }
                 let event = match update {
                     CpuUpdate::Sample => {
@@ -131,7 +131,7 @@ impl Attempt<'_> {
                     CpuUpdate::Progress(n) => BackendEvent::Progress(n),
                     CpuUpdate::Complete => BackendEvent::WorkComplete,
                 };
-                owner.report_before(ticket, event, Some(end))
+                owner.report_before(ticket, event, Some(end)).map_err(|error| error.into_controller_error())
             },
         );
         // The journal can block during commit. Preserve an ownership failure
@@ -217,11 +217,11 @@ impl<'a> CpuStart<'a> {
             unreachable!()
         };
         let maximum_age = watch.publication_window().1;
-        let mut poll = watch.for_child(child);
+        let mut poll = watch.for_child_timed(child);
         move |update| {
             attempt.update(update, || {
                 let valid_until = Instant::now() + maximum_age;
-                poll().map(|(_, readback)| valid_until.min(readback.valid_until))
+                poll().map(|(_, _, expires)| valid_until.min(expires))
             })
         }
     }
