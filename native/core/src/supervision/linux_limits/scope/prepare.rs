@@ -3,15 +3,17 @@
 //! migration, kill, recursive removal or root escalation. The caller must be
 //! the trusted independent supervisor with an exclusively managed delegation.
 use super::{check, read_leaf_membership, require_cgroup2, CgroupReader, LimitRefusal, ScopeReadError, Stamp};
-use super::super::{counters, counter, parse_cpu_list, CgroupBudget, Field, HardLimitReadback, MAX_FIELD_BYTES};
+use super::super::{counters, counter, parse_cpu_list, CgroupBudget, Field, HardLimitReadback, Placement, MAX_FIELD_BYTES};
 use super::super::{CpuReferenceSafety, host_resources::{CpuResourceMonitor, DiskBudget, HostResourceError, SnapshotReadback}};
 use crate::advisor::preflight::{compare_allocation, CpuAllocationEstimate, PreflightCapacity};
 use crate::hardware::resources::{ReservedCapacity, ResourceSnapshot};
 use crate::runtime::{CpuReferencePlan, RuntimeError, RuntimeObservation};
 use rustix::fs::{mkdirat, openat2, unlinkat, AtFlags, Mode, OFlags, ResolveFlags};
 use rustix::io::Errno;
-use rustix::process::geteuid;
+use rustix::process::{geteuid, Pid};
 use rustix::rand::{getrandom, GetRandomFlags};
+use rustix::thread::{sched_getaffinity, sched_setaffinity, CpuSet};
+use std::collections::BTreeSet;
 use std::fmt::Write as FmtWrite;
 use std::fs::File;
 use std::io::{Read, Write};
@@ -48,6 +50,8 @@ pub enum SetupError {
     ParentNotReady, ChildNotEmpty, ChildChanged, NameCollision, CreateFailed,
     OpenFailed, ReadFailed, DescendantCeilingUnavailable, WriteFailed(Setting), CleanupFailed,
     Readback(ScopeReadError),
+    /// ADR-007 affinity placement could not be set or read back on every thread.
+    Affinity,
 }
 
 impl From<ScopeReadError> for SetupError {
@@ -61,12 +65,13 @@ pub enum CleanupState { NotCreated, Removed, RecoveryRequired }
 pub struct SetupFailure {
     pub error: SetupError,
     pub cleanup: CleanupState,
-    recovery: Option<RecoveryScope>,
+    // Boxed: the rare retained scope keeps every refusal small.
+    recovery: Option<Box<RecoveryScope>>,
 }
 
 impl SetupFailure {
     /// Retained only when the freshly created leaf's identity was established.
-    pub fn into_retained_scope(self) -> Option<RecoveryScope> { self.recovery }
+    pub fn into_retained_scope(self) -> Option<RecoveryScope> { self.recovery.map(|scope| *scope) }
 }
 
 /// Failed setup exposes cleanup only, never the successful observation API.
@@ -165,28 +170,32 @@ fn empty_events(text: &str) -> bool {
     })
 }
 
-fn controller_set(text: &str) -> bool {
-    let mut seen = std::collections::BTreeSet::new();
+// ADR-007: downgrade to affinity only when cpuset is absent from the delegation.
+fn controller_mode(text: &str) -> Option<Placement> {
+    let mut seen = BTreeSet::new();
     for word in text.split_ascii_whitespace() {
         if seen.len() >= 64 || !word.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_') || !seen.insert(word) {
-            return false;
+            return None;
         }
     }
-    ["cpu", "cpuset", "memory", "pids"].iter().all(|name| seen.contains(name))
+    if !["cpu", "memory", "pids"].iter().all(|name| seen.contains(name)) {
+        return None;
+    }
+    Some(if seen.contains("cpuset") { Placement::Cpuset } else { Placement::Affinity })
 }
 
 /// Only already enabled controllers; never write the parent settings.
-fn validate_parent(parent: &File, stamp: Stamp, deadline: Instant, cancel: &AtomicBool) -> Result<(), SetupError> {
+fn validate_parent(parent: &File, stamp: Stamp, deadline: Instant, cancel: &AtomicBool) -> Result<Placement, SetupError> {
     check_owner(parent)?;
     require_cgroup2(parent)?;
     read_leaf_membership(parent, stamp, None, deadline, cancel)?;
     if read_meta(parent, stamp, MetaFile::Type, deadline, cancel)?.trim_ascii() != "domain"
         || !empty_events(&read_meta(parent, stamp, MetaFile::Events, deadline, cancel)?)
-        || !controller_set(&read_meta(parent, stamp, MetaFile::SubtreeControl, deadline, cancel)?)
     {
         return Err(SetupError::ParentNotReady);
     }
-    Ok(())
+    controller_mode(&read_meta(parent, stamp, MetaFile::SubtreeControl, deadline, cancel)?)
+        .ok_or(SetupError::ParentNotReady)
 }
 
 fn ensure_empty(directory: &File, stamp: Stamp, deadline: Instant, cancel: &AtomicBool) -> Result<(), SetupError> {
@@ -228,9 +237,9 @@ fn write_setting(
     Ok(())
 }
 
-fn plan(budget: &CgroupBudget) -> [(Setting, String); 7] {
+fn plan(budget: &CgroupBudget, placement: Placement) -> Vec<(Setting, String)> {
     let cpus = budget.allowed.iter().map(u32::to_string).collect::<Vec<_>>().join(",");
-    [
+    let mut plan = vec![
         (Setting::DescendantsMax, String::from("0")),
         (Setting::MemorySwapMax, String::from("0")),
         (Setting::MemoryMax, budget.memory_max_bytes.to_string()),
@@ -238,7 +247,59 @@ fn plan(budget: &CgroupBudget) -> [(Setting, String); 7] {
         (Setting::CpuMax, format!("{} {}", budget.cpu_quota_us, budget.cpu_period_us)),
         (Setting::CpuPlacement, cpus),
         (Setting::TasksMax, budget.tasks_max.to_string()),
-    ]
+    ];
+    // No cpuset controller: the CPU set is applied to threads after attachment.
+    plan.retain(|(setting, _)| placement == Placement::Cpuset || *setting != Setting::CpuPlacement);
+    plan
+}
+
+const MAX_THREADS: usize = 4096;
+
+// The retained, unreaped child's pid cannot name a reused process.
+fn thread_ids(pid: u32) -> Result<BTreeSet<i32>, SetupError> {
+    let mut ids = BTreeSet::new();
+    for entry in std::fs::read_dir(format!("/proc/{pid}/task")).map_err(|_| SetupError::Affinity)? {
+        let name = entry.map_err(|_| SetupError::Affinity)?.file_name();
+        let id = name.to_str().and_then(|text| text.parse::<i32>().ok()).filter(|&id| id > 0)
+            .ok_or(SetupError::Affinity)?;
+        if ids.len() >= MAX_THREADS || !ids.insert(id) { return Err(SetupError::Affinity); }
+    }
+    if ids.is_empty() { return Err(SetupError::Affinity); }
+    Ok(ids)
+}
+
+fn thread(tid: i32) -> Result<Option<Pid>, SetupError> {
+    // None would name the calling thread; refuse it explicitly.
+    Pid::from_raw(tid).map(Some).ok_or(SetupError::Affinity)
+}
+
+// Exact at launch; while running, threads may narrow but never leave the set.
+fn thread_masks_within(pid: u32, allowed: &BTreeSet<u32>, exact: bool) -> Result<(), SetupError> {
+    for tid in thread_ids(pid)? {
+        let mask = sched_getaffinity(thread(tid)?).map_err(|_| SetupError::Affinity)?;
+        let outside = (0..CpuSet::MAX_CPU).any(|cpu| mask.is_set(cpu) && !allowed.contains(&(cpu as u32)));
+        if outside || (exact && mask.count() as usize != allowed.len()) {
+            return Err(SetupError::Affinity);
+        }
+    }
+    Ok(())
+}
+
+/// ADR-007 affinity placement of a still-gated child. The kernel silently
+/// intersects a request with what the cgroup allows, so every thread is read
+/// back; a thread started between the passes refuses.
+fn pin_threads(pid: u32, allowed: &BTreeSet<u32>) -> Result<(), SetupError> {
+    let mut mask = CpuSet::new();
+    for &cpu in allowed {
+        let cpu = usize::try_from(cpu).ok().filter(|&cpu| cpu < CpuSet::MAX_CPU).ok_or(SetupError::Affinity)?;
+        mask.set(cpu);
+    }
+    let threads = thread_ids(pid)?;
+    for &tid in &threads {
+        sched_setaffinity(thread(tid)?, &mask).map_err(|_| SetupError::Affinity)?;
+    }
+    if thread_ids(pid)? != threads { return Err(SetupError::Affinity); }
+    thread_masks_within(pid, allowed, true)
 }
 
 fn check_named_child(parent: &File, parent_stamp: Stamp, name: &str, child_stamp: Stamp) -> Result<(), SetupError> {
@@ -275,13 +336,14 @@ pub struct PreparedScope {
 
 // Effective memory nodes can change even when our configured CPU list does not.
 fn with_stable_placement(
-    scope: &File, stamp: Stamp, budget: &CgroupBudget, deadline: Instant, cancel: &AtomicBool,
+    scope: &File, stamp: Stamp, budget: &CgroupBudget, placement: Placement, deadline: Instant, cancel: &AtomicBool,
     observe: impl FnOnce() -> Result<HardLimitReadback, ScopeReadError>,
 ) -> Result<HardLimitReadback, SetupError> {
     let nodes = || {
         if !read_meta(scope, stamp, MetaFile::SubtreeControl, deadline, cancel)?.trim_ascii().is_empty() {
             return Err(SetupError::ChildChanged);
         }
+        if placement == Placement::Affinity { return Ok(BTreeSet::new()); }
         // A wider request can match the effective mask while a CPU is offline.
         let configured = read_meta(scope, stamp, MetaFile::ConfiguredCpus, deadline, cancel)?;
         if parse_cpu_list(configured.trim_ascii()).map_err(|_| SetupError::ReadFailed)? != budget.allowed {
@@ -483,6 +545,9 @@ impl PreparedScope {
         check_named_child(&self.parent, self.parent_stamp, &self.name, self.reader.stamp)
     }
 
+    /// ADR-007: evidence from an affinity leaf must be reported as the weaker guarantee.
+    pub fn placement(&self) -> Placement { self.reader.placement }
+
     /// Matching configured readback remains evidence, not launch authority.
     pub fn observe_empty(&self, budget: &CgroupBudget, deadline: Instant, cancel: &AtomicBool)
         -> Result<HardLimitReadback, SetupError>
@@ -493,7 +558,7 @@ impl PreparedScope {
         }
         self.identity()?;
         ensure_empty(&self.reader.scope, self.reader.stamp, deadline, cancel)?;
-        let result = with_stable_placement(&self.reader.scope, self.reader.stamp, &self.budget, deadline, cancel,
+        let result = with_stable_placement(&self.reader.scope, self.reader.stamp, &self.budget, self.reader.placement, deadline, cancel,
             || self.reader.observe_empty_leaf(&self.budget, deadline, cancel))?;
         ensure_empty(&self.reader.scope, self.reader.stamp, deadline, cancel)?;
         self.identity()?;
@@ -519,6 +584,9 @@ impl PreparedScope {
         }
         write_setting(&self.reader.scope, self.reader.stamp, Setting::Processes, &format!("{pid}\n"),
             deadline, cancel)?;
+        if self.reader.placement == Placement::Affinity {
+            pin_threads(super::live_child_pid(child)?, &self.budget.allowed)?;
+        }
         self.observe_owned_child(child, deadline, cancel)
     }
 
@@ -529,8 +597,11 @@ impl PreparedScope {
     {
         check(deadline, cancel)?;
         self.identity()?;
-        let result = with_stable_placement(&self.reader.scope, self.reader.stamp, &self.budget, deadline, cancel,
+        let result = with_stable_placement(&self.reader.scope, self.reader.stamp, &self.budget, self.reader.placement, deadline, cancel,
             || self.reader.observe_owned_leaf(&self.budget, child, deadline, cancel))?;
+        if self.reader.placement == Placement::Affinity {
+            thread_masks_within(super::live_child_pid(child)?, &self.budget.allowed, false)?;
+        }
         self.identity()?;
         super::live_child_pid(child)?;
         check(deadline, cancel)?;
@@ -583,11 +654,11 @@ struct TransactionFailure<T> {
 }
 
 // Real target and fault fixtures use the same transaction, including cleanup.
-fn configure_new<T: EmptyTarget>(mut target: T, budget: &CgroupBudget, deadline: Instant,
+fn configure_new<T: EmptyTarget>(mut target: T, budget: &CgroupBudget, placement: Placement, deadline: Instant,
     cleanup_deadline: Instant, cancel: &AtomicBool) -> Result<T, TransactionFailure<T>>
 {
     let result = (|| {
-        for (setting, value) in plan(budget) {
+        for (setting, value) in plan(budget, placement) {
             check(deadline, cancel)?;
             target.check_empty(deadline, cancel)?;
             target.configure(setting, &value, deadline, cancel)?;
@@ -638,7 +709,7 @@ pub fn prepare_empty_scope(
     if cleanup_deadline <= deadline { return Err(refusal(SetupError::InvalidDeadline)); }
     check(deadline, cancel).map_err(|e| refusal(e.into()))?;
     let parent_stamp = Stamp::capture(&parent).map_err(|e| refusal(e.into()))?;
-    validate_parent(&parent, parent_stamp, deadline, cancel).map_err(refusal)?;
+    let placement = validate_parent(&parent, parent_stamp, deadline, cancel).map_err(refusal)?;
     parent_stamp.verify(&parent).map_err(|e| refusal(e.into()))?;
     check(deadline, cancel).map_err(|e| refusal(e.into()))?;
     let name = fresh_leaf_name().map_err(refusal)?;
@@ -651,14 +722,14 @@ pub fn prepare_empty_scope(
         }),
     };
     let reader = match CgroupReader::from_trusted_scope(child) {
-        Ok(reader) => reader,
+        Ok(reader) => CgroupReader { placement, ..reader },
         Err(error) => return Err(SetupFailure {
             error: error.into(), cleanup: CleanupState::RecoveryRequired, recovery: None,
         }),
     };
     let target = PreparedScope { parent, parent_stamp, name, reader, budget: budget.clone(), removed: false };
-    configure_new(target, budget, deadline, cleanup_deadline, cancel).map_err(|failure| SetupFailure {
-        error: failure.error, cleanup: failure.cleanup, recovery: failure.retained.map(RecoveryScope),
+    configure_new(target, budget, placement, deadline, cleanup_deadline, cancel).map_err(|failure| SetupFailure {
+        error: failure.error, cleanup: failure.cleanup, recovery: failure.retained.map(|scope| Box::new(RecoveryScope(scope))),
     })
 }
 
@@ -699,7 +770,7 @@ mod tests {
         let stamp = Stamp::capture(&parent).unwrap();
         let scope = PreparedScope {
             parent, parent_stamp: stamp, name: "fixture".into(),
-            reader: CgroupReader { scope: fixture.open(), stamp }, budget: budget(), removed: false,
+            reader: CgroupReader { scope: fixture.open(), stamp, placement: Placement::Cpuset }, budget: budget(), removed: false,
         };
         let cancel = AtomicBool::new(false);
         let (deadline, _) = deadlines();
@@ -716,7 +787,7 @@ mod tests {
         };
         let limits = HardLimitReadback {
             memory_max_bytes: 4096, memory_current_bytes: 512, cpu_quota_us: 100_000,
-            cpu_period_us: 100_000, effective_cpu_count: 2, tasks_max: 32, tasks_current: 1,
+            cpu_period_us: 100_000, effective_cpu_count: 2, placement: Placement::Cpuset, tasks_max: 32, tasks_current: 1,
         };
         let mut watch = simulated();
         let sample = snapshot(Instant::now());
@@ -816,6 +887,71 @@ mod tests {
     }
 
     #[test]
+    fn affinity_leaf_reads_no_cpuset_files_and_strict_leaf_still_requires_them() {
+        let fixture = Fixture::new();
+        let dir = fixture.open();
+        let stamp = Stamp::capture(&dir).unwrap();
+        let (deadline, _) = deadlines();
+        let cancel = AtomicBool::new(false);
+        let observed = HardLimitReadback {
+            memory_max_bytes: 4096, memory_current_bytes: 512, cpu_quota_us: 100_000,
+            cpu_period_us: 100_000, effective_cpu_count: 2, placement: Placement::Affinity, tasks_max: 32, tasks_current: 1,
+        };
+        fs::write(fixture.0.join("cgroup.subtree_control"), "").unwrap();
+        assert_eq!(with_stable_placement(&dir, stamp, &budget(), Placement::Affinity, deadline, &cancel, || Ok(observed)),
+            Ok(observed));
+        assert!(with_stable_placement(&dir, stamp, &budget(), Placement::Cpuset, deadline, &cancel, || Ok(observed)).is_err());
+        fs::write(fixture.0.join("cgroup.subtree_control"), "pids").unwrap();
+        assert_eq!(with_stable_placement(&dir, stamp, &budget(), Placement::Affinity, deadline, &cancel, || unreachable!()),
+            Err(SetupError::ChildChanged));
+    }
+
+    /// Re-executed as a child with several threads for the affinity test.
+    #[test]
+    fn affinity_thread_fixture() {
+        if std::env::var_os("AUTOFERENCE_TEST_AFFINITY_THREADS").is_some() {
+            for _ in 0..3 { std::thread::spawn(|| std::thread::sleep(Duration::from_secs(60))); }
+            std::thread::sleep(Duration::from_secs(60));
+        }
+    }
+
+    #[test]
+    fn affinity_pins_and_reads_back_every_thread_of_a_child() {
+        struct Owned(Child);
+        impl Drop for Owned {
+            fn drop(&mut self) { let _ = self.0.kill(); let _ = self.0.wait(); }
+        }
+        let mut child = Owned(std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", "supervision::linux_limits::scope::prepare::tests::affinity_thread_fixture", "--nocapture"])
+            .env("AUTOFERENCE_TEST_AFFINITY_THREADS", "1")
+            .stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null())
+            .spawn().unwrap());
+        let pid = child.0.id();
+        let end = Instant::now() + Duration::from_secs(15);
+        while thread_ids(pid).map_or(0, |ids| ids.len()) < 4 {
+            assert!(Instant::now() < end, "fixture threads did not start");
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        let ours = sched_getaffinity(None).unwrap();
+        let usable: Vec<u32> = (0..CpuSet::MAX_CPU).filter(|&cpu| ours.is_set(cpu)).map(|cpu| cpu as u32).collect();
+        // A real narrowing derived from this host's own mask, never fixed CPU ids.
+        let one: BTreeSet<u32> = usable[..1].iter().copied().collect();
+        pin_threads(pid, &one).unwrap();
+        thread_masks_within(pid, &one, true).unwrap();
+        thread_masks_within(pid, &usable.iter().copied().collect(), false).unwrap();
+        if let Some(&other) = usable.get(1) {
+            assert_eq!(thread_masks_within(pid, &BTreeSet::from([other]), false), Err(SetupError::Affinity));
+        }
+        // Outside the settable range refuses before any syscall.
+        assert_eq!(pin_threads(pid, &BTreeSet::from([CpuSet::MAX_CPU as u32])), Err(SetupError::Affinity));
+        assert!(live_child_pid_is(&mut child.0, pid));
+    }
+
+    fn live_child_pid_is(child: &mut Child, pid: u32) -> bool {
+        super::super::live_child_pid(child) == Ok(pid)
+    }
+
+    #[test]
     fn limits_require_configured_cpus_stable_nodes_and_no_child_controllers() {
         let fixture = Fixture::new();
         let dir = fixture.open();
@@ -827,35 +963,35 @@ mod tests {
         let cpus = fixture.0.join("cpuset.cpus");
         let observed = HardLimitReadback {
             memory_max_bytes: 4096, memory_current_bytes: 512, cpu_quota_us: 100_000,
-            cpu_period_us: 100_000, effective_cpu_count: 2, tasks_max: 32, tasks_current: 1,
+            cpu_period_us: 100_000, effective_cpu_count: 2, placement: Placement::Cpuset, tasks_max: 32, tasks_current: 1,
         };
         fs::write(&controllers, "").unwrap();
         fs::write(&nodes, "0-1\n").unwrap();
         for invalid in ["", "0-3", "0,2", "1,1,3", "1", "unknown"] {
             fs::write(&cpus, invalid).unwrap();
-            assert!(with_stable_placement(&dir, stamp, &budget(), deadline, &cancel, || Ok(observed)).is_err());
+            assert!(with_stable_placement(&dir, stamp, &budget(), Placement::Cpuset, deadline, &cancel, || Ok(observed)).is_err());
         }
         fs::write(&cpus, "1,3\n").unwrap();
         for invalid in ["", "0,0", "2-1", "unknown"] {
             fs::write(&nodes, invalid).unwrap();
-            assert_eq!(with_stable_placement(&dir, stamp, &budget(), deadline, &cancel, || unreachable!()),
+            assert_eq!(with_stable_placement(&dir, stamp, &budget(), Placement::Cpuset, deadline, &cancel, || unreachable!()),
                 Err(SetupError::ReadFailed));
         }
         fs::write(&nodes, "0-1\n").unwrap();
-        assert_eq!(with_stable_placement(&dir, stamp, &budget(), deadline, &cancel, || Ok(observed)), Ok(observed));
-        assert_eq!(with_stable_placement(&dir, stamp, &budget(), deadline, &cancel,
+        assert_eq!(with_stable_placement(&dir, stamp, &budget(), Placement::Cpuset, deadline, &cancel, || Ok(observed)), Ok(observed));
+        assert_eq!(with_stable_placement(&dir, stamp, &budget(), Placement::Cpuset, deadline, &cancel,
             || Err(ScopeReadError::UnexpectedMembership)),
             Err(SetupError::Readback(ScopeReadError::UnexpectedMembership)));
         for (file, replacement) in [(&nodes, "0,2"), (&cpus, "1-3"), (&controllers, "cpu")] {
             fs::write(&nodes, "0-1\n").unwrap();
             fs::write(&cpus, "1,3\n").unwrap();
-            assert_eq!(with_stable_placement(&dir, stamp, &budget(), deadline, &cancel, || {
+            assert_eq!(with_stable_placement(&dir, stamp, &budget(), Placement::Cpuset, deadline, &cancel, || {
                 fs::write(file, replacement).unwrap();
                 Ok(observed)
             }), Err(SetupError::ChildChanged));
         }
         fs::write(&controllers, "").unwrap();
-        assert_eq!(with_stable_placement(&dir, stamp, &budget(), deadline, &cancel, || {
+        assert_eq!(with_stable_placement(&dir, stamp, &budget(), Placement::Cpuset, deadline, &cancel, || {
             cancel.store(true, Ordering::Release);
             Ok(observed)
         }), Err(SetupError::Readback(ScopeReadError::Cancelled)));
@@ -868,7 +1004,7 @@ mod tests {
         let stamp = Stamp::capture(&parent).unwrap();
         let mut prepared = PreparedScope {
             parent, parent_stamp: stamp, name: "fixture".into(),
-            reader: CgroupReader { scope: fixture.open(), stamp }, budget: budget(), removed: false,
+            reader: CgroupReader { scope: fixture.open(), stamp, placement: Placement::Cpuset }, budget: budget(), removed: false,
         };
         let (deadline, _) = deadlines();
         let cancel = AtomicBool::new(false);
@@ -894,7 +1030,7 @@ mod tests {
         let stamp = Stamp::capture(&parent).unwrap();
         let mut prepared = PreparedScope {
             parent, parent_stamp: stamp, name: "fixture".into(),
-            reader: CgroupReader { scope: fixture.open(), stamp }, budget: budget(), removed: false,
+            reader: CgroupReader { scope: fixture.open(), stamp, placement: Placement::Cpuset }, budget: budget(), removed: false,
         };
         let procs = fixture.0.join("cgroup.procs");
         fs::write(&procs, "").unwrap();
@@ -930,7 +1066,7 @@ mod tests {
 
     #[test]
     fn exact_finite_plan_and_kernel_generated_leaf_name() {
-        assert_eq!(plan(&budget()), [
+        assert_eq!(plan(&budget(), Placement::Cpuset), [
             (Setting::DescendantsMax, "0".to_owned()),
             (Setting::MemorySwapMax, "0".to_owned()), (Setting::MemoryMax, "4096".to_owned()),
             (Setting::CpuBurst, "0".to_owned()), (Setting::CpuMax, "100000 100000".to_owned()),
@@ -947,10 +1083,14 @@ mod tests {
     }
     #[test]
     fn missing_controller_or_unknown_empty_state_refuses() {
-        assert!(controller_set("cpu cpuset memory pids io\n"));
-        for bad in ["cpu memory pids", "cpu cpuset memory pids pids", "cpu cpuset memory +pids", ""] {
-            assert!(!controller_set(bad));
+        assert_eq!(controller_mode("cpu cpuset memory pids io\n"), Some(Placement::Cpuset));
+        assert_eq!(controller_mode("cpu memory pids\n"), Some(Placement::Affinity));
+        for bad in ["cpu memory", "cpu cpuset memory", "cpu cpuset memory pids pids", "cpu cpuset memory +pids", ""] {
+            assert_eq!(controller_mode(bad), None);
         }
+        let affinity = plan(&budget(), Placement::Affinity);
+        assert!(affinity.iter().all(|(setting, _)| *setting != Setting::CpuPlacement));
+        assert_eq!(affinity.len() + 1, plan(&budget(), Placement::Cpuset).len());
         assert!(empty_events("populated 0\nfrozen 0\n"));
         for bad in ["populated 1\nfrozen 0", "populated 0", "populated 0\nfrozen 1", "populated 0\npopulated 0\nfrozen 0"] {
             assert!(!empty_events(bad));
@@ -1074,10 +1214,10 @@ mod tests {
     #[test]
     fn every_partial_write_failure_stops_and_attempts_only_one_cleanup() {
         let (deadline, cleanup) = deadlines();
-        for (index, (setting, _)) in plan(&budget()).into_iter().enumerate() {
+        for (index, (setting, _)) in plan(&budget(), Placement::Cpuset).into_iter().enumerate() {
             for fail_cleanup in [false, true] {
                 let target = Fake { fail_at: Some(setting), fail_cleanup, ..Default::default() };
-                let result = configure_new(target, &budget(), deadline, cleanup, &AtomicBool::new(false));
+                let result = configure_new(target, &budget(), Placement::Cpuset, deadline, cleanup, &AtomicBool::new(false));
                 let failure = match result { Err(f) => f, Ok(_) => panic!("partial setup accepted") };
                 assert_eq!(failure.error, SetupError::WriteFailed(setting));
                 if fail_cleanup {
@@ -1101,17 +1241,17 @@ mod tests {
             (Fake { refuse_empty: true, fail_cleanup: true, ..Default::default() }, deadline, false),
             (Fake { refuse_readback: true, fail_cleanup: true, ..Default::default() }, deadline, false),
         ] {
-            let result = configure_new(target, &budget(), work_deadline, cleanup, &AtomicBool::new(cancelled));
+            let result = configure_new(target, &budget(), Placement::Cpuset, work_deadline, cleanup, &AtomicBool::new(cancelled));
             let failure = match result { Err(f) => f, Ok(_) => panic!("unsafe setup accepted") };
             assert_eq!(failure.cleanup, CleanupState::RecoveryRequired);
             let retained = failure.retained.unwrap();
             assert_eq!(retained.cleanup_calls, 1);
-            if retained.refuse_readback { assert_eq!(retained.written.len(), plan(&budget()).len()); }
+            if retained.refuse_readback { assert_eq!(retained.written.len(), plan(&budget(), Placement::Cpuset).len()); }
             else { assert!(retained.written.is_empty()); }
         }
-        let result = configure_new(Fake::default(), &budget(), deadline, cleanup, &AtomicBool::new(false));
+        let result = configure_new(Fake::default(), &budget(), Placement::Cpuset, deadline, cleanup, &AtomicBool::new(false));
         let success = match result { Ok(t) => t, Err(_) => panic!("valid fixture refused") };
-        assert_eq!(success.written.len(), plan(&budget()).len());
+        assert_eq!(success.written.len(), plan(&budget(), Placement::Cpuset).len());
         assert_eq!(success.cleanup_calls, 0);
     }
 }

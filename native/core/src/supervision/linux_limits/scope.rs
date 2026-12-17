@@ -4,7 +4,7 @@
 //! set limits, signal a process, or grant any OS policy authority.
 pub mod prepare;
 
-use super::{CgroupBudget, CgroupReadback, Field, HardLimitReadback, LimitRefusal, Stage, MAX_FIELD_BYTES};
+use super::{CgroupBudget, CgroupReadback, Field, HardLimitReadback, LimitRefusal, Placement, Stage, MAX_FIELD_BYTES};
 use crate::hardware::resources::{linux_cpu, ResourceSnapshot, Timed};
 use rustix::fs::{fstatfs, openat2, Mode, OFlags, ResolveFlags};
 use rustix::thread::{sched_getaffinity, CpuSet};
@@ -261,12 +261,12 @@ struct Snapshot {
 }
 
 impl Snapshot {
-    fn readback(&self) -> CgroupReadback<'_> {
+    fn readback(&self, placement: Placement) -> CgroupReadback<'_> {
         let v = &self.values;
         CgroupReadback {
             cpu_max: Some(&v[2]),
             cpu_max_burst: Some(&v[3]),
-            cpuset_effective: Some(&v[4]),
+            cpuset_effective: (placement == Placement::Cpuset).then_some(&*v[4]),
             memory_max: Some(&v[5]),
             memory_current: Some(&v[10]),
             memory_swap_max: Some(&v[6]),
@@ -280,12 +280,13 @@ impl Snapshot {
     }
 
     fn verify_stable(
-        &self, scope: &File, stamp: Stamp, deadline: Instant, cancel: &AtomicBool,
+        &self, scope: &File, stamp: Stamp, placement: Placement, deadline: Instant, cancel: &AtomicBool,
     ) -> Result<(), ScopeReadError> {
         // Re-read configured limits, scope state and cumulative fault
         // counters around the dynamic current values. A difference abstains.
         // This is NOT an atomic kernel snapshot or proof against ABA changes.
         for (index, &(field, _)) in FIELDS[..10].iter().enumerate() {
+            if !reads(placement, index) { continue; }
             if read_field(scope, stamp, index, deadline, cancel)? != self.values[index] {
                 return Err(ScopeReadError::Changed(field));
             }
@@ -295,15 +296,22 @@ impl Snapshot {
     }
 }
 
+// Without a delegated cpuset controller the leaf has no cpuset files.
+fn reads(placement: Placement, index: usize) -> bool {
+    placement == Placement::Cpuset || FIELDS[index].0 != Field::EffectiveCpus
+}
+
 fn read_snapshot(
     scope: &File,
     stamp: Stamp,
+    placement: Placement,
     deadline: Instant,
     cancel: &AtomicBool,
 ) -> Result<Snapshot, ScopeReadError> {
     stamp.verify(scope)?;
     let mut values: [String; FIELDS.len()] = std::array::from_fn(|_| String::new());
     for (index, value) in values.iter_mut().enumerate() {
+        if !reads(placement, index) { continue; }
         *value = read_field(scope, stamp, index, deadline, cancel)?;
     }
     // Initial reference supports domain cgroups only, never threaded or
@@ -312,7 +320,7 @@ fn read_snapshot(
         return Err(ScopeReadError::UnsupportedScopeType);
     }
     let snapshot = Snapshot { values };
-    snapshot.verify_stable(scope, stamp, deadline, cancel)?;
+    snapshot.verify_stable(scope, stamp, placement, deadline, cancel)?;
     Ok(snapshot)
 }
 
@@ -336,6 +344,7 @@ fn read_leaf_limits(
     scope: &File,
     stamp: Stamp,
     budget: &CgroupBudget,
+    placement: Placement,
     expected: Option<u32>,
     deadline: Instant,
     cancel: &AtomicBool,
@@ -343,8 +352,9 @@ fn read_leaf_limits(
     let stage = if expected.is_some() { Stage::Running } else { Stage::BeforeLaunch };
     read_leaf_membership(scope, stamp, expected, deadline, cancel)?;
     verify_leaf_ceiling(scope, stamp, deadline, cancel)?;
-    let snapshot = read_snapshot(scope, stamp, deadline, cancel)?;
-    let result = budget.compare(&snapshot.readback(), stage).map_err(ScopeReadError::Limit)?;
+    let snapshot = read_snapshot(scope, stamp, placement, deadline, cancel)?;
+    let result = budget.compare_placed(&snapshot.readback(placement), stage, placement)
+        .map_err(ScopeReadError::Limit)?;
     read_leaf_membership(scope, stamp, expected, deadline, cancel)?;
     verify_leaf_ceiling(scope, stamp, deadline, cancel)?;
     Ok(result)
@@ -358,13 +368,15 @@ fn read_leaf_limits(
 pub struct CgroupReader {
     scope: File,
     stamp: Stamp,
+    // Strict unless R02.2 preparation classified the parent's controllers.
+    placement: Placement,
 }
 
 impl CgroupReader {
     pub fn from_trusted_scope(scope: File) -> Result<Self, ScopeReadError> {
         let stamp = Stamp::capture(&scope)?;
         require_cgroup2(&scope)?;
-        Ok(Self { scope, stamp })
+        Ok(Self { scope, stamp, placement: Placement::Cpuset })
     }
 
     /// The caller supplies the existing independent monotonic deadline. The
@@ -381,8 +393,9 @@ impl CgroupReader {
     ) -> Result<HardLimitReadback, ScopeReadError> {
         check(deadline, cancel)?;
         require_cgroup2(&self.scope)?;
-        let snapshot = read_snapshot(&self.scope, self.stamp, deadline, cancel)?;
-        let result = budget.compare(&snapshot.readback(), stage).map_err(ScopeReadError::Limit)?;
+        let snapshot = read_snapshot(&self.scope, self.stamp, self.placement, deadline, cancel)?;
+        let result = budget.compare_placed(&snapshot.readback(self.placement), stage, self.placement)
+            .map_err(ScopeReadError::Limit)?;
         self.stamp.verify(&self.scope)?;
         require_cgroup2(&self.scope)?;
         check(deadline, cancel)?;
@@ -400,7 +413,7 @@ impl CgroupReader {
         check(deadline, cancel)?;
         require_cgroup2(&self.scope)?;
         let result = read_leaf_limits(
-            &self.scope, self.stamp, budget, None, deadline, cancel,
+            &self.scope, self.stamp, budget, self.placement, None, deadline, cancel,
         )?;
         require_cgroup2(&self.scope)?;
         self.stamp.verify(&self.scope)?;
@@ -425,7 +438,7 @@ impl CgroupReader {
         require_cgroup2(&self.scope)?;
         let pid = live_child_pid(child)?;
         let result = read_leaf_limits(
-            &self.scope, self.stamp, budget, Some(pid), deadline, cancel,
+            &self.scope, self.stamp, budget, self.placement, Some(pid), deadline, cancel,
         )?;
         if live_child_pid(child)? != pid {
             return Err(ScopeReadError::ChildUnavailable);
@@ -543,12 +556,29 @@ mod tests {
         let fixture = Fixture::new();
         let file = fixture.open();
         let stamp = Stamp::capture(&file).unwrap();
-        let snapshot = read_snapshot(&file, stamp, deadline(), &AtomicBool::new(false)).unwrap();
-        let result = budget().compare(&snapshot.readback(), Stage::Running).unwrap();
+        let snapshot = read_snapshot(&file, stamp, Placement::Cpuset, deadline(), &AtomicBool::new(false)).unwrap();
+        let result = budget().compare(&snapshot.readback(Placement::Cpuset), Stage::Running).unwrap();
         assert_eq!(result.memory_current_bytes, 400_000);
         assert_eq!(result.tasks_current, 2);
         // Never consider regular fixture files real kernel evidence.
         assert_eq!(require_cgroup2(&file), Err(ScopeReadError::NotCgroupV2));
+    }
+
+    #[test]
+    fn affinity_placement_reads_no_cpuset_and_strict_placement_never_falls_back() {
+        let fixture = Fixture::new();
+        fs::remove_file(fixture.0.join("cpuset.cpus.effective")).unwrap();
+        let file = fixture.open();
+        let stamp = Stamp::capture(&file).unwrap();
+        let cancel = AtomicBool::new(false);
+        assert_eq!(read_snapshot(&file, stamp, Placement::Cpuset, deadline(), &cancel).err(),
+            Some(ScopeReadError::Unavailable(Field::EffectiveCpus)));
+        let snapshot = read_snapshot(&file, stamp, Placement::Affinity, deadline(), &cancel).unwrap();
+        let input = snapshot.readback(Placement::Affinity);
+        assert_eq!(input.cpuset_effective, None);
+        assert_eq!(budget().compare(&input, Stage::Running), Err(LimitRefusal::Missing(Field::EffectiveCpus)));
+        let result = budget().compare_placed(&input, Stage::Running, Placement::Affinity).unwrap();
+        assert_eq!(result.placement, Placement::Affinity);
     }
 
     #[test]
@@ -560,7 +590,7 @@ mod tests {
         fs::rename(&fixture.0, &moved.0).unwrap();
         fs::create_dir(&fixture.0).unwrap();
         fixture.write(0, "threaded\n");
-        let snapshot = read_snapshot(&file, stamp, deadline(), &AtomicBool::new(false)).unwrap();
+        let snapshot = read_snapshot(&file, stamp, Placement::Cpuset, deadline(), &AtomicBool::new(false)).unwrap();
         assert_eq!(snapshot.values[0], "domain\n");
         assert!(matches!(stamp.verify(&fixture.open()), Err(ScopeReadError::ScopeChanged)));
     }
@@ -573,17 +603,17 @@ mod tests {
         let cancel = AtomicBool::new(false);
         let path = fixture.0.join(FIELDS[2].1);
         fs::remove_file(&path).unwrap();
-        assert!(matches!(read_snapshot(&file, stamp, deadline(), &cancel), Err(ScopeReadError::Unavailable(Field::CpuMax))));
+        assert!(matches!(read_snapshot(&file, stamp, Placement::Cpuset, deadline(), &cancel), Err(ScopeReadError::Unavailable(Field::CpuMax))));
         symlink(FIELDS[3].1, &path).unwrap();
-        assert!(matches!(read_snapshot(&file, stamp, deadline(), &cancel), Err(ScopeReadError::Unavailable(Field::CpuMax))));
+        assert!(matches!(read_snapshot(&file, stamp, Placement::Cpuset, deadline(), &cancel), Err(ScopeReadError::Unavailable(Field::CpuMax))));
         fs::remove_file(&path).unwrap();
         fs::create_dir(&path).unwrap();
-        assert!(matches!(read_snapshot(&file, stamp, deadline(), &cancel), Err(ScopeReadError::InvalidFile(Field::CpuMax))));
+        assert!(matches!(read_snapshot(&file, stamp, Placement::Cpuset, deadline(), &cancel), Err(ScopeReadError::InvalidFile(Field::CpuMax))));
         fs::remove_dir(&path).unwrap();
         fixture.write(2, vec![b'1'; MAX_FIELD_BYTES + 1]);
-        assert!(matches!(read_snapshot(&file, stamp, deadline(), &cancel), Err(ScopeReadError::Oversized(Field::CpuMax))));
+        assert!(matches!(read_snapshot(&file, stamp, Placement::Cpuset, deadline(), &cancel), Err(ScopeReadError::Oversized(Field::CpuMax))));
         fixture.write(2, b"1000\0");
-        assert!(matches!(read_snapshot(&file, stamp, deadline(), &cancel), Err(ScopeReadError::InvalidText(Field::CpuMax))));
+        assert!(matches!(read_snapshot(&file, stamp, Placement::Cpuset, deadline(), &cancel), Err(ScopeReadError::InvalidText(Field::CpuMax))));
     }
 
     #[test]
@@ -592,15 +622,15 @@ mod tests {
         let file = fixture.open();
         let stamp = Stamp::capture(&file).unwrap();
         let cancel = AtomicBool::new(false);
-        let snapshot = read_snapshot(&file, stamp, deadline(), &cancel).unwrap();
+        let snapshot = read_snapshot(&file, stamp, Placement::Cpuset, deadline(), &cancel).unwrap();
         fixture.write(5, "2000000\n");
-        assert_eq!(snapshot.verify_stable(&file, stamp, deadline(), &cancel), Err(ScopeReadError::Changed(Field::MemoryMax)));
+        assert_eq!(snapshot.verify_stable(&file, stamp, Placement::Cpuset, deadline(), &cancel), Err(ScopeReadError::Changed(Field::MemoryMax)));
         fixture.write(5, CONTENTS[5]);
         fixture.write(8, "max 1\noom 0\noom_kill 0\n");
-        assert_eq!(snapshot.verify_stable(&file, stamp, deadline(), &cancel), Err(ScopeReadError::Changed(Field::MemoryEvents)));
+        assert_eq!(snapshot.verify_stable(&file, stamp, Placement::Cpuset, deadline(), &cancel), Err(ScopeReadError::Changed(Field::MemoryEvents)));
         for kind in ["threaded", "domain threaded", "domain invalid"] {
             fixture.write(0, kind);
-            assert!(matches!(read_snapshot(&file, stamp, deadline(), &cancel), Err(ScopeReadError::UnsupportedScopeType)));
+            assert!(matches!(read_snapshot(&file, stamp, Placement::Cpuset, deadline(), &cancel), Err(ScopeReadError::UnsupportedScopeType)));
         }
     }
 
@@ -642,20 +672,20 @@ mod tests {
         fs::write(&procs, "123\n").unwrap();
         fs::write(&stats, LEAF_STATS).unwrap();
         fs::write(fixture.0.join(DESCENDANTS_MAX_FILE), "0\n").unwrap();
-        assert_eq!(read_leaf_limits(&file, stamp, &budget(), Some(123), deadline(), &cancel).unwrap().tasks_current, 2);
+        assert_eq!(read_leaf_limits(&file, stamp, &budget(), Placement::Cpuset, Some(123), deadline(), &cancel).unwrap().tasks_current, 2);
         fs::write(&procs, "124\n").unwrap();
-        assert_eq!(read_leaf_limits(&file, stamp, &budget(), Some(123), deadline(), &cancel), Err(ScopeReadError::UnexpectedMembership));
+        assert_eq!(read_leaf_limits(&file, stamp, &budget(), Placement::Cpuset, Some(123), deadline(), &cancel), Err(ScopeReadError::UnexpectedMembership));
         fs::write(&procs, "").unwrap();
         fixture.write(1, "populated 0\nfrozen 0\n");
         fixture.write(12, "0\n");
-        assert!(read_leaf_limits(&file, stamp, &budget(), None, deadline(), &cancel).is_ok());
+        assert!(read_leaf_limits(&file, stamp, &budget(), Placement::Cpuset, None, deadline(), &cancel).is_ok());
         fixture.write(5, "max\n");
-        assert!(matches!(read_leaf_limits(&file, stamp, &budget(), None, deadline(), &cancel), Err(ScopeReadError::Limit(_))));
+        assert!(matches!(read_leaf_limits(&file, stamp, &budget(), Placement::Cpuset, None, deadline(), &cancel), Err(ScopeReadError::Limit(_))));
         fixture.write(5, CONTENTS[5]);
         fs::remove_file(&procs).unwrap();
-        assert_eq!(read_leaf_limits(&file, stamp, &budget(), None, deadline(), &cancel), Err(ScopeReadError::Unavailable(Field::CgroupProcesses)));
+        assert_eq!(read_leaf_limits(&file, stamp, &budget(), Placement::Cpuset, None, deadline(), &cancel), Err(ScopeReadError::Unavailable(Field::CgroupProcesses)));
         symlink("cgroup.stat", &procs).unwrap();
-        assert_eq!(read_leaf_limits(&file, stamp, &budget(), None, deadline(), &cancel), Err(ScopeReadError::Unavailable(Field::CgroupProcesses)));
+        assert_eq!(read_leaf_limits(&file, stamp, &budget(), Placement::Cpuset, None, deadline(), &cancel), Err(ScopeReadError::Unavailable(Field::CgroupProcesses)));
         assert!(matches!(CgroupReader::from_trusted_scope(file), Err(ScopeReadError::NotCgroupV2)));
     }
 
@@ -675,7 +705,7 @@ mod tests {
             }
             let members = if expected.is_some() { "123\n" } else { "" };
             fs::write(fixture.0.join("cgroup.procs"), members).unwrap();
-            let observe = || read_leaf_limits(&scope, stamp, &budget(), expected, deadline(), &cancel);
+            let observe = || read_leaf_limits(&scope, stamp, &budget(), Placement::Cpuset, expected, deadline(), &cancel);
             let field = Field::CgroupDescendantsMax;
             assert_eq!(observe(), Err(ScopeReadError::Unavailable(field)));
             fs::write(&ceiling, "0\n").unwrap();
@@ -707,9 +737,9 @@ mod tests {
         let fixture = Fixture::new();
         let file = fixture.open();
         let stamp = Stamp::capture(&file).unwrap();
-        assert!(matches!(read_snapshot(&file, stamp, deadline(), &AtomicBool::new(true)), Err(ScopeReadError::Cancelled)));
-        assert!(matches!(read_snapshot(&file, stamp, Instant::now(), &AtomicBool::new(false)), Err(ScopeReadError::Deadline)));
+        assert!(matches!(read_snapshot(&file, stamp, Placement::Cpuset, deadline(), &AtomicBool::new(true)), Err(ScopeReadError::Cancelled)));
+        assert!(matches!(read_snapshot(&file, stamp, Placement::Cpuset, Instant::now(), &AtomicBool::new(false)), Err(ScopeReadError::Deadline)));
         fs::remove_dir_all(&fixture.0).unwrap();
-        assert!(read_snapshot(&file, stamp, deadline(), &AtomicBool::new(false)).is_err());
+        assert!(read_snapshot(&file, stamp, Placement::Cpuset, deadline(), &AtomicBool::new(false)).is_err());
     }
 }
