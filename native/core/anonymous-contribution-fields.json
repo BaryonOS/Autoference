@@ -1,0 +1,69 @@
+{
+  "schema": "anonymous-contribution-fields-v1",
+  "projector": "native/core/src/anonymous_contribution.rs",
+  "dataflow": "docs/architecture/anonymous-contribution-dataflow.md",
+  "read": [
+    {"field": "os_family", "reason": "Emitted as an OS family class; results differ between scheduler and driver stacks."},
+    {"field": "physical_cores", "reason": "Bucketed to a power-of-two core class that conditions compute results."},
+    {"field": "logical_threads", "reason": "Bucketed to a thread class and used as the denominator of the thread ratio band."},
+    {"field": "ram_bytes", "reason": "Bucketed to a RAM class and used as the denominator of the memory budget band."},
+    {"field": "accelerator_kind", "reason": "Emitted as none, integrated or discrete; separates shared from dedicated memory paths."},
+    {"field": "backend_family", "reason": "Emitted as the compute backend family that produced the result."},
+    {"field": "vram_bytes", "reason": "Bucketed to a VRAM tier that bounds which configurations fit."},
+    {"field": "cpu_model", "reason": "Looked up in the reviewed CPU class registry; only the static class or other is emitted."},
+    {"field": "gpu_model", "reason": "Looked up in the reviewed GPU class registry; only the static class, other or none is emitted."},
+    {"field": "workload", "reason": "Mapped to the synthetic workload id and generator version from the existing registry."},
+    {"field": "worker_threads", "reason": "Tested configuration; emitted only as a quarter band of the device's own threads."},
+    {"field": "memory_budget_bytes", "reason": "Tested configuration; emitted only as a quarter band of the device's own RAM."},
+    {"field": "measurements[].metric", "reason": "Mapped to the metric name and unit of the existing metric registry."},
+    {"field": "measurements[].samples", "reason": "Reduced on the device to a rounded median, a spread band and the repetition count."},
+    {"field": "completed_at_unix_seconds", "reason": "Reduced to the UTC calendar day; time of day is dropped."}
+  ],
+  "emitted": [
+    {"field": "schema", "reason": "Identifies the record layout so the server can validate it."},
+    {"field": "experiment_id", "reason": "Fresh 128-bit CSPRNG value per experiment for deduplication; never derived or reused."},
+    {"field": "day", "reason": "UTC day only, for drift and staleness analysis."},
+    {"field": "workload.id", "reason": "Public synthetic workload definition the result belongs to."},
+    {"field": "workload.generator_version", "reason": "Generator version of that public definition; results are only comparable within it."},
+    {"field": "hardware.os_family", "reason": "OS family class; no version, build or distribution."},
+    {"field": "hardware.cpu_cores", "reason": "Power-of-two core bucket, capped at 128."},
+    {"field": "hardware.cpu_threads", "reason": "Power-of-two thread bucket, capped at 128."},
+    {"field": "hardware.ram_gib", "reason": "Power-of-two GiB bucket, capped at 256."},
+    {"field": "hardware.vram_gib", "reason": "VRAM tier: 0, at most 4, 8, 12, 16, 24, 32, 48 or above 48 GiB."},
+    {"field": "hardware.accelerator_kind", "reason": "None, integrated or discrete accelerator class."},
+    {"field": "hardware.backend_family", "reason": "Compute backend family: cpu, vulkan, rocm, cuda or metal."},
+    {"field": "hardware.cpu_class", "reason": "Reviewed CPU tier class or other; never a model name or its digest."},
+    {"field": "hardware.gpu_class", "reason": "Reviewed GPU tier class, other or none; never a model name or its digest."},
+    {"field": "configuration.threads_ratio", "reason": "Worker threads as a quarter of available threads; no absolute count."},
+    {"field": "configuration.memory_budget_ratio", "reason": "Memory budget as a quarter of RAM, or null when no budget was set."},
+    {"field": "measurements[].metric", "reason": "Metric name from the existing registry."},
+    {"field": "measurements[].unit", "reason": "Unit declared by the existing registry for that metric."},
+    {"field": "measurements[].median", "reason": "Median rounded to two significant figures, coarser than run-to-run noise."},
+    {"field": "measurements[].spread", "reason": "Relative range band: below 1, 1-5, 5-20 or above 20 percent."},
+    {"field": "measurements[].repetitions", "reason": "Number of repetitions behind the median, needed to weigh the result."},
+    {"field": "confidence", "reason": "Coarse low, medium or high class from repetitions and spread."}
+  ],
+  "model_class_admission_rule": "A class may only describe a widely sold hardware tier spanning several retail models. It never describes a single model or a self-built combination. Each class names an owner and the kind of admission evidence; a class without evidence is refused. Everything outside the registry maps to other.",
+  "model_classes": {
+    "cpu": [],
+    "gpu": []
+  },
+  "client_held_server_tokens": [
+    {
+      "name": "attempt",
+      "source": "collective/cloudflare/closed/ledger.mjs claim()",
+      "what": "Random 32-byte hex reservation identifier generated by the server for one claimed cell attempt.",
+      "why": "Names the reservation that a later submit or receipt request refers to.",
+      "lifetime": "Reservation expires 300 seconds after the claim; a client may hold the value only until the receipt for that one submission is read and must then discard it.",
+      "never_in_contribution": true
+    },
+    {
+      "name": "lease",
+      "source": "collective/cloudflare/closed/ledger.mjs claim()",
+      "what": "Random 32-byte hex secret generated by the server; the server stores only its SHA-256.",
+      "why": "Proves that the submitting client holds the reservation, so another party cannot submit into or read the receipt of it.",
+      "lifetime": "Valid for submission until the same 300-second expiry; held only until the receipt is read and then discarded.",
+      "never_in_contribution": true
+    }
+  ]
+}
