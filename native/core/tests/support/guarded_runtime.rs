@@ -5,7 +5,10 @@ use autoference_core::{
         BasisPoints, ByteCapacity, PressureObservation, ResourceSnapshot, SwapTraffic,
         ThermalObservation, Timed,
     },
-    inference_measurement::{ColdMeasurement, MeasurementError, PrefixRun, PrefixStep},
+    inference_measurement::{
+        run_guarded_stream, ColdMeasurement, Finish, GuardedStreamError, MeasurementError,
+        PrefixRun, PrefixStep,
+    },
     runtime::stream::StreamError,
     supervision::{
         linux_limits::{
@@ -26,6 +29,7 @@ use autoference_contracts::qualification::{
 };
 use serde_json::Value;
 use std::{
+    cell::Cell,
     io::{self, Read, Write},
     net::{Shutdown, TcpStream},
     process::Stdio,
@@ -177,41 +181,52 @@ fn stop_token() -> StopToken {
 
 /// Opens the measurement for one request against the fixture's deadline.
 type Begin<'a> = Box<dyn FnOnce(Instant, &AtomicBool) -> Result<ColdMeasurement, MeasurementError> + 'a>;
-/// `ColdMeasurement::finish` or `finish_prefix`.
-type Finish<T> = fn(ColdMeasurement, &AtomicBool) -> Result<T, MeasurementError>;
 
+/// Drives the production loop; the fixture faults act only through its hooks.
 fn consume<T>(
-    peer: &mut TcpStream,
+    peer: &TcpStream,
     deadline: Instant,
-    guard: GuardSession,
+    guard: &GuardSession,
     mut monitor: CpuResourceMonitor,
     (controller, ticket): (&TaskController, &BackendTicket),
     fault: Fault,
     (request, begin, finish): (Request, Begin<'_>, Finish<T>),
 ) -> Result<T, FixtureError> {
     let cancel = AtomicBool::new(false);
-    let mut measurement = begin(deadline, &cancel).map_err(measured)?;
-    let mut buffer = [0; 13];
-    let mut saw_chunk = false;
-    let mut last_sample = None;
+    let saw_chunk = Cell::new(false);
     peer.set_write_timeout(Some(POLL))
+        .and_then(|()| peer.set_read_timeout(Some(POLL)))
         .map_err(|_| FixtureError::PeerIo)?;
-    peer.write_all(&[1]).map_err(|_| FixtureError::PeerIo)?;
-    loop {
+    // The marker is this fixture's dispatch, sent once the measurement has started.
+    let open = |deadline, cancel: &AtomicBool| {
+        let measurement = begin(deadline, cancel)?;
+        let mut writer = peer;
+        writer
+            .write_all(&[1])
+            .map_err(|_| MeasurementError::Codec(StreamError::Disconnected))?;
+        Ok(measurement)
+    };
+    let poll = || {
         let mut now = Instant::now();
         let active = controller.snapshot().unwrap().active.unwrap();
-        if saw_chunk && matches!(fault, Fault::DeadlineAfterChunk) {
+        if saw_chunk.get() && matches!(fault, Fault::DeadlineAfterChunk) {
             assert_eq!(active.phase, JobPhase::Running);
             assert_eq!(active.completed_units, 1);
-            assert!(now < deadline, "fixture did not reach running before its deadline");
+            assert!(
+                now < deadline,
+                "fixture did not reach running before its deadline"
+            );
             // Prove the verified peer is still open and waiting, rather than
             // treating a disconnected child as a successful deadline stop.
             peer.set_read_timeout(Some(POLL.min(guard.remaining(now))))
-                .map_err(|_| FixtureError::PeerIo)?;
+                .unwrap();
             let mut probe = [0];
-            assert!(matches!(peer.peek(&mut probe), Err(error) if matches!(
-                error.kind(), io::ErrorKind::TimedOut | io::ErrorKind::WouldBlock
-            )), "stalled fixture peer must remain open without completing");
+            assert!(
+                matches!(peer.peek(&mut probe), Err(error) if matches!(
+                    error.kind(), io::ErrorKind::TimedOut | io::ErrorKind::WouldBlock
+                )),
+                "stalled fixture peer must remain open without completing"
+            );
             // Advance only this software fixture's observation clock to the
             // original deadline. Identity, startup and streaming retain that
             // one budget; no new guard or deadline is created after readiness.
@@ -219,70 +234,52 @@ fn consume<T>(
         }
         let stop = (active.phase == JobPhase::Draining(DrainReason::Cancel))
             .then(|| ControllerEvent::Stop(stop_token().stop_frame()));
-        if let Some(reason) = guard.stop_reason(now, stop) {
-            return Err(FixtureError::Stopped(reason));
+        (now, stop)
+    };
+    let sample = |now| {
+        let mut sample = resources(now);
+        if saw_chunk.get() && matches!(fault, Fault::MissingAfterChunk) {
+            sample.thermal = None;
         }
-        let telemetry_lost = saw_chunk && matches!(fault, Fault::MissingAfterChunk);
-        if last_sample == Some(now) && telemetry_lost {
-            continue;
+        monitor
+            .observe(&sample, now)
+            .map(drop)
+            .map_err(FixtureError::Host)
+    };
+    let progress = |streamed| {
+        assert_eq!(streamed, request.generated_tokens() as usize);
+        controller
+            .report(ticket, BackendEvent::Progress(1))
+            .unwrap();
+        saw_chunk.set(true);
+        if matches!(fault, Fault::CancelAfterChunk) {
+            controller.cancel(ticket.id()).unwrap();
+            controller.cancel(ticket.id()).unwrap();
+            assert_eq!(
+                controller.reserve(JobKind::LocalInference, 1).err(),
+                Some(ControllerError::Busy)
+            );
         }
-        if last_sample != Some(now) {
-            let mut sample = resources(now);
-            if telemetry_lost {
-                sample.thermal = None;
-            }
-            monitor.observe(&sample, now).map_err(FixtureError::Host)?;
-            last_sample = Some(now);
+        Ok(())
+    };
+    let mut reader = peer;
+    run_guarded_stream(
+        &mut reader,
+        guard,
+        &cancel,
+        (open, finish),
+        poll,
+        sample,
+        progress,
+    )
+    .map_err(|error| match error {
+        GuardedStreamError::Stopped(reason) => FixtureError::Stopped(reason),
+        GuardedStreamError::Measurement(MeasurementError::Codec(error)) => {
+            FixtureError::Stream(error)
         }
-        peer.set_read_timeout(Some(POLL.min(guard.remaining(now))))
-            .map_err(|_| FixtureError::PeerIo)?;
-        match peer.read(&mut buffer) {
-            Ok(0) => return finish(measurement, &cancel).map_err(measured),
-            Ok(count) => {
-                let mut pending = &buffer[..count];
-                while !pending.is_empty() {
-                    let consumed = measurement.advance(pending, &cancel).map_err(measured)?;
-                    pending = &pending[consumed..];
-                    if !saw_chunk && measurement.streamed_tokens() > 0 {
-                        assert_eq!(measurement.streamed_tokens(), request.generated_tokens() as usize);
-                        controller
-                            .report(ticket, BackendEvent::Progress(1))
-                            .unwrap();
-                        saw_chunk = true;
-                        if matches!(fault, Fault::CancelAfterChunk) {
-                            controller.cancel(ticket.id()).unwrap();
-                            controller.cancel(ticket.id()).unwrap();
-                            assert_eq!(
-                                controller.reserve(JobKind::LocalInference, 1).err(),
-                                Some(ControllerError::Busy)
-                            );
-                        }
-                        if matches!(fault, Fault::CancelAfterChunk | Fault::MissingAfterChunk
-                            | Fault::DeadlineAfterChunk)
-                        {
-                            // Recheck the terminal condition before consuming more bytes.
-                            break;
-                        }
-                    }
-                }
-            }
-            Err(error)
-                if matches!(
-                    error.kind(),
-                    io::ErrorKind::TimedOut
-                        | io::ErrorKind::WouldBlock
-                        | io::ErrorKind::Interrupted
-                ) => {}
-            Err(_) => return Err(FixtureError::Stream(StreamError::Disconnected)),
-        }
-    }
-}
-
-fn measured(error: MeasurementError) -> FixtureError {
-    match error {
-        MeasurementError::Codec(error) => FixtureError::Stream(error),
-        other => FixtureError::Measurement(other),
-    }
+        GuardedStreamError::Measurement(other) => FixtureError::Measurement(other),
+        GuardedStreamError::Caller(error) => error,
+    })
 }
 
 fn run(
@@ -361,7 +358,7 @@ fn run_with<T: PartialEq>(
             controller
                 .report(ticket, BackendEvent::RunningObserved)
                 .unwrap();
-            let result = consume(peer, deadline, guard, monitor, (controller, ticket), fault, begin);
+            let result = consume(peer, deadline, &guard, monitor, (controller, ticket), fault, begin);
             if result.is_ok() {
                 controller
                     .report(ticket, BackendEvent::WorkComplete)

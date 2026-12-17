@@ -1,11 +1,14 @@
 //! Bind the merged R03.1 cold codec to the O v6 measurement record, and the
-//! optional v6 prefix-cache triple to its separate warm record.
-//! No transport, model/tokenizer invocation, process or execution authority.
+//! optional v6 prefix-cache triple to its separate warm record, and drive one
+//! measurement over caller-supplied stream bytes under the supervisor guard.
+//! No endpoint, model/tokenizer invocation, process or execution authority.
 use crate::runtime::stream::{ColdRequest, CompletionStream, StreamError, StreamEvent};
+use crate::supervision::{ControllerEvent, GuardSession, StopReason};
 use autoference_contracts::qualification::{
     v6_measurement::{ColdSample, Refusal, Timing, WarmSample},
     v6_workload::{self, Cache, Counters, Phase, Request},
 };
+use std::io::{self, Read};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Instant;
 
@@ -178,6 +181,107 @@ impl ColdMeasurement {
     }
 }
 
+/// Why a guarded measurement stream ended without its result.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum GuardedStreamError<E> {
+    /// The guard deadline, a controller event or the cancel flag.
+    Stopped(StopReason),
+    Measurement(MeasurementError),
+    /// The caller's resource sampler or progress report refused.
+    Caller(E),
+}
+
+/// `ColdMeasurement::finish` or `finish_prefix`.
+pub type Finish<T> = fn(ColdMeasurement, &AtomicBool) -> Result<T, MeasurementError>;
+
+/// Measure one request from `stream` under one guard budget, and return a
+/// result only after a clean end-of-body. `begin` opens (and may dispatch)
+/// the measurement against the guard deadline; `finish` is
+/// `ColdMeasurement::finish` or `finish_prefix`.
+///
+/// Before every read the loop takes `poll`'s monotonic time and controller
+/// event, stops on the guard's decision or `cancel` (also when the measurement
+/// itself observes `cancel`, as `Stopped(Cancelled)`), then calls `sample` once
+/// per new time. Any sampler error ends the run without a result, so a lost
+/// or regressed placement or resource readback cannot be ignored.
+/// `progress` runs once, with the streamed token count, when the first output
+/// tokens are accepted; the remaining bytes are kept and consumed only after
+/// the next stop check and sample.
+///
+/// The caller bounds every read with a finite timeout no longer than its poll
+/// interval (for example `TcpStream::set_read_timeout`); a read that blocks
+/// indefinitely cannot be stopped here. The caller still owns the process,
+/// its cleanup and the controller's terminal report.
+pub fn run_guarded_stream<T, E>(
+    stream: &mut impl Read,
+    guard: &GuardSession,
+    cancel: &AtomicBool,
+    (begin, finish): (
+        impl FnOnce(Instant, &AtomicBool) -> Result<ColdMeasurement, MeasurementError>,
+        Finish<T>,
+    ),
+    mut poll: impl FnMut() -> (Instant, Option<ControllerEvent>),
+    mut sample: impl FnMut(Instant) -> Result<(), E>,
+    mut progress: impl FnMut(usize) -> Result<(), E>,
+) -> Result<T, GuardedStreamError<E>> {
+    // The measurement reads the same flag; either check is one cancellation.
+    let measured = |error| match error {
+        MeasurementError::Codec(StreamError::Cancelled) => {
+            GuardedStreamError::Stopped(StopReason::Cancelled)
+        }
+        error => GuardedStreamError::Measurement(error),
+    };
+    let now = Instant::now();
+    let mut measurement = begin(now + guard.remaining(now), cancel).map_err(measured)?;
+    let mut buffer = [0; 4096];
+    let (mut start, mut end) = (0, 0);
+    let mut reported = false;
+    let mut last_sample = None;
+    loop {
+        let (now, event) = poll();
+        if let Some(reason) = guard.stop_reason(now, event) {
+            return Err(GuardedStreamError::Stopped(reason));
+        }
+        if cancel.load(Ordering::Acquire) {
+            return Err(GuardedStreamError::Stopped(StopReason::Cancelled));
+        }
+        // A repeated time cannot be a new monitor observation.
+        if last_sample != Some(now) {
+            sample(now).map_err(GuardedStreamError::Caller)?;
+            last_sample = Some(now);
+        }
+        if start == end {
+            match stream.read(&mut buffer) {
+                Ok(0) => return finish(measurement, cancel).map_err(measured),
+                Ok(count) => (start, end) = (0, count),
+                Err(error)
+                    if matches!(
+                        error.kind(),
+                        io::ErrorKind::TimedOut
+                            | io::ErrorKind::WouldBlock
+                            | io::ErrorKind::Interrupted
+                    ) => {}
+                Err(_) => {
+                    return Err(GuardedStreamError::Measurement(MeasurementError::Codec(
+                        StreamError::Disconnected,
+                    )))
+                }
+            }
+        }
+        while start < end {
+            start += measurement
+                .advance(&buffer[start..end], cancel)
+                .map_err(measured)?;
+            if !reported && measurement.streamed_tokens() > 0 {
+                progress(measurement.streamed_tokens()).map_err(GuardedStreamError::Caller)?;
+                reported = true;
+                // Recheck the terminal conditions before consuming more bytes.
+                break;
+            }
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -326,5 +430,90 @@ mod tests {
         assert!(wires.iter().all(|w|w["prompt"]==wires[0]["prompt"]));
         assert!(matches!(run.measure(3,now,deadline,&cancel),Err(MeasurementError::UnsupportedRequest)));
         assert!(matches!(PrefixRun::new(&tokenized[..2047]),Err(MeasurementError::UnsupportedRequest)));
+    }
+
+    /// Serves `.0`, then ends the body, or stalls without closing when `.1`.
+    struct Wire<'a>(&'a [u8], bool);
+    impl Read for Wire<'_> {
+        fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
+            if self.0.is_empty() && self.1 {
+                return Err(io::ErrorKind::WouldBlock.into());
+            }
+            self.0.read(buffer)
+        }
+    }
+
+    /// Runs `wire` with a sampler that fails from call `fail_at`, or sets
+    /// `cancel` there when `cancel_instead`; returns the result and progress count.
+    fn guarded(
+        mut wire: Wire,
+        fail_at: usize,
+        cancel_instead: bool,
+    ) -> (Result<ColdSample, GuardedStreamError<&'static str>>, usize) {
+        use crate::supervision::{GuardBudget, StopToken};
+        let guard = GuardBudget::new(
+            5_000,
+            StopToken::from_bytes([7; 32]).unwrap(),
+            Duration::from_secs(5),
+        )
+        .unwrap()
+        .begin(Instant::now())
+        .unwrap();
+        let (cancel, mut calls, mut reports) = (AtomicBool::new(false), 0, 0);
+        let mut tick = Instant::now();
+        let result = run_guarded_stream(
+            &mut wire,
+            &guard,
+            &cancel,
+            (|_, _: &AtomicBool| Ok(start()), ColdMeasurement::finish),
+            || {
+                tick += Duration::from_millis(1);
+                (tick, None)
+            },
+            |_| {
+                calls += 1;
+                if calls < fail_at {
+                    Ok(())
+                } else if cancel_instead {
+                    cancel.store(true, Ordering::Release);
+                    Ok(())
+                } else {
+                    Err("placement readback lost")
+                }
+            },
+            |streamed| {
+                assert_eq!(streamed, 64);
+                reports += 1;
+                Ok(())
+            },
+        );
+        (result, reports)
+    }
+
+    #[test]
+    fn guarded_stream_sampler_failure_mid_stream_ends_without_a_sample() {
+        // The whole body arrives in one read; the second sample follows the
+        // first output tokens, before the final event is consumed.
+        let body = body();
+        let whole = || Wire(body.as_bytes(), false);
+        assert_eq!(
+            guarded(whole(), 2, false),
+            (
+                Err(GuardedStreamError::Caller("placement readback lost")),
+                1
+            )
+        );
+        // Cancellation with bytes pending (seen by the measurement), and while
+        // the stream stalls (seen by the loop), is one stop reason.
+        let first = Wire(&body.as_bytes()[..body.find("\n\n").unwrap() + 2], true);
+        for wire in [whole(), first] {
+            assert_eq!(
+                guarded(wire, 2, true),
+                (Err(GuardedStreamError::Stopped(StopReason::Cancelled)), 1)
+            );
+        }
+        let (result, reports) = guarded(whole(), usize::MAX, false);
+        assert_eq!(result.unwrap().record()["gen"].as_f64(), Some(1000.0));
+        assert_eq!(reports, 1);
     }
 }
