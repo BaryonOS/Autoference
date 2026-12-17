@@ -473,7 +473,11 @@ mod linux {
             ancestor(&stat)?;
             ancestors(&held, &stat)?;
             for name in missing.into_iter().rev() {
-                mkdirat(&held, name, Mode::from_raw_mode(0o700)).map_err(io)?;
+                // Another process may create it first; the opened folder is still checked below.
+                match mkdirat(&held, name, Mode::from_raw_mode(0o700)) {
+                    Ok(()) | Err(Errno::EXIST) => {}
+                    Err(error) => return Err(io(error)),
+                }
                 held = File::from(openat(&held, name, flags | OFlags::NOFOLLOW, Mode::empty()).map_err(io)?);
             }
         }

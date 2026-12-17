@@ -55,7 +55,7 @@ pub async fn run(app: tauri::AppHandle, limit: String, minutes: Option<u32>) -> 
     let runtime = app.state::<HeldRuntime>().0.lock().ok().and_then(|held| duplicate(held.as_ref()?));
     let runtime = runtime.ok_or("reference_runtime_not_selected")?;
     let inputs = ReferenceInputs::for_limit(TimeLimit::parse(&limit, minutes).ok_or("reference_limit_invalid")?)?;
-    // The trust store's folder; the supervisor checks it again and keeps its run journal there.
+    // The runtime folder, holding the trust store and run journal; the supervisor checks it again.
     let folder = super::runtime_root(&app)?;
     let program = std::env::current_exe().map_err(|_| "unavailable")?;
     if app.state::<ReferenceRun>().running.swap(true, Ordering::AcqRel) {
