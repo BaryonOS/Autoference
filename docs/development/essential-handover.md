@@ -1,5 +1,14 @@
 # Essential application — persistent development handover
 
+## Collective pilot checkpoint · 2026-12-17
+
+- Owner decisions: ADR-004 mandatory reciprocal participation stays in force for the preview. The live pilot must run on the Cloudflare free tier only, with a hard stop. The owner approves the participant terms and privacy notice (S03.2) before go-live. S03.1 legal review stays open.
+- `codex/c06-free-tier-guard`: the closed fixture service gets a code-level free-tier hard stop (`Ledger.spend`, `staging_free_tier`) that also gates reads, plus a documented D1 kill switch.
+  - The Queue path is removed; the submit receipt keeps `wake:false`.
+  - Recommendations and snapshots read the model from R2 once.
+  - The bounds keep D1 writes near 20% of the shared daily allowance.
+- Open before live activation: a Cron trigger for `advance`; verification of the account plan; a D1 migration for already-initialised databases; an authorized redeploy and deletion of the provisioned queue; public participant auth instead of the shared bearer secret; the app transport; and owner-approved terms.
+
 ## Runtime chain checkpoint · 2026-12-17 (later)
 
 This section supersedes the next actions below; #340 has merged.

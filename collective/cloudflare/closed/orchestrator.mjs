@@ -63,12 +63,15 @@ export class Orchestrator {
       return true;
     } catch(e) {await l.fail(job.job,job.lease,clock());return false;}
   }
-  async verifyManifest(id) {
+  async verifyManifest(id) {return (await this.#verified(id)).manifest;}
+  // One archive read per object: callers reuse the verified bytes.
+  async #verified(id) {
     const envelope=await readArtifact(this.archive,"manifests/"+id,id);
     const parsed=JSON.parse(envelope);
     need(isDigest(parsed.manifest?.artifact),"untrusted_manifest",503);
-    const model=await readArtifact(this.archive,"models/"+parsed.manifest.artifact,parsed.manifest.artifact);
-    return (await verifyBundle({schema:SCHEMA,manifest_id:id,envelope,model},this.publisher)).manifest;
+    const text=await readArtifact(this.archive,"models/"+parsed.manifest.artifact,parsed.manifest.artifact);
+    const bundle={schema:SCHEMA,manifest_id:id,envelope,model:text};
+    return {bundle,...await verifyBundle(bundle,this.publisher)};
   }
   async publish(clock){
     const l=this.ledger;
@@ -137,10 +140,7 @@ export class Orchestrator {
     need(isDigest(id),"invalid_manifest");
     const r=await this.ledger.one("SELECT state FROM staging_models WHERE manifest=?",id);
     need(r?.state==="eligible","model_not_eligible",404);
-    const m=await this.verifyManifest(id);
-    const bundle={schema:SCHEMA,manifest_id:id,
-      envelope:await readArtifact(this.archive,"manifests/"+id,id),
-      model:await readArtifact(this.archive,"models/"+m.artifact,m.artifact)};
+    const {bundle,manifest:m}=await this.#verified(id);
     const latest=await this.ledger.one("SELECT state FROM staging_models WHERE manifest=?",id);
     need(latest?.state==="eligible","model_not_eligible",404);
     // Historical verification is separate from current delivery. Check the
@@ -152,8 +152,7 @@ export class Orchestrator {
   async recommendation(raw,clock) {
     const current=await this.ledger.active();
     if(!current.manifest||current.state!=="eligible")return null;
-    const m=await this.verifyManifest(current.manifest);
-    const model=JSON.parse(await readArtifact(this.archive,"models/"+m.artifact,m.artifact));
+    const {manifest:m,model}=await this.#verified(current.manifest);
     const prediction=predictFixture(model,raw.x);
     if(!prediction)return null;
     // Re-read the authoritative pointer; never knowingly deliver an invalidated
@@ -182,27 +181,11 @@ export function predictFixture(model,x){
 
   return {prediction:score,lower:Math.max(0,score-cal.absolute_error_radius),upper:score+cal.absolute_error_radius,distance:d};
 }
-export async function consume(batch,ledger,now){
-  // At-least-once delivery: queue messages contain a wake-up pointer only.
-  // Durable results are always authoritative, even if a notification is lost.
-  need(batch.messages.length<=LIMITS.maxQueueBatch,"queue_batch_budget");
-  for(const message of batch.messages){
-    const m=message.body;
-    if(!m||m.schema!==SCHEMA||m.kind!=="evidence-changed"||!Number.isSafeInteger(m.sequence)||m.sequence<=0){message.ack();continue;}
-    try{await ledger.reconcile(now);await ledger.acknowledgeWake(m.sequence);await ledger.recoverQueueFailures();message.ack();}
-    catch{if((message.attempts??1)>=3){await ledger.recordQueueFailure(m.sequence,message.attempts);message.ack();}
-      else message.retry({delaySeconds:Math.min(60,2**(message.attempts??1))});}
-  }
-}
-
 /** One bounded coordinator turn. The executor can run outside the Worker.
- * Reconciliation is independent of the queue, so losing a wake cannot lose work.
  * No infinite polling loop, no network/credential configuration here.
  */
-export async function advance({ledger,orchestrator,queue,clock}) {
-  await ledger.flush(queue,clock()).catch(()=>false);
+export async function advance({ledger,orchestrator,clock}) {
   await ledger.reconcile(clock());
-  await ledger.recoverQueueFailures();
   let trained=false,published=false,publicationFailed=false;
   const job=await ledger.one("SELECT state FROM staging_jobs WHERE state IN('pending','running','evaluated')");
   if(job?.state==="pending")trained=await orchestrator.train(clock);
