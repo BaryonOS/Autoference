@@ -69,18 +69,35 @@ pub(crate) struct PendingTrust(pub(crate) std::sync::Mutex<Option<autoference_st
 /// Autoference's runtime folder (imported runtimes, trust store, run journal),
 /// held to the ADR-009 walk before any use: created 0700 if missing, refused
 /// and never changed otherwise.
-fn runtime_root(app: &tauri::AppHandle) -> Result<std::path::PathBuf, &'static str> {
+fn runtime_folder(app: &tauri::AppHandle) -> Result<(std::fs::File, std::path::PathBuf), &'static str> {
     use autoference_core::runtime::RuntimeError;
     let root = autoference_storage::runtime_trust::runtime_root(&app.path().local_data_dir().map_err(|_| "unavailable")?);
-    autoference_core::runtime::trust::private_folder(&root).map_err(|error| match error {
+    let folder = autoference_core::runtime::trust::private_folder(&root).map_err(|error| match error {
         RuntimeError::Closure(reason) => reason.code(),
         _ => "unavailable",
     })?;
-    Ok(root)
+    Ok((folder, root))
 }
 
-fn trust_path(app: &tauri::AppHandle) -> Result<std::path::PathBuf, &'static str> {
-    Ok(runtime_root(app)?.join(autoference_storage::runtime_trust::STORE_FILE))
+fn runtime_root(app: &tauri::AppHandle) -> Result<std::path::PathBuf, &'static str> {
+    Ok(runtime_folder(app)?.1)
+}
+
+/// The trust store, reached through the checked folder's held descriptor, so a
+/// link retargeted after the check cannot redirect it. Keep the `File` open
+/// while the path is used.
+fn trust_path(app: &tauri::AppHandle) -> Result<(std::fs::File, std::path::PathBuf), &'static str> {
+    let (folder, _) = runtime_folder(app)?;
+    #[cfg(target_os = "linux")]
+    {
+        let held = std::path::PathBuf::from(format!("/proc/self/fd/{}", std::os::fd::AsRawFd::as_raw_fd(&folder)));
+        Ok((folder, held.join(autoference_storage::runtime_trust::STORE_FILE)))
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        drop(folder);
+        Err("runtime-unsupported")
+    }
 }
 
 fn trust_offer_json(offer: &autoference_storage::runtime_trust::TrustOffer) -> Value {
@@ -109,7 +126,8 @@ async fn confirm_runtime_trust(app: tauri::AppHandle, identity: String, confirme
     let offer = app.state::<PendingTrust>().0.lock().map_err(|_| "unavailable")?.take();
     // A refused folder still releases the held copy below.
     let granted = match trust_path(&app) {
-        Ok(path) => tauri::async_runtime::spawn_blocking(move || {
+        Ok((folder, path)) => tauri::async_runtime::spawn_blocking(move || {
+        let _held = folder;
         let store = RuntimeTrustStore::open_at(&path).map_err(|_| "unavailable")?;
         store.grant(offer, Answer { identity: &identity, confirmed }).map_err(|error| match error {
             GrantError::Unknown => "trust_unknown",
@@ -179,8 +197,9 @@ fn cancel_reference_measurement(app: tauri::AppHandle) -> Value {
 #[tauri::command]
 async fn revoke_runtime_trust(app: tauri::AppHandle, identity: String) -> Result<Value, &'static str> {
     use autoference_storage::runtime_trust::RuntimeTrustStore;
-    let path = trust_path(&app)?;
+    let (folder, path) = trust_path(&app)?;
     tauri::async_runtime::spawn_blocking(move || {
+        let _held = folder;
         let store = RuntimeTrustStore::open_at(&path).map_err(|_| "unavailable")?;
         store.revoke(&identity).map_err(|_| "trust_unknown")?;
         Ok(json!({"schema":"essential-runtime-trust-v1", "identity":identity, "state":"revoked"}))
