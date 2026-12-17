@@ -1,5 +1,23 @@
 # Essential application — persistent development handover
 
+## Runtime chain checkpoint · 2026-12-17 (night)
+
+This section supersedes the in-queue list and next steps of the late-evening checkpoint below.
+
+- Merged: #352 (`run_guarded_stream` in core) and #353 (listener proof keeps the socket inode and requires our uid; ADR-008 amended).
+- Queued: #354, the composition from gated start to guarded stream (`CpuStart::retain_gated_child`, `OwnedRuntime::admit`, `measure`, `complete`). After its review rounds: a failed or missing measurement blocks completion, attachment is serialized, and cancel is observed during backoff and in the deadline branch.
+- This branch, the launcher role:
+  - a per-run key and port from the kernel CSPRNG;
+  - `spawn_launcher` with a closed environment (`LLAMA_API_KEY`, `LANG=C`, `LC_ALL=C`), an absolute program path and sealed `LaunchArgs`;
+  - `run_launcher` refuses a missing key and any inherited descriptor that is not close-on-exec;
+  - affinity attachment requires a single-threaded launcher;
+  - the app dispatches the hidden role from argv before Tauri starts.
+- Preview platforms (owner, 2026-12-17): Linux x86-64, Windows x86-64 and macOS Apple Silicon first. Official support is claimed only after physical verification passes. The other agreed platforms stay in the roadmap with open criteria.
+- Not run: the delegated-cgroup success path, the attach mutex under real concurrency, and the real Tauri binary in the launcher role. These belong to the physical batch, together with the `LLAMA_API_KEY` alias, the key absent from stderr, `SO_REUSEPORT` and the response-head timing at the pin.
+- Next, in this order:
+  1. Decide the model channel. `launch_args` emits no `--model` yet; ADR-008 lists it as open.
+  2. Add the composing caller behind `inference_enabled: false`. It needs a liveness source that does not hold the `Child`, and a mapping of progress to planned units.
+
 ## Runtime chain checkpoint · 2026-12-17 (late evening)
 
 This section supersedes the merged list and next steps of the evening checkpoint below.
