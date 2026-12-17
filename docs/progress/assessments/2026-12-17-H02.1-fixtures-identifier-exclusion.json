@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-17",
+  "task": "H02.1",
+  "source_commit": "287699b9a5a8aa8529f9cafa69591b813f1664f9",
+  "status": "open",
+  "summary": "Clause map. (1) Fixtures: homogeneous (homogeneous_reports_groups_without_ids), heterogeneous by reported capacity (heterogeneous_capacity_and_numa_are_reported_not_named) and new hybrid core shapes (hybrid_core_shapes_are_reported_without_inferring_capacity_or_names: SMT cores with private L2, single-thread cores sharing one L2, capacity absent stays unknown); NUMA by single-package nodes, memory-only node and readback drift (three existing tests) plus the new two-package two-node fixture. (2) Observed versus inferred: TopologySource::LinuxSysfsReported plus per-field Option is the marker; probe derives no core type name, CCD identity or memory channel/controller count, and the new hybrid test pins that core shape is never turned into capacity. Physical evidence was not collected: the bounded read-only path cargo +1.100.1 run --locked -p autoference-core --example topology_evidence labels each fact reported or unknown and its output is a private local inventory that must not be committed; not run. (3) Privacy: the new multi-package test records every sysfs read against a fixed allowlist of topology leaf names and proves no local CPU, package, die or node ID or planted serial/PPIN value reaches the result; the publication record itself remains covered by anonymous_contribution emitted_strings_contain_no_input_free_text and emitted_keys_equal_contract, and the essential cpu_inventory projection carries only counts and positive feature names. Limits: target_architecture and process_isa are filled even when source is Unavailable; topology.rs and some core files fail rustfmt/clippy on the pinned toolchain before this change; no physical host run, so the physical clause and formal acceptance stay open.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/287699b9a5a8aa8529f9cafa69591b813f1664f9/native/core/src/hardware/topology/linux/fixtures.rs",
+    "https://github.com/BaryonOS/Autoference/blob/287699b9a5a8aa8529f9cafa69591b813f1664f9/native/core/examples/topology_evidence.rs",
+    "https://github.com/BaryonOS/Autoference/blob/287699b9a5a8aa8529f9cafa69591b813f1664f9/native/core/src/hardware/topology.rs"
+  ]
+}
