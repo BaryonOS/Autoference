@@ -26,10 +26,6 @@ CREATE TABLE IF NOT EXISTS staging_events(
   sequence INTEGER PRIMARY KEY, receipt TEXT NOT NULL REFERENCES staging_results(receipt),
   kind TEXT NOT NULL DEFAULT 'observation' CHECK(kind IN ('observation','invalidation')), UNIQUE(receipt,kind)
 );
-CREATE TABLE IF NOT EXISTS staging_signal(
-  singleton INTEGER PRIMARY KEY CHECK(singleton=1), last_sent INTEGER NOT NULL DEFAULT 0, last_consumed INTEGER NOT NULL DEFAULT 0, sent_at INTEGER NOT NULL DEFAULT 0
-);
-INSERT OR IGNORE INTO staging_signal VALUES(1,0,0,0);
 CREATE TABLE IF NOT EXISTS staging_snapshots(
   dataset TEXT PRIMARY KEY, body TEXT NOT NULL, rows INTEGER NOT NULL, holdout TEXT NOT NULL,
   created INTEGER NOT NULL, revision INTEGER NOT NULL, CHECK(json_valid(body))
@@ -88,10 +84,12 @@ CREATE TABLE IF NOT EXISTS staging_profile_history(
   reason TEXT NOT NULL
 );
 
-CREATE TABLE IF NOT EXISTS staging_request_budget(
-  singleton INTEGER PRIMARY KEY CHECK(singleton=1), window INTEGER NOT NULL, used INTEGER NOT NULL
+-- Free-tier hard stop (LIMITS, Ledger.spend). UTC day/month counters roll over,
+-- disabled never clears automatically. Kill switch: docs/architecture/cloudflare-staging.md.
+CREATE TABLE IF NOT EXISTS staging_free_tier(
+  singleton INTEGER PRIMARY KEY CHECK(singleton=1), disabled INTEGER NOT NULL CHECK(disabled IN(0,1)),
+  day INTEGER NOT NULL, month INTEGER NOT NULL, requests_day INTEGER NOT NULL, requests_month INTEGER NOT NULL,
+  class_a_day INTEGER NOT NULL, class_a_month INTEGER NOT NULL, class_b_day INTEGER NOT NULL,
+  class_b_month INTEGER NOT NULL, stored_bytes INTEGER NOT NULL
 );
-INSERT OR IGNORE INTO staging_request_budget VALUES(1,0,0);
-CREATE TABLE IF NOT EXISTS staging_queue_failures(
-  sequence INTEGER PRIMARY KEY, attempts INTEGER NOT NULL, recovered INTEGER NOT NULL DEFAULT 0
-);
+INSERT OR IGNORE INTO staging_free_tier VALUES(1,0,0,0,0,0,0,0,0,0,0);

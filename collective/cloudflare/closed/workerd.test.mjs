@@ -25,9 +25,7 @@ async function runFixture(t,timed=false){
   const options={modulesRoot,modules:moduleNames.map(name=>({type:"ESModule",path:join(modulesRoot,name)})),
     compatibilityDate:"2026-07-30",cf:false,host:"127.0.0.1",
     bindings:{RESEARCH_COLLECTION_ENABLED:"false",STAGING_MODE:"fixture-only",STAGING_CREDENTIAL:credential,STAGING_VERIFY_KEY:spki},
-    d1Databases:{RESEARCH_DB:"autoference-fixture-d1",...(!timed?{WAKE_TEST_DB:"autoference-wake-fixture-d1"}:{})},r2Buckets:{RESEARCH_ARCHIVE:"autoference-fixture-r2",PRODUCTION_ROLE_FIXTURE_ARCHIVE:"autoference-production-role-fixture-r2"},
-    queueProducers:{RESEARCH_QUEUE:{queueName:"autoference-fixture-queue"}},
-    queueConsumers:{"autoference-fixture-queue":{maxBatchSize:32,maxBatchTimeout:1,maxRetries:2}},
+    d1Databases:{RESEARCH_DB:"autoference-fixture-d1"},r2Buckets:{RESEARCH_ARCHIVE:"autoference-fixture-r2",PRODUCTION_ROLE_FIXTURE_ARCHIVE:"autoference-production-role-fixture-r2"},
     resourcePersistencePath:join(dir,"state")};
   let mf;
   t.after(async()=>{try{await mf?.dispose();}finally{rmSync(dir,{recursive:true,force:true});}});
@@ -37,7 +35,10 @@ async function runFixture(t,timed=false){
   const db=await mf.getD1Database("RESEARCH_DB");
   const sql=readFileSync(new URL("./schema.sql",import.meta.url),"utf8").replace(/^--.*$/gm,"").split(";").map(x=>x.trim()).filter(Boolean);
   await db.batch(sql.map(x=>db.prepare(x)));
-  const archive=await mf.getR2Bucket("RESEARCH_ARCHIVE"),queue=await mf.getQueueProducer("RESEARCH_QUEUE");
+  // Test headroom, as in integration.test.mjs: the harness exceeds the production day bound.
+  // The Worker runs on wall-clock time, so pin the day and month far ahead to keep it from rolling over.
+  await db.prepare("UPDATE staging_free_tier SET day=1e9,month=1e9,requests_day=-1000000,class_b_day=-1000000").run();
+  const archive=await mf.getR2Bucket("RESEARCH_ARCHIVE");
   if(!timed)await t.test("prospective archive naming: isolated local R2, immutable bytes and domain separation", async ()=>{
     const isolated=await mf.getR2Bucket("PRODUCTION_ROLE_FIXTURE_ARCHIVE");
     const body=JSON.stringify({source:"generated_fixture",production_eligible:false,label:"archive-fixture"});
@@ -65,44 +66,10 @@ async function runFixture(t,timed=false){
     await assert.rejects(putImmutable(isolated,keys[3],"oversized",4),{code:"archive_budget"});
     assert.equal(await isolated.get(keys[3]),null);
   });
-  if(!timed)await t.test("actual D1 conditional wake reservation and early consumer acknowledgement",async ()=>{
-    const isolated=await mf.getD1Database("WAKE_TEST_DB");
-    await isolated.batch(sql.map(x=>isolated.prepare(x)));
-    const ledger=new Ledger(isolated),other=new Ledger(isolated),now=1000;
-    async function add(row){
-      const r=await ledger.claim(descriptor(row),now);
-      assert.ok(r);
-      await ledger.submit(row,r.attempt,r.lease,now);
-    }
-    const rows=fixtures([0]);
-    await add(rows[0]);
-    let sends=0;
-    const early={send:async m=>{sends++;await other.acknowledgeWake(m.sequence);}};
-    assert.equal(await ledger.flush(early,now),true);
-    let signal=await ledger.one("SELECT * FROM staging_signal");
-    assert.equal(signal.last_sent,signal.last_consumed);
-    assert.equal(await ledger.flush(early,now),false);
-    await add(rows[1]);
-    let unblock,entered;
-    const held=new Promise(resolve=>{unblock=resolve;});
-    const started=new Promise(resolve=>{entered=resolve;});
-    const slow={send:async m=>{sends++;entered();await held;await other.acknowledgeWake(m.sequence);}};
-    const pending=ledger.flush(slow,now);
-    await started;
-    try{assert.equal(await other.flush(slow,now),false);assert.equal(sends,2);}
-    finally{unblock();}
-    assert.equal(await pending,true);
-    await add(rows[2]);
-    await assert.rejects(ledger.flush({send:async()=>{throw Error("fixture queue unavailable");}},now));
-    assert.equal(await other.flush(early,now),true);
-    signal=await ledger.one("SELECT * FROM staging_signal");
-    assert.equal(signal.last_sent,signal.last_consumed);
-    assert.equal((await ledger.status()).eligible,3);
-  });
   const ledger=new Ledger(db),executor=new LocalExecutor(dir),evaluator=new LocalEvaluator(executor);
   const lifetime=600;
-  const orchestrator=new Orchestrator(ledger,archive,executor,evaluator,signer,timed?lifetime:null),
-    clock=()=>Math.floor(Date.now()/1000);
+  const clock=()=>Math.floor(Date.now()/1000),
+    orchestrator=new Orchestrator(ledger,ledger.metered(archive,clock),executor,evaluator,signer,timed?lifetime:null);
   async function http(path,body,auth=true){
     const res=await mf.dispatchFetch("http://fixture.invalid/v1/"+path,{method:body===undefined?"GET":"POST",
       headers:{"Content-Type":"application/json",...(auth?{Authorization:"Bearer "+credential}:{})},
@@ -118,17 +85,10 @@ async function runFixture(t,timed=false){
     const out=await http("contributions",{contribution:row,attempt:r.attempt,lease:r.lease});
     assert.equal(out.status,200,JSON.stringify(out.json));
   }
-  // Await a bounded actual local Queue delivery, not a simulated acknowledgement.
-  let acknowledged=false;
-  for(let i=0;i<30;i++){
-    if((await ledger.one("SELECT last_consumed FROM staging_signal")).last_consumed>0){acknowledged=true;break;}
-    await new Promise(resolve=>setTimeout(resolve,200));
-  }
-  assert.equal(acknowledged,true,"workerd queue consumer did not acknowledge a wake");
   // Select the independent test clock before the issuer runs, never from the
   // returned manifest. No simulated clock is installed in the Worker.
   const issue=clock(),expiry=issue+lifetime;
-  const first=await advance({ledger,orchestrator,queue,clock:timed?()=>issue:clock});
+  const first=await advance({ledger,orchestrator,clock:timed?()=>issue:clock});
   assert.equal(first.trained,true);assert.equal(first.published,true);
   const id=first.status.active.manifest;assert.ok(id);
   const bundle=(await http("snapshots",{manifest:id})).json;
@@ -201,7 +161,7 @@ async function runFixture(t,timed=false){
   }
   const same=await archive.get("manifests/"+id);assert.equal(await sha(await same.text()),id);
   await assert.rejects(putImmutable(archive,"manifests/"+id,"different"));
-  assert.equal((await advance({ledger,orchestrator,queue,clock})).trained,false);
+  assert.equal((await advance({ledger,orchestrator,clock})).trained,false);
   // CI-only public fixtures. The pin and original local query originate in
   // the test harness, independently of the untrusted Worker response.
   // No credential, private key, real research data or network transport.
@@ -215,11 +175,16 @@ async function runFixture(t,timed=false){
     writeFileSync(wire+".request.json",JSON.stringify(requested),options);
     if(timed)writeFileSync(wire+".clock.json",JSON.stringify({issued_at:issue,expires_at:expiry}),options);
   }
+  // Real D1 executes the guard statement; the Worker meters its own R2 reads.
+  const spent=await ledger.one("SELECT * FROM staging_free_tier");
+  assert.ok(spent.requests_day>=26-1000000&&spent.class_b_day>=4-1000000&&spent.disabled===0,JSON.stringify(spent));
+  await db.prepare("UPDATE staging_free_tier SET disabled=1 WHERE singleton=1").run();
+  assert.deepEqual(await http("status"),{status:503,json:{status:"disabled",research_collection:false}});
   await mf.setOptions(convert({...options,bindings:{...options.bindings,STAGING_MODE:"disabled"}}));
   assert.equal((await http("capabilities")).status,503);
 }
 
-test("local workerd bindings: real Worker HTTP, D1 batch, Queue consumption, R2 immutable publication",
+test("local workerd bindings: real Worker HTTP, D1 batch, free-tier guard, R2 immutable publication",
   {timeout:90000},t=>runFixture(t));
 test("local workerd bindings: opt-in timed signed fixture issuance, current delivery and exact export",
   {timeout:90000},t=>runFixture(t,true));
