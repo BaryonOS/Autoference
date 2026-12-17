@@ -112,7 +112,8 @@ impl ControlledJob<'_> {
         if self.phase()? != JobPhase::Starting {
             return Err(JobError::Controller(ControllerError::InvalidTransition));
         }
-        let (Some(Scope::Prepared(scope)), Worker::Owned(child)) = (&self.scope, &mut self.worker)
+        let (Some(Scope::Prepared(scope)), Worker::Owned(child)) =
+            (&mut self.scope, &mut self.worker)
         else {
             return Err(JobError::Controller(ControllerError::InvalidTransition));
         };

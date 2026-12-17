@@ -506,7 +506,7 @@ impl PreparedScope {
     /// The child must still be gated: it may start work only after this returns
     /// Ok. Being its sole waiter, the supervisor's PID cannot name a reused
     /// process. No caller-supplied PID, path, signal or limit change.
-    pub fn attach_owned_child(&self, child: &mut Child, deadline: Instant, cancel: &AtomicBool)
+    pub fn attach_owned_child(&mut self, child: &mut Child, deadline: Instant, cancel: &AtomicBool)
         -> Result<HardLimitReadback, SetupError>
     {
         check(deadline, cancel)?;
@@ -890,7 +890,7 @@ mod tests {
         let fixture = Fixture::new();
         let parent = fixture.open();
         let stamp = Stamp::capture(&parent).unwrap();
-        let prepared = PreparedScope {
+        let mut prepared = PreparedScope {
             parent, parent_stamp: stamp, name: "fixture".into(),
             reader: CgroupReader { scope: fixture.open(), stamp }, budget: budget(), removed: false,
         };
@@ -906,13 +906,16 @@ mod tests {
         assert_eq!(prepared.attach_owned_child(&mut exited, deadline, &AtomicBool::new(false)),
             Err(SetupError::Readback(ScopeReadError::ChildExited)));
 
-        let mut child = spawn();
+        // Stays alive until killed, so every refusal below is the one named.
+        let mut child = std::process::Command::new("sleep").arg("60")
+            .stdin(std::process::Stdio::null()).spawn().unwrap();
         // Cancellation and an expired deadline stop before the leaf is touched.
         let cancelled = prepared.attach_owned_child(&mut child, deadline, &AtomicBool::new(true));
         let expired = prepared.attach_owned_child(&mut child, Instant::now(), &AtomicBool::new(false));
         // A leaf without a verified cgroup v2 delegation never receives a PID.
         let unverified = prepared.attach_owned_child(&mut child, deadline, &AtomicBool::new(false));
-        assert!(child.wait().unwrap().success());
+        child.kill().unwrap();
+        child.wait().unwrap();
         assert_eq!(cancelled, Err(SetupError::Readback(ScopeReadError::Cancelled)));
         assert_eq!(expired, Err(SetupError::Readback(ScopeReadError::Deadline)));
         assert_eq!(unverified, Err(SetupError::InvalidDelegation));
