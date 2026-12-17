@@ -96,18 +96,21 @@ fn chosen_runtime_root(app: &tauri::AppHandle) -> Result<(&'static str, std::pat
     }
 }
 
-fn private_folder_code(root: &std::path::Path) -> Result<(), &'static str> {
+fn private_folder_code(root: &std::path::Path) -> Result<std::fs::File, &'static str> {
     use autoference_core::runtime::RuntimeError;
-    autoference_core::runtime::trust::private_folder(root).map(drop).map_err(|error| match error {
+    autoference_core::runtime::trust::private_folder(root).map_err(|error| match error {
         RuntimeError::Closure(reason) => reason.code(),
         _ => "unavailable",
     })
 }
 
-fn runtime_root(app: &tauri::AppHandle) -> Result<std::path::PathBuf, &'static str> {
+fn runtime_folder(app: &tauri::AppHandle) -> Result<(std::fs::File, std::path::PathBuf), &'static str> {
     let (_, root) = chosen_runtime_root(app)?;
-    private_folder_code(&root)?;
-    Ok(root)
+    Ok((private_folder_code(&root)?, root))
+}
+
+fn runtime_root(app: &tauri::AppHandle) -> Result<std::path::PathBuf, &'static str> {
+    Ok(runtime_folder(app)?.1)
 }
 
 /// A copy or offer from the previous folder must not mix with another folder's trust store.
@@ -170,8 +173,21 @@ async fn choose_runtime_folder(window: tauri::WebviewWindow, dutch: bool) -> Res
     }
 }
 
-fn trust_path(app: &tauri::AppHandle) -> Result<std::path::PathBuf, &'static str> {
-    Ok(runtime_root(app)?.join(autoference_storage::runtime_trust::STORE_FILE))
+/// The trust store, reached through the checked folder's held descriptor, so a
+/// link retargeted after the check cannot redirect it. Keep the `File` open
+/// while the path is used.
+fn trust_path(app: &tauri::AppHandle) -> Result<(std::fs::File, std::path::PathBuf), &'static str> {
+    let (folder, _) = runtime_folder(app)?;
+    #[cfg(target_os = "linux")]
+    {
+        let held = std::path::PathBuf::from(format!("/proc/self/fd/{}", std::os::fd::AsRawFd::as_raw_fd(&folder)));
+        Ok((folder, held.join(autoference_storage::runtime_trust::STORE_FILE)))
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        drop(folder);
+        Err("runtime-unsupported")
+    }
 }
 
 fn trust_offer_json(offer: &autoference_storage::runtime_trust::TrustOffer) -> Value {
@@ -198,8 +214,10 @@ async fn prepare_runtime_trust(window: tauri::WebviewWindow, dutch: bool) -> Res
 async fn confirm_runtime_trust(app: tauri::AppHandle, identity: String, confirmed: bool) -> Result<Value, &'static str> {
     use autoference_storage::runtime_trust::{Answer, GrantError, RuntimeTrustStore, TrustStoreError};
     let offer = app.state::<PendingTrust>().0.lock().map_err(|_| "unavailable")?.take();
-    let path = trust_path(&app)?;
-    let granted = tauri::async_runtime::spawn_blocking(move || {
+    // A refused folder still releases the held copy below.
+    let granted = match trust_path(&app) {
+        Ok((folder, path)) => tauri::async_runtime::spawn_blocking(move || {
+        let _held = folder;
         let store = RuntimeTrustStore::open_at(&path).map_err(|_| "unavailable")?;
         store.grant(offer, Answer { identity: &identity, confirmed }).map_err(|error| match error {
             GrantError::Unknown => "trust_unknown",
@@ -208,7 +226,9 @@ async fn confirm_runtime_trust(app: tauri::AppHandle, identity: String, confirme
             GrantError::Store(_) => "unavailable",
         })?;
         Ok(json!({"schema":"essential-runtime-trust-v1", "identity":identity, "state":"locally_trusted"}))
-    }).await.map_err(|_| "unavailable")?;
+        }).await.map_err(|_| "unavailable").and_then(|granted| granted),
+        Err(code) => Err(code),
+    };
     // Only a granted copy is held for a reference measurement.
     #[cfg(target_os = "linux")]
     reference_measurement::settle_copy(&app, granted.is_ok());
@@ -267,8 +287,9 @@ fn cancel_reference_measurement(app: tauri::AppHandle) -> Value {
 #[tauri::command]
 async fn revoke_runtime_trust(app: tauri::AppHandle, identity: String) -> Result<Value, &'static str> {
     use autoference_storage::runtime_trust::RuntimeTrustStore;
-    let path = trust_path(&app)?;
+    let (folder, path) = trust_path(&app)?;
     tauri::async_runtime::spawn_blocking(move || {
+        let _held = folder;
         let store = RuntimeTrustStore::open_at(&path).map_err(|_| "unavailable")?;
         store.revoke(&identity).map_err(|_| "trust_unknown")?;
         Ok(json!({"schema":"essential-runtime-trust-v1", "identity":identity, "state":"revoked"}))

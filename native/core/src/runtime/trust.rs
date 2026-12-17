@@ -335,7 +335,7 @@ impl TrustedRuntime {
 mod linux {
     use super::{ClosureError, RuntimeError};
     use rustix::fd::AsFd;
-    use rustix::fs::{fgetxattr, fstat, mkdirat, openat, openat2, statat, AtFlags, Dir, FileType, Mode, OFlags, ResolveFlags, Stat, CWD};
+    use rustix::fs::{chmodat, fgetxattr, fstat, mkdirat, openat, openat2, statat, AtFlags, Dir, FileType, Mode, OFlags, ResolveFlags, Stat, CWD};
     use rustix::io::Errno;
     use rustix::process::geteuid;
     use std::fs::File;
@@ -437,7 +437,8 @@ mod linux {
         }
         acl(folder)?;
         owned(&stat)?;
-        if stat.st_mode & 0o077 != 0 {
+        // Exactly 0700: a folder the owner cannot write or enter is no usable store either.
+        if stat.st_mode & 0o777 != 0o700 {
             return Err(refuse(ClosureError::NotPrivate));
         }
         ancestors(folder, &stat)
@@ -473,7 +474,13 @@ mod linux {
             ancestor(&stat)?;
             ancestors(&held, &stat)?;
             for name in missing.into_iter().rev() {
-                mkdirat(&held, name, Mode::from_raw_mode(0o700)).map_err(io)?;
+                // Another process may create it first; the opened folder is still checked below.
+                match mkdirat(&held, name, Mode::from_raw_mode(0o700)) {
+                    // The umask may have cleared bits; only a folder created here is ever set.
+                    Ok(()) => chmodat(&held, name, Mode::from_raw_mode(0o700), AtFlags::empty()).map_err(io)?,
+                    Err(Errno::EXIST) => {}
+                    Err(error) => return Err(io(error)),
+                }
                 held = File::from(openat(&held, name, flags | OFlags::NOFOLLOW, Mode::empty()).map_err(io)?);
             }
         }
@@ -959,6 +966,9 @@ int main(int argc, char **argv) {
         std::fs::set_permissions(&root, std::fs::Permissions::from_mode(0o750)).unwrap();
         assert_eq!(private_folder(&root).err(), Some(RuntimeError::Closure(ClosureError::NotPrivate)));
         assert_eq!(mode(&root), 0o750);
+        // Owner-only but not 0700 is refused too.
+        std::fs::set_permissions(&root, std::fs::Permissions::from_mode(0o500)).unwrap();
+        assert_eq!(private_folder(&root).err(), Some(RuntimeError::Closure(ClosureError::NotPrivate)));
         std::fs::set_permissions(&root, std::fs::Permissions::from_mode(0o700)).unwrap();
         // The folder itself is never a symbolic link; a relative path is refused.
         symlink(&root, outer.0.join("link")).unwrap();
