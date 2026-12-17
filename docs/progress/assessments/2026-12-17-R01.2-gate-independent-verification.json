@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-17",
+  "task": "R01.2",
+  "source_commit": "3196f5f4e1e1fe5bd8a2d8bb9bd31bd36f51b894",
+  "status": "done",
+  "summary": "Independent gate verification for R01, made by a separate AI verifier agent, not a human review, at main 3196f5f4e1e1fe5bd8a2d8bb9bd31bd36f51b894 with a clean tree. Software/fixture evidence only. Every R01.1 and R01.2 acceptance clause maps to current named tests that passed: unknown flags and incompatible revisions (exact_revision_flags_and_values_required, unknown_revoked_and_wrong_revision_records_refuse); external executable substitution (trust.rs recheck, mapped-file and outside-directory tests); wrong binary (an_untrusted_closure_refuses_before_launch, Linux); port race as an occupied port (occupied_port_refuses_without_displacing_listener); malformed readiness (malformed_readiness_and_wrong_peer_fail_closed); child ownership, timeout and cleanup (verified_fixture_binds_loopback_and_reaps_only_owned_child, missing_readiness_deadline_still_reaps_child, expired_budget_takes_precedence, excessive_fixture_logs_are_refused, four reference_supervisor teardown and cancel tests); production launch disabled (INFERENCE_ENABLED false; startup_neither_infers_nor_transmits; the_request_carries_only_the_deadline; the_supervisor_role_refuses_before_its_scope_while_inference_is_off). The earlier rejection is closed: run_supervisor refuses with reference_inference_disabled before any scope is acquired, the desktop entry passes the build switch, and only the test fixture example passes true (pinned by test_supervisor_role_follows_the_inference_switch, PR 374). Commands: cargo test --locked -p autoference-core -p autoference-storage, 637 passed and 0 failed, three delegated-cgroup cases skipped without the environment; python3 -B tools/run_tests.py, 0; progress --check, 0; merge-group native run on this main succeeded. Recorded limits: no-process-from-inventory rests on source inspection; wrong-binary test is Linux-only; the port race is tested as an occupied port; ReferenceInputs.deadline is a public field, but the supervisor still refuses; the launcher role is reachable from argv but only execs a descriptor the caller already holds; no physical, real-runtime, Windows or macOS runtime, or human review evidence.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/368",
+    "https://github.com/BaryonOS/Autoference/pull/374",
+    "https://github.com/BaryonOS/Autoference/actions/runs/50160197574",
+    "native/storage/src/reference_run.rs",
+    "essential/src-tauri/src/main.rs"
+  ]
+}
