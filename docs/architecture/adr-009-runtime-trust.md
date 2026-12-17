@@ -24,11 +24,15 @@ Before any external inference runtime is executed, Autoference binds the runtime
 A real shared build is a small executable stub plus the actual code in shared libraries in the same directory, with backends loaded at run time. Hashing only the executable therefore identifies almost nothing.
 
 - `RuntimeClosure::inspect` (`native/core/src/runtime/trust.rs`) takes the open executable and its open directory. It lists the directory and refuses any symbolic link. Its members are every regular file named `*.so` or `*.so.*`, plus the executable's own entry, matched by (device, inode). Other entries are ignored.
-- The directory and every member must be owned by the effective user, who must not be root, with no group or world write. This is the `check_owner` rule of scope preparation.
+- The directory and every member must be owned by the effective user, who must not be root, with no group or world write. This is the `check_owner` rule of scope preparation. The owner's policy is strict: there is no exception for a private single-user group, and Autoference never changes the mode of user-managed files.
+- An access ACL (`system.posix_acl_access`, read through the held descriptor) on the directory or a member must not grant write to anyone other than the owner: a named user or group, the owning group or others, unless the mask removes it. This is checked before the mode, so it is its own reason.
+- Every ancestor directory, walked through `..` from the held directory to `/`, must be owned by the effective user or root and must not be group- or world-writable. The sticky bit is no exception, so a closure under `/tmp` is refused. This is defense in depth: the identity is bound to content, not location.
 - The identity is the SHA-256 of the canonical JSON of the sorted (name, executable flag, size, SHA-256) list, with a domain-separation prefix.
 - Every member stays open with its stamp. `recheck` lists the directory again: the same names must still name the held inodes, with no new library, no link and unchanged ownership. It then re-verifies every stamp and digest.
 - `ObservedRuntime` accepts only a `TrustedRuntime`. That value exists only after `RuntimeClosure::trust` has looked up the closure's own identity and found `LocallyTrusted` or `Verified`, with a claimed revision equal to `REVIEWED_REVISION`. The launcher executes a duplicate of the held executable handle.
-- `run_linux_cpu_reference` rechecks the closure again after keyed admission, by which point the runtime has loaded its libraries. A mismatch ends the run through the existing teardown.
+- `run_linux_cpu_reference` rechecks the closure again after keyed admission, by which point the runtime has loaded its libraries. It then reads `/proc/<pid>/maps` of the runtime: every file-backed mapping must be a closure member, a held model file (the runtime maps the model), or a root-owned file without group or world write (system libraries). The mapping check runs again after the measurement, to cover a late `dlopen`. Any refusal ends the run through the existing teardown. The mapping check detects; it does not prevent. A foreign library's initialisers have already run, with the key in the environment, before the refusal.
+- The runtime starts with `/` as its working directory, so an empty RUNPATH element does not resolve against the application's directory.
+- Each refusal has a stable, path-free reason code (`ClosureError::code`) for a later explanation in the user interface: symlink, ownership, ACL, ancestor, unmapped library, and the rest.
 - `RuntimeObservation` carries both `runtime_identity` (the closure) and `binary_sha256` (the executable alone). `binary_sha256` keeps the historical `server_sha256` contract unchanged. Allocation estimates bind to `runtime_identity`.
 
 ### Store
@@ -46,13 +50,16 @@ A real shared build is a small executable stub plus the actual code in shared li
 
 - **Same-user attacker:** out of scope. Such an attacker owns the files, the trust store and the process.
 - **Load-time window:** the post-admission recheck covers it. If a swap is reverted before the recheck, detecting it depends on inode change times.
-- **Libraries outside the directory:** system libraries such as libc and libstdc++ are trusted as operating-system components. RUNPATH is not parsed, so a runtime that loads libraries from elsewhere is not covered.
-- **Stock shared builds:** the upstream shared build creates soname symbolic links, and under the common user-private-group umask its files and directory are group-writable. Such a build is refused in place. It must be trusted as a copy without links and without group write, or the rules need an amendment.
+- **Libraries outside the directory:** system libraries such as libc and libstdc++ are trusted as root-owned operating-system components. Their ancestors and ACLs are not checked. RUNPATH is not parsed; a library the loader takes from elsewhere is caught by the mapping check after admission, not before. User-owned library locations such as conda or linuxbrew prefixes are refused.
+- **Mapping identity:** `/proc/<pid>/maps` prints the superblock device, which differs from `st_dev` on btrfs subvolumes. The check therefore stats the mapped path, requires the maps inode number, and compares the path's (device, inode). A same-user swap of that path between mapping and check is out of scope (same-user attacker). Deleted, `memfd` and anonymous-inode mappings refuse.
+- **Stock shared builds:** the upstream shared build creates soname symbolic links, and under the common user-private-group umask its files, its directory and its ancestors (often the home directory) are group-writable. Such a build is refused in place. The remediation is a secure import into a protected location (open item).
 - **Forgeable lookup:** `TrustLookup` cannot be restricted to the store by visibility, because storage depends on core.
 
 ## Not done
 
 - No `Verified` granting path.
-- No Windows or macOS closure inspection: `RuntimeClosure::inspect` is Linux-only, so no `ObservedRuntime` exists on those platforms.
+- No Windows or macOS closure inspection: `RuntimeClosure::inspect` is Linux-only, so no `ObservedRuntime` exists on those platforms. Their equivalents (ACLs, ancestor rules, loaded-module checks) are an open item.
+- Secure import of a runtime into an Autoference-owned protected location is an open item (the next slice).
+- No ACL check on ancestors, and no check of a non-root ancestor owner other than the effective user beyond ownership and mode.
 - No user interface for recording or revoking trust.
 - No physical run of a real runtime through this gate.

@@ -63,6 +63,30 @@ pub enum ClosureError {
     Io,
 }
 
+impl ClosureError {
+    /// Every reason, for exhaustive checks.
+    pub const ALL: [Self; 10] = [
+        Self::Symlink, Self::Ownership, Self::Acl, Self::Ancestor, Self::RootRefused,
+        Self::ExecutableNotMember, Self::InvalidName, Self::Changed, Self::UnmappedLibrary, Self::Io,
+    ];
+
+    /// A stable reason code the UI can explain; never a path or file name.
+    pub fn code(self) -> &'static str {
+        match self {
+            Self::Symlink => "runtime-symlink",
+            Self::Ownership => "runtime-ownership",
+            Self::Acl => "runtime-acl",
+            Self::Ancestor => "runtime-ancestor",
+            Self::RootRefused => "runtime-root",
+            Self::ExecutableNotMember => "runtime-executable-not-member",
+            Self::InvalidName => "runtime-invalid-name",
+            Self::Changed => "runtime-changed",
+            Self::UnmappedLibrary => "runtime-unmapped-library",
+            Self::Io => "runtime-io",
+        }
+    }
+}
+
 /// A recorded decision. `claimed_revision` is what the user declared when
 /// trusting the runtime, not evidence that the binary is that revision.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -774,5 +798,12 @@ int main(int argc, char **argv) {
             std::fs::set_permissions(&outer.0, std::fs::Permissions::from_mode(mode)).unwrap();
             assert_eq!(dir.inspect().err(), Some(RuntimeError::Closure(ClosureError::Ancestor)), "{mode:o}");
         }
+    }
+
+    #[test]
+    fn every_refusal_has_its_own_path_free_reason_code() {
+        let codes: std::collections::HashSet<_> = ClosureError::ALL.iter().map(|e| e.code()).collect();
+        assert_eq!(codes.len(), ClosureError::ALL.len());
+        assert!(codes.iter().all(|code| code.bytes().all(|b| b.is_ascii_lowercase() || b == b'-')));
     }
 }
