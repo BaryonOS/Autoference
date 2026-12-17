@@ -22,7 +22,7 @@ Project owner, verbatim:
 
 ## Consequences
 
-- **Mode classification.** The mode is classified once, when the leaf is prepared. All of `cpu cpuset memory pids` means strict cpuset mode. Exactly `cpu memory pids` means affinity mode. Anything else refuses. A failed cpuset write or readback in strict mode refuses; it never falls back. No caller chooses the mode.
+- **Mode classification.** The mode is classified once, when the leaf is prepared. All of `cpu cpuset memory pids` means strict cpuset mode. `cpu memory pids` without `cpuset` means affinity mode; other delegated controllers (for example `io`) neither widen nor weaken placement and are ignored, so basic use never requires a host change. A missing `cpu`, `memory` or `pids` controller refuses. A failed cpuset write or readback in strict mode refuses; it never falls back. No caller chooses the mode.
 - **Affinity mode.**
   - Every thread of the gated launcher is set to the same `allowed` CPU set while it waits on the gate.
   - The readback must equal that set before the start frame is released.
