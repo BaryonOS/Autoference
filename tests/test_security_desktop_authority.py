@@ -186,7 +186,7 @@ class DesktopAuthorityBoundaryTests(unittest.TestCase):
         # Bound to the held folder's identity, not its path, and the copy is
         # promoted under the pending lock, so a switch cannot slip in between.
         self.assertIn("(from == here).then_some(offer)", self.handler)
-        self.assertIn("Some((held, offer))", (TAURI / "src/selected_gguf.rs").read_text(encoding="utf-8"))
+        self.assertIn("Some((held, pinned, offer))", (TAURI / "src/selected_gguf.rs").read_text(encoding="utf-8"))
         settle = measurement.split("fn settle_copy(", 1)[1].split("\n}\n", 1)[0]
         self.assertIn("if let Ok(mut pending) = app.state::<PendingCopy>().0.lock() {", settle)
 

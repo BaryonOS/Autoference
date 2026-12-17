@@ -64,9 +64,10 @@ async fn inspect_selected_location(window: tauri::WebviewWindow, dutch: bool, fo
 /// decision. Set only by the native runtime picker after import and
 /// inspection; taken by the next confirmation, whatever its answer. Bound to
 /// the identity (st_dev, st_ino) of the held runtime folder that produced it,
-/// not its path: granted only in that folder's store.
+/// not its path: granted only in that folder's store. The folder stays open
+/// until the answer, so its inode number cannot be reused by a recreated one.
 #[derive(Default)]
-pub(crate) struct PendingTrust(pub(crate) std::sync::Mutex<Option<((u64, u64), autoference_storage::runtime_trust::TrustOffer)>>);
+pub(crate) struct PendingTrust(pub(crate) std::sync::Mutex<Option<((u64, u64), std::fs::File, autoference_storage::runtime_trust::TrustOffer)>>);
 
 /// Autoference's runtime folder (imported runtimes, trust store, run journal),
 /// held to the ADR-009 walk before any use: created 0700 if missing, refused
@@ -237,7 +238,7 @@ async fn confirm_runtime_trust(app: tauri::AppHandle, identity: String, confirme
         Ok((folder, path, here)) => tauri::async_runtime::spawn_blocking(move || {
         // An offer from another folder is unknown here, even at the same path
         // (a retargeted link, a recreated folder): its copy lives in that folder.
-        let offer = pending.and_then(|(from, offer)| (from == here).then_some(offer));
+        let offer = pending.and_then(|(from, _pinned, offer)| (from == here).then_some(offer));
         let _held = folder;
         let store = RuntimeTrustStore::open_at(&path).map_err(|_| "unavailable")?;
         store.grant(offer, Answer { identity: &identity, confirmed }).map_err(|error| match error {

@@ -259,6 +259,7 @@ async fn choose(
         // goes through the same held descriptor, so it lands in that folder.
         let (folder, _) = super::runtime_folder(&app)?;
         let held = super::folder_id(&folder)?;
+        let pinned = folder.try_clone().map_err(|_| "unavailable")?;
         let runtimes = std::path::PathBuf::from(format!("/proc/self/fd/{}", std::os::fd::AsRawFd::as_raw_fd(&folder))).join("runtimes");
         let deadline = Instant::now() + Duration::from_secs(120);
         let (offer, copy) = spawn_blocking(move || {
@@ -273,7 +274,7 @@ async fn choose(
             _ => "unavailable",
         })?;
         let reply = super::trust_offer_json(&offer);
-        *app.state::<super::PendingTrust>().0.lock().map_err(|_| "unavailable")? = Some((held, offer));
+        *app.state::<super::PendingTrust>().0.lock().map_err(|_| "unavailable")? = Some((held, pinned, offer));
         *app.state::<super::reference_measurement::PendingCopy>().0.lock().map_err(|_| "unavailable")? = Some(copy);
         return Ok(reply);
     }
