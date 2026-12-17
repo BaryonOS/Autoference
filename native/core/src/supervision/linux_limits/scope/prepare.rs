@@ -348,6 +348,8 @@ pub struct PreparedScope {
     reader: CgroupReader,
     budget: CgroupBudget,
     removed: bool,
+    /// Held across an attach's empty check, write and readback.
+    attaching: std::sync::Mutex<()>,
 }
 
 // Effective memory nodes can change even when our configured CPU list does not.
@@ -589,11 +591,16 @@ impl PreparedScope {
     /// process. Precondition: nothing else in the process reaps children
     /// (no ignored SIGCHLD, no waitpid(-1)). An Err after the write may leave
     /// the child attached. No caller-supplied PID, path, signal or limit change.
-    // Shared borrow: any holder of `&PreparedScope` may now attempt an attach. It fails
-    // closed: the readback after the write (`read_leaf_membership`) requires exactly this PID.
+    // Shared borrow: any holder of `&PreparedScope` may attempt an attach. `attaching`
+    // serializes the empty check, the write and the readback, so a concurrent second attach
+    // refuses at the empty check before writing; the readback requires exactly this one PID.
+    // No deterministic unprivileged test: the fixture leaf refuses at the delegation check
+    // before the empty check, and the interleaving needs a real delegated cgroup v2 leaf.
     pub fn attach_owned_child(&self, child: &mut Child, deadline: Instant, cancel: &AtomicBool)
         -> Result<HardLimitReadback, SetupError>
     {
+        // The lock guards no data, so a panic elsewhere cannot leave it inconsistent.
+        let _attaching = self.attaching.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         check(deadline, cancel)?;
         let pid = super::live_child_pid(child)?;
         self.observe_empty(&self.budget, deadline, cancel)?;
@@ -753,7 +760,8 @@ pub fn prepare_empty_scope(
             error: error.into(), cleanup: CleanupState::RecoveryRequired, recovery: None,
         }),
     };
-    let target = PreparedScope { parent, parent_stamp, name, reader, budget: budget.clone(), removed: false };
+    let target = PreparedScope { parent, parent_stamp, name, reader, budget: budget.clone(), removed: false,
+        attaching: std::sync::Mutex::new(()) };
     configure_new(target, budget, placement, deadline, cleanup_deadline, cancel).map_err(|failure| SetupFailure {
         error: failure.error, cleanup: failure.cleanup, recovery: failure.retained.map(|scope| Box::new(RecoveryScope(scope))),
     })
@@ -797,6 +805,7 @@ mod tests {
         let scope = PreparedScope {
             parent, parent_stamp: stamp, name: "fixture".into(),
             reader: CgroupReader { scope: fixture.open(), stamp, placement: Placement::Cpuset }, budget: budget(), removed: false,
+            attaching: std::sync::Mutex::new(()),
         };
         let cancel = AtomicBool::new(false);
         let (deadline, _) = deadlines();
@@ -1047,6 +1056,7 @@ mod tests {
         let mut prepared = PreparedScope {
             parent, parent_stamp: stamp, name: "fixture".into(),
             reader: CgroupReader { scope: fixture.open(), stamp, placement: Placement::Cpuset }, budget: budget(), removed: false,
+            attaching: std::sync::Mutex::new(()),
         };
         let (deadline, _) = deadlines();
         let cancel = AtomicBool::new(false);
@@ -1073,6 +1083,7 @@ mod tests {
         let prepared = PreparedScope {
             parent, parent_stamp: stamp, name: "fixture".into(),
             reader: CgroupReader { scope: fixture.open(), stamp, placement: Placement::Cpuset }, budget: budget(), removed: false,
+            attaching: std::sync::Mutex::new(()),
         };
         let procs = fixture.0.join("cgroup.procs");
         fs::write(&procs, "").unwrap();

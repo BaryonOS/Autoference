@@ -2,7 +2,7 @@
 //! its port, admit it through `await_ready`, then measure completions while the
 //! listener stays the witnessed socket. Composition only: the caller owns the
 //! child, its cleanup, the key and the monitor; no process, signal or port choice.
-use super::loopback::{await_ready, ApiKey, HttpError, LoopbackClient, ReadyError, Request};
+use super::loopback::{await_ready, pause, ApiKey, HttpError, LoopbackClient, ReadyError, Request};
 use super::stream::StreamError;
 use crate::inference_measurement::{
     run_guarded_stream, ColdMeasurement, Finish, GuardedStreamError, MeasurementError,
@@ -12,7 +12,6 @@ use crate::supervision::{ControllerEvent, GuardSession, StopReason};
 use std::cell::RefCell;
 use std::net::{Ipv4Addr, SocketAddrV4};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::thread;
 use std::time::{Duration, Instant};
 
 /// Every connect, read and write timeout, so also the longest a stalled stream
@@ -53,6 +52,8 @@ pub enum CompletionError<E> {
     Stream(GuardedStreamError<E>),
     /// An earlier completion failed; the session can neither measure nor complete.
     Poisoned,
+    /// `complete` before any successful completion.
+    Unmeasured,
 }
 
 /// An admitted runtime: its listener was proven owned before any request,
@@ -65,6 +66,7 @@ pub struct OwnedRuntime<'k, A, P, U> {
     prove: P,
     update: U,
     poisoned: bool,
+    measured: bool,
 }
 
 impl<'k, A, P, U, E> OwnedRuntime<'k, A, P, U>
@@ -93,7 +95,7 @@ where
         let endpoint = SocketAddrV4::new(Ipv4Addr::LOCALHOST, port);
         let client = LoopbackClient::new(endpoint, POLL_INTERVAL).map_err(ReadyError::Http)?;
         let witness = wait_for_bind(port, deadline, cancel, &mut alive, &mut prove, &mut update)?;
-        let mut runtime = Self { client, key, witness, alive, prove, update, poisoned: false };
+        let mut runtime = Self { client, key, witness, alive, prove, update, poisoned: false, measured: false };
         await_ready(&client, key, deadline, cancel, || runtime.owned())?;
         (runtime.update)(Report::Ready).map_err(|e| ReadyError::Owned(Ownership::Monitor(e)))?;
         Ok(runtime)
@@ -136,6 +138,7 @@ where
         }
         let result = self.measure_once(guard, cancel, steps, poll);
         self.poisoned = result.is_err();
+        self.measured |= result.is_ok();
         result
     }
 
@@ -195,11 +198,15 @@ where
         .map_err(CompletionError::Stream)
     }
 
-    /// Report the end of the measured work; refused after any failed completion,
-    /// so a failed measurement can never end the job as completed.
+    /// Report the end of the measured work; refused after any failed completion
+    /// and before any successful one, so the job never ends as completed
+    /// without a measurement.
     pub fn complete(mut self) -> Result<(), CompletionError<E>> {
         if self.poisoned {
             return Err(CompletionError::Poisoned);
+        }
+        if !self.measured {
+            return Err(CompletionError::Unmeasured);
         }
         (self.update)(Report::Complete).map_err(|e| CompletionError::Ownership(Ownership::Monitor(e)))
     }
@@ -235,7 +242,10 @@ fn wait_for_bind<E>(
             Err(error) => return Err(owned(Ownership::Listener(error))),
         }
         update(Report::Sample).map_err(|e| owned(Ownership::Monitor(e)))?;
-        thread::sleep(backoff.min(remaining));
+        pause(backoff, deadline, cancel).map_err(|error| match error {
+            HttpError::Cancelled => ReadyError::Cancelled,
+            _ => ReadyError::Deadline,
+        })?;
         backoff = (backoff * 2).min(POLL_INTERVAL);
     }
 }

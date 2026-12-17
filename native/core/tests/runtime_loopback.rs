@@ -104,9 +104,8 @@ fn happy_path_sends_key_once_after_owned_check() {
         Ok(())
     };
     await_ready(&client, &key(), soon(3000), &AtomicBool::new(false), owned).unwrap();
-    assert!(checks.len() >= 3, "{checks:?}");
-    assert_eq!(checks[0], 0, "before any request");
-    assert_eq!(checks[checks.len() - 2..], [2, 3], "right before the keyed /props, and after it");
+    // /health is 200 at once: before any request, before the key, after it.
+    assert_eq!(checks, [0, 2, 3]);
     assert_eq!(paths(&seen), ["GET /health HTTP/1.1", "GET /props HTTP/1.1", "GET /props HTTP/1.1"]);
     let seen = seen.lock().unwrap();
     assert!(seen.iter().all(|r| r.contains("Connection: close\r\n")));
@@ -297,6 +296,27 @@ fn cancel_stops_polling() {
     assert!(!any_key_sent(&seen));
     let error = client.send(Request::Health, None, soon(1000), &cancel).unwrap_err();
     assert_eq!(error, HttpError::Cancelled);
+}
+
+#[test]
+fn cancel_during_a_long_backoff_returns_promptly() {
+    // The server cancels while answering the fifth 503, when the backoff is
+    // at its 200 ms maximum.
+    let cancel = Arc::new(AtomicBool::new(false));
+    let cancelled_at = Arc::new(Mutex::new(None));
+    let (flag, at) = (Arc::clone(&cancel), Arc::clone(&cancelled_at));
+    let (client, _) = server(10, move |index, _| {
+        if index == 4 {
+            *at.lock().unwrap() = Some(Instant::now());
+            flag.store(true, Ordering::Release);
+        }
+        reply("503 Service Unavailable", "{}")
+    });
+    let result = await_ready(&client, &key(), soon(5000), &cancel, || Ok::<(), ()>(()));
+    let returned = Instant::now();
+    assert_eq!(result, Err(ReadyError::Cancelled));
+    let cancelled_at = cancelled_at.lock().unwrap().unwrap();
+    assert!(returned - cancelled_at < Duration::from_millis(100), "{:?}", returned - cancelled_at);
 }
 
 #[test]

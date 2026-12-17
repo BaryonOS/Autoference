@@ -20,6 +20,8 @@ pub const MAX_BODY_BYTES: u64 = super::stream::MAX_RESPONSE_BYTES as u64;
 const MAX_CHUNK_DIGITS: u8 = 8;
 const HEALTH_BACKOFF_START: Duration = Duration::from_millis(20);
 const HEALTH_BACKOFF_MAX: Duration = Duration::from_millis(200);
+/// Longest single sleep of a backoff, so cancellation is seen promptly.
+const PAUSE_SLICE: Duration = Duration::from_millis(10);
 
 /// Carries no request or response bytes: a server could echo the key.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -222,6 +224,20 @@ fn check(deadline: Instant, cancel: &AtomicBool) -> Result<(), HttpError> {
         return Err(HttpError::Cancelled);
     }
     slice(Duration::MAX, deadline).map(|_| ())
+}
+
+/// Sleep for `length`, in slices of at most `PAUSE_SLICE`, stopping early on
+/// cancellation or the deadline.
+pub(crate) fn pause(length: Duration, deadline: Instant, cancel: &AtomicBool) -> Result<(), HttpError> {
+    let wake = Instant::now() + length;
+    loop {
+        check(deadline, cancel)?;
+        let left = wake.saturating_duration_since(Instant::now());
+        if left.is_zero() {
+            return Ok(());
+        }
+        thread::sleep(left.min(PAUSE_SLICE));
+    }
 }
 
 /// The next I/O timeout: never zero, never past the deadline.
@@ -511,8 +527,10 @@ pub fn await_ready<E>(
             status => return Err(ReadyError::Health(status)),
         }
         owned().map_err(ReadyError::Owned)?;
-        let remaining = deadline.saturating_duration_since(Instant::now());
-        thread::sleep(backoff.min(remaining));
+        pause(backoff, deadline, cancel).map_err(|error| match error {
+            HttpError::Cancelled => ReadyError::Cancelled,
+            _ => ReadyError::Deadline,
+        })?;
         backoff = (backoff * 2).min(HEALTH_BACKOFF_MAX);
     }
     step()?;
