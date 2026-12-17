@@ -361,3 +361,27 @@ fn saved_picker_pages_large_libraries_without_retaining_all_handles() {
     assert!(second.copies[0].paths()[0].starts_with(q.path.join(format!("installed-{:064x}", 128))));
     assert!(saved_copies(&app, true, deadline(), &c, Some("invalid")).is_err());
 }
+
+#[test]
+fn saved_picker_skips_empty_installed_folder() {
+    use super::super::{local_copy::{prepare_local_store, saved::saved_copies}, publication::part_name};
+    let _serial = serial_fixture();
+    let f = Fixture::new();
+    let app = f.root.canonicalize().unwrap().join("empty-models");
+    let store = prepare_local_store(&app, true).unwrap();
+    let q = JournaledQuarantine::provision(&store).unwrap();
+    for i in 0..2u32 {
+        let installed = q.path.join(format!("installed-{i:064x}"));
+        fs::create_dir(&installed).unwrap();
+        fs::set_permissions(&installed, fs::Permissions::from_mode(0o700)).unwrap();
+        if i == 1 {
+            let part = installed.join(part_name(0, 1));
+            fs::write(&part, [1u8]).unwrap();
+            fs::set_permissions(&part, fs::Permissions::from_mode(0o600)).unwrap();
+        }
+    }
+    let c = AtomicBool::new(false);
+    let page = saved_copies(&app, true, deadline(), &c, None).unwrap();
+    assert_eq!(page.copies.len(), 1);
+    assert!(page.copies[0].paths()[0].starts_with(q.path.join(format!("installed-{:064x}", 1))));
+}
