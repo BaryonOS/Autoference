@@ -111,9 +111,10 @@ export class Ledger {
     }catch(error){
       // A newer reservation or acknowledged delivery must not be reset
       // by the failure of an older send. If this update itself fails, the
-      // durable reservation expires normally after 60 seconds.
+      // durable reservation expires normally after 60 seconds, and the
+      // caller still receives the original queue error.
       await this.run(`UPDATE staging_signal SET sent_at=-1 WHERE singleton=1
-        AND last_sent=? AND sent_at=? AND last_consumed<?`,r.seq,now,r.seq);
+        AND last_sent=? AND sent_at=? AND last_consumed<?`,r.seq,now,r.seq).catch(()=>{});
       throw error;
     }
     return true;

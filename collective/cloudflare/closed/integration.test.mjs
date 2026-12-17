@@ -115,6 +115,14 @@ test("durable wake reservation precedes send, coalesces writers and survives fai
 
   await add(rows[2]);
   const before=await h.ledger.one("SELECT * FROM staging_signal");
+  // If marking the failure also fails, the caller still sees the queue error
+  // and the reservation simply expires.
+  const run=h.ledger.run;
+  h.ledger.run=async()=>{throw Error("fixture database unavailable");};
+  try{
+    await assert.rejects(h.ledger.flush({send:async()=>{throw Error("fixture queue unavailable");}},h.clock()),/fixture queue unavailable/);
+  }finally{h.ledger.run=run;}
+  h.setTime(h.clock()+60);
   await assert.rejects(h.ledger.flush({send:async()=>{throw Error("fixture queue unavailable");}},h.clock()));
   const failed=await h.ledger.one("SELECT * FROM staging_signal");
   assert.equal(failed.last_consumed,before.last_consumed);
