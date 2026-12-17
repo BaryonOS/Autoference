@@ -149,6 +149,7 @@ fn owned_child_teardown_keeps_the_slot_and_never_uses_sqlite_to_stop() {
             invalid
         );
         assert_eq!(job.report_linux_running(end, &cancel), invalid);
+        assert_eq!(job.attach_linux_child(end, &cancel), invalid);
     }
     struct Other(std::process::Child);
     impl Drop for Other {

@@ -23,6 +23,8 @@ use std::time::Instant;
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Setting {
     MemoryMax, MemorySwapMax, CpuMax, CpuBurst, CpuPlacement, TasksMax, DescendantsMax,
+    /// Owned attachment of the supervisor's own unreaped child, never a limit.
+    Processes,
 }
 
 impl Setting {
@@ -35,6 +37,7 @@ impl Setting {
             Self::CpuPlacement => "cpuset.cpus",
             Self::TasksMax => "pids.max",
             Self::DescendantsMax => super::DESCENDANTS_MAX_FILE,
+            Self::Processes => "cgroup.procs",
         }
     }
 }
@@ -498,6 +501,27 @@ impl PreparedScope {
         Ok(result)
     }
 
+    /// R02.2 owned attachment. The independent supervisor moves its own direct,
+    /// unreaped child into this exact empty leaf, then reads membership back.
+    /// The child must still be gated: it may start work only after this returns
+    /// Ok. Being its sole waiter, the supervisor's PID cannot name a reused
+    /// process. Precondition: nothing else in the process reaps children
+    /// (no ignored SIGCHLD, no waitpid(-1)). An Err after the write may leave
+    /// the child attached. No caller-supplied PID, path, signal or limit change.
+    pub fn attach_owned_child(&mut self, child: &mut Child, deadline: Instant, cancel: &AtomicBool)
+        -> Result<HardLimitReadback, SetupError>
+    {
+        check(deadline, cancel)?;
+        let pid = super::live_child_pid(child)?;
+        self.observe_empty(&self.budget, deadline, cancel)?;
+        if super::live_child_pid(child)? != pid {
+            return Err(ScopeReadError::ChildUnavailable.into());
+        }
+        write_setting(&self.reader.scope, self.reader.stamp, Setting::Processes, &format!("{pid}\n"),
+            deadline, cancel)?;
+        self.observe_owned_child(child, deadline, cancel)
+    }
+
     /// The independent supervisor must own the child and be its sole waiter.
     /// This verifies a running observation only. It never attaches or signals a process.
     pub fn observe_owned_child(&self, child: &mut Child, deadline: Instant, cancel: &AtomicBool)
@@ -861,6 +885,48 @@ mod tests {
         let result = prepared.observe_owned_child(&mut child, deadline, &cancel);
         assert!(child.wait().unwrap().success());
         assert_eq!(result, Err(SetupError::ChildChanged));
+    }
+
+    #[test]
+    fn owned_attachment_refuses_before_any_write_unless_leaf_and_child_are_current() {
+        let fixture = Fixture::new();
+        let parent = fixture.open();
+        let stamp = Stamp::capture(&parent).unwrap();
+        let mut prepared = PreparedScope {
+            parent, parent_stamp: stamp, name: "fixture".into(),
+            reader: CgroupReader { scope: fixture.open(), stamp }, budget: budget(), removed: false,
+        };
+        let procs = fixture.0.join("cgroup.procs");
+        fs::write(&procs, "").unwrap();
+        let (deadline, _) = deadlines();
+        let spawn = || std::process::Command::new(std::env::current_exe().unwrap())
+            .arg("--list").stdout(std::process::Stdio::null()).spawn().unwrap();
+
+        // A reaped child has no live identity to attach.
+        let mut exited = spawn();
+        assert!(exited.wait().unwrap().success());
+        assert_eq!(prepared.attach_owned_child(&mut exited, deadline, &AtomicBool::new(false)),
+            Err(SetupError::Readback(ScopeReadError::ChildExited)));
+
+        // Stays alive until killed, so every refusal below is the one named.
+        let mut child = std::process::Command::new("sleep").arg("60")
+            .stdin(std::process::Stdio::null()).spawn().unwrap();
+        // Cancellation and an expired deadline stop before the leaf is touched.
+        let cancelled = prepared.attach_owned_child(&mut child, deadline, &AtomicBool::new(true));
+        let expired = prepared.attach_owned_child(&mut child, Instant::now(), &AtomicBool::new(false));
+        // A leaf without a verified cgroup v2 delegation never receives a PID.
+        let unverified = prepared.attach_owned_child(&mut child, deadline, &AtomicBool::new(false));
+        child.kill().unwrap();
+        child.wait().unwrap();
+        assert_eq!(cancelled, Err(SetupError::Readback(ScopeReadError::Cancelled)));
+        assert_eq!(expired, Err(SetupError::Readback(ScopeReadError::Deadline)));
+        // A group-writable fixture dir (umask 002) fails the owner check; under umask 022
+        // the cgroup v2 filesystem check refuses instead; as root the owner check refuses
+        // first. All precede any write.
+        assert!(matches!(unverified, Err(SetupError::InvalidDelegation | SetupError::RootRefused
+            | SetupError::Readback(ScopeReadError::NotCgroupV2))), "{unverified:?}");
+        assert_eq!(fs::read_to_string(&procs).unwrap(), "");
+        assert_eq!(Setting::Processes.name(), "cgroup.procs");
     }
 
     #[test]

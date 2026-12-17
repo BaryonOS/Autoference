@@ -11,6 +11,8 @@
 
 ## Runtime chain checkpoint · 2026-12-17 (later)
 
+- O03.1 warm and repetition (branch `codex/o03-1-warm-prefix`, stacked on #343): native warm prefix-cache triple and verify-phase repetition match Python-generated vectors; see `docs/progress/assessments/2026-12-17-O03.1-warm-prefix.json`. Still open for O03.1: a production caller of `PrefixRun`, the prefix budget gate, real token occupancy, resource evidence and manifest semantics.
+
 This section supersedes the next actions below; #340 has merged.
 
 - Open, each at an exact head with independent review applied:
