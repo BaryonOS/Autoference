@@ -5,9 +5,8 @@ use autoference_core::{
         BasisPoints, ByteCapacity, PressureObservation, ResourceSnapshot, SwapTraffic,
         ThermalObservation, Timed,
     },
-    runtime::stream::{
-        ColdRequest, CompletionAccounting, CompletionStream, StreamError, StreamEvent,
-    },
+    inference_measurement::{ColdMeasurement, MeasurementError},
+    runtime::stream::StreamError,
     supervision::{
         linux_limits::{
             host_resources::{CpuResourceMonitor, DiskBudget, HostField, HostResourceError},
@@ -21,6 +20,10 @@ use autoference_core::{
     },
     ResourceAdmission,
 };
+use autoference_contracts::qualification::{
+    v6_measurement::ColdSample,
+    v6_workload::{required_requests, Phase},
+};
 use std::{
     io::{self, Read, Write},
     net::{Shutdown, TcpStream},
@@ -33,8 +36,12 @@ const GIB: u64 = 1024 * 1024 * 1024;
 const POLL: Duration = Duration::from_millis(25);
 const MAX_AGE: Duration = Duration::from_secs(2);
 const RUN_BUDGET: Duration = Duration::from_secs(5);
-const CHUNK: &[u8] = b"data: {\"stop\":false,\"content\":\"fixture\",\"tokens\":[7]}\n\n";
-const FINAL: &[u8] = b"data: {\"stop\":true,\"truncated\":false,\"timings\":{\"prompt_n\":3,\"predicted_n\":1,\"cache_n\":0,\"prompt_ms\":1.5,\"predicted_ms\":2.5}}\n\ndata: [DONE]\n\n";
+// One v6 screen request: 512 cold prompt tokens, 64 generated in one chunk.
+const FINAL: &[u8] = b"data: {\"stop\":true,\"truncated\":false,\"timings\":{\"prompt_n\":512,\"predicted_n\":64,\"cache_n\":0,\"prompt_ms\":512.0,\"predicted_ms\":64.0}}\n\ndata: [DONE]\n\n";
+fn chunk() -> String {
+    let tokens: Vec<u32> = (0..64).collect();
+    format!("data: {{\"stop\":false,\"content\":\"fixture\",\"tokens\":{tokens:?}}}\n\n")
+}
 
 pub(super) fn serve_fixture_body(peer: &mut TcpStream, mode: &str) -> io::Result<()> {
     // The test client sends a fixed marker only after verifying this socket.
@@ -47,7 +54,7 @@ pub(super) fn serve_fixture_body(peer: &mut TcpStream, mode: &str) -> io::Result
             "invalid fixture marker",
         ));
     }
-    for bytes in CHUNK.chunks(4) {
+    for bytes in chunk().as_bytes().chunks(4) {
         peer.write_all(bytes)?;
     }
     if mode == "stream-complete" {
@@ -134,10 +141,11 @@ fn consume(
     controller: &TaskController,
     ticket: &BackendTicket,
     fault: Fault,
-) -> Result<CompletionAccounting, FixtureError> {
-    let request = ColdRequest::new(&[1, 2, 3], 1).unwrap();
-    let mut stream = CompletionStream::new(&request, deadline);
+) -> Result<ColdSample, FixtureError> {
     let cancel = AtomicBool::new(false);
+    let request = required_requests(Phase::Screen)[1];
+    let mut measurement = ColdMeasurement::new(request, &[1; 512], Instant::now(), deadline, &cancel)
+        .map_err(measured)?;
     let mut buffer = [0; 13];
     let mut saw_chunk = false;
     let mut last_sample = None;
@@ -184,17 +192,14 @@ fn consume(
         peer.set_read_timeout(Some(POLL.min(guard.remaining(now))))
             .map_err(|_| FixtureError::PeerIo)?;
         match peer.read(&mut buffer) {
-            Ok(0) => return stream.finish(&cancel).map_err(FixtureError::Stream),
+            Ok(0) => return measurement.finish(&cancel).map_err(measured),
             Ok(count) => {
                 let mut pending = &buffer[..count];
                 while !pending.is_empty() {
-                    let step = stream
-                        .advance(pending, &cancel)
-                        .map_err(FixtureError::Stream)?;
-                    pending = &pending[step.consumed..];
-                    if let Some(StreamEvent::Chunk { content, token_ids }) = step.event {
-                        assert_eq!(content, "fixture");
-                        assert_eq!(token_ids, [7]);
+                    let consumed = measurement.advance(pending, &cancel).map_err(measured)?;
+                    pending = &pending[consumed..];
+                    if !saw_chunk && measurement.streamed_tokens() > 0 {
+                        assert_eq!(measurement.streamed_tokens(), 64);
                         controller
                             .report(ticket, BackendEvent::Progress(1))
                             .unwrap();
@@ -228,13 +233,20 @@ fn consume(
     }
 }
 
+fn measured(error: MeasurementError) -> FixtureError {
+    match error {
+        MeasurementError::Codec(error) => FixtureError::Stream(error),
+        other => FixtureError::Measurement(other),
+    }
+}
+
 fn run(
     controller: &TaskController,
     ticket: &BackendTicket,
     mode: &str,
     fault: Fault,
     timeout_ms: u64,
-) -> Result<CompletionAccounting, FixtureError> {
+) -> Result<ColdSample, FixtureError> {
     let digest = fixture_digest();
     let start = Instant::now();
     let guard = GuardBudget::new(timeout_ms, stop_token(), RUN_BUDGET)
@@ -304,7 +316,7 @@ fn run(
             .report(ticket, BackendEvent::CleanupObserved { confirmed: true })
             .unwrap();
     }
-    result.map(|(_, accounting)| accounting)
+    result.map(|(_, sample)| sample)
 }
 
 fn assert_terminal(controller: &TaskController, ticket: &BackendTicket, outcome: Outcome) {
@@ -320,13 +332,15 @@ fn guarded_runtime_completes_only_after_checked_stream_and_reaping() {
     let _slot = fixture_launch_slot();
     let controller = TaskController::default();
     let ticket = controller.reserve(JobKind::LocalInference, 1).unwrap();
-    let accounting = run(&controller, &ticket, "stream-complete", Fault::None, 5_000).unwrap();
-    assert_eq!(accounting.prompt_tokens, 3);
-    assert_eq!(accounting.generated_tokens, 1);
+    let sample = run(&controller, &ticket, "stream-complete", Fault::None, 5_000).unwrap();
+    let record = sample.record();
+    // Python-generated v6 digest of output tokens 0..64 (contracts parity vector).
     assert_eq!(
-        (accounting.native_prompt_ms, accounting.native_generation_ms),
-        (1.5, 2.5)
+        record["token_ids_sha256"],
+        "ccf91e2b960f51464b77d855d580f583fe4e1cf0472832315bad6d855cf732f6"
     );
+    assert_eq!((record["prefill"].as_f64(), record["gen"].as_f64()), (Some(1000.0), Some(1000.0)));
+    assert!(autoference_contracts::qualification::valid_cold_request(record, 512));
     assert_terminal(&controller, &ticket, Outcome::Completed);
 }
 
