@@ -471,6 +471,37 @@ mod tests {
         assert_eq!(chosen.iter().map(|v| v.estimated_upper_cost).sum::<u64>(), 3);
     }
 
+    // Mandate scenario C: a poorly predicted cell stays eligible for protected
+    // exploration, and guided work never spends the protected reserve.
+    #[test]
+    fn poorly_predicted_cells_stay_explorable_and_keep_their_reserve() {
+        let d = domain();
+        let s = scope("inference", "tokens/s");
+        let strong = settings(true, 2);
+        let candidates = vec![
+            candidate(strong.clone(), 1, Some(prediction(&s, 100.0, 4.0))),
+            candidate(settings(true, 4), 1, Some(prediction(&s, 1.0, 19.0))),
+            candidate(settings(true, 6), 1, Some(prediction(&s, 2.0, 19.5))),
+        ];
+        let b = Budget { unit: "ms".into(), total: 2, protected: 1, max_choices: 3 };
+        let mut explored_poor = false;
+        for seed in 0..64 {
+            let chosen = select(&d, &s, &candidates, &[], &b, seed).unwrap();
+            let protected: Vec<_> = chosen.iter()
+                .filter(|v| v.kind == SelectionKind::ProtectedExploration).collect();
+            assert_eq!(protected.len(), 1, "seed {seed}");
+            let guided: u64 = chosen.iter().filter(|v| v.kind == SelectionKind::Guided)
+                .map(|v| v.estimated_upper_cost).sum();
+            assert!(guided <= b.total - b.protected, "seed {seed}");
+            explored_poor |= protected[0].settings != strong;
+        }
+        assert!(explored_poor);
+        // With the whole budget reserved, exploitation selects nothing.
+        let reserved = Budget { protected: 2, ..b };
+        assert!(select(&d, &s, &candidates, &[], &reserved, 5).unwrap().iter()
+            .all(|v| v.kind == SelectionKind::ProtectedExploration));
+    }
+
     #[test]
     fn unknown_costs_and_unused_protected_budget_do_not_enable_guided_work() {
         let d = domain();
