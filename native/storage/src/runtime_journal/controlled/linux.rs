@@ -101,6 +101,31 @@ impl ControlledJob<'_> {
         Ok(())
     }
 
+    /// R02.2 owned attachment of the retained child, which must still be gated.
+    /// Release its gate only after Ok; report_linux_running rereads membership.
+    /// Any Err keeps the gate closed; the child may already be in the leaf, so
+    /// stop and reap it before removing the scope.
+    pub fn attach_linux_child(
+        &mut self,
+        deadline: Instant,
+        cancel: &AtomicBool,
+    ) -> Result<(), JobError> {
+        self.check_linux_budget(deadline, cancel)?;
+        if self.phase()? != JobPhase::Starting {
+            return Err(JobError::Controller(ControllerError::InvalidTransition));
+        }
+        let (Some(Scope::Prepared(scope)), Worker::Owned(child)) =
+            (&mut self.scope, &mut self.worker)
+        else {
+            return Err(JobError::Controller(ControllerError::InvalidTransition));
+        };
+        if let Err(error) = scope.attach_owned_child(child, deadline, cancel) {
+            return self.refuse_linux(error, cancel);
+        }
+        // A concurrent drain during attachment must keep the gate closed. The
+        // journal recheck may itself wait, so the budget is checked after it.
+        self.confirm_linux_start(deadline, cancel)
+    }
     /// Only after independent admission, placement, readiness and live
     /// monitoring. Bind the running report to the exact retained child.
     pub fn report_linux_running(
@@ -127,14 +152,7 @@ impl ControlledJob<'_> {
         cancel: &AtomicBool,
     ) -> Result<(), JobError> {
         if let Err(error) = observed {
-            let reported =
-                if error == ScopeReadError::Cancelled.into() || cancel.load(Ordering::Acquire) {
-                    self.controller.cancel(self.id())
-                } else {
-                    self.controller.fault_if_active(&self.backend)
-                };
-            reported.map_err(|cause| JobError::ScopeReport(error, cause))?;
-            return Err(JobError::Scope(error));
+            return self.refuse_linux(error, cancel);
         }
         self.check_linux_budget(deadline, cancel)?;
         let result = self.while_current(|owner, ticket| {
@@ -147,6 +165,16 @@ impl ControlledJob<'_> {
         result
     }
 
+    fn refuse_linux(&mut self, error: SetupError, cancel: &AtomicBool) -> Result<(), JobError> {
+        let reported =
+            if error == ScopeReadError::Cancelled.into() || cancel.load(Ordering::Acquire) {
+                self.controller.cancel(self.id())
+            } else {
+                self.controller.fault_if_active(&self.backend)
+            };
+        reported.map_err(|cause| JobError::ScopeReport(error, cause))?;
+        Err(JobError::Scope(error))
+    }
     /// Borrow the retained scope for independent readback, never for launch.
     pub fn linux_scope(&mut self) -> Result<&PreparedScope, JobError> {
         if matches!(self.phase()?, JobPhase::Starting | JobPhase::Running) {

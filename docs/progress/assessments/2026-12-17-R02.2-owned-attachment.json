@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-17",
+  "task": "R02.2",
+  "source_commit": "56337580b58912e72aa8c7030b7138e1044ced43",
+  "status": "in_progress",
+  "summary": "Attach the supervisor's own unreaped, still-gated child to the prepared empty leaf through the retained descriptor, then read membership back. Fixture tests show refusal before any write for an exited child, an unverified delegation, cancellation and an expired deadline. 475 locked core and storage tests passed on Linux. The success path needs a delegated cgroup v2 parent and remains in the separately authorized physical batch. No launch, signal, limit change or execution authority.",
+  "evidence": [
+    "native/core/src/supervision/linux_limits/scope/prepare.rs",
+    "native/storage/src/runtime_journal/controlled/linux.rs",
+    "native/storage/tests/runtime_intent_process.rs",
+    "docs/development/track-r-r02.2-owned-attachment-handover.md"
+  ]
+}
