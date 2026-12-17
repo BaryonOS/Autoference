@@ -2,9 +2,8 @@
 // No production mode, no signing key, no external training authority.
 import {closedService} from "./service.mjs";
 import {Ledger} from "./ledger.mjs";
-import {Orchestrator,consume} from "./orchestrator.mjs";
+import {Orchestrator} from "./orchestrator.mjs";
 import {verifierFromSpki} from "./signature.mjs";
-import {need} from "./contracts.mjs";
 
 const disabled=()=>Response.json({status:"disabled",research_collection:false},{status:503,headers:{"Cache-Control":"no-store"}});
 function enabled(env){
@@ -19,14 +18,9 @@ export default {
     try{
       const ledger=new Ledger(env.RESEARCH_DB);
       const verifier=await verifierFromSpki(env.STAGING_VERIFY_KEY);
-      const orchestrator=new Orchestrator(ledger,env.RESEARCH_ARCHIVE,null,null,verifier);
-      return closedService({ledger,queue:env.RESEARCH_QUEUE,orchestrator,credential:env.STAGING_CREDENTIAL,now}).fetch(request);
+      // Every R2 call is metered against the free-tier guard.
+      const orchestrator=new Orchestrator(ledger,ledger.metered(env.RESEARCH_ARCHIVE,now),null,null,verifier);
+      return closedService({ledger,orchestrator,credential:env.STAGING_CREDENTIAL,now}).fetch(request);
     }catch{return disabled();}
-  },
-  async queue(batch,env){
-    need(enabled(env),"closed_fixture_runtime_disabled",503);
-    const ledger=new Ledger(env.RESEARCH_DB);
-    await ledger.ready();
-    await consume(batch,ledger,now());
   }
 };

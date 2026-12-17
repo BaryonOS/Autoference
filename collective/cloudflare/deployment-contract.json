@@ -21,13 +21,6 @@
       "jurisdiction": "eu",
       "read_replication": "disabled"
     },
-    "RESEARCH_QUEUE": {
-      "type": "queue",
-      "name": "autoference-collective-dev",
-      "jurisdiction": "eu",
-      "message_retention_seconds": 3600,
-      "consumer_enabled": false
-    },
     "RESEARCH_ARCHIVE": {
       "type": "r2_bucket",
       "bucket_name": "autoference-collective-dev",

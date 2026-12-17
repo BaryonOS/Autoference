@@ -8,20 +8,30 @@ export class Ledger {
   async run(sql,...args){return this.p(sql,...args).run();}
   async batch(statements){return this.db.batch(statements);}
   async ready(){need((await this.one("SELECT version FROM staging_schema")).version===1,"schema_mismatch",503);}
-  async allowRequest(now){
-    const window=Math.floor(tick(now)/60);
-    const r=await this.one(`UPDATE staging_request_budget SET used=CASE WHEN window=? THEN used+1 ELSE 1 END,window=?
-      WHERE singleton=1 AND (window<? OR (window=? AND used<?)) RETURNING used`,
-      window,window,window,window,LIMITS.requestsPerMinute);
-    return !!r;
+  // Free-tier hard stop: one statement before each request and each R2
+  // operation it pays for. Exceeding a LIMITS bound sets `disabled`; once set,
+  // the WHERE clause matches nothing, so nothing is written or performed.
+  // Counters only roll forward, so a skewed clock cannot reset them twice.
+  async spend({requests=0,a=0,b=0,bytes=0},now){
+    const date=new Date(tick(now)*1000),day=Math.floor(now/86400),month=date.getUTCFullYear()*12+date.getUTCMonth();
+    const L=LIMITS,r=await this.one(`UPDATE staging_free_tier SET day=n.nd,month=n.nm,
+        requests_day=n.rd,requests_month=n.rm,class_a_day=n.ad,class_a_month=n.am,
+        class_b_day=n.bd,class_b_month=n.bm,stored_bytes=n.sb,
+        disabled=(n.rd>? OR n.rm>? OR n.ad>? OR n.am>? OR n.bd>? OR n.bm>? OR n.sb>?)
+      FROM (SELECT MAX(day,?) AS nd,MAX(month,?) AS nm,
+        CASE WHEN ?>day THEN 0 ELSE requests_day END+? AS rd,CASE WHEN ?>month THEN 0 ELSE requests_month END+? AS rm,
+        CASE WHEN ?>day THEN 0 ELSE class_a_day END+? AS ad,CASE WHEN ?>month THEN 0 ELSE class_a_month END+? AS am,
+        CASE WHEN ?>day THEN 0 ELSE class_b_day END+? AS bd,CASE WHEN ?>month THEN 0 ELSE class_b_month END+? AS bm,
+        stored_bytes+? AS sb FROM staging_free_tier WHERE singleton=1) AS n
+      WHERE singleton=1 AND disabled=0 RETURNING disabled`,
+      L.requestsPerDay,L.requestsPerMonth,L.r2ClassAPerDay,L.r2ClassAPerMonth,L.r2ClassBPerDay,L.r2ClassBPerMonth,L.r2StoredBytes,
+      day,month,day,requests,month,requests,day,a,month,a,day,b,month,b,bytes);
+    need(r?.disabled===0,"free_tier_disabled",503);
   }
-  async recordQueueFailure(sequence,attempts){
-    need(Number.isSafeInteger(sequence)&&sequence>0&&Number.isInteger(attempts)&&attempts>=3&&attempts<=100,"invalid_queue_failure");
-    await this.run(`INSERT INTO staging_queue_failures(sequence,attempts) VALUES(?,?)
-      ON CONFLICT(sequence) DO UPDATE SET attempts=MAX(attempts,excluded.attempts)`,sequence,attempts);
-  }
-  async recoverQueueFailures(){
-    await this.run("UPDATE staging_queue_failures SET recovered=1 WHERE recovered=0");
+  // R2 port that pays before every call: misses and refused conditional puts are billed too.
+  metered(archive,now){
+    return {get:async key=>{await this.spend({b:1},now());return archive.get(key);},
+      put:async(key,body,options)=>{await this.spend({a:1,bytes:bytes(body).length},now());return archive.put(key,body,options);}};
   }
   async control(){return this.one("SELECT * FROM staging_control WHERE singleton=1");}
   async pause({ingestion,training,publication}) {
@@ -93,38 +103,6 @@ export class Ledger {
     const r=await this.one(`SELECT r.receipt,r.eligibility,r.outcome FROM staging_results r
       JOIN staging_attempts a ON a.attempt=r.attempt WHERE a.attempt=? AND a.lease_hash=?`,attempt,await sha(lease));
     return r||null;
-  }
-  async flush(queue,now) {
-    tick(now);
-    const r=await this.one("SELECT COALESCE(MAX(sequence),0) AS seq FROM staging_events");
-    // Reserve the wake in one conditional D1 update before the network
-    // send. Otherwise a fast consumer can acknowledge before last_sent
-    // advances, and concurrent producers can both send the same wake.
-    // sent_at=-1 marks a failed/ambiguous send as immediately retryable,
-    // also by a flush that read an older maximum: it resends the reserved
-    // newer sequence, never its own stale one.
-    const claimed=await this.one(`UPDATE staging_signal SET last_sent=MAX(last_sent,?),sent_at=?
-      WHERE singleton=1 AND last_consumed<MAX(last_sent,?) AND (last_sent<=? OR sent_at=-1)
-      AND (last_sent<=last_consumed OR sent_at=-1 OR sent_at<=?)
-      RETURNING last_sent`,r.seq,now,r.seq,r.seq,now-60);
-    if(!claimed)return false;
-    const seq=claimed.last_sent;
-    try{
-      await queue.send({schema:SCHEMA,kind:"evidence-changed",sequence:seq});
-    }catch(error){
-      // A newer reservation or acknowledged delivery must not be reset
-      // by the failure of an older send. If this update itself fails, the
-      // durable reservation expires normally after 60 seconds, and the
-      // caller still receives the original queue error.
-      await this.run(`UPDATE staging_signal SET sent_at=-1 WHERE singleton=1
-        AND last_sent=? AND sent_at=? AND last_consumed<?`,seq,now,seq).catch(()=>{});
-      throw error;
-    }
-    return true;
-  }
-  async acknowledgeWake(sequence) {
-    need(Number.isSafeInteger(sequence)&&sequence>0,"invalid_event");
-    await this.run("UPDATE staging_signal SET last_consumed=MAX(last_consumed,MIN(?,last_sent)) WHERE singleton=1",sequence);
   }
   async reconcile(now) {
     tick(now);
@@ -330,8 +308,7 @@ export class Ledger {
       (SELECT COUNT(*) FROM staging_jobs WHERE state='running') AS training_running,
       (SELECT COUNT(*) FROM staging_jobs WHERE state='evaluated') AS publication_pending,
       (SELECT COUNT(*) FROM staging_jobs WHERE state='rejected') AS rejected_models,
-      (SELECT COUNT(*) FROM staging_jobs WHERE state='failed') AS failed_jobs,
-      (SELECT COUNT(*) FROM staging_queue_failures WHERE recovered=0) AS unreconciled_queue_failures`);
+      (SELECT COUNT(*) FROM staging_jobs WHERE state='failed') AS failed_jobs`);
     return {schema:SCHEMA,source:"generated_fixture",production_eligible:false,...counts,
       active:await this.active(),control:await this.control()};
   }

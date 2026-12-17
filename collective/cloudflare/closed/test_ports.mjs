@@ -35,15 +35,6 @@ export class FileArchive {
     need(options.onlyIf?.etagDoesNotMatch==="*","conditional_put_required");
     try{writeFileSync(this.file(key),value,{flag:"wx",mode:0o600});return {};}catch(e){if(e.code==="EEXIST")return null;throw e;}}
 }
-export class TestQueue {
-  constructor(){this.messages=[];this.failNext=false;this.sends=0;}
-  async send(body){if(this.failNext){this.failNext=false;throw Error("simulated queue outage");}this.sends++;this.messages.push({body,attempts:1});}
-  async deliver(consumer){
-    const records=this.messages.splice(0,32);const queue=this;
-    await consumer({messages:records.map(r=>({...r,ack(){},retry(){queue.messages.push({...r,attempts:r.attempts+1});}}))});
-    return records.length;
-  }
-}
 export class LocalExecutor {
   constructor(path){this.path=path;this.calls=0;this.failNext=false;}
   execute(role,body,dataset,candidate){

@@ -5,25 +5,27 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {SCHEMA,LIMITS,identity,fixtures,token,sha} from "./contracts.mjs";
 import {Ledger} from "./ledger.mjs";
-import {Orchestrator,consume,advance,promotion} from "./orchestrator.mjs";
+import {Orchestrator,advance,promotion} from "./orchestrator.mjs";
 import {closedService} from "./service.mjs";
 import {FixtureClient} from "./client.mjs";
-import {LocalD1,FileArchive,TestQueue,LocalExecutor,LocalEvaluator,FixtureSigner,LocalClientStore} from "./test_ports.mjs";
+import {LocalD1,FileArchive,LocalExecutor,LocalEvaluator,FixtureSigner,LocalClientStore} from "./test_ports.mjs";
 
 const descriptor=row=>{const {outcome,target,...rest}=row;return rest;};
 function setup(t,fixtureValiditySeconds=null){
   const dir=mkdtempSync(join(tmpdir(),"autoference-closed-")),path=join(dir,"closed.sqlite");
   let db=new LocalD1(path),ledger=new Ledger(db);
-  const archive=new FileArchive(join(dir,"archive")),queue=new TestQueue(),executor=new LocalExecutor(dir),
+  const archive=new FileArchive(join(dir,"archive")),executor=new LocalExecutor(dir),
     evaluator=new LocalEvaluator(executor),signer=new FixtureSigner(),credential=token();
   let time=1000;
   const clock=()=>time;
   let orchestrator,service;
-  function configure(){orchestrator=new Orchestrator(ledger,archive,executor,evaluator,signer,fixtureValiditySeconds);
-    service=closedService({ledger,queue,orchestrator,credential,now:clock});}
+  function configure(){orchestrator=new Orchestrator(ledger,ledger.metered(archive,clock),executor,evaluator,signer,fixtureValiditySeconds);
+    service=closedService({ledger,orchestrator,credential,now:clock});}
   configure();
+  // Test headroom: loop tests exceed the production day bound; guard tests set their counters explicitly.
+  db.db.exec("UPDATE staging_free_tier SET requests_day=-1000000,class_b_day=-1000000");
   t.after(()=>{db.close();rmSync(dir,{recursive:true,force:true});});
-  return {dir,path,archive,queue,executor,evaluator,signer,clock,
+  return {dir,path,archive,executor,evaluator,signer,clock,
     get ledger(){return ledger;},get orchestrator(){return orchestrator;},setTime:n=>time=n,
     restart(){db.close();db=new LocalD1(path);ledger=new Ledger(db);configure();},
     async http(path,body,auth=true){
@@ -40,10 +42,7 @@ function setup(t,fixtureValiditySeconds=null){
       assert.equal(response.status,200);
       return {r,receipt:response.json};
     },
-    async drive(){
-      await queue.deliver(b=>consume(b,ledger,clock()));
-      return advance({ledger,orchestrator,queue,clock});
-    }
+    async drive(){return advance({ledger,orchestrator,clock});}
   };
 }
 
@@ -73,111 +72,19 @@ test("closed API: default deny, exact fields, canonical cells, atomic competing 
   const counts=await h.ledger.status();assert.equal(counts.cells,1);assert.equal(counts.eligible,1);
 });
 
-test("durable wake reservation precedes send, coalesces writers and survives failure",async t=>{
-  const h=setup(t);
-  const rows=fixtures([0]);
-  async function add(row){
-    const reservation=await h.ledger.claim(descriptor(row),h.clock());
-    assert.ok(reservation);
-    await h.ledger.submit(row,reservation.attempt,reservation.lease,h.clock());
-  }
-  await add(rows[0]);
-  // The consumer may finish before the producer's network promise resolves.
-  const immediate={send:async message=>{await h.ledger.acknowledgeWake(message.sequence);}};
-  assert.equal(await h.ledger.flush(immediate,h.clock()),true);
-  const first=await h.ledger.one("SELECT * FROM staging_signal");
-  assert.ok(first.last_sent>0);
-  assert.equal(first.last_consumed,first.last_sent);
-  assert.equal(await h.ledger.flush(immediate,h.clock()),false);
-
-  // Independent connections may attempt the same wake concurrently.
-  await add(rows[1]);
-  const db=new LocalD1(h.path);
-  t.after(()=>db.close());
-  const other=new Ledger(db);
-  let release,entered;
-  const wait=new Promise(resolve=>{release=resolve;});
-  const started=new Promise(resolve=>{entered=resolve;});
-  let sends=0;
-  const blocked={send:async()=>{sends++;entered();await wait;}};
-  const pending=h.ledger.flush(blocked,h.clock());
-  await started;
-  try{
-    assert.equal(await other.flush(blocked,h.clock()),false);
-    assert.equal(sends,1);
-  }finally{release();}
-  assert.equal(await pending,true);
-  // Lost delivery survives restart and becomes eligible for a bounded retry.
-  h.restart();
-  assert.equal(await h.ledger.flush(immediate,h.clock()+59),false);
-  assert.equal(await h.ledger.flush(immediate,h.clock()+60),true);
-  h.setTime(h.clock()+60);
-
-  await add(rows[2]);
-  const before=await h.ledger.one("SELECT * FROM staging_signal");
-  // If marking the failure also fails, the caller still sees the queue error
-  // and the reservation simply expires.
-  const run=h.ledger.run;
-  h.ledger.run=async()=>{throw Error("fixture database unavailable");};
-  try{
-    await assert.rejects(h.ledger.flush({send:async()=>{throw Error("fixture queue unavailable");}},h.clock()),/fixture queue unavailable/);
-  }finally{h.ledger.run=run;}
-  h.setTime(h.clock()+60);
-  await assert.rejects(h.ledger.flush({send:async()=>{throw Error("fixture queue unavailable");}},h.clock()));
-  const failed=await h.ledger.one("SELECT * FROM staging_signal");
-  assert.equal(failed.last_consumed,before.last_consumed);
-  assert.equal(await h.ledger.flush(immediate,h.clock()),true);
-  const recovered=await h.ledger.one("SELECT * FROM staging_signal");
-  assert.equal(recovered.last_consumed,recovered.last_sent);
-  assert.equal((await h.ledger.status()).eligible,3);
-  assert.equal(await h.ledger.flush(immediate,h.clock()),false);
-});
-
-test("a stale flush resends a newer wake whose send failed",async t=>{
-  const h=setup(t);
-  const rows=fixtures([0]);
-  async function add(row){
-    const reservation=await h.ledger.claim(descriptor(row),h.clock());
-    assert.ok(reservation);
-    await h.ledger.submit(row,reservation.attempt,reservation.lease,h.clock());
-  }
-  const sent=[];
-  const immediate={send:async message=>{sent.push(message.sequence);await h.ledger.acknowledgeWake(message.sequence);}};
-  await add(rows[0]);
-  assert.equal(await h.ledger.flush(immediate,h.clock()),true);
-  const old=sent[0];
-  await add(rows[1]);
-  // The newer flush reserves the latest sequence and its send fails.
-  await assert.rejects(h.ledger.flush({send:async()=>{throw Error("fixture queue unavailable");}},h.clock()));
-  const failed=await h.ledger.one("SELECT * FROM staging_signal");
-  assert.equal(failed.sent_at,-1);
-  assert.ok(failed.last_sent>old);
-  // An overlapping flush that read the older maximum must still resend it.
-  const stale=Object.create(h.ledger);
-  stale.one=(sql,...args)=>sql.startsWith("SELECT COALESCE(MAX(sequence)")?{seq:old}:h.ledger.one(sql,...args);
-  assert.equal(await stale.flush(immediate,h.clock()),true);
-  assert.deepEqual(sent,[old,failed.last_sent]);
-  const recovered=await h.ledger.one("SELECT * FROM staging_signal");
-  assert.equal(recovered.last_consumed,failed.last_sent);
-});
-
 test("complete autonomous loop: repeated evidence updates, training, rejection, signed publication, recovery and rollback",async t=>{
   const h=setup(t);
   const data=fixtures(Array.from({length:12},(_,i)=>i));
-  h.queue.failNext=true; // first observation persists despite failed notification
   for(const row of data)await h.ingest(row);
   assert.equal((await h.ledger.status()).eligible,216);
-  assert.ok(h.queue.sends<10,"wake messages should be coalesced");
   const rejected=await h.ledger.one("SELECT COUNT(*) AS n FROM staging_results WHERE outcome='rejected'");
   assert.ok(rejected.n>0);
-  // A duplicated wake does not create multiple training jobs.
-  h.queue.messages.push(...h.queue.messages);
   const first=await h.drive();assert.equal(first.trained,true);assert.equal(first.published,true);
   const active1=first.status.active.manifest;assert.ok(active1);
   assert.equal(h.executor.calls,1);assert.equal(h.evaluator.calls,1);
   const m1=await h.orchestrator.verifyManifest(active1);assert.equal(m1.production_eligible,false);
   const initial=await h.ledger.one("SELECT * FROM staging_snapshots");assert.equal(await sha(initial.body),initial.dataset);
-  // Same data and lost/replayed wake cannot trigger a second fit.
+  // Same data cannot trigger a second fit.
   assert.equal((await h.drive()).trained,false);
   h.restart();assert.equal((await h.ledger.active()).manifest,active1);
   assert.equal((await h.drive()).trained,false);
@@ -417,12 +324,99 @@ test("exact known profile dominates inferior observations and survives evidence 
   assert.equal((await h.ledger.status()).eligible,2);
 });
 
-test("request budget and publication retry ceiling fail closed",async t=>{
-  const h=setup(t);
-  await h.ledger.run("UPDATE staging_request_budget SET window=?,used=?",Math.floor(h.clock()/60),LIMITS.requestsPerMinute);
-  assert.equal((await h.http("capabilities")).status,429);
-  h.setTime(h.clock()+60);
+// Counts D1 statements and archive calls so "before any work" is observed, not inferred.
+function meter(h){
+  const seen={statements:0,gets:[],puts:[]},db=h.ledger.db,prepare=db.prepare.bind(db);
+  db.prepare=sql=>{seen.statements++;return prepare(sql);};
+  const get=h.archive.get.bind(h.archive),put=h.archive.put.bind(h.archive);
+  h.archive.get=async key=>{seen.gets.push(key);return get(key);};
+  h.archive.put=async(key,body,o)=>{seen.puts.push(body.length);return put(key,body,o);};
+  return seen;
+}
+const freeTier=h=>h.ledger.one("SELECT * FROM staging_free_tier");
+const DENY={status:503,json:{status:"disabled",research_collection:false}};
+const KILL="UPDATE staging_free_tier SET disabled=1 WHERE singleton=1";
+const RESUME="UPDATE staging_free_tier SET disabled=0 WHERE singleton=1";
+
+test("free-tier guard trips before D1/R2 work, stays tripped, and the kill switch gates reads",async t=>{
+  const h=setup(t),seen=meter(h),month=1970*12;
+  assert.equal((await h.http("capabilities",undefined,false)).status,401);
+  assert.equal(seen.statements,0,"unauthenticated requests touch no storage");
+  await h.ledger.run("UPDATE staging_free_tier SET day=0,month=?,requests_day=?",month,LIMITS.requestsPerDay-1);
   assert.equal((await h.http("capabilities")).status,200);
+  assert.deepEqual(await h.http("capabilities"),DENY);
+  assert.equal((await freeTier(h)).disabled,1);
+  h.setTime(h.clock()+86400*40); // later day and month: counters would reset, the switch does not
+  for(const [path,body] of [["status"],["recommendations",{descriptor:descriptor(fixtures([0])[0])}],["claims",{descriptor:descriptor(fixtures([0])[0])}]]){
+    seen.statements=0;
+    assert.deepEqual(await h.http(path,body),DENY);
+    assert.equal(seen.statements,1,path);
+  }
+  assert.deepEqual([seen.gets,seen.puts],[[],[]]);
+  await h.ledger.run(RESUME);
+  assert.equal((await h.http("status")).status,200);
+  await h.ledger.run(KILL);
+  assert.deepEqual(await h.http("status"),DENY);
+  assert.deepEqual(await h.http("profiles",{descriptor:descriptor(fixtures([0])[0])}),DENY);
+});
+
+test("free-tier counters roll over per UTC day and month and bound every class",async t=>{
+  const h=setup(t),at=(m,d,s=0)=>Date.UTC(2026,m,d)/1000+s;
+  await h.ledger.spend({requests:1,a:1,b:2,bytes:10},at(0,31,86399));
+  await h.ledger.spend({requests:1,b:1},at(0,31,86399));
+  let r=await freeTier(h);
+  assert.deepEqual([r.requests_day,r.requests_month,r.class_a_day,r.class_b_day,r.class_b_month,r.stored_bytes],[2,2,1,3,3,10]);
+  await h.ledger.spend({requests:1},at(1,1)); // new day and new month
+  r=await freeTier(h);
+  assert.deepEqual([r.requests_day,r.requests_month,r.class_a_month,r.class_b_month,r.stored_bytes],[1,1,0,0,10]);
+  await h.ledger.spend({requests:1},at(1,2)); // new day, same month
+  r=await freeTier(h);
+  assert.deepEqual([r.requests_day,r.requests_month],[1,2]);
+  await h.ledger.spend({requests:1},at(1,1)); // a skewed earlier clock accumulates, never resets
+  r=await freeTier(h);
+  assert.deepEqual([r.day,r.requests_day,r.requests_month],[at(1,2)/86400,2,3]);
+  for(const [column,spend,limit] of [["requests_month",{requests:1},LIMITS.requestsPerMonth],
+    ["class_a_day",{a:1},LIMITS.r2ClassAPerDay],["class_a_month",{a:1},LIMITS.r2ClassAPerMonth],
+    ["class_b_day",{b:1},LIMITS.r2ClassBPerDay],["class_b_month",{b:1},LIMITS.r2ClassBPerMonth],
+    ["stored_bytes",{bytes:1},LIMITS.r2StoredBytes]]){
+    await h.ledger.run(`UPDATE staging_free_tier SET disabled=0,requests_day=0,requests_month=0,class_a_day=0,
+      class_a_month=0,class_b_day=0,class_b_month=0,stored_bytes=0`);
+    await h.ledger.run(`UPDATE staging_free_tier SET ${column}=?`,limit-1);
+    await h.ledger.spend(spend,at(1,2));
+    await assert.rejects(h.ledger.spend(spend,at(1,2)),{code:"free_tier_disabled"},column);
+    assert.equal((await freeTier(h)).disabled,1,column);
+    await assert.rejects(h.ledger.spend({},at(2,1)),{code:"free_tier_disabled"},column);
+  }
+});
+
+test("R2 operations are metered per call and a recommendation or snapshot reads each object once",async t=>{
+  const h=setup(t);
+  for(const row of fixtures(Array.from({length:12},(_,i)=>i)))await h.ingest(row);
+  const before=await freeTier(h),seen=meter(h);
+  const run=await h.drive();assert.equal(run.published,true);
+  let r=await freeTier(h);
+  assert.ok(seen.puts.length>0&&seen.gets.length>0);
+  assert.equal(r.class_a_day-before.class_a_day,seen.puts.length);
+  assert.equal(r.class_b_day-before.class_b_day,seen.gets.length);
+  assert.equal(r.stored_bytes-before.stored_bytes,seen.puts.reduce((a,b)=>a+b,0));
+  const id=run.status.active.manifest;
+  for(const [path,body] of [["recommendations",{descriptor:descriptor(fixtures([11])[0])}],["snapshots",{manifest:id}]]){
+    seen.gets=[];const b=(await freeTier(h)).class_b_day;
+    assert.equal((await h.http(path,body)).status,200,path);
+    assert.equal(seen.gets.filter(k=>k.startsWith("models/")).length,1,path);
+    assert.equal(seen.gets.length,2,path);
+    assert.equal((await freeTier(h)).class_b_day-b,2,path);
+  }
+  // The R2 bound trips at the archive port, before the get it would pay for.
+  await h.ledger.run("UPDATE staging_free_tier SET class_b_day=?",LIMITS.r2ClassBPerDay);
+  seen.gets=[];
+  assert.deepEqual(await h.http("recommendations",{descriptor:descriptor(fixtures([11])[0])}),DENY);
+  assert.deepEqual(seen.gets,[]);
+  assert.equal((await freeTier(h)).disabled,1);
+});
+
+test("publication retry ceiling fails closed",async t=>{
+  const h=setup(t);
   for(const row of fixtures(Array.from({length:12},(_,i)=>i)))await h.ingest(row);
   await h.ledger.reconcile(h.clock());
   assert.equal(await h.orchestrator.train(h.clock),true);
@@ -471,4 +465,21 @@ test("expired fixture suggestions recover bounded retries without repeating revi
   assert.equal((await h.http("availability",{descriptor:next.descriptor})).json.available,false);
   await h.ledger.pause({ingestion:true,training:false,publication:false});
   assert.equal(await suggest(),null);
+});
+
+test("the coordinator obeys the kill switch and a mid-turn trip does not fail the job",async t=>{
+  const h=setup(t);
+  for(const row of fixtures(Array.from({length:12},(_,i)=>i)))await h.ingest(row);
+  const jobs=()=>h.ledger.all("SELECT * FROM staging_jobs");
+  const before=await jobs();
+  await h.ledger.run(KILL);
+  await assert.rejects(h.drive(),{code:"free_tier_disabled"});
+  assert.deepEqual(await jobs(),before,"a stopped coordinator writes nothing");
+  await h.ledger.run(RESUME);
+  // The artifact put is the first Class A call of the turn; it now crosses the daily bound.
+  // claimJob has already counted one training try; the trip must not also fail the job.
+  await h.ledger.run("UPDATE staging_free_tier SET day=0,month=?,class_a_day=?",1970*12,LIMITS.r2ClassAPerDay);
+  await assert.rejects(h.drive(),{code:"free_tier_disabled"});
+  assert.equal((await freeTier(h)).disabled,1);
+  for(const job of await jobs())assert.notEqual(job.state,"failed",JSON.stringify(job));
 });

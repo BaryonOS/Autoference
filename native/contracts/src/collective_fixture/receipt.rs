@@ -70,7 +70,7 @@ mod tests {
 
     #[test]
     fn collective_fixture_receipts_match_generated_submit_replay_and_lookup() {
-        // Captured from closedService using LocalD1 and TestQueue with one
+        // Captured from closedService using LocalD1 (no queue; wake is false) with one
         // generated row. The expected digest was computed from the request
         // by the JS contract before submission. No claim token is exported.
         let vector: Value =

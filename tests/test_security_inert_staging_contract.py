@@ -29,10 +29,6 @@ INERT = {
             "type": "d1", "name": NAME, "jurisdiction": "eu",
             "read_replication": "disabled",
         },
-        "RESEARCH_QUEUE": {
-            "type": "queue", "name": NAME, "jurisdiction": "eu",
-            "message_retention_seconds": 3600, "consumer_enabled": False,
-        },
         "RESEARCH_ARCHIVE": {
             "type": "r2_bucket", "bucket_name": NAME, "jurisdiction": "eu",
         },
@@ -88,8 +84,7 @@ class InertStagingContractTests(unittest.TestCase):
         ] + [
             ("spending", key) for key in ("paid_upgrade_authorized",
                 "public_requests_authorized", "scheduled_processing_authorized")
-        ] + [("bindings", "RESEARCH_QUEUE", "consumer_enabled"),
-             ("archive", "public_access"), ("empirical_ingestion_enabled",)]
+        ] + [("archive", "public_access"), ("empirical_ingestion_enabled",)]
         for path in paths:
             for replacement in (True, 0, "false", None):
                 with self.subTest(path=path, replacement=replacement):
@@ -110,7 +105,6 @@ class InertStagingContractTests(unittest.TestCase):
             (("worker", "secret"), "fabricated-placeholder"),
             (("bindings", "RESEARCH_DB", "jurisdiction"), "unknown"),
             (("bindings", "RESEARCH_DB", "read_replication"), "enabled"),
-            (("bindings", "RESEARCH_QUEUE", "message_retention_seconds"), 7200),
             (("bindings", "RESEARCH_ARCHIVE", "bucket_name"), "another-fixture"),
         ]
         for path, replacement in cases:
