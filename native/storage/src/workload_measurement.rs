@@ -115,6 +115,8 @@ pub enum RunError {
     /// No content reference or metric identity; abstain.
     Identity,
     Execution(ExecError),
+    /// A phase produced no usable rate; nothing was stored.
+    Unmeasured,
     Store(StoreError),
 }
 impl From<StoreError> for RunError {
@@ -137,6 +139,10 @@ pub fn run_synthetic_scenario(
         return Ok(RunOutcome::AlreadyMeasured(existing));
     }
     let phases = executor::execute(&plan, limits, guard, cancel).map_err(RunError::Execution)?;
+    // Store only fully measured runs: an unavailable rate must not suppress a retry.
+    if phases.iter().any(|phase| phase.rate.is_none()) {
+        return Err(RunError::Unmeasured);
+    }
     let tx = store.conn.transaction_with_behavior(TransactionBehavior::Immediate).map_err(StoreError::from)?;
     for phase in &phases {
         let metric = identity::phase_metric(&plan, phase.phase_index, phase.metric).ok_or(RunError::Identity)?;

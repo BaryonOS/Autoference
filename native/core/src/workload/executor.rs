@@ -159,18 +159,27 @@ fn timed_pass(
 ) -> Result<Duration, ExecError> {
     stop_check(guard, cancel, Instant::now())?;
     let mut elapsed = Duration::ZERO;
-    for (ordinal, item) in (0_u32..).zip(items) {
+    let mut outputs = [None; TIMED_BATCH];
+    for (batch, chunk) in (0_u32..).zip(items.chunks(TIMED_BATCH)) {
+        // Time a whole batch: a clock read per unit would dominate the measurement.
         let start = Instant::now();
-        let output = black_box(evaluate(black_box(memory), black_box(item)));
+        for (slot, item) in outputs.iter_mut().zip(chunk) {
+            *slot = black_box(evaluate(black_box(memory), black_box(item)));
+        }
         let end = Instant::now();
         elapsed += end.saturating_duration_since(start);
-        if !output.is_some_and(|value| item.matches_output(value)) {
-            return Err(ExecError::IncorrectOutput { phase: phase_index, ordinal });
+        for (offset, (output, item)) in (0_u32..).zip(outputs.iter().zip(chunk)) {
+            if !output.is_some_and(|value| item.matches_output(value)) {
+                let ordinal = batch * TIMED_BATCH as u32 + offset;
+                return Err(ExecError::IncorrectOutput { phase: phase_index, ordinal });
+            }
         }
         stop_check(guard, cancel, end)?;
     }
     Ok(elapsed)
 }
+
+const TIMED_BATCH: usize = 1024;
 
 fn stop_check(guard: &GuardSession, cancel: &AtomicBool, now: Instant) -> Result<(), ExecError> {
     if cancel.load(Ordering::Relaxed) {
@@ -293,6 +302,7 @@ mod tests {
         };
         assert_eq!(execute_with(&plan(), LIMITS, &guard(30_000), &cancel, cancel_mid_run),
             Err(ExecError::Stopped(StopReason::Cancelled)));
-        assert_eq!(calls.load(Ordering::Relaxed), 101);
+        // Cancel is observed at the end of the timed batch, never later.
+        assert_eq!(calls.load(Ordering::Relaxed), TIMED_BATCH as u32);
     }
 }
