@@ -334,7 +334,7 @@ fn guarded_runtime_completes_only_after_checked_stream_and_reaping() {
     let ticket = controller.reserve(JobKind::LocalInference, 1).unwrap();
     let sample = run(&controller, &ticket, "stream-complete", Fault::None, 5_000).unwrap();
     let record = sample.record();
-    // Python-generated v6 digest of output tokens 0..64 (contracts parity vector).
+    // adapter.py: sha256(json.dumps(list(range(64)))), the served output tokens.
     assert_eq!(
         record["token_ids_sha256"],
         "ccf91e2b960f51464b77d855d580f583fe4e1cf0472832315bad6d855cf732f6"
