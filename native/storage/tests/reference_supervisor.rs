@@ -41,6 +41,15 @@ fn an_imported_trusted_runtime_runs_once_in_a_delegated_user_scope_and_is_torn_d
     let Some(run) = supervised(Trust::Granted) else { return };
     let (result, progress, record) = run;
     let shown = format!("{result:?}");
+    // A host whose free memory above the reserve (max(8 GiB, 15%)) cannot hold
+    // the fixture's ceiling, such as a 16 GiB hosted runner, must refuse.
+    if result == Err("reference_memory_insufficient") {
+        if let Some((pid, port, _, leaf)) = record {
+            assert_torn_down(&pid, port, &leaf);
+        }
+        skip("free memory above the reserve is below the fixture's ceiling; the success path did not run");
+        return;
+    }
     let value = result.expect("the supervised run refused");
     assert_eq!(value["schema"], "essential-reference-measurement-v2");
     // No cpuset in a user scope here: the weaker placement is reported.

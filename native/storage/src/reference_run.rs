@@ -22,7 +22,8 @@
 //! also cancelled when the application dies. The supervisor is never
 //! signalled, because signalling would skip teardown.
 use autoference_core::{
-    advisor::preflight::CpuAllocationEstimate,
+    advisor::preflight::{CpuAllocationEstimate, PreflightCapacity},
+    hardware::resources::CapacityComparison,
     hardware::cpu_reserve::{self, CpuReserve},
     local_model::AuthorizedLocalSelection,
     runtime::{
@@ -31,7 +32,11 @@ use autoference_core::{
     },
     supervision::{
         launch::LAUNCHER_CEILING,
-        linux_limits::{host_resources::DiskBudget, CgroupBudget, CpuReferenceSafety, Placement},
+        linux_limits::{
+            host_resources::{DiskBudget, HostField, HostResourceError},
+            scope::prepare::{CpuPlanWatchError, CpuWatchError},
+            CgroupBudget, CpuReferenceSafety, Placement,
+        },
         user_scope::{self, scope_command, SYSTEMD_RUN},
         GuardBudget, StopToken, SUPERVISOR_ROLE,
     },
@@ -39,7 +44,7 @@ use autoference_core::{
     v6_repetition::{Plan, MANIFEST_SCHEMA, MIN_REPETITIONS},
     ResourceAdmission,
 };
-use crate::runtime_journal::{CleanupObservation, CpuRunError, JobStart, RecoveryStatus, RuntimeJournal};
+use crate::runtime_journal::{CleanupObservation, CpuMonitorError, CpuRunError, JobStart, RecoveryStatus, RuntimeJournal};
 use crate::runtime_trust::{RuntimeTrustStore, MAX_RUNTIME_BYTES, STORE_FILE};
 use rusqlite::{Connection, OpenFlags};
 use serde_json::{json, Value};
@@ -75,7 +80,7 @@ pub const REASONS: &[&str] = &[
     "reference_runtime_refused", "reference_model_invalid", "reference_model_split", "reference_budget_invalid",
     "reference_journal_unavailable", "reference_recovery_required", "reference_job_refused",
     "reference_cancelled", "reference_entropy", "reference_launch_failed", "reference_runtime_not_ready",
-    "reference_measurement_failed", "reference_monitor_refused", "reference_teardown_failed",
+    "reference_measurement_failed", "reference_monitor_refused", "reference_memory_insufficient", "reference_teardown_failed",
     "reference_estimate_unavailable", "reference_cpu_reserve_unavailable", "reference_prompt_unavailable",
     "runtime-symlink", "runtime-ownership", "runtime-acl", "runtime-ancestor-owner",
     "runtime-ancestor-group-writable", "runtime-ancestor-world-writable", "runtime-root",
@@ -451,6 +456,12 @@ fn runtime_code(error: RuntimeError) -> &'static str {
 
 fn run_code(error: CpuRunError) -> &'static str {
     match error {
+        // The host's free memory above the reserve cannot hold the ceiling:
+        // an expected refusal on smaller hosts, so it gets its own message.
+        CpuRunError::Monitor(CpuMonitorError::Refused(CpuPlanWatchError::Watch(CpuWatchError::Host(
+            HostResourceError::Capacity(HostField::Memory, CapacityComparison::Insufficient)))))
+        | CpuRunError::Monitor(CpuMonitorError::Refused(CpuPlanWatchError::Allocation(
+            PreflightCapacity::InsufficientCapacity))) => "reference_memory_insufficient",
         CpuRunError::Monitor(_) => "reference_monitor_refused",
         CpuRunError::Entropy => "reference_entropy",
         CpuRunError::Args(error) | CpuRunError::Closure(error) => runtime_code(error),
