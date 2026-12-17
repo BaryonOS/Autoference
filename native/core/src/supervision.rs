@@ -9,6 +9,9 @@ pub mod linux_limits;
 /// Gated in-place launch of a verified runtime handle; Linux only.
 #[cfg(target_os = "linux")]
 pub mod launch;
+/// ADR-008 owned loopback listener observation; Linux only, read-only.
+#[cfg(target_os = "linux")]
+pub mod owned_listener;
 
 use std::time::{Duration, Instant};
 
