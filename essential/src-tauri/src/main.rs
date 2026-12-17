@@ -20,7 +20,7 @@ fn main() {
 #[cfg(target_os = "linux")]
 fn supervise(args: Vec<std::ffi::OsString>) -> i32 {
     close_inherited_descriptors();
-    autoference_storage::reference_run::run_supervisor(args)
+    autoference_storage::reference_run::run_supervisor(args, autoference_core::INFERENCE_ENABLED)
 }
 
 #[cfg(not(target_os = "linux"))]

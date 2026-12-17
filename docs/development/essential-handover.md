@@ -12,6 +12,7 @@ Owner decisions of 2026-12-17. #366 (the application reference run) is merged.
 - `codex/time-limits`, stacked on #367: `reference_limit::TimeLimit` covers Quick 5, Standard 10 (recommended, uncalibrated), Extended 30 and Advanced 1–1440 minutes. The owner confirmed the 1440 bound.
   - `run_reference_measurement` takes `limit` and `minutes`, which are parsed natively. `reference_time_limits` offers them to the panel.
   - `ReferenceInputs::production()` is gone. `for_limit` refuses with `reference_inference_disabled` while `autoference_core::INFERENCE_ENABLED` is false.
+  - The supervisor role (`run_supervisor`) checks the same constant first, so the shipped binary started with the role from argv cannot launch either. The R01 independent review found that gap on main.
 - Flipping measurement on needs its own PR, and it is more than one line. That PR must:
   - change the constant;
   - change `app.ts`, which pins `inference_enabled: false` in the status type and the status check;
