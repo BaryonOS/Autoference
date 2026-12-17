@@ -6,7 +6,7 @@ use autoference_core::supervision::linux_limits::{
         prepare::{prepare_empty_scope, CleanupState, PreparedScope, RecoveryScope, SetupError},
         ScopeReadError,
     },
-    CgroupBudget,
+    CgroupBudget, Placement,
 };
 use autoference_core::supervision::{launch, GuardBudget};
 use autoference_core::task_controller::DrainReason;
@@ -131,14 +131,21 @@ impl ControlledJob<'_> {
     /// after attachment to the prepared leaf succeeded. Any refusal closes the
     /// gate instead, so the launcher reads EOF and exits without exec. The
     /// launcher must have been spawned through `launch::gate` with its stdin
-    /// still attached to the retained child.
+    /// still attached to the retained child. Returns the leaf's placement so
+    /// the caller reports affinity as the weaker guarantee (ADR-007).
     pub fn attach_and_release_linux(
         &mut self,
         budget: &GuardBudget,
         deadline: Instant,
         cancel: &AtomicBool,
-    ) -> Result<(), JobError> {
-        let attached = self.attach_linux_child(deadline, cancel);
+    ) -> Result<Placement, JobError> {
+        let attached = self
+            .attach_linux_child(deadline, cancel)
+            // The in-memory scope, so no further journal wait follows the final check.
+            .and_then(|()| match &self.scope {
+                Some(Scope::Prepared(scope)) => Ok(scope.placement()),
+                _ => Err(JobError::Controller(ControllerError::InvalidTransition)),
+            });
         let Worker::Owned(child) = &mut self.worker else {
             return attached.and(Err(JobError::Controller(ControllerError::InvalidTransition)));
         };
@@ -153,16 +160,17 @@ impl ControlledJob<'_> {
                 Err(cause) => JobError::LaunchGateReport(cause),
             });
         }
-        Ok(())
+        attached
     }
 
     /// Only after independent admission, placement, readiness and live
     /// monitoring. Bind the running report to the exact retained child.
+    /// Returns the placement whose guarantee the evidence carries.
     pub fn report_linux_running(
         &mut self,
         deadline: Instant,
         cancel: &AtomicBool,
-    ) -> Result<(), JobError> {
+    ) -> Result<Placement, JobError> {
         self.check_linux_budget(deadline, cancel)?;
         if self.phase()? != JobPhase::Starting {
             return Err(JobError::Controller(ControllerError::InvalidTransition));
@@ -171,8 +179,9 @@ impl ControlledJob<'_> {
         else {
             return Err(JobError::Controller(ControllerError::InvalidTransition));
         };
+        let placement = scope.placement();
         let observed = scope.observe_owned_child(child, deadline, cancel).map(drop);
-        self.finish_linux_observation(observed, deadline, cancel)
+        self.finish_linux_observation(observed, deadline, cancel).map(|()| placement)
     }
 
     fn finish_linux_observation(

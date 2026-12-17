@@ -110,6 +110,14 @@ impl CgroupBudget {
     /// not proof of a reserved physical core. No readback establishes that
     /// this is the owned cgroup or that a process cannot escape it.
     pub fn compare(&self, input: &CgroupReadback<'_>, stage: Stage) -> Result<HardLimitReadback, LimitRefusal> {
+        self.compare_placed(input, stage, Placement::Cpuset)
+    }
+    /// ADR-007: affinity placement has no cpuset files to read back. The
+    /// placement is classified once from the delegated parent, never inferred
+    /// from a missing read; it travels with the result.
+    pub(crate) fn compare_placed(&self, input: &CgroupReadback<'_>, stage: Stage, placement: Placement)
+        -> Result<HardLimitReadback, LimitRefusal>
+    {
         let cpu = required(input.cpu_max, Field::CpuMax)?;
         let mut words = cpu.split_ascii_whitespace();
         let quota = decimal(words.next().unwrap_or(""), Field::CpuMax)?;
@@ -121,7 +129,9 @@ impl CgroupBudget {
             return Err(LimitRefusal::Mismatch(Field::CpuMax));
         }
         exact(input.cpu_max_burst, 0, Field::CpuBurst)?;
-        if parse_cpu_list(required(input.cpuset_effective, Field::EffectiveCpus)?)? != self.allowed {
+        if placement == Placement::Cpuset
+            && parse_cpu_list(required(input.cpuset_effective, Field::EffectiveCpus)?)? != self.allowed
+        {
             return Err(LimitRefusal::Mismatch(Field::EffectiveCpus));
         }
         exact(input.memory_max, self.memory_max_bytes, Field::MemoryMax)?;
@@ -165,6 +175,7 @@ impl CgroupBudget {
             cpu_quota_us: quota,
             cpu_period_us: period,
             effective_cpu_count: self.allowed.len(),
+            placement,
             tasks_max: self.tasks_max,
             tasks_current: tasks as u32,
         })
@@ -199,10 +210,21 @@ pub struct HardLimitReadback {
     pub memory_current_bytes: u64,
     pub cpu_quota_us: u64,
     pub cpu_period_us: u64,
+    /// Requested, not measured, under `Placement::Affinity`.
     pub effective_cpu_count: usize,
+    pub placement: Placement,
     pub tasks_max: u32,
     pub tasks_current: u32,
 }
+
+/// ADR-007 CPU placement of a prepared leaf. `Cpuset` is strict kernel
+/// membership. `Affinity` is the weaker fallback when the delegation has no
+/// cpuset controller: every thread's mask is set and read back, but the
+/// runtime can widen its own mask and memory nodes are not bound. CPU quota,
+/// memory and pids limits stay hard in both.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[must_use = "the isolation level must travel with measurement evidence (ADR-007)"]
+pub enum Placement { Cpuset, Affinity }
 
 fn required(input: Option<&str>, field: Field) -> Result<&str, LimitRefusal> {
     let value = input.ok_or(LimitRefusal::Missing(field))?;

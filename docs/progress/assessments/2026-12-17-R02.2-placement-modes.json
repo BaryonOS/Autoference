@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-17",
+  "task": "R02.2",
+  "source_commit": "e43d905e1f9d7390d20a87bc91f1372360e6402b",
+  "status": "in_progress",
+  "summary": "ADR-007 placement modes (the decision record lands with #343). Strict cpuset when the delegated parent enables it, otherwise quota plus affinity. The mode is carried in HardLimitReadback.placement and returned by attach_and_release_linux and report_linux_running; no production caller consumes it yet, so reporting the weaker guarantee to the user is not done. Affinity pinning of every thread of a real multi-threaded child, exact readback and the outside-the-set refusal run unprivileged on Linux and require two usable CPUs; removing the affinity calls makes the test fail. The running check skips a thread that exited since the listing; thread enumeration refuses a /proc from another pid namespace. Strict and affinity preparation on a real delegated cgroup, and the optional reversible delegation offer, are not built or run here; both physical paths belong to the final hardware batch. 556 core, contracts and storage tests passed.",
+  "evidence": [
+    "native/core/src/supervision/linux_limits/scope/prepare.rs",
+    "native/core/src/supervision/linux_limits/scope.rs"
+  ]
+}
