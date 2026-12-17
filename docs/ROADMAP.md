@@ -346,7 +346,7 @@ Ownership: Portable search, objective/qualification and incumbent persistence pr
 - Accept when: Existing software and research verification passes on reference main; physical performance and general quality are not accepted.
 - Evidence: https://github.com/BaryonOS/Autoference/actions/runs/48154113517 https://github.com/BaryonOS/Autoference/blob/cfc963bb3b1bc68e4e40c0725fe115e7d456e3a3/optimizer.py https://github.com/BaryonOS/Autoference/blob/cfc963bb3b1bc68e4e40c0725fe115e7d456e3a3/docs/architecture/persistent-research-v019.md
 
-### O02 — Native historical evidence learning (1 points; open)
+### O02 — Native historical evidence learning (1 points; accepted)
 
 #### O02.1 — Reconcile native historical learning PR
 
@@ -357,9 +357,10 @@ Ownership: Portable search, objective/qualification and incumbent persistence pr
 
 #### O02.2 — Native compatible evidence lookup and reuse
 
-- State: ready; mode: code; wave: 2; prerequisites: O02.1, R01.1.
+- State: done; mode: code; wave: 2; prerequisites: O02.1, R01.1.
 - Deliver: Bind explicit authorized compatible resume/reuse to current measurement identity, read-only verified source evidence and reproducible local hypothesis selection.
 - Accept when: Cross-language and malformed-record tests; preserve old evidence and reject stale/unknown/fixture/predecessor data; no implicit reuse or execution.
+- Evidence: https://github.com/BaryonOS/Autoference/pull/377 https://github.com/BaryonOS/Autoference/pull/371 docs/progress/assessments/2026-12-17-O02.2-done-proposal.json docs/progress/assessments/2026-12-17-O02.2-gaps-closed.json docs/progress/assessments/2026-12-17-O02.2-gate-independent-verification.json
 
 ### O03 — Native scientific measurement and quality protocols (2 points; open)
 
