@@ -6,12 +6,14 @@ use autoference_contracts::qualification::v6_workload::{required_requests, Phase
 use autoference_core::inference_measurement::{ColdMeasurement, GuardedStreamError};
 use autoference_core::runtime::loopback::{ApiKey, ReadyError};
 use autoference_core::runtime::owned_session::{CompletionError, OwnedRuntime, Ownership, Report};
-use autoference_core::supervision::owned_listener::prove_owned_listener;
+use autoference_core::runtime::loopback::HttpError;
+use autoference_core::supervision::owned_listener::{prove_owned_listener, OwnedListenerError, OwnedLoopbackListener};
 use autoference_core::supervision::{GuardBudget, StopReason, StopToken};
 use std::io::{self, BufRead, BufReader, Read, Write};
 use std::net::{Ipv4Addr, TcpListener, TcpStream};
-use std::process::{self, Command, Stdio};
-use std::sync::atomic::AtomicBool;
+use std::path::{Path, PathBuf};
+use std::process::{self, Child, Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
@@ -22,6 +24,7 @@ use owned_child::OwnedChild;
 
 const MODE: &str = "AUTOFERENCE_OWNED_SESSION_MODE";
 const PORT: &str = "AUTOFERENCE_OWNED_SESSION_PORT";
+const FLAG: &str = "AUTOFERENCE_OWNED_SESSION_FLAG";
 const LOADING: usize = 4;
 
 fn key() -> ApiKey {
@@ -58,8 +61,11 @@ fn reply(status: &str, body: &str) -> String {
 /// The scripted runtime. Binds late, so admission must wait for the bind;
 /// `/health` is 503 `LOADING` times. Modes: `serve`; `replace` rebinds the same
 /// port (a new socket inode, still ours) during loading; `exit` exits while
-/// loading; `unbound` exits without binding; `stall` stalls the completion.
-fn child_role(mode: &str, port: u16) -> io::Result<()> {
+/// loading; `unbound` exits without binding; `idle` never binds and stays;
+/// `stall` stalls the completion; `reject` answers it 503. After readiness,
+/// once `<flag>.go` exists, `exit_ready` exits and `rebind_ready` rebinds,
+/// then creates `<flag>.done`.
+fn child_role(mode: &str, port: u16, flag: &Path) -> io::Result<()> {
     thread::spawn(|| {
         thread::sleep(Duration::from_secs(30));
         process::exit(3)
@@ -67,6 +73,9 @@ fn child_role(mode: &str, port: u16) -> io::Result<()> {
     thread::sleep(Duration::from_millis(150));
     if mode == "unbound" {
         return Ok(());
+    }
+    if mode == "idle" {
+        thread::sleep(Duration::from_secs(30));
     }
     let mut listener = TcpListener::bind((Ipv4Addr::LOCALHOST, port))?;
     let mut health = 0;
@@ -85,6 +94,8 @@ fn child_role(mode: &str, port: u16) -> io::Result<()> {
             if health <= LOADING { reply("503 Service Unavailable", "{}") } else { reply("200 OK", "{}") }
         } else if line.starts_with("GET /props ") {
             if auth { reply("200 OK", "{}") } else { reply("401 Unauthorized", "{}") }
+        } else if mode == "reject" {
+            reply("503 Service Unavailable", "{}")
         } else if mode == "stall" {
             // Headers and part of one event, then nothing until killed.
             peer.write_all(b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n5\r\ndata:\r\n")?;
@@ -94,22 +105,37 @@ fn child_role(mode: &str, port: u16) -> io::Result<()> {
             reply("200 OK", &sse())
         };
         peer.write_all(response.as_bytes())?;
+        drop(peer);
         if mode == "exit" && health == 2 {
             return Ok(());
+        }
+        if line.starts_with("GET /props ") && auth && mode.ends_with("_ready") {
+            while !flag.with_extension("go").exists() {
+                thread::sleep(Duration::from_millis(5));
+            }
+            if mode == "exit_ready" {
+                return Ok(());
+            }
+            if mode == "rebind_ready" {
+                drop(listener);
+                listener = TcpListener::bind((Ipv4Addr::LOCALHOST, port))?;
+                std::fs::write(flag.with_extension("done"), b"")?;
+            }
         }
     }
 }
 
 #[test]
 fn owned_session_process_entry() {
-    if let (Ok(mode), Ok(port)) = (std::env::var(MODE), std::env::var(PORT)) {
-        process::exit(if child_role(&mode, port.parse().unwrap()).is_ok() { 0 } else { 2 });
+    if let (Ok(mode), Ok(port), Some(flag)) = (std::env::var(MODE), std::env::var(PORT), std::env::var_os(FLAG)) {
+        process::exit(if child_role(&mode, port.parse().unwrap(), Path::new(&flag)).is_ok() { 0 } else { 2 });
     }
 }
 
 struct Runtime {
     child: OwnedChild,
     port: u16,
+    flag: PathBuf,
     log: Arc<Mutex<Vec<String>>>,
     reader: JoinHandle<()>,
 }
@@ -117,11 +143,17 @@ struct Runtime {
 impl Runtime {
     fn spawn(mode: &str) -> Self {
         let port = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap().local_addr().unwrap().port();
+        Self::spawn_on(mode, port)
+    }
+
+    fn spawn_on(mode: &str, port: u16) -> Self {
+        let flag = std::env::temp_dir().join(format!("autoference-owned-session-{}-{port}", process::id()));
         let mut child = OwnedChild(
             Command::new(std::env::current_exe().unwrap())
                 .args(["--exact", "owned_session_process_entry", "--nocapture"])
                 .env(MODE, mode)
                 .env(PORT, port.to_string())
+                .env(FLAG, &flag)
                 .stdin(Stdio::null())
                 .stdout(Stdio::null())
                 .stderr(Stdio::piped())
@@ -136,13 +168,17 @@ impl Runtime {
                 record.lock().unwrap().push(line);
             }
         });
-        Self { child, port, log, reader }
+        Self { child, port, flag, log, reader }
     }
+
+
 
     /// Every request line the runtime received, after it was stopped.
     fn requests(mut self) -> Vec<String> {
         self.child.terminate().unwrap();
         self.reader.join().unwrap();
+        let _ = std::fs::remove_file(self.flag.with_extension("go"));
+        let _ = std::fs::remove_file(self.flag.with_extension("done"));
         let log = self.log.lock().unwrap().clone();
         log
     }
@@ -252,7 +288,14 @@ fn child_exiting_before_or_while_loading_never_receives_the_key() {
         } else {
             // The exit races the next check: it shows as the exit, the vanished
             // listener, or a refused connection. Never as the deadline.
-            assert!(matches!(error, ReadyError::Owned(_) | ReadyError::Http(_)), "{error:?}");
+            assert!(
+                matches!(
+                    error,
+                    ReadyError::Owned(Ownership::ChildExited | Ownership::Listener(_))
+                        | ReadyError::Http(HttpError::Io(io::ErrorKind::ConnectionRefused))
+                ),
+                "{error:?}"
+            );
         }
         assert!(runtime.requests().iter().all(|r| r.ends_with("auth=false")));
     }
@@ -284,4 +327,160 @@ fn stalled_completion_ends_on_the_guard_deadline_not_as_a_disconnect() {
     assert!(started.elapsed() < Duration::from_millis(600) + Duration::from_millis(900));
     assert!(samples > LOADING);
     drop(runtime.requests());
+}
+
+type Proof = Result<OwnedLoopbackListener, OwnedListenerError>;
+
+/// Admit the child's runtime with `update` as the monitor.
+// The `impl Trait` parts of the return type cannot be named by a type alias.
+#[allow(clippy::type_complexity)]
+fn admit<'a, E, U: FnMut(Report) -> Result<(), E> + 'a>(
+    child: &'a mut Child,
+    port: u16,
+    key: &'a ApiKey,
+    deadline: Instant,
+    cancel: &AtomicBool,
+    update: U,
+) -> Result<OwnedRuntime<'a, impl FnMut() -> bool + 'a, impl FnMut(u16) -> Proof, U>, ReadyError<Ownership<E>>> {
+    let pid = child.id();
+    OwnedRuntime::admit(
+        port,
+        key,
+        deadline,
+        cancel,
+        move || matches!(child.try_wait(), Ok(None)),
+        move |port| prove_owned_listener(pid, port),
+        update,
+    )
+}
+
+fn soon(ms: u64) -> Instant {
+    Instant::now() + Duration::from_millis(ms)
+}
+
+fn wait_for_zombie(pid: u32) {
+    let end = soon(5_000);
+    while !std::fs::read_to_string(format!("/proc/{pid}/stat"))
+        .is_ok_and(|stat| stat.rsplit_once(") ").is_some_and(|(_, rest)| rest.starts_with('Z')))
+    {
+        assert!(Instant::now() < end, "child did not exit");
+        thread::sleep(Duration::from_millis(5));
+    }
+}
+
+/// Ask a `rebind_ready` child to rebind and wait until it has.
+fn rebind(flag: &Path) {
+    std::fs::write(flag.with_extension("go"), b"").unwrap();
+    let end = soon(5_000);
+    while !flag.with_extension("done").exists() {
+        assert!(Instant::now() < end, "child did not rebind");
+        thread::sleep(Duration::from_millis(5));
+    }
+}
+
+fn posted(requests: &[String]) -> bool {
+    requests.iter().any(|r| r.starts_with("POST "))
+}
+
+#[test]
+fn a_failed_completion_poisons_the_session_and_complete_refuses() {
+    let mut runtime = Runtime::spawn("reject");
+    let (key, cancel) = (key(), AtomicBool::new(false));
+    let reports = Arc::new(Mutex::new(Vec::new()));
+    let record = Arc::clone(&reports);
+    let update = move |report| {
+        record.lock().unwrap().push(report);
+        Ok::<(), ()>(())
+    };
+    let mut session = admit(&mut runtime.child.0, runtime.port, &key, soon(5_000), &cancel, update).unwrap();
+    let guard = guard(5_000);
+    let first = session.measure(&guard, &cancel, (open, ColdMeasurement::finish), now);
+    assert_eq!(first.err(), Some(CompletionError::Status(503)));
+    let second = session.measure(&guard, &cancel, (open, ColdMeasurement::finish), now);
+    assert_eq!(second.err(), Some(CompletionError::Poisoned));
+    // The job must never end as completed after a failed measurement.
+    assert_eq!(session.complete(), Err(CompletionError::Poisoned));
+    assert!(!reports.lock().unwrap().contains(&Report::Complete));
+    let requests = runtime.requests();
+    assert_eq!(requests.iter().filter(|r| r.starts_with("POST ")).count(), 1);
+}
+
+#[test]
+fn ownership_lost_between_admit_and_measure_sends_no_completion() {
+    let (key, cancel) = (key(), AtomicBool::new(false));
+    // The child rebinds the same port: another socket, still ours.
+    let mut runtime = Runtime::spawn("rebind_ready");
+    let (port, flag) = (runtime.port, runtime.flag.clone());
+    let mut session = admit(&mut runtime.child.0, port, &key, soon(5_000), &cancel, |_| Ok::<(), ()>(())).unwrap();
+    rebind(&flag);
+    let result = session.measure(&guard(5_000), &cancel, (open, ColdMeasurement::finish), now);
+    assert_eq!(result.err(), Some(CompletionError::Ownership(Ownership::Replaced)));
+    drop(session);
+    assert!(!posted(&runtime.requests()));
+
+    // The child exits after readiness.
+    let mut runtime = Runtime::spawn("exit_ready");
+    let (port, pid, flag) = (runtime.port, runtime.child.0.id(), runtime.flag.clone());
+    let mut session = admit(&mut runtime.child.0, port, &key, soon(5_000), &cancel, |_| Ok::<(), ()>(())).unwrap();
+    std::fs::write(flag.with_extension("go"), b"").unwrap();
+    wait_for_zombie(pid);
+    let result = session.measure(&guard(5_000), &cancel, (open, ColdMeasurement::finish), now);
+    assert_eq!(result.err(), Some(CompletionError::Ownership(Ownership::ChildExited)));
+    drop(session);
+    assert!(!posted(&runtime.requests()));
+}
+
+#[test]
+fn a_foreign_listener_on_the_port_is_never_contacted_and_refuses_at_the_deadline() {
+    // This test process, not the child, holds the port.
+    let foreign = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+    foreign.set_nonblocking(true).unwrap();
+    let port = foreign.local_addr().unwrap().port();
+    let mut runtime = Runtime::spawn_on("idle", port);
+    let (key, cancel) = (key(), AtomicBool::new(false));
+    let result = admit(&mut runtime.child.0, port, &key, soon(500), &cancel, |_| Ok::<(), ()>(())).err();
+    assert_eq!(result, Some(ReadyError::Deadline));
+    assert_eq!(foreign.accept().unwrap_err().kind(), io::ErrorKind::WouldBlock);
+    assert!(runtime.requests().is_empty());
+}
+
+#[test]
+fn a_monitor_refusal_ends_admission_or_the_completion_before_the_post() {
+    let (key, cancel) = (key(), AtomicBool::new(false));
+    // In admission: the first heartbeat, while the child has not bound yet.
+    let mut runtime = Runtime::spawn("serve");
+    let port = runtime.port;
+    let result = admit(&mut runtime.child.0, port, &key, soon(5_000), &cancel, |_| Err("monitor gap"));
+    assert_eq!(result.err(), Some(ReadyError::Owned(Ownership::Monitor("monitor gap"))));
+    assert!(runtime.requests().is_empty());
+
+    // In measurement: the heartbeat of the ownership check before the POST.
+    let mut runtime = Runtime::spawn("serve");
+    let port = runtime.port;
+    let fail = Arc::new(AtomicBool::new(false));
+    let failing = Arc::clone(&fail);
+    let update = move |_| if failing.load(Ordering::Acquire) { Err("monitor gap") } else { Ok(()) };
+    let mut session = admit(&mut runtime.child.0, port, &key, soon(5_000), &cancel, update).unwrap();
+    fail.store(true, Ordering::Release);
+    let result = session.measure(&guard(5_000), &cancel, (open, ColdMeasurement::finish), now);
+    assert_eq!(result.err(), Some(CompletionError::Ownership(Ownership::Monitor("monitor gap"))));
+    assert_eq!(session.complete(), Err(CompletionError::Poisoned));
+    assert!(!posted(&runtime.requests()));
+}
+
+#[test]
+fn cancel_while_a_live_child_never_binds_ends_the_wait() {
+    let mut runtime = Runtime::spawn("idle");
+    let port = runtime.port;
+    let (key, cancel) = (key(), Arc::new(AtomicBool::new(false)));
+    let canceller = Arc::clone(&cancel);
+    thread::spawn(move || {
+        thread::sleep(Duration::from_millis(200));
+        canceller.store(true, Ordering::Release);
+    });
+    let started = Instant::now();
+    let result = admit(&mut runtime.child.0, port, &key, soon(5_000), &cancel, |_| Ok::<(), ()>(())).err();
+    assert_eq!(result, Some(ReadyError::Cancelled));
+    assert!(started.elapsed() < Duration::from_secs(2));
+    assert!(runtime.requests().is_empty());
 }

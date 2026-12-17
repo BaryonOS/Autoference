@@ -584,7 +584,8 @@ impl PreparedScope {
     /// process. Precondition: nothing else in the process reaps children
     /// (no ignored SIGCHLD, no waitpid(-1)). An Err after the write may leave
     /// the child attached. No caller-supplied PID, path, signal or limit change.
-    // Shared borrow: exclusivity is enforced by observe_empty on the leaf (a second attach refuses).
+    // Shared borrow: any holder of `&PreparedScope` may now attempt an attach. It fails
+    // closed: the readback after the write (`read_leaf_membership`) requires exactly this PID.
     pub fn attach_owned_child(&self, child: &mut Child, deadline: Instant, cancel: &AtomicBool)
         -> Result<HardLimitReadback, SetupError>
     {

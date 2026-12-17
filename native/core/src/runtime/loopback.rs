@@ -337,8 +337,7 @@ impl Body {
         if self.position < self.buffer.len() {
             return Ok(true);
         }
-        let timeout = slice(self.io_timeout, self.deadline)
-            .map_err(|_| io::Error::other("request deadline passed"))?;
+        let timeout = slice(self.io_timeout, self.deadline).map_err(|_| io::Error::other(DeadlinePassed))?;
         self.stream.set_read_timeout(Some(timeout))?;
         self.buffer.clear();
         self.buffer.resize(4096, 0);
@@ -362,6 +361,23 @@ impl Body {
         self.position += count;
         count
     }
+}
+
+/// The only `Body` read error that means "the request deadline passed";
+/// every transport, framing or EOF error stays distinct from it.
+#[derive(Debug)]
+pub(crate) struct DeadlinePassed;
+
+impl fmt::Display for DeadlinePassed {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("request deadline passed")
+    }
+}
+
+impl std::error::Error for DeadlinePassed {}
+
+pub(crate) fn deadline_passed(error: &io::Error) -> bool {
+    error.get_ref().is_some_and(|inner| inner.is::<DeadlinePassed>())
 }
 
 fn invalid() -> io::Error {

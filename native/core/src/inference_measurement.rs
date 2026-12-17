@@ -265,13 +265,16 @@ pub fn run_guarded_stream<T, E>(
                             | io::ErrorKind::WouldBlock
                             | io::ErrorKind::Interrupted
                     ) => {}
-                Err(_) => {
-                    // A transport bounded by the guard deadline fails hard once
-                    // it passes, possibly after the check above: report the
-                    // guard's decision, not a disconnect.
-                    let (now, event) = poll();
-                    if let Some(reason) = guard.stop_reason(now, event) {
-                        return Err(GuardedStreamError::Stopped(reason));
+                Err(error) => {
+                    // `loopback::Body` fails with its own marker once the
+                    // request deadline (the guard's) passes, possibly after the
+                    // check above: report the guard's decision. Any other error,
+                    // a crash included, is a disconnect.
+                    if crate::runtime::loopback::deadline_passed(&error) {
+                        let (now, event) = poll();
+                        if let Some(reason) = guard.stop_reason(now, event) {
+                            return Err(GuardedStreamError::Stopped(reason));
+                        }
                     }
                     return Err(GuardedStreamError::Measurement(MeasurementError::Codec(
                         StreamError::Disconnected,
@@ -533,22 +536,32 @@ mod tests {
         use crate::supervision::{GuardBudget, StopToken};
         // `loopback::Body` fails hard once its deadline (the guard's) passes,
         // which can happen between the loop's poll and the read.
-        struct Expired;
-        impl Read for Expired {
+        struct Failing(fn() -> io::Error);
+        impl Read for Failing {
             fn read(&mut self, _: &mut [u8]) -> io::Result<usize> {
-                Err(io::Error::other("request deadline passed"))
+                Err((self.0)())
             }
         }
-        for (late, expected) in [
-            (Duration::from_secs(6), GuardedStreamError::Stopped(StopReason::Deadline)),
-            (Duration::from_millis(2), GuardedStreamError::Measurement(MeasurementError::Codec(StreamError::Disconnected))),
+        let expired = || io::Error::other(crate::runtime::loopback::DeadlinePassed);
+        // A framing error, an early EOF or a same-text error from elsewhere.
+        let framing = || io::Error::new(io::ErrorKind::InvalidData, "invalid chunked framing");
+        let eof = || io::Error::from(io::ErrorKind::UnexpectedEof);
+        let lookalike = || io::Error::other("request deadline passed");
+        let disconnected = GuardedStreamError::Measurement(MeasurementError::Codec(StreamError::Disconnected));
+        let late = Duration::from_secs(6);
+        for (mut wire, late, expected) in [
+            (Failing(expired), late, GuardedStreamError::Stopped(StopReason::Deadline)),
+            (Failing(expired), Duration::from_millis(2), disconnected),
+            (Failing(framing), late, disconnected),
+            (Failing(eof), late, disconnected),
+            (Failing(lookalike), late, disconnected),
         ] {
             let t0 = Instant::now();
             let guard = GuardBudget::new(5_000, StopToken::from_bytes([7; 32]).unwrap(), Duration::from_secs(5))
                 .unwrap().begin(t0).unwrap();
             let mut polls = 0;
             let result = run_guarded_stream(
-                &mut Expired,
+                &mut wire,
                 &guard,
                 &AtomicBool::new(false),
                 (|_, _: &AtomicBool| Ok(start()), ColdMeasurement::finish),

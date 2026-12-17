@@ -36,6 +36,8 @@ Affinity mode lists the launcher's threads, then sets each affinity (`pin_thread
 - A runtime that ignores the key, binds elsewhere, shares its port or exits is refused before any secret or prompt is sent.
 - The native path differs from the Python engine on key channel, port choice, readiness and environment; parity checks must treat the environment as a controlled variable.
 - **Open:** model shard handles beyond the three stdio slots (`essential-handover.md:39`). The model path on argv is visible to other users.
+- **Open (`native/core/src/runtime/owned_session.rs`):** ownership is proven before each completion request, not after the keyed `POST /completion` nor during its stream. A runtime replaced or exited mid-stream is caught only by the monitor's own child readback and by the stream ending, not by a listener proof. While a request waits for its response head, no heartbeat or controller event is observed; only cancellation and the deadline apply.
+- **Open (launcher slice):** `Report::Progress` counts accepted output tokens of the current completion, while `BackendEvent::Progress` carries planned work units; the launcher must map one onto the other and must not pass the token count through unchanged. Its `alive` probe must treat an exited but unreaped child (a zombie) as not alive, for example `Child::try_wait` returning `Some`, never a `/proc` presence check.
 
 ## Rejected alternatives
 

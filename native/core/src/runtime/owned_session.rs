@@ -16,7 +16,10 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 /// Every connect, read and write timeout, so also the longest a stalled stream
-/// runs without a guard check, and the minimum spacing of monitor heartbeats.
+/// runs without a guard check, and the minimum spacing of monitor heartbeats
+/// during a stream. While waiting for the bind and for readiness, heartbeats
+/// follow the poll backoff instead (10 to 100 ms, then 20 to 200 ms apart),
+/// so they can be closer.
 pub const POLL_INTERVAL: Duration = Duration::from_millis(100);
 const BIND_BACKOFF_START: Duration = Duration::from_millis(10);
 
@@ -48,6 +51,8 @@ pub enum CompletionError<E> {
     /// `/completion` answered other than 200.
     Status(u16),
     Stream(GuardedStreamError<E>),
+    /// An earlier completion failed; the session can neither measure nor complete.
+    Poisoned,
 }
 
 /// An admitted runtime: its listener was proven owned before any request,
@@ -59,6 +64,7 @@ pub struct OwnedRuntime<'k, A, P, U> {
     alive: A,
     prove: P,
     update: U,
+    poisoned: bool,
 }
 
 impl<'k, A, P, U, E> OwnedRuntime<'k, A, P, U>
@@ -87,7 +93,7 @@ where
         let endpoint = SocketAddrV4::new(Ipv4Addr::LOCALHOST, port);
         let client = LoopbackClient::new(endpoint, POLL_INTERVAL).map_err(ReadyError::Http)?;
         let witness = wait_for_bind(port, deadline, cancel, &mut alive, &mut prove, &mut update)?;
-        let mut runtime = Self { client, key, witness, alive, prove, update };
+        let mut runtime = Self { client, key, witness, alive, prove, update, poisoned: false };
         await_ready(&client, key, deadline, cancel, || runtime.owned())?;
         (runtime.update)(Report::Ready).map_err(|e| ReadyError::Owned(Ownership::Monitor(e)))?;
         Ok(runtime)
@@ -113,8 +119,27 @@ where
     /// send its body with the key, and stream the reply through
     /// `run_guarded_stream`. Request, body and guard share one deadline, so a
     /// stalled stream ends as `Stopped(Deadline)`. Monitor heartbeats during
-    /// the stream are at least `POLL_INTERVAL` apart.
+    /// the stream are at least `POLL_INTERVAL` apart. Any error poisons the
+    /// session: later `measure` and `complete` calls refuse without a report.
     pub fn measure<T>(
+        &mut self,
+        guard: &GuardSession,
+        cancel: &AtomicBool,
+        steps: (
+            impl FnOnce(Instant, &AtomicBool) -> Result<ColdMeasurement, MeasurementError>,
+            Finish<T>,
+        ),
+        poll: impl FnMut() -> (Instant, Option<ControllerEvent>),
+    ) -> Result<T, CompletionError<E>> {
+        if self.poisoned {
+            return Err(CompletionError::Poisoned);
+        }
+        let result = self.measure_once(guard, cancel, steps, poll);
+        self.poisoned = result.is_err();
+        result
+    }
+
+    fn measure_once<T>(
         &mut self,
         guard: &GuardSession,
         cancel: &AtomicBool,
@@ -137,6 +162,7 @@ where
         let deadline = now + guard.remaining(now);
         let measurement = begin(deadline, cancel).map_err(|error| match error {
             MeasurementError::Codec(StreamError::Cancelled) => stopped(StopReason::Cancelled),
+            MeasurementError::Codec(StreamError::Deadline) => stopped(StopReason::Deadline),
             error => CompletionError::Stream(GuardedStreamError::Measurement(error)),
         })?;
         let request = Request::Completion(measurement.request_body());
@@ -169,9 +195,13 @@ where
         .map_err(CompletionError::Stream)
     }
 
-    /// Report the end of the measured work.
-    pub fn complete(mut self) -> Result<(), E> {
-        (self.update)(Report::Complete)
+    /// Report the end of the measured work; refused after any failed completion,
+    /// so a failed measurement can never end the job as completed.
+    pub fn complete(mut self) -> Result<(), CompletionError<E>> {
+        if self.poisoned {
+            return Err(CompletionError::Poisoned);
+        }
+        (self.update)(Report::Complete).map_err(|e| CompletionError::Ownership(Ownership::Monitor(e)))
     }
 }
 
