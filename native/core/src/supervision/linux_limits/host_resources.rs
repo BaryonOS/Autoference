@@ -76,6 +76,11 @@ pub struct CpuResourceMonitor {
 
 impl CpuResourceMonitor {
     pub(crate) fn current_valid_until(&self) -> Instant {
+        // A refused monitor publishes no window: the last accepted sample time
+        // is already past, so every caller's window check fails closed.
+        if self.refusal.is_some() {
+            return self.last_now;
+        }
         self.valid_until
     }
 
@@ -450,6 +455,7 @@ pub(super) mod tests {
         let refusal = HostResourceError::Missing(HostField::Thermal);
         assert_eq!(missing.observe(&sample, next), Err(refusal));
         assert_eq!(missing.observe(&running_sample(next, 9), next), Err(refusal));
+        assert_eq!(missing.current_valid_until(), first);
         let mut clock = monitor(start);
         assert!(clock.observe(&running_sample(first, 8), next).is_ok());
         assert_eq!(clock.observe(&running_sample(first, 9), first), Err(HostResourceError::ClockRegression));
