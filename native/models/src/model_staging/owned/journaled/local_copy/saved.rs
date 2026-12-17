@@ -98,8 +98,10 @@ pub fn saved_copies(
                 return Err(OwnershipError::UnsafeArtifact.into());
             }
         }
+        // An empty folder holds no copy to offer; skip it so it cannot hide the
+        // other saved sets on this page. Nothing in it is trusted or reused.
         if count == 0 {
-            return Err(OwnershipError::UnsafeArtifact.into());
+            continue;
         }
         let mut bytes = 0u64;
         let mut stamps = Vec::with_capacity(count);
