@@ -97,6 +97,10 @@ pub struct NativeStatus {
     pub inference_enabled: bool,
 }
 
+/// Whether this build may start a local inference runtime. Changed only in
+/// its own reviewed pull request, with the owner's authorization.
+pub const INFERENCE_ENABLED: bool = false;
+
 impl NativeStatus {
     pub fn current() -> Self {
         Self {
@@ -109,7 +113,7 @@ impl NativeStatus {
             knowledge: KnowledgeState::Unavailable,
             development_mode: true,
             research_transmission_enabled: false,
-            inference_enabled: false,
+            inference_enabled: INFERENCE_ENABLED,
         }
     }
 }

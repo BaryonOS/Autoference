@@ -4,6 +4,7 @@
 //! picker. The runtime is the imported copy the user last trusted.
 use autoference_core::runtime::import::ImportedRuntime;
 use autoference_storage::reference_run::{run_supervised, Handover, ReferenceInputs};
+use autoference_storage::reference_limit::TimeLimit;
 use serde_json::{json, Value};
 use std::fs::File;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -48,12 +49,12 @@ fn duplicate(runtime: &ImportedRuntime) -> Option<ImportedRuntime> {
     Some(ImportedRuntime { directory: runtime.directory.try_clone().ok()?, executable: runtime.executable.try_clone().ok()? })
 }
 
-pub async fn run(app: tauri::AppHandle) -> Result<Value, &'static str> {
+pub async fn run(app: tauri::AppHandle, limit: String, minutes: Option<u32>) -> Result<Value, &'static str> {
     let model = app.state::<HeldModel>().0.lock().ok().and_then(|held| held.as_ref()?.try_clone().ok());
     let model = model.ok_or("reference_model_not_selected")?;
     let runtime = app.state::<HeldRuntime>().0.lock().ok().and_then(|held| duplicate(held.as_ref()?));
     let runtime = runtime.ok_or("reference_runtime_not_selected")?;
-    let inputs = ReferenceInputs::production()?;
+    let inputs = ReferenceInputs::for_limit(TimeLimit::parse(&limit, minutes).ok_or("reference_limit_invalid")?)?;
     // The runtime folder, holding the trust store and run journal; the supervisor checks it again.
     let folder = super::runtime_root(&app)?;
     let program = std::env::current_exe().map_err(|_| "unavailable")?;

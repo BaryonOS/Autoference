@@ -17,6 +17,7 @@ COMMANDS = frozenset({
     "save_requirements", "inspect_local_models", "inspect_selected_gguf", "inspect_selected_location", "inspect_selected_service", "analyze_local_learning",
     "prepare_runtime_trust", "confirm_runtime_trust", "revoke_runtime_trust",
     "run_reference_measurement", "reference_measurement_progress", "cancel_reference_measurement",
+    "reference_time_limits",
 })
 CSP = {
     "default-src": ("'self'",),
@@ -155,11 +156,19 @@ class DesktopAuthorityBoundaryTests(unittest.TestCase):
 
     def test_reference_measurement_commands_take_nothing_but_the_app(self):
         # The model and the trusted runtime copy are held natively; the WebView
-        # cannot name a path, a descriptor, an input or a runtime.
-        for name in ("run_reference_measurement", "reference_measurement_progress",
-                     "cancel_reference_measurement"):
+        # cannot name a path, a descriptor or a runtime. It names only the
+        # user's time limit: a preset name and, for manual, a minute count,
+        # both parsed and bounded natively (`TimeLimit::parse`).
+        expected = {
+            "run_reference_measurement": "app:tauri::AppHandle,limit:String,minutes:Option<u32>",
+            "reference_measurement_progress": "app:tauri::AppHandle",
+            "cancel_reference_measurement": "app:tauri::AppHandle",
+            "reference_time_limits": "",
+        }
+        for name, signature in expected.items():
             found = re.findall(rf"fn {name}\(([^)]*)\)", self.handler)
-            self.assertEqual([re.sub(r"\s+", "", s) for s in found], ["app:tauri::AppHandle"], name)
+            self.assertEqual([re.sub(r"\s+", "", s) for s in found], [signature], name)
+        self.assertIn('TimeLimit::parse(&limit, minutes).ok_or("reference_limit_invalid")', (TAURI / "src/reference_measurement.rs").read_text(encoding="utf-8"))
 
     def test_remote_origins_and_relaxed_csp_refuse(self):
         for suffix in ("; connect-src *", "; script-src 'unsafe-inline'",

@@ -48,7 +48,8 @@ mod fixture {
         }
         if let Some(args) = supervisor_role(argv.clone().into_iter()) {
             close_inherited_descriptors();
-            exit(autoference_storage::reference_run::run_supervisor(args));
+            // Test fixture only: never shipped, so it runs the chain with launch switched on.
+            exit(autoference_storage::reference_run::run_supervisor(args, true));
         }
         match launcher_role(argv.into_iter()) {
             Some(args) => exit(run_launcher(args, LAUNCHER_CEILING)),

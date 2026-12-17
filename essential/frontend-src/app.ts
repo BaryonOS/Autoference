@@ -163,12 +163,18 @@ const messages: Record<Language, Messages> = {
     trust_unknown: "This copy is no longer waiting for a decision. Copy the runtime again.",
     trust_revoked_before: "This copy was revoked earlier. Revocation is permanent.",
     reference_title: "CPU reference measurement",
-    reference_intro: "Runs the model you checked once with the runtime copy you trusted, on the CPU, inside a limited and temporary system scope. Nothing is shared.",
+    reference_intro: "Measures the model you checked with the runtime copy you trusted, on the CPU, inside a limited and temporary system scope. Nothing is shared.",
+    reference_limit: "Maximum time", reference_minutes: "Minutes", reference_minutes_unit: "minutes", reference_up_to: "up to",
+    reference_limit_quick: "Quick", reference_limit_standard: "Standard", reference_limit_extended: "Extended", reference_limit_manual: "Advanced: set the minutes yourself",
+    reference_recommended: "recommended; not yet calibrated on measurements",
+    reference_limit_note: "The measurement stops as soon as it is complete; this time is only an upper limit. A run that does not finish in time is not kept.",
+    reference_limit_invalid: "Choose one of the time limits, or a whole number of minutes within the allowed range.",
+    reference_inference_disabled: "Measurements are switched off in this build. Nothing starts.",
+    reference_limits_unavailable: "The time limits could not be read, so no measurement can start.",
     reference_run: "Run reference measurement", reference_cancel: "Stop measuring",
     reference_running: "Measuring on the CPU. Completed steps:", reference_cancelling: "Stopping and cleaning up…",
     reference_done: "Measurement finished. The runtime has stopped and its limits were removed.",
     reference_weaker: "CPU sets were not available, so the run was limited by CPU quota and affinity. That isolation is weaker.",
-    reference_inputs_unavailable: "Not available yet. Autoference has no reviewed time limit for this measurement, so it does not start one.",
     reference_estimate_unavailable: "Autoference cannot estimate the memory this model needs on the CPU, so it does not start a measurement.",
     reference_memory_insufficient: "There is not enough free memory for this model above the reserve kept for the rest of the system, so no measurement starts. Close other programs or choose a smaller model.",
     reference_cpu_reserve_unavailable: "This measurement needs at least three CPU cores, one of which stays free for your system. Fewer are available here.",
@@ -470,12 +476,18 @@ const messages: Record<Language, Messages> = {
     trust_unknown: "Deze kopie wacht niet meer op een beslissing. Kopieer de runtime opnieuw.",
     trust_revoked_before: "Het vertrouwen in deze kopie is eerder ingetrokken. Intrekken is definitief.",
     reference_title: "CPU-referentiemeting",
-    reference_intro: "Voert het gecontroleerde model één keer uit met de vertrouwde runtimekopie, op de CPU, binnen een begrensde en tijdelijke systeemomgeving. Er wordt niets gedeeld.",
+    reference_intro: "Meet het gecontroleerde model met de vertrouwde runtimekopie, op de CPU, binnen een begrensde en tijdelijke systeemomgeving. Er wordt niets gedeeld.",
+    reference_limit: "Maximale tijd", reference_minutes: "Minuten", reference_minutes_unit: "minuten", reference_up_to: "maximaal",
+    reference_limit_quick: "Snel", reference_limit_standard: "Standaard", reference_limit_extended: "Uitgebreid", reference_limit_manual: "Geavanceerd: zelf minuten instellen",
+    reference_recommended: "aanbevolen; nog niet gekalibreerd op metingen",
+    reference_limit_note: "De meting stopt zodra ze klaar is; deze tijd is alleen een bovengrens. Een meting die niet op tijd klaar is, wordt niet bewaard.",
+    reference_limit_invalid: "Kies een van de tijdslimieten, of een heel aantal minuten binnen het toegestane bereik.",
+    reference_inference_disabled: "Metingen staan in deze versie uit. Er start niets.",
+    reference_limits_unavailable: "De tijdslimieten konden niet worden gelezen, dus er kan geen meting starten.",
     reference_run: "Referentiemeting uitvoeren", reference_cancel: "Meting stoppen",
     reference_running: "Meting op de CPU bezig. Voltooide stappen:", reference_cancelling: "Stoppen en opruimen…",
     reference_done: "Meting voltooid. De runtime is gestopt en de grenzen zijn verwijderd.",
     reference_weaker: "CPU-sets waren niet beschikbaar, dus de meting werd begrensd met een CPU-quotum en affiniteit. Die isolatie is zwakker.",
-    reference_inputs_unavailable: "Nog niet beschikbaar. Autoference heeft geen beoordeelde tijdslimiet voor deze meting en start daarom geen meting.",
     reference_estimate_unavailable: "Autoference kan het geheugen dat dit model op de CPU nodig heeft niet schatten en start daarom geen meting.",
     reference_memory_insufficient: "Er is niet genoeg vrij geheugen voor dit model boven de reserve voor de rest van het systeem, dus er start geen meting. Sluit andere programma's of kies een kleiner model.",
     reference_cpu_reserve_unavailable: "Deze meting heeft minstens drie CPU-kernen nodig, waarvan er één vrij blijft voor je systeem. Hier zijn er minder beschikbaar.",
@@ -726,6 +738,11 @@ let learningBusy=false;
 let inventory: RuntimeInventory | null = null;
 let hardware: Hardware | null = null;
 let caches: CacheInventory | null = null;
+interface ReferenceLimits {
+  schema: "essential-reference-time-limits-v1"; presets: {name: string; minutes: number}[];
+  manual_minutes: [number, number]; recommended: string; recommendation_calibrated: boolean; inference_enabled: boolean;
+}
+let referenceLimits: ReferenceLimits | null = null;
 let needsState = "needs_loading";
 let deviceReviewed = false;
 let localModels: ServiceModels | null = null;
@@ -1116,18 +1133,51 @@ function referenceReason(reason: unknown): string {
   if (reason.startsWith("runtime-") && reason in messages.en) return reason;
   return reason.startsWith("reference_scope_") ? "reference_scope_unavailable" : "reference_failed";
 }
+const referenceLimitNames: Record<string, string> = {
+  quick: "reference_limit_quick", standard: "reference_limit_standard", extended: "reference_limit_extended",
+};
+let referenceLimitsShown = "";
+function paintReferenceLimits(): void {
+  const select = element("reference-limit") as HTMLSelectElement;
+  // Rebuild the options only when the language or the offered limits change, not on every progress poll.
+  const shown = `${language}:${JSON.stringify(referenceLimits)}`;
+  if (shown !== referenceLimitsShown) {
+    referenceLimitsShown = shown;
+    const chosen = select.value || referenceLimits?.recommended || "standard";
+    const option = (value: string, label: string) => { const item = document.createElement("option"); item.value = value; item.textContent = label; return item; };
+    select.replaceChildren(...(referenceLimits?.presets ?? []).map(preset => option(preset.name,
+      `${t(referenceLimitNames[preset.name])}: ${t("reference_up_to")} ${preset.minutes} ${t("reference_minutes_unit")}` +
+      (preset.name === referenceLimits?.recommended ? ` (${t("reference_recommended")})` : ""))),
+      option("manual", t("reference_limit_manual")));
+    select.value = chosen;
+  }
+  const minutes = element("reference-minutes") as HTMLInputElement;
+  if (referenceLimits) [minutes.min, minutes.max] = referenceLimits.manual_minutes.map(String);
+  element("reference-minutes-field").hidden = select.value !== "manual";
+  select.disabled = referenceBusy;
+  minutes.disabled = referenceBusy;
+}
 function paintReference(text?: string, done = 0, planned = 0): void {
-  (element("reference-run") as HTMLButtonElement).disabled = referenceBusy || status?.os !== "linux";
+  paintReferenceLimits();
+  const enabled = referenceLimits?.inference_enabled === true;
+  (element("reference-run") as HTMLButtonElement).disabled = referenceBusy || status?.os !== "linux" || !enabled;
+  if (text === undefined && !referenceBusy && !enabled && connection !== "pending") {
+    text = t(referenceLimits ? "reference_inference_disabled" : "reference_limits_unavailable");
+  }
   element("reference-cancel").hidden = !referenceBusy;
   const bar = element("reference-progress") as HTMLProgressElement;
   bar.hidden = !referenceBusy;
   bar.max = Math.max(planned, 1);
   bar.value = Math.min(done, bar.max);
-  if (text !== undefined) element("reference-state").textContent = text;
+  if (text !== undefined && element("reference-state").textContent !== text) element("reference-state").textContent = text;
 }
 async function runReference(): Promise<void> {
   const bridge = window.__TAURI__?.core;
   if (!bridge || status?.os !== "linux" || referenceBusy) return;
+  const limit = (element("reference-limit") as HTMLSelectElement).value;
+  const minutesInput = element("reference-minutes") as HTMLInputElement;
+  if (limit === "manual" && !minutesInput.reportValidity()) return;
+  const minutes = limit === "manual" ? Number(minutesInput.value) : null;
   referenceBusy = true;
   paintReference(t("pending"));
   element("reference-cancel").focus();
@@ -1135,7 +1185,8 @@ async function runReference(): Promise<void> {
   const timer = window.setInterval(async () => {
     try {
       const progress = await bridge.invoke<unknown>("reference_measurement_progress");
-      if (!objectRecord(progress) || progress.running !== true) return;
+      // A poll answered after the run ended must not replace its final message.
+      if (!referenceBusy || !objectRecord(progress) || progress.running !== true) return;
       const done = Number(progress.completed), planned = Number(progress.planned);
       if (!Number.isSafeInteger(done) || !Number.isSafeInteger(planned) || planned < 1) return;
       const text = `${t("reference_running")} ${done} / ${planned}`;
@@ -1145,7 +1196,7 @@ async function runReference(): Promise<void> {
     } catch { /* the run's own result reports failures */ }
   }, 1000);
   try {
-    const result = await bridge.invoke<unknown>("run_reference_measurement");
+    const result = await bridge.invoke<unknown>("run_reference_measurement", {limit, minutes});
     if (!objectRecord(result) || result.schema !== "essential-reference-measurement-v2") throw "reference_failed";
     referenceBusy = false;
     paintReference(result.isolation_weaker === true ? `${t("reference_done")} ${t("reference_weaker")}` : t("reference_done"));
@@ -1567,6 +1618,12 @@ async function refresh(): Promise<void> {
       value.schema === "essential-hardware-v1");
     caches = await readInventory<CacheInventory>("model_cache_inventory", value =>
       value.schema === "essential-model-cache-v1" && Array.isArray(value.hints));
+    referenceLimits = await readInventory<ReferenceLimits>("reference_time_limits", value =>
+      value.schema === "essential-reference-time-limits-v1" && Array.isArray(value.presets) &&
+      value.presets.every(p => objectRecord(p) && ["quick", "standard", "extended"].includes(p.name) &&
+        Number.isSafeInteger(p.minutes) && p.minutes > 0) &&
+      Array.isArray(value.manual_minutes) && value.manual_minutes.length === 2 &&
+      value.manual_minutes.every(Number.isSafeInteger) && typeof value.inference_enabled === "boolean");
     connection = knowledge && inventory && hardware && caches ? "connected" : "failed";
   } catch {
     connection = "failed";
@@ -1655,6 +1712,7 @@ element("trust-cancel").addEventListener("click", () => { (element("trust-dialog
 element("trust-dialog").addEventListener("close", () => { if (trustOffer) void answerTrust(false); });
 element("trust-revoke").addEventListener("click", () => { void revokeTrust(); });
 element("reference-run").addEventListener("click", () => { void runReference(); });
+element("reference-limit").addEventListener("change", () => { paintReferenceLimits(); });
 element("reference-cancel").addEventListener("click", () => { void cancelReference(); });
 element("inspect-models").addEventListener("click", () => { void inspectModels(); });
 element("inspect-service").addEventListener("click", () => { void inspectModels(true); });

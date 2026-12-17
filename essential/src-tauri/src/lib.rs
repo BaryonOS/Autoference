@@ -69,18 +69,35 @@ pub(crate) struct PendingTrust(pub(crate) std::sync::Mutex<Option<autoference_st
 /// Autoference's runtime folder (imported runtimes, trust store, run journal),
 /// held to the ADR-009 walk before any use: created 0700 if missing, refused
 /// and never changed otherwise.
-fn runtime_root(app: &tauri::AppHandle) -> Result<std::path::PathBuf, &'static str> {
+fn runtime_folder(app: &tauri::AppHandle) -> Result<(std::fs::File, std::path::PathBuf), &'static str> {
     use autoference_core::runtime::RuntimeError;
     let root = autoference_storage::runtime_trust::runtime_root(&app.path().local_data_dir().map_err(|_| "unavailable")?);
-    autoference_core::runtime::trust::private_folder(&root).map_err(|error| match error {
+    let folder = autoference_core::runtime::trust::private_folder(&root).map_err(|error| match error {
         RuntimeError::Closure(reason) => reason.code(),
         _ => "unavailable",
     })?;
-    Ok(root)
+    Ok((folder, root))
 }
 
-fn trust_path(app: &tauri::AppHandle) -> Result<std::path::PathBuf, &'static str> {
-    Ok(runtime_root(app)?.join(autoference_storage::runtime_trust::STORE_FILE))
+fn runtime_root(app: &tauri::AppHandle) -> Result<std::path::PathBuf, &'static str> {
+    Ok(runtime_folder(app)?.1)
+}
+
+/// The trust store, reached through the checked folder's held descriptor, so a
+/// link retargeted after the check cannot redirect it. Keep the `File` open
+/// while the path is used.
+fn trust_path(app: &tauri::AppHandle) -> Result<(std::fs::File, std::path::PathBuf), &'static str> {
+    let (folder, _) = runtime_folder(app)?;
+    #[cfg(target_os = "linux")]
+    {
+        let held = std::path::PathBuf::from(format!("/proc/self/fd/{}", std::os::fd::AsRawFd::as_raw_fd(&folder)));
+        Ok((folder, held.join(autoference_storage::runtime_trust::STORE_FILE)))
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        drop(folder);
+        Err("runtime-unsupported")
+    }
 }
 
 fn trust_offer_json(offer: &autoference_storage::runtime_trust::TrustOffer) -> Value {
@@ -109,7 +126,8 @@ async fn confirm_runtime_trust(app: tauri::AppHandle, identity: String, confirme
     let offer = app.state::<PendingTrust>().0.lock().map_err(|_| "unavailable")?.take();
     // A refused folder still releases the held copy below.
     let granted = match trust_path(&app) {
-        Ok(path) => tauri::async_runtime::spawn_blocking(move || {
+        Ok((folder, path)) => tauri::async_runtime::spawn_blocking(move || {
+        let _held = folder;
         let store = RuntimeTrustStore::open_at(&path).map_err(|_| "unavailable")?;
         store.grant(offer, Answer { identity: &identity, confirmed }).map_err(|error| match error {
             GrantError::Unknown => "trust_unknown",
@@ -127,15 +145,28 @@ async fn confirm_runtime_trust(app: tauri::AppHandle, identity: String, confirme
     granted
 }
 
-/// One supervised CPU reference measurement of the held model with the held,
-/// trusted runtime copy. Takes no path. Refused until reviewed inputs exist.
+/// The time limits a reference measurement offers, the recommended one and
+/// whether this build may run it at all; the interface only displays them.
 #[tauri::command]
-async fn run_reference_measurement(app: tauri::AppHandle) -> Result<Value, &'static str> {
+fn reference_time_limits() -> Value {
+    use autoference_storage::reference_limit::TimeLimit;
+    let presets: Vec<Value> = TimeLimit::PRESETS.iter().map(|limit| json!({"name":limit.name(), "minutes":limit.minutes()})).collect();
+    json!({"schema":"essential-reference-time-limits-v1", "presets":presets,
+        "manual_minutes":[TimeLimit::MANUAL_MINUTES.start(), TimeLimit::MANUAL_MINUTES.end()],
+        "recommended":TimeLimit::RECOMMENDED.name(), "recommendation_calibrated":false,
+        "inference_enabled":autoference_core::INFERENCE_ENABLED})
+}
+
+/// One supervised CPU reference measurement of the held model with the held,
+/// trusted runtime copy, bounded by the user's chosen limit. Takes no path.
+/// Refused while this build has inference switched off.
+#[tauri::command]
+async fn run_reference_measurement(app: tauri::AppHandle, limit: String, minutes: Option<u32>) -> Result<Value, &'static str> {
     #[cfg(target_os = "linux")]
-    { reference_measurement::run(app).await }
+    { reference_measurement::run(app, limit, minutes).await }
     #[cfg(not(target_os = "linux"))]
     {
-        let _ = app;
+        let _ = (app, limit, minutes);
         Err("unsupported")
     }
 }
@@ -166,8 +197,9 @@ fn cancel_reference_measurement(app: tauri::AppHandle) -> Value {
 #[tauri::command]
 async fn revoke_runtime_trust(app: tauri::AppHandle, identity: String) -> Result<Value, &'static str> {
     use autoference_storage::runtime_trust::RuntimeTrustStore;
-    let path = trust_path(&app)?;
+    let (folder, path) = trust_path(&app)?;
     tauri::async_runtime::spawn_blocking(move || {
+        let _held = folder;
         let store = RuntimeTrustStore::open_at(&path).map_err(|_| "unavailable")?;
         store.revoke(&identity).map_err(|_| "trust_unknown")?;
         Ok(json!({"schema":"essential-runtime-trust-v1", "identity":identity, "state":"revoked"}))
@@ -580,7 +612,7 @@ pub fn run() {
             reference_measurement::manage(app.handle());
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![application_status, local_knowledge_summary, local_runtime_inventory, hardware_inventory, model_cache_inventory, load_requirements, save_requirements, inspect_local_models, inspect_selected_gguf, inspect_selected_location, inspect_selected_service, analyze_local_learning, prepare_runtime_trust, confirm_runtime_trust, revoke_runtime_trust, run_reference_measurement, reference_measurement_progress, cancel_reference_measurement])
+        .invoke_handler(tauri::generate_handler![application_status, local_knowledge_summary, local_runtime_inventory, hardware_inventory, model_cache_inventory, load_requirements, save_requirements, inspect_local_models, inspect_selected_gguf, inspect_selected_location, inspect_selected_service, analyze_local_learning, prepare_runtime_trust, confirm_runtime_trust, revoke_runtime_trust, run_reference_measurement, reference_time_limits, reference_measurement_progress, cancel_reference_measurement])
         .run(tauri::generate_context!())
         .expect("Autoference Essential startup failed");
 }

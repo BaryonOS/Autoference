@@ -209,9 +209,12 @@
             <button type="button" id="trust-revoke" hidden data-i18n="trust_revoke">Revoke trust in this copy</button>
           </div>
           <h3 data-i18n="reference_title">CPU reference measurement</h3>
-          <p data-i18n="reference_intro">Runs the model you checked once with the runtime copy you trusted, on the CPU, inside a limited and temporary system scope. Nothing is shared.</p>
+          <p data-i18n="reference_intro">Measures the model you checked with the runtime copy you trusted, on the CPU, inside a limited and temporary system scope. Nothing is shared.</p>
+          <label for="reference-limit"><span data-i18n="reference_limit">Maximum time</span><select id="reference-limit" aria-describedby="reference-limit-note"></select></label>
+          <label for="reference-minutes" id="reference-minutes-field" hidden><span data-i18n="reference_minutes">Minutes</span><input type="number" id="reference-minutes" inputmode="numeric" min="1" max="1440" step="1" value="10" required></label>
+          <p id="reference-limit-note" data-i18n="reference_limit_note">The measurement stops as soon as it is complete; this time is only an upper limit. A run that does not finish in time is not kept.</p>
           <div class="toolbar">
-            <button type="button" id="reference-run" data-i18n="reference_run">Measure once</button>
+            <button type="button" id="reference-run" data-i18n="reference_run">Run reference measurement</button>
             <button type="button" id="reference-cancel" hidden data-i18n="reference_cancel">Stop measuring</button>
           </div>
           <progress id="reference-progress" hidden max="1" value="0" aria-labelledby="reference-state"></progress>

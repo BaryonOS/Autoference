@@ -45,6 +45,7 @@ use autoference_core::{
     ResourceAdmission,
 };
 use crate::runtime_journal::{CleanupObservation, CpuMonitorError, CpuRunError, JobStart, RecoveryStatus, RuntimeJournal};
+use crate::reference_limit::TimeLimit;
 use crate::runtime_trust::{RuntimeTrustStore, MAX_RUNTIME_BYTES, STORE_FILE};
 use rusqlite::{Connection, OpenFlags};
 use serde_json::{json, Value};
@@ -75,7 +76,7 @@ pub const REASONS: &[&str] = &[
     "reference_scope_root", "reference_scope_not_unified", "reference_scope_not_transient",
     "reference_scope_no_cgroup2", "reference_scope_ownership", "reference_scope_not_sole",
     "reference_scope_not_delegated", "reference_scope_readback", "reference_scope_io",
-    "reference_parent_mismatch", "reference_handover", "reference_request_invalid",
+    "reference_parent_mismatch", "reference_handover", "reference_request_invalid", "reference_inference_disabled",
     "reference_runtime_untrusted", "reference_runtime_revoked", "reference_trust_unavailable",
     "reference_runtime_refused", "reference_model_invalid", "reference_model_split", "reference_budget_invalid",
     "reference_journal_unavailable", "reference_recovery_required", "reference_job_refused",
@@ -96,13 +97,13 @@ pub struct ReferenceInputs {
 }
 
 impl ReferenceInputs {
-    /// Always refused today: no reviewed policy bounds the repeated prefix
-    /// run. Python takes its wall budget from the user (`autotune --minutes`,
-    /// no default) and plans stages (`scheduling.estimate_validation`) that do
-    /// not include this triple. A stand-in would be an invented bound
-    /// (AGENTS.md rules 3 and 4). Tests supply a fixture deadline.
-    pub fn production() -> Result<Self, &'static str> {
-        Err("reference_inputs_unavailable")
+    /// The inputs for the user's chosen limit. Refused while this build has
+    /// inference switched off, so the status never says off while a run starts.
+    pub fn for_limit(limit: TimeLimit) -> Result<Self, &'static str> {
+        if !autoference_core::INFERENCE_ENABLED {
+            return Err("reference_inference_disabled");
+        }
+        Ok(Self { deadline: limit.deadline() })
     }
 
     fn to_json(&self) -> Value {
@@ -213,13 +214,22 @@ fn project(result: &Value) -> Option<Value> {
 
 /// Supervisor role entry, after the binary closed every inherited
 /// descriptor above 2. Prints one result line; the exit code is 0 when it did.
-pub fn run_supervisor(args: Vec<OsString>) -> i32 {
+/// `inference_enabled` is the shipped binary's `autoference_core::INFERENCE_ENABLED`:
+/// the role is reachable from argv, so it refuses on its own while launch is off.
+/// Only the test fixture binary passes `true` regardless.
+pub fn run_supervisor(args: Vec<OsString>, inference_enabled: bool) -> i32 {
+    i32::from(emit(&supervisor_line(&args, inference_enabled)).is_err())
+}
+
+fn supervisor_line(args: &[OsString], inference_enabled: bool) -> Value {
+    if !inference_enabled {
+        return json!({"refused": "reference_inference_disabled"});
+    }
     let cancel = Arc::new(AtomicBool::new(false));
-    let line = match supervise(&args, &cancel) {
+    match supervise(args, &cancel) {
         Ok(result) => json!({"result": result}),
         Err(reason) => json!({"refused": reason}),
-    };
-    i32::from(emit(&line).is_err())
+    }
 }
 
 fn emit(line: &Value) -> std::io::Result<()> {
@@ -485,7 +495,19 @@ mod tests {
         assert_eq!(request, json!({"deadline_ms": 60_000}));
         assert_eq!(ReferenceInputs::from_json(&request), Some(inputs));
         assert_eq!(ReferenceInputs::from_json(&json!({"deadline_ms": -1})), None);
-        assert_eq!(ReferenceInputs::production(), Err("reference_inputs_unavailable"));
+        let expected = if autoference_core::INFERENCE_ENABLED {
+            Ok(ReferenceInputs { deadline: TimeLimit::RECOMMENDED.deadline() })
+        } else {
+            Err("reference_inference_disabled")
+        };
+        assert_eq!(ReferenceInputs::for_limit(TimeLimit::RECOMMENDED), expected);
+    }
+
+    #[test]
+    fn the_supervisor_role_refuses_before_its_scope_while_inference_is_off() {
+        // No scope, descriptors or runtime are needed: the switch is checked first.
+        assert_eq!(supervisor_line(&[], false), json!({"refused": "reference_inference_disabled"}));
+        assert!(REASONS.contains(&"reference_inference_disabled"));
     }
 
     #[test]
