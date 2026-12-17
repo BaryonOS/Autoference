@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-18",
+  "task": "H02.2",
+  "source_commit": "62f66556fb7de395237a3cc33c04a17b95274b47",
+  "status": "open",
+  "summary": "Clause map. Missing devices: accelerator observed_add_remove_and_retarget_refuse_entire_inventory and membership_bounds_and_absence_are_explicit (an empty list is not absence). Duplicate devices: aliases_deduplicate_but_distinct_equal_devices_do_not, contradictory_static_aliases_are_unavailable and duplicate class members refused. Shared memory: resources unified_memory_is_not_double_counted_and_overflow_cannot_fit and unverified_or_stale_mapping_never_establishes_accelerator_capacity, plus GTT/visible pool tests. Unsupported backends: rocm unsupported_platform_and_unavailable_states_are_explicit and missing_memory_is_not_dedicated_or_zero_and_no_backend_is_inferred. Transient probe loss: missing_probe_or_wrong_device_refuses_even_unchanged_membership. Identity (new): contracts test h02_2_identity_admission shows the v2 measurement identity is unchanged when safe_gpu, discovered_gpu, device_local_verified, used VRAM, temperature, current link width or serial-like fields change, with v1 as a sensitivity control and a stored v2 identity staying consistent after admission flips; workload scenario, context, cell and attempt references take no hardware input. Open: under the current F contract the run-start device list and PCI bus address enter the v2 hardware component, so a device absent from the run-start record or a moved bus address yields a different identity; this is pinned, not changed, and needs an owner decision. The sysfs reader uses fixed /sys paths and is exercised only through injected node closures. No physical host read was taken.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/blob/62f66556fb7de395237a3cc33c04a17b95274b47/native/contracts/tests/h02_2_identity_admission.rs",
+    "https://github.com/BaryonOS/Autoference/blob/62f66556fb7de395237a3cc33c04a17b95274b47/native/core/src/hardware/accelerator.rs",
+    "https://github.com/BaryonOS/Autoference/blob/62f66556fb7de395237a3cc33c04a17b95274b47/native/core/src/hardware/resources.rs",
+    "https://github.com/BaryonOS/Autoference/blob/62f66556fb7de395237a3cc33c04a17b95274b47/native/core/src/discovery/rocm.rs"
+  ]
+}
