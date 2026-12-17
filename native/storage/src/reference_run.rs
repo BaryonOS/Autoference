@@ -76,7 +76,7 @@ pub const REASONS: &[&str] = &[
     "reference_scope_root", "reference_scope_not_unified", "reference_scope_not_transient",
     "reference_scope_no_cgroup2", "reference_scope_ownership", "reference_scope_not_sole",
     "reference_scope_not_delegated", "reference_scope_readback", "reference_scope_io",
-    "reference_parent_mismatch", "reference_handover", "reference_request_invalid",
+    "reference_parent_mismatch", "reference_handover", "reference_request_invalid", "reference_inference_disabled",
     "reference_runtime_untrusted", "reference_runtime_revoked", "reference_trust_unavailable",
     "reference_runtime_refused", "reference_model_invalid", "reference_model_split", "reference_budget_invalid",
     "reference_journal_unavailable", "reference_recovery_required", "reference_job_refused",
@@ -214,13 +214,22 @@ fn project(result: &Value) -> Option<Value> {
 
 /// Supervisor role entry, after the binary closed every inherited
 /// descriptor above 2. Prints one result line; the exit code is 0 when it did.
-pub fn run_supervisor(args: Vec<OsString>) -> i32 {
+/// `inference_enabled` is the shipped binary's `autoference_core::INFERENCE_ENABLED`:
+/// the role is reachable from argv, so it refuses on its own while launch is off.
+/// Only the test fixture binary passes `true` regardless.
+pub fn run_supervisor(args: Vec<OsString>, inference_enabled: bool) -> i32 {
+    i32::from(emit(&supervisor_line(&args, inference_enabled)).is_err())
+}
+
+fn supervisor_line(args: &[OsString], inference_enabled: bool) -> Value {
+    if !inference_enabled {
+        return json!({"refused": "reference_inference_disabled"});
+    }
     let cancel = Arc::new(AtomicBool::new(false));
-    let line = match supervise(&args, &cancel) {
+    match supervise(args, &cancel) {
         Ok(result) => json!({"result": result}),
         Err(reason) => json!({"refused": reason}),
-    };
-    i32::from(emit(&line).is_err())
+    }
 }
 
 fn emit(line: &Value) -> std::io::Result<()> {
@@ -487,6 +496,13 @@ mod tests {
         assert_eq!(ReferenceInputs::from_json(&request), Some(inputs));
         assert_eq!(ReferenceInputs::from_json(&json!({"deadline_ms": -1})), None);
         assert_eq!(ReferenceInputs::for_limit(TimeLimit::RECOMMENDED), Err("reference_inference_disabled"));
+    }
+
+    #[test]
+    fn the_supervisor_role_refuses_before_its_scope_while_inference_is_off() {
+        // No scope, descriptors or runtime are needed: the switch is checked first.
+        assert_eq!(supervisor_line(&[], false), json!({"refused": "reference_inference_disabled"}));
+        assert!(REASONS.contains(&"reference_inference_disabled"));
     }
 
     #[test]
