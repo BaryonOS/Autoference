@@ -71,12 +71,14 @@ every named class.
   the server's release rule, not to finer buckets on the device.
 - **A server-side "k" counts contributions, not devices.** No contributor
   identifier exists, so the server cannot tell whether k records came from k
-  devices or from one. Such a threshold is therefore not k-anonymity.
+  devices or from one. Such a threshold is therefore not k-anonymity, and no
+  per-device threshold is introduced: it cannot be enforced without a device
+  identifier.
 - **Uniform outcomes disclose the outcome.** A cell whose records all share one
-  outcome discloses that outcome for anyone known to be in the cell. This is a
-  server-side requirement, not projector code: release needs outcome diversity
-  or suppression, and tests that a released cell cannot be recovered by
-  comparing two releases.
+  outcome discloses that outcome for anyone known to be in the cell. For a
+  registered class this describes hardware, not a person, and such negative
+  results are kept and released. A single-outcome `other` cell is generalized
+  first. This is a release-tier rule, not projector code.
 - **Timestamp and day correlation.** The UTC day and the arrival time of an
   upload can correlate records from one device, or link a record to a known
   session. The planned random batching delay reduces, but does not remove,
@@ -88,9 +90,25 @@ every named class.
   represented only by registry metrics such as deadline misses and dropped
   units.
 
+## Data tiers
+
+1. **Coordination:** experiment identity, attempt, lease and result tokens.
+   Ephemeral, deleted once the receipt is read, never published.
+2. **Internal scientific store:** projected records only (contract fields, no
+   receipt time or request metadata, never joined with transport data). Used for
+   deduplication, search and qualification, with no record-level export. Rare
+   hardware and negative results are kept; a record that cannot yet be released
+   stays here as unreleased evidence. No experiment is run to fill a cell.
+3. **Public release:** aggregates only. A cell that does not meet the release
+   rule (at least k contributions, counted as experiments) is generalized up the
+   class hierarchy, then suppressed. Dates are coarsened to at least an ISO
+   week. Cumulative releases are tested against differencing and against public
+   benchmark datasets. k, date coarsening and any noise on public aggregates are
+   set by the independent privacy reviewer.
+
 ## Not built yet
 
 - the upload channel and its consent flow;
 - client batching with a random delay;
-- server-side quarantine, release rule, outcome-diversity suppression and
-  differencing tests.
+- the internal store, release rule, generalization and suppression, and the
+  differencing and matching tests.
