@@ -1,5 +1,33 @@
 # Essential application — persistent development handover
 
+## Integration checkpoint · 2026-12-17
+
+This section supersedes the queue positions and next actions below.
+
+- Protected main `5a15842a5f0ace2f45cf689e10b517ec167599af` includes #333 (Rust advisory update), #334
+  (controlled CPU watch), #335 (collective wake recovery), #337 (owned model
+  publication and saved copies) and #338 (native serde, tokio and rusqlite
+  0.44 updates). Each was admitted at its exact head and its merge observed.
+- #334, #335 and #337 replace #327, #330 and #326 with identical trees plus
+  review fixes; #338 replaces Dependabot #331 and #332. The earlier heads
+  failed publication privacy because commit trailers named a non-GitHub email
+  address. Commits and PR bodies here carry no such address, and PR bodies
+  must not quote runner home paths (the squash message embeds the body).
+- Issue #336 tracks repair of a full-size pending copy after a changed source
+  is restored; it needs a locked-stage handoff and was deferred from #337.
+- An audit of stranded remote branches found no missing product code; only
+  unreferenced append-only assessments remain on their branches.
+- Ledger tests run from the repository root, because the closed executor is
+  invoked as a module.
+- [#339](https://github.com/BaryonOS/Autoference/pull/339) adds R02.2 owned
+  attachment of the supervisor's own gated child to the prepared leaf, with
+  fixture refusals. Its success path needs a delegated cgroup v2 parent.
+- Project-owner decision: physical and hardware tests run last, after all
+  software work, under separate authorization. The local accelerator is
+  currently occupied by another workload.
+- Next: the gated launcher role (the child waits for the start frame, then
+  execs the verified runtime), then the benchmark and measurement chain.
+
 ## Unified recovery checkpoint · 2026-12-12 20:20 UTC
 
 This section supersedes earlier queue positions and next actions.
