@@ -135,9 +135,21 @@ pub fn check_private_folder(folder: &File) -> Result<(), RuntimeError> {
     linux::check_private(folder)
 }
 
+/// The `private_folder` checks for a status report: creates nothing, and
+/// passes a missing folder only when it would be created below a passing chain.
+#[cfg(target_os = "linux")]
+pub fn probe_private_folder(path: &std::path::Path) -> Result<(), RuntimeError> {
+    linux::probe_private(path).map(drop)
+}
+
 /// No storage adapter outside Linux yet, so the folder is refused.
 #[cfg(not(target_os = "linux"))]
 pub fn private_folder(_: &std::path::Path) -> Result<File, RuntimeError> {
+    Err(RuntimeError::Closure(ClosureError::Unsupported))
+}
+
+#[cfg(not(target_os = "linux"))]
+pub fn probe_private_folder(_: &std::path::Path) -> Result<(), RuntimeError> {
     Err(RuntimeError::Closure(ClosureError::Unsupported))
 }
 
@@ -445,6 +457,16 @@ mod linux {
     }
 
     pub(super) fn private_folder(path: &std::path::Path) -> Result<File, RuntimeError> {
+        walk(path, true)?.ok_or(refuse(ClosureError::Io))
+    }
+
+    /// The same walk without creating anything: `None` when the folder is
+    /// missing but would be created below a passing chain.
+    pub(super) fn probe_private(path: &std::path::Path) -> Result<Option<File>, RuntimeError> {
+        walk(path, false)
+    }
+
+    fn walk(path: &std::path::Path, create: bool) -> Result<Option<File>, RuntimeError> {
         let io = |_| refuse(ClosureError::Io);
         if !path.is_absolute() {
             return Err(refuse(ClosureError::Io));
@@ -473,6 +495,9 @@ mod linux {
             let stat = fstat(&held).map_err(io)?;
             ancestor(&stat)?;
             ancestors(&held, &stat)?;
+            if !create {
+                return Ok(None);
+            }
             for name in missing.into_iter().rev() {
                 // Another process may create it first; the opened folder is still checked below.
                 match mkdirat(&held, name, Mode::from_raw_mode(0o700)) {
@@ -485,7 +510,7 @@ mod linux {
             }
         }
         check_private(&held)?;
-        Ok(held)
+        Ok(Some(held))
     }
 
     fn library(name: &[u8]) -> bool {
@@ -950,6 +975,9 @@ int main(int argc, char **argv) {
         std::fs::DirBuilder::new().mode(0o700).create(&outer.0).unwrap();
         let mode = |path: &Path| std::fs::symlink_metadata(path).unwrap().permissions().mode() & 0o7777;
         let root = outer.0.join("data").join("autoference");
+        // A status probe passes the missing folder and creates nothing.
+        assert_eq!(probe_private_folder(&root), Ok(()));
+        assert!(!outer.0.join("data").exists(), "created by a probe");
         let held = private_folder(&root).unwrap();
         assert_eq!((mode(&outer.0.join("data")), mode(&root)), (0o700, 0o700));
         assert_eq!(check_private_folder(&held), Ok(()));
@@ -958,6 +986,7 @@ int main(int argc, char **argv) {
         std::fs::set_permissions(&outer.0, std::fs::Permissions::from_mode(0o720)).unwrap();
         let other = outer.0.join("other");
         assert_eq!(private_folder(&other.join("autoference")).err(), Some(RuntimeError::Closure(ClosureError::AncestorGroupWritable)));
+        assert_eq!(probe_private_folder(&other.join("autoference")).err(), Some(RuntimeError::Closure(ClosureError::AncestorGroupWritable)));
         assert!(!other.exists(), "created under a refused chain");
         assert_eq!(private_folder(&root).err(), Some(RuntimeError::Closure(ClosureError::AncestorGroupWritable)));
         assert_eq!(check_private_folder(&held).err(), Some(RuntimeError::Closure(ClosureError::AncestorGroupWritable)));
@@ -965,6 +994,7 @@ int main(int argc, char **argv) {
         // Readable by others: refused, and the mode is left as found.
         std::fs::set_permissions(&root, std::fs::Permissions::from_mode(0o750)).unwrap();
         assert_eq!(private_folder(&root).err(), Some(RuntimeError::Closure(ClosureError::NotPrivate)));
+        assert_eq!(probe_private_folder(&root).err(), Some(RuntimeError::Closure(ClosureError::NotPrivate)));
         assert_eq!(mode(&root), 0o750);
         // Owner-only but not 0700 is refused too.
         std::fs::set_permissions(&root, std::fs::Permissions::from_mode(0o500)).unwrap();
@@ -973,6 +1003,7 @@ int main(int argc, char **argv) {
         // The folder itself is never a symbolic link; a relative path is refused.
         symlink(&root, outer.0.join("link")).unwrap();
         assert_eq!(private_folder(&outer.0.join("link")).err(), Some(RuntimeError::Closure(ClosureError::Symlink)));
+        assert_eq!(probe_private_folder(&outer.0.join("link")).err(), Some(RuntimeError::Closure(ClosureError::Symlink)));
         assert!(private_folder(Path::new("relative/autoference")).is_err());
     }
 

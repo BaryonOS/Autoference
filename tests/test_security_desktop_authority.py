@@ -175,6 +175,15 @@ class DesktopAuthorityBoundaryTests(unittest.TestCase):
             found = re.findall(rf"fn {name}\(([^)]*)\)", self.handler)
             self.assertEqual([re.sub(r"\s+", "", s) for s in found], [signature], name)
         self.assertIn('TimeLimit::parse(&limit, minutes).ok_or("reference_limit_invalid")', (TAURI / "src/reference_measurement.rs").read_text(encoding="utf-8"))
+        # A status read creates no folder; a folder switch releases the pending and
+        # held runtime copies; an offer is granted only in the folder that produced it.
+        status = self.handler.split("fn runtime_folder_status(", 1)[1].split("\n}\n", 1)[0]
+        self.assertNotIn("private_folder_code", status)
+        self.assertIn("probe_private_folder", status)
+        measurement = (TAURI / "src/reference_measurement.rs").read_text(encoding="utf-8")
+        self.assertIn("*held = None;", measurement.split("fn forget(", 1)[1].split("\n}\n", 1)[0])
+        self.assertIn("reference_measurement::forget(app);", self.handler.split("fn forget_held_runtime(", 1)[1].split("\n}\n", 1)[0])
+        self.assertIn("(from == root).then_some(offer)", self.handler)
 
     def test_remote_origins_and_relaxed_csp_refuse(self):
         for suffix in ("; connect-src *", "; script-src 'unsafe-inline'",

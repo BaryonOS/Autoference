@@ -62,9 +62,10 @@ async fn inspect_selected_location(window: tauri::WebviewWindow, dutch: bool, fo
 
 /// ADR-009: the one runtime closure offered for an explicit local trust
 /// decision. Set only by the native runtime picker after import and
-/// inspection; taken by the next confirmation, whatever its answer.
+/// inspection; taken by the next confirmation, whatever its answer. Bound to
+/// the runtime folder that produced it: granted only in that folder's store.
 #[derive(Default)]
-pub(crate) struct PendingTrust(pub(crate) std::sync::Mutex<Option<autoference_storage::runtime_trust::TrustOffer>>);
+pub(crate) struct PendingTrust(pub(crate) std::sync::Mutex<Option<(std::path::PathBuf, autoference_storage::runtime_trust::TrustOffer)>>);
 
 /// Autoference's runtime folder (imported runtimes, trust store, run journal),
 /// held to the ADR-009 walk before any use: created 0700 if missing, refused
@@ -75,37 +76,46 @@ const RUNTIME_FOLDER_FILE: &str = "runtime-folder-v1";
 /// Set only by the user's explicit choice of temporary storage, for this session.
 static TEMPORARY_RUNTIME_FOLDER: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
-/// Which runtime folder applies and where it is. A stored choice that cannot
-/// be read refuses; it never falls back to the default.
-fn chosen_runtime_root(app: &tauri::AppHandle) -> Result<(&'static str, std::path::PathBuf), &'static str> {
+/// Serializes switching between temporary storage and a permanent folder.
+static RUNTIME_FOLDER_SWITCH: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+/// The session's temporary folder, under the user's private runtime directory.
+fn temporary_runtime_root() -> Result<std::path::PathBuf, &'static str> {
+    std::env::var_os("XDG_RUNTIME_DIR").map(std::path::PathBuf::from).filter(|base| base.is_absolute())
+        .map(|base| base.join("autoference")).ok_or("runtime-unsupported")
+}
+
+/// Which runtime folder applies and where it is; the choice is reported even
+/// when its folder cannot be determined. A stored choice that cannot be read
+/// refuses; it never falls back to the default.
+fn chosen_runtime_root(app: &tauri::AppHandle) -> (&'static str, Result<std::path::PathBuf, &'static str>) {
     if TEMPORARY_RUNTIME_FOLDER.load(std::sync::atomic::Ordering::Acquire) {
-        let base = std::env::var_os("XDG_RUNTIME_DIR").map(std::path::PathBuf::from).filter(|base| base.is_absolute())
-            .ok_or("runtime-unsupported")?;
-        return Ok(("temporary", base.join("autoference")));
+        return ("temporary", temporary_runtime_root());
     }
-    let hint = app.path().app_config_dir().map_err(|_| "unavailable")?.join(RUNTIME_FOLDER_FILE);
-    match std::fs::read(&hint) {
-        Ok(bytes) if bytes.len() <= 4096 => {
-            let path = std::path::PathBuf::from(String::from_utf8(bytes).map_err(|_| "runtime-folder-unreadable")?);
-            if path.is_absolute() { Ok(("chosen", path)) } else { Err("runtime-folder-unreadable") }
-        }
-        Ok(_) => Err("runtime-folder-unreadable"),
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(("default",
-            autoference_storage::runtime_trust::runtime_root(&app.path().local_data_dir().map_err(|_| "unavailable")?))),
-        Err(_) => Err("runtime-folder-unreadable"),
+    let Ok(config) = app.path().app_config_dir() else { return ("default", Err("unavailable")) };
+    match std::fs::read(config.join(RUNTIME_FOLDER_FILE)) {
+        Ok(bytes) if bytes.len() <= 4096 => ("chosen", String::from_utf8(bytes).ok().map(std::path::PathBuf::from)
+            .filter(|path| path.is_absolute()).ok_or("runtime-folder-unreadable")),
+        Ok(_) => ("chosen", Err("runtime-folder-unreadable")),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => ("default", app.path().local_data_dir()
+            .map(|data| autoference_storage::runtime_trust::runtime_root(&data)).map_err(|_| "unavailable")),
+        Err(_) => ("chosen", Err("runtime-folder-unreadable")),
+    }
+}
+
+fn folder_code(error: autoference_core::runtime::RuntimeError) -> &'static str {
+    match error {
+        autoference_core::runtime::RuntimeError::Closure(reason) => reason.code(),
+        _ => "unavailable",
     }
 }
 
 fn private_folder_code(root: &std::path::Path) -> Result<std::fs::File, &'static str> {
-    use autoference_core::runtime::RuntimeError;
-    autoference_core::runtime::trust::private_folder(root).map_err(|error| match error {
-        RuntimeError::Closure(reason) => reason.code(),
-        _ => "unavailable",
-    })
+    autoference_core::runtime::trust::private_folder(root).map_err(folder_code)
 }
 
 fn runtime_folder(app: &tauri::AppHandle) -> Result<(std::fs::File, std::path::PathBuf), &'static str> {
-    let (_, root) = chosen_runtime_root(app)?;
+    let root = chosen_runtime_root(app).1?;
     Ok((private_folder_code(&root)?, root))
 }
 
@@ -117,9 +127,7 @@ fn runtime_root(app: &tauri::AppHandle) -> Result<std::path::PathBuf, &'static s
 fn forget_held_runtime(app: &tauri::AppHandle) {
     if let Ok(mut offer) = app.state::<PendingTrust>().0.lock() { *offer = None; }
     #[cfg(target_os = "linux")]
-    {
-        if let Ok(mut copy) = app.state::<reference_measurement::PendingCopy>().0.lock() { *copy = None; }
-    }
+    reference_measurement::forget(app);
 }
 
 /// Store the user's permanent folder once it passes the walk.
@@ -130,6 +138,7 @@ fn choose_runtime_root(app: &tauri::AppHandle, root: &std::path::Path) -> Result
     let config = app.path().app_config_dir().map_err(|_| "unavailable")?;
     std::fs::create_dir_all(&config).map_err(|_| "unavailable")?;
     let staged = config.join(format!("{RUNTIME_FOLDER_FILE}.new"));
+    let _switch = RUNTIME_FOLDER_SWITCH.lock().map_err(|_| "unavailable")?;
     std::fs::write(&staged, text).and_then(|()| std::fs::rename(&staged, config.join(RUNTIME_FOLDER_FILE)))
         .map_err(|_| "unavailable")?;
     TEMPORARY_RUNTIME_FOLDER.store(false, std::sync::atomic::Ordering::Release);
@@ -137,13 +146,13 @@ fn choose_runtime_root(app: &tauri::AppHandle, root: &std::path::Path) -> Result
     Ok(runtime_folder_status(app.clone()))
 }
 
-/// Which folder applies and whether it passes, without its path.
+/// Which folder applies and whether it passes, without its path. Only reads:
+/// a missing folder is reported ready when it would be created at first use.
 #[tauri::command]
 fn runtime_folder_status(app: tauri::AppHandle) -> Value {
-    let (choice, state) = match chosen_runtime_root(&app) {
-        Ok((choice, root)) => (choice, private_folder_code(&root).err().unwrap_or("ready")),
-        Err(code) => ("chosen", code),
-    };
+    let (choice, root) = chosen_runtime_root(&app);
+    let state = root.and_then(|root| autoference_core::runtime::trust::probe_private_folder(&root).map_err(folder_code))
+        .err().unwrap_or("ready");
     json!({"schema":"essential-runtime-folder-v1", "choice":choice, "state":state})
 }
 
@@ -152,12 +161,11 @@ fn runtime_folder_status(app: tauri::AppHandle) -> Value {
 #[tauri::command]
 fn use_temporary_runtime_folder(app: tauri::AppHandle) -> Result<Value, &'static str> {
     use std::sync::atomic::Ordering;
-    let before = TEMPORARY_RUNTIME_FOLDER.swap(true, Ordering::AcqRel);
-    if let Err(code) = runtime_root(&app) {
-        TEMPORARY_RUNTIME_FOLDER.store(before, Ordering::Release);
-        return Err(code);
-    }
-    if !before { forget_held_runtime(&app); }
+    // Checked before the switch, so a refused folder never leaves temporary mode on.
+    let switch = RUNTIME_FOLDER_SWITCH.lock().map_err(|_| "unavailable")?;
+    private_folder_code(&temporary_runtime_root()?)?;
+    if !TEMPORARY_RUNTIME_FOLDER.swap(true, Ordering::AcqRel) { forget_held_runtime(&app); }
+    drop(switch);
     Ok(runtime_folder_status(app))
 }
 
@@ -176,16 +184,16 @@ async fn choose_runtime_folder(window: tauri::WebviewWindow, dutch: bool) -> Res
 /// The trust store, reached through the checked folder's held descriptor, so a
 /// link retargeted after the check cannot redirect it. Keep the `File` open
 /// while the path is used.
-fn trust_path(app: &tauri::AppHandle) -> Result<(std::fs::File, std::path::PathBuf), &'static str> {
-    let (folder, _) = runtime_folder(app)?;
+fn trust_path(app: &tauri::AppHandle) -> Result<(std::fs::File, std::path::PathBuf, std::path::PathBuf), &'static str> {
+    let (folder, root) = runtime_folder(app)?;
     #[cfg(target_os = "linux")]
     {
         let held = std::path::PathBuf::from(format!("/proc/self/fd/{}", std::os::fd::AsRawFd::as_raw_fd(&folder)));
-        Ok((folder, held.join(autoference_storage::runtime_trust::STORE_FILE)))
+        Ok((folder, held.join(autoference_storage::runtime_trust::STORE_FILE), root))
     }
     #[cfg(not(target_os = "linux"))]
     {
-        drop(folder);
+        drop((folder, root));
         Err("runtime-unsupported")
     }
 }
@@ -213,10 +221,12 @@ async fn prepare_runtime_trust(window: tauri::WebviewWindow, dutch: bool) -> Res
 #[tauri::command]
 async fn confirm_runtime_trust(app: tauri::AppHandle, identity: String, confirmed: bool) -> Result<Value, &'static str> {
     use autoference_storage::runtime_trust::{Answer, GrantError, RuntimeTrustStore, TrustStoreError};
-    let offer = app.state::<PendingTrust>().0.lock().map_err(|_| "unavailable")?.take();
+    let pending = app.state::<PendingTrust>().0.lock().map_err(|_| "unavailable")?.take();
     // A refused folder still releases the held copy below.
     let granted = match trust_path(&app) {
-        Ok((folder, path)) => tauri::async_runtime::spawn_blocking(move || {
+        Ok((folder, path, root)) => tauri::async_runtime::spawn_blocking(move || {
+        // An offer from another folder is unknown here: its copy lives in that folder.
+        let offer = pending.and_then(|(from, offer)| (from == root).then_some(offer));
         let _held = folder;
         let store = RuntimeTrustStore::open_at(&path).map_err(|_| "unavailable")?;
         store.grant(offer, Answer { identity: &identity, confirmed }).map_err(|error| match error {
@@ -287,7 +297,7 @@ fn cancel_reference_measurement(app: tauri::AppHandle) -> Value {
 #[tauri::command]
 async fn revoke_runtime_trust(app: tauri::AppHandle, identity: String) -> Result<Value, &'static str> {
     use autoference_storage::runtime_trust::RuntimeTrustStore;
-    let (folder, path) = trust_path(&app)?;
+    let (folder, path, _) = trust_path(&app)?;
     tauri::async_runtime::spawn_blocking(move || {
         let _held = folder;
         let store = RuntimeTrustStore::open_at(&path).map_err(|_| "unavailable")?;

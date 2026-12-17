@@ -254,7 +254,9 @@ async fn choose(
     }
     if purpose == Purpose::TrustRuntime {
         let path = paths.pop().ok_or("location")?;
-        let runtimes = super::runtime_root(&app)?.join("runtimes");
+        // The offer is bound to this folder; a later switch leaves it ungrantable.
+        let root = super::runtime_root(&app)?;
+        let runtimes = root.join("runtimes");
         let deadline = Instant::now() + Duration::from_secs(120);
         let (offer, copy) = spawn_blocking(move || {
             let _permit = permit;
@@ -267,7 +269,7 @@ async fn choose(
             _ => "unavailable",
         })?;
         let reply = super::trust_offer_json(&offer);
-        *app.state::<super::PendingTrust>().0.lock().map_err(|_| "unavailable")? = Some(offer);
+        *app.state::<super::PendingTrust>().0.lock().map_err(|_| "unavailable")? = Some((root, offer));
         *app.state::<super::reference_measurement::PendingCopy>().0.lock().map_err(|_| "unavailable")? = Some(copy);
         return Ok(reply);
     }

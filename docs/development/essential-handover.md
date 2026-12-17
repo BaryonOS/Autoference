@@ -19,6 +19,7 @@ Owner decisions of 2026-12-17. #366 (the application reference run) is merged.
   - change the core test `startup_neither_infers_nor_transmits`.
 - Open:
   - On a host whose home folder is group-writable, the default folder fails the walk. `codex/runtime-folder-choice` (stacked on the time-limit branch) adds a native folder choice, stored as a re-validated hint, and explicit session-only temporary storage under `$XDG_RUNTIME_DIR`. The Tauri glue is compiled by CI only.
+    - Review fixes: pending trust offers are bound to their folder; a switch also clears the held measurement copy; the status probes without creating (`trust::probe_private_folder`); temporary storage is validated before it is switched on. Residual: a confirmation already in flight during a switch can still promote its copy after the switch; the supervisor then refuses it unless the new folder's store also trusts that identity.
   - Imports are not reopened after a restart.
   - Missing: adaptive repetition (early stop on reproducible evidence), profile reuse and a remaining-time estimate.
 

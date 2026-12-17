@@ -159,6 +159,8 @@ const messages: Record<Language, Messages> = {
     runtime_folder_chosen: "Runtimes and trust decisions are kept in the folder you chose.",
     runtime_folder_temporary_used: "Temporary storage for this session: copies and trust decisions are lost when you sign out or restart.",
     runtime_folder_refused: "This folder cannot be used:",
+    runtime_folder_unavailable: "The runtime folder could not be checked.",
+    runtime_folder_cancelled: "No folder was chosen.",
     "runtime-folder-unreadable": "Autoference cannot read which folder you chose. Choose a folder again.",
     trust_choose: "Copy and review a runtime", trust_dialog_title: "Trust this runtime copy?",
     trust_digest: "Closure digest (SHA-256)", trust_backend: "Backend", trust_revision: "Declared revision",
@@ -478,6 +480,8 @@ const messages: Record<Language, Messages> = {
     runtime_folder_chosen: "Runtimes en vertrouwensbeslissingen staan in de map die je koos.",
     runtime_folder_temporary_used: "Tijdelijke opslag voor deze sessie: kopieën en vertrouwensbeslissingen verdwijnen bij afmelden of herstarten.",
     runtime_folder_refused: "Deze map kan niet worden gebruikt:",
+    runtime_folder_unavailable: "De runtimemap kon niet worden gecontroleerd.",
+    runtime_folder_cancelled: "Er is geen map gekozen.",
     "runtime-folder-unreadable": "Autoference kan niet lezen welke map je koos. Kies opnieuw een map.",
     trust_choose: "Runtime kopiëren en beoordelen", trust_dialog_title: "Deze runtimekopie vertrouwen?",
     trust_digest: "Samenvatting van de bestanden (SHA-256)", trust_backend: "Backend", trust_revision: "Opgegeven revisie",
@@ -1088,7 +1092,9 @@ function paintRuntimeFolder(): void {
   const busy = trustBusy || status?.os !== "linux";
   (element("runtime-folder-choose") as HTMLButtonElement).disabled = busy;
   (element("runtime-folder-temporary") as HTMLButtonElement).disabled = busy || runtimeFolder?.choice === "temporary";
-  const text = !runtimeFolder ? "" : runtimeFolder.state === "ready" ? t(runtimeFolderChoices[runtimeFolder.choice]) :
+  // An empty choice marks a failed status read, not a folder that was refused.
+  const text = !runtimeFolder ? "" : runtimeFolder.choice === "" ? t("runtime_folder_unavailable") :
+    runtimeFolder.state === "ready" ? t(runtimeFolderChoices[runtimeFolder.choice]) :
     `${t("runtime_folder_refused")} ${t(runtimeFolder.state in messages.en ? runtimeFolder.state : "unavailable")}`;
   if (element("runtime-folder-state").textContent !== text) element("runtime-folder-state").textContent = text;
 }
@@ -1102,7 +1108,7 @@ async function changeRuntimeFolder(command: "choose_runtime_folder" | "use_tempo
     trustedCopy = null;
     paintTrust("");
   } catch (reason) {
-    paintTrust(typeof reason === "string" && reason in messages.en ? reason : reason === "cancelled" ? "gguf_cancelled" : "unavailable");
+    paintTrust(reason === "cancelled" ? "runtime_folder_cancelled" : typeof reason === "string" && reason in messages.en ? reason : "unavailable");
   } finally {
     trustBusy = false;
     paintTrust();
@@ -1663,7 +1669,8 @@ async function refresh(): Promise<void> {
       value.schema === "essential-runtime-inventory-v1" && Array.isArray(value.hints));
     hardware = await readInventory<Hardware>("hardware_inventory", value =>
       value.schema === "essential-hardware-v1");
-    try { runtimeFolder = readRuntimeFolder(await bridge.invoke<unknown>("runtime_folder_status")); } catch { runtimeFolder = null; }
+    try { runtimeFolder = readRuntimeFolder(await bridge.invoke<unknown>("runtime_folder_status")); }
+    catch { runtimeFolder = {choice: "", state: "unavailable"}; }
     caches = await readInventory<CacheInventory>("model_cache_inventory", value =>
       value.schema === "essential-model-cache-v1" && Array.isArray(value.hints));
     referenceLimits = await readInventory<ReferenceLimits>("reference_time_limits", value =>
