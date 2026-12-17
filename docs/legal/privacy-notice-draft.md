@@ -8,6 +8,8 @@ Unnumbered draft. This notice describes how the future collective research servi
 
 The intended controller is the project maintainer, who is not named in this document. Contact is through the repository channels in §10. OPEN: the formal controller and processor roles, the jurisdiction, and whether a representative is required (CR-001 §6, §9).
 
+The operative privacy notice, including the legally required controller identification, is prepared outside this repository for maintainer review and will be linked here when published. This repository keeps generic documentation only. Production processing stays disabled until the operative notice is published.
+
 ## 2. Data categories
 
 **Research record.** Each record uses the offline preview schema `collective-empirical-preview-v1`. The full field list is in [participant terms §3](participant-terms-draft.md#3-what-would-be-contributed). In summary:
