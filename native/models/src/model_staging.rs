@@ -125,7 +125,10 @@ impl PinnedModelManifest {
 
     /// Local transfer-plan identity, not scientific model-content identity.
     /// Bind the complete validated canonical manifest, not just one shard.
-    /// V1: domain and NUL, length-prefixed ASCII repository/revision, part
+    /// V1: domain and NUL (`autoference:local-copy:v1` for an empty
+    /// repository, else `autoference:model-transfer-plan:v1`), so a local copy
+    /// never shares a plan identity with a hub transfer. Then length-prefixed
+    /// ASCII repository/revision, part
     /// count, then each sorted filename, u64 size, length-prefixed SHA-256.
     /// All integer fields and lengths are unsigned 64-bit big-endian.
     pub fn plan_sha256(&self) -> String {
