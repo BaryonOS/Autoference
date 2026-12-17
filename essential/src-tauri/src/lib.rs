@@ -124,15 +124,28 @@ async fn confirm_runtime_trust(app: tauri::AppHandle, identity: String, confirme
     granted
 }
 
-/// One supervised CPU reference measurement of the held model with the held,
-/// trusted runtime copy. Takes no path. Refused until reviewed inputs exist.
+/// The time limits a reference measurement offers, the recommended one and
+/// whether this build may run it at all; the interface only displays them.
 #[tauri::command]
-async fn run_reference_measurement(app: tauri::AppHandle) -> Result<Value, &'static str> {
+fn reference_time_limits() -> Value {
+    use autoference_storage::reference_run::TimeLimit;
+    let presets: Vec<Value> = TimeLimit::PRESETS.iter().map(|limit| json!({"name":limit.name(), "minutes":limit.minutes()})).collect();
+    json!({"schema":"essential-reference-time-limits-v1", "presets":presets,
+        "manual_minutes":[TimeLimit::MANUAL_MINUTES.start(), TimeLimit::MANUAL_MINUTES.end()],
+        "recommended":TimeLimit::RECOMMENDED.name(), "recommendation_calibrated":false,
+        "inference_enabled":autoference_core::INFERENCE_ENABLED})
+}
+
+/// One supervised CPU reference measurement of the held model with the held,
+/// trusted runtime copy, bounded by the user's chosen limit. Takes no path.
+/// Refused while this build has inference switched off.
+#[tauri::command]
+async fn run_reference_measurement(app: tauri::AppHandle, limit: String, minutes: Option<u32>) -> Result<Value, &'static str> {
     #[cfg(target_os = "linux")]
-    { reference_measurement::run(app).await }
+    { reference_measurement::run(app, limit, minutes).await }
     #[cfg(not(target_os = "linux"))]
     {
-        let _ = app;
+        let _ = (app, limit, minutes);
         Err("unsupported")
     }
 }
@@ -577,7 +590,7 @@ pub fn run() {
             reference_measurement::manage(app.handle());
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![application_status, local_knowledge_summary, local_runtime_inventory, hardware_inventory, model_cache_inventory, load_requirements, save_requirements, inspect_local_models, inspect_selected_gguf, inspect_selected_location, inspect_selected_service, analyze_local_learning, prepare_runtime_trust, confirm_runtime_trust, revoke_runtime_trust, run_reference_measurement, reference_measurement_progress, cancel_reference_measurement])
+        .invoke_handler(tauri::generate_handler![application_status, local_knowledge_summary, local_runtime_inventory, hardware_inventory, model_cache_inventory, load_requirements, save_requirements, inspect_local_models, inspect_selected_gguf, inspect_selected_location, inspect_selected_service, analyze_local_learning, prepare_runtime_trust, confirm_runtime_trust, revoke_runtime_trust, run_reference_measurement, reference_time_limits, reference_measurement_progress, cancel_reference_measurement])
         .run(tauri::generate_context!())
         .expect("Autoference Essential startup failed");
 }
