@@ -43,6 +43,9 @@ pub enum ClosureError {
     /// The directory or a member is not owned by the effective user, or is
     /// group- or world-writable.
     Ownership,
+    /// The directory's or a member's access ACL grants write to someone
+    /// other than the owner.
+    Acl,
     /// Refused when running as root.
     RootRefused,
     /// The executable is not exactly one entry of the directory.
@@ -111,8 +114,7 @@ impl RuntimeClosure {
         let entries = linux::members(&directory, wanted)?;
         let mut files = Vec::with_capacity(entries.len());
         let mut members = Vec::with_capacity(entries.len());
-        for (name, id) in entries {
-            let file = linux::open_member(&directory, &name, id)?;
+        for (name, id, file) in entries {
             members.push(Member {
                 stamp: FileStamp::capture(&file)?,
                 executable: id == wanted,
@@ -176,7 +178,7 @@ impl RuntimeClosure {
             let wanted = self.members[self.executable_index()].id;
             let listed = linux::members(directory, wanted)?;
             if listed.len() != self.members.len()
-                || listed.iter().zip(&self.members).any(|((name, id), m)| *name != m.name || *id != m.id)
+                || listed.iter().zip(&self.members).any(|((name, id, _), m)| *name != m.name || *id != m.id)
             {
                 return Err(RuntimeError::Closure(ClosureError::Changed));
             }
@@ -246,7 +248,9 @@ impl TrustedRuntime {
 #[cfg(target_os = "linux")]
 mod linux {
     use super::{ClosureError, RuntimeError};
-    use rustix::fs::{fstat, openat2, statat, AtFlags, Dir, FileType, Mode, OFlags, ResolveFlags, Stat};
+    use rustix::fd::AsFd;
+    use rustix::fs::{fgetxattr, fstat, openat2, statat, AtFlags, Dir, FileType, Mode, OFlags, ResolveFlags, Stat};
+    use rustix::io::Errno;
     use rustix::process::geteuid;
     use std::fs::File;
 
@@ -276,12 +280,43 @@ mod linux {
         Ok(())
     }
 
+    /// Refuses an access ACL granting write beyond the owner: a named user or
+    /// group, the owning group, or others, with write the mask (if any) does
+    /// not remove. Checked before the mode, so an ACL is its own reason
+    /// (with an ACL the mode's group bits show the mask). Read through the
+    /// held descriptor; no ACL support or no ACL passes.
+    fn acl(file: impl AsFd) -> Result<(), RuntimeError> {
+        const USER: u16 = 0x02;
+        const GROUP_OBJ: u16 = 0x04;
+        const GROUP: u16 = 0x08;
+        const MASK: u16 = 0x10;
+        const OTHER: u16 = 0x20;
+        let refused = || refuse(ClosureError::Acl);
+        let mut value = [0u8; 4 + 8 * 1024];
+        let len = match fgetxattr(file, "system.posix_acl_access", &mut value[..]) {
+            Ok(len) => len,
+            Err(Errno::NODATA | Errno::NOTSUP) => return Ok(()),
+            Err(_) => return Err(refused()),
+        };
+        let value = &value[..len];
+        if len < 4 || (len - 4) % 8 != 0 || value[..4] != 2u32.to_le_bytes() {
+            return Err(refused());
+        }
+        let entries = value[4..].chunks_exact(8).map(|e| (u16::from_le_bytes([e[0], e[1]]), u16::from_le_bytes([e[2], e[3]])));
+        let mask = entries.clone().find(|(tag, _)| *tag == MASK).map(|(_, perm)| perm);
+        let mask_writes = mask.is_none_or(|perm| perm & 2 != 0);
+        if entries.clone().any(|(tag, perm)| perm & 2 != 0 && (tag == OTHER || (mask_writes && matches!(tag, USER | GROUP_OBJ | GROUP)))) {
+            return Err(refused());
+        }
+        Ok(())
+    }
+
     fn library(name: &[u8]) -> bool {
         name.ends_with(b".so") || name.windows(4).any(|w| w == b".so.")
     }
 
-    /// Name and (dev, ino) of each member.
-    type Listing = Vec<(String, (u64, u64))>;
+    /// Name, (dev, ino) and a held handle of each member.
+    type Listing = Vec<(String, (u64, u64), File)>;
 
     /// Sorted members; exactly one is `executable`.
     pub(super) fn members(directory: &File, executable: (u64, u64)) -> Result<Listing, RuntimeError> {
@@ -290,6 +325,7 @@ mod linux {
         if FileType::from_raw_mode(stat.st_mode) != FileType::Directory {
             return Err(refuse(ClosureError::Io));
         }
+        acl(directory)?;
         owned(&stat)?;
         let mut members = Vec::new();
         for entry in Dir::read_from(directory).map_err(io)? {
@@ -307,12 +343,12 @@ mod linux {
             if !library(name.to_bytes()) && id(&stat) != executable {
                 continue;
             }
-            owned(&stat)?;
             let name = name.to_str().map_err(|_| refuse(ClosureError::InvalidName))?;
-            members.push((name.to_owned(), id(&stat)));
+            let file = open_member(directory, name, id(&stat))?;
+            members.push((name.to_owned(), id(&stat), file));
         }
-        members.sort();
-        if members.iter().filter(|(_, member)| *member == executable).count() != 1 {
+        members.sort_by(|a, b| a.0.cmp(&b.0));
+        if members.iter().filter(|(_, member, _)| *member == executable).count() != 1 {
             return Err(refuse(ClosureError::ExecutableNotMember));
         }
         Ok(members)
@@ -353,8 +389,9 @@ mod linux {
     }
 
     /// Open one listed member beneath the held directory, never following a
-    /// link, and confirm it is still the listed inode.
-    pub(super) fn open_member(directory: &File, name: &str, listed: (u64, u64)) -> Result<File, RuntimeError> {
+    /// link, and confirm it is still the listed inode, with no write ACL
+    /// and the ownership rule.
+    fn open_member(directory: &File, name: &str, listed: (u64, u64)) -> Result<File, RuntimeError> {
         let fd = openat2(
             directory,
             name,
@@ -367,6 +404,7 @@ mod linux {
         if FileType::from_raw_mode(stat.st_mode) != FileType::RegularFile || id(&stat) != listed {
             return Err(refuse(ClosureError::Changed));
         }
+        acl(&fd)?;
         owned(&stat)?;
         Ok(File::from(fd))
     }
@@ -662,5 +700,31 @@ int main(int argc, char **argv) {
         let closure = b.inspect().unwrap();
         assert_eq!(while_running(&b, &model, |pid| closure.check_mappings(pid, &held(&model))), Ok(()));
         assert_eq!(while_running(&b, &model, |pid| closure.check_mappings(pid, &[])), unmapped);
+    }
+
+    /// `setfacl -m spec path`; false when the tool or ACL support is absent.
+    fn setfacl(spec: &str, path: &Path) -> bool {
+        let status = std::process::Command::new("setfacl").args(["-m", spec]).arg(path).status();
+        status.is_ok_and(|status| status.success())
+    }
+
+    #[test]
+    fn a_write_grant_in_an_access_acl_refuses_member_or_directory() {
+        let acl = Some(RuntimeError::Closure(ClosureError::Acl));
+        let dir = Dir::new();
+        let library = dir.0.join("libbackend.so");
+        // A named user's write that the mask removes grants nothing: accepted.
+        if !setfacl("u:65534:rw,m::r", &library) {
+            use std::io::Write;
+            let _ = writeln!(std::io::stderr(), "skip: setfacl or ACL support is absent");
+            return;
+        }
+        assert!(dir.inspect().is_ok());
+        // Unmasked, it refuses as an ACL, not by the mode it also changes.
+        assert!(setfacl("u:65534:rw", &library));
+        assert_eq!(dir.inspect().err(), acl);
+        let dir = Dir::new();
+        assert!(setfacl("g:65534:rwx", &dir.0));
+        assert_eq!(dir.inspect().err(), acl);
     }
 }
