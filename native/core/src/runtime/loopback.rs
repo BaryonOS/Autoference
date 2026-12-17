@@ -5,6 +5,7 @@
 //! One request per connection, `Connection: close`, fixed paths, no redirects.
 //! Every read and write is bounded by the caller's deadline.
 
+use std::convert::Infallible;
 use std::fmt;
 use std::io::{self, Read, Write};
 use std::net::{Ipv4Addr, SocketAddr, SocketAddrV4, TcpStream};
@@ -127,6 +128,21 @@ impl LoopbackClient {
         deadline: Instant,
         cancel: &AtomicBool,
     ) -> Result<Response, HttpError> {
+        let sent = self.send_waiting(request, key, deadline, cancel, || Ok::<(), Infallible>(()))?;
+        Ok(sent.unwrap_or_else(|never| match never {}))
+    }
+
+    /// `send`, calling `waiting` before every write and head read slice (at
+    /// most `io_timeout` apart), so a slow response head stays supervised.
+    /// Its first error ends the request: the inner `Err`.
+    pub fn send_waiting<E>(
+        &self,
+        request: Request<'_>,
+        key: Option<&ApiKey>,
+        deadline: Instant,
+        cancel: &AtomicBool,
+        mut waiting: impl FnMut() -> Result<(), E>,
+    ) -> Result<Result<Response, E>, HttpError> {
         check(deadline, cancel)?;
         let (method, path, body) = match request {
             Request::Health => ("GET", "/health", None),
@@ -158,6 +174,9 @@ impl LoopbackClient {
         let mut sent = 0;
         while sent < out.len() {
             check(deadline, cancel)?;
+            if let Err(error) = waiting() {
+                return Ok(Err(error));
+            }
             stream
                 .set_write_timeout(Some(slice(self.io_timeout, deadline)?))
                 .map_err(io_error)?;
@@ -180,6 +199,9 @@ impl LoopbackClient {
                 return Err(HttpError::TooLarge);
             }
             check(deadline, cancel)?;
+            if let Err(error) = waiting() {
+                return Ok(Err(error));
+            }
             stream
                 .set_read_timeout(Some(slice(self.io_timeout, deadline)?))
                 .map_err(io_error)?;
@@ -194,7 +216,7 @@ impl LoopbackClient {
             return Err(HttpError::TooLarge);
         }
         let (status, framing) = parse_head(&head[..end])?;
-        Ok(Response {
+        Ok(Ok(Response {
             status,
             body: Body {
                 stream,
@@ -204,7 +226,7 @@ impl LoopbackClient {
                 deadline,
                 io_timeout: self.io_timeout,
             },
-        })
+        }))
     }
 }
 

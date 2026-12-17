@@ -9,6 +9,11 @@ use autoference_core::runtime::owned_session::{CompletionError, OwnedRuntime, Ow
 use autoference_core::runtime::loopback::HttpError;
 use autoference_core::supervision::owned_listener::{prove_owned_listener, OwnedListenerError, OwnedLoopbackListener};
 use autoference_core::supervision::{GuardBudget, StopReason, StopToken};
+use autoference_core::hardware::resources::{
+    BasisPoints, ByteCapacity, PressureObservation, ResourceSnapshot, SwapTraffic, ThermalObservation, Timed,
+};
+use autoference_core::supervision::linux_limits::host_resources::{DiskBudget, HostResourceError};
+use autoference_core::supervision::linux_limits::{CgroupBudget, CpuReferenceSafety};
 use std::io::{self, BufRead, BufReader, Read, Write};
 use std::net::{Ipv4Addr, TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
@@ -26,6 +31,11 @@ const MODE: &str = "AUTOFERENCE_OWNED_SESSION_MODE";
 const PORT: &str = "AUTOFERENCE_OWNED_SESSION_PORT";
 const FLAG: &str = "AUTOFERENCE_OWNED_SESSION_FLAG";
 const LOADING: usize = 4;
+const GIB: u64 = 1024 * 1024 * 1024;
+// Above the admission backoff (at most 200 ms between heartbeats); the head
+// delay is well beyond it, so an unsampled head wait is a monitoring gap.
+const MAX_AGE: Duration = Duration::from_secs(1);
+const HEAD_DELAY: Duration = Duration::from_millis(2_500);
 
 fn key() -> ApiKey {
     ApiKey::from_bytes([0xab; 32]).unwrap()
@@ -62,7 +72,8 @@ fn reply(status: &str, body: &str) -> String {
 /// `/health` is 503 `LOADING` times. Modes: `serve`; `replace` rebinds the same
 /// port (a new socket inode, still ours) during loading; `exit` exits while
 /// loading; `unbound` exits without binding; `idle` never binds and stays;
-/// `stall` stalls the completion; `reject` answers it 503. After readiness,
+/// `stall` stalls the completion; `reject` answers it 503; `slow_head` holds the
+/// completion's response head for `HEAD_DELAY` (a cold prompt evaluation). After readiness,
 /// once `<flag>.go` exists, `exit_ready` exits and `rebind_ready` rebinds,
 /// then creates `<flag>.done`.
 fn child_role(mode: &str, port: u16, flag: &Path) -> io::Result<()> {
@@ -96,6 +107,9 @@ fn child_role(mode: &str, port: u16, flag: &Path) -> io::Result<()> {
             if auth { reply("200 OK", "{}") } else { reply("401 Unauthorized", "{}") }
         } else if mode == "reject" {
             reply("503 Service Unavailable", "{}")
+        } else if mode == "slow_head" {
+            thread::sleep(HEAD_DELAY);
+            reply("200 OK", &sse())
         } else if mode == "stall" {
             // Headers and part of one event, then nothing until killed.
             peer.write_all(b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n5\r\ndata:\r\n")?;
@@ -501,4 +515,99 @@ fn complete_without_a_successful_completion_is_refused() {
     assert_eq!(session.complete(), Err(CompletionError::Unmeasured));
     assert!(!reports.lock().unwrap().contains(&Report::Complete));
     assert!(!posted(&runtime.requests()));
+}
+
+/// Fresh observations, all taken at `now` (as in `support/guarded_runtime.rs`).
+fn snapshot(now: Instant) -> ResourceSnapshot {
+    fn timed<T>(observed_at: Instant, value: T) -> Option<Timed<T>> {
+        Some(Timed { observed_at, value })
+    }
+    ResourceSnapshot {
+        host_memory: timed(now, ByteCapacity { total_bytes: 64 * GIB, available_bytes: 32 * GIB }),
+        disk: timed(now, ByteCapacity { total_bytes: 32 * GIB, available_bytes: 8 * GIB }),
+        eligible_logical_threads: timed(now, 4),
+        pressure: timed(
+            now,
+            PressureObservation {
+                memory_some: BasisPoints::new(100),
+                memory_full: BasisPoints::new(10),
+                io_full: BasisPoints::new(20),
+            },
+        ),
+        thermal: timed(now, ThermalObservation { cpu_millidegrees_celsius: Some(70_000), ..Default::default() }),
+        swap_traffic: timed(now, SwapTraffic { input_bytes: 100, output_bytes: 200 }),
+        ..Default::default()
+    }
+}
+
+/// A real CPU monitor with a `MAX_AGE` freshness bound, fed on every heartbeat.
+fn cpu_monitor() -> impl FnMut(Report) -> Result<(), HostResourceError> {
+    let now = Instant::now();
+    let budget = CgroupBudget::new(16 * GIB, 200_000, 100_000, 32, &[0, 1], &[2, 3]).unwrap();
+    let disk = DiskBudget { minimum_reserve_bytes: 0, additional_scratch_bytes: 1 };
+    let mut monitor = CpuReferenceSafety::new(0, MAX_AGE)
+        .unwrap()
+        .begin_cpu_monitor(&snapshot(now), &budget, disk, now)
+        .unwrap();
+    move |report| {
+        if report != Report::Sample {
+            return Ok(());
+        }
+        let now = Instant::now();
+        monitor.observe(&snapshot(now), now).map(drop)
+    }
+}
+
+#[test]
+fn a_response_head_slower_than_the_monitor_bound_keeps_the_monitor_fed() {
+    let mut runtime = Runtime::spawn("slow_head");
+    let port = runtime.port;
+    let (key, cancel) = (key(), AtomicBool::new(false));
+    let mut session = admit(&mut runtime.child.0, port, &key, soon(5_000), &cancel, cpu_monitor()).unwrap();
+    let started = Instant::now();
+    let result = session.measure(&guard(5_000), &cancel, (open, ColdMeasurement::finish), now);
+    assert!(started.elapsed() >= HEAD_DELAY);
+    let sample = result.unwrap();
+    assert_eq!(sample.record()["gen"].as_f64().map(|g| g > 0.0), Some(true));
+    session.complete().unwrap();
+    assert!(posted(&runtime.requests()));
+}
+
+#[test]
+fn a_monitor_refusal_or_controller_loss_while_waiting_for_the_head_ends_the_completion() {
+    use autoference_core::supervision::ControllerEvent;
+    let (key, cancel) = (key(), AtomicBool::new(false));
+    // The monitor refuses from a time after the POST, while the head is held.
+    let mut runtime = Runtime::spawn("slow_head");
+    let port = runtime.port;
+    let refuse_at = Arc::new(Mutex::new(None));
+    let refusing = Arc::clone(&refuse_at);
+    let update = move |_| match *refusing.lock().unwrap() {
+        Some(at) if Instant::now() >= at => Err("monitor gap"),
+        _ => Ok(()),
+    };
+    let mut session = admit(&mut runtime.child.0, port, &key, soon(5_000), &cancel, update).unwrap();
+    let started = Instant::now();
+    *refuse_at.lock().unwrap() = Some(started + 3 * POLL_INTERVAL);
+    let result = session.measure(&guard(5_000), &cancel, (open, ColdMeasurement::finish), now);
+    assert_eq!(result.err(), Some(CompletionError::Stream(GuardedStreamError::Caller("monitor gap"))));
+    assert!(started.elapsed() < HEAD_DELAY);
+    drop(session);
+    assert!(posted(&runtime.requests()));
+
+    // The controller: lost while the head is held.
+    let mut runtime = Runtime::spawn("slow_head");
+    let port = runtime.port;
+    let mut session = admit(&mut runtime.child.0, port, &key, soon(5_000), &cancel, |_| Ok::<(), ()>(())).unwrap();
+    let started = Instant::now();
+    let lost_at = started + 3 * POLL_INTERVAL;
+    let poll = || {
+        let now = Instant::now();
+        (now, (now >= lost_at).then_some(ControllerEvent::ControllerLost))
+    };
+    let result = session.measure(&guard(5_000), &cancel, (open, ColdMeasurement::finish), poll);
+    assert_eq!(result.err(), Some(CompletionError::Stream(GuardedStreamError::Stopped(StopReason::ControllerLost))));
+    assert!(started.elapsed() < HEAD_DELAY);
+    drop(session);
+    assert!(posted(&runtime.requests()));
 }
