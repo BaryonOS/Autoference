@@ -1,6 +1,6 @@
 # Research participation privacy notice (draft)
 
-> **DRAFT — not operative.** Not a licence, agreement or privacy notice until the project maintainer records explicit approval (S03.2). Independent legal, privacy and ethical review (S03.1) has not taken place; this is a named residual risk.
+> **DRAFT — not operative.** Not a licence, agreement or privacy notice until the project maintainer records explicit approval (S03.2). Independent legal, privacy and ethical review (S03.1) has not taken place. ADR-004 and CR-001 make that review a precondition of approval; approval stays blocked on it unless the project maintainer records a decision otherwise.
 
 Unnumbered draft. This notice describes how the future collective research service would process contributed data. It accompanies the [participant terms draft](participant-terms-draft.md). Items marked **OPEN** are unresolved. Items marked **UNVERIFIED** could not be confirmed in the repository. No participant data are collected today: the Worker source returns HTTP 503 for every request without reading it, as recorded in the staging record of 2026-12-14 (`collective/cloudflare/worker.mjs`), and `research_collection_enabled` is `false` (`collective/cloudflare/deployment-contract.json`).
 

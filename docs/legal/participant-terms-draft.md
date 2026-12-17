@@ -1,6 +1,6 @@
 # Research participation terms (draft)
 
-> **DRAFT — not operative.** Not a licence, agreement or privacy notice until the project maintainer records explicit approval (S03.2). Independent legal, privacy and ethical review (S03.1) has not taken place; this is a named residual risk.
+> **DRAFT — not operative.** Not a licence, agreement or privacy notice until the project maintainer records explicit approval (S03.2). Independent legal, privacy and ethical review (S03.1) has not taken place. ADR-004 and CR-001 make that review a precondition of approval; approval stays blocked on it unless the project maintainer records a decision otherwise.
 
 Unnumbered draft (the local disclosure binding rejects revision 0; a number is assigned on approval). These terms describe the intended behaviour of the future official Autoference research application under [ADR-004](../architecture/adr-004-mandatory-reciprocal-participation.md) and [CR-001](../architecture/reciprocal-research-participation.md). Items marked **OPEN** are unresolved. Items marked **UNVERIFIED** could not be confirmed in the repository. The privacy notice is a separate document: [privacy-notice-draft.md](privacy-notice-draft.md).
 
