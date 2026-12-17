@@ -305,7 +305,11 @@ pub fn inherited_cpu_screen_cell(current_metadata:&str,authorized:&AuthorizedSou
     {return Err(Refusal::NotSelected);}
     if let Some(reason)=outside_cpu_screen(evidence.row) {
         if Instant::now()>=deadline{return Err(Refusal::Deadline);}
-        linked_source(current_metadata,source,&evidence)?;
+        let (_,prior)=linked_source(current_metadata,source,&evidence)?;
+        // Same source-domain projection as an in-scope cell; otherwise stale.
+        let config=parse_record(&evidence.row.config).ok_or(Refusal::InvalidEvidence)?;
+        project_configuration(&config,&prior["search_space"],&prior["numeric_bounds"],&prior["hardware"])
+            .ok_or(Refusal::InvalidEvidence)?;
         return Err(Refusal::OutOfScope(reason));
     }
     cpu_screen_cell(Some(source.run_id),current_metadata,source,evidence,"combined",deadline)
@@ -834,6 +838,51 @@ mod tests {
         malformed["resume_sources"][0]["run_id"]=json!("local-run");
         assert!(flattened_sources(Some("local-run"),&current_text,&observed(),
             Source{metadata:&malformed.to_string(),..selected},deadline).is_err());
+    }
+
+    #[test]
+    fn inherited_exclusion_requires_config_inside_source_domain() {
+        let (current,mut prior,base)=fixture();
+        prior["resume_sources"]=json!([{
+            "run_id":"original","signature":"e".repeat(64),
+            "measurement_identity":current["measurement_identity"],"experiment_ids":[7]
+        }]);
+        let current_text=current.to_string();
+        let prior_text=prior.to_string();
+        let deadline=Instant::now()+Duration::from_secs(2);
+        let selected=Source{run_id:"local-run",status:"completed",
+            signature:"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            metadata:&prior_text};
+        let sources=flattened_sources(Some("local-run"),&current_text,&observed(),selected,deadline).unwrap();
+        let mut original=current.clone();
+        original["session_id"]=json!("original");
+        original["signature"]=json!("e".repeat(64));
+        original["search_space"]["batch"]=json!([128,256]);
+        original["search_space"]["gpu_layers"]=json!([0,1]);
+        let original_text=original.to_string();
+        let row=|phase:&str,category:&str,edit:&dyn Fn(&mut Value)|{
+            let mut config:Value=serde_json::from_str(&base.config).unwrap();
+            edit(&mut config);
+            let mut data:Value=serde_json::from_str(&base.data).unwrap();
+            data["config"]=config.clone();
+            let sample=data["screen"][0].clone();
+            data["screen"]=json!([sample.clone(),sample]);
+            StoredRow{signature:"e".repeat(64),phase:phase.into(),category:category.into(),
+                status:"ok".into(),key:crate::canonical_json(&config).unwrap(),
+                config:config.to_string(),data:data.to_string()}
+        };
+        let cell=|row:&StoredRow|inherited_cpu_screen_cell(&current_text,&sources[0],
+            Source{run_id:"original",status:"completed",signature:&row.signature,metadata:&original_text},
+            Evidence{run_id:"original",experiment_id:7,row},deadline);
+        // Valid exclusions inside the recorded source domain.
+        assert_eq!(cell(&row("reference","drift_check",&|_|{})),Err(Refusal::OutOfScope("non_screen_phase")));
+        assert_eq!(cell(&row("screen","random",&|c|c["gpu_layers"]=json!(1))),
+            Err(Refusal::OutOfScope("hybrid_execution")));
+        // Same rows outside the source domain are stale lineage, not exclusions.
+        assert_eq!(cell(&row("reference","drift_check",&|c|c["batch"]=json!(512))),Err(Refusal::InvalidEvidence));
+        assert_eq!(cell(&row("screen","random",&|c|c["gpu_layers"]=json!(2))),Err(Refusal::InvalidEvidence));
+        assert_eq!(cell(&row("screen","random",&|c|{c["gpu_layers"]=json!(1);c["batch"]=json!(512);})),
+            Err(Refusal::InvalidEvidence));
     }
 
 }

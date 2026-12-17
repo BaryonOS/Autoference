@@ -434,7 +434,8 @@ mod tests {
         conn.execute("UPDATE runs SET signature=?1,metadata=?2 WHERE id='selected'",
             rusqlite::params![selected_sig,manifest("selected",&selected_sig,&resume)]).unwrap();
         conn.execute("INSERT INTO runs VALUES('original',?1,'completed',?2)",
-            rusqlite::params![original_sig,manifest("original",&original_sig,"[]")]).unwrap();
+            rusqlite::params![original_sig,manifest("original",&original_sig,"[]").replace(
+                r#""gpu_layers":[0],"kv_offload":[false]"#,r#""gpu_layers":[0,1],"kv_offload":[false,true]"#)]).unwrap();
         let mut reference:Value=serde_json::from_str(DATA).unwrap();
         let sample=reference["screen"][0].clone();
         reference["screen"]=json!([sample.clone(),sample]);
@@ -460,7 +461,10 @@ mod tests {
             (3,"UPDATE experiments SET data=replace(data,'\"cleanup_confirmed\":true','\"cleanup_confirmed\":false') WHERE id=?1"),
             (3,"UPDATE experiments SET data=replace(data,'\"physical_execution_started\":true','\"physical_execution_started\":false') WHERE id=?1"),
             (4,"UPDATE experiments SET data=replace(data,'{\"config\"','{\"synthetic\":true,\"config\"') WHERE id=?1"),
-            (4,"UPDATE experiments SET category='fixture' WHERE id=?1")] {
+            (4,"UPDATE experiments SET category='fixture' WHERE id=?1"),
+            // Outside the source run's recorded domain: stale lineage, not an exclusion.
+            (4,"UPDATE experiments SET config_key=replace(config_key,'\"batch\":128','\"batch\":256'),
+                config=replace(config,'\"batch\":128','\"batch\":256'),data=replace(data,'\"batch\":128','\"batch\":256') WHERE id=?1")] {
             let saved:String=conn.query_row("SELECT data||category||status FROM experiments WHERE id=?1",[id],|r|r.get(0)).unwrap();
             conn.execute("SAVEPOINT tamper",[]).unwrap();
             conn.execute(tamper,[id]).unwrap();
