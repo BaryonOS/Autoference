@@ -2,7 +2,9 @@
 //! its port, admit it through `await_ready`, then measure completions while the
 //! listener stays the witnessed socket. Composition only: the caller owns the
 //! child, its cleanup, the key and the monitor; no process, signal or port choice.
-use super::loopback::{await_ready, pause, ApiKey, HttpError, LoopbackClient, ReadyError, Request};
+use super::loopback::{
+    await_ready, deadline_passed, pause, ApiKey, HttpError, LoopbackClient, ReadyError, Request, MAX_BODY_BYTES,
+};
 use super::stream::StreamError;
 use crate::inference_measurement::{
     run_guarded_stream, ColdMeasurement, Finish, GuardedStreamError, MeasurementError,
@@ -10,6 +12,7 @@ use crate::inference_measurement::{
 use crate::supervision::owned_listener::{OwnedListenerError, OwnedLoopbackListener};
 use crate::supervision::{ControllerEvent, GuardSession, StopReason};
 use std::cell::RefCell;
+use std::io::{ErrorKind, Read};
 use std::net::{Ipv4Addr, SocketAddrV4};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
@@ -54,6 +57,8 @@ pub enum CompletionError<E> {
     Poisoned,
     /// `complete` before any successful completion.
     Unmeasured,
+    /// `/tokenize` answered without a bounded JSON `tokens` array of integers.
+    Tokens,
 }
 
 /// An admitted runtime: its listener was proven owned before any request,
@@ -144,6 +149,94 @@ where
         result
     }
 
+    /// `POST /tokenize` with `body` (`adapter.py` `Server.tokens`) under the
+    /// checks `measure` makes: guard, `cancel`, ownership right before the key
+    /// leaves, heartbeats while the reply is awaited and read. Returns the
+    /// reply's `tokens`. Any error poisons the session.
+    pub fn tokenize(
+        &mut self,
+        guard: &GuardSession,
+        cancel: &AtomicBool,
+        body: &[u8],
+        poll: impl FnMut() -> (Instant, Option<ControllerEvent>),
+    ) -> Result<Vec<i64>, CompletionError<E>> {
+        if self.poisoned {
+            return Err(CompletionError::Poisoned);
+        }
+        let result = self.tokenize_once(guard, cancel, body, poll);
+        self.poisoned = result.is_err();
+        result
+    }
+
+    fn tokenize_once(
+        &mut self,
+        guard: &GuardSession,
+        cancel: &AtomicBool,
+        body: &[u8],
+        mut poll: impl FnMut() -> (Instant, Option<ControllerEvent>),
+    ) -> Result<Vec<i64>, CompletionError<E>> {
+        let deadline = self.checked(guard, cancel, &mut poll)?;
+        let update = &mut self.update;
+        let mut last = None;
+        let mut waiting = || {
+            let (now, event) = poll();
+            if let Some(reason) = guard.stop_reason(now, event) {
+                return Err(GuardedStreamError::Stopped(reason));
+            }
+            if cancel.load(Ordering::Acquire) {
+                return Err(GuardedStreamError::Stopped(StopReason::Cancelled));
+            }
+            if last.is_some_and(|at: Instant| now < at + POLL_INTERVAL) {
+                return Ok(());
+            }
+            last = Some(now);
+            update(Report::Sample).map_err(GuardedStreamError::Caller)
+        };
+        let response = self
+            .client
+            .send_waiting(Request::Tokenize(body), Some(self.key), deadline, cancel, &mut waiting)
+            .map_err(http)?
+            .map_err(CompletionError::Stream)?;
+        if response.status != 200 {
+            return Err(CompletionError::Status(response.status));
+        }
+        let (mut reply, mut bytes, mut chunk) = (response.body, Vec::new(), [0; 4096]);
+        loop {
+            match reply.read(&mut chunk) {
+                Ok(0) => break,
+                Ok(count) if (bytes.len() + count) as u64 <= MAX_BODY_BYTES => bytes.extend_from_slice(&chunk[..count]),
+                Err(error) if deadline_passed(&error) => return Err(stopped(StopReason::Deadline)),
+                Err(error) if matches!(error.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut | ErrorKind::Interrupted) => {
+                    waiting().map_err(CompletionError::Stream)?
+                }
+                _ => return Err(CompletionError::Tokens),
+            }
+        }
+        let value: serde_json::Value = serde_json::from_slice(&bytes).map_err(|_| CompletionError::Tokens)?;
+        // adapter.py `Server.tokens`: a non-empty list of integers.
+        let tokens: Option<Vec<i64>> = value.get("tokens").and_then(|t| t.as_array()?.iter().map(|v| v.as_i64()).collect());
+        tokens.filter(|t| !t.is_empty()).ok_or(CompletionError::Tokens)
+    }
+
+    /// Guard, `cancel` and ownership before a request; its deadline.
+    fn checked(
+        &mut self,
+        guard: &GuardSession,
+        cancel: &AtomicBool,
+        poll: &mut impl FnMut() -> (Instant, Option<ControllerEvent>),
+    ) -> Result<Instant, CompletionError<E>> {
+        let (now, event) = poll();
+        if let Some(reason) = guard.stop_reason(now, event) {
+            return Err(stopped(reason));
+        }
+        if cancel.load(Ordering::Acquire) {
+            return Err(stopped(StopReason::Cancelled));
+        }
+        self.owned().map_err(CompletionError::Ownership)?;
+        let now = Instant::now();
+        Ok(now + guard.remaining(now))
+    }
+
     fn measure_once<T>(
         &mut self,
         guard: &GuardSession,
@@ -154,17 +247,7 @@ where
         ),
         mut poll: impl FnMut() -> (Instant, Option<ControllerEvent>),
     ) -> Result<T, CompletionError<E>> {
-        let stopped = |reason| CompletionError::Stream(GuardedStreamError::Stopped(reason));
-        let (now, event) = poll();
-        if let Some(reason) = guard.stop_reason(now, event) {
-            return Err(stopped(reason));
-        }
-        if cancel.load(Ordering::Acquire) {
-            return Err(stopped(StopReason::Cancelled));
-        }
-        self.owned().map_err(CompletionError::Ownership)?;
-        let now = Instant::now();
-        let deadline = now + guard.remaining(now);
+        let deadline = self.checked(guard, cancel, &mut poll)?;
         let measurement = begin(deadline, cancel).map_err(|error| match error {
             MeasurementError::Codec(StreamError::Cancelled) => stopped(StopReason::Cancelled),
             MeasurementError::Codec(StreamError::Deadline) => stopped(StopReason::Deadline),
@@ -195,11 +278,7 @@ where
         let response = self
             .client
             .send_waiting(request, Some(self.key), deadline, cancel, waiting)
-            .map_err(|error| match error {
-                HttpError::Deadline => stopped(StopReason::Deadline),
-                HttpError::Cancelled => stopped(StopReason::Cancelled),
-                error => CompletionError::Http(error),
-            })?
+            .map_err(http)?
             .map_err(CompletionError::Stream)?;
         if response.status != 200 {
             return Err(CompletionError::Status(response.status));
@@ -228,6 +307,18 @@ where
             return Err(CompletionError::Unmeasured);
         }
         (self.update)(Report::Complete).map_err(|e| CompletionError::Ownership(Ownership::Monitor(e)))
+    }
+}
+
+fn stopped<E>(reason: StopReason) -> CompletionError<E> {
+    CompletionError::Stream(GuardedStreamError::Stopped(reason))
+}
+
+fn http<E>(error: HttpError) -> CompletionError<E> {
+    match error {
+        HttpError::Deadline => stopped(StopReason::Deadline),
+        HttpError::Cancelled => stopped(StopReason::Cancelled),
+        error => CompletionError::Http(error),
     }
 }
 

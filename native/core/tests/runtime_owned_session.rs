@@ -72,7 +72,8 @@ fn reply(status: &str, body: &str) -> String {
 /// `/health` is 503 `LOADING` times. Modes: `serve`; `replace` rebinds the same
 /// port (a new socket inode, still ours) during loading; `exit` exits while
 /// loading; `unbound` exits without binding; `idle` never binds and stays;
-/// `stall` stalls the completion; `reject` answers it 503; `slow_head` holds the
+/// `stall` stalls the completion; `reject` answers it 503; `bad_tokens` answers
+/// `/tokenize` with an empty list (otherwise three IDs); `slow_head` holds the
 /// completion's response head for `HEAD_DELAY` (a cold prompt evaluation). After readiness,
 /// once `<flag>.go` exists, `exit_ready` exits and `rebind_ready` rebinds,
 /// then creates `<flag>.done`.
@@ -107,6 +108,8 @@ fn child_role(mode: &str, port: u16, flag: &Path) -> io::Result<()> {
             if auth { reply("200 OK", "{}") } else { reply("401 Unauthorized", "{}") }
         } else if mode == "reject" {
             reply("503 Service Unavailable", "{}")
+        } else if line.starts_with("POST /tokenize ") {
+            reply("200 OK", if mode == "bad_tokens" { r#"{"tokens":[]}"# } else { r#"{"tokens":[1,-2,3]}"# })
         } else if mode == "slow_head" {
             thread::sleep(HEAD_DELAY);
             reply("200 OK", &sse())
@@ -312,6 +315,39 @@ fn child_exiting_before_or_while_loading_never_receives_the_key() {
             );
         }
         assert!(runtime.requests().iter().all(|r| r.ends_with("auth=false")));
+    }
+}
+
+/// `/tokenize` is keyed and checked like a completion, and an unusable reply
+/// poisons the session.
+#[test]
+fn tokenize_returns_the_runtime_ids_and_an_unusable_reply_poisons_the_session() {
+    for (mode, expected) in [("serve", Ok(vec![1, -2, 3])), ("bad_tokens", Err(CompletionError::Tokens)),
+        ("reject", Err(CompletionError::Status(503)))]
+    {
+        let mut runtime = Runtime::spawn(mode);
+        let pid = runtime.child.0.id();
+        let (key, cancel) = (key(), AtomicBool::new(false));
+        let child = &mut runtime.child.0;
+        let mut session = OwnedRuntime::admit(
+            runtime.port,
+            &key,
+            Instant::now() + Duration::from_secs(5),
+            &cancel,
+            || matches!(child.try_wait(), Ok(None)),
+            |port| prove_owned_listener(pid, port),
+            |_| Ok::<(), ()>(()),
+        )
+        .unwrap();
+        let tokens = session.tokenize(&guard(5_000), &cancel, br#"{"content":"x","add_special":true}"#, now);
+        assert_eq!(tokens, expected, "{mode}");
+        let next = session.measure(&guard(5_000), &cancel, (open, ColdMeasurement::finish), now);
+        assert_eq!(next.is_ok(), mode == "serve", "{mode}");
+        if mode != "serve" {
+            assert_eq!(next.err(), Some(CompletionError::Poisoned));
+        }
+        let requests = runtime.requests();
+        assert_eq!(requests.iter().filter(|r| *r == "POST /tokenize HTTP/1.1 auth=true").count(), 1, "{requests:?}");
     }
 }
 

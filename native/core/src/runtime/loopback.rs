@@ -78,6 +78,8 @@ pub enum Request<'a> {
     /// `POST /completion` with an R03.1 `ColdRequest::body` (path as in
     /// `adapter.py:273`; unverified at the pin until physical evidence).
     Completion(&'a [u8]),
+    /// `POST /tokenize` with a JSON body (`adapter.py` `Server.tokens`).
+    Tokenize(&'a [u8]),
 }
 
 impl fmt::Debug for Request<'_> {
@@ -86,6 +88,7 @@ impl fmt::Debug for Request<'_> {
             Self::Health => "Health",
             Self::Props => "Props",
             Self::Completion(_) => "Completion",
+            Self::Tokenize(_) => "Tokenize",
         })
     }
 }
@@ -148,6 +151,7 @@ impl LoopbackClient {
             Request::Health => ("GET", "/health", None),
             Request::Props => ("GET", "/props", None),
             Request::Completion(body) => ("POST", "/completion", Some(body)),
+            Request::Tokenize(body) => ("POST", "/tokenize", Some(body)),
         };
         let mut head = format!(
             "{method} {path} HTTP/1.1\r\nHost: {}\r\nConnection: close\r\n",
