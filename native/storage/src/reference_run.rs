@@ -22,7 +22,7 @@
 //! also cancelled when the application dies. The supervisor is never
 //! signalled, because signalling would skip teardown.
 use autoference_core::{
-    advisor::preflight::{CpuAllocationEstimate, PreflightCapacity},
+    advisor::preflight::CpuAllocationEstimate,
     hardware::resources::CapacityComparison,
     hardware::cpu_reserve::{self, CpuReserve},
     local_model::AuthorizedLocalSelection,
@@ -460,8 +460,7 @@ fn run_code(error: CpuRunError) -> &'static str {
         // an expected refusal on smaller hosts, so it gets its own message.
         CpuRunError::Monitor(CpuMonitorError::Refused(CpuPlanWatchError::Watch(CpuWatchError::Host(
             HostResourceError::Capacity(HostField::Memory, CapacityComparison::Insufficient)))))
-        | CpuRunError::Monitor(CpuMonitorError::Refused(CpuPlanWatchError::Allocation(
-            PreflightCapacity::InsufficientCapacity))) => "reference_memory_insufficient",
+            => "reference_memory_insufficient",
         CpuRunError::Monitor(_) => "reference_monitor_refused",
         CpuRunError::Entropy => "reference_entropy",
         CpuRunError::Args(error) | CpuRunError::Closure(error) => runtime_code(error),
@@ -475,6 +474,7 @@ fn run_code(error: CpuRunError) -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use autoference_core::advisor::preflight::PreflightCapacity;
 
     #[test]
     fn the_request_carries_only_the_deadline() {
@@ -484,6 +484,18 @@ mod tests {
         assert_eq!(ReferenceInputs::from_json(&request), Some(inputs));
         assert_eq!(ReferenceInputs::from_json(&json!({"deadline_ms": -1})), None);
         assert_eq!(ReferenceInputs::production(), Err("reference_inputs_unavailable"));
+    }
+
+    #[test]
+    fn only_host_memory_below_the_reserve_is_named_insufficient_memory() {
+        let host = |field, comparison| CpuRunError::Monitor(CpuMonitorError::Refused(CpuPlanWatchError::Watch(
+            CpuWatchError::Host(HostResourceError::Capacity(field, comparison)))));
+        assert_eq!(run_code(host(HostField::Memory, CapacityComparison::Insufficient)), "reference_memory_insufficient");
+        // A leaf budget or thread shortfall is not the user's free memory.
+        let allocation = CpuRunError::Monitor(CpuMonitorError::Refused(CpuPlanWatchError::Allocation(
+            PreflightCapacity::InsufficientCapacity)));
+        assert_eq!(run_code(allocation), "reference_monitor_refused");
+        assert_eq!(run_code(host(HostField::Memory, CapacityComparison::Unknown)), "reference_monitor_refused");
     }
 
     #[test]

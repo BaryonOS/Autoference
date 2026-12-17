@@ -44,6 +44,9 @@ fn an_imported_trusted_runtime_runs_once_in_a_delegated_user_scope_and_is_torn_d
     // A host whose free memory above the reserve (max(8 GiB, 15%)) cannot hold
     // the fixture's ceiling, such as a 16 GiB hosted runner, must refuse.
     if result == Err("reference_memory_insufficient") {
+        // Checked independently, so a regression that refuses every host fails.
+        let free = free_above_reserve();
+        assert!(free < 8 << 30, "refused for memory with {free} bytes free above the reserve");
         if let Some((pid, port, _, leaf)) = record {
             assert_torn_down(&pid, port, &leaf);
         }
@@ -112,6 +115,34 @@ fn user_manager() -> bool {
             .args(["--user", "--scope", "--quiet", "--collect", "--", "/bin/true"])
             .stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null())
             .status().is_ok_and(|status| status.success())
+}
+
+/// MemAvailable minus max(8 GiB, 15% of MemTotal), read here and not
+/// through the code under test.
+fn free_above_reserve() -> u64 {
+    let info = fs::read_to_string("/proc/meminfo").unwrap();
+    let kib = |key: &str| -> u64 {
+        let line = info.lines().find(|l| l.starts_with(key)).unwrap();
+        line.split_whitespace().nth(1).unwrap().parse::<u64>().unwrap() * 1024
+    };
+    let reserve = (8u64 << 30).max((kib("MemTotal:") * 15).div_ceil(100));
+    kib("MemAvailable:").saturating_sub(reserve)
+}
+
+/// Distinct (package, die, core) among this process's allowed CPUs.
+fn physical_cores() -> usize {
+    let status = fs::read_to_string("/proc/self/status").unwrap();
+    let list = status.lines().find_map(|l| l.strip_prefix("Cpus_allowed_list:")).unwrap().trim().to_owned();
+    let mut cores = BTreeSet::new();
+    for part in list.split(',') {
+        let (lo, hi) = part.split_once('-').unwrap_or((part, part));
+        for cpu in lo.parse::<u32>().unwrap()..=hi.parse::<u32>().unwrap() {
+            let read = |name: &str| fs::read_to_string(format!("/sys/devices/system/cpu/cpu{cpu}/topology/{name}"))
+                .map(|s| s.trim().to_owned()).unwrap_or_default();
+            cores.insert((read("physical_package_id"), read("die_id"), read("core_id")));
+        }
+    }
+    cores.len()
 }
 
 fn skip(reason: &str) {
@@ -234,6 +265,8 @@ fn supervised(trust: Trust) -> Option<Outcome> {
     if trust != Trust::None && cpu_reserve::observe().is_none() {
         assert_eq!(result, Err("reference_cpu_reserve_unavailable"));
         assert!(new.is_empty() && !state.0.join(JOURNAL_FILE).exists(), "work started without a CPU reserve");
+        let cores = physical_cores();
+        assert!(cores < 3, "refused a CPU reserve with {cores} allowed physical cores");
         skip("fewer than three allowed physical cores");
         return None;
     }
