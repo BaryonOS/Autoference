@@ -232,7 +232,7 @@ Ownership: native/models plus model metadata/identity and app-owned storage inte
 
 Ownership: Independent native supervisor, generic owned-workload enforcement, runtime adapters and inference execution. Share safety primitives with W; first Linux llama.cpp path must not block general workload research.
 
-### R01 — Native runtime contract and verified executable lifecycle (1 points; open)
+### R01 — Native runtime contract and verified executable lifecycle (1 points; accepted)
 
 #### R01.1 — Runtime identity, flags and adapter contract
 
