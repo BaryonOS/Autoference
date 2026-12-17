@@ -8,11 +8,13 @@ use std::sync::atomic::{AtomicBool,Ordering};
 use std::time::{Duration,Instant};
 
 /// Provisional allocation estimate, NOT a verified bound. Bind to the exact
-/// ordered model digest, runtime binary digest and effective planning config.
+/// ordered model digest, runtime closure identity (ADR-009: executable plus
+/// its directory libraries, not the executable alone) and planning config.
 /// H03.2 will supply the separately reviewed geometry/calibration producer.
 #[derive(Clone,Debug,Eq,PartialEq)]
 pub struct CpuAllocationEstimate {
     pub model_sha256:String,
+    /// The `RuntimeObservation::runtime_identity` the estimate was made for.
     pub runtime_sha256:String,
     pub config:CpuReferenceConfig,
     pub required_host_bytes:u64,
@@ -78,7 +80,7 @@ pub(crate) fn compare_allocation(observed:&RuntimeObservation,estimate:Option<&C
     use PreflightCapacity::*;
     let Some(estimate)=estimate else {return MissingAllocation;};
     if estimate.model_sha256!=observed.model.identity.model_sha256
-        || estimate.runtime_sha256!=observed.binary_sha256||estimate.config!=observed.config {
+        || estimate.runtime_sha256!=observed.runtime_identity||estimate.config!=observed.config {
         return MismatchedAllocation;
     }
     // A total CPU budget must also leave room for non-cache allocations.
@@ -106,7 +108,7 @@ mod tests {
     use super::*;
     use crate::hardware::resources::{ByteCapacity,Timed,AcceleratorMemory};
     use crate::local_model::AuthorizedLocalSelection;
-    use crate::runtime::{DeclaredCpuValues,KvPrecision,ObservedRuntime,RuntimePin,REFERENCE_CONTEXT,REVIEWED_REVISION};
+    use crate::runtime::{trust::{fixture,TrustState},DeclaredCpuValues,KvPrecision,ObservedRuntime,RuntimePin,REFERENCE_CONTEXT,REVIEWED_REVISION};
     use std::{fs,fs::File,path::PathBuf,sync::atomic::AtomicU64,time::{SystemTime,UNIX_EPOCH}};
     static SEQ:AtomicU64=AtomicU64::new(0);
     // Existing R01.1 fixture hash; synthetic bytes, not a real executable.
@@ -132,18 +134,21 @@ mod tests {
                 "--device","--no-kv-offload","--cache-type-k","--cache-type-v",
                 "--no-context-shift","--no-repack","--flash-attn","--cache-ram","--fit","--spec-type","--no-op-offload",
                 "--gpu-layers","--swa-checkpoints","-lv","--mmap"];
-            let pin=RuntimePin::from_reviewed_manifest_with_flash_on(REVIEWED_REVISION,RUNTIME,&flags,DeclaredCpuValues {
+            let pin=RuntimePin::from_reviewed_manifest_with_flash_on(REVIEWED_REVISION,&flags,DeclaredCpuValues {
                 q8_0_k_and_v:true,f16_k_and_v:precision==KvPrecision::F16,device_none:true,flash_off:true,fit_off:true,
                 speculative_none:true,mmap:true,evidence_log4:true,api_key_env_alias:true,
             }).unwrap();
             let cancel=AtomicBool::new(false);
-            let runtime=ObservedRuntime::inspect(self.file("runtime",b"fixture-runtime-alpha"),pin,1024,deadline(),&cancel).unwrap();
+            let closure=fixture::closure(self.file("runtime",b"fixture-runtime-alpha"),1024).unwrap();
+            let runtime_identity=closure.identity().to_owned();
+            let trusted=closure.trust(&fixture::Trusting(TrustState::LocallyTrusted,REVIEWED_REVISION)).unwrap();
+            let runtime=ObservedRuntime::inspect(trusted,pin,deadline(),&cancel).unwrap();
             let file=self.file("model",bytes);
             let identity=AuthorizedLocalSelection::from_open_files(true,vec![file],1024).unwrap()
                 .observe(deadline(),&cancel).unwrap().identity.model_sha256;
             let model=AuthorizedLocalSelection::from_open_files(true,vec![File::open(self.0.join("model")).unwrap()],1024).unwrap();
             (runtime.plan_cpu(model,config,8).unwrap(),CpuAllocationEstimate {
-                model_sha256:identity,runtime_sha256:RUNTIME.into(),config,required_host_bytes:45,
+                model_sha256:identity,runtime_sha256:runtime_identity,config,required_host_bytes:45,
             })
         }
     }
@@ -200,6 +205,9 @@ mod tests {
         let (plan,mut e)=f.plan(REFERENCE_CONTEXT);e.model_sha256="b".repeat(64);
         assert_eq!(observe(plan,Some(&e),&snapshot()).unwrap().capacity(),PreflightCapacity::MismatchedAllocation);
         let (plan,mut e)=f.plan(REFERENCE_CONTEXT);e.runtime_sha256="c".repeat(64);
+        assert_eq!(observe(plan,Some(&e),&snapshot()).unwrap().capacity(),PreflightCapacity::MismatchedAllocation);
+        // ADR-009: the executable digest alone no longer binds an estimate.
+        let (plan,mut e)=f.plan(REFERENCE_CONTEXT);e.runtime_sha256=RUNTIME.into();
         assert_eq!(observe(plan,Some(&e),&snapshot()).unwrap().capacity(),PreflightCapacity::MismatchedAllocation);
         let (plan,mut e)=f.plan(REFERENCE_CONTEXT);e.config.threads=8;
         assert_eq!(observe(plan,Some(&e),&snapshot()).unwrap().capacity(),PreflightCapacity::MismatchedAllocation);
@@ -347,15 +355,16 @@ mod tests {
         let limit = CgroupBudget::new((required * 100).div_ceil(91), 100_000, 100_000, 16, &[1, 2, 3, 4], &[0]).unwrap();
         let (plan, mut estimate) = fixture.plan_for(&model(REFERENCE_CONTEXT, true), KvPrecision::Q8_0);
         estimate.required_host_bytes = required;
-        let (_, mut hold) = limit.observe_cpu_plan(plan, &estimate, deadline(), &cancel).unwrap();
+        let (_, hold) = limit.observe_cpu_plan(plan, &estimate, deadline(), &cancel).unwrap();
         let _unrelated = fixture.file("unrelated", b"not the model");
         let args = hold.launch_args(50_000).unwrap();
         let link = args.as_slice().last().unwrap();
         let (via_link, hashed) = (fs::metadata(link).unwrap(), fs::metadata(fixture.0.join("model")).unwrap());
         assert_eq!((via_link.dev(), via_link.ino()), (hashed.dev(), hashed.ino()));
-        let runtime = hold.take_runtime().unwrap().metadata().unwrap();
         let pinned = fs::metadata(fixture.0.join("runtime")).unwrap();
-        assert_eq!((runtime.dev(), runtime.ino()), (pinned.dev(), pinned.ino()));
-        assert!(hold.take_runtime().is_none());
+        for _ in 0..2 {
+            let runtime = hold.runtime_handle().unwrap().metadata().unwrap();
+            assert_eq!((runtime.dev(), runtime.ino()), (pinned.dev(), pinned.ino()));
+        }
     }
 }

@@ -1,0 +1,527 @@
+//! R04 runtime trust (ADR-009). Before any external inference runtime is
+//! executed, its closure (the executable plus every shared library in its
+//! directory) is bound to one content identity, and that identity must carry
+//! a recorded trust decision. Backend-neutral: nothing here parses
+//! llama.cpp output or flags.
+//!
+//! shortcut: system libraries outside the runtime directory (libc, libstdc++,
+//! drivers) are trusted as operating-system components, and the executable's
+//! RUNPATH is not parsed, so a runtime that loads libraries from elsewhere is
+//! not covered. Upgrade by parsing the dynamic section and binding every
+//! resolved library once a reviewed ELF reader exists.
+use super::{RuntimeError, REVIEWED_REVISION};
+use autoference_contracts::file_identity::{digest_ordered_shards, FileStamp};
+use serde_json::json;
+use std::fs::File;
+use std::sync::atomic::AtomicBool;
+use std::time::Instant;
+
+/// Domain separation for the closure identity; bump on any format change.
+const CLOSURE_DOMAIN: &str = "autoference-runtime-closure-v1";
+
+/// The four trust states. Only `Verified` and `LocallyTrusted` admit
+/// execution; a missing decision is `Unverified`.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum TrustState {
+    /// A checked signature or attestation met the verified trust policy.
+    /// Reserved: no checked signature path exists yet, so nothing grants it
+    /// and a content hash never does.
+    Verified,
+    /// The user explicitly authorised this exact closure identity.
+    LocallyTrusted,
+    /// The default: no automatic execution.
+    Unverified,
+    /// Terminal: execution is prohibited.
+    Revoked,
+}
+
+/// Why a runtime closure was refused. Carries no path or file name.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ClosureError {
+    /// The directory contains a symbolic link.
+    Symlink,
+    /// The directory or a member is not owned by the effective user, or is
+    /// group- or world-writable.
+    Ownership,
+    /// Refused when running as root.
+    RootRefused,
+    /// The executable is not exactly one entry of the directory.
+    ExecutableNotMember,
+    /// A member name is not UTF-8.
+    InvalidName,
+    /// The member set, an entry, a stamp or a digest changed.
+    Changed,
+    Io,
+}
+
+/// A recorded decision. `claimed_revision` is what the user declared when
+/// trusting the runtime, not evidence that the binary is that revision.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct TrustDecision {
+    pub state: TrustState,
+    pub claimed_revision: Option<String>,
+}
+
+/// The trust store's answer for one closure identity.
+pub trait TrustLookup {
+    /// A missing record answers `Unverified`; `Err` means the store could
+    /// not answer, and the runtime is refused either way.
+    fn decision(&self, identity: &str) -> Result<TrustDecision, RuntimeError>;
+}
+
+/// One member: a regular file of the runtime directory, held open.
+struct Member {
+    name: String,
+    executable: bool,
+    stamp: FileStamp,
+    sha256: String,
+    #[cfg(target_os = "linux")]
+    id: (u64, u64),
+}
+
+/// The executable and the shared libraries beside it, each held open with
+/// its stamp and digest, plus the directory handle used to re-list them.
+pub struct RuntimeClosure {
+    directory: Option<File>,
+    files: Vec<File>,
+    members: Vec<Member>,
+    identity: String,
+    max_bytes: u64,
+}
+
+impl RuntimeClosure {
+    /// Bind `executable` to the shared libraries of `directory`, its own
+    /// directory opened `O_DIRECTORY | O_NOFOLLOW`. Members are the regular
+    /// files named `*.so` or `*.so.*` plus the executable's own entry; other
+    /// entries are ignored, and any symbolic link refuses the closure. The
+    /// directory and every member must be owned by the effective user (not
+    /// root) without group or world write. Linux only.
+    #[cfg(target_os = "linux")]
+    pub fn inspect(
+        directory: File,
+        executable: &File,
+        max_bytes: u64,
+        deadline: Instant,
+        cancel: &AtomicBool,
+    ) -> Result<Self, RuntimeError> {
+        let wanted = linux::file_id(executable)?;
+        let entries = linux::members(&directory, wanted)?;
+        let mut files = Vec::with_capacity(entries.len());
+        let mut members = Vec::with_capacity(entries.len());
+        for (name, id) in entries {
+            let file = linux::open_member(&directory, &name, id)?;
+            members.push(Member {
+                stamp: FileStamp::capture(&file)?,
+                executable: id == wanted,
+                name,
+                sha256: String::new(),
+                id,
+            });
+            files.push(file);
+        }
+        Self::hashed(Some(directory), files, members, max_bytes, deadline, cancel)
+    }
+
+    fn hashed(
+        directory: Option<File>,
+        mut files: Vec<File>,
+        mut members: Vec<Member>,
+        max_bytes: u64,
+        deadline: Instant,
+        cancel: &AtomicBool,
+    ) -> Result<Self, RuntimeError> {
+        let content = digest_ordered_shards(&mut files, max_bytes, deadline, cancel)?;
+        for ((member, file), sha256) in members.iter_mut().zip(&files).zip(content.shard_sha256) {
+            member.stamp.verify(file)?;
+            member.sha256 = sha256;
+        }
+        let listed: Vec<_> = members.iter().map(|m| json!({
+            "name": m.name, "executable": m.executable, "bytes": m.stamp.byte_len(), "sha256": m.sha256,
+        })).collect();
+        let identity = autoference_contracts::digest(&json!({"domain": CLOSURE_DOMAIN, "members": listed}))
+            .ok_or(RuntimeError::Closure(ClosureError::Io))?;
+        Ok(Self { directory, files, members, identity, max_bytes })
+    }
+
+    /// SHA-256 over the canonical sorted (name, executable, size, SHA-256)
+    /// member list with a domain prefix. Content identity, not provenance.
+    pub fn identity(&self) -> &str {
+        &self.identity
+    }
+
+    /// The executable member's raw file SHA-256 (the historical
+    /// single-binary `server_sha256` contract field).
+    pub fn executable_sha256(&self) -> &str {
+        &self.members[self.executable_index()].sha256
+    }
+
+    pub(crate) fn executable(&self) -> &File {
+        &self.files[self.executable_index()]
+    }
+
+    fn executable_index(&self) -> usize {
+        // `inspect` admits exactly one executable member.
+        self.members.iter().position(|m| m.executable).unwrap_or_default()
+    }
+
+    /// Re-list the directory (same member names, each still the held inode,
+    /// still no symbolic link, ownership unchanged), then re-verify every
+    /// held member's stamp and digest. Refuses on any difference.
+    pub fn recheck(&mut self, deadline: Instant, cancel: &AtomicBool) -> Result<(), RuntimeError> {
+        #[cfg(target_os = "linux")]
+        if let Some(directory) = &self.directory {
+            let wanted = self.members[self.executable_index()].id;
+            let listed = linux::members(directory, wanted)?;
+            if listed.len() != self.members.len()
+                || listed.iter().zip(&self.members).any(|((name, id), m)| *name != m.name || *id != m.id)
+            {
+                return Err(RuntimeError::Closure(ClosureError::Changed));
+            }
+        }
+        for (member, file) in self.members.iter().zip(&self.files) {
+            member.stamp.verify(file)?;
+        }
+        let content = digest_ordered_shards(&mut self.files, self.max_bytes, deadline, cancel)?;
+        if content.shard_sha256.iter().ne(self.members.iter().map(|m| &m.sha256)) {
+            return Err(RuntimeError::Closure(ClosureError::Changed));
+        }
+        for (member, file) in self.members.iter().zip(&self.files) {
+            member.stamp.verify(file)?;
+        }
+        Ok(())
+    }
+
+    /// The only way to a `TrustedRuntime`: look up this closure's own
+    /// identity. Refuses `Unverified` and `Revoked`, and a record whose
+    /// claimed revision is not `REVIEWED_REVISION` (incompatible).
+    // shortcut: storage depends on core, so visibility cannot restrict
+    // `TrustLookup` to the SQLite trust store; any crate can implement it.
+    // Seal the trait once the store moves into a crate core can depend on.
+    pub fn trust(self, store: &impl TrustLookup) -> Result<TrustedRuntime, RuntimeError> {
+        let decision = store.decision(&self.identity)?;
+        if !matches!(decision.state, TrustState::LocallyTrusted | TrustState::Verified) {
+            return Err(RuntimeError::Untrusted(decision.state));
+        }
+        if decision.claimed_revision.as_deref() != Some(REVIEWED_REVISION) {
+            return Err(RuntimeError::RevisionMismatch);
+        }
+        Ok(TrustedRuntime { closure: self, state: decision.state })
+    }
+}
+
+/// A closure whose identity carries a `LocallyTrusted` or `Verified`
+/// decision for the reviewed revision. The only input to `ObservedRuntime`.
+pub struct TrustedRuntime {
+    pub(crate) closure: RuntimeClosure,
+    state: TrustState,
+}
+
+impl TrustedRuntime {
+    pub fn state(&self) -> TrustState {
+        self.state
+    }
+
+    pub fn identity(&self) -> &str {
+        self.closure.identity()
+    }
+}
+
+#[cfg(target_os = "linux")]
+mod linux {
+    use super::{ClosureError, RuntimeError};
+    use rustix::fs::{fstat, openat2, statat, AtFlags, Dir, FileType, Mode, OFlags, ResolveFlags, Stat};
+    use rustix::process::geteuid;
+    use std::fs::File;
+
+    fn refuse(error: ClosureError) -> RuntimeError {
+        RuntimeError::Closure(error)
+    }
+
+    // Field widths of `Stat` differ by architecture.
+    #[allow(clippy::useless_conversion)]
+    fn id(stat: &Stat) -> (u64, u64) {
+        (u64::from(stat.st_dev), u64::from(stat.st_ino))
+    }
+
+    pub(super) fn file_id(file: &File) -> Result<(u64, u64), RuntimeError> {
+        Ok(id(&fstat(file).map_err(|_| refuse(ClosureError::Io))?))
+    }
+
+    /// The `check_owner` rule of scope preparation, for any file type.
+    fn owned(stat: &Stat) -> Result<(), RuntimeError> {
+        let owner = geteuid();
+        if owner.is_root() {
+            return Err(refuse(ClosureError::RootRefused));
+        }
+        if stat.st_uid != owner.as_raw() || stat.st_mode & 0o022 != 0 {
+            return Err(refuse(ClosureError::Ownership));
+        }
+        Ok(())
+    }
+
+    fn library(name: &[u8]) -> bool {
+        name.ends_with(b".so") || name.windows(4).any(|w| w == b".so.")
+    }
+
+    /// Name and (dev, ino) of each member.
+    type Listing = Vec<(String, (u64, u64))>;
+
+    /// Sorted members; exactly one is `executable`.
+    pub(super) fn members(directory: &File, executable: (u64, u64)) -> Result<Listing, RuntimeError> {
+        let io = |_| refuse(ClosureError::Io);
+        let stat = fstat(directory).map_err(io)?;
+        if FileType::from_raw_mode(stat.st_mode) != FileType::Directory {
+            return Err(refuse(ClosureError::Io));
+        }
+        owned(&stat)?;
+        let mut members = Vec::new();
+        for entry in Dir::read_from(directory).map_err(io)? {
+            let entry = entry.map_err(io)?;
+            let name = entry.file_name();
+            if matches!(name.to_bytes(), b"." | b"..") {
+                continue;
+            }
+            let stat = statat(directory, name, AtFlags::SYMLINK_NOFOLLOW).map_err(io)?;
+            match FileType::from_raw_mode(stat.st_mode) {
+                FileType::Symlink => return Err(refuse(ClosureError::Symlink)),
+                FileType::RegularFile => {}
+                _ => continue,
+            }
+            if !library(name.to_bytes()) && id(&stat) != executable {
+                continue;
+            }
+            owned(&stat)?;
+            let name = name.to_str().map_err(|_| refuse(ClosureError::InvalidName))?;
+            members.push((name.to_owned(), id(&stat)));
+        }
+        members.sort();
+        if members.iter().filter(|(_, member)| *member == executable).count() != 1 {
+            return Err(refuse(ClosureError::ExecutableNotMember));
+        }
+        Ok(members)
+    }
+
+    /// Open one listed member beneath the held directory, never following a
+    /// link, and confirm it is still the listed inode.
+    pub(super) fn open_member(directory: &File, name: &str, listed: (u64, u64)) -> Result<File, RuntimeError> {
+        let fd = openat2(
+            directory,
+            name,
+            OFlags::RDONLY | OFlags::CLOEXEC | OFlags::NOFOLLOW | OFlags::NONBLOCK,
+            Mode::empty(),
+            ResolveFlags::BENEATH | ResolveFlags::NO_SYMLINKS | ResolveFlags::NO_MAGICLINKS | ResolveFlags::NO_XDEV,
+        )
+        .map_err(|_| refuse(ClosureError::Changed))?;
+        let stat = fstat(&fd).map_err(|_| refuse(ClosureError::Io))?;
+        if FileType::from_raw_mode(stat.st_mode) != FileType::RegularFile || id(&stat) != listed {
+            return Err(refuse(ClosureError::Changed));
+        }
+        owned(&stat)?;
+        Ok(File::from(fd))
+    }
+}
+
+/// Unit-test fixtures: a single-file closure without a directory listing,
+/// so cross-platform tests can reach `ObservedRuntime`. Not visible outside
+/// this crate's test build.
+#[cfg(test)]
+pub(crate) mod fixture {
+    use super::*;
+
+    pub(crate) struct Trusting(pub TrustState, pub &'static str);
+    impl TrustLookup for Trusting {
+        fn decision(&self, _: &str) -> Result<TrustDecision, RuntimeError> {
+            Ok(TrustDecision { state: self.0, claimed_revision: Some(self.1.to_owned()) })
+        }
+    }
+
+    pub(crate) fn closure(executable: File, max_bytes: u64) -> Result<RuntimeClosure, RuntimeError> {
+        let member = Member {
+            name: "runtime".into(),
+            executable: true,
+            stamp: FileStamp::capture(&executable)?,
+            sha256: String::new(),
+            #[cfg(target_os = "linux")]
+            id: (0, 0),
+        };
+        let deadline = Instant::now() + std::time::Duration::from_secs(5);
+        RuntimeClosure::hashed(None, vec![executable], vec![member], max_bytes, deadline, &AtomicBool::new(false))
+    }
+
+    pub(crate) fn trusted(executable: File) -> TrustedRuntime {
+        closure(executable, 1024).unwrap().trust(&Trusting(TrustState::LocallyTrusted, REVIEWED_REVISION)).unwrap()
+    }
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod tests {
+    use super::*;
+    use std::os::unix::fs::{symlink, DirBuilderExt, OpenOptionsExt, PermissionsExt};
+    use std::path::PathBuf;
+    use std::sync::atomic::{AtomicU64, Ordering};
+    use std::time::Duration;
+
+    static SEQ: AtomicU64 = AtomicU64::new(0);
+
+    /// A private runtime directory: 0700, members 0755 / 0644.
+    struct Dir(PathBuf);
+    impl Dir {
+        fn new() -> Self {
+            let path = std::env::temp_dir().join(format!(
+                "autoference-trust-{}-{}", std::process::id(), SEQ.fetch_add(1, Ordering::Relaxed),
+            ));
+            std::fs::DirBuilder::new().mode(0o700).create(&path).unwrap();
+            let dir = Self(path);
+            dir.write("server", b"runtime-stub", 0o755);
+            dir.write("libengine.so.1.2.0", b"engine-v1", 0o644);
+            dir.write("libbackend.so", b"backend-v1", 0o644);
+            dir.write("notes.txt", b"ignored", 0o644);
+            dir
+        }
+        fn write(&self, name: &str, bytes: &[u8], mode: u32) {
+            let path = self.0.join(name);
+            let _ = std::fs::remove_file(&path);
+            std::fs::OpenOptions::new().write(true).create_new(true).mode(mode).open(&path).unwrap();
+            std::fs::write(&path, bytes).unwrap();
+            std::fs::set_permissions(&path, std::fs::Permissions::from_mode(mode)).unwrap();
+        }
+        fn inspect_with(&self, max_bytes: u64, deadline: Instant, cancel: &AtomicBool) -> Result<RuntimeClosure, RuntimeError> {
+            let executable = File::open(self.0.join("server")).unwrap();
+            RuntimeClosure::inspect(File::open(&self.0).unwrap(), &executable, max_bytes, deadline, cancel)
+        }
+        fn inspect(&self) -> Result<RuntimeClosure, RuntimeError> {
+            self.inspect_with(1 << 20, deadline(), &AtomicBool::new(false))
+        }
+    }
+    impl Drop for Dir {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    fn deadline() -> Instant {
+        Instant::now() + Duration::from_secs(5)
+    }
+
+    /// Test lookup: exactly the listed identities carry a decision.
+    struct Store(Vec<(String, TrustState, &'static str)>);
+    impl TrustLookup for Store {
+        fn decision(&self, identity: &str) -> Result<TrustDecision, RuntimeError> {
+            Ok(match self.0.iter().find(|(id, _, _)| id == identity) {
+                Some((_, state, revision)) => TrustDecision { state: *state, claimed_revision: Some((*revision).into()) },
+                None => TrustDecision { state: TrustState::Unverified, claimed_revision: None },
+            })
+        }
+    }
+    fn trusting(identity: &str) -> Store {
+        Store(vec![(identity.to_owned(), TrustState::LocallyTrusted, REVIEWED_REVISION)])
+    }
+
+    #[test]
+    fn the_closure_covers_the_executable_and_every_library_but_nothing_else() {
+        let dir = Dir::new();
+        let closure = dir.inspect().unwrap();
+        let names: Vec<_> = closure.members.iter().map(|m| m.name.as_str()).collect();
+        assert_eq!(names, ["libbackend.so", "libengine.so.1.2.0", "server"]);
+        let trusted = closure.trust(&trusting(&dir.inspect().unwrap().identity)).unwrap();
+        assert_eq!(trusted.state(), TrustState::LocallyTrusted);
+        // An unrelated file changes nothing.
+        dir.write("notes.txt", b"changed", 0o644);
+        assert_eq!(dir.inspect().unwrap().identity, trusted.identity());
+    }
+
+    #[test]
+    fn a_changed_library_or_executable_is_a_new_unverified_identity() {
+        let dir = Dir::new();
+        let store = trusting(&dir.inspect().unwrap().identity);
+        dir.write("libengine.so.1.2.0", b"engine-v2", 0o644);
+        let library = dir.inspect().unwrap();
+        assert!(matches!(library.trust(&store), Err(RuntimeError::Untrusted(TrustState::Unverified))));
+        dir.write("libengine.so.1.2.0", b"engine-v1", 0o644);
+        dir.write("server", b"runtime-stub-2", 0o755);
+        assert!(matches!(dir.inspect().unwrap().trust(&store), Err(RuntimeError::Untrusted(TrustState::Unverified))));
+        dir.write("server", b"runtime-stub", 0o755);
+        assert!(dir.inspect().unwrap().trust(&store).is_ok());
+    }
+
+    #[test]
+    fn unknown_revoked_and_wrong_revision_records_refuse() {
+        let dir = Dir::new();
+        let id = dir.inspect().unwrap().identity;
+        assert!(matches!(dir.inspect().unwrap().trust(&Store(vec![])), Err(RuntimeError::Untrusted(TrustState::Unverified))));
+        let revoked = Store(vec![(id.clone(), TrustState::Revoked, REVIEWED_REVISION)]);
+        assert!(matches!(dir.inspect().unwrap().trust(&revoked), Err(RuntimeError::Untrusted(TrustState::Revoked))));
+        let other = Store(vec![(id, TrustState::LocallyTrusted, "0123456789abcdef0123456789abcdef01234567")]);
+        assert!(matches!(dir.inspect().unwrap().trust(&other), Err(RuntimeError::RevisionMismatch)));
+    }
+
+    #[test]
+    fn a_symlink_anywhere_in_the_directory_is_refused() {
+        let dir = Dir::new();
+        symlink("libengine.so.1.2.0", dir.0.join("libengine.so.1")).unwrap();
+        assert!(matches!(dir.inspect(), Err(RuntimeError::Closure(ClosureError::Symlink))));
+    }
+
+    #[test]
+    fn group_writable_members_or_directory_are_refused() {
+        let dir = Dir::new();
+        std::fs::set_permissions(dir.0.join("libbackend.so"), std::fs::Permissions::from_mode(0o664)).unwrap();
+        assert!(matches!(dir.inspect(), Err(RuntimeError::Closure(ClosureError::Ownership))));
+        std::fs::set_permissions(dir.0.join("libbackend.so"), std::fs::Permissions::from_mode(0o644)).unwrap();
+        assert!(dir.inspect().is_ok());
+        std::fs::set_permissions(&dir.0, std::fs::Permissions::from_mode(0o770)).unwrap();
+        assert!(matches!(dir.inspect(), Err(RuntimeError::Closure(ClosureError::Ownership))));
+    }
+
+    #[test]
+    fn an_executable_outside_the_directory_is_refused() {
+        let (dir, other) = (Dir::new(), Dir::new());
+        let executable = File::open(other.0.join("server")).unwrap();
+        let refused = RuntimeClosure::inspect(File::open(&dir.0).unwrap(), &executable, 1 << 20, deadline(), &AtomicBool::new(false));
+        assert!(matches!(refused, Err(RuntimeError::Closure(ClosureError::ExecutableNotMember))));
+    }
+
+    #[test]
+    fn recheck_refuses_changed_stamps_added_libraries_and_renamed_members() {
+        let cancel = AtomicBool::new(false);
+        let dir = Dir::new();
+        let mut closure = dir.inspect().unwrap();
+        closure.recheck(deadline(), &cancel).unwrap();
+        // Same bytes, new stamp: the held inode was touched.
+        let held = std::fs::OpenOptions::new().write(true).open(dir.0.join("libbackend.so")).unwrap();
+        held.set_modified(std::time::SystemTime::UNIX_EPOCH).unwrap();
+        assert!(matches!(closure.recheck(deadline(), &cancel), Err(RuntimeError::Identity(_))));
+
+        let mut closure = dir.inspect().unwrap();
+        dir.write("libggml-extra.so", b"late backend", 0o644);
+        assert!(matches!(closure.recheck(deadline(), &cancel), Err(RuntimeError::Closure(ClosureError::Changed))));
+        std::fs::remove_file(dir.0.join("libggml-extra.so")).unwrap();
+
+        // Group write granted after inspection: same inode, same bytes.
+        let mut closure = dir.inspect().unwrap();
+        std::fs::set_permissions(dir.0.join("libengine.so.1.2.0"), std::fs::Permissions::from_mode(0o664)).unwrap();
+        assert!(matches!(closure.recheck(deadline(), &cancel), Err(RuntimeError::Closure(ClosureError::Ownership))));
+        std::fs::set_permissions(dir.0.join("libengine.so.1.2.0"), std::fs::Permissions::from_mode(0o644)).unwrap();
+
+        // Rename-replace leaves the held inode untouched; the entry changed.
+        let mut closure = dir.inspect().unwrap();
+        dir.write("staged", b"engine-v1", 0o644);
+        std::fs::rename(dir.0.join("staged"), dir.0.join("libengine.so.1.2.0")).unwrap();
+        assert!(matches!(closure.recheck(deadline(), &cancel), Err(RuntimeError::Closure(ClosureError::Changed))));
+    }
+
+    #[test]
+    fn cancel_deadline_and_budget_are_honoured_while_hashing() {
+        let dir = Dir::new();
+        let refused = |result: Result<RuntimeClosure, RuntimeError>| result.err();
+        assert_eq!(refused(dir.inspect_with(1 << 20, deadline(), &AtomicBool::new(true))),
+            Some(RuntimeError::Identity(autoference_contracts::file_identity::IdentityError::Cancelled)));
+        assert_eq!(refused(dir.inspect_with(1 << 20, Instant::now(), &AtomicBool::new(false))),
+            Some(RuntimeError::Identity(autoference_contracts::file_identity::IdentityError::Deadline)));
+        assert_eq!(refused(dir.inspect_with(8, deadline(), &AtomicBool::new(false))),
+            Some(RuntimeError::Identity(autoference_contracts::file_identity::IdentityError::Limit)));
+        let mut closure = dir.inspect().unwrap();
+        assert_eq!(closure.recheck(deadline(), &AtomicBool::new(true)),
+            Err(RuntimeError::Identity(autoference_contracts::file_identity::IdentityError::Cancelled)));
+    }
+}

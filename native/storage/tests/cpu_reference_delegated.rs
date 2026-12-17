@@ -12,7 +12,7 @@ use autoference_core::{
     inference_measurement::{ColdMeasurement, PrefixRun, PrefixStep},
     local_model::AuthorizedLocalSelection,
     runtime::{
-        CpuReferenceConfig, DeclaredCpuValues, KvPrecision, ObservedRuntime, RuntimePin, REFERENCE_CONTEXT,
+        trust::RuntimeClosure, CpuReferenceConfig, KvPrecision, ObservedRuntime, RuntimePin, REFERENCE_CONTEXT,
         REVIEWED_REVISION,
     },
     supervision::{
@@ -23,12 +23,13 @@ use autoference_core::{
     ResourceAdmission,
 };
 use autoference_storage::runtime_journal::{JobStart, RecoveryStatus, RuntimeJournal};
+use autoference_storage::runtime_trust::RuntimeTrustStore;
 use rusqlite::Connection;
 use std::{
     fs::{self, File},
     io::Write,
     path::{Path, PathBuf},
-    process::{Command, Stdio},
+    process::Stdio,
     sync::atomic::{AtomicBool, Ordering},
     time::{Duration, Instant},
 };
@@ -72,11 +73,6 @@ fn model() -> Vec<u8> {
     v
 }
 
-fn sha256(path: &Path) -> String {
-    let out = Command::new("sha256sum").arg(path).output().unwrap();
-    String::from_utf8(out.stdout).unwrap().split_whitespace().next().unwrap().to_owned()
-}
-
 struct Dir(PathBuf);
 impl Drop for Dir {
     fn drop(&mut self) {
@@ -95,27 +91,29 @@ fn delegated_cpu_reference_success_path_runs_and_tears_down() {
     let fixture = Path::new(env!("CARGO_TARGET_TMPDIR")).parent().unwrap().join("debug/examples/cpu_reference_fixture");
     assert!(fixture.is_file(), "build {} first", fixture.display());
     let dir = Dir(std::env::temp_dir().join(format!("autoference-cpu-reference-test-{}", std::process::id())));
-    fs::create_dir(&dir.0).unwrap();
+    std::os::unix::fs::DirBuilderExt::mode(&mut fs::DirBuilder::new(), 0o700).create(&dir.0).unwrap();
     fs::write(dir.0.join("model"), model()).unwrap();
     let record = PathBuf::from(format!("/tmp/autoference-cpu-reference-{}", std::process::id()));
     let cancel = AtomicBool::new(false);
     let deadline = Instant::now() + Duration::from_secs(60);
     let cleanup = deadline + Duration::from_secs(10);
 
-    let flags = [
-        "--model", "--host", "--port", "--api-key", "--no-webui", "--ctx-size", "--parallel", "--threads",
-        "--threads-batch", "--batch-size", "--ubatch-size", "--device", "--no-kv-offload", "--cache-type-k",
-        "--cache-type-v", "--no-context-shift", "--no-repack", "--flash-attn", "--cache-ram", "--fit",
-        "--spec-type", "--no-op-offload", "--gpu-layers", "--swa-checkpoints", "-lv", "--mmap",
-    ];
-    let values = DeclaredCpuValues {
-        q8_0_k_and_v: true, f16_k_and_v: false, device_none: true, flash_off: true, fit_off: true,
-        speculative_none: true, mmap: true, evidence_log4: true, api_key_env_alias: true,
-    };
-    let digest = sha256(&fixture);
-    let pin = RuntimePin::from_reviewed_manifest_with_flash_on(REVIEWED_REVISION, &digest, &flags, values).unwrap();
-    let size = fs::metadata(&fixture).unwrap().len();
-    let runtime = ObservedRuntime::inspect(File::open(&fixture).unwrap(), pin, size, deadline, &cancel).unwrap();
+    // ADR-009: the runtime closure is a private copy of the fixture alone; the
+    // cargo output directory is shared and may be group-writable.
+    let closure_dir = dir.0.join("runtime");
+    std::os::unix::fs::DirBuilderExt::mode(&mut fs::DirBuilder::new(), 0o700).create(&closure_dir).unwrap();
+    let runtime_copy = closure_dir.join("cpu_reference_fixture");
+    fs::copy(&fixture, &runtime_copy).unwrap();
+    fs::set_permissions(&runtime_copy, std::os::unix::fs::PermissionsExt::from_mode(0o700)).unwrap();
+    let size = fs::metadata(&runtime_copy).unwrap().len();
+    let closure = RuntimeClosure::inspect(
+        File::open(&closure_dir).unwrap(), &File::open(&runtime_copy).unwrap(), size, deadline, &cancel,
+    ).unwrap();
+    let runtime_identity = closure.identity().to_owned();
+    let trust = RuntimeTrustStore::open(Connection::open(dir.0.join("trust.sqlite")).unwrap()).unwrap();
+    trust.record_local_trust(closure.identity(), "fixture", REVIEWED_REVISION).unwrap();
+    let pin = RuntimePin::reviewed_reference().unwrap();
+    let runtime = ObservedRuntime::inspect(closure.trust(&trust).unwrap(), pin, deadline, &cancel).unwrap();
     let open_model = || {
         AuthorizedLocalSelection::from_open_files(true, vec![File::open(dir.0.join("model")).unwrap()], 1024).unwrap()
     };
@@ -126,7 +124,7 @@ fn delegated_cpu_reference_success_path_runs_and_tears_down() {
     // The budget is the kernel-normalized readback: page-rounded (linux_limits.rs CgroupBudget).
     // shortcut: assumes 4 KiB pages, use the real page size if this runs on 16/64 KiB-page hosts.
     let estimate = CpuAllocationEstimate {
-        model_sha256: identity, runtime_sha256: digest, config, required_host_bytes: required,
+        model_sha256: identity, runtime_sha256: runtime_identity, config, required_host_bytes: required,
     };
     let limits = CgroupBudget::new((required * 100).div_ceil(91).next_multiple_of(4096), 100_000, 100_000, 16, &[1, 2, 3, 4], &[0]).unwrap();
 

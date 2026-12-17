@@ -9,13 +9,15 @@ pub mod loopback;
 pub mod owned_session;
 pub mod readiness;
 pub mod stream;
+pub mod trust;
 
 use crate::local_model::{AuthorizedLocalSelection, LocalModelObservation, ObservationError};
-use autoference_contracts::file_identity::{digest_ordered_shards, FileStamp, IdentityError};
+use autoference_contracts::file_identity::IdentityError;
 use std::ffi::OsString;
 use std::fs::File;
 use std::sync::atomic::AtomicBool;
 use std::time::Instant;
+use trust::{ClosureError, TrustState, TrustedRuntime};
 
 /// The upstream revision reviewed for v6 evidence logging. A revision string
 /// alone does not authenticate a binary or establish native compatibility.
@@ -40,17 +42,69 @@ const CHECKPOINT_FLAGS: &[&str] = &["--ctx-checkpoints", "--swa-checkpoints"];
 const LOG_FLAGS: &[&str] = &["--verbosity", "--log-verbosity", "-lv"];
 const LOAD_FLAGS: &[&str] = &["--load-mode", "--mmap"];
 
+/// The flag spellings reviewed in upstream `common/arg.cpp` at
+/// `REVIEWED_REVISION`, one per group. Every `REQUIRED` flag is defined there;
+/// the alias groups resolve as follows. `--gpu-layers` is an alias of
+/// `-ngl`/`--n-gpu-layers`. `--ctx-checkpoints` is an alias of `-ctxcp`
+/// (`--swa-checkpoints` is the third spelling). `--verbosity` is an alias of
+/// `-lv`/`--log-verbosity`. `--load-mode` (`-lm`) takes `mmap`; that revision
+/// defines no `--mmap` flag, so the `--mmap` spelling is never reviewed.
+const REVIEWED_FLAGS: &[&str] = &[
+    "--model", "--host", "--port", "--api-key", "--no-webui", "--ctx-size",
+    "--parallel", "--threads", "--threads-batch", "--batch-size", "--ubatch-size",
+    "--device", "--no-kv-offload", "--cache-type-k", "--cache-type-v",
+    "--no-context-shift", "--no-repack", "--flash-attn", "--cache-ram",
+    "--fit", "--spec-type", "--no-op-offload",
+    "--gpu-layers", "--ctx-checkpoints", "--verbosity", "--load-mode",
+];
+
+/// Values reviewed in upstream source at `REVIEWED_REVISION`. Source review
+/// only; no binary of that revision was executed for this manifest.
+const REVIEWED_VALUES: DeclaredCpuValues = DeclaredCpuValues {
+    // `common/arg.cpp`: the KV cache types include `q8_0` and `f16`.
+    // `src/llama-context.cpp`: a quantized V cache requires flash attention
+    // on, which the projection sets for Q8_0 (`--flash-attn` accepts on|off).
+    q8_0_k_and_v: true,
+    f16_k_and_v: true,
+    flash_off: true,
+    // `common/arg.cpp` `parse_device_list`: the single name `none` means no
+    // offload device.
+    device_none: true,
+    // `common/arg.cpp`: `--fit` accepts on|off.
+    fit_off: true,
+    // `common/speculative.cpp`: the name `none` maps to the NONE type alone,
+    // and a NONE entry creates no speculative implementation. The handler
+    // appends it to the default `{NONE}`; `common/arg.cpp` then no longer sees
+    // the default and skips inferring a type from a draft model, of which
+    // the projection passes none.
+    speculative_none: true,
+    // `common/arg.cpp`: `--load-mode mmap`.
+    mmap: true,
+    // `common/arg.cpp`: `-lv` takes N; 4 is accepted and labelled "trace".
+    // What the runtime then logs at that level is not established here.
+    evidence_log4: true,
+    // `common/arg.cpp`: `--api-key` is declared with `set_env("LLAMA_API_KEY")`
+    // for the server example, and environment values are applied through the
+    // same handler before argv. Source-level alias; not yet observed in a run.
+    api_key_env_alias: true,
+};
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum RuntimeError {
+    /// The pin or the trust record names another upstream revision.
     RevisionMismatch,
-    InvalidDigest,
     UnknownFlag,
     DuplicateFlag,
     MissingFlag(&'static str),
     MissingDeclaredValue,
     UnsupportedPrecision,
     InvalidConfiguration,
-    ArtifactMismatch,
+    /// ADR-009: the closure's trust state does not admit execution.
+    Untrusted(TrustState),
+    /// ADR-009: the trust store could not answer.
+    TrustUnavailable,
+    /// ADR-009: the runtime closure was refused or changed.
+    Closure(ClosureError),
     Identity(IdentityError),
     Model(ObservationError),
     ModelContextUnestablished,
@@ -83,8 +137,8 @@ pub struct DeclaredCpuValues {
     pub mmap: bool,
     pub evidence_log4: bool,
     /// ADR-008 decision 2: the binary reads `LLAMA_API_KEY` as the alias of
-    /// `--api-key`. In current upstream documentation, unverified at
-    /// `REVIEWED_REVISION` until the physical run; without it no launch.
+    /// `--api-key`. Confirmed in upstream source at `REVIEWED_REVISION`, not
+    /// yet observed in a physical run; without it no launch.
     pub api_key_env_alias: bool,
 }
 
@@ -158,52 +212,50 @@ impl FlagProjection {
     }
 }
 
-/// Manifest assertions are accepted only from a future trusted local native
-/// source. No shipped binary digest, signature trust store or authentic
-/// distribution is established by this type or its synthetic tests.
+/// The reviewed flag projection and declared values for one upstream
+/// revision. It binds no artifact: the executed bytes are bound by the
+/// trusted runtime closure (ADR-009), never by this pin.
 pub struct RuntimePin {
-    binary_sha256: String,
     flags: FlagProjection,
     values: DeclaredCpuValues,
 }
 
 impl RuntimePin {
-    /// The original manifest shape attests only to flash-off support.
-    /// It cannot establish the flash-on requirement for Q8_0.
-    pub fn from_reviewed_manifest(
-        revision: &str,
-        binary_sha256: &str,
-        selected_flags: &[&str],
-        values: DeclaredCpuValues,
-    ) -> Result<Self, RuntimeError> {
-        Self::review(revision, binary_sha256, selected_flags, values, false)
+    /// The single production constructor: the const manifest reviewed in
+    /// upstream source at `REVIEWED_REVISION`.
+    pub fn reviewed_reference() -> Result<Self, RuntimeError> {
+        Self::review(REVIEWED_REVISION, REVIEWED_FLAGS, REVIEWED_VALUES, true)
     }
 
-    /// Use only with separate reviewed evidence for the explicit "on" value.
-    /// The presence of the flag or support for "off" does not establish this.
-    pub fn from_reviewed_manifest_with_flash_on(
+    /// Tests only. The original manifest shape attests only to flash-off
+    /// support; it cannot establish the flash-on requirement for Q8_0.
+    #[cfg(test)]
+    pub(crate) fn from_reviewed_manifest(
         revision: &str,
-        binary_sha256: &str,
         selected_flags: &[&str],
         values: DeclaredCpuValues,
     ) -> Result<Self, RuntimeError> {
-        Self::review(revision, binary_sha256, selected_flags, values, true)
+        Self::review(revision, selected_flags, values, false)
+    }
+
+    /// Tests only, with reviewed evidence for the explicit "on" value.
+    #[cfg(test)]
+    pub(crate) fn from_reviewed_manifest_with_flash_on(
+        revision: &str,
+        selected_flags: &[&str],
+        values: DeclaredCpuValues,
+    ) -> Result<Self, RuntimeError> {
+        Self::review(revision, selected_flags, values, true)
     }
 
     fn review(
         revision: &str,
-        binary_sha256: &str,
         selected_flags: &[&str],
         mut values: DeclaredCpuValues,
         flash_on: bool,
     ) -> Result<Self, RuntimeError> {
         if revision != REVIEWED_REVISION {
             return Err(RuntimeError::RevisionMismatch);
-        }
-        if binary_sha256.len() != 64
-            || !binary_sha256.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
-        {
-            return Err(RuntimeError::InvalidDigest);
         }
         let flags = FlagProjection::new(selected_flags)?;
         // Keep only combinations supported by the reference CPU projection.
@@ -214,7 +266,7 @@ impl RuntimePin {
         {
             return Err(RuntimeError::MissingDeclaredValue);
         }
-        Ok(Self { binary_sha256: binary_sha256.to_owned(), flags, values })
+        Ok(Self { flags, values })
     }
 
     fn project(
@@ -275,42 +327,31 @@ pub enum PlannedOption {
     Value(&'static str, String),
 }
 
-/// Local observation of the exact approved open regular file. It retains
-/// the handle and a transient mutation stamp; never reopens an executable
-/// path, executes a probe, or implies immutable/authenticated provenance.
+/// Local observation of a trusted runtime closure (ADR-009): the held
+/// executable and library handles with their stamps and digests. Never
+/// reopens an executable path, executes a probe, or implies authenticated
+/// provenance; `LocallyTrusted` is a user decision, not a signature.
 pub struct ObservedRuntime {
-    file: File,
-    stamp: FileStamp,
+    runtime: TrustedRuntime,
     pin: RuntimePin,
-    max_bytes: u64,
 }
 
 impl ObservedRuntime {
+    /// Only a `TrustedRuntime` enters; the closure is rechecked at once.
     pub fn inspect(
-        file: File,
+        runtime: TrustedRuntime,
         pin: RuntimePin,
-        max_bytes: u64,
         deadline: Instant,
         cancel: &AtomicBool,
     ) -> Result<Self, RuntimeError> {
-        let stamp = FileStamp::capture(&file)?;
-        let mut observed = Self { file, stamp, pin, max_bytes };
+        let mut observed = Self { runtime, pin };
         observed.recheck(deadline, cancel)?;
         Ok(observed)
     }
 
+    /// Re-list and re-hash the whole closure.
     pub fn recheck(&mut self, deadline: Instant, cancel: &AtomicBool) -> Result<(), RuntimeError> {
-        self.stamp.verify(&self.file)?;
-        let content = digest_ordered_shards(
-            std::slice::from_mut(&mut self.file), self.max_bytes, deadline, cancel,
-        )?;
-        self.stamp.verify(&self.file)?;
-        // For a single artifact use its raw file SHA-256, not the existing
-        // scientific model identity's SHA-256-of-ordered-hex-digests.
-        if content.shard_sha256.first().map(String::as_str) != Some(self.pin.binary_sha256.as_str()) {
-            return Err(RuntimeError::ArtifactMismatch);
-        }
-        Ok(())
+        self.runtime.closure.recheck(deadline, cancel)
     }
 
     /// Build a non-executable reference plan using the existing M-owned
@@ -362,7 +403,8 @@ impl CpuReferencePlan {
             return Err(RuntimeError::ModelContextUnestablished);
         }
         let observation = RuntimeObservation {
-            binary_sha256: self.runtime.pin.binary_sha256.clone(),
+            binary_sha256: self.runtime.runtime.closure.executable_sha256().to_owned(),
+            runtime_identity: self.runtime.runtime.identity().to_owned(),
             config: self.config,
             model,
         };
@@ -372,7 +414,7 @@ impl CpuReferencePlan {
     fn into_hold(self) -> LaunchHold {
         LaunchHold {
             api_key_env_alias: self.runtime.pin.values.api_key_env_alias,
-            runtime: Some(self.runtime.file),
+            runtime: self.runtime.runtime,
             model: self.model,
             options: self.options,
         }
@@ -382,10 +424,11 @@ impl CpuReferencePlan {
 /// ADR-008 model channel: the runtime and model handles an observation
 /// verified, kept open so the runtime later opens the same inodes. Drop it
 /// only after the keyed readiness proof. Exposes no path and no handle
-/// other than the runtime file, taken once for `launch::spawn_launcher`.
+/// other than duplicates of the executable for `launch::spawn_launcher`.
+/// The whole trusted closure stays held for the post-admission recheck.
 #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 pub struct LaunchHold {
-    runtime: Option<File>,
+    runtime: TrustedRuntime,
     model: AuthorizedLocalSelection,
     options: Vec<PlannedOption>,
     api_key_env_alias: bool,
@@ -423,9 +466,16 @@ impl LaunchHold {
         Ok(LaunchArgs(args))
     }
 
-    /// The verified runtime handle, once; `None` after it was taken.
-    pub fn take_runtime(&mut self) -> Option<File> {
-        self.runtime.take()
+    /// A close-on-exec duplicate of the closure's held executable handle;
+    /// the launcher executes it and never reopens a path.
+    pub fn runtime_handle(&self) -> Result<File, RuntimeError> {
+        self.runtime.closure.executable().try_clone().map_err(|_| RuntimeError::Identity(IdentityError::Io))
+    }
+
+    /// ADR-009: recheck the whole closure, for example after keyed
+    /// admission, when the runtime has loaded its libraries.
+    pub fn recheck(&mut self, deadline: Instant, cancel: &AtomicBool) -> Result<(), RuntimeError> {
+        self.runtime.closure.recheck(deadline, cancel)
     }
 }
 
@@ -454,7 +504,11 @@ impl LaunchArgs {
 /// the `LaunchHold` returned beside it, if any. Future launch requires
 /// separately established immutable ownership and fresh admission.
 pub struct RuntimeObservation {
+    /// The executable member's raw file SHA-256 (the historical
+    /// `server_sha256` contract field); it alone is not the runtime identity.
     pub binary_sha256: String,
+    /// ADR-009 closure identity: executable plus directory libraries.
+    pub runtime_identity: String,
     pub config: CpuReferenceConfig,
     pub model: LocalModelObservation,
 }
@@ -468,7 +522,7 @@ mod tests {
     use std::sync::atomic::{AtomicU64, Ordering};
     use std::time::{Duration, SystemTime};
 
-    const FIXTURE_DIGEST: &str = "15fbedeb749da8b039f86a189f488ed3ae8a404afcba54870d51aa7ef3e7f7bf";
+    use trust::fixture::trusted;
     static SEQ: AtomicU64 = AtomicU64::new(0);
 
     fn values() -> DeclaredCpuValues {
@@ -484,7 +538,7 @@ mod tests {
         flags
     }
     fn pin() -> RuntimePin {
-        RuntimePin::from_reviewed_manifest_with_flash_on(REVIEWED_REVISION, FIXTURE_DIGEST, &flags(), values()).unwrap()
+        RuntimePin::from_reviewed_manifest_with_flash_on(REVIEWED_REVISION, &flags(), values()).unwrap()
     }
     fn config() -> CpuReferenceConfig {
         CpuReferenceConfig { threads: 2, threads_batch: 2, batch: 256, ubatch: 128, precision: KvPrecision::Q8_0 }
@@ -529,39 +583,38 @@ mod tests {
 
     #[test]
     fn exact_revision_flags_and_values_required() {
-        assert!(matches!(RuntimePin::from_reviewed_manifest(&REVIEWED_REVISION[..12], FIXTURE_DIGEST, &flags(), values()), Err(RuntimeError::RevisionMismatch)));
-        assert!(matches!(RuntimePin::from_reviewed_manifest(REVIEWED_REVISION, "bad", &flags(), values()), Err(RuntimeError::InvalidDigest)));
+        assert!(matches!(RuntimePin::from_reviewed_manifest(&REVIEWED_REVISION[..12], &flags(), values()), Err(RuntimeError::RevisionMismatch)));
         let mut unknown = flags();
         unknown.push("--rpc");
-        assert!(matches!(RuntimePin::from_reviewed_manifest(REVIEWED_REVISION, FIXTURE_DIGEST, &unknown, values()), Err(RuntimeError::UnknownFlag)));
+        assert!(matches!(RuntimePin::from_reviewed_manifest(REVIEWED_REVISION, &unknown, values()), Err(RuntimeError::UnknownFlag)));
         let mut duplicate = flags();
         duplicate.push("--host");
-        assert!(matches!(RuntimePin::from_reviewed_manifest(REVIEWED_REVISION, FIXTURE_DIGEST, &duplicate, values()), Err(RuntimeError::DuplicateFlag)));
+        assert!(matches!(RuntimePin::from_reviewed_manifest(REVIEWED_REVISION, &duplicate, values()), Err(RuntimeError::DuplicateFlag)));
         let mut missing = flags();
         missing.retain(|flag| *flag != "--api-key");
-        assert!(matches!(RuntimePin::from_reviewed_manifest(REVIEWED_REVISION, FIXTURE_DIGEST, &missing, values()), Err(RuntimeError::MissingFlag("--api-key"))));
+        assert!(matches!(RuntimePin::from_reviewed_manifest(REVIEWED_REVISION, &missing, values()), Err(RuntimeError::MissingFlag("--api-key"))));
         let mut unsupported = values();
         unsupported.fit_off = false;
-        assert!(matches!(RuntimePin::from_reviewed_manifest_with_flash_on(REVIEWED_REVISION, FIXTURE_DIGEST, &flags(), unsupported), Err(RuntimeError::MissingDeclaredValue)));
+        assert!(matches!(RuntimePin::from_reviewed_manifest_with_flash_on(REVIEWED_REVISION, &flags(), unsupported), Err(RuntimeError::MissingDeclaredValue)));
     }
 
     #[test]
     fn q8_requires_flash_on_evidence_and_off_only_stays_f16() {
         let both = DeclaredCpuValues { f16_k_and_v: true, ..values() };
         let off = RuntimePin::from_reviewed_manifest(
-            REVIEWED_REVISION, FIXTURE_DIGEST, &flags(), both,
+            REVIEWED_REVISION, &flags(), both,
         ).unwrap();
         assert_eq!(off.project(config(), 4), Err(RuntimeError::UnsupportedPrecision));
         let f16 = CpuReferenceConfig { precision: KvPrecision::F16, ..config() };
         let on = RuntimePin::from_reviewed_manifest_with_flash_on(
-            REVIEWED_REVISION, FIXTURE_DIGEST, &flags(), DeclaredCpuValues { flash_off: false, ..both },
+            REVIEWED_REVISION, &flags(), DeclaredCpuValues { flash_off: false, ..both },
         ).unwrap();
         assert!(on.project(config(), 4).is_ok());
         assert_eq!(on.project(f16, 4), Err(RuntimeError::UnsupportedPrecision));
         let options = off.project(f16, 4).unwrap();
         assert!(options.contains(&PlannedOption::Value("--flash-attn", "off".into())));
         assert!(matches!(RuntimePin::from_reviewed_manifest(
-            REVIEWED_REVISION, FIXTURE_DIGEST, &flags(), values(),
+            REVIEWED_REVISION, &flags(), values(),
         ), Err(RuntimeError::MissingDeclaredValue)));
     }
 
@@ -592,14 +645,25 @@ mod tests {
     }
 
     #[test]
-    fn exact_open_artifact_bytes_reject_substitution_and_mutation() {
+    fn the_reviewed_reference_is_the_reviewed_manifest() {
+        let pin = RuntimePin::reviewed_reference().unwrap();
+        assert!(pin.values.api_key_env_alias);
+        let options = pin.project(config(), 4).unwrap();
+        assert!(options.contains(&PlannedOption::Value("--load-mode", "mmap".into())));
+        assert!(options.contains(&PlannedOption::Value("--flash-attn", "on".into())));
+        let f16 = pin.project(CpuReferenceConfig { precision: KvPrecision::F16, ..config() }, 4).unwrap();
+        assert!(f16.contains(&PlannedOption::Value("--flash-attn", "off".into())));
+        // The upstream revision defines no `--mmap`.
+        assert!(!options.contains(&PlannedOption::Switch("--mmap")));
+    }
+
+    #[test]
+    fn the_observation_rechecks_the_trusted_bytes_and_reports_both_digests() {
         let f = Fixture::new();
         let cancel = AtomicBool::new(false);
-        let wrong = f.file("wrong", b"fixture-runtime-omega");
-        assert!(matches!(ObservedRuntime::inspect(wrong, pin(), 100, deadline(), &cancel), Err(RuntimeError::ArtifactMismatch)));
-        let right = f.file("right", b"fixture-runtime-alpha");
-        let mut runtime = ObservedRuntime::inspect(right, pin(), 100, deadline(), &cancel).unwrap();
+        let mut runtime = ObservedRuntime::inspect(trusted(f.file("right", b"fixture-runtime-alpha")), pin(), deadline(), &cancel).unwrap();
         runtime.recheck(deadline(), &cancel).unwrap();
+        assert_ne!(runtime.runtime.identity(), runtime.runtime.closure.executable_sha256());
         fs::write(f.dir.join("right"), b"fixture-runtime-omega").unwrap();
         assert!(runtime.recheck(deadline(), &cancel).is_err());
     }
@@ -608,16 +672,16 @@ mod tests {
     fn byte_budget_and_cancel_fail_closed() {
         let f = Fixture::new();
         let right = f.file("right", b"fixture-runtime-alpha");
-        assert!(matches!(ObservedRuntime::inspect(right, pin(), 1, deadline(), &AtomicBool::new(false)), Err(RuntimeError::Identity(IdentityError::Limit))));
+        assert!(matches!(trust::fixture::closure(right, 1), Err(RuntimeError::Identity(IdentityError::Limit))));
         let cancelled = f.file("cancelled", b"fixture-runtime-alpha");
-        assert!(matches!(ObservedRuntime::inspect(cancelled, pin(), 100, deadline(), &AtomicBool::new(true)), Err(RuntimeError::Identity(IdentityError::Cancelled))));
+        assert!(matches!(ObservedRuntime::inspect(trusted(cancelled), pin(), deadline(), &AtomicBool::new(true)), Err(RuntimeError::Identity(IdentityError::Cancelled))));
     }
 
     #[test]
     fn approved_model_handle_uses_existing_observer_not_execution() {
         let f = Fixture::new();
         let cancel = AtomicBool::new(false);
-        let runtime = ObservedRuntime::inspect(f.file("runtime", b"fixture-runtime-alpha"), pin(), 100, deadline(), &cancel).unwrap();
+        let runtime = ObservedRuntime::inspect(trusted(f.file("runtime", b"fixture-runtime-alpha")), pin(), deadline(), &cancel).unwrap();
         let model = AuthorizedLocalSelection::from_open_files(true, vec![f.file("model", b"not a GGUF")], 100).unwrap();
         let plan = runtime.plan_cpu(model, config(), 4).unwrap();
         assert!(!plan.options().is_empty());
@@ -630,8 +694,8 @@ mod tests {
         let f = Fixture::new();
         let cancel = AtomicBool::new(false);
         let plan_shards = |values: DeclaredCpuValues, name: &str, shards: usize| {
-            let pin = RuntimePin::from_reviewed_manifest_with_flash_on(REVIEWED_REVISION, FIXTURE_DIGEST, &flags(), values).unwrap();
-            let runtime = ObservedRuntime::inspect(f.file(name, b"fixture-runtime-alpha"), pin, 100, deadline(), &cancel).unwrap();
+            let pin = RuntimePin::from_reviewed_manifest_with_flash_on(REVIEWED_REVISION, &flags(), values).unwrap();
+            let runtime = ObservedRuntime::inspect(trusted(f.file(name, b"fixture-runtime-alpha")), pin, deadline(), &cancel).unwrap();
             let files = (0..shards).map(|i| f.file(&format!("{name}-model-{i}"), b"m")).collect();
             let model = AuthorizedLocalSelection::from_open_files(true, files, 100).unwrap();
             runtime.plan_cpu(model, config(), 4).unwrap().into_hold()

@@ -284,6 +284,8 @@ pub enum CpuRunError {
     /// No OS randomness for the key or the port.
     Entropy,
     Args(RuntimeError),
+    /// ADR-009: the runtime closure changed by the post-admission recheck.
+    Closure(RuntimeError),
     Spawn(SpawnError),
     Ready(ReadyError<Ownership<CpuMonitorError>>),
     Completion(CompletionError<CpuMonitorError>),
@@ -339,13 +341,13 @@ impl ControlledJob<'_> {
             let key = ApiKey::generate().map_err(|_| CpuRunError::Entropy)?;
             let port = draw_port().map_err(|_| CpuRunError::Entropy)?;
             let args = hold.launch_args(port).map_err(CpuRunError::Args)?;
-            let runtime = hold.take_runtime().ok_or(INVALID)?;
+            let runtime = hold.runtime_handle().map_err(CpuRunError::Closure)?;
             let role = [OsStr::new(LAUNCHER_ROLE)];
             let child = spawn_launcher(program, &role, runtime, &key, &args, stderr)
                 .map_err(CpuRunError::Spawn)?;
             let pid = child.id();
             let (updater, placement) = start.retain_gated_child(child, budget)?;
-            let measured = serve(port, &key, pid, planned, updater, guard, steps, poll, deadline, cancel)?;
+            let measured = serve(port, &key, pid, planned, updater, || hold.recheck(deadline, cancel), guard, steps, poll, deadline, cancel)?;
             drop(hold);
             Ok((observed, placement, measured))
         })();
@@ -380,6 +382,7 @@ impl ControlledJob<'_> {
     }
 }
 
+#[cfg(test)]
 const INVALID: CpuRunError =
     CpuRunError::Monitor(CpuMonitorError::Job(JobError::Controller(ControllerError::InvalidTransition)));
 
@@ -389,7 +392,8 @@ fn progress_units(last: u32, tokens: usize, planned: u32) -> u32 {
     last.max(u32::try_from(tokens).unwrap_or(u32::MAX).min(planned))
 }
 
-/// After the gate release: admit the owned runtime, measure once, complete.
+/// After the gate release: admit the owned runtime, recheck its closure now
+/// that its libraries are loaded (ADR-009), measure once, complete.
 /// Liveness never reaps (`child_running`), so the monitor stays the sole waiter.
 #[allow(clippy::too_many_arguments)]
 fn serve<T>(
@@ -398,6 +402,7 @@ fn serve<T>(
     pid: u32,
     planned: u32,
     mut updater: impl FnMut(CpuUpdate) -> Result<(), CpuMonitorError>,
+    recheck: impl FnOnce() -> Result<(), RuntimeError>,
     guard: &GuardSession,
     steps: (
         impl FnOnce(Instant, &AtomicBool) -> Result<ColdMeasurement, MeasurementError>,
@@ -423,6 +428,7 @@ fn serve<T>(
     let prove = |port| prove_owned_listener(pid, port);
     let mut runtime = OwnedRuntime::admit(port, key, deadline, cancel, alive, prove, update)
         .map_err(CpuRunError::Ready)?;
+    recheck().map_err(CpuRunError::Closure)?;
     let measured = runtime.measure(guard, cancel, steps, poll).map_err(CpuRunError::Completion)?;
     runtime.complete().map_err(CpuRunError::Completion)?;
     Ok(measured)
@@ -710,7 +716,7 @@ mod tests {
         };
         let now = || (Instant::now(), None);
         let deadline = Instant::now() + within;
-        let error = serve(port, &key, pid, 4, updater, &guard(), (open, ColdMeasurement::finish), now, deadline, &cancel)
+        let error = serve(port, &key, pid, 4, updater, || unreachable!("admission refuses first"), &guard(), (open, ColdMeasurement::finish), now, deadline, &cancel)
             .unwrap_err();
         let torn = job.teardown(Instant::now() + Duration::from_secs(5), &cancel);
         assert_eq!(torn, Ok(()));
@@ -769,33 +775,33 @@ mod tests {
     fn a_refusal_before_the_watch_spawns_nothing_and_finishes_the_job() {
         use autoference_core::{
             local_model::AuthorizedLocalSelection,
-            runtime::{CpuReferenceConfig, DeclaredCpuValues, KvPrecision, ObservedRuntime, RuntimePin, REVIEWED_REVISION},
+            runtime::{trust::RuntimeClosure, CpuReferenceConfig, KvPrecision, ObservedRuntime, RuntimePin, REVIEWED_REVISION},
             supervision::linux_limits::host_resources::DiskBudget,
         };
+        use crate::runtime_trust::RuntimeTrustStore;
+        use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
         let dir = std::env::temp_dir().join(format!("autoference-cpu-run-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::DirBuilder::new().mode(0o700).create(&dir).unwrap();
         let file = |name: &str, bytes: &[u8]| {
             std::fs::write(dir.join(name), bytes).unwrap();
+            std::fs::set_permissions(dir.join(name), std::fs::Permissions::from_mode(0o600)).unwrap();
             File::open(dir.join(name)).unwrap()
         };
-        let flags = ["--model", "--host", "--port", "--api-key", "--no-webui", "--ctx-size", "--parallel", "--threads",
-            "--threads-batch", "--batch-size", "--ubatch-size", "--device", "--no-kv-offload", "--cache-type-k",
-            "--cache-type-v", "--no-context-shift", "--no-repack", "--flash-attn", "--cache-ram", "--fit", "--spec-type",
-            "--no-op-offload", "--gpu-layers", "--swa-checkpoints", "-lv", "--mmap"];
-        let values = DeclaredCpuValues {
-            q8_0_k_and_v: true, f16_k_and_v: false, device_none: true, flash_off: true, fit_off: true,
-            speculative_none: true, mmap: true, evidence_log4: true, api_key_env_alias: true,
-        };
-        let digest = "15fbedeb749da8b039f86a189f488ed3ae8a404afcba54870d51aa7ef3e7f7bf";
-        let pin = RuntimePin::from_reviewed_manifest_with_flash_on(REVIEWED_REVISION, digest, &flags, values).unwrap();
         let cancel = AtomicBool::new(false);
         let deadline = Instant::now() + Duration::from_secs(5);
-        let runtime = ObservedRuntime::inspect(file("runtime", b"fixture-runtime-alpha"), pin, 1024, deadline, &cancel).unwrap();
+        let closure = RuntimeClosure::inspect(
+            File::open(&dir).unwrap(), &file("runtime", b"fixture-runtime-alpha"), 1024, deadline, &cancel,
+        ).unwrap();
+        let identity = closure.identity().to_owned();
+        let store = RuntimeTrustStore::open(rusqlite::Connection::open(dir.join("trust.sqlite")).unwrap()).unwrap();
+        store.record_local_trust(closure.identity(), "fixture", REVIEWED_REVISION).unwrap();
+        let trusted = closure.trust(&store).unwrap();
+        let runtime = ObservedRuntime::inspect(trusted, RuntimePin::reviewed_reference().unwrap(), deadline, &cancel).unwrap();
         let model = AuthorizedLocalSelection::from_open_files(true, vec![file("model", b"m")], 1024).unwrap();
         let config = CpuReferenceConfig { threads: 2, threads_batch: 2, batch: 256, ubatch: 128, precision: KvPrecision::Q8_0 };
         let plan = runtime.plan_cpu(model, config, 4).unwrap();
         let estimate = CpuAllocationEstimate {
-            model_sha256: String::new(), runtime_sha256: digest.into(), config, required_host_bytes: 1,
+            model_sha256: String::new(), runtime_sha256: identity, config, required_host_bytes: 1,
         };
         let policy = CpuReferenceSafety::new(0, Duration::from_secs(1)).unwrap();
         let disk = DiskBudget { minimum_reserve_bytes: 0, additional_scratch_bytes: 0 };
