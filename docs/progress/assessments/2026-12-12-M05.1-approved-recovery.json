@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-12",
+  "task": "M05.1",
+  "source_commit": "94a2bdc38f35e2f49f25bcc302e8148c52235904",
+  "status": "in_progress",
+  "summary": "A separate native approval under lock protects uncommitted private model bytes. Synthetic Linux tests exercised refusal, stale preview, cancellation and confirmed repair with the retained original unchanged. No inference or hardware validation.",
+  "evidence": [
+    "native/models/src/model_staging/owned/journaled/local_copy.rs",
+    "native/models/src/model_staging/owned/journaled/tests/local_copy.rs",
+    "tools/essential_native_onboarding_probe.py",
+    "https://github.com/BaryonOS/Autoference/pull/326"
+  ]
+}
