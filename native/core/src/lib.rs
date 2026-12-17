@@ -25,7 +25,7 @@ pub use autoference_contracts::qualification::local_profile_key;
 
 use std::thread::available_parallelism;
 
-/// Generated workload planning, without execution authority.
+/// Generated workload planning; only `workload::executor` runs bounded in-process work.
 pub mod workload;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
