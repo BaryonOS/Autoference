@@ -100,21 +100,24 @@ export class Ledger {
     // Reserve the wake in one conditional D1 update before the network
     // send. Otherwise a fast consumer can acknowledge before last_sent
     // advances, and concurrent producers can both send the same wake.
-    // sent_at=-1 marks a failed/ambiguous send as immediately retryable.
-    const claimed=await this.one(`UPDATE staging_signal SET last_sent=?,sent_at=?
-      WHERE singleton=1 AND last_consumed<? AND last_sent<=?
+    // sent_at=-1 marks a failed/ambiguous send as immediately retryable,
+    // also by a flush that read an older maximum: it resends the reserved
+    // newer sequence, never its own stale one.
+    const claimed=await this.one(`UPDATE staging_signal SET last_sent=MAX(last_sent,?),sent_at=?
+      WHERE singleton=1 AND last_consumed<MAX(last_sent,?) AND (last_sent<=? OR sent_at=-1)
       AND (last_sent<=last_consumed OR sent_at=-1 OR sent_at<=?)
       RETURNING last_sent`,r.seq,now,r.seq,r.seq,now-60);
     if(!claimed)return false;
+    const seq=claimed.last_sent;
     try{
-      await queue.send({schema:SCHEMA,kind:"evidence-changed",sequence:r.seq});
+      await queue.send({schema:SCHEMA,kind:"evidence-changed",sequence:seq});
     }catch(error){
       // A newer reservation or acknowledged delivery must not be reset
       // by the failure of an older send. If this update itself fails, the
       // durable reservation expires normally after 60 seconds, and the
       // caller still receives the original queue error.
       await this.run(`UPDATE staging_signal SET sent_at=-1 WHERE singleton=1
-        AND last_sent=? AND sent_at=? AND last_consumed<?`,r.seq,now,r.seq).catch(()=>{});
+        AND last_sent=? AND sent_at=? AND last_consumed<?`,seq,now,seq).catch(()=>{});
       throw error;
     }
     return true;
