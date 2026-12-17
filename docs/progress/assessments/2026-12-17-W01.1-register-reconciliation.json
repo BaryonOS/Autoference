@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-17",
+  "task": "W01.1",
+  "source_commit": "31dcc4e01dd7ff5dcef51dce143b8cfb42f9ddaf",
+  "status": "done",
+  "summary": "Batch register reconciliation of the owner's done proposal (2026-12-09-W01.1-registry-acceptance-proposal). Prerequisites F02.1 and H01.1 are done. Acceptance clauses map to native/core/src/workload.rs tests: inference and model-less definitions (registry_is_model_less_except_the_existing_inference_reference); deterministic work rather than generated performance numbers (deterministic_inputs_and_correctness_not_performance); explicit bare-metal/VM/fixture distinction (environment_is_explicit_and_never_attested_by_generation); unknown versions and capabilities refused. The registry generates owned synthetic work only and observes no user activity (source inspection). All 73 tests matching the workload filter passed locally on Linux at main 31dcc4e, and the exact-main merge-group native workflow succeeded on Linux, macOS and Windows. Software/fixture evidence only; W01.2 physical research and W01 gate acceptance remain open. No score change.",
+  "evidence": [
+    "docs/progress/assessments/2026-12-09-W01.1-registry-acceptance-proposal.json",
+    "docs/progress/assessments/2026-12-08-W01.1-protected-integration.json",
+    "https://github.com/BaryonOS/Autoference/pull/65",
+    "https://github.com/BaryonOS/Autoference/pull/131",
+    "https://github.com/BaryonOS/Autoference/actions/runs/48184824821",
+    "https://github.com/BaryonOS/Autoference/blob/31dcc4e01dd7ff5dcef51dce143b8cfb42f9ddaf/native/core/src/workload.rs",
+    "https://github.com/BaryonOS/Autoference/actions/runs/50131536866"
+  ]
+}

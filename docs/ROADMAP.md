@@ -211,9 +211,10 @@ Ownership: native/models plus model metadata/identity and app-owned storage inte
 
 #### M06.1 — Cold-start shortlist and catalogue coverage
 
-- State: ready; mode: code; wave: 1; prerequisites: M02.1, H01.1.
+- State: done; mode: code; wave: 1; prerequisites: M02.1, H01.1.
 - Deliver: Extend bounded local/public catalogue selection and normalize task, language, modality, representation, storage, license and context; distinguish plausible, verified and incompatible.
 - Accept when: Fixture and UX contract tests handle no matching evidence, ambiguous choices and unknown compatibility; hypotheses never authorize execution.
+- Evidence: docs/progress/assessments/2026-12-17-M06.1-register-reconciliation.json docs/progress/assessments/2026-12-08-M06.1-protected-integration.json docs/progress/assessments/2026-12-08-M06.1-cold-start-shortlist.json https://github.com/BaryonOS/Autoference/pull/54 https://github.com/BaryonOS/Autoference/commit/43e852012086111142ce19077af146b99c81d9e3 https://github.com/BaryonOS/Autoference/blob/31dcc4e01dd7ff5dcef51dce143b8cfb42f9ddaf/native/models/src/shortlist.rs https://github.com/BaryonOS/Autoference/blob/31dcc4e01dd7ff5dcef51dce143b8cfb42f9ddaf/docs/architecture/essential-model-shortlist.md https://github.com/BaryonOS/Autoference/actions/runs/50131536866
 
 #### M06.2 — Runtime and memory compatibility evidence
 
@@ -767,7 +768,7 @@ Ownership: Threat model, data minimization, security checks and independent lega
 
 #### S01.3 — General workload and adaptive-controller trust model
 
-- State: waiting; mode: code; wave: 2; prerequisites: S01.1, W01.1.
+- State: ready; mode: code; wave: 2; prerequisites: S01.1, W01.1.
 - Deliver: Assess generated workload correctness, non-AI payload minimization, transient technical signals, policy actuation and controller overhead, OS privilege boundary, safe overrides, critical-service protection and rare-profile re-identification. Prohibit actual application history and arbitrary kernel/hardware control. Permanent system-wide configuration and runtime OS policy enforcement are BaryonOS-exclusive. Autoference on third-party operating systems performs local AI optimization and authorized, bounded, reversible controlled experiments only; it must not become a persistent third-party system optimizer, scheduler replacement or general OS-service manager.
 - Accept when: Threat model maps each domain to authorized owned resources, technical signals, blocked parameters and independent enforcement; no research use of personal traces.
 
@@ -961,9 +962,10 @@ Ownership: Domain-neutral workload/policy orchestration, generated scenarios, co
 
 #### W01.1 — General workload registry and scenario grammar
 
-- State: ready; mode: code; wave: 1; prerequisites: F02.1, H01.1.
+- State: done; mode: code; wave: 1; prerequisites: F02.1, H01.1.
 - Deliver: Define a domain-extensible versioned workload registry with deterministic seeds, generated inputs, phase/dependency graphs, locality, intensity, concurrency, arrival patterns, correctness checks and applicable metrics. AI is one registered domain, not the common envelope. Coordinate F/O/R/H/C without replacing existing AI implementation.
 - Accept when: Fixtures show inference and model-less generated workload definitions, deterministic work rather than generated performance numbers, explicit bare-metal/VM/fixture distinction and no actual user activity.
+- Evidence: docs/progress/assessments/2026-12-17-W01.1-register-reconciliation.json docs/progress/assessments/2026-12-09-W01.1-registry-acceptance-proposal.json docs/progress/assessments/2026-12-08-W01.1-protected-integration.json https://github.com/BaryonOS/Autoference/pull/65 https://github.com/BaryonOS/Autoference/pull/131 https://github.com/BaryonOS/Autoference/actions/runs/48184824821 https://github.com/BaryonOS/Autoference/blob/31dcc4e01dd7ff5dcef51dce143b8cfb42f9ddaf/native/core/src/workload.rs https://github.com/BaryonOS/Autoference/actions/runs/50131536866
 
 #### W01.2 — Guarded initial physical workload research
 
@@ -1009,7 +1011,7 @@ Ownership: Domain-neutral workload/policy orchestration, generated scenarios, co
 
 #### W04.1 — Common experiment identity and metric contracts
 
-- State: waiting; mode: code; wave: 2; prerequisites: W01.1, F02.1.
+- State: ready; mode: code; wave: 2; prerequisites: W01.1, F02.1.
 - Deliver: Define domain/workload-generator/scenario version, phase graph, effective seed/replicate plan, active parameters/policy, execution environment, metric/objective and qualification identities. Explicitly separate model-specific inference context from the general envelope and inactive/neutral parameters.
 - Accept when: Shared vectors show stable equivalent keys, domain distinction, version changes, correct units, transition identity, no device identifier or fabricated model context.
 
@@ -1029,19 +1031,21 @@ Ownership: Domain-neutral workload/policy orchestration, generated scenarios, co
 
 #### W05.1 — Office, browser-like and development scenarios
 
-- State: waiting; mode: code; wave: 2; prerequisites: W01.1.
+- State: done; mode: code; wave: 2; prerequisites: W01.1.
 - Deliver: Implement deterministic generated document-layout/productivity, browser-like compute/layout/image decode and compilation/linking scenarios with checked work units, latency and resource metrics. Use owned/licensed inputs, no personal documents/history.
 - Accept when: Software tests show repeatable inputs, checked outputs, bounded intensity/concurrency and no actual user applications or data; label headless proxies.
+- Evidence: docs/progress/assessments/2026-12-17-W05.1-register-reconciliation.json docs/progress/assessments/2026-12-09-W05.1-productivity-acceptance-proposal.json docs/progress/assessments/2026-12-08-W05.1-protected-integration.json https://github.com/BaryonOS/Autoference/pull/131 https://github.com/BaryonOS/Autoference/blob/31dcc4e01dd7ff5dcef51dce143b8cfb42f9ddaf/native/core/src/workload/productivity.rs https://github.com/BaryonOS/Autoference/blob/31dcc4e01dd7ff5dcef51dce143b8cfb42f9ddaf/native/core/src/workload/identity.rs https://github.com/BaryonOS/Autoference/actions/runs/50131536866
 
 #### W05.2 — Gaming, graphics and media scenarios
 
-- State: waiting; mode: code; wave: 2; prerequisites: W01.1.
+- State: done; mode: code; wave: 2; prerequisites: W01.1.
 - Deliver: Implement supported generated frame-paced rendering, gaming-like simulation/asset streaming, audio deadlines and video/media encode/decode or processing primitives. Use licensed/synthetic media and explicit native/backend capabilities.
 - Accept when: Deterministic scenarios and fixture tests for frame pacing, dropped deadlines, correct outputs and unsupported GPU/media paths; no games or personal media observed.
+- Evidence: docs/progress/assessments/2026-12-17-W05.2-register-reconciliation.json docs/progress/assessments/2026-12-09-W05.2-media-acceptance-proposal.json docs/progress/assessments/2026-12-08-W05.2-protected-integration.json https://github.com/BaryonOS/Autoference/pull/131 https://github.com/BaryonOS/Autoference/blob/31dcc4e01dd7ff5dcef51dce143b8cfb42f9ddaf/native/core/src/workload/media.rs https://github.com/BaryonOS/Autoference/actions/runs/50131536866
 
 #### W05.3 — Storage, networking, IPC and idle/background scenarios
 
-- State: waiting; mode: code; wave: 2; prerequisites: W01.1.
+- State: ready; mode: code; wave: 2; prerequisites: W01.1.
 - Deliver: Implement owned scratch-file/storage and I/O, bounded local networking/IPC/scheduling, idle/background, CPU/cache/memory and sustained power/thermal scenario primitives; reuse H probes.
 - Accept when: Deterministic correctness and bounds, no real user files, public network dependency or collection of unrelated processes; cleanup and unsupported metrics tested.
 
@@ -1081,7 +1085,7 @@ Ownership: Domain-neutral workload/policy orchestration, generated scenarios, co
 
 #### W07.1 — Parameter applicability and controlled study design
 
-- State: waiting; mode: code; wave: 2; prerequisites: W01.1, F02.1.
+- State: ready; mode: code; wave: 2; prerequisites: W01.1, F02.1.
 - Deliver: Define typed applicability map linking component, parameter, domain, workload and safety requirements; specify GR-P1 controlled factorial/blocked designs, confounders, repeats and costs. Preserve independent exploration.
 - Accept when: Fixtures distinguish relevant vs irrelevant tests, isolated effects vs interactions and incompatible evidence; prospective analysis/margin rules before physical confirmation.
 
