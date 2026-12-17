@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-17",
+  "task": "H05.1",
+  "source_commit": "8b9ddec479782db2cad5591823a4d19d97c889d0",
+  "status": "done",
+  "summary": "Done proposal; software/fixture evidence only, Linux for directory, symlink and runtime-path clauses. Clause map, each test observed passing locally on Linux at the source commit: custom directories: core discovery::custom picker_inspects_only_approved_immediate_entries_or_known_runtime_metadata, directory_scan_bounds_and_rejects_non_directories, opened_directory_remains_anchored_after_path_replacement; models selected_path nested_walk_counts_only_confined_regular_model_entries, tree_bounds_are_global_and_depth_is_explicit, opens_only_metadata_handles_of_the_approved_kind. Custom ports: models custom_discovery approved_custom_port_uses_fixed_metadata_path_without_locality_claim, exact_loopback_and_affirmative_selection_are_required. Missing responses: new missing_custom_responses_never_become_inventory (closed port, silent peer, 404, empty body). Malicious responses: redirects_and_malformed_custom_responses_never_become_inventory, desktop refuses_redirects_and_oversized_responses, runtime_checksum_requires_consent_and_the_exact_file_digest. Symlink boundaries: refuses_parent_and_leaf_symlinks_and_special_objects, nested_walk_counts_only_confined_regular_model_entries, picker_inspects_only_approved_immediate_entries_or_known_runtime_metadata, rejects_ambiguous_or_unbounded_relative_selections_before_lookup. Remote proxies: new tests/custom_endpoint_ignores_proxy approved_loopback_inspection_ignores_proxy_environment (fails when no_proxy is removed); non-loopback and IPv4-mapped endpoints refused; responses carry no locality, manageability or compatibility claim. A local forwarder to a remote host is not detectable and is not claimed to be. Stale cache invalidation: custom_discovery refresh_order_rejects_superseded_and_foreign_results, refresh_clears_previous_result_and_cancelled_completion_cannot_restore_it, refresh_completion_preserves_original_timestamp, freshness_expires_and_new_failure_is_not_old_success; selected_path tree_refresh_* (3); core late_success_and_failure_cannot_replace_newer_selection, invalidation_discards_in_flight_completion_and_new_failure_clears_state, a_foreign_ticket_cannot_modify_another_slot, completing_a_refresh_never_restamps_an_expired_hint, presentation_hint_expires_without_persistence. Not run here: Tauri selected_service test (missing system GTK/glib development libraries). No Windows/macOS path evidence, live service, physical or independent review evidence. Takes effect only after merge and register reconciliation.",
+  "evidence": [
+    "native/models/src/custom_discovery.rs",
+    "native/models/tests/custom_endpoint_ignores_proxy.rs",
+    "native/models/src/custom_discovery/selected_path.rs",
+    "native/models/src/lib.rs",
+    "native/core/src/discovery/custom.rs",
+    "essential/src-tauri/src/selected_service.rs"
+  ]
+}
