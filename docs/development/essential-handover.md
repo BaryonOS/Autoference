@@ -1,45 +1,40 @@
 # Essential application — persistent development handover
 
-## Unified recovery checkpoint · 2026-12-12 19:28 UTC
+## Unified recovery checkpoint · 2026-12-12 20:20 UTC
 
-This section supersedes earlier queue positions and next actions. The
-integrated delivery order below remains in effect. No score changes.
+This section supersedes earlier queue positions and next actions.
+Keep the integrated delivery order and acceptance register unchanged.
 
-- Protected main `45e489b78127a784f1a88dc9f1f0956019ca2da6` includes
-  #305 through #322. AutoQueue is enabled. Its App admitted
-  [#322](https://github.com/BaryonOS/Autoference/actions/runs/49003916992)
-  and [#319](https://github.com/BaryonOS/Autoference/actions/runs/49005190978).
-  Both merged after all nine group jobs passed.
-- Pushed `codex/unified-essential` at
-  [d6d91af](https://github.com/BaryonOS/Autoference/commit/d6d91af62a5d206d7ba98959631780a6e951b6a9)
-  combines #323 `61211ee` (including Windows fixture repair),
-  #324 `a8a3820` (durable scope ownership), #325 `8173698`
-  (ordered model transfer) and #326 `7f52442` (owned publication,
-  depends on #325). Both changes to the shared selection probe survive.
-  TS, 12 Node, 642 workspace (nine ignored), 20 Tauri, two loopback TLS,
-  424 software (five skipped), progress, repository and publication
-  checks passed. The unsigned same-host Debian rebuild pair, manifest,
-  SBOM, isolated installation, installed keyboard and Dutch restart
-  checks and removal passed. One previous WebView close crash remains
-  unexplained after four passing runs and twelve isolated close probes.
-- #324 `codex/runtime-intent-controller` adds direct child retention,
-  bounded shutdown and reaping before release at `1890ec8`. Review
-  follow-up `9589b56` preserves prior cancellation under one controller
-  lock and retains both failures when scope setup and reporting fail.
-  Thirteen controller tests, fourteen journal tests, six process tests,
-  624 workspace (nine ignored), 20 Tauri, 12 Node, TS, 424 software
-  (five skipped), Linux WebView, offline restart, repository and progress
-  checks passed locally. Disposable children only. Fresh PR CI required.
-- #324 review repair `59606b8` retains child and observation failures,
-  distinguishes cancellation after setup and preserves the refusal to
-  remove any unidentified leaf. Fifteen journal and six process tests,
-  625 workspace (nine ignored), 20 Tauri, TS, 12 Node, 424 software
-  (five skipped), repository, progress, Linux WebView and offline restart
-  checks passed locally. No live delegation or physical inference.
-  Next integrate this correction, verify the local copy interaction
-  and reconcile the shared selection probe as protected heads land.
-  Guarded placement, live monitoring, live model acquisition, actual inference,
-  quality acceptance, hardware trials including ROCm, hosted authorization,
+- Protected main `ceaab35fa84f5dedbe038f211166185d02b91a8a` includes
+  #305 through #324. AutoQueue is enabled. Its App admitted
+  [#324](https://github.com/BaryonOS/Autoference/actions/runs/49019785194)
+  at `fa6bbe9` and all nine group jobs passed. #325 `822e8e6` and
+  #326 `4a83e10` remain open. #326 depends on #325.
+- Pushed [codex/unified-essential](https://github.com/BaryonOS/Autoference/commit/895a1d78dcdcab87a5ab37f149e13d122732cc8a)
+  matches the installed build from `2b04895` by tree. It combines the
+  protected runtime with #325, #326 at `a1fa79a` and #327 at `a87a02c`. The Linux keyboard probe verified
+  private copy refusal, repair, original preservation, reuse, historical
+  selection and Dutch restart on synthetic inputs. TS, 12 Node, 654
+  workspace (nine ignored), 20 Tauri, two loopback TLS, 424 software
+  (five skipped), progress, repository and publication checks passed.
+  The unsigned same-host Debian rebuild pair, manifest, SBOM, isolated
+  installation and removal passed. One earlier WebView close crash
+  remains unexplained after four passing runs and twelve isolated
+  close probes.
+- #327 `codex/controlled-cpu-watch` at `742131d` includes #324 and #322.
+  A second SQLite writer reproduced stale completion on the previous
+  implementation. Expiry is now checked after reservation and under the
+  controller lock. The 46 focused tests, 641 workspace tests (nine
+  ignored), 20 Tauri, TS, 12 Node, 424 software (five skipped), progress,
+  repository, Linux keyboard and offline IPC passed. The monitor uses
+  injected samples in these tests. No launch or placement authority.
+- #326 added saved selection without the external originals. Next
+  verify the current #325 checks, finish recovery of interrupted model
+  database creation and repeat the combined installed checks.
+  Preserve independent placement,
+  immutable runtime and model inputs and fail-closed monitoring before
+  any launch. Real inference, quality and optimization acceptance, live
+  provider access, hardware trials including ROCm, hosted authorization,
   signed packaging and independent platform evidence remain open.
 
 ## Earlier status and supporting evidence · 2026-12-12

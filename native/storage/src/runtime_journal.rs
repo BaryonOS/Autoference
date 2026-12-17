@@ -9,6 +9,8 @@ use std::time::{Duration, Instant};
 
 mod controlled;
 pub use controlled::{ControlledJob, JobError, JobStart};
+#[cfg(target_os = "linux")]
+pub use controlled::{CpuMonitorError, CpuStart, CpuUpdate};
 
 const APP_ID: i64 = 0x4155524a; // AURJ
 const VERSION: i64 = 1;

@@ -70,10 +70,20 @@ pub struct CpuResourceMonitor {
     preflight: CpuPreflightReadback,
     last_now: Instant,
     last_swap: Timed<SwapTraffic>,
+    valid_until: Instant,
     refusal: Option<HostResourceError>,
 }
 
 impl CpuResourceMonitor {
+    pub(crate) fn current_valid_until(&self) -> Instant {
+        // A refused monitor publishes no window: the last accepted sample time
+        // is already past, so every caller's window check fails closed.
+        if self.refusal.is_some() {
+            return self.last_now;
+        }
+        self.valid_until
+    }
+
     pub fn observe(
         &mut self,
         snapshot: &ResourceSnapshot,
@@ -83,9 +93,10 @@ impl CpuResourceMonitor {
             return Err(refusal);
         }
         match self.check_sample(snapshot, now) {
-            Ok((readback, swap)) => {
+            Ok((readback, swap, valid_until)) => {
                 self.last_now = now;
                 self.last_swap = swap;
+                self.valid_until = valid_until;
                 Ok(readback)
             }
             Err(refusal) => {
@@ -99,7 +110,7 @@ impl CpuResourceMonitor {
         &self,
         snapshot: &ResourceSnapshot,
         now: Instant,
-    ) -> Result<(SnapshotReadback, Timed<SwapTraffic>), HostResourceError> {
+    ) -> Result<(SnapshotReadback, Timed<SwapTraffic>, Instant), HostResourceError> {
         if now < self.last_now {
             return Err(HostResourceError::ClockRegression);
         }
@@ -118,7 +129,7 @@ impl CpuResourceMonitor {
         let readback = self.policy.check_running_resources(
             snapshot, &self.preflight, WorkloadDevice::CpuOnly, now,
         )?;
-        Ok((readback, swap.clone()))
+        Ok((readback, swap.clone(), self.policy.sample_valid_until(snapshot, now)?))
     }
 }
 
@@ -145,6 +156,19 @@ fn swap_counters(value: SwapTraffic) -> SwapCounters {
 }
 
 impl CpuReferenceSafety {
+    // All six required observations have been validated at the same instant.
+    // Keep this process-local bound outside the public readback struct.
+    fn sample_valid_until(&self, snapshot: &ResourceSnapshot, now: Instant)
+        -> Result<Instant, HostResourceError> {
+        let oldest = fresh(snapshot.disk.as_ref(), now, self.maximum_age, HostField::Disk)?.observed_at
+            .min(fresh(snapshot.eligible_logical_threads.as_ref(), now, self.maximum_age, HostField::Threads)?.observed_at)
+            .min(fresh(snapshot.host_memory.as_ref(), now, self.maximum_age, HostField::Memory)?.observed_at)
+            .min(fresh(snapshot.pressure.as_ref(), now, self.maximum_age, HostField::Pressure)?.observed_at)
+            .min(fresh(snapshot.thermal.as_ref(), now, self.maximum_age, HostField::Thermal)?.observed_at)
+            .min(fresh(snapshot.swap_traffic.as_ref(), now, self.maximum_age, HostField::Swap)?.observed_at);
+        oldest.checked_add(self.maximum_age).ok_or(HostResourceError::MonitoringGap)
+    }
+
     /// Begin an observational CPU sequence only after the whole preflight
     /// passes. The same policy and original swap ceiling apply to every poll.
     pub fn begin_cpu_monitor(
@@ -157,10 +181,12 @@ impl CpuReferenceSafety {
         let preflight = self.check_preflight_resources(
             snapshot, budget, disk, WorkloadDevice::CpuOnly, now,
         )?;
+        let valid_until = self.sample_valid_until(snapshot, now)?;
         Ok(CpuResourceMonitor {
             policy: self,
             last_now: now,
             last_swap: preflight.swap_baseline.clone(),
+            valid_until,
             preflight,
             refusal: None,
         })
@@ -358,6 +384,31 @@ pub(super) mod tests {
     }
 
     #[test]
+    fn publication_expires_with_the_oldest_required_observation() {
+        let start = Instant::now();
+        let now = start + Duration::from_secs(1);
+        let oldest = start + Duration::from_millis(100);
+        for field in 0..6 {
+            let mut monitor = monitor(start);
+            let mut sample = running_sample(now, 1);
+            match field {
+                0 => sample.host_memory.as_mut().unwrap().observed_at = oldest,
+                1 => sample.pressure.as_mut().unwrap().observed_at = oldest,
+                2 => sample.thermal.as_mut().unwrap().observed_at = oldest,
+                3 => sample.swap_traffic.as_mut().unwrap().observed_at = oldest,
+                4 => sample.disk.as_mut().unwrap().observed_at = oldest,
+                5 => sample.eligible_logical_threads.as_mut().unwrap().observed_at = oldest,
+                _ => unreachable!(),
+            }
+            let readback = monitor.observe(&sample, now).unwrap();
+            assert_eq!(monitor.current_valid_until(), oldest + Duration::from_secs(2));
+            // Compile-time check: the readback keeps exactly its original two
+            // fields, so existing callers need no change. Adding one fails here.
+            let SnapshotReadback { monitoring: _, capacity: _ } = readback;
+        }
+    }
+
+    #[test]
     fn monitor_refuses_replayed_swap_even_while_the_sample_is_fresh() {
         let start = Instant::now();
         let first = start + Duration::from_secs(1);
@@ -405,6 +456,7 @@ pub(super) mod tests {
         let refusal = HostResourceError::Missing(HostField::Thermal);
         assert_eq!(missing.observe(&sample, next), Err(refusal));
         assert_eq!(missing.observe(&running_sample(next, 9), next), Err(refusal));
+        assert_eq!(missing.current_valid_until(), first);
         let mut clock = monitor(start);
         assert!(clock.observe(&running_sample(first, 8), next).is_ok());
         assert_eq!(clock.observe(&running_sample(first, 9), first), Err(HostResourceError::ClockRegression));

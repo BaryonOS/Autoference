@@ -1,4 +1,5 @@
 //! A delegated leaf stays with the attempt until verified empty removal.
+pub(super) mod cpu;
 use super::{BackendEvent, ControlledJob, ControllerError, JobError, JobPhase, Worker};
 use autoference_core::supervision::linux_limits::{
     scope::{

@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-12",
+  "task": "R04.2",
+  "source_commit": "e37f57ecbe58dce679e46a11e300c11144799089",
+  "status": "in_progress",
+  "summary": "Bind the Linux baseline and repeated child checks to a single durable attempt. Injected sample outcomes exercise cancellation, monitoring loss, intent replacement and explicit late failure. Independent placement and physical execution remain unverified.",
+  "evidence": [
+    "native/storage/src/runtime_journal/controlled/linux/cpu.rs",
+    "docs/architecture/essential-runtime-recovery-intent.md",
+    "https://github.com/BaryonOS/Autoference/pull/324"
+  ]
+}

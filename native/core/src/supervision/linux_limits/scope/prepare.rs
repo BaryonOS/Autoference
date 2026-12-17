@@ -339,18 +339,37 @@ pub struct CpuWatch<'a> {
 pub struct LinuxCpuWatch<'a> {
     watch: CpuWatch<'a>,
     scratch: &'a File,
+    baseline_start: Instant,
+    maximum_age: std::time::Duration,
 }
 
 impl<'a> LinuxCpuWatch<'a> {
+    /// Charge all sampling and lock waits, without charging model hashing
+    /// that precedes the baseline. Subsequent polls start their own window.
+    pub fn publication_window(&self) -> (Instant, std::time::Duration) {
+        ((self.baseline_start + self.maximum_age).min(self.watch.host.current_valid_until()), self.maximum_age)
+    }
+
     /// No sample, PID or path is accepted from a workload or renderer.
-    pub fn for_child(mut self, child: &'a mut Child)
+    pub fn for_child(self, child: &'a mut Child)
         -> impl FnMut() -> Result<(HardLimitReadback, SnapshotReadback), CpuWatchError> + 'a
     {
+        let mut timed = self.for_child_timed(child);
+        move || timed().map(|(limits, readback, _)| (limits, readback))
+    }
+
+    /// The deadline belongs to the exact successful readback of this poll.
+    pub fn for_child_timed(mut self, child: &'a mut Child)
+        -> impl FnMut() -> Result<(HardLimitReadback, SnapshotReadback, Instant), CpuWatchError> + 'a
+    {
         let scope = self.watch.scope;
-        move || self.watch.poll_sampled(
-            |end, token| scope.observe_owned_child(child, end, token),
-            |end, token| scope.sample_cpu(self.scratch, end, token),
-        )
+        move || {
+            let (limits, readback) = self.watch.poll_sampled(
+                |end, token| scope.observe_owned_child(child, end, token),
+                |end, token| scope.sample_cpu(self.scratch, end, token),
+            )?;
+            Ok((limits, readback, self.watch.host.current_valid_until()))
+        }
     }
 }
 
@@ -432,10 +451,12 @@ impl PreparedScope {
     pub fn watch_linux_cpu<'a>(&'a self, policy: CpuReferenceSafety, scratch: &'a File,
         disk: DiskBudget, deadline: Instant, cancel: &'a AtomicBool) -> Result<LinuxCpuWatch<'a>, CpuWatchError>
     {
+        let baseline_start = Instant::now();
+        let maximum_age = policy.maximum_age;
         self.observe_empty(&self.budget, deadline, cancel).map_err(CpuWatchError::Scope)?;
         let host = self.sample_cpu(scratch, deadline, cancel)?;
         let watch = self.watch_cpu(policy, &host, disk, deadline, cancel)?;
-        Ok(LinuxCpuWatch { watch, scratch })
+        Ok(LinuxCpuWatch { watch, scratch, baseline_start, maximum_age })
     }
 
     /// Couple preflight to the empty leaf's original budget. No launch or placement authority.
@@ -756,7 +777,11 @@ mod tests {
             (observe(&snapshot(Instant::now())), observe(&snapshot(Instant::now())))
         };
         let (live, again) = {
-            let mut observe = LinuxCpuWatch { watch: simulated(), scratch: &scratch }.for_child(&mut child);
+            let baseline_start = Instant::now();
+            let maximum_age = Duration::from_millis(20);
+            let monitor = LinuxCpuWatch { watch: simulated(), scratch: &scratch, baseline_start, maximum_age };
+            assert_eq!(monitor.publication_window(), (baseline_start + maximum_age, maximum_age));
+            let mut observe = monitor.for_child(&mut child);
             (observe(), observe())
         };
         assert!(child.wait().unwrap().success());

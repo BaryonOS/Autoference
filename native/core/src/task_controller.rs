@@ -91,6 +91,27 @@ pub enum ControllerError {
     UnsupportedPause,
 }
 
+/// Expiry belongs to the new timed report interface, not the existing
+/// controller error contract used by untimed callers.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum TimedReportError {
+    Controller(ControllerError),
+    ObservationExpired,
+}
+
+impl From<ControllerError> for TimedReportError {
+    fn from(error: ControllerError) -> Self { Self::Controller(error) }
+}
+
+impl TimedReportError {
+    pub fn into_controller_error(self) -> ControllerError {
+        match self {
+            Self::Controller(error) => error,
+            Self::ObservationExpired => ControllerError::InvalidTransition,
+        }
+    }
+}
+
 /// An in-process backend correlation handle, not a guard or admission
 /// capability. No public constructor or serialized token. The Arc allocation
 /// prevents delayed events from another controller or prior attempt matching
@@ -330,11 +351,29 @@ impl TaskController {
     }
 
     pub fn report(&self, ticket: &BackendTicket, event: BackendEvent) -> Result<(), ControllerError> {
+        self.report_before(ticket, event, None).map_err(TimedReportError::into_controller_error)
+    }
+
+    /// A monitored event must remain current even while waiting for the controller lock.
+    pub fn report_before(&self, ticket: &BackendTicket, event: BackendEvent,
+        valid_until: Option<std::time::Instant>) -> Result<(), TimedReportError> {
         let mut state = self.lock()?;
         let active = state.active_for(ticket)?;
         let phase = active.snapshot.phase;
         if phase == JobPhase::RecoveryRequired {
-            return Err(ControllerError::RecoveryRequired);
+            return Err(ControllerError::RecoveryRequired.into());
+        }
+        // A stale positive observation cannot authorize progress or completion.
+        // Negative evidence from the same active ticket still requires a stop
+        // or recovery. A delayed work fault must not replace a prior drain.
+        if valid_until.is_some_and(|end| std::time::Instant::now() >= end) {
+            match (phase, event) {
+                (JobPhase::Draining(_), BackendEvent::Fault) => return Ok(()),
+                (_, BackendEvent::Fault | BackendEvent::OwnershipLost
+                    | BackendEvent::CleanupObserved { confirmed: false }
+                    | BackendEvent::Admission(ResourceAdmission::Unknown | ResourceAdmission::Rejected)) => {}
+                _ => return Err(TimedReportError::ObservationExpired),
+            }
         }
         match (phase, event) {
             (JobPhase::AwaitingAdmission, BackendEvent::Admission(ResourceAdmission::Admitted)) => {
@@ -348,7 +387,7 @@ impl TaskController {
             }
             (JobPhase::Running, BackendEvent::Progress(units)) => {
                 if units < active.snapshot.completed_units || units > active.snapshot.planned_units {
-                    return Err(ControllerError::InvalidProgress);
+                    return Err(ControllerError::InvalidProgress.into());
                 }
                 active.snapshot.completed_units = units;
             }
@@ -370,7 +409,7 @@ impl TaskController {
             (_, BackendEvent::CleanupObserved { confirmed: false } | BackendEvent::OwnershipLost) => {
                 active.snapshot.phase = JobPhase::RecoveryRequired;
             }
-            _ => return Err(ControllerError::InvalidTransition),
+            _ => return Err(ControllerError::InvalidTransition.into()),
         }
         Ok(())
     }
@@ -387,6 +426,87 @@ mod tests {
         controller.report(&ticket, BackendEvent::Admission(ResourceAdmission::Admitted)).unwrap();
         controller.report(&ticket, BackendEvent::RunningObserved).unwrap();
         ticket
+    }
+
+    #[test]
+    fn expired_observations_leave_progress_and_completion_unchanged() {
+        let controller = TaskController::default();
+        let ticket = start(&controller, JobKind::InferenceBenchmark);
+        let before = controller.snapshot().unwrap();
+        let expired = Some(std::time::Instant::now());
+        for event in [BackendEvent::Progress(1), BackendEvent::WorkComplete] {
+            assert_eq!(controller.report_before(&ticket, event, expired), Err(TimedReportError::ObservationExpired));
+            assert_eq!(controller.snapshot().unwrap(), before);
+        }
+    }
+
+    #[test]
+    fn expired_negative_ownership_reports_still_require_recovery() {
+        for event in [BackendEvent::OwnershipLost, BackendEvent::CleanupObserved { confirmed: false }] {
+            let controller = TaskController::default();
+            let ticket = start(&controller, JobKind::InferenceBenchmark);
+            let expired = Some(std::time::Instant::now());
+            controller.report_before(&ticket, event, expired).unwrap();
+            assert_eq!(controller.snapshot().unwrap().active.unwrap().phase, JobPhase::RecoveryRequired);
+            assert!(matches!(controller.reserve(JobKind::LocalInference, 1), Err(ControllerError::RecoveryRequired)));
+        }
+        let controller = TaskController::default();
+        let ticket = start(&controller, JobKind::InferenceBenchmark);
+        controller.report(&ticket, BackendEvent::WorkComplete).unwrap();
+        assert_eq!(controller.report_before(&ticket, BackendEvent::CleanupObserved { confirmed: true },
+            Some(std::time::Instant::now())), Err(TimedReportError::ObservationExpired));
+        assert_eq!(controller.snapshot().unwrap().active.unwrap().phase, JobPhase::Draining(DrainReason::Complete));
+    }
+
+    #[test]
+    fn expired_admission_refusal_still_releases_the_job() {
+        for admission in [ResourceAdmission::Rejected, ResourceAdmission::Unknown] {
+            let controller = TaskController::default();
+            let ticket = controller.reserve(JobKind::InferenceBenchmark, 10).unwrap();
+            controller.report_before(&ticket, BackendEvent::Admission(admission), Some(std::time::Instant::now())).unwrap();
+            assert!(controller.snapshot().unwrap().active.is_none());
+            assert!(controller.reserve(JobKind::LocalInference, 1).is_ok());
+        }
+        let controller = TaskController::default();
+        let ticket = controller.reserve(JobKind::InferenceBenchmark, 10).unwrap();
+        assert_eq!(controller.report_before(&ticket, BackendEvent::Admission(ResourceAdmission::Admitted),
+            Some(std::time::Instant::now())), Err(TimedReportError::ObservationExpired));
+    }
+
+    #[test]
+    fn expired_fault_stops_the_current_job_without_overwriting_a_drain() {
+        for running in [false, true] {
+            let controller = TaskController::default();
+            let ticket = controller.reserve(JobKind::InferenceBenchmark, 10).unwrap();
+            controller.report(&ticket, BackendEvent::Admission(ResourceAdmission::Admitted)).unwrap();
+            if running { controller.report(&ticket, BackendEvent::RunningObserved).unwrap(); }
+            controller.report_before(&ticket, BackendEvent::Fault, Some(std::time::Instant::now())).unwrap();
+            assert_eq!(controller.snapshot().unwrap().active.unwrap().phase, JobPhase::Draining(DrainReason::Fault));
+        }
+        let controller = TaskController::default();
+        let ticket = start(&controller, JobKind::InferenceBenchmark);
+        controller.cancel(ticket.id()).unwrap();
+        controller.report_before(&ticket, BackendEvent::Fault, Some(std::time::Instant::now())).unwrap();
+        assert_eq!(controller.snapshot().unwrap().active.unwrap().phase, JobPhase::Draining(DrainReason::Cancel));
+    }
+
+    #[test]
+    fn controller_error_keeps_its_original_exhaustive_contract() {
+        fn classify(error: ControllerError) -> u8 {
+            match error {
+                ControllerError::Poisoned => 0,
+                ControllerError::InvalidProgress => 1,
+                ControllerError::IdExhausted => 2,
+                ControllerError::Busy => 3,
+                ControllerError::BackgroundBusyCanPause => 4,
+                ControllerError::PausedJobExists => 5,
+                ControllerError::RecoveryRequired => 6,
+                ControllerError::StaleJob => 7,
+                ControllerError::InvalidTransition => 8,
+                ControllerError::UnsupportedPause => 9,
+            }
+        }
+        assert_eq!(classify(TimedReportError::ObservationExpired.into_controller_error()), 8);
     }
 
     #[test]
