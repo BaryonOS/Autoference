@@ -1,5 +1,6 @@
 """The committed H03 CPU reserve vectors equal a fresh run of Python
-`hardware.topology()` over their synthetic sysfs trees. No host CPU is read."""
+`hardware.topology()` over their synthetic sysfs trees; nothing recorded
+comes from the host."""
 import importlib.util
 import json
 from pathlib import Path

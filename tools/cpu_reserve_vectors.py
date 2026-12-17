@@ -3,8 +3,9 @@
 Each case writes a synthetic sysfs tree to a temporary directory and runs the
 unmodified `hardware.topology()` over it with a patched allowed-CPU set. The
 files and the outcome are recorded for the native port
-(`native/core/src/hardware/cpu_reserve.rs`). Synthetic topologies only: no
-host is read, and no CPU here is a real device's.
+(`native/core/src/hardware/cpu_reserve.rs`). Synthetic topologies only: the
+function also reads `/proc/cpuinfo`, which is not recorded, so no output
+depends on the host.
 
 Usage: python3 -B tools/cpu_reserve_vectors.py [--write]
 """
