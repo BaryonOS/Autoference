@@ -208,6 +208,14 @@
           <div class="toolbar">
             <button type="button" id="trust-revoke" hidden data-i18n="trust_revoke">Revoke trust in this copy</button>
           </div>
+          <h3 data-i18n="reference_title">CPU reference measurement</h3>
+          <p data-i18n="reference_intro">Runs the model you checked once with the runtime copy you trusted, on the CPU, inside a limited and temporary system scope. Nothing is shared.</p>
+          <div class="toolbar">
+            <button type="button" id="reference-run" data-i18n="reference_run">Measure once</button>
+            <button type="button" id="reference-cancel" hidden data-i18n="reference_cancel">Stop measuring</button>
+          </div>
+          <progress id="reference-progress" hidden max="1" value="0" aria-labelledby="reference-state"></progress>
+          <p id="reference-state" role="status" aria-live="polite"></p>
         </div>
         <div id="gguf" hidden>
           <h3 data-i18n="gguf_title">Local GGUF model</h3>

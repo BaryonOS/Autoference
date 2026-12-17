@@ -211,20 +211,24 @@ pub enum GrantError {
     Store(TrustStoreError),
 }
 
+/// The application's store file name, in its configuration folder.
+pub const STORE_FILE: &str = "runtime-trust-v1.sqlite3";
+
 /// Largest runtime closure Autoference imports and hashes.
 pub const MAX_RUNTIME_BYTES: u64 = 2 << 30;
 
 /// Copy the runtime at `runtime` with its libraries into a new protected
 /// folder below `runtimes` (created 0700 if missing), inspect the copy and
-/// offer its identity. The source is only read. On this host shape the
-/// strict ancestor rules apply to `runtimes`, never to the source.
+/// offer its identity, with the copy's held directory and executable. The
+/// source is only read. On this host shape the strict ancestor rules apply
+/// to `runtimes`, never to the source.
 #[cfg(target_os = "linux")]
 pub fn offer_import(
     runtime: &std::path::Path,
     runtimes: &std::path::Path,
     deadline: std::time::Instant,
     cancel: &std::sync::atomic::AtomicBool,
-) -> Result<TrustOffer, RuntimeError> {
+) -> Result<(TrustOffer, autoference_core::runtime::import::ImportedRuntime), RuntimeError> {
     use autoference_core::runtime::{import::import_runtime, trust::ClosureError};
     use std::os::unix::fs::DirBuilderExt;
     let io = |_| RuntimeError::Closure(ClosureError::Io);
@@ -233,8 +237,10 @@ pub fn offer_import(
     let source = std::fs::File::open(runtime.parent().ok_or(RuntimeError::Closure(ClosureError::Io))?).map_err(io)?;
     std::fs::DirBuilder::new().mode(0o700).recursive(true).create(runtimes).map_err(io)?;
     let imported = import_runtime(&source, name, &std::fs::File::open(runtimes).map_err(io)?, MAX_RUNTIME_BYTES, cancel)?;
+    let directory = imported.directory.try_clone().map_err(io)?;
     let closure = RuntimeClosure::inspect(imported.directory, &imported.executable, MAX_RUNTIME_BYTES, deadline, cancel)?;
-    Ok(TrustOffer::new(&closure))
+    let held = autoference_core::runtime::import::ImportedRuntime { directory, executable: imported.executable };
+    Ok((TrustOffer::new(&closure), held))
 }
 
 impl TrustLookup for RuntimeTrustStore {
@@ -373,11 +379,14 @@ mod tests {
         let runtimes = target.0.join("runtimes");
         let cancel = std::sync::atomic::AtomicBool::new(false);
         let deadline = std::time::Instant::now() + Duration::from_secs(30);
-        let offer = offer_import(&source.0.join("server"), &runtimes, deadline, &cancel).unwrap();
+        let (offer, held) = offer_import(&source.0.join("server"), &runtimes, deadline, &cancel).unwrap();
         let [copy] = &std::fs::read_dir(&runtimes).unwrap().map(|e| e.unwrap().path()).collect::<Vec<_>>()[..] else { panic!() };
         let copied = RuntimeClosure::inspect(std::fs::File::open(copy).unwrap(), &std::fs::File::open(copy.join("server")).unwrap(),
             MAX_RUNTIME_BYTES, deadline, &cancel).unwrap();
         assert_eq!(offer.identity(), copied.identity());
+        // The held handles name the copy, so a later run needs no path.
+        let again = RuntimeClosure::inspect(held.directory, &held.executable, MAX_RUNTIME_BYTES, deadline, &cancel).unwrap();
+        assert_eq!(again.identity(), offer.identity());
         assert_eq!(std::fs::metadata(&runtimes).unwrap().permissions().mode() & 0o777, 0o700);
         assert_eq!(std::fs::metadata(source.0.join("server")).unwrap().permissions().mode() & 0o777, 0o775);
         assert!(offer_import(&source.0.join("missing"), &runtimes, deadline, &cancel).is_err());

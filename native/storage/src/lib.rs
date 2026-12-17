@@ -430,3 +430,5 @@ pub mod runtime_journal;
 
 /// ADR-009 runtime trust decisions; no path or execution authority.
 pub mod runtime_trust;
+#[cfg(target_os = "linux")]
+pub mod reference_run;

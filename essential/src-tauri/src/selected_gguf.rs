@@ -243,7 +243,7 @@ async fn choose(
         let path = paths.pop().ok_or("location")?;
         let runtimes = app.path().app_local_data_dir().map_err(|_| "unavailable")?.join("runtimes");
         let deadline = Instant::now() + Duration::from_secs(120);
-        let offer = spawn_blocking(move || {
+        let (offer, copy) = spawn_blocking(move || {
             let _permit = permit;
             autoference_storage::runtime_trust::offer_import(&path, &runtimes, deadline, &AtomicBool::new(false))
         })
@@ -255,6 +255,7 @@ async fn choose(
         })?;
         let reply = super::trust_offer_json(&offer);
         *app.state::<super::PendingTrust>().0.lock().map_err(|_| "unavailable")? = Some(offer);
+        *app.state::<super::reference_measurement::PendingCopy>().0.lock().map_err(|_| "unavailable")? = Some(copy);
         return Ok(reply);
     }
     if purpose != Purpose::Gguf {
@@ -372,6 +373,8 @@ async fn choose(
     let supplied = !expected.is_empty();
     let deadline = Instant::now() + Duration::from_secs(if copy || stored.is_some() { 1800 } else { 300 });
     let repair = copy.then(|| local_copy::repair_prompt(&progress, dutch, deadline, token.clone()));
+    // `app` moves into the worker; this handle keeps the held model afterwards.
+    let holder = app.clone();
     let result = spawn_blocking(move || {
         let _permit = permit;
         let sources = (copy || stored.is_some()).then(|| selected.copy_sources(true)).transpose()?;
@@ -379,6 +382,8 @@ async fn choose(
             saved.check_selection(sources.as_deref().ok_or(ObservationError::InvalidSelection)?, deadline, &token)
                 .map_err(local_copy::binding_observation_error)?;
         }
+        // A single-file model stays held for a later reference measurement.
+        let held = (count == 1 && !model_required).then(|| selected.copy_sources(true)).transpose()?;
         let selection = selected.authorize(true)?;
         let (observation, estimate) = if model_required {
             (selection.observe(deadline, &token)?, None)
@@ -410,20 +415,20 @@ async fn choose(
         // The optional resource probe is bounded by the same inspection deadline.
         // A durable copy outcome is reported separately from inspection details.
         let expired = Instant::now() >= deadline;
-        Ok::<_, ObservationError>((observation, estimate, matched, details, saved, expired))
+        Ok::<_, ObservationError>((observation, estimate, matched, details, saved, expired, held))
     })
     .await;
     // A late stop can withhold inspection details but cannot undo a commit.
     let stopped = cancelled.load(Ordering::Acquire);
     progress.hide();
     progress.close();
-    if let Ok(Ok((_, _, _, _, Some(outcome), expired))) = &result {
+    if let Ok(Ok((_, _, _, _, Some(outcome), expired, _))) = &result {
         local_copy::report(parent, dutch, outcome, *expired || stopped).await;
     }
     if stopped {
         return Err("cancelled");
     }
-    let (observation, estimate, matched, details, saved, expired) = result.map_err(|_| "unavailable")?.map_err(|e| match e {
+    let (observation, estimate, matched, details, saved, expired, held) = result.map_err(|_| "unavailable")?.map_err(|e| match e {
         ObservationError::Cancelled => "cancelled",
         ObservationError::Deadline => "timeout",
         ObservationError::Topology => "split",
@@ -438,6 +443,9 @@ async fn choose(
     }
     if model_required {
         return Ok(details);
+    }
+    if let (Some(model), Ok(mut slot)) = (held.and_then(|mut files| files.pop()), holder.state::<super::reference_measurement::HeldModel>().0.lock()) {
+        *slot = Some(model);
     }
     let shortfall = details;
     Ok(json!({

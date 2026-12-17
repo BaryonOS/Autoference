@@ -31,6 +31,7 @@ pub mod resources;
 pub mod allocation;
 
 pub mod weight_workspace;
+pub mod cpu_reserve;
 
 #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
 fn label(text: &str) -> Option<String> {

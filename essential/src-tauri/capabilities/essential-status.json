@@ -19,6 +19,9 @@
     "allow-analyze-local-learning",
     "allow-prepare-runtime-trust",
     "allow-confirm-runtime-trust",
-    "allow-revoke-runtime-trust"
+    "allow-revoke-runtime-trust",
+    "allow-run-reference-measurement",
+    "allow-reference-measurement-progress",
+    "allow-cancel-reference-measurement"
   ]
 }

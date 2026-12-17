@@ -50,6 +50,7 @@ dependencies = [
  "autoference-core",
  "rusqlite",
  "rustix",
+ "serde_json",
 ]
 
 [[package]]

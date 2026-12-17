@@ -24,6 +24,7 @@ pub mod supervision;
 
 pub use autoference_contracts::{collective_fixture, historical_learning};
 pub use autoference_contracts::qualification::local_profile_key;
+pub use autoference_contracts::qualification::{v6_repetition, v6_workload};
 
 use std::thread::available_parallelism;
 

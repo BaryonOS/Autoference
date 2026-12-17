@@ -1,0 +1,95 @@
+//! The application side of one CPU reference measurement
+//! (`autoference_storage::reference_run`). The WebView supplies no path and
+//! receives none. The model is the single file last inspected in the native
+//! picker. The runtime is the imported copy the user last trusted.
+use autoference_core::runtime::import::ImportedRuntime;
+use autoference_storage::reference_run::{run_supervised, Handover, ReferenceInputs};
+use serde_json::{json, Value};
+use std::fs::File;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::Mutex;
+use tauri::Manager;
+
+// shortcut: both are held in memory only and are lost on restart; rediscover
+// the imported copy and the selection once the owner decides how.
+#[derive(Default)]
+pub(crate) struct HeldModel(pub(crate) Mutex<Option<File>>);
+#[derive(Default)]
+pub(crate) struct HeldRuntime(Mutex<Option<ImportedRuntime>>);
+/// The copy imported for the pending trust offer; promoted only on a grant.
+#[derive(Default)]
+pub(crate) struct PendingCopy(pub(crate) Mutex<Option<ImportedRuntime>>);
+
+#[derive(Default)]
+pub(crate) struct ReferenceRun {
+    running: AtomicBool,
+    cancel: AtomicBool,
+    /// Completed units in the high half, planned units in the low half.
+    progress: AtomicU64,
+}
+
+pub(crate) fn manage(app: &tauri::AppHandle) {
+    app.manage(PendingCopy::default());
+    app.manage(HeldModel::default());
+    app.manage(HeldRuntime::default());
+    app.manage(ReferenceRun::default());
+}
+
+/// Called by `confirm_runtime_trust` whatever the answer: the pending copy is
+/// held for runs only when the grant succeeded.
+pub(crate) fn settle_copy(app: &tauri::AppHandle, granted: bool) {
+    let copy = app.state::<PendingCopy>().0.lock().ok().and_then(|mut pending| pending.take());
+    if let (true, Some(copy), Ok(mut held)) = (granted, copy, app.state::<HeldRuntime>().0.lock()) {
+        *held = Some(copy);
+    }
+}
+
+fn duplicate(runtime: &ImportedRuntime) -> Option<ImportedRuntime> {
+    Some(ImportedRuntime { directory: runtime.directory.try_clone().ok()?, executable: runtime.executable.try_clone().ok()? })
+}
+
+pub async fn run(app: tauri::AppHandle) -> Result<Value, &'static str> {
+    let model = app.state::<HeldModel>().0.lock().ok().and_then(|held| held.as_ref()?.try_clone().ok());
+    let model = model.ok_or("reference_model_not_selected")?;
+    let runtime = app.state::<HeldRuntime>().0.lock().ok().and_then(|held| duplicate(held.as_ref()?));
+    let runtime = runtime.ok_or("reference_runtime_not_selected")?;
+    let inputs = ReferenceInputs::production()?;
+    // The trust store's folder; the supervisor keeps its run journal there.
+    let folder = super::trust_path(&app).and_then(|path| Some(path.parent()?.to_owned())).ok_or("unavailable")?;
+    let program = std::env::current_exe().map_err(|_| "unavailable")?;
+    if app.state::<ReferenceRun>().running.swap(true, Ordering::AcqRel) {
+        return Err("reference_busy");
+    }
+    let worker = app.clone();
+    let result = tauri::async_runtime::spawn_blocking(move || {
+        let run = worker.state::<ReferenceRun>();
+        run.cancel.store(false, Ordering::Release);
+        run.progress.store(0, Ordering::Release);
+        let state = File::open(&folder).map_err(|_| "unavailable")?;
+        let handover = Handover { model: &model, runtime: &runtime, state: &state };
+        run_supervised(&program, handover, &inputs, &run.cancel, |done, planned| {
+            run.progress.store(u64::from(done) << 32 | u64::from(planned), Ordering::Release);
+        })
+    })
+    .await
+    .unwrap_or(Err("unavailable"));
+    app.state::<ReferenceRun>().running.store(false, Ordering::Release);
+    result
+}
+
+pub fn progress(app: &tauri::AppHandle) -> Value {
+    let run = app.state::<ReferenceRun>();
+    let packed = run.progress.load(Ordering::Acquire);
+    json!({"schema":"essential-reference-progress-v1", "running":run.running.load(Ordering::Acquire),
+        "completed":packed >> 32, "planned":packed & 0xffff_ffff})
+}
+
+/// The supervisor sees its stdin close and tears the run down itself.
+pub fn cancel(app: &tauri::AppHandle) -> Value {
+    let run = app.state::<ReferenceRun>();
+    let running = run.running.load(Ordering::Acquire);
+    if running {
+        run.cancel.store(true, Ordering::Release);
+    }
+    json!({"schema":"essential-reference-progress-v1", "running":running, "cancel_requested":running})
+}
