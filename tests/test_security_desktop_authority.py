@@ -189,6 +189,13 @@ class DesktopAuthorityBoundaryTests(unittest.TestCase):
         self.assertIn("Some((held, pinned, offer))", (TAURI / "src/selected_gguf.rs").read_text(encoding="utf-8"))
         settle = measurement.split("fn settle_copy(", 1)[1].split("\n}\n", 1)[0]
         self.assertIn("if let Ok(mut pending) = app.state::<PendingCopy>().0.lock() {", settle)
+        # Start, cancel and end share one gate, and the cancel flag is reset only
+        # when a run starts, never in the worker: a cancel just after start counts.
+        self.assertEqual(measurement.count("run.cancel.store(false"), 1)
+        start = measurement.split("pub async fn run(", 1)[1].split("spawn_blocking", 1)[0]
+        self.assertIn("run.cancel.store(false", start)
+        self.assertIn("let _gate = run.gate.lock()", start)
+        self.assertIn("let _gate = run.gate.lock();", measurement.split("pub fn cancel(", 1)[1].split("\n}\n", 1)[0])
 
     def test_supervisor_role_follows_the_inference_switch(self):
         # The supervisor role is reachable from argv; only the build switch may

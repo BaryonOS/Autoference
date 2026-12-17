@@ -23,6 +23,8 @@ pub(crate) struct PendingCopy(pub(crate) Mutex<Option<ImportedRuntime>>);
 
 #[derive(Default)]
 pub(crate) struct ReferenceRun {
+    /// Serializes start, cancel and end, so a cancel is never lost or left for the next run.
+    gate: Mutex<()>,
     running: AtomicBool,
     cancel: AtomicBool,
     /// Completed units in the high half, planned units in the low half.
@@ -69,14 +71,19 @@ pub async fn run(app: tauri::AppHandle, limit: String, minutes: Option<u32>) -> 
     // The runtime folder, holding the trust store and run journal; the supervisor checks it again.
     let folder = super::runtime_root(&app)?;
     let program = std::env::current_exe().map_err(|_| "unavailable")?;
-    if app.state::<ReferenceRun>().running.swap(true, Ordering::AcqRel) {
-        return Err("reference_busy");
+    {
+        let run = app.state::<ReferenceRun>();
+        let _gate = run.gate.lock().map_err(|_| "unavailable")?;
+        if run.running.load(Ordering::Acquire) {
+            return Err("reference_busy");
+        }
+        run.cancel.store(false, Ordering::Release);
+        run.progress.store(0, Ordering::Release);
+        run.running.store(true, Ordering::Release);
     }
     let worker = app.clone();
     let result = tauri::async_runtime::spawn_blocking(move || {
         let run = worker.state::<ReferenceRun>();
-        run.cancel.store(false, Ordering::Release);
-        run.progress.store(0, Ordering::Release);
         let state = File::open(&folder).map_err(|_| "unavailable")?;
         let handover = Handover { model: &model, runtime: &runtime, state: &state };
         run_supervised(&program, handover, &inputs, &run.cancel, |done, planned| {
@@ -85,7 +92,9 @@ pub async fn run(app: tauri::AppHandle, limit: String, minutes: Option<u32>) -> 
     })
     .await
     .unwrap_or(Err("unavailable"));
-    app.state::<ReferenceRun>().running.store(false, Ordering::Release);
+    let run = app.state::<ReferenceRun>();
+    let _gate = run.gate.lock();
+    run.running.store(false, Ordering::Release);
     result
 }
 
@@ -99,6 +108,7 @@ pub fn progress(app: &tauri::AppHandle) -> Value {
 /// The supervisor sees its stdin close and tears the run down itself.
 pub fn cancel(app: &tauri::AppHandle) -> Value {
     let run = app.state::<ReferenceRun>();
+    let _gate = run.gate.lock();
     let running = run.running.load(Ordering::Acquire);
     if running {
         run.cancel.store(true, Ordering::Release);
