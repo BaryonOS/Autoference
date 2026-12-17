@@ -91,8 +91,14 @@ impl PrivateQuarantine {
     fn acquire_impl(
         &self, ticket: ArtifactTicket, mode: StagingMode, create: bool,
     ) -> Result<LockedStage<'_>, OwnershipError> {
-        let directory = private_directory(&self.directory)?;
         let name = leaf(&ticket);
+        self.lock_named(ticket, name, mode, create)
+    }
+
+    fn lock_named(
+        &self, ticket: ArtifactTicket, name: String, mode: StagingMode, create: bool,
+    ) -> Result<LockedStage<'_>, OwnershipError> {
+        let directory = private_directory(&self.directory)?;
         let flags = OFlags::RDWR | OFlags::NOFOLLOW | OFlags::CLOEXEC | OFlags::NONBLOCK;
         if let StagingMode::Resume(checkpoint) = &mode {
             if checkpoint.plan_sha256 != ticket.plan_sha256()

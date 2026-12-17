@@ -73,6 +73,94 @@ test("closed API: default deny, exact fields, canonical cells, atomic competing 
   const counts=await h.ledger.status();assert.equal(counts.cells,1);assert.equal(counts.eligible,1);
 });
 
+test("durable wake reservation precedes send, coalesces writers and survives failure",async t=>{
+  const h=setup(t);
+  const rows=fixtures([0]);
+  async function add(row){
+    const reservation=await h.ledger.claim(descriptor(row),h.clock());
+    assert.ok(reservation);
+    await h.ledger.submit(row,reservation.attempt,reservation.lease,h.clock());
+  }
+  await add(rows[0]);
+  // The consumer may finish before the producer's network promise resolves.
+  const immediate={send:async message=>{await h.ledger.acknowledgeWake(message.sequence);}};
+  assert.equal(await h.ledger.flush(immediate,h.clock()),true);
+  const first=await h.ledger.one("SELECT * FROM staging_signal");
+  assert.ok(first.last_sent>0);
+  assert.equal(first.last_consumed,first.last_sent);
+  assert.equal(await h.ledger.flush(immediate,h.clock()),false);
+
+  // Independent connections may attempt the same wake concurrently.
+  await add(rows[1]);
+  const db=new LocalD1(h.path);
+  t.after(()=>db.close());
+  const other=new Ledger(db);
+  let release,entered;
+  const wait=new Promise(resolve=>{release=resolve;});
+  const started=new Promise(resolve=>{entered=resolve;});
+  let sends=0;
+  const blocked={send:async()=>{sends++;entered();await wait;}};
+  const pending=h.ledger.flush(blocked,h.clock());
+  await started;
+  try{
+    assert.equal(await other.flush(blocked,h.clock()),false);
+    assert.equal(sends,1);
+  }finally{release();}
+  assert.equal(await pending,true);
+  // Lost delivery survives restart and becomes eligible for a bounded retry.
+  h.restart();
+  assert.equal(await h.ledger.flush(immediate,h.clock()+59),false);
+  assert.equal(await h.ledger.flush(immediate,h.clock()+60),true);
+  h.setTime(h.clock()+60);
+
+  await add(rows[2]);
+  const before=await h.ledger.one("SELECT * FROM staging_signal");
+  // If marking the failure also fails, the caller still sees the queue error
+  // and the reservation simply expires.
+  const run=h.ledger.run;
+  h.ledger.run=async()=>{throw Error("fixture database unavailable");};
+  try{
+    await assert.rejects(h.ledger.flush({send:async()=>{throw Error("fixture queue unavailable");}},h.clock()),/fixture queue unavailable/);
+  }finally{h.ledger.run=run;}
+  h.setTime(h.clock()+60);
+  await assert.rejects(h.ledger.flush({send:async()=>{throw Error("fixture queue unavailable");}},h.clock()));
+  const failed=await h.ledger.one("SELECT * FROM staging_signal");
+  assert.equal(failed.last_consumed,before.last_consumed);
+  assert.equal(await h.ledger.flush(immediate,h.clock()),true);
+  const recovered=await h.ledger.one("SELECT * FROM staging_signal");
+  assert.equal(recovered.last_consumed,recovered.last_sent);
+  assert.equal((await h.ledger.status()).eligible,3);
+  assert.equal(await h.ledger.flush(immediate,h.clock()),false);
+});
+
+test("a stale flush resends a newer wake whose send failed",async t=>{
+  const h=setup(t);
+  const rows=fixtures([0]);
+  async function add(row){
+    const reservation=await h.ledger.claim(descriptor(row),h.clock());
+    assert.ok(reservation);
+    await h.ledger.submit(row,reservation.attempt,reservation.lease,h.clock());
+  }
+  const sent=[];
+  const immediate={send:async message=>{sent.push(message.sequence);await h.ledger.acknowledgeWake(message.sequence);}};
+  await add(rows[0]);
+  assert.equal(await h.ledger.flush(immediate,h.clock()),true);
+  const old=sent[0];
+  await add(rows[1]);
+  // The newer flush reserves the latest sequence and its send fails.
+  await assert.rejects(h.ledger.flush({send:async()=>{throw Error("fixture queue unavailable");}},h.clock()));
+  const failed=await h.ledger.one("SELECT * FROM staging_signal");
+  assert.equal(failed.sent_at,-1);
+  assert.ok(failed.last_sent>old);
+  // An overlapping flush that read the older maximum must still resend it.
+  const stale=Object.create(h.ledger);
+  stale.one=(sql,...args)=>sql.startsWith("SELECT COALESCE(MAX(sequence)")?{seq:old}:h.ledger.one(sql,...args);
+  assert.equal(await stale.flush(immediate,h.clock()),true);
+  assert.deepEqual(sent,[old,failed.last_sent]);
+  const recovered=await h.ledger.one("SELECT * FROM staging_signal");
+  assert.equal(recovered.last_consumed,failed.last_sent);
+});
+
 test("complete autonomous loop: repeated evidence updates, training, rejection, signed publication, recovery and rollback",async t=>{
   const h=setup(t);
   const data=fixtures(Array.from({length:12},(_,i)=>i));

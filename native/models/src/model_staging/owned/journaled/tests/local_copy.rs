@@ -1,0 +1,384 @@
+use super::super::local_copy::{copy_local, CopyOutcome::*};
+use super::*;
+
+#[test]
+fn private_library_never_follows_or_repairs_shared_locations() {
+    use super::super::local_copy::prepare_local_store;
+    let _serial = serial_fixture();
+    let f = Fixture::new();
+    let parent = f.root.canonicalize().unwrap();
+    let app = parent.join("test-app");
+    assert!(prepare_local_store(&app, false).is_err());
+    assert!(!app.exists());
+    symlink(&f.parent, &app).unwrap();
+    assert!(prepare_local_store(&app, true).is_err());
+    fs::remove_file(&app).unwrap();
+    fs::create_dir(&app).unwrap();
+    fs::set_permissions(&app, fs::Permissions::from_mode(0o770)).unwrap();
+    assert!(prepare_local_store(&app, true).is_err());
+    assert_eq!(fs::metadata(&app).unwrap().permissions().mode() & 0o777, 0o770);
+    fs::remove_dir(&app).unwrap();
+    let store = prepare_local_store(&app, true).unwrap();
+    assert_eq!(fs::metadata(store).unwrap().permissions().mode() & 0o777, 0o700);
+}
+
+#[test]
+fn local_copy_resumes_the_exact_journaled_prefix() {
+    let _serial = serial_fixture();
+    let f = Fixture::new();
+    let bytes = complete_set::synthetic_gguf(None);
+    let path = f.parent.join("selected");
+    fs::write(&path, &bytes).unwrap();
+    let files = vec![File::open(&path).unwrap()];
+    let digests = [sha(&bytes)];
+    let cancel = AtomicBool::new(false);
+    let manifest = super::super::local_copy::manifest(&files, &digests).unwrap();
+    let ticket = manifest
+        .authorize(
+            true,
+            StorageBudget {
+                free_bytes: Some(1024),
+                reserve_bytes: 0,
+                authorized_additional_bytes: 1024,
+            },
+        )
+        .unwrap()
+        .into_tickets()
+        .remove(0);
+    let q = JournaledQuarantine::provision(&f.root).unwrap();
+    assert_eq!(
+        q.begin(ticket, deadline(), &cancel)
+            .unwrap()
+            .stage_fixture_prefix(&bytes[..2], deadline(), &cancel)
+            .err(),
+        Some(StageError::SourceTooShort.into())
+    );
+    drop(q);
+    assert_eq!(
+        copy_local(&f.root, files, &digests, 1024, true, deadline(), &cancel),
+        Ok(Saved)
+    );
+    assert_eq!(fs::read(path).unwrap(), bytes);
+}
+
+#[test]
+fn copy_recovers_only_a_private_empty_staging_database() {
+    interrupted_schema(DB, true);
+    interrupted_schema(DB, false);
+}
+
+#[test]
+fn copy_recovers_only_a_private_empty_publication_database() {
+    interrupted_schema("model-publication.sqlite3", false);
+}
+
+fn interrupted_schema(name: &str, orphan: bool) {
+    use super::super::local_copy::manifest;
+    let _serial = serial_fixture();
+    let f = Fixture::new();
+    let bytes = complete_set::synthetic_gguf(None);
+    let input = f.parent.join("selected");
+    fs::write(&input, &bytes).unwrap();
+    let files = || vec![File::open(&input).unwrap()];
+    let digests = [sha(&bytes)];
+    let q = JournaledQuarantine::provision(&f.root).unwrap();
+    let empty = |path: &Path| {
+        fs::write(path, []).unwrap();
+        fs::set_permissions(path, fs::Permissions::from_mode(0o600)).unwrap();
+    };
+    if orphan {
+        let ticket = manifest(&files(), &digests).unwrap().authorize(true, StorageBudget {
+            free_bytes: Some(1024), reserve_bytes: 0, authorized_additional_bytes: 1024,
+        }).unwrap().into_tickets().remove(0);
+        empty(&q.path.join(leaf(&ticket)));
+    }
+    let db = q.path.join(name);
+    let copy = |approve| copy_local(&f.root, files(), &digests, 1024, approve, deadline(), &AtomicBool::new(false));
+    empty(&db);
+    assert!(copy(false).is_err());
+    assert_eq!(fs::metadata(&db).unwrap().len(), 0);
+    fs::write(&db, b"foreign").unwrap();
+    assert!(copy(true).is_err());
+    assert_eq!(fs::read(&db).unwrap(), b"foreign");
+    empty(&db);
+    let sidecar = q.path.join(format!("{name}-journal"));
+    empty(&sidecar);
+    assert!(copy(true).is_err());
+    assert_eq!(fs::metadata(&db).unwrap().len(), 0);
+    fs::remove_file(sidecar).unwrap();
+    assert_eq!(copy(true), Ok(Saved));
+    assert_eq!(copy(true), Ok(Reused));
+    assert_eq!(fs::read(input).unwrap(), bytes);
+}
+
+#[test]
+fn saved_picker_rechecks_exact_files_and_record_without_external_sources() {
+    use super::super::local_copy::{prepare_local_store, saved::saved_copies};
+    let _serial = serial_fixture();
+    let f = Fixture::new();
+    let app = f.root.canonicalize().unwrap().join("private-models");
+    let c = AtomicBool::new(false);
+    let list = || saved_copies(&app, true, deadline(), &c, None).map(|page| page.copies);
+    assert!(list().is_err() && !app.exists());
+    let store = prepare_local_store(&app, true).unwrap();
+    let (parts, _) = split_fixture();
+    let digests = parts.iter().map(|b| sha(b)).collect::<Vec<_>>();
+    let originals = [f.parent.join("original"), f.parent.join("second")];
+    let open = |paths: &[PathBuf]| paths.iter().map(|p| File::open(p).unwrap()).collect::<Vec<_>>();
+    for (p, bytes) in originals.iter().zip(&parts) { fs::write(p, bytes).unwrap(); }
+    assert_eq!(copy_local(&store, open(&originals), &digests, 1024, true, deadline(), &c), Ok(Saved));
+    assert!(saved_copies(&app, false, deadline(), &c, None).is_err());
+    assert!(saved_copies(&app, true, Instant::now(), &c, None).is_err());
+    let copies = list().unwrap();
+    assert_eq!(copies.len(), 1);
+    let copy = &copies[0];
+    assert!(copy.verify(&open(&originals), &digests, 1024, true, deadline(), &c).is_err());
+    for p in originals { fs::remove_file(p).unwrap(); }
+    let files = open(copy.paths());
+    assert!(!files.is_empty());
+    assert!(copy.verify(&files, &digests, 1024, false, deadline(), &c).is_err());
+    copy.verify(&files, &digests, 1024, true, deadline(), &c).unwrap();
+    assert!(copy.verify(&files, &digests, copy.bytes() - 1, true, deadline(), &c).is_err());
+    let lock = File::open(&store).unwrap();
+    flock(&lock, FlockOperation::NonBlockingLockExclusive).unwrap();
+    assert!(matches!(copy.verify(&files, &digests, 1024, true, deadline(), &c),
+        Err(VerifiedSetError::Binding(BindingError::Ownership(OwnershipError::LockUnavailable)))));
+    drop(lock);
+    assert!(copy.check_selection(&files, deadline(), &AtomicBool::new(true)).is_err());
+    let path = &copy.paths()[0];
+    let moved = app.join("moved");
+    fs::rename(&store, &moved).unwrap();
+    symlink(&moved, &store).unwrap();
+    assert!(copy.verify(&files, &digests, 1024, true, deadline(), &c).is_err());
+    fs::remove_file(&store).unwrap();
+    fs::rename(&moved, &store).unwrap();
+    let installed = path.parent().unwrap();
+    fs::rename(installed, &moved).unwrap();
+    fs::create_dir(installed).unwrap();
+    fs::set_permissions(installed, fs::Permissions::from_mode(0o700)).unwrap();
+    assert!(copy.check_selection(&files, deadline(), &c).is_err());
+    fs::remove_dir(installed).unwrap();
+    fs::rename(&moved, installed).unwrap();
+    fs::rename(path, &moved).unwrap();
+    fs::copy(&moved, path).unwrap();
+    let replacement = open(copy.paths());
+    assert!(copy.verify(&replacement, &digests, 1024, true, deadline(), &c).is_err());
+    fs::remove_file(path).unwrap();
+    fs::rename(&moved, path).unwrap();
+    let fresh = list().unwrap();
+    let copy = &fresh[0];
+    copy.verify(&files, &digests, 1024, true, deadline(), &c).unwrap();
+    let mut bad = parts[0].clone();
+    *bad.last_mut().unwrap() ^= 1;
+    fs::write(path, &bad).unwrap();
+    assert!(copy.verify(&files, &digests, 1024, true, deadline(), &c).is_err());
+    assert!(list().unwrap()[0].verify(&files, &digests, 1024, true, deadline(), &c).is_err());
+    fs::write(path, &parts[0]).unwrap();
+    let restored = list().unwrap();
+    let copy = &restored[0];
+    copy.verify(&files, &digests, 1024, true, deadline(), &c).unwrap();
+    fs::remove_file(store.join(ROOT).join("model-publication.sqlite3")).unwrap();
+    assert!(copy.verify(&files, &digests, 1024, true, deadline(), &c).is_err());
+    fs::remove_file(path).unwrap();
+    symlink(&copy.paths()[1], path).unwrap();
+    assert!(list().is_err());
+}
+
+#[test]
+fn interrupted_private_copy_requires_a_fresh_locked_repair_decision() {
+    use super::super::local_copy::{copy_local_with_repair, manifest};
+    let _serial = serial_fixture();
+    let f = Fixture::new();
+    let bytes = complete_set::synthetic_gguf(None);
+    let path = f.parent.join("selected");
+    fs::write(&path, &bytes).unwrap();
+    let files = || vec![File::open(&path).unwrap()];
+    let digests = [sha(&bytes)];
+    let cancel = AtomicBool::new(false);
+    let ticket = manifest(&files(), &digests).unwrap().authorize(true, StorageBudget {
+        free_bytes: Some(1024), reserve_bytes: 0, authorized_additional_bytes: 1024,
+    }).unwrap().into_tickets().remove(0);
+    let q = JournaledQuarantine::provision(&f.root).unwrap();
+    let stage = q.path.join(leaf(&ticket));
+    let id = key(&ticket).unwrap();
+    assert!(q.begin(ticket, deadline(), &cancel).unwrap()
+        .stage_fixture_prefix(&bytes[..2], deadline(), &cancel).is_err());
+    let mut partial = bytes[..2].to_vec();
+    partial.extend(b"bad");
+    fs::write(&stage, &partial).unwrap();
+    let before = journal::load(&q.path.join(DB), &id).unwrap().unwrap();
+    assert_eq!(before.checkpoint.offset, 2);
+    assert!(copy_local(&f.root, files(), &digests, 1024, true, deadline(), &cancel).is_err());
+    for stop in [false, true] {
+        let mut asked = 0;
+        let result = copy_local_with_repair(&f.root, files(), &digests, 1024, true, deadline(), &cancel,
+            |part, keep, drop_bytes| {
+                assert_eq!((part, keep, drop_bytes), (1, 2, 3));
+                asked += 1;
+                cancel.store(stop, Ordering::Release);
+                stop
+            });
+        assert!(result.is_err());
+        assert_eq!(asked, 1);
+        assert_eq!(fs::read(&stage).unwrap(), partial);
+        assert_eq!(journal::load(&q.path.join(DB), &id).unwrap().unwrap(), before);
+        cancel.store(false, Ordering::Release);
+    }
+    assert!(copy_local_with_repair(&f.root, files(), &digests, 1024, true, deadline(), &cancel,
+        |_, _, _| {
+            fs::write(&stage, b"changed").unwrap();
+            true
+        }).is_err());
+    assert_eq!(fs::read(&stage).unwrap(), b"changed");
+    assert_eq!(journal::load(&q.path.join(DB), &id).unwrap().unwrap(), before);
+    fs::write(&stage, &partial).unwrap();
+    assert_eq!(copy_local_with_repair(&f.root, files(), &digests, 1024, true, deadline(), &cancel,
+        |part, keep, drop_bytes| (part, keep, drop_bytes) == (1, 2, 3)), Ok(Saved));
+    assert_eq!(fs::read(path).unwrap(), bytes);
+}
+
+#[test]
+fn explicit_local_copy_reuses_content_and_protects_external_sources() {
+    let _serial = serial_fixture();
+    let f = Fixture::new();
+    let (parts, _) = split_fixture();
+    let digests = parts.iter().map(|b| sha(b)).collect::<Vec<_>>();
+    let total = parts.iter().map(|b| b.len() as u64).sum::<u64>();
+    let paths = [f.parent.join("original"), f.parent.join("part")];
+    for (p, b) in paths.iter().zip(&parts) {
+        fs::write(p, b).unwrap();
+    }
+    let c = AtomicBool::new(false);
+    let save = |limit, approved| {
+        copy_local(
+            &f.root,
+            paths.iter().map(|p| File::open(p).unwrap()).collect(),
+            &digests,
+            limit,
+            approved,
+            deadline(),
+            &c,
+        )
+    };
+    assert!(save(total, false).is_err());
+    assert!(save(total - 1, true).is_err());
+    assert_eq!(fs::read_dir(&f.root).unwrap().count(), 0);
+    assert_eq!(save(total, true), Ok(Saved));
+    let old = f.parent.join("moved");
+    fs::rename(&paths[0], &old).unwrap();
+    fs::copy(&old, &paths[0]).unwrap();
+    assert_eq!(save(total, true), Ok(Reused));
+    assert_eq!(fs::read(&old).unwrap(), parts[0]);
+    assert_eq!(fs::read(&paths[1]).unwrap(), parts[1]);
+    let other = complete_set::synthetic_gguf(None);
+    let extra = f.parent.join("extra");
+    fs::write(&extra, &other).unwrap();
+    let more = |budget| {
+        copy_local(
+            &f.root,
+            vec![File::open(&extra).unwrap()],
+            &[sha(&other)],
+            budget,
+            true,
+            deadline(),
+            &c,
+        )
+    };
+    assert!(more(total).is_err());
+    assert_eq!(more(total + other.len() as u64), Ok(Saved));
+}
+
+#[test]
+fn changed_local_source_cannot_be_recorded_or_requested_from_a_hub() {
+    use crate::hub_artifacts::transfer::{PolicyError, RequestPolicy};
+    let _serial = serial_fixture();
+    let f = Fixture::new();
+    let bytes = complete_set::synthetic_gguf(None);
+    let path = f.parent.join("original");
+    fs::write(&path, &bytes).unwrap();
+    let files = vec![File::open(&path).unwrap()];
+    let digests = [sha(&bytes)];
+    let plan = super::super::local_copy::manifest(&files, &digests).unwrap();
+    let ticket = plan
+        .authorize(
+            true,
+            StorageBudget {
+                free_bytes: Some(1024),
+                reserve_bytes: 0,
+                authorized_additional_bytes: 1024,
+            },
+        )
+        .unwrap()
+        .into_tickets()
+        .remove(0);
+    assert_eq!(
+        RequestPolicy::from_ticket(&ticket, 0).err(),
+        Some(PolicyError::InvalidUrl)
+    );
+    let mut bad = bytes;
+    *bad.last_mut().unwrap() ^= 1;
+    fs::write(&path, &bad).unwrap();
+    // Only the digest check may refuse here; a storage error must not pass.
+    assert_eq!(
+        copy_local(&f.root, files, &digests, 1024, true, deadline(), &AtomicBool::new(false)),
+        Err(VerifiedSetError::Binding(BindingError::Ownership(OwnershipError::Staging(
+            StageError::HashMismatch
+        ))))
+    );
+    assert!(!f.root.join(ROOT).join("model-publication.sqlite3").exists());
+    assert_eq!(fs::read(&path).unwrap(), bad);
+}
+
+
+#[test]
+fn saved_picker_pages_large_libraries_without_retaining_all_handles() {
+    use super::super::{local_copy::{prepare_local_store, saved::saved_copies}, publication::part_name};
+    let _serial = serial_fixture();
+    let f = Fixture::new();
+    let app = f.root.canonicalize().unwrap().join("paged-models");
+    let store = prepare_local_store(&app, true).unwrap();
+    let q = JournaledQuarantine::provision(&store).unwrap();
+    for i in (0..129u32).rev() {
+        let installed = q.path.join(format!("installed-{i:064x}"));
+        fs::create_dir(&installed).unwrap();
+        fs::set_permissions(&installed, fs::Permissions::from_mode(0o700)).unwrap();
+        let part = installed.join(part_name(0, 1));
+        fs::write(&part, [1u8]).unwrap();
+        fs::set_permissions(&part, fs::Permissions::from_mode(0o600)).unwrap();
+    }
+    let c = AtomicBool::new(false);
+    let first = saved_copies(&app, true, deadline(), &c, None).unwrap();
+    assert_eq!(first.copies.len(), 128);
+    assert_eq!(first.next_after.as_deref(), Some(format!("{:064x}", 127).as_str()));
+    let cursor = first.next_after.unwrap();
+    drop(first.copies);
+    let second = saved_copies(&app, true, deadline(), &c, Some(&cursor)).unwrap();
+    assert_eq!(second.copies.len(), 1);
+    assert!(second.next_after.is_none());
+    assert!(second.copies[0].paths()[0].starts_with(q.path.join(format!("installed-{:064x}", 128))));
+    assert!(saved_copies(&app, true, deadline(), &c, Some("invalid")).is_err());
+}
+
+#[test]
+fn saved_picker_skips_empty_installed_folder() {
+    use super::super::{local_copy::{prepare_local_store, saved::saved_copies}, publication::part_name};
+    let _serial = serial_fixture();
+    let f = Fixture::new();
+    let app = f.root.canonicalize().unwrap().join("empty-models");
+    let store = prepare_local_store(&app, true).unwrap();
+    let q = JournaledQuarantine::provision(&store).unwrap();
+    for i in 0..2u32 {
+        let installed = q.path.join(format!("installed-{i:064x}"));
+        fs::create_dir(&installed).unwrap();
+        fs::set_permissions(&installed, fs::Permissions::from_mode(0o700)).unwrap();
+        if i == 1 {
+            let part = installed.join(part_name(0, 1));
+            fs::write(&part, [1u8]).unwrap();
+            fs::set_permissions(&part, fs::Permissions::from_mode(0o600)).unwrap();
+        }
+    }
+    let c = AtomicBool::new(false);
+    let page = saved_copies(&app, true, deadline(), &c, None).unwrap();
+    assert_eq!(page.copies.len(), 1);
+    assert!(page.copies[0].paths()[0].starts_with(q.path.join(format!("installed-{:064x}", 1))));
+}

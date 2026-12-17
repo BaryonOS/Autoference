@@ -134,7 +134,11 @@ impl PinnedModelManifest {
             hash.update(value.as_bytes());
         }
         let mut hash = Sha256::new();
-        hash.update(b"autoference:model-transfer-plan:v1\0");
+        if self.repository.is_empty() {
+            hash.update(b"autoference:local-copy:v1\0");
+        } else {
+            hash.update(b"autoference:model-transfer-plan:v1\0");
+        }
         field(&mut hash, &self.repository);
         field(&mut hash, &self.revision);
         hash.update((self.parts.len() as u64).to_be_bytes());
