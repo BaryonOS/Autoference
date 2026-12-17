@@ -11,16 +11,21 @@
 //! Limits: the inode-to-descriptor mapping as an ownership proof is not
 //! confirmed in a primary source (ADR-008, unverified facts). The kernel does
 //! not snapshot the socket tables atomically, so the readiness sequence
-//! repeats this check. No signal, write or network I/O is performed.
+//! repeats this check; two witnesses are equal only for the same socket inode.
+//! The listening row must also belong to this process's effective uid, which
+//! the child inherits. No signal, write or network I/O is performed.
 use rustix::fs::{fstatfs, readlinkat, Dir, PROC_SUPER_MAGIC};
 use rustix::io::Errno;
+use rustix::process::geteuid;
 use std::collections::BTreeSet;
 use std::fs::File;
 use std::io::{ErrorKind, Read};
 
 /// Hard caps; exceeding any of them refuses instead of truncating.
-const MAX_TABLE_BYTES: usize = 2 << 20;
-const MAX_TABLE_ROWS: usize = 8192;
+// shortcut: whole-table caps let enough local sockets force a refusal (availability
+// only, fails closed); stream rows and cap only rows on P if that is hit in practice.
+const MAX_TABLE_BYTES: usize = 16 << 20;
+const MAX_TABLE_ROWS: usize = 131_072;
 const MAX_DESCRIPTORS: usize = 4096;
 const TCP_LISTEN: &str = "0A";
 
@@ -50,13 +55,14 @@ use OwnedListenerError as E;
 
 /// Observation witness; only this module constructs it.
 #[must_use]
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Debug, Eq, PartialEq)]
 pub struct OwnedLoopbackListener {
     port: u16,
+    inode: u64,
 }
 
 impl OwnedLoopbackListener {
-    pub fn port(self) -> u16 {
+    pub fn port(&self) -> u16 {
         self.port
     }
 }
@@ -67,14 +73,11 @@ pub fn prove_owned_listener(pid: u32, port: u16) -> Result<OwnedLoopbackListener
     }
     same_pid_namespace()?;
     let owned = socket_inodes(pid)?;
-    let tcp = read_table("/proc/net/tcp", Table::Tcp)?;
+    let tcp = read_table("/proc/net/tcp", Table::Tcp)?.ok_or(E::TableUnavailable(Table::Tcp))?;
     // With IPv6 disabled the table is absent, and no IPv6 listener can exist.
-    let tcp6 = match std::path::Path::new("/proc/net/tcp6").try_exists() {
-        Ok(false) => None,
-        _ => Some(read_table("/proc/net/tcp6", Table::Tcp6)?),
-    };
-    decide(&tcp, tcp6.as_deref(), port, &owned)?;
-    Ok(OwnedLoopbackListener { port })
+    let tcp6 = read_table("/proc/net/tcp6", Table::Tcp6)?;
+    let inode = decide(&tcp, tcp6.as_deref(), port, geteuid().as_raw().into(), &owned)?;
+    Ok(OwnedLoopbackListener { port, inode })
 }
 
 // Same guard as thread_ids on PR #348 (codex/r02-2-placement-modes, prepare.rs:259);
@@ -93,8 +96,13 @@ fn require_procfs(file: &File) -> Result<(), OwnedListenerError> {
     }
 }
 
-fn read_table(path: &str, table: Table) -> Result<String, OwnedListenerError> {
-    let file = File::open(path).map_err(|_| E::TableUnavailable(table))?;
+/// `Ok(None)` only when the table does not exist.
+fn read_table(path: &str, table: Table) -> Result<Option<String>, OwnedListenerError> {
+    let file = match File::open(path) {
+        Ok(file) => file,
+        Err(error) if error.kind() == ErrorKind::NotFound => return Ok(None),
+        Err(_) => return Err(E::TableUnavailable(table)),
+    };
     require_procfs(&file)?;
     // procfs reports size zero; cap the bytes actually read (scope.rs:179).
     let mut bytes = Vec::new();
@@ -106,7 +114,7 @@ fn read_table(path: &str, table: Table) -> Result<String, OwnedListenerError> {
     if !bytes.is_ascii() || bytes.contains(&0) {
         return Err(E::TableMalformed(table));
     }
-    String::from_utf8(bytes).map_err(|_| E::TableMalformed(table))
+    String::from_utf8(bytes).map(Some).map_err(|_| E::TableMalformed(table))
 }
 
 fn socket_inodes(pid: u32) -> Result<BTreeSet<u64>, OwnedListenerError> {
@@ -169,6 +177,7 @@ fn endpoint(text: &str, address_len: usize) -> Option<(u64, u16)> {
 
 struct Candidate {
     loopback_v4: bool,
+    uid: u64,
     inode: u64,
 }
 
@@ -190,7 +199,7 @@ fn listeners(text: &str, table: Table, port: u16, out: &mut Vec<Candidate>) -> R
             return Err(malformed);
         };
         let slot_ok = slot.strip_suffix(':').and_then(decimal).is_some();
-        let (Some((address, local_port)), Some(_), Some(_), Some(_), Some(inode), true) = (
+        let (Some((address, local_port)), Some(_), Some(_), Some(uid), Some(inode), true) = (
             endpoint(local, address_len), endpoint(remote, address_len), hex(state, 2),
             decimal(uid), decimal(inode), slot_ok,
         ) else {
@@ -199,14 +208,14 @@ fn listeners(text: &str, table: Table, port: u16, out: &mut Vec<Candidate>) -> R
         if state == TCP_LISTEN && local_port == port {
             // The table prints the network-order address as a native integer.
             let loopback_v4 = table == Table::Tcp && (address as u32).to_ne_bytes() == [127, 0, 0, 1];
-            out.push(Candidate { loopback_v4, inode });
+            out.push(Candidate { loopback_v4, uid, inode });
         }
     }
     Ok(())
 }
 
 /// Pure decision. Precedence: table errors, listener count, bind, ownership.
-fn decide(tcp: &str, tcp6: Option<&str>, port: u16, owned: &BTreeSet<u64>) -> Result<u64, OwnedListenerError> {
+fn decide(tcp: &str, tcp6: Option<&str>, port: u16, uid: u64, owned: &BTreeSet<u64>) -> Result<u64, OwnedListenerError> {
     let mut found = Vec::new();
     listeners(tcp, Table::Tcp, port, &mut found)?;
     if let Some(tcp6) = tcp6 {
@@ -218,7 +227,7 @@ fn decide(tcp: &str, tcp6: Option<&str>, port: u16, owned: &BTreeSet<u64>) -> Re
     if !only.loopback_v4 {
         return Err(E::NotLoopback);
     }
-    if !owned.contains(&only.inode) {
+    if only.uid != uid || !owned.contains(&only.inode) {
         return Err(E::NotOwned);
     }
     Ok(only.inode)
@@ -254,7 +263,7 @@ mod tests {
     const P: u16 = 0xA2E1;
 
     fn run(v4_rows: &[String], v6_rows: &[String], inodes: &[u64]) -> Result<u64, OwnedListenerError> {
-        decide(&table(V4_HEAD, v4_rows), Some(&table(V6_HEAD, v6_rows)), P, &owned(inodes))
+        decide(&table(V4_HEAD, v4_rows), Some(&table(V6_HEAD, v6_rows)), P, 1000, &owned(inodes))
     }
 
     #[test]
@@ -266,8 +275,10 @@ mod tests {
     #[test]
     fn absent_tcp6_table_means_no_ipv6_listener() {
         let v4_rows = [v4(LO, P, "0A", 245574)];
-        assert_eq!(decide(&table(V4_HEAD, &v4_rows), None, P, &owned(&[245574])), Ok(245574));
-        assert_eq!(decide(&table(V4_HEAD, &v4_rows), None, P, &owned(&[1])), Err(E::NotOwned));
+        assert_eq!(decide(&table(V4_HEAD, &v4_rows), None, P, 1000, &owned(&[245574])), Ok(245574));
+        assert_eq!(decide(&table(V4_HEAD, &v4_rows), None, P, 1000, &owned(&[1])), Err(E::NotOwned));
+        // A socket of another user refuses even when its inode is among the child's descriptors.
+        assert_eq!(decide(&table(V4_HEAD, &v4_rows), None, P, 1001, &owned(&[245574])), Err(E::NotOwned));
     }
 
     #[test]
@@ -325,8 +336,8 @@ mod tests {
         for row in &bad_rows {
             assert_eq!(run(&[good.clone(), row.clone()], &[], &[1]), Err(E::TableMalformed(Table::Tcp)), "{row:?}");
         }
-        assert_eq!(decide("", Some(&table(V6_HEAD, &[])), P, &owned(&[1])), Err(E::TableMalformed(Table::Tcp)));
-        assert_eq!(decide(&table("sl local", std::slice::from_ref(&good)), Some(&table(V6_HEAD, &[])), P, &owned(&[1])),
+        assert_eq!(decide("", Some(&table(V6_HEAD, &[])), P, 1000, &owned(&[1])), Err(E::TableMalformed(Table::Tcp)));
+        assert_eq!(decide(&table("sl local", std::slice::from_ref(&good)), Some(&table(V6_HEAD, &[])), P, 1000, &owned(&[1])),
             Err(E::TableMalformed(Table::Tcp)));
         // A v4-width address in tcp6 is malformed even with a valid owned v4 listener.
         assert_eq!(run(&[good], &[v6(&lo, P, 2)], &[1]), Err(E::TableMalformed(Table::Tcp6)));
@@ -360,14 +371,21 @@ mod tests {
     fn own_loopback_listener_is_proven_from_real_proc() {
         let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
         let port = listener.local_addr().unwrap().port();
-        assert_eq!(prove_owned_listener(std::process::id(), port).map(OwnedLoopbackListener::port), Ok(port));
+        assert_eq!(prove_owned_listener(std::process::id(), port).map(|proof| proof.port()), Ok(port));
+        // Repeated proofs of the same socket are equal; a new socket on the same port is not.
+        let first = prove_owned_listener(std::process::id(), port).unwrap();
+        assert_eq!(prove_owned_listener(std::process::id(), port), Ok(first));
+        let first = prove_owned_listener(std::process::id(), port).unwrap();
         drop(listener);
-        assert!(prove_owned_listener(std::process::id(), port).is_err());
+        let replacement = TcpListener::bind((Ipv4Addr::LOCALHOST, port)).expect("rebind the freed port");
+        assert_ne!(prove_owned_listener(std::process::id(), port), Ok(first));
+        drop(replacement);
+        assert_eq!(prove_owned_listener(std::process::id(), port), Err(E::NoListener));
     }
 
     #[test]
     fn unavailable_or_non_procfs_tables_refuse() {
-        assert_eq!(read_table("/proc/net/absent-table", Table::Tcp6), Err(E::TableUnavailable(Table::Tcp6)));
+        assert_eq!(read_table("/proc/net/absent-table", Table::Tcp6), Ok(None));
         assert_eq!(read_table("/dev/null", Table::Tcp), Err(E::NotProcfs));
     }
 }
