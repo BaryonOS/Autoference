@@ -730,6 +730,44 @@ mod tests {
         }
     }
 
+    /// A loopback port that no other socket can hold during the test: outside
+    /// the kernel's ephemeral range, whose client sockets (even in TIME_WAIT)
+    /// block a later bind, free now, and handed out only once.
+    fn quiet_port() -> u16 {
+        let range = std::fs::read_to_string("/proc/sys/net/ipv4/ip_local_port_range").unwrap();
+        let [low, high]: [u16; 2] =
+            range.split_whitespace().map(|n| n.parse().unwrap()).collect::<Vec<_>>().try_into().unwrap();
+        quiet_port_outside(low..=high)
+    }
+
+    /// Any unprivileged port qualifies: `serve` takes any loopback port; only
+    /// `spawn_launcher`, unused here, requires `RUNTIME_PORTS`. The scan starts
+    /// at a random candidate, so it also works when the ephemeral range covers
+    /// all of `RUNTIME_PORTS`.
+    fn quiet_port_outside(ephemeral: std::ops::RangeInclusive<u16>) -> u16 {
+        static HANDED_OUT: std::sync::Mutex<Vec<u16>> = std::sync::Mutex::new(Vec::new());
+        let candidates: Vec<u16> = (1024..=u16::MAX).filter(|port| !ephemeral.contains(port)).collect();
+        let start = usize::from(autoference_core::supervision::launch::draw_port().unwrap());
+        let mut handed_out = HANDED_OUT.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        for offset in 0..candidates.len() {
+            let port = candidates[(start + offset) % candidates.len()];
+            if !handed_out.contains(&port)
+                && std::net::TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, port)).is_ok()
+            {
+                handed_out.push(port);
+                return port;
+            }
+        }
+        panic!("no free unprivileged port outside the ephemeral range {ephemeral:?}");
+    }
+
+    #[test]
+    fn a_quiet_port_exists_when_the_ephemeral_range_covers_every_runtime_port() {
+        let port = quiet_port_outside(32768..=65535);
+        assert!((1024..32768).contains(&port), "{port}");
+        assert_ne!(quiet_port_outside(32768..=65535), port);
+    }
+
     fn guard() -> GuardSession {
         let token = autoference_core::supervision::StopToken::from_bytes([7; 32]).unwrap();
         GuardBudget::new(5_000, token, Duration::from_secs(10)).unwrap().begin(Instant::now()).unwrap()
@@ -777,7 +815,7 @@ mod tests {
     #[test]
     fn an_exited_unreaped_child_refuses_as_not_alive_and_is_torn_down() {
         let child = std::process::Command::new("true").spawn().unwrap();
-        let port = autoference_core::supervision::launch::draw_port().unwrap();
+        let port = quiet_port();
         assert_eq!(
             refuse_after_release(child, port, Duration::from_secs(5)),
             CpuRunError::Ready(ReadyError::Owned(Ownership::ChildExited))
@@ -786,7 +824,7 @@ mod tests {
 
     #[test]
     fn a_refusal_after_the_bind_stops_the_child_and_frees_its_port() {
-        let port = autoference_core::supervision::launch::draw_port().unwrap();
+        let port = quiet_port();
         let child = std::process::Command::new(std::env::current_exe().unwrap())
             .args(["--exact", "runtime_journal::controlled::linux::cpu::tests::cpu_run_fixture_entry"])
             .env(RUN_PORT, port.to_string())
