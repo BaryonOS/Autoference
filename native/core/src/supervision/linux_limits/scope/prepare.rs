@@ -920,7 +920,8 @@ mod tests {
         child.wait().unwrap();
         assert_eq!(cancelled, Err(SetupError::Readback(ScopeReadError::Cancelled)));
         assert_eq!(expired, Err(SetupError::Readback(ScopeReadError::Deadline)));
-        // Which check refuses first depends on the host's mounts; both precede any write.
+        // A group-writable fixture dir (umask 002) fails the owner check; under umask 022
+        // the cgroup v2 filesystem check refuses instead. Both precede any write.
         assert!(matches!(unverified, Err(SetupError::InvalidDelegation
             | SetupError::Readback(ScopeReadError::NotCgroupV2))), "{unverified:?}");
         assert_eq!(fs::read_to_string(&procs).unwrap(), "");
