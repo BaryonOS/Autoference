@@ -3,7 +3,7 @@ use super::{CleanupObservation, IntentTicket, JournalError, RuntimeJournal};
 #[cfg(target_os = "linux")]
 mod linux;
 #[cfg(target_os = "linux")]
-pub use linux::cpu::{CpuMonitorError, CpuStart, CpuUpdate};
+pub use linux::cpu::{CpuMonitorError, CpuRunError, CpuStart, CpuUpdate};
 use autoference_core::{
     task_controller::{
         BackendEvent, BackendTicket, ControllerError, JobId, JobKind, JobPhase, TaskController,
@@ -290,10 +290,19 @@ fn while_current<T>(
 impl Drop for ControlledJob<'_> {
     fn drop(&mut self) {
         if !self.released {
-            if let Worker::Owned(child) = &mut self.worker {
+            let deadline = Instant::now() + Duration::from_millis(250);
+            let gone = match &mut self.worker {
                 // Last resort only. Drop never certifies cleanup.
-                let _ = stop_and_reap(child, Instant::now() + Duration::from_millis(250));
+                Worker::Owned(child) => stop_and_reap(child, deadline).is_ok(),
+                _ => true,
+            };
+            #[cfg(target_os = "linux")]
+            if gone {
+                // Its own budget, so a slow reap cannot starve leaf removal.
+                self.drop_linux_scope(Instant::now() + Duration::from_millis(250));
             }
+            #[cfg(not(target_os = "linux"))]
+            let _ = gone;
             let _ = self
                 .controller
                 .report(&self.backend, BackendEvent::OwnershipLost);

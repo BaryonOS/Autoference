@@ -7,7 +7,7 @@ use super::super::{counters, counter, parse_cpu_list, CgroupBudget, Field, HardL
 use super::super::{CpuReferenceSafety, host_resources::{CpuResourceMonitor, DiskBudget, HostResourceError, SnapshotReadback}};
 use crate::advisor::preflight::{compare_allocation, CpuAllocationEstimate, PreflightCapacity};
 use crate::hardware::resources::{ReservedCapacity, ResourceSnapshot};
-use crate::runtime::{CpuReferencePlan, RuntimeError, RuntimeObservation};
+use crate::runtime::{CpuReferencePlan, LaunchHold, RuntimeError, RuntimeObservation};
 use rustix::fs::{mkdirat, openat2, unlinkat, AtFlags, Mode, OFlags, ResolveFlags};
 use rustix::io::Errno;
 use rustix::process::{geteuid, Pid};
@@ -392,9 +392,9 @@ pub enum CpuPlanWatchError {
 
 impl CgroupBudget {
     pub(crate) fn observe_cpu_plan(&self, plan: CpuReferencePlan, estimate: &CpuAllocationEstimate,
-        deadline: Instant, cancel: &AtomicBool) -> Result<RuntimeObservation, CpuPlanWatchError>
+        deadline: Instant, cancel: &AtomicBool) -> Result<(RuntimeObservation, LaunchHold), CpuPlanWatchError>
     {
-        let (observed, geometry) = plan.observe_with_memory(deadline, cancel)
+        let (observed, geometry, hold) = plan.observe_with_memory(deadline, cancel)
             .map_err(CpuPlanWatchError::Runtime)?;
         // A host with spare RAM or CPUs cannot raise a narrower leaf ceiling.
         // The task count is only an upper bound. Runtime helpers also use it.
@@ -404,7 +404,7 @@ impl CgroupBudget {
         if capacity != PreflightCapacity::WithinReportedCapacity {
             return Err(CpuPlanWatchError::Allocation(capacity));
         }
-        Ok(observed)
+        Ok((observed, hold))
     }
 }
 
@@ -510,12 +510,12 @@ impl PreparedScope {
     /// baseline. File observations are consumed here and cannot launch a child.
     pub fn watch_linux_cpu_plan<'a>(&'a self, plan: CpuReferencePlan, estimate: &CpuAllocationEstimate,
         policy: CpuReferenceSafety, scratch: &'a File, disk: DiskBudget, deadline: Instant,
-        cancel: &'a AtomicBool) -> Result<(RuntimeObservation, LinuxCpuWatch<'a>), CpuPlanWatchError>
+        cancel: &'a AtomicBool) -> Result<(RuntimeObservation, LaunchHold, LinuxCpuWatch<'a>), CpuPlanWatchError>
     {
-        let observed = self.budget.observe_cpu_plan(plan, estimate, deadline, cancel)?;
+        let (observed, hold) = self.budget.observe_cpu_plan(plan, estimate, deadline, cancel)?;
         let watch = self.watch_linux_cpu(policy, scratch, disk, deadline, cancel)
             .map_err(CpuPlanWatchError::Watch)?;
-        Ok((observed, watch))
+        Ok((observed, hold, watch))
     }
 
     fn sample_cpu(&self, scratch: &File, deadline: Instant, cancel: &AtomicBool)

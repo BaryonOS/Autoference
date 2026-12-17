@@ -95,7 +95,7 @@ impl AuthorizedLocalSelection {
     /// No path is reopened; no model data is executed, persisted or transmitted.
     /// Deadline/cancellation are cooperative between blocking OS I/O calls.
     pub fn observe(
-        self,
+        mut self,
         deadline: Instant,
         cancel: &AtomicBool,
     ) -> Result<LocalModelObservation, ObservationError> {
@@ -115,13 +115,15 @@ impl AuthorizedLocalSelection {
 
     /// CPU baseline from catalog.baseline, Q8_0, batch 256, microbatch 64.
     pub fn observe_with_reference_memory(
-        self, deadline: Instant, cancel: &AtomicBool,
+        mut self, deadline: Instant, cancel: &AtomicBool,
     ) -> Result<(LocalModelObservation, Option<CpuMemoryEstimate>), ObservationError> {
         self.observe_for_precision(deadline, cancel, Some((KvPrecision::Q8_0, 256, 64)))
     }
 
+    /// Borrows the selection, so a caller can keep the handles open (ADR-008
+    /// model channel); the public observations above still consume it.
     pub(crate) fn observe_for_precision(
-        mut self,
+        &mut self,
         deadline: Instant,
         cancel: &AtomicBool,
         plan: Option<(KvPrecision, u32, u32)>,

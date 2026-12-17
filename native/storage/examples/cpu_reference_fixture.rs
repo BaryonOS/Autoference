@@ -1,0 +1,111 @@
+//! Test fixture for `tests/cpu_reference_delegated.rs`; never shipped or run
+//! by the application. A single-threaded stand-in for the application's
+//! launcher role (a libtest binary always has a second thread, which the
+//! affinity attach refuses) and for llama-server. No model is loaded and
+//! nothing runs on a GPU.
+//! - Launcher role (`argv[1] == LAUNCHER_ROLE`): `run_launcher`, as the
+//!   application's entry does, but without closing inherited descriptors.
+//! - Runtime role (`argv[0] == RUNTIME_ARG0`): opens `--model` and checks the
+//!   GGUF magic, then serves `/health`, `/props` and `/completion` (one cold
+//!   v6 prefix reply) on `127.0.0.1:--port`, keyed by `LLAMA_API_KEY`, until
+//!   it is killed. It writes `<pid> <port> <key>` to
+//!   `/tmp/autoference-cpu-reference-<supervisor pid>` so the test can check
+//!   that the child is reaped, the port is free and no output shows the key.
+#![forbid(unsafe_code)]
+#[cfg(target_os = "linux")]
+fn main() {
+    fixture::main()
+}
+
+#[cfg(not(target_os = "linux"))]
+fn main() {}
+
+#[cfg(target_os = "linux")]
+mod fixture {
+    use autoference_core::supervision::launch::{run_launcher, API_KEY_ENV, LAUNCHER_CEILING, RUNTIME_ARG0};
+    use autoference_core::supervision::launcher_role;
+    use std::ffi::OsString;
+    use std::fs::File;
+    use std::io::{Read, Write};
+    use std::net::{Ipv4Addr, TcpListener, TcpStream};
+    use std::process::exit;
+
+    pub fn main() {
+        let argv: Vec<OsString> = std::env::args_os().collect();
+        if argv.first().is_some_and(|arg0| arg0 == RUNTIME_ARG0) {
+            exit(runtime(&argv).map_or(2, |()| 0));
+        }
+        match launcher_role(argv.into_iter()) {
+            Some(args) => exit(run_launcher(args, LAUNCHER_CEILING)),
+            None => exit(2),
+        }
+    }
+
+    fn value<'a>(argv: &'a [OsString], flag: &str) -> Option<&'a str> {
+        argv.windows(2).find(|pair| pair[0] == flag).and_then(|pair| pair[1].to_str())
+    }
+
+    fn runtime(argv: &[OsString]) -> Result<(), ()> {
+        let port: u16 = value(argv, "--port").and_then(|p| p.parse().ok()).ok_or(())?;
+        let model = value(argv, "--model").ok_or(())?;
+        let mut magic = [0; 4];
+        File::open(model).and_then(|mut f| f.read_exact(&mut magic)).map_err(drop)?;
+        if &magic != b"GGUF" {
+            return Err(());
+        }
+        let key = std::env::var(API_KEY_ENV).map_err(drop)?;
+        let supervisor = model.strip_prefix("/proc/").and_then(|rest| rest.split('/').next()).ok_or(())?;
+        let record = format!("{} {port} {key}", std::process::id());
+        // Owner-only: the record holds the test key.
+        std::os::unix::fs::OpenOptionsExt::mode(std::fs::OpenOptions::new().write(true).create_new(true), 0o600)
+            .open(format!("/tmp/autoference-cpu-reference-{supervisor}"))
+            .and_then(|mut f| f.write_all(record.as_bytes()))
+            .map_err(drop)?;
+        let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, port)).map_err(drop)?;
+        let bearer = format!("authorization: bearer {key}");
+        for peer in listener.incoming() {
+            let Ok(mut peer) = peer else { continue };
+            let head = read_request(&mut peer).to_ascii_lowercase();
+            let keyed = head.lines().any(|line| line.trim() == bearer);
+            let response = match head.lines().next().unwrap_or_default() {
+                line if line.starts_with("get /health ") => reply("200 OK", "{}"),
+                line if line.starts_with("get /props ") && keyed => reply("200 OK", "{}"),
+                line if line.starts_with("post /completion ") && keyed => reply("200 OK", &cold_prefix()),
+                _ => reply("401 Unauthorized", "{}"),
+            };
+            let _ = peer.write_all(response.as_bytes());
+        }
+        Ok(())
+    }
+
+    /// The head, lowercased by the caller; the body is read and discarded.
+    fn read_request(peer: &mut TcpStream) -> String {
+        let (mut raw, mut byte) = (Vec::new(), [0; 1]);
+        while !raw.ends_with(b"\r\n\r\n") && raw.len() < 16 * 1024 && peer.read(&mut byte).unwrap_or(0) == 1 {
+            raw.push(byte[0]);
+        }
+        let head = String::from_utf8_lossy(&raw).into_owned();
+        let length = head
+            .lines()
+            .find_map(|line| line.to_ascii_lowercase().strip_prefix("content-length:").map(|v| v.trim().to_owned()))
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(0usize);
+        let _ = std::io::copy(&mut peer.take(length as u64), &mut std::io::sink());
+        head
+    }
+
+    fn reply(status: &str, body: &str) -> String {
+        format!("HTTP/1.1 {status}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len())
+    }
+
+    /// `optional_prefix(Final)[0]`: 2048 prompt tokens, 64 generated, cold cache.
+    fn cold_prefix() -> String {
+        let ids: Vec<String> = (0..64).map(|id| id.to_string()).collect();
+        format!(
+            "data: {{\"stop\":false,\"content\":\"fixture\",\"tokens\":[{}]}}\n\n\
+             data: {{\"stop\":true,\"truncated\":false,\"timings\":{{\"prompt_n\":2048,\"predicted_n\":64,\
+             \"prompt_ms\":512.0,\"predicted_ms\":64.0,\"cache_n\":0}}}}\n\ndata: [DONE]\n\n",
+            ids.join(",")
+        )
+    }
+}

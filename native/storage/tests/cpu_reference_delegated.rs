@@ -1,0 +1,190 @@
+//! Opt-in: the success path of `ControlledJob::run_linux_cpu_reference` on a
+//! real delegated cgroup v2 parent, with the single-threaded fixture launcher
+//! and runtime from `examples/cpu_reference_fixture.rs`. No model is loaded,
+//! no llama-server and no GPU. Runs only when `AUTOFERENCE_TEST_CGROUP_PARENT`
+//! names an empty, user-owned directory whose `cgroup.subtree_control` holds
+//! `cpu memory pids` (see `tools/delegated_scope.py`); otherwise it prints a
+//! skip line and returns. Without `cpuset` this is the affinity path.
+#![cfg(target_os = "linux")]
+#![forbid(unsafe_code)]
+use autoference_core::{
+    advisor::preflight::CpuAllocationEstimate,
+    inference_measurement::{ColdMeasurement, PrefixRun, PrefixStep},
+    local_model::AuthorizedLocalSelection,
+    runtime::{
+        CpuReferenceConfig, DeclaredCpuValues, KvPrecision, ObservedRuntime, RuntimePin, REFERENCE_CONTEXT,
+        REVIEWED_REVISION,
+    },
+    supervision::{
+        linux_limits::{host_resources::DiskBudget, CgroupBudget, CpuReferenceSafety, Placement},
+        GuardBudget, StopToken,
+    },
+    task_controller::{JobKind, JobPhase, Outcome, TaskController},
+    ResourceAdmission,
+};
+use autoference_storage::runtime_journal::{JobStart, RecoveryStatus, RuntimeJournal};
+use rusqlite::Connection;
+use std::{
+    fs::{self, File},
+    io::Write,
+    path::{Path, PathBuf},
+    process::{Command, Stdio},
+    sync::atomic::{AtomicBool, Ordering},
+    time::{Duration, Instant},
+};
+
+const PARENT: &str = "AUTOFERENCE_TEST_CGROUP_PARENT";
+const PLANNED: u32 = 4;
+
+/// The dense GGUF header of the core preflight fixture, declaring the
+/// reference context; no tensor data.
+fn model() -> Vec<u8> {
+    fn string(v: &mut Vec<u8>, s: &str) {
+        v.extend((s.len() as u64).to_le_bytes());
+        v.extend(s.as_bytes());
+    }
+    let u32b = |v: &mut Vec<u8>, n: u32| v.extend(n.to_le_bytes());
+    let mut v = b"GGUF".to_vec();
+    u32b(&mut v, 3);
+    v.extend(1u64.to_le_bytes());
+    v.extend(6u64.to_le_bytes());
+    string(&mut v, "general.architecture");
+    u32b(&mut v, 8);
+    string(&mut v, "llama");
+    for (key, n) in [
+        ("llama.context_length", REFERENCE_CONTEXT),
+        ("llama.block_count", 1),
+        ("llama.attention.head_count", 4),
+        ("llama.attention.head_count_kv", 1),
+        ("llama.embedding_length", 128),
+    ] {
+        string(&mut v, key);
+        u32b(&mut v, 4);
+        u32b(&mut v, n);
+    }
+    string(&mut v, "a");
+    u32b(&mut v, 1);
+    v.extend(32u64.to_le_bytes());
+    u32b(&mut v, 2);
+    v.extend(0u64.to_le_bytes());
+    v.resize((v.len() + 31) & !31, 0);
+    v.resize(v.len() + 18, 0);
+    v
+}
+
+fn sha256(path: &Path) -> String {
+    let out = Command::new("sha256sum").arg(path).output().unwrap();
+    String::from_utf8(out.stdout).unwrap().split_whitespace().next().unwrap().to_owned()
+}
+
+struct Dir(PathBuf);
+impl Drop for Dir {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+#[test]
+fn delegated_cpu_reference_success_path_runs_and_tears_down() {
+    let Some(parent) = std::env::var_os(PARENT).map(PathBuf::from) else {
+        // Written past libtest's capture, so a passing skip is visible as one.
+        let _ = writeln!(std::io::stderr(), "skip: {PARENT} is not set; run through tools/delegated_scope.py");
+        return;
+    };
+    // Built by `cargo test -p autoference-storage`; `--test` alone does not build examples.
+    let fixture = Path::new(env!("CARGO_TARGET_TMPDIR")).parent().unwrap().join("debug/examples/cpu_reference_fixture");
+    assert!(fixture.is_file(), "build {} first", fixture.display());
+    let dir = Dir(std::env::temp_dir().join(format!("autoference-cpu-reference-test-{}", std::process::id())));
+    fs::create_dir(&dir.0).unwrap();
+    fs::write(dir.0.join("model"), model()).unwrap();
+    let record = PathBuf::from(format!("/tmp/autoference-cpu-reference-{}", std::process::id()));
+    let cancel = AtomicBool::new(false);
+    let deadline = Instant::now() + Duration::from_secs(60);
+    let cleanup = deadline + Duration::from_secs(10);
+
+    let flags = [
+        "--model", "--host", "--port", "--api-key", "--no-webui", "--ctx-size", "--parallel", "--threads",
+        "--threads-batch", "--batch-size", "--ubatch-size", "--device", "--no-kv-offload", "--cache-type-k",
+        "--cache-type-v", "--no-context-shift", "--no-repack", "--flash-attn", "--cache-ram", "--fit",
+        "--spec-type", "--no-op-offload", "--gpu-layers", "--swa-checkpoints", "-lv", "--mmap",
+    ];
+    let values = DeclaredCpuValues {
+        q8_0_k_and_v: true, f16_k_and_v: false, device_none: true, flash_off: true, fit_off: true,
+        speculative_none: true, mmap: true, evidence_log4: true, api_key_env_alias: true,
+    };
+    let digest = sha256(&fixture);
+    let pin = RuntimePin::from_reviewed_manifest_with_flash_on(REVIEWED_REVISION, &digest, &flags, values).unwrap();
+    let size = fs::metadata(&fixture).unwrap().len();
+    let runtime = ObservedRuntime::inspect(File::open(&fixture).unwrap(), pin, size, deadline, &cancel).unwrap();
+    let open_model = || {
+        AuthorizedLocalSelection::from_open_files(true, vec![File::open(dir.0.join("model")).unwrap()], 1024).unwrap()
+    };
+    let identity = open_model().observe(deadline, &cancel).unwrap().identity.model_sha256;
+    let config = CpuReferenceConfig { threads: 2, threads_batch: 4, batch: 256, ubatch: 128, precision: KvPrecision::Q8_0 };
+    let plan = runtime.plan_cpu(open_model(), config, 8).unwrap();
+    let required = 6_000_000_000u64;
+    // The budget is the kernel-normalized readback: page-rounded (linux_limits.rs CgroupBudget).
+    // shortcut: assumes 4 KiB pages, use the real page size if this runs on 16/64 KiB-page hosts.
+    let estimate = CpuAllocationEstimate {
+        model_sha256: identity, runtime_sha256: digest, config, required_host_bytes: required,
+    };
+    let limits = CgroupBudget::new((required * 100).div_ceil(91).next_multiple_of(4096), 100_000, 100_000, 16, &[1, 2, 3, 4], &[0]).unwrap();
+
+    let db = dir.0.join("intent.sqlite");
+    let mut journal = RuntimeJournal::initialize_new(Connection::open(&db).unwrap(), true).unwrap();
+    let controller = TaskController::default();
+    let mut job = journal
+        .begin_job(&controller, JobStart::New(JobKind::InferenceBenchmark, PLANNED), ResourceAdmission::Admitted, true, [5; 32])
+        .unwrap();
+    job.prepare_linux_scope(File::open(&parent).unwrap(), true, &limits, deadline, cleanup, &cancel).unwrap();
+
+    let token = || StopToken::from_bytes([7; 32]).unwrap();
+    let launch = GuardBudget::new(30_000, token(), Duration::from_secs(60)).unwrap();
+    let guard = GuardBudget::new(30_000, token(), Duration::from_secs(60)).unwrap().begin(Instant::now()).unwrap();
+    let prefix = PrefixRun::new(&[1; 2048]).unwrap();
+    let policy = CpuReferenceSafety::new(0, Duration::from_secs(2)).unwrap();
+    let disk = DiskBudget { minimum_reserve_bytes: 0, additional_scratch_bytes: 0 };
+    let scratch = File::open(&dir.0).unwrap();
+    let done = AtomicBool::new(false);
+    let (units, (run, torn)) = std::thread::scope(|scope| {
+        // Every observed progress value, from the controller's own snapshot.
+        let watcher = scope.spawn(|| {
+            let mut seen = Vec::new();
+            while !done.load(Ordering::Acquire) {
+                if let Some(active) = controller.snapshot().unwrap().active {
+                    seen.push(active.completed_units);
+                }
+                std::thread::sleep(Duration::from_micros(200));
+            }
+            seen
+        });
+        let outcome = job.run_linux_cpu_reference(
+            plan, &estimate, policy, &scratch, disk, &fixture, Stdio::inherit(), &launch, &guard,
+            (|end, cancel: &AtomicBool| prefix.measure(0, Instant::now(), end, cancel), ColdMeasurement::finish_prefix),
+            || (Instant::now(), None), deadline, cleanup, &cancel,
+        );
+        done.store(true, Ordering::Release);
+        (watcher.join().unwrap(), outcome)
+    });
+
+    let recorded = fs::read_to_string(&record).unwrap_or_default();
+    let _ = fs::remove_file(&record);
+    let shown = format!("{:?} {torn:?}", run.as_ref().map(|(_, placement, step)| (placement, step)));
+    let (_, placement, step) = run.unwrap();
+    assert_eq!(placement, Placement::Affinity);
+    assert!(matches!(step, PrefixStep::Cold(_)), "{step:?}");
+    assert_eq!(torn, Ok(()));
+    assert!(!units.is_empty(), "the watcher saw no active job");
+    assert!(units.windows(2).all(|pair| pair[0] <= pair[1]) && units.iter().all(|&u| u <= PLANNED), "{units:?}");
+    let last = controller.snapshot().unwrap().last_terminal.unwrap();
+    assert_eq!((last.phase, last.completed_units), (JobPhase::Terminal(Outcome::Completed), PLANNED));
+    assert!(matches!(journal.status(), Ok(RecoveryStatus::Clean { .. })));
+    let leaves = fs::read_dir(&parent).unwrap().filter(|e| e.as_ref().unwrap().file_type().unwrap().is_dir()).count();
+    assert_eq!(leaves, 0, "a child leaf remains under the parent");
+    let [pid, port, key] = recorded.split(' ').collect::<Vec<_>>()[..] else { panic!("the runtime left no record") };
+    assert!(!Path::new(&format!("/proc/{pid}")).exists(), "runtime not reaped");
+    let port: u16 = port.parse().unwrap();
+    assert!(std::net::TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, port)).is_ok(), "port still held");
+    assert_eq!(key.len(), 64);
+    assert!(!shown.contains(key), "the key reached Debug output");
+}

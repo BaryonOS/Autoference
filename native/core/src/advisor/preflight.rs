@@ -51,7 +51,7 @@ pub fn observe_cpu_candidate(
     resources:&ResourceSnapshot,reserves:ResourceReserves,max_age:Duration,
     deadline:Instant,cancel:&AtomicBool,
 )->Result<CpuCandidatePreflight,RuntimeError> {
-    let (observation,memory)=plan.observe_with_memory(deadline,cancel)?;
+    let (observation,memory,_)=plan.observe_with_memory(deadline,cancel)?;
     if cancel.load(Ordering::Acquire) {
         return Err(RuntimeError::Identity(autoference_contracts::file_identity::IdentityError::Cancelled));
     }
@@ -331,5 +331,31 @@ mod tests {
         e.required_host_bytes = required;
         fs::write(fixture.0.join("runtime"), b"fixture-runtime-bravo").unwrap();
         assert!(matches!(limit.observe_cpu_plan(plan, &e, deadline(), &cancel), Err(Runtime(_))));
+    }
+
+    /// ADR-008 model channel: the observation the CPU watch runs keeps the
+    /// hashed handles open, so the `--model` link still names the hashed
+    /// inode after the plan is consumed and an unrelated file is opened.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn observed_plan_keeps_the_hashed_model_open_for_launch() {
+        use crate::supervision::linux_limits::CgroupBudget;
+        use std::os::unix::fs::MetadataExt;
+        let fixture = Fixture::new();
+        let cancel = AtomicBool::new(false);
+        let required = 6_000_000_000u64;
+        let limit = CgroupBudget::new((required * 100).div_ceil(91), 100_000, 100_000, 16, &[1, 2, 3, 4], &[0]).unwrap();
+        let (plan, mut estimate) = fixture.plan_for(&model(REFERENCE_CONTEXT, true), KvPrecision::Q8_0);
+        estimate.required_host_bytes = required;
+        let (_, mut hold) = limit.observe_cpu_plan(plan, &estimate, deadline(), &cancel).unwrap();
+        let _unrelated = fixture.file("unrelated", b"not the model");
+        let args = hold.launch_args(50_000).unwrap();
+        let link = args.as_slice().last().unwrap();
+        let (via_link, hashed) = (fs::metadata(link).unwrap(), fs::metadata(fixture.0.join("model")).unwrap());
+        assert_eq!((via_link.dev(), via_link.ino()), (hashed.dev(), hashed.ino()));
+        let runtime = hold.take_runtime().unwrap().metadata().unwrap();
+        let pinned = fs::metadata(fixture.0.join("runtime")).unwrap();
+        assert_eq!((runtime.dev(), runtime.ino()), (pinned.dev(), pinned.ino()));
+        assert!(hold.take_runtime().is_none());
     }
 }

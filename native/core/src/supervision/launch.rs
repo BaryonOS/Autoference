@@ -86,7 +86,7 @@ pub enum SpawnError {
 /// Supervisor side, ADR-008 decisions 2 and 3: spawn the gated launcher
 /// `program role.. args..` (absolute `program`) with a cleared environment
 /// holding only `RUNTIME_ENV` (the key, `LANG=C`, `LC_ALL=C`). `args` come
-/// from `CpuReferencePlan::launch_args` and are still checked: the plan's
+/// from `LaunchHold::launch_args` and are still checked: the plan's
 /// `--host 127.0.0.1`, one `--port P`, nothing of the key. Returns the child
 /// only: the command, whose `Debug` would show its environment, never leaves
 /// this function.
@@ -225,6 +225,19 @@ pub fn draw_port() -> io::Result<u16> {
     port_from(|bytes| getrandom(bytes, GetRandomFlags::NONBLOCK))
 }
 
+/// ADR-008 decision 4(a), Linux adapter: whether this process's direct child
+/// `pid` is still running. Never reaps (`WNOWAIT`), so the child's sole waiter
+/// keeps its status. An exited but unreaped child (a zombie), a PID that is
+/// not our child and any error read as not running; never a `/proc` check.
+pub fn child_running(pid: u32) -> bool {
+    use rustix::process::{waitid, Pid, WaitId, WaitIdOptions};
+    let Some(pid) = i32::try_from(pid).ok().and_then(Pid::from_raw) else {
+        return false;
+    };
+    let options = WaitIdOptions::EXITED | WaitIdOptions::NOHANG | WaitIdOptions::NOWAIT;
+    matches!(waitid(WaitId::Pid(pid), options), Ok(None))
+}
+
 // An unavailable or unseeded source, or a short read, fails closed without
 // fallback or retry (as `prepare::name_from_entropy`).
 fn fill<const N: usize>(source: impl FnOnce(&mut [u8]) -> Result<usize, Errno>) -> io::Result<[u8; N]> {
@@ -246,6 +259,29 @@ fn port_from(source: impl FnOnce(&mut [u8]) -> Result<usize, Errno>) -> io::Resu
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_exited_unreaped_child_is_not_running_and_stays_unreaped() {
+        let mut child = Command::new("cat").stdin(Stdio::piped()).stdout(Stdio::null()).spawn().unwrap();
+        let pid = child.id();
+        assert!(child_running(pid));
+        drop(child.stdin.take());
+        let zombie = || {
+            std::fs::read_to_string(format!("/proc/{pid}/stat"))
+                .is_ok_and(|stat| stat.rsplit_once(") ").is_some_and(|(_, rest)| rest.starts_with('Z')))
+        };
+        let end = std::time::Instant::now() + Duration::from_secs(10);
+        while !zombie() {
+            assert!(std::time::Instant::now() < end, "child did not exit");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        assert!(!child_running(pid));
+        assert!(zombie(), "the probe must not reap");
+        assert!(child.try_wait().unwrap().is_some());
+        // Reaped: no longer our child.
+        assert!(!child_running(pid));
+        assert!(!child_running(0));
+    }
 
     fn bytes(value: &'static [u8]) -> impl FnOnce(&mut [u8]) -> Result<usize, Errno> {
         move |out| {
