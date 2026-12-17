@@ -8,10 +8,9 @@ import io
 import json
 from pathlib import Path
 import unittest
-from unittest import mock
+import unittest.mock
 
 import adapter
-from adapter import Server
 from catalog import metrics
 
 VECTOR = (Path(__file__).resolve().parents[1] /
@@ -46,11 +45,11 @@ class _Served:
 
 def python_vector(requests):
     records = []
-    with mock.patch.object(adapter.ui, "enabled", return_value=False):
+    with unittest.mock.patch.object(adapter.ui, "enabled", return_value=False):
         for request in requests:
             served = _Served(request["body"])
             ids = list(range(request["prompt_tokens"]))
-            record = Server.completion(served, ids, request["generated_tokens"])
+            record = adapter.Server.completion(served, ids, request["generated_tokens"])
             records.append({key: record[key] for key in RECORD_KEYS})
     # autotune.py excludes the warm-up and summarizes only the screen requests.
     screen = records[1:]
