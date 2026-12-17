@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-17",
+  "task": "M06.1",
+  "source_commit": "31dcc4e01dd7ff5dcef51dce143b8cfb42f9ddaf",
+  "status": "done",
+  "summary": "Batch register reconciliation of the owner's done proposal (2026-12-08-M06.1-protected-integration). Prerequisites M02.1 and H01.1 are done. Acceptance clauses map to merged shortlist fixtures in native/models/src/shortlist.rs: no matching evidence and unknown compatibility (unknown_and_no_matching_states_are_distinct, reported_context_and_modality_mismatch_do_not_become_verified_facts); ambiguous choices and no execution authority (ambiguous_hypotheses_never_select_or_authorize, directly_constructed_hints_cannot_bypass_bounded_metadata_projection); fail-closed bounds. The UX contract is docs/architecture/essential-model-shortlist.md. All seven tests still exist and passed locally on Linux at main 31dcc4e; the exact-main merge-group native workflow ran the full locked workspace suite on Linux, macOS and Windows and succeeded. Software/fixture evidence only: no U presentation, runtime qualification, physical, production or score claim. M06 stays open.",
+  "evidence": [
+    "docs/progress/assessments/2026-12-08-M06.1-protected-integration.json",
+    "docs/progress/assessments/2026-12-08-M06.1-cold-start-shortlist.json",
+    "https://github.com/BaryonOS/Autoference/pull/54",
+    "https://github.com/BaryonOS/Autoference/commit/43e852012086111142ce19077af146b99c81d9e3",
+    "https://github.com/BaryonOS/Autoference/blob/31dcc4e01dd7ff5dcef51dce143b8cfb42f9ddaf/native/models/src/shortlist.rs",
+    "https://github.com/BaryonOS/Autoference/blob/31dcc4e01dd7ff5dcef51dce143b8cfb42f9ddaf/docs/architecture/essential-model-shortlist.md",
+    "https://github.com/BaryonOS/Autoference/actions/runs/50131536866"
+  ]
+}
