@@ -9,6 +9,8 @@ publish = false
 autoference-contracts = { path = "../contracts" }
 serde = { version = "=1.0.230", features = ["derive"] }
 serde_json = "=1.0.157"
+# Portable OS CSPRNG for anonymous experiment IDs; already locked via tempfile.
+getrandom = "=0.4.4"
 
 [target.'cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))'.dependencies]
 sysinfo = { version = "=0.40.5", default-features = false, features = ["system", "gpu"] }
