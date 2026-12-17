@@ -17,7 +17,7 @@ This section supersedes the in-queue list and next steps of the late-evening che
 - Not run: the delegated-cgroup success path, the attach mutex under real concurrency, and the real Tauri binary in the launcher role. These belong to the physical batch, together with the `LLAMA_API_KEY` alias, the key absent from stderr, `SO_REUSEPORT` and the response-head timing at the pin.
 - Next, in this order:
   1. Keep the plan's files open until the keyed readiness proof. Today `begin_linux_cpu_watch` consumes the `CpuReferencePlan` during observation and drops its runtime and model handles, so `launch_args` and `spawn_launcher` cannot be called after the watch starts, and a descriptor number taken before it could be reused by a later open.
-  2. Sample during the response-head wait. `begin` blocks without polling, so a first token slower than `maximum_age` (at most 5 s) faults with `MonitoringGap` on the next sample.
+  2. Done on `codex/r03-head-wait-sampling`: the response-head wait in `LoopbackClient::send_waiting` now samples the CPU watch and observes guard, controller and cancel between read slices, so a first token slower than `maximum_age` no longer faults with `MonitoringGap`. Fixture evidence only; real head timing at the pin stays in the physical batch.
   3. Add the composing caller behind `inference_enabled: false`. It takes the job, not only a `CpuStart`, because `ControlledJob::drop` stops the child but leaves the leaf. It needs a non-reaping liveness check (`waitid` with `NOWAIT`) and a monotonic mapping of progress to planned units.
 
 ## Runtime chain checkpoint · 2026-12-17 (late evening)

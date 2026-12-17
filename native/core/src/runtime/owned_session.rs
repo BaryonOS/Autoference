@@ -16,9 +16,9 @@ use std::time::{Duration, Instant};
 
 /// Every connect, read and write timeout, so also the longest a stalled stream
 /// runs without a guard check, and the minimum spacing of monitor heartbeats
-/// during a stream. While waiting for the bind and for readiness, heartbeats
-/// follow the poll backoff instead (10 to 100 ms, then 20 to 200 ms apart),
-/// so they can be closer.
+/// while a completion is sent, awaits its response head and streams. While
+/// waiting for the bind and for readiness, heartbeats follow the poll backoff
+/// instead (10 to 100 ms, then 20 to 200 ms apart), so they can be closer.
 pub const POLL_INTERVAL: Duration = Duration::from_millis(100);
 const BIND_BACKOFF_START: Duration = Duration::from_millis(10);
 
@@ -120,9 +120,11 @@ where
     /// open the measurement with `begin` (its request start is taken there),
     /// send its body with the key, and stream the reply through
     /// `run_guarded_stream`. Request, body and guard share one deadline, so a
-    /// stalled stream ends as `Stopped(Deadline)`. Monitor heartbeats during
-    /// the stream are at least `POLL_INTERVAL` apart. Any error poisons the
-    /// session: later `measure` and `complete` calls refuse without a report.
+    /// stalled stream ends as `Stopped(Deadline)`. While the head is awaited
+    /// and during the stream, `poll`, the guard, `cancel` and monitor
+    /// heartbeats (at least `POLL_INTERVAL` apart) are checked alike. Any
+    /// error poisons the session: later `measure` and `complete` calls refuse
+    /// without a report.
     pub fn measure<T>(
         &mut self,
         guard: &GuardSession,
@@ -168,31 +170,48 @@ where
             MeasurementError::Codec(StreamError::Deadline) => stopped(StopReason::Deadline),
             error => CompletionError::Stream(GuardedStreamError::Measurement(error)),
         })?;
+        let update = RefCell::new(&mut self.update);
+        let mut last = None;
+        let mut heartbeat = |now: Instant| {
+            if last.is_some_and(|at: Instant| now < at + POLL_INTERVAL) {
+                return Ok(());
+            }
+            last = Some(now);
+            (update.borrow_mut())(Report::Sample)
+        };
+        // While the request is sent and its head awaited (a cold prompt
+        // evaluation), each I/O slice gets the stream phase's checks.
+        let waiting = || {
+            let (now, event) = poll();
+            if let Some(reason) = guard.stop_reason(now, event) {
+                return Err(GuardedStreamError::Stopped(reason));
+            }
+            if cancel.load(Ordering::Acquire) {
+                return Err(GuardedStreamError::Stopped(StopReason::Cancelled));
+            }
+            heartbeat(now).map_err(GuardedStreamError::Caller)
+        };
         let request = Request::Completion(measurement.request_body());
-        let response = self.client.send(request, Some(self.key), deadline, cancel).map_err(|error| match error {
-            HttpError::Deadline => stopped(StopReason::Deadline),
-            HttpError::Cancelled => stopped(StopReason::Cancelled),
-            error => CompletionError::Http(error),
-        })?;
+        let response = self
+            .client
+            .send_waiting(request, Some(self.key), deadline, cancel, waiting)
+            .map_err(|error| match error {
+                HttpError::Deadline => stopped(StopReason::Deadline),
+                HttpError::Cancelled => stopped(StopReason::Cancelled),
+                error => CompletionError::Http(error),
+            })?
+            .map_err(CompletionError::Stream)?;
         if response.status != 200 {
             return Err(CompletionError::Status(response.status));
         }
         let mut body = response.body;
-        let update = RefCell::new(&mut self.update);
-        let mut last = None;
         run_guarded_stream(
             &mut body,
             guard,
             cancel,
             (move |_, _: &AtomicBool| Ok(measurement), finish),
             poll,
-            |now| {
-                if last.is_some_and(|at: Instant| now < at + POLL_INTERVAL) {
-                    return Ok(());
-                }
-                last = Some(now);
-                (update.borrow_mut())(Report::Sample)
-            },
+            heartbeat,
             |streamed| (update.borrow_mut())(Report::Progress(streamed)),
         )
         .map_err(CompletionError::Stream)
