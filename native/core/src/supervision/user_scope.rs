@@ -125,9 +125,7 @@ pub fn acquire() -> Result<DelegatedScope, ScopeRefusal> {
     fs::write(supervisor.join("cgroup.procs"), std::process::id().to_string()).map_err(|_| ScopeRefusal::Io)?;
     for directory in [&scope, &work] {
         fs::write(directory.join("cgroup.subtree_control"), &enable).map_err(|_| ScopeRefusal::Io)?;
-        if delegated(&read(&directory.join("cgroup.subtree_control"))?) != Ok(cpuset) {
-            return Err(ScopeRefusal::Readback);
-        }
+        read_back(&read(&directory.join("cgroup.subtree_control"))?, cpuset)?;
     }
     Ok(DelegatedScope { work, cpuset })
 }
@@ -189,6 +187,15 @@ fn delegated(controllers: &str) -> Result<bool, ScopeRefusal> {
     Ok(listed.contains(&"cpuset"))
 }
 
+/// The enabled set read back must be what was written: all required
+/// controllers, and `cpuset` exactly when it was delegated.
+fn read_back(subtree_control: &str, cpuset: bool) -> Result<(), ScopeRefusal> {
+    if delegated(subtree_control) != Ok(cpuset) {
+        return Err(ScopeRefusal::Readback);
+    }
+    Ok(())
+}
+
 fn enabled(cpuset: bool) -> String {
     let extra = if cpuset { &["cpuset"][..] } else { &[] };
     REQUIRED_CONTROLLERS.iter().chain(extra).map(|name| format!("+{name}")).collect::<Vec<_>>().join(" ")
@@ -207,6 +214,7 @@ mod tests {
         assert_eq!(scope_path(&format!("12:cpu,cpuacct:/x\n{SCOPE}")), Err(ScopeRefusal::NotUnified));
         assert_eq!(scope_path(""), Err(ScopeRefusal::NotUnified));
         assert_eq!(scope_path("1:name=systemd:/a.scope\n"), Err(ScopeRefusal::NotUnified));
+        assert_eq!(scope_path("1::/a.scope\n"), Err(ScopeRefusal::NotUnified));
         // A service or session cgroup is not a transient scope.
         assert_eq!(scope_path("0::/user.slice/user-1000.slice/app.slice/app.service\n"), Err(ScopeRefusal::NotTransientScope));
         for bad in ["0::a.scope", "0::/a/../b.scope", "0::/a//b.scope", "0::/./b.scope", "0::/"] {
@@ -239,6 +247,11 @@ mod tests {
         }
         assert_eq!(enabled(false), "+cpu +memory +pids");
         assert_eq!(enabled(true), "+cpu +memory +pids +cpuset");
+        assert_eq!(read_back("cpu memory pids\n", false), Ok(()));
+        assert_eq!(read_back("cpuset cpu memory pids", true), Ok(()));
+        for (text, cpuset) in [("cpu memory", false), ("cpu memory pids", true), ("cpuset cpu memory pids", false), ("", false)] {
+            assert_eq!(read_back(text, cpuset), Err(ScopeRefusal::Readback), "{text}");
+        }
     }
 
     #[test]
