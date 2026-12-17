@@ -153,3 +153,4 @@ mod tests {
 
 /// Inference-specific scientific measurement adapter, without execution authority.
 pub mod inference_measurement;
+pub mod inference_repetition;
