@@ -17,7 +17,7 @@ COMMANDS = frozenset({
     "save_requirements", "inspect_local_models", "inspect_selected_gguf", "inspect_selected_location", "inspect_selected_service", "analyze_local_learning",
     "prepare_runtime_trust", "confirm_runtime_trust", "revoke_runtime_trust",
     "run_reference_measurement", "reference_measurement_progress", "cancel_reference_measurement",
-    "reference_time_limits",
+    "reference_time_limits", "runtime_folder_status", "use_temporary_runtime_folder", "choose_runtime_folder",
 })
 CSP = {
     "default-src": ("'self'",),
@@ -166,6 +166,12 @@ class DesktopAuthorityBoundaryTests(unittest.TestCase):
             "reference_time_limits": "",
         }
         for name, signature in expected.items():
+            found = re.findall(rf"fn {name}\(([^)]*)\)", self.handler)
+            self.assertEqual([re.sub(r"\s+", "", s) for s in found], [signature], name)
+        # The runtime folder: the WebView picks a choice, never a path.
+        for name, signature in {"runtime_folder_status": "app:tauri::AppHandle",
+                                "use_temporary_runtime_folder": "app:tauri::AppHandle",
+                                "choose_runtime_folder": "window:tauri::WebviewWindow,dutch:bool"}.items():
             found = re.findall(rf"fn {name}\(([^)]*)\)", self.handler)
             self.assertEqual([re.sub(r"\s+", "", s) for s in found], [signature], name)
         self.assertIn('TimeLimit::parse(&limit, minutes).ok_or("reference_limit_invalid")', (TAURI / "src/reference_measurement.rs").read_text(encoding="utf-8"))

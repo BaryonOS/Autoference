@@ -23,6 +23,9 @@
     "allow-run-reference-measurement",
     "allow-reference-measurement-progress",
     "allow-cancel-reference-measurement",
-    "allow-reference-time-limits"
+    "allow-reference-time-limits",
+    "allow-runtime-folder-status",
+    "allow-use-temporary-runtime-folder",
+    "allow-choose-runtime-folder"
   ]
 }

@@ -9,7 +9,7 @@ Owner decisions of 2026-12-17. #366 (the application reference run) is merged.
   - The supervisor re-checks the folder with `check_private_folder`.
   - Windows and macOS refuse with `runtime-unsupported`.
   - No migration: no release ever wrote the old location.
-- `codex/time-limits`, stacked on #367: `reference_limit::TimeLimit` covers Quick 5, Standard 10 (recommended, uncalibrated), Extended 30 and Advanced 1–1440 minutes. The 1440 bound is the integrator's, pending owner confirmation.
+- `codex/time-limits`, stacked on #367: `reference_limit::TimeLimit` covers Quick 5, Standard 10 (recommended, uncalibrated), Extended 30 and Advanced 1–1440 minutes. The owner confirmed the 1440 bound.
   - `run_reference_measurement` takes `limit` and `minutes`, which are parsed natively. `reference_time_limits` offers them to the panel.
   - `ReferenceInputs::production()` is gone. `for_limit` refuses with `reference_inference_disabled` while `autoference_core::INFERENCE_ENABLED` is false.
 - Flipping measurement on needs its own PR, and it is more than one line. That PR must:
@@ -17,7 +17,7 @@ Owner decisions of 2026-12-17. #366 (the application reference run) is merged.
   - change `app.ts`, which pins `inference_enabled: false` in the status type and the status check;
   - change the core test `startup_neither_infers_nor_transmits`.
 - Open:
-  - On a host whose home folder is group-writable, the default folder fails the walk. A user-selected permanent folder and an explicit volatile fallback are owner-approved but not built.
+  - On a host whose home folder is group-writable, the default folder fails the walk. `codex/runtime-folder-choice` (stacked on the time-limit branch) adds a native folder choice, stored as a re-validated hint, and explicit session-only temporary storage under `$XDG_RUNTIME_DIR`. The Tauri glue is compiled by CI only.
   - Imports are not reopened after a restart.
   - Missing: adaptive repetition (early stop on reproducible evidence), profile reuse and a remaining-time estimate.
 

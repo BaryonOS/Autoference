@@ -69,14 +69,105 @@ pub(crate) struct PendingTrust(pub(crate) std::sync::Mutex<Option<autoference_st
 /// Autoference's runtime folder (imported runtimes, trust store, run journal),
 /// held to the ADR-009 walk before any use: created 0700 if missing, refused
 /// and never changed otherwise.
-fn runtime_root(app: &tauri::AppHandle) -> Result<std::path::PathBuf, &'static str> {
+/// The folder the user chose instead of the default (owner decision of
+/// 2026-12-17). Only a hint: the folder passes the walk again before each use.
+const RUNTIME_FOLDER_FILE: &str = "runtime-folder-v1";
+/// Set only by the user's explicit choice of temporary storage, for this session.
+static TEMPORARY_RUNTIME_FOLDER: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Which runtime folder applies and where it is. A stored choice that cannot
+/// be read refuses; it never falls back to the default.
+fn chosen_runtime_root(app: &tauri::AppHandle) -> Result<(&'static str, std::path::PathBuf), &'static str> {
+    if TEMPORARY_RUNTIME_FOLDER.load(std::sync::atomic::Ordering::Acquire) {
+        let base = std::env::var_os("XDG_RUNTIME_DIR").map(std::path::PathBuf::from).filter(|base| base.is_absolute())
+            .ok_or("runtime-unsupported")?;
+        return Ok(("temporary", base.join("autoference")));
+    }
+    let hint = app.path().app_config_dir().map_err(|_| "unavailable")?.join(RUNTIME_FOLDER_FILE);
+    match std::fs::read(&hint) {
+        Ok(bytes) if bytes.len() <= 4096 => {
+            let path = std::path::PathBuf::from(String::from_utf8(bytes).map_err(|_| "runtime-folder-unreadable")?);
+            if path.is_absolute() { Ok(("chosen", path)) } else { Err("runtime-folder-unreadable") }
+        }
+        Ok(_) => Err("runtime-folder-unreadable"),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(("default",
+            autoference_storage::runtime_trust::runtime_root(&app.path().local_data_dir().map_err(|_| "unavailable")?))),
+        Err(_) => Err("runtime-folder-unreadable"),
+    }
+}
+
+fn private_folder_code(root: &std::path::Path) -> Result<(), &'static str> {
     use autoference_core::runtime::RuntimeError;
-    let root = autoference_storage::runtime_trust::runtime_root(&app.path().local_data_dir().map_err(|_| "unavailable")?);
-    autoference_core::runtime::trust::private_folder(&root).map_err(|error| match error {
+    autoference_core::runtime::trust::private_folder(root).map(drop).map_err(|error| match error {
         RuntimeError::Closure(reason) => reason.code(),
         _ => "unavailable",
-    })?;
+    })
+}
+
+fn runtime_root(app: &tauri::AppHandle) -> Result<std::path::PathBuf, &'static str> {
+    let (_, root) = chosen_runtime_root(app)?;
+    private_folder_code(&root)?;
     Ok(root)
+}
+
+/// A copy or offer from the previous folder must not mix with another folder's trust store.
+fn forget_held_runtime(app: &tauri::AppHandle) {
+    if let Ok(mut offer) = app.state::<PendingTrust>().0.lock() { *offer = None; }
+    #[cfg(target_os = "linux")]
+    {
+        if let Ok(mut copy) = app.state::<reference_measurement::PendingCopy>().0.lock() { *copy = None; }
+    }
+}
+
+/// Store the user's permanent folder once it passes the walk.
+#[cfg(target_os = "linux")]
+fn choose_runtime_root(app: &tauri::AppHandle, root: &std::path::Path) -> Result<Value, &'static str> {
+    let text = root.to_str().filter(|_| root.is_absolute()).ok_or("location")?;
+    private_folder_code(root)?;
+    let config = app.path().app_config_dir().map_err(|_| "unavailable")?;
+    std::fs::create_dir_all(&config).map_err(|_| "unavailable")?;
+    let staged = config.join(format!("{RUNTIME_FOLDER_FILE}.new"));
+    std::fs::write(&staged, text).and_then(|()| std::fs::rename(&staged, config.join(RUNTIME_FOLDER_FILE)))
+        .map_err(|_| "unavailable")?;
+    TEMPORARY_RUNTIME_FOLDER.store(false, std::sync::atomic::Ordering::Release);
+    forget_held_runtime(app);
+    Ok(runtime_folder_status(app.clone()))
+}
+
+/// Which folder applies and whether it passes, without its path.
+#[tauri::command]
+fn runtime_folder_status(app: tauri::AppHandle) -> Value {
+    let (choice, state) = match chosen_runtime_root(&app) {
+        Ok((choice, root)) => (choice, private_folder_code(&root).err().unwrap_or("ready")),
+        Err(code) => ("chosen", code),
+    };
+    json!({"schema":"essential-runtime-folder-v1", "choice":choice, "state":state})
+}
+
+/// The explicit, session-only temporary storage. Imports and trust decisions
+/// made here are lost when the session ends.
+#[tauri::command]
+fn use_temporary_runtime_folder(app: tauri::AppHandle) -> Result<Value, &'static str> {
+    use std::sync::atomic::Ordering;
+    let before = TEMPORARY_RUNTIME_FOLDER.swap(true, Ordering::AcqRel);
+    if let Err(code) = runtime_root(&app) {
+        TEMPORARY_RUNTIME_FOLDER.store(before, Ordering::Release);
+        return Err(code);
+    }
+    if !before { forget_held_runtime(&app); }
+    Ok(runtime_folder_status(app))
+}
+
+/// The native dialog takes a permanent folder; the WebView never sees its path.
+#[tauri::command]
+async fn choose_runtime_folder(window: tauri::WebviewWindow, dutch: bool) -> Result<Value, &'static str> {
+    #[cfg(target_os = "linux")]
+    { selected_gguf::inspect(window, dutch, selected_gguf::Purpose::RuntimeFolder).await }
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = (window, dutch);
+        Err("unsupported")
+    }
 }
 
 fn trust_path(app: &tauri::AppHandle) -> Result<std::path::PathBuf, &'static str> {
@@ -590,7 +681,7 @@ pub fn run() {
             reference_measurement::manage(app.handle());
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![application_status, local_knowledge_summary, local_runtime_inventory, hardware_inventory, model_cache_inventory, load_requirements, save_requirements, inspect_local_models, inspect_selected_gguf, inspect_selected_location, inspect_selected_service, analyze_local_learning, prepare_runtime_trust, confirm_runtime_trust, revoke_runtime_trust, run_reference_measurement, reference_time_limits, reference_measurement_progress, cancel_reference_measurement])
+        .invoke_handler(tauri::generate_handler![application_status, local_knowledge_summary, local_runtime_inventory, hardware_inventory, model_cache_inventory, load_requirements, save_requirements, inspect_local_models, inspect_selected_gguf, inspect_selected_location, inspect_selected_service, analyze_local_learning, prepare_runtime_trust, confirm_runtime_trust, revoke_runtime_trust, run_reference_measurement, reference_time_limits, runtime_folder_status, use_temporary_runtime_folder, choose_runtime_folder, reference_measurement_progress, cancel_reference_measurement])
         .run(tauri::generate_context!())
         .expect("Autoference Essential startup failed");
 }

@@ -21,6 +21,9 @@ fn main() {
                 "reference_measurement_progress",
                 "cancel_reference_measurement",
                 "reference_time_limits",
+                "runtime_folder_status",
+                "use_temporary_runtime_folder",
+                "choose_runtime_folder",
             ]),
         ),
     )

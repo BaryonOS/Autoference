@@ -27,6 +27,8 @@ pub enum Purpose {
     Service,
     /// ADR-009: import a runtime and offer its copy for a trust decision.
     TrustRuntime,
+    /// A permanent runtime folder chosen instead of the default.
+    RuntimeFolder,
 }
 
 pub async fn inspect(window: tauri::WebviewWindow, dutch: bool, purpose: Purpose) -> Reply {
@@ -103,6 +105,8 @@ async fn choose(
         (Purpose::Runtime, true) => ("Runtimebestand controleren", "Volledig lokaal _pad naar de runtime\nControleer de naam en uitvoerbits. Het bestand wordt niet uitgevoerd."),
         (Purpose::TrustRuntime, false) => ("Copy a runtime", "Full local runtime _path\nThe runtime and the libraries beside it are copied into Autoference's private folder. Nothing runs."),
         (Purpose::TrustRuntime, true) => ("Runtime kopiëren", "Volledig lokaal _pad naar de runtime\nDe runtime en de bibliotheken ernaast worden naar de privémap van Autoference gekopieerd. Er wordt niets uitgevoerd."),
+        (Purpose::RuntimeFolder, false) => ("Choose Autoference's runtime folder", "Full local folder _path\nOnly you may be able to open it and every folder above it. Autoference creates a missing folder but never changes an existing one."),
+        (Purpose::RuntimeFolder, true) => ("Runtimemap van Autoference kiezen", "Volledig lokaal _pad naar de map\nAlleen jij mag deze map en elke map erboven kunnen openen. Autoference maakt een ontbrekende map aan, maar wijzigt nooit een bestaande map."),
     };
     let action = match (purpose, dutch) {
         (Purpose::Gguf, false) => "Continue",
@@ -239,6 +243,15 @@ async fn choose(
     picker.hide();
     picker.close();
     result?;
+    if purpose == Purpose::RuntimeFolder {
+        let path = paths.pop().ok_or("location")?;
+        return spawn_blocking(move || {
+            let _permit = permit;
+            super::choose_runtime_root(&app, &path)
+        })
+        .await
+        .map_err(|_| "unavailable")?;
+    }
     if purpose == Purpose::TrustRuntime {
         let path = paths.pop().ok_or("location")?;
         let runtimes = super::runtime_root(&app)?.join("runtimes");
@@ -537,7 +550,7 @@ fn inspect_location(path: &std::path::Path, purpose: Purpose, checksum: Option<&
             if checksum.is_some() { hint["checksum_matched"] = json!(true); }
             hint
         }
-        Purpose::Gguf | Purpose::Service | Purpose::TrustRuntime => return Err("unavailable"),
+        Purpose::Gguf | Purpose::Service | Purpose::TrustRuntime | Purpose::RuntimeFolder => return Err("unavailable"),
     };
     Ok(json!({"schema":"essential-location-v1", "hint":hint,
         "execution_enabled":false, "compatibility_verified":false}))
