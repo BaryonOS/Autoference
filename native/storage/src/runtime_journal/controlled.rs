@@ -37,6 +37,9 @@ pub enum JobError {
     /// The attached launcher could not receive its start frame; it never runs.
     #[cfg(target_os = "linux")]
     LaunchGate,
+    /// As `LaunchGate`, and recording the fault also failed.
+    #[cfg(target_os = "linux")]
+    LaunchGateReport(ControllerError),
 }
 
 enum Worker {

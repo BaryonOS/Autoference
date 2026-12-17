@@ -144,7 +144,8 @@ fn child_role(mode: &str) -> io::Result<()> {
         return Ok(());
     }
     if !matches!(mode, "normal" | "bad-ready" | "bad-peer" | "noisy"
-        | "stream-complete" | "stream-stall" | "stream-crash")
+        | "stream-complete" | "stream-warmup" | "stream-no-cache" | "stream-miscount"
+        | "stream-stall" | "stream-crash")
     {
         return Err(io::Error::new(io::ErrorKind::InvalidInput, "unknown fixture mode"));
     }
