@@ -1,12 +1,13 @@
 {
   "date": "2026-12-17",
   "task": "O03.1",
-  "source_commit": "a870a14f145545441424c930753b5271d85b7e01",
+  "source_commit": "3008cd0b7674f403fc41fe7c064d66c269f4240a",
   "status": "in_progress",
-  "summary": "Warm and repeated benchmark workloads, the owner precondition for O03.1 acceptance. The v6 prefix triple runs for 2 to 16 repetitions over identical prompt IDs with a canonical protocol, phase and metric identity, per-phase medians and [min, max] spreads, and a manifest without paths, hosts, users or token digests. Each refusal is named: missing counter, occupancy, cold cached, warm not cached, timing, timeout, cancellation and resource loss; any fault refuses the whole run. Python-generated vectors from the v6 adapter bind identities, prompt hash, request payloads and gen/prefill statistics; an in-process fake serves them through the guarded stream loop. 660 locked contracts, core and storage tests and 428 Python tests passed; 15 mutations over the contract, core and codec refusal rules were all caught. Not yet: a production caller and budget gate, recorded not_validated outcomes, independent resource evidence and physical validation. Repeating the triple is an extension without a Python orchestration reference. Not acceptance.",
+  "summary": "Warm and repeated benchmark workloads, the owner precondition for O03.1 acceptance. The v6 prefix triple runs for 2 to 16 repetitions over identical prompt IDs with a canonical protocol, phase and metric identity, per-phase medians and [min, max] spreads, and a manifest without paths, hosts, users or token digests. Refusals are named and any refusal refuses the whole run: missing cold cache counter, occupancy, uncached warm, timing, timeout, cancellation and resource loss end to end; the codec reports a cached cold step and an uncounted prompt-cache step as occupancy, so the contract's cold-cached fault is reached only directly. Python-generated vectors from the v6 adapter bind identities, prompt hash, request payloads and gen/prefill statistics; an in-process fake serves them through the guarded stream loop. 661 locked contracts, core and storage tests and 428 Python tests passed; 17 mutations over the contract, core and codec refusal rules and one fixture mutation were all caught. Not yet: a production caller and budget gate, recorded not_validated outcomes, independent resource evidence and physical validation. Repeating the triple is an extension without a Python orchestration reference. Not acceptance.",
   "evidence": [
     "native/contracts/src/qualification/v6_repetition.rs",
     "native/core/src/inference_repetition.rs",
+    "native/core/src/inference_measurement.rs",
     "native/core/tests/o03_1_repetition.rs",
     "native/contracts/tests/fixtures/o03_1_repetition_vectors.json",
     "tools/o03_1_repetition_vectors.py",
