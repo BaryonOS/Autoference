@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-17",
+  "task": "O03.1",
+  "source_commit": "e1b6a50c5e8f8bd68944458194cff2697f37b0e9",
+  "status": "in_progress",
+  "summary": "The guarded fake runtime is consumed through ColdMeasurement, so a supervised software run ends in a native v6 cold record. The record's token digest equals the Python parity vector for output tokens 0..64, prefill and generation rates equal the served native timings, and the existing deadline, cancel, telemetry-loss and crash cases keep their outcomes. A mid-stream deadline refuses and discards partial output. 470 locked core and contracts tests passed on Linux. No warm or repeated workload, persistence, app surface, real runtime or tokenizer binding yet.",
+  "evidence": [
+    "native/core/tests/support/guarded_runtime.rs",
+    "native/core/src/inference_measurement.rs"
+  ]
+}

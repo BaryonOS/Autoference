@@ -25,7 +25,7 @@ pub struct Timing {
     pub wall_seconds: f64,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct ColdSample {
     request: Request,
     record: Value,

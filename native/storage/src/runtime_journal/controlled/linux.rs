@@ -123,12 +123,9 @@ impl ControlledJob<'_> {
         if let Err(error) = scope.attach_owned_child(child, deadline, cancel) {
             return self.refuse_linux(error, cancel);
         }
-        self.check_linux_budget(deadline, cancel)?;
-        // A concurrent drain during attachment must keep the gate closed.
-        if self.phase()? != JobPhase::Starting {
-            return Err(JobError::Controller(ControllerError::InvalidTransition));
-        }
-        Ok(())
+        // A concurrent drain during attachment must keep the gate closed. The
+        // journal recheck may itself wait, so the budget is checked after it.
+        self.confirm_linux_start(deadline, cancel)
     }
     /// Only after independent admission, placement, readiness and live
     /// monitoring. Bind the running report to the exact retained child.
