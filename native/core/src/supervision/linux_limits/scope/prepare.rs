@@ -257,6 +257,12 @@ const MAX_THREADS: usize = 4096;
 
 // The retained, unreaped child's pid cannot name a reused process.
 fn thread_ids(pid: u32) -> Result<BTreeSet<i32>, SetupError> {
+    // A /proc from another pid namespace would name foreign threads.
+    if std::fs::read_link("/proc/self").ok().and_then(|own| own.to_str().map(str::to_owned))
+        != Some(std::process::id().to_string())
+    {
+        return Err(SetupError::Affinity);
+    }
     let mut ids = BTreeSet::new();
     for entry in std::fs::read_dir(format!("/proc/{pid}/task")).map_err(|_| SetupError::Affinity)? {
         let name = entry.map_err(|_| SetupError::Affinity)?.file_name();
@@ -276,7 +282,12 @@ fn thread(tid: i32) -> Result<Option<Pid>, SetupError> {
 // Exact at launch; while running, threads may narrow but never leave the set.
 fn thread_masks_within(pid: u32, allowed: &BTreeSet<u32>, exact: bool) -> Result<(), SetupError> {
     for tid in thread_ids(pid)? {
-        let mask = sched_getaffinity(thread(tid)?).map_err(|_| SetupError::Affinity)?;
+        let mask = match sched_getaffinity(thread(tid)?) {
+            Ok(mask) => mask,
+            // A runtime thread that exited since the listing; the caller rechecks the child.
+            Err(Errno::SRCH) if !exact => continue,
+            Err(_) => return Err(SetupError::Affinity),
+        };
         let outside = (0..CpuSet::MAX_CPU).any(|cpu| mask.is_set(cpu) && !allowed.contains(&(cpu as u32)));
         if outside || (exact && mask.count() as usize != allowed.len()) {
             return Err(SetupError::Affinity);
@@ -935,13 +946,12 @@ mod tests {
         let ours = sched_getaffinity(None).unwrap();
         let usable: Vec<u32> = (0..CpuSet::MAX_CPU).filter(|&cpu| ours.is_set(cpu)).map(|cpu| cpu as u32).collect();
         // A real narrowing derived from this host's own mask, never fixed CPU ids.
+        assert!(usable.len() >= 2, "a single usable CPU cannot show a narrowing or a refusal");
         let one: BTreeSet<u32> = usable[..1].iter().copied().collect();
         pin_threads(pid, &one).unwrap();
         thread_masks_within(pid, &one, true).unwrap();
         thread_masks_within(pid, &usable.iter().copied().collect(), false).unwrap();
-        if let Some(&other) = usable.get(1) {
-            assert_eq!(thread_masks_within(pid, &BTreeSet::from([other]), false), Err(SetupError::Affinity));
-        }
+        assert_eq!(thread_masks_within(pid, &BTreeSet::from([usable[1]]), false), Err(SetupError::Affinity));
         // Outside the settable range refuses before any syscall.
         assert_eq!(pin_threads(pid, &BTreeSet::from([CpuSet::MAX_CPU as u32])), Err(SetupError::Affinity));
         assert!(live_child_pid_is(&mut child.0, pid));

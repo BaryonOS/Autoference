@@ -148,7 +148,7 @@ fn owned_child_teardown_keeps_the_slot_and_never_uses_sqlite_to_stop() {
             ),
             invalid
         );
-        assert_eq!(job.report_linux_running(end, &cancel), invalid);
+        assert_eq!(job.report_linux_running(end, &cancel).map(drop), invalid);
         assert_eq!(job.attach_linux_child(end, &cancel), invalid);
     }
     struct Other(std::process::Child);
@@ -412,5 +412,9 @@ fn refused_attachment_closes_the_gate_and_the_launcher_never_execs() {
         thread::sleep(Duration::from_millis(10));
     }
     assert!(!marker.exists(), "runtime ran without an attached, released gate");
+    // proc(5) field 52 is the wait status: the launcher refused on EOF, not a crash.
+    let stat = fs::read_to_string(format!("/proc/{pid}/stat")).unwrap();
+    let status: i32 = stat.split_ascii_whitespace().next_back().unwrap().parse().unwrap();
+    assert_eq!(status, autoference_core::supervision::launch::LAUNCH_REFUSED << 8);
     job.stop_child(Instant::now() + TIMEOUT).unwrap();
 }

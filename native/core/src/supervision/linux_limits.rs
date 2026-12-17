@@ -115,7 +115,7 @@ impl CgroupBudget {
     /// ADR-007: affinity placement has no cpuset files to read back. The
     /// placement is classified once from the delegated parent, never inferred
     /// from a missing read; it travels with the result.
-    pub fn compare_placed(&self, input: &CgroupReadback<'_>, stage: Stage, placement: Placement)
+    pub(crate) fn compare_placed(&self, input: &CgroupReadback<'_>, stage: Stage, placement: Placement)
         -> Result<HardLimitReadback, LimitRefusal>
     {
         let cpu = required(input.cpu_max, Field::CpuMax)?;
@@ -210,6 +210,7 @@ pub struct HardLimitReadback {
     pub memory_current_bytes: u64,
     pub cpu_quota_us: u64,
     pub cpu_period_us: u64,
+    /// Requested, not measured, under `Placement::Affinity`.
     pub effective_cpu_count: usize,
     pub placement: Placement,
     pub tasks_max: u32,
