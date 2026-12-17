@@ -21,9 +21,10 @@ use autoference_core::{
     ResourceAdmission,
 };
 use autoference_contracts::qualification::{
-    v6_measurement::ColdSample,
-    v6_workload::{required_requests, Phase},
+    v6_measurement::{summarize, ColdSample, Refusal},
+    v6_workload::{required_requests, Phase, Request},
 };
+use serde_json::Value;
 use std::{
     io::{self, Read, Write},
     net::{Shutdown, TcpStream},
@@ -36,11 +37,15 @@ const GIB: u64 = 1024 * 1024 * 1024;
 const POLL: Duration = Duration::from_millis(25);
 const MAX_AGE: Duration = Duration::from_secs(2);
 const RUN_BUDGET: Duration = Duration::from_secs(5);
-// One v6 screen request: 512 cold prompt tokens, 64 generated in one chunk.
-const FINAL: &[u8] = b"data: {\"stop\":true,\"truncated\":false,\"timings\":{\"prompt_n\":512,\"predicted_n\":64,\"cache_n\":0,\"prompt_ms\":512.0,\"predicted_ms\":64.0}}\n\ndata: [DONE]\n\n";
-fn chunk() -> String {
-    let tokens: Vec<u32> = (0..64).collect();
-    format!("data: {{\"stop\":false,\"content\":\"fixture\",\"tokens\":{tokens:?}}}\n\n")
+// The v6 screen phase (64->8 warm-up, 512->64 screen) as served SSE bodies,
+// with the record and summary fields Python derives from the same bytes.
+const VECTOR: &str = include_str!("../../../contracts/tests/fixtures/o03_1_v6_screen_records.json");
+fn vector() -> Value {
+    serde_json::from_str(VECTOR).unwrap()
+}
+/// The warm-up mode serves screen request 0; every other mode serves request 1.
+fn request_index(mode: &str) -> usize {
+    usize::from(mode != "stream-warmup")
 }
 
 pub(super) fn serve_fixture_body(peer: &mut TcpStream, mode: &str) -> io::Result<()> {
@@ -54,11 +59,20 @@ pub(super) fn serve_fixture_body(peer: &mut TcpStream, mode: &str) -> io::Result
             "invalid fixture marker",
         ));
     }
-    for bytes in chunk().as_bytes().chunks(4) {
+    let body = vector()["requests"][request_index(mode)]["body"].as_str().unwrap().to_owned();
+    // Invalid observations: an omitted cold cache counter, or a generated count
+    // that disagrees with the streamed token IDs.
+    let body = match mode {
+        "stream-no-cache" => body.replacen("\"cache_n\":0,", "", 1),
+        "stream-miscount" => body.replacen("\"predicted_n\":64", "\"predicted_n\":63", 1),
+        _ => body,
+    };
+    let (chunk, rest) = body.split_at(body.find("\n\n").unwrap() + 2);
+    for bytes in chunk.as_bytes().chunks(4) {
         peer.write_all(bytes)?;
     }
-    if mode == "stream-complete" {
-        peer.write_all(FINAL)?;
+    if matches!(mode, "stream-complete" | "stream-warmup" | "stream-no-cache" | "stream-miscount") {
+        peer.write_all(rest.as_bytes())?;
         peer.shutdown(Shutdown::Write)?;
     } else if mode == "stream-stall" {
         // Keep this connection open until the independent caller stops it.
@@ -138,12 +152,11 @@ fn consume(
     deadline: Instant,
     guard: GuardSession,
     mut monitor: CpuResourceMonitor,
-    controller: &TaskController,
-    ticket: &BackendTicket,
+    (controller, ticket): (&TaskController, &BackendTicket),
     fault: Fault,
+    request: Request,
 ) -> Result<ColdSample, FixtureError> {
     let cancel = AtomicBool::new(false);
-    let request = required_requests(Phase::Screen)[1];
     let mut measurement = ColdMeasurement::new(request, &[1; 512], Instant::now(), deadline, &cancel)
         .map_err(measured)?;
     let mut buffer = [0; 13];
@@ -199,7 +212,7 @@ fn consume(
                     let consumed = measurement.advance(pending, &cancel).map_err(measured)?;
                     pending = &pending[consumed..];
                     if !saw_chunk && measurement.streamed_tokens() > 0 {
-                        assert_eq!(measurement.streamed_tokens(), 64);
+                        assert_eq!(measurement.streamed_tokens(), request.generated_tokens() as usize);
                         controller
                             .report(ticket, BackendEvent::Progress(1))
                             .unwrap();
@@ -288,7 +301,8 @@ fn run(
             controller
                 .report(ticket, BackendEvent::RunningObserved)
                 .unwrap();
-            let result = consume(peer, deadline, guard, monitor, controller, ticket, fault);
+            let request = required_requests(Phase::Screen)[request_index(mode)];
+            let result = consume(peer, deadline, guard, monitor, (controller, ticket), fault, request);
             if result.is_ok() {
                 controller
                     .report(ticket, BackendEvent::WorkComplete)
@@ -339,9 +353,53 @@ fn guarded_runtime_completes_only_after_checked_stream_and_reaping() {
         record["token_ids_sha256"],
         "ccf91e2b960f51464b77d855d580f583fe4e1cf0472832315bad6d855cf732f6"
     );
-    assert_eq!((record["prefill"].as_f64(), record["gen"].as_f64()), (Some(1000.0), Some(1000.0)));
+    assert_eq!((record["prefill"].as_f64(), record["gen"].as_f64()), (Some(2000.0), Some(1000.0)));
     assert!(autoference_contracts::qualification::valid_cold_request(record, 512));
     assert_terminal(&controller, &ticket, Outcome::Completed);
+}
+
+#[test]
+fn guarded_screen_phase_matches_python_record_and_summary_vectors() {
+    let _slot = fixture_launch_slot();
+    let controller = TaskController::default();
+    let mut samples = Vec::new();
+    for mode in ["stream-warmup", "stream-complete"] {
+        let ticket = controller.reserve(JobKind::LocalInference, 1).unwrap();
+        samples.push(run(&controller, &ticket, mode, Fault::None, 5_000).unwrap());
+        assert_terminal(&controller, &ticket, Outcome::Completed);
+    }
+    let vector = vector();
+    // Fields Python derives from the same bytes; ttft and wall are clock-bound.
+    for (sample, expected) in samples.iter().zip(vector["records"].as_array().unwrap()) {
+        for (key, value) in expected.as_object().unwrap() {
+            assert_eq!(sample.record().get(key), Some(value), "record field {key}");
+        }
+        let (ttft, wall) = (sample.record()["ttft"].as_f64().unwrap(), sample.record()["wall"].as_f64().unwrap());
+        assert!(0.0 < ttft && ttft <= wall && wall < RUN_BUDGET.as_secs_f64());
+    }
+    let summary = summarize(Phase::Screen, &samples).unwrap();
+    assert_eq!(summary["screen"].as_array().unwrap().len(), 1, "warm-up is excluded");
+    for key in ["gen", "prefill"] {
+        assert_eq!(summary["metrics"][key], vector["metrics"][key], "metric {key}");
+        assert_eq!(summary["spread"][key], vector["spread"][key], "spread {key}");
+    }
+    // A phase out of order is refused rather than summarized.
+    samples.reverse();
+    assert!(summarize(Phase::Screen, &samples).is_err());
+}
+
+#[test]
+fn guarded_runtime_invalid_observations_fail_without_a_sample() {
+    let _slot = fixture_launch_slot();
+    let controller = TaskController::default();
+    for (mode, refusal) in [
+        ("stream-no-cache", FixtureError::Measurement(MeasurementError::Measurement(Refusal::Counts))),
+        ("stream-miscount", FixtureError::Stream(StreamError::TokenMismatch)),
+    ] {
+        let ticket = controller.reserve(JobKind::LocalInference, 1).unwrap();
+        assert_eq!(run(&controller, &ticket, mode, Fault::None, 5_000), Err(refusal), "{mode}");
+        assert_terminal(&controller, &ticket, Outcome::Failed);
+    }
 }
 
 #[test]
