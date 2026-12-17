@@ -147,10 +147,11 @@ impl ControlledJob<'_> {
             return attached;
         }
         if launch::release(child, budget).is_err() {
-            self.controller
-                .fault_if_active(&self.backend)
-                .map_err(JobError::Controller)?;
-            return Err(JobError::LaunchGate);
+            // Keep the gate error even when recording the fault fails, as refuse_linux does.
+            return Err(match self.controller.fault_if_active(&self.backend) {
+                Ok(_) => JobError::LaunchGate,
+                Err(cause) => JobError::LaunchGateReport(cause),
+            });
         }
         Ok(())
     }
