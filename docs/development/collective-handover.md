@@ -139,3 +139,7 @@ The initial targeted regression reproduced five late role/write attempts (exit 1
 ## 2026-12-14 — Closed fixture wake reliability
 
 Branch `codex/collective-wake-recovery` based on protected main `7dc6c167b89578a02f28c84fec6065e0952b783e`. Reproduced the early acknowledgement loss on the previous implementation (targeted test exit 1), then reserved wake state atomically before queue send. Conditional failure recovery preserves a newer reservation and acknowledged delivery; lease expiry still recovers an interrupted producer. Local Node fixture suite: 51 passes; Python staging suite: 4 passes. Isolated local Workerd suite: 4 passes, including conditional D1 reservation, early acknowledgement, real local Queue delivery, immutable R2 and signed recommendation tests. The live deployment, production schema, privacy review and acceptance register are unchanged. Next: exact-head CI, source review, protected queue admission and observed integration. Continue empirical admission and production-role storage work without treating fixture evidence as empirical evidence.
+
+## 2026-12-17 — C06 free-tier guard
+
+Branch `codex/c06-free-tier-guard` from main `a48f950`, uncommitted at hand-off: the closed fixture replaces the per-minute request counter and the Queue path (binding, consumer, wake ledger and tables) with a persistent free-tier hard stop and maintainer kill switch documented in [Cloudflare staging](../architecture/cloudflare-staging.md); offline tests only, no deployment or live D1 migration.

@@ -5,7 +5,7 @@ import worker from "./worker.mjs";
 import {canonical, fixtures, token} from "./closed/contracts.mjs";
 import {Ledger} from "./closed/ledger.mjs";
 import {closedService} from "./closed/service.mjs";
-import {LocalD1, TestQueue} from "./closed/test_ports.mjs";
+import {LocalD1} from "./closed/test_ports.mjs";
 import {readOfflineScalarCpuFixture} from "./empirical/request-preview.mjs";
 import {projectScalarCpuFixture} from "./empirical/scalar-cpu-fixture.mjs";
 
@@ -46,8 +46,7 @@ test("the approved offline scalar definition cannot become a closed contribution
   const db = new LocalD1(":memory:");
   t.after(() => db.close());
   const ledger = new Ledger(db);
-  const queue = new TestQueue();
-  const service = closedService({ledger, queue, credential, now: () => 1000});
+  const service = closedService({ledger, credential, now: () => 1000});
   const [contribution] = fixtures([0]);
   const {outcome, target, ...descriptor} = contribution;
   const claim = await service.fetch(request("claims", {descriptor}));
@@ -61,13 +60,12 @@ test("the approved offline scalar definition cannot become a closed contribution
   const lookup = await service.fetch(request("receipts", {attempt, lease}));
   assert.equal(lookup.status, 200);
   assert.deepEqual(await lookup.json(), {receipt: null});
-  assert.equal(queue.sends, 0);
 
   const allowed = await service.fetch(request("contributions", {contribution, attempt, lease}));
   assert.equal(allowed.status, 200);
   const receipt = await allowed.json();
   assert.equal(receipt.production_eligible, false);
-  assert.equal(queue.sends, 1);
+  assert.equal(receipt.wake, false);
 });
 
 test("deployment contract has no public ingress or scheduled execution", async () => {
@@ -78,8 +76,7 @@ test("deployment contract has no public ingress or scheduled execution", async (
   for (const key of ["routes","custom_domains","schedules"]) assert.deepEqual(cfg.worker[key], []);
   assert.equal(cfg.bindings.RESEARCH_DB.jurisdiction,"eu");
   assert.equal(cfg.bindings.RESEARCH_DB.read_replication,"disabled");
-  assert.equal(cfg.bindings.RESEARCH_QUEUE.jurisdiction,"eu");
-  assert.equal(cfg.bindings.RESEARCH_QUEUE.consumer_enabled,false);
+  assert.deepEqual(Object.keys(cfg.bindings).sort(), ["RESEARCH_ARCHIVE","RESEARCH_DB"]);
   assert.equal(cfg.empirical_ingestion_enabled,false);
   assert.equal(cfg.spending.paid_upgrade_authorized,false);
   assert.deepEqual(cfg.bindings.RESEARCH_ARCHIVE, {
