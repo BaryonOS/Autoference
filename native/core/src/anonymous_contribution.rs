@@ -246,7 +246,7 @@ struct ProjectedMeasurement {
     unit: &'static str,
     median: f64,
     spread: &'static str,
-    repetitions: u32,
+    repetitions: &'static str,
 }
 
 impl ContributionRecord {
@@ -277,8 +277,16 @@ fn quarter_band(part: u64, whole: u64) -> Option<&'static str> {
 
 /// Two significant figures, coarser than run-to-run noise. Decimal rounding via
 /// `LowerExp` avoids binary tails such as 0.012000000000000002.
-pub fn two_significant(value: f64) -> f64 {
-    format!("{value:.1e}").parse().expect("LowerExp output of a finite f64 parses")
+pub fn two_significant(value: f64) -> Option<f64> {
+    // Rounding up near f64::MAX overflows to infinity, which is refused.
+    format!("{value:.1e}").parse().ok().filter(|v: &f64| v.is_finite())
+}
+
+const REPETITION_BANDS: [(usize, &str); 3] = [(1, "1"), (4, "2-4"), (9, "5-9")];
+
+/// Repetition count in bands, so an exact count cannot link records.
+fn repetition_band(n: usize) -> &'static str {
+    REPETITION_BANDS.iter().find(|(max, _)| n <= *max).map_or("10+", |(_, label)| label)
 }
 
 fn project_measurement(input: &MeasurementInput) -> Result<(ProjectedMeasurement, Confidence), ProjectionError> {
@@ -298,8 +306,8 @@ fn project_measurement(input: &MeasurementInput) -> Result<(ProjectedMeasurement
         _ => Confidence::Low,
     };
     let (metric, unit) = metric_id(input.metric).ok_or(ProjectionError::InapplicableMetric)?;
-    Ok((ProjectedMeasurement { metric, unit, median: two_significant(median), spread,
-        repetitions: n as u32 }, confidence))
+    let median = two_significant(median).ok_or(ProjectionError::InvalidMeasurement)?;
+    Ok((ProjectedMeasurement { metric, unit, median, spread, repetitions: repetition_band(n) }, confidence))
 }
 
 /// UTC calendar day (proleptic Gregorian, civil-from-days); time of day is dropped.
@@ -500,7 +508,7 @@ mod tests {
             "cpu_class": "other", "gpu_class": "other"}));
         assert_eq!(value["configuration"], json!({"threads_ratio": "≤50%", "memory_budget_ratio": "≤25%"}));
         assert_eq!(value["measurements"][0], json!({"metric": "correct-work-rate",
-            "unit": "work_units_per_second", "median": 12_000.0, "spread": "1-5%", "repetitions": 5}));
+            "unit": "work_units_per_second", "median": 12_000.0, "spread": "1-5%", "repetitions": "5-9"}));
         assert_eq!(value["measurements"][1]["median"], 1.0e9);
         assert_eq!(value["measurements"][1]["spread"], "5-20%");
         assert_eq!(value["confidence"], "medium");
@@ -510,9 +518,11 @@ mod tests {
     fn median_rounding() {
         for (raw, rounded) in [(12_345.0, 12_000.0), (0.012_345, 0.012), (99.6, 100.0), (1.0, 1.0),
             (0.0, 0.0), (987_654_321.0, 990_000_000.0), (1.04, 1.0), (1.06, 1.1)] {
-            assert_eq!(two_significant(raw), rounded, "{raw}");
+            assert_eq!(two_significant(raw), Some(rounded), "{raw}");
         }
-        assert_eq!(serde_json::to_string(&two_significant(0.012_345)).unwrap(), "0.012");
+        assert_eq!(serde_json::to_string(&two_significant(0.012_345).unwrap()).unwrap(), "0.012");
+        assert_eq!(two_significant(f64::MAX), None);
+        assert_eq!([1, 2, 4, 5, 9, 10, 64].map(repetition_band), ["1", "2-4", "2-4", "5-9", "5-9", "10+", "10+"]);
         let median = |samples: Vec<f64>| project_measurement(&MeasurementInput {
             metric: Metric::ElapsedNs, samples }).map(|(m, _)| m.median);
         assert_eq!(median(vec![3.0, 1.0, 2.0]), Ok(2.0));

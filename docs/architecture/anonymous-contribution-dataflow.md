@@ -27,7 +27,7 @@ code.
 | CPU and GPU model strings | exact lookup in a reviewed const registry | a static class, `other`, or `none` for no GPU |
 | Workload | existing registry id and generator version | for example `cpu-integer`, `1` |
 | Worker threads, memory budget | share of the device's own threads or RAM, in quarters | `≤25%` … `≤100%`, or null |
-| Per-metric samples | median at two significant figures; range/median band; count | metric, unit, median, spread band, repetitions |
+| Per-metric samples | median at two significant figures (non-finite refused); range/median band; repetition band 1, 2-4, 5-9, 10+ | metric, unit, median, spread band, repetitions |
 | Completion time | UTC calendar day | `YYYY-MM-DD` |
 | (none) | 128 bits from the OS CSPRNG, fresh per projection | `experiment_id` |
 | (derived) | lowest per-metric class from repetitions and spread | `confidence` |

@@ -40,7 +40,7 @@
     {"field": "measurements[].unit", "reason": "Unit declared by the existing registry for that metric."},
     {"field": "measurements[].median", "reason": "Median rounded to two significant figures, coarser than run-to-run noise."},
     {"field": "measurements[].spread", "reason": "Relative range band: below 1, 1-5, 5-20 or above 20 percent."},
-    {"field": "measurements[].repetitions", "reason": "Number of repetitions behind the median, needed to weigh the result."},
+    {"field": "measurements[].repetitions", "reason": "Repetition band (1, 2-4, 5-9, 10+) behind the median, needed to weigh the result; an exact count could link records."},
     {"field": "confidence", "reason": "Coarse low, medium or high class from repetitions and spread."}
   ],
   "model_class_admission_rule": "A class may only describe a widely sold hardware tier spanning several retail models. It never describes a single model or a self-built combination. Each class names an owner and the kind of admission evidence; a class without evidence is refused. Everything outside the registry maps to other.",
