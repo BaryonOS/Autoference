@@ -34,6 +34,8 @@ enum Trust {
     None,
     /// Granted, then cancelled at the first progress report.
     Cancelled,
+    /// Granted, but the trust store's folder can be opened by others.
+    ExposedState,
 }
 
 #[test]
@@ -73,6 +75,13 @@ fn an_imported_trusted_runtime_runs_once_in_a_delegated_user_scope_and_is_torn_d
     assert_eq!(key.len(), 64);
     assert!(!shown.contains(&key), "the key reached the result");
     assert!(!shown.contains("/home") && !shown.contains("/tmp") && !shown.contains("/run"), "a path reached the result");
+}
+
+#[test]
+fn a_state_folder_others_can_open_is_refused_before_launch() {
+    let Some((result, _, record)) = supervised(Trust::ExposedState) else { return };
+    assert_eq!(result, Err("runtime-not-private"));
+    assert!(record.is_none(), "a runtime started beside an exposed trust store");
 }
 
 #[test]
@@ -238,6 +247,9 @@ fn supervised(trust: Trust) -> Option<Outcome> {
         let store = RuntimeTrustStore::open_at(&state.0.join(STORE_FILE)).unwrap();
         store.grant(Some(offer), Answer { identity: &identity, confirmed: true }).unwrap();
     }
+    if trust == Trust::ExposedState {
+        std::fs::set_permissions(&state.0, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+    }
     let before = records();
     let model = File::open(dir.0.join("model")).unwrap();
     let state_folder = File::open(&state.0).unwrap();
@@ -262,7 +274,7 @@ fn supervised(trust: Trust) -> Option<Outcome> {
     // Below three physical cores the Python reserve rule refuses before the
     // journal opens or a runtime starts (a hosted runner may have two cores
     // with two threads each).
-    if trust != Trust::None && cpu_reserve::observe().is_none() {
+    if matches!(trust, Trust::Granted | Trust::Cancelled) && cpu_reserve::observe().is_none() {
         assert_eq!(result, Err("reference_cpu_reserve_unavailable"));
         assert!(new.is_empty() && !state.0.join(JOURNAL_FILE).exists(), "work started without a CPU reserve");
         let cores = physical_cores();
@@ -283,7 +295,7 @@ fn supervised(trust: Trust) -> Option<Outcome> {
     // The journal was created on first use and left clean, also after a
     // cancel, so a later run is not blocked on recovery.
     let journal = state.0.join(JOURNAL_FILE);
-    assert!(journal.is_file() || trust == Trust::None);
+    assert_eq!(journal.is_file(), matches!(trust, Trust::Granted | Trust::Cancelled), "journal");
     if journal.is_file() {
         let flags = rusqlite::OpenFlags::SQLITE_OPEN_READ_WRITE | rusqlite::OpenFlags::SQLITE_OPEN_NO_MUTEX;
         let connection = rusqlite::Connection::open_with_flags(&journal, flags).unwrap();

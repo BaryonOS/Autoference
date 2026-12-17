@@ -37,7 +37,7 @@ A real shared build is a small executable stub plus the actual code in shared li
 
 ### Secure import
 
-A legitimate runtime that fails the rules in place, such as an upstream shared build with soname links and 0775 files, is imported instead. `runtime::import::import_runtime` (`native/core/src/runtime/import.rs`, Linux) takes the held source directory, the executable's name and a held destination directory (an Autoference-owned 0700 directory under the application data directory).
+A legitimate runtime that fails the rules in place, such as an upstream shared build with soname links and 0775 files, is imported instead. `runtime::import::import_runtime` (`native/core/src/runtime/import.rs`, Linux) takes the held source directory, the executable's name and a held destination directory (`runtimes` in Autoference's runtime folder, below).
 
 - It creates a fresh 0700 directory and copies the executable and, transitively, every `DT_NEEDED` library found in the source directory. A needed name absent from the source is left to the system search path, where the mapping check requires a root-owned file.
 - A soname link is followed only to a regular file in the same directory: at most 8 links, and no `/` in any target. It is copied as a plain file under the name the loader asks for. A link that leaves the directory refuses the import.
@@ -69,6 +69,10 @@ Limits: a compromised WebView could send a confirmation without the user; a nati
 
 Limits: `ReferenceInputs::production` refuses with `reference_inputs_unavailable`: no reviewed deadline exists, so the application cannot start a real measurement. The supervisor derives the prompt tokens (the runtime's `/tokenize`), the allocation estimate (H03.2 groundwork, not acceptance) and the CPU set and reserve (`hardware.topology` port) itself; no CPU ID leaves it. Only the fixture test (`native/storage/tests/reference_supervisor.rs`) runs the chain. The held model and copy live in memory and are lost on restart.
 
+### Runtime folder
+
+Imported runtimes, the trust store and the run journal live in one folder: `autoference` below `$XDG_DATA_HOME` (else `~/.local/share`) on Linux, `Autoference` below `%LOCALAPPDATA%` on Windows and below `~/Library/Application Support` on macOS (`runtime_trust::runtime_root`, owner decision of 2026-12-17). `trust::private_folder` opens it only after the deepest existing ancestor and every ancestor above it pass the walk. Missing parts are created 0700 through held descriptors, so a refused chain gets nothing created or copied in it. The folder itself must not be a symbolic link, must belong to the effective user, must be mode 0700 and must carry no write ACL. Otherwise it is refused (`runtime-not-private` and the existing codes) and never changed. The application validates the folder before an import, a trust decision or a run. The supervisor runs `check_private_folder` again on the folder it is handed, before it opens the store or the journal. On Windows and macOS the folder resolves but is refused (`runtime-unsupported`) until their adapters exist.
+
 ### Store
 
 `native/storage/src/runtime_trust.rs` keeps one SQLite row per identity: state, backend, claimed revision and the decision date per calendar day. It stores no paths.
@@ -93,7 +97,8 @@ Limits: `ReferenceInputs::production` refuses with `reference_inputs_unavailable
 
 - No `Verified` granting path.
 - No Windows or macOS closure inspection: `RuntimeClosure::inspect` is Linux-only, so no `ObservedRuntime` exists on those platforms. Their equivalents (ACLs, ancestor rules, loaded-module checks) are an open item.
-- Destination on hosts with a group-writable home directory: the strict ancestor walk refuses an imported closure below such a home, including the application data directory. Autoference never changes the home directory's mode; the remedy is an owner decision.
+- Hosts with a group-writable home directory: the walk refuses the runtime folder below such a home. Autoference never changes the home directory's mode. The owner decided (2026-12-17) to offer a user-selected permanent folder that passes the same walk, and volatile storage only as an explicitly chosen temporary fallback. Neither is built yet.
+- Restart: imports are not reopened after a restart, so the user imports again. The trust decision persists and is found again by the same identity.
 - No user interface for import; it is a core function with tests only.
 - No ACL check on ancestor directories.
 - No user interface for recording or revoking trust.

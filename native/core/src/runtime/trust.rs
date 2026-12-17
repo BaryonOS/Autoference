@@ -68,15 +68,21 @@ pub enum ClosureError {
     /// The running runtime maps a file that is neither a member, a held
     /// model file, nor a root-owned file without group or world write.
     UnmappedLibrary,
+    /// Autoference's own folder can be read or entered by others (not 0700);
+    /// it is refused, never changed.
+    NotPrivate,
+    /// No storage check exists for this platform yet: fail closed.
+    Unsupported,
     Io,
 }
 
 impl ClosureError {
     /// Every reason, for exhaustive checks.
-    pub const ALL: [Self; 14] = [
+    pub const ALL: [Self; 16] = [
         Self::Symlink, Self::Ownership, Self::Acl, Self::AncestorOwner, Self::AncestorGroupWritable,
         Self::AncestorWorldWritable, Self::RootRefused, Self::ExecutableNotMember, Self::InvalidName,
-        Self::Changed, Self::UnmappedLibrary, Self::LinkEscapes, Self::NotElf, Self::Io,
+        Self::Changed, Self::UnmappedLibrary, Self::LinkEscapes, Self::NotElf, Self::NotPrivate,
+        Self::Unsupported, Self::Io,
     ];
 
     /// A stable reason code the UI can explain; never a path or file name.
@@ -105,9 +111,34 @@ impl ClosureError {
             Self::UnmappedLibrary => ("runtime-unmapped-library", "The running runtime loaded a library from outside its checked folder."),
             Self::LinkEscapes => ("runtime-link-escapes", "A library link points outside the runtime folder."),
             Self::NotElf => ("runtime-not-elf", "A runtime file is not a 64-bit Linux program or library."),
+            Self::NotPrivate => ("runtime-not-private", "Autoference's folder can be opened by other users."),
+            Self::Unsupported => ("runtime-unsupported", "Autoference cannot check its folder on this system yet."),
             Self::Io => ("runtime-io", "A runtime file could not be read."),
         }
     }
+}
+
+/// Autoference's own folder for imported runtimes, trust decisions and the run
+/// journal, held open only when every ancestor passes the ADR-009 walk. Parts
+/// missing below the deepest existing ancestor are created 0700 through held
+/// descriptors, so nothing is created under a refused chain. The folder is
+/// never a symbolic link, is the effective user's, mode 0700 (refused, never
+/// changed, otherwise) and carries no write ACL. A relative path is refused.
+#[cfg(target_os = "linux")]
+pub fn private_folder(path: &std::path::Path) -> Result<File, RuntimeError> {
+    linux::private_folder(path)
+}
+
+/// The same checks for a folder already held, as the supervisor receives it.
+#[cfg(target_os = "linux")]
+pub fn check_private_folder(folder: &File) -> Result<(), RuntimeError> {
+    linux::check_private(folder)
+}
+
+/// No storage adapter outside Linux yet, so the folder is refused.
+#[cfg(not(target_os = "linux"))]
+pub fn private_folder(_: &std::path::Path) -> Result<File, RuntimeError> {
+    Err(RuntimeError::Closure(ClosureError::Unsupported))
 }
 
 /// A recorded decision. `claimed_revision` is what the user declared when
@@ -304,7 +335,7 @@ impl TrustedRuntime {
 mod linux {
     use super::{ClosureError, RuntimeError};
     use rustix::fd::AsFd;
-    use rustix::fs::{fgetxattr, fstat, openat, openat2, statat, AtFlags, Dir, FileType, Mode, OFlags, ResolveFlags, Stat};
+    use rustix::fs::{fgetxattr, fstat, mkdirat, openat, openat2, statat, AtFlags, Dir, FileType, Mode, OFlags, ResolveFlags, Stat, CWD};
     use rustix::io::Errno;
     use rustix::process::geteuid;
     use std::fs::File;
@@ -371,20 +402,11 @@ mod linux {
     /// sticky-bit exception. Defense in depth: identity is bound to content.
     fn ancestors(directory: &File, stat: &Stat) -> Result<(), RuntimeError> {
         let io = |_| refuse(ClosureError::Io);
-        let owner = geteuid().as_raw();
         let parent = |dir: &dyn AsFd| openat(dir, "..", OFlags::RDONLY | OFlags::DIRECTORY | OFlags::NOFOLLOW | OFlags::CLOEXEC, Mode::empty());
         let (mut below, mut held) = (id(stat), parent(directory).map_err(io)?);
         for _ in 0..4096 {
             let stat = fstat(&held).map_err(io)?;
-            if stat.st_uid != owner && stat.st_uid != 0 {
-                return Err(refuse(ClosureError::AncestorOwner));
-            }
-            if stat.st_mode & 0o002 != 0 {
-                return Err(refuse(ClosureError::AncestorWorldWritable));
-            }
-            if stat.st_mode & 0o020 != 0 {
-                return Err(refuse(ClosureError::AncestorGroupWritable));
-            }
+            ancestor(&stat)?;
             if id(&stat) == below {
                 return Ok(()); // `/` is its own parent.
             }
@@ -392,6 +414,75 @@ mod linux {
             held = parent(&held).map_err(io)?;
         }
         Err(refuse(ClosureError::AncestorOwner))
+    }
+
+    /// One ancestor: the effective user's or root's, not group- or world-writable.
+    fn ancestor(stat: &Stat) -> Result<(), RuntimeError> {
+        if stat.st_uid != geteuid().as_raw() && stat.st_uid != 0 {
+            return Err(refuse(ClosureError::AncestorOwner));
+        }
+        if stat.st_mode & 0o002 != 0 {
+            return Err(refuse(ClosureError::AncestorWorldWritable));
+        }
+        if stat.st_mode & 0o020 != 0 {
+            return Err(refuse(ClosureError::AncestorGroupWritable));
+        }
+        Ok(())
+    }
+
+    pub(super) fn check_private(folder: &File) -> Result<(), RuntimeError> {
+        let stat = fstat(folder).map_err(|_| refuse(ClosureError::Io))?;
+        if FileType::from_raw_mode(stat.st_mode) != FileType::Directory {
+            return Err(refuse(ClosureError::Io));
+        }
+        acl(folder)?;
+        owned(&stat)?;
+        if stat.st_mode & 0o077 != 0 {
+            return Err(refuse(ClosureError::NotPrivate));
+        }
+        ancestors(folder, &stat)
+    }
+
+    pub(super) fn private_folder(path: &std::path::Path) -> Result<File, RuntimeError> {
+        let io = |_| refuse(ClosureError::Io);
+        if !path.is_absolute() {
+            return Err(refuse(ClosureError::Io));
+        }
+        let flags = OFlags::RDONLY | OFlags::DIRECTORY | OFlags::CLOEXEC;
+        // The deepest existing part; the folder itself is never opened through a link.
+        let (mut missing, mut existing) = (Vec::new(), path);
+        let mut held = loop {
+            let link = if missing.is_empty() { OFlags::NOFOLLOW } else { OFlags::empty() };
+            match openat(CWD, existing, flags | link, Mode::empty()) {
+                Ok(fd) => break File::from(fd),
+                Err(Errno::NOENT) => {
+                    missing.push(existing.file_name().ok_or(refuse(ClosureError::Io))?);
+                    existing = existing.parent().ok_or(refuse(ClosureError::Io))?;
+                }
+                // With O_DIRECTORY a final link fails ENOTDIR (or ELOOP); say which.
+                Err(Errno::LOOP | Errno::NOTDIR) if missing.is_empty() => {
+                    let link = statat(CWD, existing, AtFlags::SYMLINK_NOFOLLOW)
+                        .is_ok_and(|stat| FileType::from_raw_mode(stat.st_mode) == FileType::Symlink);
+                    return Err(refuse(if link { ClosureError::Symlink } else { ClosureError::Io }));
+                }
+                Err(_) => return Err(refuse(ClosureError::Io)),
+            }
+        };
+        if !missing.is_empty() {
+            let stat = fstat(&held).map_err(io)?;
+            ancestor(&stat)?;
+            ancestors(&held, &stat)?;
+            for name in missing.into_iter().rev() {
+                // Another process may create it first; the opened folder is still checked below.
+                match mkdirat(&held, name, Mode::from_raw_mode(0o700)) {
+                    Ok(()) | Err(Errno::EXIST) => {}
+                    Err(error) => return Err(io(error)),
+                }
+                held = File::from(openat(&held, name, flags | OFlags::NOFOLLOW, Mode::empty()).map_err(io)?);
+            }
+        }
+        check_private(&held)?;
+        Ok(held)
     }
 
     fn library(name: &[u8]) -> bool {
@@ -848,6 +939,35 @@ int main(int argc, char **argv) {
             std::fs::set_permissions(&outer.0, std::fs::Permissions::from_mode(mode)).unwrap();
             assert_eq!(dir.inspect().err(), Some(RuntimeError::Closure(kind)), "{mode:o}");
         }
+    }
+
+    #[test]
+    fn the_private_folder_is_created_only_below_a_safe_chain_and_never_changed() {
+        let outer = Dir(private_base().join(format!("autoference-root-{}-{}", std::process::id(), SEQ.fetch_add(1, Ordering::Relaxed))));
+        std::fs::DirBuilder::new().mode(0o700).create(&outer.0).unwrap();
+        let mode = |path: &Path| std::fs::symlink_metadata(path).unwrap().permissions().mode() & 0o7777;
+        let root = outer.0.join("data").join("autoference");
+        let held = private_folder(&root).unwrap();
+        assert_eq!((mode(&outer.0.join("data")), mode(&root)), (0o700, 0o700));
+        assert_eq!(check_private_folder(&held), Ok(()));
+        assert!(private_folder(&root).is_ok(), "an existing folder reopens");
+        // A group-writable ancestor: refused, and nothing is created below it.
+        std::fs::set_permissions(&outer.0, std::fs::Permissions::from_mode(0o720)).unwrap();
+        let other = outer.0.join("other");
+        assert_eq!(private_folder(&other.join("autoference")).err(), Some(RuntimeError::Closure(ClosureError::AncestorGroupWritable)));
+        assert!(!other.exists(), "created under a refused chain");
+        assert_eq!(private_folder(&root).err(), Some(RuntimeError::Closure(ClosureError::AncestorGroupWritable)));
+        assert_eq!(check_private_folder(&held).err(), Some(RuntimeError::Closure(ClosureError::AncestorGroupWritable)));
+        std::fs::set_permissions(&outer.0, std::fs::Permissions::from_mode(0o700)).unwrap();
+        // Readable by others: refused, and the mode is left as found.
+        std::fs::set_permissions(&root, std::fs::Permissions::from_mode(0o750)).unwrap();
+        assert_eq!(private_folder(&root).err(), Some(RuntimeError::Closure(ClosureError::NotPrivate)));
+        assert_eq!(mode(&root), 0o750);
+        std::fs::set_permissions(&root, std::fs::Permissions::from_mode(0o700)).unwrap();
+        // The folder itself is never a symbolic link; a relative path is refused.
+        symlink(&root, outer.0.join("link")).unwrap();
+        assert_eq!(private_folder(&outer.0.join("link")).err(), Some(RuntimeError::Closure(ClosureError::Symlink)));
+        assert!(private_folder(Path::new("relative/autoference")).is_err());
     }
 
     #[test]

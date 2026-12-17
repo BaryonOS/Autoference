@@ -214,6 +214,14 @@ pub enum GrantError {
 /// The application's store file name, in its configuration folder.
 pub const STORE_FILE: &str = "runtime-trust-v1.sqlite3";
 
+/// Autoference's runtime folder below the platform's local application data
+/// folder (`$XDG_DATA_HOME`, `%LOCALAPPDATA%`, `~/Library/Application
+/// Support`): imported runtimes in `runtimes`, the trust store and the run
+/// journal beside them. Open it with `trust::private_folder`.
+pub fn runtime_root(local_data: &std::path::Path) -> std::path::PathBuf {
+    local_data.join(if cfg!(target_os = "linux") { "autoference" } else { "Autoference" })
+}
+
 /// Largest runtime closure Autoference imports and hashes.
 pub const MAX_RUNTIME_BYTES: u64 = 2 << 30;
 
@@ -229,14 +237,14 @@ pub fn offer_import(
     deadline: std::time::Instant,
     cancel: &std::sync::atomic::AtomicBool,
 ) -> Result<(TrustOffer, autoference_core::runtime::import::ImportedRuntime), RuntimeError> {
-    use autoference_core::runtime::{import::import_runtime, trust::ClosureError};
-    use std::os::unix::fs::DirBuilderExt;
+    use autoference_core::runtime::{import::import_runtime, trust::{private_folder, ClosureError}};
     let io = |_| RuntimeError::Closure(ClosureError::Io);
     let name = runtime.file_name().and_then(|name| name.to_str()).ok_or(RuntimeError::Closure(ClosureError::InvalidName))?;
     // A non-directory fails at the first openat below it.
     let source = std::fs::File::open(runtime.parent().ok_or(RuntimeError::Closure(ClosureError::Io))?).map_err(io)?;
-    std::fs::DirBuilder::new().mode(0o700).recursive(true).create(runtimes).map_err(io)?;
-    let imported = import_runtime(&source, name, &std::fs::File::open(runtimes).map_err(io)?, MAX_RUNTIME_BYTES, cancel)?;
+    // Checked before anything is created or copied.
+    let destination = private_folder(runtimes)?;
+    let imported = import_runtime(&source, name, &destination, MAX_RUNTIME_BYTES, cancel)?;
     let directory = imported.directory.try_clone().map_err(io)?;
     let closure = RuntimeClosure::inspect(imported.directory, &imported.executable, MAX_RUNTIME_BYTES, deadline, cancel)?;
     let held = autoference_core::runtime::import::ImportedRuntime { directory, executable: imported.executable };
@@ -390,6 +398,20 @@ mod tests {
         assert_eq!(std::fs::metadata(&runtimes).unwrap().permissions().mode() & 0o777, 0o700);
         assert_eq!(std::fs::metadata(source.0.join("server")).unwrap().permissions().mode() & 0o777, 0o775);
         assert!(offer_import(&source.0.join("missing"), &runtimes, deadline, &cancel).is_err());
+        // A group-writable ancestor refuses before anything is copied.
+        use autoference_core::runtime::trust::ClosureError;
+        std::fs::set_permissions(&target.0, std::fs::Permissions::from_mode(0o720)).unwrap();
+        let refused = offer_import(&source.0.join("server"), &runtimes, deadline, &cancel).err();
+        assert_eq!(refused, Some(RuntimeError::Closure(ClosureError::AncestorGroupWritable)));
+        std::fs::set_permissions(&target.0, std::fs::Permissions::from_mode(0o700)).unwrap();
+        assert_eq!(std::fs::read_dir(&runtimes).unwrap().count(), 1, "a refused import left a copy");
+    }
+
+    #[test]
+    fn the_runtime_root_uses_the_owner_named_folder() {
+        let root = runtime_root(std::path::Path::new("/data"));
+        let name = if cfg!(target_os = "linux") { "autoference" } else { "Autoference" };
+        assert_eq!(root, std::path::Path::new("/data").join(name));
     }
 
     #[test]

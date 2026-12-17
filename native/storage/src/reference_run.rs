@@ -85,7 +85,7 @@ pub const REASONS: &[&str] = &[
     "runtime-symlink", "runtime-ownership", "runtime-acl", "runtime-ancestor-owner",
     "runtime-ancestor-group-writable", "runtime-ancestor-world-writable", "runtime-root",
     "runtime-executable-not-member", "runtime-invalid-name", "runtime-changed", "runtime-unmapped-library",
-    "runtime-link-escapes", "runtime-not-elf", "runtime-io",
+    "runtime-link-escapes", "runtime-not-elf", "runtime-not-private", "runtime-unsupported", "runtime-io",
 ];
 
 /// What the application decides for a run. The supervisor derives every
@@ -254,6 +254,8 @@ fn supervise_in(scope: &user_scope::DelegatedScope, args: &[OsString], cancel: &
     let cancel: &AtomicBool = cancel;
     let deadline = Instant::now() + inputs.deadline;
     let cleanup = deadline + CLEANUP;
+    // The trust store and journal are read only from a folder that passes the walk.
+    autoference_core::runtime::trust::check_private_folder(&state).map_err(runtime_code)?;
     let state = PathBuf::from(format!("/proc/self/fd/{}", state.as_raw_fd()));
 
     // ADR-009: the supervisor decides trust itself, from the store.
