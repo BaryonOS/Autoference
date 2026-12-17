@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-17",
+  "task": "H05.1",
+  "source_commit": "3196f5f4e1e1fe5bd8a2d8bb9bd31bd36f51b894",
+  "status": "done",
+  "summary": "Independent gate verification for H05, made by a separate AI verifier agent, not a human review, at main 3196f5f4e1e1fe5bd8a2d8bb9bd31bd36f51b894. Software/fixture evidence only. Each clause of the H05.1 acceptance text maps to a test that exists and passed: custom directories (picker_inspects_only_approved_immediate_entries_or_known_runtime_metadata, directory_scan_bounds_and_rejects_non_directories; Linux); custom ports (exact_loopback_and_affirmative_selection_are_required, approved_custom_port_uses_fixed_metadata_path_without_locality_claim; also passing on macOS and Windows CI); missing responses (missing_custom_responses_never_become_inventory: closed port, silent peer, 404, empty body); malicious responses (redirects_and_malformed_custom_responses_never_become_inventory, refuses_redirects_and_oversized_responses); symlink boundaries (refuses_parent_and_leaf_symlinks_and_special_objects, opened_directory_remains_anchored_after_path_replacement; Linux); remote proxies (custom_endpoint_ignores_proxy, which fails when no_proxy is removed, checked in a scratch copy); stale cache invalidation (freshness_expires_and_new_failure_is_not_old_success and the refresh and slot tests). Commands: cargo test --locked -p autoference-models, -p autoference-core and -p autoference-contracts, all exit 0; python3 -B tools/run_tests.py, 0; progress --check, 0; PR 372 checks all passed on ubuntu, macOS and Windows. Recorded limits: no workflow runs the desktop crate's unit tests, so selected_service and selected_gguf tests were not observed running; several tested slot and tree-refresh types have no production caller, and the app's own stale handling is a frontend timer and revision check that CI does not test; directory and symlink discovery is Linux-only and must not be claimed elsewhere; a local forwarder to a remote host cannot be detected and is not claimed to be; the closed-port case has a small rebinding flake risk. No physical, live service or human review evidence.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/372",
+    "docs/progress/assessments/2026-12-17-H05.1-done-proposal.json",
+    "native/models/tests/custom_endpoint_ignores_proxy.rs",
+    "native/models/src/custom_discovery.rs",
+    "native/core/src/discovery/custom.rs"
+  ]
+}

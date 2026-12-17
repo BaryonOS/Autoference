@@ -140,13 +140,14 @@ Ownership: Portable hardware capabilities, component/topology representation, re
 - Deliver: Measure component bandwidth, latency, throughput, interconnect transfer, sustained thermal/power behavior and uncertainty on authorized reference hardware with workload-only preflight; derive privacy-minimized transferable features without waiting for AI acceptance.
 - Accept when: Repeatable physical measurements, uncertainty and unavailable signals recorded; verify no identifying fingerprints are exported.
 
-### H05 — Discover non-default local AI installations (1 points; open)
+### H05 — Discover non-default local AI installations (1 points; accepted)
 
 #### H05.1 — Safe custom discovery and stale inventory recovery
 
-- State: ready; mode: code; wave: 1; prerequisites: H01.1, M01.1.
+- State: done; mode: code; wave: 1; prerequisites: H01.1, M01.1.
 - Deliver: Support bounded native user-approved model roots, runtime paths and loopback endpoints; distinguish installed, reachable and verified; do not follow arbitrary private trees.
 - Accept when: Test custom directories/ports, missing or malicious responses, symlink boundaries, remote proxies and stale cache invalidation.
+- Evidence: https://github.com/BaryonOS/Autoference/pull/372 docs/progress/assessments/2026-12-17-H05.1-done-proposal.json docs/progress/assessments/2026-12-17-H05.1-gate-independent-verification.json
 
 ## M — Model advice and model management (8 points)
 
@@ -322,7 +323,7 @@ Ownership: Independent native supervisor, generic owned-workload enforcement, ru
 
 #### R06.1 — External runtime ownership and adapter boundaries
 
-- State: waiting; mode: code; wave: 2; prerequisites: R01.1, H05.1.
+- State: ready; mode: code; wave: 2; prerequisites: R01.1, H05.1.
 - Deliver: Define capabilities and explicit user-controlled integrations for Ollama/LM Studio and generic local API; distinguish provider-reported metadata, actual locality and control authority.
 - Accept when: Tests refuse remote/proxied or unsupported execution, unknown options and changes to external processes.
 
