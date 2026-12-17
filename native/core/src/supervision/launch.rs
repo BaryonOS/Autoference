@@ -47,6 +47,12 @@ pub const API_KEY_ENV: &str = "LLAMA_API_KEY";
 /// projection. Extending it requires an ADR-008 amendment, an entry here and
 /// a negative test in which the runtime finds exactly the listed names.
 pub const RUNTIME_ENV: [&str; 3] = [API_KEY_ENV, "LANG", "LC_ALL"];
+/// ADR-009: the one `LD_*` variable the runtime may receive, exactly the
+/// held closure directory as `/proc/<supervisor>/fd/N`.
+pub const LIBRARY_ENV: &str = "LD_LIBRARY_PATH";
+/// Carries that value to the launcher under a name its own loader ignores,
+/// so the launcher (the application) never searches the runtime directory.
+pub const LIBRARY_HANDOFF_ENV: &str = "AUTOFERENCE_RUNTIME_LIBRARY_PATH";
 const LOCALE: &str = "C";
 /// ADR-008 decision 1: candidate ports, drawn uniformly, never reserved.
 pub const RUNTIME_PORTS: RangeInclusive<u16> = 49152..=65535;
@@ -80,6 +86,8 @@ pub enum SpawnError {
     Port,
     /// The launcher program is not named by an absolute path.
     RelativeProgram,
+    /// The library path is not this process's `/proc/<pid>/fd/N`.
+    LibraryPath,
     Io(io::ErrorKind),
 }
 
@@ -101,6 +109,10 @@ pub fn spawn_launcher(
     if !program.is_absolute() {
         return Err(SpawnError::RelativeProgram);
     }
+    let library = args.library_path();
+    if library.is_some_and(|path| !is_handle_path(path, std::process::id())) {
+        return Err(SpawnError::LibraryPath);
+    }
     let args = args.as_slice();
     let mut argv = role.iter().copied().chain(args.iter().map(OsString::as_os_str));
     if argv.any(|arg| arg.as_encoded_bytes().starts_with(b"--api-key") || carries_key(arg, key.expose_hex().as_bytes())) {
@@ -117,7 +129,10 @@ pub fn spawn_launcher(
     let mut launcher = Command::new(program);
     // ADR-009: the runtime inherits `/`, not this process's directory, which an
     // empty RUNPATH element would make a library search directory.
-    launcher.current_dir("/").args(role).args(args).env_clear().envs(closed_environment(OsStr::new(key.expose_hex()))).stderr(stderr);
+    launcher.current_dir("/").args(role).args(args).env_clear().envs(closed_environment(OsStr::new(key.expose_hex()), None)).stderr(stderr);
+    if let Some(path) = library {
+        launcher.env(LIBRARY_HANDOFF_ENV, path);
+    }
     gate(&mut launcher, runtime).spawn().map_err(|error| SpawnError::Io(error.kind()))
 }
 
@@ -131,10 +146,19 @@ fn sole_value<'a>(args: &'a [OsString], flag: &str) -> Option<&'a OsStr> {
     }
 }
 
-/// The whole runtime environment: the key plus the fixed locale.
-fn closed_environment(key: &OsStr) -> [(&'static str, &OsStr); 3] {
+/// The whole runtime environment: the key, the fixed locale and, if the
+/// closure has a directory, `LD_LIBRARY_PATH` naming only that directory.
+fn closed_environment<'a>(key: &'a OsStr, library: Option<&'a OsStr>) -> Vec<(&'static str, &'a OsStr)> {
     let [api_key, lang, lc_all] = RUNTIME_ENV;
-    [(api_key, key), (lang, OsStr::new(LOCALE)), (lc_all, OsStr::new(LOCALE))]
+    let mut environment = vec![(api_key, key), (lang, OsStr::new(LOCALE)), (lc_all, OsStr::new(LOCALE))];
+    environment.extend(library.map(|path| (LIBRARY_ENV, path)));
+    environment
+}
+
+/// Exactly `/proc/<pid>/fd/<descriptor>`.
+fn is_handle_path(path: &OsStr, pid: u32) -> bool {
+    let fd = path.as_encoded_bytes().strip_prefix(format!("/proc/{pid}/fd/").as_bytes());
+    fd.is_some_and(|fd| (1..=10).contains(&fd.len()) && fd.iter().all(u8::is_ascii_digit))
 }
 
 /// True only if every listed descriptor above 2, except `runtime`, carries
@@ -172,10 +196,12 @@ fn is_key_hex(value: &OsStr) -> bool {
 
 /// Launcher side: returns only on refusal or exec failure. After a valid
 /// start frame, a missing or malformed `LLAMA_API_KEY` (not 64 lowercase hex
-/// characters), an argument carrying the key, or an inherited descriptor
-/// above 2 without close-on-exec refuses. The runtime gets a cleared
-/// environment with only this `LLAMA_API_KEY` and the fixed `LANG=C`,
-/// `LC_ALL=C`, and exactly `args`. The key is never printed.
+/// characters), a `LIBRARY_HANDOFF_ENV` other than `/proc/<parent>/fd/N`,
+/// an argument carrying the key, or an inherited descriptor above 2 without
+/// close-on-exec refuses. The runtime gets a cleared environment with only
+/// this `LLAMA_API_KEY`, the fixed `LANG=C`, `LC_ALL=C`, the handed-off
+/// value as `LD_LIBRARY_PATH` if any, and exactly `args`. The key is never
+/// printed.
 pub fn run_launcher<I, S>(args: I, ceiling: Duration) -> i32
 where
     I: IntoIterator<Item = S>,
@@ -188,6 +214,11 @@ where
     let Some(key) = std::env::var_os(API_KEY_ENV).filter(|key| is_key_hex(key)) else {
         return LAUNCH_REFUSED;
     };
+    let library = std::env::var_os(LIBRARY_HANDOFF_ENV);
+    let parent = rustix::process::Pid::as_raw(rustix::process::getppid()).unsigned_abs();
+    if library.as_ref().is_some_and(|path| !is_handle_path(path, parent)) {
+        return LAUNCH_REFUSED;
+    }
     let args: Vec<S> = args.into_iter().collect();
     if args.iter().any(|arg| carries_key(arg.as_ref(), key.as_encoded_bytes())) {
         return LAUNCH_REFUSED;
@@ -209,7 +240,7 @@ where
     // A close-on-exec target works for ELF images: the kernel opens it
     // before closing descriptors.
     let mut command = Command::new(format!("/proc/self/fd/{}", runtime.as_raw_fd()));
-    command.arg0(RUNTIME_ARG0).args(args).env_clear().envs(closed_environment(&key));
+    command.arg0(RUNTIME_ARG0).args(args).env_clear().envs(closed_environment(&key, library.as_deref()));
     let _error = command.exec();
     EXEC_FAILED
 }

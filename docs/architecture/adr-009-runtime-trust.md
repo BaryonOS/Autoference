@@ -35,6 +35,18 @@ A real shared build is a small executable stub plus the actual code in shared li
 - Each refusal has a stable, path-free reason code (`ClosureError::code`) for a later explanation in the user interface: symlink, ownership, ACL, ancestor, unmapped library, and the rest.
 - `RuntimeObservation` carries both `runtime_identity` (the closure) and `binary_sha256` (the executable alone). `binary_sha256` keeps the historical `server_sha256` contract unchanged. Allocation estimates bind to `runtime_identity`.
 
+### Secure import
+
+A legitimate runtime that fails the rules in place, such as an upstream shared build with soname links and 0775 files, is imported instead. `runtime::import::import_runtime` (`native/core/src/runtime/import.rs`, Linux) takes the held source directory, the executable's name and a held destination directory (an Autoference-owned 0700 directory under the application data directory).
+
+- It creates a fresh 0700 directory and copies the executable and, transitively, every `DT_NEEDED` library found in the source directory. A needed name absent from the source is left to the system search path, where the mapping check requires a root-owned file.
+- A soname link is followed only to a regular file in the same directory: at most 8 links, and no `/` in any target. It is copied as a plain file under the name the loader asks for. A link that leaves the directory refuses the import.
+- Each file is created with `O_EXCL` (executable 0500, libraries 0400), written, synced and re-read through the held descriptor; the copy must equal the bytes read from the source. On refusal the partial directory is removed. The source is only read: never changed, never chmodded.
+- The imported closure has its own identity and no decision, so it is `Unverified`. Only the explicit `record_local_trust` call trusts it; import never does.
+- Every launch sets the runtime's `LD_LIBRARY_PATH` to exactly the held closure directory as `/proc/<supervisor>/fd/N`. It is the only `LD_*` variable in the closed environment, and it ranks above the RUNPATH that still names the source directory. The supervisor hands the value to the launcher under `AUTOFERENCE_RUNTIME_LIBRARY_PATH`, so the launcher (the application itself) never searches the runtime directory; the launcher accepts only `/proc/<parent>/fd/N`. A legacy `DT_RPATH` ranks above `LD_LIBRARY_PATH`; what it loads from elsewhere is refused by the mapping check.
+- Only `DT_NEEDED` libraries are imported. A backend loaded by `dlopen` (`GGML_BACKEND_DL` builds) is not imported; the reviewed upstream build links its backends directly.
+- A 64-bit little-endian ELF reader with bounds-checked offsets reads `DT_NEEDED`; anything malformed refuses the import.
+
 ### Store
 
 `native/storage/src/runtime_trust.rs` keeps one SQLite row per identity: state, backend, claimed revision and the decision date per calendar day. It stores no paths.
@@ -52,14 +64,15 @@ A real shared build is a small executable stub plus the actual code in shared li
 - **Load-time window:** the post-admission recheck covers it. If a swap is reverted before the recheck, detecting it depends on inode change times.
 - **Libraries outside the directory:** system libraries such as libc and libstdc++ are trusted as root-owned operating-system components. Their ancestors and ACLs are not checked. RUNPATH is not parsed; a library the loader takes from elsewhere is caught by the mapping check after admission, not before. User-owned library locations such as conda or linuxbrew prefixes are refused.
 - **Mapping identity:** `/proc/<pid>/maps` prints the superblock device, which differs from `st_dev` on btrfs subvolumes. The check therefore stats the mapped path, requires the maps inode number, and compares the path's (device, inode). A same-user swap of that path between mapping and check is out of scope (same-user attacker). Deleted, `memfd` and anonymous-inode mappings refuse.
-- **Stock shared builds:** the upstream shared build creates soname symbolic links, and under the common user-private-group umask its files, its directory and its ancestors (often the home directory) are group-writable. Such a build is refused in place. The remediation is a secure import into a protected location (open item).
+- **Stock shared builds:** the upstream shared build creates soname symbolic links, and under the common user-private-group umask its files, its directory and its ancestors (often the home directory) are group-writable. Such a build is refused in place. The remediation is the secure import above.
 - **Forgeable lookup:** `TrustLookup` cannot be restricted to the store by visibility, because storage depends on core.
 
 ## Not done
 
 - No `Verified` granting path.
 - No Windows or macOS closure inspection: `RuntimeClosure::inspect` is Linux-only, so no `ObservedRuntime` exists on those platforms. Their equivalents (ACLs, ancestor rules, loaded-module checks) are an open item.
-- Secure import of a runtime into an Autoference-owned protected location is an open item (the next slice).
+- Destination on hosts with a group-writable home directory: the strict ancestor walk refuses an imported closure below such a home, including the application data directory. Autoference never changes the home directory's mode; the remedy is an owner decision.
+- No user interface for import; it is a core function with tests only.
 - No ACL check on ancestor directories.
 - No user interface for recording or revoking trust.
 - No physical run of a real runtime through this gate.

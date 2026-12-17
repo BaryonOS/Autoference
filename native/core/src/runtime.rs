@@ -10,6 +10,8 @@ pub mod owned_session;
 pub mod readiness;
 pub mod stream;
 pub mod trust;
+#[cfg(target_os = "linux")]
+pub mod import;
 
 use crate::local_model::{AuthorizedLocalSelection, LocalModelObservation, ObservationError};
 use autoference_contracts::file_identity::IdentityError;
@@ -463,7 +465,8 @@ impl LaunchHold {
         let [model] = self.model.files() else { return Err(RuntimeError::SplitModelUnsupported) };
         let model = format!("/proc/{}/fd/{}", std::process::id(), std::os::fd::AsRawFd::as_raw_fd(model));
         args.extend(["--port".into(), port.to_string().into(), "--model".into(), model.into()]);
-        Ok(LaunchArgs(args))
+        let library = self.runtime.closure.directory().map(LaunchArgs::handle_path);
+        Ok(LaunchArgs(args, library))
     }
 
     /// A close-on-exec duplicate of the closure's held executable handle;
@@ -498,11 +501,34 @@ impl LaunchHold {
 /// ADR-008: runtime argv composed by `LaunchHold::launch_args`, the
 /// only production constructor; `launch::spawn_launcher` accepts nothing else.
 #[derive(Debug, Eq, PartialEq)]
-pub struct LaunchArgs(Vec<OsString>);
+pub struct LaunchArgs(Vec<OsString>, Option<OsString>);
 
 impl LaunchArgs {
     pub fn as_slice(&self) -> &[OsString] {
         &self.0
+    }
+
+    /// ADR-009: the closure directory as this process's
+    /// `/proc/<pid>/fd/N`, the runtime's only `LD_LIBRARY_PATH` entry. It
+    /// ranks above a RUNPATH (an upstream build's points at its source
+    /// directory), not above a legacy `DT_RPATH`; the mapping check
+    /// refuses what either loads from elsewhere.
+    pub fn library_path(&self) -> Option<&std::ffi::OsStr> {
+        self.1.as_deref()
+    }
+
+    #[cfg(target_os = "linux")]
+    fn handle_path(directory: &File) -> OsString {
+        format!("/proc/{}/fd/{}", std::process::id(), std::os::fd::AsRawFd::as_raw_fd(directory)).into()
+    }
+
+    /// Fixtures only, like `unreviewed_fixture`: pin the runtime's library
+    /// search to the held `directory`.
+    #[cfg(target_os = "linux")]
+    #[doc(hidden)]
+    pub fn with_library_directory(mut self, directory: &File) -> Self {
+        self.1 = Some(Self::handle_path(directory));
+        self
     }
 
     /// Fixtures only: a stand-in runtime under the libtest harness cannot
@@ -512,7 +538,7 @@ impl LaunchArgs {
     // skip the alias record with it. Gate it behind a test-only feature once one exists.
     #[doc(hidden)]
     pub fn unreviewed_fixture(args: Vec<OsString>) -> Self {
-        Self(args)
+        Self(args, None)
     }
 }
 
@@ -702,6 +728,39 @@ mod tests {
         let plan = runtime.plan_cpu(model, config(), 4).unwrap();
         assert!(!plan.options().is_empty());
         assert!(matches!(plan.observe(deadline(), &cancel), Err(RuntimeError::Model(_))));
+    }
+
+    /// ADR-009: a real closure's held directory becomes the runtime's only
+    /// library search path, as this process's own handle.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn launch_args_pin_the_library_search_to_the_held_closure_directory() {
+        use std::os::unix::fs::{DirBuilderExt, MetadataExt, PermissionsExt};
+        let base = std::env::var_os("XDG_RUNTIME_DIR").map(std::path::PathBuf::from).filter(|dir| dir.is_dir());
+        let base = base.unwrap_or_else(|| std::env::current_exe().unwrap().parent().unwrap().to_owned());
+        let dir = base.join(format!("autoference-launch-pin-{}", std::process::id()));
+        fs::DirBuilder::new().mode(0o700).create(&dir).unwrap();
+        fs::write(dir.join("server"), b"fixture-runtime-alpha").unwrap();
+        fs::set_permissions(dir.join("server"), fs::Permissions::from_mode(0o700)).unwrap();
+        let cancel = AtomicBool::new(false);
+        let closure = trust::RuntimeClosure::inspect(fs::File::open(&dir).unwrap(), &fs::File::open(dir.join("server")).unwrap(), 1024, deadline(), &cancel);
+        let model = fs::File::open(dir.join("server")).unwrap();
+        let result = (|| {
+            let runtime = closure?.trust(&trust::fixture::Trusting(TrustState::LocallyTrusted, REVIEWED_REVISION))?;
+            let pin = RuntimePin::from_reviewed_manifest_with_flash_on(REVIEWED_REVISION, &flags(), values())?;
+            let runtime = ObservedRuntime::inspect(runtime, pin, deadline(), &cancel)?;
+            let model = AuthorizedLocalSelection::from_open_files(true, vec![model], 100).map_err(|_| RuntimeError::InvalidConfiguration)?;
+            let hold = runtime.plan_cpu(model, config(), 4)?.into_hold();
+            let path = hold.launch_args(50_000)?.library_path().map(|path| path.to_owned());
+            Ok::<_, RuntimeError>((path, hold))
+        })();
+        let _ = fs::remove_dir_all(&dir);
+        // The hold keeps the directory open, so its handle path resolves.
+        let (path, hold) = result.unwrap();
+        let (path, held) = (path.unwrap(), hold.runtime.closure.directory().unwrap().metadata().unwrap());
+        assert!(path.to_str().unwrap().starts_with(&format!("/proc/{}/fd/", std::process::id())), "{path:?}");
+        let via_proc = fs::metadata(&path).unwrap();
+        assert_eq!((via_proc.dev(), via_proc.ino()), (held.dev(), held.ino()));
     }
 
     #[cfg(target_os = "linux")]

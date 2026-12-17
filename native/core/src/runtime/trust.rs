@@ -46,9 +46,17 @@ pub enum ClosureError {
     /// The directory's or a member's access ACL grants write to someone
     /// other than the owner.
     Acl,
-    /// An ancestor directory up to `/` is neither owned by the effective
-    /// user nor by root, or is group- or world-writable (sticky included).
-    Ancestor,
+    /// An ancestor directory up to `/` is owned by another user (not root).
+    AncestorOwner,
+    /// An ancestor directory is group-writable.
+    AncestorGroupWritable,
+    /// An ancestor directory is world-writable (sticky included).
+    AncestorWorldWritable,
+    /// Import: a soname link leaves the source directory, or the link chain
+    /// is too long or dangling.
+    LinkEscapes,
+    /// Import: a copied file is not a well-formed 64-bit little-endian ELF.
+    NotElf,
     /// Refused when running as root.
     RootRefused,
     /// The executable is not exactly one entry of the directory.
@@ -65,24 +73,39 @@ pub enum ClosureError {
 
 impl ClosureError {
     /// Every reason, for exhaustive checks.
-    pub const ALL: [Self; 10] = [
-        Self::Symlink, Self::Ownership, Self::Acl, Self::Ancestor, Self::RootRefused,
-        Self::ExecutableNotMember, Self::InvalidName, Self::Changed, Self::UnmappedLibrary, Self::Io,
+    pub const ALL: [Self; 14] = [
+        Self::Symlink, Self::Ownership, Self::Acl, Self::AncestorOwner, Self::AncestorGroupWritable,
+        Self::AncestorWorldWritable, Self::RootRefused, Self::ExecutableNotMember, Self::InvalidName,
+        Self::Changed, Self::UnmappedLibrary, Self::LinkEscapes, Self::NotElf, Self::Io,
     ];
 
     /// A stable reason code the UI can explain; never a path or file name.
     pub fn code(self) -> &'static str {
+        self.reason().0
+    }
+
+    /// A plain explanation of what was found, naming the kind of file
+    /// (never its path or name), for the user interface.
+    pub fn explanation(self) -> &'static str {
+        self.reason().1
+    }
+
+    fn reason(self) -> (&'static str, &'static str) {
         match self {
-            Self::Symlink => "runtime-symlink",
-            Self::Ownership => "runtime-ownership",
-            Self::Acl => "runtime-acl",
-            Self::Ancestor => "runtime-ancestor",
-            Self::RootRefused => "runtime-root",
-            Self::ExecutableNotMember => "runtime-executable-not-member",
-            Self::InvalidName => "runtime-invalid-name",
-            Self::Changed => "runtime-changed",
-            Self::UnmappedLibrary => "runtime-unmapped-library",
-            Self::Io => "runtime-io",
+            Self::Symlink => ("runtime-symlink", "The runtime folder contains a symbolic link."),
+            Self::Ownership => ("runtime-ownership", "The runtime folder or one of its files is owned by another user, or others can change it."),
+            Self::Acl => ("runtime-acl", "An access control list lets someone other than you change the runtime folder or one of its files."),
+            Self::AncestorOwner => ("runtime-ancestor-owner", "A parent directory is owned by another user."),
+            Self::AncestorGroupWritable => ("runtime-ancestor-group-writable", "A parent directory is group-writable."),
+            Self::AncestorWorldWritable => ("runtime-ancestor-world-writable", "A parent directory is world-writable."),
+            Self::RootRefused => ("runtime-root", "Autoference does not run a runtime as the administrator (root)."),
+            Self::ExecutableNotMember => ("runtime-executable-not-member", "The runtime program is not in the selected runtime folder."),
+            Self::InvalidName => ("runtime-invalid-name", "A runtime file name is not valid text."),
+            Self::Changed => ("runtime-changed", "The runtime changed after it was checked."),
+            Self::UnmappedLibrary => ("runtime-unmapped-library", "The running runtime loaded a library from outside its checked folder."),
+            Self::LinkEscapes => ("runtime-link-escapes", "A library link points outside the runtime folder."),
+            Self::NotElf => ("runtime-not-elf", "A runtime file is not a 64-bit Linux program or library."),
+            Self::Io => ("runtime-io", "A runtime file could not be read."),
         }
     }
 }
@@ -185,6 +208,11 @@ impl RuntimeClosure {
     /// single-binary `server_sha256` contract field).
     pub fn executable_sha256(&self) -> &str {
         &self.members[self.executable_index()].sha256
+    }
+
+    /// The held directory, absent only for single-file test fixtures.
+    pub(crate) fn directory(&self) -> Option<&File> {
+        self.directory.as_ref()
     }
 
     pub(crate) fn executable(&self) -> &File {
@@ -329,7 +357,7 @@ mod linux {
         if len < 4 || (len - 4) % 8 != 0 || value[..4] != 2u32.to_le_bytes() {
             return Err(refused());
         }
-        let entries = value[4..].chunks_exact(8).map(|e| (u16::from_le_bytes([e[0], e[1]]), u16::from_le_bytes([e[2], e[3]])));
+        let entries = value[4..].as_chunks::<8>().0.iter().map(|e| (u16::from_le_bytes([e[0], e[1]]), u16::from_le_bytes([e[2], e[3]])));
         let mask = entries.clone().find(|(tag, _)| *tag == MASK).map(|(_, perm)| perm);
         let mask_writes = mask.is_none_or(|perm| perm & 2 != 0);
         if entries.clone().any(|(tag, perm)| perm & 2 != 0 && (tag == OTHER || (mask_writes && matches!(tag, USER | GROUP_OBJ | GROUP)))) {
@@ -348,8 +376,14 @@ mod linux {
         let (mut below, mut held) = (id(stat), parent(directory).map_err(io)?);
         for _ in 0..4096 {
             let stat = fstat(&held).map_err(io)?;
-            if (stat.st_uid != owner && stat.st_uid != 0) || stat.st_mode & 0o022 != 0 {
-                return Err(refuse(ClosureError::Ancestor));
+            if stat.st_uid != owner && stat.st_uid != 0 {
+                return Err(refuse(ClosureError::AncestorOwner));
+            }
+            if stat.st_mode & 0o002 != 0 {
+                return Err(refuse(ClosureError::AncestorWorldWritable));
+            }
+            if stat.st_mode & 0o020 != 0 {
+                return Err(refuse(ClosureError::AncestorGroupWritable));
             }
             if id(&stat) == below {
                 return Ok(()); // `/` is its own parent.
@@ -357,7 +391,7 @@ mod linux {
             below = id(&stat);
             held = parent(&held).map_err(io)?;
         }
-        Err(refuse(ClosureError::Ancestor))
+        Err(refuse(ClosureError::AncestorOwner))
     }
 
     fn library(name: &[u8]) -> bool {
@@ -496,6 +530,7 @@ pub(crate) mod fixture {
 mod tests {
     use super::*;
     use std::os::unix::fs::{symlink, DirBuilderExt, OpenOptionsExt, PermissionsExt};
+    use std::io::Write;
     use std::path::{Path, PathBuf};
     use std::sync::atomic::{AtomicU64, Ordering};
     use std::time::Duration;
@@ -732,10 +767,21 @@ int main(int argc, char **argv) {
     /// Runs `server model` until it reports its libraries loaded and the
     /// model mapped, then applies `check` to its PID and lets it exit.
     fn while_running<R>(b: &Dir, model: &Path, check: impl FnOnce(u32) -> R) -> R {
+        run_with(&b.0.join("server"), Some(model), None, check)
+    }
+
+    /// Runs `server [model]` with `LD_LIBRARY_PATH` exactly `library` (or
+    /// none) until it reports its libraries loaded, applies `check` to its
+    /// PID and lets it exit.
+    fn run_with<R>(server: &Path, model: Option<&Path>, library: Option<String>, check: impl FnOnce(u32) -> R) -> R {
         use std::io::{Read, Write};
         use std::process::{Command, Stdio};
-        let mut child = Command::new(b.0.join("server")).arg(model).env_remove("LD_LIBRARY_PATH")
-            .stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
+        let mut command = Command::new(server);
+        command.args(model).env_remove("LD_LIBRARY_PATH").stdin(Stdio::piped()).stdout(Stdio::piped());
+        if let Some(library) = library {
+            command.env("LD_LIBRARY_PATH", library);
+        }
+        let mut child = command.spawn().unwrap();
         let mut ready = [0; 1];
         child.stdout.take().unwrap().read_exact(&mut ready).unwrap();
         let result = check(child.id());
@@ -794,9 +840,13 @@ int main(int argc, char **argv) {
         std::fs::DirBuilder::new().mode(0o700).create(&outer.0).unwrap();
         let dir = Dir::within(&outer.0);
         assert!(dir.inspect().is_ok());
-        for mode in [0o777, 0o1777, 0o720] {
+        for (mode, kind) in [
+            (0o777, ClosureError::AncestorWorldWritable),
+            (0o1777, ClosureError::AncestorWorldWritable),
+            (0o720, ClosureError::AncestorGroupWritable),
+        ] {
             std::fs::set_permissions(&outer.0, std::fs::Permissions::from_mode(mode)).unwrap();
-            assert_eq!(dir.inspect().err(), Some(RuntimeError::Closure(ClosureError::Ancestor)), "{mode:o}");
+            assert_eq!(dir.inspect().err(), Some(RuntimeError::Closure(kind)), "{mode:o}");
         }
     }
 
@@ -805,5 +855,120 @@ int main(int argc, char **argv) {
         let codes: std::collections::HashSet<_> = ClosureError::ALL.iter().map(|e| e.code()).collect();
         assert_eq!(codes.len(), ClosureError::ALL.len());
         assert!(codes.iter().all(|code| code.bytes().all(|b| b.is_ascii_lowercase() || b == b'-')));
+        let texts: std::collections::HashSet<_> = ClosureError::ALL.iter().map(|e| e.explanation()).collect();
+        assert_eq!(texts.len(), ClosureError::ALL.len());
+        assert!(texts.iter().all(|text| !text.contains('/')), "an explanation names a path");
+    }
+
+    /// An upstream-shaped shared build in a 0775 directory: `server` needs
+    /// `libmark.so.1`, which needs `libbase.so.1`, each a soname chain
+    /// (`libX.so -> libX.so.1 -> libX.so.1.2.0`) of 0775 files, and each
+    /// object's RUNPATH names the build directory itself, as CMake does.
+    fn upstream_build() -> Dir {
+        use std::os::unix::fs::symlink;
+        let source = Dir(private_base().join(format!("autoference-trust-build-{}-{}", std::process::id(), SEQ.fetch_add(1, Ordering::Relaxed))));
+        std::fs::DirBuilder::new().mode(0o700).create(&source.0).unwrap();
+        let at = |name: &str| source.0.join(name);
+        std::fs::write(at("main.c"), MAIN_C).unwrap();
+        std::fs::write(at("base.c"), "int base(void) { return 0; }\n").unwrap();
+        std::fs::write(at("mark.c"), "int base(void);\nint mark(void) { return base(); }\n").unwrap();
+        let search = format!("-L{}", source.0.display());
+        let rpath = format!("-Wl,-rpath,{}", source.0.display());
+        for (lib, extra) in [("base", vec![]), ("mark", vec![search.as_str(), "-lbase"])] {
+            let (file, soname) = (format!("lib{lib}.so.1.2.0"), format!("lib{lib}.so.1"));
+            let mut args: Vec<std::ffi::OsString> = vec!["-shared".into(), "-fPIC".into(), format!("-Wl,-soname,{soname}").into(),
+                "-o".into(), at(&file).into(), at(&format!("{lib}.c")).into(), "-Wl,--enable-new-dtags".into(), rpath.as_str().into()];
+            args.extend(extra.iter().map(|&arg| arg.into()));
+            cc(&args.iter().map(|arg| arg.as_os_str()).collect::<Vec<_>>());
+            symlink(&file, at(&soname)).unwrap();
+            symlink(&soname, at(&format!("lib{lib}.so"))).unwrap();
+        }
+        cc(&["-o".as_ref(), at("server").as_os_str(), at("main.c").as_os_str(), search.as_ref(), "-lmark".as_ref(),
+            "-Wl,--enable-new-dtags".as_ref(), rpath.as_ref()]);
+        for name in ["server", "libmark.so.1.2.0", "libbase.so.1.2.0"] {
+            std::fs::set_permissions(at(name), std::fs::Permissions::from_mode(0o775)).unwrap();
+        }
+        std::fs::set_permissions(&source.0, std::fs::Permissions::from_mode(0o775)).unwrap();
+        source
+    }
+
+    /// Every entry: name, mode and link target or bytes.
+    fn snapshot(dir: &Path) -> Vec<(String, u32, Vec<u8>)> {
+        use std::os::unix::fs::MetadataExt;
+        let mut entries: Vec<_> = std::fs::read_dir(dir).unwrap().map(|entry| {
+            let path = entry.unwrap().path();
+            let meta = std::fs::symlink_metadata(&path).unwrap();
+            let content = if meta.file_type().is_symlink() {
+                std::fs::read_link(&path).unwrap().into_os_string().into_encoded_bytes()
+            } else {
+                std::fs::read(&path).unwrap()
+            };
+            (path.file_name().unwrap().to_string_lossy().into_owned(), meta.mode(), content)
+        }).collect();
+        entries.sort();
+        entries
+    }
+
+    fn destination() -> Dir {
+        let dir = Dir(private_base().join(format!("autoference-trust-import-{}-{}", std::process::id(), SEQ.fetch_add(1, Ordering::Relaxed))));
+        std::fs::DirBuilder::new().mode(0o700).create(&dir.0).unwrap();
+        dir
+    }
+
+    fn import(source: &Dir, destination: &Dir) -> Result<crate::runtime::import::ImportedRuntime, RuntimeError> {
+        crate::runtime::import::import_runtime(
+            &File::open(&source.0).unwrap(), "server", &File::open(&destination.0).unwrap(), 1 << 24, &AtomicBool::new(false),
+        )
+    }
+
+    #[test]
+    fn an_upstream_shaped_build_imports_into_an_untrusted_pinned_closure() {
+        let source = upstream_build();
+        let before = snapshot(&source.0);
+        // Refused in place (its 0775 directory, then its links).
+        assert_eq!(RuntimeClosure::inspect(File::open(&source.0).unwrap(), &File::open(source.0.join("server")).unwrap(),
+            1 << 24, deadline(), &AtomicBool::new(false)).err(), Some(RuntimeError::Closure(ClosureError::Ownership)));
+        let destination = destination();
+        let imported = import(&source, &destination).unwrap();
+        assert_eq!(snapshot(&source.0), before, "the source changed");
+        let [folder] = &std::fs::read_dir(&destination.0).unwrap().map(|e| e.unwrap().path()).collect::<Vec<_>>()[..] else { panic!() };
+        let copied: Vec<_> = snapshot(folder).into_iter().map(|(name, mode, _)| (name, mode & 0o7777)).collect();
+        assert_eq!(copied, [("libbase.so.1".into(), 0o400), ("libmark.so.1".into(), 0o400), ("server".into(), 0o500)]);
+        let closure = RuntimeClosure::inspect(imported.directory, &imported.executable, 1 << 24, deadline(), &AtomicBool::new(false)).unwrap();
+        // A new identity with no decision: never trusted by the import itself.
+        assert_eq!(RuntimeClosure::inspect(File::open(folder).unwrap(), &File::open(folder.join("server")).unwrap(),
+            1 << 24, deadline(), &AtomicBool::new(false)).unwrap().trust(&Store(vec![])).err(),
+            Some(RuntimeError::Untrusted(TrustState::Unverified)));
+        // Pinned to the held copy the loader maps only members; unpinned,
+        // RUNPATH maps the source build's libraries and the check refuses.
+        let pinned = format!("/proc/{}/fd/{}", std::process::id(), std::os::fd::AsRawFd::as_raw_fd(closure.directory().unwrap()));
+        let server = folder.join("server");
+        assert_eq!(run_with(&server, None, Some(pinned), |pid| closure.check_mappings(pid, &[])), Ok(()));
+        assert_eq!(run_with(&server, None, None, |pid| closure.check_mappings(pid, &[])),
+            Err(RuntimeError::Closure(ClosureError::UnmappedLibrary)));
+    }
+
+    #[test]
+    fn a_link_leaving_the_source_refuses_the_import_and_leaves_nothing() {
+        let source = upstream_build();
+        std::fs::remove_file(source.0.join("libmark.so.1")).unwrap();
+        std::os::unix::fs::symlink(source.0.join("libmark.so.1.2.0"), source.0.join("libmark.so.1")).unwrap();
+        let destination = destination();
+        assert_eq!(import(&source, &destination).err(), Some(RuntimeError::Closure(ClosureError::LinkEscapes)));
+        assert_eq!(std::fs::read_dir(&destination.0).unwrap().count(), 0);
+    }
+
+    #[test]
+    fn a_copy_changed_after_import_refuses_at_the_recheck() {
+        let source = upstream_build();
+        let destination = destination();
+        let imported = import(&source, &destination).unwrap();
+        let mut closure = RuntimeClosure::inspect(imported.directory, &imported.executable, 1 << 24, deadline(), &AtomicBool::new(false)).unwrap();
+        assert_eq!(closure.recheck(deadline(), &AtomicBool::new(false)), Ok(()));
+        let folder = std::fs::read_dir(&destination.0).unwrap().next().unwrap().unwrap().path();
+        let library = folder.join("libbase.so.1");
+        std::fs::set_permissions(&library, std::fs::Permissions::from_mode(0o600)).unwrap();
+        std::fs::OpenOptions::new().append(true).open(&library).unwrap().write_all(b"x").unwrap();
+        assert!(closure.recheck(deadline(), &AtomicBool::new(false)).is_err());
     }
 }

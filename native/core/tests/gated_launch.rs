@@ -9,7 +9,8 @@
 use autoference_core::runtime::loopback::ApiKey;
 use autoference_core::runtime::LaunchArgs;
 use autoference_core::supervision::launch::{
-    draw_port, gate, release, run_launcher, spawn_launcher, API_KEY_ENV, LAUNCH_INHERITED_DESCRIPTOR, LAUNCH_REFUSED, RUNTIME_ARG0, RUNTIME_ENV,
+    draw_port, gate, release, run_launcher, spawn_launcher, API_KEY_ENV, LAUNCH_INHERITED_DESCRIPTOR, LAUNCH_REFUSED, LIBRARY_ENV,
+    LIBRARY_HANDOFF_ENV, RUNTIME_ARG0, RUNTIME_ENV,
 };
 use autoference_core::supervision::{GuardBudget, StopToken, LAUNCHER_ROLE, START_FRAME_LEN};
 use std::ffi::{OsStr, OsString};
@@ -180,18 +181,20 @@ fn finish(mut child: Child, input: Gate, scratch: &Scratch) -> (i32, Option<Repo
 
 /// Through the supervisor helper: cleared environment, key off argv.
 fn launch(input: Gate) -> (i32, Option<Report>, u32) {
+    launch_pinned(input, None)
+}
+
+/// `launch`, with the runtime's library search pinned to `library`.
+fn launch_pinned(input: Gate, library: Option<&File>) -> (i32, Option<Report>, u32) {
     let scratch = Scratch::new();
     let key = ApiKey::from_bytes(KEY_BYTES).unwrap();
     let role = ROLE.map(OsStr::new);
-    let child = spawn_launcher(
-        &std::env::current_exe().unwrap(),
-        &role,
-        opened_runtime(&scratch.0),
-        &key,
-        &LaunchArgs::unreviewed_fixture(runtime_args(&scratch.0, draw_port().unwrap())),
-        Stdio::null(),
-    )
-    .unwrap();
+    let mut args = LaunchArgs::unreviewed_fixture(runtime_args(&scratch.0, draw_port().unwrap()));
+    if let Some(directory) = library {
+        args = args.with_library_directory(directory);
+    }
+    let child = spawn_launcher(&std::env::current_exe().unwrap(), &role, opened_runtime(&scratch.0), &key, &args, Stdio::null())
+        .unwrap();
     finish(child, input, &scratch)
 }
 
@@ -244,6 +247,30 @@ fn runtime_sees_exactly_the_closed_environment_and_no_key_on_argv() {
     assert!(!ran.cmdline.iter().any(|arg| arg.contains(&hex()) || arg.starts_with("--api-key")));
     // No descriptor beyond stdio reached the runtime.
     assert_eq!(ran.fds, "0,1,2");
+}
+
+/// ADR-009: the held closure directory reaches the runtime as its only
+/// `LD_*` variable, exactly `/proc/<supervisor>/fd/N`, and nothing else.
+#[test]
+fn a_pinned_runtime_sees_only_its_held_directory_as_library_path() {
+    let directory = File::open(env!("CARGO_TARGET_TMPDIR")).unwrap();
+    let (code, ran, _) = launch_pinned(Gate::Release, Some(&directory));
+    assert_eq!(code, 0);
+    let pinned = format!("{LIBRARY_ENV}=/proc/{}/fd/{}", process::id(), std::os::fd::AsRawFd::as_raw_fd(&directory));
+    let mut expected = closed_environment();
+    expected.push(pinned);
+    expected.sort();
+    assert_eq!(ran.unwrap().environ, expected);
+}
+
+/// A handed-off library path that is not the parent's `/proc/<pid>/fd/N`
+/// refuses before exec.
+#[test]
+fn a_foreign_library_path_refuses_before_exec() {
+    for path in ["/tmp", "/proc/1/fd/3", "/proc/self/fd/3"] {
+        let (code, ran, _) = launch_with_env(&[(API_KEY_ENV, &hex()), (LIBRARY_HANDOFF_ENV, path)], &[]);
+        assert_eq!((code, ran.is_none()), (LAUNCH_REFUSED, true), "{path}");
+    }
 }
 
 #[test]
