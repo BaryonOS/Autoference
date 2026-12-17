@@ -30,7 +30,7 @@ No field is approved for export. The field inventory sets `transmission_authoriz
 
 ## 3. Lawful basis
 
-OPEN. No lawful basis is asserted here. S03.1 must determine it. Questions include whether the data are personal data, whether consent is relied on and whether it can be freely given when participation is a condition of the workflow (GDPR Article 7(4)), and how terminal-equipment rules apply (ePrivacy Directive Article 5(3); Dutch Telecommunications Act Article 11.7a) even if the payload is not personal data (ADR-004 §5). Accepting the participation terms is not the same as legal consent.
+OPEN. No lawful basis is asserted here. S03.1 must determine it. Questions include whether the data are personal data, whether consent is relied on and whether it can be freely given when contribution is the condition for contributor functions (GDPR Article 7(4)), and how terminal-equipment rules apply (ePrivacy Directive Article 5(3); Dutch Telecommunications Act Article 11.7a) even if the payload is not personal data (ADR-004 §5). Accepting the participation terms is not the same as legal consent.
 
 Input for S03.1, not a decision: the [legal pre-assessment](collective-pilot-legal-preassessment.md) records which of these questions were checked against primary sources, the retention and withdrawal requirements and the maximum field granularity for the empirical projector.
 
@@ -72,6 +72,7 @@ As implemented in offline fixtures only:
 - Withdrawal invalidates pending requests in the current session. The local outbox records a `withdrawn` state; a failed write keeps the session closed (`native/storage/src/collective_outbox.rs`).
 - A late matching server receipt cannot restore sending after withdrawal ([preview policy](../architecture/security-empirical-preview-policy.md)).
 - Local profiles, models and results are kept.
+- Intended behaviour (ADR-004 amendment of 17 December 2026): withdrawal takes one action in the same interface and ends only the contributor functions; local optimization and the published collective recommendations continue.
 
 OPEN: access, rectification, erasure, restriction and objection for server records. No server-side deletion exists. Without accounts or persistent identifiers, the service cannot currently locate one participant's records; a mechanism must not add identifiers (CR-001 §5). OPEN: the right to complain to a supervisory authority and which authority applies.
 

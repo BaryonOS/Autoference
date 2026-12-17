@@ -41,7 +41,7 @@ Under A3 and A7, making the whole optimization workflow conditional on terminal 
 - **Option A (keep ADR-004 unchanged).** Ask qualified counsel whether the workflow condition can be lawful, for example because the optimization service is itself the counter-performance. Activation stays blocked until that is answered.
 - **Option B (narrowest change).** The contribution condition gates only collective recommendations. Local optimization works without contributing. This changes the approved product model and needs an ADR-004 amendment.
 
-**Maintainer decision, 17 December 2026: option B.** ADR-004 is amended accordingly. Whether the narrower condition yields freely given consent remains open for S03.1.
+**Maintainer decision, 17 December 2026: option B, narrower variant.** An independent AI review of the first option B draft found that gating collective recommendations on consent is likely tying (GDPR Art. 7(4)). The maintainer then adopted its narrower variant: published collective knowledge for everyone, earlier or live access and functions that need the user's own results for contributors, separate consent per purpose, and on-device matching. ADR-004 is amended accordingly. Whether the narrower condition yields freely given consent remains open for S03.1.
 
 ## 4. Lifecycle and processing requirements (schema-independent)
 
@@ -91,5 +91,5 @@ Status of each question:
 1. **S03.1 and S03.2 order.** The owner decided on 17 December 2026 that S03.2 design and implementation may continue before S03.1. This does not waive S03.1, establish compliance or authorize production processing. The review packet's requirement that S03.2 approval needs resolved S03.1 conditions still governs final approval.
 2. **Controller identification.** The owner decided that the operative privacy notice, including the legally required controller identification, is prepared outside this repository and linked from here. Production processing stays disabled until it is published.
 3. **Cloudflare account.** The owner decided that no paid plan is used. A8 explains why none appears to be needed. The maintainer confirms which agreement version the account accepted.
-4. **Conflict in §3.** Decided by the maintainer: option B. Lawfulness of the narrower condition remains for counsel.
+4. **Conflict in §3.** Decided by the maintainer: option B, narrower variant. Lawfulness remains for S03.1.
 5. **Granularity and release rule.** Are §5 and the release rule sufficient to treat published releases as anonymous? For the independent privacy reviewer.
