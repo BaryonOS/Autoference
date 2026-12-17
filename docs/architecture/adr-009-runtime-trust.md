@@ -67,7 +67,7 @@ Limits: a compromised WebView could send a confirmation without the user; a nati
 3. The supervisor re-inspects the closure and asks the trust store itself, so a revoked or never-granted copy is refused there (`reference_runtime_untrusted`, `reference_runtime_revoked`). It then runs one `run_linux_cpu_reference` and prints one JSON line. The parent passes on only fixed fields: the placement, whether isolation was weaker, the digests and the v6 record.
 4. Cancellation closes the supervisor's stdin. The supervisor is never signalled, so its teardown always runs. The same happens when the application exits.
 
-Limits: `ReferenceInputs::production` refuses with `reference_inputs_unavailable`. No reviewed tokenizer, allocation estimate (H03.2) or CPU/reserve policy exists yet, so the application cannot start a real measurement. Only the fixture test (`native/storage/tests/reference_supervisor.rs`) runs the chain. The held model and copy live in memory and are lost on restart.
+Limits: `ReferenceInputs::production` refuses with `reference_inputs_unavailable`: no reviewed deadline exists, so the application cannot start a real measurement. The supervisor derives the prompt tokens (the runtime's `/tokenize`), the allocation estimate (H03.2 groundwork, not acceptance) and the CPU set and reserve (`hardware.topology` port) itself; no CPU ID leaves it. Only the fixture test (`native/storage/tests/reference_supervisor.rs`) runs the chain. The held model and copy live in memory and are lost on restart.
 
 ### Store
 

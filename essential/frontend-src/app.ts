@@ -168,7 +168,10 @@ const messages: Record<Language, Messages> = {
     reference_running: "Measuring on the CPU. Completed steps:", reference_cancelling: "Stopping and cleaning up…",
     reference_done: "Measured once. The runtime has stopped and its limits were removed.",
     reference_weaker: "CPU sets were not available, so the run was limited by CPU quota and affinity. That isolation is weaker.",
-    reference_inputs_unavailable: "Not available yet. Autoference has no reviewed tokenizer and memory estimate for this model, so it does not start a measurement.",
+    reference_inputs_unavailable: "Not available yet. Autoference has no reviewed time limit for this measurement, so it does not start one.",
+    reference_estimate_unavailable: "Autoference cannot estimate the memory this model needs on the CPU, so it does not start a measurement.",
+    reference_cpu_reserve_unavailable: "This measurement needs at least three CPU cores, one of which stays free for your system. Fewer are available here.",
+    reference_prompt_unavailable: "The runtime did not return a usable tokenization of the test prompt. Nothing was measured.",
     reference_model_not_selected: "Check a single GGUF file under Models first.",
     reference_runtime_not_selected: "Copy and trust a runtime above first.",
     reference_busy: "A measurement is already running.",
@@ -469,7 +472,10 @@ const messages: Record<Language, Messages> = {
     reference_running: "Meting op de CPU bezig. Voltooide stappen:", reference_cancelling: "Stoppen en opruimen…",
     reference_done: "Eén keer gemeten. De runtime is gestopt en de grenzen zijn verwijderd.",
     reference_weaker: "CPU-sets waren niet beschikbaar, dus de meting werd begrensd met een CPU-quotum en affiniteit. Die isolatie is zwakker.",
-    reference_inputs_unavailable: "Nog niet beschikbaar. Autoference heeft voor dit model geen beoordeelde tokenizer en geheugenschatting en start daarom geen meting.",
+    reference_inputs_unavailable: "Nog niet beschikbaar. Autoference heeft geen beoordeelde tijdslimiet voor deze meting en start daarom geen meting.",
+    reference_estimate_unavailable: "Autoference kan het geheugen dat dit model op de CPU nodig heeft niet schatten en start daarom geen meting.",
+    reference_cpu_reserve_unavailable: "Deze meting heeft minstens drie CPU-kernen nodig, waarvan er één vrij blijft voor je systeem. Hier zijn er minder beschikbaar.",
+    reference_prompt_unavailable: "De runtime gaf geen bruikbare tokenisatie van de testprompt terug. Er is niets gemeten.",
     reference_model_not_selected: "Controleer eerst één GGUF-bestand onder Modellen.",
     reference_runtime_not_selected: "Kopieer en vertrouw eerst hierboven een runtime.",
     reference_busy: "Er loopt al een meting.",
@@ -1134,7 +1140,7 @@ async function runReference(): Promise<void> {
   }, 1000);
   try {
     const result = await bridge.invoke<unknown>("run_reference_measurement");
-    if (!objectRecord(result) || result.schema !== "essential-reference-measurement-v1") throw "reference_failed";
+    if (!objectRecord(result) || result.schema !== "essential-reference-measurement-v2") throw "reference_failed";
     referenceBusy = false;
     paintReference(result.isolation_weaker === true ? `${t("reference_done")} ${t("reference_weaker")}` : t("reference_done"));
   } catch (reason) {
