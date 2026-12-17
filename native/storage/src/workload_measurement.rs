@@ -4,8 +4,8 @@
 //! repetition count and a UTC day: no host, path or hardware identifier.
 //! No transmission, admission or qualification authority.
 use autoference_core::supervision::GuardSession;
-use autoference_core::workload::executor::{self, ExecError, Limits, RateSummary};
-use autoference_core::workload::{identity, PlanError, Scenario};
+use autoference_core::workload::executor::{self, ExecError, Limits, PhaseMeasurement, RateSummary};
+use autoference_core::workload::{identity, PlanError, Scenario, ValidatedScenario};
 use rusqlite::{params, Connection, TransactionBehavior};
 use std::sync::atomic::AtomicBool;
 
@@ -123,7 +123,9 @@ impl From<StoreError> for RunError {
     fn from(error: StoreError) -> Self { Self::Store(error) }
 }
 
-/// Validate, skip a duplicate, execute and persist one complete run. A failed,
+/// Validate, skip a duplicate, execute and persist one complete run. A stored
+/// run is reused whatever `limits` asks for: repeating an equivalent experiment
+/// is avoided on purpose, and each returned row states its own repetitions. A failed,
 /// cancelled or stopped run stores nothing, so it never suppresses a retry.
 pub fn run_synthetic_scenario(
     store: &mut MeasurementStore,
@@ -143,16 +145,33 @@ pub fn run_synthetic_scenario(
     if phases.iter().any(|phase| phase.rate.is_none()) {
         return Err(RunError::Unmeasured);
     }
+    persist(store, &plan, &reference, &phases)
+}
+
+/// Write one complete run. The duplicate check is repeated under the write
+/// lock, so a run stored by another connection meanwhile is returned, not an error.
+fn persist(
+    store: &mut MeasurementStore,
+    plan: &ValidatedScenario,
+    reference: &str,
+    phases: &[PhaseMeasurement],
+) -> Result<RunOutcome, RunError> {
     let tx = store.conn.transaction_with_behavior(TransactionBehavior::Immediate).map_err(StoreError::from)?;
-    for phase in &phases {
-        let metric = identity::phase_metric(&plan, phase.phase_index, phase.metric).ok_or(RunError::Identity)?;
+    let stored: i64 = tx.query_row("SELECT count(*) FROM workload_measurement WHERE scenario=?1",
+        [reference], |r| r.get(0)).map_err(StoreError::from)?;
+    if stored > 0 {
+        drop(tx);
+        return Ok(RunOutcome::AlreadyMeasured(store.lookup(reference)?));
+    }
+    for phase in phases {
+        let metric = identity::phase_metric(plan, phase.phase_index, phase.metric).ok_or(RunError::Identity)?;
         tx.execute("INSERT INTO workload_measurement VALUES(?1,?2,?3,?4,?5,?6,date('now'))",
             params![reference, phase.phase_index as i64, metric.metric,
                 phase.rate.map(|r| r.median), phase.rate.map(|r| r.spread), phase.repetitions])
             .map_err(StoreError::from)?;
     }
     tx.commit().map_err(StoreError::from)?;
-    Ok(RunOutcome::Measured(store.lookup(&reference)?))
+    Ok(RunOutcome::Measured(store.lookup(reference)?))
 }
 
 #[cfg(test)]
@@ -198,6 +217,21 @@ mod tests {
             std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
         std::fs::create_dir(&path).unwrap();
         Dir(path)
+    }
+
+    #[test]
+    fn a_run_stored_by_another_connection_meanwhile_is_returned_not_an_error() {
+        let dir = dir();
+        let path = dir.0.join("race.sqlite3");
+        let mut first = MeasurementStore::open(Connection::open(&path).unwrap()).unwrap();
+        let mut second = MeasurementStore::open(Connection::open(&path).unwrap()).unwrap();
+        let plan = scenario(5).validate().unwrap();
+        let reference = identity::scenario_content_reference(&plan).unwrap();
+        // Both passed the early duplicate check and executed; the first commits.
+        let phases = executor::execute(&plan, LIMITS, &guard(), &AtomicBool::new(false)).unwrap();
+        let RunOutcome::Measured(stored) = persist(&mut first, &plan, &reference, &phases).unwrap()
+        else { panic!("expected a new measurement") };
+        assert_eq!(persist(&mut second, &plan, &reference, &phases), Ok(RunOutcome::AlreadyMeasured(stored)));
     }
 
     #[test]
