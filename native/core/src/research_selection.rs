@@ -498,8 +498,9 @@ mod tests {
         assert!(explored_poor);
         // With the whole budget reserved, exploitation selects nothing.
         let reserved = Budget { protected: 2, ..b };
-        assert!(select(&d, &s, &candidates, &[], &reserved, 5).unwrap().iter()
-            .all(|v| v.kind == SelectionKind::ProtectedExploration));
+        let all_reserved = select(&d, &s, &candidates, &[], &reserved, 5).unwrap();
+        assert!(!all_reserved.is_empty());
+        assert!(all_reserved.iter().all(|v| v.kind == SelectionKind::ProtectedExploration));
     }
 
     #[test]
