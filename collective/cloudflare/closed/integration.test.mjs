@@ -467,7 +467,7 @@ test("expired fixture suggestions recover bounded retries without repeating revi
   assert.equal(await suggest(),null);
 });
 
-test("the coordinator obeys the kill switch and a mid-turn trip spends no training try",async t=>{
+test("the coordinator obeys the kill switch and a mid-turn trip does not fail the job",async t=>{
   const h=setup(t);
   for(const row of fixtures(Array.from({length:12},(_,i)=>i)))await h.ingest(row);
   const jobs=()=>h.ledger.all("SELECT * FROM staging_jobs");
@@ -477,6 +477,7 @@ test("the coordinator obeys the kill switch and a mid-turn trip spends no traini
   assert.deepEqual(await jobs(),before,"a stopped coordinator writes nothing");
   await h.ledger.run(RESUME);
   // The artifact put is the first Class A call of the turn; it now crosses the daily bound.
+  // claimJob has already counted one training try; the trip must not also fail the job.
   await h.ledger.run("UPDATE staging_free_tier SET day=0,month=?,class_a_day=?",1970*12,LIMITS.r2ClassAPerDay);
   await assert.rejects(h.drive(),{code:"free_tier_disabled"});
   assert.equal((await freeTier(h)).disabled,1);
