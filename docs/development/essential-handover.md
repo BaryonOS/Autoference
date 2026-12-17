@@ -5,18 +5,20 @@
 This section supersedes the in-queue list and next steps of the late-evening checkpoint below.
 
 - Merged: #352 (`run_guarded_stream` in core) and #353 (listener proof keeps the socket inode and requires our uid; ADR-008 amended).
-- Queued: #354, the composition from gated start to guarded stream (`CpuStart::retain_gated_child`, `OwnedRuntime::admit`, `measure`, `complete`). After its review rounds: a failed or missing measurement blocks completion, attachment is serialized, and cancel is observed during backoff and in the deadline branch.
+- Merged: #354, the composition from gated start to guarded stream (`CpuStart::retain_gated_child`, `OwnedRuntime::admit`, `measure`, `complete`). After its review rounds: a failed or missing measurement blocks completion, attachment is serialized, and cancel is observed during backoff and in the deadline branch.
 - This branch, the launcher role:
   - a per-run key and port from the kernel CSPRNG;
   - `spawn_launcher` with a closed environment (`LLAMA_API_KEY`, `LANG=C`, `LC_ALL=C`), an absolute program path and sealed `LaunchArgs`;
-  - `run_launcher` refuses a missing key and any inherited descriptor that is not close-on-exec;
+  - the app's launcher entry closes inherited descriptors above 2 (one `unsafe` adoption per descriptor, outside core, which stays `forbid(unsafe_code)`), then `run_launcher` refuses a missing key and any inherited descriptor that is not close-on-exec, with code 6;
+  - the model channel: `--model /proc/<supervisor pid>/fd/N`, the supervisor's own verified handle; a split model is refused;
   - affinity attachment requires a single-threaded launcher;
   - the app dispatches the hidden role from argv before Tauri starts.
 - Preview platforms (owner, 2026-12-17): Linux x86-64, Windows x86-64 and macOS Apple Silicon first. Official support is claimed only after physical verification passes. The other agreed platforms stay in the roadmap with open criteria.
 - Not run: the delegated-cgroup success path, the attach mutex under real concurrency, and the real Tauri binary in the launcher role. These belong to the physical batch, together with the `LLAMA_API_KEY` alias, the key absent from stderr, `SO_REUSEPORT` and the response-head timing at the pin.
 - Next, in this order:
-  1. Decide the model channel. `launch_args` emits no `--model` yet; ADR-008 lists it as open.
-  2. Add the composing caller behind `inference_enabled: false`. It needs a liveness source that does not hold the `Child`, and a mapping of progress to planned units.
+  1. Keep the plan's files open until the keyed readiness proof. Today `begin_linux_cpu_watch` consumes the `CpuReferencePlan` during observation and drops its runtime and model handles, so `launch_args` and `spawn_launcher` cannot be called after the watch starts, and a descriptor number taken before it could be reused by a later open.
+  2. Sample during the response-head wait. `begin` blocks without polling, so a first token slower than `maximum_age` (at most 5 s) faults with `MonitoringGap` on the next sample.
+  3. Add the composing caller behind `inference_enabled: false`. It takes the job, not only a `CpuStart`, because `ControlledJob::drop` stops the child but leaves the leaf. It needs a non-reaping liveness check (`waitid` with `NOWAIT`) and a monotonic mapping of progress to planned units.
 
 ## Runtime chain checkpoint · 2026-12-17 (late evening)
 
