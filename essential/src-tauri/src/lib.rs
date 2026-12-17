@@ -128,7 +128,7 @@ async fn confirm_runtime_trust(app: tauri::AppHandle, identity: String, confirme
 /// whether this build may run it at all; the interface only displays them.
 #[tauri::command]
 fn reference_time_limits() -> Value {
-    use autoference_storage::reference_run::TimeLimit;
+    use autoference_storage::reference_limit::TimeLimit;
     let presets: Vec<Value> = TimeLimit::PRESETS.iter().map(|limit| json!({"name":limit.name(), "minutes":limit.minutes()})).collect();
     json!({"schema":"essential-reference-time-limits-v1", "presets":presets,
         "manual_minutes":[TimeLimit::MANUAL_MINUTES.start(), TimeLimit::MANUAL_MINUTES.end()],

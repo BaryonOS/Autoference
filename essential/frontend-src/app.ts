@@ -1134,15 +1134,21 @@ function referenceReason(reason: unknown): string {
 const referenceLimitNames: Record<string, string> = {
   quick: "reference_limit_quick", standard: "reference_limit_standard", extended: "reference_limit_extended",
 };
+let referenceLimitsShown = "";
 function paintReferenceLimits(): void {
   const select = element("reference-limit") as HTMLSelectElement;
-  const chosen = select.value || referenceLimits?.recommended || "standard";
-  const option = (value: string, label: string) => { const item = document.createElement("option"); item.value = value; item.textContent = label; return item; };
-  select.replaceChildren(...(referenceLimits?.presets ?? []).map(preset => option(preset.name,
-    `${t(referenceLimitNames[preset.name])}: ${t("reference_up_to")} ${preset.minutes} ${t("reference_minutes_unit")}` +
-    (preset.name === referenceLimits?.recommended ? ` (${t("reference_recommended")})` : ""))),
-    option("manual", t("reference_limit_manual")));
-  select.value = chosen;
+  // Rebuild the options only when the language or the offered limits change, not on every progress poll.
+  const shown = `${language}:${JSON.stringify(referenceLimits)}`;
+  if (shown !== referenceLimitsShown) {
+    referenceLimitsShown = shown;
+    const chosen = select.value || referenceLimits?.recommended || "standard";
+    const option = (value: string, label: string) => { const item = document.createElement("option"); item.value = value; item.textContent = label; return item; };
+    select.replaceChildren(...(referenceLimits?.presets ?? []).map(preset => option(preset.name,
+      `${t(referenceLimitNames[preset.name])}: ${t("reference_up_to")} ${preset.minutes} ${t("reference_minutes_unit")}` +
+      (preset.name === referenceLimits?.recommended ? ` (${t("reference_recommended")})` : ""))),
+      option("manual", t("reference_limit_manual")));
+    select.value = chosen;
+  }
   const minutes = element("reference-minutes") as HTMLInputElement;
   if (referenceLimits) [minutes.min, minutes.max] = referenceLimits.manual_minutes.map(String);
   element("reference-minutes-field").hidden = select.value !== "manual";
@@ -1159,7 +1165,7 @@ function paintReference(text?: string, done = 0, planned = 0): void {
   bar.hidden = !referenceBusy;
   bar.max = Math.max(planned, 1);
   bar.value = Math.min(done, bar.max);
-  if (text !== undefined) element("reference-state").textContent = text;
+  if (text !== undefined && element("reference-state").textContent !== text) element("reference-state").textContent = text;
 }
 async function runReference(): Promise<void> {
   const bridge = window.__TAURI__?.core;

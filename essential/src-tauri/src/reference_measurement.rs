@@ -3,7 +3,8 @@
 //! receives none. The model is the single file last inspected in the native
 //! picker. The runtime is the imported copy the user last trusted.
 use autoference_core::runtime::import::ImportedRuntime;
-use autoference_storage::reference_run::{run_supervised, Handover, ReferenceInputs, TimeLimit};
+use autoference_storage::reference_run::{run_supervised, Handover, ReferenceInputs};
+use autoference_storage::reference_limit::TimeLimit;
 use serde_json::{json, Value};
 use std::fs::File;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
