@@ -12,7 +12,7 @@ Hardware similarity is not identical hardware identity: different architectures 
 
 ## 2. Free through contribution: intended official product
 
-ADR-004 adopts one intended participation-based official research application, free of monetary charge. Since the amendment of 17 December 2026, contribution earns contributor functions only (earlier or live access, coordinated experiments, qualification on the user's machine); local optimization and the published collective knowledge work without contributing. Its source is to remain publicly inspectable under a future rights-cleared source-available distribution model. Existing MIT local software and previously granted software, documentation and dataset rights are not changed.
+ADR-004 adopts one intended participation-based official research application, free of monetary charge. It does not offer a permanent nonparticipating optimization mode. Its source is to remain publicly inspectable under a future rights-cleared source-available distribution model. Existing MIT local software and previously granted software, documentation and dataset rights are not changed.
 
 | Lifecycle | Intended behavior after separate lawful activation |
 | --- | --- |
@@ -24,7 +24,7 @@ ADR-004 adopts one intended participation-based official research application, f
 
 Declining participation is not a restriction on the existing MIT implementation or on independently licensed forks. The intended official product's access condition is not operational and does not permit hidden collection, forced workload execution, advertisements, data sale or commercial profiling. The local safety supervisor, scientific quality gates and user-defined resource budget are independent of participation. Do not disable independently running local AI, remove local assets, or degrade performance to compel continued contribution.
 
-Contribution validity, fair handling of offline or resource-limited participants, access and abuse mechanisms, withdrawal, retention and exact terms must be independently assessed before activation. No quota, contribution frequency, time-limited entitlement, persistent device ID or authentication mechanism is selected. If the contribution condition for contributor functions cannot lawfully be implemented, block activation and return the policy conflict to the maintainer.
+Contribution validity, fair handling of offline or resource-limited participants, access and abuse mechanisms, withdrawal, retention and exact terms must be independently assessed before activation. No quota, contribution frequency, time-limited entitlement, persistent device ID or authentication mechanism is selected. If mandatory participation cannot lawfully be implemented, block activation and return the policy conflict to the maintainer.
 
 ## 3. Proposed architecture and trust boundaries
 

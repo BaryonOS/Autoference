@@ -6,15 +6,14 @@ Unnumbered draft (the local disclosure binding rejects revision 0; a number is a
 
 ## 1. Purpose
 
-Participants contribute scientific results about hardware and software configurations to a shared knowledge base. Everyone gets local optimization and the published collective knowledge; contributors also get earlier or live access and the functions that need their own results. The research aims to improve configuration prediction and reduce redundant measurement. These benefits are hypotheses, not established findings (CR-001 §1).
+Participants contribute scientific results about hardware and software configurations to a shared knowledge base. In return they get local optimization and access to collective knowledge. The research aims to improve configuration prediction and reduce redundant measurement. These benefits are hypotheses, not established findings (CR-001 §1).
 
 ## 2. Reciprocal model
 
-- Contribution is the condition for contributor functions only: earlier or live access to new recommendations and profiles, coordinated experiments and qualification on the participant's own machine. Local optimization and the published collective recommendations work without contributing (ADR-004 §1, amended 17 December 2026).
-- Consent to contribute is asked separately from accepting these terms, per purpose. Recommendations are matched on the device against a downloaded catalog.
-- Nothing is transmitted before the participant gives separate, explicit consent to contribute and any other legally required authorization (ADR-004 §3).
-- Consenting to contribute enables automatic contribution of eligible, minimized results within the approved scope, without a new prompt after every experiment where the law permits (ADR-004 §1).
-- Declining to contribute closes only the contributor functions. Declining does not restrict the existing MIT-licensed software (§9).
+- One participation model applies. There is no separate edition that optimizes without contributing (ADR-004 §1).
+- Nothing is transmitted before the participant explicitly accepts these terms and any separately required legal authorization (ADR-004 §3).
+- Accepting enables the optimization workflow. It also enables automatic contribution of eligible, minimized results within the approved scope, without a new prompt after every experiment where the law permits (ADR-004 §1).
+- Declining means the participant does not enter the optimization workflow. Declining does not restrict the existing MIT-licensed software (§9).
 - There are no contribution quotas, minimum benchmark counts, accounts, persistent device identifiers or tracking (ADR-004 §3).
 - The service has no online kill switch that degrades configurations already obtained (ADR-004 §3).
 
@@ -55,7 +54,6 @@ Contributions may build the knowledge base, train predictors and support publica
 ## 6. Withdrawal
 
 - Withdrawal stops future transmission and cancels pending sends (ADR-004 §3).
-- Withdrawal takes one action in the same interface where consent was given. It ends the contributor functions; local optimization and the published collective recommendations continue.
 - The participant keeps local profiles, user-owned models, results and existing licence rights. Withdrawal does not disable or slow local AI or delete user assets.
 - As implemented in offline fixtures: withdrawal invalidates pending requests; a durable local outbox records a `withdrawn` state, and a late server receipt cannot restore sending (`native/core/src/participation.rs`, `native/storage/src/collective_outbox.rs`).
 - OPEN: no server-side deletion exists. Treatment of records already received, backups, derived models and public releases is undefined. Records that have been lawfully anonymized or redistributed may not be recallable (CR-001 §6).

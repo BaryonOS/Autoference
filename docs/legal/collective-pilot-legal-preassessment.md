@@ -28,20 +28,100 @@ The findings below set requirements for a future projector and service. They do 
 | A4 | Because A1 applies regardless of personal data, the question whether a contribution is anonymous does not remove the terminal-equipment rule. Dutch transposition (Telecommunications Act Art. 11.7a) is cited in the notice draft but was not checked here; wetten.overheid.nl refused automated access. | A1. | Dutch text not checked |
 | A5 | Every request reaches the controller's own Worker with the client's IP address in transit, whether or not anything is logged or stored. GDPR Recital 30 names IP addresses as online identifiers. The controller therefore processes IP addresses at least transiently. Provider logging and the provider's own role are separate open questions (notice §5, §7). | Regulation (EU) 2016/679, Recital 30 and Art. 4(1); EUR-Lex refused automated access, so the text was not re-fetched. | Assessment; text not re-fetched |
 | A6 | Minimized hardware and outcome fields can single out a rare configuration (GDPR Recital 26; [linkability fixtures](../architecture/security-privacy-linkability-fixtures.md)). No anonymity claim can be made before the projector exists and the release rule in §4 is tested. | GDPR Recital 26; repository fixtures. | Open |
-| A7 | Consent under the ePrivacy Directive takes the GDPR meaning, so the conditionality test of GDPR Art. 7(4) applies to mandatory reciprocal participation (ADR-004) whether or not the payload is personal data. Withdrawal must be as easy as giving consent (Art. 7(3)). | Art. 2(f) ePD read with GDPR Art. 94(2); text not re-fetched. | Assessment; counsel to confirm |
+| A7 | Consent under the ePrivacy Directive takes the GDPR meaning, so where consent is the basis for terminal access, it cannot be a condition of use (EDPB Guidelines 05/2020, para. 39), whether or not the payload is personal data. Withdrawal must be as easy as giving consent (Art. 7(3)). | Art. 2(f) ePD read with GDPR Art. 94(2); text not re-fetched. | Assessment; counsel to confirm |
 | A8 | Cloudflare's customer DPA (version 6.4, effective 3 April 2026) attaches to an "Enterprise Subscription Agreement, Self-Serve Subscription Agreement or other written or electronic agreement for the Services". It incorporates the 2021/914 SCCs (Modules Two and Three). The Self-Serve Subscription Agreement takes effect on use of the services, defines Free Services (§2.6) and incorporates the DPA by reference (§6.1). The DPA text does not mention Free plans. Coverage of a Free account follows from that chain; this is this assessment's reading. An updated agreement takes effect on 15 January 2027. | cloudflare.com/cloudflare-customer-dpa and cloudflare.com/terms. | Assessment; account's accepted version not checked |
 | A9 | CJEU C-413/23 P (*EDPS v SRB*, pseudonymised data at a recipient) could not be retrieved. | — | Not checked |
 
-## 3. Conflict with ADR-004 (decided: option B)
+## 3. Reciprocal participation model: processing operations and legal obstacles
 
-ADR-004 adopts one participation model. A user who declines the research terms "does not enter the official research application's optimization workflow". There is no permanent nonparticipating mode. Only configurations already obtained, user assets and existing MIT software are protected (ADR-004 lines 13, 15, 38, 42).
+**Maintainer clarification, 17 December 2026.** ADR-004 stands unchanged. Participation in the collective research program is a condition of using the official application. There is no unconditional non-participating edition. The research database holds only genuinely anonymous research results: hardware capability profiles, randomly generated per-experiment identifiers, synthetic workload definitions, tested parameters, configuration transitions, performance, energy, thermal, stability and failure results, qualified profiles, and confidence and uncertainty. It holds no names, accounts, IP or MAC addresses, serial numbers, persistent device or installation identifiers, usage histories, personal files, identifiable telemetry, or identifiers derived from personal or device data. The participation-variant amendment proposed earlier in this pull request is withdrawn and reverted.
 
-Under A3 and A7, making the whole optimization workflow conditional on terminal access and contribution is the configuration most likely to fail the "freely given" test. ADR-004 §5 directs that such a conflict blocks activation and goes back to the maintainer. It must not be silently replaced by another model. This pre-assessment therefore proposes a change for the maintainer to decide; it does not record one:
+This section evaluates that model operation by operation. It is an AI-prepared assessment, not legal advice.
 
-- **Option A (keep ADR-004 unchanged).** Ask qualified counsel whether the workflow condition can be lawful, for example because the optimization service is itself the counter-performance. Activation stays blocked until that is answered.
-- **Option B (narrowest change).** The contribution condition gates only collective recommendations. Local optimization works without contributing. This changes the approved product model and needs an ADR-004 amendment.
+### 3.1 Processing operations
 
-**Maintainer decision, 17 December 2026: option B, narrower variant.** An independent AI review of the first option B draft found that gating collective recommendations on consent is likely tying (GDPR Art. 7(4)). The maintainer then adopted its narrower variant: published collective knowledge for everyone, earlier or live access and functions that need the user's own results for contributors, separate consent per purpose, and on-device matching. ADR-004 is amended accordingly. Whether the narrower condition yields freely given consent remains open for S03.1.
+| # | Operation | Personal data? | Legal frame | Finding |
+| --- | --- | --- | --- | --- |
+| P1 | Accepting the research terms as a condition of use | No, if no account or identifier is created | Contract and consumer law; ADR-004 §1 | No obstacle found to the condition as such, provided no consent under the GDPR or the ePrivacy Directive is bundled into it (see O1). Calling the application "free" needs clear disclosure of the compute, energy and contribution it requires (ADR-004 §3). Consumer-law texts (Directives 2005/29/EC and (EU) 2019/770) were not checked; EUR-Lex refused automated access. |
+| P2 | Running bounded synthetic workloads on the device | No | Local authorization and the independent supervisor (ADR-003) | No obstacle found. This is a function of the application the user installed. |
+| P3 | Reading hardware facts and results locally and projecting them (§5) | No, while nothing leaves the device | None | No obstacle while the projection runs on the device. |
+| P4 | Sending the projected contribution to the collective service | The payload: no, if O3 holds. The request: yes, see P5. | ePrivacy Directive Art. 5(3). Results of programs executed on the terminal are "stored information" (EDPB Guidelines 2/2023, para. 39). The rule applies whether or not the data are personal (paras. 9–12; A1). | **Material obstacle O1** |
+| P5 | Network layer: IP address, timing and request metadata at Cloudflare and the Worker | Yes (A5) | GDPR; Cloudflare as processor (A8) | Manageable without consent (O2) |
+| P6 | Storage and release in the research database | Not if anonymous (GDPR Recital 26) | Outside the GDPR only if no means reasonably likely to be used can single out or link a contributor | Anonymity not yet demonstrated (O3) |
+
+### 3.2 O1: terminal-equipment access for contributions (P4)
+
+Article 5(3) permits access to stored information only with consent, or under one of two exemptions:
+
+1. access for the sole purpose of carrying out the transmission of a communication;
+2. access strictly necessary for an information society service explicitly requested by the user.
+
+**Consent cannot carry the model.** Consent under the ePrivacy Directive has the GDPR meaning (A7). The EDPB's guidance on consent says: "access to services and functionalities must not be made conditional on the consent of a user to the storing of information, or gaining of access to information already stored, in the terminal equipment" (Guidelines 05/2020, version 1.1, para. 39). Under that reading, consent obtained as a condition of use is not valid. This follows from the ePrivacy Directive. It does not apply GDPR Art. 7(4) to the anonymous payload, and the payload's anonymity does not change it (A4).
+
+**The model therefore depends on the second exemption.** It needs two conditions:
+
+- **(a) Autoference must be an "information society service".** The definition requires a service normally provided for remuneration (Directive (EU) 2015/1535, Art. 1(1)(b); not re-fetched). A service without payment or advertising may fall outside it. In that case the exemption is unavailable and only consent remains. This is open.
+- **(b) The user must explicitly request the collective research service, and the contribution must be strictly necessary to provide it.**
+  - The weak point is that the contribution serves other participants (A3).
+  - Reciprocity makes contributions necessary for the collective service to exist. Whether that makes them necessary to provide the service to this user is not settled in the sources checked.
+
+**Narrowest technically viable solution that keeps the model:**
+
+1. Send only what the collective service strictly needs: the projected result of the experiment the user ran. No diagnostics, crash data, update checks or other telemetry travel with a contribution or through the same channel.
+2. Read only the hardware facts the projector needs (§5). Read no MAC address, serial number, file system, installed software or other stored information.
+3. Present the collective research service as the application's purpose before installation and at first launch, with the exact payload preview (ADR-004 §3).
+4. List every accessed field with its necessity reason in one contract file. CI can then verify that the client reads and sends nothing else.
+
+These steps strengthen the exemption claim but do not settle it. Legal certainty needs counsel, which is not authorized, or guidance from the competent supervisory authority. The authority for the Dutch transposition (Telecommunications Act Art. 11.7a) was not verified. Asking it is an outward step for the maintainer to decide.
+
+If the exemption does not hold, no technical change preserves both the participation condition and valid consent under the EDPB reading. ADR-004 §5 then returns the decision to the maintainer.
+
+### 3.3 O2: network-layer personal data (P5)
+
+Each upload reaches the Worker with the client's IP address. The controller processes it at least transiently (A5).
+
+**Legal basis.** The basis is not consent. Delivering and securing the request rests on GDPR Art. 6(1)(f), and routing falls under the transmission exemption of Art. 5(3). GDPR Art. 7(4) therefore does not arise.
+
+**Requirements:**
+
+1. The Worker never reads, stores or forwards client-address headers such as `CF-Connecting-IP`.
+2. Logpush, observability and tail consumers stay off. The first two are already false in `deployment-contract.json`; the tail-consumer setting must be added explicitly.
+3. Contributions are stored without request metadata.
+4. Uploads are batched and randomly delayed, so receipt time cannot link a record to a person.
+5. Cloudflare acts as processor under the DPA (A8).
+
+**The notice is still required.** This processing needs a GDPR Art. 13 notice that includes the controller's identity, even when every stored record is anonymous. The operative notice and the controller question therefore remain open.
+
+**Open:** what Cloudflare itself retains on the free plan (edge or security logs), and in which role. Not checked.
+
+### 3.4 O3: anonymity of the research database (P6)
+
+Anonymity must hold against all means reasonably likely to be used by the controller or by another person, including singling out (Recital 26). The Recital 26 text and CJEU C-413/23 P were not re-fetched.
+
+| Threat | Requirement |
+| --- | --- |
+| Rare hardware combinations | Generalize on the device to coarse classes from a public registry (§5). The server quarantines a contribution, without request metadata, until its cell reaches k distinct experiments; otherwise it is discarded after a short fixed period. A quarantined rare record may be personal data and falls under O2's notice and legal basis. |
+| Hardware fingerprinting | Send no serials, MAC addresses, exact firmware or microcode versions, exact clock rates or sensor offsets. Round measurements (§5); the rounding must exceed device-specific measurement noise such as clock skew. |
+| Cross-experiment linkage | Generate a fresh random identifier per experiment from the operating system's CSPRNG. Never derive it from device data, never reuse it, and keep it only until the receipt window closes. Send no stable digest of device-specific data. Each configuration transition belongs to one experiment, never to a chain across experiments. |
+| Timestamp correlation | Use day-granularity dates and store no server receipt time. This conflicts with the fixture schema's second-resolution `created` and `expires` (§4). |
+| Network metadata and Cloudflare logging | O2. |
+| Auxiliary datasets and indirect identification | Public benchmark databases publish hardware profiles with dates. Generalization and day dates must prevent matching a contribution to such an entry. Apply the release rule in §5. |
+| Change over time | Reassess before each release. Anonymity is a property of the dataset in its context, not of a single record. |
+
+**Consequences for rights.** Anonymous records cannot be erased per contributor, because no link to the contributor exists. The notice must state this. Ending participation stops future contributions.
+
+### 3.5 Distinctions
+
+| Element | Legal character |
+| --- | --- |
+| Participation as a condition of use | Contract term. No obstacle found if it bundles no consent (P1). |
+| Authorization to run bounded synthetic workloads | Local authorization under ADR-003, not GDPR consent. |
+| Contribution of anonymous results | Outside the GDPR if O3 holds; GDPR Art. 7(4) is not applied to it. Within ePrivacy Art. 5(3) (O1). |
+| GDPR consent | Not relied on. Not suitable as a condition of use. |
+| Network-layer personal data | Art. 6(1)(f), notice and processor contract (O2). |
+| ePrivacy and terminal equipment | Applies regardless of anonymity. This is the decisive question (O1). |
+
+**Conclusion.** One material legal obstacle remains: O1, the contribution transmission under Art. 5(3). O2 and O3 are engineering against the stated requirements. Activation stays blocked until O1 is resolved and O3 is demonstrated on the implemented projector.
 
 ## 4. Lifecycle and processing requirements (schema-independent)
 
@@ -91,5 +171,5 @@ Status of each question:
 1. **S03.1 and S03.2 order.** The owner decided on 17 December 2026 that S03.2 design and implementation may continue before S03.1. This does not waive S03.1, establish compliance or authorize production processing. The review packet's requirement that S03.2 approval needs resolved S03.1 conditions still governs final approval.
 2. **Controller identification.** The owner decided that the operative privacy notice, including the legally required controller identification, is prepared outside this repository and linked from here. Production processing stays disabled until it is published.
 3. **Cloudflare account.** The owner decided that no paid plan is used. A8 explains why none appears to be needed. The maintainer confirms which agreement version the account accepted.
-4. **Conflict in §3.** Decided by the maintainer: option B, narrower variant. Lawfulness remains for S03.1.
+4. **O1 in §3.** Does the strictly-necessary exemption of Art. 5(3) cover contributions, and is Autoference an information society service? This needs counsel or supervisory-authority guidance. Both are maintainer decisions, because of the cost or the outward contact.
 5. **Granularity and release rule.** Are §5 and the release rule sufficient to treat published releases as anonymous? For the independent privacy reviewer.
