@@ -61,7 +61,7 @@ export class Orchestrator {
       await putImmutable(this.archive,"models/"+artifact,candidate,LIMITS.artifactBytes,checkLease);
       await l.evaluated(job.job,job.lease,clock(),artifact,report);
       return true;
-    } catch(e) {await l.fail(job.job,job.lease,clock());return false;}
+    } catch(e) {if(e?.code==="free_tier_disabled")throw e;await l.fail(job.job,job.lease,clock());return false;}
   }
   async verifyManifest(id) {return (await this.#verified(id)).manifest;}
   // One archive read per object: callers reuse the verified bytes.
@@ -106,14 +106,14 @@ export class Orchestrator {
       const published=await l.promote(job.job,id,old,attempt);
       if(!published)await l.publicationFailure(job.job,attempt);
       return published;
-    }catch(error){await l.publicationFailure(job.job,attempt);throw error;}
+    }catch(e){if(e?.code==="free_tier_disabled")throw e;await l.publicationFailure(job.job,attempt);throw e;}
   }
   async #canRestore(id,clock){
     try {
       const manifest=await this.verifyManifest(id);
       return manifest.schema!==TIMED_MANIFEST_SCHEMA||
         (typeof clock==="function"&&manifestCurrent(manifest,clock()));
-    } catch {return false;}
+    } catch(e) {if(e?.code==="free_tier_disabled")throw e;return false;}
   }
   async rollback(clock){
     const old=await this.ledger.active();if(!old.manifest)return false;
@@ -185,10 +185,12 @@ export function predictFixture(model,x){
  * No infinite polling loop, no network/credential configuration here.
  */
 export async function advance({ledger,orchestrator,clock}) {
+  // The kill switch and day rollover gate the coordinator too; a turn is not a request.
+  await ledger.spend({},clock());
   await ledger.reconcile(clock());
   let trained=false,published=false,publicationFailed=false;
   const job=await ledger.one("SELECT state FROM staging_jobs WHERE state IN('pending','running','evaluated')");
   if(job?.state==="pending")trained=await orchestrator.train(clock);
-  if(job?.state==="evaluated"||trained){try{published=await orchestrator.publish(clock);}catch{publicationFailed=true;}}
+  if(job?.state==="evaluated"||trained){try{published=await orchestrator.publish(clock);}catch(e){if(e?.code==="free_tier_disabled")throw e;publicationFailed=true;}}
   return {trained,published,publicationFailed,status:await ledger.status()};
 }

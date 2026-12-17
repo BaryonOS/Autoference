@@ -7,14 +7,17 @@ export const LIMITS = Object.freeze({requestBytes:4096, snapshotBytes:524288,
   publicationTries:3, publicationBackoff:10,
   // Free-tier hard stop (ledger.spend). Allowances are account-wide and shared
   // with the owner's other projects: Workers Free 100,000 requests/day; D1 Free
-  // 100,000 rows written/day; R2 per month 1M Class A (put), 10M Class B (get),
-  // 10 GB-month. D1 binds first: each request costs one guard row, each R2 call
-  // one more, and a submit writes about 20 rows with indexes (estimate, 11
-  // indexes). 800 requests x 21 + 300 + 2,400 = 19,500 rows, about 20% of D1.
-  // Monthly bounds are 31 x daily. Exceeding any bound sets `disabled`.
-  requestsPerDay:800, requestsPerMonth:24800,
+  // 5M rows read and 100,000 rows written per day; R2 per month 1M Class A
+  // (put), 10M Class B (get), 10 GB-month. D1 binds first. Estimates at full
+  // tables: /v1/status reads ~5k rows, so 200 requests read ~1M (20%). Writes:
+  // a submit ~20 rows with 11 indexes, one guard row per request, R2 call and
+  // coordinator turn, and ~3.1k rows per reconciled snapshot (4 jobs/day):
+  // 200 x 21 + 300 + 1,000 + 12,400 = ~18k rows (~18%). Monthly bounds are
+  // 31 x daily, a backstop that trips only if the daily bounds are raised.
+  // Exceeding any bound sets `disabled`.
+  requestsPerDay:200, requestsPerMonth:6200,
   r2ClassAPerDay:300, r2ClassAPerMonth:9300,
-  r2ClassBPerDay:2400, r2ClassBPerMonth:74400,
+  r2ClassBPerDay:1000, r2ClassBPerMonth:31000,
   r2StoredBytes:1073741824});
 export class Refusal extends Error {
   constructor(code,status=400) { super(code); this.code=code; this.status=status; }

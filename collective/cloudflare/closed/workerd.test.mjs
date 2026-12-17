@@ -35,6 +35,9 @@ async function runFixture(t,timed=false){
   const db=await mf.getD1Database("RESEARCH_DB");
   const sql=readFileSync(new URL("./schema.sql",import.meta.url),"utf8").replace(/^--.*$/gm,"").split(";").map(x=>x.trim()).filter(Boolean);
   await db.batch(sql.map(x=>db.prepare(x)));
+  // Test headroom, as in integration.test.mjs: the harness exceeds the production day bound.
+  // The Worker runs on wall-clock time, so pin the day and month far ahead to keep it from rolling over.
+  await db.prepare("UPDATE staging_free_tier SET day=1e9,month=1e9,requests_day=-1000000,class_b_day=-1000000").run();
   const archive=await mf.getR2Bucket("RESEARCH_ARCHIVE");
   if(!timed)await t.test("prospective archive naming: isolated local R2, immutable bytes and domain separation", async ()=>{
     const isolated=await mf.getR2Bucket("PRODUCTION_ROLE_FIXTURE_ARCHIVE");
@@ -174,7 +177,7 @@ async function runFixture(t,timed=false){
   }
   // Real D1 executes the guard statement; the Worker meters its own R2 reads.
   const spent=await ledger.one("SELECT * FROM staging_free_tier");
-  assert.ok(spent.requests_day>=26&&spent.class_b_day>=4&&spent.disabled===0,JSON.stringify(spent));
+  assert.ok(spent.requests_day>=26-1000000&&spent.class_b_day>=4-1000000&&spent.disabled===0,JSON.stringify(spent));
   await db.prepare("UPDATE staging_free_tier SET disabled=1 WHERE singleton=1").run();
   assert.deepEqual(await http("status"),{status:503,json:{status:"disabled",research_collection:false}});
   await mf.setOptions(convert({...options,bindings:{...options.bindings,STAGING_MODE:"disabled"}}));

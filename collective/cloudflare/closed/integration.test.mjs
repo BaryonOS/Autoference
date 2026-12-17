@@ -22,6 +22,8 @@ function setup(t,fixtureValiditySeconds=null){
   function configure(){orchestrator=new Orchestrator(ledger,ledger.metered(archive,clock),executor,evaluator,signer,fixtureValiditySeconds);
     service=closedService({ledger,orchestrator,credential,now:clock});}
   configure();
+  // Test headroom: loop tests exceed the production day bound; guard tests set their counters explicitly.
+  db.db.exec("UPDATE staging_free_tier SET requests_day=-1000000,class_b_day=-1000000");
   t.after(()=>{db.close();rmSync(dir,{recursive:true,force:true});});
   return {dir,path,archive,executor,evaluator,signer,clock,
     get ledger(){return ledger;},get orchestrator(){return orchestrator;},setTime:n=>time=n,
@@ -463,4 +465,20 @@ test("expired fixture suggestions recover bounded retries without repeating revi
   assert.equal((await h.http("availability",{descriptor:next.descriptor})).json.available,false);
   await h.ledger.pause({ingestion:true,training:false,publication:false});
   assert.equal(await suggest(),null);
+});
+
+test("the coordinator obeys the kill switch and a mid-turn trip spends no training try",async t=>{
+  const h=setup(t);
+  for(const row of fixtures(Array.from({length:12},(_,i)=>i)))await h.ingest(row);
+  const jobs=()=>h.ledger.all("SELECT * FROM staging_jobs");
+  const before=await jobs();
+  await h.ledger.run(KILL);
+  await assert.rejects(h.drive(),{code:"free_tier_disabled"});
+  assert.deepEqual(await jobs(),before,"a stopped coordinator writes nothing");
+  await h.ledger.run(RESUME);
+  // The artifact put is the first Class A call of the turn; it now crosses the daily bound.
+  await h.ledger.run("UPDATE staging_free_tier SET day=0,month=?,class_a_day=?",1970*12,LIMITS.r2ClassAPerDay);
+  await assert.rejects(h.drive(),{code:"free_tier_disabled"});
+  assert.equal((await freeTier(h)).disabled,1);
+  for(const job of await jobs())assert.notEqual(job.state,"failed",JSON.stringify(job));
 });
