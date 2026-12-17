@@ -271,6 +271,10 @@ pub fn run_guarded_stream<T, E>(
                     // check above: report the guard's decision. Any other error,
                     // a crash included, is a disconnect.
                     if crate::runtime::loopback::deadline_passed(&error) {
+                        // A cancel that raced the deadline is still a cancellation.
+                        if cancel.load(Ordering::Acquire) {
+                            return Err(GuardedStreamError::Stopped(StopReason::Cancelled));
+                        }
                         let (now, event) = poll();
                         if let Some(reason) = guard.stop_reason(now, event) {
                             return Err(GuardedStreamError::Stopped(reason));
@@ -574,6 +578,33 @@ mod tests {
             );
             assert_eq!(result.unwrap_err(), expected);
         }
+        // A cancel that lands while the expired read runs is a cancellation,
+        // even though the guard would also report its deadline.
+        struct CancelThenExpire<'a>(&'a AtomicBool);
+        impl Read for CancelThenExpire<'_> {
+            fn read(&mut self, _: &mut [u8]) -> io::Result<usize> {
+                self.0.store(true, Ordering::Release);
+                Err(io::Error::other(crate::runtime::loopback::DeadlinePassed))
+            }
+        }
+        let t0 = Instant::now();
+        let guard = GuardBudget::new(5_000, StopToken::from_bytes([7; 32]).unwrap(), Duration::from_secs(5))
+            .unwrap().begin(t0).unwrap();
+        let cancel = AtomicBool::new(false);
+        let mut polls = 0;
+        let result = run_guarded_stream(
+            &mut CancelThenExpire(&cancel),
+            &guard,
+            &cancel,
+            (|_, _: &AtomicBool| Ok(start()), ColdMeasurement::finish),
+            || {
+                polls += 1;
+                (t0 + if polls == 1 { Duration::from_millis(1) } else { late }, None)
+            },
+            |_| Ok::<(), ()>(()),
+            |_| Ok(()),
+        );
+        assert_eq!(result.unwrap_err(), GuardedStreamError::Stopped(StopReason::Cancelled));
         // The measurement's own deadline check is the same stop.
         let guard = GuardBudget::new(5_000, StopToken::from_bytes([7; 32]).unwrap(), Duration::from_secs(5))
             .unwrap().begin(Instant::now()).unwrap();

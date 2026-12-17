@@ -5,7 +5,7 @@
 use autoference_contracts::qualification::v6_workload::{required_requests, Phase};
 use autoference_core::inference_measurement::{ColdMeasurement, GuardedStreamError};
 use autoference_core::runtime::loopback::{ApiKey, ReadyError};
-use autoference_core::runtime::owned_session::{CompletionError, OwnedRuntime, Ownership, Report};
+use autoference_core::runtime::owned_session::{CompletionError, OwnedRuntime, Ownership, Report, POLL_INTERVAL};
 use autoference_core::runtime::loopback::HttpError;
 use autoference_core::supervision::owned_listener::{prove_owned_listener, OwnedListenerError, OwnedLoopbackListener};
 use autoference_core::supervision::{GuardBudget, StopReason, StopToken};
@@ -324,7 +324,8 @@ fn stalled_completion_ends_on_the_guard_deadline_not_as_a_disconnect() {
     let started = Instant::now();
     let result = session.measure(&guard(600), &cancel, (open, ColdMeasurement::finish), now);
     assert_eq!(result.err(), Some(CompletionError::Stream(GuardedStreamError::Stopped(StopReason::Deadline))));
-    assert!(started.elapsed() < Duration::from_millis(600) + Duration::from_millis(900));
+    // The guard budget, two read timeouts and scheduling slack.
+    assert!(started.elapsed() < Duration::from_millis(600) + 2 * POLL_INTERVAL + Duration::from_millis(200));
     assert!(samples > LOADING);
     drop(runtime.requests());
 }
@@ -483,4 +484,21 @@ fn cancel_while_a_live_child_never_binds_ends_the_wait() {
     assert_eq!(result, Some(ReadyError::Cancelled));
     assert!(started.elapsed() < Duration::from_secs(2));
     assert!(runtime.requests().is_empty());
+}
+
+#[test]
+fn complete_without_a_successful_completion_is_refused() {
+    let mut runtime = Runtime::spawn("serve");
+    let port = runtime.port;
+    let (key, cancel) = (key(), AtomicBool::new(false));
+    let reports = Arc::new(Mutex::new(Vec::new()));
+    let record = Arc::clone(&reports);
+    let update = move |report| {
+        record.lock().unwrap().push(report);
+        Ok::<(), ()>(())
+    };
+    let session = admit(&mut runtime.child.0, port, &key, soon(5_000), &cancel, update).unwrap();
+    assert_eq!(session.complete(), Err(CompletionError::Unmeasured));
+    assert!(!reports.lock().unwrap().contains(&Report::Complete));
+    assert!(!posted(&runtime.requests()));
 }
