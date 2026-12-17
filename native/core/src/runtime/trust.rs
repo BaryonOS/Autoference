@@ -408,7 +408,7 @@ pub(crate) mod fixture {
 mod tests {
     use super::*;
     use std::os::unix::fs::{symlink, DirBuilderExt, OpenOptionsExt, PermissionsExt};
-    use std::path::PathBuf;
+    use std::path::{Path, PathBuf};
     use std::sync::atomic::{AtomicU64, Ordering};
     use std::time::Duration;
 
@@ -586,5 +586,81 @@ mod tests {
         // Held (as the model is), it passes; the system libraries are root-owned.
         let own = File::open(std::env::current_exe().unwrap()).unwrap();
         assert_eq!(closure.check_mappings(std::process::id(), &[own]), Ok(()));
+    }
+
+    const MAIN_C: &str = r#"
+#include <fcntl.h>
+#include <sys/mman.h>
+#include <unistd.h>
+int mark(void);
+int main(int argc, char **argv) {
+    if (argc > 1 && mmap(0, 1, PROT_READ, MAP_PRIVATE, open(argv[1], O_RDONLY), 0) == MAP_FAILED) return 2;
+    char c;
+    if (write(1, "r", 1) != 1 || read(0, &c, 1) < 0) return 3;
+    return mark();
+}
+"#;
+
+    fn cc(args: &[&std::ffi::OsStr]) {
+        let status = std::process::Command::new("cc").args(args).status().expect("a C compiler (cc)");
+        assert!(status.success(), "cc failed");
+    }
+
+    /// An upstream-shaped build: `server` in the closure directory B needs
+    /// `libmark.so` and carries `RUNPATH runpath`; a same-named library sits
+    /// in a second directory A beside a user-owned `model`. Built with `cc`
+    /// at test time; modes set explicitly, since the umask may add group write.
+    fn runpath_build(runpath: impl Fn(&Path) -> String) -> (Dir, Dir) {
+        let b = Dir::new();
+        let a = Dir(b.0.with_extension("a"));
+        std::fs::DirBuilder::new().mode(0o700).create(&a.0).unwrap();
+        std::fs::write(a.0.join("main.c"), MAIN_C).unwrap();
+        std::fs::write(a.0.join("mark.c"), "int mark(void) { return 0; }\n").unwrap();
+        a.write("model", b"model-bytes", 0o600);
+        for dir in [&a.0, &b.0] {
+            let lib = dir.join("libmark.so");
+            cc(&["-shared".as_ref(), "-fPIC".as_ref(), "-o".as_ref(), lib.as_os_str(), a.0.join("mark.c").as_os_str()]);
+            std::fs::set_permissions(&lib, std::fs::Permissions::from_mode(0o644)).unwrap();
+        }
+        let server = b.0.join("server");
+        std::fs::remove_file(&server).unwrap();
+        let (search, rpath) = (format!("-L{}", b.0.display()), format!("-Wl,-rpath,{}", runpath(&a.0)));
+        cc(&["-o".as_ref(), server.as_os_str(), a.0.join("main.c").as_os_str(), search.as_ref(), "-lmark".as_ref(),
+            "-Wl,--enable-new-dtags".as_ref(), rpath.as_ref()]);
+        std::fs::set_permissions(&server, std::fs::Permissions::from_mode(0o755)).unwrap();
+        (b, a)
+    }
+
+    /// Runs `server model` until it reports its libraries loaded and the
+    /// model mapped, then applies `check` to its PID and lets it exit.
+    fn while_running<R>(b: &Dir, model: &Path, check: impl FnOnce(u32) -> R) -> R {
+        use std::io::{Read, Write};
+        use std::process::{Command, Stdio};
+        let mut child = Command::new(b.0.join("server")).arg(model).env_remove("LD_LIBRARY_PATH")
+            .stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
+        let mut ready = [0; 1];
+        child.stdout.take().unwrap().read_exact(&mut ready).unwrap();
+        let result = check(child.id());
+        child.stdin.take().unwrap().write_all(b"x").unwrap();
+        assert!(child.wait().unwrap().success());
+        result
+    }
+
+    #[test]
+    fn a_library_loaded_through_an_absolute_runpath_outside_the_closure_refuses() {
+        let unmapped = Err(RuntimeError::Closure(ClosureError::UnmappedLibrary));
+        let held = |model: &Path| vec![File::open(model).unwrap()];
+        // RUNPATH names A: B's member is listed and hashed while the loader
+        // maps A's same-named copy.
+        let (b, a) = runpath_build(|a| a.display().to_string());
+        let model = a.0.join("model");
+        let closure = b.inspect().unwrap();
+        assert_eq!(while_running(&b, &model, |pid| closure.check_mappings(pid, &held(&model))), unmapped);
+        // Control: the loader takes the member from B; the held model may be mapped.
+        let (b, a) = runpath_build(|_| "$ORIGIN".into());
+        let model = a.0.join("model");
+        let closure = b.inspect().unwrap();
+        assert_eq!(while_running(&b, &model, |pid| closure.check_mappings(pid, &held(&model))), Ok(()));
+        assert_eq!(while_running(&b, &model, |pid| closure.check_mappings(pid, &[])), unmapped);
     }
 }
