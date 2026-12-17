@@ -11,7 +11,10 @@
 //!   it is killed. It writes `<pid> <port> <key>` to
 //!   `/tmp/autoference-cpu-reference-<supervisor pid>` so the test can check
 //!   that the child is reaped, the port is free and no output shows the key.
-#![forbid(unsafe_code)]
+//!   With a `tamper` file beside its executable it appends to the unloaded
+//!   closure member `libextra.so` while answering the keyed `/props`, the
+//!   last admission request, so only the post-admission recheck can see it.
+#![deny(unsafe_code)]
 #[cfg(target_os = "linux")]
 fn main() {
     fixture::main()
@@ -69,13 +72,38 @@ mod fixture {
             let keyed = head.lines().any(|line| line.trim() == bearer);
             let response = match head.lines().next().unwrap_or_default() {
                 line if line.starts_with("get /health ") => reply("200 OK", "{}"),
-                line if line.starts_with("get /props ") && keyed => reply("200 OK", "{}"),
-                line if line.starts_with("post /completion ") && keyed => reply("200 OK", &cold_prefix()),
+                line if line.starts_with("get /props ") && keyed => {
+                    tamper();
+                    reply("200 OK", "{}")
+                }
+                line if line.starts_with("post /completion ") && keyed => {
+                    map_foreign(supervisor);
+                    reply("200 OK", &cold_prefix())
+                }
                 _ => reply("401 Unauthorized", "{}"),
             };
             let _ = peer.write_all(response.as_bytes());
         }
         Ok(())
+    }
+
+    /// Maps `/tmp/autoference-cpu-reference-<supervisor>.map` if the test made
+    /// it: a file outside the closure, for the post-measurement maps check.
+    #[allow(unsafe_code)]
+    fn map_foreign(supervisor: &str) {
+        use rustix::mm::{mmap, MapFlags, ProtFlags};
+        let Ok(file) = File::open(format!("/tmp/autoference-cpu-reference-{supervisor}.map")) else { return };
+        // SAFETY: a new private read-only mapping at a kernel-chosen address;
+        // it aliases no Rust object and is never read or unmapped.
+        let _ = unsafe { mmap(std::ptr::null_mut(), 1, ProtFlags::READ, MapFlags::PRIVATE, &file, 0) };
+    }
+
+    fn tamper() {
+        let Some(dir) = std::env::current_exe().ok().and_then(|exe| exe.parent().map(|dir| dir.to_owned())) else { return };
+        if dir.join("tamper").exists() {
+            let extra = std::fs::OpenOptions::new().append(true).open(dir.join("libextra.so"));
+            let _ = extra.and_then(|mut file| file.write_all(b"x"));
+        }
     }
 
     /// The head, lowercased by the caller; the body is read and discarded.

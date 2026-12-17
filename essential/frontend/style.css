@@ -84,3 +84,6 @@ label { display: flex; flex-wrap: wrap; align-items: center; justify-content: sp
 
 #chat-presentation > h3 { margin-block-start: 0; }
 #chat-presentation .chat-response { margin-block: .75rem; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 24rem; overflow: auto; color: var(--text); }
+dialog { color: var(--text); background: var(--surface); border: 1px solid var(--strong-border); border-radius: .4rem; padding: 1.2rem; max-width: min(40rem, 92vw); }
+dialog::backdrop { background: rgb(0 0 0 / .55); }
+#trust-digest { overflow-wrap: anywhere; }

@@ -1,4 +1,5 @@
-//! Opt-in: the success path of `ControlledJob::run_linux_cpu_reference` on a
+//! Opt-in: the success path, and the ADR-009 recheck refusal, of
+//! `ControlledJob::run_linux_cpu_reference` on a
 //! real delegated cgroup v2 parent, with the single-threaded fixture launcher
 //! and runtime from `examples/cpu_reference_fixture.rs`. No model is loaded,
 //! no llama-server and no GPU. Runs only when `AUTOFERENCE_TEST_CGROUP_PARENT`
@@ -12,23 +13,24 @@ use autoference_core::{
     inference_measurement::{ColdMeasurement, PrefixRun, PrefixStep},
     local_model::AuthorizedLocalSelection,
     runtime::{
-        CpuReferenceConfig, DeclaredCpuValues, KvPrecision, ObservedRuntime, RuntimePin, REFERENCE_CONTEXT,
-        REVIEWED_REVISION,
+        import::import_runtime, trust::{ClosureError, RuntimeClosure}, CpuReferenceConfig, KvPrecision, ObservedRuntime, RuntimeError,
+        RuntimeObservation, RuntimePin, REFERENCE_CONTEXT,
     },
     supervision::{
         linux_limits::{host_resources::DiskBudget, CgroupBudget, CpuReferenceSafety, Placement},
         GuardBudget, StopToken,
     },
-    task_controller::{JobKind, JobPhase, Outcome, TaskController},
+    task_controller::{JobKind, JobPhase, JobSnapshot, Outcome, TaskController},
     ResourceAdmission,
 };
-use autoference_storage::runtime_journal::{JobStart, RecoveryStatus, RuntimeJournal};
+use autoference_storage::runtime_journal::{CpuRunError, JobError, JobStart, RecoveryStatus, RuntimeJournal};
+use autoference_storage::runtime_trust::{Answer, RuntimeTrustStore, TrustOffer};
 use rusqlite::Connection;
 use std::{
     fs::{self, File},
     io::Write,
     path::{Path, PathBuf},
-    process::{Command, Stdio},
+    process::Stdio,
     sync::atomic::{AtomicBool, Ordering},
     time::{Duration, Instant},
 };
@@ -72,9 +74,11 @@ fn model() -> Vec<u8> {
     v
 }
 
-fn sha256(path: &Path) -> String {
-    let out = Command::new("sha256sum").arg(path).output().unwrap();
-    String::from_utf8(out.stdout).unwrap().split_whitespace().next().unwrap().to_owned()
+/// A test base whose ancestors pass the ADR-009 walk: the per-user runtime
+/// directory where set (`/tmp` is world-writable), else beside the test binary.
+fn private_base() -> PathBuf {
+    let runtime = std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from).filter(|dir| dir.is_dir());
+    runtime.unwrap_or_else(|| std::env::current_exe().unwrap().parent().unwrap().to_owned())
 }
 
 struct Dir(PathBuf);
@@ -84,38 +88,115 @@ impl Drop for Dir {
     }
 }
 
+type Run = Result<(RuntimeObservation, Placement, PrefixStep), CpuRunError>;
+
 #[test]
 fn delegated_cpu_reference_success_path_runs_and_tears_down() {
+    let Some((run, torn, units, last, recorded)) = delegated(Mode::Imported) else { return };
+    let shown = format!("{:?} {torn:?}", run.as_ref().map(|(_, placement, step)| (placement, step)));
+    let (_, placement, step) = run.unwrap();
+    assert_eq!(placement, Placement::Affinity);
+    assert!(matches!(step, PrefixStep::Cold(_)), "{step:?}");
+    assert_eq!(torn, Ok(()));
+    assert!(!units.is_empty(), "the watcher saw no active job");
+    assert!(units.windows(2).all(|pair| pair[0] <= pair[1]) && units.iter().all(|&u| u <= PLANNED), "{units:?}");
+    assert_eq!((last.phase, last.completed_units), (JobPhase::Terminal(Outcome::Completed), PLANNED));
+    assert!(!shown.contains(&recorded.2), "the key reached Debug output");
+}
+
+/// ADR-009: a closure member altered during keyed admission refuses at the
+/// post-admission recheck, and the runtime, its leaf and its port are gone.
+#[test]
+fn delegated_cpu_reference_refuses_a_closure_changed_during_admission() {
+    let Some((run, torn, _, last, _)) = delegated(Mode::Tamper) else { return };
+    // The appended byte moves the member's stamp before its digest is reread.
+    let refused = format!("{:?}", run.as_ref().err());
+    assert!(matches!(run, Err(CpuRunError::Closure(RuntimeError::Identity(_)))), "{refused}");
+    assert_eq!(refused, "Some(Closure(Identity(Changed)))");
+    assert_eq!(torn, Ok(()));
+    assert!(matches!(last.phase, JobPhase::Terminal(outcome) if outcome != Outcome::Completed), "{last:?}");
+}
+
+/// ADR-009: a runtime imported by `import_runtime` (launched with its pinned
+/// library path) that maps a file outside its closure after admission refuses
+/// at the post-measurement maps check, and is torn down like any refusal.
+#[test]
+fn delegated_cpu_reference_refuses_a_foreign_mapping_after_measurement() {
+    let Some((run, torn, _, last, _)) = delegated(Mode::Foreign) else { return };
+    let refused = format!("{:?}", run.as_ref().err());
+    assert_eq!(refused, "Some(Closure(Closure(UnmappedLibrary)))");
+    assert!(matches!(run, Err(CpuRunError::Closure(RuntimeError::Closure(ClosureError::UnmappedLibrary)))));
+    assert_eq!(torn, Ok(()));
+    assert!(matches!(last.phase, JobPhase::Terminal(outcome) if outcome != Outcome::Completed), "{last:?}");
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Mode {
+    /// Imported through `import_runtime`; runs to completion.
+    Imported,
+    /// A hand-made closure whose member changes during admission.
+    Tamper,
+    /// Imported; the fixture maps a non-member file after measurement.
+    Foreign,
+}
+
+/// One run on the delegated parent in `mode`; `Tamper` makes the fixture alter its
+/// closure during admission. Checks the teardown evidence common to both
+/// outcomes (journal clean, no leaf, runtime reaped, port free) and returns
+/// the run, the teardown, the observed progress, the last terminal job and
+/// the runtime's (pid, port, key) record.
+#[allow(clippy::type_complexity)]
+fn delegated(mode: Mode) -> Option<(Run, Result<(), JobError>, Vec<u32>, JobSnapshot, (String, String, String))> {
     let Some(parent) = std::env::var_os(PARENT).map(PathBuf::from) else {
         // Written past libtest's capture, so a passing skip is visible as one.
         let _ = writeln!(std::io::stderr(), "skip: {PARENT} is not set; run through tools/delegated_scope.py");
-        return;
+        return None;
     };
     // Built by `cargo test -p autoference-storage`; `--test` alone does not build examples.
     let fixture = Path::new(env!("CARGO_TARGET_TMPDIR")).parent().unwrap().join("debug/examples/cpu_reference_fixture");
     assert!(fixture.is_file(), "build {} first", fixture.display());
-    let dir = Dir(std::env::temp_dir().join(format!("autoference-cpu-reference-test-{}", std::process::id())));
-    fs::create_dir(&dir.0).unwrap();
+    let dir = Dir(private_base().join(format!("autoference-cpu-reference-test-{}-{mode:?}", std::process::id())));
+    std::os::unix::fs::DirBuilderExt::mode(&mut fs::DirBuilder::new(), 0o700).create(&dir.0).unwrap();
     fs::write(dir.0.join("model"), model()).unwrap();
     let record = PathBuf::from(format!("/tmp/autoference-cpu-reference-{}", std::process::id()));
+    // One run at a time: both share the record path and the delegated parent.
+    static SERIAL: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let _serial = SERIAL.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
     let cancel = AtomicBool::new(false);
     let deadline = Instant::now() + Duration::from_secs(60);
     let cleanup = deadline + Duration::from_secs(10);
 
-    let flags = [
-        "--model", "--host", "--port", "--api-key", "--no-webui", "--ctx-size", "--parallel", "--threads",
-        "--threads-batch", "--batch-size", "--ubatch-size", "--device", "--no-kv-offload", "--cache-type-k",
-        "--cache-type-v", "--no-context-shift", "--no-repack", "--flash-attn", "--cache-ram", "--fit",
-        "--spec-type", "--no-op-offload", "--gpu-layers", "--swa-checkpoints", "-lv", "--mmap",
-    ];
-    let values = DeclaredCpuValues {
-        q8_0_k_and_v: true, f16_k_and_v: false, device_none: true, flash_off: true, fit_off: true,
-        speculative_none: true, mmap: true, evidence_log4: true, api_key_env_alias: true,
+    let foreign = PathBuf::from(format!("/tmp/autoference-cpu-reference-{}.map", std::process::id()));
+    let closure = if mode == Mode::Tamper {
+        // ADR-009: the runtime closure is a private copy of the fixture alone; the
+        // cargo output directory is shared and may be group-writable.
+        let closure_dir = dir.0.join("runtime");
+        std::os::unix::fs::DirBuilderExt::mode(&mut fs::DirBuilder::new(), 0o700).create(&closure_dir).unwrap();
+        let runtime_copy = closure_dir.join("cpu_reference_fixture");
+        fs::copy(&fixture, &runtime_copy).unwrap();
+        fs::set_permissions(&runtime_copy, std::os::unix::fs::PermissionsExt::from_mode(0o700)).unwrap();
+        fs::write(closure_dir.join("libextra.so"), b"unloaded").unwrap();
+        fs::set_permissions(closure_dir.join("libextra.so"), std::os::unix::fs::PermissionsExt::from_mode(0o600)).unwrap();
+        fs::write(closure_dir.join("tamper"), b"").unwrap();
+        let size = fs::metadata(&runtime_copy).unwrap().len() + 64;
+        RuntimeClosure::inspect(
+            File::open(&closure_dir).unwrap(), &File::open(&runtime_copy).unwrap(), size, deadline, &cancel,
+        ).unwrap()
+    } else {
+        // Imported from the shared cargo output directory, as the app does.
+        if mode == Mode::Foreign {
+            fs::write(&foreign, b"not a closure member").unwrap();
+        }
+        let size = fs::metadata(&fixture).unwrap().len() + 64;
+        let source = File::open(fixture.parent().unwrap()).unwrap();
+        let imported = import_runtime(&source, "cpu_reference_fixture", &File::open(&dir.0).unwrap(), size, &cancel).unwrap();
+        RuntimeClosure::inspect(imported.directory, &imported.executable, size, deadline, &cancel).unwrap()
     };
-    let digest = sha256(&fixture);
-    let pin = RuntimePin::from_reviewed_manifest_with_flash_on(REVIEWED_REVISION, &digest, &flags, values).unwrap();
-    let size = fs::metadata(&fixture).unwrap().len();
-    let runtime = ObservedRuntime::inspect(File::open(&fixture).unwrap(), pin, size, deadline, &cancel).unwrap();
+    let runtime_identity = closure.identity().to_owned();
+    let trust = RuntimeTrustStore::open(Connection::open(dir.0.join("trust.sqlite")).unwrap()).unwrap();
+    trust.grant(Some(TrustOffer::new(&closure)), Answer { identity: &runtime_identity, confirmed: true }).unwrap();
+    let pin = RuntimePin::reviewed_reference().unwrap();
+    let runtime = ObservedRuntime::inspect(closure.trust(&trust).unwrap(), pin, deadline, &cancel).unwrap();
     let open_model = || {
         AuthorizedLocalSelection::from_open_files(true, vec![File::open(dir.0.join("model")).unwrap()], 1024).unwrap()
     };
@@ -126,7 +207,7 @@ fn delegated_cpu_reference_success_path_runs_and_tears_down() {
     // The budget is the kernel-normalized readback: page-rounded (linux_limits.rs CgroupBudget).
     // shortcut: assumes 4 KiB pages, use the real page size if this runs on 16/64 KiB-page hosts.
     let estimate = CpuAllocationEstimate {
-        model_sha256: identity, runtime_sha256: digest, config, required_host_bytes: required,
+        model_sha256: identity, runtime_sha256: runtime_identity, config, required_host_bytes: required,
     };
     let limits = CgroupBudget::new((required * 100).div_ceil(91).next_multiple_of(4096), 100_000, 100_000, 16, &[1, 2, 3, 4], &[0]).unwrap();
 
@@ -167,24 +248,25 @@ fn delegated_cpu_reference_success_path_runs_and_tears_down() {
         (watcher.join().unwrap(), outcome)
     });
 
+    let _ = fs::remove_file(&foreign);
     let recorded = fs::read_to_string(&record).unwrap_or_default();
     let _ = fs::remove_file(&record);
-    let shown = format!("{:?} {torn:?}", run.as_ref().map(|(_, placement, step)| (placement, step)));
-    let (_, placement, step) = run.unwrap();
-    assert_eq!(placement, Placement::Affinity);
-    assert!(matches!(step, PrefixStep::Cold(_)), "{step:?}");
-    assert_eq!(torn, Ok(()));
-    assert!(!units.is_empty(), "the watcher saw no active job");
-    assert!(units.windows(2).all(|pair| pair[0] <= pair[1]) && units.iter().all(|&u| u <= PLANNED), "{units:?}");
     let last = controller.snapshot().unwrap().last_terminal.unwrap();
-    assert_eq!((last.phase, last.completed_units), (JobPhase::Terminal(Outcome::Completed), PLANNED));
     assert!(matches!(journal.status(), Ok(RecoveryStatus::Clean { .. })));
     let leaves = fs::read_dir(&parent).unwrap().filter(|e| e.as_ref().unwrap().file_type().unwrap().is_dir()).count();
     assert_eq!(leaves, 0, "a child leaf remains under the parent");
+    // The removed leaf may still be dying; the next run's preparation refuses
+    // a parent with dying descendants, so wait (bounded) for the kernel.
+    let released = || fs::read_to_string(parent.join("cgroup.stat")).unwrap().lines().any(|l| l == "nr_dying_descendants 0");
+    let until = Instant::now() + Duration::from_secs(10);
+    while !released() && Instant::now() < until {
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    assert!(released(), "a removed leaf is still dying");
     let [pid, port, key] = recorded.split(' ').collect::<Vec<_>>()[..] else { panic!("the runtime left no record") };
     assert!(!Path::new(&format!("/proc/{pid}")).exists(), "runtime not reaped");
     let port: u16 = port.parse().unwrap();
     assert!(std::net::TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, port)).is_ok(), "port still held");
     assert_eq!(key.len(), 64);
-    assert!(!shown.contains(key), "the key reached Debug output");
+    Some((run, torn, units, last, (pid.to_owned(), port.to_string(), key.to_owned())))
 }

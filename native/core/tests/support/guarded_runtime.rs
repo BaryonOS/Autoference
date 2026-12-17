@@ -1,5 +1,5 @@
 //! Software-only lifecycle over the same peer that proved fixture readiness.
-use super::{fixture_digest, fixture_launch_slot, role_command, with_ready_fixture, FixtureError, OwnedChild};
+use super::{fixture_identity, fixture_launch_slot, role_command, with_ready_fixture, FixtureError, OwnedChild};
 use autoference_core::{
     hardware::resources::{
         BasisPoints, ByteCapacity, PressureObservation, ResourceSnapshot, SwapTraffic,
@@ -317,7 +317,7 @@ fn run_with<T: PartialEq>(
     timeout_ms: u64,
     begin: (Request, Begin<'_>, Finish<T>),
 ) -> Result<T, FixtureError> {
-    let digest = fixture_digest();
+    let identity = fixture_identity();
     let start = Instant::now();
     let guard = GuardBudget::new(timeout_ms, stop_token(), RUN_BUDGET)
         .unwrap()
@@ -326,7 +326,7 @@ fn run_with<T: PartialEq>(
     let result = with_ready_fixture(
         mode,
         0,
-        digest,
+        identity,
         start + guard.remaining(start),
         || {
             let now = Instant::now();

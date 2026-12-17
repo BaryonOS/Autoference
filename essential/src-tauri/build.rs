@@ -14,6 +14,9 @@ fn main() {
                 "inspect_selected_location",
                 "inspect_selected_service",
                 "analyze_local_learning",
+                "prepare_runtime_trust",
+                "confirm_runtime_trust",
+                "revoke_runtime_trust",
             ]),
         ),
     )

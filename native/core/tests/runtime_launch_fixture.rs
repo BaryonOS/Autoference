@@ -1,14 +1,18 @@
 //! R01.2 fake executable / server fixtures. The only executable path comes
 //! from this test harness. No application, model, arbitrary endpoint or
 //! production runtime can be launched by this module.
-use autoference_contracts::file_identity::{digest_ordered_shards, IdentityError};
+use autoference_contracts::file_identity::IdentityError;
 use autoference_core::runtime::{
     readiness::{
         check_fixture_log_size, ReadinessError, ReadinessNonce, MAX_FIXTURE_LOG_BYTES,
         PEER_FRAME_LEN, READY_FRAME_LEN,
     },
-    stream::StreamError, DeclaredCpuValues, ObservedRuntime, RuntimeError, RuntimePin,
-    REVIEWED_REVISION,
+    stream::StreamError, RuntimeError,
+};
+#[cfg(target_os = "linux")]
+use autoference_core::runtime::{
+    trust::{RuntimeClosure, TrustDecision, TrustLookup, TrustState},
+    ObservedRuntime, RuntimePin, REVIEWED_REVISION,
 };
 use autoference_core::inference_measurement::MeasurementError;
 use autoference_core::supervision::{linux_limits::host_resources::HostResourceError, StopReason};
@@ -75,46 +79,62 @@ impl From<ReadinessError> for FixtureError {
     }
 }
 
-fn fixture_digest() -> &'static str {
-    static DIGEST: OnceLock<String> = OnceLock::new();
-    DIGEST.get_or_init(|| {
-        let mut file = File::open(std::env::current_exe().unwrap()).unwrap();
-        let identity = digest_ordered_shards(
-            std::slice::from_mut(&mut file),
-            FIXTURE_BYTES,
-            Instant::now() + IDENTITY_TIME,
-            &AtomicBool::new(false),
-        ).unwrap();
-        identity.shard_sha256.into_iter().next().unwrap()
+/// The ADR-009 closure identity of this test executable, alone in a private
+/// directory; empty where no closure can be inspected (not Linux).
+fn fixture_identity() -> &'static str {
+    static IDENTITY: OnceLock<String> = OnceLock::new();
+    IDENTITY.get_or_init(|| {
+        #[cfg(target_os = "linux")]
+        return fixture_closure(Instant::now() + IDENTITY_TIME).unwrap().0.identity().to_owned();
+        #[cfg(not(target_os = "linux"))]
+        String::new()
     }).as_str()
 }
 
-fn fixture_pin(digest: &str) -> Result<RuntimePin, RuntimeError> {
-    // Explicit selected-manifest test vector, never an executable's help text
-    // or a claim that the fixture actually implements llama.cpp.
-    RuntimePin::from_reviewed_manifest_with_flash_on(
-        REVIEWED_REVISION,
-        digest,
-        &[
-            "--model", "--host", "--port", "--api-key", "--no-webui", "--ctx-size",
-            "--parallel", "--threads", "--threads-batch", "--batch-size", "--ubatch-size",
-            "--device", "--no-kv-offload", "--cache-type-k", "--cache-type-v",
-            "--no-context-shift", "--no-repack", "--flash-attn", "--cache-ram",
-            "--fit", "--spec-type", "--no-op-offload", "--gpu-layers", "--swa-checkpoints",
-            "-lv", "--mmap",
-        ],
-        DeclaredCpuValues {
-            q8_0_k_and_v: true,
-            f16_k_and_v: false,
-            device_none: true,
-            flash_off: true,
-            fit_off: true,
-            speculative_none: true,
-            mmap: true,
-            evidence_log4: true,
-            api_key_env_alias: true,
-        },
-    )
+/// Removes the private closure directory; the hard link only, never the
+/// test executable it names.
+#[cfg(target_os = "linux")]
+struct ClosureDir(std::path::PathBuf);
+#[cfg(target_os = "linux")]
+impl Drop for ClosureDir {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+/// Copy this test executable alone into a fresh private directory and
+/// inspect that closure. The cargo output directories are not a valid
+/// runtime directory (shared, possibly group-writable, foreign libraries).
+/// The base is the per-user runtime directory where set, since the ADR-009
+/// ancestor walk refuses `/tmp` and group-writable homes.
+#[cfg(target_os = "linux")]
+fn fixture_closure(deadline: Instant) -> Result<(RuntimeClosure, ClosureDir), RuntimeError> {
+    use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
+    use std::sync::atomic::{AtomicU64, Ordering};
+    static SEQ: AtomicU64 = AtomicU64::new(0);
+    let base = std::env::var_os("XDG_RUNTIME_DIR").map(std::path::PathBuf::from).filter(|dir| dir.is_dir());
+    let path = base.unwrap_or_else(|| env!("CARGO_TARGET_TMPDIR").into())
+        .join(format!("runtime-closure-{}-{}", process::id(), SEQ.fetch_add(1, Ordering::Relaxed)));
+    std::fs::DirBuilder::new().mode(0o700).create(&path).unwrap();
+    let dir = ClosureDir(path);
+    let copy = dir.0.join("runtime");
+    std::fs::copy(std::env::current_exe().unwrap(), &copy).unwrap();
+    std::fs::set_permissions(&copy, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let directory = File::open(&dir.0).unwrap();
+    let executable = File::open(&copy).unwrap();
+    let closure = RuntimeClosure::inspect(directory, &executable, FIXTURE_BYTES, deadline, &AtomicBool::new(false))?;
+    Ok((closure, dir))
+}
+
+/// Test lookup: exactly `self.0` is locally trusted for the reviewed revision.
+#[cfg(target_os = "linux")]
+struct TrustOnly<'a>(&'a str);
+#[cfg(target_os = "linux")]
+impl TrustLookup for TrustOnly<'_> {
+    fn decision(&self, identity: &str) -> Result<TrustDecision, RuntimeError> {
+        let state = if identity == self.0 { TrustState::LocallyTrusted } else { TrustState::Unverified };
+        Ok(TrustDecision { state, claimed_revision: Some(REVIEWED_REVISION.to_owned()) })
+    }
 }
 
 fn role_command(mode: &str) -> Command {
@@ -255,31 +275,37 @@ fn read_peer(
 fn run_fixture(
     mode: &str,
     port: u16,
-    digest: &str,
+    identity: &str,
     timeout: Duration,
 ) -> Result<SocketAddrV4, FixtureError> {
-    with_ready_fixture(mode, port, digest, Instant::now() + timeout, || Ok(()),
+    with_ready_fixture(mode, port, identity, Instant::now() + timeout, || Ok(()),
         |_, _, ()| Ok(())).map(|(endpoint, ())| endpoint)
 }
 
 fn with_ready_fixture<A, T>(
     mode: &str,
     port: u16,
-    digest: &str,
+    identity: &str,
     deadline: Instant,
     preflight: impl FnOnce() -> Result<A, FixtureError>,
     use_peer: impl FnOnce(&mut TcpStream, Instant, A) -> Result<T, FixtureError>,
 ) -> Result<(SocketAddrV4, T), FixtureError> {
     remaining(deadline)?;
-    let file = File::open(std::env::current_exe().unwrap())
-        .map_err(|_| FixtureError::Spawn)?;
-    let cancel = AtomicBool::new(false);
-    let identity_deadline = deadline.min(Instant::now() + IDENTITY_TIME);
-    let mut verified = ObservedRuntime::inspect(
-        file, fixture_pin(digest)?, FIXTURE_BYTES, identity_deadline, &cancel,
-    )?;
-    // Each pass has its own cap, bounded by the original launch deadline.
-    verified.recheck(deadline.min(Instant::now() + IDENTITY_TIME), &cancel)?;
+    #[cfg(target_os = "linux")]
+    let verified = {
+        let cancel = AtomicBool::new(false);
+        let identity_deadline = deadline.min(Instant::now() + IDENTITY_TIME);
+        let (closure, dir) = fixture_closure(identity_deadline)?;
+        let trusted = closure.trust(&TrustOnly(identity))?;
+        let mut verified = ObservedRuntime::inspect(
+            trusted, RuntimePin::reviewed_reference()?, identity_deadline, &cancel,
+        )?;
+        // Each pass has its own cap, bounded by the original launch deadline.
+        verified.recheck(deadline.min(Instant::now() + IDENTITY_TIME), &cancel)?;
+        (verified, dir)
+    };
+    #[cfg(not(target_os = "linux"))]
+    let verified = identity;
 
     let nonce = ReadinessNonce::from_bytes(NONCE)?;
     remaining(deadline)?;
@@ -355,22 +381,23 @@ fn with_ready_fixture<A, T>(
 #[test]
 fn verified_fixture_binds_loopback_and_reaps_only_owned_child() {
     let _slot = fixture_launch_slot();
-    let digest = fixture_digest();
+    let identity = fixture_identity();
     let mut unrelated = OwnedChild(role_command("idle")
         .stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null())
         .spawn().unwrap());
-    let endpoint = run_fixture("normal", 0, digest, READY_TIME).unwrap();
+    let endpoint = run_fixture("normal", 0, identity, READY_TIME).unwrap();
     assert_eq!(*endpoint.ip(), Ipv4Addr::LOCALHOST);
     assert_ne!(endpoint.port(), 0);
     assert!(unrelated.0.try_wait().unwrap().is_none());
     unrelated.terminate().unwrap();
 }
 
+#[cfg(target_os = "linux")]
 #[test]
-fn wrong_binary_digest_refuses_before_launch() {
+fn an_untrusted_closure_refuses_before_launch() {
     let _slot = fixture_launch_slot();
     assert_eq!(run_fixture("normal", 0, &"0".repeat(64), READY_TIME),
-        Err(FixtureError::Identity(RuntimeError::ArtifactMismatch)));
+        Err(FixtureError::Identity(RuntimeError::Untrusted(TrustState::Unverified))));
 }
 
 #[test]
@@ -385,7 +412,7 @@ fn occupied_port_refuses_without_displacing_listener() {
     let _slot = fixture_launch_slot();
     let other = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
     let address = other.local_addr().unwrap();
-    assert_eq!(run_fixture("normal", address.port(), fixture_digest(), READY_TIME),
+    assert_eq!(run_fixture("normal", address.port(), fixture_identity(), READY_TIME),
         Err(FixtureError::ReadinessIo));
     assert_eq!(other.local_addr().unwrap(), address);
 }
@@ -393,22 +420,22 @@ fn occupied_port_refuses_without_displacing_listener() {
 #[test]
 fn malformed_readiness_and_wrong_peer_fail_closed() {
     let _slot = fixture_launch_slot();
-    assert_eq!(run_fixture("bad-ready", 0, fixture_digest(), READY_TIME),
+    assert_eq!(run_fixture("bad-ready", 0, fixture_identity(), READY_TIME),
         Err(FixtureError::Readiness(ReadinessError::InvalidFrame)));
-    assert_eq!(run_fixture("bad-peer", 0, fixture_digest(), READY_TIME),
+    assert_eq!(run_fixture("bad-peer", 0, fixture_identity(), READY_TIME),
         Err(FixtureError::Readiness(ReadinessError::PeerMismatch)));
 }
 
 #[test]
 fn missing_readiness_deadline_still_reaps_child() {
     let _slot = fixture_launch_slot();
-    assert_eq!(run_fixture("silent", 0, fixture_digest(), Duration::from_secs(2)),
+    assert_eq!(run_fixture("silent", 0, fixture_identity(), Duration::from_secs(2)),
         Err(FixtureError::Deadline));
 }
 
 #[test]
 fn excessive_fixture_logs_are_refused() {
     let _slot = fixture_launch_slot();
-    assert_eq!(run_fixture("noisy", 0, fixture_digest(), READY_TIME),
+    assert_eq!(run_fixture("noisy", 0, fixture_identity(), READY_TIME),
         Err(FixtureError::Readiness(ReadinessError::LogLimit)));
 }
