@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-17",
+  "task": "R03.2",
+  "source_commit": "9b391f2f9bfaa5df452b24e5968b81f00adc1604",
+  "status": "in_progress",
+  "summary": "Gated in-place launch of an already-open runtime handle under forbid(unsafe_code). The launcher waits for one valid start frame, then executes the handle through /proc/self/fd, keeping the supervisor's direct child PID without reopening a path. Three Linux fixtures show an unlinked handle still runs and that EOF, short and invalid frames never execute; 401 locked core tests passed. Not yet wired to cgroup attachment or a real runtime. The descriptor pins the inode, not its bytes, and shared libraries load by path.",
+  "evidence": [
+    "native/core/src/supervision/launch.rs",
+    "native/core/tests/gated_launch.rs"
+  ]
+}
