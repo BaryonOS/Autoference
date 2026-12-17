@@ -10,7 +10,7 @@ Branch `codex/app-reference-run`, stacked on `codex/r04-runtime-trust` (#363). N
 - The run journal is `runtime-journal-v1.sqlite3`, created on first use beside the trust store in the configuration folder. A journal that needs recovery refuses (`reference_recovery_required`); there is no recovery UI yet.
 - Blocking gap: `ReferenceInputs::production()` refuses (`reference_inputs_unavailable`). A real-model run needs a reviewed tokenizer for the v6 prompt, the H03.2 allocation estimate and a CPU set and reserve policy. Only `native/storage/tests/reference_supervisor.rs` runs the chain, with the fixture runtime.
 - Not compiled here: the Tauri crate (glib and webkit development packages are missing on this host). `tsc --noEmit` and the Python authority test pass.
-- Open: the held model and runtime copy are lost on restart. A preparation failure inside `prepare_linux_scope` drops the job without certified teardown (`// shortcut:` in `reference_run.rs`). Like trust confirmation, a compromised WebView could start a run without the user.
+- Open: the held model and runtime copy are lost on restart. A refused preparation ends the job through `finish`, which refuses while a scope remains; only then is the job dropped and recovery required. Like trust confirmation, a compromised WebView could start a run without the user.
 
 ## Runtime chain checkpoint · 2026-12-17 (night)
 
