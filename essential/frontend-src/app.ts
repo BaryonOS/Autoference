@@ -170,6 +170,7 @@ const messages: Record<Language, Messages> = {
     reference_limit_note: "The measurement stops as soon as it is complete; this time is only an upper limit. A run that does not finish in time is not kept.",
     reference_limit_invalid: "Choose one of the time limits, or a whole number of minutes within the allowed range.",
     reference_inference_disabled: "Measurements are switched off in this build. Nothing starts.",
+    reference_limits_unavailable: "The time limits could not be read, so no measurement can start.",
     reference_run: "Run reference measurement", reference_cancel: "Stop measuring",
     reference_running: "Measuring on the CPU. Completed steps:", reference_cancelling: "Stopping and cleaning up…",
     reference_done: "Measurement finished. The runtime has stopped and its limits were removed.",
@@ -482,6 +483,7 @@ const messages: Record<Language, Messages> = {
     reference_limit_note: "De meting stopt zodra ze klaar is; deze tijd is alleen een bovengrens. Een meting die niet op tijd klaar is, wordt niet bewaard.",
     reference_limit_invalid: "Kies een van de tijdslimieten, of een heel aantal minuten binnen het toegestane bereik.",
     reference_inference_disabled: "Metingen staan in deze versie uit. Er start niets.",
+    reference_limits_unavailable: "De tijdslimieten konden niet worden gelezen, dus er kan geen meting starten.",
     reference_run: "Referentiemeting uitvoeren", reference_cancel: "Meting stoppen",
     reference_running: "Meting op de CPU bezig. Voltooide stappen:", reference_cancelling: "Stoppen en opruimen…",
     reference_done: "Meting voltooid. De runtime is gestopt en de grenzen zijn verwijderd.",
@@ -1159,7 +1161,9 @@ function paintReference(text?: string, done = 0, planned = 0): void {
   paintReferenceLimits();
   const enabled = referenceLimits?.inference_enabled === true;
   (element("reference-run") as HTMLButtonElement).disabled = referenceBusy || status?.os !== "linux" || !enabled;
-  if (text === undefined && !referenceBusy && referenceLimits && !enabled) text = t("reference_inference_disabled");
+  if (text === undefined && !referenceBusy && !enabled && connection !== "pending") {
+    text = t(referenceLimits ? "reference_inference_disabled" : "reference_limits_unavailable");
+  }
   element("reference-cancel").hidden = !referenceBusy;
   const bar = element("reference-progress") as HTMLProgressElement;
   bar.hidden = !referenceBusy;
@@ -1181,7 +1185,8 @@ async function runReference(): Promise<void> {
   const timer = window.setInterval(async () => {
     try {
       const progress = await bridge.invoke<unknown>("reference_measurement_progress");
-      if (!objectRecord(progress) || progress.running !== true) return;
+      // A poll answered after the run ended must not replace its final message.
+      if (!referenceBusy || !objectRecord(progress) || progress.running !== true) return;
       const done = Number(progress.completed), planned = Number(progress.planned);
       if (!Number.isSafeInteger(done) || !Number.isSafeInteger(planned) || planned < 1) return;
       const text = `${t("reference_running")} ${done} / ${planned}`;
