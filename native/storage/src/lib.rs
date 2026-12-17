@@ -7,6 +7,7 @@ pub mod collective_outbox;
 pub mod preferences;
 pub mod model_journal;
 pub mod participation;
+pub mod workload_measurement;
 
 use rusqlite::{Connection, OpenFlags};
 use std::io::ErrorKind;

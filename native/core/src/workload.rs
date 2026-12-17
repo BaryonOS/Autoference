@@ -1,7 +1,9 @@
 //! AW-P1 workload definitions and deterministic input planning.
-//! No adapter, measurement, admission, process, policy or transmission authority.
+//! Planning has no adapter, measurement, admission, process, policy or transmission
+//! authority; `executor` alone runs bounded in-process generated work.
 
 pub mod execution_fixture;
+pub mod executor;
 pub mod productivity;
 pub mod media;
 

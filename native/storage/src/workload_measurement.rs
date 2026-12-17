@@ -1,0 +1,238 @@
+//! W04 local generated-workload measurements, keyed by scenario content
+//! reference. A separate app-private database; the caller supplies the
+//! connection. Rows hold only the reference, phase, metric identity, summary,
+//! repetition count and a UTC day: no host, path or hardware identifier.
+//! No transmission, admission or qualification authority.
+use autoference_core::supervision::GuardSession;
+use autoference_core::workload::executor::{self, ExecError, Limits, RateSummary};
+use autoference_core::workload::{identity, PlanError, Scenario};
+use rusqlite::{params, Connection, TransactionBehavior};
+use std::sync::atomic::AtomicBool;
+
+const APP_ID: i64 = 0x4155_574d; // AUWM
+const VERSION: i64 = 1;
+const SCHEMA: &str = "CREATE TABLE workload_measurement(
+    scenario TEXT NOT NULL CHECK(length(scenario)=64),
+    phase INTEGER NOT NULL CHECK(phase>=0),
+    metric TEXT NOT NULL CHECK(metric IN ('correct-work-rate','byte-rate')),
+    median REAL CHECK(median IS NULL OR median>0),
+    spread REAL CHECK(spread IS NULL OR spread>=0),
+    repetitions INTEGER NOT NULL CHECK(repetitions>=3),
+    day TEXT NOT NULL CHECK(length(day)=10),
+    CHECK((median IS NULL)=(spread IS NULL)),
+    PRIMARY KEY(scenario,phase,metric)
+    ) STRICT, WITHOUT ROWID";
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum StoreError {
+    WrongSchema,
+    InvalidRecord,
+    Unavailable,
+}
+impl From<rusqlite::Error> for StoreError {
+    fn from(_: rusqlite::Error) -> Self { Self::Unavailable }
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct StoredMeasurement {
+    pub phase: usize,
+    pub metric: String,
+    /// `None` is a stored unavailable measurement, not a zero rate.
+    pub rate: Option<RateSummary>,
+    pub repetitions: u32,
+    /// UTC `YYYY-MM-DD`.
+    pub day: String,
+}
+
+fn check_schema(conn: &Connection) -> Result<(), StoreError> {
+    let identity: (i64, i64) = (conn.query_row("PRAGMA application_id", [], |r| r.get(0))?,
+        conn.query_row("PRAGMA user_version", [], |r| r.get(0))?);
+    let objects: Vec<String> = conn.prepare("SELECT sql FROM sqlite_schema LIMIT 2")?
+        .query_map([], |r| r.get(0))?.collect::<Result<_, _>>()?;
+    if identity != (APP_ID, VERSION) || objects != [SCHEMA] {
+        return Err(StoreError::WrongSchema);
+    }
+    Ok(())
+}
+
+pub struct MeasurementStore {
+    conn: Connection,
+}
+
+impl MeasurementStore {
+    /// Initializes an empty database; any other existing content is refused.
+    pub fn open(mut conn: Connection) -> Result<Self, StoreError> {
+        conn.execute_batch("PRAGMA trusted_schema=OFF;")?;
+        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let objects: i64 = tx.query_row("SELECT COUNT(*) FROM sqlite_schema", [], |r| r.get(0))?;
+        let version: i64 = tx.query_row("PRAGMA user_version", [], |r| r.get(0))?;
+        if objects == 0 && version == 0 {
+            tx.execute_batch(SCHEMA)?;
+            tx.pragma_update(None, "application_id", APP_ID)?;
+            tx.pragma_update(None, "user_version", VERSION)?;
+        }
+        check_schema(&tx)?;
+        tx.commit()?;
+        Ok(Self { conn })
+    }
+
+    /// All stored phases for this scenario reference; empty if none.
+    pub fn lookup(&self, scenario: &str) -> Result<Vec<StoredMeasurement>, StoreError> {
+        let mut stmt = self.conn.prepare(
+            "SELECT phase,metric,median,spread,repetitions,day FROM workload_measurement
+             WHERE scenario=?1 ORDER BY phase,metric")?;
+        let rows = stmt.query_map([scenario], |r| Ok((
+            r.get::<_, i64>(0)?, r.get::<_, String>(1)?, r.get::<_, Option<f64>>(2)?,
+            r.get::<_, Option<f64>>(3)?, r.get::<_, i64>(4)?, r.get::<_, String>(5)?)))?;
+        rows.map(|row| {
+            let (phase, metric, median, spread, repetitions, day) = row?;
+            let rate = match (median, spread) {
+                (Some(median), Some(spread)) if median.is_finite() && spread.is_finite() =>
+                    Some(RateSummary { median, spread }),
+                (None, None) => None,
+                _ => return Err(StoreError::InvalidRecord),
+            };
+            Ok(StoredMeasurement {
+                phase: usize::try_from(phase).map_err(|_| StoreError::InvalidRecord)?,
+                metric, rate,
+                repetitions: u32::try_from(repetitions).map_err(|_| StoreError::InvalidRecord)?,
+                day,
+            })
+        }).collect()
+    }
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum RunOutcome {
+    Measured(Vec<StoredMeasurement>),
+    /// An earlier measurement of the same scenario reference; nothing executed.
+    AlreadyMeasured(Vec<StoredMeasurement>),
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum RunError {
+    Plan(PlanError),
+    /// No content reference or metric identity; abstain.
+    Identity,
+    Execution(ExecError),
+    Store(StoreError),
+}
+impl From<StoreError> for RunError {
+    fn from(error: StoreError) -> Self { Self::Store(error) }
+}
+
+/// Validate, skip a duplicate, execute and persist one complete run. A failed,
+/// cancelled or stopped run stores nothing, so it never suppresses a retry.
+pub fn run_synthetic_scenario(
+    store: &mut MeasurementStore,
+    scenario: Scenario,
+    limits: Limits,
+    guard: &GuardSession,
+    cancel: &AtomicBool,
+) -> Result<RunOutcome, RunError> {
+    let plan = scenario.validate().map_err(RunError::Plan)?;
+    let reference = identity::scenario_content_reference(&plan).ok_or(RunError::Identity)?;
+    let existing = store.lookup(&reference)?;
+    if !existing.is_empty() {
+        return Ok(RunOutcome::AlreadyMeasured(existing));
+    }
+    let phases = executor::execute(&plan, limits, guard, cancel).map_err(RunError::Execution)?;
+    let tx = store.conn.transaction_with_behavior(TransactionBehavior::Immediate).map_err(StoreError::from)?;
+    for phase in &phases {
+        let metric = identity::phase_metric(&plan, phase.phase_index, phase.metric).ok_or(RunError::Identity)?;
+        tx.execute("INSERT INTO workload_measurement VALUES(?1,?2,?3,?4,?5,?6,date('now'))",
+            params![reference, phase.phase_index as i64, metric.metric,
+                phase.rate.map(|r| r.median), phase.rate.map(|r| r.spread), phase.repetitions])
+            .map_err(StoreError::from)?;
+    }
+    tx.commit().map_err(StoreError::from)?;
+    Ok(RunOutcome::Measured(store.lookup(&reference)?))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use autoference_core::supervision::{GuardBudget, StopToken};
+    use autoference_core::workload::{Arrival, DeclaredEnvironment, Envelope, Locality, Phase,
+        ScenarioFamily, Workload, SCENARIO_VERSION};
+    use std::time::{Duration, Instant};
+
+    const LIMITS: Limits = Limits { memory_ceiling_bytes: 1 << 20, repetitions: 3 };
+
+    fn scenario(seed: u64) -> Scenario {
+        let phase = |workload, start_ms, working_set_bytes, locality, depends_on| Phase {
+            workload, generator_version: 1, depends_on, start_ms, duration_ms: 100,
+            max_units: 4096, workers: 1, working_set_bytes, locality, arrival: Arrival::FixedWork,
+        };
+        Scenario {
+            version: SCENARIO_VERSION, family: ScenarioFamily::Component, seed, replicate: 0,
+            environment: DeclaredEnvironment::SoftwareFixture, warmup_ms: 0, cooldown_ms: 0,
+            phases: vec![
+                phase(Workload::CpuInteger, 0, 0, Locality::None, vec![]),
+                phase(Workload::MemoryAccess, 100, 1 << 16, Locality::Sequential, vec![0]),
+            ],
+            envelope: Envelope { max_elapsed_ms: 1_000, max_workers: 1,
+                max_working_set_bytes: 1 << 20, max_work_units: 1 << 16 },
+        }
+    }
+
+    fn guard() -> GuardSession {
+        GuardBudget::new(30_000, StopToken::from_bytes([7; 32]).unwrap(), Duration::from_secs(60))
+            .unwrap().begin(Instant::now()).unwrap()
+    }
+
+    struct Dir(std::path::PathBuf);
+    impl Drop for Dir {
+        fn drop(&mut self) { let _ = std::fs::remove_dir_all(&self.0); }
+    }
+    fn dir() -> Dir {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        static NEXT: AtomicUsize = AtomicUsize::new(0);
+        let path = std::env::temp_dir().join(format!("autoference-wm-{}-{}",
+            std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
+        std::fs::create_dir(&path).unwrap();
+        Dir(path)
+    }
+
+    #[test]
+    fn measurements_round_trip_and_a_duplicate_is_skipped_without_executing() {
+        let dir = dir();
+        let path = dir.0.join("workload.sqlite3");
+        let mut store = MeasurementStore::open(Connection::open(&path).unwrap()).unwrap();
+        // A cancelled run stores nothing and does not count as a duplicate.
+        assert_eq!(run_synthetic_scenario(&mut store, scenario(3), LIMITS, &guard(), &AtomicBool::new(true)),
+            Err(RunError::Execution(ExecError::Stopped(
+                autoference_core::supervision::StopReason::Cancelled))));
+        let RunOutcome::Measured(first) =
+            run_synthetic_scenario(&mut store, scenario(3), LIMITS, &guard(), &AtomicBool::new(false)).unwrap()
+        else { panic!("expected a new measurement") };
+        assert_eq!(first.iter().map(|m| (m.phase, m.metric.as_str())).collect::<Vec<_>>(),
+            [(0, "correct-work-rate"), (1, "byte-rate")]);
+        for row in &first {
+            let rate = row.rate.unwrap();
+            assert!(rate.median.is_finite() && rate.median > 0.0 && rate.spread >= 0.0);
+            assert_eq!((row.repetitions, row.day.len()), (3, 10));
+        }
+        drop(store);
+        let mut store = MeasurementStore::open(Connection::open(&path).unwrap()).unwrap();
+        let reference = identity::scenario_content_reference(&scenario(3).validate().unwrap()).unwrap();
+        assert_eq!(store.lookup(&reference).unwrap(), first);
+        // A pre-set cancel would stop any execution, so success proves the skip.
+        assert_eq!(run_synthetic_scenario(&mut store, scenario(3), LIMITS, &guard(), &AtomicBool::new(true)),
+            Ok(RunOutcome::AlreadyMeasured(first)));
+        assert!(matches!(run_synthetic_scenario(&mut store, scenario(4), LIMITS, &guard(),
+            &AtomicBool::new(false)), Ok(RunOutcome::Measured(_))));
+    }
+
+    #[test]
+    fn foreign_or_extended_schema_is_refused() {
+        let conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch("CREATE TABLE unrelated(value)").unwrap();
+        assert_eq!(MeasurementStore::open(conn).err(), Some(StoreError::WrongSchema));
+        let dir = dir();
+        let path = dir.0.join("workload.sqlite3");
+        drop(MeasurementStore::open(Connection::open(&path).unwrap()).unwrap());
+        Connection::open(&path).unwrap().execute_batch("CREATE TABLE unrelated(value)").unwrap();
+        assert_eq!(MeasurementStore::open(Connection::open(&path).unwrap()).err(), Some(StoreError::WrongSchema));
+    }
+}
