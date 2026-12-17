@@ -15,6 +15,7 @@ COMMANDS = frozenset({
     "application_status", "local_knowledge_summary", "local_runtime_inventory",
     "hardware_inventory", "model_cache_inventory", "load_requirements",
     "save_requirements", "inspect_local_models", "inspect_selected_gguf", "inspect_selected_location", "inspect_selected_service", "analyze_local_learning",
+    "prepare_runtime_trust", "confirm_runtime_trust", "revoke_runtime_trust",
 })
 CSP = {
     "default-src": ("'self'",),
@@ -137,6 +138,19 @@ class DesktopAuthorityBoundaryTests(unittest.TestCase):
         learning = re.findall(r"async fn analyze_local_learning\(([^)]*)\)", self.handler)
         self.assertEqual([re.sub(r"\s+", "", signature) for signature in learning],
                          ["window:tauri::WebviewWindow,scope:String,match_gguf:Option<bool>,dutch:Option<bool>"])
+
+    def test_runtime_trust_commands_take_no_path(self):
+        # ADR-009: the picker is native; the WebView sends only a digest and an answer.
+        expected = {
+            "prepare_runtime_trust": "window:tauri::WebviewWindow,dutch:bool",
+            "confirm_runtime_trust": "app:tauri::AppHandle,identity:String,confirmed:bool",
+            "revoke_runtime_trust": "app:tauri::AppHandle,identity:String",
+        }
+        for name, signature in expected.items():
+            found = re.findall(rf"async fn {name}\(([^)]*)\)", self.handler)
+            self.assertEqual([re.sub(r"\s+", "", s) for s in found], [signature], name)
+        # The store's grant is reached only through the confirmation command.
+        self.assertEqual(self.handler.count(".grant("), 1)
 
     def test_remote_origins_and_relaxed_csp_refuse(self):
         for suffix in ("; connect-src *", "; script-src 'unsafe-inline'",

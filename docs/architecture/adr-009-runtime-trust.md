@@ -47,6 +47,17 @@ A legitimate runtime that fails the rules in place, such as an upstream shared b
 - Only `DT_NEEDED` libraries are imported. A backend loaded by `dlopen` (`GGML_BACKEND_DL` builds) is not imported; the reviewed upstream build links its backends directly.
 - A 64-bit little-endian ELF reader with bounds-checked offsets reads `DT_NEEDED`; anything malformed refuses the import.
 
+### Explicit local trust in the application
+
+`LocallyTrusted` has one entry point: `RuntimeTrustStore::grant` (`native/storage/src/runtime_trust.rs`), reached only from the Tauri command `confirm_runtime_trust`. A source test pins that the application calls `.grant(` once.
+
+1. `prepare_runtime_trust` opens the native path dialog (the WebView never supplies or receives a path), imports the runtime into the private `runtimes` folder under the application data directory (`offer_import`), inspects the copy and keeps one pending `TrustOffer`. The WebView receives only the closure digest, the backend (`llama.cpp`), the declared revision and `signature_verified: false`.
+2. The WebView shows a modal dialog with the digest, backend and revision and the statement that this is the user's own decision, not a signature. Focus starts on Cancel. Cancel, Escape and closing answer no.
+3. `confirm_runtime_trust(identity, confirmed)` takes the pending offer whatever the answer. `grant` refuses with no offer or a different digest (`trust_unknown`) and without confirmation, and stores nothing then. The declared revision is the reviewed revision shown in the dialog.
+4. `revoke_runtime_trust(identity)` records a terminal revocation; `RuntimeClosure::trust` then refuses the closure with `Untrusted(Revoked)`.
+
+Limits: a compromised WebView could send a confirmation without the user; a native confirmation dialog would close that gap. On a host whose home directory is group-writable, `offer_import` refuses with `runtime-ancestor-group-writable` below the application data directory; Autoference does not change that directory. The pending offer lives in memory and is lost on restart. Launching an imported copy from the application is not wired yet.
+
 ### Store
 
 `native/storage/src/runtime_trust.rs` keeps one SQLite row per identity: state, backend, claimed revision and the decision date per calendar day. It stores no paths.

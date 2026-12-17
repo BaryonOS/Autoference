@@ -186,6 +186,28 @@
             <button type="button" id="inspect-runtime" data-i18n="location_runtime">Check runtime file</button>
           </div>
           <p id="location-state" role="status" aria-live="polite"></p>
+          <h3 data-i18n="trust_title">Runtime trust</h3>
+          <p data-i18n="trust_intro">Autoference copies a runtime and the libraries beside it into its private folder. A copy can only start after you trust it here. Nothing runs while copying.</p>
+          <div class="toolbar">
+            <button type="button" id="trust-runtime" data-i18n="trust_choose">Copy and review a runtime</button>
+          </div>
+          <p id="trust-state" role="status" aria-live="polite"></p>
+          <dialog id="trust-dialog" aria-labelledby="trust-dialog-title" aria-describedby="trust-dialog-decision">
+            <h3 id="trust-dialog-title" data-i18n="trust_dialog_title">Trust this runtime copy?</h3>
+            <dl>
+              <dt data-i18n="trust_digest">Closure digest (SHA-256)</dt><dd><code id="trust-digest"></code></dd>
+              <dt data-i18n="trust_backend">Backend</dt><dd id="trust-backend"></dd>
+              <dt data-i18n="trust_revision">Declared revision</dt><dd id="trust-revision"></dd>
+            </dl>
+            <p id="trust-dialog-decision" class="notice" data-i18n="trust_decision">This is your own decision, not a signature. Autoference has not verified who built this runtime. Trust only a runtime you obtained yourself from a source you rely on.</p>
+            <div class="toolbar">
+              <button type="button" id="trust-cancel" data-i18n="trust_cancel">Cancel</button>
+              <button type="button" id="trust-confirm" data-i18n="trust_confirm">Trust this copy</button>
+            </div>
+          </dialog>
+          <div class="toolbar">
+            <button type="button" id="trust-revoke" hidden data-i18n="trust_revoke">Revoke trust in this copy</button>
+          </div>
         </div>
         <div id="gguf" hidden>
           <h3 data-i18n="gguf_title">Local GGUF model</h3>

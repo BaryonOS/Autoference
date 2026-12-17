@@ -25,6 +25,8 @@ pub enum Purpose {
     ModelFolder,
     Runtime,
     Service,
+    /// ADR-009: import a runtime and offer its copy for a trust decision.
+    TrustRuntime,
 }
 
 pub async fn inspect(window: tauri::WebviewWindow, dutch: bool, purpose: Purpose) -> Reply {
@@ -99,6 +101,8 @@ async fn choose(
         (Purpose::ModelFolder, true) => ("Modelmap controleren", "Volledig lokaal _pad naar de map\nTel GGUF-vermeldingen zonder bestanden of submappen te lezen."),
         (Purpose::Runtime, false) => ("Check a runtime file", "Full local runtime _path\nCheck the filename and execute bits. The file will not run."),
         (Purpose::Runtime, true) => ("Runtimebestand controleren", "Volledig lokaal _pad naar de runtime\nControleer de naam en uitvoerbits. Het bestand wordt niet uitgevoerd."),
+        (Purpose::TrustRuntime, false) => ("Copy a runtime", "Full local runtime _path\nThe runtime and the libraries beside it are copied into Autoference's private folder. Nothing runs."),
+        (Purpose::TrustRuntime, true) => ("Runtime kopiëren", "Volledig lokaal _pad naar de runtime\nDe runtime en de bibliotheken ernaast worden naar de privémap van Autoference gekopieerd. Er wordt niets uitgevoerd."),
     };
     let action = match (purpose, dutch) {
         (Purpose::Gguf, false) => "Continue",
@@ -235,6 +239,24 @@ async fn choose(
     picker.hide();
     picker.close();
     result?;
+    if purpose == Purpose::TrustRuntime {
+        let path = paths.pop().ok_or("location")?;
+        let runtimes = app.path().app_local_data_dir().map_err(|_| "unavailable")?.join("runtimes");
+        let deadline = Instant::now() + Duration::from_secs(120);
+        let offer = spawn_blocking(move || {
+            let _permit = permit;
+            autoference_storage::runtime_trust::offer_import(&path, &runtimes, deadline, &AtomicBool::new(false))
+        })
+        .await
+        .map_err(|_| "unavailable")?
+        .map_err(|error| match error {
+            autoference_core::runtime::RuntimeError::Closure(reason) => reason.code(),
+            _ => "unavailable",
+        })?;
+        let reply = super::trust_offer_json(&offer);
+        *app.state::<super::PendingTrust>().0.lock().map_err(|_| "unavailable")? = Some(offer);
+        return Ok(reply);
+    }
     if purpose != Purpose::Gguf {
         let path = paths.pop().ok_or("location")?;
         let checksum = expected.pop();
@@ -507,7 +529,7 @@ fn inspect_location(path: &std::path::Path, purpose: Purpose, checksum: Option<&
             if checksum.is_some() { hint["checksum_matched"] = json!(true); }
             hint
         }
-        Purpose::Gguf | Purpose::Service => return Err("unavailable"),
+        Purpose::Gguf | Purpose::Service | Purpose::TrustRuntime => return Err("unavailable"),
     };
     Ok(json!({"schema":"essential-location-v1", "hint":hint,
         "execution_enabled":false, "compatibility_verified":false}))

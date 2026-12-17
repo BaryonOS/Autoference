@@ -152,6 +152,23 @@ const messages: Record<Language, Messages> = {
     location_mismatch: "SHA-256 mismatch. Check the runtime file and the expected value.",
     location_large: "The runtime file exceeds the 1 GiB limit for checksum comparison.",
     location_folder: "Check model folder", location_runtime: "Check runtime file",
+    trust_title: "Runtime trust",
+    trust_intro: "Autoference copies a runtime and the libraries beside it into its private folder. A copy can only start after you trust it here. Nothing runs while copying.",
+    trust_choose: "Copy and review a runtime", trust_dialog_title: "Trust this runtime copy?",
+    trust_digest: "Closure digest (SHA-256)", trust_backend: "Backend", trust_revision: "Declared revision",
+    trust_decision: "This is your own decision, not a signature. Autoference has not verified who built this runtime. Trust only a runtime you obtained yourself from a source you rely on.",
+    trust_cancel: "Cancel", trust_confirm: "Trust this copy", trust_revoke: "Revoke trust in this copy",
+    trust_granted: "You trust this copy. It may start.", trust_revoked: "Trust revoked. This copy can no longer start.",
+    trust_declined: "Not trusted. The copy stays unverified and cannot start.",
+    trust_unknown: "This copy is no longer waiting for a decision. Copy the runtime again.",
+    trust_revoked_before: "This copy was revoked earlier. Revocation is permanent.",
+    "runtime-symlink": "The runtime folder contains a link that cannot be copied safely.",
+    "runtime-link-escapes": "A library link points outside the runtime folder.",
+    "runtime-not-elf": "A runtime file is not a 64-bit Linux program or library.",
+    "runtime-ancestor-group-writable": "A parent directory of Autoference's folder is group-writable.",
+    "runtime-ancestor-world-writable": "A parent directory of Autoference's folder is world-writable.",
+    "runtime-ancestor-owner": "A parent directory of Autoference's folder is owned by another user.",
+    "runtime-executable-not-member": "Choose the runtime program itself, such as llama-server.",
     location_count: "GGUF entries at inspection", location_skipped: "Some entries were skipped.",
     location_limit: "The inspection limit was reached.", location_match: "Filename match",
     location_mode: "An execute bit was set.", location_no_mode: "No execute bit was set.",
@@ -416,6 +433,23 @@ const messages: Record<Language, Messages> = {
     location_mismatch: "SHA-256 komt niet overeen. Controleer het runtimebestand en de verwachte waarde.",
     location_large: "Het runtimebestand is groter dan de limiet van 1 GiB voor de controlesom.",
     location_folder: "Modelmap controleren", location_runtime: "Runtimebestand controleren",
+    trust_title: "Vertrouwen in runtimes",
+    trust_intro: "Autoference kopieert een runtime en de bibliotheken ernaast naar zijn privémap. Een kopie kan pas starten nadat u die hier vertrouwt. Tijdens het kopiëren wordt niets uitgevoerd.",
+    trust_choose: "Runtime kopiëren en beoordelen", trust_dialog_title: "Deze runtimekopie vertrouwen?",
+    trust_digest: "Samenvatting van de bestanden (SHA-256)", trust_backend: "Backend", trust_revision: "Opgegeven revisie",
+    trust_decision: "Dit is uw eigen beslissing, geen handtekening. Autoference heeft niet gecontroleerd wie deze runtime heeft gebouwd. Vertrouw alleen een runtime die u zelf hebt verkregen uit een bron waarop u vertrouwt.",
+    trust_cancel: "Annuleren", trust_confirm: "Deze kopie vertrouwen", trust_revoke: "Vertrouwen in deze kopie intrekken",
+    trust_granted: "U vertrouwt deze kopie. Die mag starten.", trust_revoked: "Vertrouwen ingetrokken. Deze kopie kan niet meer starten.",
+    trust_declined: "Niet vertrouwd. De kopie blijft ongecontroleerd en kan niet starten.",
+    trust_unknown: "Deze kopie wacht niet meer op een beslissing. Kopieer de runtime opnieuw.",
+    trust_revoked_before: "Het vertrouwen in deze kopie is eerder ingetrokken. Intrekken is definitief.",
+    "runtime-symlink": "De runtimemap bevat een koppeling die niet veilig kan worden gekopieerd.",
+    "runtime-link-escapes": "Een bibliotheekkoppeling wijst naar buiten de runtimemap.",
+    "runtime-not-elf": "Een runtimebestand is geen 64-bits Linux-programma of -bibliotheek.",
+    "runtime-ancestor-group-writable": "Een bovenliggende map van de map van Autoference is schrijfbaar voor de groep.",
+    "runtime-ancestor-world-writable": "Een bovenliggende map van de map van Autoference is schrijfbaar voor iedereen.",
+    "runtime-ancestor-owner": "Een bovenliggende map van de map van Autoference is van een andere gebruiker.",
+    "runtime-executable-not-member": "Kies het runtimeprogramma zelf, zoals llama-server.",
     location_count: "GGUF-vermeldingen bij controle", location_skipped: "Sommige vermeldingen zijn overgeslagen.",
     location_limit: "De controlelimiet is bereikt.", location_match: "Bestandsnaam komt overeen met",
     location_mode: "Er was een uitvoerbit ingesteld.", location_no_mode: "Er was geen uitvoerbit ingesteld.",
@@ -953,11 +987,80 @@ function validServiceReports(response: ServiceModels, selected: boolean): boolea
   return true;
 }
 
+// ADR-009: the native picker imports the runtime; the WebView only shows
+// the offered digest and returns the user's answer. It never sees a path.
+let trustOffer: {identity: string; backend: string; revision: string} | null = null;
+let trustedCopy: string | null = null;
+let trustBusy = false;
+const hex64 = (value: unknown): value is string => typeof value === "string" && /^[0-9a-f]{64}$/.test(value);
+function paintTrust(state?: string): void {
+  (element("trust-runtime") as HTMLButtonElement).disabled = trustBusy || status?.os !== "linux";
+  element("trust-revoke").hidden = trustedCopy === null;
+  if (state !== undefined) element("trust-state").textContent = state === "pending" ? t("pending") : t(state);
+}
+async function prepareTrust(): Promise<void> {
+  const bridge = window.__TAURI__?.core;
+  if (!bridge || status?.os !== "linux" || trustBusy) return;
+  trustBusy = true;
+  paintTrust("pending");
+  try {
+    const offer = await bridge.invoke<unknown>("prepare_runtime_trust", {dutch: language === "nl"});
+    if (!objectRecord(offer) || Object.keys(offer).length !== 5 || offer.schema !== "essential-runtime-trust-offer-v1" ||
+        !hex64(offer.identity) || offer.backend !== "llama.cpp" || typeof offer.revision !== "string" ||
+        offer.signature_verified !== false) throw new Error("Invalid trust offer");
+    trustOffer = {identity: offer.identity, backend: offer.backend, revision: offer.revision};
+    element("trust-digest").textContent = offer.identity;
+    element("trust-backend").textContent = offer.backend;
+    element("trust-revision").textContent = offer.revision;
+    paintTrust("");
+    const dialog = element("trust-dialog") as HTMLDialogElement;
+    dialog.showModal();
+    element("trust-cancel").focus();
+  } catch (reason) {
+    paintTrust(typeof reason === "string" && reason in messages.en ? reason :
+      reason === "cancelled" ? "gguf_cancelled" : "unavailable");
+  } finally {
+    trustBusy = false;
+    paintTrust();
+  }
+}
+async function answerTrust(confirmed: boolean): Promise<void> {
+  const bridge = window.__TAURI__?.core;
+  const offer = trustOffer;
+  trustOffer = null;
+  const dialog = element("trust-dialog") as HTMLDialogElement;
+  if (dialog.open) dialog.close();
+  if (!bridge || !offer) return;
+  try {
+    await bridge.invoke<unknown>("confirm_runtime_trust", {identity: offer.identity, confirmed});
+    trustedCopy = offer.identity;
+    paintTrust("trust_granted");
+  } catch (reason) {
+    paintTrust(reason === "cancelled" ? "trust_declined" : reason === "trust_unknown" ? "trust_unknown" :
+      reason === "trust_revoked" ? "trust_revoked_before" : "unavailable");
+  }
+  element("trust-runtime").focus();
+}
+async function revokeTrust(): Promise<void> {
+  const bridge = window.__TAURI__?.core;
+  const identity = trustedCopy;
+  if (!bridge || identity === null) return;
+  try {
+    await bridge.invoke<unknown>("revoke_runtime_trust", {identity});
+    trustedCopy = null;
+    paintTrust("trust_revoked");
+  } catch {
+    paintTrust("unavailable");
+  }
+  element("trust-runtime").focus();
+}
+
 let locationBusy = false;
 let locationTimer: number | undefined;
 let locationResult: {state: string; value?: string | number; notes?: string[]} | null = null;
 function paintLocation(): void {
   element("custom-location").hidden = status?.os !== "linux";
+  paintTrust();
   for (const id of ["inspect-folder", "inspect-runtime"]) {
     (element(id) as HTMLButtonElement).disabled = locationBusy || connection === "pending";
   }
@@ -1433,6 +1536,12 @@ element("refresh").addEventListener("click", () => { void refresh(); });
 element("inspect-gguf").addEventListener("click", () => { void inspectGguf(); });
 element("inspect-folder").addEventListener("click", () => { void inspectLocation(true); });
 element("inspect-runtime").addEventListener("click", () => { void inspectLocation(false); });
+element("trust-runtime").addEventListener("click", () => { void prepareTrust(); });
+element("trust-confirm").addEventListener("click", () => { void answerTrust(true); });
+element("trust-cancel").addEventListener("click", () => { (element("trust-dialog") as HTMLDialogElement).close(); });
+// Escape, Cancel and closing all answer "no": the pending offer is consumed either way.
+element("trust-dialog").addEventListener("close", () => { if (trustOffer) void answerTrust(false); });
+element("trust-revoke").addEventListener("click", () => { void revokeTrust(); });
 element("inspect-models").addEventListener("click", () => { void inspectModels(); });
 element("inspect-service").addEventListener("click", () => { void inspectModels(true); });
 element("learn-local").addEventListener("click",()=>{void analyzeLearning();});

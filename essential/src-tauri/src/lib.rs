@@ -58,6 +58,65 @@ async fn inspect_selected_location(window: tauri::WebviewWindow, dutch: bool, fo
     }
 }
 
+/// ADR-009: the one runtime closure offered for an explicit local trust
+/// decision. Set only by the native runtime picker after import and
+/// inspection; taken by the next confirmation, whatever its answer.
+#[derive(Default)]
+pub(crate) struct PendingTrust(pub(crate) std::sync::Mutex<Option<autoference_storage::runtime_trust::TrustOffer>>);
+
+fn trust_path(app: &tauri::AppHandle) -> Option<std::path::PathBuf> {
+    app.path().app_config_dir().ok().map(|p| p.join("runtime-trust-v1.sqlite3"))
+}
+
+fn trust_offer_json(offer: &autoference_storage::runtime_trust::TrustOffer) -> Value {
+    use autoference_storage::runtime_trust::TrustOffer;
+    json!({"schema":"essential-runtime-trust-offer-v1", "identity":offer.identity(),
+        "backend":TrustOffer::BACKEND, "revision":TrustOffer::REVISION, "signature_verified":false})
+}
+
+/// Copy a runtime into Autoference's folder and offer its identity; the
+/// WebView never supplies or receives a path.
+#[tauri::command]
+async fn prepare_runtime_trust(window: tauri::WebviewWindow, dutch: bool) -> Result<Value, &'static str> {
+    #[cfg(target_os = "linux")]
+    { selected_gguf::inspect(window, dutch, selected_gguf::Purpose::TrustRuntime).await }
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = (window, dutch);
+        Err("unsupported")
+    }
+}
+
+/// The user's answer to the pending offer. Only this grants `LocallyTrusted`.
+#[tauri::command]
+async fn confirm_runtime_trust(app: tauri::AppHandle, identity: String, confirmed: bool) -> Result<Value, &'static str> {
+    use autoference_storage::runtime_trust::{Answer, GrantError, RuntimeTrustStore, TrustStoreError};
+    let offer = app.state::<PendingTrust>().0.lock().map_err(|_| "unavailable")?.take();
+    let path = trust_path(&app).ok_or("unavailable")?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let store = RuntimeTrustStore::open_at(&path).map_err(|_| "unavailable")?;
+        store.grant(offer, Answer { identity: &identity, confirmed }).map_err(|error| match error {
+            GrantError::Unknown => "trust_unknown",
+            GrantError::NotConfirmed => "cancelled",
+            GrantError::Store(TrustStoreError::Revoked) => "trust_revoked",
+            GrantError::Store(_) => "unavailable",
+        })?;
+        Ok(json!({"schema":"essential-runtime-trust-v1", "identity":identity, "state":"locally_trusted"}))
+    }).await.map_err(|_| "unavailable")?
+}
+
+/// Terminal: the identity can no longer launch, whether or not it was trusted.
+#[tauri::command]
+async fn revoke_runtime_trust(app: tauri::AppHandle, identity: String) -> Result<Value, &'static str> {
+    use autoference_storage::runtime_trust::RuntimeTrustStore;
+    let path = trust_path(&app).ok_or("unavailable")?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let store = RuntimeTrustStore::open_at(&path).map_err(|_| "unavailable")?;
+        store.revoke(&identity).map_err(|_| "trust_unknown")?;
+        Ok(json!({"schema":"essential-runtime-trust-v1", "identity":identity, "state":"revoked"}))
+    }).await.map_err(|_| "unavailable")?
+}
+
 fn discovery(value: DiscoveryState) -> &'static str {
     match value {
         DiscoveryState::NotInspected => "not_inspected",
@@ -455,13 +514,14 @@ fn learning_view(scope:autoference_core::historical_learning::Execution,
 pub fn run() {
     tauri::Builder::default()
         .manage(TaskController::default())
+        .manage(PendingTrust::default())
         .setup(|app| {
             let app_data = app.path().app_local_data_dir().ok();
             app.manage(offline_collective::OfflineCache::from_launch(app_data.clone()));
             app.manage(offline_outbox::OfflineOutbox::from_launch(app_data));
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![application_status, local_knowledge_summary, local_runtime_inventory, hardware_inventory, model_cache_inventory, load_requirements, save_requirements, inspect_local_models, inspect_selected_gguf, inspect_selected_location, inspect_selected_service, analyze_local_learning])
+        .invoke_handler(tauri::generate_handler![application_status, local_knowledge_summary, local_runtime_inventory, hardware_inventory, model_cache_inventory, load_requirements, save_requirements, inspect_local_models, inspect_selected_gguf, inspect_selected_location, inspect_selected_service, analyze_local_learning, prepare_runtime_trust, confirm_runtime_trust, revoke_runtime_trust])
         .run(tauri::generate_context!())
         .expect("Autoference Essential startup failed");
 }

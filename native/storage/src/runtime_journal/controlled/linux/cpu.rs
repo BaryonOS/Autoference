@@ -789,7 +789,7 @@ mod tests {
     fn a_refusal_before_the_watch_spawns_nothing_and_finishes_the_job() {
         use autoference_core::{
             local_model::AuthorizedLocalSelection,
-            runtime::{trust::RuntimeClosure, CpuReferenceConfig, KvPrecision, ObservedRuntime, RuntimePin, REVIEWED_REVISION},
+            runtime::{trust::RuntimeClosure, CpuReferenceConfig, KvPrecision, ObservedRuntime, RuntimePin},
             supervision::linux_limits::host_resources::DiskBudget,
         };
         use crate::runtime_trust::RuntimeTrustStore;
@@ -811,7 +811,7 @@ mod tests {
         ).unwrap();
         let identity = closure.identity().to_owned();
         let store = RuntimeTrustStore::open(rusqlite::Connection::open(dir.join("trust.sqlite")).unwrap()).unwrap();
-        store.record_local_trust(closure.identity(), "fixture", REVIEWED_REVISION).unwrap();
+        store.grant(Some(crate::runtime_trust::TrustOffer::new(&closure)), crate::runtime_trust::Answer { identity: &identity, confirmed: true }).unwrap();
         let trusted = closure.trust(&store).unwrap();
         let runtime = ObservedRuntime::inspect(trusted, RuntimePin::reviewed_reference().unwrap(), deadline, &cancel).unwrap();
         let model = AuthorizedLocalSelection::from_open_files(true, vec![file("model", b"m")], 1024).unwrap();

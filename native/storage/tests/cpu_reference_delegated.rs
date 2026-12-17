@@ -15,7 +15,6 @@ use autoference_core::{
     runtime::{
         trust::RuntimeClosure, CpuReferenceConfig, KvPrecision, ObservedRuntime, RuntimeError,
         RuntimeObservation, RuntimePin, REFERENCE_CONTEXT,
-        REVIEWED_REVISION,
     },
     supervision::{
         linux_limits::{host_resources::DiskBudget, CgroupBudget, CpuReferenceSafety, Placement},
@@ -25,7 +24,7 @@ use autoference_core::{
     ResourceAdmission,
 };
 use autoference_storage::runtime_journal::{CpuRunError, JobError, JobStart, RecoveryStatus, RuntimeJournal};
-use autoference_storage::runtime_trust::RuntimeTrustStore;
+use autoference_storage::runtime_trust::{Answer, RuntimeTrustStore, TrustOffer};
 use rusqlite::Connection;
 use std::{
     fs::{self, File},
@@ -162,7 +161,7 @@ fn delegated(tamper: bool) -> Option<(Run, Result<(), JobError>, Vec<u32>, JobSn
     ).unwrap();
     let runtime_identity = closure.identity().to_owned();
     let trust = RuntimeTrustStore::open(Connection::open(dir.0.join("trust.sqlite")).unwrap()).unwrap();
-    trust.record_local_trust(closure.identity(), "fixture", REVIEWED_REVISION).unwrap();
+    trust.grant(Some(TrustOffer::new(&closure)), Answer { identity: &runtime_identity, confirmed: true }).unwrap();
     let pin = RuntimePin::reviewed_reference().unwrap();
     let runtime = ObservedRuntime::inspect(closure.trust(&trust).unwrap(), pin, deadline, &cancel).unwrap();
     let open_model = || {
