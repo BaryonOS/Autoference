@@ -231,10 +231,10 @@ mod tests {
         let counts=Counters{evaluated_prompt:Some(8),cached_prompt:Some(2040),generated:Some(64),
             streamed:Some(64),truncated:Some(false),..Counters::default()};
         let ids=vec![0;64];
-        let timing=Timing{native_prompt_ms:4.0,native_generation_ms:32.0,
+        let timing=Timing{native_prompt_ms:1.0,native_generation_ms:32.0,
             first_chunk_seconds:0.01,wall_seconds:0.1};
         let w=WarmSample::from_observation(warm,counts,&ids,timing).unwrap();
-        assert_eq!(w.record()["prefill"].as_f64(),Some(2000.0));
+        assert_eq!(w.record()["prefill"].as_f64(),Some(8000.0));
         assert_eq!(w.record()["gen"].as_f64(),Some(2000.0));
         assert_eq!((w.record()["prompt_tokens"].as_u64(),w.record()["cached_tokens"].as_u64(),
             w.record()["total_prompt_tokens"].as_u64()),(Some(8),Some(2040),Some(2048)));

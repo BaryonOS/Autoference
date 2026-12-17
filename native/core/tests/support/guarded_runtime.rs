@@ -5,7 +5,7 @@ use autoference_core::{
         BasisPoints, ByteCapacity, PressureObservation, ResourceSnapshot, SwapTraffic,
         ThermalObservation, Timed,
     },
-    inference_measurement::{ColdMeasurement, MeasurementError, PrefixMeasurement, PrefixRun, PrefixStep},
+    inference_measurement::{ColdMeasurement, MeasurementError, PrefixRun, PrefixStep},
     runtime::stream::StreamError,
     supervision::{
         linux_limits::{
@@ -175,52 +175,20 @@ fn stop_token() -> StopToken {
     StopToken::from_bytes([7; 32]).unwrap()
 }
 
-/// The cold and prefix measurement paths over one served body.
-trait Measure: Sized {
-    type Output: PartialEq;
-    fn advance(&mut self, bytes: &[u8], cancel: &AtomicBool) -> Result<usize, MeasurementError>;
-    fn streamed_tokens(&self) -> usize;
-    fn finish(self, cancel: &AtomicBool) -> Result<Self::Output, MeasurementError>;
-}
-
-impl Measure for ColdMeasurement {
-    type Output = ColdSample;
-    fn advance(&mut self, bytes: &[u8], cancel: &AtomicBool) -> Result<usize, MeasurementError> {
-        ColdMeasurement::advance(self, bytes, cancel)
-    }
-    fn streamed_tokens(&self) -> usize {
-        ColdMeasurement::streamed_tokens(self)
-    }
-    fn finish(self, cancel: &AtomicBool) -> Result<ColdSample, MeasurementError> {
-        ColdMeasurement::finish(self, cancel)
-    }
-}
-
-impl Measure for PrefixMeasurement {
-    type Output = PrefixStep;
-    fn advance(&mut self, bytes: &[u8], cancel: &AtomicBool) -> Result<usize, MeasurementError> {
-        PrefixMeasurement::advance(self, bytes, cancel)
-    }
-    fn streamed_tokens(&self) -> usize {
-        PrefixMeasurement::streamed_tokens(self)
-    }
-    fn finish(self, cancel: &AtomicBool) -> Result<PrefixStep, MeasurementError> {
-        PrefixMeasurement::finish(self, cancel)
-    }
-}
-
 /// Opens the measurement for one request against the fixture's deadline.
-type Begin<'a, M> = Box<dyn FnOnce(Instant, &AtomicBool) -> Result<M, MeasurementError> + 'a>;
+type Begin<'a> = Box<dyn FnOnce(Instant, &AtomicBool) -> Result<ColdMeasurement, MeasurementError> + 'a>;
+/// `ColdMeasurement::finish` or `finish_prefix`.
+type Finish<T> = fn(ColdMeasurement, &AtomicBool) -> Result<T, MeasurementError>;
 
-fn consume<M: Measure>(
+fn consume<T>(
     peer: &mut TcpStream,
     deadline: Instant,
     guard: GuardSession,
     mut monitor: CpuResourceMonitor,
     (controller, ticket): (&TaskController, &BackendTicket),
     fault: Fault,
-    (request, begin): (Request, Begin<'_, M>),
-) -> Result<M::Output, FixtureError> {
+    (request, begin, finish): (Request, Begin<'_>, Finish<T>),
+) -> Result<T, FixtureError> {
     let cancel = AtomicBool::new(false);
     let mut measurement = begin(deadline, &cancel).map_err(measured)?;
     let mut buffer = [0; 13];
@@ -269,7 +237,7 @@ fn consume<M: Measure>(
         peer.set_read_timeout(Some(POLL.min(guard.remaining(now))))
             .map_err(|_| FixtureError::PeerIo)?;
         match peer.read(&mut buffer) {
-            Ok(0) => return measurement.finish(&cancel).map_err(measured),
+            Ok(0) => return finish(measurement, &cancel).map_err(measured),
             Ok(count) => {
                 let mut pending = &buffer[..count];
                 while !pending.is_empty() {
@@ -325,17 +293,18 @@ fn run(
     timeout_ms: u64,
 ) -> Result<ColdSample, FixtureError> {
     let request = required_requests(Phase::Screen)[request_index(mode)];
-    run_with(controller, ticket, mode, fault, timeout_ms, (request, cold(request)))
+    run_with(controller, ticket, mode, fault, timeout_ms, (request, cold(request), ColdMeasurement::finish))
 }
 
-fn cold<'a>(request: Request) -> Begin<'a, ColdMeasurement> {
+fn cold<'a>(request: Request) -> Begin<'a> {
     Box::new(move |deadline, cancel| {
         ColdMeasurement::new(request, &[1; 512], Instant::now(), deadline, cancel)
     })
 }
 
-/// One step of the prefix triple; records the native request body it sends.
-fn prefix_step<'a>(run: &'a PrefixRun, step: usize, bodies: &'a mut Vec<Value>) -> Begin<'a, PrefixMeasurement> {
+/// One step of the prefix triple; records the request body the native client
+/// would send. The fixture peer only receives a marker, never this body.
+fn prefix_step<'a>(run: &'a PrefixRun, step: usize, bodies: &'a mut Vec<Value>) -> Begin<'a> {
     Box::new(move |deadline, cancel| {
         let measurement = run.measure(step, Instant::now(), deadline, cancel)?;
         bodies.push(serde_json::from_slice(measurement.request_body()).unwrap());
@@ -343,14 +312,14 @@ fn prefix_step<'a>(run: &'a PrefixRun, step: usize, bodies: &'a mut Vec<Value>) 
     })
 }
 
-fn run_with<M: Measure>(
+fn run_with<T: PartialEq>(
     controller: &TaskController,
     ticket: &BackendTicket,
     mode: &str,
     fault: Fault,
     timeout_ms: u64,
-    begin: (Request, Begin<'_, M>),
-) -> Result<M::Output, FixtureError> {
+    begin: (Request, Begin<'_>, Finish<T>),
+) -> Result<T, FixtureError> {
     let digest = fixture_digest();
     let start = Instant::now();
     let guard = GuardBudget::new(timeout_ms, stop_token(), RUN_BUDGET)
@@ -487,7 +456,7 @@ fn guarded_verify_repetitions_match_python_median_and_spread() {
     for (index, request) in required_requests(Phase::Verify).into_iter().enumerate() {
         let ticket = controller.reserve(JobKind::LocalInference, 1).unwrap();
         let mode = format!("stream-verify-{index}");
-        samples.push(run_with(&controller, &ticket, &mode, Fault::None, 5_000, (request, cold(request))).unwrap());
+        samples.push(run_with(&controller, &ticket, &mode, Fault::None, 5_000, (request, cold(request), ColdMeasurement::finish)).unwrap());
         assert_terminal(&controller, &ticket, Outcome::Completed);
     }
     for (sample, expected) in samples.iter().zip(vector["records"].as_array().unwrap()) {
@@ -519,7 +488,7 @@ fn guarded_prefix_triple_matches_python_cold_and_warm_records() {
     for (index, request) in optional_prefix(Phase::Final).unwrap().into_iter().enumerate() {
         let ticket = controller.reserve(JobKind::LocalInference, 1).unwrap();
         let mode = format!("stream-prefix-{index}");
-        let begin = (request, prefix_step(&prefix, index, &mut bodies));
+        let begin = (request, prefix_step(&prefix, index, &mut bodies), ColdMeasurement::finish_prefix as Finish<_>);
         steps.push(run_with(&controller, &ticket, &mode, Fault::None, 5_000, begin).unwrap());
         assert_terminal(&controller, &ticket, Outcome::Completed);
     }
@@ -559,7 +528,7 @@ fn guarded_prefix_refuses_unproven_or_misaccounted_cache_reuse() {
     ] {
         let ticket = controller.reserve(JobKind::LocalInference, 1).unwrap();
         let request = optional_prefix(Phase::Final).unwrap()[step];
-        let begin = (request, prefix_step(&prefix, step, &mut bodies));
+        let begin = (request, prefix_step(&prefix, step, &mut bodies), ColdMeasurement::finish_prefix as Finish<_>);
         assert_eq!(run_with(&controller, &ticket, mode, Fault::None, 5_000, begin), Err(refusal), "{mode}");
         assert_terminal(&controller, &ticket, Outcome::Failed);
     }

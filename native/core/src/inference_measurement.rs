@@ -157,25 +157,18 @@ impl PrefixRun {
 
     /// Step 0 (cold), 1 (populate) or 2 (warm) over the same prompt IDs.
     pub fn measure(&self,step:usize,start:Instant,deadline:Instant,
-        cancel:&AtomicBool)->Result<PrefixMeasurement,MeasurementError> {
+        cancel:&AtomicBool)->Result<ColdMeasurement,MeasurementError> {
         let request=v6_workload::optional_prefix(Phase::Final).and_then(|r|r.get(step).copied())
             .ok_or(MeasurementError::UnsupportedRequest)?;
-        ColdMeasurement::open(request,true,&self.prompt,start,deadline,cancel).map(PrefixMeasurement)
+        ColdMeasurement::open(request,true,&self.prompt,start,deadline,cancel)
     }
 }
 
-/// One step of a `PrefixRun`; the same bounded codec as `ColdMeasurement`.
-pub struct PrefixMeasurement(ColdMeasurement);
-
-impl PrefixMeasurement {
-    pub fn request_body(&self)->&[u8] {self.0.request_body()}
-    pub fn streamed_tokens(&self)->usize {self.0.streamed_tokens()}
-    pub fn advance(&mut self,bytes:&[u8],cancel:&AtomicBool)->Result<usize,MeasurementError> {
-        self.0.advance(bytes,cancel)
-    }
-
-    pub fn finish(self,cancel:&AtomicBool)->Result<PrefixStep,MeasurementError> {
-        let (request,counts,ids,timing)=self.0.observed(cancel)?;
+impl ColdMeasurement {
+    /// Finish one step of a `PrefixRun`. A populate or warm measurement
+    /// finished through `finish` is refused, since only cold makes a ColdSample.
+    pub fn finish_prefix(self,cancel:&AtomicBool)->Result<PrefixStep,MeasurementError> {
+        let (request,counts,ids,timing)=self.observed(cancel)?;
         match request.cache() {
             Cache::Cold=>ColdSample::from_observation(request,counts,&ids,timing).map(PrefixStep::Cold),
             Cache::Populate=>if request.accepts_counts(counts) {Ok(PrefixStep::Populated)}
