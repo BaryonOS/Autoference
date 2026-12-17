@@ -20,6 +20,9 @@ pub const STOP_FRAME_LEN: usize = 36;
 /// The launcher refused before exec (EOF, short or invalid frame, key, setup).
 /// Also the answer of a platform without a verified launch adapter.
 pub const LAUNCH_REFUSED: i32 = 4;
+/// The launcher found an inherited descriptor above 2 without close-on-exec
+/// (or an unreadable descriptor table); the entry point did not sanitize it.
+pub const LAUNCH_INHERITED_DESCRIPTOR: i32 = 6;
 /// ADR-008: the fixed first argument that selects the application's hidden
 /// launcher role. Only argv selects it; no IPC or renderer command does.
 pub const LAUNCHER_ROLE: &str = "--autoference-runtime-launcher";

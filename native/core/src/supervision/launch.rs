@@ -11,9 +11,10 @@
 //! load by path and a `#!` script cannot be executed this way. The
 //! supervisor must spawn with a clean descriptor table: the launcher cannot
 //! close inherited descriptors above 2 (that needs `unsafe`, forbidden here).
-//! It enforces the rule instead: every descriptor above 2 other than its own
+//! The binary's launcher entry closes them first (ADR-008 descriptor rule);
+//! this module then verifies: every descriptor above 2 other than its own
 //! runtime duplicate must be close-on-exec per `/proc/self/fdinfo`, or it
-//! refuses before exec; an unreadable table also refuses.
+//! refuses with `LAUNCH_INHERITED_DESCRIPTOR`; an unreadable table also does.
 //! A supervisor that re-enables SIGPIPE receives a signal instead of an
 //! error from `release`.
 //! ADR-008 decisions 2, 3 and 6: the Linux adapter draws the per-run key and
@@ -21,7 +22,7 @@
 //! `LLAMA_API_KEY` in a closed environment, never on argv. Other platforms
 //! have no adapter and refuse.
 use super::{GuardBudget, START_FRAME_LEN};
-pub use super::LAUNCH_REFUSED;
+pub use super::{LAUNCH_INHERITED_DESCRIPTOR, LAUNCH_REFUSED};
 use crate::runtime::loopback::ApiKey;
 use crate::runtime::LaunchArgs;
 use rustix::io::Errno;
@@ -194,7 +195,7 @@ where
         return LAUNCH_REFUSED;
     };
     if !inherits_only_cloexec(runtime.as_raw_fd()) {
-        return LAUNCH_REFUSED;
+        return LAUNCH_INHERITED_DESCRIPTOR;
     }
     let Ok(null) = File::options().read(true).write(true).open("/dev/null") else {
         return LAUNCH_REFUSED;

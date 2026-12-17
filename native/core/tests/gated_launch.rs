@@ -9,7 +9,7 @@
 use autoference_core::runtime::loopback::ApiKey;
 use autoference_core::runtime::LaunchArgs;
 use autoference_core::supervision::launch::{
-    draw_port, gate, release, run_launcher, spawn_launcher, API_KEY_ENV, LAUNCH_REFUSED, RUNTIME_ARG0, RUNTIME_ENV,
+    draw_port, gate, release, run_launcher, spawn_launcher, API_KEY_ENV, LAUNCH_INHERITED_DESCRIPTOR, LAUNCH_REFUSED, RUNTIME_ARG0, RUNTIME_ENV,
 };
 use autoference_core::supervision::{GuardBudget, StopToken, LAUNCHER_ROLE, START_FRAME_LEN};
 use std::ffi::{OsStr, OsString};
@@ -52,13 +52,35 @@ fn fixture_process_entry() {
         process::exit(0);
     }
     if let Some(at) = argv.iter().position(|arg| arg == LAUNCHER_ROLE) {
-        // A supervisor descriptor that would survive exec: the launcher must refuse.
+        close_inherited_descriptors();
+        // Injected after sanitizing: a descriptor that would survive exec,
+        // which the launcher's own check must refuse.
         let _leak = std::env::var_os(LEAK).map(|_| {
             let fd = rustix::io::dup(std::io::stderr()).unwrap();
             rustix::io::fcntl_setfd(&fd, rustix::io::FdFlags::empty()).unwrap();
             fd
         });
         process::exit(run_launcher(&argv[at + 1..], CEILING));
+    }
+}
+
+/// Copy of the application's launcher-entry sanitizer (`essential/src-tauri/
+/// src/main.rs`, ADR-008 descriptor rule): a CI runner may leak non-cloexec
+/// descriptors into this test process.
+fn close_inherited_descriptors() {
+    use std::os::fd::{FromRawFd, OwnedFd, RawFd};
+    let Ok(listing) = fs::read_dir("/proc/self/fd") else { return };
+    let listed: Vec<RawFd> =
+        listing.filter_map(|entry| entry.ok()?.file_name().to_str()?.parse().ok()).collect();
+    for fd in listed.into_iter().filter(|&fd| fd > 2) {
+        if fs::symlink_metadata(format!("/proc/self/fd/{fd}")).is_ok() {
+            // SAFETY: this launcher-role process only waits for this test
+            // thread (libtest's main thread is blocked joining it), `fd` is
+            // listed as open, and no Rust object owns a descriptor above 2:
+            // std and libtest open nothing persistent before the test body,
+            // and the listing was dropped above. Dropped at once, closed once.
+            drop(unsafe { OwnedFd::from_raw_fd(fd) });
+        }
     }
 }
 
@@ -259,7 +281,7 @@ fn missing_malformed_or_exposed_key_refuses_after_a_valid_frame() {
 fn an_inherited_descriptor_without_close_on_exec_refuses() {
     let key = hex();
     let (code, ran, _) = launch_with_env(&[(API_KEY_ENV, key.as_str()), (LEAK, "1")], &[]);
-    assert_eq!((code, ran.is_some()), (LAUNCH_REFUSED, false));
+    assert_eq!((code, ran.is_some()), (LAUNCH_INHERITED_DESCRIPTOR, false));
     // Control: the same launch without the leaked descriptor runs.
     let (code, ran, _) = launch_with_env(&[(API_KEY_ENV, key.as_str())], &[]);
     assert_eq!((code, ran.is_some()), (0, true));
