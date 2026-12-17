@@ -1,4 +1,5 @@
-//! v6 measurement arithmetic for the bounded cold non-speculative path.
+//! v6 measurement arithmetic for the bounded cold non-speculative path and
+//! the optional warm prefix-cache comparison.
 //! Software observations only; never guard, context-allocation or quality proof.
 use super::{final_metrics, median, positive, valid_cold_request, METRICS};
 use super::v6_workload::{self, Cache, Counters, Phase, Request};
@@ -51,6 +52,46 @@ fn token_digest(ids: &[u32]) -> Option<String> {
     Some(digest)
 }
 
+/// One optional prefix-cache measurement, as Python v6
+/// `Server.completion(ids, 64, warm=True)`. Deliberately a separate type:
+/// a warm record can never enter `summarize`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct WarmSample {
+    request: Request,
+    record: Value,
+}
+
+/// Shared v6 record arithmetic. As in Python, `prefill` and `prompt_tokens`
+/// use the evaluated prompt tokens only; reused tokens are `cached_tokens`.
+fn observe(request: Request, counts: Counters, ids: &[u32], timing: Timing) -> Result<Value,Refusal> {
+    if !request.accepts_counts(counts) || ids.len()!=request.generated_tokens() as usize
+    { return Err(Refusal::Counts); }
+    let digest=token_digest(ids).ok_or(Refusal::Counts)?;
+    if [timing.native_prompt_ms,timing.native_generation_ms,
+        timing.first_chunk_seconds,timing.wall_seconds].iter()
+        .any(|v|!v.is_finite()||*v<=0.0)
+        || timing.first_chunk_seconds>timing.wall_seconds
+    { return Err(Refusal::Timing); }
+    let (Some(prompt),Some(cached))=(counts.evaluated_prompt,counts.cached_prompt)
+        else { return Err(Refusal::Counts); };
+    let generated=u64::from(request.generated_tokens());
+    let prefill=prompt as f64*1000.0/timing.native_prompt_ms;
+    let gen=generated as f64*1000.0/timing.native_generation_ms;
+    if !prefill.is_finite()||prefill<=0.0||!gen.is_finite()||gen<=0.0 {
+        return Err(Refusal::Timing);
+    }
+    Ok(json!({
+        "gen":gen,"prefill":prefill,"ttft":timing.first_chunk_seconds,
+        "wall":timing.wall_seconds,"prompt_tokens":prompt,
+        "cached_tokens":cached,"total_prompt_tokens":prompt+cached,
+        "generated_tokens":generated,"stream_token_count":ids.len(),
+        "token_ids_sha256":digest,"draft_n":0,"draft_n_accepted":0,
+        "acceptance_rate":null,
+        "timings":{"prompt_n":prompt,"predicted_n":generated,"cache_n":cached,
+            "prompt_ms":timing.native_prompt_ms,"predicted_ms":timing.native_generation_ms}
+    }))
+}
+
 impl ColdSample {
     /// Only a complete bounded cold request may be converted. Input counters
     /// are trusted adapter observations, not renderer assertions. Legacy
@@ -59,40 +100,41 @@ impl ColdSample {
     pub fn from_observation(
         request: Request, counts: Counters, ids: &[u32], timing: Timing,
     ) -> Result<Self,Refusal> {
-        if request.cache()!=Cache::Cold || !request.accepts_counts(counts)
-            || ids.len()!=request.generated_tokens() as usize
+        if request.cache()!=Cache::Cold { return Err(Refusal::Counts); }
+        let record=observe(request,counts,ids,timing)?;
+        if request.generated_tokens()==64
+            && !valid_cold_request(&record,u64::from(request.prompt_tokens()))
         { return Err(Refusal::Counts); }
-        let digest=token_digest(ids).ok_or(Refusal::Counts)?;
-        if [timing.native_prompt_ms,timing.native_generation_ms,
-            timing.first_chunk_seconds,timing.wall_seconds].iter()
-            .any(|v|!v.is_finite()||*v<=0.0)
-            || timing.first_chunk_seconds>timing.wall_seconds
-        { return Err(Refusal::Timing); }
-        let prompt=u64::from(request.prompt_tokens());
-        let generated=u64::from(request.generated_tokens());
-        let prefill=prompt as f64*1000.0/timing.native_prompt_ms;
-        let gen=generated as f64*1000.0/timing.native_generation_ms;
-        if !prefill.is_finite()||prefill<=0.0||!gen.is_finite()||gen<=0.0 {
-            return Err(Refusal::Timing);
-        }
-        let record=json!({
-            "gen":gen,"prefill":prefill,"ttft":timing.first_chunk_seconds,
-            "wall":timing.wall_seconds,"prompt_tokens":prompt,
-            "cached_tokens":0,"total_prompt_tokens":prompt,
-            "generated_tokens":generated,"stream_token_count":ids.len(),
-            "token_ids_sha256":digest,"draft_n":0,"draft_n_accepted":0,
-            "acceptance_rate":null,
-            "timings":{"prompt_n":prompt,"predicted_n":generated,"cache_n":0,
-                "prompt_ms":timing.native_prompt_ms,"predicted_ms":timing.native_generation_ms}
-        });
-        if generated==64 && !valid_cold_request(&record,prompt) {
-            return Err(Refusal::Counts);
-        }
         Ok(Self{request,record})
     }
 
     pub fn request(&self)->Request {self.request}
     pub fn record(&self)->&Value {&self.record}
+}
+
+impl WarmSample {
+    /// Only the measured warm request of `optional_prefix(Final)`, with
+    /// observed reuse (`cached > 0`, enforced by `Request::accepts_counts`).
+    /// Deliberate divergence: an evaluated prompt count of zero is refused
+    /// (prefill must be positive), where Python would record `prefill` 0.0.
+    pub fn from_observation(
+        request: Request, counts: Counters, ids: &[u32], timing: Timing,
+    ) -> Result<Self,Refusal> {
+        if request.cache()!=Cache::Warm { return Err(Refusal::Counts); }
+        Ok(Self{request,record:observe(request,counts,ids,timing)?})
+    }
+
+    pub fn request(&self)->Request {self.request}
+    pub fn record(&self)->&Value {&self.record}
+}
+
+/// Python v6 `d['prefix']={'cold':cold,'warm':warm}`: only the cold and warm
+/// measurements of `optional_prefix(Final)`. The populate request yields no
+/// record. Not an objective input and not part of `summarize`.
+pub fn summarize_prefix(cold:&ColdSample,warm:&WarmSample)->Result<Value,Refusal> {
+    let [c,_,w]=v6_workload::optional_prefix(Phase::Final).ok_or(Refusal::Phase)?;
+    if cold.request!=c || warm.request!=w {return Err(Refusal::Phase);}
+    Ok(json!({"cold":cold.record,"warm":warm.record}))
 }
 
 /// A measurement-only aggregate, not a complete engine row or qualification.
@@ -181,5 +223,34 @@ mod tests {
         assert!(matches!(ColdSample::from_observation(r,counts,&ids,Timing{first_chunk_seconds:2.0,..timing}),Err(Refusal::Timing)));
         let warm=v6_workload::optional_prefix(Phase::Final).unwrap()[2];
         assert!(matches!(ColdSample::from_observation(warm,counts,&ids,timing),Err(Refusal::Counts)));
+    }
+
+    #[test]
+    fn warm_prefill_uses_evaluated_tokens_and_prefix_pairs_only_cold_and_warm() {
+        let [cold,populate,warm]=v6_workload::optional_prefix(Phase::Final).unwrap();
+        let counts=Counters{evaluated_prompt:Some(8),cached_prompt:Some(2040),generated:Some(64),
+            streamed:Some(64),truncated:Some(false),..Counters::default()};
+        let ids=vec![0;64];
+        let timing=Timing{native_prompt_ms:1.0,native_generation_ms:32.0,
+            first_chunk_seconds:0.01,wall_seconds:0.1};
+        let w=WarmSample::from_observation(warm,counts,&ids,timing).unwrap();
+        assert_eq!(w.record()["prefill"].as_f64(),Some(8000.0));
+        assert_eq!(w.record()["gen"].as_f64(),Some(2000.0));
+        assert_eq!((w.record()["prompt_tokens"].as_u64(),w.record()["cached_tokens"].as_u64(),
+            w.record()["total_prompt_tokens"].as_u64()),(Some(8),Some(2040),Some(2048)));
+        assert_eq!(w.record()["timings"]["cache_n"].as_u64(),Some(2040));
+        // No reuse, a cold or populate request, or nothing evaluated: refused.
+        assert_eq!(WarmSample::from_observation(warm,Counters{evaluated_prompt:Some(2048),
+            cached_prompt:Some(0),..counts},&ids,timing),Err(Refusal::Counts));
+        assert_eq!(WarmSample::from_observation(populate,counts,&ids,timing),Err(Refusal::Counts));
+        assert_eq!(WarmSample::from_observation(cold,counts,&ids,timing),Err(Refusal::Counts));
+        assert_eq!(WarmSample::from_observation(warm,Counters{evaluated_prompt:Some(0),
+            cached_prompt:Some(2048),..counts},&ids,timing),Err(Refusal::Timing));
+        let c=ColdSample::from_observation(cold,Counters{evaluated_prompt:Some(2048),
+            cached_prompt:Some(0),..counts},&ids,timing).unwrap();
+        let prefix=summarize_prefix(&c,&w).unwrap();
+        assert_eq!((&prefix["cold"],&prefix["warm"]),(c.record(),w.record()));
+        let screen=sample(v6_workload::required_requests(Phase::Screen)[1],32.0);
+        assert_eq!(summarize_prefix(&screen,&w),Err(Refusal::Phase));
     }
 }
