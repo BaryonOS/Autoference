@@ -377,16 +377,27 @@ mod tests {
         let artifacts=CpuArtifacts{model_sha256:&model,binary_sha256:&binary,context_capacity:524288,kv_precision:"q8_0"};
         let cancel=AtomicBool::new(false);
         let read=||read_snapshot(&conn,"selected",&current,&artifacts,Instant::now()+Duration::from_secs(2),&cancel);
-        // Every stored value, not a row count: an UPDATE would also be caught.
-        let dump=||conn.prepare("SELECT json_array(id,signature,status,metadata) FROM runs
-            UNION ALL SELECT json_array(id,run_id,signature,phase,category,status,config_key,config,data)
-            FROM experiments ORDER BY 1").unwrap()
-            .query_map([],|r|r.get::<_,String>(0)).unwrap().collect::<Result<Vec<_>,_>>().unwrap();
+        // Every value of every table, not a row count: an UPDATE or INSERT anywhere is caught.
+        let dump=||{
+            let tables:Vec<String>=conn.prepare("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name").unwrap()
+                .query_map([],|r|r.get(0)).unwrap().collect::<Result<_,_>>().unwrap();
+            let mut rows=Vec::new();
+            for table in tables {
+                let mut statement=conn.prepare(&format!("SELECT * FROM \"{table}\"")).unwrap();
+                let columns=statement.column_count();
+                for row in statement.query_map([],|r|(0..columns).map(|i|r.get::<_,rusqlite::types::Value>(i))
+                    .collect::<Result<Vec<_>,_>>()).unwrap() {
+                    rows.push(format!("{table}:{:?}",row.unwrap()));
+                }
+            }
+            rows.sort();
+            rows
+        };
         let before=dump();
         let r=read().unwrap();
         assert_eq!(dump(),before);
         assert_eq!(r.source_runs,BTreeMap::from([(1,"selected".to_owned()),(2,"original".to_owned())]));
-        assert_eq!(r.cells.values().next().unwrap(),&vec![1,2]);
+        assert_eq!(r.cells.values().collect::<Vec<_>>(),vec![&vec![1,2]]);
         assert_eq!(r.analysis.state,"learning_inherited_attempts_incomplete");
         assert!(r.direct_attempts.is_none());
         assert!(r.analysis.hypothesis.is_none()&&r.analysis.evaluation.is_none());
@@ -449,9 +460,13 @@ mod tests {
         for (affirmative, id) in [(false, "selected"), (true, ""), (true, "../selected"), (true, &"a".repeat(129))] {
             assert!(matches!(run(affirmative, id), Err(LookupError::NotAuthorized)));
         }
-        // Control: the explicit selection proceeds to fresh observation, which
-        // refuses this non-model fixture. Neither path creates the database.
-        assert!(matches!(run(true, "selected"), Err(LookupError::Runtime(_) | LookupError::Evidence(_))));
+        // Control: with the same plan, an explicit selection reaches fresh
+        // observation, so the refusals above came before it. Neither path
+        // creates the database.
+        // `plan()` is the caller's setup; only `plan.observe` inside the entry
+        // re-reads the model, and it refuses this truncated fixture.
+        assert!(matches!(run(true, "selected"), Err(LookupError::Runtime(autoference_core::runtime::RuntimeError::Model(
+            autoference_core::local_model::ObservationError::Inspect(autoference_core::gguf::InspectError::Truncated))))));
         assert!(!db.exists());
     }
 }
