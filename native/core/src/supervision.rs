@@ -12,6 +12,9 @@ pub mod launch;
 /// ADR-008 owned loopback listener observation; Linux only, read-only.
 #[cfg(target_os = "linux")]
 pub mod owned_listener;
+/// The transient delegated user scope of one supervised run; Linux only.
+#[cfg(target_os = "linux")]
+pub mod user_scope;
 
 use std::time::{Duration, Instant};
 
@@ -29,9 +32,23 @@ pub const LAUNCHER_ROLE: &str = "--autoference-runtime-launcher";
 
 /// Application entry: `Some(runtime arguments)` only when `argv[1]` is exactly
 /// `LAUNCHER_ROLE`. Pure, so `main` can dispatch before any initialisation.
-pub fn launcher_role(mut argv: impl Iterator<Item = std::ffi::OsString>) -> Option<Vec<std::ffi::OsString>> {
+pub fn launcher_role(argv: impl Iterator<Item = std::ffi::OsString>) -> Option<Vec<std::ffi::OsString>> {
+    role(argv, LAUNCHER_ROLE)
+}
+
+/// The fixed first argument that selects the application's hidden reference
+/// supervisor role, run inside a transient delegated user scope. Only argv
+/// selects it; no IPC or renderer command does.
+pub const SUPERVISOR_ROLE: &str = "--autoference-reference-supervisor";
+
+/// `Some(supervisor arguments)` only when `argv[1]` is exactly `SUPERVISOR_ROLE`.
+pub fn supervisor_role(argv: impl Iterator<Item = std::ffi::OsString>) -> Option<Vec<std::ffi::OsString>> {
+    role(argv, SUPERVISOR_ROLE)
+}
+
+fn role(mut argv: impl Iterator<Item = std::ffi::OsString>, name: &str) -> Option<Vec<std::ffi::OsString>> {
     argv.next()?;
-    if argv.next()? != LAUNCHER_ROLE {
+    if argv.next()? != name {
         return None;
     }
     Some(argv.collect())
@@ -204,5 +221,9 @@ mod tests {
         for args in [&["app"][..], &[], &["app", "--x", LAUNCHER_ROLE], &["app", "--autoference-runtime-launcher=1"]] {
             assert_eq!(launcher_role(argv(args)), None, "{args:?}");
         }
+        assert_eq!(supervisor_role(argv(&["app", SUPERVISOR_ROLE, "7"])).unwrap(), ["7"]);
+        // The roles never select each other.
+        assert_eq!(supervisor_role(argv(&["app", LAUNCHER_ROLE])), None);
+        assert_eq!(launcher_role(argv(&["app", SUPERVISOR_ROLE])), None);
     }
 }
