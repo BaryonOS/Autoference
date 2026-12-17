@@ -794,7 +794,10 @@ mod tests {
         };
         use crate::runtime_trust::RuntimeTrustStore;
         use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
-        let dir = std::env::temp_dir().join(format!("autoference-cpu-run-{}", std::process::id()));
+        // ADR-009 ancestor walk: not under the world-writable `/tmp`.
+        let base = std::env::var_os("XDG_RUNTIME_DIR").map(std::path::PathBuf::from).filter(|dir| dir.is_dir());
+        let base = base.unwrap_or_else(|| std::env::current_exe().unwrap().parent().unwrap().to_owned());
+        let dir = base.join(format!("autoference-cpu-run-{}", std::process::id()));
         std::fs::DirBuilder::new().mode(0o700).create(&dir).unwrap();
         let file = |name: &str, bytes: &[u8]| {
             std::fs::write(dir.join(name), bytes).unwrap();

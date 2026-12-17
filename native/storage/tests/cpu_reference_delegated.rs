@@ -75,6 +75,13 @@ fn model() -> Vec<u8> {
     v
 }
 
+/// A test base whose ancestors pass the ADR-009 walk: the per-user runtime
+/// directory where set (`/tmp` is world-writable), else beside the test binary.
+fn private_base() -> PathBuf {
+    let runtime = std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from).filter(|dir| dir.is_dir());
+    runtime.unwrap_or_else(|| std::env::current_exe().unwrap().parent().unwrap().to_owned())
+}
+
 struct Dir(PathBuf);
 impl Drop for Dir {
     fn drop(&mut self) {
@@ -126,7 +133,7 @@ fn delegated(tamper: bool) -> Option<(Run, Result<(), JobError>, Vec<u32>, JobSn
     // Built by `cargo test -p autoference-storage`; `--test` alone does not build examples.
     let fixture = Path::new(env!("CARGO_TARGET_TMPDIR")).parent().unwrap().join("debug/examples/cpu_reference_fixture");
     assert!(fixture.is_file(), "build {} first", fixture.display());
-    let dir = Dir(std::env::temp_dir().join(format!("autoference-cpu-reference-test-{}-{tamper}", std::process::id())));
+    let dir = Dir(private_base().join(format!("autoference-cpu-reference-test-{}-{tamper}", std::process::id())));
     std::os::unix::fs::DirBuilderExt::mode(&mut fs::DirBuilder::new(), 0o700).create(&dir.0).unwrap();
     fs::write(dir.0.join("model"), model()).unwrap();
     let record = PathBuf::from(format!("/tmp/autoference-cpu-reference-{}", std::process::id()));

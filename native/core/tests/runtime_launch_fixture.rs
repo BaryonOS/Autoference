@@ -102,24 +102,26 @@ impl Drop for ClosureDir {
     }
 }
 
-/// Link this test executable alone into a fresh private directory and
+/// Copy this test executable alone into a fresh private directory and
 /// inspect that closure. The cargo output directories are not a valid
 /// runtime directory (shared, possibly group-writable, foreign libraries).
+/// The base is the per-user runtime directory where set, since the ADR-009
+/// ancestor walk refuses `/tmp` and group-writable homes.
 #[cfg(target_os = "linux")]
 fn fixture_closure(deadline: Instant) -> Result<(RuntimeClosure, ClosureDir), RuntimeError> {
     use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
     use std::sync::atomic::{AtomicU64, Ordering};
     static SEQ: AtomicU64 = AtomicU64::new(0);
-    let path = std::path::Path::new(env!("CARGO_TARGET_TMPDIR"))
+    let base = std::env::var_os("XDG_RUNTIME_DIR").map(std::path::PathBuf::from).filter(|dir| dir.is_dir());
+    let path = base.unwrap_or_else(|| env!("CARGO_TARGET_TMPDIR").into())
         .join(format!("runtime-closure-{}-{}", process::id(), SEQ.fetch_add(1, Ordering::Relaxed)));
     std::fs::DirBuilder::new().mode(0o700).create(&path).unwrap();
     let dir = ClosureDir(path);
-    let link = dir.0.join("runtime");
-    std::fs::hard_link(std::env::current_exe().unwrap(), &link).unwrap();
-    // The link shares the executable's inode; clear group/world write on it.
-    std::fs::set_permissions(&link, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let copy = dir.0.join("runtime");
+    std::fs::copy(std::env::current_exe().unwrap(), &copy).unwrap();
+    std::fs::set_permissions(&copy, std::fs::Permissions::from_mode(0o755)).unwrap();
     let directory = File::open(&dir.0).unwrap();
-    let executable = File::open(&link).unwrap();
+    let executable = File::open(&copy).unwrap();
     let closure = RuntimeClosure::inspect(directory, &executable, FIXTURE_BYTES, deadline, &AtomicBool::new(false))?;
     Ok((closure, dir))
 }

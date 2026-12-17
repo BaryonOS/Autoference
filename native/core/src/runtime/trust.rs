@@ -46,6 +46,9 @@ pub enum ClosureError {
     /// The directory's or a member's access ACL grants write to someone
     /// other than the owner.
     Acl,
+    /// An ancestor directory up to `/` is neither owned by the effective
+    /// user nor by root, or is group- or world-writable (sticky included).
+    Ancestor,
     /// Refused when running as root.
     RootRefused,
     /// The executable is not exactly one entry of the directory.
@@ -249,7 +252,7 @@ impl TrustedRuntime {
 mod linux {
     use super::{ClosureError, RuntimeError};
     use rustix::fd::AsFd;
-    use rustix::fs::{fgetxattr, fstat, openat2, statat, AtFlags, Dir, FileType, Mode, OFlags, ResolveFlags, Stat};
+    use rustix::fs::{fgetxattr, fstat, openat, openat2, statat, AtFlags, Dir, FileType, Mode, OFlags, ResolveFlags, Stat};
     use rustix::io::Errno;
     use rustix::process::geteuid;
     use std::fs::File;
@@ -311,6 +314,28 @@ mod linux {
         Ok(())
     }
 
+    /// Walks `..` from the held directory to `/`: each ancestor is owned by
+    /// the effective user or root and not group- or world-writable, with no
+    /// sticky-bit exception. Defense in depth: identity is bound to content.
+    fn ancestors(directory: &File, stat: &Stat) -> Result<(), RuntimeError> {
+        let io = |_| refuse(ClosureError::Io);
+        let owner = geteuid().as_raw();
+        let parent = |dir: &dyn AsFd| openat(dir, "..", OFlags::RDONLY | OFlags::DIRECTORY | OFlags::NOFOLLOW | OFlags::CLOEXEC, Mode::empty());
+        let (mut below, mut held) = (id(stat), parent(directory).map_err(io)?);
+        for _ in 0..4096 {
+            let stat = fstat(&held).map_err(io)?;
+            if (stat.st_uid != owner && stat.st_uid != 0) || stat.st_mode & 0o022 != 0 {
+                return Err(refuse(ClosureError::Ancestor));
+            }
+            if id(&stat) == below {
+                return Ok(()); // `/` is its own parent.
+            }
+            below = id(&stat);
+            held = parent(&held).map_err(io)?;
+        }
+        Err(refuse(ClosureError::Ancestor))
+    }
+
     fn library(name: &[u8]) -> bool {
         name.ends_with(b".so") || name.windows(4).any(|w| w == b".so.")
     }
@@ -327,6 +352,7 @@ mod linux {
         }
         acl(directory)?;
         owned(&stat)?;
+        ancestors(directory, &stat)?;
         let mut members = Vec::new();
         for entry in Dir::read_from(directory).map_err(io)? {
             let entry = entry.map_err(io)?;
@@ -456,7 +482,10 @@ mod tests {
     struct Dir(PathBuf);
     impl Dir {
         fn new() -> Self {
-            let path = std::env::temp_dir().join(format!(
+            Self::within(&private_base())
+        }
+        fn within(base: &Path) -> Self {
+            let path = base.join(format!(
                 "autoference-trust-{}-{}", std::process::id(), SEQ.fetch_add(1, Ordering::Relaxed),
             ));
             std::fs::DirBuilder::new().mode(0o700).create(&path).unwrap();
@@ -486,6 +515,13 @@ mod tests {
         fn drop(&mut self) {
             let _ = std::fs::remove_dir_all(&self.0);
         }
+    }
+
+    /// A test base whose ancestors pass the ADR-009 walk: the per-user runtime
+    /// directory where set (`/tmp` is world-writable), else beside the test binary.
+    fn private_base() -> PathBuf {
+        let runtime = std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from).filter(|dir| dir.is_dir());
+        runtime.unwrap_or_else(|| std::env::current_exe().unwrap().parent().unwrap().to_owned())
     }
 
     fn deadline() -> Instant {
@@ -726,5 +762,17 @@ int main(int argc, char **argv) {
         let dir = Dir::new();
         assert!(setfacl("g:65534:rwx", &dir.0));
         assert_eq!(dir.inspect().err(), acl);
+    }
+
+    #[test]
+    fn a_writable_ancestor_refuses_even_with_the_sticky_bit() {
+        let outer = Dir(private_base().join(format!("autoference-trust-outer-{}-{}", std::process::id(), SEQ.fetch_add(1, Ordering::Relaxed))));
+        std::fs::DirBuilder::new().mode(0o700).create(&outer.0).unwrap();
+        let dir = Dir::within(&outer.0);
+        assert!(dir.inspect().is_ok());
+        for mode in [0o777, 0o1777, 0o720] {
+            std::fs::set_permissions(&outer.0, std::fs::Permissions::from_mode(mode)).unwrap();
+            assert_eq!(dir.inspect().err(), Some(RuntimeError::Closure(ClosureError::Ancestor)), "{mode:o}");
+        }
     }
 }
