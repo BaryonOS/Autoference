@@ -12,6 +12,7 @@ pub mod stream;
 
 use crate::local_model::{AuthorizedLocalSelection, LocalModelObservation, ObservationError};
 use autoference_contracts::file_identity::{digest_ordered_shards, FileStamp, IdentityError};
+use std::ffi::OsString;
 use std::fs::File;
 use std::sync::atomic::AtomicBool;
 use std::time::Instant;
@@ -79,6 +80,10 @@ pub struct DeclaredCpuValues {
     pub speculative_none: bool,
     pub mmap: bool,
     pub evidence_log4: bool,
+    /// ADR-008 decision 2: the binary reads `LLAMA_API_KEY` as the alias of
+    /// `--api-key`. In current upstream documentation, unverified at
+    /// `REVIEWED_REVISION` until the physical run; without it no launch.
+    pub api_key_env_alias: bool,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -336,6 +341,30 @@ impl CpuReferencePlan {
         &self.options
     }
 
+    /// ADR-008: the runtime's argv, the plan's options plus `--port P` and
+    /// nothing secret. Refuses without the reviewed `LLAMA_API_KEY` alias
+    /// record, and any option that would put a key or a second port on argv.
+    /// The model still has no channel (ADR-008 Open); the key travels only in
+    /// the launcher's closed environment.
+    pub fn launch_args(&self, port: u16) -> Result<Vec<OsString>, RuntimeError> {
+        if !self.runtime.pin.values.api_key_env_alias {
+            return Err(RuntimeError::MissingDeclaredValue);
+        }
+        let mut args = Vec::new();
+        for option in &self.options {
+            let (PlannedOption::Switch(flag) | PlannedOption::Value(flag, _)) = option;
+            if flag.starts_with("--api-key") || flag.starts_with("--port") {
+                return Err(RuntimeError::InvalidConfiguration);
+            }
+            args.push(OsString::from(flag));
+            if let PlannedOption::Value(_, value) = option {
+                args.push(value.into());
+            }
+        }
+        args.extend(["--port".into(), port.to_string().into()]);
+        Ok(args)
+    }
+
     /// Consumes the approved model selection using the existing observation
     /// contract. Reported context is a conservative planning filter, not
     /// established actual context capacity, quality or admission.
@@ -384,6 +413,7 @@ mod tests {
         DeclaredCpuValues {
             q8_0_k_and_v: true, f16_k_and_v: false, device_none: true, flash_off: true,
             fit_off: true, speculative_none: true, mmap: true, evidence_log4: true,
+            api_key_env_alias: true,
         }
     }
     fn flags() -> Vec<&'static str> {
@@ -530,6 +560,35 @@ mod tests {
         let plan = runtime.plan_cpu(model, config(), 4).unwrap();
         assert!(!plan.options().is_empty());
         assert!(matches!(plan.observe(deadline(), &cancel), Err(RuntimeError::Model(_))));
+    }
+
+    #[test]
+    fn launch_args_add_only_the_port_and_require_the_key_alias_record() {
+        let f = Fixture::new();
+        let cancel = AtomicBool::new(false);
+        let plan_with = |values: DeclaredCpuValues, name: &str| {
+            let pin = RuntimePin::from_reviewed_manifest_with_flash_on(REVIEWED_REVISION, FIXTURE_DIGEST, &flags(), values).unwrap();
+            let runtime = ObservedRuntime::inspect(f.file(name, b"fixture-runtime-alpha"), pin, 100, deadline(), &cancel).unwrap();
+            let model = AuthorizedLocalSelection::from_open_files(true, vec![f.file(&format!("{name}-model"), b"m")], 100).unwrap();
+            runtime.plan_cpu(model, config(), 4).unwrap()
+        };
+        let mut plan = plan_with(values(), "runtime");
+        let args = plan.launch_args(50_000).unwrap();
+        let text: Vec<&str> = args.iter().map(|arg| arg.to_str().unwrap()).collect();
+        assert_eq!(text.len(), plan.options().iter().map(|o| if matches!(o, PlannedOption::Switch(_)) { 1 } else { 2 }).sum::<usize>() + 2);
+        assert!(text.windows(2).any(|pair| pair == ["--host", "127.0.0.1"]));
+        assert_eq!(&text[text.len() - 2..], ["--port", "50000"]);
+        assert_eq!(text.iter().filter(|arg| arg.starts_with("--port")).count(), 1);
+        assert!(!text.iter().any(|arg| arg.starts_with("--api-key") || *arg == "--model"));
+        // A plan that would put a key or a second port on argv is refused.
+        for flag in ["--api-key", "--api-key-file", "--port"] {
+            plan.options.push(PlannedOption::Value(flag, "x".into()));
+            assert_eq!(plan.launch_args(50_000), Err(RuntimeError::InvalidConfiguration));
+            plan.options.pop();
+        }
+        // Without the reviewed alias record the pin stands but no launch does.
+        let unaliased = plan_with(DeclaredCpuValues { api_key_env_alias: false, ..values() }, "unaliased");
+        assert_eq!(unaliased.launch_args(50_000), Err(RuntimeError::MissingDeclaredValue));
     }
 }
 

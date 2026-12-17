@@ -274,6 +274,11 @@ fn thread_ids(pid: u32) -> Result<BTreeSet<i32>, SetupError> {
     Ok(ids)
 }
 
+/// Exactly the leader: the only tid that is the retained child's own pid.
+fn sole_thread(pid: u32, threads: &BTreeSet<i32>) -> bool {
+    i32::try_from(pid).is_ok_and(|pid| threads.len() == 1 && threads.contains(&pid))
+}
+
 fn thread(tid: i32) -> Result<Option<Pid>, SetupError> {
     // None would name the calling thread; refuse it explicitly.
     Pid::from_raw(tid).map(Some).ok_or(SetupError::Affinity)
@@ -299,17 +304,17 @@ fn thread_masks_within(pid: u32, allowed: &BTreeSet<u32>, exact: bool) -> Result
 /// ADR-007 affinity placement of a still-gated child. The kernel silently
 /// intersects a request with what the cgroup allows, so every thread is read
 /// back; a thread started between the passes refuses.
-fn pin_threads(pid: u32, allowed: &BTreeSet<u32>) -> Result<(), SetupError> {
+/// Pins exactly `threads`, a listing the caller already took and checked.
+fn pin_threads(pid: u32, allowed: &BTreeSet<u32>, threads: &BTreeSet<i32>) -> Result<(), SetupError> {
     let mut mask = CpuSet::new();
     for &cpu in allowed {
         let cpu = usize::try_from(cpu).ok().filter(|&cpu| cpu < CpuSet::MAX_CPU).ok_or(SetupError::Affinity)?;
         mask.set(cpu);
     }
-    let threads = thread_ids(pid)?;
-    for &tid in &threads {
+    for &tid in threads {
         sched_setaffinity(thread(tid)?, &mask).map_err(|_| SetupError::Affinity)?;
     }
-    if thread_ids(pid)? != threads { return Err(SetupError::Affinity); }
+    if thread_ids(pid)? != *threads { return Err(SetupError::Affinity); }
     thread_masks_within(pid, allowed, true)
 }
 
@@ -598,7 +603,15 @@ impl PreparedScope {
         write_setting(&self.reader.scope, self.reader.stamp, Setting::Processes, &format!("{pid}\n"),
             deadline, cancel)?;
         if self.reader.placement == Placement::Affinity {
-            pin_threads(super::live_child_pid(child)?, &self.budget.allowed)?;
+            let pid = super::live_child_pid(child)?;
+            // ADR-008 launcher role: the gated launcher is single-threaded, so
+            // the only tid pinned is the retained child's own pid; no
+            // non-leader tid can exit and be reused before it is pinned.
+            let threads = thread_ids(pid)?;
+            if !sole_thread(pid, &threads) {
+                return Err(SetupError::Affinity);
+            }
+            pin_threads(pid, &self.budget.allowed, &threads)?;
         }
         self.observe_owned_child(child, deadline, cancel)
     }
@@ -945,18 +958,35 @@ mod tests {
             assert!(Instant::now() < end, "fixture threads did not start");
             std::thread::sleep(Duration::from_millis(10));
         }
+        // Owned attachment would refuse this child before pinning (ADR-008).
+        assert!(!sole_thread(pid, &thread_ids(pid).unwrap()));
         let ours = sched_getaffinity(None).unwrap();
         let usable: Vec<u32> = (0..CpuSet::MAX_CPU).filter(|&cpu| ours.is_set(cpu)).map(|cpu| cpu as u32).collect();
         // A real narrowing derived from this host's own mask, never fixed CPU ids.
         assert!(usable.len() >= 2, "a single usable CPU cannot show a narrowing or a refusal");
         let one: BTreeSet<u32> = usable[..1].iter().copied().collect();
-        pin_threads(pid, &one).unwrap();
+        pin_threads(pid, &one, &thread_ids(pid).unwrap()).unwrap();
         thread_masks_within(pid, &one, true).unwrap();
         thread_masks_within(pid, &usable.iter().copied().collect(), false).unwrap();
         assert_eq!(thread_masks_within(pid, &BTreeSet::from([usable[1]]), false), Err(SetupError::Affinity));
         // Outside the settable range refuses before any syscall.
-        assert_eq!(pin_threads(pid, &BTreeSet::from([CpuSet::MAX_CPU as u32])), Err(SetupError::Affinity));
+        assert_eq!(pin_threads(pid, &BTreeSet::from([CpuSet::MAX_CPU as u32]), &thread_ids(pid).unwrap()), Err(SetupError::Affinity));
         assert!(live_child_pid_is(&mut child.0, pid));
+    }
+
+    #[test]
+    fn only_a_single_threaded_child_is_its_sole_thread() {
+        assert!(sole_thread(7, &BTreeSet::from([7])));
+        assert!(!sole_thread(7, &BTreeSet::from([7, 8])));
+        assert!(!sole_thread(7, &BTreeSet::from([8])));
+        assert!(!sole_thread(7, &BTreeSet::new()));
+        assert!(!sole_thread(u32::MAX, &BTreeSet::from([-1])));
+        let mut child = std::process::Command::new("sleep").arg("60")
+            .stdin(std::process::Stdio::null()).spawn().unwrap();
+        let sole = thread_ids(child.id()).map(|ids| sole_thread(child.id(), &ids));
+        child.kill().unwrap();
+        child.wait().unwrap();
+        assert_eq!(sole, Ok(true));
     }
 
     fn live_child_pid_is(child: &mut Child, pid: u32) -> bool {
