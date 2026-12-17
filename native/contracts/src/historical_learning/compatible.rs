@@ -311,8 +311,8 @@ pub fn inherited_cpu_screen_cell(current_metadata:&str,authorized:&AuthorizedSou
     cpu_screen_cell(Some(source.run_id),current_metadata,source,evidence,"combined",deadline)
 }
 
-/// Positive classification only: a known, valid, guard-clean observation of
-/// known origin whose phase or execution lies outside this slice. Anything
+/// Positive classification only: a known, valid, guard-clean, physically
+/// executed observation of known origin whose phase or execution lies outside this slice. Anything
 /// else, including failed, synthetic or tampered rows, stays fail-closed.
 fn outside_cpu_screen(row:&StoredRow)->Option<&'static str> {
     if row.status!="ok"||!known_attempt(row){return None;}
@@ -321,7 +321,8 @@ fn outside_cpu_screen(row:&StoredRow)->Option<&'static str> {
     let reason=if row.phase!="screen"{"non_screen_phase"}
         else if config["gpu_layers"].as_u64().is_some_and(|n|n>0){"hybrid_execution"}
         else{return None;};
-    (known_origin(&data)&&qualification::valid_screen_observation(&json!({
+    (known_origin(&data)&&data["physical_execution_started"]==Value::Bool(true)
+        &&qualification::valid_screen_observation(&json!({
         "phase":row.phase,"status":row.status,"key":row.key,"config":config,"data":data
     }))).then_some(reason)
 }
@@ -649,9 +650,9 @@ mod tests {
         // Lineage written by Python's resume_rows and read back from SQLite.
         let resume=&data["resume"];
         let text=|v:&Value|v.as_str().unwrap().to_owned();
-        let run=|id:&'static str|{let r=&resume["runs"][id];Source{run_id:id,
-            status:r["status"].as_str().unwrap(),signature:r["signature"].as_str().unwrap(),
-            metadata:r["metadata"].as_str().unwrap()}};
+        let run=|id:&str|{let r=&resume["runs"][id];Source{run_id:resume["runs"].as_object().unwrap()
+            .get_key_value(id).unwrap().0,status:r["status"].as_str().unwrap(),
+            signature:r["signature"].as_str().unwrap(),metadata:r["metadata"].as_str().unwrap()}};
         let selected=run("selected");
         let listed:Value=serde_json::from_str(selected.metadata).unwrap();
         let mut current=listed.clone();
@@ -663,34 +664,44 @@ mod tests {
         let deadline=Instant::now()+Duration::from_secs(2);
         let sources=flattened_sources(Some("selected"),&current,&observed,selected,deadline).unwrap();
         let python=listed["resume_sources"].as_array().unwrap();
-        assert_eq!(sources.len(),1);
-        assert_eq!((sources[0].run_id(),sources[0].signature()),("original",python[0]["signature"].as_str().unwrap()));
-        let ids:Vec<u64>=python[0]["experiment_ids"].as_array().unwrap().iter().map(|v|v.as_u64().unwrap()).collect();
-        assert_eq!(sources[0].ids(),&ids[..]);
-        let mut kinds=BTreeSet::new();
-        for row in resume["rows"].as_array().unwrap().iter().filter(|r|r["run_id"]=="original") {
-            let id=row["id"].as_u64().unwrap();
-            let mut stored=StoredRow{signature:text(&row["signature"]),phase:text(&row["phase"]),
-                category:text(&row["category"]),status:text(&row["status"]),key:text(&row["config_key"]),
-                config:text(&row["config"]),data:text(&row["data"])};
-            let cell=|stored:&StoredRow|inherited_cpu_screen_cell(&current,&sources[0],run("original"),
-                Evidence{run_id:"original",experiment_id:id,row:stored},deadline);
-            let outcome=cell(&stored);
-            match (ids.contains(&id),stored.phase.as_str()) {
-                (false,_)=>assert_eq!(outcome,Err(Refusal::NotSelected)),
-                (true,"screen")=>assert_eq!(outcome.map(|c|c.experiment_id),Ok(id)),
-                (true,_)=>assert_eq!(outcome,Err(Refusal::OutOfScope("non_screen_phase"))),
-            }
-            kinds.insert((ids.contains(&id),stored.phase.clone()));
-            if ids.contains(&id) {
-                // A listed row that no longer validates is stale, never excluded.
-                let valid=std::mem::take(&mut stored.data);
-                stored.data=valid.replace(r#""cleanup_confirmed": true"#,r#""cleanup_confirmed": false"#);
-                assert_ne!(stored.data,valid);
-                assert_eq!(cell(&stored),Err(Refusal::InvalidEvidence));
+        assert_eq!(sources.len(),python.len());
+        let mut outcomes=BTreeMap::new();
+        for (source,entry) in sources.iter().zip(python) {
+            let ids:Vec<u64>=entry["experiment_ids"].as_array().unwrap().iter().map(|v|v.as_u64().unwrap()).collect();
+            assert_eq!((source.run_id(),source.signature(),source.ids()),
+                (entry["run_id"].as_str().unwrap(),entry["signature"].as_str().unwrap(),&ids[..]));
+            for row in resume["rows"].as_array().unwrap().iter().filter(|r|r["run_id"]==entry["run_id"]) {
+                let id=row["id"].as_u64().unwrap();
+                let mut stored=StoredRow{signature:text(&row["signature"]),phase:text(&row["phase"]),
+                    category:text(&row["category"]),status:text(&row["status"]),key:text(&row["config_key"]),
+                    config:text(&row["config"]),data:text(&row["data"])};
+                let cell=|stored:&StoredRow|inherited_cpu_screen_cell(&current,source,run(source.run_id()),
+                    Evidence{run_id:source.run_id(),experiment_id:id,row:stored},deadline);
+                let projected=!entry["configuration_projections"].as_array().unwrap().is_empty();
+                outcomes.insert(id,(projected,stored.phase.clone(),cell(&stored).map(|c|c.experiment_id)));
+                if ids.contains(&id) {
+                    // A listed row that no longer validates is stale, never excluded.
+                    for (from,to) in [(r#""cleanup_confirmed": true"#,r#""cleanup_confirmed": false"#),
+                        (r#""physical_execution_started": true"#,r#""physical_execution_started": false"#)] {
+                        let valid=std::mem::take(&mut stored.data);
+                        stored.data=valid.replace(from,to);
+                        assert_ne!(stored.data,valid);
+                        assert_eq!(cell(&stored),Err(Refusal::InvalidEvidence),"{id} {to}");
+                        stored.data=valid;
+                    }
+                }
             }
         }
-        assert_eq!(kinds.len(),3,"{kinds:?}");
+        let outcome=|projected:bool,phase:&str,status|outcomes.values().filter(|(p,f,s)|*p==projected&&f==phase&&*s==status).count();
+        // Listed screen rows supply a cell; a projection that removes CPU-neutral
+        // fields gives the same key in both scopes. Listed reference rows are out
+        // of scope; the unlisted unsafe rows were never authorized.
+        for projected in [false,true] {
+            assert_eq!(outcomes.values().filter(|(p,f,s)|*p==projected&&f=="screen"&&s.is_ok()).count(),1,"{outcomes:?}");
+            assert_eq!(outcome(projected,"reference",Err(Refusal::OutOfScope("non_screen_phase"))),1,"{outcomes:?}");
+            assert_eq!(outcome(projected,"screen",Err(Refusal::NotSelected)),1,"{outcomes:?}");
+        }
+        assert_eq!(outcomes.len(),6);
         let mut tampered=listed.clone();
         tampered["resume_sources"][0]["measurement_identity"]["signature"]=json!("0".repeat(64));
         assert_eq!(flattened_sources(Some("selected"),&current,&observed,

@@ -458,6 +458,7 @@ mod tests {
         assert!(r.analysis.hypothesis.is_none());
         for (id,tamper) in [(3,"UPDATE experiments SET status='unsafe' WHERE id=?1"),
             (3,"UPDATE experiments SET data=replace(data,'\"cleanup_confirmed\":true','\"cleanup_confirmed\":false') WHERE id=?1"),
+            (3,"UPDATE experiments SET data=replace(data,'\"physical_execution_started\":true','\"physical_execution_started\":false') WHERE id=?1"),
             (4,"UPDATE experiments SET data=replace(data,'{\"config\"','{\"synthetic\":true,\"config\"') WHERE id=?1"),
             (4,"UPDATE experiments SET category='fixture' WHERE id=?1")] {
             let saved:String=conn.query_row("SELECT data||category||status FROM experiments WHERE id=?1",[id],|r|r.get(0)).unwrap();
@@ -675,6 +676,10 @@ mod tests {
         let first=run();
         assert_validated_and_repeatable(&first,&run());
         assert_validated_and_repeatable(&first,&reference);
+        // A write would land in the WAL sidecar, not the main file.
+        let mut wal=path.clone().into_os_string();
+        wal.push("-wal");
+        assert!(std::fs::metadata(&wal).map_or(true,|m|m.len()==0));
         assert_eq!(std::fs::read(&path).unwrap(),before);
     }
 }

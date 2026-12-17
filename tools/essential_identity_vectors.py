@@ -142,33 +142,39 @@ def resume_vector():
     from test_research_campaigns import sample
     config = dict(affinity="all", threads=2, threads_batch=2, batch=128, ubatch=32, gpu_layers=0, kv_offload=False)
     search = {k: [v] for k, v in config.items()}
+    # An older domain that also recorded the CPU-neutral GPU fields: autotune's
+    # configuration projection removes them for the current domain.
+    widened = dict(config, **CPU_NEUTRAL_GPU_FIELDS)
 
-    def session(run_id, signature, mode):
+    def session(run_id, signature, mode, domain):
         meta = manifest(signature)
-        meta.update(session_id=run_id, mode=mode, search_space=search, numeric_bounds=numeric_bounds(search))
+        space_ = {k: [v] for k, v in domain.items()}
+        meta.update(session_id=run_id, mode=mode, search_space=space_, numeric_bounds=numeric_bounds(space_))
         meta["measurement_identity"] = measurement_identity(meta)
         return meta
 
-    def observation(repeats=1):
-        data = sample(dict(config))
+    def observation(row_config, repeats=1):
+        data = sample(dict(row_config))
         data["screen"] *= repeats
         data["physical_execution_started"] = True
         return data
 
     with tempfile.TemporaryDirectory() as directory:
         db = Database(pathlib.Path(directory) / "engine.sqlite3")
-        original, selected = "e" * 64, "d" * 64
-        db.new_run("original", original, session("original", original, "adaptive"))
-        for phase, category, status, data in (
-                ("screen", "random", "ok", observation()),
-                ("reference", "reference:primary", "ok", observation(2)),
-                ("screen", "exploit", "unsafe", {"reason": "synthetic veto"})):
-            db.finish(db.start("original", original, phase, category, key(config), config), status, data)
-        db.end_run("original", "completed")
-        current = session("selected", selected, "resume")
-        _, provenance = resume_rows(db, {}, current, "original")
+        current = session("selected", "d" * 64, "resume", config)
+        identity = current["measurement_identity"]["signature"]
+        for run_id, signature, domain in (("original", "e" * 64, config), ("widened", "f" * 64, widened)):
+            db.new_run(run_id, signature, session(run_id, signature, "adaptive", domain), "campaign", identity)
+            for phase, category, status, data in (
+                    ("screen", "random", "ok", observation(domain)),
+                    ("reference", "reference:primary", "ok", observation(domain, 2)),
+                    ("screen", "exploit", "unsafe", {"reason": "synthetic veto"})):
+                db.finish(db.start(run_id, signature, phase, category, key(domain), domain), status, data)
+            db.end_run(run_id, "completed")
+        _, provenance = resume_rows(db, {}, current, campaign_id="campaign",
+                                    configuration_projection=lambda c: project_configuration(c, search, current["hardware"]))
         current["resume_sources"] = provenance
-        db.new_run("selected", selected, current)
+        db.new_run("selected", "d" * 64, current, "campaign", identity, "resume_campaign")
         db.end_run("selected", "completed")
         raw = db.db
         runs = {r[0]: dict(signature=r[1], status=r[2], metadata=r[3])
