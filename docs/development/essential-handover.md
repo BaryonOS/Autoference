@@ -27,6 +27,7 @@ This section supersedes the next actions below; #340 has merged.
   - Any delegation is opt-in and reversible, never required.
   - Topology-aware placement is preserved, and both paths are verified independently.
 - Owner decided O03.1 is not accepted until warm and repeated workloads exist.
+- Accepted as the software design (integration owner, 2026-12-17; llama-server facts unverified until the physical run): ADR-008 (`docs/architecture/adr-008-runtime-launch-readiness.md`) covers loopback port ownership, the per-run key in `LLAMA_API_KEY`, a closed runtime environment and authenticated readiness for `llama-server`.
 - Next action after #339 and #341 merge: `ControlledJob` holds the gate writer
   and releases the start frame only after `attach_linux_child` succeeds. A
   chain test on tmpfs must show that a refused attachment sends no frame, so
