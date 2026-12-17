@@ -103,6 +103,8 @@ impl ControlledJob<'_> {
 
     /// R02.2 owned attachment of the retained child, which must still be gated.
     /// Release its gate only after Ok; report_linux_running rereads membership.
+    /// Any Err keeps the gate closed; the child may already be in the leaf, so
+    /// stop and reap it before removing the scope.
     pub fn attach_linux_child(
         &mut self,
         deadline: Instant,
@@ -120,7 +122,12 @@ impl ControlledJob<'_> {
         if let Err(error) = scope.attach_owned_child(child, deadline, cancel) {
             return self.refuse_linux(error, cancel);
         }
-        self.check_linux_budget(deadline, cancel)
+        self.check_linux_budget(deadline, cancel)?;
+        // A concurrent drain during attachment must keep the gate closed.
+        if self.phase()? != JobPhase::Starting {
+            return Err(JobError::Controller(ControllerError::InvalidTransition));
+        }
+        Ok(())
     }
     /// Only after independent admission, placement, readiness and live
     /// monitoring. Bind the running report to the exact retained child.

@@ -505,7 +505,9 @@ impl PreparedScope {
     /// unreaped child into this exact empty leaf, then reads membership back.
     /// The child must still be gated: it may start work only after this returns
     /// Ok. Being its sole waiter, the supervisor's PID cannot name a reused
-    /// process. No caller-supplied PID, path, signal or limit change.
+    /// process. Precondition: nothing else in the process reaps children
+    /// (no ignored SIGCHLD, no waitpid(-1)). An Err after the write may leave
+    /// the child attached. No caller-supplied PID, path, signal or limit change.
     pub fn attach_owned_child(&mut self, child: &mut Child, deadline: Instant, cancel: &AtomicBool)
         -> Result<HardLimitReadback, SetupError>
     {
