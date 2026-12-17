@@ -298,7 +298,8 @@ impl Drop for ControlledJob<'_> {
             };
             #[cfg(target_os = "linux")]
             if gone {
-                self.drop_linux_scope(deadline);
+                // Its own budget, so a slow reap cannot starve leaf removal.
+                self.drop_linux_scope(Instant::now() + Duration::from_millis(250));
             }
             #[cfg(not(target_os = "linux"))]
             let _ = gone;

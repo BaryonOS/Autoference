@@ -31,7 +31,8 @@ def main(argv):
         scope = ["systemd-run", "--user", "--scope", "--quiet", "-p", "Delegate=yes"]
         env = dict(os.environ, **{INSIDE: "1"})
         return subprocess.call([*scope, "--", sys.executable, "-B", os.path.abspath(__file__), "--", *command], env=env)
-    line = open("/proc/self/cgroup", encoding="ascii").read().strip()
+    with open("/proc/self/cgroup", encoding="ascii") as handle:
+        line = handle.read().strip()
     scope = "/sys/fs/cgroup" + line.split("::", 1)[1]
     sup, work = scope + "/sup", scope + "/work"
     os.umask(0o022)
