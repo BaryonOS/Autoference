@@ -127,8 +127,6 @@ impl ControlledJob<'_> {
         // journal recheck may itself wait, so the budget is checked after it.
         self.confirm_linux_start(deadline, cancel)
     }
-    /// Only after independent admission, placement, readiness and live
-    /// monitoring. Bind the running report to the exact retained child.
     /// R03.2: the only release of a retained launcher's start frame, and only
     /// after attachment to the prepared leaf succeeded. Any refusal closes the
     /// gate instead, so the launcher reads EOF and exits without exec. The
@@ -157,6 +155,8 @@ impl ControlledJob<'_> {
         Ok(())
     }
 
+    /// Only after independent admission, placement, readiness and live
+    /// monitoring. Bind the running report to the exact retained child.
     pub fn report_linux_running(
         &mut self,
         deadline: Instant,
