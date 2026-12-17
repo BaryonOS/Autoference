@@ -16,6 +16,7 @@ COMMANDS = frozenset({
     "hardware_inventory", "model_cache_inventory", "load_requirements",
     "save_requirements", "inspect_local_models", "inspect_selected_gguf", "inspect_selected_location", "inspect_selected_service", "analyze_local_learning",
     "prepare_runtime_trust", "confirm_runtime_trust", "revoke_runtime_trust",
+    "run_reference_measurement", "reference_measurement_progress", "cancel_reference_measurement",
 })
 CSP = {
     "default-src": ("'self'",),
@@ -151,6 +152,14 @@ class DesktopAuthorityBoundaryTests(unittest.TestCase):
             self.assertEqual([re.sub(r"\s+", "", s) for s in found], [signature], name)
         # The store's grant is reached only through the confirmation command.
         self.assertEqual(self.handler.count(".grant("), 1)
+
+    def test_reference_measurement_commands_take_nothing_but_the_app(self):
+        # The model and the trusted runtime copy are held natively; the WebView
+        # cannot name a path, a descriptor, an input or a runtime.
+        for name in ("run_reference_measurement", "reference_measurement_progress",
+                     "cancel_reference_measurement"):
+            found = re.findall(rf"fn {name}\(([^)]*)\)", self.handler)
+            self.assertEqual([re.sub(r"\s+", "", s) for s in found], ["app:tauri::AppHandle"], name)
 
     def test_remote_origins_and_relaxed_csp_refuse(self):
         for suffix in ("; connect-src *", "; script-src 'unsafe-inline'",

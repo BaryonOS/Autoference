@@ -8,6 +8,12 @@ publish = false
 [dependencies]
 rusqlite = { version = "=0.44.0", features = ["bundled", "hooks"] }
 autoference-core = { path = "../core" }
+# The supervisor role's request and result lines (reference_run.rs); already locked for core.
+serde_json = "=1.0.157"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# Supervisor role: random stop token and attempt nonce, page size (reference_run.rs); already locked.
+rustix = { version = "=1.1.6", features = ["param", "rand"] }
 
 [dev-dependencies]
 # Test fixture only: maps a non-member file (examples/cpu_reference_fixture.rs).

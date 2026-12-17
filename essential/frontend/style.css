@@ -44,6 +44,7 @@ button, select { font: inherit; color: var(--text); background: var(--surface); 
 button:not(:disabled) { cursor: pointer; }
 button:not(:disabled):hover { background: var(--raised); }
 button:disabled { opacity: .7; }
+progress { inline-size: 100%; block-size: .5rem; accent-color: var(--silver); background: var(--surface); border: 1px solid var(--border); border-radius: .4rem; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 .notice { padding: .8rem 1rem; border-inline-start: 2px solid var(--strong-border); background: var(--surface); }
 .language-control { flex-basis: 100%; min-width: 0; }

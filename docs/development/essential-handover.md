@@ -1,5 +1,17 @@
 # Essential application — persistent development handover
 
+## Application reference run checkpoint · 2026-12-17
+
+Branch `codex/app-reference-run`, stacked on `codex/r04-runtime-trust` (#363). No PR opened yet.
+
+- Native scope acquisition replaces `tools/delegated_scope.py` for the application: `native/core/src/supervision/user_scope.rs`. A fixed `/usr/bin/systemd-run`, never a `PATH` lookup; no root and no persistent host change.
+- Supervisor role `--autoference-reference-supervisor` (`native/storage/src/reference_run.rs`, dispatched in `essential/src-tauri/src/main.rs` after descriptors above 2 are closed). Descriptors are handed over, not paths. The key stays inside `run_linux_cpu_reference`. The result is one JSON line of fixed fields.
+- Tauri: `run_reference_measurement`, `reference_measurement_progress` and `cancel_reference_measurement` take only the app handle; the authority test pins that. The Local AI panel has a run, stop and progress block with `aria-live` status in English and Dutch.
+- The run journal is `runtime-journal-v1.sqlite3`, created on first use beside the trust store in the configuration folder. A journal that needs recovery refuses (`reference_recovery_required`); there is no recovery UI yet.
+- Blocking gap: `ReferenceInputs::production()` refuses (`reference_inputs_unavailable`). A real-model run needs a reviewed tokenizer for the v6 prompt, the H03.2 allocation estimate and a CPU set and reserve policy. Only `native/storage/tests/reference_supervisor.rs` runs the chain, with the fixture runtime.
+- Not compiled here: the Tauri crate (glib and webkit development packages are missing on this host). `tsc --noEmit` and the Python authority test pass.
+- Open: the held model and runtime copy are lost on restart. A preparation failure inside `prepare_linux_scope` drops the job without certified teardown (`// shortcut:` in `reference_run.rs`). Like trust confirmation, a compromised WebView could start a run without the user.
+
 ## Runtime chain checkpoint · 2026-12-17 (night)
 
 This section supersedes the in-queue list and next steps of the late-evening checkpoint below.
