@@ -581,4 +581,93 @@ mod tests {
         assert_eq!(record.context_key().unwrap(), context);
         assert_ne!(record.cell_key().unwrap(), cell);
     }
+
+    const CONTRACT: &str = include_str!("../anonymous-contribution-fields.json");
+
+    fn contract() -> serde_json::Value {
+        serde_json::from_str(CONTRACT).unwrap()
+    }
+
+    fn contract_fields(list: &str) -> Vec<String> {
+        let mut fields: Vec<String> = contract()[list].as_array().unwrap().iter().map(|entry| {
+            assert!(!entry["reason"].as_str().unwrap().trim().is_empty(), "{entry}");
+            entry["field"].as_str().unwrap().to_owned()
+        }).collect();
+        fields.sort();
+        fields
+    }
+
+    fn paths(value: &serde_json::Value, prefix: &str, out: &mut Vec<String>) {
+        match value {
+            serde_json::Value::Object(map) => for (key, v) in map {
+                paths(v, &if prefix.is_empty() { key.clone() } else { format!("{prefix}.{key}") }, out);
+            },
+            serde_json::Value::Array(items) => {
+                let mut nested = Vec::new();
+                items.iter().for_each(|v| paths(v, &format!("{prefix}[]"), &mut nested));
+                nested.sort();
+                nested.dedup();
+                out.extend(nested);
+            }
+            _ => out.push(prefix.to_owned()),
+        }
+    }
+
+    #[test]
+    fn emitted_keys_equal_contract() {
+        let mut emitted = Vec::new();
+        paths(&serde_json::to_value(project(&sample()).unwrap()).unwrap(), "", &mut emitted);
+        emitted.sort();
+        assert_eq!(emitted, contract_fields("emitted"));
+    }
+
+    /// Exhaustive destructuring without `..`: adding an input field fails to
+    /// compile until it is named here, and the names are compared with the contract.
+    macro_rules! field_names {
+        ($value:expr, $ty:ident { $($field:ident),* $(,)? }) => {{
+            let $ty { $($field: _),* } = $value;
+            vec![$(stringify!($field)),*]
+        }};
+    }
+
+    #[test]
+    fn input_fields_equal_contract_read_list() {
+        let top = field_names!(sample(), ExperimentInput { os_family, physical_cores, logical_threads,
+            ram_bytes, accelerator_kind, backend_family, vram_bytes, cpu_model, gpu_model, workload,
+            worker_threads, memory_budget_bytes, measurements, completed_at_unix_seconds });
+        let nested = field_names!(sample().measurements.remove(0), MeasurementInput { metric, samples });
+        let mut read: Vec<String> = top.into_iter().filter(|f| *f != "measurements").map(str::to_owned)
+            .chain(nested.into_iter().map(|f| format!("measurements[].{f}"))).collect();
+        read.sort();
+        assert_eq!(read, contract_fields("read"));
+    }
+
+    #[test]
+    fn registry_classes_equal_contract_with_admission() {
+        let contract = contract();
+        assert!(!contract["model_class_admission_rule"].as_str().unwrap().trim().is_empty());
+        for (kind, registry) in [("cpu", &CPU_MODEL_CLASSES), ("gpu", &GPU_MODEL_CLASSES)] {
+            let listed: Vec<serde_json::Value> = registry.entries().iter().map(|e| {
+                assert!(e.is_admissible(), "{}", e.class);
+                json!({"class": e.class, "owner": e.owner, "admission": e.admission, "evidence": e.evidence})
+            }).collect();
+            assert_eq!(contract["model_classes"][kind], json!(listed), "{kind}");
+        }
+    }
+
+    #[test]
+    fn client_held_server_tokens_are_documented_and_never_emitted() {
+        let tokens = contract()["client_held_server_tokens"].as_array().unwrap().clone();
+        let names: Vec<&str> = tokens.iter().map(|t| t["name"].as_str().unwrap()).collect();
+        assert_eq!(names, ["attempt", "lease"]);
+        let emitted = contract_fields("emitted");
+        for token in &tokens {
+            for key in ["source", "what", "why", "lifetime"] {
+                assert!(!token[key].as_str().unwrap().trim().is_empty(), "{token}");
+            }
+            assert_eq!(token["never_in_contribution"], true);
+            let name = token["name"].as_str().unwrap();
+            assert!(emitted.iter().all(|f| !f.split(['.', '[']).any(|part| part == name)));
+        }
+    }
 }
