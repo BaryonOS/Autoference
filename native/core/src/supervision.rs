@@ -5,6 +5,9 @@
 
 /// Linux cgroup-v2 readback and safety policy; no actuation authority.
 pub mod linux_limits;
+/// Gated in-place launch of a verified runtime handle; Linux only.
+#[cfg(target_os = "linux")]
+pub mod launch;
 
 use std::time::{Duration, Instant};
 
