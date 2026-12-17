@@ -48,6 +48,7 @@ fn fixture_process_entry() {
         fs::write(dir.join("stdin"), fs::read_link("/proc/self/fd/0").unwrap().as_os_str().as_encoded_bytes()).unwrap();
         fs::write(dir.join("environ"), fs::read("/proc/self/environ").unwrap()).unwrap();
         fs::write(dir.join("cmdline"), fs::read("/proc/self/cmdline").unwrap()).unwrap();
+        fs::write(dir.join("cwd"), fs::read_link("/proc/self/cwd").unwrap().as_os_str().as_encoded_bytes()).unwrap();
         fs::write(dir.join("pid"), process::id().to_string()).unwrap();
         process::exit(0);
     }
@@ -137,6 +138,7 @@ struct Report {
     environ: Vec<String>,
     cmdline: Vec<String>,
     fds: String,
+    cwd: String,
 }
 
 fn nul_separated(bytes: Vec<u8>) -> Vec<String> {
@@ -157,6 +159,7 @@ fn report(dir: &Path) -> Option<Report> {
         cmdline: fs::read(dir.join("cmdline")).unwrap().split(|&b| b == 0).filter(|a| !a.is_empty())
             .map(|a| String::from_utf8(a.to_vec()).unwrap()).collect(),
         fds: read("fds"),
+        cwd: read("cwd"),
     })
 }
 
@@ -220,6 +223,9 @@ fn valid_frame_execs_the_unlinked_handle_in_the_same_process() {
     // The unlinked handle, not a path or this executable; stdin off the gate.
     assert!(ran.image.ends_with("/runtime (deleted)"), "{}", ran.image);
     assert_eq!(ran.stdin, "/dev/null");
+    // ADR-009: not the supervisor's directory, against which an empty
+    // RUNPATH element would resolve.
+    assert_eq!(ran.cwd, "/");
 }
 
 #[test]

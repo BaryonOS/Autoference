@@ -85,7 +85,7 @@ pub enum SpawnError {
 
 /// Supervisor side, ADR-008 decisions 2 and 3: spawn the gated launcher
 /// `program role.. args..` (absolute `program`) with a cleared environment
-/// holding only `RUNTIME_ENV` (the key, `LANG=C`, `LC_ALL=C`). `args` come
+/// holding only `RUNTIME_ENV` (the key, `LANG=C`, `LC_ALL=C`), in `/`. `args` come
 /// from `LaunchHold::launch_args` and are still checked: the plan's
 /// `--host 127.0.0.1`, one `--port P`, nothing of the key. Returns the child
 /// only: the command, whose `Debug` would show its environment, never leaves
@@ -115,7 +115,9 @@ pub fn spawn_launcher(
         return Err(SpawnError::Port);
     }
     let mut launcher = Command::new(program);
-    launcher.args(role).args(args).env_clear().envs(closed_environment(OsStr::new(key.expose_hex()))).stderr(stderr);
+    // ADR-009: the runtime inherits `/`, not this process's directory, which an
+    // empty RUNPATH element would make a library search directory.
+    launcher.current_dir("/").args(role).args(args).env_clear().envs(closed_environment(OsStr::new(key.expose_hex()))).stderr(stderr);
     gate(&mut launcher, runtime).spawn().map_err(|error| SpawnError::Io(error.kind()))
 }
 
