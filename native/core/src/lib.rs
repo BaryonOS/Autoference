@@ -8,6 +8,8 @@ pub mod platform_windows;
 pub mod research_selection;
 
 pub mod advisor;
+/// On-device anonymous contribution projection, without transmission authority.
+pub mod anonymous_contribution;
 pub mod collective_cache_clock;
 pub mod discovery;
 pub mod hardware;
