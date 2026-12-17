@@ -373,6 +373,8 @@ async fn choose(
     let supplied = !expected.is_empty();
     let deadline = Instant::now() + Duration::from_secs(if copy || stored.is_some() { 1800 } else { 300 });
     let repair = copy.then(|| local_copy::repair_prompt(&progress, dutch, deadline, token.clone()));
+    // `app` moves into the worker; this handle keeps the held model afterwards.
+    let holder = app.clone();
     let result = spawn_blocking(move || {
         let _permit = permit;
         let sources = (copy || stored.is_some()).then(|| selected.copy_sources(true)).transpose()?;
@@ -442,7 +444,7 @@ async fn choose(
     if model_required {
         return Ok(details);
     }
-    if let (Some(model), Ok(mut slot)) = (held.and_then(|mut files| files.pop()), app.state::<super::reference_measurement::HeldModel>().0.lock()) {
+    if let (Some(model), Ok(mut slot)) = (held.and_then(|mut files| files.pop()), holder.state::<super::reference_measurement::HeldModel>().0.lock()) {
         *slot = Some(model);
     }
     let shortfall = details;
