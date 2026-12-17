@@ -1,8 +1,9 @@
 //! The production chain without the Tauri shell: `run_supervised` starts the
 //! fixture binary (`examples/cpu_reference_fixture.rs`) in the supervisor
 //! role inside a transient delegated user scope from `systemd-run`. The
-//! supervisor proves the scope in Rust and runs one
-//! `run_linux_cpu_reference` with the fixture runtime. No model is loaded,
+//! supervisor proves the scope in Rust, derives the estimate and the CPU
+//! reserve itself, has the fixture runtime tokenize the v6 prompt and runs
+//! one repeated-prefix `run_linux_cpu_reference` with it. No model is loaded,
 //! and there is no llama-server and no GPU.
 //!
 //! Runs only where `/usr/bin/systemd-run` reaches a user manager; otherwise
@@ -11,7 +12,8 @@
 //! then skipped as well.
 #![cfg(target_os = "linux")]
 #![forbid(unsafe_code)]
-use autoference_core::runtime::{CpuReferenceConfig, KvPrecision, REFERENCE_CONTEXT};
+use autoference_core::hardware::cpu_reserve;
+use autoference_core::runtime::REFERENCE_CONTEXT;
 use autoference_core::supervision::user_scope::SYSTEMD_RUN;
 use autoference_storage::reference_run::{run_supervised, Handover, ReferenceInputs, JOURNAL_FILE};
 use autoference_storage::runtime_trust::{offer_import, Answer, RuntimeTrustStore, STORE_FILE};
@@ -40,15 +42,20 @@ fn an_imported_trusted_runtime_runs_once_in_a_delegated_user_scope_and_is_torn_d
     let (result, progress, record) = run;
     let shown = format!("{result:?}");
     let value = result.expect("the supervised run refused");
-    assert_eq!(value["schema"], "essential-reference-measurement-v1");
+    assert_eq!(value["schema"], "essential-reference-measurement-v2");
     // No cpuset in a user scope here: the weaker placement is reported.
     let weaker = value["placement"] == "affinity";
     assert_eq!(value["isolation_weaker"], weaker);
-    assert!(value["measurement"].is_object());
+    // Two repetitions of cold, populate and warm, from the fixture's
+    // Python-generated replies; no CPU ID reaches the result.
+    let measurement = &value["measurement"];
+    assert_eq!(measurement["schema"], "o03.1-repeated-prefix-manifest-v1");
+    assert_eq!(measurement["protocol"]["repetitions"], 2, "{measurement}");
+    assert!(!shown.contains("cpus") && !shown.contains("reserved"), "a CPU set reached the result");
     let keys: BTreeSet<&str> = value.as_object().unwrap().keys().map(String::as_str).collect();
     assert_eq!(keys, BTreeSet::from(["schema", "placement", "isolation_weaker", "runtime_identity", "model_sha256", "measurement"]));
     assert!(!progress.is_empty() && progress.windows(2).all(|p| p[0].0 <= p[1].0), "{progress:?}");
-    assert!(progress.iter().all(|&(done, planned)| planned == 4 && done <= planned), "{progress:?}");
+    assert!(progress.iter().all(|&(done, planned)| planned == 272 && done <= planned), "{progress:?}");
     let (pid, port, key, leaf) = record.expect("the runtime left no record");
     assert_torn_down(&pid, port, &leaf);
     assert_eq!(key.len(), 64);
@@ -138,42 +145,9 @@ fn model() -> Vec<u8> {
     v
 }
 
-/// This process's allowed CPUs (`Cpus_allowed_list`), at most five: the first
-/// is reserved, the rest run the job. Hosted runners have fewer CPUs than a
-/// workstation, so fixed CPU numbers would name CPUs that do not exist.
-fn own_cpus() -> Vec<u32> {
-    let status = std::fs::read_to_string("/proc/self/status").unwrap();
-    let list = status.lines().find_map(|l| l.strip_prefix("Cpus_allowed_list:")).unwrap().trim().to_owned();
-    let mut cpus = Vec::new();
-    for part in list.split(',') {
-        let (lo, hi) = part.split_once('-').unwrap_or((part, part));
-        cpus.extend(lo.parse::<u32>().unwrap()..=hi.parse::<u32>().unwrap());
-    }
-    cpus.truncate(5);
-    cpus
-}
-
-/// Fixture inputs, the same as `cpu_reference_delegated.rs`: they stand in
-/// for the producers `ReferenceInputs::production` does not have.
+/// Only the deadline crosses the request; the supervisor derives the rest.
 fn inputs() -> ReferenceInputs {
-    let cpus = own_cpus();
-    assert!(cpus.len() >= 2, "the reference run needs one reserved and one job CPU: {cpus:?}");
-    let job = u32::try_from(cpus.len() - 1).unwrap();
-    ReferenceInputs {
-        config: CpuReferenceConfig { threads: job.min(2), threads_batch: job.min(4), batch: 256, ubatch: 128, precision: KvPrecision::Q8_0 },
-        thread_ceiling: 8,
-        required_host_bytes: 6_000_000_000,
-        prompt: vec![1; 2048],
-        planned_units: 4,
-        allowed_cpus: cpus[1..].to_vec(),
-        reserved_cpus: vec![cpus[0]],
-        cpu_quota_us: 100_000,
-        cpu_period_us: 100_000,
-        tasks_max: 16,
-        minimum_ram_reserve_bytes: 0,
-        minimum_disk_reserve_bytes: 0,
-        deadline: Duration::from_secs(60),
-    }
+    ReferenceInputs { deadline: Duration::from_secs(60) }
 }
 
 struct Dir(PathBuf);
@@ -245,6 +219,15 @@ fn supervised(trust: Trust) -> Option<Outcome> {
         return None;
     }
     let new: Vec<PathBuf> = records().difference(&before).cloned().collect();
+    // Below three physical cores the Python reserve rule refuses before the
+    // journal opens or a runtime starts (a hosted runner may have two cores
+    // with two threads each).
+    if trust != Trust::None && cpu_reserve::observe().is_none() {
+        assert_eq!(result, Err("reference_cpu_reserve_unavailable"));
+        assert!(new.is_empty() && !state.0.join(JOURNAL_FILE).exists(), "work started without a CPU reserve");
+        skip("fewer than three allowed physical cores");
+        return None;
+    }
     let record = match &new[..] {
         [] => None,
         [path] => {

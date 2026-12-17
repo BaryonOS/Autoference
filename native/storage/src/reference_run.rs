@@ -11,7 +11,10 @@
 //! The supervisor:
 //! - proves its scope (`user_scope::acquire`);
 //! - re-inspects the runtime closure and asks the trust store itself;
-//! - runs exactly one `run_linux_cpu_reference`;
+//! - derives the job's inputs itself: the allocation estimate from the model
+//!   geometry (H03.2 groundwork), the CPU reserve from local topology, the
+//!   prompt from the runtime's own tokenizer;
+//! - runs exactly one `run_linux_cpu_reference` (the O03.1 repeated prefix);
 //! - prints JSON lines on stdout: progress, then one result.
 //!
 //! The result holds no key, path, user name or host name. Stdin carries the
@@ -20,11 +23,11 @@
 //! signalled, because signalling would skip teardown.
 use autoference_core::{
     advisor::preflight::CpuAllocationEstimate,
-    inference_measurement::{ColdMeasurement, PrefixRun, PrefixStep},
+    hardware::cpu_reserve::{self, CpuReserve},
     local_model::AuthorizedLocalSelection,
     runtime::{
-        import::ImportedRuntime, trust::{RuntimeClosure, TrustState}, CpuReferenceConfig, KvPrecision,
-        ObservedRuntime, RuntimeError, RuntimePin,
+        import::ImportedRuntime, owned_session::CompletionError, trust::{RuntimeClosure, TrustState},
+        CpuReferenceConfig, KvPrecision, ObservedRuntime, RuntimeError, RuntimePin,
     },
     supervision::{
         launch::LAUNCHER_CEILING,
@@ -33,6 +36,7 @@ use autoference_core::{
         GuardBudget, StopToken, SUPERVISOR_ROLE,
     },
     task_controller::{JobKind, TaskController},
+    v6_repetition::{Plan, MANIFEST_SCHEMA, MIN_REPETITIONS},
     ResourceAdmission,
 };
 use crate::runtime_journal::{CleanupObservation, CpuRunError, JobStart, RecoveryStatus, RuntimeJournal};
@@ -54,6 +58,10 @@ pub const JOURNAL_FILE: &str = "runtime-journal-v1.sqlite3";
 const MAX_LINE: u64 = 1 << 20;
 const CLEANUP: Duration = Duration::from_secs(30);
 const PROGRESS_POLL: Duration = Duration::from_millis(100);
+/// `TasksMax=512` (guard.py:36), the Rust limits contract's own maximum.
+const TASKS_MAX: u32 = 512;
+/// The KV precision and its label: autotune's default `--kv-cache` (autotune.py:45).
+const KV: (KvPrecision, &str) = (KvPrecision::Q8_0, "q8_0");
 
 /// Every reason a run can be refused for, all stable and path-free.
 /// `run_supervised` returns only these, so no supervisor text reaches the caller.
@@ -68,83 +76,36 @@ pub const REASONS: &[&str] = &[
     "reference_journal_unavailable", "reference_recovery_required", "reference_job_refused",
     "reference_cancelled", "reference_entropy", "reference_launch_failed", "reference_runtime_not_ready",
     "reference_measurement_failed", "reference_monitor_refused", "reference_teardown_failed",
+    "reference_estimate_unavailable", "reference_cpu_reserve_unavailable", "reference_prompt_unavailable",
     "runtime-symlink", "runtime-ownership", "runtime-acl", "runtime-ancestor-owner",
     "runtime-ancestor-group-writable", "runtime-ancestor-world-writable", "runtime-root",
     "runtime-executable-not-member", "runtime-invalid-name", "runtime-changed", "runtime-unmapped-library",
     "runtime-link-escapes", "runtime-not-elf", "runtime-io",
 ];
 
-/// Measurement inputs. None has a reviewed production producer yet, so the
-/// application cannot build one (`production`). Tests supply fixture values.
+/// What the application decides for a run. The supervisor derives every
+/// other input itself, and no CPU ID or estimate crosses the request.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ReferenceInputs {
-    pub config: CpuReferenceConfig,
-    pub thread_ceiling: u32,
-    /// The provisional allocation estimate (`CpuAllocationEstimate`).
-    pub required_host_bytes: u64,
-    /// The model's own tokenization of the v6 prompt (at least 2048 IDs).
-    pub prompt: Vec<i64>,
-    pub planned_units: u32,
-    pub allowed_cpus: Vec<u32>,
-    pub reserved_cpus: Vec<u32>,
-    pub cpu_quota_us: u64,
-    pub cpu_period_us: u64,
-    pub tasks_max: u32,
-    pub minimum_ram_reserve_bytes: u64,
-    pub minimum_disk_reserve_bytes: u64,
     pub deadline: Duration,
 }
 
 impl ReferenceInputs {
-    /// Always refused today. No reviewed tokenizer gives the prompt IDs
-    /// (`v6_workload::token_prefix`). No H03.2 producer gives the allocation
-    /// estimate (`advisor::preflight`). The CPU set, reserves and deadline
-    /// have no reviewed policy. Synthetic stand-ins would make the result
-    /// an invented measurement (AGENTS.md rules 4 and 5).
+    /// Always refused today: no reviewed policy bounds the repeated prefix
+    /// run. Python takes its wall budget from the user (`autotune --minutes`,
+    /// no default) and plans stages (`scheduling.estimate_validation`) that do
+    /// not include this triple. A stand-in would be an invented bound
+    /// (AGENTS.md rules 3 and 4). Tests supply a fixture deadline.
     pub fn production() -> Result<Self, &'static str> {
         Err("reference_inputs_unavailable")
     }
 
     fn to_json(&self) -> Value {
-        let c = self.config;
-        json!({"threads":c.threads, "threads_batch":c.threads_batch, "batch":c.batch, "ubatch":c.ubatch,
-            "kv":match c.precision { KvPrecision::Q8_0 => "q8_0", KvPrecision::F16 => "f16" },
-            "thread_ceiling":self.thread_ceiling, "required_host_bytes":self.required_host_bytes,
-            "prompt":self.prompt, "planned_units":self.planned_units, "allowed_cpus":self.allowed_cpus,
-            "reserved_cpus":self.reserved_cpus, "cpu_quota_us":self.cpu_quota_us, "cpu_period_us":self.cpu_period_us,
-            "tasks_max":self.tasks_max, "minimum_ram_reserve_bytes":self.minimum_ram_reserve_bytes,
-            "minimum_disk_reserve_bytes":self.minimum_disk_reserve_bytes, "deadline_ms":self.deadline.as_millis() as u64})
+        json!({"deadline_ms": u64::try_from(self.deadline.as_millis()).unwrap_or(u64::MAX)})
     }
 
     fn from_json(value: &Value) -> Option<Self> {
-        let u64_of = |key: &str| value.get(key)?.as_u64();
-        let u32_of = |key: &str| u32::try_from(u64_of(key)?).ok();
-        let list = |key: &str| -> Option<Vec<u32>> {
-            value.get(key)?.as_array()?.iter().map(|v| u32::try_from(v.as_u64()?).ok()).collect()
-        };
-        let precision = match value.get("kv")?.as_str()? {
-            "q8_0" => KvPrecision::Q8_0,
-            "f16" => KvPrecision::F16,
-            _ => return None,
-        };
-        Some(Self {
-            config: CpuReferenceConfig {
-                threads: u32_of("threads")?, threads_batch: u32_of("threads_batch")?, batch: u32_of("batch")?,
-                ubatch: u32_of("ubatch")?, precision,
-            },
-            thread_ceiling: u32_of("thread_ceiling")?,
-            required_host_bytes: u64_of("required_host_bytes")?,
-            prompt: value.get("prompt")?.as_array()?.iter().map(Value::as_i64).collect::<Option<_>>()?,
-            planned_units: u32_of("planned_units")?,
-            allowed_cpus: list("allowed_cpus")?,
-            reserved_cpus: list("reserved_cpus")?,
-            cpu_quota_us: u64_of("cpu_quota_us")?,
-            cpu_period_us: u64_of("cpu_period_us")?,
-            tasks_max: u32_of("tasks_max")?,
-            minimum_ram_reserve_bytes: u64_of("minimum_ram_reserve_bytes")?,
-            minimum_disk_reserve_bytes: u64_of("minimum_disk_reserve_bytes")?,
-            deadline: Duration::from_millis(u64_of("deadline_ms")?),
-        })
+        Some(Self { deadline: Duration::from_millis(value.get("deadline_ms")?.as_u64()?) })
     }
 }
 
@@ -238,11 +199,11 @@ fn read_outcome(mut reader: impl BufRead, progress: &mut impl FnMut(u32, u32)) -
 fn project(result: &Value) -> Option<Value> {
     let hex = |key: &str| result.get(key)?.as_str().filter(|s| s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit()));
     let placement = result.get("placement")?.as_str().filter(|p| matches!(*p, "cpuset" | "affinity"))?;
-    Some(json!({"schema":"essential-reference-measurement-v1", "placement":placement,
+    Some(json!({"schema":"essential-reference-measurement-v2", "placement":placement,
         // ADR-007: affinity is the weaker placement; the evidence must say so.
         "isolation_weaker":placement == "affinity",
         "runtime_identity":hex("runtime_identity")?, "model_sha256":hex("model_sha256")?,
-        "measurement":result.get("measurement").filter(|m| m.is_object())?.clone()}))
+        "measurement":result.get("measurement").filter(|m| m["schema"] == MANIFEST_SCHEMA)?.clone()}))
 }
 
 /// Supervisor role entry, after the binary closed every inherited
@@ -303,17 +264,32 @@ fn supervise_in(scope: &user_scope::DelegatedScope, args: &[OsString], cancel: &
         let file = File::open(format!("/proc/self/fd/{}", model.as_raw_fd())).map_err(|_| "reference_model_invalid")?;
         AuthorizedLocalSelection::from_open_files(true, vec![file], bytes).map_err(|_| "reference_model_invalid")
     };
-    let model_sha256 = selection()?.observe(deadline, cancel).map_err(|_| "reference_model_invalid")?.identity.model_sha256;
-    let plan = runtime.plan_cpu(selection()?, inputs.config, inputs.thread_ceiling).map_err(runtime_code)?;
+    // H03.2 groundwork: catalog.estimate_candidate's CPU host peak
+    // (`reference_host_bytes`) for the catalog.baseline geometry, Q8_0 with
+    // batch 256 and microbatch 64, from the same pass that hashes the model.
+    let (model, memory) = selection()?.observe_with_reference_memory(deadline, cancel)
+        .map_err(|_| "reference_model_invalid")?;
+    let required_host_bytes = memory.and_then(|m| m.host_bytes).ok_or("reference_estimate_unavailable")?;
+    let cpus = cpu_reserve::observe().ok_or("reference_cpu_reserve_unavailable")?;
+    let all = u32::try_from(cpus.all.len()).map_err(|_| "reference_cpu_reserve_unavailable")?;
+    // catalog.baseline (catalog.py:373): physical cores, every CPU, 256/64.
+    let config = CpuReferenceConfig { threads: cpus.physical, threads_batch: all, batch: 256, ubatch: 64, precision: KV.0 };
+    // catalog.norm caps both thread counts at the affinity's CPUs (catalog.py:379).
+    let plan = runtime.plan_cpu(selection()?, config, all).map_err(runtime_code)?;
     let estimate = CpuAllocationEstimate {
-        model_sha256, runtime_sha256: runtime_identity, config: inputs.config,
-        required_host_bytes: inputs.required_host_bytes,
+        model_sha256: model.identity.model_sha256, runtime_sha256: runtime_identity, config, required_host_bytes,
     };
-    let limits = budget(&inputs).ok_or("reference_budget_invalid")?;
-    let prefix = PrefixRun::new(&inputs.prompt).map_err(|_| "reference_request_invalid")?;
-    let policy = CpuReferenceSafety::new(inputs.minimum_ram_reserve_bytes, Duration::from_secs(2))
-        .map_err(|_| "reference_budget_invalid")?;
-    let disk = DiskBudget { minimum_reserve_bytes: inputs.minimum_disk_reserve_bytes, additional_scratch_bytes: 0 };
+    let work = scope.work().map_err(|refusal| refusal.code())?;
+    let limits = cpu_period(&work).and_then(|period| budget(required_host_bytes, &cpus, period))
+        .ok_or("reference_budget_invalid")?;
+    // shortcut: the smallest count with a median and spread, not a Python
+    // value (v6 runs the triple once); upgrade with a reviewed budget model.
+    let workload = Plan::new(MIN_REPETITIONS, KV.1).ok_or("reference_request_invalid")?;
+    let planned_units = workload.steps().iter().map(|(_, request)| request.generated_tokens()).sum();
+    // No extra RAM or disk reserve (autotune.py:52 `--extra-reserve-gib` 0);
+    // the core floors apply (max(8 GiB, 15 % of RAM), `MIN_DISK_RESERVE`).
+    let policy = CpuReferenceSafety::new(0, Duration::from_secs(2)).map_err(|_| "reference_budget_invalid")?;
+    let disk = DiskBudget { minimum_reserve_bytes: 0, additional_scratch_bytes: 0 };
     let millis = u64::try_from(inputs.deadline.as_millis()).map_err(|_| "reference_request_invalid")?;
     let token = || StopToken::from_bytes(random().ok_or("reference_entropy")?).map_err(|_| "reference_entropy");
     let launch = GuardBudget::new(millis, token()?, LAUNCHER_CEILING).map_err(|_| "reference_request_invalid")?;
@@ -325,13 +301,12 @@ fn supervise_in(scope: &user_scope::DelegatedScope, args: &[OsString], cancel: &
         return Err("reference_cancelled");
     }
 
-    let work = scope.work().map_err(|refusal| refusal.code())?;
     let mut journal = open_journal(&state)?;
     let controller = TaskController::default();
     let attempt = random().ok_or("reference_entropy")?;
     // The user asked for this run (affirmative). The host admission itself is
     // the CPU watch inside the run, against the estimate and the reserves.
-    let start = JobStart::New(JobKind::InferenceBenchmark, inputs.planned_units);
+    let start = JobStart::New(JobKind::InferenceBenchmark, planned_units);
     let mut job = journal.begin_job(&controller, start, ResourceAdmission::Admitted, true, attempt)
         .map_err(|_| "reference_job_refused")?;
     if job.prepare_linux_scope(work, true, &limits, deadline, cleanup, cancel).is_err() {
@@ -348,19 +323,17 @@ fn supervise_in(scope: &user_scope::DelegatedScope, args: &[OsString], cancel: &
     let (run, torn) = std::thread::scope(|threads| {
         threads.spawn(|| report_progress(&controller, &done));
         let outcome = job.run_linux_cpu_reference(
-            plan, &estimate, policy, &scratch, disk, &program, Stdio::null(), &launch, &guard,
-            (|end, cancel: &AtomicBool| prefix.measure(0, Instant::now(), end, cancel), ColdMeasurement::finish_prefix),
+            plan, &estimate, policy, &scratch, disk, &program, Stdio::null(), &launch, &guard, workload,
             || (Instant::now(), None), deadline, cleanup, cancel,
         );
         done.store(true, Ordering::Release);
         outcome
     });
     torn.map_err(|_| "reference_teardown_failed")?;
-    let (observation, placement, step) = run.map_err(run_code)?;
-    let PrefixStep::Cold(sample) = step else { return Err("reference_measurement_failed") };
+    let (observation, placement, manifest) = run.map_err(run_code)?;
     Ok(json!({"placement": match placement { Placement::Cpuset => "cpuset", Placement::Affinity => "affinity" },
         "runtime_identity": observation.runtime_identity, "model_sha256": observation.model.identity.model_sha256,
-        "measurement": sample.record()}))
+        "measurement": manifest}))
 }
 
 /// The parent pid and four descriptor numbers; the pid must be our parent's,
@@ -402,14 +375,32 @@ fn report_progress(controller: &TaskController, done: &AtomicBool) {
     }
 }
 
-/// The kernel page-rounds `memory.max` and the readback is compared exactly,
-/// so the ceiling (the preflight's 9 % margin over the estimate) is rounded
-/// up to the real page size.
-fn budget(inputs: &ReferenceInputs) -> Option<CgroupBudget> {
+/// The memory ceiling is the estimate over the 91 % planning allowance
+/// (autotune.allocation_requirement: ceil(host_bytes / 0.91)), rounded up to
+/// the page size, because the kernel page-rounds `memory.max` and the
+/// readback is compared exactly. The CPU quota is 100 % per job CPU
+/// (adapter.py:162, `CPUQuota=` in guard.py:36) of `period`.
+fn budget(required_host_bytes: u64, cpus: &CpuReserve, period: u64) -> Option<CgroupBudget> {
     let page = u64::try_from(rustix::param::page_size()).ok()?;
-    let memory = inputs.required_host_bytes.checked_mul(100)?.div_ceil(91).checked_next_multiple_of(page)?;
-    CgroupBudget::new(memory, inputs.cpu_quota_us, inputs.cpu_period_us, inputs.tasks_max,
-        &inputs.allowed_cpus, &inputs.reserved_cpus).ok()
+    let memory = required_host_bytes.checked_mul(100)?.div_ceil(91).checked_next_multiple_of(page)?;
+    let quota = period.checked_mul(u64::try_from(cpus.all.len()).ok()?)?;
+    CgroupBudget::new(memory, quota, period, TASKS_MAX, &cpus.all, &cpus.reserved).ok()
+}
+
+/// Python sets only `CPUQuota=` (guard.py:36), so its period is a default.
+/// The period comes from the fresh `work` cgroup's own `cpu.max`, as the
+/// kernel reports it, instead of a constant.
+fn cpu_period(work: &File) -> Option<u64> {
+    let mut text = String::new();
+    File::open(format!("/proc/self/fd/{}/cpu.max", work.as_raw_fd())).ok()?.take(64).read_to_string(&mut text).ok()?;
+    period_of(&text)
+}
+
+/// `cpu.max` is `<quota|max> <period>`.
+fn period_of(text: &str) -> Option<u64> {
+    let mut words = text.split_ascii_whitespace();
+    let (_quota, period) = (words.next()?, words.next()?.parse().ok()?);
+    (words.next().is_none() && period > 0).then_some(period)
 }
 
 fn random() -> Option<[u8; 32]> {
@@ -465,7 +456,8 @@ fn run_code(error: CpuRunError) -> &'static str {
         CpuRunError::Args(error) | CpuRunError::Closure(error) => runtime_code(error),
         CpuRunError::Spawn(_) => "reference_launch_failed",
         CpuRunError::Ready(_) => "reference_runtime_not_ready",
-        CpuRunError::Completion(_) => "reference_measurement_failed",
+        CpuRunError::Prompt | CpuRunError::Completion(CompletionError::Tokens) => "reference_prompt_unavailable",
+        CpuRunError::Completion(_) | CpuRunError::Repetition(_) => "reference_measurement_failed",
     }
 }
 
@@ -473,25 +465,13 @@ fn run_code(error: CpuRunError) -> &'static str {
 mod tests {
     use super::*;
 
-    fn inputs() -> ReferenceInputs {
-        ReferenceInputs {
-            config: CpuReferenceConfig { threads: 2, threads_batch: 4, batch: 256, ubatch: 128, precision: KvPrecision::Q8_0 },
-            thread_ceiling: 8, required_host_bytes: 6_000_000_000, prompt: vec![1; 2048], planned_units: 4,
-            allowed_cpus: vec![1, 2], reserved_cpus: vec![0], cpu_quota_us: 100_000, cpu_period_us: 100_000,
-            tasks_max: 16, minimum_ram_reserve_bytes: 0, minimum_disk_reserve_bytes: 0, deadline: Duration::from_secs(60),
-        }
-    }
-
     #[test]
-    fn the_request_round_trips_and_refuses_unknown_precision() {
-        let request = inputs().to_json();
-        assert_eq!(ReferenceInputs::from_json(&request), Some(inputs()));
-        let mut bad = request.clone();
-        bad["kv"] = json!("q4_0");
-        assert_eq!(ReferenceInputs::from_json(&bad), None);
-        bad = request;
-        bad["allowed_cpus"] = json!([-1]);
-        assert_eq!(ReferenceInputs::from_json(&bad), None);
+    fn the_request_carries_only_the_deadline() {
+        let inputs = ReferenceInputs { deadline: Duration::from_secs(60) };
+        let request = inputs.to_json();
+        assert_eq!(request, json!({"deadline_ms": 60_000}));
+        assert_eq!(ReferenceInputs::from_json(&request), Some(inputs));
+        assert_eq!(ReferenceInputs::from_json(&json!({"deadline_ms": -1})), None);
         assert_eq!(ReferenceInputs::production(), Err("reference_inputs_unavailable"));
     }
 
@@ -520,12 +500,16 @@ mod tests {
         assert_eq!(read("not json\n").0, None);
         let hex = "a".repeat(64);
         let result = json!({"result":{"placement":"affinity","runtime_identity":hex,"model_sha256":hex,
-            "measurement":{"wall":1.0},"path":"/var/lib/someone/model.gguf"}});
+            "measurement":{"schema":MANIFEST_SCHEMA},"path":"/var/lib/someone/model.gguf"}});
         let (Some(Ok(projected)), _) = read(&format!("{result}\n")) else { panic!() };
         assert_eq!(projected["isolation_weaker"], true);
         assert!(projected.get("path").is_none() && !projected.to_string().contains("/var/"));
         let mut wrong = result.clone();
         wrong["result"]["placement"] = json!("none");
+        assert_eq!(read(&format!("{wrong}\n")).0, Some(Err("reference_supervisor_failed")));
+        // Only the repetition manifest passes as the measurement.
+        wrong = result.clone();
+        wrong["result"]["measurement"] = json!({"wall": 1.0});
         assert_eq!(read(&format!("{wrong}\n")).0, Some(Err("reference_supervisor_failed")));
         for code in REASONS {
             assert!(!code.contains('/') && code.len() < 48, "{code}");
@@ -533,13 +517,24 @@ mod tests {
     }
 
     #[test]
-    fn the_memory_ceiling_is_page_rounded_above_the_estimate() {
+    fn the_memory_ceiling_is_page_rounded_above_the_estimate_and_the_quota_is_one_cpu_each() {
         let page = rustix::param::page_size() as u64;
         let memory = (6_000_000_000u64 * 100).div_ceil(91).next_multiple_of(page);
         assert!(memory.is_multiple_of(page) && memory * 91 >= 6_000_000_000 * 100);
-        let expected = CgroupBudget::new(memory, 100_000, 100_000, 16, &[1, 2], &[0]).unwrap();
-        assert!(budget(&inputs()) == Some(expected));
-        assert!(budget(&ReferenceInputs { required_host_bytes: u64::MAX, ..inputs() }).is_none());
-        assert!(budget(&ReferenceInputs { reserved_cpus: vec![1], ..inputs() }).is_none());
+        let cpus = CpuReserve { all: vec![1, 2, 5], physical: 3, reserved: vec![0] };
+        let expected = CgroupBudget::new(memory, 300_000, 100_000, 512, &[1, 2, 5], &[0]).unwrap();
+        assert!(budget(6_000_000_000, &cpus, 100_000) == Some(expected));
+        assert!(budget(u64::MAX, &cpus, 100_000).is_none());
+        assert!(budget(6_000_000_000, &cpus, u64::MAX).is_none());
+        assert!(budget(6_000_000_000, &CpuReserve { reserved: vec![1], ..cpus }, 100_000).is_none());
+    }
+
+    #[test]
+    fn the_period_is_the_second_word_of_cpu_max() {
+        assert_eq!(period_of("max 100000\n"), Some(100_000));
+        assert_eq!(period_of("50000 250000"), Some(250_000));
+        for bad in ["", "max", "max 0", "max -1", "max 100000 1", "max x"] {
+            assert_eq!(period_of(bad), None, "{bad}");
+        }
     }
 }

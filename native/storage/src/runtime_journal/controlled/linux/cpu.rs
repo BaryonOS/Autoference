@@ -13,7 +13,8 @@ use autoference_core::{
     task_controller::{BackendEvent, ControllerError, JobPhase},
 };
 use autoference_core::{
-    inference_measurement::{ColdMeasurement, Finish, MeasurementError},
+    inference_measurement::{ColdMeasurement, Finish},
+    inference_repetition::{run_repetitions, Reason, Refused},
     runtime::{
         loopback::{ApiKey, ReadyError},
         owned_session::{CompletionError, OwnedRuntime, Ownership, Report},
@@ -24,9 +25,13 @@ use autoference_core::{
         owned_listener::prove_owned_listener,
         ControllerEvent, GuardSession, LAUNCHER_ROLE,
     },
+    v6_repetition::Plan,
+    v6_workload::{prompt_text, token_prefix},
 };
+use serde_json::{json, Value};
 use crate::runtime_journal::CleanupObservation;
 use std::{
+    cell::Cell,
     ffi::OsStr,
     fs::File,
     path::Path,
@@ -290,6 +295,11 @@ pub enum CpuRunError {
     Spawn(SpawnError),
     Ready(ReadyError<Ownership<CpuMonitorError>>),
     Completion(CompletionError<CpuMonitorError>),
+    /// The runtime's tokens of the v6 prompt are fewer than a request needs,
+    /// or negative (`v6_workload::token_prefix`).
+    Prompt,
+    /// A repetition refused without a runtime or monitor error.
+    Repetition(Refused),
 }
 
 impl From<CpuMonitorError> for CpuRunError {
@@ -302,15 +312,16 @@ impl ControlledJob<'_> {
     /// R03 composing caller: one guarded CPU reference measurement on the
     /// prepared leaf (ADR-007, ADR-008). Begins the CPU watch, draws the key
     /// and port, spawns `program` in the launcher role with the held runtime
-    /// handle, attaches and releases it once, admits the owned runtime, runs
-    /// one measurement and reports completion. Then, on success and on every
+    /// handle, attaches and releases it once, admits the owned runtime, has it
+    /// tokenize the v6 prompt, runs every step of `workload` (O03.1) and
+    /// reports completion. Then, on success and on every
     /// refusal, stops and reaps the child, removes the leaf and finishes the
     /// job; an unwind drops the job, whose `Drop` does the same uncertified.
     /// `program` must be absolute: the application's own executable.
     /// Returns the run (observation, placement whose guarantee the evidence
-    /// carries, measurement) and, separately, the teardown result.
+    /// carries, the repetition manifest) and, separately, the teardown result.
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn run_linux_cpu_reference<T>(
+    pub fn run_linux_cpu_reference(
         mut self,
         plan: CpuReferencePlan,
         estimate: &CpuAllocationEstimate,
@@ -321,16 +332,13 @@ impl ControlledJob<'_> {
         stderr: Stdio,
         budget: &GuardBudget,
         guard: &GuardSession,
-        steps: (
-            impl FnOnce(Instant, &AtomicBool) -> Result<ColdMeasurement, MeasurementError>,
-            Finish<T>,
-        ),
+        workload: Plan,
         poll: impl FnMut() -> (Instant, Option<ControllerEvent>),
         deadline: Instant,
         cleanup_deadline: Instant,
         cancel: &AtomicBool,
     ) -> (
-        Result<(RuntimeObservation, Placement, T), CpuRunError>,
+        Result<(RuntimeObservation, Placement, Value), CpuRunError>,
         Result<(), JobError>,
     ) {
         let run = (|| {
@@ -351,7 +359,7 @@ impl ControlledJob<'_> {
             let measured = serve(port, &key, pid, planned, updater, |check| match check {
                 Check::Admitted => hold.admitted(pid, deadline, cancel),
                 Check::Measured => hold.mapped(pid),
-            }, guard, steps, poll, deadline, cancel)?;
+            }, guard, workload, poll, deadline, cancel)?;
             drop(hold);
             Ok((observed, placement, measured))
         })();
@@ -405,11 +413,12 @@ enum Check {
     Measured,
 }
 
-/// After the gate release: admit the owned runtime, check it (`Check`),
-/// measure once, check its mappings again, complete.
+/// After the gate release: admit the owned runtime, check it (`Check`), have
+/// it tokenize the v6 prompt, run every step of `workload`, check its mappings
+/// again, complete.
 /// Liveness never reaps (`child_running`), so the monitor stays the sole waiter.
 #[allow(clippy::too_many_arguments)]
-fn serve<T>(
+fn serve(
     port: u16,
     key: &ApiKey,
     pid: u32,
@@ -417,21 +426,21 @@ fn serve<T>(
     mut updater: impl FnMut(CpuUpdate) -> Result<(), CpuMonitorError>,
     mut check: impl FnMut(Check) -> Result<(), RuntimeError>,
     guard: &GuardSession,
-    steps: (
-        impl FnOnce(Instant, &AtomicBool) -> Result<ColdMeasurement, MeasurementError>,
-        Finish<T>,
-    ),
-    poll: impl FnMut() -> (Instant, Option<ControllerEvent>),
+    workload: Plan,
+    mut poll: impl FnMut() -> (Instant, Option<ControllerEvent>),
     deadline: Instant,
     cancel: &AtomicBool,
-) -> Result<T, CpuRunError> {
+) -> Result<Value, CpuRunError> {
+    // Output tokens of finished completions, so progress spans every step.
+    let (finished, current) = (Cell::new(0usize), Cell::new(0usize));
     let mut units = 0;
-    let update = move |report| {
+    let update = |report| {
         updater(match report {
             Report::Sample => CpuUpdate::Sample,
             Report::Ready => CpuUpdate::Ready,
             Report::Progress(tokens) => {
-                units = progress_units(units, tokens, planned);
+                current.set(tokens);
+                units = progress_units(units, finished.get().saturating_add(tokens), planned);
                 CpuUpdate::Progress(units)
             }
             Report::Complete => CpuUpdate::Complete,
@@ -442,10 +451,29 @@ fn serve<T>(
     let mut runtime = OwnedRuntime::admit(port, key, deadline, cancel, alive, prove, update)
         .map_err(CpuRunError::Ready)?;
     check(Check::Admitted).map_err(CpuRunError::Closure)?;
-    let measured = runtime.measure(guard, cancel, steps, poll).map_err(CpuRunError::Completion)?;
+    // adapter.py `Server.bench_prompt`: the runtime's own tokens of the v6
+    // text, special tokens included (`Server.tokens` default), cut exactly.
+    let length = workload.steps().first().map(|(_, request)| request.prompt_tokens()).ok_or(CpuRunError::Prompt)?;
+    let text = prompt_text(length).ok_or(CpuRunError::Prompt)?;
+    let body = json!({"content": text, "add_special": true}).to_string();
+    let tokens = runtime.tokenize(guard, cancel, body.as_bytes(), &mut poll).map_err(CpuRunError::Completion)?;
+    let prompt = token_prefix(length, &tokens).ok_or(CpuRunError::Prompt)?;
+    // The step's own error is kept; `Resource` only stops the repetitions.
+    let mut failure = None;
+    let manifest = run_repetitions(workload, &prompt, |run, _, index| {
+        let finish: Finish<_> = ColdMeasurement::finish_observed;
+        let step = (|end, c: &AtomicBool| run.measure(index, Instant::now(), end, c), finish);
+        let observed = runtime.measure(guard, cancel, step, &mut poll).map_err(|error| {
+            failure = Some(error);
+            Reason::Resource
+        });
+        finished.set(finished.get() + current.replace(0));
+        observed
+    })
+    .map_err(|refused| failure.map_or(CpuRunError::Repetition(refused), CpuRunError::Completion))?;
     check(Check::Measured).map_err(CpuRunError::Closure)?;
     runtime.complete().map_err(CpuRunError::Completion)?;
-    Ok(measured)
+    Ok(manifest)
 }
 
 fn poller<'a>(
@@ -707,8 +735,8 @@ mod tests {
         GuardBudget::new(5_000, token, Duration::from_secs(10)).unwrap().begin(Instant::now()).unwrap()
     }
 
-    fn open(_: Instant, _: &AtomicBool) -> Result<ColdMeasurement, MeasurementError> {
-        panic!("a refused admission opens no measurement")
+    fn workload() -> Plan {
+        Plan::new(autoference_core::v6_repetition::MIN_REPETITIONS, "q8_0").unwrap()
     }
 
     /// A released child refuses after the gate; the job tears down: child
@@ -730,7 +758,7 @@ mod tests {
         };
         let now = || (Instant::now(), None);
         let deadline = Instant::now() + within;
-        let error = serve(port, &key, pid, 4, updater, |_| unreachable!("admission refuses first"), &guard(), (open, ColdMeasurement::finish), now, deadline, &cancel)
+        let error = serve(port, &key, pid, 4, updater, |_| unreachable!("admission refuses first"), &guard(), workload(), now, deadline, &cancel)
             .unwrap_err();
         let torn = job.teardown(Instant::now() + Duration::from_secs(5), &cancel);
         assert_eq!(torn, Ok(()));
@@ -834,7 +862,7 @@ mod tests {
         let budget = GuardBudget::new(5_000, token, Duration::from_secs(10)).unwrap();
         let (run, torn) = job.run_linux_cpu_reference(
             plan, &estimate, policy, &file("scratch", b""), disk, &program, Stdio::null(), &budget, &guard(),
-            (open, ColdMeasurement::finish), || (Instant::now(), None), deadline, deadline, &cancel,
+            workload(), || (Instant::now(), None), deadline, deadline, &cancel,
         );
         assert_eq!(run.err(), Some(INVALID));
         assert_eq!(torn, Ok(()));

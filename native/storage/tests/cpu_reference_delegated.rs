@@ -10,7 +10,6 @@
 #![forbid(unsafe_code)]
 use autoference_core::{
     advisor::preflight::CpuAllocationEstimate,
-    inference_measurement::{ColdMeasurement, PrefixRun, PrefixStep},
     local_model::AuthorizedLocalSelection,
     runtime::{
         import::import_runtime, trust::{ClosureError, RuntimeClosure}, CpuReferenceConfig, KvPrecision, ObservedRuntime, RuntimeError,
@@ -21,8 +20,10 @@ use autoference_core::{
         GuardBudget, StopToken,
     },
     task_controller::{JobKind, JobPhase, JobSnapshot, Outcome, TaskController},
+    v6_repetition::{Plan, MANIFEST_SCHEMA, MIN_REPETITIONS},
     ResourceAdmission,
 };
+use serde_json::Value;
 use autoference_storage::runtime_journal::{CpuRunError, JobError, JobStart, RecoveryStatus, RuntimeJournal};
 use autoference_storage::runtime_trust::{Answer, RuntimeTrustStore, TrustOffer};
 use rusqlite::Connection;
@@ -36,7 +37,8 @@ use std::{
 };
 
 const PARENT: &str = "AUTOFERENCE_TEST_CGROUP_PARENT";
-const PLANNED: u32 = 4;
+/// Generated tokens of two cold, populate and warm triples (64 + 8 + 64 each).
+const PLANNED: u32 = 272;
 
 /// The dense GGUF header of the core preflight fixture, declaring the
 /// reference context; no tensor data.
@@ -88,15 +90,15 @@ impl Drop for Dir {
     }
 }
 
-type Run = Result<(RuntimeObservation, Placement, PrefixStep), CpuRunError>;
+type Run = Result<(RuntimeObservation, Placement, Value), CpuRunError>;
 
 #[test]
 fn delegated_cpu_reference_success_path_runs_and_tears_down() {
     let Some((run, torn, units, last, recorded)) = delegated(Mode::Imported) else { return };
-    let shown = format!("{:?} {torn:?}", run.as_ref().map(|(_, placement, step)| (placement, step)));
-    let (_, placement, step) = run.unwrap();
+    let shown = format!("{:?} {torn:?}", run.as_ref().map(|(_, placement, manifest)| (placement, manifest)));
+    let (_, placement, manifest) = run.unwrap();
     assert_eq!(placement, Placement::Affinity);
-    assert!(matches!(step, PrefixStep::Cold(_)), "{step:?}");
+    assert_eq!(manifest["schema"], MANIFEST_SCHEMA, "{manifest}");
     assert_eq!(torn, Ok(()));
     assert!(!units.is_empty(), "the watcher saw no active job");
     assert!(units.windows(2).all(|pair| pair[0] <= pair[1]) && units.iter().all(|&u| u <= PLANNED), "{units:?}");
@@ -222,7 +224,6 @@ fn delegated(mode: Mode) -> Option<(Run, Result<(), JobError>, Vec<u32>, JobSnap
     let token = || StopToken::from_bytes([7; 32]).unwrap();
     let launch = GuardBudget::new(30_000, token(), Duration::from_secs(60)).unwrap();
     let guard = GuardBudget::new(30_000, token(), Duration::from_secs(60)).unwrap().begin(Instant::now()).unwrap();
-    let prefix = PrefixRun::new(&[1; 2048]).unwrap();
     let policy = CpuReferenceSafety::new(0, Duration::from_secs(2)).unwrap();
     let disk = DiskBudget { minimum_reserve_bytes: 0, additional_scratch_bytes: 0 };
     let scratch = File::open(&dir.0).unwrap();
@@ -241,8 +242,7 @@ fn delegated(mode: Mode) -> Option<(Run, Result<(), JobError>, Vec<u32>, JobSnap
         });
         let outcome = job.run_linux_cpu_reference(
             plan, &estimate, policy, &scratch, disk, &fixture, Stdio::inherit(), &launch, &guard,
-            (|end, cancel: &AtomicBool| prefix.measure(0, Instant::now(), end, cancel), ColdMeasurement::finish_prefix),
-            || (Instant::now(), None), deadline, cleanup, &cancel,
+            Plan::new(MIN_REPETITIONS, "q8_0").unwrap(), || (Instant::now(), None), deadline, cleanup, &cancel,
         );
         done.store(true, Ordering::Release);
         (watcher.join().unwrap(), outcome)
