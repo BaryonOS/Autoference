@@ -328,6 +328,9 @@ mod linux {
     }
 
     #[cfg(test)]
+    mod fixtures;
+
+    #[cfg(test)]
     mod tests {
         use super::*;
         type Fixture = BTreeMap<String, String>;
