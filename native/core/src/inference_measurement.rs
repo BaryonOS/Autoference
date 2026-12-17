@@ -6,6 +6,7 @@ use crate::runtime::stream::{ColdRequest, CompletionStream, StreamError, StreamE
 use crate::supervision::{ControllerEvent, GuardSession, StopReason};
 use autoference_contracts::qualification::{
     v6_measurement::{ColdSample, Refusal, Timing, WarmSample},
+    v6_repetition::Observation,
     v6_workload::{self, Cache, Counters, Phase, Request},
 };
 use std::io::{self, Read};
@@ -178,6 +179,17 @@ impl ColdMeasurement {
                 else {Err(Refusal::Counts)},
             Cache::Warm=>WarmSample::from_observation(request,counts,&ids,timing).map(PrefixStep::Warm),
         }.map_err(MeasurementError::Measurement)
+    }
+}
+
+impl ColdMeasurement {
+    /// Finish any step as an opaque observation for the repeated prefix
+    /// workload (`inference_repetition`), which classifies it; its content is
+    /// readable only by `v6_repetition::Run`. Same clean end-of-body,
+    /// deadline, clock and cancel checks as `finish`.
+    pub fn finish_observed(self,cancel:&AtomicBool)->Result<Observation,MeasurementError> {
+        let (request,counts,ids,timing)=self.observed(cancel)?;
+        Ok(Observation::new(request,counts,ids,timing))
     }
 }
 

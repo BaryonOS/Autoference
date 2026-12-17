@@ -61,17 +61,21 @@ pub struct WarmSample {
     record: Value,
 }
 
+/// Finite positive durations, with the first chunk no later than the end.
+pub(super) fn valid_timing(timing: &Timing) -> bool {
+    [timing.native_prompt_ms,timing.native_generation_ms,
+        timing.first_chunk_seconds,timing.wall_seconds].iter()
+        .all(|v|v.is_finite()&&*v>0.0)
+        && timing.first_chunk_seconds<=timing.wall_seconds
+}
+
 /// Shared v6 record arithmetic. As in Python, `prefill` and `prompt_tokens`
 /// use the evaluated prompt tokens only; reused tokens are `cached_tokens`.
 fn observe(request: Request, counts: Counters, ids: &[u32], timing: Timing) -> Result<Value,Refusal> {
     if !request.accepts_counts(counts) || ids.len()!=request.generated_tokens() as usize
     { return Err(Refusal::Counts); }
     let digest=token_digest(ids).ok_or(Refusal::Counts)?;
-    if [timing.native_prompt_ms,timing.native_generation_ms,
-        timing.first_chunk_seconds,timing.wall_seconds].iter()
-        .any(|v|!v.is_finite()||*v<=0.0)
-        || timing.first_chunk_seconds>timing.wall_seconds
-    { return Err(Refusal::Timing); }
+    if !valid_timing(&timing) { return Err(Refusal::Timing); }
     let (Some(prompt),Some(cached))=(counts.evaluated_prompt,counts.cached_prompt)
         else { return Err(Refusal::Counts); };
     let generated=u64::from(request.generated_tokens());

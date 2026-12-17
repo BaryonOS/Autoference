@@ -215,3 +215,6 @@ pub mod v6_workload;
 
 /// Bounded v6 measurement arithmetic; not guard or quality evidence.
 pub mod v6_measurement;
+
+/// Repeated v6 prefix-cache workload, identity and manifest; no runtime authority.
+pub mod v6_repetition;
