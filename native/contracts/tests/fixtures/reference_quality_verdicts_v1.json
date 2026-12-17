@@ -62,6 +62,21 @@
     "verdict": "CandidateFailed"
   },
   {
+    "name": "stable_candidate_outside_reference_margin",
+    "candidate_outputs": [[1, [0.0, 1.001]], [3, [0.0, 1.001]]],
+    "verdict": "CandidateFailed"
+  },
+  {
+    "name": "candidate_exactly_at_absolute_margin",
+    "candidate_outputs": [[1, [1e-06, 1.0]], [3, [1e-06, 1.0]]],
+    "verdict": "WithinDeclaredBounds"
+  },
+  {
+    "name": "candidate_one_ulp_beyond_absolute_margin",
+    "candidate_outputs": [[1, [1.0000000000000002e-06, 1.0]], [3, [1.0000000000000002e-06, 1.0]]],
+    "verdict": "CandidateFailed"
+  },
+  {
     "name": "reference_failure_precedes_candidate_quality",
     "reference_outputs": [[3, [0.0, 1.001]]],
     "candidate_outputs": [[0, "incorrect"]],
