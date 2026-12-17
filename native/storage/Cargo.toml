@@ -6,5 +6,5 @@ license = "MIT"
 publish = false
 
 [dependencies]
-rusqlite = { version = "=0.43.0", features = ["bundled", "hooks"] }
+rusqlite = { version = "=0.44.0", features = ["bundled", "hooks"] }
 autoference-core = { path = "../core" }
