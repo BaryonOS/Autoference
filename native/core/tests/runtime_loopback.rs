@@ -103,7 +103,7 @@ fn happy_path_sends_key_once_after_owned_check() {
         Ok(())
     };
     await_ready(&client, &key(), soon(3000), &AtomicBool::new(false), owned).unwrap();
-    assert_eq!(calls, 2);
+    assert_eq!(calls, 3, "before any request, before the key, and after");
     assert_eq!(paths(&seen), ["GET /health HTTP/1.1", "GET /props HTTP/1.1", "GET /props HTTP/1.1"]);
     let seen = seen.lock().unwrap();
     assert!(seen.iter().all(|r| r.contains("Connection: close\r\n")));
@@ -306,6 +306,22 @@ fn owned_failure_first_means_server_sees_nothing() {
     };
     let result = await_ready(&client, &key(), soon(2000), &AtomicBool::new(false), owned);
     assert_eq!(result, Err(ReadyError::Owned("child exited")));
+}
+
+#[test]
+fn ownership_lost_while_loading_never_sends_the_key() {
+    let (client, seen) = server(3, runtime(0));
+    let mut calls = 0;
+    let owned = || {
+        calls += 1;
+        if calls == 1 { Ok(()) } else { Err("runtime exited") }
+    };
+    let result = await_ready(&client, &key(), soon(2000), &AtomicBool::new(false), owned);
+    assert_eq!(result, Err(ReadyError::Owned("runtime exited")));
+    thread::sleep(Duration::from_millis(100));
+    let seen = seen.lock().unwrap();
+    assert_eq!(seen.len(), 2, "only /health and the unauthenticated /props");
+    assert!(!seen.iter().any(|request| request.contains("Authorization")));
 }
 
 #[test]

@@ -313,8 +313,9 @@ enum Chunk {
 /// the terminal chunk; a premature EOF or a framing error is an `Err`
 /// (`UnexpectedEof` or `InvalidData`). A timed-out read returns a retryable
 /// kind (`WouldBlock` on Linux, `TimedOut` elsewhere) and keeps the decoder
-/// state; after the request deadline every read returns `TimedOut` at once,
-/// so the request deadline should equal the guard deadline.
+/// state. After the request deadline every read fails with a non-retryable
+/// error, so a consumer that retries timeouts cannot spin; the request deadline
+/// should equal the guard deadline. Cancellation is the consumer's to check.
 pub struct Body {
     stream: TcpStream,
     buffer: Vec<u8>,
@@ -337,7 +338,7 @@ impl Body {
             return Ok(true);
         }
         let timeout = slice(self.io_timeout, self.deadline)
-            .map_err(|_| io::Error::from(io::ErrorKind::TimedOut))?;
+            .map_err(|_| io::Error::other("request deadline passed"))?;
         self.stream.set_read_timeout(Some(timeout))?;
         self.buffer.clear();
         self.buffer.resize(4096, 0);
@@ -501,6 +502,9 @@ pub fn await_ready<E>(
         status => return Err(ReadyError::KeyNotEnforced(status)),
     }
     step()?;
+    // The runtime may have exited while loading and freed the port: prove
+    // ownership again right before the key leaves (ADR-008).
+    owned().map_err(ReadyError::Owned)?;
     match send(Request::Props, Some(key))? {
         200 => {}
         status => return Err(ReadyError::Props(status)),
