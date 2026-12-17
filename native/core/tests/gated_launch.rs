@@ -20,12 +20,22 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::{self, Child, Command, Stdio};
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 const CEILING: Duration = Duration::from_secs(8);
 const KEY_BYTES: [u8; 32] = [0xab; 32];
 const LEAK: &str = "AUTOFERENCE_TEST_LEAK_FD";
 static SEQ: AtomicU64 = AtomicU64::new(0);
+static COPY_AND_SPAWN: Mutex<()> = Mutex::new(());
+
+/// Held from copying the runtime until its launcher is spawned. A test that
+/// forks while another test's copy is still open for writing hands that
+/// writer to its child until the child execs; the launcher's later exec of
+/// the copy then fails with ETXTBSY (`EXEC_FAILED`).
+fn copy_and_spawn() -> MutexGuard<'static, ()> {
+    COPY_AND_SPAWN.lock().unwrap_or_else(PoisonError::into_inner)
+}
 
 fn token() -> StopToken {
     StopToken::from_bytes([9; 32]).unwrap()
@@ -193,8 +203,10 @@ fn launch_pinned(input: Gate, library: Option<&File>) -> (i32, Option<Report>, u
     if let Some(directory) = library {
         args = args.with_library_directory(directory);
     }
+    let serial = copy_and_spawn();
     let child = spawn_launcher(&std::env::current_exe().unwrap(), &role, opened_runtime(&scratch.0), &key, &args, Stdio::null())
         .unwrap();
+    drop(serial);
     finish(child, input, &scratch)
 }
 
@@ -204,7 +216,9 @@ fn launch_with_env(env: &[(&str, &str)], extra: &[&str]) -> (i32, Option<Report>
     let scratch = Scratch::new();
     let mut launcher = Command::new(std::env::current_exe().unwrap());
     launcher.args(ROLE).args(runtime_args(&scratch.0, 50_000)).args(extra).env_remove(API_KEY_ENV).env_remove(LEAK).envs(env.iter().copied()).stderr(Stdio::null());
+    let serial = copy_and_spawn();
     let child = gate(&mut launcher, opened_runtime(&scratch.0)).spawn().unwrap();
+    drop(serial);
     finish(child, Gate::Release, &scratch)
 }
 

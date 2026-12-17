@@ -730,6 +730,28 @@ mod tests {
         }
     }
 
+    /// A drawn runtime port that no other socket can hold during the test:
+    /// outside the kernel's ephemeral range, whose client sockets (even in
+    /// TIME_WAIT) block a later bind, free now, and handed out only once.
+    fn quiet_port() -> u16 {
+        static HANDED_OUT: std::sync::Mutex<Vec<u16>> = std::sync::Mutex::new(Vec::new());
+        let range = std::fs::read_to_string("/proc/sys/net/ipv4/ip_local_port_range").unwrap();
+        let [low, high]: [u16; 2] =
+            range.split_whitespace().map(|n| n.parse().unwrap()).collect::<Vec<_>>().try_into().unwrap();
+        let mut handed_out = HANDED_OUT.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        for _ in 0..10_000 {
+            let port = autoference_core::supervision::launch::draw_port().unwrap();
+            if !(low..=high).contains(&port)
+                && !handed_out.contains(&port)
+                && std::net::TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, port)).is_ok()
+            {
+                handed_out.push(port);
+                return port;
+            }
+        }
+        panic!("no free runtime port outside the ephemeral range {low}-{high}");
+    }
+
     fn guard() -> GuardSession {
         let token = autoference_core::supervision::StopToken::from_bytes([7; 32]).unwrap();
         GuardBudget::new(5_000, token, Duration::from_secs(10)).unwrap().begin(Instant::now()).unwrap()
@@ -777,7 +799,7 @@ mod tests {
     #[test]
     fn an_exited_unreaped_child_refuses_as_not_alive_and_is_torn_down() {
         let child = std::process::Command::new("true").spawn().unwrap();
-        let port = autoference_core::supervision::launch::draw_port().unwrap();
+        let port = quiet_port();
         assert_eq!(
             refuse_after_release(child, port, Duration::from_secs(5)),
             CpuRunError::Ready(ReadyError::Owned(Ownership::ChildExited))
@@ -786,7 +808,7 @@ mod tests {
 
     #[test]
     fn a_refusal_after_the_bind_stops_the_child_and_frees_its_port() {
-        let port = autoference_core::supervision::launch::draw_port().unwrap();
+        let port = quiet_port();
         let child = std::process::Command::new(std::env::current_exe().unwrap())
             .args(["--exact", "runtime_journal::controlled::linux::cpu::tests::cpu_run_fixture_entry"])
             .env(RUN_PORT, port.to_string())
