@@ -138,17 +138,35 @@ fn model() -> Vec<u8> {
     v
 }
 
+/// This process's allowed CPUs (`Cpus_allowed_list`), at most five: the first
+/// is reserved, the rest run the job. Hosted runners have fewer CPUs than a
+/// workstation, so fixed CPU numbers would name CPUs that do not exist.
+fn own_cpus() -> Vec<u32> {
+    let status = std::fs::read_to_string("/proc/self/status").unwrap();
+    let list = status.lines().find_map(|l| l.strip_prefix("Cpus_allowed_list:")).unwrap().trim().to_owned();
+    let mut cpus = Vec::new();
+    for part in list.split(',') {
+        let (lo, hi) = part.split_once('-').unwrap_or((part, part));
+        cpus.extend(lo.parse::<u32>().unwrap()..=hi.parse::<u32>().unwrap());
+    }
+    cpus.truncate(5);
+    cpus
+}
+
 /// Fixture inputs, the same as `cpu_reference_delegated.rs`: they stand in
 /// for the producers `ReferenceInputs::production` does not have.
 fn inputs() -> ReferenceInputs {
+    let cpus = own_cpus();
+    assert!(cpus.len() >= 2, "the reference run needs one reserved and one job CPU: {cpus:?}");
+    let job = u32::try_from(cpus.len() - 1).unwrap();
     ReferenceInputs {
-        config: CpuReferenceConfig { threads: 2, threads_batch: 4, batch: 256, ubatch: 128, precision: KvPrecision::Q8_0 },
+        config: CpuReferenceConfig { threads: job.min(2), threads_batch: job.min(4), batch: 256, ubatch: 128, precision: KvPrecision::Q8_0 },
         thread_ceiling: 8,
         required_host_bytes: 6_000_000_000,
         prompt: vec![1; 2048],
         planned_units: 4,
-        allowed_cpus: vec![1, 2, 3, 4],
-        reserved_cpus: vec![0],
+        allowed_cpus: cpus[1..].to_vec(),
+        reserved_cpus: vec![cpus[0]],
         cpu_quota_us: 100_000,
         cpu_period_us: 100_000,
         tasks_max: 16,
