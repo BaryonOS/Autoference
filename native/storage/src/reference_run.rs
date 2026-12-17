@@ -495,7 +495,12 @@ mod tests {
         assert_eq!(request, json!({"deadline_ms": 60_000}));
         assert_eq!(ReferenceInputs::from_json(&request), Some(inputs));
         assert_eq!(ReferenceInputs::from_json(&json!({"deadline_ms": -1})), None);
-        assert_eq!(ReferenceInputs::for_limit(TimeLimit::RECOMMENDED), Err("reference_inference_disabled"));
+        let expected = if autoference_core::INFERENCE_ENABLED {
+            Ok(ReferenceInputs { deadline: TimeLimit::RECOMMENDED.deadline() })
+        } else {
+            Err("reference_inference_disabled")
+        };
+        assert_eq!(ReferenceInputs::for_limit(TimeLimit::RECOMMENDED), expected);
     }
 
     #[test]
