@@ -51,6 +51,9 @@ pub enum ClosureError {
     InvalidName,
     /// The member set, an entry, a stamp or a digest changed.
     Changed,
+    /// The running runtime maps a file that is neither a member, a held
+    /// model file, nor a root-owned file without group or world write.
+    UnmappedLibrary,
     Io,
 }
 
@@ -191,6 +194,20 @@ impl RuntimeClosure {
         Ok(())
     }
 
+    /// ADR-009, Linux: every file-backed mapping of the running process `pid`
+    /// is a member, one of `also` (the held model files, which the runtime
+    /// may map), or a root-owned file without group or world write (system
+    /// libraries). Detects a library the loader took from outside the
+    /// closure (an absolute `RUNPATH`, `dlopen`); its initialisers have run.
+    #[cfg(target_os = "linux")]
+    pub(crate) fn check_mappings(&self, pid: u32, also: &[File]) -> Result<(), RuntimeError> {
+        let mut allowed: Vec<_> = self.members.iter().map(|m| m.id).collect();
+        for file in also {
+            allowed.push(linux::file_id(file)?);
+        }
+        linux::foreign_mapping(pid, &allowed)
+    }
+
     /// The only way to a `TrustedRuntime`: look up this closure's own
     /// identity. Refuses `Unverified` and `Revoked`, and a record whose
     /// claimed revision is not `REVIEWED_REVISION` (incompatible).
@@ -299,6 +316,40 @@ mod linux {
             return Err(refuse(ClosureError::ExecutableNotMember));
         }
         Ok(members)
+    }
+
+    /// Fail closed: a mapping whose path no longer names the mapped inode
+    /// (deleted, replaced, `memfd`, anonymous inode) refuses.
+    // shortcut: compares the path's (st_dev, st_ino) after matching the maps inode
+    // number, because maps prints the superblock device, which differs from
+    // st_dev on btrfs subvolumes; a same-user path swap between mapping and
+    // stat is out of scope (ADR-009). Upgrade to map_files once unprivileged.
+    pub(super) fn foreign_mapping(pid: u32, allowed: &[(u64, u64)]) -> Result<(), RuntimeError> {
+        let maps = std::fs::read_to_string(format!("/proc/{pid}/maps")).map_err(|_| refuse(ClosureError::Io))?;
+        let mut seen = std::collections::HashSet::new();
+        for line in maps.lines() {
+            // address perms offset dev inode, then the path (may hold spaces).
+            let (mut fields, mut rest) = ([""; 5], line);
+            for field in &mut fields {
+                rest = rest.trim_start();
+                (*field, rest) = rest.split_at(rest.find(' ').unwrap_or(rest.len()));
+            }
+            let inode: u64 = fields[4].parse().map_err(|_| refuse(ClosureError::Io))?;
+            let path = rest.trim_start().replace("\\012", "\n");
+            if inode == 0 || !seen.insert(path.clone()) {
+                continue;
+            }
+            let unmapped = || refuse(ClosureError::UnmappedLibrary);
+            let stat = rustix::fs::stat(path.as_str()).map_err(|_| unmapped())?;
+            let (dev, ino) = id(&stat);
+            if ino != inode {
+                return Err(unmapped());
+            }
+            if !allowed.contains(&(dev, ino)) && (stat.st_uid != 0 || stat.st_mode & 0o022 != 0) {
+                return Err(unmapped());
+            }
+        }
+        Ok(())
     }
 
     /// Open one listed member beneath the held directory, never following a
@@ -523,5 +574,17 @@ mod tests {
         let mut closure = dir.inspect().unwrap();
         assert_eq!(closure.recheck(deadline(), &AtomicBool::new(true)),
             Err(RuntimeError::Identity(autoference_contracts::file_identity::IdentityError::Cancelled)));
+    }
+
+    #[test]
+    fn a_mapped_file_outside_the_closure_refuses_unless_held_or_system() {
+        let dir = Dir::new();
+        let closure = dir.inspect().unwrap();
+        // This test binary is mapped, user-owned and not a member.
+        assert_eq!(closure.check_mappings(std::process::id(), &[]),
+            Err(RuntimeError::Closure(ClosureError::UnmappedLibrary)));
+        // Held (as the model is), it passes; the system libraries are root-owned.
+        let own = File::open(std::env::current_exe().unwrap()).unwrap();
+        assert_eq!(closure.check_mappings(std::process::id(), &[own]), Ok(()));
     }
 }

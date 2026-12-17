@@ -284,7 +284,8 @@ pub enum CpuRunError {
     /// No OS randomness for the key or the port.
     Entropy,
     Args(RuntimeError),
-    /// ADR-009: the runtime closure changed by the post-admission recheck.
+    /// ADR-009: the closure changed, or the runtime maps a foreign file,
+    /// after admission or after the measurement.
     Closure(RuntimeError),
     Spawn(SpawnError),
     Ready(ReadyError<Ownership<CpuMonitorError>>),
@@ -347,7 +348,10 @@ impl ControlledJob<'_> {
                 .map_err(CpuRunError::Spawn)?;
             let pid = child.id();
             let (updater, placement) = start.retain_gated_child(child, budget)?;
-            let measured = serve(port, &key, pid, planned, updater, || hold.recheck(deadline, cancel), guard, steps, poll, deadline, cancel)?;
+            let measured = serve(port, &key, pid, planned, updater, |check| match check {
+                Check::Admitted => hold.admitted(pid, deadline, cancel),
+                Check::Measured => hold.mapped(pid),
+            }, guard, steps, poll, deadline, cancel)?;
             drop(hold);
             Ok((observed, placement, measured))
         })();
@@ -392,8 +396,17 @@ fn progress_units(last: u32, tokens: usize, planned: u32) -> u32 {
     last.max(u32::try_from(tokens).unwrap_or(u32::MAX).min(planned))
 }
 
-/// After the gate release: admit the owned runtime, recheck its closure now
-/// that its libraries are loaded (ADR-009), measure once, complete.
+/// ADR-009 checks of the admitted runtime: closure and mappings once its
+/// libraries are loaded, mappings again after the measurement (a late
+/// `dlopen`).
+#[derive(Clone, Copy)]
+enum Check {
+    Admitted,
+    Measured,
+}
+
+/// After the gate release: admit the owned runtime, check it (`Check`),
+/// measure once, check its mappings again, complete.
 /// Liveness never reaps (`child_running`), so the monitor stays the sole waiter.
 #[allow(clippy::too_many_arguments)]
 fn serve<T>(
@@ -402,7 +415,7 @@ fn serve<T>(
     pid: u32,
     planned: u32,
     mut updater: impl FnMut(CpuUpdate) -> Result<(), CpuMonitorError>,
-    recheck: impl FnOnce() -> Result<(), RuntimeError>,
+    mut check: impl FnMut(Check) -> Result<(), RuntimeError>,
     guard: &GuardSession,
     steps: (
         impl FnOnce(Instant, &AtomicBool) -> Result<ColdMeasurement, MeasurementError>,
@@ -428,8 +441,9 @@ fn serve<T>(
     let prove = |port| prove_owned_listener(pid, port);
     let mut runtime = OwnedRuntime::admit(port, key, deadline, cancel, alive, prove, update)
         .map_err(CpuRunError::Ready)?;
-    recheck().map_err(CpuRunError::Closure)?;
+    check(Check::Admitted).map_err(CpuRunError::Closure)?;
     let measured = runtime.measure(guard, cancel, steps, poll).map_err(CpuRunError::Completion)?;
+    check(Check::Measured).map_err(CpuRunError::Closure)?;
     runtime.complete().map_err(CpuRunError::Completion)?;
     Ok(measured)
 }
@@ -716,7 +730,7 @@ mod tests {
         };
         let now = || (Instant::now(), None);
         let deadline = Instant::now() + within;
-        let error = serve(port, &key, pid, 4, updater, || unreachable!("admission refuses first"), &guard(), (open, ColdMeasurement::finish), now, deadline, &cancel)
+        let error = serve(port, &key, pid, 4, updater, |_| unreachable!("admission refuses first"), &guard(), (open, ColdMeasurement::finish), now, deadline, &cancel)
             .unwrap_err();
         let torn = job.teardown(Instant::now() + Duration::from_secs(5), &cancel);
         assert_eq!(torn, Ok(()));

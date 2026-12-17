@@ -477,6 +477,22 @@ impl LaunchHold {
     pub fn recheck(&mut self, deadline: Instant, cancel: &AtomicBool) -> Result<(), RuntimeError> {
         self.runtime.closure.recheck(deadline, cancel)
     }
+
+    /// ADR-009, after keyed admission of the runtime `pid`: recheck the
+    /// closure, then its mappings (`mapped`).
+    #[cfg(target_os = "linux")]
+    pub fn admitted(&mut self, pid: u32, deadline: Instant, cancel: &AtomicBool) -> Result<(), RuntimeError> {
+        self.recheck(deadline, cancel)?;
+        self.mapped(pid)
+    }
+
+    /// ADR-009: every file-backed mapping of the runtime `pid` is a closure
+    /// member, the held model, or a root-owned, not group- or world-writable
+    /// file. Detection: refuses after the fact, so the caller tears down.
+    #[cfg(target_os = "linux")]
+    pub fn mapped(&self, pid: u32) -> Result<(), RuntimeError> {
+        self.runtime.closure.check_mappings(pid, self.model.files())
+    }
 }
 
 /// ADR-008: runtime argv composed by `LaunchHold::launch_args`, the
