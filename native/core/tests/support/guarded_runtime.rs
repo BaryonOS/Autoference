@@ -5,7 +5,7 @@ use autoference_core::{
         BasisPoints, ByteCapacity, PressureObservation, ResourceSnapshot, SwapTraffic,
         ThermalObservation, Timed,
     },
-    inference_measurement::{ColdMeasurement, MeasurementError},
+    inference_measurement::{ColdMeasurement, MeasurementError, PrefixMeasurement, PrefixRun, PrefixStep},
     runtime::stream::StreamError,
     supervision::{
         linux_limits::{
@@ -21,8 +21,8 @@ use autoference_core::{
     ResourceAdmission,
 };
 use autoference_contracts::qualification::{
-    v6_measurement::{summarize, ColdSample, Refusal},
-    v6_workload::{required_requests, Phase, Request},
+    v6_measurement::{summarize, summarize_prefix, ColdSample, Refusal},
+    v6_workload::{optional_prefix, required_requests, Phase, Request},
 };
 use serde_json::Value;
 use std::{
@@ -40,12 +40,37 @@ const RUN_BUDGET: Duration = Duration::from_secs(5);
 // The v6 screen phase (64->8 warm-up, 512->64 screen) as served SSE bodies,
 // with the record and summary fields Python derives from the same bytes.
 const VECTOR: &str = include_str!("../../../contracts/tests/fixtures/o03_1_v6_screen_records.json");
+// The v6 verify phase (warm-up and two different 512->64 repetitions) and the
+// optional final prefix triple, each with Python's records from the same bytes.
+const VERIFY: &str = include_str!("../../../contracts/tests/fixtures/o03_1_v6_verify_records.json");
+const PREFIX: &str = include_str!("../../../contracts/tests/fixtures/o03_1_v6_prefix_records.json");
 fn vector() -> Value {
     serde_json::from_str(VECTOR).unwrap()
 }
-/// The warm-up mode serves screen request 0; every other mode serves request 1.
+/// The warm-up mode serves screen request 0; every other screen mode serves request 1.
 fn request_index(mode: &str) -> usize {
     usize::from(mode != "stream-warmup")
+}
+
+/// The stored body each streaming fixture mode serves; `None` for any other mode.
+pub(super) fn served_body(mode: &str) -> Option<String> {
+    let (vector, pointer) = match mode {
+        "stream-warmup" => (VECTOR, "/requests/0/body"),
+        "stream-complete" | "stream-no-cache" | "stream-miscount" | "stream-stall"
+        | "stream-crash" => (VECTOR, "/requests/1/body"),
+        "stream-verify-0" => (VERIFY, "/requests/0/body"),
+        "stream-verify-1" => (VERIFY, "/requests/1/body"),
+        "stream-verify-2" => (VERIFY, "/requests/2/body"),
+        "stream-prefix-0" => (PREFIX, "/requests/0/body"),
+        "stream-prefix-1" => (PREFIX, "/requests/1/body"),
+        "stream-prefix-2" => (PREFIX, "/requests/2/body"),
+        "stream-prefix-refused-0" => (PREFIX, "/refused/0/body"),
+        "stream-prefix-refused-1" => (PREFIX, "/refused/1/body"),
+        "stream-prefix-refused-2" => (PREFIX, "/refused/2/body"),
+        "stream-prefix-populate-no-cache" => (PREFIX, "/populate_without_cache_count"),
+        _ => return None,
+    };
+    Some(serde_json::from_str::<Value>(vector).ok()?.pointer(pointer)?.as_str()?.to_owned())
 }
 
 pub(super) fn serve_fixture_body(peer: &mut TcpStream, mode: &str) -> io::Result<()> {
@@ -59,7 +84,10 @@ pub(super) fn serve_fixture_body(peer: &mut TcpStream, mode: &str) -> io::Result
             "invalid fixture marker",
         ));
     }
-    let body = vector()["requests"][request_index(mode)]["body"].as_str().unwrap().to_owned();
+    let body = served_body(mode).ok_or_else(|| io::Error::new(
+        io::ErrorKind::InvalidInput,
+        "unknown fixture mode",
+    ))?;
     // Invalid observations: an omitted cold cache counter, or a generated count
     // that disagrees with the streamed token IDs.
     let body = match mode {
@@ -71,7 +99,7 @@ pub(super) fn serve_fixture_body(peer: &mut TcpStream, mode: &str) -> io::Result
     for bytes in chunk.as_bytes().chunks(4) {
         peer.write_all(bytes)?;
     }
-    if matches!(mode, "stream-complete" | "stream-warmup" | "stream-no-cache" | "stream-miscount") {
+    if !matches!(mode, "stream-stall" | "stream-crash") {
         peer.write_all(rest.as_bytes())?;
         peer.shutdown(Shutdown::Write)?;
     } else if mode == "stream-stall" {
@@ -147,18 +175,54 @@ fn stop_token() -> StopToken {
     StopToken::from_bytes([7; 32]).unwrap()
 }
 
-fn consume(
+/// The cold and prefix measurement paths over one served body.
+trait Measure: Sized {
+    type Output: PartialEq;
+    fn advance(&mut self, bytes: &[u8], cancel: &AtomicBool) -> Result<usize, MeasurementError>;
+    fn streamed_tokens(&self) -> usize;
+    fn finish(self, cancel: &AtomicBool) -> Result<Self::Output, MeasurementError>;
+}
+
+impl Measure for ColdMeasurement {
+    type Output = ColdSample;
+    fn advance(&mut self, bytes: &[u8], cancel: &AtomicBool) -> Result<usize, MeasurementError> {
+        ColdMeasurement::advance(self, bytes, cancel)
+    }
+    fn streamed_tokens(&self) -> usize {
+        ColdMeasurement::streamed_tokens(self)
+    }
+    fn finish(self, cancel: &AtomicBool) -> Result<ColdSample, MeasurementError> {
+        ColdMeasurement::finish(self, cancel)
+    }
+}
+
+impl Measure for PrefixMeasurement {
+    type Output = PrefixStep;
+    fn advance(&mut self, bytes: &[u8], cancel: &AtomicBool) -> Result<usize, MeasurementError> {
+        PrefixMeasurement::advance(self, bytes, cancel)
+    }
+    fn streamed_tokens(&self) -> usize {
+        PrefixMeasurement::streamed_tokens(self)
+    }
+    fn finish(self, cancel: &AtomicBool) -> Result<PrefixStep, MeasurementError> {
+        PrefixMeasurement::finish(self, cancel)
+    }
+}
+
+/// Opens the measurement for one request against the fixture's deadline.
+type Begin<'a, M> = Box<dyn FnOnce(Instant, &AtomicBool) -> Result<M, MeasurementError> + 'a>;
+
+fn consume<M: Measure>(
     peer: &mut TcpStream,
     deadline: Instant,
     guard: GuardSession,
     mut monitor: CpuResourceMonitor,
     (controller, ticket): (&TaskController, &BackendTicket),
     fault: Fault,
-    request: Request,
-) -> Result<ColdSample, FixtureError> {
+    (request, begin): (Request, Begin<'_, M>),
+) -> Result<M::Output, FixtureError> {
     let cancel = AtomicBool::new(false);
-    let mut measurement = ColdMeasurement::new(request, &[1; 512], Instant::now(), deadline, &cancel)
-        .map_err(measured)?;
+    let mut measurement = begin(deadline, &cancel).map_err(measured)?;
     let mut buffer = [0; 13];
     let mut saw_chunk = false;
     let mut last_sample = None;
@@ -260,6 +324,33 @@ fn run(
     fault: Fault,
     timeout_ms: u64,
 ) -> Result<ColdSample, FixtureError> {
+    let request = required_requests(Phase::Screen)[request_index(mode)];
+    run_with(controller, ticket, mode, fault, timeout_ms, (request, cold(request)))
+}
+
+fn cold<'a>(request: Request) -> Begin<'a, ColdMeasurement> {
+    Box::new(move |deadline, cancel| {
+        ColdMeasurement::new(request, &[1; 512], Instant::now(), deadline, cancel)
+    })
+}
+
+/// One step of the prefix triple; records the native request body it sends.
+fn prefix_step<'a>(run: &'a PrefixRun, step: usize, bodies: &'a mut Vec<Value>) -> Begin<'a, PrefixMeasurement> {
+    Box::new(move |deadline, cancel| {
+        let measurement = run.measure(step, Instant::now(), deadline, cancel)?;
+        bodies.push(serde_json::from_slice(measurement.request_body()).unwrap());
+        Ok(measurement)
+    })
+}
+
+fn run_with<M: Measure>(
+    controller: &TaskController,
+    ticket: &BackendTicket,
+    mode: &str,
+    fault: Fault,
+    timeout_ms: u64,
+    begin: (Request, Begin<'_, M>),
+) -> Result<M::Output, FixtureError> {
     let digest = fixture_digest();
     let start = Instant::now();
     let guard = GuardBudget::new(timeout_ms, stop_token(), RUN_BUDGET)
@@ -301,8 +392,7 @@ fn run(
             controller
                 .report(ticket, BackendEvent::RunningObserved)
                 .unwrap();
-            let request = required_requests(Phase::Screen)[request_index(mode)];
-            let result = consume(peer, deadline, guard, monitor, (controller, ticket), fault, request);
+            let result = consume(peer, deadline, guard, monitor, (controller, ticket), fault, begin);
             if result.is_ok() {
                 controller
                     .report(ticket, BackendEvent::WorkComplete)
@@ -386,6 +476,93 @@ fn guarded_screen_phase_matches_python_record_and_summary_vectors() {
     // A phase out of order is refused rather than summarized.
     samples.reverse();
     assert!(summarize(Phase::Screen, &samples).is_err());
+}
+
+#[test]
+fn guarded_verify_repetitions_match_python_median_and_spread() {
+    let _slot = fixture_launch_slot();
+    let controller = TaskController::default();
+    let vector: Value = serde_json::from_str(VERIFY).unwrap();
+    let mut samples = Vec::new();
+    for (index, request) in required_requests(Phase::Verify).into_iter().enumerate() {
+        let ticket = controller.reserve(JobKind::LocalInference, 1).unwrap();
+        let mode = format!("stream-verify-{index}");
+        samples.push(run_with(&controller, &ticket, &mode, Fault::None, 5_000, (request, cold(request))).unwrap());
+        assert_terminal(&controller, &ticket, Outcome::Completed);
+    }
+    for (sample, expected) in samples.iter().zip(vector["records"].as_array().unwrap()) {
+        for (key, value) in expected.as_object().unwrap() {
+            assert_eq!(sample.record().get(key), Some(value), "record field {key}");
+        }
+    }
+    // Two different repetitions: the two-sample median is their mean.
+    assert_ne!(samples[1].record()["gen"], samples[2].record()["gen"]);
+    let summary = summarize(Phase::Verify, &samples).unwrap();
+    assert_eq!(summary["screen"].as_array().unwrap().len(), 2, "warm-up is excluded");
+    for key in ["gen", "prefill"] {
+        assert_eq!(summary["metrics"][key], vector["metrics"][key], "metric {key}");
+        assert_eq!(summary["spread"][key], vector["spread"][key], "spread {key}");
+    }
+    // A verify phase without its second repetition is refused.
+    assert!(summarize(Phase::Verify, &samples[..2]).is_err());
+}
+
+#[test]
+fn guarded_prefix_triple_matches_python_cold_and_warm_records() {
+    let _slot = fixture_launch_slot();
+    let controller = TaskController::default();
+    let vector: Value = serde_json::from_str(PREFIX).unwrap();
+    let tokenized: Vec<i64> = (0..2048).collect();
+    let prefix = PrefixRun::new(&tokenized).unwrap();
+    let mut bodies = Vec::new();
+    let mut steps = Vec::new();
+    for (index, request) in optional_prefix(Phase::Final).unwrap().into_iter().enumerate() {
+        let ticket = controller.reserve(JobKind::LocalInference, 1).unwrap();
+        let mode = format!("stream-prefix-{index}");
+        let begin = (request, prefix_step(&prefix, index, &mut bodies));
+        steps.push(run_with(&controller, &ticket, &mode, Fault::None, 5_000, begin).unwrap());
+        assert_terminal(&controller, &ticket, Outcome::Completed);
+    }
+    // Python: completion(ids2, 64), completion(ids2, 8, warm=True), completion(ids2, 64, warm=True).
+    let flags: Vec<_> = bodies.iter().map(|body| body["cache_prompt"].as_bool()).collect();
+    assert_eq!(flags, [Some(false), Some(true), Some(true)]);
+    assert_eq!(bodies[0]["prompt"].as_array().unwrap().len(), 2048);
+    assert!(bodies.iter().all(|body| body["prompt"] == bodies[0]["prompt"]));
+    let [PrefixStep::Cold(cold), PrefixStep::Populated, PrefixStep::Warm(warm)] = &steps[..] else {
+        panic!("unexpected prefix steps: {steps:?}");
+    };
+    for (name, record) in [("cold", cold.record()), ("warm", warm.record())] {
+        for (key, value) in vector["records"][name].as_object().unwrap() {
+            assert_eq!(record.get(key), Some(value), "{name} record field {key}");
+        }
+    }
+    let summary = summarize_prefix(cold, warm).unwrap();
+    assert_eq!((&summary["cold"], &summary["warm"]), (cold.record(), warm.record()));
+}
+
+#[test]
+fn guarded_prefix_refuses_unproven_or_misaccounted_cache_reuse() {
+    let _slot = fixture_launch_slot();
+    let controller = TaskController::default();
+    let tokenized: Vec<i64> = (0..2048).collect();
+    let prefix = PrefixRun::new(&tokenized).unwrap();
+    let mut bodies = Vec::new();
+    let counts = FixtureError::Measurement(MeasurementError::Measurement(Refusal::Counts));
+    let mismatch = FixtureError::Stream(StreamError::TokenMismatch);
+    for (mode, step, refusal) in [
+        // Fixture `refused` cases in order: no reuse, 8 + 2039 != 2048, no cache count.
+        ("stream-prefix-refused-0", 2, counts),
+        ("stream-prefix-refused-1", 2, mismatch),
+        ("stream-prefix-refused-2", 2, mismatch),
+        // Divergence: Python accepts a populate body without a cache count.
+        ("stream-prefix-populate-no-cache", 1, mismatch),
+    ] {
+        let ticket = controller.reserve(JobKind::LocalInference, 1).unwrap();
+        let request = optional_prefix(Phase::Final).unwrap()[step];
+        let begin = (request, prefix_step(&prefix, step, &mut bodies));
+        assert_eq!(run_with(&controller, &ticket, mode, Fault::None, 5_000, begin), Err(refusal), "{mode}");
+        assert_terminal(&controller, &ticket, Outcome::Failed);
+    }
 }
 
 #[test]

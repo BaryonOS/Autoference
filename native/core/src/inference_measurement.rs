@@ -1,9 +1,10 @@
-//! Bind the merged R03.1 cold codec to the O v6 measurement record.
+//! Bind the merged R03.1 cold codec to the O v6 measurement record, and the
+//! optional v6 prefix-cache triple to its separate warm record.
 //! No transport, model/tokenizer invocation, process or execution authority.
 use crate::runtime::stream::{ColdRequest, CompletionStream, StreamError, StreamEvent};
 use autoference_contracts::qualification::{
-    v6_measurement::{ColdSample, Refusal, Timing},
-    v6_workload::{self, Cache, Counters, Request},
+    v6_measurement::{ColdSample, Refusal, Timing, WarmSample},
+    v6_workload::{self, Cache, Counters, Phase, Request},
 };
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Instant;
@@ -36,6 +37,11 @@ impl ColdMeasurement {
     /// bind the generated-text tokenizer to the admitted runtime/model.
     pub fn new(request:Request,tokenized:&[i64],start:Instant,deadline:Instant,
         cancel:&AtomicBool)->Result<Self,MeasurementError> {
+        Self::open(request,request.cache()==Cache::Cold,tokenized,start,deadline,cancel)
+    }
+
+    fn open(request:Request,allowed:bool,tokenized:&[i64],start:Instant,deadline:Instant,
+        cancel:&AtomicBool)->Result<Self,MeasurementError> {
         if cancel.load(Ordering::Acquire) {
             return Err(MeasurementError::Codec(StreamError::Cancelled));
         }
@@ -43,15 +49,18 @@ impl ColdMeasurement {
         if start>now || now>=deadline || start>=deadline {
             return Err(MeasurementError::InvalidClock);
         }
-        if request.cache()!=Cache::Cold ||
+        if !allowed ||
             !request.fits_capacity(u64::from(crate::runtime::REFERENCE_CONTEXT))
         {return Err(MeasurementError::UnsupportedRequest);}
         let prefix=v6_workload::token_prefix(request.prompt_tokens(),tokenized)
             .ok_or(MeasurementError::UnsupportedRequest)?;
         let ids:Vec<u32>=prefix.into_iter().map(|n|u32::try_from(n).ok())
             .collect::<Option<_>>().ok_or(MeasurementError::UnsupportedRequest)?;
-        let encoded=ColdRequest::new(&ids,request.generated_tokens())
-            .map_err(MeasurementError::Codec)?;
+        let encoded=if request.cache()==Cache::Cold {
+            ColdRequest::new(&ids,request.generated_tokens())
+        } else {
+            ColdRequest::with_prompt_cache(&ids,request.generated_tokens())
+        }.map_err(MeasurementError::Codec)?;
         let stream=CompletionStream::new(&encoded,deadline);
         Ok(Self{request,encoded,stream,start,deadline,last:start,first:None,
             ids:Vec::with_capacity(request.generated_tokens() as usize),failed:false})
@@ -90,7 +99,13 @@ impl ColdMeasurement {
     /// Call only after a trusted clean end-of-body; a final SSE event alone
     /// does not qualify. Native v6 requires the cold cache count to have been
     /// reported on the wire. That count does not establish context allocation.
-    pub fn finish(mut self,cancel:&AtomicBool)->Result<ColdSample,MeasurementError> {
+    pub fn finish(self,cancel:&AtomicBool)->Result<ColdSample,MeasurementError> {
+        let (request,counts,ids,timing)=self.observed(cancel)?;
+        ColdSample::from_observation(request,counts,&ids,timing).map_err(MeasurementError::Measurement)
+    }
+
+    fn observed(mut self,cancel:&AtomicBool)
+        ->Result<(Request,Counters,Vec<u32>,Timing),MeasurementError> {
         if self.failed {return Err(MeasurementError::Failed);}
         let a=self.stream.finish(cancel).map_err(MeasurementError::Codec)?;
         let end=Instant::now();
@@ -100,17 +115,73 @@ impl ColdMeasurement {
         if cancel.load(Ordering::Acquire) {
             return Err(MeasurementError::Codec(StreamError::Cancelled));
         }
-        ColdSample::from_observation(self.request,Counters{
+        let counts=Counters{
             evaluated_prompt:Some(u64::from(a.prompt_tokens)),
             cached_prompt:self.stream.observed_cached_tokens().map(u64::from),
             generated:Some(u64::from(a.generated_tokens)),
             streamed:Some(self.ids.len() as u64),truncated:Some(false),
             ..Counters::default()
-        },&self.ids,Timing{
+        };
+        let timing=Timing{
             native_prompt_ms:a.native_prompt_ms,native_generation_ms:a.native_generation_ms,
             first_chunk_seconds:first.duration_since(self.start).as_secs_f64(),
             wall_seconds:end.duration_since(self.start).as_secs_f64(),
-        }).map_err(MeasurementError::Measurement)
+        };
+        Ok((self.request,counts,self.ids,timing))
+    }
+}
+
+/// The result of one step of the optional v6 prefix triple. The populate
+/// request is validated but, as in Python (`measure=False`), yields no record.
+#[derive(Debug,PartialEq)]
+pub enum PrefixStep {
+    Cold(ColdSample),
+    Populated,
+    Warm(WarmSample),
+}
+
+/// The optional v6 prefix triple, `optional_prefix(Final)`: every step sends
+/// the identical 2048 prompt IDs held here; the cold step without and the
+/// populate and warm steps with `cache_prompt`. Whether to run it at all is
+/// the caller's final-phase budget decision, as in Python. A failed step
+/// ends the triple; the caller must not report a partial comparison.
+pub struct PrefixRun {
+    prompt:Vec<i64>,
+}
+
+impl PrefixRun {
+    pub fn new(tokenized:&[i64])->Result<Self,MeasurementError> {
+        v6_workload::token_prefix(2048,tokenized).map(|prompt|Self{prompt})
+            .ok_or(MeasurementError::UnsupportedRequest)
+    }
+
+    /// Step 0 (cold), 1 (populate) or 2 (warm) over the same prompt IDs.
+    pub fn measure(&self,step:usize,start:Instant,deadline:Instant,
+        cancel:&AtomicBool)->Result<PrefixMeasurement,MeasurementError> {
+        let request=v6_workload::optional_prefix(Phase::Final).and_then(|r|r.get(step).copied())
+            .ok_or(MeasurementError::UnsupportedRequest)?;
+        ColdMeasurement::open(request,true,&self.prompt,start,deadline,cancel).map(PrefixMeasurement)
+    }
+}
+
+/// One step of a `PrefixRun`; the same bounded codec as `ColdMeasurement`.
+pub struct PrefixMeasurement(ColdMeasurement);
+
+impl PrefixMeasurement {
+    pub fn request_body(&self)->&[u8] {self.0.request_body()}
+    pub fn streamed_tokens(&self)->usize {self.0.streamed_tokens()}
+    pub fn advance(&mut self,bytes:&[u8],cancel:&AtomicBool)->Result<usize,MeasurementError> {
+        self.0.advance(bytes,cancel)
+    }
+
+    pub fn finish(self,cancel:&AtomicBool)->Result<PrefixStep,MeasurementError> {
+        let (request,counts,ids,timing)=self.0.observed(cancel)?;
+        match request.cache() {
+            Cache::Cold=>ColdSample::from_observation(request,counts,&ids,timing).map(PrefixStep::Cold),
+            Cache::Populate=>if request.accepts_counts(counts) {Ok(PrefixStep::Populated)}
+                else {Err(Refusal::Counts)},
+            Cache::Warm=>WarmSample::from_observation(request,counts,&ids,timing).map(PrefixStep::Warm),
+        }.map_err(MeasurementError::Measurement)
     }
 }
 
@@ -244,5 +315,23 @@ mod tests {
         let cold=required_requests(Phase::Screen)[1];
         assert!(ColdMeasurement::new(cold,&vec![1;511],now,deadline,&cancel).is_err());
         assert!(ColdMeasurement::new(cold,&vec![i64::MAX;512],now,deadline,&cancel).is_err());
+    }
+
+    #[test]
+    fn prefix_run_sends_identical_prompt_ids_with_python_cache_flags() {
+        let now=Instant::now();
+        let deadline=now+Duration::from_secs(2);
+        let cancel=AtomicBool::new(false);
+        let tokenized:Vec<i64>=(0..2100).collect();
+        let run=PrefixRun::new(&tokenized).unwrap();
+        let wires:Vec<serde_json::Value>=(0..3).map(|step|serde_json::from_slice(
+            run.measure(step,now,deadline,&cancel).unwrap().request_body()).unwrap()).collect();
+        assert_eq!(wires.iter().map(|w|w["cache_prompt"].clone()).collect::<Vec<_>>(),
+            [false,true,true]);
+        assert_eq!(wires.iter().map(|w|w["n_predict"].clone()).collect::<Vec<_>>(),[64,8,64]);
+        assert_eq!(wires[0]["prompt"].as_array().unwrap().len(),2048);
+        assert!(wires.iter().all(|w|w["prompt"]==wires[0]["prompt"]));
+        assert!(matches!(run.measure(3,now,deadline,&cancel),Err(MeasurementError::UnsupportedRequest)));
+        assert!(matches!(PrefixRun::new(&tokenized[..2047]),Err(MeasurementError::UnsupportedRequest)));
     }
 }

@@ -1,4 +1,5 @@
-//! R03.1: bounded cold-completion request and SSE codec.
+//! R03.1: bounded cold-completion request and SSE codec, plus the optional
+//! v6 prefix-cache (`cache_prompt`) variant of the same request.
 //! No HTTP client, endpoint, process, authorization or persistence.
 //! A future trusted native transport must independently enforce its I/O
 //! deadline, cancel the owned request, and verify supervisor cleanup.
@@ -36,11 +37,13 @@ pub enum StreamError {
 }
 
 /// A non-executable request description for the reviewed native completion
-/// endpoint. The token sequence and serialized body are never logged here.
+/// endpoint: cold by default, or `with_prompt_cache` for the optional v6
+/// prefix triple. The token sequence and serialized body are never logged here.
 pub struct ColdRequest {
     body: Vec<u8>,
     prompt_tokens: u32,
     output_tokens: u32,
+    prompt_cache: bool,
 }
 
 #[derive(Serialize)]
@@ -63,6 +66,17 @@ impl ColdRequest {
     /// Preserve the existing cold v6 sampling/explicit-token settings.
     /// Reference context capacity is not actual prompt occupancy.
     pub fn new(prompt: &[u32], output_tokens: u32) -> Result<Self, StreamError> {
+        Self::build(prompt, output_tokens, false)
+    }
+
+    /// The optional v6 prefix populate/warm request: identical settings with
+    /// `cache_prompt: true`. Its final accounting must report the cache count,
+    /// and evaluated plus cached prompt tokens must equal the prompt length.
+    pub fn with_prompt_cache(prompt: &[u32], output_tokens: u32) -> Result<Self, StreamError> {
+        Self::build(prompt, output_tokens, true)
+    }
+
+    fn build(prompt: &[u32], output_tokens: u32, prompt_cache: bool) -> Result<Self, StreamError> {
         let prompt_tokens = u32::try_from(prompt.len()).map_err(|_| StreamError::InvalidRequest)?;
         if prompt_tokens == 0
             || output_tokens == 0
@@ -82,14 +96,14 @@ impl ColdRequest {
             min_p: 0.0,
             repeat_penalty: 1.0,
             ignore_eos: true,
-            cache_prompt: false,
+            cache_prompt: prompt_cache,
             stream: true,
             return_tokens: true,
         }).map_err(|_| StreamError::InvalidRequest)?;
         if body.len() > MAX_REQUEST_BYTES {
             return Err(StreamError::RequestTooLarge);
         }
-        Ok(Self { body, prompt_tokens, output_tokens })
+        Ok(Self { body, prompt_tokens, output_tokens, prompt_cache })
     }
 
     pub fn body(&self) -> &[u8] {
@@ -214,6 +228,7 @@ enum Phase {
 pub struct CompletionStream {
     expected_prompt: u32,
     expected_output: u32,
+    prompt_cache: bool,
     deadline: Instant,
     phase: Phase,
     line: Vec<u8>,
@@ -229,6 +244,7 @@ impl CompletionStream {
         Self {
             expected_prompt: request.prompt_tokens,
             expected_output: request.output_tokens,
+            prompt_cache: request.prompt_cache,
             deadline,
             phase: Phase::Reading,
             line: Vec::new(),
@@ -368,10 +384,15 @@ impl CompletionStream {
         // Match the existing cold, non-speculative v6 accounting: do not
         // double-count the final object's summary text or token list.
         let Object(timings) = wire.timings.ok_or(StreamError::UnexpectedTerminal)?;
-        let cached_tokens = timings.cache_n.unwrap_or(0);
+        // A prompt-cache request must report its cache count; evaluated plus
+        // cached tokens then account for the whole prompt. Cold is unchanged.
+        let cached_tokens = match (self.prompt_cache, timings.cache_n) {
+            (true, None) => return Err(StreamError::TokenMismatch),
+            (_, count) => count.unwrap_or(0),
+        };
         if wire.truncated != Some(false)
-            || timings.prompt_n != self.expected_prompt
-            || cached_tokens != 0
+            || timings.prompt_n.checked_add(cached_tokens) != Some(self.expected_prompt)
+            || (!self.prompt_cache && cached_tokens != 0)
             || timings.predicted_n != self.expected_output
             || self.streamed_tokens != self.expected_output
             || timings.draft_n != 0
@@ -500,6 +521,40 @@ mod tests {
         assert!(matches!(ColdRequest::new(&[1], MAX_OUTPUT_TOKENS + 1), Err(StreamError::InvalidRequest)));
         assert!(matches!(ColdRequest::new(&[u32::MAX], 1), Err(StreamError::InvalidRequest)));
         assert!(matches!(ColdRequest::new(&vec![1; REFERENCE_CONTEXT as usize], 1), Err(StreamError::InvalidRequest)));
+    }
+
+    #[test]
+    fn prompt_cache_request_requires_reported_cache_accounting() {
+        let request = ColdRequest::with_prompt_cache(&[1, 2, 3], 1).unwrap();
+        let wire: serde_json::Value = serde_json::from_slice(request.body()).unwrap();
+        let cold: serde_json::Value = serde_json::from_slice(fixture_request(1).body()).unwrap();
+        assert_eq!(wire["cache_prompt"], true);
+        // Only the cache flag differs from the cold wire.
+        assert_eq!(wire.as_object().unwrap().len(), cold.as_object().unwrap().len());
+        assert!(wire.as_object().unwrap().iter().all(|(k, v)| k == "cache_prompt" || cold[k] == *v));
+        let start = Instant::now();
+        let cancel = AtomicBool::new(false);
+        let chunk = event(r#"{"stop":false,"tokens":[7]}"#);
+        let reused = final_event(1).replace(r#""prompt_n":3,"predicted_n":1,"cache_n":0"#,
+            r#""prompt_n":1,"predicted_n":1,"cache_n":2"#);
+        let mut stream = CompletionStream::new(&request, start + Duration::from_secs(2));
+        pump(&mut stream, format!("{chunk}{reused}").as_bytes(), 5, start, &cancel).unwrap();
+        let accounting = stream.finish_at(start, &cancel).unwrap();
+        assert_eq!((accounting.prompt_tokens, accounting.cached_tokens), (1, 2));
+        assert_eq!(stream.observed_cached_tokens(), Some(2));
+        for invalid in [
+            final_event(1).replace(r#""cache_n":0,"#, ""),
+            reused.replace(r#""cache_n":2"#, r#""cache_n":1"#),
+            reused.replace(r#""prompt_n":1"#, r#""prompt_n":2"#),
+        ] {
+            let mut stream = CompletionStream::new(&request, start + Duration::from_secs(2));
+            assert_eq!(pump(&mut stream, format!("{chunk}{invalid}").as_bytes(), 5, start, &cancel).err(),
+                Some(StreamError::TokenMismatch));
+        }
+        // The cold decoder still refuses any reported reuse.
+        let mut stream = decoder(1, start);
+        assert_eq!(pump(&mut stream, format!("{chunk}{reused}").as_bytes(), 5, start, &cancel).err(),
+            Some(StreamError::TokenMismatch));
     }
 
     #[test]

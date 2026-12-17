@@ -143,9 +143,8 @@ fn child_role(mode: &str) -> io::Result<()> {
         thread::sleep(READY_TIME);
         return Ok(());
     }
-    if !matches!(mode, "normal" | "bad-ready" | "bad-peer" | "noisy"
-        | "stream-complete" | "stream-warmup" | "stream-no-cache" | "stream-miscount"
-        | "stream-stall" | "stream-crash")
+    if !matches!(mode, "normal" | "bad-ready" | "bad-peer" | "noisy")
+        && guarded_runtime::served_body(mode).is_none()
     {
         return Err(io::Error::new(io::ErrorKind::InvalidInput, "unknown fixture mode"));
     }
