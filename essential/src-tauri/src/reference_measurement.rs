@@ -37,11 +37,15 @@ pub(crate) fn manage(app: &tauri::AppHandle) {
 }
 
 /// Called by `confirm_runtime_trust` whatever the answer: the pending copy is
-/// held for runs only when the grant succeeded.
+/// held for runs only when the grant succeeded. The pending lock is held until
+/// the copy is promoted, in `forget`'s order (pending, then held), so a folder
+/// switch cannot clear both in between and leave the old folder's copy held.
 pub(crate) fn settle_copy(app: &tauri::AppHandle, granted: bool) {
-    let copy = app.state::<PendingCopy>().0.lock().ok().and_then(|mut pending| pending.take());
-    if let (true, Some(copy), Ok(mut held)) = (granted, copy, app.state::<HeldRuntime>().0.lock()) {
-        *held = Some(copy);
+    if let Ok(mut pending) = app.state::<PendingCopy>().0.lock() {
+        let copy = pending.take();
+        if let (true, Some(copy), Ok(mut held)) = (granted, copy, app.state::<HeldRuntime>().0.lock()) {
+            *held = Some(copy);
+        }
     }
 }
 

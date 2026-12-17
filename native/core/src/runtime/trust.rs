@@ -136,7 +136,8 @@ pub fn check_private_folder(folder: &File) -> Result<(), RuntimeError> {
 }
 
 /// The `private_folder` checks for a status report: creates nothing, and
-/// passes a missing folder only when it would be created below a passing chain.
+/// passes a missing folder only when it would be created below a passing chain
+/// (not as root, not through a dangling link, in a parent the user can write).
 #[cfg(target_os = "linux")]
 pub fn probe_private_folder(path: &std::path::Path) -> Result<(), RuntimeError> {
     linux::probe_private(path).map(drop)
@@ -347,7 +348,7 @@ impl TrustedRuntime {
 mod linux {
     use super::{ClosureError, RuntimeError};
     use rustix::fd::AsFd;
-    use rustix::fs::{chmodat, fgetxattr, fstat, mkdirat, openat, openat2, statat, AtFlags, Dir, FileType, Mode, OFlags, ResolveFlags, Stat, CWD};
+    use rustix::fs::{accessat, chmodat, fgetxattr, fstat, mkdirat, openat, openat2, statat, Access, AtFlags, Dir, FileType, Mode, OFlags, ResolveFlags, Stat, CWD};
     use rustix::io::Errno;
     use rustix::process::geteuid;
     use std::fs::File;
@@ -493,9 +494,20 @@ mod linux {
         };
         if !missing.is_empty() {
             let stat = fstat(&held).map_err(io)?;
+            // Refused before anything is created; `check_private` would refuse the folder anyway.
+            if geteuid().is_root() {
+                return Err(refuse(ClosureError::RootRefused));
+            }
             ancestor(&stat)?;
             ancestors(&held, &stat)?;
+            // A dangling link where the first missing part goes: creating it fails, so say why.
+            let first = missing.last().ok_or(refuse(ClosureError::Io))?;
+            if statat(&held, *first, AtFlags::SYMLINK_NOFOLLOW).is_ok_and(|stat| FileType::from_raw_mode(stat.st_mode) == FileType::Symlink) {
+                return Err(refuse(ClosureError::Symlink));
+            }
             if !create {
+                // `mkdirat` below needs write and search in the deepest existing part (`Io` there too).
+                accessat(&held, ".", Access::WRITE_OK | Access::EXEC_OK, AtFlags::EACCESS).map_err(io)?;
                 return Ok(None);
             }
             for name in missing.into_iter().rev() {
@@ -982,6 +994,10 @@ int main(int argc, char **argv) {
         assert_eq!((mode(&outer.0.join("data")), mode(&root)), (0o700, 0o700));
         assert_eq!(check_private_folder(&held), Ok(()));
         assert!(private_folder(&root).is_ok(), "an existing folder reopens");
+        // Below the held descriptor, as the application imports into it.
+        let through = PathBuf::from(format!("/proc/self/fd/{}", std::os::fd::AsRawFd::as_raw_fd(&held))).join("runtimes");
+        assert_eq!(probe_private_folder(&through), Ok(()));
+        assert!(private_folder(&through).is_ok() && root.join("runtimes").is_dir());
         // A group-writable ancestor: refused, and nothing is created below it.
         std::fs::set_permissions(&outer.0, std::fs::Permissions::from_mode(0o720)).unwrap();
         let other = outer.0.join("other");
@@ -1005,6 +1021,20 @@ int main(int argc, char **argv) {
         assert_eq!(private_folder(&outer.0.join("link")).err(), Some(RuntimeError::Closure(ClosureError::Symlink)));
         assert_eq!(probe_private_folder(&outer.0.join("link")).err(), Some(RuntimeError::Closure(ClosureError::Symlink)));
         assert!(private_folder(Path::new("relative/autoference")).is_err());
+        // The probe agrees with creation: a dangling link where a missing part goes,
+        // and a parent the user cannot write, are refused by both.
+        symlink(outer.0.join("nowhere"), outer.0.join("dangling")).unwrap();
+        let below = outer.0.join("dangling").join("autoference");
+        assert_eq!(probe_private_folder(&below).err(), Some(RuntimeError::Closure(ClosureError::Symlink)));
+        assert_eq!(private_folder(&below).err(), Some(RuntimeError::Closure(ClosureError::Symlink)));
+        assert!(!outer.0.join("nowhere").exists(), "created through a dangling link");
+        let locked = outer.0.join("locked");
+        std::fs::DirBuilder::new().mode(0o500).create(&locked).unwrap();
+        let below = locked.join("data").join("autoference");
+        assert_eq!(probe_private_folder(&below).err(), Some(RuntimeError::Closure(ClosureError::Io)));
+        assert_eq!(private_folder(&below).err(), Some(RuntimeError::Closure(ClosureError::Io)));
+        std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o700)).unwrap();
+        assert!(!locked.join("data").exists(), "created in an unwritable parent");
     }
 
     #[test]
