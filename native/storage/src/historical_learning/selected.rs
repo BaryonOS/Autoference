@@ -377,9 +377,27 @@ mod tests {
         let artifacts=CpuArtifacts{model_sha256:&model,binary_sha256:&binary,context_capacity:524288,kv_precision:"q8_0"};
         let cancel=AtomicBool::new(false);
         let read=||read_snapshot(&conn,"selected",&current,&artifacts,Instant::now()+Duration::from_secs(2),&cancel);
+        // Every value of every table, not a row count: an UPDATE or INSERT anywhere is caught.
+        let dump=||{
+            let tables:Vec<String>=conn.prepare("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name").unwrap()
+                .query_map([],|r|r.get(0)).unwrap().collect::<Result<_,_>>().unwrap();
+            let mut rows=Vec::new();
+            for table in tables {
+                let mut statement=conn.prepare(&format!("SELECT * FROM \"{table}\"")).unwrap();
+                let columns=statement.column_count();
+                for row in statement.query_map([],|r|(0..columns).map(|i|r.get::<_,rusqlite::types::Value>(i))
+                    .collect::<Result<Vec<_>,_>>()).unwrap() {
+                    rows.push(format!("{table}:{:?}",row.unwrap()));
+                }
+            }
+            rows.sort();
+            rows
+        };
+        let before=dump();
         let r=read().unwrap();
+        assert_eq!(dump(),before);
         assert_eq!(r.source_runs,BTreeMap::from([(1,"selected".to_owned()),(2,"original".to_owned())]));
-        assert_eq!(r.cells.values().next().unwrap(),&vec![1,2]);
+        assert_eq!(r.cells.values().collect::<Vec<_>>(),vec![&vec![1,2]]);
         assert_eq!(r.analysis.state,"learning_inherited_attempts_incomplete");
         assert!(r.direct_attempts.is_none());
         assert!(r.analysis.hypothesis.is_none()&&r.analysis.evaluation.is_none());
@@ -396,7 +414,59 @@ mod tests {
         conn.execute("UPDATE experiments SET status='unsafe' WHERE id=2",[]).unwrap();
         assert!(matches!(read(),Err(LookupError::Evidence(Refusal::InvalidEvidence))));
         conn.execute("UPDATE experiments SET status='ok',run_id='other' WHERE id=2",[]).unwrap();
+        let refused=dump();
         assert!(matches!(read(),Err(LookupError::Missing)));
+        assert_eq!(dump(),refused);
     }
 
+    /// The public entry refuses without affirmative selection of a valid run
+    /// before observing artifacts or opening the engine database.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn entry_refuses_unselected_reuse_before_observation_or_open() {
+        use autoference_core::{local_model::AuthorizedLocalSelection,
+            runtime::{trust::RuntimeClosure, CpuReferenceConfig, KvPrecision, ObservedRuntime, RuntimePin}};
+        use crate::runtime_trust::{Answer, RuntimeTrustStore, TrustOffer};
+        use std::{fs::File, os::unix::fs::{DirBuilderExt, PermissionsExt}};
+        struct Dir(std::path::PathBuf);
+        impl Drop for Dir { fn drop(&mut self) { let _ = std::fs::remove_dir_all(&self.0); } }
+        // ADR-009 ancestor walk: not under the world-writable `/tmp`.
+        let base = std::env::var_os("XDG_RUNTIME_DIR").map(std::path::PathBuf::from).filter(|d| d.is_dir())
+            .unwrap_or_else(|| std::env::current_exe().unwrap().parent().unwrap().to_owned());
+        let dir = Dir(base.join(format!("autoference-selected-{}", std::process::id())));
+        std::fs::DirBuilder::new().mode(0o700).create(&dir.0).unwrap();
+        let file = |name: &str, bytes: &[u8]| {
+            std::fs::write(dir.0.join(name), bytes).unwrap();
+            std::fs::set_permissions(dir.0.join(name), std::fs::Permissions::from_mode(0o600)).unwrap();
+            File::open(dir.0.join(name)).unwrap()
+        };
+        let cancel = Arc::new(AtomicBool::new(false));
+        let deadline = Instant::now() + Duration::from_secs(5);
+        let store = RuntimeTrustStore::open(Connection::open(dir.0.join("trust.sqlite")).unwrap()).unwrap();
+        let plan = || {
+            let closure = RuntimeClosure::inspect(File::open(&dir.0).unwrap(), &file("runtime", b"fixture-runtime"),
+                1024, deadline, &cancel).unwrap();
+            let identity = closure.identity().to_owned();
+            store.grant(Some(TrustOffer::new(&closure)), Answer { identity: &identity, confirmed: true }).unwrap();
+            let runtime = ObservedRuntime::inspect(closure.trust(&store).unwrap(),
+                RuntimePin::reviewed_reference().unwrap(), deadline, &cancel).unwrap();
+            let model = AuthorizedLocalSelection::from_open_files(true, vec![file("model", b"m")], 1024).unwrap();
+            runtime.plan_cpu(model, CpuReferenceConfig { threads: 2, threads_batch: 2, batch: 256, ubatch: 128,
+                precision: KvPrecision::Q8_0 }, 4).unwrap()
+        };
+        let db = dir.0.join("experiments.sqlite3");
+        let run = |affirmative: bool, id: &str|
+            analyze_selected_cpu(&db, affirmative, id, "{}", plan(), deadline, &cancel);
+        for (affirmative, id) in [(false, "selected"), (true, ""), (true, "../selected"), (true, &"a".repeat(129))] {
+            assert!(matches!(run(affirmative, id), Err(LookupError::NotAuthorized)));
+        }
+        // Control: with the same plan, an explicit selection reaches fresh
+        // observation, so the refusals above came before it. Neither path
+        // creates the database.
+        // `plan()` is the caller's setup; only `plan.observe` inside the entry
+        // re-reads the model, and it refuses this truncated fixture.
+        assert!(matches!(run(true, "selected"), Err(LookupError::Runtime(autoference_core::runtime::RuntimeError::Model(
+            autoference_core::local_model::ObservationError::Inspect(autoference_core::gguf::InspectError::Truncated))))));
+        assert!(!db.exists());
+    }
 }

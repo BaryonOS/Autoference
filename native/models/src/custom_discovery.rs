@@ -312,4 +312,37 @@ mod tests {
             assert!(inventory.models.is_empty());
         }
     }
+
+    #[cfg(any(target_os = "linux", target_os = "windows", target_os = "macos"))]
+    #[test]
+    fn missing_custom_responses_never_become_inventory() {
+        use std::{io::Read, net::TcpListener, thread};
+        let inspect = |endpoint| AuthorizedLoopbackInspection::from_selection(true, Provider::OpenAiCompatible, endpoint)
+            .unwrap().inspect();
+        // Nothing listening on the approved port.
+        let closed = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap();
+        let observation = inspect(closed);
+        assert_eq!(observation.current().unwrap().state, "unavailable");
+        assert!(observation.current().unwrap().models.is_empty());
+        // The peer reads the request and closes without any response.
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let silent = listener.local_addr().unwrap();
+        let worker = thread::spawn(move || {
+            let (mut socket, _) = listener.accept().unwrap();
+            socket.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+            let _ = socket.read(&mut [0; 2048]);
+        });
+        let observation = inspect(silent);
+        worker.join().unwrap();
+        assert_eq!(observation.current().unwrap().state, "unavailable");
+        assert!(observation.current().unwrap().models.is_empty());
+        // A missing metadata route or an empty body.
+        for (status, expected) in [("404 Not Found", "unavailable"), ("200 OK", "invalid_response")] {
+            let (endpoint, worker) = fake_response(status, "", "");
+            let observation = inspect(endpoint);
+            worker.join().unwrap();
+            assert_eq!(observation.current().unwrap().state, expected);
+            assert!(observation.current().unwrap().models.is_empty());
+        }
+    }
 }
