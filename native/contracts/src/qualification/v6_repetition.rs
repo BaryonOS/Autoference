@@ -15,6 +15,8 @@ pub const SCHEMA: &str = "o03.1-repeated-prefix-v1";
 pub const MANIFEST_SCHEMA: &str = "o03.1-repeated-prefix-manifest-v1";
 /// A median and spread need at least two samples per measured phase.
 pub const MIN_REPETITIONS: u32 = 2;
+// shortcut: fixed cap without a budget model, upgrade when a production
+// caller derives the repetition count from its remaining allowance.
 pub const MAX_REPETITIONS: u32 = 16;
 const UNITS: [(&str, &str); 4] = [("gen", "generated_tokens_per_second"),
     ("prefill", "prompt_tokens_per_second"), ("ttft", "seconds"), ("wall", "seconds")];
@@ -59,13 +61,19 @@ pub fn fault(request: Request, c: Counters) -> Option<Fault> {
     }
 }
 
-/// One finished step as observed by the trusted measurement.
-#[derive(Clone, Debug)]
+/// One finished step as observed by the trusted measurement. Opaque: the
+/// raw output IDs and unclassified counters are readable only by `Run`.
 pub struct Observation {
-    pub request: Request,
-    pub counts: Counters,
-    pub ids: Vec<u32>,
-    pub timing: Timing,
+    request: Request,
+    counts: Counters,
+    ids: Vec<u32>,
+    timing: Timing,
+}
+
+impl Observation {
+    pub fn new(request: Request, counts: Counters, ids: Vec<u32>, timing: Timing) -> Self {
+        Self { request, counts, ids, timing }
+    }
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -87,6 +95,9 @@ impl Plan {
     /// Ordered steps: (repetition, request). Every step sends the same
     /// prompt IDs, as Python repeats identical IDs; a cold miss and a warm
     /// hit are established by the observed cache counts, not by the prompt.
+    // shortcut: no per-repetition prompt variant, as Python v6 has none;
+    // upgrade with a versioned prompt generator if a runtime reuses cache
+    // across `cache_prompt: false` requests and cold counts start refusing.
     pub fn steps(self) -> Vec<(u32, Request)> {
         let triple = optional_prefix(Phase::Final).into_iter().flatten();
         (0..self.repetitions).flat_map(|r| triple.clone().map(move |q| (r, q))).collect()

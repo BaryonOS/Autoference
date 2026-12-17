@@ -183,12 +183,13 @@ impl ColdMeasurement {
 }
 
 impl ColdMeasurement {
-    /// Finish any step with its raw observation, for the repeated prefix
-    /// workload (`inference_repetition`), which classifies it. Same clean
-    /// end-of-body, deadline, clock and cancel checks as `finish`.
+    /// Finish any step as an opaque observation for the repeated prefix
+    /// workload (`inference_repetition`), which classifies it; its content is
+    /// readable only by `v6_repetition::Run`. Same clean end-of-body,
+    /// deadline, clock and cancel checks as `finish`.
     pub fn finish_observed(self,cancel:&AtomicBool)->Result<Observation,MeasurementError> {
         let (request,counts,ids,timing)=self.observed(cancel)?;
-        Ok(Observation{request,counts,ids,timing})
+        Ok(Observation::new(request,counts,ids,timing))
     }
 }
 

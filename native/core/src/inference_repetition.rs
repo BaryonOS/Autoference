@@ -32,6 +32,8 @@ impl From<MeasurementError> for Reason {
             // The codec already refuses occupancy mismatches, a cached cold
             // step and a prompt-cache step without a cache count as one
             // token-accounting error, before any contract classification.
+            // shortcut: these three share `Occupancy` end to end; upgrade
+            // when the R-owned codec reports which accounting rule failed.
             MeasurementError::Codec(StreamError::TokenMismatch) => Self::Fault(Fault::Occupancy),
             MeasurementError::Codec(StreamError::InvalidTiming) | MeasurementError::InvalidClock => {
                 Self::Fault(Fault::Timing)
@@ -83,4 +85,17 @@ pub fn run_repetitions(
     }
     run.manifest().map_err(|fault| Refused { repetition: last.0, phase: last.1,
         reason: Reason::Fault(fault) })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn codec_deadline_and_cancel_are_timeout_and_cancellation() {
+        let codec = |e| Reason::from(MeasurementError::Codec(e));
+        assert_eq!(codec(StreamError::Deadline), Reason::Timeout);
+        assert_eq!(codec(StreamError::Cancelled), Reason::Cancelled);
+        assert_eq!(codec(StreamError::Closed), Reason::Measurement(MeasurementError::Codec(StreamError::Closed)));
+    }
 }
