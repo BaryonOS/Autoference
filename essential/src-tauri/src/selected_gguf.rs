@@ -254,12 +254,17 @@ async fn choose(
     }
     if purpose == Purpose::TrustRuntime {
         let path = paths.pop().ok_or("location")?;
-        // The offer is bound to this folder; a later switch leaves it ungrantable.
-        let root = super::runtime_root(&app)?;
-        let runtimes = root.join("runtimes");
+        // The offer is bound to this held folder's identity; a later switch, a
+        // retargeted link or a recreated folder leaves it ungrantable. The copy
+        // goes through the same held descriptor, so it lands in that folder.
+        let (folder, _) = super::runtime_folder(&app)?;
+        let held = super::folder_id(&folder)?;
+        let pinned = folder.try_clone().map_err(|_| "unavailable")?;
+        let runtimes = std::path::PathBuf::from(format!("/proc/self/fd/{}", std::os::fd::AsRawFd::as_raw_fd(&folder))).join("runtimes");
         let deadline = Instant::now() + Duration::from_secs(120);
         let (offer, copy) = spawn_blocking(move || {
             let _permit = permit;
+            let _folder = folder;
             autoference_storage::runtime_trust::offer_import(&path, &runtimes, deadline, &AtomicBool::new(false))
         })
         .await
@@ -269,7 +274,7 @@ async fn choose(
             _ => "unavailable",
         })?;
         let reply = super::trust_offer_json(&offer);
-        *app.state::<super::PendingTrust>().0.lock().map_err(|_| "unavailable")? = Some((root, offer));
+        *app.state::<super::PendingTrust>().0.lock().map_err(|_| "unavailable")? = Some((held, pinned, offer));
         *app.state::<super::reference_measurement::PendingCopy>().0.lock().map_err(|_| "unavailable")? = Some(copy);
         return Ok(reply);
     }
