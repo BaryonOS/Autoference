@@ -123,12 +123,9 @@ impl ControlledJob<'_> {
         if let Err(error) = scope.attach_owned_child(child, deadline, cancel) {
             return self.refuse_linux(error, cancel);
         }
-        self.check_linux_budget(deadline, cancel)?;
-        // A concurrent drain during attachment must keep the gate closed.
-        if self.phase()? != JobPhase::Starting {
-            return Err(JobError::Controller(ControllerError::InvalidTransition));
-        }
-        Ok(())
+        // A concurrent drain during attachment must keep the gate closed. The
+        // journal recheck may itself wait, so the budget is checked after it.
+        self.confirm_linux_start(deadline, cancel)
     }
     /// R03.2: the only release of a retained launcher's start frame, and only
     /// after attachment to the prepared leaf succeeded. Any refusal closes the
@@ -144,10 +141,9 @@ impl ControlledJob<'_> {
     ) -> Result<Placement, JobError> {
         let attached = self
             .attach_linux_child(deadline, cancel)
-            .and_then(|()| self.linux_scope().map(PreparedScope::placement))
-            // A drain after attachment must still keep the gate closed.
-            .and_then(|placement| match self.phase()? {
-                JobPhase::Starting => Ok(placement),
+            // The in-memory scope, so no further journal wait follows the final check.
+            .and_then(|()| match &self.scope {
+                Some(Scope::Prepared(scope)) => Ok(scope.placement()),
                 _ => Err(JobError::Controller(ControllerError::InvalidTransition)),
             });
         let Worker::Owned(child) = &mut self.worker else {
