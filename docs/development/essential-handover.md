@@ -1,5 +1,35 @@
 # Essential application — persistent development handover
 
+## Runtime chain checkpoint · 2026-12-17 (later)
+
+This section supersedes the next actions below; #340 has merged.
+
+- Open, each at an exact head with independent review applied:
+  - #339 R02.2: attach the owned runtime child to its prepared cgroup leaf.
+  - #341 R03.2: in-place gated launch of an already-open runtime handle.
+  - #342 O03.1: measure the guarded fake runtime through `ColdMeasurement`.
+  - #343 O03.1: a guarded screen phase checked against Python vectors, plus the acceptance proposal.
+- Owner decided CPU placement (2026-12-17, ADR-007,
+  `docs/architecture/adr-007-runtime-cpu-placement.md`):
+  - Detect strict cpuset isolation when delegated; otherwise use quota plus
+    affinity with hard memory and pids limits, and report the weaker guarantee.
+  - Any delegation is opt-in and reversible, never required.
+  - Topology-aware placement is preserved, and both paths are verified independently.
+- Owner decided O03.1 is not accepted until warm and repeated workloads exist.
+- Next action after #339 and #341 merge: `ControlledJob` holds the gate writer
+  and releases the start frame only after `attach_linux_child` succeeds. A
+  chain test on tmpfs must show that a refused attachment sends no frame, so
+  the launcher hits EOF and never execs. After that, an app launcher role that
+  is unreachable from IPC, deep links and single-instance arguments.
+- Carry into gate wiring:
+  - a fixed, supervisor-owned environment allow-list for ROCm and Vulkan;
+  - the API key not on argv;
+  - a way for model shard handles to reach the runtime beyond the three stdio slots.
+- Native sample persistence waits on O05.1. Bring the schema back as a design
+  decision bound to what the evidence lookup (O02.2) reads. The engine-owned
+  database stays read-only.
+- Physical tests stay last, after renewed owner authorization.
+
 ## Integration checkpoint · 2026-12-17
 
 This section supersedes the queue positions and next actions below.
