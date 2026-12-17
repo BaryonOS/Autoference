@@ -10,6 +10,6 @@
     "native/models/src/custom_discovery/selected_path.rs",
     "native/models/src/lib.rs",
     "native/core/src/discovery/custom.rs",
-    "essential/src-tauri/src/selected_service.rs"
+    "https://github.com/BaryonOS/Autoference/pull/372"
   ]
 }
