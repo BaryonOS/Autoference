@@ -32,7 +32,7 @@ The findings below set requirements for a future projector and service. They do 
 | A8 | Cloudflare's customer DPA (version 6.4, effective 3 April 2026) attaches to an "Enterprise Subscription Agreement, Self-Serve Subscription Agreement or other written or electronic agreement for the Services". It incorporates the 2021/914 SCCs (Modules Two and Three). The Self-Serve Subscription Agreement takes effect on use of the services, defines Free Services (§2.6) and incorporates the DPA by reference (§6.1). The DPA text does not mention Free plans. Coverage of a Free account follows from that chain; this is this assessment's reading. An updated agreement takes effect on 15 January 2027. | cloudflare.com/cloudflare-customer-dpa and cloudflare.com/terms. | Assessment; account's accepted version not checked |
 | A9 | CJEU C-413/23 P (*EDPS v SRB*, pseudonymised data at a recipient) could not be retrieved. | — | Not checked |
 
-## 3. Conflict with ADR-004 (returned to the maintainer)
+## 3. Conflict with ADR-004 (decided: option B)
 
 ADR-004 adopts one participation model. A user who declines the research terms "does not enter the official research application's optimization workflow". There is no permanent nonparticipating mode. Only configurations already obtained, user assets and existing MIT software are protected (ADR-004 lines 13, 15, 38, 42).
 
@@ -40,6 +40,8 @@ Under A3 and A7, making the whole optimization workflow conditional on terminal 
 
 - **Option A (keep ADR-004 unchanged).** Ask qualified counsel whether the workflow condition can be lawful, for example because the optimization service is itself the counter-performance. Activation stays blocked until that is answered.
 - **Option B (narrowest change).** The contribution condition gates only collective recommendations. Local optimization works without contributing. This changes the approved product model and needs an ADR-004 amendment.
+
+**Maintainer decision, 17 December 2026: option B.** ADR-004 is amended accordingly. Whether the narrower condition yields freely given consent remains open for S03.1.
 
 ## 4. Lifecycle and processing requirements (schema-independent)
 
@@ -89,5 +91,5 @@ Status of each question:
 1. **S03.1 and S03.2 order.** The owner decided on 17 December 2026 that S03.2 design and implementation may continue before S03.1. This does not waive S03.1, establish compliance or authorize production processing. The review packet's requirement that S03.2 approval needs resolved S03.1 conditions still governs final approval.
 2. **Controller identification.** The owner decided that the operative privacy notice, including the legally required controller identification, is prepared outside this repository and linked from here. Production processing stays disabled until it is published.
 3. **Cloudflare account.** The owner decided that no paid plan is used. A8 explains why none appears to be needed. The maintainer confirms which agreement version the account accepted.
-4. **Conflict in §3.** For the maintainer, then counsel.
+4. **Conflict in §3.** Decided by the maintainer: option B. Lawfulness of the narrower condition remains for counsel.
 5. **Granularity and release rule.** Are §5 and the release rule sufficient to treat published releases as anonymous? For the independent privacy reviewer.

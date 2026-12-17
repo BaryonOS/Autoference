@@ -10,7 +10,7 @@ Participants contribute scientific results about hardware and software configura
 
 ## 2. Reciprocal model
 
-- One participation model applies. There is no separate edition that optimizes without contributing (ADR-004 §1).
+- Contribution is the condition for collective recommendations and shared profiles only. Local optimization works without contributing (ADR-004 §1, amended 17 December 2026).
 - Nothing is transmitted before the participant explicitly accepts these terms and any separately required legal authorization (ADR-004 §3).
 - Accepting enables the optimization workflow. It also enables automatic contribution of eligible, minimized results within the approved scope, without a new prompt after every experiment where the law permits (ADR-004 §1).
 - Declining means the participant does not enter the optimization workflow. Declining does not restrict the existing MIT-licensed software (§9).

@@ -12,7 +12,7 @@ Hardware similarity is not identical hardware identity: different architectures 
 
 ## 2. Free through contribution: intended official product
 
-ADR-004 adopts one intended participation-based official research application, free of monetary charge. It does not offer a permanent nonparticipating optimization mode. Its source is to remain publicly inspectable under a future rights-cleared source-available distribution model. Existing MIT local software and previously granted software, documentation and dataset rights are not changed.
+ADR-004 adopts one intended participation-based official research application, free of monetary charge. Since the amendment of 17 December 2026, contribution is the condition for collective knowledge access only; local optimization works without contributing. Its source is to remain publicly inspectable under a future rights-cleared source-available distribution model. Existing MIT local software and previously granted software, documentation and dataset rights are not changed.
 
 | Lifecycle | Intended behavior after separate lawful activation |
 | --- | --- |
