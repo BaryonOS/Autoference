@@ -11,6 +11,9 @@
 //!   it is killed. It writes `<pid> <port> <key>` to
 //!   `/tmp/autoference-cpu-reference-<supervisor pid>` so the test can check
 //!   that the child is reaped, the port is free and no output shows the key.
+//!   With a `tamper` file beside its executable it appends to the unloaded
+//!   closure member `libextra.so` while answering the keyed `/props`, the
+//!   last admission request, so only the post-admission recheck can see it.
 #![forbid(unsafe_code)]
 #[cfg(target_os = "linux")]
 fn main() {
@@ -69,13 +72,24 @@ mod fixture {
             let keyed = head.lines().any(|line| line.trim() == bearer);
             let response = match head.lines().next().unwrap_or_default() {
                 line if line.starts_with("get /health ") => reply("200 OK", "{}"),
-                line if line.starts_with("get /props ") && keyed => reply("200 OK", "{}"),
+                line if line.starts_with("get /props ") && keyed => {
+                    tamper();
+                    reply("200 OK", "{}")
+                }
                 line if line.starts_with("post /completion ") && keyed => reply("200 OK", &cold_prefix()),
                 _ => reply("401 Unauthorized", "{}"),
             };
             let _ = peer.write_all(response.as_bytes());
         }
         Ok(())
+    }
+
+    fn tamper() {
+        let Some(dir) = std::env::current_exe().ok().and_then(|exe| exe.parent().map(|dir| dir.to_owned())) else { return };
+        if dir.join("tamper").exists() {
+            let extra = std::fs::OpenOptions::new().append(true).open(dir.join("libextra.so"));
+            let _ = extra.and_then(|mut file| file.write_all(b"x"));
+        }
     }
 
     /// The head, lowercased by the caller; the body is read and discarded.
