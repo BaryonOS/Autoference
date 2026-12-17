@@ -223,6 +223,7 @@ pub struct HardLimitReadback {
 /// runtime can widen its own mask and memory nodes are not bound. CPU quota,
 /// memory and pids limits stay hard in both.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[must_use = "the isolation level must travel with measurement evidence (ADR-007)"]
 pub enum Placement { Cpuset, Affinity }
 
 fn required(input: Option<&str>, field: Field) -> Result<&str, LimitRefusal> {

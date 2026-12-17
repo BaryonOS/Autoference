@@ -1096,6 +1096,8 @@ mod tests {
     fn missing_controller_or_unknown_empty_state_refuses() {
         assert_eq!(controller_mode("cpu cpuset memory pids io\n"), Some(Placement::Cpuset));
         assert_eq!(controller_mode("cpu memory pids\n"), Some(Placement::Affinity));
+        // Extra controllers without cpuset neither widen nor weaken placement.
+        assert_eq!(controller_mode("cpu io memory pids hugetlb\n"), Some(Placement::Affinity));
         for bad in ["cpu memory", "cpu cpuset memory", "cpu cpuset memory pids pids", "cpu cpuset memory +pids", ""] {
             assert_eq!(controller_mode(bad), None);
         }
