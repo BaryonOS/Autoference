@@ -1,0 +1,72 @@
+{
+  "note": "Synthetic v6 screen phase. Bodies are served by the native guarded fake runtime; records, metrics and spread are produced by adapter.Server.completion and catalog.metrics (tests/test_o03_1_v6_screen_records.py). ttft and wall are clock-dependent and excluded.",
+  "phase": "screen",
+  "requests": [
+    {
+      "prompt_tokens": 64,
+      "generated_tokens": 8,
+      "body": "data: {\"stop\":false,\"content\":\"fixture\",\"tokens\":[0,1,2,3,4,5,6,7]}\n\ndata: {\"stop\":true,\"truncated\":false,\"timings\":{\"prompt_n\":64,\"predicted_n\":8,\"cache_n\":0,\"prompt_ms\":32.0,\"predicted_ms\":16.0}}\n\ndata: [DONE]\n\n"
+    },
+    {
+      "prompt_tokens": 512,
+      "generated_tokens": 64,
+      "body": "data: {\"stop\":false,\"content\":\"fixture\",\"tokens\":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63]}\n\ndata: {\"stop\":true,\"truncated\":false,\"timings\":{\"prompt_n\":512,\"predicted_n\":64,\"cache_n\":0,\"prompt_ms\":512.0,\"predicted_ms\":64.0}}\n\ndata: [DONE]\n\n"
+    }
+  ],
+  "records": [
+    {
+      "gen": 500.0,
+      "prefill": 2000.0,
+      "prompt_tokens": 64,
+      "cached_tokens": 0,
+      "total_prompt_tokens": 64,
+      "generated_tokens": 8,
+      "stream_token_count": 8,
+      "token_ids_sha256": "809d533fc370950a0e8c21b32c9e303611bc2ea742fe8532180a1ce64075835f",
+      "draft_n": 0,
+      "draft_n_accepted": 0,
+      "acceptance_rate": null,
+      "timings": {
+        "prompt_n": 64,
+        "predicted_n": 8,
+        "cache_n": 0,
+        "prompt_ms": 32.0,
+        "predicted_ms": 16.0
+      }
+    },
+    {
+      "gen": 1000.0,
+      "prefill": 1000.0,
+      "prompt_tokens": 512,
+      "cached_tokens": 0,
+      "total_prompt_tokens": 512,
+      "generated_tokens": 64,
+      "stream_token_count": 64,
+      "token_ids_sha256": "ccf91e2b960f51464b77d855d580f583fe4e1cf0472832315bad6d855cf732f6",
+      "draft_n": 0,
+      "draft_n_accepted": 0,
+      "acceptance_rate": null,
+      "timings": {
+        "prompt_n": 512,
+        "predicted_n": 64,
+        "cache_n": 0,
+        "prompt_ms": 512.0,
+        "predicted_ms": 64.0
+      }
+    }
+  ],
+  "metrics": {
+    "gen": 1000.0,
+    "prefill": 1000.0
+  },
+  "spread": {
+    "gen": [
+      1000.0,
+      1000.0
+    ],
+    "prefill": [
+      1000.0,
+      1000.0
+    ]
+  }
+}
