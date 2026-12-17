@@ -356,3 +356,61 @@ fn abrupt_exit_before_verified_cleanup_blocks_fresh_controller() {
     drop(fixture);
     assert!(!dir.try_exists().unwrap());
 }
+
+/// Launcher and runtime roles for the gate test. The runtime role only ever
+/// runs if a start frame was released; it then leaves a marker.
+#[cfg(target_os = "linux")]
+#[test]
+fn gate_fixture_entry() {
+    use autoference_core::supervision::launch::{run_launcher, RUNTIME_ARG0};
+    let mut args = std::env::args();
+    if args.next().as_deref() == Some(RUNTIME_ARG0) {
+        fs::write(args.next_back().unwrap(), b"ran").unwrap();
+        std::process::exit(0);
+    }
+    if let Some(marker) = std::env::var_os("AUTOFERENCE_TEST_GATE_MARKER") {
+        let args = [std::ffi::OsString::from("--exact"), "gate_fixture_entry".into(), marker];
+        std::process::exit(run_launcher(args, TIMEOUT));
+    }
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn refused_attachment_closes_the_gate_and_the_launcher_never_execs() {
+    use autoference_core::supervision::{launch::gate, GuardBudget, StopToken};
+    let fixture = RestartDirectory::new();
+    let db = fixture.0.canonicalize().unwrap().join(DATABASE);
+    let marker = fixture.0.join("runtime-ran");
+    let mut journal = RuntimeJournal::initialize_new(Connection::open(&db).unwrap(), true).unwrap();
+    let controller = TaskController::default();
+    let mut job = start(&mut journal, &controller);
+    let exe = std::env::current_exe().unwrap();
+    let mut launcher = Command::new(&exe);
+    launcher
+        .args(["--exact", "gate_fixture_entry"])
+        .env("AUTOFERENCE_TEST_GATE_MARKER", &marker)
+        .stderr(Stdio::null());
+    let child = gate(&mut launcher, fs::File::open(&exe).unwrap()).spawn().unwrap();
+    let pid = child.id();
+    job.retain_child(child).unwrap();
+    let budget = GuardBudget::new(1000, StopToken::from_bytes([7; 32]).unwrap(), TIMEOUT).unwrap();
+    let cancel = std::sync::atomic::AtomicBool::new(false);
+    // No prepared leaf: attachment is refused, so no frame may be released.
+    assert_eq!(
+        job.attach_and_release_linux(&budget, Instant::now() + TIMEOUT, &cancel),
+        Err(JobError::Controller(ControllerError::InvalidTransition))
+    );
+    // The launcher must leave on its own (EOF on the closed gate), before any
+    // stop from the job, and without running the runtime.
+    let end = Instant::now() + TIMEOUT;
+    let exited = || {
+        fs::read_to_string(format!("/proc/{pid}/stat"))
+            .is_ok_and(|stat| stat.rsplit_once(") ").is_some_and(|(_, rest)| rest.starts_with('Z')))
+    };
+    while !exited() {
+        assert!(Instant::now() < end, "launcher kept waiting on a closed gate");
+        thread::sleep(Duration::from_millis(10));
+    }
+    assert!(!marker.exists(), "runtime ran without an attached, released gate");
+    job.stop_child(Instant::now() + TIMEOUT).unwrap();
+}
