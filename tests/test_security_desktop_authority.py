@@ -170,6 +170,13 @@ class DesktopAuthorityBoundaryTests(unittest.TestCase):
             self.assertEqual([re.sub(r"\s+", "", s) for s in found], [signature], name)
         self.assertIn('TimeLimit::parse(&limit, minutes).ok_or("reference_limit_invalid")', (TAURI / "src/reference_measurement.rs").read_text(encoding="utf-8"))
 
+    def test_supervisor_role_follows_the_inference_switch(self):
+        # The supervisor role is reachable from argv; only the build switch may
+        # let it start. A literal `true` here would compile and pass every test.
+        main = (TAURI / "src/main.rs").read_text(encoding="utf-8")
+        calls = re.findall(r"run_supervisor\(([^)]*)\)", main)
+        self.assertEqual([re.sub(r"\s+", "", c) for c in calls], ["args,autoference_core::INFERENCE_ENABLED"])
+
     def test_remote_origins_and_relaxed_csp_refuse(self):
         for suffix in ("; connect-src *", "; script-src 'unsafe-inline'",
                        "; frame-src https://fixture.invalid"):
