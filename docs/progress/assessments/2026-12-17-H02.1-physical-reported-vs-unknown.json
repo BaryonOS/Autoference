@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-17",
+  "task": "H02.1",
+  "source_commit": "287699b9a5a8aa8529f9cafa69591b813f1664f9",
+  "status": "done",
+  "summary": "Done proposal for H02.1 by its owner; not an independent verification. The bounded, read-only example topology_evidence (cargo +1.100.1 run --locked -p autoference-core --example topology_evidence) was run once on one approved local physical Linux x86_64 host at the source commit, exit 0. It read only sysfs topology files and changed nothing. The source was LinuxSysfsReported. Eight facts were labelled reported (online logical CPUs, core, package and die thread counts, capacity classes, NUMA nodes, caches, EDAC memory) and two were labelled unknown and not inferred (memory channels, memory controllers); core type names and vendor die identity were not inferred. Only these labels are recorded: the values are a private hardware inventory and were not committed or published. Together with the fixture assessment 2026-12-17-H02.1-fixtures-identifier-exclusion.json (homogeneous, hybrid-core and multi-package NUMA fixtures; identifier and serial exclusion test), every H02.1 clause has evidence. Limits: one host and one architecture; the host was not hybrid or multi-package, so those shapes rest on fixtures; OS-reported topology is not a physical attestation; macOS and Windows topology are not covered; no independent verification yet.",
+  "evidence": [
+    "https://github.com/BaryonOS/Autoference/pull/379",
+    "docs/progress/assessments/2026-12-17-H02.1-fixtures-identifier-exclusion.json",
+    "native/core/examples/topology_evidence.rs",
+    "native/core/src/hardware/topology/linux/fixtures.rs"
+  ]
+}
