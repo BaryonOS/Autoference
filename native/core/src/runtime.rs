@@ -12,6 +12,7 @@ pub mod stream;
 
 use crate::local_model::{AuthorizedLocalSelection, LocalModelObservation, ObservationError};
 use autoference_contracts::file_identity::{digest_ordered_shards, FileStamp, IdentityError};
+use std::ffi::OsString;
 use std::fs::File;
 use std::sync::atomic::AtomicBool;
 use std::time::Instant;
@@ -53,6 +54,8 @@ pub enum RuntimeError {
     Identity(IdentityError),
     Model(ObservationError),
     ModelContextUnestablished,
+    /// ADR-008: a model of more than one shard has no launch channel yet.
+    SplitModelUnsupported,
 }
 
 impl From<IdentityError> for RuntimeError {
@@ -79,6 +82,10 @@ pub struct DeclaredCpuValues {
     pub speculative_none: bool,
     pub mmap: bool,
     pub evidence_log4: bool,
+    /// ADR-008 decision 2: the binary reads `LLAMA_API_KEY` as the alias of
+    /// `--api-key`. In current upstream documentation, unverified at
+    /// `REVIEWED_REVISION` until the physical run; without it no launch.
+    pub api_key_env_alias: bool,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -336,6 +343,37 @@ impl CpuReferencePlan {
         &self.options
     }
 
+    /// ADR-008: the runtime's argv, the plan's options plus `--port P` and
+    /// `--model /proc/<supervisor>/fd/N`, and nothing secret. The model path is
+    /// this process's own verified handle, so no user path reaches argv and no
+    /// descriptor is inherited. Refuses without the reviewed `LLAMA_API_KEY`
+    /// alias record, a split model, and any option that would put a key, a
+    /// second port or a model on argv; the key travels only in the launcher's
+    /// closed environment. Linux only.
+    #[cfg(target_os = "linux")]
+    pub fn launch_args(&self, port: u16) -> Result<LaunchArgs, RuntimeError> {
+        if !self.runtime.pin.values.api_key_env_alias {
+            return Err(RuntimeError::MissingDeclaredValue);
+        }
+        let mut args = Vec::new();
+        for option in &self.options {
+            let (PlannedOption::Switch(flag) | PlannedOption::Value(flag, _)) = option;
+            if flag.starts_with("--api-key") || flag.starts_with("--port") || flag.starts_with("--model") {
+                return Err(RuntimeError::InvalidConfiguration);
+            }
+            args.push(OsString::from(flag));
+            if let PlannedOption::Value(_, value) = option {
+                args.push(value.into());
+            }
+        }
+        // shortcut: one shard only; the pin finds sibling shards by file name, which a
+        // descriptor path does not carry. Split models need their own channel (roadmap).
+        let [model] = self.model.files() else { return Err(RuntimeError::SplitModelUnsupported) };
+        let model = format!("/proc/{}/fd/{}", std::process::id(), std::os::fd::AsRawFd::as_raw_fd(model));
+        args.extend(["--port".into(), port.to_string().into(), "--model".into(), model.into()]);
+        Ok(LaunchArgs(args))
+    }
+
     /// Consumes the approved model selection using the existing observation
     /// contract. Reported context is a conservative planning filter, not
     /// established actual context capacity, quality or admission.
@@ -357,6 +395,27 @@ impl CpuReferencePlan {
             config: self.config,
             model,
         }, memory))
+    }
+}
+
+/// ADR-008: runtime argv composed by `CpuReferencePlan::launch_args`, the
+/// only production constructor; `launch::spawn_launcher` accepts nothing else.
+#[derive(Debug, Eq, PartialEq)]
+pub struct LaunchArgs(Vec<OsString>);
+
+impl LaunchArgs {
+    pub fn as_slice(&self) -> &[OsString] {
+        &self.0
+    }
+
+    /// Fixtures only: a stand-in runtime under the libtest harness cannot
+    /// accept the plan's options. Never for production; `spawn_launcher`
+    /// still checks key, host and port on this argv.
+    // shortcut: public so integration tests can drive the gated launcher; any crate could
+    // skip the alias record with it. Gate it behind a test-only feature once one exists.
+    #[doc(hidden)]
+    pub fn unreviewed_fixture(args: Vec<OsString>) -> Self {
+        Self(args)
     }
 }
 
@@ -384,6 +443,7 @@ mod tests {
         DeclaredCpuValues {
             q8_0_k_and_v: true, f16_k_and_v: false, device_none: true, flash_off: true,
             fit_off: true, speculative_none: true, mmap: true, evidence_log4: true,
+            api_key_env_alias: true,
         }
     }
     fn flags() -> Vec<&'static str> {
@@ -530,6 +590,46 @@ mod tests {
         let plan = runtime.plan_cpu(model, config(), 4).unwrap();
         assert!(!plan.options().is_empty());
         assert!(matches!(plan.observe(deadline(), &cancel), Err(RuntimeError::Model(_))));
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn launch_args_add_only_the_port_and_the_model_handle() {
+        let f = Fixture::new();
+        let cancel = AtomicBool::new(false);
+        let plan_shards = |values: DeclaredCpuValues, name: &str, shards: usize| {
+            let pin = RuntimePin::from_reviewed_manifest_with_flash_on(REVIEWED_REVISION, FIXTURE_DIGEST, &flags(), values).unwrap();
+            let runtime = ObservedRuntime::inspect(f.file(name, b"fixture-runtime-alpha"), pin, 100, deadline(), &cancel).unwrap();
+            let files = (0..shards).map(|i| f.file(&format!("{name}-model-{i}"), b"m")).collect();
+            let model = AuthorizedLocalSelection::from_open_files(true, files, 100).unwrap();
+            runtime.plan_cpu(model, config(), 4).unwrap()
+        };
+        let plan_with = |values: DeclaredCpuValues, name: &str| plan_shards(values, name, 1);
+        let mut plan = plan_with(values(), "runtime");
+        let args = plan.launch_args(50_000).unwrap();
+        let text: Vec<&str> = args.as_slice().iter().map(|arg| arg.to_str().unwrap()).collect();
+        assert_eq!(text.len(), plan.options().iter().map(|o| if matches!(o, PlannedOption::Switch(_)) { 1 } else { 2 }).sum::<usize>() + 4);
+        assert!(text.windows(2).any(|pair| pair == ["--host", "127.0.0.1"]));
+        assert_eq!(&text[text.len() - 4..text.len() - 1], ["--port", "50000", "--model"]);
+        assert_eq!(text.iter().filter(|arg| arg.starts_with("--port") || arg.starts_with("--model")).count(), 2);
+        assert!(!text.iter().any(|arg| arg.starts_with("--api-key")));
+        // The model argument names this process's own verified handle, not a user path.
+        let model = text[text.len() - 1];
+        assert!(model.starts_with(&format!("/proc/{}/fd/", std::process::id())), "{model}");
+        use std::os::unix::fs::MetadataExt;
+        let (via_proc, held) = (std::fs::metadata(model).unwrap(), plan.model.files()[0].metadata().unwrap());
+        assert_eq!((via_proc.dev(), via_proc.ino()), (held.dev(), held.ino()));
+        // A split model has no channel yet and is refused.
+        assert_eq!(plan_shards(values(), "split", 2).launch_args(50_000), Err(RuntimeError::SplitModelUnsupported));
+        // A plan that would put a key, a second port or a model on argv is refused.
+        for flag in ["--api-key", "--api-key-file", "--port", "--model"] {
+            plan.options.push(PlannedOption::Value(flag, "x".into()));
+            assert_eq!(plan.launch_args(50_000), Err(RuntimeError::InvalidConfiguration));
+            plan.options.pop();
+        }
+        // Without the reviewed alias record the pin stands but no launch does.
+        let unaliased = plan_with(DeclaredCpuValues { api_key_env_alias: false, ..values() }, "unaliased");
+        assert_eq!(unaliased.launch_args(50_000), Err(RuntimeError::MissingDeclaredValue));
     }
 }
 

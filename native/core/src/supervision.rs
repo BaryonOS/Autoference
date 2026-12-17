@@ -17,6 +17,26 @@ use std::time::{Duration, Instant};
 
 pub const START_FRAME_LEN: usize = 44;
 pub const STOP_FRAME_LEN: usize = 36;
+/// The launcher refused before exec (EOF, short or invalid frame, key, setup).
+/// Also the answer of a platform without a verified launch adapter.
+pub const LAUNCH_REFUSED: i32 = 4;
+/// The launcher found an inherited descriptor above 2 without close-on-exec
+/// (or an unreadable descriptor table); the entry point did not sanitize it.
+pub const LAUNCH_INHERITED_DESCRIPTOR: i32 = 6;
+/// ADR-008: the fixed first argument that selects the application's hidden
+/// launcher role. Only argv selects it; no IPC or renderer command does.
+pub const LAUNCHER_ROLE: &str = "--autoference-runtime-launcher";
+
+/// Application entry: `Some(runtime arguments)` only when `argv[1]` is exactly
+/// `LAUNCHER_ROLE`. Pure, so `main` can dispatch before any initialisation.
+pub fn launcher_role(mut argv: impl Iterator<Item = std::ffi::OsString>) -> Option<Vec<std::ffi::OsString>> {
+    argv.next()?;
+    if argv.next()? != LAUNCHER_ROLE {
+        return None;
+    }
+    Some(argv.collect())
+}
+
 const START_MAGIC: &[u8; 4] = b"AFG1";
 const STOP_MAGIC: &[u8; 4] = b"STOP";
 
@@ -173,5 +193,16 @@ mod tests {
         assert_eq!(session.stop_reason(start, Some(ControllerEvent::ControllerLost)), Some(StopReason::ControllerLost));
         assert_eq!(session.stop_reason(start + limit, None), Some(StopReason::Deadline));
         assert_eq!(session.remaining(start + limit), Duration::ZERO);
+    }
+
+    #[test]
+    fn only_an_exact_first_argument_selects_the_launcher_role() {
+        let argv = |args: &[&str]| args.iter().map(std::ffi::OsString::from).collect::<Vec<_>>().into_iter();
+        let rest = launcher_role(argv(&["app", LAUNCHER_ROLE, "--host", "127.0.0.1"])).unwrap();
+        assert_eq!(rest, ["--host", "127.0.0.1"]);
+        assert_eq!(launcher_role(argv(&["app", LAUNCHER_ROLE])), Some(vec![]));
+        for args in [&["app"][..], &[], &["app", "--x", LAUNCHER_ROLE], &["app", "--autoference-runtime-launcher=1"]] {
+            assert_eq!(launcher_role(argv(args)), None, "{args:?}");
+        }
     }
 }

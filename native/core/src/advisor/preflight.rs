@@ -134,7 +134,7 @@ mod tests {
                 "--gpu-layers","--swa-checkpoints","-lv","--mmap"];
             let pin=RuntimePin::from_reviewed_manifest_with_flash_on(REVIEWED_REVISION,RUNTIME,&flags,DeclaredCpuValues {
                 q8_0_k_and_v:true,f16_k_and_v:precision==KvPrecision::F16,device_none:true,flash_off:true,fit_off:true,
-                speculative_none:true,mmap:true,evidence_log4:true,
+                speculative_none:true,mmap:true,evidence_log4:true,api_key_env_alias:true,
             }).unwrap();
             let cancel=AtomicBool::new(false);
             let runtime=ObservedRuntime::inspect(self.file("runtime",b"fixture-runtime-alpha"),pin,1024,deadline(),&cancel).unwrap();

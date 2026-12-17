@@ -2,51 +2,85 @@
 //! The supervisor passes the verified runtime as an already-open read-only
 //! handle in the launcher's stdout slot, never as a path. The launcher waits
 //! for one valid start frame, then executes exactly that handle. EOF, a short
-//! frame or an invalid frame exits without exec. No real runtime, model,
+//! frame or an invalid frame exits without exec. ADR-008: the runtime sees
+//! exactly the closed environment and no key on argv. No real runtime, model,
 //! cgroup, privileged setting or network.
 #![cfg(target_os = "linux")]
-use autoference_core::supervision::launch::{gate, release, run_launcher, LAUNCH_REFUSED, RUNTIME_ARG0};
-use autoference_core::supervision::{GuardBudget, StopToken, START_FRAME_LEN};
-use std::ffi::OsString;
+use autoference_core::runtime::loopback::ApiKey;
+use autoference_core::runtime::LaunchArgs;
+use autoference_core::supervision::launch::{
+    draw_port, gate, release, run_launcher, spawn_launcher, API_KEY_ENV, LAUNCH_INHERITED_DESCRIPTOR, LAUNCH_REFUSED, RUNTIME_ARG0, RUNTIME_ENV,
+};
+use autoference_core::supervision::{GuardBudget, StopToken, LAUNCHER_ROLE, START_FRAME_LEN};
+use std::ffi::{OsStr, OsString};
 use std::fs::{self, File};
 use std::io::Write;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
-use std::process::{self, Command, Stdio};
+use std::process::{self, Child, Command, Stdio};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-const ROLE: &str = "AUTOFERENCE_TEST_LAUNCH_ROLE";
-const MARKER: &str = "AUTOFERENCE_TEST_LAUNCH_MARKER";
 const CEILING: Duration = Duration::from_secs(8);
+const KEY_BYTES: [u8; 32] = [0xab; 32];
+const LEAK: &str = "AUTOFERENCE_TEST_LEAK_FD";
 static SEQ: AtomicU64 = AtomicU64::new(0);
 
 fn token() -> StopToken {
     StopToken::from_bytes([9; 32]).unwrap()
 }
 
+/// The runtime records what it observed into the directory after `--`; the
+/// launcher role follows `LAUNCHER_ROLE`. Both are harmless test filters.
 #[test]
 fn fixture_process_entry() {
-    let mut args = std::env::args();
-    if args.next().as_deref() == Some(RUNTIME_ARG0) {
-        // Prove this is the unlinked handle, not a path or this executable,
-        // with an empty environment and stdin detached from the gate.
-        let image = fs::read_link("/proc/self/exe").unwrap();
-        let stdin = fs::read_link("/proc/self/fd/0").unwrap();
-        if !image.to_string_lossy().ends_with("/runtime (deleted)")
-            || std::env::vars_os().next().is_some()
-            || stdin != Path::new("/dev/null")
-        {
-            process::exit(6);
-        }
-        // The marker path is the last (harmless, never matching) test filter.
-        fs::write(args.next_back().unwrap(), process::id().to_string()).unwrap();
+    let argv: Vec<OsString> = std::env::args_os().collect();
+    if argv.first().is_some_and(|arg0| arg0 == RUNTIME_ARG0) {
+        let dir = PathBuf::from(&argv[argv.iter().position(|arg| arg == "--").unwrap() + 1]);
+        let own = format!("/proc/{}/fd", process::id());
+        let fds: Vec<String> = fs::read_dir("/proc/self/fd").unwrap()
+            .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+            // The listing's own descriptor names this directory.
+            .filter(|fd| fs::read_link(format!("/proc/self/fd/{fd}")).map_or(true, |link| link != Path::new(&own)))
+            .collect();
+        fs::write(dir.join("fds"), fds.join(",")).unwrap();
+        fs::write(dir.join("image"), fs::read_link("/proc/self/exe").unwrap().as_os_str().as_encoded_bytes()).unwrap();
+        fs::write(dir.join("stdin"), fs::read_link("/proc/self/fd/0").unwrap().as_os_str().as_encoded_bytes()).unwrap();
+        fs::write(dir.join("environ"), fs::read("/proc/self/environ").unwrap()).unwrap();
+        fs::write(dir.join("cmdline"), fs::read("/proc/self/cmdline").unwrap()).unwrap();
+        fs::write(dir.join("pid"), process::id().to_string()).unwrap();
         process::exit(0);
     }
-    if std::env::var_os(ROLE).is_some() {
-        let marker = std::env::var_os(MARKER).unwrap();
-        let args = [OsString::from("--exact"), "fixture_process_entry".into(), marker];
-        process::exit(run_launcher(args, CEILING));
+    if let Some(at) = argv.iter().position(|arg| arg == LAUNCHER_ROLE) {
+        close_inherited_descriptors();
+        // Injected after sanitizing: a descriptor that would survive exec,
+        // which the launcher's own check must refuse.
+        let _leak = std::env::var_os(LEAK).map(|_| {
+            let fd = rustix::io::dup(std::io::stderr()).unwrap();
+            rustix::io::fcntl_setfd(&fd, rustix::io::FdFlags::empty()).unwrap();
+            fd
+        });
+        process::exit(run_launcher(&argv[at + 1..], CEILING));
+    }
+}
+
+/// Copy of the application's launcher-entry sanitizer (`essential/src-tauri/
+/// src/main.rs`, ADR-008 descriptor rule): a CI runner may leak non-cloexec
+/// descriptors into this test process.
+fn close_inherited_descriptors() {
+    use std::os::fd::{FromRawFd, OwnedFd, RawFd};
+    let Ok(listing) = fs::read_dir("/proc/self/fd") else { return };
+    let listed: Vec<RawFd> =
+        listing.filter_map(|entry| entry.ok()?.file_name().to_str()?.parse().ok()).collect();
+    for fd in listed.into_iter().filter(|&fd| fd > 2) {
+        if fs::symlink_metadata(format!("/proc/self/fd/{fd}")).is_ok() {
+            // SAFETY: this launcher-role process only waits for this test
+            // thread (libtest's main thread is blocked joining it), `fd` is
+            // listed as open, and no Rust object owns a descriptor above 2:
+            // std and libtest open nothing persistent before the test body,
+            // and the listing was dropped above. Dropped at once, closed once.
+            drop(unsafe { OwnedFd::from_raw_fd(fd) });
+        }
     }
 }
 
@@ -81,23 +115,54 @@ fn opened_runtime(dir: &Path) -> File {
     file
 }
 
-/// Returns the launcher's exit code, the PID the runtime recorded (if it ran)
-/// and the PID the supervisor spawned.
+const ROLE: [&str; 5] = ["--exact", "fixture_process_entry", "--nocapture", "--", LAUNCHER_ROLE];
+
+fn runtime_args(report: &Path, port: u16) -> Vec<OsString> {
+    let mut args: Vec<OsString> = ["--exact", "fixture_process_entry", "--"].map(OsString::from).into();
+    args.push(report.into());
+    args.extend(["--host", "127.0.0.1", "--port", &port.to_string()].map(OsString::from));
+    args
+}
+
 enum Gate<'a> {
     Release,
     Raw(&'a [u8]),
 }
 
-fn launch(input: Gate) -> (i32, Option<u32>, u32) {
-    let scratch = Scratch::new();
-    let marker = scratch.0.join("ran");
-    let mut launcher = Command::new(std::env::current_exe().unwrap());
-    launcher
-        .args(["--exact", "fixture_process_entry", "--nocapture"])
-        .env(ROLE, "launcher")
-        .env(MARKER, &marker)
-        .stderr(Stdio::null());
-    let mut child = gate(&mut launcher, opened_runtime(&scratch.0)).spawn().unwrap();
+/// What the runtime observed about itself, if it ran.
+struct Report {
+    pid: u32,
+    image: String,
+    stdin: String,
+    environ: Vec<String>,
+    cmdline: Vec<String>,
+    fds: String,
+}
+
+fn nul_separated(bytes: Vec<u8>) -> Vec<String> {
+    let mut items: Vec<String> =
+        bytes.split(|&b| b == 0).filter(|item| !item.is_empty()).map(|item| String::from_utf8(item.to_vec()).unwrap()).collect();
+    items.sort();
+    items
+}
+
+fn report(dir: &Path) -> Option<Report> {
+    let read = |name| fs::read_to_string(dir.join(name)).unwrap();
+    let pid = fs::read_to_string(dir.join("pid")).ok()?.parse().unwrap();
+    Some(Report {
+        pid,
+        image: read("image"),
+        stdin: read("stdin"),
+        environ: nul_separated(fs::read(dir.join("environ")).unwrap()),
+        cmdline: fs::read(dir.join("cmdline")).unwrap().split(|&b| b == 0).filter(|a| !a.is_empty())
+            .map(|a| String::from_utf8(a.to_vec()).unwrap()).collect(),
+        fds: read("fds"),
+    })
+}
+
+/// Returns the launcher's exit code, the runtime's report (if it ran) and the
+/// PID the supervisor spawned.
+fn finish(mut child: Child, input: Gate, scratch: &Scratch) -> (i32, Option<Report>, u32) {
     let pid = child.id();
     match input {
         Gate::Release => release(&mut child, &GuardBudget::new(1000, token(), CEILING).unwrap()).unwrap(),
@@ -107,16 +172,119 @@ fn launch(input: Gate) -> (i32, Option<u32>, u32) {
         }
     }
     let code = child.wait().unwrap().code().unwrap_or(-1);
-    let ran = fs::read_to_string(&marker).ok().map(|pid| pid.parse().unwrap());
-    (code, ran, pid)
+    (code, report(&scratch.0), pid)
+}
+
+/// Through the supervisor helper: cleared environment, key off argv.
+fn launch(input: Gate) -> (i32, Option<Report>, u32) {
+    let scratch = Scratch::new();
+    let key = ApiKey::from_bytes(KEY_BYTES).unwrap();
+    let role = ROLE.map(OsStr::new);
+    let child = spawn_launcher(
+        &std::env::current_exe().unwrap(),
+        &role,
+        opened_runtime(&scratch.0),
+        &key,
+        &LaunchArgs::unreviewed_fixture(runtime_args(&scratch.0, draw_port().unwrap())),
+        Stdio::null(),
+    )
+    .unwrap();
+    finish(child, input, &scratch)
+}
+
+/// Bypasses the helper to feed the launcher itself an arbitrary environment:
+/// the harness's own, without any inherited key, plus `env`.
+fn launch_with_env(env: &[(&str, &str)], extra: &[&str]) -> (i32, Option<Report>, u32) {
+    let scratch = Scratch::new();
+    let mut launcher = Command::new(std::env::current_exe().unwrap());
+    launcher.args(ROLE).args(runtime_args(&scratch.0, 50_000)).args(extra).env_remove(API_KEY_ENV).env_remove(LEAK).envs(env.iter().copied()).stderr(Stdio::null());
+    let child = gate(&mut launcher, opened_runtime(&scratch.0)).spawn().unwrap();
+    finish(child, Gate::Release, &scratch)
+}
+
+fn hex() -> String {
+    ApiKey::from_bytes(KEY_BYTES).unwrap().expose_hex().to_owned()
+}
+
+fn closed_environment() -> Vec<String> {
+    nul_separated(format!("LANG=C\0LC_ALL=C\0{API_KEY_ENV}={}", hex()).into_bytes())
 }
 
 #[test]
 fn valid_frame_execs_the_unlinked_handle_in_the_same_process() {
     let (code, ran, pid) = launch(Gate::Release);
     assert_eq!(code, 0);
+    let ran = ran.unwrap();
     // The runtime replaced the launcher, so it stays the supervisor's child.
-    assert_eq!(ran, Some(pid));
+    assert_eq!(ran.pid, pid);
+    // The unlinked handle, not a path or this executable; stdin off the gate.
+    assert!(ran.image.ends_with("/runtime (deleted)"), "{}", ran.image);
+    assert_eq!(ran.stdin, "/dev/null");
+}
+
+#[test]
+fn runtime_sees_exactly_the_closed_environment_and_no_key_on_argv() {
+    let (code, ran, _) = launch(Gate::Release);
+    assert_eq!(code, 0);
+    let ran = ran.unwrap();
+    assert_eq!(ran.environ, closed_environment());
+    let names: Vec<&str> = ran.environ.iter().map(|entry| entry.split_once('=').unwrap().0).collect();
+    let mut listed = RUNTIME_ENV.to_vec();
+    listed.sort();
+    assert_eq!(names, listed);
+    assert_eq!(ran.cmdline[0], RUNTIME_ARG0);
+    assert!(ran.cmdline.windows(2).any(|pair| pair[0] == "--host" && pair[1] == "127.0.0.1"));
+    assert_eq!(ran.cmdline.iter().filter(|arg| *arg == "--port").count(), 1);
+    assert!(!ran.cmdline.iter().any(|arg| arg.contains(&hex()) || arg.starts_with("--api-key")));
+    // No descriptor beyond stdio reached the runtime.
+    assert_eq!(ran.fds, "0,1,2");
+}
+
+#[test]
+fn launcher_passes_only_listed_names_from_a_polluted_environment() {
+    let key = hex();
+    let env = [
+        (API_KEY_ENV, key.as_str()),
+        // The launcher fixes the locale itself; these must not pass through.
+        ("LANG", "de_DE.UTF-8"),
+        ("LC_ALL", "en_US.UTF-8"),
+        ("HOME", "/nonexistent"),
+        ("PATH", "/usr/bin"),
+        ("LLAMA_ARG_PORT", "1"),
+        ("LLAMA_ARG_API_KEY_FILE", "/nonexistent"),
+        ("LD_BIND_NOW", "1"),
+    ];
+    // The harness's own environment is inherited as well.
+    let (code, ran, _) = launch_with_env(&env, &[]);
+    assert_eq!(code, 0);
+    assert_eq!(ran.unwrap().environ, closed_environment());
+}
+
+#[test]
+fn missing_malformed_or_exposed_key_refuses_after_a_valid_frame() {
+    let upper = hex().to_uppercase();
+    let short = &hex()[..62];
+    let key = hex();
+    for (env, extra) in [
+        (vec![("LANG", "C")], vec![]),
+        (vec![(API_KEY_ENV, upper.as_str())], vec![]),
+        (vec![(API_KEY_ENV, short)], vec![]),
+        (vec![(API_KEY_ENV, "")], vec![]),
+        (vec![(API_KEY_ENV, key.as_str())], vec![key.as_str()]),
+    ] {
+        let (code, ran, _) = launch_with_env(&env, &extra);
+        assert_eq!((code, ran.is_some()), (LAUNCH_REFUSED, false), "{:?}", env.iter().map(|(n, _)| n).collect::<Vec<_>>());
+    }
+}
+
+#[test]
+fn an_inherited_descriptor_without_close_on_exec_refuses() {
+    let key = hex();
+    let (code, ran, _) = launch_with_env(&[(API_KEY_ENV, key.as_str()), (LEAK, "1")], &[]);
+    assert_eq!((code, ran.is_some()), (LAUNCH_INHERITED_DESCRIPTOR, false));
+    // Control: the same launch without the leaked descriptor runs.
+    let (code, ran, _) = launch_with_env(&[(API_KEY_ENV, key.as_str())], &[]);
+    assert_eq!((code, ran.is_some()), (0, true));
 }
 
 #[test]
@@ -128,6 +296,6 @@ fn eof_short_and_invalid_frames_never_exec() {
     let over = GuardBudget::new(20_000, token(), Duration::from_secs(30)).unwrap().start_frame();
     for input in [&[][..], &frame[..START_FRAME_LEN - 1], &corrupt[..], &over[..]] {
         let (code, ran, _) = launch(Gate::Raw(input));
-        assert_eq!((code, ran), (LAUNCH_REFUSED, None), "input {input:?}");
+        assert_eq!((code, ran.is_some()), (LAUNCH_REFUSED, false), "input {input:?}");
     }
 }

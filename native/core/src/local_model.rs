@@ -70,6 +70,11 @@ pub struct CpuMemoryEstimate {
 }
 
 impl AuthorizedLocalSelection {
+    /// The selection's own open handles, in order; never reopened by path.
+    pub(crate) fn files(&self) -> &[File] {
+        &self.files
+    }
+
     pub fn from_open_files(
         affirmative: bool,
         files: Vec<File>,

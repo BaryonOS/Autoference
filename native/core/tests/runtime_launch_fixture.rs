@@ -112,6 +112,7 @@ fn fixture_pin(digest: &str) -> Result<RuntimePin, RuntimeError> {
             speculative_none: true,
             mmap: true,
             evidence_log4: true,
+            api_key_env_alias: true,
         },
     )
 }
