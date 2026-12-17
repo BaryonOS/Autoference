@@ -343,6 +343,55 @@ impl CpuReferencePlan {
         &self.options
     }
 
+    /// Consumes the approved model selection using the existing observation
+    /// contract. Reported context is a conservative planning filter, not
+    /// established actual context capacity, quality or admission.
+    pub fn observe(self, deadline: Instant, cancel: &AtomicBool) -> Result<RuntimeObservation, RuntimeError> {
+        self.observe_with_memory(deadline, cancel).map(|(observation, _, _)| observation)
+    }
+
+    /// As `observe`, and also returns the still-open launch handles. Callers
+    /// that drop the `LaunchHold` close them as `observe` does.
+    pub(crate) fn observe_with_memory(mut self, deadline: Instant, cancel: &AtomicBool)
+        -> Result<(RuntimeObservation, Option<crate::local_model::CpuMemoryEstimate>, LaunchHold), RuntimeError> {
+        self.runtime.recheck(deadline, cancel)?;
+        let spec = (self.config.precision, self.config.batch, self.config.ubatch);
+        let (model, memory) = self.model.observe_for_precision(deadline, cancel, Some(spec))?;
+        self.runtime.recheck(deadline, cancel)?;
+        if !declares_reference_context(model.context_length_reported) {
+            return Err(RuntimeError::ModelContextUnestablished);
+        }
+        let observation = RuntimeObservation {
+            binary_sha256: self.runtime.pin.binary_sha256.clone(),
+            config: self.config,
+            model,
+        };
+        Ok((observation, memory, self.into_hold()))
+    }
+
+    fn into_hold(self) -> LaunchHold {
+        LaunchHold {
+            api_key_env_alias: self.runtime.pin.values.api_key_env_alias,
+            runtime: Some(self.runtime.file),
+            model: self.model,
+            options: self.options,
+        }
+    }
+}
+
+/// ADR-008 model channel: the runtime and model handles an observation
+/// verified, kept open so the runtime later opens the same inodes. Drop it
+/// only after the keyed readiness proof. Exposes no path and no handle
+/// other than the runtime file, taken once for `launch::spawn_launcher`.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+pub struct LaunchHold {
+    runtime: Option<File>,
+    model: AuthorizedLocalSelection,
+    options: Vec<PlannedOption>,
+    api_key_env_alias: bool,
+}
+
+impl LaunchHold {
     /// ADR-008: the runtime's argv, the plan's options plus `--port P` and
     /// `--model /proc/<supervisor>/fd/N`, and nothing secret. The model path is
     /// this process's own verified handle, so no user path reaches argv and no
@@ -352,7 +401,7 @@ impl CpuReferencePlan {
     /// closed environment. Linux only.
     #[cfg(target_os = "linux")]
     pub fn launch_args(&self, port: u16) -> Result<LaunchArgs, RuntimeError> {
-        if !self.runtime.pin.values.api_key_env_alias {
+        if !self.api_key_env_alias {
             return Err(RuntimeError::MissingDeclaredValue);
         }
         let mut args = Vec::new();
@@ -374,31 +423,13 @@ impl CpuReferencePlan {
         Ok(LaunchArgs(args))
     }
 
-    /// Consumes the approved model selection using the existing observation
-    /// contract. Reported context is a conservative planning filter, not
-    /// established actual context capacity, quality or admission.
-    pub fn observe(self, deadline: Instant, cancel: &AtomicBool) -> Result<RuntimeObservation, RuntimeError> {
-        self.observe_with_memory(deadline, cancel).map(|(observation, _)| observation)
-    }
-
-    pub(crate) fn observe_with_memory(mut self, deadline: Instant, cancel: &AtomicBool)
-        -> Result<(RuntimeObservation, Option<crate::local_model::CpuMemoryEstimate>), RuntimeError> {
-        self.runtime.recheck(deadline, cancel)?;
-        let spec = (self.config.precision, self.config.batch, self.config.ubatch);
-        let (model, memory) = self.model.observe_for_precision(deadline, cancel, Some(spec))?;
-        self.runtime.recheck(deadline, cancel)?;
-        if !declares_reference_context(model.context_length_reported) {
-            return Err(RuntimeError::ModelContextUnestablished);
-        }
-        Ok((RuntimeObservation {
-            binary_sha256: self.runtime.pin.binary_sha256,
-            config: self.config,
-            model,
-        }, memory))
+    /// The verified runtime handle, once; `None` after it was taken.
+    pub fn take_runtime(&mut self) -> Option<File> {
+        self.runtime.take()
     }
 }
 
-/// ADR-008: runtime argv composed by `CpuReferencePlan::launch_args`, the
+/// ADR-008: runtime argv composed by `LaunchHold::launch_args`, the
 /// only production constructor; `launch::spawn_launcher` accepts nothing else.
 #[derive(Debug, Eq, PartialEq)]
 pub struct LaunchArgs(Vec<OsString>);
@@ -419,8 +450,9 @@ impl LaunchArgs {
     }
 }
 
-/// Local observation only; open handles have been consumed. Future launch
-/// requires separately established immutable ownership and fresh admission.
+/// Local observation only; it holds no handle. The handles stay open only in
+/// the `LaunchHold` returned beside it, if any. Future launch requires
+/// separately established immutable ownership and fresh admission.
 pub struct RuntimeObservation {
     pub binary_sha256: String,
     pub config: CpuReferenceConfig,
@@ -602,13 +634,13 @@ mod tests {
             let runtime = ObservedRuntime::inspect(f.file(name, b"fixture-runtime-alpha"), pin, 100, deadline(), &cancel).unwrap();
             let files = (0..shards).map(|i| f.file(&format!("{name}-model-{i}"), b"m")).collect();
             let model = AuthorizedLocalSelection::from_open_files(true, files, 100).unwrap();
-            runtime.plan_cpu(model, config(), 4).unwrap()
+            runtime.plan_cpu(model, config(), 4).unwrap().into_hold()
         };
         let plan_with = |values: DeclaredCpuValues, name: &str| plan_shards(values, name, 1);
         let mut plan = plan_with(values(), "runtime");
         let args = plan.launch_args(50_000).unwrap();
         let text: Vec<&str> = args.as_slice().iter().map(|arg| arg.to_str().unwrap()).collect();
-        assert_eq!(text.len(), plan.options().iter().map(|o| if matches!(o, PlannedOption::Switch(_)) { 1 } else { 2 }).sum::<usize>() + 4);
+        assert_eq!(text.len(), plan.options.iter().map(|o| if matches!(o, PlannedOption::Switch(_)) { 1 } else { 2 }).sum::<usize>() + 4);
         assert!(text.windows(2).any(|pair| pair == ["--host", "127.0.0.1"]));
         assert_eq!(&text[text.len() - 4..text.len() - 1], ["--port", "50000", "--model"]);
         assert_eq!(text.iter().filter(|arg| arg.starts_with("--port") || arg.starts_with("--model")).count(), 2);

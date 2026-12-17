@@ -3,7 +3,7 @@ use super::super::{while_current, BackendTicket, IntentTicket, RuntimeJournal, T
 use super::{ControlledJob, JobError, Parts, Scope, ScopeReadError, Worker};
 use autoference_core::{
     advisor::preflight::CpuAllocationEstimate,
-    runtime::{CpuReferencePlan, RuntimeObservation},
+    runtime::{CpuReferencePlan, LaunchHold, RuntimeObservation},
     supervision::linux_limits::{
         host_resources::{DiskBudget, HostResourceError},
         scope::prepare::{CpuPlanWatchError, CpuWatchError, LinuxCpuWatch, PreparedScope},
@@ -12,9 +12,25 @@ use autoference_core::{
     supervision::GuardBudget,
     task_controller::{BackendEvent, ControllerError, JobPhase},
 };
+use autoference_core::{
+    inference_measurement::{ColdMeasurement, Finish, MeasurementError},
+    runtime::{
+        loopback::{ApiKey, ReadyError},
+        owned_session::{CompletionError, OwnedRuntime, Ownership, Report},
+        RuntimeError,
+    },
+    supervision::{
+        launch::{child_running, draw_port, spawn_launcher, SpawnError},
+        owned_listener::prove_owned_listener,
+        ControllerEvent, GuardSession, LAUNCHER_ROLE,
+    },
+};
+use crate::runtime_journal::CleanupObservation;
 use std::{
+    ffi::OsStr,
     fs::File,
-    process::Child,
+    path::Path,
+    process::{Child, Stdio},
     sync::atomic::{AtomicBool, Ordering},
     time::Instant,
 };
@@ -165,6 +181,8 @@ pub struct CpuStart<'a> {
 impl ControlledJob<'_> {
     /// Bind one fresh CPU baseline to an empty prepared leaf before the
     /// independent owner performs its own launch and placement checks.
+    /// The `LaunchHold` keeps the observed runtime and model handles open
+    /// (ADR-008 model channel); drop it only after the keyed readiness proof.
     pub fn begin_linux_cpu_watch<'a>(
         &'a mut self,
         plan: CpuReferencePlan,
@@ -174,7 +192,7 @@ impl ControlledJob<'_> {
         disk: DiskBudget,
         deadline: Instant,
         cancel: &'a AtomicBool,
-    ) -> Result<(RuntimeObservation, CpuStart<'a>), CpuMonitorError> {
+    ) -> Result<(RuntimeObservation, LaunchHold, CpuStart<'a>), CpuMonitorError> {
         self.confirm_linux_start(deadline, cancel)?;
         let (Some(Scope::Prepared(scope)), Worker::Unbound) = (&self.scope, &self.worker) else {
             return Err(JobError::Controller(ControllerError::InvalidTransition).into());
@@ -187,12 +205,13 @@ impl ControlledJob<'_> {
             deadline,
             cancel,
         };
-        let (observed, watch) = scope
+        let (observed, hold, watch) = scope
             .watch_linux_cpu_plan(plan, estimate, policy, scratch, disk, deadline, cancel)
             .map_err(|e| attempt.refuse(e))?;
         attempt.publish(CpuUpdate::Sample, watch.publication_window().0)?;
         Ok((
             observed,
+            hold,
             CpuStart {
                 attempt,
                 watch,
@@ -256,6 +275,157 @@ impl<'a> CpuStart<'a> {
         .attach_and_release(Some(scope), worker, budget, deadline, cancel)?;
         Ok((poller(attempt, watch, worker), placement))
     }
+}
+
+/// Why one guarded CPU reference measurement refused. Carries no key bytes.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum CpuRunError {
+    Monitor(CpuMonitorError),
+    /// No OS randomness for the key or the port.
+    Entropy,
+    Args(RuntimeError),
+    Spawn(SpawnError),
+    Ready(ReadyError<Ownership<CpuMonitorError>>),
+    Completion(CompletionError<CpuMonitorError>),
+}
+
+impl From<CpuMonitorError> for CpuRunError {
+    fn from(error: CpuMonitorError) -> Self {
+        Self::Monitor(error)
+    }
+}
+
+impl ControlledJob<'_> {
+    /// R03 composing caller: one guarded CPU reference measurement on the
+    /// prepared leaf (ADR-007, ADR-008). Begins the CPU watch, draws the key
+    /// and port, spawns `program` in the launcher role with the held runtime
+    /// handle, attaches and releases it once, admits the owned runtime, runs
+    /// one measurement and reports completion. Then, on success and on every
+    /// refusal, stops and reaps the child, removes the leaf and finishes the
+    /// job; an unwind drops the job, whose `Drop` does the same uncertified.
+    /// `program` must be absolute: the application's own executable.
+    /// Returns the run (observation, placement whose guarantee the evidence
+    /// carries, measurement) and, separately, the teardown result.
+    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
+    pub fn run_linux_cpu_reference<T>(
+        mut self,
+        plan: CpuReferencePlan,
+        estimate: &CpuAllocationEstimate,
+        policy: CpuReferenceSafety,
+        scratch: &File,
+        disk: DiskBudget,
+        program: &Path,
+        stderr: Stdio,
+        budget: &GuardBudget,
+        guard: &GuardSession,
+        steps: (
+            impl FnOnce(Instant, &AtomicBool) -> Result<ColdMeasurement, MeasurementError>,
+            Finish<T>,
+        ),
+        poll: impl FnMut() -> (Instant, Option<ControllerEvent>),
+        deadline: Instant,
+        cleanup_deadline: Instant,
+        cancel: &AtomicBool,
+    ) -> (
+        Result<(RuntimeObservation, Placement, T), CpuRunError>,
+        Result<(), JobError>,
+    ) {
+        let run = (|| {
+            let planned = self.planned_units().map_err(CpuMonitorError::Job)?;
+            let (observed, mut hold, start) = self.begin_linux_cpu_watch(
+                plan, estimate, policy, scratch, disk, deadline, cancel,
+            )?;
+            // Dropping `start` on any refusal below faults or cancels the attempt.
+            let key = ApiKey::generate().map_err(|_| CpuRunError::Entropy)?;
+            let port = draw_port().map_err(|_| CpuRunError::Entropy)?;
+            let args = hold.launch_args(port).map_err(CpuRunError::Args)?;
+            let runtime = hold.take_runtime().ok_or(INVALID)?;
+            let role = [OsStr::new(LAUNCHER_ROLE)];
+            let child = spawn_launcher(program, &role, runtime, &key, &args, stderr)
+                .map_err(CpuRunError::Spawn)?;
+            let pid = child.id();
+            let (updater, placement) = start.retain_gated_child(child, budget)?;
+            let measured = serve(port, &key, pid, planned, updater, guard, steps, poll, deadline, cancel)?;
+            drop(hold);
+            Ok((observed, placement, measured))
+        })();
+        (run, self.teardown(cleanup_deadline, cancel))
+    }
+
+    fn planned_units(&self) -> Result<u32, JobError> {
+        let invalid = JobError::Controller(ControllerError::InvalidTransition);
+        let snapshot = self.controller.snapshot().map_err(JobError::Controller)?;
+        let active = snapshot.active.filter(|job| job.id == self.id());
+        active.map(|job| job.planned_units).ok_or(invalid)
+    }
+
+    /// Stop and reap the owned child, remove the leaf and finish the job.
+    fn teardown(mut self, deadline: Instant, cancel: &AtomicBool) -> Result<(), JobError> {
+        if matches!(self.worker, Worker::Owned(_)) {
+            // Faults a still-active attempt after reaping.
+            self.stop_child(deadline)?;
+        } else if !matches!(self.phase()?, JobPhase::Draining(_)) {
+            // Refused before any child, for example before the watch began.
+            if cancel.load(Ordering::Acquire) {
+                self.controller.cancel(self.id())
+            } else {
+                self.controller.fault_if_active(&self.backend)
+            }
+            .map_err(JobError::Controller)?;
+        }
+        if self.scope.is_some() {
+            self.remove_empty_linux_scope(deadline)?;
+        }
+        self.finish(CleanupObservation::Confirmed)
+    }
+}
+
+const INVALID: CpuRunError =
+    CpuRunError::Monitor(CpuMonitorError::Job(JobError::Controller(ControllerError::InvalidTransition)));
+
+/// Work units after `tokens` of the current completion: never below the
+/// last report, never above the plan (ADR-008 launcher slice).
+fn progress_units(last: u32, tokens: usize, planned: u32) -> u32 {
+    last.max(u32::try_from(tokens).unwrap_or(u32::MAX).min(planned))
+}
+
+/// After the gate release: admit the owned runtime, measure once, complete.
+/// Liveness never reaps (`child_running`), so the monitor stays the sole waiter.
+#[allow(clippy::too_many_arguments)]
+fn serve<T>(
+    port: u16,
+    key: &ApiKey,
+    pid: u32,
+    planned: u32,
+    mut updater: impl FnMut(CpuUpdate) -> Result<(), CpuMonitorError>,
+    guard: &GuardSession,
+    steps: (
+        impl FnOnce(Instant, &AtomicBool) -> Result<ColdMeasurement, MeasurementError>,
+        Finish<T>,
+    ),
+    poll: impl FnMut() -> (Instant, Option<ControllerEvent>),
+    deadline: Instant,
+    cancel: &AtomicBool,
+) -> Result<T, CpuRunError> {
+    let mut units = 0;
+    let update = move |report| {
+        updater(match report {
+            Report::Sample => CpuUpdate::Sample,
+            Report::Ready => CpuUpdate::Ready,
+            Report::Progress(tokens) => {
+                units = progress_units(units, tokens, planned);
+                CpuUpdate::Progress(units)
+            }
+            Report::Complete => CpuUpdate::Complete,
+        })
+    };
+    let alive = || child_running(pid);
+    let prove = |port| prove_owned_listener(pid, port);
+    let mut runtime = OwnedRuntime::admit(port, key, deadline, cancel, alive, prove, update)
+        .map_err(CpuRunError::Ready)?;
+    let measured = runtime.measure(guard, cancel, steps, poll).map_err(CpuRunError::Completion)?;
+    runtime.complete().map_err(CpuRunError::Completion)?;
+    Ok(measured)
 }
 
 fn poller<'a>(
@@ -496,5 +666,160 @@ mod tests {
                 Err(CpuMonitorError::Refused(_))
             ));
         });
+    }
+
+    const RUN_PORT: &str = "AUTOFERENCE_TEST_CPU_RUN_PORT";
+
+    /// Runtime stand-in: binds the given loopback port and closes every
+    /// connection unanswered, so admission refuses after the bind.
+    #[test]
+    fn cpu_run_fixture_entry() {
+        if let Some(port) = std::env::var(RUN_PORT).ok().and_then(|p| p.parse::<u16>().ok()) {
+            let listener = std::net::TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, port)).unwrap();
+            for peer in listener.incoming() {
+                drop(peer);
+            }
+        }
+    }
+
+    fn guard() -> GuardSession {
+        let token = autoference_core::supervision::StopToken::from_bytes([7; 32]).unwrap();
+        GuardBudget::new(5_000, token, Duration::from_secs(10)).unwrap().begin(Instant::now()).unwrap()
+    }
+
+    fn open(_: Instant, _: &AtomicBool) -> Result<ColdMeasurement, MeasurementError> {
+        panic!("a refused admission opens no measurement")
+    }
+
+    /// A released child refuses after the gate; the job tears down: child
+    /// stopped and reaped, port free, job finished as failed, intent clean.
+    fn refuse_after_release(child: Child, port: u16, within: Duration) -> CpuRunError {
+        let fixture = Fixture::new();
+        let mut journal = fixture.init();
+        let controller = TaskController::default();
+        let mut job = journal
+            .begin_job(&controller, JobStart::New(JobKind::LocalInference, 4), ResourceAdmission::Admitted, true, [1; 32])
+            .unwrap();
+        let pid = child.id();
+        job.retain_child(child).unwrap();
+        let (key, cancel) = (ApiKey::generate().unwrap(), AtomicBool::new(false));
+        let mut reports = Vec::new();
+        let updater = |update| {
+            reports.push(update);
+            Ok(())
+        };
+        let now = || (Instant::now(), None);
+        let deadline = Instant::now() + within;
+        let error = serve(port, &key, pid, 4, updater, &guard(), (open, ColdMeasurement::finish), now, deadline, &cancel)
+            .unwrap_err();
+        let torn = job.teardown(Instant::now() + Duration::from_secs(5), &cancel);
+        assert_eq!(torn, Ok(()));
+        assert!(!format!("{error:?} {torn:?}").contains(key.expose_hex()));
+        assert!(!reports.iter().any(|r| matches!(r, CpuUpdate::Ready | CpuUpdate::Progress(_) | CpuUpdate::Complete)));
+        assert!(!std::path::Path::new(&format!("/proc/{pid}")).exists(), "child not reaped");
+        assert!(std::net::TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, port)).is_ok(), "port still held");
+        assert_eq!(
+            controller.snapshot().unwrap().last_terminal.unwrap().phase,
+            JobPhase::Terminal(Outcome::Failed)
+        );
+        assert!(matches!(journal.status(), Ok(RecoveryStatus::Clean { .. })));
+        error
+    }
+
+    #[test]
+    fn an_exited_unreaped_child_refuses_as_not_alive_and_is_torn_down() {
+        let child = std::process::Command::new("true").spawn().unwrap();
+        let port = autoference_core::supervision::launch::draw_port().unwrap();
+        assert_eq!(
+            refuse_after_release(child, port, Duration::from_secs(5)),
+            CpuRunError::Ready(ReadyError::Owned(Ownership::ChildExited))
+        );
+    }
+
+    #[test]
+    fn a_refusal_after_the_bind_stops_the_child_and_frees_its_port() {
+        let port = autoference_core::supervision::launch::draw_port().unwrap();
+        let child = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", "runtime_journal::controlled::linux::cpu::tests::cpu_run_fixture_entry"])
+            .env(RUN_PORT, port.to_string())
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .unwrap();
+        // The stand-in closes /health unanswered: refused after the owned bind.
+        assert!(matches!(
+            refuse_after_release(child, port, Duration::from_secs(10)),
+            CpuRunError::Ready(ReadyError::Http(_))
+        ));
+    }
+
+    #[test]
+    fn progress_is_monotonic_and_never_exceeds_the_plan() {
+        assert_eq!(progress_units(0, 0, 4), 0);
+        assert_eq!(progress_units(0, 3, 4), 3);
+        assert_eq!(progress_units(3, 1, 4), 3);
+        assert_eq!(progress_units(3, 64, 4), 4);
+        assert_eq!(progress_units(4, usize::MAX, 4), 4);
+    }
+
+    /// No prepared leaf: the composer refuses at the watch, so no key, port
+    /// or launcher exists, and the job still finishes as failed.
+    #[test]
+    fn a_refusal_before_the_watch_spawns_nothing_and_finishes_the_job() {
+        use autoference_core::{
+            local_model::AuthorizedLocalSelection,
+            runtime::{CpuReferenceConfig, DeclaredCpuValues, KvPrecision, ObservedRuntime, RuntimePin, REVIEWED_REVISION},
+            supervision::linux_limits::host_resources::DiskBudget,
+        };
+        let dir = std::env::temp_dir().join(format!("autoference-cpu-run-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = |name: &str, bytes: &[u8]| {
+            std::fs::write(dir.join(name), bytes).unwrap();
+            File::open(dir.join(name)).unwrap()
+        };
+        let flags = ["--model", "--host", "--port", "--api-key", "--no-webui", "--ctx-size", "--parallel", "--threads",
+            "--threads-batch", "--batch-size", "--ubatch-size", "--device", "--no-kv-offload", "--cache-type-k",
+            "--cache-type-v", "--no-context-shift", "--no-repack", "--flash-attn", "--cache-ram", "--fit", "--spec-type",
+            "--no-op-offload", "--gpu-layers", "--swa-checkpoints", "-lv", "--mmap"];
+        let values = DeclaredCpuValues {
+            q8_0_k_and_v: true, f16_k_and_v: false, device_none: true, flash_off: true, fit_off: true,
+            speculative_none: true, mmap: true, evidence_log4: true, api_key_env_alias: true,
+        };
+        let digest = "15fbedeb749da8b039f86a189f488ed3ae8a404afcba54870d51aa7ef3e7f7bf";
+        let pin = RuntimePin::from_reviewed_manifest_with_flash_on(REVIEWED_REVISION, digest, &flags, values).unwrap();
+        let cancel = AtomicBool::new(false);
+        let deadline = Instant::now() + Duration::from_secs(5);
+        let runtime = ObservedRuntime::inspect(file("runtime", b"fixture-runtime-alpha"), pin, 1024, deadline, &cancel).unwrap();
+        let model = AuthorizedLocalSelection::from_open_files(true, vec![file("model", b"m")], 1024).unwrap();
+        let config = CpuReferenceConfig { threads: 2, threads_batch: 2, batch: 256, ubatch: 128, precision: KvPrecision::Q8_0 };
+        let plan = runtime.plan_cpu(model, config, 4).unwrap();
+        let estimate = CpuAllocationEstimate {
+            model_sha256: String::new(), runtime_sha256: digest.into(), config, required_host_bytes: 1,
+        };
+        let policy = CpuReferenceSafety::new(0, Duration::from_secs(1)).unwrap();
+        let disk = DiskBudget { minimum_reserve_bytes: 0, additional_scratch_bytes: 0 };
+        let fixture = Fixture::new();
+        let mut journal = fixture.init();
+        let controller = TaskController::default();
+        let job = journal
+            .begin_job(&controller, JobStart::New(JobKind::LocalInference, 4), ResourceAdmission::Admitted, true, [1; 32])
+            .unwrap();
+        // A launcher spawned from here would fail on this missing program.
+        let program = dir.join("never-spawned");
+        let token = autoference_core::supervision::StopToken::from_bytes([7; 32]).unwrap();
+        let budget = GuardBudget::new(5_000, token, Duration::from_secs(10)).unwrap();
+        let (run, torn) = job.run_linux_cpu_reference(
+            plan, &estimate, policy, &file("scratch", b""), disk, &program, Stdio::null(), &budget, &guard(),
+            (open, ColdMeasurement::finish), || (Instant::now(), None), deadline, deadline, &cancel,
+        );
+        assert_eq!(run.err(), Some(INVALID));
+        assert_eq!(torn, Ok(()));
+        assert_eq!(
+            controller.snapshot().unwrap().last_terminal.unwrap().phase,
+            JobPhase::Terminal(Outcome::Failed)
+        );
+        assert!(matches!(journal.status(), Ok(RecoveryStatus::Clean { .. })));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

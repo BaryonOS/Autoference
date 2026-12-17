@@ -212,6 +212,17 @@ impl ControlledJob<'_> {
     }
 }
 
+impl ControlledJob<'_> {
+    /// Last resort from `Drop`: remove the exact leaf, which refuses unless empty.
+    pub(super) fn drop_linux_scope(&mut self, deadline: Instant) {
+        let _ = match self.scope.as_mut() {
+            Some(Scope::Prepared(scope)) => scope.remove_empty(deadline),
+            Some(Scope::CleanupOnly(scope)) => scope.remove_empty(deadline),
+            None => Ok(()),
+        };
+    }
+}
+
 /// The borrowed parts of one attempt. `CpuStart` already holds disjoint
 /// borrows of the job, so the shared attach-and-release body uses parts.
 struct Parts<'b> {
