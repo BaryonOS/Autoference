@@ -14,7 +14,7 @@
 //!   With a `tamper` file beside its executable it appends to the unloaded
 //!   closure member `libextra.so` while answering the keyed `/props`, the
 //!   last admission request, so only the post-admission recheck can see it.
-#![forbid(unsafe_code)]
+#![deny(unsafe_code)]
 #[cfg(target_os = "linux")]
 fn main() {
     fixture::main()
@@ -76,12 +76,26 @@ mod fixture {
                     tamper();
                     reply("200 OK", "{}")
                 }
-                line if line.starts_with("post /completion ") && keyed => reply("200 OK", &cold_prefix()),
+                line if line.starts_with("post /completion ") && keyed => {
+                    map_foreign(supervisor);
+                    reply("200 OK", &cold_prefix())
+                }
                 _ => reply("401 Unauthorized", "{}"),
             };
             let _ = peer.write_all(response.as_bytes());
         }
         Ok(())
+    }
+
+    /// Maps `/tmp/autoference-cpu-reference-<supervisor>.map` if the test made
+    /// it: a file outside the closure, for the post-measurement maps check.
+    #[allow(unsafe_code)]
+    fn map_foreign(supervisor: &str) {
+        use rustix::mm::{mmap, MapFlags, ProtFlags};
+        let Ok(file) = File::open(format!("/tmp/autoference-cpu-reference-{supervisor}.map")) else { return };
+        // SAFETY: a new private read-only mapping at a kernel-chosen address;
+        // it aliases no Rust object and is never read or unmapped.
+        let _ = unsafe { mmap(std::ptr::null_mut(), 1, ProtFlags::READ, MapFlags::PRIVATE, &file, 0) };
     }
 
     fn tamper() {

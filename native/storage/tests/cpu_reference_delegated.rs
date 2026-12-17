@@ -13,7 +13,7 @@ use autoference_core::{
     inference_measurement::{ColdMeasurement, PrefixRun, PrefixStep},
     local_model::AuthorizedLocalSelection,
     runtime::{
-        trust::RuntimeClosure, CpuReferenceConfig, KvPrecision, ObservedRuntime, RuntimeError,
+        import::import_runtime, trust::{ClosureError, RuntimeClosure}, CpuReferenceConfig, KvPrecision, ObservedRuntime, RuntimeError,
         RuntimeObservation, RuntimePin, REFERENCE_CONTEXT,
     },
     supervision::{
@@ -92,7 +92,7 @@ type Run = Result<(RuntimeObservation, Placement, PrefixStep), CpuRunError>;
 
 #[test]
 fn delegated_cpu_reference_success_path_runs_and_tears_down() {
-    let Some((run, torn, units, last, recorded)) = delegated(false) else { return };
+    let Some((run, torn, units, last, recorded)) = delegated(Mode::Imported) else { return };
     let shown = format!("{:?} {torn:?}", run.as_ref().map(|(_, placement, step)| (placement, step)));
     let (_, placement, step) = run.unwrap();
     assert_eq!(placement, Placement::Affinity);
@@ -108,7 +108,7 @@ fn delegated_cpu_reference_success_path_runs_and_tears_down() {
 /// post-admission recheck, and the runtime, its leaf and its port are gone.
 #[test]
 fn delegated_cpu_reference_refuses_a_closure_changed_during_admission() {
-    let Some((run, torn, _, last, _)) = delegated(true) else { return };
+    let Some((run, torn, _, last, _)) = delegated(Mode::Tamper) else { return };
     // The appended byte moves the member's stamp before its digest is reread.
     let refused = format!("{:?}", run.as_ref().err());
     assert!(matches!(run, Err(CpuRunError::Closure(RuntimeError::Identity(_)))), "{refused}");
@@ -117,13 +117,36 @@ fn delegated_cpu_reference_refuses_a_closure_changed_during_admission() {
     assert!(matches!(last.phase, JobPhase::Terminal(outcome) if outcome != Outcome::Completed), "{last:?}");
 }
 
-/// One run on the delegated parent; `tamper` makes the fixture alter its
+/// ADR-009: a runtime imported by `import_runtime` (launched with its pinned
+/// library path) that maps a file outside its closure after admission refuses
+/// at the post-measurement maps check, and is torn down like any refusal.
+#[test]
+fn delegated_cpu_reference_refuses_a_foreign_mapping_after_measurement() {
+    let Some((run, torn, _, last, _)) = delegated(Mode::Foreign) else { return };
+    let refused = format!("{:?}", run.as_ref().err());
+    assert_eq!(refused, "Some(Closure(Closure(UnmappedLibrary)))");
+    assert!(matches!(run, Err(CpuRunError::Closure(RuntimeError::Closure(ClosureError::UnmappedLibrary)))));
+    assert_eq!(torn, Ok(()));
+    assert!(matches!(last.phase, JobPhase::Terminal(outcome) if outcome != Outcome::Completed), "{last:?}");
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Mode {
+    /// Imported through `import_runtime`; runs to completion.
+    Imported,
+    /// A hand-made closure whose member changes during admission.
+    Tamper,
+    /// Imported; the fixture maps a non-member file after measurement.
+    Foreign,
+}
+
+/// One run on the delegated parent in `mode`; `Tamper` makes the fixture alter its
 /// closure during admission. Checks the teardown evidence common to both
 /// outcomes (journal clean, no leaf, runtime reaped, port free) and returns
 /// the run, the teardown, the observed progress, the last terminal job and
 /// the runtime's (pid, port, key) record.
 #[allow(clippy::type_complexity)]
-fn delegated(tamper: bool) -> Option<(Run, Result<(), JobError>, Vec<u32>, JobSnapshot, (String, String, String))> {
+fn delegated(mode: Mode) -> Option<(Run, Result<(), JobError>, Vec<u32>, JobSnapshot, (String, String, String))> {
     let Some(parent) = std::env::var_os(PARENT).map(PathBuf::from) else {
         // Written past libtest's capture, so a passing skip is visible as one.
         let _ = writeln!(std::io::stderr(), "skip: {PARENT} is not set; run through tools/delegated_scope.py");
@@ -132,7 +155,7 @@ fn delegated(tamper: bool) -> Option<(Run, Result<(), JobError>, Vec<u32>, JobSn
     // Built by `cargo test -p autoference-storage`; `--test` alone does not build examples.
     let fixture = Path::new(env!("CARGO_TARGET_TMPDIR")).parent().unwrap().join("debug/examples/cpu_reference_fixture");
     assert!(fixture.is_file(), "build {} first", fixture.display());
-    let dir = Dir(private_base().join(format!("autoference-cpu-reference-test-{}-{tamper}", std::process::id())));
+    let dir = Dir(private_base().join(format!("autoference-cpu-reference-test-{}-{mode:?}", std::process::id())));
     std::os::unix::fs::DirBuilderExt::mode(&mut fs::DirBuilder::new(), 0o700).create(&dir.0).unwrap();
     fs::write(dir.0.join("model"), model()).unwrap();
     let record = PathBuf::from(format!("/tmp/autoference-cpu-reference-{}", std::process::id()));
@@ -143,22 +166,32 @@ fn delegated(tamper: bool) -> Option<(Run, Result<(), JobError>, Vec<u32>, JobSn
     let deadline = Instant::now() + Duration::from_secs(60);
     let cleanup = deadline + Duration::from_secs(10);
 
-    // ADR-009: the runtime closure is a private copy of the fixture alone; the
-    // cargo output directory is shared and may be group-writable.
-    let closure_dir = dir.0.join("runtime");
-    std::os::unix::fs::DirBuilderExt::mode(&mut fs::DirBuilder::new(), 0o700).create(&closure_dir).unwrap();
-    let runtime_copy = closure_dir.join("cpu_reference_fixture");
-    fs::copy(&fixture, &runtime_copy).unwrap();
-    fs::set_permissions(&runtime_copy, std::os::unix::fs::PermissionsExt::from_mode(0o700)).unwrap();
-    fs::write(closure_dir.join("libextra.so"), b"unloaded").unwrap();
-    fs::set_permissions(closure_dir.join("libextra.so"), std::os::unix::fs::PermissionsExt::from_mode(0o600)).unwrap();
-    if tamper {
+    let foreign = PathBuf::from(format!("/tmp/autoference-cpu-reference-{}.map", std::process::id()));
+    let closure = if mode == Mode::Tamper {
+        // ADR-009: the runtime closure is a private copy of the fixture alone; the
+        // cargo output directory is shared and may be group-writable.
+        let closure_dir = dir.0.join("runtime");
+        std::os::unix::fs::DirBuilderExt::mode(&mut fs::DirBuilder::new(), 0o700).create(&closure_dir).unwrap();
+        let runtime_copy = closure_dir.join("cpu_reference_fixture");
+        fs::copy(&fixture, &runtime_copy).unwrap();
+        fs::set_permissions(&runtime_copy, std::os::unix::fs::PermissionsExt::from_mode(0o700)).unwrap();
+        fs::write(closure_dir.join("libextra.so"), b"unloaded").unwrap();
+        fs::set_permissions(closure_dir.join("libextra.so"), std::os::unix::fs::PermissionsExt::from_mode(0o600)).unwrap();
         fs::write(closure_dir.join("tamper"), b"").unwrap();
-    }
-    let size = fs::metadata(&runtime_copy).unwrap().len() + 64;
-    let closure = RuntimeClosure::inspect(
-        File::open(&closure_dir).unwrap(), &File::open(&runtime_copy).unwrap(), size, deadline, &cancel,
-    ).unwrap();
+        let size = fs::metadata(&runtime_copy).unwrap().len() + 64;
+        RuntimeClosure::inspect(
+            File::open(&closure_dir).unwrap(), &File::open(&runtime_copy).unwrap(), size, deadline, &cancel,
+        ).unwrap()
+    } else {
+        // Imported from the shared cargo output directory, as the app does.
+        if mode == Mode::Foreign {
+            fs::write(&foreign, b"not a closure member").unwrap();
+        }
+        let size = fs::metadata(&fixture).unwrap().len() + 64;
+        let source = File::open(fixture.parent().unwrap()).unwrap();
+        let imported = import_runtime(&source, "cpu_reference_fixture", &File::open(&dir.0).unwrap(), size, &cancel).unwrap();
+        RuntimeClosure::inspect(imported.directory, &imported.executable, size, deadline, &cancel).unwrap()
+    };
     let runtime_identity = closure.identity().to_owned();
     let trust = RuntimeTrustStore::open(Connection::open(dir.0.join("trust.sqlite")).unwrap()).unwrap();
     trust.grant(Some(TrustOffer::new(&closure)), Answer { identity: &runtime_identity, confirmed: true }).unwrap();
@@ -215,6 +248,7 @@ fn delegated(tamper: bool) -> Option<(Run, Result<(), JobError>, Vec<u32>, JobSn
         (watcher.join().unwrap(), outcome)
     });
 
+    let _ = fs::remove_file(&foreign);
     let recorded = fs::read_to_string(&record).unwrap_or_default();
     let _ = fs::remove_file(&record);
     let last = controller.snapshot().unwrap().last_terminal.unwrap();

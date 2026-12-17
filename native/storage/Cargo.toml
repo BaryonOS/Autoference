@@ -8,3 +8,7 @@ publish = false
 [dependencies]
 rusqlite = { version = "=0.44.0", features = ["bundled", "hooks"] }
 autoference-core = { path = "../core" }
+
+[dev-dependencies]
+# Test fixture only: maps a non-member file (examples/cpu_reference_fixture.rs).
+rustix = { version = "=1.1.6", features = ["mm"] }
