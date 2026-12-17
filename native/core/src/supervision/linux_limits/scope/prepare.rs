@@ -920,7 +920,9 @@ mod tests {
         child.wait().unwrap();
         assert_eq!(cancelled, Err(SetupError::Readback(ScopeReadError::Cancelled)));
         assert_eq!(expired, Err(SetupError::Readback(ScopeReadError::Deadline)));
-        assert_eq!(unverified, Err(SetupError::InvalidDelegation));
+        // Which check refuses first depends on the host's mounts; both precede any write.
+        assert!(matches!(unverified, Err(SetupError::InvalidDelegation
+            | SetupError::Readback(ScopeReadError::NotCgroupV2))), "{unverified:?}");
         assert_eq!(fs::read_to_string(&procs).unwrap(), "");
         assert_eq!(Setting::Processes.name(), "cgroup.procs");
     }
