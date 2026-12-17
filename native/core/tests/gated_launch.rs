@@ -29,8 +29,17 @@ fn token() -> StopToken {
 fn fixture_process_entry() {
     let mut args = std::env::args();
     if args.next().as_deref() == Some(RUNTIME_ARG0) {
-        // The launcher cleared the environment; the marker path is the last
-        // (harmless, never matching) test filter.
+        // Prove this is the unlinked handle, not a path or this executable,
+        // with an empty environment and stdin detached from the gate.
+        let image = fs::read_link("/proc/self/exe").unwrap();
+        let stdin = fs::read_link("/proc/self/fd/0").unwrap();
+        if !image.to_string_lossy().ends_with("/runtime (deleted)")
+            || std::env::vars_os().next().is_some()
+            || stdin != Path::new("/dev/null")
+        {
+            process::exit(6);
+        }
+        // The marker path is the last (harmless, never matching) test filter.
         fs::write(args.next_back().unwrap(), process::id().to_string()).unwrap();
         process::exit(0);
     }
@@ -44,7 +53,8 @@ fn fixture_process_entry() {
 struct Scratch(PathBuf);
 impl Scratch {
     fn new() -> Self {
-        let path = std::env::temp_dir().join(format!(
+        // Cargo's per-target directory, since a system temp dir may be noexec.
+        let path = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!(
             "autoference-gated-launch-{}-{}-{}",
             process::id(),
             SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos(),
@@ -114,7 +124,9 @@ fn eof_short_and_invalid_frames_never_exec() {
     let frame = GuardBudget::new(1000, token(), CEILING).unwrap().start_frame();
     let mut corrupt = frame;
     corrupt[0] ^= 0xff;
-    for input in [&[][..], &frame[..START_FRAME_LEN - 1], &corrupt[..]] {
+    // Valid under a longer ceiling, refused under the launcher's.
+    let over = GuardBudget::new(20_000, token(), Duration::from_secs(30)).unwrap().start_frame();
+    for input in [&[][..], &frame[..START_FRAME_LEN - 1], &corrupt[..], &over[..]] {
         let (code, ran, _) = launch(Gate::Raw(input));
         assert_eq!((code, ran), (LAUNCH_REFUSED, None), "input {input:?}");
     }

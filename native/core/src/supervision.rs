@@ -1,5 +1,6 @@
 //! Domain-neutral, local owned-workload supervision protocol (v1).
-//! Pure contract: no process, filesystem, network or OS-policy authority.
+//! The protocol itself is a pure contract. Only the Linux `launch` module
+//! executes a process; nothing here grants filesystem, network or OS policy.
 //! A trusted independent supervisor establishes its own monotonic deadline;
 //! renderer, optimizer and workload messages cannot extend the budget.
 
