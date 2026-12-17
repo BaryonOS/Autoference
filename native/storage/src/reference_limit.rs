@@ -15,8 +15,8 @@ pub enum TimeLimit {
 
 impl TimeLimit {
     pub const PRESETS: [Self; 3] = [Self::Quick, Self::Standard, Self::Extended];
-    /// Manual minutes, 1 to 1440 (one day): a bound chosen by the integrator,
-    /// pending owner confirmation; it equals Python's longest session budget.
+    /// Manual minutes, 1 to 1440 (one day), confirmed by the owner on
+    /// 2026-12-17; it equals Python's longest session budget.
     pub const MANUAL_MINUTES: std::ops::RangeInclusive<u32> = 1..=1440;
     /// shortcut: recommended without a speed model (none is calibrated yet);
     /// derive it from hardware, model and backend once physical runs exist.

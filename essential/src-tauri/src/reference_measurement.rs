@@ -45,6 +45,13 @@ pub(crate) fn settle_copy(app: &tauri::AppHandle, granted: bool) {
     }
 }
 
+/// A folder switch releases both the pending and the held copy: each belongs
+/// to the previous folder's trust store.
+pub(crate) fn forget(app: &tauri::AppHandle) {
+    if let Ok(mut copy) = app.state::<PendingCopy>().0.lock() { *copy = None; }
+    if let Ok(mut held) = app.state::<HeldRuntime>().0.lock() { *held = None; }
+}
+
 fn duplicate(runtime: &ImportedRuntime) -> Option<ImportedRuntime> {
     Some(ImportedRuntime { directory: runtime.directory.try_clone().ok()?, executable: runtime.executable.try_clone().ok()? })
 }

@@ -154,6 +154,14 @@ const messages: Record<Language, Messages> = {
     location_folder: "Check model folder", location_runtime: "Check runtime file",
     trust_title: "Runtime trust",
     trust_intro: "Autoference copies a runtime and the libraries beside it into its private folder. A copy can only start after you trust it here. Nothing runs while copying.",
+    runtime_folder_choose: "Choose a folder…", runtime_folder_temporary: "Use temporary storage for this session",
+    runtime_folder_default: "Runtimes and trust decisions are kept in Autoference's standard folder.",
+    runtime_folder_chosen: "Runtimes and trust decisions are kept in the folder you chose.",
+    runtime_folder_temporary_used: "Temporary storage for this session: copies and trust decisions are lost when you sign out or restart.",
+    runtime_folder_refused: "This folder cannot be used:",
+    runtime_folder_unavailable: "The runtime folder could not be checked.",
+    runtime_folder_cancelled: "No folder was chosen.",
+    "runtime-folder-unreadable": "Autoference cannot read which folder you chose. Choose a folder again.",
     trust_choose: "Copy and review a runtime", trust_dialog_title: "Trust this runtime copy?",
     trust_digest: "Closure digest (SHA-256)", trust_backend: "Backend", trust_revision: "Declared revision",
     trust_decision: "This is your own decision, not a signature. Autoference has not verified who built this runtime. Trust only a runtime you obtained yourself from a source you rely on.",
@@ -467,6 +475,14 @@ const messages: Record<Language, Messages> = {
     location_folder: "Modelmap controleren", location_runtime: "Runtimebestand controleren",
     trust_title: "Vertrouwen in runtimes",
     trust_intro: "Autoference kopieert een runtime en de bibliotheken ernaast naar zijn privémap. Een kopie kan pas starten nadat u die hier vertrouwt. Tijdens het kopiëren wordt niets uitgevoerd.",
+    runtime_folder_choose: "Map kiezen…", runtime_folder_temporary: "Tijdelijke opslag gebruiken voor deze sessie",
+    runtime_folder_default: "Runtimes en vertrouwensbeslissingen staan in de standaardmap van Autoference.",
+    runtime_folder_chosen: "Runtimes en vertrouwensbeslissingen staan in de map die je koos.",
+    runtime_folder_temporary_used: "Tijdelijke opslag voor deze sessie: kopieën en vertrouwensbeslissingen verdwijnen bij afmelden of herstarten.",
+    runtime_folder_refused: "Deze map kan niet worden gebruikt:",
+    runtime_folder_unavailable: "De runtimemap kon niet worden gecontroleerd.",
+    runtime_folder_cancelled: "Er is geen map gekozen.",
+    "runtime-folder-unreadable": "Autoference kan niet lezen welke map je koos. Kies opnieuw een map.",
     trust_choose: "Runtime kopiëren en beoordelen", trust_dialog_title: "Deze runtimekopie vertrouwen?",
     trust_digest: "Samenvatting van de bestanden (SHA-256)", trust_backend: "Backend", trust_revision: "Opgegeven revisie",
     trust_decision: "Dit is uw eigen beslissing, geen handtekening. Autoference heeft niet gecontroleerd wie deze runtime heeft gebouwd. Vertrouw alleen een runtime die u zelf hebt verkregen uit een bron waarop u vertrouwt.",
@@ -1062,7 +1078,44 @@ let trustOffer: {identity: string; backend: string; revision: string} | null = n
 let trustedCopy: string | null = null;
 let trustBusy = false;
 const hex64 = (value: unknown): value is string => typeof value === "string" && /^[0-9a-f]{64}$/.test(value);
+// The folder's path never reaches the WebView: only which choice applies and whether it passes.
+let runtimeFolder: {choice: string; state: string} | null = null;
+const runtimeFolderChoices: Record<string, string> = {
+  default: "runtime_folder_default", chosen: "runtime_folder_chosen", temporary: "runtime_folder_temporary_used",
+};
+function readRuntimeFolder(value: unknown): {choice: string; state: string} {
+  if (!objectRecord(value) || value.schema !== "essential-runtime-folder-v1" || typeof value.choice !== "string" ||
+      !(value.choice in runtimeFolderChoices) || typeof value.state !== "string") throw "unavailable";
+  return {choice: value.choice, state: value.state};
+}
+function paintRuntimeFolder(): void {
+  const busy = trustBusy || status?.os !== "linux";
+  (element("runtime-folder-choose") as HTMLButtonElement).disabled = busy;
+  (element("runtime-folder-temporary") as HTMLButtonElement).disabled = busy || runtimeFolder?.choice === "temporary";
+  // An empty choice marks a failed status read, not a folder that was refused.
+  const text = !runtimeFolder ? "" : runtimeFolder.choice === "" ? t("runtime_folder_unavailable") :
+    runtimeFolder.state === "ready" ? t(runtimeFolderChoices[runtimeFolder.choice]) :
+    `${t("runtime_folder_refused")} ${t(runtimeFolder.state in messages.en ? runtimeFolder.state : "unavailable")}`;
+  if (element("runtime-folder-state").textContent !== text) element("runtime-folder-state").textContent = text;
+}
+async function changeRuntimeFolder(command: "choose_runtime_folder" | "use_temporary_runtime_folder"): Promise<void> {
+  const bridge = window.__TAURI__?.core;
+  if (!bridge || status?.os !== "linux" || trustBusy) return;
+  trustBusy = true;
+  paintTrust("pending");
+  try {
+    runtimeFolder = readRuntimeFolder(await bridge.invoke<unknown>(command, command === "choose_runtime_folder" ? {dutch: language === "nl"} : {}));
+    trustedCopy = null;
+    paintTrust("");
+  } catch (reason) {
+    paintTrust(reason === "cancelled" ? "runtime_folder_cancelled" : typeof reason === "string" && reason in messages.en ? reason : "unavailable");
+  } finally {
+    trustBusy = false;
+    paintTrust();
+  }
+}
 function paintTrust(state?: string): void {
+  paintRuntimeFolder();
   (element("trust-runtime") as HTMLButtonElement).disabled = trustBusy || status?.os !== "linux";
   element("trust-revoke").hidden = trustedCopy === null;
   if (state !== undefined) element("trust-state").textContent = state === "pending" ? t("pending") : t(state);
@@ -1616,6 +1669,8 @@ async function refresh(): Promise<void> {
       value.schema === "essential-runtime-inventory-v1" && Array.isArray(value.hints));
     hardware = await readInventory<Hardware>("hardware_inventory", value =>
       value.schema === "essential-hardware-v1");
+    try { runtimeFolder = readRuntimeFolder(await bridge.invoke<unknown>("runtime_folder_status")); }
+    catch { runtimeFolder = {choice: "", state: "unavailable"}; }
     caches = await readInventory<CacheInventory>("model_cache_inventory", value =>
       value.schema === "essential-model-cache-v1" && Array.isArray(value.hints));
     referenceLimits = await readInventory<ReferenceLimits>("reference_time_limits", value =>
@@ -1706,6 +1761,8 @@ element("inspect-gguf").addEventListener("click", () => { void inspectGguf(); })
 element("inspect-folder").addEventListener("click", () => { void inspectLocation(true); });
 element("inspect-runtime").addEventListener("click", () => { void inspectLocation(false); });
 element("trust-runtime").addEventListener("click", () => { void prepareTrust(); });
+element("runtime-folder-choose").addEventListener("click", () => { void changeRuntimeFolder("choose_runtime_folder"); });
+element("runtime-folder-temporary").addEventListener("click", () => { void changeRuntimeFolder("use_temporary_runtime_folder"); });
 element("trust-confirm").addEventListener("click", () => { void answerTrust(true); });
 element("trust-cancel").addEventListener("click", () => { (element("trust-dialog") as HTMLDialogElement).close(); });
 // Escape, Cancel and closing all answer "no": the pending offer is consumed either way.
