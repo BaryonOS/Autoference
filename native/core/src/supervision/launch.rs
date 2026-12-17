@@ -10,9 +10,10 @@
 //! observed runtime after launch or pass a sealed copy. Dynamic libraries
 //! load by path and a `#!` script cannot be executed this way. The
 //! supervisor must spawn with a clean descriptor table: the launcher cannot
-//! close inherited descriptors above 2. `spawn_launcher` relies on every
-//! descriptor of the supervisor being close-on-exec (std opens them so);
-//! closing the rest needs `pre_exec`, which is `unsafe` and forbidden here.
+//! close inherited descriptors above 2 (that needs `unsafe`, forbidden here).
+//! It enforces the rule instead: every descriptor above 2 other than its own
+//! runtime duplicate must be close-on-exec per `/proc/self/fdinfo`, or it
+//! refuses before exec; an unreadable table also refuses.
 //! A supervisor that re-enables SIGPIPE receives a signal instead of an
 //! error from `release`.
 //! ADR-008 decisions 2, 3 and 6: the Linux adapter draws the per-run key and
@@ -22,13 +23,14 @@
 use super::{GuardBudget, START_FRAME_LEN};
 pub use super::LAUNCH_REFUSED;
 use crate::runtime::loopback::ApiKey;
+use crate::runtime::LaunchArgs;
 use rustix::io::Errno;
 use rustix::rand::{getrandom, GetRandomFlags};
 use std::ffi::{OsStr, OsString};
 use std::fs::File;
 use std::io::{self, Read, Write};
 use std::ops::RangeInclusive;
-use std::os::fd::AsRawFd;
+use std::os::fd::{AsRawFd, RawFd};
 use std::os::unix::process::CommandExt;
 use std::path::Path;
 use std::process::{Child, Command, Stdio};
@@ -75,23 +77,30 @@ pub enum SpawnError {
     Host,
     /// Not exactly one `--port P` with P canonical and in `RUNTIME_PORTS`.
     Port,
+    /// The launcher program is not named by an absolute path.
+    RelativeProgram,
     Io(io::ErrorKind),
 }
 
 /// Supervisor side, ADR-008 decisions 2 and 3: spawn the gated launcher
-/// `program role.. args..` with a cleared environment holding only
-/// `RUNTIME_ENV` (the key, `LANG=C`, `LC_ALL=C`). `args` are the runtime's
-/// arguments; they must carry the plan's `--host 127.0.0.1` and `--port P`
-/// and nothing of the key. Returns the child only: the command, whose
-/// `Debug` would show its environment, never leaves this function.
+/// `program role.. args..` (absolute `program`) with a cleared environment
+/// holding only `RUNTIME_ENV` (the key, `LANG=C`, `LC_ALL=C`). `args` come
+/// from `CpuReferencePlan::launch_args` and are still checked: the plan's
+/// `--host 127.0.0.1`, one `--port P`, nothing of the key. Returns the child
+/// only: the command, whose `Debug` would show its environment, never leaves
+/// this function.
 pub fn spawn_launcher(
     program: &Path,
     role: &[&OsStr],
     runtime: File,
     key: &ApiKey,
-    args: &[OsString],
+    args: &LaunchArgs,
     stderr: Stdio,
 ) -> Result<Child, SpawnError> {
+    if !program.is_absolute() {
+        return Err(SpawnError::RelativeProgram);
+    }
+    let args = args.as_slice();
     let mut argv = role.iter().copied().chain(args.iter().map(OsString::as_os_str));
     if argv.any(|arg| arg.as_encoded_bytes().starts_with(b"--api-key") || carries_key(arg, key.expose_hex().as_bytes())) {
         return Err(SpawnError::KeyOnArgv);
@@ -105,10 +114,7 @@ pub fn spawn_launcher(
         return Err(SpawnError::Port);
     }
     let mut launcher = Command::new(program);
-    launcher.args(role).args(args).env_clear().stderr(stderr);
-    for (name, value) in RUNTIME_ENV.into_iter().zip([key.expose_hex(), LOCALE, LOCALE]) {
-        launcher.env(name, value);
-    }
+    launcher.args(role).args(args).env_clear().envs(closed_environment(OsStr::new(key.expose_hex()))).stderr(stderr);
     gate(&mut launcher, runtime).spawn().map_err(|error| SpawnError::Io(error.kind()))
 }
 
@@ -122,6 +128,36 @@ fn sole_value<'a>(args: &'a [OsString], flag: &str) -> Option<&'a OsStr> {
     }
 }
 
+/// The whole runtime environment: the key plus the fixed locale.
+fn closed_environment(key: &OsStr) -> [(&'static str, &OsStr); 3] {
+    let [api_key, lang, lc_all] = RUNTIME_ENV;
+    [(api_key, key), (lang, OsStr::new(LOCALE)), (lc_all, OsStr::new(LOCALE))]
+}
+
+/// True only if every listed descriptor above 2, except `runtime`, carries
+/// O_CLOEXEC in its fdinfo `flags:` (octal). Any read or parse error is false.
+/// Checked while the listing is open, so its own (close-on-exec) descriptor
+/// is checked too.
+fn inherits_only_cloexec(runtime: RawFd) -> bool {
+    const O_CLOEXEC: u32 = 0o2_000_000;
+    let Ok(listing) = std::fs::read_dir("/proc/self/fd") else { return false };
+    for entry in listing {
+        let Some(fd) = entry.ok().and_then(|entry| entry.file_name().to_str()?.parse::<RawFd>().ok()) else {
+            return false;
+        };
+        if (0..=2).contains(&fd) || fd == runtime {
+            continue;
+        }
+        let flags = std::fs::read_to_string(format!("/proc/self/fdinfo/{fd}")).ok().and_then(|info| {
+            info.lines().find_map(|line| line.strip_prefix("flags:")).and_then(|value| u32::from_str_radix(value.trim(), 8).ok())
+        });
+        if !flags.is_some_and(|flags| flags & O_CLOEXEC != 0) {
+            return false;
+        }
+    }
+    true
+}
+
 fn carries_key(arg: &OsStr, key: &[u8]) -> bool {
     arg.as_encoded_bytes().windows(key.len()).any(|window| window == key)
 }
@@ -133,9 +169,10 @@ fn is_key_hex(value: &OsStr) -> bool {
 
 /// Launcher side: returns only on refusal or exec failure. After a valid
 /// start frame, a missing or malformed `LLAMA_API_KEY` (not 64 lowercase hex
-/// characters) or an argument carrying the key refuses. The runtime gets a
-/// cleared environment holding only the `RUNTIME_ENV` names present here,
-/// and exactly `args`. The key is never printed.
+/// characters), an argument carrying the key, or an inherited descriptor
+/// above 2 without close-on-exec refuses. The runtime gets a cleared
+/// environment with only this `LLAMA_API_KEY` and the fixed `LANG=C`,
+/// `LC_ALL=C`, and exactly `args`. The key is never printed.
 pub fn run_launcher<I, S>(args: I, ceiling: Duration) -> i32
 where
     I: IntoIterator<Item = S>,
@@ -156,6 +193,9 @@ where
     let Ok(runtime) = rustix::io::fcntl_dupfd_cloexec(io::stdout(), 3) else {
         return LAUNCH_REFUSED;
     };
+    if !inherits_only_cloexec(runtime.as_raw_fd()) {
+        return LAUNCH_REFUSED;
+    }
     let Ok(null) = File::options().read(true).write(true).open("/dev/null") else {
         return LAUNCH_REFUSED;
     };
@@ -166,12 +206,7 @@ where
     // A close-on-exec target works for ELF images: the kernel opens it
     // before closing descriptors.
     let mut command = Command::new(format!("/proc/self/fd/{}", runtime.as_raw_fd()));
-    command.arg0(RUNTIME_ARG0).args(args).env_clear();
-    for name in RUNTIME_ENV {
-        if let Some(value) = std::env::var_os(name) {
-            command.env(name, value);
-        }
-    }
+    command.arg0(RUNTIME_ARG0).args(args).env_clear().envs(closed_environment(&key));
     let _error = command.exec();
     EXEC_FAILED
 }
@@ -255,11 +290,12 @@ mod tests {
     fn spawn_refuses_key_host_and_port_violations_before_any_process() {
         let key = ApiKey::from_bytes([0xab; 32]).unwrap();
         let hex = "ab".repeat(32);
-        let args = |list: &[&str]| list.iter().map(OsString::from).collect::<Vec<_>>();
-        let spawn = |role: &[&OsStr], list: &[&str]| {
-            spawn_launcher(Path::new("/nonexistent"), role, File::open("/dev/null").unwrap(), &key, &args(list), Stdio::null())
+        let args = |list: &[&str]| LaunchArgs::unreviewed_fixture(list.iter().map(OsString::from).collect());
+        let spawn_at = |program: &str, role: &[&OsStr], list: &[&str]| {
+            spawn_launcher(Path::new(program), role, File::open("/dev/null").unwrap(), &key, &args(list), Stdio::null())
                 .map(|_| ())
         };
+        let spawn = |role: &[&OsStr], list: &[&str]| spawn_at("/nonexistent", role, list);
         let base = ["--host", "127.0.0.1", "--port", "50000"];
         let with = |extra: &[&'static str]| [&base[..], extra].concat();
         let embedded = format!("x{hex}");
@@ -278,6 +314,10 @@ mod tests {
         }
         assert_eq!(spawn(&[], &["--host", "127.0.0.1"]), Err(SpawnError::Port));
         assert_eq!(spawn(&[], &with(&["--port", "50001"])), Err(SpawnError::Port));
+        // A program found through PATH or the working directory is refused.
+        for program in ["nonexistent", "./nonexistent", ""] {
+            assert_eq!(spawn_at(program, &[], &base), Err(SpawnError::RelativeProgram), "{program}");
+        }
         // Only a valid argv reaches the spawn itself.
         assert_eq!(spawn(&[], &base), Err(SpawnError::Io(io::ErrorKind::NotFound)));
     }

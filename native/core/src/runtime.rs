@@ -346,7 +346,7 @@ impl CpuReferencePlan {
     /// record, and any option that would put a key or a second port on argv.
     /// The model still has no channel (ADR-008 Open); the key travels only in
     /// the launcher's closed environment.
-    pub fn launch_args(&self, port: u16) -> Result<Vec<OsString>, RuntimeError> {
+    pub fn launch_args(&self, port: u16) -> Result<LaunchArgs, RuntimeError> {
         if !self.runtime.pin.values.api_key_env_alias {
             return Err(RuntimeError::MissingDeclaredValue);
         }
@@ -362,7 +362,7 @@ impl CpuReferencePlan {
             }
         }
         args.extend(["--port".into(), port.to_string().into()]);
-        Ok(args)
+        Ok(LaunchArgs(args))
     }
 
     /// Consumes the approved model selection using the existing observation
@@ -386,6 +386,27 @@ impl CpuReferencePlan {
             config: self.config,
             model,
         }, memory))
+    }
+}
+
+/// ADR-008: runtime argv composed by `CpuReferencePlan::launch_args`, the
+/// only production constructor; `launch::spawn_launcher` accepts nothing else.
+#[derive(Debug, Eq, PartialEq)]
+pub struct LaunchArgs(Vec<OsString>);
+
+impl LaunchArgs {
+    pub fn as_slice(&self) -> &[OsString] {
+        &self.0
+    }
+
+    /// Fixtures only: a stand-in runtime under the libtest harness cannot
+    /// accept the plan's options. Never for production; `spawn_launcher`
+    /// still checks key, host and port on this argv.
+    // shortcut: public so integration tests can drive the gated launcher; any crate could
+    // skip the alias record with it. Gate it behind a test-only feature once one exists.
+    #[doc(hidden)]
+    pub fn unreviewed_fixture(args: Vec<OsString>) -> Self {
+        Self(args)
     }
 }
 
@@ -574,7 +595,7 @@ mod tests {
         };
         let mut plan = plan_with(values(), "runtime");
         let args = plan.launch_args(50_000).unwrap();
-        let text: Vec<&str> = args.iter().map(|arg| arg.to_str().unwrap()).collect();
+        let text: Vec<&str> = args.as_slice().iter().map(|arg| arg.to_str().unwrap()).collect();
         assert_eq!(text.len(), plan.options().iter().map(|o| if matches!(o, PlannedOption::Switch(_)) { 1 } else { 2 }).sum::<usize>() + 2);
         assert!(text.windows(2).any(|pair| pair == ["--host", "127.0.0.1"]));
         assert_eq!(&text[text.len() - 2..], ["--port", "50000"]);

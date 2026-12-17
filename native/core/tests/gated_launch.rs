@@ -7,6 +7,7 @@
 //! cgroup, privileged setting or network.
 #![cfg(target_os = "linux")]
 use autoference_core::runtime::loopback::ApiKey;
+use autoference_core::runtime::LaunchArgs;
 use autoference_core::supervision::launch::{
     draw_port, gate, release, run_launcher, spawn_launcher, API_KEY_ENV, LAUNCH_REFUSED, RUNTIME_ARG0, RUNTIME_ENV,
 };
@@ -22,6 +23,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 const CEILING: Duration = Duration::from_secs(8);
 const KEY_BYTES: [u8; 32] = [0xab; 32];
+const LEAK: &str = "AUTOFERENCE_TEST_LEAK_FD";
 static SEQ: AtomicU64 = AtomicU64::new(0);
 
 fn token() -> StopToken {
@@ -50,6 +52,12 @@ fn fixture_process_entry() {
         process::exit(0);
     }
     if let Some(at) = argv.iter().position(|arg| arg == LAUNCHER_ROLE) {
+        // A supervisor descriptor that would survive exec: the launcher must refuse.
+        let _leak = std::env::var_os(LEAK).map(|_| {
+            let fd = rustix::io::dup(std::io::stderr()).unwrap();
+            rustix::io::fcntl_setfd(&fd, rustix::io::FdFlags::empty()).unwrap();
+            fd
+        });
         process::exit(run_launcher(&argv[at + 1..], CEILING));
     }
 }
@@ -155,7 +163,7 @@ fn launch(input: Gate) -> (i32, Option<Report>, u32) {
         &role,
         opened_runtime(&scratch.0),
         &key,
-        &runtime_args(&scratch.0, draw_port().unwrap()),
+        &LaunchArgs::unreviewed_fixture(runtime_args(&scratch.0, draw_port().unwrap())),
         Stdio::null(),
     )
     .unwrap();
@@ -167,7 +175,7 @@ fn launch(input: Gate) -> (i32, Option<Report>, u32) {
 fn launch_with_env(env: &[(&str, &str)], extra: &[&str]) -> (i32, Option<Report>, u32) {
     let scratch = Scratch::new();
     let mut launcher = Command::new(std::env::current_exe().unwrap());
-    launcher.args(ROLE).args(runtime_args(&scratch.0, 50_000)).args(extra).env_remove(API_KEY_ENV).envs(env.iter().copied()).stderr(Stdio::null());
+    launcher.args(ROLE).args(runtime_args(&scratch.0, 50_000)).args(extra).env_remove(API_KEY_ENV).env_remove(LEAK).envs(env.iter().copied()).stderr(Stdio::null());
     let child = gate(&mut launcher, opened_runtime(&scratch.0)).spawn().unwrap();
     finish(child, Gate::Release, &scratch)
 }
@@ -215,8 +223,9 @@ fn launcher_passes_only_listed_names_from_a_polluted_environment() {
     let key = hex();
     let env = [
         (API_KEY_ENV, key.as_str()),
-        ("LANG", "C"),
-        ("LC_ALL", "C"),
+        // The launcher fixes the locale itself; these must not pass through.
+        ("LANG", "de_DE.UTF-8"),
+        ("LC_ALL", "en_US.UTF-8"),
         ("HOME", "/nonexistent"),
         ("PATH", "/usr/bin"),
         ("LLAMA_ARG_PORT", "1"),
@@ -244,6 +253,16 @@ fn missing_malformed_or_exposed_key_refuses_after_a_valid_frame() {
         let (code, ran, _) = launch_with_env(&env, &extra);
         assert_eq!((code, ran.is_some()), (LAUNCH_REFUSED, false), "{:?}", env.iter().map(|(n, _)| n).collect::<Vec<_>>());
     }
+}
+
+#[test]
+fn an_inherited_descriptor_without_close_on_exec_refuses() {
+    let key = hex();
+    let (code, ran, _) = launch_with_env(&[(API_KEY_ENV, key.as_str()), (LEAK, "1")], &[]);
+    assert_eq!((code, ran.is_some()), (LAUNCH_REFUSED, false));
+    // Control: the same launch without the leaked descriptor runs.
+    let (code, ran, _) = launch_with_env(&[(API_KEY_ENV, key.as_str())], &[]);
+    assert_eq!((code, ran.is_some()), (0, true));
 }
 
 #[test]
