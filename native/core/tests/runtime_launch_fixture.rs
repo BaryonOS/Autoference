@@ -10,6 +10,7 @@ use autoference_core::runtime::{
     stream::StreamError, DeclaredCpuValues, ObservedRuntime, RuntimeError, RuntimePin,
     REVIEWED_REVISION,
 };
+use autoference_core::inference_measurement::MeasurementError;
 use autoference_core::supervision::{linux_limits::host_resources::HostResourceError, StopReason};
 use std::fs::File;
 use std::io::{self, Read, Write};
@@ -55,6 +56,7 @@ enum FixtureError {
     LogRead,
     Host(HostResourceError),
     Stream(StreamError),
+    Measurement(MeasurementError),
     Stopped(StopReason),
 }
 

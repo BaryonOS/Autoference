@@ -58,6 +58,8 @@ impl ColdMeasurement {
     }
 
     pub fn request_body(&self)->&[u8] {self.encoded.body()}
+    /// Count of output token IDs accepted so far; zero after any refusal.
+    pub fn streamed_tokens(&self)->usize {self.ids.len()}
 
     /// Pull one codec event at a time; retain only bounded raw output IDs
     /// until finish, never return or persist content. The trusted transport
@@ -67,7 +69,8 @@ impl ColdMeasurement {
         let result=(|| {
             let step=self.stream.advance(bytes,cancel).map_err(MeasurementError::Codec)?;
             let now=Instant::now();
-            if now<self.last||now>=self.deadline {return Err(MeasurementError::InvalidClock);}
+            if now>=self.deadline {return Err(MeasurementError::Codec(StreamError::Deadline));}
+            if now<self.last {return Err(MeasurementError::InvalidClock);}
             self.last=now;
             if let Some(StreamEvent::Chunk{content,token_ids})=step.event {
                 if self.first.is_none()&&(!content.is_empty()||!token_ids.is_empty()) {
@@ -91,7 +94,8 @@ impl ColdMeasurement {
         if self.failed {return Err(MeasurementError::Failed);}
         let a=self.stream.finish(cancel).map_err(MeasurementError::Codec)?;
         let end=Instant::now();
-        if end<self.last||end>=self.deadline{return Err(MeasurementError::InvalidClock);}
+        if end>=self.deadline {return Err(MeasurementError::Codec(StreamError::Deadline));}
+        if end<self.last {return Err(MeasurementError::InvalidClock);}
         let first=self.first.ok_or(MeasurementError::InvalidClock)?;
         if cancel.load(Ordering::Acquire) {
             return Err(MeasurementError::Codec(StreamError::Cancelled));
@@ -214,6 +218,22 @@ mod tests {
             now,now,&cancel).is_err());
     }
 
+    #[test]
+    fn deadline_passing_mid_stream_refuses_and_discards_partial_output() {
+        let cancel=AtomicBool::new(false);
+        let now=Instant::now();
+        let mut m=ColdMeasurement::new(required_requests(Phase::Screen)[1],&vec![1;512],
+            now,now+Duration::from_millis(500),&cancel).unwrap();
+        let body=body();
+        let split=body.find("\n\n").unwrap()+2;
+        pump(&mut m,&body.as_bytes()[..split],4096,&cancel).unwrap();
+        assert_eq!(m.streamed_tokens(),64);
+        std::thread::sleep(Duration::from_millis(600));
+        assert!(matches!(m.advance(&body.as_bytes()[split..],&cancel),
+            Err(MeasurementError::Codec(StreamError::Deadline))));
+        assert_eq!(m.streamed_tokens(),0);
+        assert!(matches!(m.finish(&cancel),Err(MeasurementError::Failed)));
+    }
     #[test]
     fn refuses_warm_and_short_or_out_of_range_tokenization() {
         let now=Instant::now();
