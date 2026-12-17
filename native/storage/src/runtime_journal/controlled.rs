@@ -34,6 +34,9 @@ pub enum JobError {
         autoference_core::supervision::linux_limits::scope::prepare::SetupError,
         ControllerError,
     ),
+    /// The attached launcher could not receive its start frame; it never runs.
+    #[cfg(target_os = "linux")]
+    LaunchGate,
 }
 
 enum Worker {

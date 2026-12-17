@@ -8,6 +8,7 @@ use autoference_core::supervision::linux_limits::{
     },
     CgroupBudget,
 };
+use autoference_core::supervision::{launch, GuardBudget};
 use autoference_core::task_controller::DrainReason;
 use std::{
     fs::File,
@@ -131,6 +132,34 @@ impl ControlledJob<'_> {
     }
     /// Only after independent admission, placement, readiness and live
     /// monitoring. Bind the running report to the exact retained child.
+    /// R03.2: the only release of a retained launcher's start frame, and only
+    /// after attachment to the prepared leaf succeeded. Any refusal closes the
+    /// gate instead, so the launcher reads EOF and exits without exec. The
+    /// launcher must have been spawned through `launch::gate` with its stdin
+    /// still attached to the retained child.
+    pub fn attach_and_release_linux(
+        &mut self,
+        budget: &GuardBudget,
+        deadline: Instant,
+        cancel: &AtomicBool,
+    ) -> Result<(), JobError> {
+        let attached = self.attach_linux_child(deadline, cancel);
+        let Worker::Owned(child) = &mut self.worker else {
+            return attached.and(Err(JobError::Controller(ControllerError::InvalidTransition)));
+        };
+        if attached.is_err() {
+            drop(child.stdin.take());
+            return attached;
+        }
+        if launch::release(child, budget).is_err() {
+            self.controller
+                .fault_if_active(&self.backend)
+                .map_err(JobError::Controller)?;
+            return Err(JobError::LaunchGate);
+        }
+        Ok(())
+    }
+
     pub fn report_linux_running(
         &mut self,
         deadline: Instant,
