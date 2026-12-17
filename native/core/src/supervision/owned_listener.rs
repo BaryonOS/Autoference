@@ -377,7 +377,7 @@ mod tests {
         assert_eq!(prove_owned_listener(std::process::id(), port), Ok(first));
         let first = prove_owned_listener(std::process::id(), port).unwrap();
         drop(listener);
-        let Ok(replacement) = TcpListener::bind((Ipv4Addr::LOCALHOST, port)) else { return };
+        let replacement = TcpListener::bind((Ipv4Addr::LOCALHOST, port)).expect("rebind the freed port");
         assert_ne!(prove_owned_listener(std::process::id(), port), Ok(first));
         drop(replacement);
         assert_eq!(prove_owned_listener(std::process::id(), port), Err(E::NoListener));
