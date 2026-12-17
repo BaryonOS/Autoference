@@ -44,6 +44,32 @@ Closed fixture integration is implemented and tested; see the [implementation an
 - **P2 — workload and platform expansion:** supported graphics/GPU, storage, audio/video and capability-aware OS adapters, held-out scenarios, representativeness and component-transfer validation.
 - **P3 — native BaryonOS:** domain-specific kernel/service/driver/UI benchmarks and validated install-time/runtime adaptation. No dependency on a completed desktop; no cross-OS performance claim without native evidence.
 
+## Scientific discovery mandate and acceptance scenarios
+
+Autoference is an autonomous, collective, empirical discovery platform with two equal duties: automatic model selection and local inference optimization, and collective synthetic research that produces versioned knowledge for the BaryonOS Settings Autopilot. The complete configuration vector is the optimization target; one-factor testing is diagnostic only, and no parameter is dropped for a poor isolated effect. Protected exploration has a budget exploitation cannot consume. Hypotheses stay distinct from validated knowledge, and negative, inconclusive and contradictory evidence is retained. Equivalent qualified experiments are reused rather than repeated; replication needs a documented scientific purpose. Safety, correctness and required quality are hard constraints, enforced by an independent layer the optimizer cannot override. Experiment identities, attempts, leases and results are never device or participant identifiers.
+
+Each scenario is accepted only through the listed criteria. Synthetic objectives prove algorithm behaviour, not hardware results.
+
+| Scenario | Criteria |
+|---|---|
+| A. Beneficial interaction despite negative individual effects | O04.1, O07.3, W07.2 |
+| B. Higher-order interaction | O07.3, W07.2, C07.2 |
+| C. Protected exploration budget | O07.1, O04.1 |
+| D. Cross-domain optimization | W02.1, C04.4, C07.2 |
+| E. Collective deduplication | C03.2, C02.2 |
+| F. Concurrent leases, expiry, late results | C03.1, L02.2 |
+| G. Scientifically justified replication | O07.3, C03.2 |
+| H. Negative knowledge preservation | O07.2, O05.1, C07.1 |
+| I. Hardware transferability | C04.2, W07.3, L04.1 |
+| J. Transition and switching-cost research | W06.2, W06.4, C02.3 |
+| K. Quality-preserving inference optimization | O03.2, O03.3, O05.3 |
+| L. Automatic model selection | M06.1, M06.2, M06.3 |
+| M. Safety, interruption and rollback | R02.3, R04.2, O05.2 |
+| N. Genuine anonymity | L02.1, S01.2, S03.1 |
+| O. Collective knowledge integrity | C02.2, C05.2 |
+| P. BaryonOS knowledge contract | W03.1, W03.2, W03.3 |
+| Q. End-to-end product integration | O05.3, U04.2, P02.2 |
+
 ## Official app participation, licensing and hosted programme governance
 
 [ADR-004](docs/architecture/adr-004-mandatory-reciprocal-participation.md) adopts the intended free-through-contribution official product with no permanent nonparticipating mode. Existing MIT rights and the current local research software remain unchanged. Before activating the new product conditions, obtain rights clearance, reviewed source-available licence and terms, and independent legal/privacy/ethical/security approval. Design the participation lifecycle and consent/authorization, withdrawal and offline resilience with synthetic fixtures; do not implement a production lock or external transmission yet.
