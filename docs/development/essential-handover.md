@@ -1,5 +1,14 @@
 # Essential application — persistent development handover
 
+## Runtime chain checkpoint · 2026-12-17 (late evening)
+
+This section supersedes the merged list and next steps of the evening checkpoint below.
+
+- Merged: #348 (ADR-007 placement modes), #349 (ADR-008 accepted as the software design), #350 (loopback-only HTTP client and `await_ready`, which proves ownership before any request, again right before the key, and after) and #351 (Linux `prove_owned_listener`).
+- In this branch: the listener proof keeps the socket inode and requires our effective uid; ADR-008 is amended to match (also: an absent tcp6 table, ownership before each completion, the `SO_REUSEPORT` physical check).
+- In the queue: #352, which moves `run_guarded_stream` into core.
+- Next: the `ControlledJob` composition (attach and release, `await_ready` with `prove_owned_listener` as `owned`, the running report, `run_guarded_stream` sampled through the Linux CPU watch, ownership before each completion), then the launcher role. Inference stays disabled in the app until the physical batch.
+
 ## Runtime chain checkpoint · 2026-12-17 (evening)
 
 This section supersedes the open-PR list and next action in the runtime chain checkpoint below.
