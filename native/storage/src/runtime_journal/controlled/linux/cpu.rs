@@ -1,14 +1,15 @@
 //! One independent supervisor, from the empty-scope baseline to the final sample.
 use super::super::{while_current, BackendTicket, IntentTicket, RuntimeJournal, TaskController};
-use super::{ControlledJob, JobError, Scope, ScopeReadError, Worker};
+use super::{ControlledJob, JobError, Parts, Scope, ScopeReadError, Worker};
 use autoference_core::{
     advisor::preflight::CpuAllocationEstimate,
     runtime::{CpuReferencePlan, RuntimeObservation},
     supervision::linux_limits::{
         host_resources::{DiskBudget, HostResourceError},
-        scope::prepare::{CpuPlanWatchError, CpuWatchError, LinuxCpuWatch},
-        CpuReferenceSafety,
+        scope::prepare::{CpuPlanWatchError, CpuWatchError, LinuxCpuWatch, PreparedScope},
+        CpuReferenceSafety, Placement,
     },
+    supervision::GuardBudget,
     task_controller::{BackendEvent, ControllerError, JobPhase},
 };
 use std::{
@@ -157,6 +158,7 @@ impl Attempt<'_> {
 pub struct CpuStart<'a> {
     attempt: Attempt<'a>,
     watch: LinuxCpuWatch<'a>,
+    scope: &'a PreparedScope,
     worker: &'a mut Worker,
 }
 
@@ -194,6 +196,7 @@ impl ControlledJob<'_> {
             CpuStart {
                 attempt,
                 watch,
+                scope,
                 worker: &mut self.worker,
             },
         ))
@@ -208,22 +211,68 @@ impl<'a> CpuStart<'a> {
         child: Child,
     ) -> impl FnMut(CpuUpdate) -> Result<(), CpuMonitorError> + 'a {
         let Self {
-            mut attempt,
+            attempt,
             watch,
+            worker,
+            ..
+        } = self;
+        *worker = Worker::Owned(child);
+        poller(attempt, watch, worker)
+    }
+
+    /// R03.2: hand off the gated launcher, attach it to the leaf and release
+    /// its gate through the job's single release site, then poll it. Any
+    /// refusal closes the gate (stdin dropped) and faults or cancels the
+    /// attempt; the child stays retained for stop and reap. The first
+    /// `CpuUpdate::Ready` is the running report; do not also call
+    /// `report_linux_running`. Returns the placement the evidence carries.
+    // An `impl Trait` return cannot be named by a type alias on stable Rust.
+    #[allow(clippy::type_complexity)]
+    pub fn retain_gated_child(
+        self,
+        child: Child,
+        budget: &GuardBudget,
+    ) -> Result<
+        (
+            impl FnMut(CpuUpdate) -> Result<(), CpuMonitorError> + 'a,
+            Placement,
+        ),
+        CpuMonitorError,
+    > {
+        let Self {
+            attempt,
+            watch,
+            scope,
             worker,
         } = self;
         *worker = Worker::Owned(child);
-        let Worker::Owned(child) = worker else {
-            unreachable!()
-        };
-        let maximum_age = watch.publication_window().1;
-        let mut poll = watch.for_child_timed(child);
-        move |update| {
-            attempt.update(update, || {
-                let valid_until = Instant::now() + maximum_age;
-                poll().map(|(_, _, expires)| valid_until.min(expires))
-            })
+        let (deadline, cancel) = (attempt.deadline, attempt.cancel);
+        let placement = Parts {
+            controller: attempt.controller,
+            backend: attempt.ticket,
+            journal: &mut *attempt.journal,
+            intent: attempt.intent,
         }
+        .attach_and_release(Some(scope), worker, budget, deadline, cancel)?;
+        Ok((poller(attempt, watch, worker), placement))
+    }
+}
+
+fn poller<'a>(
+    mut attempt: Attempt<'a>,
+    watch: LinuxCpuWatch<'a>,
+    worker: &'a mut Worker,
+) -> impl FnMut(CpuUpdate) -> Result<(), CpuMonitorError> + 'a {
+    let Worker::Owned(child) = worker else {
+        unreachable!()
+    };
+    let maximum_age = watch.publication_window().1;
+    let mut poll = watch.for_child_timed(child);
+    move |update| {
+        attempt.update(update, || {
+            let valid_until = Instant::now() + maximum_age;
+            poll().map(|(_, _, expires)| valid_until.min(expires))
+        })
     }
 }
 

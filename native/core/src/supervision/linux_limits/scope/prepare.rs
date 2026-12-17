@@ -584,7 +584,8 @@ impl PreparedScope {
     /// process. Precondition: nothing else in the process reaps children
     /// (no ignored SIGCHLD, no waitpid(-1)). An Err after the write may leave
     /// the child attached. No caller-supplied PID, path, signal or limit change.
-    pub fn attach_owned_child(&mut self, child: &mut Child, deadline: Instant, cancel: &AtomicBool)
+    // Shared borrow: exclusivity is enforced by observe_empty on the leaf (a second attach refuses).
+    pub fn attach_owned_child(&self, child: &mut Child, deadline: Instant, cancel: &AtomicBool)
         -> Result<HardLimitReadback, SetupError>
     {
         check(deadline, cancel)?;
@@ -1038,7 +1039,7 @@ mod tests {
         let fixture = Fixture::new();
         let parent = fixture.open();
         let stamp = Stamp::capture(&parent).unwrap();
-        let mut prepared = PreparedScope {
+        let prepared = PreparedScope {
             parent, parent_stamp: stamp, name: "fixture".into(),
             reader: CgroupReader { scope: fixture.open(), stamp, placement: Placement::Cpuset }, budget: budget(), removed: false,
         };

@@ -201,14 +201,7 @@ impl ControlledJob<'_> {
     }
 
     pub fn phase(&mut self) -> Result<JobPhase, JobError> {
-        self.while_current(|owner, ticket| {
-            owner
-                .snapshot()?
-                .active
-                .filter(|s| s.id == ticket.id())
-                .map(|s| s.phase)
-                .ok_or(ControllerError::StaleJob)
-        })
+        self.while_current(active_phase)
     }
 
     pub fn report(&mut self, event: BackendEvent) -> Result<(), JobError> {
@@ -264,6 +257,15 @@ impl ControlledJob<'_> {
         self.released = true;
         Ok(())
     }
+}
+
+fn active_phase(owner: &TaskController, ticket: &BackendTicket) -> Result<JobPhase, ControllerError> {
+    owner
+        .snapshot()?
+        .active
+        .filter(|s| s.id == ticket.id())
+        .map(|s| s.phase)
+        .ok_or(ControllerError::StaleJob)
 }
 
 // Only an in-memory operation may run under the writer reservation.

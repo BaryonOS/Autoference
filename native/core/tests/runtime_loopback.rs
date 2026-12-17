@@ -97,13 +97,16 @@ fn any_key_sent(seen: &Seen) -> bool {
 #[test]
 fn happy_path_sends_key_once_after_owned_check() {
     let (client, seen) = server(3, runtime(0));
-    let mut calls = 0;
+    // Requests the server had recorded at each ownership check.
+    let mut checks = Vec::new();
     let owned = || -> Result<(), ()> {
-        calls += 1;
+        checks.push(seen.lock().unwrap().len());
         Ok(())
     };
     await_ready(&client, &key(), soon(3000), &AtomicBool::new(false), owned).unwrap();
-    assert_eq!(calls, 3, "before any request, before the key, and after");
+    assert!(checks.len() >= 3, "{checks:?}");
+    assert_eq!(checks[0], 0, "before any request");
+    assert_eq!(checks[checks.len() - 2..], [2, 3], "right before the keyed /props, and after it");
     assert_eq!(paths(&seen), ["GET /health HTTP/1.1", "GET /props HTTP/1.1", "GET /props HTTP/1.1"]);
     let seen = seen.lock().unwrap();
     assert!(seen.iter().all(|r| r.contains("Connection: close\r\n")));
@@ -114,9 +117,16 @@ fn happy_path_sends_key_once_after_owned_check() {
 #[test]
 fn health_503_is_polled_until_200() {
     let (client, seen) = server(5, runtime(2));
-    await_ready(&client, &key(), soon(3000), &AtomicBool::new(false), || Ok::<(), ()>(())).unwrap();
+    let mut checks = Vec::new();
+    let owned = || {
+        checks.push(seen.lock().unwrap().len());
+        Ok::<(), ()>(())
+    };
+    await_ready(&client, &key(), soon(3000), &AtomicBool::new(false), owned).unwrap();
     assert_eq!(paths(&seen)[..3], ["GET /health HTTP/1.1"; 3]);
     assert_eq!(paths(&seen).len(), 5);
+    // Ownership is proven again after each loading reply (the caller's heartbeat).
+    assert_eq!(checks, [0, 1, 2, 4, 5]);
 }
 
 #[test]

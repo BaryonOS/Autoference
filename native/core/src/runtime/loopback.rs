@@ -456,11 +456,13 @@ pub enum ReadyError<E> {
 }
 
 /// ADR-008 decision 4, in order: (a+b) `owned()`; (c) `GET /health` until
-/// 200, polling 503 with a bounded backoff; (d) unauthenticated `GET /props`
-/// is 401; (e) keyed `GET /props` is 200; (f) `owned()` again. `owned` must
-/// check that the owned child has not exited and that the listener on the
-/// client's port is the owned one. The key is sent only in step (e), after
-/// (b). Deadline and cancel are checked before every step and request.
+/// 200, polling 503 with a bounded backoff and calling `owned()` after every
+/// 503, so a long model load keeps proving ownership and lets the caller
+/// publish monitor heartbeats; (d) unauthenticated `GET /props` is 401;
+/// `owned()` again; (e) keyed `GET /props` is 200; (f) `owned()` again.
+/// `owned` must check that the owned child has not exited and that the
+/// listener on the client's port is the owned one. The key is sent only in
+/// step (e). Deadline and cancel are checked before every step and request.
 /// Within one request, read and write timeouts are retried until the
 /// deadline (`Deadline`); any other transport error, including a refused or
 /// timed-out connect, refuses at once. A retry is a new launch.
@@ -492,6 +494,7 @@ pub fn await_ready<E>(
             503 => {}
             status => return Err(ReadyError::Health(status)),
         }
+        owned().map_err(ReadyError::Owned)?;
         let remaining = deadline.saturating_duration_since(Instant::now());
         thread::sleep(backoff.min(remaining));
         backoff = (backoff * 2).min(HEALTH_BACKOFF_MAX);

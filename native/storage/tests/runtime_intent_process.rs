@@ -374,9 +374,13 @@ fn gate_fixture_entry() {
     }
 }
 
+/// Retain a gated launcher, refuse its attachment and release, and check the
+/// gate closed: the launcher exits on EOF without running the runtime.
 #[cfg(target_os = "linux")]
-#[test]
-fn refused_attachment_closes_the_gate_and_the_launcher_never_execs() {
+fn refuse_gated_launch(
+    cancelled: bool,
+    deadline: Instant,
+) -> (Result<autoference_core::supervision::linux_limits::Placement, JobError>, Result<JobPhase, JobError>) {
     use autoference_core::supervision::{launch::gate, GuardBudget, StopToken};
     let fixture = RestartDirectory::new();
     let db = fixture.0.canonicalize().unwrap().join(DATABASE);
@@ -394,12 +398,9 @@ fn refused_attachment_closes_the_gate_and_the_launcher_never_execs() {
     let pid = child.id();
     job.retain_child(child).unwrap();
     let budget = GuardBudget::new(1000, StopToken::from_bytes([7; 32]).unwrap(), TIMEOUT).unwrap();
-    let cancel = std::sync::atomic::AtomicBool::new(false);
-    // No prepared leaf: attachment is refused, so no frame may be released.
-    assert_eq!(
-        job.attach_and_release_linux(&budget, Instant::now() + TIMEOUT, &cancel),
-        Err(JobError::Controller(ControllerError::InvalidTransition))
-    );
+    let cancel = std::sync::atomic::AtomicBool::new(cancelled);
+    let result = job.attach_and_release_linux(&budget, deadline, &cancel);
+    let phase = job.phase();
     // The launcher must leave on its own (EOF on the closed gate), before any
     // stop from the job, and without running the runtime.
     let end = Instant::now() + TIMEOUT;
@@ -417,4 +418,27 @@ fn refused_attachment_closes_the_gate_and_the_launcher_never_execs() {
     let status: i32 = stat.split_ascii_whitespace().next_back().unwrap().parse().unwrap();
     assert_eq!(status, autoference_core::supervision::launch::LAUNCH_REFUSED << 8);
     job.stop_child(Instant::now() + TIMEOUT).unwrap();
+    (result, phase)
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn refused_attachment_closes_the_gate_and_the_launcher_never_execs() {
+    // No prepared leaf: attachment is refused, so no frame may be released.
+    let (result, _) = refuse_gated_launch(false, Instant::now() + TIMEOUT);
+    assert_eq!(result, Err(JobError::Controller(ControllerError::InvalidTransition)));
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn cancelled_or_expired_release_closes_the_gate_and_drains_the_attempt() {
+    use autoference_core::supervision::linux_limits::scope::ScopeReadError;
+    use autoference_core::task_controller::DrainReason;
+    // Shared by `attach_and_release_linux` and `CpuStart::retain_gated_child`.
+    let (result, phase) = refuse_gated_launch(true, Instant::now() + TIMEOUT);
+    assert_eq!(result, Err(JobError::Scope(ScopeReadError::Cancelled.into())));
+    assert_eq!(phase, Ok(JobPhase::Draining(DrainReason::Cancel)));
+    let (result, phase) = refuse_gated_launch(false, Instant::now());
+    assert_eq!(result, Err(JobError::Scope(ScopeReadError::Deadline.into())));
+    assert_eq!(phase, Ok(JobPhase::Draining(DrainReason::Fault)));
 }
