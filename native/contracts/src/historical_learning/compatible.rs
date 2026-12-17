@@ -14,6 +14,9 @@ pub enum Refusal {
     Limit,
     Incompatible,
     InvalidEvidence,
+    /// A valid, linked inherited observation that this CPU screen slice does
+    /// not use. It supplies no cell; the reason is recorded, never trained on.
+    OutOfScope(&'static str),
 }
 
 /// Metadata and linkage must come from the trusted local engine snapshot.
@@ -82,32 +85,8 @@ pub fn cpu_screen_cell(
     if selected_run != Some(source.run_id) || !valid_run_id(source.run_id) {
         return Err(Refusal::NotSelected);
     }
+    let (current, prior) = linked_source(current_metadata, source, &evidence)?;
     let row = evidence.row;
-    if [current_metadata, source.metadata, row.config.as_str(), row.data.as_str(),
-        row.key.as_str()].iter().any(|field| field.len() > MAX_FIELD)
-        || [source.signature, row.signature.as_str(), row.status.as_str(),
-            row.phase.as_str(), row.category.as_str()].iter().any(|field| field.len() > 128)
-    {
-        return Err(Refusal::Limit);
-    }
-    if source.status != "completed" || evidence.run_id != source.run_id
-        || evidence.experiment_id == 0 || row.signature != source.signature
-        || crate::hash(&json!(source.signature)).is_none()
-    {
-        return Err(Refusal::InvalidEvidence);
-    }
-    let current: Value = parse_record(current_metadata).ok_or(Refusal::Incompatible)?;
-    let prior: Value = parse_record(source.metadata).ok_or(Refusal::InvalidEvidence)?;
-    if prior["session_id"].as_str() != Some(source.run_id)
-        || prior["signature"].as_str() != Some(source.signature)
-        || !matches!(prior["mode"].as_str(),
-            Some("quick" | "initial" | "adaptive" | "extended" | "long" | "custom" | "resume"))
-        || !compatible_scope(&current, &prior)
-        || !valid_domain(&current["search_space"], &current["numeric_bounds"])
-        || !valid_domain(&prior["search_space"], &prior["numeric_bounds"])
-    {
-        return Err(Refusal::Incompatible);
-    }
     // Explicitly narrow: exclude reference/final timing, failed attempts,
     // unknown or external categories, and all hybrid execution in this slice.
     if row.phase != "screen" || row.status != "ok" || !known_attempt(row) {
@@ -146,6 +125,39 @@ pub fn cpu_screen_cell(
     Ok(CompatibleCell { key: now, experiment_id: evidence.experiment_id })
 }
 
+/// Bounds, row-to-source linkage and source/current measurement scope, checked
+/// for every row before it can supply a cell or be excluded from this slice.
+fn linked_source(current_metadata: &str, source: Source<'_>, evidence: &Evidence<'_>)
+    -> Result<(Value, Value), Refusal> {
+    let row = evidence.row;
+    if [current_metadata, source.metadata, row.config.as_str(), row.data.as_str(),
+        row.key.as_str()].iter().any(|field| field.len() > MAX_FIELD)
+        || [source.signature, row.signature.as_str(), row.status.as_str(),
+            row.phase.as_str(), row.category.as_str()].iter().any(|field| field.len() > 128)
+    {
+        return Err(Refusal::Limit);
+    }
+    if source.status != "completed" || evidence.run_id != source.run_id
+        || evidence.experiment_id == 0 || row.signature != source.signature
+        || crate::hash(&json!(source.signature)).is_none()
+    {
+        return Err(Refusal::InvalidEvidence);
+    }
+    let current: Value = parse_record(current_metadata).ok_or(Refusal::Incompatible)?;
+    let prior: Value = parse_record(source.metadata).ok_or(Refusal::InvalidEvidence)?;
+    if prior["session_id"].as_str() != Some(source.run_id)
+        || prior["signature"].as_str() != Some(source.signature)
+        || !matches!(prior["mode"].as_str(),
+            Some("quick" | "initial" | "adaptive" | "extended" | "long" | "custom" | "resume"))
+        || !compatible_scope(&current, &prior)
+        || !valid_domain(&current["search_space"], &current["numeric_bounds"])
+        || !valid_domain(&prior["search_space"], &prior["numeric_bounds"])
+    {
+        return Err(Refusal::Incompatible);
+    }
+    Ok((current, prior))
+}
+
 /// Exact artifact observations supplied by the native runtime boundary.
  /// These fields are not an authentication or execution capability.
 pub struct CpuArtifacts<'a> {
@@ -175,6 +187,9 @@ pub struct CompatibleRun {
     /// The caller must separately establish complete current-session coverage.
     pub direct_attempts: Option<Vec<DirectAttempt>>,
     pub rejected_rows: usize,
+    /// Inherited IDs excluded with their reason (non-screen phase or hybrid
+    /// execution). Stale, tampered or malformed IDs refuse the whole lookup.
+    pub out_of_scope: BTreeMap<u64, &'static str>,
     pub analysis: Report,
 }
 
@@ -278,6 +293,9 @@ pub fn flattened_sources(selected:Option<&str>,current_metadata:&str,
 
 /// Reuse the same source/current projection and guard evidence gate as direct
 /// lookup, but only after verifying the exact recorded inherited ID and source.
+/// Python's resume authorizes every valid observation, including reference,
+/// verify and final phases and hybrid execution. Such a row, if still valid
+/// and in a verified compatible source, is `OutOfScope`, not stale.
 pub fn inherited_cpu_screen_cell(current_metadata:&str,authorized:&AuthorizedSource,
     source:Source<'_>,evidence:Evidence<'_>,deadline:Instant)
     ->Result<CompatibleCell,Refusal> {
@@ -285,7 +303,27 @@ pub fn inherited_cpu_screen_cell(current_metadata:&str,authorized:&AuthorizedSou
         || evidence.run_id!=source.run_id||evidence.row.signature!=source.signature
         || authorized.ids.binary_search(&evidence.experiment_id).is_err()
     {return Err(Refusal::NotSelected);}
+    if let Some(reason)=outside_cpu_screen(evidence.row) {
+        if Instant::now()>=deadline{return Err(Refusal::Deadline);}
+        linked_source(current_metadata,source,&evidence)?;
+        return Err(Refusal::OutOfScope(reason));
+    }
     cpu_screen_cell(Some(source.run_id),current_metadata,source,evidence,"combined",deadline)
+}
+
+/// Positive classification only: a known, valid, guard-clean observation of
+/// known origin whose phase or execution lies outside this slice. Anything
+/// else, including failed, synthetic or tampered rows, stays fail-closed.
+fn outside_cpu_screen(row:&StoredRow)->Option<&'static str> {
+    if row.status!="ok"||!known_attempt(row){return None;}
+    let config=parse_record(&row.config)?;
+    let data=parse_record(&row.data)?;
+    let reason=if row.phase!="screen"{"non_screen_phase"}
+        else if config["gpu_layers"].as_u64().is_some_and(|n|n>0){"hybrid_execution"}
+        else{return None;};
+    (known_origin(&data)&&qualification::valid_screen_observation(&json!({
+        "phase":row.phase,"status":row.status,"key":row.key,"config":config,"data":data
+    }))).then_some(reason)
 }
 
 /// Reuse the existing validated historical regression and deterministic
@@ -394,7 +432,8 @@ pub fn analyze_direct_cpu_run(
         || analysis.eligible_rows != accepted.len()
     { return Err(Refusal::InvalidEvidence); }
     let source_runs=cells.values().flatten().map(|id|(*id,source.run_id.to_owned())).collect();
-    Ok(CompatibleRun {cells,source_runs,direct_attempts,rejected_rows:rows.len()-accepted.len(),analysis})
+    Ok(CompatibleRun {cells,source_runs,direct_attempts,rejected_rows:rows.len()-accepted.len(),
+        out_of_scope:BTreeMap::new(),analysis})
 }
 
 #[cfg(test)]
@@ -607,6 +646,55 @@ mod tests {
             assert_eq!(compatible_scope(&current,&source),expected,
                 "{}",case["name"].as_str().unwrap());
         }
+        // Lineage written by Python's resume_rows and read back from SQLite.
+        let resume=&data["resume"];
+        let text=|v:&Value|v.as_str().unwrap().to_owned();
+        let run=|id:&'static str|{let r=&resume["runs"][id];Source{run_id:id,
+            status:r["status"].as_str().unwrap(),signature:r["signature"].as_str().unwrap(),
+            metadata:r["metadata"].as_str().unwrap()}};
+        let selected=run("selected");
+        let listed:Value=serde_json::from_str(selected.metadata).unwrap();
+        let mut current=listed.clone();
+        current["session_id"]=json!("current");
+        current.as_object_mut().unwrap().remove("resume_sources");
+        let current=current.to_string();
+        let observed=CpuArtifacts{model_sha256:listed["model"]["sha256"].as_str().unwrap(),
+            binary_sha256:listed["server_sha256"].as_str().unwrap(),context_capacity:524288,kv_precision:"q8_0"};
+        let deadline=Instant::now()+Duration::from_secs(2);
+        let sources=flattened_sources(Some("selected"),&current,&observed,selected,deadline).unwrap();
+        let python=listed["resume_sources"].as_array().unwrap();
+        assert_eq!(sources.len(),1);
+        assert_eq!((sources[0].run_id(),sources[0].signature()),("original",python[0]["signature"].as_str().unwrap()));
+        let ids:Vec<u64>=python[0]["experiment_ids"].as_array().unwrap().iter().map(|v|v.as_u64().unwrap()).collect();
+        assert_eq!(sources[0].ids(),&ids[..]);
+        let mut kinds=BTreeSet::new();
+        for row in resume["rows"].as_array().unwrap().iter().filter(|r|r["run_id"]=="original") {
+            let id=row["id"].as_u64().unwrap();
+            let mut stored=StoredRow{signature:text(&row["signature"]),phase:text(&row["phase"]),
+                category:text(&row["category"]),status:text(&row["status"]),key:text(&row["config_key"]),
+                config:text(&row["config"]),data:text(&row["data"])};
+            let cell=|stored:&StoredRow|inherited_cpu_screen_cell(&current,&sources[0],run("original"),
+                Evidence{run_id:"original",experiment_id:id,row:stored},deadline);
+            let outcome=cell(&stored);
+            match (ids.contains(&id),stored.phase.as_str()) {
+                (false,_)=>assert_eq!(outcome,Err(Refusal::NotSelected)),
+                (true,"screen")=>assert_eq!(outcome.map(|c|c.experiment_id),Ok(id)),
+                (true,_)=>assert_eq!(outcome,Err(Refusal::OutOfScope("non_screen_phase"))),
+            }
+            kinds.insert((ids.contains(&id),stored.phase.clone()));
+            if ids.contains(&id) {
+                // A listed row that no longer validates is stale, never excluded.
+                let valid=std::mem::take(&mut stored.data);
+                stored.data=valid.replace(r#""cleanup_confirmed": true"#,r#""cleanup_confirmed": false"#);
+                assert_ne!(stored.data,valid);
+                assert_eq!(cell(&stored),Err(Refusal::InvalidEvidence));
+            }
+        }
+        assert_eq!(kinds.len(),3,"{kinds:?}");
+        let mut tampered=listed.clone();
+        tampered["resume_sources"][0]["measurement_identity"]["signature"]=json!("0".repeat(64));
+        assert_eq!(flattened_sources(Some("selected"),&current,&observed,
+            Source{metadata:&tampered.to_string(),..selected},deadline),Err(Refusal::InvalidEvidence));
     }
 
     fn observed() -> CpuArtifacts<'static> {

@@ -4,13 +4,14 @@ import hashlib
 import json
 import pathlib
 import sys
+import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "tests")]
 import autotune
 import research_campaign
 import scheduling
-from catalog import CPU_NEUTRAL_GPU_FIELDS, baseline, norm, numeric_bounds, project_configuration, space
+from catalog import CPU_NEUTRAL_GPU_FIELDS, baseline, key, norm, numeric_bounds, project_configuration, space
 from gguf import memory_estimate
 from hardware import G
 from knowledge_contract import local_exploration_key
@@ -131,7 +132,52 @@ def vectors():
     changed = copy.deepcopy(reference)
     changed["data"]["guard"]["cleanup_confirmed"] = False
     check("reference_guard_failure", candidate, changed)
-    return dict(cases=cases, digests=digests, qualification=qualification)
+    return dict(cases=cases, digests=digests, qualification=qualification, resume=resume_vector())
+
+
+def resume_vector():
+    """A selected run whose resume_sources were written by resume_rows, as autotune does."""
+    from database import Database
+    from research_session import resume_rows
+    from test_research_campaigns import sample
+    config = dict(affinity="all", threads=2, threads_batch=2, batch=128, ubatch=32, gpu_layers=0, kv_offload=False)
+    search = {k: [v] for k, v in config.items()}
+
+    def session(run_id, signature, mode):
+        meta = manifest(signature)
+        meta.update(session_id=run_id, mode=mode, search_space=search, numeric_bounds=numeric_bounds(search))
+        meta["measurement_identity"] = measurement_identity(meta)
+        return meta
+
+    def observation(repeats=1):
+        data = sample(dict(config))
+        data["screen"] *= repeats
+        data["physical_execution_started"] = True
+        return data
+
+    with tempfile.TemporaryDirectory() as directory:
+        db = Database(pathlib.Path(directory) / "engine.sqlite3")
+        original, selected = "e" * 64, "d" * 64
+        db.new_run("original", original, session("original", original, "adaptive"))
+        for phase, category, status, data in (
+                ("screen", "random", "ok", observation()),
+                ("reference", "reference:primary", "ok", observation(2)),
+                ("screen", "exploit", "unsafe", {"reason": "synthetic veto"})):
+            db.finish(db.start("original", original, phase, category, key(config), config), status, data)
+        db.end_run("original", "completed")
+        current = session("selected", selected, "resume")
+        _, provenance = resume_rows(db, {}, current, "original")
+        current["resume_sources"] = provenance
+        db.new_run("selected", selected, current)
+        db.end_run("selected", "completed")
+        raw = db.db
+        runs = {r[0]: dict(signature=r[1], status=r[2], metadata=r[3])
+                for r in raw.execute("SELECT id, signature, status, metadata FROM runs")}
+        rows = [dict(zip(("id", "run_id", "signature", "phase", "category", "status", "config_key", "config", "data"), r))
+                for r in raw.execute("SELECT id, run_id, signature, phase, category, status, config_key, config, data "
+                                     "FROM experiments ORDER BY id")]
+        db.close()
+    return dict(runs=runs, rows=rows)
 
 
 if __name__ == "__main__":
