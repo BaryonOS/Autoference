@@ -263,7 +263,7 @@ fn delegated(mode: Mode) -> Option<(Run, Result<(), JobError>, Vec<u32>, JobSnap
         std::thread::sleep(Duration::from_millis(20));
     }
     assert!(released(), "a removed leaf is still dying");
-    let [pid, port, key] = recorded.split(' ').collect::<Vec<_>>()[..] else { panic!("the runtime left no record") };
+    let [pid, port, key, ..] = recorded.split(' ').collect::<Vec<_>>()[..] else { panic!("the runtime left no record") };
     assert!(!Path::new(&format!("/proc/{pid}")).exists(), "runtime not reaped");
     let port: u16 = port.parse().unwrap();
     assert!(std::net::TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, port)).is_ok(), "port still held");

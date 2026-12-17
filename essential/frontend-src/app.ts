@@ -162,6 +162,26 @@ const messages: Record<Language, Messages> = {
     trust_declined: "Not trusted. The copy stays unverified and cannot start.",
     trust_unknown: "This copy is no longer waiting for a decision. Copy the runtime again.",
     trust_revoked_before: "This copy was revoked earlier. Revocation is permanent.",
+    reference_title: "CPU reference measurement",
+    reference_intro: "Runs the model you checked once with the runtime copy you trusted, on the CPU, inside a limited and temporary system scope. Nothing is shared.",
+    reference_run: "Measure once", reference_cancel: "Stop measuring",
+    reference_running: "Measuring on the CPU. Completed steps:", reference_cancelling: "Stopping and cleaning up…",
+    reference_done: "Measured once. The runtime has stopped and its limits were removed.",
+    reference_weaker: "CPU sets were not available, so the run was limited by CPU quota and affinity. That isolation is weaker.",
+    reference_inputs_unavailable: "Not available yet. Autoference has no reviewed tokenizer and memory estimate for this model, so it does not start a measurement.",
+    reference_model_not_selected: "Check a single GGUF file under Models first.",
+    reference_runtime_not_selected: "Copy and trust a runtime above first.",
+    reference_busy: "A measurement is already running.",
+    reference_systemd_run_missing: "This system has no service manager to limit the run. Nothing ran.",
+    reference_scope_unavailable: "Your session's service manager could not start a limited scope. Nothing ran.",
+    reference_scope_not_delegated: "Your session's service manager does not hand over CPU, memory and process limits. Nothing ran without limits.",
+    reference_runtime_untrusted: "This runtime copy is not trusted. Trust it above first.",
+    reference_runtime_revoked: "Trust in this runtime copy was revoked. It cannot start.",
+    reference_trust_unavailable: "The trust decisions could not be read. Nothing ran.",
+    reference_recovery_required: "An earlier run was interrupted. Recovery is needed before a new measurement.",
+    reference_cancelled: "Measurement stopped. The runtime has stopped and nothing was kept.",
+    reference_teardown_failed: "The measurement ended, but cleanup could not be confirmed. Restart the computer before measuring again.",
+    reference_failed: "The measurement stopped. Nothing was kept.",
     "runtime-symlink": "The runtime folder contains a link that cannot be copied safely.",
     "runtime-link-escapes": "A library link points outside the runtime folder.",
     "runtime-not-elf": "A runtime file is not a 64-bit Linux program or library.",
@@ -443,6 +463,26 @@ const messages: Record<Language, Messages> = {
     trust_declined: "Niet vertrouwd. De kopie blijft ongecontroleerd en kan niet starten.",
     trust_unknown: "Deze kopie wacht niet meer op een beslissing. Kopieer de runtime opnieuw.",
     trust_revoked_before: "Het vertrouwen in deze kopie is eerder ingetrokken. Intrekken is definitief.",
+    reference_title: "CPU-referentiemeting",
+    reference_intro: "Voert het gecontroleerde model één keer uit met de vertrouwde runtimekopie, op de CPU, binnen een begrensde en tijdelijke systeemomgeving. Er wordt niets gedeeld.",
+    reference_run: "Eén keer meten", reference_cancel: "Meting stoppen",
+    reference_running: "Meting op de CPU bezig. Voltooide stappen:", reference_cancelling: "Stoppen en opruimen…",
+    reference_done: "Eén keer gemeten. De runtime is gestopt en de grenzen zijn verwijderd.",
+    reference_weaker: "CPU-sets waren niet beschikbaar, dus de meting werd begrensd met een CPU-quotum en affiniteit. Die isolatie is zwakker.",
+    reference_inputs_unavailable: "Nog niet beschikbaar. Autoference heeft voor dit model geen beoordeelde tokenizer en geheugenschatting en start daarom geen meting.",
+    reference_model_not_selected: "Controleer eerst één GGUF-bestand onder Modellen.",
+    reference_runtime_not_selected: "Kopieer en vertrouw eerst hierboven een runtime.",
+    reference_busy: "Er loopt al een meting.",
+    reference_systemd_run_missing: "Dit systeem heeft geen servicebeheer om de meting te begrenzen. Er is niets uitgevoerd.",
+    reference_scope_unavailable: "Het servicebeheer van uw sessie kon geen begrensde omgeving starten. Er is niets uitgevoerd.",
+    reference_scope_not_delegated: "Het servicebeheer van uw sessie geeft geen CPU-, geheugen- en procesgrenzen door. Er is niets zonder grenzen uitgevoerd.",
+    reference_runtime_untrusted: "Deze runtimekopie wordt niet vertrouwd. Vertrouw haar eerst hierboven.",
+    reference_runtime_revoked: "Het vertrouwen in deze runtimekopie is ingetrokken. Ze kan niet starten.",
+    reference_trust_unavailable: "De vertrouwensbeslissingen konden niet worden gelezen. Er is niets uitgevoerd.",
+    reference_recovery_required: "Een eerdere meting is onderbroken. Eerst is herstel nodig.",
+    reference_cancelled: "Meting gestopt. De runtime is gestopt en er is niets bewaard.",
+    reference_teardown_failed: "De meting is beëindigd, maar het opruimen kon niet worden bevestigd. Start de computer opnieuw voordat u opnieuw meet.",
+    reference_failed: "De meting is gestopt. Er is niets bewaard.",
     "runtime-symlink": "De runtimemap bevat een koppeling die niet veilig kan worden gekopieerd.",
     "runtime-link-escapes": "Een bibliotheekkoppeling wijst naar buiten de runtimemap.",
     "runtime-not-elf": "Een runtimebestand is geen 64-bits Linux-programma of -bibliotheek.",
@@ -1055,12 +1095,72 @@ async function revokeTrust(): Promise<void> {
   element("trust-runtime").focus();
 }
 
+// One supervised CPU measurement. The model and the trusted copy are held
+// natively; the WebView only starts, polls and cancels.
+let referenceBusy = false;
+function referenceReason(reason: unknown): string {
+  if (typeof reason !== "string") return "reference_failed";
+  if (reason.startsWith("reference_") && reason in messages.en) return reason;
+  if (reason.startsWith("runtime-") && reason in messages.en) return reason;
+  return reason.startsWith("reference_scope_") ? "reference_scope_unavailable" : "reference_failed";
+}
+function paintReference(text?: string, done = 0, planned = 0): void {
+  (element("reference-run") as HTMLButtonElement).disabled = referenceBusy || status?.os !== "linux";
+  element("reference-cancel").hidden = !referenceBusy;
+  const bar = element("reference-progress") as HTMLProgressElement;
+  bar.hidden = !referenceBusy;
+  bar.max = Math.max(planned, 1);
+  bar.value = Math.min(done, bar.max);
+  if (text !== undefined) element("reference-state").textContent = text;
+}
+async function runReference(): Promise<void> {
+  const bridge = window.__TAURI__?.core;
+  if (!bridge || status?.os !== "linux" || referenceBusy) return;
+  referenceBusy = true;
+  paintReference(t("pending"));
+  element("reference-cancel").focus();
+  let shown = "";
+  const timer = window.setInterval(async () => {
+    try {
+      const progress = await bridge.invoke<unknown>("reference_measurement_progress");
+      if (!objectRecord(progress) || progress.running !== true) return;
+      const done = Number(progress.completed), planned = Number(progress.planned);
+      if (!Number.isSafeInteger(done) || !Number.isSafeInteger(planned) || planned < 1) return;
+      const text = `${t("reference_running")} ${done} / ${planned}`;
+      // Announce only a changed step, not every poll.
+      paintReference(text === shown ? undefined : text, done, planned);
+      shown = text;
+    } catch { /* the run's own result reports failures */ }
+  }, 1000);
+  try {
+    const result = await bridge.invoke<unknown>("run_reference_measurement");
+    if (!objectRecord(result) || result.schema !== "essential-reference-measurement-v1") throw "reference_failed";
+    referenceBusy = false;
+    paintReference(result.isolation_weaker === true ? `${t("reference_done")} ${t("reference_weaker")}` : t("reference_done"));
+  } catch (reason) {
+    referenceBusy = false;
+    paintReference(t(referenceReason(reason)));
+  } finally {
+    window.clearInterval(timer);
+    referenceBusy = false;
+    paintReference();
+  }
+  element("reference-run").focus();
+}
+async function cancelReference(): Promise<void> {
+  const bridge = window.__TAURI__?.core;
+  if (!bridge || !referenceBusy) return;
+  paintReference(t("reference_cancelling"));
+  try { await bridge.invoke<unknown>("cancel_reference_measurement"); } catch { /* the run reports the outcome */ }
+}
+
 let locationBusy = false;
 let locationTimer: number | undefined;
 let locationResult: {state: string; value?: string | number; notes?: string[]} | null = null;
 function paintLocation(): void {
   element("custom-location").hidden = status?.os !== "linux";
   paintTrust();
+  paintReference();
   for (const id of ["inspect-folder", "inspect-runtime"]) {
     (element(id) as HTMLButtonElement).disabled = locationBusy || connection === "pending";
   }
@@ -1542,6 +1642,8 @@ element("trust-cancel").addEventListener("click", () => { (element("trust-dialog
 // Escape, Cancel and closing all answer "no": the pending offer is consumed either way.
 element("trust-dialog").addEventListener("close", () => { if (trustOffer) void answerTrust(false); });
 element("trust-revoke").addEventListener("click", () => { void revokeTrust(); });
+element("reference-run").addEventListener("click", () => { void runReference(); });
+element("reference-cancel").addEventListener("click", () => { void cancelReference(); });
 element("inspect-models").addEventListener("click", () => { void inspectModels(); });
 element("inspect-service").addEventListener("click", () => { void inspectModels(true); });
 element("learn-local").addEventListener("click",()=>{void analyzeLearning();});

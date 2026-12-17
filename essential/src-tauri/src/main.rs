@@ -1,6 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use autoference_core::supervision::launcher_role;
+use autoference_core::supervision::{launcher_role, supervisor_role};
 
 fn main() {
     // ADR-008 launcher role, selected only by argv[1] (no IPC or renderer
@@ -9,7 +9,23 @@ fn main() {
     if let Some(args) = launcher_role(std::env::args_os()) {
         std::process::exit(launch(args));
     }
+    // The reference supervisor, started by this application through
+    // `systemd-run --user --scope`; it opens the handed-over descriptors itself.
+    if let Some(args) = supervisor_role(std::env::args_os()) {
+        std::process::exit(supervise(args));
+    }
     autoference_essential_lib::run();
+}
+
+#[cfg(target_os = "linux")]
+fn supervise(args: Vec<std::ffi::OsString>) -> i32 {
+    close_inherited_descriptors();
+    autoference_storage::reference_run::run_supervisor(args)
+}
+
+#[cfg(not(target_os = "linux"))]
+fn supervise(_: Vec<std::ffi::OsString>) -> i32 {
+    1
 }
 
 #[cfg(target_os = "linux")]

@@ -17,6 +17,9 @@ fn main() {
                 "prepare_runtime_trust",
                 "confirm_runtime_trust",
                 "revoke_runtime_trust",
+                "run_reference_measurement",
+                "reference_measurement_progress",
+                "cancel_reference_measurement",
             ]),
         ),
     )

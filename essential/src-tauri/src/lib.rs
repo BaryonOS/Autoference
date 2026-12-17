@@ -20,6 +20,8 @@ mod cpu_inventory;
 #[cfg(target_os = "linux")]
 mod selected_gguf;
 #[cfg(target_os = "linux")]
+mod reference_measurement;
+#[cfg(target_os = "linux")]
 mod selected_service;
 
 #[tauri::command]
@@ -65,7 +67,7 @@ async fn inspect_selected_location(window: tauri::WebviewWindow, dutch: bool, fo
 pub(crate) struct PendingTrust(pub(crate) std::sync::Mutex<Option<autoference_storage::runtime_trust::TrustOffer>>);
 
 fn trust_path(app: &tauri::AppHandle) -> Option<std::path::PathBuf> {
-    app.path().app_config_dir().ok().map(|p| p.join("runtime-trust-v1.sqlite3"))
+    app.path().app_config_dir().ok().map(|p| p.join(autoference_storage::runtime_trust::STORE_FILE))
 }
 
 fn trust_offer_json(offer: &autoference_storage::runtime_trust::TrustOffer) -> Value {
@@ -93,7 +95,7 @@ async fn confirm_runtime_trust(app: tauri::AppHandle, identity: String, confirme
     use autoference_storage::runtime_trust::{Answer, GrantError, RuntimeTrustStore, TrustStoreError};
     let offer = app.state::<PendingTrust>().0.lock().map_err(|_| "unavailable")?.take();
     let path = trust_path(&app).ok_or("unavailable")?;
-    tauri::async_runtime::spawn_blocking(move || {
+    let granted = tauri::async_runtime::spawn_blocking(move || {
         let store = RuntimeTrustStore::open_at(&path).map_err(|_| "unavailable")?;
         store.grant(offer, Answer { identity: &identity, confirmed }).map_err(|error| match error {
             GrantError::Unknown => "trust_unknown",
@@ -102,7 +104,46 @@ async fn confirm_runtime_trust(app: tauri::AppHandle, identity: String, confirme
             GrantError::Store(_) => "unavailable",
         })?;
         Ok(json!({"schema":"essential-runtime-trust-v1", "identity":identity, "state":"locally_trusted"}))
-    }).await.map_err(|_| "unavailable")?
+    }).await.map_err(|_| "unavailable")?;
+    // Only a granted copy is held for a reference measurement.
+    #[cfg(target_os = "linux")]
+    reference_measurement::settle_copy(&app, granted.is_ok());
+    granted
+}
+
+/// One supervised CPU reference measurement of the held model with the held,
+/// trusted runtime copy. Takes no path. Refused until reviewed inputs exist.
+#[tauri::command]
+async fn run_reference_measurement(app: tauri::AppHandle) -> Result<Value, &'static str> {
+    #[cfg(target_os = "linux")]
+    { reference_measurement::run(app).await }
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = app;
+        Err("unsupported")
+    }
+}
+
+#[tauri::command]
+fn reference_measurement_progress(app: tauri::AppHandle) -> Value {
+    #[cfg(target_os = "linux")]
+    { reference_measurement::progress(&app) }
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = app;
+        json!({"schema":"essential-reference-progress-v1", "running":false, "completed":0, "planned":0})
+    }
+}
+
+#[tauri::command]
+fn cancel_reference_measurement(app: tauri::AppHandle) -> Value {
+    #[cfg(target_os = "linux")]
+    { reference_measurement::cancel(&app) }
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = app;
+        json!({"schema":"essential-reference-progress-v1", "running":false, "cancel_requested":false})
+    }
 }
 
 /// Terminal: the identity can no longer launch, whether or not it was trusted.
@@ -519,9 +560,11 @@ pub fn run() {
             let app_data = app.path().app_local_data_dir().ok();
             app.manage(offline_collective::OfflineCache::from_launch(app_data.clone()));
             app.manage(offline_outbox::OfflineOutbox::from_launch(app_data));
+            #[cfg(target_os = "linux")]
+            reference_measurement::manage(app.handle());
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![application_status, local_knowledge_summary, local_runtime_inventory, hardware_inventory, model_cache_inventory, load_requirements, save_requirements, inspect_local_models, inspect_selected_gguf, inspect_selected_location, inspect_selected_service, analyze_local_learning, prepare_runtime_trust, confirm_runtime_trust, revoke_runtime_trust])
+        .invoke_handler(tauri::generate_handler![application_status, local_knowledge_summary, local_runtime_inventory, hardware_inventory, model_cache_inventory, load_requirements, save_requirements, inspect_local_models, inspect_selected_gguf, inspect_selected_location, inspect_selected_service, analyze_local_learning, prepare_runtime_trust, confirm_runtime_trust, revoke_runtime_trust, run_reference_measurement, reference_measurement_progress, cancel_reference_measurement])
         .run(tauri::generate_context!())
         .expect("Autoference Essential startup failed");
 }

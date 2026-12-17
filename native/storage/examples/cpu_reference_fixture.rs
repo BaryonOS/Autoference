@@ -3,14 +3,18 @@
 //! launcher role (a libtest binary always has a second thread, which the
 //! affinity attach refuses) and for llama-server. No model is loaded and
 //! nothing runs on a GPU.
+//! - Supervisor role (`argv[1] == SUPERVISOR_ROLE`): closes inherited
+//!   descriptors above 2, then `reference_run::run_supervisor`, as the
+//!   application's entry does (`tests/reference_supervisor.rs`).
 //! - Launcher role (`argv[1] == LAUNCHER_ROLE`): `run_launcher`, as the
 //!   application's entry does, but without closing inherited descriptors.
 //! - Runtime role (`argv[0] == RUNTIME_ARG0`): opens `--model` and checks the
 //!   GGUF magic, then serves `/health`, `/props` and `/completion` (one cold
 //!   v6 prefix reply) on `127.0.0.1:--port`, keyed by `LLAMA_API_KEY`, until
-//!   it is killed. It writes `<pid> <port> <key>` to
+//!   it is killed. It writes `<pid> <port> <key> <cgroup>` to
 //!   `/tmp/autoference-cpu-reference-<supervisor pid>` so the test can check
-//!   that the child is reaped, the port is free and no output shows the key.
+//!   that the child is reaped, the port is free, its leaf is gone and no
+//!   output shows the key.
 //!   With a `tamper` file beside its executable it appends to the unloaded
 //!   closure member `libextra.so` while answering the keyed `/props`, the
 //!   last admission request, so only the post-admission recheck can see it.
@@ -26,7 +30,7 @@ fn main() {}
 #[cfg(target_os = "linux")]
 mod fixture {
     use autoference_core::supervision::launch::{run_launcher, API_KEY_ENV, LAUNCHER_CEILING, RUNTIME_ARG0};
-    use autoference_core::supervision::launcher_role;
+    use autoference_core::supervision::{launcher_role, supervisor_role};
     use std::ffi::OsString;
     use std::fs::File;
     use std::io::{Read, Write};
@@ -38,9 +42,29 @@ mod fixture {
         if argv.first().is_some_and(|arg0| arg0 == RUNTIME_ARG0) {
             exit(runtime(&argv).map_or(2, |()| 0));
         }
+        if let Some(args) = supervisor_role(argv.clone().into_iter()) {
+            close_inherited_descriptors();
+            exit(autoference_storage::reference_run::run_supervisor(args));
+        }
         match launcher_role(argv.into_iter()) {
             Some(args) => exit(run_launcher(args, LAUNCHER_CEILING)),
             None => exit(2),
+        }
+    }
+
+    /// A copy of the application's descriptor rule (`essential/src-tauri/src/main.rs`).
+    #[allow(unsafe_code)]
+    fn close_inherited_descriptors() {
+        use std::os::fd::{FromRawFd, OwnedFd, RawFd};
+        let Ok(listing) = std::fs::read_dir("/proc/self/fd") else { return };
+        let listed: Vec<RawFd> = listing.filter_map(|entry| entry.ok()?.file_name().to_str()?.parse().ok()).collect();
+        for fd in listed.into_iter().filter(|&fd| fd > 2) {
+            if std::fs::symlink_metadata(format!("/proc/self/fd/{fd}")).is_ok() {
+                // SAFETY: single-threaded role entry; `fd` is listed as open and
+                // owned by no Rust object (the listing was dropped above), so it
+                // is closed exactly once.
+                drop(unsafe { OwnedFd::from_raw_fd(fd) });
+            }
         }
     }
 
@@ -58,7 +82,9 @@ mod fixture {
         }
         let key = std::env::var(API_KEY_ENV).map_err(drop)?;
         let supervisor = model.strip_prefix("/proc/").and_then(|rest| rest.split('/').next()).ok_or(())?;
-        let record = format!("{} {port} {key}", std::process::id());
+        let cgroup = std::fs::read_to_string("/proc/self/cgroup").map_err(drop)?;
+        let leaf = cgroup.trim().strip_prefix("0::").ok_or(())?;
+        let record = format!("{} {port} {key} {leaf}", std::process::id());
         // Owner-only: the record holds the test key.
         std::os::unix::fs::OpenOptionsExt::mode(std::fs::OpenOptions::new().write(true).create_new(true), 0o600)
             .open(format!("/tmp/autoference-cpu-reference-{supervisor}"))
