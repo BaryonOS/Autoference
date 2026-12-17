@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-17",
+  "task": "O03.1",
+  "source_commit": "7c9b767145d428b1b9d8c949ebc6b2cf14370309",
+  "status": "in_progress",
+  "summary": "Warm prefix-cache triple and verify-phase repetition, building on the screen-phase proposal. Native records equal Python adapter.Server.completion on the same served bytes for cold, warm (8 evaluated, 2040 cached) and a verify phase with two different 512-token requests; the request bodies the native client would send carry cache_prompt false, true, true over identical prompt IDs (the fixture peer receives only a marker, not the body). Refusals: no reuse, a count that does not sum to the prompt, a missing cache_n. Deliberate divergences from Python: native refuses a populate step without cache_n and a warm step with zero evaluated tokens. A two-sample median equals the mean, so the verify vector shows median and spread identity, not median-versus-mean. Not yet: a production caller of PrefixRun, the Python prefix budget gate and not_validated fallback, real token occupancy, resource evidence and manifest semantics. Not acceptance.",
+  "evidence": [
+    "native/contracts/src/qualification/v6_measurement.rs",
+    "native/core/src/inference_measurement.rs",
+    "native/core/src/runtime/stream.rs",
+    "native/core/tests/support/guarded_runtime.rs",
+    "native/contracts/tests/fixtures/o03_1_v6_prefix_records.json",
+    "native/contracts/tests/fixtures/o03_1_v6_verify_records.json",
+    "tests/test_o03_1_v6_screen_records.py"
+  ]
+}
