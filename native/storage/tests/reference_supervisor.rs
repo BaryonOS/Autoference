@@ -248,7 +248,7 @@ fn supervised(trust: Trust) -> Option<Outcome> {
         store.grant(Some(offer), Answer { identity: &identity, confirmed: true }).unwrap();
     }
     if trust == Trust::ExposedState {
-        std::fs::set_permissions(&state.0, std::os::unix::fs::PermissionsExt::from_mode(0o750)).unwrap();
+        std::fs::set_permissions(&state.0, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
     }
     let before = records();
     let model = File::open(dir.0.join("model")).unwrap();

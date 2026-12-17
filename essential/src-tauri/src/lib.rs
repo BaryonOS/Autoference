@@ -107,8 +107,9 @@ async fn prepare_runtime_trust(window: tauri::WebviewWindow, dutch: bool) -> Res
 async fn confirm_runtime_trust(app: tauri::AppHandle, identity: String, confirmed: bool) -> Result<Value, &'static str> {
     use autoference_storage::runtime_trust::{Answer, GrantError, RuntimeTrustStore, TrustStoreError};
     let offer = app.state::<PendingTrust>().0.lock().map_err(|_| "unavailable")?.take();
-    let path = trust_path(&app)?;
-    let granted = tauri::async_runtime::spawn_blocking(move || {
+    // A refused folder still releases the held copy below.
+    let granted = match trust_path(&app) {
+        Ok(path) => tauri::async_runtime::spawn_blocking(move || {
         let store = RuntimeTrustStore::open_at(&path).map_err(|_| "unavailable")?;
         store.grant(offer, Answer { identity: &identity, confirmed }).map_err(|error| match error {
             GrantError::Unknown => "trust_unknown",
@@ -117,7 +118,9 @@ async fn confirm_runtime_trust(app: tauri::AppHandle, identity: String, confirme
             GrantError::Store(_) => "unavailable",
         })?;
         Ok(json!({"schema":"essential-runtime-trust-v1", "identity":identity, "state":"locally_trusted"}))
-    }).await.map_err(|_| "unavailable")?;
+        }).await.map_err(|_| "unavailable").and_then(|granted| granted),
+        Err(code) => Err(code),
+    };
     // Only a granted copy is held for a reference measurement.
     #[cfg(target_os = "linux")]
     reference_measurement::settle_copy(&app, granted.is_ok());
