@@ -370,7 +370,8 @@ impl TaskController {
             match (phase, event) {
                 (JobPhase::Draining(_), BackendEvent::Fault) => return Ok(()),
                 (_, BackendEvent::Fault | BackendEvent::OwnershipLost
-                    | BackendEvent::CleanupObserved { confirmed: false }) => {}
+                    | BackendEvent::CleanupObserved { confirmed: false }
+                    | BackendEvent::Admission(ResourceAdmission::Unknown | ResourceAdmission::Rejected)) => {}
                 _ => return Err(TimedReportError::ObservationExpired),
             }
         }
@@ -455,6 +456,21 @@ mod tests {
         assert_eq!(controller.report_before(&ticket, BackendEvent::CleanupObserved { confirmed: true },
             Some(std::time::Instant::now())), Err(TimedReportError::ObservationExpired));
         assert_eq!(controller.snapshot().unwrap().active.unwrap().phase, JobPhase::Draining(DrainReason::Complete));
+    }
+
+    #[test]
+    fn expired_admission_refusal_still_releases_the_job() {
+        for admission in [ResourceAdmission::Rejected, ResourceAdmission::Unknown] {
+            let controller = TaskController::default();
+            let ticket = controller.reserve(JobKind::InferenceBenchmark, 10).unwrap();
+            controller.report_before(&ticket, BackendEvent::Admission(admission), Some(std::time::Instant::now())).unwrap();
+            assert!(controller.snapshot().unwrap().active.is_none());
+            assert!(controller.reserve(JobKind::LocalInference, 1).is_ok());
+        }
+        let controller = TaskController::default();
+        let ticket = controller.reserve(JobKind::InferenceBenchmark, 10).unwrap();
+        assert_eq!(controller.report_before(&ticket, BackendEvent::Admission(ResourceAdmission::Admitted),
+            Some(std::time::Instant::now())), Err(TimedReportError::ObservationExpired));
     }
 
     #[test]
