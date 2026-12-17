@@ -557,6 +557,13 @@ mod tests {
         row.data = data.to_string();
         assert_eq!(check(Some("local-run"),&current,&prior,&row),Err(Refusal::InvalidEvidence));
         data["synthetic"] = json!(false);
+        // Row-level origin on the reuse path, not only the regression path.
+        for marker in [json!("predecessor"), json!("fixture"), json!("unknown"), json!(1)] {
+            data["source"] = marker;
+            row.data = data.to_string();
+            assert_eq!(check(Some("local-run"),&current,&prior,&row),Err(Refusal::InvalidEvidence));
+        }
+        data.as_object_mut().unwrap().remove("source");
         data["guard"]["cleanup_confirmed"] = json!(false);
         row.data = data.to_string();
         assert_eq!(check(Some("local-run"),&current,&prior,&row),Err(Refusal::InvalidEvidence));
