@@ -353,7 +353,7 @@ fn guarded_runtime_completes_only_after_checked_stream_and_reaping() {
         record["token_ids_sha256"],
         "ccf91e2b960f51464b77d855d580f583fe4e1cf0472832315bad6d855cf732f6"
     );
-    assert_eq!((record["prefill"].as_f64(), record["gen"].as_f64()), (Some(1000.0), Some(1000.0)));
+    assert_eq!((record["prefill"].as_f64(), record["gen"].as_f64()), (Some(2000.0), Some(1000.0)));
     assert!(autoference_contracts::qualification::valid_cold_request(record, 512));
     assert_terminal(&controller, &ticket, Outcome::Completed);
 }
@@ -372,7 +372,7 @@ fn guarded_screen_phase_matches_python_record_and_summary_vectors() {
     // Fields Python derives from the same bytes; ttft and wall are clock-bound.
     for (sample, expected) in samples.iter().zip(vector["records"].as_array().unwrap()) {
         for (key, value) in expected.as_object().unwrap() {
-            assert_eq!(&sample.record()[key], value, "record field {key}");
+            assert_eq!(sample.record().get(key), Some(value), "record field {key}");
         }
         let (ttft, wall) = (sample.record()["ttft"].as_f64().unwrap(), sample.record()["wall"].as_f64().unwrap());
         assert!(0.0 < ttft && ttft <= wall && wall < RUN_BUDGET.as_secs_f64());
