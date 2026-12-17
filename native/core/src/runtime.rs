@@ -1,8 +1,10 @@
 //! R01.1: reviewed llama.cpp reference contract, not execution admission.
 //! Only a trusted local manifest and explicitly opened artifacts enter this
 //! interface. Discovery hints, renderer assertions and remote recommendations
-//! cannot establish a trusted runtime. No command execution or networking.
+//! cannot establish a trusted runtime. No command execution; the only networking
+//! is the loopback-only client in `loopback` (ADR-008).
 
+pub mod loopback;
 pub mod readiness;
 pub mod stream;
 
