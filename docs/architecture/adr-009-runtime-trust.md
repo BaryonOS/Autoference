@@ -60,6 +60,6 @@ A real shared build is a small executable stub plus the actual code in shared li
 - No `Verified` granting path.
 - No Windows or macOS closure inspection: `RuntimeClosure::inspect` is Linux-only, so no `ObservedRuntime` exists on those platforms. Their equivalents (ACLs, ancestor rules, loaded-module checks) are an open item.
 - Secure import of a runtime into an Autoference-owned protected location is an open item (the next slice).
-- No ACL check on ancestors, and no check of a non-root ancestor owner other than the effective user beyond ownership and mode.
+- No ACL check on ancestor directories.
 - No user interface for recording or revoking trust.
 - No physical run of a real runtime through this gate.
