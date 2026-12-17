@@ -241,7 +241,7 @@ async fn choose(
     result?;
     if purpose == Purpose::TrustRuntime {
         let path = paths.pop().ok_or("location")?;
-        let runtimes = app.path().app_local_data_dir().map_err(|_| "unavailable")?.join("runtimes");
+        let runtimes = super::runtime_root(&app)?.join("runtimes");
         let deadline = Instant::now() + Duration::from_secs(120);
         let (offer, copy) = spawn_blocking(move || {
             let _permit = permit;

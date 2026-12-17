@@ -54,8 +54,8 @@ pub async fn run(app: tauri::AppHandle) -> Result<Value, &'static str> {
     let runtime = app.state::<HeldRuntime>().0.lock().ok().and_then(|held| duplicate(held.as_ref()?));
     let runtime = runtime.ok_or("reference_runtime_not_selected")?;
     let inputs = ReferenceInputs::production()?;
-    // The trust store's folder; the supervisor keeps its run journal there.
-    let folder = super::trust_path(&app).and_then(|path| Some(path.parent()?.to_owned())).ok_or("unavailable")?;
+    // The trust store's folder; the supervisor checks it again and keeps its run journal there.
+    let folder = super::runtime_root(&app)?;
     let program = std::env::current_exe().map_err(|_| "unavailable")?;
     if app.state::<ReferenceRun>().running.swap(true, Ordering::AcqRel) {
         return Err("reference_busy");

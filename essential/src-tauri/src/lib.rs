@@ -66,8 +66,21 @@ async fn inspect_selected_location(window: tauri::WebviewWindow, dutch: bool, fo
 #[derive(Default)]
 pub(crate) struct PendingTrust(pub(crate) std::sync::Mutex<Option<autoference_storage::runtime_trust::TrustOffer>>);
 
-fn trust_path(app: &tauri::AppHandle) -> Option<std::path::PathBuf> {
-    app.path().app_config_dir().ok().map(|p| p.join(autoference_storage::runtime_trust::STORE_FILE))
+/// Autoference's runtime folder (imported runtimes, trust store, run journal),
+/// held to the ADR-009 walk before any use: created 0700 if missing, refused
+/// and never changed otherwise.
+fn runtime_root(app: &tauri::AppHandle) -> Result<std::path::PathBuf, &'static str> {
+    use autoference_core::runtime::RuntimeError;
+    let root = autoference_storage::runtime_trust::runtime_root(&app.path().local_data_dir().map_err(|_| "unavailable")?);
+    autoference_core::runtime::trust::private_folder(&root).map_err(|error| match error {
+        RuntimeError::Closure(reason) => reason.code(),
+        _ => "unavailable",
+    })?;
+    Ok(root)
+}
+
+fn trust_path(app: &tauri::AppHandle) -> Result<std::path::PathBuf, &'static str> {
+    Ok(runtime_root(app)?.join(autoference_storage::runtime_trust::STORE_FILE))
 }
 
 fn trust_offer_json(offer: &autoference_storage::runtime_trust::TrustOffer) -> Value {
@@ -94,7 +107,7 @@ async fn prepare_runtime_trust(window: tauri::WebviewWindow, dutch: bool) -> Res
 async fn confirm_runtime_trust(app: tauri::AppHandle, identity: String, confirmed: bool) -> Result<Value, &'static str> {
     use autoference_storage::runtime_trust::{Answer, GrantError, RuntimeTrustStore, TrustStoreError};
     let offer = app.state::<PendingTrust>().0.lock().map_err(|_| "unavailable")?.take();
-    let path = trust_path(&app).ok_or("unavailable")?;
+    let path = trust_path(&app)?;
     let granted = tauri::async_runtime::spawn_blocking(move || {
         let store = RuntimeTrustStore::open_at(&path).map_err(|_| "unavailable")?;
         store.grant(offer, Answer { identity: &identity, confirmed }).map_err(|error| match error {
@@ -150,7 +163,7 @@ fn cancel_reference_measurement(app: tauri::AppHandle) -> Value {
 #[tauri::command]
 async fn revoke_runtime_trust(app: tauri::AppHandle, identity: String) -> Result<Value, &'static str> {
     use autoference_storage::runtime_trust::RuntimeTrustStore;
-    let path = trust_path(&app).ok_or("unavailable")?;
+    let path = trust_path(&app)?;
     tauri::async_runtime::spawn_blocking(move || {
         let store = RuntimeTrustStore::open_at(&path).map_err(|_| "unavailable")?;
         store.revoke(&identity).map_err(|_| "trust_unknown")?;
