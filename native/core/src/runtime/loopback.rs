@@ -20,6 +20,8 @@ pub const MAX_BODY_BYTES: u64 = super::stream::MAX_RESPONSE_BYTES as u64;
 const MAX_CHUNK_DIGITS: u8 = 8;
 const HEALTH_BACKOFF_START: Duration = Duration::from_millis(20);
 const HEALTH_BACKOFF_MAX: Duration = Duration::from_millis(200);
+/// Longest single sleep of a backoff, so cancellation is seen promptly.
+const PAUSE_SLICE: Duration = Duration::from_millis(10);
 
 /// Carries no request or response bytes: a server could echo the key.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -224,6 +226,20 @@ fn check(deadline: Instant, cancel: &AtomicBool) -> Result<(), HttpError> {
     slice(Duration::MAX, deadline).map(|_| ())
 }
 
+/// Sleep for `length`, in slices of at most `PAUSE_SLICE`, stopping early on
+/// cancellation or the deadline.
+pub(crate) fn pause(length: Duration, deadline: Instant, cancel: &AtomicBool) -> Result<(), HttpError> {
+    let wake = Instant::now() + length;
+    loop {
+        check(deadline, cancel)?;
+        let left = wake.saturating_duration_since(Instant::now());
+        if left.is_zero() {
+            return Ok(());
+        }
+        thread::sleep(left.min(PAUSE_SLICE));
+    }
+}
+
 /// The next I/O timeout: never zero, never past the deadline.
 fn slice(limit: Duration, deadline: Instant) -> Result<Duration, HttpError> {
     let remaining = deadline.saturating_duration_since(Instant::now());
@@ -337,8 +353,7 @@ impl Body {
         if self.position < self.buffer.len() {
             return Ok(true);
         }
-        let timeout = slice(self.io_timeout, self.deadline)
-            .map_err(|_| io::Error::other("request deadline passed"))?;
+        let timeout = slice(self.io_timeout, self.deadline).map_err(|_| io::Error::other(DeadlinePassed))?;
         self.stream.set_read_timeout(Some(timeout))?;
         self.buffer.clear();
         self.buffer.resize(4096, 0);
@@ -362,6 +377,23 @@ impl Body {
         self.position += count;
         count
     }
+}
+
+/// The only `Body` read error that means "the request deadline passed";
+/// every transport, framing or EOF error stays distinct from it.
+#[derive(Debug)]
+pub(crate) struct DeadlinePassed;
+
+impl fmt::Display for DeadlinePassed {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("request deadline passed")
+    }
+}
+
+impl std::error::Error for DeadlinePassed {}
+
+pub(crate) fn deadline_passed(error: &io::Error) -> bool {
+    error.get_ref().is_some_and(|inner| inner.is::<DeadlinePassed>())
 }
 
 fn invalid() -> io::Error {
@@ -456,11 +488,13 @@ pub enum ReadyError<E> {
 }
 
 /// ADR-008 decision 4, in order: (a+b) `owned()`; (c) `GET /health` until
-/// 200, polling 503 with a bounded backoff; (d) unauthenticated `GET /props`
-/// is 401; (e) keyed `GET /props` is 200; (f) `owned()` again. `owned` must
-/// check that the owned child has not exited and that the listener on the
-/// client's port is the owned one. The key is sent only in step (e), after
-/// (b). Deadline and cancel are checked before every step and request.
+/// 200, polling 503 with a bounded backoff and calling `owned()` after every
+/// 503, so a long model load keeps proving ownership and lets the caller
+/// publish monitor heartbeats; (d) unauthenticated `GET /props` is 401;
+/// `owned()` again; (e) keyed `GET /props` is 200; (f) `owned()` again.
+/// `owned` must check that the owned child has not exited and that the
+/// listener on the client's port is the owned one. The key is sent only in
+/// step (e). Deadline and cancel are checked before every step and request.
 /// Within one request, read and write timeouts are retried until the
 /// deadline (`Deadline`); any other transport error, including a refused or
 /// timed-out connect, refuses at once. A retry is a new launch.
@@ -492,8 +526,11 @@ pub fn await_ready<E>(
             503 => {}
             status => return Err(ReadyError::Health(status)),
         }
-        let remaining = deadline.saturating_duration_since(Instant::now());
-        thread::sleep(backoff.min(remaining));
+        owned().map_err(ReadyError::Owned)?;
+        pause(backoff, deadline, cancel).map_err(|error| match error {
+            HttpError::Cancelled => ReadyError::Cancelled,
+            _ => ReadyError::Deadline,
+        })?;
         backoff = (backoff * 2).min(HEALTH_BACKOFF_MAX);
     }
     step()?;

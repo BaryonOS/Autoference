@@ -1,0 +1,251 @@
+//! ADR-008 after the gate release (Linux): wait until the owned runtime binds
+//! its port, admit it through `await_ready`, then measure completions while the
+//! listener stays the witnessed socket. Composition only: the caller owns the
+//! child, its cleanup, the key and the monitor; no process, signal or port choice.
+use super::loopback::{await_ready, pause, ApiKey, HttpError, LoopbackClient, ReadyError, Request};
+use super::stream::StreamError;
+use crate::inference_measurement::{
+    run_guarded_stream, ColdMeasurement, Finish, GuardedStreamError, MeasurementError,
+};
+use crate::supervision::owned_listener::{OwnedListenerError, OwnedLoopbackListener};
+use crate::supervision::{ControllerEvent, GuardSession, StopReason};
+use std::cell::RefCell;
+use std::net::{Ipv4Addr, SocketAddrV4};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::{Duration, Instant};
+
+/// Every connect, read and write timeout, so also the longest a stalled stream
+/// runs without a guard check, and the minimum spacing of monitor heartbeats
+/// during a stream. While waiting for the bind and for readiness, heartbeats
+/// follow the poll backoff instead (10 to 100 ms, then 20 to 200 ms apart),
+/// so they can be closer.
+pub const POLL_INTERVAL: Duration = Duration::from_millis(100);
+const BIND_BACKOFF_START: Duration = Duration::from_millis(10);
+
+/// Monitor reports in order: `Sample` heartbeats while loading, `Ready` once,
+/// then per completion `Sample` and one `Progress`, and `Complete` at the end.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Report {
+    Sample,
+    Ready,
+    /// Output tokens accepted so far in the current completion.
+    Progress(usize),
+    Complete,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Ownership<E> {
+    ChildExited,
+    Listener(OwnedListenerError),
+    /// The port's listener is no longer the witnessed socket.
+    Replaced,
+    /// The caller's monitor refused a report.
+    Monitor(E),
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum CompletionError<E> {
+    Ownership(Ownership<E>),
+    Http(HttpError),
+    /// `/completion` answered other than 200.
+    Status(u16),
+    Stream(GuardedStreamError<E>),
+    /// An earlier completion failed; the session can neither measure nor complete.
+    Poisoned,
+    /// `complete` before any successful completion.
+    Unmeasured,
+}
+
+/// An admitted runtime: its listener was proven owned before any request,
+/// before the key, after readiness, and is proven again before each completion.
+pub struct OwnedRuntime<'k, A, P, U> {
+    client: LoopbackClient,
+    key: &'k ApiKey,
+    witness: OwnedLoopbackListener,
+    alive: A,
+    prove: P,
+    update: U,
+    poisoned: bool,
+    measured: bool,
+}
+
+impl<'k, A, P, U, E> OwnedRuntime<'k, A, P, U>
+where
+    A: FnMut() -> bool,
+    P: FnMut(u16) -> Result<OwnedLoopbackListener, OwnedListenerError>,
+    U: FnMut(Report) -> Result<(), E>,
+{
+    /// Run right after the gate release. `alive` reports whether the owned,
+    /// unreaped child is still running (an error must read as `false`);
+    /// `prove` is `prove_owned_listener` for that child's PID. While the child
+    /// has not bound the port (`NoListener`, `NotOwned`) proofs are retried
+    /// with a bounded backoff until `deadline`, `cancel` or child exit; any
+    /// other proof error refuses at once. Then `await_ready`, whose ownership
+    /// check is: child alive, a fresh proof equal to the first witness, child
+    /// still alive, and a `Sample` heartbeat. On success reports `Ready` once.
+    pub fn admit(
+        port: u16,
+        key: &'k ApiKey,
+        deadline: Instant,
+        cancel: &AtomicBool,
+        mut alive: A,
+        mut prove: P,
+        mut update: U,
+    ) -> Result<Self, ReadyError<Ownership<E>>> {
+        let endpoint = SocketAddrV4::new(Ipv4Addr::LOCALHOST, port);
+        let client = LoopbackClient::new(endpoint, POLL_INTERVAL).map_err(ReadyError::Http)?;
+        let witness = wait_for_bind(port, deadline, cancel, &mut alive, &mut prove, &mut update)?;
+        let mut runtime = Self { client, key, witness, alive, prove, update, poisoned: false, measured: false };
+        await_ready(&client, key, deadline, cancel, || runtime.owned())?;
+        (runtime.update)(Report::Ready).map_err(|e| ReadyError::Owned(Ownership::Monitor(e)))?;
+        Ok(runtime)
+    }
+
+    fn owned(&mut self) -> Result<(), Ownership<E>> {
+        if !(self.alive)() {
+            return Err(Ownership::ChildExited);
+        }
+        let fresh = (self.prove)(self.client.endpoint().port()).map_err(Ownership::Listener)?;
+        // Same port and same socket inode; a rebind by anyone is a refusal.
+        if fresh != self.witness {
+            return Err(Ownership::Replaced);
+        }
+        if !(self.alive)() {
+            return Err(Ownership::ChildExited);
+        }
+        (self.update)(Report::Sample).map_err(Ownership::Monitor)
+    }
+
+    /// One completion: stop on the guard or `cancel`, prove ownership again,
+    /// open the measurement with `begin` (its request start is taken there),
+    /// send its body with the key, and stream the reply through
+    /// `run_guarded_stream`. Request, body and guard share one deadline, so a
+    /// stalled stream ends as `Stopped(Deadline)`. Monitor heartbeats during
+    /// the stream are at least `POLL_INTERVAL` apart. Any error poisons the
+    /// session: later `measure` and `complete` calls refuse without a report.
+    pub fn measure<T>(
+        &mut self,
+        guard: &GuardSession,
+        cancel: &AtomicBool,
+        steps: (
+            impl FnOnce(Instant, &AtomicBool) -> Result<ColdMeasurement, MeasurementError>,
+            Finish<T>,
+        ),
+        poll: impl FnMut() -> (Instant, Option<ControllerEvent>),
+    ) -> Result<T, CompletionError<E>> {
+        if self.poisoned {
+            return Err(CompletionError::Poisoned);
+        }
+        let result = self.measure_once(guard, cancel, steps, poll);
+        self.poisoned = result.is_err();
+        self.measured |= result.is_ok();
+        result
+    }
+
+    fn measure_once<T>(
+        &mut self,
+        guard: &GuardSession,
+        cancel: &AtomicBool,
+        (begin, finish): (
+            impl FnOnce(Instant, &AtomicBool) -> Result<ColdMeasurement, MeasurementError>,
+            Finish<T>,
+        ),
+        mut poll: impl FnMut() -> (Instant, Option<ControllerEvent>),
+    ) -> Result<T, CompletionError<E>> {
+        let stopped = |reason| CompletionError::Stream(GuardedStreamError::Stopped(reason));
+        let (now, event) = poll();
+        if let Some(reason) = guard.stop_reason(now, event) {
+            return Err(stopped(reason));
+        }
+        if cancel.load(Ordering::Acquire) {
+            return Err(stopped(StopReason::Cancelled));
+        }
+        self.owned().map_err(CompletionError::Ownership)?;
+        let now = Instant::now();
+        let deadline = now + guard.remaining(now);
+        let measurement = begin(deadline, cancel).map_err(|error| match error {
+            MeasurementError::Codec(StreamError::Cancelled) => stopped(StopReason::Cancelled),
+            MeasurementError::Codec(StreamError::Deadline) => stopped(StopReason::Deadline),
+            error => CompletionError::Stream(GuardedStreamError::Measurement(error)),
+        })?;
+        let request = Request::Completion(measurement.request_body());
+        let response = self.client.send(request, Some(self.key), deadline, cancel).map_err(|error| match error {
+            HttpError::Deadline => stopped(StopReason::Deadline),
+            HttpError::Cancelled => stopped(StopReason::Cancelled),
+            error => CompletionError::Http(error),
+        })?;
+        if response.status != 200 {
+            return Err(CompletionError::Status(response.status));
+        }
+        let mut body = response.body;
+        let update = RefCell::new(&mut self.update);
+        let mut last = None;
+        run_guarded_stream(
+            &mut body,
+            guard,
+            cancel,
+            (move |_, _: &AtomicBool| Ok(measurement), finish),
+            poll,
+            |now| {
+                if last.is_some_and(|at: Instant| now < at + POLL_INTERVAL) {
+                    return Ok(());
+                }
+                last = Some(now);
+                (update.borrow_mut())(Report::Sample)
+            },
+            |streamed| (update.borrow_mut())(Report::Progress(streamed)),
+        )
+        .map_err(CompletionError::Stream)
+    }
+
+    /// Report the end of the measured work; refused after any failed completion
+    /// and before any successful one, so the job never ends as completed
+    /// without a measurement.
+    pub fn complete(mut self) -> Result<(), CompletionError<E>> {
+        if self.poisoned {
+            return Err(CompletionError::Poisoned);
+        }
+        if !self.measured {
+            return Err(CompletionError::Unmeasured);
+        }
+        (self.update)(Report::Complete).map_err(|e| CompletionError::Ownership(Ownership::Monitor(e)))
+    }
+}
+
+fn wait_for_bind<E>(
+    port: u16,
+    deadline: Instant,
+    cancel: &AtomicBool,
+    alive: &mut impl FnMut() -> bool,
+    prove: &mut impl FnMut(u16) -> Result<OwnedLoopbackListener, OwnedListenerError>,
+    update: &mut impl FnMut(Report) -> Result<(), E>,
+) -> Result<OwnedLoopbackListener, ReadyError<Ownership<E>>> {
+    let owned = |error| ReadyError::Owned(error);
+    let mut backoff = BIND_BACKOFF_START;
+    loop {
+        if cancel.load(Ordering::Acquire) {
+            return Err(ReadyError::Cancelled);
+        }
+        let remaining = deadline.saturating_duration_since(Instant::now());
+        if remaining.is_zero() {
+            return Err(ReadyError::Deadline);
+        }
+        if !alive() {
+            return Err(owned(Ownership::ChildExited));
+        }
+        match prove(port) {
+            Ok(witness) if witness.port() == port => {
+                return if alive() { Ok(witness) } else { Err(owned(Ownership::ChildExited)) };
+            }
+            Ok(_) => return Err(owned(Ownership::Replaced)),
+            Err(OwnedListenerError::NoListener | OwnedListenerError::NotOwned) => {}
+            Err(error) => return Err(owned(Ownership::Listener(error))),
+        }
+        update(Report::Sample).map_err(|e| owned(Ownership::Monitor(e)))?;
+        pause(backoff, deadline, cancel).map_err(|error| match error {
+            HttpError::Cancelled => ReadyError::Cancelled,
+            _ => ReadyError::Deadline,
+        })?;
+        backoff = (backoff * 2).min(POLL_INTERVAL);
+    }
+}

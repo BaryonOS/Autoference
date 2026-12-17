@@ -229,6 +229,10 @@ pub fn run_guarded_stream<T, E>(
         MeasurementError::Codec(StreamError::Cancelled) => {
             GuardedStreamError::Stopped(StopReason::Cancelled)
         }
+        // `begin` receives the guard deadline, so this is the guard's stop.
+        MeasurementError::Codec(StreamError::Deadline) => {
+            GuardedStreamError::Stopped(StopReason::Deadline)
+        }
         error => GuardedStreamError::Measurement(error),
     };
     let now = Instant::now();
@@ -261,10 +265,24 @@ pub fn run_guarded_stream<T, E>(
                             | io::ErrorKind::WouldBlock
                             | io::ErrorKind::Interrupted
                     ) => {}
-                Err(_) => {
+                Err(error) => {
+                    // `loopback::Body` fails with its own marker once the
+                    // request deadline (the guard's) passes, possibly after the
+                    // check above: report the guard's decision. Any other error,
+                    // a crash included, is a disconnect.
+                    if crate::runtime::loopback::deadline_passed(&error) {
+                        // A cancel that raced the deadline is still a cancellation.
+                        if cancel.load(Ordering::Acquire) {
+                            return Err(GuardedStreamError::Stopped(StopReason::Cancelled));
+                        }
+                        let (now, event) = poll();
+                        if let Some(reason) = guard.stop_reason(now, event) {
+                            return Err(GuardedStreamError::Stopped(reason));
+                        }
+                    }
                     return Err(GuardedStreamError::Measurement(MeasurementError::Codec(
                         StreamError::Disconnected,
-                    )))
+                    )));
                 }
             }
         }
@@ -515,5 +533,95 @@ mod tests {
         let (result, reports) = guarded(whole(), usize::MAX, false);
         assert_eq!(result.unwrap().record()["gen"].as_f64(), Some(1000.0));
         assert_eq!(reports, 1);
+    }
+
+    #[test]
+    fn hard_read_error_after_the_guard_deadline_is_the_deadline_not_a_disconnect() {
+        use crate::supervision::{GuardBudget, StopToken};
+        // `loopback::Body` fails hard once its deadline (the guard's) passes,
+        // which can happen between the loop's poll and the read.
+        struct Failing(fn() -> io::Error);
+        impl Read for Failing {
+            fn read(&mut self, _: &mut [u8]) -> io::Result<usize> {
+                Err((self.0)())
+            }
+        }
+        let expired = || io::Error::other(crate::runtime::loopback::DeadlinePassed);
+        // A framing error, an early EOF or a same-text error from elsewhere.
+        let framing = || io::Error::new(io::ErrorKind::InvalidData, "invalid chunked framing");
+        let eof = || io::Error::from(io::ErrorKind::UnexpectedEof);
+        let lookalike = || io::Error::other("request deadline passed");
+        let disconnected = GuardedStreamError::Measurement(MeasurementError::Codec(StreamError::Disconnected));
+        let late = Duration::from_secs(6);
+        for (mut wire, late, expected) in [
+            (Failing(expired), late, GuardedStreamError::Stopped(StopReason::Deadline)),
+            (Failing(expired), Duration::from_millis(2), disconnected),
+            (Failing(framing), late, disconnected),
+            (Failing(eof), late, disconnected),
+            (Failing(lookalike), late, disconnected),
+        ] {
+            let t0 = Instant::now();
+            let guard = GuardBudget::new(5_000, StopToken::from_bytes([7; 32]).unwrap(), Duration::from_secs(5))
+                .unwrap().begin(t0).unwrap();
+            let mut polls = 0;
+            let result = run_guarded_stream(
+                &mut wire,
+                &guard,
+                &AtomicBool::new(false),
+                (|_, _: &AtomicBool| Ok(start()), ColdMeasurement::finish),
+                || {
+                    polls += 1;
+                    (t0 + if polls == 1 { Duration::from_millis(1) } else { late }, None)
+                },
+                |_| Ok::<(), ()>(()),
+                |_| Ok(()),
+            );
+            assert_eq!(result.unwrap_err(), expected);
+        }
+        // A cancel that lands while the expired read runs is a cancellation,
+        // even though the guard would also report its deadline.
+        struct CancelThenExpire<'a>(&'a AtomicBool);
+        impl Read for CancelThenExpire<'_> {
+            fn read(&mut self, _: &mut [u8]) -> io::Result<usize> {
+                self.0.store(true, Ordering::Release);
+                Err(io::Error::other(crate::runtime::loopback::DeadlinePassed))
+            }
+        }
+        let t0 = Instant::now();
+        let guard = GuardBudget::new(5_000, StopToken::from_bytes([7; 32]).unwrap(), Duration::from_secs(5))
+            .unwrap().begin(t0).unwrap();
+        let cancel = AtomicBool::new(false);
+        let mut polls = 0;
+        let result = run_guarded_stream(
+            &mut CancelThenExpire(&cancel),
+            &guard,
+            &cancel,
+            (|_, _: &AtomicBool| Ok(start()), ColdMeasurement::finish),
+            || {
+                polls += 1;
+                (t0 + if polls == 1 { Duration::from_millis(1) } else { late }, None)
+            },
+            |_| Ok::<(), ()>(()),
+            |_| Ok(()),
+        );
+        assert_eq!(result.unwrap_err(), GuardedStreamError::Stopped(StopReason::Cancelled));
+        // The measurement's own deadline check is the same stop.
+        let guard = GuardBudget::new(5_000, StopToken::from_bytes([7; 32]).unwrap(), Duration::from_secs(5))
+            .unwrap().begin(Instant::now()).unwrap();
+        let body = body();
+        let result = run_guarded_stream(
+            &mut Wire(body.as_bytes(), false),
+            &guard,
+            &AtomicBool::new(false),
+            (|_, cancel: &AtomicBool| ColdMeasurement::new(required_requests(Phase::Screen)[1], &vec![1; 520],
+                Instant::now(), Instant::now() + Duration::from_millis(20), cancel), ColdMeasurement::finish),
+            || (Instant::now(), None),
+            |_| {
+                std::thread::sleep(Duration::from_millis(30));
+                Ok::<(), ()>(())
+            },
+            |_| Ok(()),
+        );
+        assert_eq!(result.unwrap_err(), GuardedStreamError::Stopped(StopReason::Deadline));
     }
 }

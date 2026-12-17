@@ -5,6 +5,8 @@
 //! is the loopback-only client in `loopback` (ADR-008).
 
 pub mod loopback;
+#[cfg(target_os = "linux")]
+pub mod owned_session;
 pub mod readiness;
 pub mod stream;
 

@@ -1,6 +1,9 @@
 //! A delegated leaf stays with the attempt until verified empty removal.
 pub(super) mod cpu;
-use super::{BackendEvent, ControlledJob, ControllerError, JobError, JobPhase, Worker};
+use super::{
+    active_phase, while_current, BackendEvent, BackendTicket, ControlledJob, ControllerError,
+    IntentTicket, JobError, JobPhase, RuntimeJournal, TaskController, Worker,
+};
 use autoference_core::supervision::linux_limits::{
     scope::{
         prepare::{prepare_empty_scope, CleanupState, PreparedScope, RecoveryScope, SetupError},
@@ -72,34 +75,30 @@ impl ControlledJob<'_> {
         deadline: Instant,
         cancel: &AtomicBool,
     ) -> Result<(), JobError> {
-        match self.phase()? {
-            JobPhase::Starting => self.check_linux_budget(deadline, cancel),
-            JobPhase::Draining(DrainReason::Cancel) => {
-                Err(JobError::Scope(ScopeReadError::Cancelled.into()))
-            }
-            _ => Err(JobError::Controller(ControllerError::InvalidTransition)),
-        }
+        self.split().0.confirm_start(deadline, cancel)
     }
 
-    // The journal recheck itself may have waited for a concurrent writer.
     fn check_linux_budget(
         &mut self,
         deadline: Instant,
         cancel: &AtomicBool,
     ) -> Result<(), JobError> {
-        if cancel.load(Ordering::Acquire) {
-            self.controller
-                .cancel(self.id())
-                .map_err(JobError::Controller)?;
-            return Err(JobError::Scope(ScopeReadError::Cancelled.into()));
-        }
-        if Instant::now() >= deadline {
-            self.controller
-                .fault_if_active(&self.backend)
-                .map_err(JobError::Controller)?;
-            return Err(JobError::Scope(ScopeReadError::Deadline.into()));
-        }
-        Ok(())
+        self.split().0.check_budget(deadline, cancel)
+    }
+
+    /// The attempt's parts, its prepared scope if any, and its worker.
+    fn split(&mut self) -> (Parts<'_>, Option<&PreparedScope>, &mut Worker) {
+        let scope = match &self.scope {
+            Some(Scope::Prepared(scope)) => Some(scope),
+            _ => None,
+        };
+        let parts = Parts {
+            controller: self.controller,
+            backend: &self.backend,
+            journal: &mut *self.journal,
+            intent: &self.intent,
+        };
+        (parts, scope, &mut self.worker)
     }
 
     /// R02.2 owned attachment of the retained child, which must still be gated.
@@ -111,56 +110,21 @@ impl ControlledJob<'_> {
         deadline: Instant,
         cancel: &AtomicBool,
     ) -> Result<(), JobError> {
-        self.check_linux_budget(deadline, cancel)?;
-        if self.phase()? != JobPhase::Starting {
-            return Err(JobError::Controller(ControllerError::InvalidTransition));
-        }
-        let (Some(Scope::Prepared(scope)), Worker::Owned(child)) =
-            (&mut self.scope, &mut self.worker)
-        else {
-            return Err(JobError::Controller(ControllerError::InvalidTransition));
-        };
-        if let Err(error) = scope.attach_owned_child(child, deadline, cancel) {
-            return self.refuse_linux(error, cancel);
-        }
-        // A concurrent drain during attachment must keep the gate closed. The
-        // journal recheck may itself wait, so the budget is checked after it.
-        self.confirm_linux_start(deadline, cancel)
+        let (mut parts, scope, worker) = self.split();
+        parts.attach(scope, worker, deadline, cancel)
     }
-    /// R03.2: the only release of a retained launcher's start frame, and only
-    /// after attachment to the prepared leaf succeeded. Any refusal closes the
-    /// gate instead, so the launcher reads EOF and exits without exec. The
-    /// launcher must have been spawned through `launch::gate` with its stdin
-    /// still attached to the retained child. Returns the leaf's placement so
-    /// the caller reports affinity as the weaker guarantee (ADR-007).
+
+    /// R03.2 release of a retained launcher's start frame; see
+    /// `Parts::attach_and_release`. Returns the leaf's placement so the
+    /// caller reports affinity as the weaker guarantee (ADR-007).
     pub fn attach_and_release_linux(
         &mut self,
         budget: &GuardBudget,
         deadline: Instant,
         cancel: &AtomicBool,
     ) -> Result<Placement, JobError> {
-        let attached = self
-            .attach_linux_child(deadline, cancel)
-            // The in-memory scope, so no further journal wait follows the final check.
-            .and_then(|()| match &self.scope {
-                Some(Scope::Prepared(scope)) => Ok(scope.placement()),
-                _ => Err(JobError::Controller(ControllerError::InvalidTransition)),
-            });
-        let Worker::Owned(child) = &mut self.worker else {
-            return attached.and(Err(JobError::Controller(ControllerError::InvalidTransition)));
-        };
-        if attached.is_err() {
-            drop(child.stdin.take());
-            return attached;
-        }
-        if launch::release(child, budget).is_err() {
-            // Keep the gate error even when recording the fault fails, as refuse_linux does.
-            return Err(match self.controller.fault_if_active(&self.backend) {
-                Ok(_) => JobError::LaunchGate,
-                Err(cause) => JobError::LaunchGateReport(cause),
-            });
-        }
-        attached
+        let (mut parts, scope, worker) = self.split();
+        parts.attach_and_release(scope, worker, budget, deadline, cancel)
     }
 
     /// Only after independent admission, placement, readiness and live
@@ -205,14 +169,7 @@ impl ControlledJob<'_> {
     }
 
     fn refuse_linux(&mut self, error: SetupError, cancel: &AtomicBool) -> Result<(), JobError> {
-        let reported =
-            if error == ScopeReadError::Cancelled.into() || cancel.load(Ordering::Acquire) {
-                self.controller.cancel(self.id())
-            } else {
-                self.controller.fault_if_active(&self.backend)
-            };
-        reported.map_err(|cause| JobError::ScopeReport(error, cause))?;
-        Err(JobError::Scope(error))
+        self.split().0.refuse(error, cancel)
     }
     /// Borrow the retained scope for independent readback, never for launch.
     pub fn linux_scope(&mut self) -> Result<&PreparedScope, JobError> {
@@ -252,6 +209,119 @@ impl ControlledJob<'_> {
         .map_err(JobError::Scope)?;
         self.scope = None;
         Ok(())
+    }
+}
+
+/// The borrowed parts of one attempt. `CpuStart` already holds disjoint
+/// borrows of the job, so the shared attach-and-release body uses parts.
+struct Parts<'b> {
+    controller: &'b TaskController,
+    backend: &'b BackendTicket,
+    journal: &'b mut RuntimeJournal,
+    intent: &'b IntentTicket,
+}
+
+impl Parts<'_> {
+    fn phase(&mut self) -> Result<JobPhase, JobError> {
+        while_current(self.controller, self.backend, self.journal, self.intent, active_phase)
+    }
+
+    fn confirm_start(&mut self, deadline: Instant, cancel: &AtomicBool) -> Result<(), JobError> {
+        match self.phase()? {
+            JobPhase::Starting => self.check_budget(deadline, cancel),
+            JobPhase::Draining(DrainReason::Cancel) => {
+                Err(JobError::Scope(ScopeReadError::Cancelled.into()))
+            }
+            _ => Err(JobError::Controller(ControllerError::InvalidTransition)),
+        }
+    }
+
+    // The journal recheck itself may have waited for a concurrent writer.
+    fn check_budget(&self, deadline: Instant, cancel: &AtomicBool) -> Result<(), JobError> {
+        if cancel.load(Ordering::Acquire) {
+            self.controller
+                .cancel(self.backend.id())
+                .map_err(JobError::Controller)?;
+            return Err(JobError::Scope(ScopeReadError::Cancelled.into()));
+        }
+        if Instant::now() >= deadline {
+            self.controller
+                .fault_if_active(self.backend)
+                .map_err(JobError::Controller)?;
+            return Err(JobError::Scope(ScopeReadError::Deadline.into()));
+        }
+        Ok(())
+    }
+
+    fn refuse(&self, error: SetupError, cancel: &AtomicBool) -> Result<(), JobError> {
+        let reported =
+            if error == ScopeReadError::Cancelled.into() || cancel.load(Ordering::Acquire) {
+                self.controller.cancel(self.backend.id())
+            } else {
+                self.controller.fault_if_active(self.backend)
+            };
+        reported.map_err(|cause| JobError::ScopeReport(error, cause))?;
+        Err(JobError::Scope(error))
+    }
+
+    fn attach(
+        &mut self,
+        scope: Option<&PreparedScope>,
+        worker: &mut Worker,
+        deadline: Instant,
+        cancel: &AtomicBool,
+    ) -> Result<(), JobError> {
+        self.check_budget(deadline, cancel)?;
+        if self.phase()? != JobPhase::Starting {
+            return Err(JobError::Controller(ControllerError::InvalidTransition));
+        }
+        let (Some(scope), Worker::Owned(child)) = (scope, worker) else {
+            return Err(JobError::Controller(ControllerError::InvalidTransition));
+        };
+        if let Err(error) = scope.attach_owned_child(child, deadline, cancel) {
+            return self.refuse(error, cancel);
+        }
+        // A concurrent drain during attachment must keep the gate closed. The
+        // journal recheck may itself wait, so the budget is checked after it.
+        self.confirm_start(deadline, cancel)
+    }
+
+    /// R03.2: the only release of a retained launcher's start frame, and only
+    /// after attachment to the prepared leaf succeeded. Any refusal closes the
+    /// gate instead, so the launcher reads EOF and exits without exec. The
+    /// launcher must have been spawned through `launch::gate` with its stdin
+    /// still attached to the retained child.
+    fn attach_and_release(
+        &mut self,
+        scope: Option<&PreparedScope>,
+        worker: &mut Worker,
+        budget: &GuardBudget,
+        deadline: Instant,
+        cancel: &AtomicBool,
+    ) -> Result<Placement, JobError> {
+        let attached = self
+            .attach(scope, worker, deadline, cancel)
+            // The in-memory scope, so no further journal wait follows the final check.
+            .and_then(|()| {
+                scope
+                    .map(PreparedScope::placement)
+                    .ok_or(JobError::Controller(ControllerError::InvalidTransition))
+            });
+        let Worker::Owned(child) = worker else {
+            return attached.and(Err(JobError::Controller(ControllerError::InvalidTransition)));
+        };
+        if attached.is_err() {
+            drop(child.stdin.take());
+            return attached;
+        }
+        if launch::release(child, budget).is_err() {
+            // Keep the gate error even when recording the fault fails, as refuse does.
+            return Err(match self.controller.fault_if_active(self.backend) {
+                Ok(_) => JobError::LaunchGate,
+                Err(cause) => JobError::LaunchGateReport(cause),
+            });
+        }
+        attached
     }
 }
 
