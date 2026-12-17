@@ -90,7 +90,18 @@ pub(super) async fn choose_saved(
         if stopped { return Err("cancelled"); }
         let title = if dutch { "Bewaarde kopieën" } else { "Saved copies" };
         let SavedCopyPage { mut copies, next_after } = result.map_err(|_| "unavailable")??;
+        // A page of only empty folders is skipped, not shown; Previous keeps the
+        // last shown page because the skipped cursor is never recorded.
+        if copies.is_empty() && next_after.is_some() {
+            cursor = next_after;
+            continue;
+        }
         if copies.is_empty() {
+            // Only empty folders follow the last shown page: return to it.
+            if let Some(prior) = previous.pop() {
+                cursor = prior;
+                continue;
+            }
             show(parent, title, if dutch { "Er zijn nog geen kopieën." } else { "No copies are saved yet." },
                 &[(if dutch { "Sluiten" } else { "Close" }, ResponseType::Cancel)]).await;
             return Err("cancelled");
@@ -290,10 +301,10 @@ pub(super) async fn report(parent: &gtk::ApplicationWindow, dutch: bool, result:
         (Reused,true)=>("Lokale kopie gecontroleerd","Dit model staat al in de privéopslag.\nEr is geen tweede kopie gemaakt."),
         (Budget,false)=>("Check model storage","Save a model storage budget in Your needs.\nAllow enough free space for the whole model and a 2 GiB reserve."),
         (Budget,true)=>("Modelopslag controleren","Sla een opslagbudget voor modellen op bij Jouw wensen.\nZorg voor vrije ruimte voor het hele model en 2 GiB reserve."),
-        (Cancelled,false)=>("Copy cancelled","The operation was cancelled. A private partial copy may remain; the originals are unchanged."),
-        (Cancelled,true)=>("Kopie geannuleerd","De bewerking is geannuleerd. Een gedeeltelijke privékopie kan achterblijven; de originelen zijn ongewijzigd."),
-        (TimedOut,false)=>("Copy timed out","The time limit was reached. A private partial copy may remain; the originals are unchanged."),
-        (TimedOut,true)=>("Kopietijd verstreken","De tijdslimiet is bereikt. Een gedeeltelijke privékopie kan achterblijven; de originelen zijn ongewijzigd."),
+        (Cancelled,false)=>("Copy cancelled","The operation was cancelled. The private copy may be partial or already saved; Saved copies shows what was kept. The originals are unchanged."),
+        (Cancelled,true)=>("Kopie geannuleerd","De bewerking is geannuleerd. De privékopie kan gedeeltelijk of al bewaard zijn; Bewaarde kopieën toont wat er is. De originelen zijn ongewijzigd."),
+        (TimedOut,false)=>("Copy timed out","The time limit was reached. The private copy may be partial or already saved; Saved copies shows what was kept. The originals are unchanged."),
+        (TimedOut,true)=>("Kopietijd verstreken","De tijdslimiet is bereikt. De privékopie kan gedeeltelijk of al bewaard zijn; Bewaarde kopieën toont wat er is. De originelen zijn ongewijzigd."),
         (Unavailable,false)=>("Copy not confirmed","The private copy could not be verified.\nCheck local storage and try the same files again.\nThe originals are unchanged."),
         (Unavailable,true)=>("Kopie niet bevestigd","De privékopie kon niet worden gecontroleerd.\nControleer de lokale opslag en probeer dezelfde bestanden opnieuw.\nDe originelen zijn ongewijzigd."),
     };

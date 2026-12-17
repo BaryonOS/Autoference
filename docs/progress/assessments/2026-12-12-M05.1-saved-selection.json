@@ -3,7 +3,7 @@
   "task": "M05.1",
   "source_commit": "b31a04131b0689afc593359c0d287aa3284a8166",
   "status": "in_progress",
-  "summary": "Reopened a private split model after removal of both synthetic sources in the Linux desktop. Refused replaced paths, changed bytes, concurrent writes, inadequate budget and missing publication evidence. Verification uses the existing locked inspection. No runtime execution or physical acceptance.",
+  "summary": "Reopened a private split model after removal of both synthetic sources in the Linux desktop. Refused replaced paths, changed bytes, verification while the store lock was held, inadequate budget and missing publication evidence. Verification uses the existing locked inspection. No runtime execution or physical acceptance.",
   "evidence": [
     "native/models/src/model_staging/owned/journaled/local_copy/saved.rs",
     "native/models/src/model_staging/owned/journaled/local_copy.rs",

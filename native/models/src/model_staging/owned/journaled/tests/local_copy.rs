@@ -318,16 +318,13 @@ fn changed_local_source_cannot_be_recorded_or_requested_from_a_hub() {
     let mut bad = bytes;
     *bad.last_mut().unwrap() ^= 1;
     fs::write(&path, &bad).unwrap();
-    assert!(copy_local(
-        &f.root,
-        files,
-        &digests,
-        1024,
-        true,
-        deadline(),
-        &AtomicBool::new(false)
-    )
-    .is_err());
+    // Only the digest check may refuse here; a storage error must not pass.
+    assert_eq!(
+        copy_local(&f.root, files, &digests, 1024, true, deadline(), &AtomicBool::new(false)),
+        Err(VerifiedSetError::Binding(BindingError::Ownership(OwnershipError::Staging(
+            StageError::HashMismatch
+        ))))
+    );
     assert!(!f.root.join(ROOT).join("model-publication.sqlite3").exists());
     assert_eq!(fs::read(&path).unwrap(), bad);
 }
