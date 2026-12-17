@@ -35,7 +35,7 @@ use autoference_core::{
     task_controller::{JobKind, TaskController},
     ResourceAdmission,
 };
-use crate::runtime_journal::{CpuRunError, JobStart, RecoveryStatus, RuntimeJournal};
+use crate::runtime_journal::{CleanupObservation, CpuRunError, JobStart, RecoveryStatus, RuntimeJournal};
 use crate::runtime_trust::{RuntimeTrustStore, MAX_RUNTIME_BYTES, STORE_FILE};
 use rusqlite::{Connection, OpenFlags};
 use serde_json::{json, Value};
@@ -325,6 +325,7 @@ fn supervise_in(scope: &user_scope::DelegatedScope, args: &[OsString], cancel: &
         return Err("reference_cancelled");
     }
 
+    let work = scope.work().map_err(|refusal| refusal.code())?;
     let mut journal = open_journal(&state)?;
     let controller = TaskController::default();
     let attempt = random().ok_or("reference_entropy")?;
@@ -333,10 +334,16 @@ fn supervise_in(scope: &user_scope::DelegatedScope, args: &[OsString], cancel: &
     let start = JobStart::New(JobKind::InferenceBenchmark, inputs.planned_units);
     let mut job = journal.begin_job(&controller, start, ResourceAdmission::Admitted, true, attempt)
         .map_err(|_| "reference_job_refused")?;
-    // shortcut: a refused preparation drops the job uncertified (ControlledJob::drop);
-    // route it through the composing caller's teardown once preparation is part of it.
-    job.prepare_linux_scope(scope.work().map_err(|refusal| refusal.code())?, true, &limits, deadline, cleanup, cancel)
-        .map_err(|_| "reference_job_refused")?;
+    if job.prepare_linux_scope(work, true, &limits, deadline, cleanup, cancel).is_err() {
+        // Nothing was started. `finish` itself refuses while a scope or worker
+        // remains, so a clean end here never hides a leftover; otherwise the
+        // dropped job leaves the journal needing recovery.
+        let _ = job.remove_empty_linux_scope(cleanup);
+        return Err(match job.finish(CleanupObservation::Confirmed) {
+            Ok(()) => "reference_job_refused",
+            Err(_) => "reference_teardown_failed",
+        });
+    }
     let done = AtomicBool::new(false);
     let (run, torn) = std::thread::scope(|threads| {
         threads.spawn(|| report_progress(&controller, &done));

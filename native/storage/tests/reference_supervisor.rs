@@ -15,6 +15,7 @@ use autoference_core::runtime::{CpuReferenceConfig, KvPrecision, REFERENCE_CONTE
 use autoference_core::supervision::user_scope::SYSTEMD_RUN;
 use autoference_storage::reference_run::{run_supervised, Handover, ReferenceInputs, JOURNAL_FILE};
 use autoference_storage::runtime_trust::{offer_import, Answer, RuntimeTrustStore, STORE_FILE};
+use autoference_storage::runtime_journal::{RecoveryStatus, RuntimeJournal};
 use serde_json::Value;
 use std::collections::BTreeSet;
 use std::fs::{self, File};
@@ -236,7 +237,15 @@ fn supervised(trust: Trust) -> Option<Outcome> {
         }
         _ => panic!("more than one new runtime record: {new:?}"),
     };
-    // The journal was created on first use and left clean.
-    assert!(state.0.join(JOURNAL_FILE).is_file() || trust == Trust::None);
+    // The journal was created on first use and left clean, also after a
+    // cancel, so a later run is not blocked on recovery.
+    let journal = state.0.join(JOURNAL_FILE);
+    assert!(journal.is_file() || trust == Trust::None);
+    if journal.is_file() {
+        let flags = rusqlite::OpenFlags::SQLITE_OPEN_READ_WRITE | rusqlite::OpenFlags::SQLITE_OPEN_NO_MUTEX;
+        let connection = rusqlite::Connection::open_with_flags(&journal, flags).unwrap();
+        let status = RuntimeJournal::open_existing(connection).unwrap().status();
+        assert!(matches!(status, Ok(RecoveryStatus::Clean { .. })), "{status:?}");
+    }
     Some((result, progress, record))
 }
