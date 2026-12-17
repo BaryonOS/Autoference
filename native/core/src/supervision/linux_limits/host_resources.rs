@@ -402,8 +402,9 @@ pub(super) mod tests {
             }
             let readback = monitor.observe(&sample, now).unwrap();
             assert_eq!(monitor.current_valid_until(), oldest + Duration::from_secs(2));
-            // An existing caller can still construct the original two-field readback.
-            assert_eq!(readback, SnapshotReadback { monitoring: readback.monitoring, capacity: readback.capacity });
+            // Compile-time check: the readback keeps exactly its original two
+            // fields, so existing callers need no change. Adding one fails here.
+            let SnapshotReadback { monitoring: _, capacity: _ } = readback;
         }
     }
 
