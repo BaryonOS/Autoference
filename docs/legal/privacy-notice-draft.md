@@ -8,6 +8,8 @@ Unnumbered draft. This notice describes how the future collective research servi
 
 The intended controller is the project maintainer, who is not named in this document. Contact is through the repository channels in §10. OPEN: the formal controller and processor roles, the jurisdiction, and whether a representative is required (CR-001 §6, §9).
 
+The operative privacy notice, including the legally required controller identification, is prepared outside this repository for maintainer review and will be linked here when published. This repository keeps generic documentation only. Production processing stays disabled until the operative notice is published.
+
 ## 2. Data categories
 
 **Research record.** Each record uses the offline preview schema `collective-empirical-preview-v1`. The full field list is in [participant terms §3](participant-terms-draft.md#3-what-would-be-contributed). In summary:
@@ -29,6 +31,8 @@ No field is approved for export. The field inventory sets `transmission_authoriz
 ## 3. Lawful basis
 
 OPEN. No lawful basis is asserted here. S03.1 must determine it. Questions include whether the data are personal data, whether consent is relied on and whether it can be freely given when participation is a condition of the workflow (GDPR Article 7(4)), and how terminal-equipment rules apply (ePrivacy Directive Article 5(3); Dutch Telecommunications Act Article 11.7a) even if the payload is not personal data (ADR-004 §5). Accepting the participation terms is not the same as legal consent.
+
+Input for S03.1, not a decision: the [legal pre-assessment](collective-pilot-legal-preassessment.md) records which of these questions were checked against primary sources, the retention and withdrawal requirements and the maximum field granularity for the empirical projector.
 
 ## 4. Purposes
 
