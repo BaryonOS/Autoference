@@ -488,14 +488,9 @@
       "source": "b884dc71",
       "status": "ai-verified"
     },
-    "participation": {
-      "text": "Rannpháirtíocht sa taighde",
-      "source": "332bbb73",
-      "status": "ai-verified"
-    },
-    "policy": {
-      "text": "Tá feidhmchlár oifigiúil Autoference ceaptha do rannpháirtithe sa chlár taighde. Tá sé deonach dul isteach sa chlár. Laistigh den chlár, tá an rannchuidiú frithpháirteach: cuireann rannpháirtithe torthaí taighde ar fáil agus is féidir leo an t-eolas a fhorbraítear as na torthaí sin a úsáid. Is tusa a chinneann an seoltar torthaí go huathoibríoch, de réir gach rannchuidithe ar leith, nó nach seoltar ar chor ar bith iad; ní athraíonn sé sin an méid is féidir leis an bhfeidhmchlár a dhéanamh. Is féidir leat an clár taighde a fhágáil gan feidhmeanna ná na hoptamuithe áitiúla atá agat cheana a chailleadh. Ní bhailíonn ná ní sheolann an leagan seo sonraí taighde. Níl aon athrú ar na cearta MIT atá ann cheana ná ar na hacmhainní áitiúla.",
-      "source": "59476dd5",
+    "research_rules": {
+      "text": "Tá feidhmchlár oifigiúil Autoference ceaptha do rannpháirtithe sa chlár taighde, ach níl aon rud ann a éilíonn ort dul isteach sa chlár. Trí rogha ar leith is ea dul isteach sa chlár, tástálacha a cheadú agus torthaí a chomhroinnt. Laistigh den chlár, tá an rannchuidiú frithpháirteach: cuireann rannpháirtithe torthaí taighde ar fáil agus is féidir leo an t-eolas a fhorbraítear as na torthaí sin a úsáid. Is tusa a chinneann an seoltar torthaí go huathoibríoch, de réir gach rannchuidithe ar leith, nó nach seoltar ar chor ar bith iad; ní athraíonn sé sin an méid is féidir leis an bhfeidhmchlár a dhéanamh. Is féidir leat an clár a fhágáil gan feidhmeanna, torthaí ná na hoptamuithe áitiúla atá agat cheana a chailleadh. Coinníonn an leagan seo taifid na dtástálacha ar an ngléas seo agus ní sheolann sé sonraí taighde. Níl téarmaí iomlána an chláir críochnaitheach fós. Níl aon athrú ar na cearta MIT atá ann cheana ná ar na hacmhainní áitiúla.",
+      "source": "eb86d3ed",
       "status": "ai-verified"
     },
     "refresh": {
@@ -1926,6 +1921,916 @@
     "navigation_label": {
       "text": "Feidhmchlár",
       "source": "e7ad522e",
+      "status": "ai-verified"
+    },
+    "research_now": {
+      "text": "Anois",
+      "source": "fe18013d",
+      "status": "ai-verified"
+    },
+    "research_participation": {
+      "text": "Rannpháirtíocht",
+      "source": "73e0212c",
+      "status": "ai-verified"
+    },
+    "research_state_loading": {
+      "text": "Stádas na dtástálacha á léamh…",
+      "source": "5fdae012",
+      "status": "ai-verified"
+    },
+    "research_state_unread": {
+      "text": "Stádas na dtástálacha anaithnid",
+      "source": "bbcacc13",
+      "status": "ai-verified"
+    },
+    "research_state_running": {
+      "text": "Ag tástáil",
+      "source": "e806a291",
+      "status": "ai-verified"
+    },
+    "research_state_stopping": {
+      "text": "Á stopadh…",
+      "source": "bbe85741",
+      "status": "ai-verified"
+    },
+    "research_state_resting": {
+      "text": "Díomhaoin",
+      "source": "b9500694",
+      "status": "ai-verified"
+    },
+    "research_state_off": {
+      "text": "Tá tástálacha múchta",
+      "source": "41df5be2",
+      "status": "ai-verified"
+    },
+    "research_state_unavailable": {
+      "text": "Níl tástálacha ar fáil anseo",
+      "source": "e9b5f776",
+      "status": "ai-verified"
+    },
+    "research_stop": {
+      "text": "Stop",
+      "source": "cae7d57b",
+      "status": "ai-verified"
+    },
+    "research_stop_now": {
+      "text": "Stop anois",
+      "source": "6ebe3863",
+      "status": "ai-verified"
+    },
+    "research_start_now": {
+      "text": "Tosaigh anois",
+      "source": "9ff3a615",
+      "status": "ai-verified"
+    },
+    "research_retry": {
+      "text": "Bain triail eile as",
+      "source": "d8b8392e",
+      "status": "ai-verified"
+    },
+    "research_testing_now": {
+      "text": "Á thástáil anois",
+      "source": "fbf2b3d4",
+      "status": "ai-verified"
+    },
+    "research_next": {
+      "text": "An chéad tástáil eile",
+      "source": "52788c76",
+      "status": "ai-verified"
+    },
+    "research_off_lead": {
+      "text": "Obair chumtha, le do chead amháin. Ní úsáidtear do chuid comhad riamh.",
+      "source": "d2f9f6f8",
+      "status": "ai-verified"
+    },
+    "research_off_action": {
+      "text": "Roghnaigh cad is féidir a thástáil",
+      "source": "9d089849",
+      "status": "ai-verified"
+    },
+    "research_change_limits": {
+      "text": "Athraigh na teorainneacha",
+      "source": "9ff1d62e",
+      "status": "ai-verified"
+    },
+    "research_next_lead": {
+      "text": "Roghnaíonn an aip an cheist is mó a bhfuil freagra de dhíth uirthi ar an ngléas seo.",
+      "source": "f01cf8ac",
+      "status": "ai-verified"
+    },
+    "research_next_note": {
+      "text": "Ní thosaíonn tástálacha ach nuair a bhrúnn tú an cnaipe. Ritheann siad ceann i ndiaidh a chéile ansin, ar feadh uair an chloig ar a mhéad agus laistigh de do theorainneacha.",
+      "source": "01d75504",
+      "status": "ai-verified"
+    },
+    "research_unavailable_lead": {
+      "text": "Teastaíonn léamha a chosnaíonn an gléas don tástáil, agus ní féidir leis an aip seo iad a thógáil ach ar Linux. Oibríonn gach rud eile mar is gnách.",
+      "source": "1ef04376",
+      "status": "ai-verified"
+    },
+    "research_unread_lead": {
+      "text": "Níorbh fhéidir stádas na dtástálacha a léamh.",
+      "source": "9a9dddfc",
+      "status": "ai-verified"
+    },
+    "research_new_day": {
+      "text": "Tuilleadh ama do thástálacha ó:",
+      "source": "c67db4ea",
+      "status": "ai-verified"
+    },
+    "research_test_number": {
+      "text": "Tástáil uimhir",
+      "source": "1f913979",
+      "status": "ai-verified"
+    },
+    "research_test_most": {
+      "text": "Ar a mhéad",
+      "source": "6797626f",
+      "status": "ai-verified"
+    },
+    "research_why": {
+      "text": "Cén fáth",
+      "source": "d3ae14a5",
+      "status": "ai-verified"
+    },
+    "research_time_left": {
+      "text": "Am fágtha inniu",
+      "source": "b85d203b",
+      "status": "ai-verified"
+    },
+    "research_reason_never-measured": {
+      "text": "Níor tomhaiseadh é seo ar an ngléas seo fós.",
+      "source": "1d652d77",
+      "status": "ai-verified"
+    },
+    "research_reason_high-spread": {
+      "text": "Bhí an toradh deireanach róluaineach le brath air.",
+      "source": "17cb9af2",
+      "status": "ai-verified"
+    },
+    "research_reason_replication": {
+      "text": "Ní mór toradh níos luaithe a athdhéanamh sula gcuirtear san áireamh é.",
+      "source": "8825d1fc",
+      "status": "ai-verified"
+    },
+    "research_reason_retry": {
+      "text": "Níor thug tástálacha níos luaithe de seo aon toradh.",
+      "source": "4e906c62",
+      "status": "ai-verified"
+    },
+    "research_unknown_yet": {
+      "text": "Ní fios fós",
+      "source": "347d3069",
+      "status": "ai-verified"
+    },
+    "research_last": {
+      "text": "An rud deireanach a tharla",
+      "source": "dc413b1b",
+      "status": "ai-verified"
+    },
+    "research_protected": {
+      "text": "Stoptha chun an gléas a chosaint",
+      "source": "7c43161b",
+      "status": "ai-verified"
+    },
+    "research_protected_cut": {
+      "text": "Níl toradh ar thástáil ar cuireadh isteach uirthi.",
+      "source": "05887f82",
+      "status": "ai-verified"
+    },
+    "research_last_tests": {
+      "text": "Tástálacha sa seisiún sin",
+      "source": "721faf3d",
+      "status": "ai-verified"
+    },
+    "research_last_unsaved": {
+      "text": "Níor sábháladh an méid a tharla sa tástáil dheireanach.",
+      "source": "1bbccc6c",
+      "status": "ai-verified"
+    },
+    "research_today": {
+      "text": "An gléas seo",
+      "source": "d052579c",
+      "status": "ai-verified"
+    },
+    "research_counted_today": {
+      "text": "curtha san áireamh don lá inniu",
+      "source": "9245d99b",
+      "status": "ai-verified"
+    },
+    "research_allowed_today": {
+      "text": "ceadaithe sa lá",
+      "source": "642a9372",
+      "status": "ai-verified"
+    },
+    "research_tests_finished": {
+      "text": "tástáil críochnaithe",
+      "source": "734fa1ca",
+      "status": "ai-verified"
+    },
+    "research_kind_cpu-integer": {
+      "text": "Ríomhanna",
+      "source": "025194fb",
+      "status": "ai-verified"
+    },
+    "research_question_cpu-integer": {
+      "text": "Cé chomh tapa is a ríomhann croí próiseálaí amháin le slánuimhreacha?",
+      "source": "60ed26f0",
+      "status": "ai-verified"
+    },
+    "research_kind_cache-access": {
+      "text": "Cuimhne thapa an phróiseálaí",
+      "source": "9ee91f1d",
+      "status": "ai-verified"
+    },
+    "research_question_cache-access": {
+      "text": "Cé chomh tapa is a léann an próiseálaí a chuimhne thapa féin?",
+      "source": "17d4054d",
+      "status": "ai-verified"
+    },
+    "research_kind_memory-access": {
+      "text": "Príomhchuimhne",
+      "source": "e21923b6",
+      "status": "ai-verified"
+    },
+    "research_question_memory-access": {
+      "text": "Cé chomh tapa is a léann an próiseálaí an phríomhchuimhne?",
+      "source": "f40ff519",
+      "status": "ai-verified"
+    },
+    "research_kind_office-layout": {
+      "text": "Doiciméid",
+      "source": "b4e929d8",
+      "status": "ai-verified"
+    },
+    "research_question_office-layout": {
+      "text": "Cé chomh tapa is féidir leis an ngléas seo doiciméad cumtha a leagan amach?",
+      "source": "350429ba",
+      "status": "ai-verified"
+    },
+    "research_kind_browser-layout": {
+      "text": "Leathanaigh ghréasáin",
+      "source": "8b4df1e9",
+      "status": "ai-verified"
+    },
+    "research_question_browser-layout": {
+      "text": "Cé chomh tapa is féidir leis an ngléas seo leathanach gréasáin cumtha a leagan amach?",
+      "source": "b534719b",
+      "status": "ai-verified"
+    },
+    "research_kind_browser-image-decode": {
+      "text": "Pictiúir",
+      "source": "1e624500",
+      "status": "ai-verified"
+    },
+    "research_question_browser-image-decode": {
+      "text": "Cé chomh tapa is féidir leis an ngléas seo pictiúr cumtha a dhíphacáil?",
+      "source": "af0aa6ea",
+      "status": "ai-verified"
+    },
+    "research_kind_development-compile-link": {
+      "text": "Tógáil bogearraí",
+      "source": "5826ceea",
+      "status": "ai-verified"
+    },
+    "research_question_development-compile-link": {
+      "text": "Cé chomh tapa is féidir leis an ngléas seo ríomhchlár cumtha a thógáil?",
+      "source": "131f8b16",
+      "status": "ai-verified"
+    },
+    "research_question_unknown": {
+      "text": "Ceist nach bhfuil focail ag an leagan seo di.",
+      "source": "98e9e07b",
+      "status": "ai-verified"
+    },
+    "research_end_finished": {
+      "text": "Ní raibh aon rud eile le tástáil sa seisiún seo.",
+      "source": "e1642111",
+      "status": "ai-verified"
+    },
+    "research_end_runs-used": {
+      "text": "Rinneadh uaslíon na dtástálacha do sheisiún amháin.",
+      "source": "c4e9501f",
+      "status": "ai-verified"
+    },
+    "research_end_time-used": {
+      "text": "Bhí an t-am a bhí fágtha róghearr do thástáil eile.",
+      "source": "4ca2b47e",
+      "status": "ai-verified"
+    },
+    "research_end_person": {
+      "text": "Stop tú é, d'athraigh tú a bhfuil ceadaithe nó dhún tú an aip.",
+      "source": "cbe0bf12",
+      "status": "ai-verified"
+    },
+    "research_end_cancelled": {
+      "text": "Cuireadh an tástáil ar ceal.",
+      "source": "b0b1b60d",
+      "status": "ai-verified"
+    },
+    "research_end_not-recorded": {
+      "text": "Níorbh fhéidir tástáil a shábháil, mar sin stop na tástálacha.",
+      "source": "21fed2c2",
+      "status": "ai-verified"
+    },
+    "research_end_failed": {
+      "text": "Chuir locht san aip deireadh leis na tástálacha.",
+      "source": "9722b7ce",
+      "status": "ai-verified"
+    },
+    "research_end_setup": {
+      "text": "Níor socraíodh an tástáil i gceart.",
+      "source": "8745d470",
+      "status": "ai-verified"
+    },
+    "research_end_no-reading": {
+      "text": "Bhí na léamha a chosnaíonn an gléas ar iarraidh nó róshean.",
+      "source": "db997717",
+      "status": "ai-verified"
+    },
+    "research_end_memory-reading": {
+      "text": "Níorbh fhéidir an chuimhne shaor a léamh.",
+      "source": "5fade1e6",
+      "status": "ai-verified"
+    },
+    "research_end_temperature-reading": {
+      "text": "Níorbh fhéidir teocht an phróiseálaí a léamh.",
+      "source": "8374fd26",
+      "status": "ai-verified"
+    },
+    "research_end_pressure-reading": {
+      "text": "Níorbh fhéidir leis an aip a léamh an raibh ar ríomhchláir fanacht.",
+      "source": "54f08e67",
+      "status": "ai-verified"
+    },
+    "research_end_swap-reading": {
+      "text": "Níorbh fhéidir leis an aip a léamh ar bogadh cuimhne go dtí an tiomántán.",
+      "source": "42504b09",
+      "status": "ai-verified"
+    },
+    "research_end_memory-reserve": {
+      "text": "Bhí róbheagán cuimhne saor.",
+      "source": "f0a64a54",
+      "status": "ai-verified"
+    },
+    "research_end_cpu-temperature": {
+      "text": "Bhí an próiseálaí róthe.",
+      "source": "6291b289",
+      "status": "ai-verified"
+    },
+    "research_end_memory-pressure": {
+      "text": "Bhí ar ríomhchláir fanacht le cuimhne.",
+      "source": "a2dfb07b",
+      "status": "ai-verified"
+    },
+    "research_end_io-pressure": {
+      "text": "Bhí ar ríomhchláir fanacht leis na tiomántáin.",
+      "source": "b8f25876",
+      "status": "ai-verified"
+    },
+    "research_end_swap-activity": {
+      "text": "Bhí an córas ag bogadh cuimhne go dtí an tiomántán.",
+      "source": "46ff33e5",
+      "status": "ai-verified"
+    },
+    "research_end_accelerator-unverified": {
+      "text": "Níorbh fhéidir an cárta grafaicí a sheiceáil.",
+      "source": "97249d95",
+      "status": "ai-verified"
+    },
+    "research_end_controller-lost": {
+      "text": "Cailleadh próiseas faire na tástála.",
+      "source": "17bd2c99",
+      "status": "ai-verified"
+    },
+    "research_end_deadline": {
+      "text": "Sháraigh an tástáil an t-am ceadaithe.",
+      "source": "f9129532",
+      "status": "ai-verified"
+    },
+    "research_end_protocol-fault": {
+      "text": "Níor thuig an tástáil agus a próiseas faire a chéile.",
+      "source": "a75a350d",
+      "status": "ai-verified"
+    },
+    "research_end_unsupported": {
+      "text": "Ní féidir an tástáil seo a rith sa leagan seo.",
+      "source": "477febf0",
+      "status": "ai-verified"
+    },
+    "research_end_over-ceiling": {
+      "text": "Theastaigh níos mó cuimhne ón tástáil ná a cheadaíonn tú.",
+      "source": "24e94386",
+      "status": "ai-verified"
+    },
+    "research_end_allocation": {
+      "text": "Níor thug an córas dóthain cuimhne don tástáil.",
+      "source": "797746b6",
+      "status": "ai-verified"
+    },
+    "research_end_incorrect-output": {
+      "text": "Thug an tástáil freagra mícheart, mar sin ní áirítear í.",
+      "source": "d4e921da",
+      "status": "ai-verified"
+    },
+    "research_end_unknown": {
+      "text": "Ní fios an chúis.",
+      "source": "03cf3b07",
+      "status": "ai-verified"
+    },
+    "research_refused_tests_unsupported": {
+      "text": "Níl tástálacha ar fáil ar an gcóras seo.",
+      "source": "f002a107",
+      "status": "ai-verified"
+    },
+    "research_refused_session_running": {
+      "text": "Tá tástálacha fós ar siúl. Stop ar dtús iad.",
+      "source": "9509b96f",
+      "status": "ai-verified"
+    },
+    "research_refused_measurement_running": {
+      "text": "Tá an tomhas tagartha CPU ar siúl. Tosaigh na tástálacha nuair a bheidh sé críochnaithe.",
+      "source": "2f1afa42",
+      "status": "ai-verified"
+    },
+    "research_refused_session_unavailable": {
+      "text": "Níorbh fhéidir na tástálacha a thosú.",
+      "source": "7e130bad",
+      "status": "ai-verified"
+    },
+    "research_refused_tests_off": {
+      "text": "Tá tástálacha múchta. Ceadaigh faoi Rannpháirtíocht ar dtús iad.",
+      "source": "caa9a00a",
+      "status": "ai-verified"
+    },
+    "research_refused_no_time_left": {
+      "text": "Tá am na dtástálacha don lá inniu ídithe.",
+      "source": "8f95c7fb",
+      "status": "ai-verified"
+    },
+    "research_refused_choice_invalid": {
+      "text": "Ní féidir an rogha sin a dhéanamh. Níor athraíodh aon rud.",
+      "source": "6b1fc661",
+      "status": "ai-verified"
+    },
+    "research_refused_choices_unavailable": {
+      "text": "Níorbh fhéidir do roghanna a léamh nó a shábháil.",
+      "source": "beacd0e6",
+      "status": "ai-verified"
+    },
+    "research_refused_records_unavailable": {
+      "text": "Níorbh fhéidir na taifid a léamh nó a athrú.",
+      "source": "1a8876c0",
+      "status": "ai-verified"
+    },
+    "research_refused_record_unreadable": {
+      "text": "Tá taifead amháin ann nach féidir a léamh. Scrios é sula dtosaíonn tú tástáil.",
+      "source": "bdebdffd",
+      "status": "ai-verified"
+    },
+    "research_refused_records_empty": {
+      "text": "Níl aon taifead ann fós.",
+      "source": "800abfb3",
+      "status": "ai-verified"
+    },
+    "research_refused_sharing_closed": {
+      "text": "Níl comhroinnt ar fáil fós. Níor athraíodh aon rud.",
+      "source": "ed9b8113",
+      "status": "ai-verified"
+    },
+    "research_refused_research_unavailable": {
+      "text": "Níor fhreagair an chuid den aip a ritheann na tástálacha.",
+      "source": "8bed63d8",
+      "status": "ai-verified"
+    },
+    "research_together": {
+      "text": "Taighde le chéile",
+      "source": "518ff6bd",
+      "status": "ai-verified"
+    },
+    "research_member": {
+      "text": "Tá tú páirteach",
+      "source": "c39def86",
+      "status": "ai-verified"
+    },
+    "research_flow_device": {
+      "text": "Do ghléas",
+      "source": "a25bad1f",
+      "status": "ai-verified"
+    },
+    "research_flow_tests": {
+      "text": "Tástálacha cumtha",
+      "source": "98cc5b41",
+      "status": "ai-verified"
+    },
+    "research_flow_shared": {
+      "text": "Eolas comhroinnte",
+      "source": "0da32c89",
+      "status": "ai-verified"
+    },
+    "research_flow_settings": {
+      "text": "Socruithe níos fearr",
+      "source": "4306be38",
+      "status": "ai-verified"
+    },
+    "research_together_lead": {
+      "text": "Triaileann gléasanna obair chumtha agus foghlaimíonn siad óna chéile. Tá sé beartaithe go dtiocfaidh an rud is fearr a oibríonn ar ais chugat.",
+      "source": "8f7fb23f",
+      "status": "ai-verified"
+    },
+    "research_member_lead": {
+      "text": "Go raibh maith agat. Níl aon rud á chomhroinnt fós, mar níl comhroinnt ar fáil.",
+      "source": "72cb10d0",
+      "status": "ai-verified"
+    },
+    "research_you_get": {
+      "text": "Faigheann tú",
+      "source": "4cd8ef20",
+      "status": "ai-verified"
+    },
+    "research_you_get_text": {
+      "text": "An méid a fhaigheann cách amach, nuair a bheidh comhroinnt ar fáil",
+      "source": "3d92b2f4",
+      "status": "ai-verified"
+    },
+    "research_you_give": {
+      "text": "Tugann tú",
+      "source": "7cfd7c1a",
+      "status": "ai-verified"
+    },
+    "research_you_give_text": {
+      "text": "An méid a roghnaíonn tú thíos. Ní thosaíonn dul isteach leis féin aon tástáil agus ní chomhroinneann sé aon rud",
+      "source": "9acdfb96",
+      "status": "ai-verified"
+    },
+    "research_you_leave": {
+      "text": "Fágann tú",
+      "source": "0f79d9b8",
+      "status": "ai-verified"
+    },
+    "research_you_leave_text": {
+      "text": "Nuair is mian leat. Fanann torthaí agus socruithe ar an ngléas seo",
+      "source": "7fdc0968",
+      "status": "ai-verified"
+    },
+    "research_join": {
+      "text": "Téigh isteach sa taighde",
+      "source": "6efb1419",
+      "status": "ai-verified"
+    },
+    "research_leave": {
+      "text": "Fág an taighde",
+      "source": "caced2e8",
+      "status": "ai-verified"
+    },
+    "research_join_note": {
+      "text": "Coinníonn an leagan seo do rogha ar an ngléas seo agus ní insíonn sé do dhuine ar bith fúithi.",
+      "source": "6dd4ad51",
+      "status": "ai-verified"
+    },
+    "research_leave_note": {
+      "text": "Ní stopann ach an chomhroinnt. Fanann tástálacha, torthaí agus socruithe mar atá siad.",
+      "source": "679fab4f",
+      "status": "ai-verified"
+    },
+    "research_rules_open": {
+      "text": "Léigh na rialacha",
+      "source": "7a2370d0",
+      "status": "ai-verified"
+    },
+    "research_rules_close": {
+      "text": "Dún na rialacha",
+      "source": "28d5faa8",
+      "status": "ai-verified"
+    },
+    "research_choices_unread": {
+      "text": "Ní féidir do roghanna ar an ngléas seo a léamh, mar sin tá gach rud múchta.",
+      "source": "c5ad6673",
+      "status": "ai-verified"
+    },
+    "research_choices_reset": {
+      "text": "Stóráil gach rud mar mhúchta",
+      "source": "c7260d48",
+      "status": "ai-verified"
+    },
+    "research_tests": {
+      "text": "Tástálacha ar an ngléas seo",
+      "source": "463ccb5c",
+      "status": "ai-verified"
+    },
+    "research_allow": {
+      "text": "Ceadaigh tástálacha",
+      "source": "ad101bd3",
+      "status": "ai-verified"
+    },
+    "research_allow_note": {
+      "text": "Obair chumtha, ní do chuid comhad riamh. Oibríonn sé gan dul isteach sa taighde freisin. Úsáideann tástálacha am ríomhaireachta agus fuinneamh.",
+      "source": "2f5f633c",
+      "status": "ai-verified"
+    },
+    "research_kinds": {
+      "text": "Cineálacha tástála",
+      "source": "5c320973",
+      "status": "ai-verified"
+    },
+    "research_kinds_none": {
+      "text": "Roghnaigh cineál amháin ar a laghad. Fanann na tástálacha múchta go dtí sin.",
+      "source": "88fa17dc",
+      "status": "ai-verified"
+    },
+    "research_limits": {
+      "text": "Teorainneacha",
+      "source": "dffb64dc",
+      "status": "ai-verified"
+    },
+    "research_limit_minutes": {
+      "text": "Nóiméid sa lá",
+      "source": "fe29f865",
+      "status": "ai-verified"
+    },
+    "research_limit_memory": {
+      "text": "Cuimhne a fhéadfaidh tástáil a úsáid, in MiB",
+      "source": "d5563336",
+      "status": "ai-verified"
+    },
+    "research_limit_free": {
+      "text": "Cuimhne a fhanann saor, in GiB",
+      "source": "3bd39c2f",
+      "status": "ai-verified"
+    },
+    "research_limits_note": {
+      "text": "Tá feidhm le hathrú láithreach. Stopann tástálacha reatha nach bhfuil laistigh de na teorainneacha a thuilleadh.",
+      "source": "cf263ec8",
+      "status": "ai-verified"
+    },
+    "research_limit_invalid": {
+      "text": "Cuir isteach slánuimhir idir an dá uimhir a thaispeántar. Níor athraíodh aon rud.",
+      "source": "fcde9bb1",
+      "status": "ai-verified"
+    },
+    "research_sharing": {
+      "text": "Comhroinnt torthaí",
+      "source": "6a1dd8c0",
+      "status": "ai-verified"
+    },
+    "research_sharing_lead": {
+      "text": "Taispeánann gléas amháin cad a oibríonn anseo. Taispeánann go leor gléasanna cad a oibríonn go ginearálta.",
+      "source": "c7079ed4",
+      "status": "ai-verified"
+    },
+    "research_sharing_how": {
+      "text": "Conas a chomhroinntear torthaí",
+      "source": "36a062f0",
+      "status": "ai-verified"
+    },
+    "research_share_automatic": {
+      "text": "Go huathoibríoch",
+      "source": "4571a95f",
+      "status": "ai-verified"
+    },
+    "research_share_automatic_note": {
+      "text": "Seoltar gach taifead nua nuair a bhíonn sé réidh.",
+      "source": "bd283e3a",
+      "status": "ai-verified"
+    },
+    "research_share_each-time": {
+      "text": "Cinnim gach uair",
+      "source": "153002a8",
+      "status": "ai-verified"
+    },
+    "research_share_each-time_note": {
+      "text": "Feiceann tú taifead ar dtús, agus ansin seolann tú nó coinníonn tú é.",
+      "source": "3c8bbc59",
+      "status": "ai-verified"
+    },
+    "research_share_none": {
+      "text": "Ná comhroinn aon rud",
+      "source": "a51ce3f8",
+      "status": "ai-verified"
+    },
+    "research_share_none_note": {
+      "text": "Fanann gach rud ar an ngléas seo.",
+      "source": "f915baf2",
+      "status": "ai-verified"
+    },
+    "research_sharing_closed": {
+      "text": "Níl comhroinnt ar fáil fós, mar sin ní féidir ach “Ná comhroinn aon rud” a roghnú. Fanann gach taifead ar an ngléas seo.",
+      "source": "b3632aec",
+      "status": "ai-verified"
+    },
+    "research_sharing_unchosen": {
+      "text": "Níl aon rud roghnaithe fós, mar sin níl aon rud á chomhroinnt.",
+      "source": "2341a019",
+      "status": "ai-verified"
+    },
+    "research_after_sending": {
+      "text": "Tar éis é a sheoladh",
+      "source": "c6605520",
+      "status": "ai-verified"
+    },
+    "research_after_sending_text": {
+      "text": "Ní féidir é a thógáil ar ais",
+      "source": "f44b269b",
+      "status": "ai-verified"
+    },
+    "research_sample_open": {
+      "text": "Féach cad atá i dtaifead comhroinnte",
+      "source": "fc315626",
+      "status": "ai-verified"
+    },
+    "research_sample_close": {
+      "text": "Dún an taifead",
+      "source": "8d78d4f1",
+      "status": "ai-verified"
+    },
+    "research_fields": {
+      "text": "Ábhar",
+      "source": "7f1d4110",
+      "status": "ai-verified"
+    },
+    "research_fields_text": {
+      "text": "Níl sé socraithe fós. Beidh gach réimse luaite anseo sula mbeidh comhroinnt ar fáil",
+      "source": "b83093c7",
+      "status": "ai-verified"
+    },
+    "research_never": {
+      "text": "Ní bhíonn ann riamh",
+      "source": "6300ef80",
+      "status": "ai-verified"
+    },
+    "research_never_text": {
+      "text": "Comhaid, ceisteanna a chuirtear ar IS, brabhsáil, ainmneacha, sraithuimhreacha, ná na ríomhchláir a úsáideann tú",
+      "source": "a6ef50af",
+      "status": "ai-verified"
+    },
+    "research_goes_to": {
+      "text": "Faighteoir",
+      "source": "c485e60e",
+      "status": "ai-verified"
+    },
+    "research_goes_to_text": {
+      "text": "Seirbhís taighde Autoference",
+      "source": "f0098bcd",
+      "status": "ai-verified"
+    },
+    "research_kept_for": {
+      "text": "Tréimhse choinneála",
+      "source": "a6468564",
+      "status": "ai-verified"
+    },
+    "research_kept_for_text": {
+      "text": "Níl sé socraithe fós. Beidh sé luaite anseo sula mbeidh comhroinnt ar fáil",
+      "source": "58292f33",
+      "status": "ai-verified"
+    },
+    "research_rare": {
+      "text": "Gléas neamhchoitianta",
+      "source": "1af76732",
+      "status": "ai-verified"
+    },
+    "research_rare_text": {
+      "text": "D'fhéadfaí é a aithint mar sin féin",
+      "source": "541480d4",
+      "status": "ai-verified"
+    },
+    "research_records": {
+      "text": "Taifid ar an ngléas seo",
+      "source": "67e1e000",
+      "status": "ai-verified"
+    },
+    "research_outcome_complete": {
+      "text": "Críochnaithe",
+      "source": "7804f7a7",
+      "status": "ai-verified"
+    },
+    "research_outcome_unmeasured": {
+      "text": "Gan toradh intomhaiste",
+      "source": "d31b62f7",
+      "status": "ai-verified"
+    },
+    "research_outcome_failed": {
+      "text": "Níor oibrigh",
+      "source": "8d3fdb02",
+      "status": "ai-verified"
+    },
+    "research_outcome_stopped": {
+      "text": "Stoptha",
+      "source": "1a4f630a",
+      "status": "ai-verified"
+    },
+    "research_outcome_interrupted": {
+      "text": "Idirbhriste",
+      "source": "046fb13c",
+      "status": "ai-verified"
+    },
+    "research_outcome_running": {
+      "text": "Ar siúl anois",
+      "source": "cb9581b3",
+      "status": "ai-verified"
+    },
+    "research_outcome_unreadable": {
+      "text": "Ní féidir a léamh",
+      "source": "42e3a5bb",
+      "status": "ai-verified"
+    },
+    "research_records_none": {
+      "text": "Níl aon cheann ann fós. Cruthaíonn gach tástáil a thosaíonn taifead.",
+      "source": "76de83de",
+      "status": "ai-verified"
+    },
+    "research_records_repair": {
+      "text": "Ní féidir na taifid a léamh anois. Tar éis tuairte, is féidir le tosú na dtástálacha iad a dheisiú. Má scriostar gach rud, cruthaítear comhad nua folamh.",
+      "source": "cd8762e5",
+      "status": "ai-verified"
+    },
+    "research_record_unread": {
+      "text": "Tá taifead amháin ann nach féidir a léamh. Ní féidir aon tástáil a thosú go dtí go scriosfar é.",
+      "source": "cc1d682f",
+      "status": "ai-verified"
+    },
+    "research_delete_unread": {
+      "text": "Scrios an taifead seo",
+      "source": "c20520cc",
+      "status": "ai-verified"
+    },
+    "research_session": {
+      "text": "Seisiún",
+      "source": "6959b415",
+      "status": "ai-verified"
+    },
+    "research_test": {
+      "text": "Tástáil",
+      "source": "532eaabd",
+      "status": "ai-verified"
+    },
+    "research_delete": {
+      "text": "Scrios",
+      "source": "e2d0a549",
+      "status": "ai-verified"
+    },
+    "research_delete_session": {
+      "text": "Scrios an seisiún seo",
+      "source": "627227ba",
+      "status": "ai-verified"
+    },
+    "research_delete_all": {
+      "text": "Scrios gach taifead",
+      "source": "a99319a9",
+      "status": "ai-verified"
+    },
+    "research_more": {
+      "text": "Taispeáin taifid níos sine",
+      "source": "aa8fb478",
+      "status": "ai-verified"
+    },
+    "research_json": {
+      "text": "Féach mar JSON",
+      "source": "6a3bb2a8",
+      "status": "ai-verified"
+    },
+    "research_json_close": {
+      "text": "Dún JSON",
+      "source": "ff87bc64",
+      "status": "ai-verified"
+    },
+    "research_delete_title": {
+      "text": "Scrios go buan?",
+      "source": "56f612cc",
+      "status": "ai-verified"
+    },
+    "research_delete_what": {
+      "text": "Scriosfar é seo",
+      "source": "64353360",
+      "status": "ai-verified"
+    },
+    "research_delete_everything": {
+      "text": "Gach taifead ar an ngléas seo",
+      "source": "b1b81b63",
+      "status": "ai-verified"
+    },
+    "research_delete_note": {
+      "text": "Ní féidir é seo a chealú, agus ní thugann sé aon am tástála ar ais don lá inniu.",
+      "source": "489e1e27",
+      "status": "ai-verified"
+    },
+    "research_delete_running": {
+      "text": "Stoptar ar dtús aon tástáil atá ar siúl agus a bhaineann leis seo.",
+      "source": "ed248959",
+      "status": "ai-verified"
+    },
+    "research_keep": {
+      "text": "Coinnigh",
+      "source": "183f00f4",
+      "status": "ai-verified"
+    },
+    "research_deleted": {
+      "text": "Taifid scriosta:",
+      "source": "b41ec94c",
+      "status": "ai-verified"
+    },
+    "research_deleted_all": {
+      "text": "Tá na taifid scriosta.",
+      "source": "646e7f3c",
       "status": "ai-verified"
     }
   }

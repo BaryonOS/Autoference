@@ -488,14 +488,9 @@
       "source": "b884dc71",
       "status": "ai-verified"
     },
-    "participation": {
-      "text": "Dalyvavimas tyrimuose",
-      "source": "332bbb73",
-      "status": "ai-verified"
-    },
-    "policy": {
-      "text": "Oficiali „Autoference“ programa skirta tyrimų programos dalyviams. Dalyvavimas tyrimų programoje yra savanoriškas. Tyrimų programoje prisidedama abipusiai: dalyviai teikia tyrimų rezultatus ir gali naudotis iš šių rezultatų sukauptomis žiniomis. Jūs sprendžiate, ar rezultatai siunčiami automatiškai, atskirai kiekvienam indėliui, ar visai nesiunčiami; tai nekeičia to, ką gali „Autoference“ programa. Galite pasitraukti iš tyrimų programos neprarasdami nei funkcijų, nei vietinių optimizavimų, kuriuos jau turite. Ši versija nerenka ir nesiunčia tyrimų duomenų. Esamos MIT licencijos teisės ir vietiniai ištekliai nesikeičia.",
-      "source": "59476dd5",
+    "research_rules": {
+      "text": "Oficiali „Autoference“ programa skirta tyrimų programos dalyviams, tačiau niekas „Autoference“ programoje neįpareigoja jūsų įstoti į tyrimų programą. Įstojimas, leidimas atlikti bandymus ir dalijimasis rezultatais yra trys atskiri pasirinkimai. Tyrimų programoje prisidedama abipusiai: dalyviai teikia tyrimų rezultatus ir gali naudotis iš šių rezultatų sukauptomis žiniomis. Jūs sprendžiate, ar rezultatai siunčiami automatiškai, atskirai kiekvienam indėliui, ar visai nesiunčiami; tai nekeičia to, ką gali „Autoference“ programa. Galite išstoti iš tyrimų programos neprarasdami nei funkcijų, nei rezultatų, nei vietinių optimizavimų, kuriuos jau turite. Ši versija saugo bandymų įrašus šiame įrenginyje ir nesiunčia tyrimų duomenų. Išsamios tyrimų programos sąlygos dar nėra galutinės. Esamos MIT licencijos teisės ir vietiniai ištekliai nesikeičia.",
+      "source": "eb86d3ed",
       "status": "ai-verified"
     },
     "refresh": {
@@ -1926,6 +1921,916 @@
     "navigation_label": {
       "text": "Programa",
       "source": "e7ad522e",
+      "status": "ai-verified"
+    },
+    "research_now": {
+      "text": "Dabar",
+      "source": "fe18013d",
+      "status": "ai-verified"
+    },
+    "research_participation": {
+      "text": "Dalyvavimas",
+      "source": "73e0212c",
+      "status": "ai-verified"
+    },
+    "research_state_loading": {
+      "text": "Nuskaitoma bandymų būsena…",
+      "source": "5fdae012",
+      "status": "ai-verified"
+    },
+    "research_state_unread": {
+      "text": "Bandymų būsena nežinoma",
+      "source": "bbcacc13",
+      "status": "ai-verified"
+    },
+    "research_state_running": {
+      "text": "Vyksta bandymai",
+      "source": "e806a291",
+      "status": "ai-verified"
+    },
+    "research_state_stopping": {
+      "text": "Stabdoma…",
+      "source": "bbe85741",
+      "status": "ai-verified"
+    },
+    "research_state_resting": {
+      "text": "Ramybės būsena",
+      "source": "b9500694",
+      "status": "ai-verified"
+    },
+    "research_state_off": {
+      "text": "Bandymai išjungti",
+      "source": "41df5be2",
+      "status": "ai-verified"
+    },
+    "research_state_unavailable": {
+      "text": "Bandymai čia nepasiekiami",
+      "source": "e9b5f776",
+      "status": "ai-verified"
+    },
+    "research_stop": {
+      "text": "Sustabdyti",
+      "source": "cae7d57b",
+      "status": "ai-verified"
+    },
+    "research_stop_now": {
+      "text": "Sustabdyti dabar",
+      "source": "6ebe3863",
+      "status": "ai-verified"
+    },
+    "research_start_now": {
+      "text": "Pradėti dabar",
+      "source": "9ff3a615",
+      "status": "ai-verified"
+    },
+    "research_retry": {
+      "text": "Mėginti dar kartą",
+      "source": "d8b8392e",
+      "status": "ai-verified"
+    },
+    "research_testing_now": {
+      "text": "Dabar bandoma",
+      "source": "fbf2b3d4",
+      "status": "ai-verified"
+    },
+    "research_next": {
+      "text": "Kitas bandymas",
+      "source": "52788c76",
+      "status": "ai-verified"
+    },
+    "research_off_lead": {
+      "text": "Išgalvotos užduotys, tik jums leidus. Niekada ne jūsų failai.",
+      "source": "d2f9f6f8",
+      "status": "ai-verified"
+    },
+    "research_off_action": {
+      "text": "Pasirinkti, ką galima bandyti",
+      "source": "9d089849",
+      "status": "ai-verified"
+    },
+    "research_change_limits": {
+      "text": "Keisti ribas",
+      "source": "9ff1d62e",
+      "status": "ai-verified"
+    },
+    "research_next_lead": {
+      "text": "Programa parenka klausimą, į kurį šiame įrenginyje labiausiai reikia atsakymo.",
+      "source": "f01cf8ac",
+      "status": "ai-verified"
+    },
+    "research_next_note": {
+      "text": "Bandymai prasideda tik tada, kai paspaudžiate mygtuką. Tada jie vyksta vienas po kito, ne ilgiau kaip vieną valandą ir neviršydami jūsų ribų.",
+      "source": "01d75504",
+      "status": "ai-verified"
+    },
+    "research_unavailable_lead": {
+      "text": "Bandymams reikia rodmenų, kurie saugo įrenginį, o ši programa juos gali nuskaityti tik sistemoje „Linux“. Visa kita veikia kaip įprasta.",
+      "source": "1ef04376",
+      "status": "ai-verified"
+    },
+    "research_unread_lead": {
+      "text": "Bandymų būsenos nuskaityti nepavyko.",
+      "source": "9a9dddfc",
+      "status": "ai-verified"
+    },
+    "research_new_day": {
+      "text": "Daugiau laiko bandymams nuo:",
+      "source": "c67db4ea",
+      "status": "ai-verified"
+    },
+    "research_test_number": {
+      "text": "Bandymo numeris",
+      "source": "1f913979",
+      "status": "ai-verified"
+    },
+    "research_test_most": {
+      "text": "Daugiausia",
+      "source": "6797626f",
+      "status": "ai-verified"
+    },
+    "research_why": {
+      "text": "Kodėl",
+      "source": "d3ae14a5",
+      "status": "ai-verified"
+    },
+    "research_time_left": {
+      "text": "Šiandien likęs laikas",
+      "source": "b85d203b",
+      "status": "ai-verified"
+    },
+    "research_reason_never-measured": {
+      "text": "Šiame įrenginyje tai dar nebuvo matuota.",
+      "source": "1d652d77",
+      "status": "ai-verified"
+    },
+    "research_reason_high-spread": {
+      "text": "Paskutinis rezultatas per daug svyravo, kad juo būtų galima remtis.",
+      "source": "17cb9af2",
+      "status": "ai-verified"
+    },
+    "research_reason_replication": {
+      "text": "Ankstesnį rezultatą reikia pakartoti, kad jis būtų įskaitytas.",
+      "source": "8825d1fc",
+      "status": "ai-verified"
+    },
+    "research_reason_retry": {
+      "text": "Ankstesni šio klausimo bandymai nedavė rezultato.",
+      "source": "4e906c62",
+      "status": "ai-verified"
+    },
+    "research_unknown_yet": {
+      "text": "Dar nežinoma",
+      "source": "347d3069",
+      "status": "ai-verified"
+    },
+    "research_last": {
+      "text": "Kas įvyko paskutinį kartą",
+      "source": "dc413b1b",
+      "status": "ai-verified"
+    },
+    "research_protected": {
+      "text": "Sustabdyta siekiant apsaugoti įrenginį",
+      "source": "7c43161b",
+      "status": "ai-verified"
+    },
+    "research_protected_cut": {
+      "text": "Nutrūkęs bandymas neturi rezultato.",
+      "source": "05887f82",
+      "status": "ai-verified"
+    },
+    "research_last_tests": {
+      "text": "Bandymų skaičius tame seanse",
+      "source": "721faf3d",
+      "status": "ai-verified"
+    },
+    "research_last_unsaved": {
+      "text": "Kas įvyko per paskutinį bandymą, nebuvo įrašyta.",
+      "source": "1bbccc6c",
+      "status": "ai-verified"
+    },
+    "research_today": {
+      "text": "Šis įrenginys",
+      "source": "d052579c",
+      "status": "ai-verified"
+    },
+    "research_counted_today": {
+      "text": "įskaičiuota šiandienai",
+      "source": "9245d99b",
+      "status": "ai-verified"
+    },
+    "research_allowed_today": {
+      "text": "leidžiama per dieną",
+      "source": "642a9372",
+      "status": "ai-verified"
+    },
+    "research_tests_finished": {
+      "text": "baigtų bandymų skaičius",
+      "source": "734fa1ca",
+      "status": "ai-verified"
+    },
+    "research_kind_cpu-integer": {
+      "text": "Skaičiavimas",
+      "source": "025194fb",
+      "status": "ai-verified"
+    },
+    "research_question_cpu-integer": {
+      "text": "Kaip greitai vienas procesoriaus branduolys skaičiuoja sveikaisiais skaičiais?",
+      "source": "60ed26f0",
+      "status": "ai-verified"
+    },
+    "research_kind_cache-access": {
+      "text": "Greitoji procesoriaus atmintis",
+      "source": "9ee91f1d",
+      "status": "ai-verified"
+    },
+    "research_question_cache-access": {
+      "text": "Kaip greitai procesorius skaito savo greitąją atmintį?",
+      "source": "17d4054d",
+      "status": "ai-verified"
+    },
+    "research_kind_memory-access": {
+      "text": "Pagrindinė atmintis",
+      "source": "e21923b6",
+      "status": "ai-verified"
+    },
+    "research_question_memory-access": {
+      "text": "Kaip greitai procesorius skaito pagrindinę atmintį?",
+      "source": "f40ff519",
+      "status": "ai-verified"
+    },
+    "research_kind_office-layout": {
+      "text": "Dokumentai",
+      "source": "b4e929d8",
+      "status": "ai-verified"
+    },
+    "research_question_office-layout": {
+      "text": "Kaip greitai šis įrenginys gali sumaketuoti išgalvotą dokumentą?",
+      "source": "350429ba",
+      "status": "ai-verified"
+    },
+    "research_kind_browser-layout": {
+      "text": "Tinklalapiai",
+      "source": "8b4df1e9",
+      "status": "ai-verified"
+    },
+    "research_question_browser-layout": {
+      "text": "Kaip greitai šis įrenginys gali sumaketuoti išgalvotą tinklalapį?",
+      "source": "b534719b",
+      "status": "ai-verified"
+    },
+    "research_kind_browser-image-decode": {
+      "text": "Paveikslėliai",
+      "source": "1e624500",
+      "status": "ai-verified"
+    },
+    "research_question_browser-image-decode": {
+      "text": "Kaip greitai šis įrenginys gali išskleisti išgalvotą paveikslėlį?",
+      "source": "af0aa6ea",
+      "status": "ai-verified"
+    },
+    "research_kind_development-compile-link": {
+      "text": "Programų kompiliavimas",
+      "source": "5826ceea",
+      "status": "ai-verified"
+    },
+    "research_question_development-compile-link": {
+      "text": "Kaip greitai šis įrenginys gali sukompiliuoti išgalvotą programą?",
+      "source": "131f8b16",
+      "status": "ai-verified"
+    },
+    "research_question_unknown": {
+      "text": "Klausimas, kurio ši versija negali aprašyti.",
+      "source": "98e9e07b",
+      "status": "ai-verified"
+    },
+    "research_end_finished": {
+      "text": "Šiame seanse nebebuvo ką bandyti.",
+      "source": "e1642111",
+      "status": "ai-verified"
+    },
+    "research_end_runs-used": {
+      "text": "Pasiektas didžiausias vieno seanso bandymų skaičius.",
+      "source": "c4e9501f",
+      "status": "ai-verified"
+    },
+    "research_end_time-used": {
+      "text": "Likusio laiko nebeužteko dar vienam bandymui.",
+      "source": "4ca2b47e",
+      "status": "ai-verified"
+    },
+    "research_end_person": {
+      "text": "Jūs sustabdėte bandymus, pakeitėte tai, kas leidžiama, arba uždarėte programą.",
+      "source": "cbe0bf12",
+      "status": "ai-verified"
+    },
+    "research_end_cancelled": {
+      "text": "Bandymas atšauktas.",
+      "source": "b0b1b60d",
+      "status": "ai-verified"
+    },
+    "research_end_not-recorded": {
+      "text": "Bandymo nepavyko įrašyti, todėl bandymai sustojo.",
+      "source": "21fed2c2",
+      "status": "ai-verified"
+    },
+    "research_end_failed": {
+      "text": "Bandymai baigėsi dėl programos klaidos.",
+      "source": "9722b7ce",
+      "status": "ai-verified"
+    },
+    "research_end_setup": {
+      "text": "Bandymas buvo netinkamai parengtas.",
+      "source": "8745d470",
+      "status": "ai-verified"
+    },
+    "research_end_no-reading": {
+      "text": "Trūko įrenginį saugančių rodmenų arba jie buvo per seni.",
+      "source": "db997717",
+      "status": "ai-verified"
+    },
+    "research_end_memory-reading": {
+      "text": "Nepavyko nuskaityti laisvos atminties.",
+      "source": "5fade1e6",
+      "status": "ai-verified"
+    },
+    "research_end_temperature-reading": {
+      "text": "Nepavyko nuskaityti procesoriaus temperatūros.",
+      "source": "8374fd26",
+      "status": "ai-verified"
+    },
+    "research_end_pressure-reading": {
+      "text": "Nepavyko nuskaityti, ar programoms teko laukti.",
+      "source": "54f08e67",
+      "status": "ai-verified"
+    },
+    "research_end_swap-reading": {
+      "text": "Nepavyko nuskaityti, ar atmintis buvo perkeliama į diską.",
+      "source": "42504b09",
+      "status": "ai-verified"
+    },
+    "research_end_memory-reserve": {
+      "text": "Buvo per mažai laisvos atminties.",
+      "source": "f0a64a54",
+      "status": "ai-verified"
+    },
+    "research_end_cpu-temperature": {
+      "text": "Procesorius buvo per daug įkaitęs.",
+      "source": "6291b289",
+      "status": "ai-verified"
+    },
+    "research_end_memory-pressure": {
+      "text": "Programoms teko laukti atminties.",
+      "source": "a2dfb07b",
+      "status": "ai-verified"
+    },
+    "research_end_io-pressure": {
+      "text": "Programoms teko laukti diskų.",
+      "source": "b8f25876",
+      "status": "ai-verified"
+    },
+    "research_end_swap-activity": {
+      "text": "Sistema perkėlinėjo atmintį į diską.",
+      "source": "46ff33e5",
+      "status": "ai-verified"
+    },
+    "research_end_accelerator-unverified": {
+      "text": "Nepavyko patikrinti vaizdo plokštės.",
+      "source": "97249d95",
+      "status": "ai-verified"
+    },
+    "research_end_controller-lost": {
+      "text": "Dingo bandymo priežiūros procesas.",
+      "source": "17bd2c99",
+      "status": "ai-verified"
+    },
+    "research_end_deadline": {
+      "text": "Bandymas truko ilgiau, nei leidžiama.",
+      "source": "f9129532",
+      "status": "ai-verified"
+    },
+    "research_end_protocol-fault": {
+      "text": "Bandymas ir jo priežiūros procesas nesusikalbėjo.",
+      "source": "a75a350d",
+      "status": "ai-verified"
+    },
+    "research_end_unsupported": {
+      "text": "Ši versija negali atlikti šio bandymo.",
+      "source": "477febf0",
+      "status": "ai-verified"
+    },
+    "research_end_over-ceiling": {
+      "text": "Bandymui reikėjo daugiau atminties, nei leidžiate.",
+      "source": "24e94386",
+      "status": "ai-verified"
+    },
+    "research_end_allocation": {
+      "text": "Sistema neskyrė bandymui pakankamai atminties.",
+      "source": "797746b6",
+      "status": "ai-verified"
+    },
+    "research_end_incorrect-output": {
+      "text": "Bandymas davė klaidingą atsakymą, todėl neįskaitomas.",
+      "source": "d4e921da",
+      "status": "ai-verified"
+    },
+    "research_end_unknown": {
+      "text": "Priežastis nežinoma.",
+      "source": "03cf3b07",
+      "status": "ai-verified"
+    },
+    "research_refused_tests_unsupported": {
+      "text": "Šioje sistemoje bandymai nepasiekiami.",
+      "source": "f002a107",
+      "status": "ai-verified"
+    },
+    "research_refused_session_running": {
+      "text": "Bandymai dar vyksta. Pirmiausia juos sustabdykite.",
+      "source": "9509b96f",
+      "status": "ai-verified"
+    },
+    "research_refused_measurement_running": {
+      "text": "Vyksta etaloninis CPU matavimas. Bandymus pradėkite, kai jis baigsis.",
+      "source": "2f1afa42",
+      "status": "ai-verified"
+    },
+    "research_refused_session_unavailable": {
+      "text": "Bandymų pradėti nepavyko.",
+      "source": "7e130bad",
+      "status": "ai-verified"
+    },
+    "research_refused_tests_off": {
+      "text": "Bandymai išjungti. Pirma suteikite leidimą skiltyje „Dalyvavimas“.",
+      "source": "caa9a00a",
+      "status": "ai-verified"
+    },
+    "research_refused_no_time_left": {
+      "text": "Šiandienos bandymų laikas išnaudotas.",
+      "source": "8f95c7fb",
+      "status": "ai-verified"
+    },
+    "research_refused_choice_invalid": {
+      "text": "Toks pasirinkimas negalimas. Nieko nepakeista.",
+      "source": "6b1fc661",
+      "status": "ai-verified"
+    },
+    "research_refused_choices_unavailable": {
+      "text": "Jūsų pasirinkimų nepavyko nuskaityti arba įrašyti.",
+      "source": "beacd0e6",
+      "status": "ai-verified"
+    },
+    "research_refused_records_unavailable": {
+      "text": "Įrašų nepavyko nuskaityti arba pakeisti.",
+      "source": "1a8876c0",
+      "status": "ai-verified"
+    },
+    "research_refused_record_unreadable": {
+      "text": "Vieno įrašo negalima nuskaityti. Ištrinkite jį prieš pradėdami bandymą.",
+      "source": "bdebdffd",
+      "status": "ai-verified"
+    },
+    "research_refused_records_empty": {
+      "text": "Įrašų dar nėra.",
+      "source": "800abfb3",
+      "status": "ai-verified"
+    },
+    "research_refused_sharing_closed": {
+      "text": "Dalijimosi galimybės dar nėra. Nieko nepakeista.",
+      "source": "ed9b8113",
+      "status": "ai-verified"
+    },
+    "research_refused_research_unavailable": {
+      "text": "Bandymus vykdanti programos dalis neatsakė.",
+      "source": "8bed63d8",
+      "status": "ai-verified"
+    },
+    "research_together": {
+      "text": "Bendri tyrimai",
+      "source": "518ff6bd",
+      "status": "ai-verified"
+    },
+    "research_member": {
+      "text": "Jūs dalyvaujate",
+      "source": "c39def86",
+      "status": "ai-verified"
+    },
+    "research_flow_device": {
+      "text": "Jūsų įrenginys",
+      "source": "a25bad1f",
+      "status": "ai-verified"
+    },
+    "research_flow_tests": {
+      "text": "Išgalvoti bandymai",
+      "source": "98cc5b41",
+      "status": "ai-verified"
+    },
+    "research_flow_shared": {
+      "text": "Bendros žinios",
+      "source": "0da32c89",
+      "status": "ai-verified"
+    },
+    "research_flow_settings": {
+      "text": "Geresnės nuostatos",
+      "source": "4306be38",
+      "status": "ai-verified"
+    },
+    "research_together_lead": {
+      "text": "Įrenginiai išbando išgalvotas užduotis ir mokosi vieni iš kitų. Sumanyta, kad tai, kas veikia geriausiai, grįžtų jums.",
+      "source": "8f7fb23f",
+      "status": "ai-verified"
+    },
+    "research_member_lead": {
+      "text": "Ačiū. Kol kas niekuo nesidalijama, nes dalijimosi galimybės dar nėra.",
+      "source": "72cb10d0",
+      "status": "ai-verified"
+    },
+    "research_you_get": {
+      "text": "Jūs gaunate",
+      "source": "4cd8ef20",
+      "status": "ai-verified"
+    },
+    "research_you_get_text": {
+      "text": "Tai, ką visi kartu sužinos, kai atsiras dalijimosi galimybė",
+      "source": "3d92b2f4",
+      "status": "ai-verified"
+    },
+    "research_you_give": {
+      "text": "Jūs duodate",
+      "source": "7cfd7c1a",
+      "status": "ai-verified"
+    },
+    "research_you_give_text": {
+      "text": "Tai, ką pasirenkate toliau. Vien įstojus joks bandymas nepradedamas ir niekuo nesidalijama",
+      "source": "9acdfb96",
+      "status": "ai-verified"
+    },
+    "research_you_leave": {
+      "text": "Jūs išstojate",
+      "source": "0f79d9b8",
+      "status": "ai-verified"
+    },
+    "research_you_leave_text": {
+      "text": "Kada norite. Rezultatai ir nuostatos lieka šiame įrenginyje",
+      "source": "7fdc0968",
+      "status": "ai-verified"
+    },
+    "research_join": {
+      "text": "Įstoti į tyrimų programą",
+      "source": "6efb1419",
+      "status": "ai-verified"
+    },
+    "research_leave": {
+      "text": "Išstoti iš tyrimų programos",
+      "source": "caced2e8",
+      "status": "ai-verified"
+    },
+    "research_join_note": {
+      "text": "Ši versija saugo jūsų pasirinkimą šiame įrenginyje ir niekam apie jį nepraneša.",
+      "source": "6dd4ad51",
+      "status": "ai-verified"
+    },
+    "research_leave_note": {
+      "text": "Nutraukiamas tik dalijimasis. Bandymai, rezultatai ir nuostatos lieka tokie, kokie yra.",
+      "source": "679fab4f",
+      "status": "ai-verified"
+    },
+    "research_rules_open": {
+      "text": "Skaityti taisykles",
+      "source": "7a2370d0",
+      "status": "ai-verified"
+    },
+    "research_rules_close": {
+      "text": "Uždaryti taisykles",
+      "source": "28d5faa8",
+      "status": "ai-verified"
+    },
+    "research_choices_unread": {
+      "text": "Jūsų pasirinkimų šiame įrenginyje negalima nuskaityti, todėl viskas išjungta.",
+      "source": "c5ad6673",
+      "status": "ai-verified"
+    },
+    "research_choices_reset": {
+      "text": "Viską įrašyti kaip išjungtą",
+      "source": "c7260d48",
+      "status": "ai-verified"
+    },
+    "research_tests": {
+      "text": "Bandymai šiame įrenginyje",
+      "source": "463ccb5c",
+      "status": "ai-verified"
+    },
+    "research_allow": {
+      "text": "Leisti atlikti bandymus",
+      "source": "ad101bd3",
+      "status": "ai-verified"
+    },
+    "research_allow_note": {
+      "text": "Išgalvotos užduotys, niekada ne jūsų failai. Veikia ir neįstojus. Bandymai naudoja skaičiavimo laiką ir energiją.",
+      "source": "2f5f633c",
+      "status": "ai-verified"
+    },
+    "research_kinds": {
+      "text": "Bandymų rūšys",
+      "source": "5c320973",
+      "status": "ai-verified"
+    },
+    "research_kinds_none": {
+      "text": "Pasirinkite bent vieną rūšį. Iki tol bandymai lieka išjungti.",
+      "source": "88fa17dc",
+      "status": "ai-verified"
+    },
+    "research_limits": {
+      "text": "Ribos",
+      "source": "dffb64dc",
+      "status": "ai-verified"
+    },
+    "research_limit_minutes": {
+      "text": "Minutės per dieną",
+      "source": "fe29f865",
+      "status": "ai-verified"
+    },
+    "research_limit_memory": {
+      "text": "Atmintis, kurią gali naudoti bandymas, MiB",
+      "source": "d5563336",
+      "status": "ai-verified"
+    },
+    "research_limit_free": {
+      "text": "Atmintis, kuri lieka laisva, GiB",
+      "source": "3bd39c2f",
+      "status": "ai-verified"
+    },
+    "research_limits_note": {
+      "text": "Pakeitimas galioja iš karto. Vykstantys bandymai, kurie nebetelpa į ribas, sustoja.",
+      "source": "cf263ec8",
+      "status": "ai-verified"
+    },
+    "research_limit_invalid": {
+      "text": "Įveskite sveikąjį skaičių tarp dviejų nurodytų. Nieko nepakeista.",
+      "source": "fcde9bb1",
+      "status": "ai-verified"
+    },
+    "research_sharing": {
+      "text": "Dalijimasis rezultatais",
+      "source": "6a1dd8c0",
+      "status": "ai-verified"
+    },
+    "research_sharing_lead": {
+      "text": "Vienas įrenginys parodo, kas veikia čia. Daug įrenginių parodo, kas veikia apskritai.",
+      "source": "c7079ed4",
+      "status": "ai-verified"
+    },
+    "research_sharing_how": {
+      "text": "Kaip dalijamasi rezultatais",
+      "source": "36a062f0",
+      "status": "ai-verified"
+    },
+    "research_share_automatic": {
+      "text": "Automatiškai",
+      "source": "4571a95f",
+      "status": "ai-verified"
+    },
+    "research_share_automatic_note": {
+      "text": "Kiekvienas naujas įrašas išsiunčiamas, kai yra parengtas.",
+      "source": "bd283e3a",
+      "status": "ai-verified"
+    },
+    "research_share_each-time": {
+      "text": "Kaskart sprendžiu aš",
+      "source": "153002a8",
+      "status": "ai-verified"
+    },
+    "research_share_each-time_note": {
+      "text": "Pirmiausia pamatote įrašą, tada jį išsiunčiate arba pasiliekate.",
+      "source": "3c8bbc59",
+      "status": "ai-verified"
+    },
+    "research_share_none": {
+      "text": "Niekuo nesidalyti",
+      "source": "a51ce3f8",
+      "status": "ai-verified"
+    },
+    "research_share_none_note": {
+      "text": "Viskas lieka šiame įrenginyje.",
+      "source": "f915baf2",
+      "status": "ai-verified"
+    },
+    "research_sharing_closed": {
+      "text": "Dalijimosi galimybės dar nėra, todėl galima pasirinkti tik „Niekuo nesidalyti“. Visi įrašai lieka šiame įrenginyje.",
+      "source": "b3632aec",
+      "status": "ai-verified"
+    },
+    "research_sharing_unchosen": {
+      "text": "Dar nieko nepasirinkta, todėl niekuo nesidalijama.",
+      "source": "2341a019",
+      "status": "ai-verified"
+    },
+    "research_after_sending": {
+      "text": "Išsiuntus",
+      "source": "c6605520",
+      "status": "ai-verified"
+    },
+    "research_after_sending_text": {
+      "text": "Susigrąžinti nebegalima",
+      "source": "f44b269b",
+      "status": "ai-verified"
+    },
+    "research_sample_open": {
+      "text": "Žiūrėti, kas yra įraše, kuriuo dalijamasi",
+      "source": "fc315626",
+      "status": "ai-verified"
+    },
+    "research_sample_close": {
+      "text": "Uždaryti įrašą",
+      "source": "8d78d4f1",
+      "status": "ai-verified"
+    },
+    "research_fields": {
+      "text": "Turinys",
+      "source": "7f1d4110",
+      "status": "ai-verified"
+    },
+    "research_fields_text": {
+      "text": "Dar nenuspręsta. Visi laukai bus nurodyti čia, prieš atsirandant dalijimosi galimybei",
+      "source": "b83093c7",
+      "status": "ai-verified"
+    },
+    "research_never": {
+      "text": "Niekada",
+      "source": "6300ef80",
+      "status": "ai-verified"
+    },
+    "research_never_text": {
+      "text": "Failai, klausimai DI, naršymas, vardai ir pavadinimai, serijos numeriai ar tai, kokias programas naudojate",
+      "source": "a6ef50af",
+      "status": "ai-verified"
+    },
+    "research_goes_to": {
+      "text": "Gavėjas",
+      "source": "c485e60e",
+      "status": "ai-verified"
+    },
+    "research_goes_to_text": {
+      "text": "„Autoference“ tyrimų paslauga",
+      "source": "f0098bcd",
+      "status": "ai-verified"
+    },
+    "research_kept_for": {
+      "text": "Saugojimo trukmė",
+      "source": "a6468564",
+      "status": "ai-verified"
+    },
+    "research_kept_for_text": {
+      "text": "Dar nenuspręsta. Trukmė bus nurodyta čia, prieš atsirandant dalijimosi galimybei",
+      "source": "58292f33",
+      "status": "ai-verified"
+    },
+    "research_rare": {
+      "text": "Retas įrenginys",
+      "source": "1af76732",
+      "status": "ai-verified"
+    },
+    "research_rare_text": {
+      "text": "Jį vis tiek gali būti įmanoma atpažinti",
+      "source": "541480d4",
+      "status": "ai-verified"
+    },
+    "research_records": {
+      "text": "Įrašai šiame įrenginyje",
+      "source": "67e1e000",
+      "status": "ai-verified"
+    },
+    "research_outcome_complete": {
+      "text": "Baigta",
+      "source": "7804f7a7",
+      "status": "ai-verified"
+    },
+    "research_outcome_unmeasured": {
+      "text": "Nėra išmatuojamo rezultato",
+      "source": "d31b62f7",
+      "status": "ai-verified"
+    },
+    "research_outcome_failed": {
+      "text": "Nepavyko",
+      "source": "8d3fdb02",
+      "status": "ai-verified"
+    },
+    "research_outcome_stopped": {
+      "text": "Sustabdyta",
+      "source": "1a4f630a",
+      "status": "ai-verified"
+    },
+    "research_outcome_interrupted": {
+      "text": "Nutrūko",
+      "source": "046fb13c",
+      "status": "ai-verified"
+    },
+    "research_outcome_running": {
+      "text": "Vyksta dabar",
+      "source": "cb9581b3",
+      "status": "ai-verified"
+    },
+    "research_outcome_unreadable": {
+      "text": "Negalima nuskaityti",
+      "source": "42e3a5bb",
+      "status": "ai-verified"
+    },
+    "research_records_none": {
+      "text": "Įrašų dar nėra. Kiekvienas prasidėjęs bandymas sukuria įrašą.",
+      "source": "76de83de",
+      "status": "ai-verified"
+    },
+    "research_records_repair": {
+      "text": "Įrašų dabar negalima nuskaityti. Po strigties bandymų paleidimas gali juos sutaisyti. Viską ištrynus sukuriamas naujas, tuščias failas.",
+      "source": "cd8762e5",
+      "status": "ai-verified"
+    },
+    "research_record_unread": {
+      "text": "Vieno įrašo negalima nuskaityti. Kol jis neištrintas, joks bandymas negali prasidėti.",
+      "source": "cc1d682f",
+      "status": "ai-verified"
+    },
+    "research_delete_unread": {
+      "text": "Ištrinti šį įrašą",
+      "source": "c20520cc",
+      "status": "ai-verified"
+    },
+    "research_session": {
+      "text": "Seansas",
+      "source": "6959b415",
+      "status": "ai-verified"
+    },
+    "research_test": {
+      "text": "Bandymas",
+      "source": "532eaabd",
+      "status": "ai-verified"
+    },
+    "research_delete": {
+      "text": "Ištrinti",
+      "source": "e2d0a549",
+      "status": "ai-verified"
+    },
+    "research_delete_session": {
+      "text": "Ištrinti šį seansą",
+      "source": "627227ba",
+      "status": "ai-verified"
+    },
+    "research_delete_all": {
+      "text": "Ištrinti visus įrašus",
+      "source": "a99319a9",
+      "status": "ai-verified"
+    },
+    "research_more": {
+      "text": "Rodyti senesnius įrašus",
+      "source": "aa8fb478",
+      "status": "ai-verified"
+    },
+    "research_json": {
+      "text": "Peržiūrėti kaip JSON",
+      "source": "6a3bb2a8",
+      "status": "ai-verified"
+    },
+    "research_json_close": {
+      "text": "Uždaryti JSON",
+      "source": "ff87bc64",
+      "status": "ai-verified"
+    },
+    "research_delete_title": {
+      "text": "Ištrinti visam laikui?",
+      "source": "56f612cc",
+      "status": "ai-verified"
+    },
+    "research_delete_what": {
+      "text": "Bus ištrinta",
+      "source": "64353360",
+      "status": "ai-verified"
+    },
+    "research_delete_everything": {
+      "text": "Visi įrašai šiame įrenginyje",
+      "source": "b1b81b63",
+      "status": "ai-verified"
+    },
+    "research_delete_note": {
+      "text": "To negalima atšaukti, o šiandien panaudotas bandymų laikas negrąžinamas.",
+      "source": "489e1e27",
+      "status": "ai-verified"
+    },
+    "research_delete_running": {
+      "text": "Vykstantys bandymai, kurie tam priklauso, pirmiausia sustabdomi.",
+      "source": "ed248959",
+      "status": "ai-verified"
+    },
+    "research_keep": {
+      "text": "Palikti",
+      "source": "183f00f4",
+      "status": "ai-verified"
+    },
+    "research_deleted": {
+      "text": "Ištrinta įrašų:",
+      "source": "b41ec94c",
+      "status": "ai-verified"
+    },
+    "research_deleted_all": {
+      "text": "Įrašai ištrinti.",
+      "source": "646e7f3c",
       "status": "ai-verified"
     }
   }
