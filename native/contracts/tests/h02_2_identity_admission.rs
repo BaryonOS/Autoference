@@ -55,7 +55,11 @@ fn admission_and_transient_device_state_do_not_change_v2_identity() {
         let mut flipped = base.clone();
         change(&mut flipped, &admitted);
         assert_ne!(base, flipped, "fluctuation {case} changed nothing");
-        assert_eq!(v2(&base), v2(&flipped), "fluctuation {case} moved the v2 identity");
+        assert_eq!(
+            v2(&base),
+            v2(&flipped),
+            "fluctuation {case} moved the v2 identity"
+        );
     }
     // Control: the admission-dependent v1 mapping and v1 link fields do move.
     let mut admitted_meta = base.clone();
