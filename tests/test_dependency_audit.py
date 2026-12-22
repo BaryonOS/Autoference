@@ -117,6 +117,40 @@ class DependencyAuditTests(unittest.TestCase):
                                                 stderr=result().stderr * 2)):
             self.assertTrue(audit.python_report_failed(bad, lock, 2))
 
+    def test_python_finding_passes_only_as_exact_unexpired_review_record(self):
+        day = audit.datetime.date
+        (name, version, advisory), until = next(iter(audit.PYTHON_REVIEWED.items()))
+
+        def outcome(today=until, name=name, version=version, ids=(advisory,), code=1, stdout=None):
+            def run(args, **kwargs):
+                if args[1:4] == ["-m", "pip", "list"]:
+                    return subprocess.CompletedProcess(args, 0, stdout=f"{name}=={version}\n")
+                lock = Path(args[4].removeprefix("--lockfile="))
+                if lock.name != "requirements.txt":
+                    return subprocess.CompletedProcess(args, 0, stdout=self.report(lock))
+                if args[5:] == ["--format=json"]:
+                    report = self.report(lock, [{"id": i} for i in ids], name, version)
+                    return subprocess.CompletedProcess(
+                        args, code, stdout=report if stdout is None else stdout)
+                self.assertEqual(args[5:], [])
+                return subprocess.CompletedProcess(
+                    args, 1, stdout="finding table\n",
+                    stderr=f"Scanned {lock} file and found 1 package\n")
+            return audit.audit(self.root, "/scanner", ["/python"], run, today=today)
+
+        self.assertEqual(outcome(), 0)
+        self.assertEqual(outcome(today=until + audit.datetime.timedelta(days=1)), 1)
+        self.assertLess(until, day(2027, 2, 1))
+        self.assertEqual(outcome(version="12.3.0"), 1)
+        self.assertEqual(outcome(name="other"), 1)
+        self.assertEqual(outcome(ids=("CVE-unknown",)), 1)
+        self.assertEqual(outcome(ids=(advisory, "CVE-unknown")), 1)
+        self.assertEqual(outcome(ids=()), 1)
+        self.assertEqual(outcome(code=0), 1)
+        self.assertEqual(outcome(code=128), 1)
+        for stdout in ("", "{}", '{"results":[]}', '{"results":[{}, {}]}'):
+            self.assertEqual(outcome(stdout=stdout), 1)
+
     def test_scanner_failure_or_timeout_is_not_success(self):
         for failure in (1, 127, 128, subprocess.TimeoutExpired("scanner", 60), OSError()):
             with self.subTest(failure=failure):

@@ -2,6 +2,7 @@
 """CI-only advisory scans of explicit public lockfiles and resolved Python packages."""
 
 import argparse
+import datetime
 import json
 from pathlib import Path
 import re
@@ -96,10 +97,41 @@ def report_failed(result, lock, root):
         return True
 
 
-def python_report_failed(result, lock, expected):
+# Issue 388: dated maintainer review records, not scanner-side suppression.
+# Each binds one package, version and advisory and fails closed after its date.
+PYTHON_REVIEWED = {
+    ("pillow", "13.0.0", "GHSA-rr9w-vmjp-9cg9"): datetime.date(2027, 1, 16),
+}
+
+
+def python_findings_reviewed(detail, today):
+    """True only if every JSON finding is an exact, unexpired review record."""
+    try:
+        sources = json.loads(detail.stdout)["results"]
+        if detail.returncode != 1 or not isinstance(sources, list) or len(sources) != 1:
+            return False
+        findings = 0
+        for row in sources[0]["packages"]:
+            package = row["package"]
+            if package["ecosystem"] != "PyPI":
+                return False
+            for advisory in row.get("vulnerabilities", []):
+                key = (package["name"].lower(), package["version"], advisory["id"])
+                until = PYTHON_REVIEWED.get(key)
+                if until is None or today > until:
+                    return False
+                findings += 1
+                print(json.dumps({"advisory": key[2], "package": key[0], "version": key[1],
+                                  "decision": f"REVIEWED until {until}; issue #388"}))
+        return findings > 0
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return False
+
+
+def python_report_failed(result, lock, expected, reviewed=False):
     """The pinned scanner's table output reports the resolved input count."""
     # Unlike its Cargo/npm output, Python all-package JSON does not expose
-    # a single lockfile source. No advisory exception applies to Python.
+    # a single lockfile source. Exit 1 passes only with reviewed findings.
     output = (result.stdout or "") + "\n" + (result.stderr or "")
     counts = re.findall(r"^Scanned (.+) file and found (\d+) packages?\s*$",
                         output, re.MULTILINE)
@@ -113,10 +145,10 @@ def python_report_failed(result, lock, expected):
         print(result.stderr, end="", file=sys.stderr)
     if not matched:
         print("Python audit inventory count or source mismatch", file=sys.stderr)
-    return result.returncode != 0 or not matched
+    return result.returncode not in ((0, 1) if reviewed else (0,)) or not matched
 
 
-def audit(root, scanner, python_envs, run=subprocess.run):
+def audit(root, scanner, python_envs, run=subprocess.run, today=None):
     root = root.resolve()
     locks = [root / name for name in LOCKFILES]
     for lock in locks:
@@ -150,7 +182,12 @@ def audit(root, scanner, python_envs, run=subprocess.run):
                               f"--lockfile={lock}", *flags],
                              cwd=root, timeout=60, check=False, capture_output=True, text=True)
                 if lock in python_counts:
-                    failed |= python_report_failed(result, lock, python_counts[lock])
+                    reviewed = result.returncode == 1 and python_findings_reviewed(
+                        run([str(scanner), "scan", "source", f"--config={config}",
+                             f"--lockfile={lock}", "--format=json"],
+                            cwd=root, timeout=60, check=False, capture_output=True, text=True),
+                        today or datetime.datetime.now(datetime.timezone.utc).date())
+                    failed |= python_report_failed(result, lock, python_counts[lock], reviewed)
                 else:
                     failed |= report_failed(result, lock, root)
             except (OSError, subprocess.TimeoutExpired) as exc:
