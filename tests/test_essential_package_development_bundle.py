@@ -183,7 +183,7 @@ class EssentialDevelopmentBundleTests(TestCase):
         frontend.mkdir()
         for name in ("app", "chat-presentation", "model-advice-presentation",
                      "model-publication-presentation", "model-transfer-failure-presentation",
-                     "model-transfer-presentation"):
+                     "model-transfer-presentation", "research-presentation"):
             (frontend / f"{name}.js").write_text("// synthetic compiler output\n", encoding="ascii")
         self.assertEqual(self.build()["source_commit"], self.commit)
         # Only the named compiler outputs are ignored, not new authored scripts.

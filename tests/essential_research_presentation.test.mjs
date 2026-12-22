@@ -1,0 +1,145 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import test from "node:test";
+import {messages} from "../essential/frontend/messages.js";
+import {deletionParts, draftOf, endKey, kindKey, lastView, leftToday, outcomeKey, parseRecords, parseResearchState,
+  questionKey, refusalKey, sharingView, topLine, whyKey, workView} from "../essential/frontend/research-presentation.js";
+
+const read = path => readFileSync(new URL("../" + path, import.meta.url), "utf8");
+const page = read("essential/frontend/index.html");
+const service = read("native/storage/src/research_service.rs").split("#[cfg(test)]")[0];
+const store = read("native/storage/src/experiment_record.rs").split("#[cfg(test)]")[0];
+const quoted = (source, pattern) => [...new Set([...source.matchAll(pattern)].map(match => match[1]))];
+const english = key => { assert.ok(messages.en[key], key); return key; };
+
+const limits = {minutes_per_day: 10, memory_ceiling_bytes: 2 ** 28, memory_free_bytes: 2 ** 33};
+/** The answer of a service that was never used, with changes per part. */
+function answer({tests, choices, ...parts} = {}) {
+  return {schema: "essential-research-state-v1", available: true, sharing_open: false,
+    choices: {readable: true, tests: {kinds: [], ...limits, ...tests}, ...choices},
+    limits: {minutes_per_day: [1, 1440], memory_ceiling_bytes: [2 ** 26, 2 ** 34], memory_free_bytes: [2 ** 33, 2 ** 40]},
+    session: {state: "idle"}, today: {allowed_ms: 600000, used_ms: 0}, kinds: [{kind: "cpu-integer"}],
+    records: {state: "ready", complete: 0, unmeasured: 0, failed: 0, stopped: 0, interrupted: 0}, ...parts};
+}
+const state = parts => { const parsed = parseResearchState(answer(parts)); assert.ok(parsed); return parsed; };
+const allowed = {allowed: true, kinds: ["cpu-integer"]};
+const running = {state: "running", stopping: false, max_tests: 64, test: 2, kind: "cpu-integer", reason: {key: "never-measured"}};
+
+test("nothing is chosen beforehand", () => {
+  const fresh = state();
+  assert.deepEqual(draftOf(fresh, null), {open: false, tests: {kinds: [], ...limits}});
+  assert.ok(sharingView(fresh).every(option => !option.chosen));
+  assert.equal(workView(fresh, false).action, "choose");
+  assert.doesNotMatch(page, /<input[^>]*\schecked/);
+  // Kinds that are still stored from before the tests were switched off.
+  assert.deepEqual(draftOf(state({tests: {allowed: false, kinds: ["cpu-integer"]}}), null).tests.kinds, []);
+});
+test("the three choices do not follow from each other", () => {
+  const joined = state({choices: {joined: true}}), testing = state({tests: allowed});
+  assert.equal(draftOf(joined, null).open, false);
+  assert.equal(workView(joined, false).action, "choose");
+  assert.equal(workView(testing, false).action, "start");
+  assert.ok(sharingView(joined).every(option => !option.chosen));
+  // Leaving clears only the way of sharing.
+  const before = state({choices: {joined: true, sharing: "none"}, tests: allowed});
+  const after = state({choices: {joined: false}, tests: allowed});
+  for (const view of [s => draftOf(s, null), s => workView(s, false), s => topLine(s, false), s => s.records])
+    assert.deepEqual(view(after), view(before));
+  assert.match(messages.en.research_leave_note, /^Only sharing stops\./);
+});
+test("sharing is closed: three equal ways, and only nothing can be chosen", () => {
+  for (const choices of [{}, {joined: true}, {joined: false}]) {
+    assert.deepEqual(sharingView(state({choices})).map(option => [option.way, option.closed]),
+      [["automatic", true], ["each-time", true], ["none", false]]);
+  }
+  assert.equal(parseResearchState({...answer(), sharing_open: true}), null);
+  assert.deepEqual(sharingView(state({choices: {sharing: "none"}})).map(option => option.chosen), [false, false, true]);
+  assert.match(page, /aria-describedby="sharing-closed sharing-unchosen"/);
+});
+test("what is not known is not zero", () => {
+  assert.equal(leftToday(state({today: {allowed_ms: 600000}})), undefined);
+  assert.equal(leftToday(state({today: {used_ms: 5}})), undefined);
+  assert.equal(leftToday(state({today: {allowed_ms: 5, used_ms: 9}})), 0);
+  assert.equal(state({records: {state: "unavailable"}}).records.complete, undefined);
+  assert.equal(parseResearchState(answer({today: {used_ms: null}})), null);
+  assert.equal(lastView(state()), null);
+  assert.equal(lastView(state({last: {end: "memory-reserve", tests: 0}})).unsaved, false);
+  assert.equal(lastView(state({last: {end: "not-recorded", tests: 1, saved: false}})).unsaved, true);
+  assert.equal(whyKey(state({session: {state: "running", stopping: false, max_tests: 64}})), "research_unknown_yet");
+});
+test("stop is on every place while a test runs, and the state says so", () => {
+  assert.deepEqual(topLine(state({session: running}), false), {key: "research_state_running", stop: true});
+  assert.deepEqual(topLine(state({session: {...running, stopping: true}}), false), {key: "research_state_stopping", stop: true});
+  // Also when the last question to the service failed.
+  assert.equal(topLine(state({session: running}), true).stop, true);
+  for (const [parts, key] of [[{}, "off"], [{tests: allowed}, "resting"], [{available: false}, "unavailable"]])
+    assert.deepEqual(topLine(state(parts), false), {key: "research_state_" + key, stop: false});
+  assert.equal(topLine(null, false).key, "research_state_loading");
+  assert.equal(topLine(null, true).key, "research_state_unread");
+  assert.ok(page.indexOf('id="research-stop"') < page.indexOf('<div class="workspace">'));
+});
+test("each state offers what is possible, and a start only when nothing refuses it", () => {
+  const action = (parts, failed = false) => workView(parts && state({tests: allowed, ...parts}), failed).action;
+  assert.equal(action({}), "start");
+  assert.equal(action({session: running}), undefined);
+  assert.equal(action({available: false}), undefined);
+  assert.equal(action({choices: {readable: false}}), "choose");
+  assert.equal(action({records: {state: "unavailable"}}), "delete-everything");
+  assert.equal(action({records: {state: "attempt-unreadable", attempt: {session: 1, number: 2}}}), "delete-attempt");
+  assert.equal(action({today: {allowed_ms: 5, used_ms: 5}}), "limits");
+  assert.equal(action(null, true), "retry");
+  assert.equal(action(null), undefined);
+  assert.equal(parseResearchState(answer({records: {state: "attempt-unreadable"}})), null);
+});
+test("unreadable choices count as off", () => {
+  const damaged = state({choices: {readable: false, joined: true, sharing: "none"}, tests: allowed, today: {}});
+  assert.equal(draftOf(damaged, null).open, false);
+  assert.equal(topLine(damaged, false).key, "research_state_off");
+  assert.ok(sharingView(damaged).every(option => option.closed && !option.chosen));
+});
+test("every refusal of the service has its own sentence", () => {
+  const codes = quoted(service, /(?:Err\(|ok_or\(|\|_\| )"([a-z_]+)"/g);
+  assert.ok(codes.length >= 11, codes.join());
+  for (const code of [...codes, "measurement_running"]) assert.equal(english(refusalKey(code)), "research_refused_" + code);
+  assert.equal(english(refusalKey(new Error("x"))), "research_refused_research_unavailable");
+});
+test("every end and every cause of the service has a sentence", () => {
+  const keys = store.slice(store.indexOf("fn outcome_keys"), store.indexOf("fn known_keys"));
+  const codes = [...quoted(keys, /=> "([a-z-]+)"/g), ...quoted(service, /end: "([a-z-]+)"/g)];
+  assert.ok(codes.length >= 35, codes.join());
+  for (const code of codes) assert.notEqual(english(endKey(code)), "research_end_unknown", code);
+  for (const code of ["later-version", "toString"]) assert.equal(english(endKey(code)), "research_end_unknown");
+  const guards = quoted(store.slice(store.indexOf("fn guard_key"), store.indexOf("fn known_keys")), /=> "([a-z-]+)"/g);
+  for (const code of guards.filter(code => code !== "invalid-policy"))
+    assert.equal(lastView(state({last: {end: code, tests: 1, saved: true}})).protected, true, code);
+  for (const code of ["person", "finished", "time-used"])
+    assert.equal(lastView(state({last: {end: code, tests: 1, saved: true}})).protected, false, code);
+  assert.equal(lastView(state({session: running, last: {end: "person", tests: 1}})), null);
+});
+test("every reason and every kind of work has words", () => {
+  for (const [reason, key] of [[{key: "never-measured"}, "never-measured"], [{key: "high-spread", value: .4}, "high-spread"],
+    [{key: "replication", value: 1}, "replication"], [{key: "replication", value: 0}, "retry"]])
+    assert.equal(english(whyKey(state({session: {...running, reason}}))), "research_reason_" + key);
+  const reviewed = read("native/core/src/workload/reviewed.rs").match(/pub const KINDS[^=]*=\s*\[([^\]]+)\]/)[1];
+  const ids = read("native/core/src/workload/identity.rs");
+  const kinds = quoted(reviewed, /Workload::(\w+)/g).map(name => ids.match(`Workload::${name} => "([a-z-]+)"`)[1]);
+  assert.equal(kinds.length, 7);
+  for (const kind of kinds) {
+    assert.equal(english(questionKey(kind)), "research_question_" + kind);
+    assert.equal(english(kindKey(kind)), "research_kind_" + kind);
+  }
+  assert.equal(english(questionKey("later-kind")), "research_question_unknown");
+});
+test("records keep their outcome, and a deletion names what goes", () => {
+  const attempt = {session: 3, number: 2, day: "2026-12-23", outcome: "stopped", cause: "person", readable: true, phases: [{workload: "cpu-integer"}]};
+  assert.equal(parseRecords({schema: "essential-research-records-v1", records: [attempt]}).records.length, 1);
+  assert.equal(parseRecords({schema: "essential-research-records-v1", records: [{...attempt, session: "3"}]}), null);
+  for (const outcome of ["complete", "unmeasured", "failed", "stopped", "interrupted", "running"])
+    assert.equal(english(outcomeKey({...attempt, outcome})), "research_outcome_" + outcome);
+  assert.equal(english(outcomeKey({...attempt, readable: false})), "research_outcome_unreadable");
+  assert.deepEqual(deletionParts({what: "attempt", session: 3, number: 2}),
+    [{key: "research_session"}, "3", {key: "research_test"}, "2"]);
+  assert.deepEqual(deletionParts({what: "session", session: 3}), [{key: "research_session"}, "3"]);
+  assert.deepEqual(deletionParts({what: "everything"}), [{key: "research_delete_everything"}]);
+  assert.match(messages.en.research_delete_note, /cannot be undone/);
+});

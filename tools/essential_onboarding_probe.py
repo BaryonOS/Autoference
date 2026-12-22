@@ -91,7 +91,8 @@ window.__TAURI__ = {core: {invoke: async (command, args) => {
 }}};
 """
 READ_ONLY = {"application_status", "local_knowledge_summary", "local_runtime_inventory",
-             "hardware_inventory", "model_cache_inventory", "load_requirements"}
+             "hardware_inventory", "model_cache_inventory", "load_requirements",
+             "reference_time_limits", "runtime_folder_status", "research_state"}
 
 
 def capture(page, output, label):
