@@ -32,7 +32,9 @@ nothing that the repository does not record.
 The visual design belongs to the design workstream. The pages use the Baryon OS
 site's stylesheet and font directly from `https://baryonos.org/assets/`, so the
 design has one source and this repository holds no copy of it. The header shows
-the product name as text until a wordmark is supplied.
+the product name as text, in the form the design workstream prescribed, until
+an Autoference mark is supplied. The intro band carries no artwork. A new
+colour, component or drawing is a design decision and is not added here.
 
 ## Publication
 
