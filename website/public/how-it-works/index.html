@@ -55,7 +55,7 @@
         <p><strong>Status: experimental.</strong> These steps describe the research software on Linux.</p>
 
         <h2>How is a model chosen?</h2>
-        <p>The research software works with models that are already on the computer; the user picks one from a numbered list. Advice on which model suits a given machine belongs to Autoference Essential and is not available yet.</p>
+        <p>The research software works with models that are already on the computer; the user picks one from a numbered list. Advice on which model suits a given machine belongs to Autoference Essential. The development build shows advice, but that advice is not verified.</p>
 
         <h2>What keeps a run within bounds?</h2>
         <p>An independent guard runs beside the benchmark. It enforces time limits, checks that the parent process is alive and confirms the clean-up. The benchmark runs in its own control group with a memory limit, no swap, a processor quota and a task limit. The memory, swap and processor limits, the group membership and the processor affinity are read back before execution. When isolation fails, there is no fallback to an unbounded launch.</p>
