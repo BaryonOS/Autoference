@@ -1,0 +1,25 @@
+<h2>What does a run do?</h2>
+<ol>
+  <li><strong>Inspect.</strong> The software lists the models on the computer and checks the preconditions: usable telemetry, enough memory and disk space, safe temperatures and load, no other inference or benchmark process, and a working isolation probe.</li>
+  <li><strong>Plan.</strong> A static plan estimates the memory each part of the model needs. An unknown memory layout or an unsafe estimate is refused.</li>
+  <li><strong>Set a reference.</strong> A conservative, named configuration serves as the comparator for everything that follows.</li>
+  <li><strong>Search.</strong> Within the time budget, candidate configurations are measured against the reference. The adaptive mode defaults to 45 minutes and the quick mode to 10.</li>
+  <li><strong>Validate.</strong> The final validation reserves time for the complete mandatory stages and records, for each criterion, whether a candidate qualified.</li>
+  <li><strong>Record.</strong> Results, the plan and the conditions of the run are written to a private output directory.</li>
+</ol>
+<p><strong>Status: experimental.</strong> These steps describe the research software on Linux.</p>
+
+<h2>How is a model chosen?</h2>
+<p>The research software works with models that are already on the computer; the user picks one from a numbered list. Advice on which model suits a given machine belongs to Autoference Essential and is not available yet.</p>
+
+<h2>What keeps a run within bounds?</h2>
+<p>An independent guard runs beside the benchmark. It enforces time limits, checks that the parent process is alive and confirms the clean-up. The benchmark runs in its own control group with a memory limit, no swap, a processor quota and a task limit, and those limits are read back before execution. When isolation fails, there is no fallback to an unbounded launch.</p>
+
+<h2>Why measure unexpected configurations?</h2>
+<p>The project reserves part of the experimental budget for configurations that existing assumptions would rank low, and calls this organised serendipity. The term names a deliberate allocation of resources. It does not name a new, established optimisation algorithm.</p>
+
+<div class="guide-links">
+  <a href="https://github.com/BaryonOS/Autoference/blob/main/docs/safety-and-quality.md">Safety and quality invariants <span aria-hidden="true">↗</span></a>
+  <a href="https://github.com/BaryonOS/Autoference/blob/main/research/methodology/search.md">Search methodology <span aria-hidden="true">↗</span></a>
+  <a href="/evidence/">Benchmarks and evidence <span aria-hidden="true">→</span></a>
+</div>

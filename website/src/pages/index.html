@@ -1,0 +1,24 @@
+<h2>What is Autoference?</h2>
+<p>Autoference is a research platform for the performance of local AI. How fast a model runs on a given computer, and how much memory it needs, depends on the interaction between the model's architecture, its numerical representation, the memory hierarchy, the execution backend and the runtime configuration. Autoference searches those interactions within a fixed time budget, measures each candidate and keeps the record of how the measurement was made.</p>
+<p><strong>Status: experimental.</strong> The research software runs on Linux with a model and an inference server that are already on the computer. The desktop application, Autoference Essential, is in development and does not yet recommend, install or run models.</p>
+
+<h2>Which problem does it address?</h2>
+<p>Manual profiles, vendor recommendations and benchmarks that change one setting at a time are useful starting points. They do not necessarily reveal how settings interact: a setting that looks weak alone may help in a different configuration. Autoference treats this as a premise to test, not as an established result.</p>
+
+<h2>What distinguishes it?</h2>
+<ul>
+  <li><strong>Quality is a constraint.</strong> Model quality, system stability and data integrity are limits, not values to trade for speed. A run does not reduce context or precision to make a configuration fit.</li>
+  <li><strong>Refusal before risk.</strong> A model is loaded only after memory, temperature, load and process isolation have been checked. If the isolation cannot be shown to work, the run does not start.</li>
+  <li><strong>The whole record is kept.</strong> Negative and inconclusive results are preserved with the positive ones.</li>
+  <li><strong>The system is left alone.</strong> The research software downloads no model and no software, and changes no driver, firmware or system setting.</li>
+</ul>
+
+<h2>What does it not claim?</h2>
+<p>This site publishes no performance comparison, no measured energy saving and no list of supported hardware. The expected benefits of adaptive search and of shared research results are hypotheses until the recorded evidence says otherwise.</p>
+
+<div class="guide-links">
+  <a href="/how-it-works/">How it works <span aria-hidden="true">→</span></a>
+  <a href="/use/">Install and use <span aria-hidden="true">→</span></a>
+  <a href="/baryonos/">Autoference and Baryon OS <span aria-hidden="true">→</span></a>
+  <a href="https://github.com/BaryonOS/Autoference">Source repository <span aria-hidden="true">↗</span></a>
+</div>

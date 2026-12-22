@@ -1,0 +1,40 @@
+# Autoference website
+
+Sources for the public Autoference website, intended for
+`autoference.baryonos.org` (project owner decision of 22 December 2026). The
+site presents Autoference as a tuner for local AI on existing operating
+systems. Autoference inside Baryon OS is described at
+`https://baryonos.org/autoference/`.
+
+## Build
+
+```sh
+python3 -B website/build.py           # write website/public
+python3 -B website/build.py --check   # confirm the committed pages match the sources
+python3 -B -m unittest tests.test_website
+```
+
+`src/layout.html` is the page frame, `src/pages/` holds one HTML fragment per
+page, and the page list with titles and descriptions is in `build.py`. The
+generator needs only the Python standard library. It is a development tool and
+no part of the product.
+
+## Text
+
+Public text follows the editorial standard in the Baryon OS repository
+(`docs/EDITORIAL-STANDARD.md`). Each claim about a capability states its status:
+demonstrated, experimental, planned or long-term direction. A page states
+nothing that the repository does not record.
+
+## Design
+
+The visual design belongs to the design workstream. The pages use the Baryon OS
+site's stylesheet and font directly from `https://baryonos.org/assets/`, so the
+design has one source and this repository holds no copy of it. The header shows
+the product name as text until a wordmark is supplied.
+
+## Publication
+
+Nothing here is published. Publication needs a DNS record and a GitHub Pages
+setting, which are project owner actions. The pages contain no script, no
+tracking and no form.

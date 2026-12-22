@@ -1,0 +1,32 @@
+<h2>Does Autoference download models or software?</h2>
+<p>No. The research software uses the models and the inference server that are already on the computer.</p>
+
+<h2>Does it change drivers, firmware or system settings?</h2>
+<p>No.</p>
+
+<h2>Will it make a model faster?</h2>
+<p>Not necessarily. A run searches for a better configuration within its time budget and reports what it measured. It may find no improvement over the reference, and that outcome is recorded too.</p>
+
+<h2>Why does a run refuse to start?</h2>
+<p>Each refusal protects the system or the measurement. Check these points in order:</p>
+<ul>
+  <li>another inference, benchmark or download process is running;</li>
+  <li>free memory or disk space is below what the plan requires;</li>
+  <li>temperature or system load is above the safe limit;</li>
+  <li>telemetry is unavailable, so the run could not be watched;</li>
+  <li>process isolation could not be set up, usually because control groups version 2 or the systemd user manager is missing;</li>
+  <li>the model has a memory layout the planner does not know.</li>
+</ul>
+<p>The software does not lower context or precision to get past a refusal.</p>
+
+<h2>Does it run on Windows or macOS?</h2>
+<p>The research software runs on Linux only. Windows and macOS are targets of the desktop application in development; neither is verified.</p>
+
+<h2>How is a security problem reported?</h2>
+<p>Privately, through the route in the security policy. Do not put exploitable details in a public issue.</p>
+
+<div class="guide-links">
+  <a href="https://github.com/BaryonOS/Autoference/blob/main/docs/usage.md">Installation and operation <span aria-hidden="true">↗</span></a>
+  <a href="https://github.com/BaryonOS/Autoference/blob/main/SECURITY.md">Security policy <span aria-hidden="true">↗</span></a>
+  <a href="https://github.com/BaryonOS/Autoference/issues">Issues <span aria-hidden="true">↗</span></a>
+</div>
