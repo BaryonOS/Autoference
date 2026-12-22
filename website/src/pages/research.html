@@ -1,0 +1,42 @@
+<h2>What is the goal?</h2>
+<p>Autoference is meant to become a research engine that works out for itself which combinations of hardware, software and settings suit which conditions, and why. It should notice what is not yet known, design an experiment, run it within limits set by the user, and test the outcome before relying on it. Local AI is the first field of use because it gives a participant a direct benefit. It is not the limit of the research.</p>
+<p>Office work, games, media, software builds, storage, networking, energy use and heat are intended fields. So are combinations of tasks, and the change from one task to another.</p>
+
+<h2>What works today?</h2>
+<p><strong>Status: experimental.</strong> The research software on Linux covers local AI only.</p>
+<ul>
+  <li><strong>Choosing the next experiment.</strong> A heuristic weighs the expected improvement, the uncertainty and the novelty of a candidate against its cost.</li>
+  <li><strong>Limits.</strong> A run has a time budget, and an independent guard watches memory, temperature and load.</li>
+  <li><strong>Validation.</strong> The best candidates are loaded and measured again. Candidates that do not qualify are listed separately. This happens on the same computer in the same session; no other device has reproduced a result.</li>
+</ul>
+<p>No measurement result has been published.</p>
+
+<h2>What exists only as tested code?</h2>
+<p><strong>Status: experimental.</strong> These parts are tested with synthetic data. No application or command uses them yet.</p>
+<ul>
+  <li><strong>Synthetic workloads.</strong> A generator describes artificial tasks, so that research does not depend on what a person does. Only processor, memory and cache tasks can be executed.</li>
+  <li><strong>Return to a trusted configuration.</strong> The logic is tested, but nothing in the product activates a configuration.</li>
+  <li><strong>Collective knowledge.</strong> A registry, the detection of duplicate experiments and predictive models are tested with generated examples. Nothing is shared between computers.</li>
+</ul>
+
+<h2>What is still a goal?</h2>
+<p><strong>Status: planned.</strong></p>
+<ul>
+  <li>Experiments outside local AI that use the graphics card, display, storage or network.</li>
+  <li>Tasks that run at the same time, and the cost of changing settings between tasks.</li>
+  <li>Research windows and energy budgets that the user sets.</li>
+  <li>Knowledge built from the contributions of participants, with independent replication.</li>
+  <li>A view of exactly what would be shared before it is shared.</li>
+</ul>
+
+<h2>Does the research observe the user?</h2>
+<p>No. Experiments are meant to use generated tasks only, never personal files, prompts or browsing history. <a href="/privacy/">Privacy and shared knowledge</a> describes participation, which is not active.</p>
+
+<h2>Does Autoference manage the whole system?</h2>
+<p>No. On existing operating systems it is meant to research and to run bounded, reversible experiments. Permanent, system-wide adaptation belongs to Baryon OS alone, where it is not built yet. <a href="/baryonos/">Autoference and Baryon OS</a> explains the boundary.</p>
+
+<div class="guide-links">
+  <a href="https://github.com/BaryonOS/Autoference/blob/main/docs/architecture/adr-003-autonomous-workload-research.md">Workload research decision record <span aria-hidden="true">↗</span></a>
+  <a href="https://github.com/BaryonOS/Autoference/blob/main/docs/architecture/adr-005-general-adaptive-optimization.md">General optimisation decision record <span aria-hidden="true">↗</span></a>
+  <a href="/evidence/">Benchmarks and evidence <span aria-hidden="true">→</span></a>
+</div>
