@@ -5,11 +5,16 @@
 `claude/u-research-service`, stacked on `claude/w-experiment-record`. Not merged. The service behind the pages "Participation" and "Now"; the pages themselves are not part of it.
 
 - `research_choices.rs` stores membership, tests with their limits, and sharing as three separate choices. None is preselected. Damaged content means that everything is off. Sharing other than `none` is refused with `sharing_closed`.
-- `research_service.rs` runs one guarded session at a time on its own thread, with what is left of the minutes of today. The day is the UTC day of the records. An attempt that never ended counts for its full deadline. Records that the person removes give their time of today back.
-- Switching tests off, removing a running kind of work, or tightening a limit beyond what the session was given stops it. The end of the application does too. The records call each of these stops `person`.
+- `research_service.rs` runs one guarded session at a time on its own thread, with what is left of the minutes of today. One lock covers stopping, saving and the check of a start.
+- The time used today is one row with a UTC day, kept with the choices and without history. Before every test one transaction checks that tests are still allowed within the same limits and that the whole estimate fits, and charges that estimate. After the test and at the end of the session the true time replaces it; planning, saving and the first reading count as well. A crash therefore charges at most one test too much; only the moments between two charges can be lost. Removing records gives no time back. `today.used_ms` is this row, so it includes the estimate of the running test.
+- A clock that the person sets to another day gives a new day. This is not defended against. Neither is switching tests off while the stored choices cannot be read, which starts the row again.
+- A session or a reference measurement holds a lock on `research-records-v1.lock` next to the records. A second copy of the application answers `session_running`; within one copy a start answers `measurement_running` and a measurement `reference_busy`. A refusal in the other copy ends the session before its next test.
+- State, list and export open the files read-only and create none. After a crash in the middle of a write they can call a file unreadable until the next start or change repairs it.
+- Only the person replaces a file that cannot be read: removing everything replaces the records (`removed` is then 0, because the number is not known), and switching tests off replaces the choices with everything off. A file that is only locked or not accessible is left alone.
+- Switching tests off, removing a running kind of work, or tightening a limit beyond what the session was given stops it. The end of the application does too, and waits at most five seconds in all. The records call each of these stops `person`.
 - Every attempt is recorded when it starts and when it ends. When that fails the session ends with `not-recorded` and `saved: false`. An unreadable attempt blocks new sessions until the person removes it; the state names it.
 - The work on offer is the reviewed list in `workload/reviewed.rs`. Host readings exist on Linux only; elsewhere the state says `available: false` and nothing starts.
-- Open: the pages; the commands were tested without a webview, and the real end of the application was not exercised. Two running copies of the application do not know of each other, and a reference measurement can run at the same time as a session.
+- Open: the pages; the commands were tested without a webview, and the real end of the application was not exercised. The test with real work under the real guard is ignored by default; run it by name with `--ignored` on a quiet computer.
 
 ## Translation resources checkpoint · 2026-12-22
 
