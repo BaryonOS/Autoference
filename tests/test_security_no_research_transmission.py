@@ -42,7 +42,7 @@ NETWORK_FILES = frozenset({
 })
 # Only this crate may reach another computer, and it only reads.
 CLIENT_CRATE = "native/models/"
-UPLOAD = re.compile(r"(?:\.|::)(?:post|put|patch|request|multipart|body|execute)\(|Method::(?:POST|PUT|PATCH|from_bytes)")
+UPLOAD = re.compile(r"(?:\.|::)(?:post|put|patch|request|multipart|body|json|form|execute)\(|Method::(?:POST|PUT|PATCH|from_bytes)")
 RESEARCH = re.compile(r"anonymous_contribution|collective_empirical|collective_outbox|offline_outbox|offline_collective"
                       r"|(?:::|\{)\s*participation\b|\bparticipation::")
 # Every direct dependency, so that a new one is looked at first.
@@ -109,6 +109,7 @@ class NoResearchTransmissionTest(unittest.TestCase):
             (outbox, 'Command::new("curl")'),
             (outbox, 'Command::new("/usr/bin/curl")'),
             (client, "ureq::post(url)"),
+            (client, "builder.json(&record)"),
         ]
         for name, text in cases:
             with self.subTest(name=name, text=text):
