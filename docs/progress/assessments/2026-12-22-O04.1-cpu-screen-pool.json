@@ -1,7 +1,7 @@
 {
   "date": "2026-12-22",
   "task": "O04.1",
-  "source_commit": "375b940b9f92afe79523cc5425dfefa177606371",
+  "source_commit": "9deeabf1668813c2dd23b04b422c2280f4c366a9",
   "status": "in_progress",
   "summary": "First native candidate generation slice. cpu_screen_pool draws the fields the native CPU reference launch varies from the manifest's recorded levels or [lo, hi, step] grids with the module's SplitMix64 sequence, pins the CPU cell, normalizes, projects and deduplicates by exact local exploration key against the complete attempt history and earlier draws; it shares one private compatibility gate with select_cpu_screen, whose checks and accepted fields are unchanged, and its output is accepted unchanged by select_cpu_screen in a synthetic test. Bounded by 64 draws per requested candidate, 256 candidates and the deadline; a short pool is not proof of exhaustion. The contracts crate exposes its existing normalizer as normalize_configuration, and the Python-generated identity vectors now carry 76 normalization cases on which catalog.norm and the native normalizer agreed in a local run. Software tests on synthetic metadata only; remote CI not yet observed. Not yet: baseline, guided selection, cost estimation, a production caller, comparison with the Python search on identical pools, execution or persistence. The native draw sequence is not the Python engine's. Not acceptance.",
   "evidence": [
