@@ -3,11 +3,11 @@
 //! and delete it. A separate app-private database; the caller supplies the
 //! connection. Rows hold no host, path, user or hardware identifier.
 //! No transmission, admission or qualification authority.
-use crate::workload_measurement::{initialize, StoreError};
+use crate::workload_measurement::{check_schema, initialize, StoreError};
 use autoference_core::supervision::linux_limits::SafetyRefusal;
 use autoference_core::supervision::StopReason;
 use autoference_core::workload::executor::{ExecError, RateSummary};
-use autoference_core::workload::{identity, reviewed};
+use autoference_core::workload::identity;
 use autoference_core::workload::session::{engine_version, Attempt, Earlier, EarlierResult, End,
     GuardStop, NothingToRun, NextRun, Outcome, Progress, Reason};
 use rusqlite::{params, Connection, Params, Transaction, TransactionBehavior};
@@ -106,9 +106,6 @@ pub enum Deletion {
 
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct Totals {
-    /// Time of the attempts recorded on the current UTC day. One that never
-    /// ended counts for the longest it could have taken.
-    pub used_today_ms: u64,
     pub complete: u32,
     pub unmeasured: u32,
     pub failed: u32,
@@ -311,6 +308,15 @@ impl ExperimentStore {
         Ok(Self { conn })
     }
 
+    /// To look only: nothing is written or created. `None` when there is no file.
+    pub fn open_to_read(path: &std::path::Path) -> Result<Option<Self>, StoreError> {
+        let Some(conn) = crate::open_read_only(path).map_err(|()| StoreError::Unavailable)? else {
+            return Ok(None);
+        };
+        check_schema(&conn, APP_ID, &SCHEMA)?;
+        Ok(Some(Self { conn }))
+    }
+
     /// Record one session. It takes its number at its first attempt.
     pub fn recording(&mut self) -> Recording<'_> {
         Recording { store: self, latest: None }
@@ -360,13 +366,11 @@ impl ExperimentStore {
     }
 
     pub fn totals(&self) -> Result<Totals, StoreError> {
-        let (used, totals): (i64, _) = self.conn.query_row("SELECT
-            coalesce(sum(coalesce(used_ms,?1)) FILTER (WHERE day=date('now')),0),
+        Ok(self.conn.query_row("SELECT
             count(*) FILTER (WHERE outcome='complete'), count(*) FILTER (WHERE outcome='unmeasured'),
             count(*) FILTER (WHERE outcome='failed'), count(*) FILTER (WHERE outcome='stopped'),
-            count(*) FILTER (WHERE outcome='interrupted') FROM attempt", [reviewed::UPPER_MS as i64], |r| Ok((r.get(0)?, Totals { used_today_ms: 0, complete: r.get(1)?, unmeasured: r.get(2)?,
-                failed: r.get(3)?, stopped: r.get(4)?, interrupted: r.get(5)? })))?;
-        Ok(Totals { used_today_ms: u64::try_from(used).map_err(|_| StoreError::InvalidRecord)?, ..totals })
+            count(*) FILTER (WHERE outcome='interrupted') FROM attempt", [], |r| Ok(Totals { complete: r.get(0)?,
+                unmeasured: r.get(1)?, failed: r.get(2)?, stopped: r.get(3)?, interrupted: r.get(4)? }))?)
     }
 
     /// Every attempt, in order, as input for the next session and for
@@ -498,7 +502,7 @@ mod tests {
     }
 
     #[test]
-    fn totals_count_every_outcome_and_only_the_time_of_today() {
+    fn totals_count_every_outcome() {
         let dir = Dir::new();
         let mut store = open(&dir.file());
         assert_eq!(store.totals().unwrap(), Totals::default());
@@ -506,12 +510,10 @@ mod tests {
             Outcome::Unmeasured(vec![]), Outcome::Failed(ExecError::Repetitions),
             Outcome::Stopped(StopReason::Cancelled)].into_iter();
         record(&mut store, &session(&[candidate(0), candidate(1)], &[], 5, DONE, |_| outcomes.next().unwrap())).unwrap();
-        let totals = Totals { used_today_ms: 35, complete: 2, unmeasured: 1, failed: 1, stopped: 1, interrupted: 0 };
+        let totals = Totals { complete: 2, unmeasured: 1, failed: 1, stopped: 1, interrupted: 0 };
         assert_eq!(store.totals().unwrap(), totals);
-        store.conn.execute("UPDATE attempt SET day='2020-01-01' WHERE number<3", []).unwrap();
-        assert_eq!(store.totals().unwrap(), Totals { used_today_ms: 21, ..totals });
         store.conn.execute("UPDATE attempt SET outcome='interrupted',cause=NULL,used_ms=NULL WHERE number=5", []).unwrap();
-        assert_eq!(store.totals().unwrap(), Totals { used_today_ms: 3014, stopped: 0, interrupted: 1, ..totals });
+        assert_eq!(store.totals().unwrap(), Totals { stopped: 0, interrupted: 1, ..totals });
     }
 
     #[test]

@@ -220,6 +220,10 @@ class DesktopAuthorityBoundaryTests(unittest.TestCase):
             self.assertEqual([re.sub(r"\s+", "", s) for s in found], [signature], name)
         # The end of the application stops a running session.
         self.assertRegex(self.handler, r"RunEvent::Exit = event \{[^}]*ResearchService>>\(\) \{ service\.shut_down\(\)")
+        # The reference measurement keeps sessions away until its work has ended.
+        reference = (TAURI / "src/reference_measurement.rs").read_text(encoding="utf-8")
+        self.assertRegex(reference, r"(?s)let research = [^;]*service\.measure\(\)[^;]*\"reference_busy\"[^;]*\?;"
+                                    r".*spawn_blocking\(move \|\| \{\s*let _research = research;")
 
     def test_supervisor_role_follows_the_inference_switch(self):
         # The supervisor role is reachable from argv; only the build switch may

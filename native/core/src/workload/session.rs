@@ -422,6 +422,23 @@ pub fn run_session<E>(
     observe: impl FnMut(Progress<'_>) -> Result<(), E>,
     read: impl FnMut() -> Option<HostSafetySample> + Send,
 ) -> Result<SessionReport, E> {
+    run_session_with(authorization, candidates, earlier, seed, cancel, observe, read, execute)
+}
+
+/// `run_session` with another executor, so that a caller can test its own part
+/// of a session without the load and the timing of real work.
+#[allow(clippy::too_many_arguments)]
+pub fn run_session_with<E>(
+    authorization: Authorization,
+    candidates: &[Candidate],
+    earlier: &[Earlier],
+    seed: u64,
+    cancel: &AtomicBool,
+    observe: impl FnMut(Progress<'_>) -> Result<(), E>,
+    read: impl FnMut() -> Option<HostSafetySample> + Send,
+    execute: impl Fn(&ValidatedScenario, Limits, &GuardSession, &AtomicBool)
+        -> Result<Vec<PhaseMeasurement>, ExecError>,
+) -> Result<SessionReport, E> {
     run_with(authorization, candidates, earlier, seed, cancel, TIMING, observe, read, execute)
 }
 
@@ -492,12 +509,15 @@ fn run_with<E>(
             if let Err(error) = observe(Progress::Started { number: attempts.len() as u32 + 1, run: &run }) {
                 break Err(error);
             }
-            // Keeping the attempt may have waited; the run still gets its own time.
+            // Keeping the attempt may have waited: the run still gets its whole
+            // own time, or does not start.
             let begun = Instant::now();
-            let left_ms = authorization.remaining(begun.duration_since(start), attempts.len()).time_ms;
-            let result = own_deadline(run.upper_ms.min(left_ms), begun)
-                .map_err(|_| ExecError::Stopped(StopReason::ProtocolFault))
-                .and_then(|guard| execute(&run.scenario, limits, &guard, cancel));
+            let fits = authorization.remaining(begun.duration_since(start), attempts.len()).time_ms >= run.upper_ms;
+            let result = if fits {
+                own_deadline(run.upper_ms, begun)
+                    .map_err(|_| ExecError::Stopped(StopReason::ProtocolFault))
+                    .and_then(|guard| execute(&run.scenario, limits, &guard, cancel))
+            } else { Err(ExecError::Stopped(StopReason::Cancelled)) };
             let outcome = match result {
                 Ok(phases) if phases.iter().all(|p| p.rate.is_some()) => Outcome::Complete(phases),
                 Ok(phases) => Outcome::Unmeasured(phases),
@@ -505,7 +525,7 @@ fn run_with<E>(
                 Err(error) => Outcome::Failed(error),
             };
             let attempt = Attempt { run, outcome, used: begun.elapsed() };
-            stop = stopped();
+            stop = stopped().or((!fits).then_some(End::Planner(NothingToRun::TimeUsed)));
             if let Err(error) = observe(Progress::Ended { attempt: &attempt, stop }) {
                 break Err(error);
             }
@@ -1119,28 +1139,28 @@ mod tests {
     #[test]
     fn a_slow_observer_takes_no_time_from_the_run_but_does_from_the_session() {
         // Total time, estimate and wait in ms; the last case has too little left.
-        for (total, upper, wait, whole) in [(60_000, 6000, 50, true), (6000, 5000, 1100, false)] {
-            let times = Cell::new(None);
-            let result = super::run_with(authorization(total, 1), &[candidate(0, upper)], &[], 0,
+        for (total, upper, wait, fits) in [(60_000, 6000, 50, true), (6000, 5000, 1100, false)] {
+            let waited = Cell::new(None);
+            let runs = Cell::new(0);
+            let report = super::run_with(authorization(total, 1), &[candidate(0, upper)], &[], 0,
                 &AtomicBool::new(false), TEST_TIMING, |progress| {
                     if matches!(progress, Progress::Started { .. }) {
-                        let before = Instant::now();
                         std::thread::sleep(Duration::from_millis(wait));
-                        times.set(Some((before, Instant::now())));
+                        waited.set(Some(Instant::now()));
                     }
                     Ok::<_, Infallible>(())
                 }, || Some(sample()), |_, _, guard, _| {
-                    let (before, after) = times.get().unwrap();
+                    runs.set(runs.get() + 1);
                     let now = Instant::now();
-                    let deadline = now + guard.remaining(now);
-                    if whole {
-                        assert!(deadline >= after + Duration::from_millis(upper));
-                    } else {
-                        assert!(deadline <= before + Duration::from_millis(total));
-                    }
+                    assert!(now + guard.remaining(now) >= waited.get().unwrap() + Duration::from_millis(upper));
                     Ok(measured(0.0))
-                });
-            assert_eq!(result.unwrap().attempts.len(), 1);
+                }).unwrap();
+            assert_eq!((runs.get(), report.attempts.len()), (fits as u32, 1));
+            if !fits {
+                // Says nothing about the question, so it is no failure of it.
+                assert_eq!(report.attempts[0].outcome, Outcome::Stopped(StopReason::Cancelled));
+                assert_eq!(report.end, End::Planner(NothingToRun::TimeUsed));
+            }
         }
     }
 

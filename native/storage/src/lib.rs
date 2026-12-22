@@ -13,9 +13,11 @@ pub mod research_choices;
 pub mod research_service;
 
 use rusqlite::{Connection, OpenFlags};
+use std::fs::{File, TryLockError};
 use std::io::ErrorKind;
 use std::path::Path;
 use std::time::{Duration, Instant};
+use workload_measurement::StoreError;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Inventory {
@@ -103,26 +105,60 @@ fn open_read_only(path: &Path) -> Result<Option<Connection>, ()> {
     Ok(Some(conn))
 }
 
-/// An app-private database that only this user can open, created when missing.
-fn open_private(path: &Path) -> Result<Connection, ()> {
-    if !checked_database(path)? {
-        let mut dir = std::fs::DirBuilder::new();
-        let mut file = std::fs::OpenOptions::new();
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
-            dir.mode(0o700);
-            file.mode(0o600);
-        }
-        dir.recursive(true).create(path.parent().ok_or(())?).map_err(|_| ())?;
-        if checked_database(path)? { return Err(()); }
-        file.write(true).create_new(true).open(path).map_err(|_| ())?;
+/// A new file that only this user can open, in a folder that is made when missing.
+fn create_private(path: &Path) -> Result<File, ()> {
+    let mut dir = std::fs::DirBuilder::new();
+    let mut file = std::fs::OpenOptions::new();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
+        dir.mode(0o700);
+        file.mode(0o600);
     }
+    dir.recursive(true).create(path.parent().ok_or(())?).map_err(|_| ())?;
+    if checked_database(path)? { return Err(()); }
+    file.write(true).create_new(true).open(path).map_err(|_| ())
+}
+
+/// An app-private database that only this user can open, created when missing.
+fn open_private(path: &Path) -> Result<Connection, StoreError> {
+    let unavailable = |()| StoreError::Unavailable;
+    if !checked_database(path).map_err(unavailable)? { create_private(path).map_err(unavailable)?; }
     let conn = Connection::open_with_flags(path,
-        OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_NOFOLLOW).map_err(|_| ())?;
-    conn.busy_timeout(Duration::from_millis(250)).map_err(|_| ())?;
-    conn.execute_batch("PRAGMA trusted_schema=OFF; PRAGMA synchronous=FULL;").map_err(|_| ())?;
+        OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_NOFOLLOW)?;
+    conn.busy_timeout(Duration::from_millis(250))?;
+    conn.execute_batch("PRAGMA trusted_schema=OFF; PRAGMA synchronous=FULL;")?;
     Ok(conn)
+}
+
+/// Remove a database together with its helpers; the helpers first, because
+/// `checked_database` refuses them without it.
+fn remove_private(path: &Path) -> Result<(), ()> {
+    if !checked_database(path)? { return Ok(()); }
+    for suffix in ["-wal", "-shm", "-journal", ""] {
+        let mut file = path.as_os_str().to_os_string();
+        file.push(suffix);
+        match std::fs::remove_file(Path::new(&file)) {
+            Err(e) if e.kind() != ErrorKind::NotFound => return Err(()),
+            _ => (),
+        }
+    }
+    Ok(())
+}
+
+/// Held until the file is dropped or its process ends; `None` while another
+/// copy of the application holds it.
+fn lock_private(path: &Path) -> Result<Option<File>, ()> {
+    let file = if checked_database(path)? {
+        File::options().write(true).open(path).map_err(|_| ())?
+    } else {
+        create_private(path)?
+    };
+    match file.try_lock() {
+        Ok(()) => Ok(Some(file)),
+        Err(TryLockError::WouldBlock) => Ok(None),
+        Err(TryLockError::Error(_)) => Err(()),
+    }
 }
 
 /// No database creation, migration, recovery, mutation or raw record export.

@@ -1,12 +1,13 @@
 //! What one person chose about research on this computer: membership, tests
-//! and sharing are three separate choices and none is preselected. An own
-//! app-private database, because the preferences store accepts only its first
-//! schema. No start, transmission or consent authority.
+//! and sharing are three separate choices and none is preselected. The time
+//! used today is kept with them, so that one transaction compares it with the
+//! limit. An own app-private database, because the preferences store accepts
+//! only its first schema. No start or transmission.
 use crate::reference_limit::TimeLimit;
 use crate::workload_measurement::{check_schema, initialize, StoreError};
 use autoference_core::workload::session::{MAX_MEMORY_CEILING_BYTES, MAX_RAM_RESERVE_BYTES};
 use autoference_core::workload::{identity::workload_id, reviewed, Workload};
-use rusqlite::{params, OptionalExtension};
+use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
 use std::ops::RangeInclusive;
 use std::path::Path;
 
@@ -26,6 +27,8 @@ const SCHEMA: &str = "CREATE TABLE choices(
     memory_ceiling_bytes INTEGER NOT NULL,
     memory_free_bytes INTEGER NOT NULL,
     sharing TEXT CHECK(sharing IN ('none','each-time','automatic')),
+    used_day INTEGER NOT NULL,
+    used_ms INTEGER NOT NULL CHECK(used_ms>=0),
     CHECK(joined IS 1 OR sharing IS NULL OR sharing='none')
     ) STRICT";
 
@@ -78,6 +81,15 @@ impl Tests {
             && MEMORY_FREE_BYTES.contains(&memory_free_bytes))
             .then_some(Self { kinds, minutes_per_day, memory_ceiling_bytes, memory_free_bytes })
     }
+
+    pub fn day_ms(&self) -> u64 { u64::from(self.minutes_per_day) * 60_000 }
+
+    /// Whether work under `granted` still keeps to these kinds and memory limits.
+    pub fn covers(&self, granted: &Self) -> bool {
+        granted.kinds.iter().all(|kind| self.kinds.contains(kind))
+            && self.memory_ceiling_bytes >= granted.memory_ceiling_bytes
+            && self.memory_free_bytes <= granted.memory_free_bytes
+    }
 }
 
 /// `None` is a choice that was never made.
@@ -87,6 +99,26 @@ pub struct Choices {
     pub tests_allowed: Option<bool>,
     pub tests: Tests,
     pub sharing: Option<Sharing>,
+    /// UTC day, counted from 1970, of `used_ms`. Earlier days are not kept.
+    pub used_day: i64,
+    pub used_ms: u64,
+}
+
+impl Choices {
+    pub fn used_on(&self, day: i64) -> u64 { if self.used_day == day { self.used_ms } else { 0 } }
+}
+
+/// Why a session may not start its next test.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Halt {
+    /// Tests are off, or no longer allowed under the limits of the session.
+    Changed,
+    NoTime,
+    Store(StoreError),
+}
+
+impl From<StoreError> for Halt {
+    fn from(error: StoreError) -> Self { Self::Store(error) }
 }
 
 /// No file means that nothing was chosen. Anything unknown is an error, for
@@ -96,31 +128,65 @@ pub fn load(path: &Path) -> Result<Choices, StoreError> {
         return Ok(Choices::default());
     };
     check_schema(&conn, APP_ID, &[SCHEMA])?;
+    read(&conn)
+}
+
+fn read(conn: &Connection) -> Result<Choices, StoreError> {
     let row = conn.query_row("SELECT joined,tests,kinds,minutes_per_day,memory_ceiling_bytes,
-        memory_free_bytes,sharing FROM choices", [], |r| Ok((r.get(0)?, r.get(1)?, r.get::<_, String>(2)?,
-            r.get(3)?, r.get(4)?, r.get(5)?, r.get::<_, Option<String>>(6)?))).optional()?;
-    let Some((joined, tests_allowed, kinds, minutes, ceiling, free, sharing)) = row else {
+        memory_free_bytes,sharing,used_day,used_ms FROM choices", [], |r| Ok((r.get(0)?, r.get(1)?,
+            r.get::<_, String>(2)?, r.get(3)?, r.get(4)?, r.get(5)?, r.get::<_, Option<String>>(6)?,
+            r.get(7)?, r.get(8)?))).optional()?;
+    let Some((joined, tests_allowed, kinds, minutes, ceiling, free, sharing, used_day, used)) = row else {
         return Ok(Choices::default());
     };
-    let bytes = |value: i64| u64::try_from(value).map_err(|_| StoreError::InvalidRecord);
-    let tests = Tests::new(kinds.split_terminator(','), minutes, bytes(ceiling)?, bytes(free)?)
+    let unsigned = |value: i64| u64::try_from(value).map_err(|_| StoreError::InvalidRecord);
+    let tests = Tests::new(kinds.split_terminator(','), minutes, unsigned(ceiling)?, unsigned(free)?)
         .filter(|tests| tests_allowed != Some(true) || !tests.kinds.is_empty())
         .ok_or(StoreError::InvalidRecord)?;
     let sharing = sharing.map(|key| Sharing::parse(&key).ok_or(StoreError::InvalidRecord)).transpose()?;
-    Ok(Choices { joined, tests_allowed, tests, sharing })
+    Ok(Choices { joined, tests_allowed, tests, sharing, used_day, used_ms: unsigned(used)? })
 }
 
-/// Refuses a sharing choice other than none without membership.
-pub fn save(path: &Path, choices: &Choices) -> Result<(), StoreError> {
-    let mut conn = crate::open_private(path).map_err(|()| StoreError::Unavailable)?;
+/// Read, change and write in one transaction, also against another copy of the
+/// application. Refuses a sharing choice other than none without membership.
+pub fn change<E: From<StoreError>>(path: &Path, change: impl FnOnce(&mut Choices) -> Result<(), E>) -> Result<(), E> {
+    let mut conn = crate::open_private(path)?;
     initialize(&mut conn, APP_ID, &[SCHEMA])?;
-    let bytes = |value| i64::try_from(value).map_err(|_| StoreError::InvalidRecord);
+    let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate).map_err(StoreError::from)?;
+    let mut choices = read(&tx)?;
+    change(&mut choices)?;
+    write(&tx, &choices)?;
+    Ok(tx.commit().map_err(StoreError::from)?)
+}
+
+fn write(conn: &Connection, choices: &Choices) -> Result<(), StoreError> {
+    let signed = |value| i64::try_from(value).map_err(|_| StoreError::InvalidRecord);
     let kinds: Vec<_> = choices.tests.kinds.iter().filter_map(|k| workload_id(*k)).collect();
-    conn.execute("INSERT OR REPLACE INTO choices VALUES(1,?1,?2,?3,?4,?5,?6,?7)",
+    conn.execute("INSERT OR REPLACE INTO choices VALUES(1,?1,?2,?3,?4,?5,?6,?7,?8,?9)",
         params![choices.joined, choices.tests_allowed, kinds.join(","), choices.tests.minutes_per_day,
-            bytes(choices.tests.memory_ceiling_bytes)?, bytes(choices.tests.memory_free_bytes)?,
-            choices.sharing.map(Sharing::key)])?;
+            signed(choices.tests.memory_ceiling_bytes)?, signed(choices.tests.memory_free_bytes)?,
+            choices.sharing.map(Sharing::key), choices.used_day, signed(choices.used_ms)?])?;
     Ok(())
+}
+
+/// Before a test of at most `upper_ms`: the person still allows it and the day
+/// has room for it. It is charged in full, so that a crash gives no time back.
+pub fn charge(path: &Path, granted: &Tests, day: i64, used_ms: u64, upper_ms: u64) -> Result<(), Halt> {
+    change(path, |choices| {
+        if choices.tests_allowed != Some(true) || !choices.tests.covers(granted) { return Err(Halt::Changed); }
+        let used_ms = used_ms + upper_ms;
+        if used_ms > choices.tests.day_ms() { return Err(Halt::NoTime); }
+        (choices.used_day, choices.used_ms) = (day, used_ms);
+        Ok(())
+    })
+}
+
+/// After it: the time that was really used.
+pub fn settle(path: &Path, day: i64, used_ms: u64) -> Result<(), StoreError> {
+    change(path, |choices| {
+        (choices.used_day, choices.used_ms) = (day, used_ms);
+        Ok(())
+    })
 }
 
 #[cfg(test)]
@@ -144,8 +210,12 @@ pub(crate) mod tests {
         }
     }
 
+    pub(crate) fn save(path: &Path, choices: &Choices) -> Result<(), StoreError> {
+        change(path, |stored| { *stored = choices.clone(); Ok(()) })
+    }
+
     fn chosen() -> Choices {
-        Choices { joined: Some(true), tests_allowed: Some(true), sharing: Some(Sharing::Automatic),
+        Choices { used_day: 20_000, used_ms: 5, joined: Some(true), tests_allowed: Some(true), sharing: Some(Sharing::Automatic),
             tests: Tests::new(["memory-access", "cpu-integer"].into_iter(), 7, 1 << 30, 9 << 30).unwrap() }
     }
 
@@ -211,5 +281,51 @@ pub(crate) mod tests {
         let path = dir.0.join("choices.sqlite3");
         std::fs::write(&path, b"not a database, but long enough to look at").unwrap();
         assert!(load(&path).is_err() && save(&path, &chosen()).is_err());
+    }
+
+    #[test]
+    fn a_test_is_charged_in_full_only_while_it_is_allowed_and_fits_the_day() {
+        let dir = Dir::new();
+        let path = dir.0.join("choices.sqlite3");
+        let granted = chosen().tests;
+        let charge = |used_ms, upper_ms| charge(&path, &granted, 20_001, used_ms, upper_ms);
+        assert_eq!(charge(0, 1), Err(Halt::Changed), "nothing was ever allowed");
+        save(&path, &chosen()).unwrap();
+        assert_eq!(charge(1, 419_999), Ok(()));
+        let stored = load(&path).unwrap();
+        assert_eq!((stored.used_on(20_001), stored.used_on(20_000), stored.used_on(20_002)), (420_000, 0, 0));
+        assert_eq!(charge(1, 420_000), Err(Halt::NoTime));
+        settle(&path, 20_001, 7).unwrap();
+        assert_eq!(load(&path).unwrap(), Choices { used_day: 20_001, used_ms: 7, ..chosen() });
+        let tests = |kinds: &[&str], minutes, ceiling, free|
+            Tests::new(kinds.iter().copied(), minutes, ceiling, free).unwrap();
+        let both = ["memory-access", "cpu-integer"];
+        for (tests, expected) in [(tests(&both, 8, 2 << 30, 8 << 30), Ok(())),
+            (tests(&both[..1], 7, 1 << 30, 9 << 30), Err(Halt::Changed)),
+            (tests(&both, 7, (1 << 30) - 1, 9 << 30), Err(Halt::Changed)),
+            (tests(&both, 7, 1 << 30, (9 << 30) + 1), Err(Halt::Changed)),
+            (tests(&both, 1, 1 << 30, 9 << 30), Err(Halt::NoTime))] {
+            save(&path, &Choices { tests, ..chosen() }).unwrap();
+            assert_eq!(charge(60_000, 1), expected);
+        }
+        save(&path, &Choices { tests_allowed: Some(false), ..chosen() }).unwrap();
+        assert_eq!(charge(0, 1), Err(Halt::Changed));
+    }
+
+    #[test]
+    fn a_change_recovers_from_a_crash_in_the_middle_of_a_write() {
+        let dir = Dir::new();
+        let path = dir.0.join("choices.sqlite3");
+        save(&path, &chosen()).unwrap();
+        let crashed = dir.0.join("crashed.sqlite3");
+        let conn = Connection::open(&path).unwrap();
+        conn.execute_batch("BEGIN IMMEDIATE; UPDATE choices SET minutes_per_day=1;").unwrap();
+        conn.cache_flush().unwrap();
+        for suffix in ["", "-journal"] {
+            let name = |path: &Path| { let mut name = path.as_os_str().to_owned(); name.push(suffix); name };
+            std::fs::copy(name(&path), name(&crashed)).unwrap();
+        }
+        change::<StoreError>(&crashed, |_| Ok(())).unwrap();
+        assert_eq!(load(&crashed).unwrap(), chosen());
     }
 }
