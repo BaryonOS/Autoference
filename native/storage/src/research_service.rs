@@ -1102,6 +1102,24 @@ mod tests {
     }
 
     #[test]
+    fn a_file_that_is_only_locked_is_never_replaced() {
+        let dir = Dir::new();
+        let service = service(&dir);
+        service.allow_tests(tests(&[CPU], 7)).unwrap();
+        record(&service, &[Some(1)]);
+        let locks = [&service.choices, &service.records].map(|path| {
+            let conn = Connection::open(path).unwrap();
+            conn.execute_batch("BEGIN EXCLUSIVE").unwrap();
+            conn
+        });
+        assert_eq!(service.refuse_tests(), Err("choices_unavailable"));
+        assert_eq!(service.delete(Deletion::Everything), Err("records_unavailable"));
+        drop(locks);
+        let state = service.state();
+        assert_eq!((&state["choices"]["tests"]["allowed"], &state["records"]["stopped"]), (&json!(true), &json!(1)));
+    }
+
+    #[test]
     fn the_state_shows_nothing_that_does_not_hold() {
         let dir = Dir::new();
         let service = service(&dir);
