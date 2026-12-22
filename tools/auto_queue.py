@@ -419,8 +419,11 @@ def evidence(github, pr):
 
 
 def review_running(github, head):
-    """GitHub checks open conversations only at admission, so wait for the bot that opens them."""
-    return any(run["status"] != "completed" and run["started_at"]
+    """GitHub checks open conversations only at admission, so wait for the bot that opens them.
+
+    After new commits the check is only queued: that review starts once pushes stop for 30 minutes.
+    """
+    return any(run["status"] == "in_progress" and run["started_at"]
                and datetime.now(timezone.utc) - timestamp(run["started_at"]) < REVIEW_LIMIT
                for run in github.pages("/commits/" + head + "/check-runs", "check_runs",
                                        check_name=REVIEW_CHECK))

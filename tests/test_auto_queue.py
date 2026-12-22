@@ -77,7 +77,7 @@ class Fake:
 class AutoQueueTests(unittest.TestCase):
     def test_a_running_review_bot_is_awaited_for_a_limited_time(self):
         for status, minutes, result in (("in_progress", 5, "waiting for the review bot"),
-                                        ("queued", 5, "waiting for the review bot"),
+                                        ("queued", 5, "enqueued"),
                                         ("completed", 5, "enqueued"), ("in_progress", 31, "enqueued")):
             with self.subTest(status=status, minutes=minutes):
                 gh = Fake()
@@ -86,7 +86,7 @@ class AutoQueueTests(unittest.TestCase):
                 self.assertEqual(q.reconcile_one(gh, listed(), True), result)
                 self.assertEqual(len(gh.mutations), int(result == "enqueued"))
         gh = Fake()
-        gh.reviews = [{"status": "queued", "started_at": None}]  # no start, so no limit: do not wait
+        gh.reviews = [{"status": "in_progress", "started_at": None}]  # no start, so no limit: do not wait
         self.assertEqual(q.reconcile_one(gh, listed(), True), "enqueued")
 
     def test_direct_collaborator_evidence_is_identity_bound_and_rechecked(self):
