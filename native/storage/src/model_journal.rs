@@ -317,7 +317,8 @@ impl Session {
     /// between then leaves an oversized stage, which the next approved repair
     /// discards, never a journaled prefix that the file no longer holds.
     pub fn rewind(&mut self) -> Result<(), JournalError> {
-        if self.checkpoint.offset == 0 { return Ok(()); }
+        // Nothing to forget, but a stale writer must still learn that it is stale.
+        if self.checkpoint.offset == 0 { return self.ensure_current(); }
         let next = self.generation.checked_add(1).ok_or(JournalError::Conflict)?;
         let changed = self.conn.execute(
             "UPDATE model_stage SET generation=?1,offset=0,prefix_sha256=NULL
@@ -450,6 +451,9 @@ mod tests {
         let fresh=load(&f.path,&key()).unwrap().unwrap();
         s.rewind().unwrap();
         assert_eq!(load(&f.path,&key()).unwrap().unwrap(),fresh);
+        // A resume takes the claim; the earlier writer is refused at offset 0 too.
+        let mut stale=std::mem::replace(&mut s,resume(&f.path,key(),&Checkpoint::empty(),true).unwrap());
+        assert_eq!(stale.rewind(),Err(JournalError::Conflict));
         s.checkpoint(cp(10)).unwrap();
         let before=load(&f.path,&key()).unwrap().unwrap();
         s.rewind().unwrap();
