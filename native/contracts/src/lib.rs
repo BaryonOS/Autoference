@@ -12,7 +12,7 @@ pub mod file_identity;
 pub mod collective_fixture;
 pub mod collective_empirical;
 pub mod historical_learning;
-pub use projection::project_configuration;
+pub use projection::{normalize_configuration, project_configuration};
 
 const MAX_CANONICAL: usize = 8 * 1024 * 1024;
 const V2: &str = "measurement-identity-v2";
@@ -264,6 +264,12 @@ mod tests {
                 .unwrap_or(Value::Null),case["projected"],"{name}: projection");
             let key = local_exploration_key(meta,&case["config"],&case["space"],&case["bounds"],&case["topology"],case["objective"].as_str().unwrap());
             assert_eq!(key.as_deref(),case["key"].as_str(),"{name}: key");
+        }
+        let normalization = data["normalization"].as_array().unwrap();
+        assert!(!normalization.is_empty());
+        for case in normalization {
+            assert_eq!(normalize_configuration(&case["config"],&case["topology"]).unwrap_or(Value::Null),
+                case["normalized"],"{}: normalization",case["name"]);
         }
         for case in data["qualification"].as_array().unwrap() {
             let name=case["name"].as_str().unwrap();

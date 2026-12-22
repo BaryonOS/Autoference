@@ -59,6 +59,18 @@ fn normalize(config: &Map<String,Value>, topology: &Value) -> Option<Map<String,
     Some(c)
 }
 
+/// Return the normal form of a configuration under the conditional semantics
+/// of catalog.py `norm`: the one normalizer that `project_configuration`
+/// requires a fixed point of. Topology is a trusted local engine input, not IPC
+/// data. Source configuration remains unchanged. This neither checks the
+/// result against a capability domain nor admits it: project afterwards.
+/// Unsupported numeric forms, an unknown or empty affinity and a negative
+/// layer count abstain.
+pub fn normalize_configuration(config: &Value, topology: &Value) -> Option<Value> {
+    super::canonical_json(config)?;
+    normalize(config.as_object()?,topology).map(Value::Object)
+}
+
 /// Return only the effective projected configuration, not the Python audit
 /// record. Domain and topology are trusted local engine inputs, not IPC data.
 /// Source configuration remains unchanged. Unsupported numeric forms abstain.
