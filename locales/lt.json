@@ -1,0 +1,1932 @@
+{
+  "format": 1,
+  "locale": "lt",
+  "name": "Lietuvių",
+  "messages": {
+    "skip": {
+      "text": "Pereiti prie turinio",
+      "source": "ac576a66",
+      "status": "ai-verified"
+    },
+    "subtitle": {
+      "text": "Mokytis kartu. Optimizuoti individualiai.",
+      "source": "f39557a4",
+      "status": "ai-verified"
+    },
+    "overview": {
+      "text": "Apžvalga",
+      "source": "d4b1ea57",
+      "status": "ai-verified"
+    },
+    "knowledge": {
+      "text": "Vietinės žinios",
+      "source": "6157fb64",
+      "status": "ai-verified"
+    },
+    "runtimes": {
+      "text": "Vietinis DI",
+      "source": "5e1793a8",
+      "status": "ai-verified"
+    },
+    "settings": {
+      "text": "Nuostatos",
+      "source": "74a883a0",
+      "status": "ai-verified"
+    },
+    "development": {
+      "text": "Kūrimo versija · tyrimai tik neprisijungus",
+      "source": "f2c13e32",
+      "status": "ai-verified"
+    },
+    "start": {
+      "text": "DARBO PRADŽIA",
+      "source": "7184a5ed",
+      "status": "ai-verified"
+    },
+    "welcome": {
+      "text": "Jūsų vietinis DI prasideda čia",
+      "source": "2825bdf7",
+      "status": "ai-verified"
+    },
+    "intro": {
+      "text": "Prieš rinkdamiesi ar atsisiųsdami modelį patikrinkite, ką šis įrenginys jau turi.",
+      "source": "b3fda278",
+      "status": "ai-verified"
+    },
+    "boundary": {
+      "text": "Ši kūrimo versija negali paleisti inferencijos, optimizuoti konfigūracijos ar perduoti tyrimų duomenų.",
+      "source": "1b3718fd",
+      "status": "ai-verified"
+    },
+    "platform": {
+      "text": "Proceso platforma",
+      "source": "aa3399dc",
+      "status": "ai-verified"
+    },
+    "parallelism": {
+      "text": "Galimas lygiagretumas",
+      "source": "1cd1ea79",
+      "status": "ai-verified"
+    },
+    "knowledge_intro": {
+      "text": "Patikrinkite esamą tyrimų profilių indeksą.",
+      "source": "77b3c4c1",
+      "status": "ai-verified"
+    },
+    "learning_title": {
+      "text": "Mokymasis iš vietinių tyrimų",
+      "source": "ea5c0089",
+      "status": "ai-verified"
+    },
+    "learning_intro": {
+      "text": "Analizuokite naujausią užbaigtą vietinį „Autoference“ seansą. Neįkeliamas joks modelis, nepradedamas joks eksperimentas ir neperduodami jokie duomenys.",
+      "source": "c6b2b403",
+      "status": "ai-verified"
+    },
+    "learning_scope": {
+      "text": "Istorinė vykdymo aprėptis",
+      "source": "6ae084b8",
+      "status": "ai-verified"
+    },
+    "learning_cpu": {
+      "text": "Tik CPU",
+      "source": "978da783",
+      "status": "ai-verified"
+    },
+    "learning_hybrid": {
+      "text": "GPU / hibridinis",
+      "source": "cdbce7a4",
+      "status": "ai-verified"
+    },
+    "learning_run": {
+      "text": "Apmokyti ir įvertinti vietinį prognozavimo modelį",
+      "source": "5f28bab1",
+      "status": "ai-verified"
+    },
+    "learning_model_note": {
+      "text": "Pasirinkus GGUF mokoma tik tada, jei jis atitinka naujausią užbaigtą seansą. Failų maiša skaičiuojama vietoje.",
+      "source": "2038ae23",
+      "status": "ai-verified"
+    },
+    "learning_model": {
+      "text": "Patikrinti GGUF ir apmokyti prognozavimo modelį",
+      "source": "85ad3e5d",
+      "status": "ai-verified"
+    },
+    "learning_matched": {
+      "text": "Pasirinktas modelis atitinka seansą.",
+      "source": "ad47574e",
+      "status": "ai-verified"
+    },
+    "learning_model_mismatch": {
+      "text": "Pasirinktas modelis skiriasi nuo naujausio užbaigto seanso. Mokymas nepradėtas.",
+      "source": "16babf45",
+      "status": "ai-verified"
+    },
+    "learning_no_session": {
+      "text": "Nėra užbaigto vietinio tyrimų seanso.",
+      "source": "8e048bc6",
+      "status": "ai-verified"
+    },
+    "learning_insufficient": {
+      "text": "Per mažai skirtingų tinkamų konfigūracijų atskiram mokymui, kalibravimui ir vertinimui.",
+      "source": "d9052332",
+      "status": "ai-verified"
+    },
+    "learning_incompatible": {
+      "text": "Naujausio seanso moksliniai įrodymai nesuderinami arba nepatvirtinti.",
+      "source": "90615de1",
+      "status": "ai-verified"
+    },
+    "learning_limit": {
+      "text": "Seansas viršija nustatytas analizės ribas. Dalinis duomenų rinkinys nenaudotas.",
+      "source": "930bf3e5",
+      "status": "ai-verified"
+    },
+    "learning_deadline": {
+      "text": "Analizė pasiekė laiko ribą; jokia prognozė neišsaugota.",
+      "source": "33a9b343",
+      "status": "ai-verified"
+    },
+    "learning_validated": {
+      "text": "Istorinis prognozavimo modelis išlaikė preliminarų palyginimą su atidėtais duomenimis.",
+      "source": "1a5fe83f",
+      "status": "ai-verified"
+    },
+    "learning_abstained": {
+      "text": "Prognozavimo modelis neišlaikė palyginimo su atidėtais duomenimis; jokia hipotezė nerekomenduojama.",
+      "source": "ff5c6dd6",
+      "status": "ai-verified"
+    },
+    "learning_cells": {
+      "text": "Unikalios tinkamos konfigūracijos",
+      "source": "89d9a4dd",
+      "status": "ai-verified"
+    },
+    "learning_rows": {
+      "text": "Tinkami užregistruoti matavimai",
+      "source": "a0b55c5c",
+      "status": "ai-verified"
+    },
+    "learning_split": {
+      "text": "Mokymas / kalibravimas / vertinimas",
+      "source": "bc55d02e",
+      "status": "ai-verified"
+    },
+    "learning_mae": {
+      "text": "Prognozavimo modelio / medianos atskaitos paklaida",
+      "source": "c68a3b08",
+      "status": "ai-verified"
+    },
+    "learning_coverage": {
+      "text": "Prognozuotos vertinimo konfigūracijos",
+      "source": "28e86b9b",
+      "status": "ai-verified"
+    },
+    "learning_interval": {
+      "text": "Stebėta intervalo aprėptis",
+      "source": "55ce7fc4",
+      "status": "ai-verified"
+    },
+    "learning_hypothesis": {
+      "text": "Neišbandyta istorinės konfigūracijos hipotezė",
+      "source": "dbe01430",
+      "status": "ai-verified"
+    },
+    "learning_no_hypothesis": {
+      "text": "Ribotoje istorinėje paieškoje nėra pagrįstos neišbandytos hipotezės.",
+      "source": "5831e4be",
+      "status": "ai-verified"
+    },
+    "learning_caution": {
+      "text": "Prognozės pagal istorinius trumpus preliminarius matavimus be podėlio neįrodo dabartinio suderinamumo, modelio kokybės ar leidimo vykdyti. Įrašyta geriausia žinoma konfigūracija nepakeista.",
+      "source": "9c82547f",
+      "status": "ai-verified"
+    },
+    "runtime_intro": {
+      "text": "Patikrinkite žinomus vykdomuosius failus jų nepaleisdami.",
+      "source": "082afa26",
+      "status": "ai-verified"
+    },
+    "rocm_title": {
+      "text": "Skaičiavimo platformos ir DI bibliotekos",
+      "source": "cc0e1260",
+      "status": "ai-verified"
+    },
+    "libraries": {
+      "text": "DI vykdyklės ir vertimo sluoksniai",
+      "source": "6fd75696",
+      "status": "ai-verified"
+    },
+    "npu_files": {
+      "text": "NPU bibliotekos ir karkasai",
+      "source": "0b523f3a",
+      "status": "ai-verified"
+    },
+    "rocm_intro": {
+      "text": "Kiekvienas rezultatas apibūdina vietinį failą arba „Apple“ karkaso įrašą. GGML moduliai tikrinami atskirai. CUDA failas gali būti ir iš vertimo sluoksnio.",
+      "source": "56f52ff7",
+      "status": "ai-verified"
+    },
+    "rocm_tools": {
+      "text": "ROCm įrankiai",
+      "source": "2ca59787",
+      "status": "ai-verified"
+    },
+    "rocm_hip_runtime": {
+      "text": "ROCm / HIP (AMD) · HIP vykdyklės biblioteka",
+      "source": "065f089f",
+      "status": "ai-verified"
+    },
+    "rocm_llama_backend": {
+      "text": "llama.cpp HIP posistemės biblioteka",
+      "source": "e55e185e",
+      "status": "ai-verified"
+    },
+    "rocm_scanned": {
+      "text": "Vietinių failų patikra baigta",
+      "source": "9dc0d1f8",
+      "status": "ai-verified"
+    },
+    "rocm_limited": {
+      "text": "Kai kurių vietų ar failų patikrinti nepavyko.",
+      "source": "bee49d3d",
+      "status": "ai-verified"
+    },
+    "rocm_found": {
+      "text": "Failas rastas",
+      "source": "2371ff75",
+      "status": "ai-verified"
+    },
+    "rocm_not_observed": {
+      "text": "Šios patikros metu nerasta",
+      "source": "1f25848d",
+      "status": "ai-verified"
+    },
+    "rocm_unknown": {
+      "text": "Nežinoma — patikra neišsami arba nepasiekiama",
+      "source": "7f148d47",
+      "status": "ai-verified"
+    },
+    "rocm_unsupported": {
+      "text": "Šioje operacinėje sistemoje netikrinta",
+      "source": "97af9916",
+      "status": "ai-verified"
+    },
+    "rocm_caution": {
+      "text": "Tvarkyklių suderinamumas ir inferencija neišbandyti. Vykdymas naudojant GPU neįjungtas. Šie rezultatai negali paleisti darbo krūvio jokiame įrenginyje.",
+      "source": "04af899e",
+      "status": "ai-verified"
+    },
+    "knowledge_scope": {
+      "text": "Programa skaito profilių skaičius iš kompiuterio versijos numatytojo indekso jo nekeisdama.",
+      "source": "4e2dc5d7",
+      "status": "ai-verified"
+    },
+    "offline_cache_label": {
+      "text": "Autonominis bandymų podėlis",
+      "source": "c7bc7e81",
+      "status": "ai-verified"
+    },
+    "offline_cache_unconfigured": {
+      "text": "Nesukonfigūruotas",
+      "source": "dd1841d2",
+      "status": "ai-verified"
+    },
+    "offline_cache_fixture_match": {
+      "text": "Atitinkantys sintetiniai bandymų duomenys",
+      "source": "6af0696a",
+      "status": "ai-verified"
+    },
+    "offline_cache_local_fallback": {
+      "text": "Nėra tinkamų naudoti bandymų duomenų",
+      "source": "0a58b6ac",
+      "status": "ai-verified"
+    },
+    "generation": {
+      "text": "Generavimas",
+      "source": "40536dd8",
+      "status": "ai-verified"
+    },
+    "prefill": {
+      "text": "Raginimo apdorojimas",
+      "source": "d19ac327",
+      "status": "ai-verified"
+    },
+    "combined": {
+      "text": "Jungtinis tikslas",
+      "source": "a6b7f208",
+      "status": "ai-verified"
+    },
+    "qualification": {
+      "text": "Įrašytos geriausios žinomos konfigūracijos šiai aplinkai nepatvirtintos. Savasis mokslinis kvalifikavimas, apsaugotas aktyvinimas ir grąžinimas į ankstesnę būseną dar nepasiekiami.",
+      "source": "a619944e",
+      "status": "ai-verified"
+    },
+    "runtime_scope": {
+      "text": "„Autoference“ tikrina absoliučius aplankus, nurodytus PATH, ir žinomas bibliotekų vietas. Programa praleidžia santykinius kelius bei tuščius įrašus ir nesikreipia į veikiančias tarnybas.",
+      "source": "c88fb289",
+      "status": "ai-verified"
+    },
+    "runtime_caution": {
+      "text": "Rastas vykdomasis failas neįrodo diegimo tvarkingumo, suderinamumo, valdomumo ar optimizavimo palaikymo. Nieko nevykdoma ir nekeičiama.",
+      "source": "179c9831",
+      "status": "ai-verified"
+    },
+    "language": {
+      "text": "Programos kalba",
+      "source": "b8352b44",
+      "status": "ai-verified"
+    },
+    "language_local": {
+      "text": "Pasirinkite programos kalbą. Ši nuostata lieka šiame įrenginyje.",
+      "source": "1f24f886",
+      "status": "ai-verified"
+    },
+    "translations": {
+      "text": "Vertimai",
+      "source": "266a41b9",
+      "status": "ai-verified"
+    },
+    "translations_method": {
+      "text": "Daugumą vertimų atliko DI modeliai, o kiekvieną vertimą patikrino kitas tos pačios šeimos DI modelis. Joks žmogus vertimų neperžiūrėjo.",
+      "source": "5ca0ceaf",
+      "status": "ai-verified"
+    },
+    "language_saved": {
+      "text": "Programos kalba įrašyta šiame įrenginyje.",
+      "source": "6ad45bc4",
+      "status": "ai-verified"
+    },
+    "language_session_only": {
+      "text": "Kalba pakeista šiam seansui; jos įrašyti nepavyko.",
+      "source": "1ac4d00c",
+      "status": "ai-verified"
+    },
+    "research_purpose_title": {
+      "text": "Kodėl sukurta „Autoference“",
+      "source": "26e1cd5c",
+      "status": "ai-verified"
+    },
+    "research_purpose": {
+      "text": "Pirmoji numatyta nauda yra padėti jums pasirinkti ir saugiai optimizuoti vietinį DI. Platesnis tyrimas nagrinėja aparatinę ir programinę įrangą naudodamas kontroliuojamus sugeneruotus bandymus, o ne jūsų asmeninę veiklą.",
+      "source": "d7a62945",
+      "status": "ai-verified"
+    },
+    "research_exchange": {
+      "text": "Numatyta teikti tik tuos tyrimų rezultatus, kurie moksliškai būtini ir kurių negalima susieti su asmeniu. Ši versija neįjungia nei dalyvavimo apribojimų, nei tyrimų duomenų perdavimo.",
+      "source": "dff9eb7e",
+      "status": "ai-verified"
+    },
+    "research_boundary": {
+      "text": "Validavimą praėję tyrimai ilgainiui gali prisidėti prie „BaryonOS“ savojo visos sistemos pritaikymo. Kitose operacinėse sistemose „Autoference“ apsiriboja vietinio DI optimizavimu ir leistais, ribotais, grįžtamais eksperimentais, o ne nuolatiniu visos sistemos derinimu. Ši būsima nauda nėra įrodyta.",
+      "source": "2b208cd1",
+      "status": "ai-verified"
+    },
+    "guide_title": {
+      "text": "Paruoškite vietinį DI trimis žingsniais",
+      "source": "faab09fe",
+      "status": "ai-verified"
+    },
+    "guide_intro": {
+      "text": "Nurodykite, ką norite daryti, peržiūrėkite, ką praneša šis įrenginys, ir, jei norite, paieškokite esamo vietinio DI.",
+      "source": "eee936b3",
+      "status": "ai-verified"
+    },
+    "guide_goal": {
+      "text": "Pasirinkite tikslą",
+      "source": "3d4df8b0",
+      "status": "ai-verified"
+    },
+    "guide_device": {
+      "text": "Peržiūrėkite šį įrenginį",
+      "source": "9f8baee8",
+      "status": "ai-verified"
+    },
+    "guide_ai": {
+      "text": "Patikrinkite esamą vietinį DI (neprivaloma)",
+      "source": "454d682b",
+      "status": "ai-verified"
+    },
+    "guide_goal_action": {
+      "text": "Pasirinkti arba atnaujinti pageidavimus",
+      "source": "9f43becb",
+      "status": "ai-verified"
+    },
+    "guide_device_action": {
+      "text": "Peržiūrėti įrenginio informaciją",
+      "source": "b6a2b761",
+      "status": "ai-verified"
+    },
+    "guide_ai_action": {
+      "text": "Peržiūrėti vietinio DI parinktis",
+      "source": "b38008fd",
+      "status": "ai-verified"
+    },
+    "guide_device_partial": {
+      "text": "Pasiekiama dalinė įrenginio informacija; tai nėra saugos patikra.",
+      "source": "28486136",
+      "status": "ai-verified"
+    },
+    "guide_reviewed": {
+      "text": "Peržiūrėta šiame seanse.",
+      "source": "8f5a1692",
+      "status": "ai-verified"
+    },
+    "guide_device_unknown": {
+      "text": "Įrenginio informacija nepasiekiama arba nežinoma. Vis tiek galite ją peržiūrėti.",
+      "source": "4bb9d3e3",
+      "status": "ai-verified"
+    },
+    "guide_ai_not_checked": {
+      "text": "Vietinės tarnybos nepatikrintos.",
+      "source": "13c1059a",
+      "status": "ai-verified"
+    },
+    "guide_ai_checking": {
+      "text": "Tikrinami vietinių tarnybų metaduomenys…",
+      "source": "c5305b50",
+      "status": "ai-verified"
+    },
+    "guide_ai_checked": {
+      "text": "Metaduomenų nuskaitymas baigtas; suderinamumas nepatvirtintas.",
+      "source": "f1bb76d4",
+      "status": "ai-verified"
+    },
+    "guide_ai_unavailable": {
+      "text": "Vietinių tarnybų metaduomenys nepasiekiami arba nepalaikomi.",
+      "source": "e9f2392f",
+      "status": "ai-verified"
+    },
+    "guide_continue_device": {
+      "text": "Toliau: peržiūrėti įrenginį",
+      "source": "f1e89955",
+      "status": "ai-verified"
+    },
+    "guide_continue_ai": {
+      "text": "Toliau: peržiūrėti vietinio DI parinktis",
+      "source": "80f2135b",
+      "status": "ai-verified"
+    },
+    "guide_device_review": {
+      "text": "Peržiūrėkite turimą informaciją. Nežinomos reikšmės nereiškia, kad aparatinės įrangos nėra. Tęsimas nesuteikia leidimo jokiam darbo krūviui.",
+      "source": "914c4cf6",
+      "status": "ai-verified"
+    },
+    "needs_loading": {
+      "text": "Įkeliami vietiniai pageidavimai…",
+      "source": "98139da3",
+      "status": "ai-verified"
+    },
+    "needs_dirty": {
+      "text": "Pageidavimai pakeisti, bet neįrašyti.",
+      "source": "2ac77ab0",
+      "status": "ai-verified"
+    },
+    "needs_save_failed": {
+      "text": "Pageidavimų įrašyti nepavyko. Jūsų pasirinkimai lieka čia; pabandykite įrašyti dar kartą.",
+      "source": "b884dc71",
+      "status": "ai-verified"
+    },
+    "participation": {
+      "text": "Dalyvavimas tyrimuose",
+      "source": "332bbb73",
+      "status": "ai-verified"
+    },
+    "policy": {
+      "text": "Oficiali „Autoference“ programa skirta tyrimų programos dalyviams. Dalyvavimas tyrimų programoje yra savanoriškas. Tyrimų programoje prisidedama abipusiai: dalyviai teikia tyrimų rezultatus ir gali naudotis iš šių rezultatų sukauptomis žiniomis. Jūs sprendžiate, ar rezultatai siunčiami automatiškai, atskirai kiekvienam indėliui, ar visai nesiunčiami; tai nekeičia to, ką gali „Autoference“ programa. Galite pasitraukti iš tyrimų programos neprarasdami nei funkcijų, nei vietinių optimizavimų, kuriuos jau turite. Ši versija nerenka ir nesiunčia tyrimų duomenų. Esamos MIT licencijos teisės ir vietiniai ištekliai nesikeičia.",
+      "source": "59476dd5",
+      "status": "ai-verified"
+    },
+    "refresh": {
+      "text": "Patikrinti įrenginį",
+      "source": "9f4c5257",
+      "status": "ai-verified"
+    },
+    "pending": {
+      "text": "Tikrinama savoji programa…",
+      "source": "6458d787",
+      "status": "ai-verified"
+    },
+    "connected": {
+      "text": "Savoji patikra baigta.",
+      "source": "c4ca5f5c",
+      "status": "ai-verified"
+    },
+    "failed": {
+      "text": "Kai kurie savosios patikros rezultatai nepasiekiami. Negalima daryti išvadų nei apie nebuvimą, nei apie suderinamumą.",
+      "source": "62437a4a",
+      "status": "ai-verified"
+    },
+    "unknown": {
+      "text": "Nežinoma",
+      "source": "b764cdc0",
+      "status": "ai-verified"
+    },
+    "missing": {
+      "text": "Numatytoji duomenų bazė nerasta",
+      "source": "7c826dd2",
+      "status": "ai-verified"
+    },
+    "not_initialized": {
+      "text": "Profilių indeksas neinicijuotas",
+      "source": "f4205dbf",
+      "status": "ai-verified"
+    },
+    "unsupported_schema": {
+      "text": "Nepalaikoma schema — nėra prieigos prie profilių",
+      "source": "bc62c470",
+      "status": "ai-verified"
+    },
+    "unavailable": {
+      "text": "Nepasiekiama",
+      "source": "ca184496",
+      "status": "ai-verified"
+    },
+    "empty": {
+      "text": "Nėra įrašytų nuorodų į geriausias žinomas konfigūracijas",
+      "source": "843cdc3a",
+      "status": "ai-verified"
+    },
+    "stored_unverified": {
+      "text": "Rasta įrašytų geriausių žinomų konfigūracijų — tinkamumas naudoti nepatvirtintas",
+      "source": "ee7ca905",
+      "status": "ai-verified"
+    },
+    "desktop_path_only": {
+      "text": "Ribotas kompiuterio PATH nuskaitymas",
+      "source": "f8936f71",
+      "status": "ai-verified"
+    },
+    "truncated": {
+      "text": "Nuskaitymas apribotas pirmaisiais 64 PATH įrašais",
+      "source": "3f5d07e5",
+      "status": "ai-verified"
+    },
+    "unsupported": {
+      "text": "Šioje platformoje patikra nepalaikoma",
+      "source": "ae41c1eb",
+      "status": "ai-verified"
+    },
+    "found": {
+      "text": "Vykdomasis failas rastas",
+      "source": "84642e6b",
+      "status": "ai-verified"
+    },
+    "not_found": {
+      "text": "Šio nuskaitymo metu neaptikta",
+      "source": "6b61f80c",
+      "status": "ai-verified"
+    },
+    "device": {
+      "text": "Įrenginys",
+      "source": "6ba0bdec",
+      "status": "ai-verified"
+    },
+    "needs": {
+      "text": "Jūsų poreikiai",
+      "source": "05184fff",
+      "status": "ai-verified"
+    },
+    "device_intro": {
+      "text": "Patikrinkite CPU, atmintį ir grafiką.",
+      "source": "2250bd61",
+      "status": "ai-verified"
+    },
+    "needs_intro": {
+      "text": "Nurodykite, kam norite naudoti DI.",
+      "source": "82b4057b",
+      "status": "ai-verified"
+    },
+    "capabilities": {
+      "text": "Aparatinės įrangos galimybės",
+      "source": "8f7c552f",
+      "status": "ai-verified"
+    },
+    "cpu_model": {
+      "text": "CPU modelis",
+      "source": "2242f4d9",
+      "status": "ai-verified"
+    },
+    "cpu_features": {
+      "text": "Aptiktos CPU instrukcijos",
+      "source": "f1fbdee0",
+      "status": "ai-verified"
+    },
+    "cpu_features_hint": {
+      "text": "Šie patikrinimai apibūdina šios programos procesą. Vykdyklė gali naudoti kitas instrukcijas.",
+      "source": "09f8cdc7",
+      "status": "ai-verified"
+    },
+    "cpu_packages": {
+      "text": "Procesorių korpusai",
+      "source": "ee095f1e",
+      "status": "ai-verified"
+    },
+    "numa_nodes": {
+      "text": "NUMA mazgai",
+      "source": "a19b47ea",
+      "status": "ai-verified"
+    },
+    "cpu_l3": {
+      "text": "Jungtiniai L3 podėliai",
+      "source": "069d1e2b",
+      "status": "ai-verified"
+    },
+    "cpu_groups_hint": {
+      "text": "„Linux“ šias grupes praneša visos sistemos mastu. Programai gali būti pasiekiama mažiau CPU.",
+      "source": "3d5753c8",
+      "status": "ai-verified"
+    },
+    "physical_cores": {
+      "text": "Fiziniai branduoliai",
+      "source": "f8e1339f",
+      "status": "ai-verified"
+    },
+    "logical_cpus": {
+      "text": "Loginiai CPU",
+      "source": "c64af8cc",
+      "status": "ai-verified"
+    },
+    "ram_total": {
+      "text": "Iš viso RAM",
+      "source": "99401166",
+      "status": "ai-verified"
+    },
+    "graphics": {
+      "text": "Grafika",
+      "source": "a874fca8",
+      "status": "ai-verified"
+    },
+    "accelerator_title": {
+      "text": "„Linux“ spartintuvų sąsajos",
+      "source": "22e01913",
+      "status": "ai-verified"
+    },
+    "node_intro": {
+      "text": "Programa tikrina skaitymo ir rašymo leidimus nenaudodama įrenginių. Rezultatai taikomi kiekvienai sąsajų grupei ir negali patvirtinti vykdyklės palaikymo.",
+      "source": "a42c711c",
+      "status": "ai-verified"
+    },
+    "node_read_write": {
+      "text": "Pranešta apie skaitymo ir rašymo leidimus",
+      "source": "2077b137",
+      "status": "ai-verified"
+    },
+    "node_denied": {
+      "text": "Leidimas nesuteiktas",
+      "source": "59b77dbd",
+      "status": "ai-verified"
+    },
+    "node_mixed": {
+      "text": "Rezultatai skiriasi tarp įrenginių failų",
+      "source": "2a1c7b23",
+      "status": "ai-verified"
+    },
+    "node_unknown": {
+      "text": "Nežinoma",
+      "source": "b764cdc0",
+      "status": "ai-verified"
+    },
+    "node_missing": {
+      "text": "Trūksta įrenginio failo",
+      "source": "898a7933",
+      "status": "ai-verified"
+    },
+    "node_not_observed": {
+      "text": "Sąsajų nepastebėta",
+      "source": "02071cd6",
+      "status": "ai-verified"
+    },
+    "accelerator_intro": {
+      "text": "Šie sistemos branduolio pranešimai gali sutapti su grafikos sąrašu. Jie nepatvirtina suderinamumo su vykdykle ar naudotinos atminties.",
+      "source": "660f8148",
+      "status": "ai-verified"
+    },
+    "accelerator_empty": {
+      "text": "Šioje momentinėje nuotraukoje sąsajų nepranešta",
+      "source": "28e38454",
+      "status": "ai-verified"
+    },
+    "accelerator_driver": {
+      "text": "Branduolio tvarkyklė",
+      "source": "5731e9c1",
+      "status": "ai-verified"
+    },
+    "accelerator_pool": {
+      "text": "Praneštas VRAM telkinys",
+      "source": "06c59568",
+      "status": "ai-verified"
+    },
+    "accelerator_used": {
+      "text": "Naudojama patikros metu",
+      "source": "e077d9e3",
+      "status": "ai-verified"
+    },
+    "accelerator_gc": {
+      "text": "AMD grafikos IP",
+      "source": "8c1dfd6d",
+      "status": "ai-verified"
+    },
+    "accelerator_max": {
+      "text": "PCIe maksimumas",
+      "source": "d8ddba14",
+      "status": "ai-verified"
+    },
+    "accelerator_link": {
+      "text": "PCIe patikros metu",
+      "source": "8eb3d402",
+      "status": "ai-verified"
+    },
+    "sensor_inputs": {
+      "text": "Jutiklių įvesčių skaičius",
+      "source": "e26bbf49",
+      "status": "ai-verified"
+    },
+    "sensor_temp": {
+      "text": "Temperatūra",
+      "source": "b958ce8b",
+      "status": "ai-verified"
+    },
+    "sensor_power": {
+      "text": "Galia",
+      "source": "848e9656",
+      "status": "ai-verified"
+    },
+    "sensor_energy": {
+      "text": "Energija",
+      "source": "f2fcd3f7",
+      "status": "ai-verified"
+    },
+    "pair_intro": {
+      "text": "Kiekviena sąsajų pora grupėje skaičiuojama vieną kartą. Bendra grupė negarantuoja prieigos prie kito įrenginio atminties.",
+      "source": "03c4b1a4",
+      "status": "ai-verified"
+    },
+    "pair_numa": {
+      "text": "NUMA mazgas",
+      "source": "ef2c6a7c",
+      "status": "ai-verified"
+    },
+    "pair_pci": {
+      "text": "PCI šaknis",
+      "source": "1365aa3d",
+      "status": "ai-verified"
+    },
+    "pair_iommu": {
+      "text": "IOMMU grupė",
+      "source": "6ba688fe",
+      "status": "ai-verified"
+    },
+    "pair_same": {
+      "text": "Sutampa",
+      "source": "2a98b1de",
+      "status": "ai-verified"
+    },
+    "pair_different": {
+      "text": "Skiriasi",
+      "source": "e9cdbd4d",
+      "status": "ai-verified"
+    },
+    "resources": {
+      "text": "Dabartiniai ištekliai",
+      "source": "bdf686b6",
+      "status": "ai-verified"
+    },
+    "ram_available": {
+      "text": "Pasiekiama RAM",
+      "source": "aeb0f337",
+      "status": "ai-verified"
+    },
+    "hardware_caution": {
+      "text": "Aparatinės įrangos aptikimas nėra saugos patikra. Pasiekiama atmintis yra momentinė nuotrauka, o ne leistas biudžetas. Nenurodyta GPU atmintis gali reikšti bendrinamą atmintį arba nepasiekiamą informaciją.",
+      "source": "8aa664da",
+      "status": "ai-verified"
+    },
+    "desktop_native_partial": {
+      "text": "Dalinė savoji kompiuterio inventorizacija",
+      "source": "a44c542a",
+      "status": "ai-verified"
+    },
+    "partial": {
+      "text": "Dalinė inventorizacija",
+      "source": "73d53522",
+      "status": "ai-verified"
+    },
+    "dedicated_memory": {
+      "text": "Skirtoji atmintis",
+      "source": "4a5ea97d",
+      "status": "ai-verified"
+    },
+    "used_memory": {
+      "text": "Naudojama skirtoji atmintis (momentinė nuotrauka)",
+      "source": "1c8e6209",
+      "status": "ai-verified"
+    },
+    "needs_privacy": {
+      "text": "Pasirinkite pageidavimus. Jie lieka jūsų įrenginyje ir niekada netampa tyrimų stebėjimais.",
+      "source": "51244b1a",
+      "status": "ai-verified"
+    },
+    "needs_caution": {
+      "text": "Pageidavimų įrašymas neįdiegia modelio, nesuteikia leidimo tyrimams ir nepaleidžia inferencijos. Modelių rekomendacijos šioje versijoje nepasiekiamos.",
+      "source": "28dc5676",
+      "status": "ai-verified"
+    },
+    "choose": {
+      "text": "Pasirinkite…",
+      "source": "7ca41615",
+      "status": "ai-verified"
+    },
+    "save_needs": {
+      "text": "Įrašyti pageidavimus",
+      "source": "089e57e3",
+      "status": "ai-verified"
+    },
+    "needs_missing": {
+      "text": "Įrašytų pageidavimų dar nėra.",
+      "source": "cacfaa77",
+      "status": "ai-verified"
+    },
+    "needs_loaded": {
+      "text": "Įrašyti pageidavimai įkelti.",
+      "source": "3c4c470d",
+      "status": "ai-verified"
+    },
+    "needs_saved": {
+      "text": "Pageidavimai įrašyti šiame įrenginyje.",
+      "source": "17241fe0",
+      "status": "ai-verified"
+    },
+    "needs_unavailable": {
+      "text": "Vietiniai pageidavimai nepasiekiami arba netinkami.",
+      "source": "bb46f3c7",
+      "status": "ai-verified"
+    },
+    "needs_saving": {
+      "text": "Įrašomi vietiniai pageidavimai…",
+      "source": "308d2fb5",
+      "status": "ai-verified"
+    },
+    "cache_title": {
+      "text": "Žinomos modelių vietos",
+      "source": "7697e9ce",
+      "status": "ai-verified"
+    },
+    "default_desktop_cache_hints": {
+      "text": "Užuominos iš numatytųjų modelių podėlių kompiuteryje",
+      "source": "fd0544f3",
+      "status": "ai-verified"
+    },
+    "directory_hint": {
+      "text": "Aplankas rastas",
+      "source": "0541f4c8",
+      "status": "ai-verified"
+    },
+    "cache_not_found": {
+      "text": "Šioje vietoje neaptikta",
+      "source": "03f462e0",
+      "status": "ai-verified"
+    },
+    "cache_entries": {
+      "text": "atitinkančių įrašų",
+      "source": "3a839508",
+      "status": "ai-verified"
+    },
+    "cache_truncated": {
+      "text": "Nuskaitymas neišsamus",
+      "source": "da803baa",
+      "status": "ai-verified"
+    },
+    "gguf_title": {
+      "text": "Vietinis GGUF modelis",
+      "source": "08ac1655",
+      "status": "ai-verified"
+    },
+    "location_title": {
+      "text": "Kiti vietiniai diegimai",
+      "source": "e67ee7c1",
+      "status": "ai-verified"
+    },
+    "location_intro": {
+      "text": "Suskaičiuokite GGUF failus aplanke arba patikrinkite vykdyklės failo vardą ir vykdymo bitus. Įveskite laukiamą SHA-256, kad failas būtų palygintas vietoje. Suderinamumas lieka nežinomas.",
+      "source": "b72e0fd9",
+      "status": "ai-verified"
+    },
+    "location_matched": {
+      "text": "SHA-256 sutampa su jūsų įvesta reikšme. Šaltinis lieka nepatvirtintas.",
+      "source": "b670cc9c",
+      "status": "ai-verified"
+    },
+    "location_mismatch": {
+      "text": "SHA-256 nesutampa. Patikrinkite vykdyklės failą ir laukiamą reikšmę.",
+      "source": "e9bf7813",
+      "status": "ai-verified"
+    },
+    "location_large": {
+      "text": "Vykdyklės failas viršija 1 GiB ribą, taikomą kontrolinių sumų palyginimui.",
+      "source": "11296f33",
+      "status": "ai-verified"
+    },
+    "location_folder": {
+      "text": "Patikrinti modelių aplanką",
+      "source": "3b0b3677",
+      "status": "ai-verified"
+    },
+    "location_runtime": {
+      "text": "Patikrinti vykdyklės failą",
+      "source": "45e6ff6b",
+      "status": "ai-verified"
+    },
+    "trust_title": {
+      "text": "Pasitikėjimas vykdyklėmis",
+      "source": "52545267",
+      "status": "ai-verified"
+    },
+    "trust_intro": {
+      "text": "„Autoference“ nukopijuoja vykdyklę ir šalia jos esančias bibliotekas į savo privatų aplanką. Kopija gali būti paleista tik po to, kai čia nurodysite, kad ja pasitikite. Kopijuojant nieko nepaleidžiama.",
+      "source": "dbb71ce2",
+      "status": "ai-verified"
+    },
+    "runtime_folder_choose": {
+      "text": "Pasirinkti aplanką…",
+      "source": "dbdbacff",
+      "status": "ai-verified"
+    },
+    "runtime_folder_temporary": {
+      "text": "Šiam seansui naudoti laikinąją saugyklą",
+      "source": "ee670793",
+      "status": "ai-verified"
+    },
+    "runtime_folder_default": {
+      "text": "Vykdyklės ir pasitikėjimo sprendimai laikomi standartiniame „Autoference“ aplanke.",
+      "source": "4b274341",
+      "status": "ai-verified"
+    },
+    "runtime_folder_chosen": {
+      "text": "Vykdyklės ir pasitikėjimo sprendimai laikomi jūsų pasirinktame aplanke.",
+      "source": "54d31ae5",
+      "status": "ai-verified"
+    },
+    "runtime_folder_temporary_used": {
+      "text": "Laikinoji saugykla šiam seansui: kopijos ir pasitikėjimo sprendimai prarandami atsijungus arba paleidus iš naujo.",
+      "source": "736d9106",
+      "status": "ai-verified"
+    },
+    "runtime_folder_refused": {
+      "text": "Šio aplanko naudoti negalima:",
+      "source": "3e8cbed0",
+      "status": "ai-verified"
+    },
+    "runtime_folder_unavailable": {
+      "text": "Vykdyklių aplanko patikrinti nepavyko.",
+      "source": "0558bcec",
+      "status": "ai-verified"
+    },
+    "runtime_folder_cancelled": {
+      "text": "Aplankas nepasirinktas.",
+      "source": "9bd68f52",
+      "status": "ai-verified"
+    },
+    "runtime-folder-unreadable": {
+      "text": "„Autoference“ negali nuskaityti, kurį aplanką pasirinkote. Pasirinkite aplanką dar kartą.",
+      "source": "c3c1b2cc",
+      "status": "ai-verified"
+    },
+    "trust_choose": {
+      "text": "Nukopijuoti ir peržiūrėti vykdyklę",
+      "source": "c7a8fc9b",
+      "status": "ai-verified"
+    },
+    "trust_dialog_title": {
+      "text": "Pasitikėti šia vykdyklės kopija?",
+      "source": "8b39f2da",
+      "status": "ai-verified"
+    },
+    "trust_digest": {
+      "text": "Failų rinkinio santrauka (SHA-256)",
+      "source": "290d252a",
+      "status": "ai-verified"
+    },
+    "trust_backend": {
+      "text": "Skaičiavimo posistemė",
+      "source": "2fb4019a",
+      "status": "ai-verified"
+    },
+    "trust_revision": {
+      "text": "Deklaruota revizija",
+      "source": "3e793fc9",
+      "status": "ai-verified"
+    },
+    "trust_decision": {
+      "text": "Tai jūsų pačių sprendimas, o ne parašas. „Autoference“ nepatikrino, kas sukūrė šią vykdyklę. Pasitikėkite tik ta vykdykle, kurią patys gavote iš šaltinio, kuriuo pasikliaujate.",
+      "source": "e68acca7",
+      "status": "ai-verified"
+    },
+    "trust_cancel": {
+      "text": "Atšaukti",
+      "source": "19766ed6",
+      "status": "ai-verified"
+    },
+    "trust_confirm": {
+      "text": "Pasitikėti šia kopija",
+      "source": "045c73fd",
+      "status": "ai-verified"
+    },
+    "trust_revoke": {
+      "text": "Panaikinti pasitikėjimą šia kopija",
+      "source": "434f144d",
+      "status": "ai-verified"
+    },
+    "trust_granted": {
+      "text": "Jūs pasitikite šia kopija. Ją leidžiama paleisti.",
+      "source": "f4c5676c",
+      "status": "ai-verified"
+    },
+    "trust_revoked": {
+      "text": "Pasitikėjimas panaikintas. Šios kopijos paleisti nebegalima.",
+      "source": "d4a0a2ee",
+      "status": "ai-verified"
+    },
+    "trust_declined": {
+      "text": "Nepasitikima. Kopija lieka nepatvirtinta ir negali būti paleista.",
+      "source": "6f2a71f5",
+      "status": "ai-verified"
+    },
+    "trust_unknown": {
+      "text": "Ši kopija nebelaukia sprendimo. Nukopijuokite vykdyklę dar kartą.",
+      "source": "bf93bcf4",
+      "status": "ai-verified"
+    },
+    "trust_revoked_before": {
+      "text": "Pasitikėjimas šia kopija buvo panaikintas anksčiau. Panaikinimas yra negrįžtamas.",
+      "source": "b1da9fde",
+      "status": "ai-verified"
+    },
+    "reference_title": {
+      "text": "Etaloninis CPU matavimas",
+      "source": "c75da74e",
+      "status": "ai-verified"
+    },
+    "reference_intro": {
+      "text": "Jūsų patikrintas modelis matuojamas su vykdyklės kopija, kuria pasitikite, naudojant CPU, ribotoje ir laikinoje sistemos aplinkoje. Niekuo nesidalijama.",
+      "source": "ea510b17",
+      "status": "ai-verified"
+    },
+    "reference_limit": {
+      "text": "Maksimalus laikas",
+      "source": "95cd6757",
+      "status": "ai-verified"
+    },
+    "reference_minutes": {
+      "text": "Minutės",
+      "source": "4f846a84",
+      "status": "ai-verified"
+    },
+    "reference_minutes_unit": {
+      "text": "min.",
+      "source": "90e63d85",
+      "status": "ai-verified"
+    },
+    "reference_up_to": {
+      "text": "iki",
+      "source": "9c8dade5",
+      "status": "ai-verified"
+    },
+    "reference_limit_quick": {
+      "text": "Greitas",
+      "source": "9f49fadb",
+      "status": "ai-verified"
+    },
+    "reference_limit_standard": {
+      "text": "Standartinis",
+      "source": "ef669154",
+      "status": "ai-verified"
+    },
+    "reference_limit_extended": {
+      "text": "Pailgintas",
+      "source": "97b165f2",
+      "status": "ai-verified"
+    },
+    "reference_limit_manual": {
+      "text": "Pažengusiems: minutes nustatyti patiems",
+      "source": "36697007",
+      "status": "ai-verified"
+    },
+    "reference_recommended": {
+      "text": "rekomenduojama; dar nekalibruota pagal matavimus",
+      "source": "cd008225",
+      "status": "ai-verified"
+    },
+    "reference_limit_note": {
+      "text": "Matavimas sustoja vos tik baigiamas; šis laikas yra tik viršutinė riba. Laiku nebaigtas matavimas neišsaugomas.",
+      "source": "23ed9fe5",
+      "status": "ai-verified"
+    },
+    "reference_limit_invalid": {
+      "text": "Pasirinkite vieną iš laiko ribų arba sveiką minučių skaičių iš leistino intervalo.",
+      "source": "e2ee25c5",
+      "status": "ai-verified"
+    },
+    "reference_inference_disabled": {
+      "text": "Šioje versijoje matavimai išjungti. Nieko nepaleidžiama.",
+      "source": "d111b594",
+      "status": "ai-verified"
+    },
+    "reference_limits_unavailable": {
+      "text": "Laiko ribų nuskaityti nepavyko, todėl joks matavimas negali būti pradėtas.",
+      "source": "a64ae00d",
+      "status": "ai-verified"
+    },
+    "reference_run": {
+      "text": "Atlikti etaloninį matavimą",
+      "source": "336ab4a0",
+      "status": "ai-verified"
+    },
+    "reference_cancel": {
+      "text": "Sustabdyti matavimą",
+      "source": "db55a3c7",
+      "status": "ai-verified"
+    },
+    "reference_running": {
+      "text": "Matuojama naudojant CPU. Atlikta žingsnių:",
+      "source": "9faedeab",
+      "status": "ai-verified"
+    },
+    "reference_cancelling": {
+      "text": "Stabdoma ir valoma…",
+      "source": "042ebb78",
+      "status": "ai-verified"
+    },
+    "reference_done": {
+      "text": "Matavimas baigtas. Vykdyklė sustojo, o jai taikytos ribos pašalintos.",
+      "source": "c2aa3aed",
+      "status": "ai-verified"
+    },
+    "reference_weaker": {
+      "text": "CPU rinkiniai buvo nepasiekiami, todėl matavimas ribotas CPU kvota ir CPU priskyrimu. Tokia izoliacija silpnesnė.",
+      "source": "4c9a507e",
+      "status": "ai-verified"
+    },
+    "reference_estimate_unavailable": {
+      "text": "„Autoference“ negali įvertinti, kiek atminties šiam modeliui reikia naudojant CPU, todėl matavimo nepradeda.",
+      "source": "7d8d9677",
+      "status": "ai-verified"
+    },
+    "reference_memory_insufficient": {
+      "text": "Atmetus likusiai sistemai paliktą rezervą, šiam modeliui nepakanka laisvos atminties, todėl matavimas nepradedamas. Užverkite kitas programas arba pasirinkite mažesnį modelį.",
+      "source": "0fe3b156",
+      "status": "ai-verified"
+    },
+    "reference_cpu_reserve_unavailable": {
+      "text": "Šiam matavimui reikia bent trijų CPU branduolių, iš kurių vienas lieka laisvas jūsų sistemai. Čia jų pasiekiama mažiau.",
+      "source": "846ee6a1",
+      "status": "ai-verified"
+    },
+    "reference_prompt_unavailable": {
+      "text": "Vykdyklė negrąžino tinkamo naudoti bandomojo raginimo skaidymo į žetonus. Nieko neišmatuota.",
+      "source": "d07e1a9c",
+      "status": "ai-verified"
+    },
+    "reference_model_not_selected": {
+      "text": "Pirmiausia skiltyje „Modeliai“ patikrinkite vieną GGUF failą.",
+      "source": "78ba3bbb",
+      "status": "ai-verified"
+    },
+    "reference_runtime_not_selected": {
+      "text": "Pirmiausia aukščiau nukopijuokite vykdyklę ir nurodykite, kad ja pasitikite.",
+      "source": "876dc13c",
+      "status": "ai-verified"
+    },
+    "reference_busy": {
+      "text": "Matavimas jau vyksta.",
+      "source": "7c44daa9",
+      "status": "ai-verified"
+    },
+    "reference_systemd_run_missing": {
+      "text": "Šioje sistemoje nėra tarnybų tvarkytuvės, kuri apribotų matavimą. Nieko nebuvo paleista.",
+      "source": "c75c853d",
+      "status": "ai-verified"
+    },
+    "reference_scope_unavailable": {
+      "text": "Jūsų seanso tarnybų tvarkytuvė negalėjo paleisti ribotos aplinkos. Nieko nebuvo paleista.",
+      "source": "6999089f",
+      "status": "ai-verified"
+    },
+    "reference_scope_not_delegated": {
+      "text": "Jūsų seanso tarnybų tvarkytuvė neperduoda CPU, atminties ir procesų ribų. Be ribų nieko nebuvo paleista.",
+      "source": "5cc3aa66",
+      "status": "ai-verified"
+    },
+    "reference_runtime_untrusted": {
+      "text": "Šia vykdyklės kopija nepasitikima. Pirmiausia aukščiau nurodykite, kad ja pasitikite.",
+      "source": "647f4f8b",
+      "status": "ai-verified"
+    },
+    "reference_runtime_revoked": {
+      "text": "Pasitikėjimas šia vykdyklės kopija panaikintas. Jos paleisti negalima.",
+      "source": "ed739661",
+      "status": "ai-verified"
+    },
+    "reference_trust_unavailable": {
+      "text": "Pasitikėjimo sprendimų nuskaityti nepavyko. Nieko nebuvo paleista.",
+      "source": "abc8d37a",
+      "status": "ai-verified"
+    },
+    "reference_recovery_required": {
+      "text": "Ankstesnis matavimas buvo nutrauktas. Prieš naują matavimą reikalingas atkūrimas.",
+      "source": "7b4d3d11",
+      "status": "ai-verified"
+    },
+    "reference_cancelled": {
+      "text": "Matavimas sustabdytas. Vykdyklė sustojo, nieko neišsaugota.",
+      "source": "fb7d25a8",
+      "status": "ai-verified"
+    },
+    "reference_teardown_failed": {
+      "text": "Matavimas baigėsi, bet nepavyko patvirtinti, kad išvalymas atliktas. Prieš matuodami dar kartą, paleiskite kompiuterį iš naujo.",
+      "source": "64c9c1fb",
+      "status": "ai-verified"
+    },
+    "reference_failed": {
+      "text": "Matavimas sustojo. Nieko neišsaugota.",
+      "source": "d5dbaeff",
+      "status": "ai-verified"
+    },
+    "runtime-symlink": {
+      "text": "Vykdyklės aplanke yra nuoroda, kurios negalima saugiai nukopijuoti.",
+      "source": "fd6038d1",
+      "status": "ai-verified"
+    },
+    "runtime-link-escapes": {
+      "text": "Bibliotekos nuoroda veda už vykdyklės aplanko ribų.",
+      "source": "03ef5481",
+      "status": "ai-verified"
+    },
+    "runtime-not-elf": {
+      "text": "Vykdyklės failas nėra 64 bitų „Linux“ programa ar biblioteka.",
+      "source": "89bbbe04",
+      "status": "ai-verified"
+    },
+    "runtime-not-private": {
+      "text": "„Autoference“ aplanką gali atverti kiti naudotojai. „Autoference“ to nekeičia; leiskite jį atverti tik sau.",
+      "source": "e2ffd9c6",
+      "status": "ai-verified"
+    },
+    "runtime-unsupported": {
+      "text": "„Autoference“ šioje sistemoje dar negali patikrinti savo aplanko, todėl čia neimportuoja ir nepaleidžia vykdyklės.",
+      "source": "06d007cd",
+      "status": "ai-verified"
+    },
+    "runtime-ancestor-group-writable": {
+      "text": "Į vieną iš aukštesnio lygio aplankų, kuriuose yra „Autoference“ aplankas, gali rašyti grupė.",
+      "source": "37caa40e",
+      "status": "ai-verified"
+    },
+    "runtime-ancestor-world-writable": {
+      "text": "Į vieną iš aukštesnio lygio aplankų, kuriuose yra „Autoference“ aplankas, gali rašyti visi naudotojai.",
+      "source": "2e051572",
+      "status": "ai-verified"
+    },
+    "runtime-ancestor-owner": {
+      "text": "Vienas iš aukštesnio lygio aplankų, kuriuose yra „Autoference“ aplankas, priklauso kitam naudotojui.",
+      "source": "bded0e39",
+      "status": "ai-verified"
+    },
+    "runtime-executable-not-member": {
+      "text": "Pasirinkite pačią vykdyklės programą, pavyzdžiui, llama-server.",
+      "source": "2f3f48f0",
+      "status": "ai-verified"
+    },
+    "location_count": {
+      "text": "GGUF įrašai patikros metu",
+      "source": "9568c63d",
+      "status": "ai-verified"
+    },
+    "location_skipped": {
+      "text": "Kai kurie įrašai praleisti.",
+      "source": "82da0346",
+      "status": "ai-verified"
+    },
+    "location_limit": {
+      "text": "Pasiekta patikros riba.",
+      "source": "65b3a133",
+      "status": "ai-verified"
+    },
+    "location_match": {
+      "text": "Failo vardo atitikimas",
+      "source": "31db45ac",
+      "status": "ai-verified"
+    },
+    "location_mode": {
+      "text": "Vykdymo bitas buvo nustatytas.",
+      "source": "e3661ce5",
+      "status": "ai-verified"
+    },
+    "location_no_mode": {
+      "text": "Joks vykdymo bitas nebuvo nustatytas.",
+      "source": "d4bf64b8",
+      "status": "ai-verified"
+    },
+    "location_folder_error": {
+      "text": "Pasirinkite prieinamą vietinį aplanką be nuorodų.",
+      "source": "a49636e7",
+      "status": "ai-verified"
+    },
+    "location_runtime_error": {
+      "text": "Pasirinkite įprastą vietinį vykdyklės failą be nuorodų ir su atpažįstamu vardu, pavyzdžiui, llama-server.",
+      "source": "4bfed402",
+      "status": "ai-verified"
+    },
+    "location_expired": {
+      "text": "Rezultatas nebegalioja. Patikrinkite vietą dar kartą, kad jį atnaujintumėte.",
+      "source": "10c46ff3",
+      "status": "ai-verified"
+    },
+    "inspection_busy": {
+      "text": "Vykdoma kita vietinė užduotis. Pabandykite dar kartą, kai ji bus baigta.",
+      "source": "ce08130b",
+      "status": "ai-verified"
+    },
+    "gguf_intro": {
+      "text": "Sistemos lange įveskite visą kelią. Jei modelis padalytas, iš eilės pridėkite kiekvieną dalį. Gavusi patvirtinimą, „Autoference“ vietoje nuskaito failus ir apskaičiuoja jų maišą. Failai niekur nesiunčiami, inferencija nevykdoma.",
+      "source": "f99c13b6",
+      "status": "ai-verified"
+    },
+    "gguf_choose": {
+      "text": "Pasirinkti GGUF failą",
+      "source": "715b0181",
+      "status": "ai-verified"
+    },
+    "gguf_pending": {
+      "text": "Vyksta modelio patikra. Atšaukti galite sistemos lange.",
+      "source": "83cc0b2d",
+      "status": "ai-verified"
+    },
+    "gguf_checked": {
+      "text": "Failo struktūra patikrinta ir SHA-256 apskaičiuota.",
+      "source": "ba5d5e80",
+      "status": "ai-verified"
+    },
+    "gguf_matched": {
+      "text": "Failo struktūra patikrinta. Kiekviena SHA-256 sutampa su jūsų įvesta reikšme.",
+      "source": "75c7bbd5",
+      "status": "ai-verified"
+    },
+    "gguf_checksum": {
+      "text": "Kiekvienam failui įveskite lygiai 64 šešioliktainius simbolius arba visus SHA-256 laukus palikite tuščius.",
+      "source": "260a9611",
+      "status": "ai-verified"
+    },
+    "gguf_mismatch": {
+      "text": "SHA-256 nesutampa. Prieš naudodami šį modelį patikrinkite failus, jų eilės tvarką ir laukiamas reikšmes.",
+      "source": "12777c81",
+      "status": "ai-verified"
+    },
+    "gguf_done": {
+      "text": "Deklaruotas kontekstas atitinka etaloninį minimumą. Vykdyklės pajėgumas ir kokybė lieka nepatvirtinti.",
+      "source": "3452e57d",
+      "status": "ai-verified"
+    },
+    "gguf_short": {
+      "text": "Deklaruotas kontekstas per trumpas etaloniniam matavimui. Pasirinkite modelį su ilgesniu kontekstu.",
+      "source": "75446faa",
+      "status": "ai-verified"
+    },
+    "gguf_missing": {
+      "text": "Faile nenurodytas tinkamas naudoti konteksto ilgis. Etaloniniam matavimui reikalingas deklaruotas minimumas.",
+      "source": "b6243e2e",
+      "status": "ai-verified"
+    },
+    "gguf_minimum": {
+      "text": "Etaloninis minimumas žetonais",
+      "source": "55e3927a",
+      "status": "ai-verified"
+    },
+    "gguf_kv": {
+      "text": "Įvertintas Q8_0 KV podėlis esant etaloniniam minimumui (baitais)",
+      "source": "a71c7f8c",
+      "status": "ai-verified"
+    },
+    "gguf_kv_limit": {
+      "text": "Į podėlio įvertį neįtraukti modelio svoriai ir darbinė atmintis.",
+      "source": "32d6ac51",
+      "status": "ai-verified"
+    },
+    "gguf_ram": {
+      "text": "RAM CPU inferencijai patikros metu",
+      "source": "32e451f6",
+      "status": "ai-verified"
+    },
+    "gguf_ram_short": {
+      "text": "Atmetus saugos rezervą lieka per mažai RAM. Vien podėlis užimtų visą likusią atmintį ar daugiau.",
+      "source": "b2b2e67f",
+      "status": "ai-verified"
+    },
+    "gguf_ram_open": {
+      "text": "Atmetus saugos rezervą ir vien podėlį, atminties dar liko. Bendras atminties poreikis nežinomas.",
+      "source": "029a7bf0",
+      "status": "ai-verified"
+    },
+    "gguf_ram_unknown": {
+      "text": "Nepavyko patikrinti pasiekiamos RAM.",
+      "source": "82f7d235",
+      "status": "ai-verified"
+    },
+    "gguf_peak": {
+      "text": "Įvertintas didžiausias RAM naudojimas CPU inferencijai (baitais)",
+      "source": "7f0ff331",
+      "status": "ai-verified"
+    },
+    "gguf_peak_note": {
+      "text": "Į didžiausią naudojimą įtraukti modelio failai, podėlis ir darbinė atmintis, kai naudojama Q8_0 su „Flash Attention“, paketas 256 ir mikropaketas 64.",
+      "source": "1170ed19",
+      "status": "ai-verified"
+    },
+    "gguf_peak_short": {
+      "text": "Įvertintas didžiausias naudojimas viršija CPU biudžetą, kuris yra 91 % RAM, likusios atmetus saugos rezervą.",
+      "source": "3bdbbbb7",
+      "status": "ai-verified"
+    },
+    "gguf_peak_open": {
+      "text": "Įvertis neviršijo 91 % RAM, likusios atmetus saugos rezervą. Procesų ribos lieka nepatvirtintos.",
+      "source": "433c62b3",
+      "status": "ai-verified"
+    },
+    "gguf_pressure": {
+      "text": "Atminties ir I/O apkrova patikros metu",
+      "source": "58e4b03c",
+      "status": "ai-verified"
+    },
+    "gguf_pressure_high": {
+      "text": "Apkrova viršijo CPU ribas. Patikrinkite dar kartą, kai sistema bus mažiau užimta.",
+      "source": "c9737204",
+      "status": "ai-verified"
+    },
+    "gguf_pressure_low": {
+      "text": "Abu rodmenys neviršijo CPU ribų.",
+      "source": "496f700f",
+      "status": "ai-verified"
+    },
+    "gguf_pressure_unknown": {
+      "text": "Nepavyko patvirtinti abiejų apkrovos rodmenų.",
+      "source": "dc904834",
+      "status": "ai-verified"
+    },
+    "gguf_cancelled": {
+      "text": "Patikra atšaukta.",
+      "source": "3f3c9113",
+      "status": "ai-verified"
+    },
+    "gguf_location": {
+      "text": "Pasirinkite prieinamą vietinį GGUF failą be nuorodų, esantį ext, XFS, Btrfs arba tmpfs failų sistemoje. Jei failas perkeltas, pasirinkite jį dar kartą.",
+      "source": "28946557",
+      "status": "ai-verified"
+    },
+    "gguf_timeout": {
+      "text": "Patikrai skirtas laikas baigėsi. Pabandykite dar kartą, kai saugykla bus mažiau užimta.",
+      "source": "6d418b6e",
+      "status": "ai-verified"
+    },
+    "gguf_split": {
+      "text": "Patikrinkite GGUF dalis. Kiekvieną to paties modelio dalį pasirinkite po vieną kartą, iš eilės.",
+      "source": "45280efb",
+      "status": "ai-verified"
+    },
+    "gguf_invalid": {
+      "text": "Nepavyko patvirtinti failo struktūros. Patikrinkite, ar failas nėra nepilnas, pakeistas arba nepalaikomas.",
+      "source": "424fbd55",
+      "status": "ai-verified"
+    },
+    "gguf_version": {
+      "text": "GGUF versija",
+      "source": "8f3e6d15",
+      "status": "ai-verified"
+    },
+    "gguf_files": {
+      "text": "Patikrinta failų",
+      "source": "f3724f5b",
+      "status": "ai-verified"
+    },
+    "gguf_bytes": {
+      "text": "Bendras dydis baitais",
+      "source": "9a695e06",
+      "status": "ai-verified"
+    },
+    "gguf_tensors": {
+      "text": "Tenzoriai",
+      "source": "d529438b",
+      "status": "ai-verified"
+    },
+    "gguf_context": {
+      "text": "Praneštas kontekstas žetonais",
+      "source": "220d999d",
+      "status": "ai-verified"
+    },
+    "cache_caution": {
+      "text": "Skaičiai yra aplankų įrašų užuominos, o ne patvirtinti ar unikalūs įdiegti modeliai. Pasirinktiniai keliai ir per nuorodas pasiekiami aplankai gali būti praleisti.",
+      "source": "5769cea8",
+      "status": "ai-verified"
+    },
+    "need_task": {
+      "text": "Pagrindinė paskirtis",
+      "source": "d4923cff",
+      "status": "ai-verified"
+    },
+    "option_task_general": {
+      "text": "Kasdieniai klausimai",
+      "source": "9ce1f704",
+      "status": "ai-verified"
+    },
+    "option_task_writing": {
+      "text": "Rašymas ir vertimas",
+      "source": "d3ea6937",
+      "status": "ai-verified"
+    },
+    "option_task_coding": {
+      "text": "Programavimas",
+      "source": "e6aba2bd",
+      "status": "ai-verified"
+    },
+    "option_task_study": {
+      "text": "Mokymasis ir studijos",
+      "source": "d089cd83",
+      "status": "ai-verified"
+    },
+    "option_task_analysis": {
+      "text": "Analizė ir samprotavimas",
+      "source": "a265895c",
+      "status": "ai-verified"
+    },
+    "need_language": {
+      "text": "Pageidaujama DI kalba",
+      "source": "8bf7e022",
+      "status": "ai-verified"
+    },
+    "option_language_en": {
+      "text": "Anglų",
+      "source": "ba118bf7",
+      "status": "ai-verified"
+    },
+    "option_language_nl": {
+      "text": "Nyderlandų",
+      "source": "45f16144",
+      "status": "ai-verified"
+    },
+    "option_language_multilingual": {
+      "text": "Kelios kalbos",
+      "source": "63781402",
+      "status": "ai-verified"
+    },
+    "need_priority": {
+      "text": "Sparta ar kokybė",
+      "source": "cf9c54af",
+      "status": "ai-verified"
+    },
+    "option_priority_speed": {
+      "text": "Sparta",
+      "source": "c372fee9",
+      "status": "ai-verified"
+    },
+    "option_priority_balanced": {
+      "text": "Subalansuota",
+      "source": "5386ea5d",
+      "status": "ai-verified"
+    },
+    "option_priority_quality": {
+      "text": "Kokybė",
+      "source": "1b2c08a8",
+      "status": "ai-verified"
+    },
+    "need_modality": {
+      "text": "Reikalinga įvestis",
+      "source": "fafaaf99",
+      "status": "ai-verified"
+    },
+    "option_modality_text": {
+      "text": "Tekstas",
+      "source": "71988c4d",
+      "status": "ai-verified"
+    },
+    "option_modality_vision": {
+      "text": "Vaizdai ir tekstas",
+      "source": "78d08915",
+      "status": "ai-verified"
+    },
+    "option_modality_voice": {
+      "text": "Balsas",
+      "source": "87bf2bc0",
+      "status": "ai-verified"
+    },
+    "need_storage": {
+      "text": "Modelių saugyklos biudžetas",
+      "source": "7154f1ef",
+      "status": "ai-verified"
+    },
+    "need_responsiveness": {
+      "text": "Įrenginio reagavimo sparta",
+      "source": "9c339b65",
+      "status": "ai-verified"
+    },
+    "option_responsiveness_high": {
+      "text": "Nelėtinti įrenginio",
+      "source": "3630dd00",
+      "status": "ai-verified"
+    },
+    "option_responsiveness_balanced": {
+      "text": "Subalansuota",
+      "source": "5386ea5d",
+      "status": "ai-verified"
+    },
+    "option_responsiveness_dedicated": {
+      "text": "Daugiau išteklių DI",
+      "source": "5e725e72",
+      "status": "ai-verified"
+    },
+    "services_title": {
+      "text": "Veikiančios vietinės tarnybos ir modeliai",
+      "source": "31ce4ecd",
+      "status": "ai-verified"
+    },
+    "services_intro": {
+      "text": "Patikrinkite dokumentuotus numatytuosius kilpinės sąsajos (loopback) galinius punktus. Siunčiamos tik metaduomenų užklausos; jokie modeliai nepaleidžiami ir neįkeliami.",
+      "source": "507ebb6b",
+      "status": "ai-verified"
+    },
+    "inspect_models": {
+      "text": "Patikrinti vietines tarnybas",
+      "source": "e2eaf8a8",
+      "status": "ai-verified"
+    },
+    "fixed_loopback_metadata": {
+      "text": "Numatytieji kilpinės sąsajos galiniai punktai patikrinti",
+      "source": "56b6e03c",
+      "status": "ai-verified"
+    },
+    "custom_service_intro": {
+      "text": "Jei prievadas kitas, pasirinkite vieną tarnybą ir sistemos lange patvirtinkite jos adresą. Tarnyba gali persiųsti užklausas kitur.",
+      "source": "d0700118",
+      "status": "ai-verified"
+    },
+    "inspect_service": {
+      "text": "Patikrinti vieną vietinę tarnybą",
+      "source": "5f8d3c69",
+      "status": "ai-verified"
+    },
+    "selected_loopback_metadata": {
+      "text": "Pasirinkta tarnyba patikrinta. Kur veikia modeliai, nežinoma.",
+      "source": "0148eee7",
+      "status": "ai-verified"
+    },
+    "service_cancelled": {
+      "text": "Tarnybos patikra atšaukta.",
+      "source": "c7352eb4",
+      "status": "ai-verified"
+    },
+    "shortlist_expired": {
+      "text": "Patikrinkite tarnybą dar kartą, kad atnaujintumėte nebegaliojantį modelių sąrašą.",
+      "source": "fc0b26c7",
+      "status": "ai-verified"
+    },
+    "service_endpoint_error": {
+      "text": "Įveskite 127.0.0.1 arba [::1], tada dvitaškį ir prievadą nuo 1 iki 65535.",
+      "source": "ad5038b4",
+      "status": "ai-verified"
+    },
+    "service_expired": {
+      "text": "Tarnybos metaduomenys nebegalioja. Patikrinkite tarnybą dar kartą, kad juos atnaujintumėte.",
+      "source": "3b285117",
+      "status": "ai-verified"
+    },
+    "local_service_no_metadata": {
+      "text": "Jokia vietinė tarnyba negrąžino tinkamų naudoti modelių metaduomenų. Patikrinkite, ar jūsų vietinė tarnyba veikia ir yra pasiekiama, tada bandykite dar kartą.",
+      "source": "8cc76c9e",
+      "status": "ai-verified"
+    },
+    "metadata_responded": {
+      "text": "Gautas metaduomenų atsakymas — tarnybos tapatybė nepriklausomai nepatvirtinta",
+      "source": "7d4f3af9",
+      "status": "ai-verified"
+    },
+    "authentication_required": {
+      "text": "Reikalingas autentifikavimas — nepatikrinta",
+      "source": "7aa36d7c",
+      "status": "ai-verified"
+    },
+    "invalid_response": {
+      "text": "Neatpažintas metaduomenų atsakymas",
+      "source": "f981f870",
+      "status": "ai-verified"
+    },
+    "model_loaded": {
+      "text": "Pranešta, kad įkeltas",
+      "source": "717500c2",
+      "status": "ai-verified"
+    },
+    "model_not_loaded": {
+      "text": "Pranešta, kad neįkeltas",
+      "source": "ce7be0e7",
+      "status": "ai-verified"
+    },
+    "model_loaded_unknown": {
+      "text": "Įkėlimo būsena nežinoma",
+      "source": "6abe960c",
+      "status": "ai-verified"
+    },
+    "model_bytes": {
+      "text": "Praneštas modelio dydis",
+      "source": "ba4c6f68",
+      "status": "ai-verified"
+    },
+    "model_kind": {
+      "text": "Praneštas modelio tipas",
+      "source": "54187fca",
+      "status": "ai-verified"
+    },
+    "model_kind_llm": {
+      "text": "Kalbos modelis",
+      "source": "fd1c91bd",
+      "status": "ai-verified"
+    },
+    "model_kind_embedding": {
+      "text": "Įterpinių modelis",
+      "source": "24e3c122",
+      "status": "ai-verified"
+    },
+    "model_kind_decision": {
+      "text": "Sprendimų modelis",
+      "source": "1e7a941a",
+      "status": "ai-verified"
+    },
+    "model_parameters": {
+      "text": "Praneštas parametrų skaičius",
+      "source": "12e089e7",
+      "status": "ai-verified"
+    },
+    "model_context": {
+      "text": "Praneštas didžiausias kontekstas",
+      "source": "ef7f88bd",
+      "status": "ai-verified"
+    },
+    "model_bits": {
+      "text": "Praneštas bitų skaičius vienam svoriui",
+      "source": "6ea13137",
+      "status": "ai-verified"
+    },
+    "model_vision": {
+      "text": "Pranešta vaizdų įvestis",
+      "source": "045fc2f9",
+      "status": "ai-verified"
+    },
+    "model_tools": {
+      "text": "Praneštas įrankių naudojimas",
+      "source": "d679aaf9",
+      "status": "ai-verified"
+    },
+    "model_yes": {
+      "text": "Taip",
+      "source": "85a39ab3",
+      "status": "ai-verified"
+    },
+    "model_no": {
+      "text": "Ne",
+      "source": "1ea442a1",
+      "status": "ai-verified"
+    },
+    "model_characteristics_caution": {
+      "text": "Teikėjo metaduomenys, o ne patvirtinti suderinamumo ar kokybės įrodymai.",
+      "source": "b3d5fffc",
+      "status": "ai-verified"
+    },
+    "model_compatibility": {
+      "text": "Suderinamumas nepatvirtintas",
+      "source": "1c3e01a7",
+      "status": "ai-verified"
+    },
+    "openai_compatible": {
+      "text": "Su „OpenAI“ suderinamas galinis punktas (nenustatytas)",
+      "source": "0c8a0bfc",
+      "status": "ai-verified"
+    },
+    "chat_title": {
+      "text": "Vietinis pokalbis",
+      "source": "1d979518",
+      "status": "ai-verified"
+    },
+    "chat_privacy": {
+      "text": "Privačių pokalbių su DI turinys nėra tyrimų duomenys. Pokalbiui reikalingas patvirtintas vietinis modelis ir apsaugota vykdyklė; ši versija negali priimti ar siųsti raginimų.",
+      "source": "348c01c3",
+      "status": "ai-verified"
+    },
+    "no_verified_recommendation": {
+      "text": "Modelio rekomendacijos dar nėra: suderinamumas su vykdykle, modelio tinkamumas ir atminties pakankamumas nepatvirtinti.",
+      "source": "91278035",
+      "status": "ai-verified"
+    },
+    "shortlist_title": {
+      "text": "Modelių hipotezės pagal metaduomenis",
+      "source": "f59dbc59",
+      "status": "ai-verified"
+    },
+    "shortlist_caution": {
+      "text": "Tai vietinių tarnybų pranešimai, o ne patvirtinti suderinamumo, kokybės, nuosavybės ar įdiegimo įrodymai. Joks modelis nepasirinktas. Praneštas vietinis dydis nėra atsisiuntimo ar atminties įvertis.",
+      "source": "07aac03c",
+      "status": "ai-verified"
+    },
+    "shortlist_check": {
+      "text": "Įrašę pageidavimus patikrinkite vietines tarnybas, kad pamatytumėte nepatvirtintas hipotezes.",
+      "source": "a55eaebe",
+      "status": "ai-verified"
+    },
+    "shortlist_stale": {
+      "text": "Pageidavimai pakeisti. Įrašykite juos ir dar kartą patikrinkite vietines tarnybas, kad atnaujintumėte hipotezes.",
+      "source": "feec378e",
+      "status": "ai-verified"
+    },
+    "shortlist_preferences_missing": {
+      "text": "Įrašykite pageidavimus ir dar kartą patikrinkite vietines tarnybas.",
+      "source": "63c3e6ef",
+      "status": "ai-verified"
+    },
+    "shortlist_preferences_unavailable": {
+      "text": "Įrašyti pageidavimai nepasiekiami; hipotezių parodyti negalima.",
+      "source": "8e61dcc2",
+      "status": "ai-verified"
+    },
+    "shortlist_metadata_unavailable": {
+      "text": "Negauta tinkamų naudoti vietinių tarnybų metaduomenų. Tai neįrodo, kad nėra jokio modelio.",
+      "source": "bfeac7fb",
+      "status": "ai-verified"
+    },
+    "shortlist_unavailable": {
+      "text": "Metaduomenų hipotezės nepasiekiamos arba netinkamos; rekomendacijos nėra.",
+      "source": "d1f7f45b",
+      "status": "ai-verified"
+    },
+    "shortlist_insufficient_metadata": {
+      "text": "Praneštų metaduomenų nepakanka; rekomendacijos nėra.",
+      "source": "9ef5d5a1",
+      "status": "ai-verified"
+    },
+    "shortlist_no_matching_hints": {
+      "text": "Patikrintuose įrašuose nėra atitinkančių užuominų. Gali būti kitų modelių ar tarnybų.",
+      "source": "8b6490cc",
+      "status": "ai-verified"
+    },
+    "shortlist_unqualified_hypothesis": {
+      "text": "Viena tikėtina metaduomenų hipotezė. Nepasirinkta ir nepatvirtinta.",
+      "source": "a8f22e40",
+      "status": "ai-verified"
+    },
+    "shortlist_ambiguous_hypotheses": {
+      "text": "Kelios tikėtinos metaduomenų hipotezės. Nėra nei rikiavimo, nei pasirinkimo.",
+      "source": "5f288c2d",
+      "status": "ai-verified"
+    },
+    "shortlist_plausible": {
+      "text": "Tikėtina pagal praneštus metaduomenis",
+      "source": "8881692b",
+      "status": "ai-verified"
+    },
+    "shortlist_needs_evidence": {
+      "text": "Reikia daugiau įrodymų",
+      "source": "bdf8fda7",
+      "status": "ai-verified"
+    },
+    "shortlist_reported_incompatible": {
+      "text": "Praneštas neatitikimas — tai nėra patvirtinta nesuderinamumo išvada",
+      "source": "895f51a6",
+      "status": "ai-verified"
+    },
+    "shortlist_reported_match": {
+      "text": "Praneštas atitikimas",
+      "source": "5da053c6",
+      "status": "ai-verified"
+    },
+    "shortlist_unknown": {
+      "text": "Nežinoma",
+      "source": "b764cdc0",
+      "status": "ai-verified"
+    },
+    "shortlist_reported_mismatch": {
+      "text": "Praneštas neatitikimas",
+      "source": "08f3cba0",
+      "status": "ai-verified"
+    },
+    "service_empty": {
+      "text": "Modelių įrašų nepranešta",
+      "source": "65caa720",
+      "status": "ai-verified"
+    },
+    "service_truncated": {
+      "text": "Inventorizacija neišsami",
+      "source": "4cf7074c",
+      "status": "ai-verified"
+    },
+    "navigation_label": {
+      "text": "Programa",
+      "source": "e7ad522e",
+      "status": "ai-verified"
+    }
+  }
+}

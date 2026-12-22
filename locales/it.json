@@ -1,0 +1,1932 @@
+{
+  "format": 1,
+  "locale": "it",
+  "name": "Italiano",
+  "messages": {
+    "skip": {
+      "text": "Vai al contenuto",
+      "source": "ac576a66",
+      "status": "ai-verified"
+    },
+    "subtitle": {
+      "text": "Imparare insieme. Ottimizzare individualmente.",
+      "source": "f39557a4",
+      "status": "ai-verified"
+    },
+    "overview": {
+      "text": "Panoramica",
+      "source": "d4b1ea57",
+      "status": "ai-verified"
+    },
+    "knowledge": {
+      "text": "Conoscenza locale",
+      "source": "6157fb64",
+      "status": "ai-verified"
+    },
+    "runtimes": {
+      "text": "IA locale",
+      "source": "5e1793a8",
+      "status": "ai-verified"
+    },
+    "settings": {
+      "text": "Impostazioni",
+      "source": "74a883a0",
+      "status": "ai-verified"
+    },
+    "development": {
+      "text": "Versione di sviluppo · confine della ricerca offline",
+      "source": "f2c13e32",
+      "status": "ai-verified"
+    },
+    "start": {
+      "text": "PER INIZIARE",
+      "source": "7184a5ed",
+      "status": "ai-verified"
+    },
+    "welcome": {
+      "text": "La tua IA locale inizia qui",
+      "source": "2825bdf7",
+      "status": "ai-verified"
+    },
+    "intro": {
+      "text": "Controlla che cosa ha già questo dispositivo prima di scegliere o scaricare un modello.",
+      "source": "b3fda278",
+      "status": "ai-verified"
+    },
+    "boundary": {
+      "text": "Questa versione di sviluppo non può avviare l'inferenza, ottimizzare una configurazione né trasmettere dati di ricerca.",
+      "source": "1b3718fd",
+      "status": "ai-verified"
+    },
+    "platform": {
+      "text": "Piattaforma del processo",
+      "source": "aa3399dc",
+      "status": "ai-verified"
+    },
+    "parallelism": {
+      "text": "Parallelismo disponibile",
+      "source": "1cd1ea79",
+      "status": "ai-verified"
+    },
+    "knowledge_intro": {
+      "text": "Ispeziona l'indice esistente dei profili di ricerca.",
+      "source": "77b3c4c1",
+      "status": "ai-verified"
+    },
+    "learning_title": {
+      "text": "Imparare dalla ricerca locale",
+      "source": "ea5c0089",
+      "status": "ai-verified"
+    },
+    "learning_intro": {
+      "text": "Analizza l'ultima sessione locale di Autoference completata. Non viene caricato alcun modello, avviato alcun esperimento né trasmesso alcun dato.",
+      "source": "c6b2b403",
+      "status": "ai-verified"
+    },
+    "learning_scope": {
+      "text": "Ambito di esecuzione storico",
+      "source": "6ae084b8",
+      "status": "ai-verified"
+    },
+    "learning_cpu": {
+      "text": "Solo CPU",
+      "source": "978da783",
+      "status": "ai-verified"
+    },
+    "learning_hybrid": {
+      "text": "GPU / ibrido",
+      "source": "cdbce7a4",
+      "status": "ai-verified"
+    },
+    "learning_run": {
+      "text": "Addestra e valuta il predittore locale",
+      "source": "5f28bab1",
+      "status": "ai-verified"
+    },
+    "learning_model_note": {
+      "text": "Scegli un GGUF per addestrare solo se corrisponde all'ultima sessione completata. L'hash dei file viene calcolato in locale.",
+      "source": "2038ae23",
+      "status": "ai-verified"
+    },
+    "learning_model": {
+      "text": "Controlla il GGUF e addestra il predittore",
+      "source": "85ad3e5d",
+      "status": "ai-verified"
+    },
+    "learning_matched": {
+      "text": "Il modello selezionato corrisponde alla sessione.",
+      "source": "ad47574e",
+      "status": "ai-verified"
+    },
+    "learning_model_mismatch": {
+      "text": "Il modello selezionato è diverso da quello dell'ultima sessione completata. Nessun addestramento avviato.",
+      "source": "16babf45",
+      "status": "ai-verified"
+    },
+    "learning_no_session": {
+      "text": "Nessuna sessione di ricerca locale completata.",
+      "source": "8e048bc6",
+      "status": "ai-verified"
+    },
+    "learning_insufficient": {
+      "text": "Troppo poche configurazioni idonee distinte per addestramento, calibrazione e valutazione separati.",
+      "source": "d9052332",
+      "status": "ai-verified"
+    },
+    "learning_incompatible": {
+      "text": "L'ultima sessione contiene prove scientifiche incompatibili o non verificate.",
+      "source": "90615de1",
+      "status": "ai-verified"
+    },
+    "learning_limit": {
+      "text": "La sessione supera i limiti previsti per l'analisi. Non è stato usato alcun set di dati parziale.",
+      "source": "930bf3e5",
+      "status": "ai-verified"
+    },
+    "learning_deadline": {
+      "text": "L'analisi ha raggiunto il limite di tempo; nessuna previsione conservata.",
+      "source": "33a9b343",
+      "status": "ai-verified"
+    },
+    "learning_validated": {
+      "text": "Il predittore storico ha superato il confronto provvisorio su dati tenuti da parte.",
+      "source": "1a5fe83f",
+      "status": "ai-verified"
+    },
+    "learning_abstained": {
+      "text": "Il predittore non ha superato il confronto su dati tenuti da parte; nessuna ipotesi consigliata.",
+      "source": "ff5c6dd6",
+      "status": "ai-verified"
+    },
+    "learning_cells": {
+      "text": "Configurazioni idonee uniche",
+      "source": "89d9a4dd",
+      "status": "ai-verified"
+    },
+    "learning_rows": {
+      "text": "Misurazioni registrate idonee",
+      "source": "a0b55c5c",
+      "status": "ai-verified"
+    },
+    "learning_split": {
+      "text": "Addestramento / calibrazione / valutazione",
+      "source": "bc55d02e",
+      "status": "ai-verified"
+    },
+    "learning_mae": {
+      "text": "Errore del predittore / del riferimento mediano",
+      "source": "c68a3b08",
+      "status": "ai-verified"
+    },
+    "learning_coverage": {
+      "text": "Configurazioni di valutazione con previsione",
+      "source": "28e86b9b",
+      "status": "ai-verified"
+    },
+    "learning_interval": {
+      "text": "Copertura osservata dell'intervallo",
+      "source": "55ce7fc4",
+      "status": "ai-verified"
+    },
+    "learning_hypothesis": {
+      "text": "Ipotesi di configurazione storica non testata",
+      "source": "dbe01430",
+      "status": "ai-verified"
+    },
+    "learning_no_hypothesis": {
+      "text": "Nessuna ipotesi fondata e non testata nell'esplorazione storica limitata.",
+      "source": "5831e4be",
+      "status": "ai-verified"
+    },
+    "learning_caution": {
+      "text": "Le previsioni storiche basate su una breve misurazione iniziale non dimostrano la compatibilità attuale, la qualità del modello né l'autorizzazione all'esecuzione. La migliore configurazione nota salvata resta invariata.",
+      "source": "9c82547f",
+      "status": "ai-verified"
+    },
+    "runtime_intro": {
+      "text": "Controlla gli eseguibili noti senza avviarli.",
+      "source": "082afa26",
+      "status": "ai-verified"
+    },
+    "rocm_title": {
+      "text": "Piattaforme di calcolo e librerie IA",
+      "source": "cc0e1260",
+      "status": "ai-verified"
+    },
+    "libraries": {
+      "text": "Runtime IA e livelli di traduzione",
+      "source": "6fd75696",
+      "status": "ai-verified"
+    },
+    "npu_files": {
+      "text": "Librerie e framework NPU",
+      "source": "0b523f3a",
+      "status": "ai-verified"
+    },
+    "rocm_intro": {
+      "text": "Ogni risultato descrive un file locale o un record di framework Apple. I moduli GGML sono controllati separatamente. Un file CUDA può provenire anche da un livello di traduzione.",
+      "source": "56f52ff7",
+      "status": "ai-verified"
+    },
+    "rocm_tools": {
+      "text": "Strumenti ROCm",
+      "source": "2ca59787",
+      "status": "ai-verified"
+    },
+    "rocm_hip_runtime": {
+      "text": "ROCm / HIP (AMD) · libreria runtime HIP",
+      "source": "065f089f",
+      "status": "ai-verified"
+    },
+    "rocm_llama_backend": {
+      "text": "Libreria backend HIP di llama.cpp",
+      "source": "e55e185e",
+      "status": "ai-verified"
+    },
+    "rocm_scanned": {
+      "text": "Ispezione dei file locali completata",
+      "source": "9dc0d1f8",
+      "status": "ai-verified"
+    },
+    "rocm_limited": {
+      "text": "Non è stato possibile controllare alcune posizioni o alcuni file.",
+      "source": "bee49d3d",
+      "status": "ai-verified"
+    },
+    "rocm_found": {
+      "text": "File trovato",
+      "source": "2371ff75",
+      "status": "ai-verified"
+    },
+    "rocm_not_observed": {
+      "text": "Non trovato in questa ispezione",
+      "source": "1f25848d",
+      "status": "ai-verified"
+    },
+    "rocm_unknown": {
+      "text": "Sconosciuto — ispezione incompleta o non disponibile",
+      "source": "7f148d47",
+      "status": "ai-verified"
+    },
+    "rocm_unsupported": {
+      "text": "Non ispezionato su questo sistema operativo",
+      "source": "97af9916",
+      "status": "ai-verified"
+    },
+    "rocm_caution": {
+      "text": "La compatibilità dei driver e l'inferenza non sono state testate. L'esecuzione su GPU non è abilitata. Questi risultati non possono avviare un carico di lavoro su alcun dispositivo.",
+      "source": "04af899e",
+      "status": "ai-verified"
+    },
+    "knowledge_scope": {
+      "text": "L'app legge i conteggi dei profili dall'indice desktop predefinito senza modificarlo.",
+      "source": "4e2dc5d7",
+      "status": "ai-verified"
+    },
+    "offline_cache_label": {
+      "text": "Cache di test offline",
+      "source": "c7bc7e81",
+      "status": "ai-verified"
+    },
+    "offline_cache_unconfigured": {
+      "text": "Non configurata",
+      "source": "dd1841d2",
+      "status": "ai-verified"
+    },
+    "offline_cache_fixture_match": {
+      "text": "Dati di test sintetici corrispondenti",
+      "source": "6af0696a",
+      "status": "ai-verified"
+    },
+    "offline_cache_local_fallback": {
+      "text": "Nessun dato di test utilizzabile",
+      "source": "0a58b6ac",
+      "status": "ai-verified"
+    },
+    "generation": {
+      "text": "Generazione",
+      "source": "40536dd8",
+      "status": "ai-verified"
+    },
+    "prefill": {
+      "text": "Elaborazione del prompt",
+      "source": "d19ac327",
+      "status": "ai-verified"
+    },
+    "combined": {
+      "text": "Obiettivo combinato",
+      "source": "a6b7f208",
+      "status": "ai-verified"
+    },
+    "qualification": {
+      "text": "Le migliori configurazioni note salvate non sono verificate per questo ambiente. Qualificazione scientifica nativa, attivazione protetta e rollback non sono ancora disponibili.",
+      "source": "a619944e",
+      "status": "ai-verified"
+    },
+    "runtime_scope": {
+      "text": "Autoference controlla le cartelle assolute in PATH e le posizioni note delle librerie. Ignora i percorsi relativi e le voci vuote e non contatta i servizi in esecuzione.",
+      "source": "c88fb289",
+      "status": "ai-verified"
+    },
+    "runtime_caution": {
+      "text": "Un eseguibile trovato non dimostra l'integrità dell'installazione, la compatibilità, la gestibilità né il supporto all'ottimizzazione. Nulla viene eseguito o modificato.",
+      "source": "179c9831",
+      "status": "ai-verified"
+    },
+    "language": {
+      "text": "Lingua dell'app",
+      "source": "b8352b44",
+      "status": "ai-verified"
+    },
+    "language_local": {
+      "text": "Scegli la lingua dell'app. Questa impostazione resta su questo dispositivo.",
+      "source": "1f24f886",
+      "status": "ai-verified"
+    },
+    "translations": {
+      "text": "Traduzioni",
+      "source": "266a41b9",
+      "status": "ai-verified"
+    },
+    "translations_method": {
+      "text": "La maggior parte delle traduzioni è stata fatta da modelli di IA e ogni traduzione è stata controllata da un altro modello di IA della stessa famiglia. Nessuna persona le ha riviste.",
+      "source": "5ca0ceaf",
+      "status": "ai-verified"
+    },
+    "language_saved": {
+      "text": "Lingua dell'app salvata su questo dispositivo.",
+      "source": "6ad45bc4",
+      "status": "ai-verified"
+    },
+    "language_session_only": {
+      "text": "Lingua cambiata per questa sessione; non è stato possibile salvarla.",
+      "source": "1ac4d00c",
+      "status": "ai-verified"
+    },
+    "research_purpose_title": {
+      "text": "Perché esiste Autoference",
+      "source": "26e1cd5c",
+      "status": "ai-verified"
+    },
+    "research_purpose": {
+      "text": "Aiutarti a scegliere e ottimizzare in sicurezza l'IA locale è il primo beneficio previsto. La ricerca più ampia studia hardware e software mediante test generati e controllati, non la tua attività personale.",
+      "source": "d7a62945",
+      "status": "ai-verified"
+    },
+    "research_exchange": {
+      "text": "È previsto che vengano forniti come contributo solo risultati di ricerca scientificamente necessari e non riconducibili a una persona. Questa versione non attiva restrizioni alla partecipazione né la trasmissione di dati di ricerca.",
+      "source": "dff9eb7e",
+      "status": "ai-verified"
+    },
+    "research_boundary": {
+      "text": "La ricerca convalidata potrebbe in futuro orientare l'adattamento nativo dell'intero sistema di BaryonOS. Sugli altri sistemi operativi Autoference si limita all'ottimizzazione dell'IA locale e a esperimenti autorizzati, limitati e reversibili, non a una messa a punto continua dell'intero sistema. Questi benefici futuri non sono stati dimostrati.",
+      "source": "2b208cd1",
+      "status": "ai-verified"
+    },
+    "guide_title": {
+      "text": "Configura l'IA locale in tre passaggi",
+      "source": "faab09fe",
+      "status": "ai-verified"
+    },
+    "guide_intro": {
+      "text": "Dicci che cosa vuoi fare, esamina ciò che questo dispositivo segnala e, se vuoi, cerca l'IA locale già presente.",
+      "source": "eee936b3",
+      "status": "ai-verified"
+    },
+    "guide_goal": {
+      "text": "Scegli il tuo obiettivo",
+      "source": "3d4df8b0",
+      "status": "ai-verified"
+    },
+    "guide_device": {
+      "text": "Esamina questo dispositivo",
+      "source": "9f8baee8",
+      "status": "ai-verified"
+    },
+    "guide_ai": {
+      "text": "Controlla l'IA locale esistente (facoltativo)",
+      "source": "454d682b",
+      "status": "ai-verified"
+    },
+    "guide_goal_action": {
+      "text": "Scegli o aggiorna le tue preferenze",
+      "source": "9f43becb",
+      "status": "ai-verified"
+    },
+    "guide_device_action": {
+      "text": "Esamina le informazioni sul dispositivo",
+      "source": "b6a2b761",
+      "status": "ai-verified"
+    },
+    "guide_ai_action": {
+      "text": "Mostra le opzioni di IA locale",
+      "source": "b38008fd",
+      "status": "ai-verified"
+    },
+    "guide_device_partial": {
+      "text": "Disponibili informazioni parziali sul dispositivo; non è un controllo di sicurezza.",
+      "source": "28486136",
+      "status": "ai-verified"
+    },
+    "guide_reviewed": {
+      "text": "Esaminato in questa sessione.",
+      "source": "8f5a1692",
+      "status": "ai-verified"
+    },
+    "guide_device_unknown": {
+      "text": "Le informazioni sul dispositivo non sono disponibili o sono sconosciute. Puoi comunque esaminarle.",
+      "source": "4bb9d3e3",
+      "status": "ai-verified"
+    },
+    "guide_ai_not_checked": {
+      "text": "I servizi locali non sono stati controllati.",
+      "source": "13c1059a",
+      "status": "ai-verified"
+    },
+    "guide_ai_checking": {
+      "text": "Controllo dei metadati dei servizi locali…",
+      "source": "c5305b50",
+      "status": "ai-verified"
+    },
+    "guide_ai_checked": {
+      "text": "Scansione dei metadati completata; la compatibilità non è verificata.",
+      "source": "f1bb76d4",
+      "status": "ai-verified"
+    },
+    "guide_ai_unavailable": {
+      "text": "I metadati dei servizi locali non sono disponibili o non sono supportati.",
+      "source": "e9f2392f",
+      "status": "ai-verified"
+    },
+    "guide_continue_device": {
+      "text": "Avanti: esamina il dispositivo",
+      "source": "f1e89955",
+      "status": "ai-verified"
+    },
+    "guide_continue_ai": {
+      "text": "Avanti: mostra le opzioni di IA locale",
+      "source": "80f2135b",
+      "status": "ai-verified"
+    },
+    "guide_device_review": {
+      "text": "Esamina le informazioni disponibili. I valori sconosciuti non significano che l'hardware sia assente. Continuare non approva alcun carico di lavoro.",
+      "source": "914c4cf6",
+      "status": "ai-verified"
+    },
+    "needs_loading": {
+      "text": "Caricamento delle preferenze locali…",
+      "source": "98139da3",
+      "status": "ai-verified"
+    },
+    "needs_dirty": {
+      "text": "Preferenze modificate ma non salvate.",
+      "source": "2ac77ab0",
+      "status": "ai-verified"
+    },
+    "needs_save_failed": {
+      "text": "Non è stato possibile salvare le preferenze. Le tue scelte restano qui; prova a salvare di nuovo.",
+      "source": "b884dc71",
+      "status": "ai-verified"
+    },
+    "participation": {
+      "text": "Partecipazione alla ricerca",
+      "source": "332bbb73",
+      "status": "ai-verified"
+    },
+    "policy": {
+      "text": "L'applicazione ufficiale Autoference è destinata ai partecipanti al programma di ricerca. L'adesione è volontaria. All'interno del programma il contributo è reciproco: i partecipanti forniscono risultati di ricerca e possono usare le conoscenze costruite a partire da questi risultati. Decidi tu se i risultati vengono inviati automaticamente, contributo per contributo o non vengono inviati affatto; questo non cambia ciò che l'applicazione può fare. Puoi lasciare il programma di ricerca senza perdere funzionalità né le ottimizzazioni locali che hai già. Questa versione non raccoglie né invia dati di ricerca. I diritti MIT esistenti e le risorse locali restano invariati.",
+      "source": "59476dd5",
+      "status": "ai-verified"
+    },
+    "refresh": {
+      "text": "Controlla dispositivo",
+      "source": "9f4c5257",
+      "status": "ai-verified"
+    },
+    "pending": {
+      "text": "Controllo dell'applicazione nativa…",
+      "source": "6458d787",
+      "status": "ai-verified"
+    },
+    "connected": {
+      "text": "Ispezione nativa completata.",
+      "source": "c4ca5f5c",
+      "status": "ai-verified"
+    },
+    "failed": {
+      "text": "Alcuni risultati dell'ispezione nativa non sono disponibili. Non si può trarre alcuna conclusione su assenza o compatibilità.",
+      "source": "62437a4a",
+      "status": "ai-verified"
+    },
+    "unknown": {
+      "text": "Sconosciuto",
+      "source": "b764cdc0",
+      "status": "ai-verified"
+    },
+    "missing": {
+      "text": "Database predefinito non trovato",
+      "source": "7c826dd2",
+      "status": "ai-verified"
+    },
+    "not_initialized": {
+      "text": "Indice dei profili non inizializzato",
+      "source": "f4205dbf",
+      "status": "ai-verified"
+    },
+    "unsupported_schema": {
+      "text": "Schema non supportato — nessun accesso ai profili",
+      "source": "bc62c470",
+      "status": "ai-verified"
+    },
+    "unavailable": {
+      "text": "Non disponibile",
+      "source": "ca184496",
+      "status": "ai-verified"
+    },
+    "empty": {
+      "text": "Nessun riferimento salvato a migliori configurazioni note",
+      "source": "843cdc3a",
+      "status": "ai-verified"
+    },
+    "stored_unverified": {
+      "text": "Trovate migliori configurazioni note salvate — non verificate per l'uso",
+      "source": "ee7ca905",
+      "status": "ai-verified"
+    },
+    "desktop_path_only": {
+      "text": "Scansione limitata del PATH desktop",
+      "source": "f8936f71",
+      "status": "ai-verified"
+    },
+    "truncated": {
+      "text": "Scansione limitata alle prime 64 voci di PATH",
+      "source": "3f5d07e5",
+      "status": "ai-verified"
+    },
+    "unsupported": {
+      "text": "Ispezione non supportata su questa piattaforma",
+      "source": "ae41c1eb",
+      "status": "ai-verified"
+    },
+    "found": {
+      "text": "Eseguibile trovato",
+      "source": "84642e6b",
+      "status": "ai-verified"
+    },
+    "not_found": {
+      "text": "Non rilevato in questa scansione",
+      "source": "6b61f80c",
+      "status": "ai-verified"
+    },
+    "device": {
+      "text": "Dispositivo",
+      "source": "6ba0bdec",
+      "status": "ai-verified"
+    },
+    "needs": {
+      "text": "Le tue esigenze",
+      "source": "05184fff",
+      "status": "ai-verified"
+    },
+    "device_intro": {
+      "text": "Ispeziona CPU, memoria e grafica.",
+      "source": "2250bd61",
+      "status": "ai-verified"
+    },
+    "needs_intro": {
+      "text": "Dicci per che cosa vuoi usare l'IA.",
+      "source": "82b4057b",
+      "status": "ai-verified"
+    },
+    "capabilities": {
+      "text": "Capacità hardware",
+      "source": "8f7c552f",
+      "status": "ai-verified"
+    },
+    "cpu_model": {
+      "text": "Modello di CPU",
+      "source": "2242f4d9",
+      "status": "ai-verified"
+    },
+    "cpu_features": {
+      "text": "Istruzioni CPU rilevate",
+      "source": "f1fbdee0",
+      "status": "ai-verified"
+    },
+    "cpu_features_hint": {
+      "text": "Questi controlli descrivono il processo di questa app. Un runtime può usare istruzioni diverse.",
+      "source": "09f8cdc7",
+      "status": "ai-verified"
+    },
+    "cpu_packages": {
+      "text": "Package del processore",
+      "source": "ee095f1e",
+      "status": "ai-verified"
+    },
+    "numa_nodes": {
+      "text": "Nodi NUMA",
+      "source": "a19b47ea",
+      "status": "ai-verified"
+    },
+    "cpu_l3": {
+      "text": "Cache L3 unificate",
+      "source": "069d1e2b",
+      "status": "ai-verified"
+    },
+    "cpu_groups_hint": {
+      "text": "Linux segnala questi gruppi per il sistema. L'app potrebbe avere accesso a meno CPU.",
+      "source": "3d5753c8",
+      "status": "ai-verified"
+    },
+    "physical_cores": {
+      "text": "Core fisici",
+      "source": "f8e1339f",
+      "status": "ai-verified"
+    },
+    "logical_cpus": {
+      "text": "CPU logiche",
+      "source": "c64af8cc",
+      "status": "ai-verified"
+    },
+    "ram_total": {
+      "text": "RAM totale",
+      "source": "99401166",
+      "status": "ai-verified"
+    },
+    "graphics": {
+      "text": "Grafica",
+      "source": "a874fca8",
+      "status": "ai-verified"
+    },
+    "accelerator_title": {
+      "text": "Interfacce Linux per acceleratori",
+      "source": "22e01913",
+      "status": "ai-verified"
+    },
+    "node_intro": {
+      "text": "Questa app controlla le autorizzazioni di lettura e scrittura senza usare i dispositivi. I risultati valgono per ogni gruppo di interfacce e non possono confermare il supporto dei runtime.",
+      "source": "a42c711c",
+      "status": "ai-verified"
+    },
+    "node_read_write": {
+      "text": "Autorizzazioni di lettura e scrittura segnalate",
+      "source": "2077b137",
+      "status": "ai-verified"
+    },
+    "node_denied": {
+      "text": "Autorizzazione negata",
+      "source": "59b77dbd",
+      "status": "ai-verified"
+    },
+    "node_mixed": {
+      "text": "I risultati variano tra i nodi",
+      "source": "2a1c7b23",
+      "status": "ai-verified"
+    },
+    "node_unknown": {
+      "text": "Sconosciuto",
+      "source": "b764cdc0",
+      "status": "ai-verified"
+    },
+    "node_missing": {
+      "text": "Nodo del dispositivo mancante",
+      "source": "898a7933",
+      "status": "ai-verified"
+    },
+    "node_not_observed": {
+      "text": "Nessuna interfaccia osservata",
+      "source": "02071cd6",
+      "status": "ai-verified"
+    },
+    "accelerator_intro": {
+      "text": "Queste segnalazioni del kernel possono sovrapporsi all'elenco della grafica. Non confermano la compatibilità dei runtime né la memoria utilizzabile.",
+      "source": "660f8148",
+      "status": "ai-verified"
+    },
+    "accelerator_empty": {
+      "text": "Nessuna interfaccia segnalata in questa istantanea",
+      "source": "28e38454",
+      "status": "ai-verified"
+    },
+    "accelerator_driver": {
+      "text": "Driver del kernel",
+      "source": "5731e9c1",
+      "status": "ai-verified"
+    },
+    "accelerator_pool": {
+      "text": "Pool di VRAM segnalato",
+      "source": "06c59568",
+      "status": "ai-verified"
+    },
+    "accelerator_used": {
+      "text": "In uso al momento dell'ispezione",
+      "source": "e077d9e3",
+      "status": "ai-verified"
+    },
+    "accelerator_gc": {
+      "text": "IP grafico AMD",
+      "source": "8c1dfd6d",
+      "status": "ai-verified"
+    },
+    "accelerator_max": {
+      "text": "Massimo PCIe",
+      "source": "d8ddba14",
+      "status": "ai-verified"
+    },
+    "accelerator_link": {
+      "text": "PCIe al momento dell'ispezione",
+      "source": "8eb3d402",
+      "status": "ai-verified"
+    },
+    "sensor_inputs": {
+      "text": "Numero di ingressi dei sensori",
+      "source": "e26bbf49",
+      "status": "ai-verified"
+    },
+    "sensor_temp": {
+      "text": "Temperatura",
+      "source": "b958ce8b",
+      "status": "ai-verified"
+    },
+    "sensor_power": {
+      "text": "Potenza",
+      "source": "848e9656",
+      "status": "ai-verified"
+    },
+    "sensor_energy": {
+      "text": "Energia",
+      "source": "f2fcd3f7",
+      "status": "ai-verified"
+    },
+    "pair_intro": {
+      "text": "Ogni coppia di interfacce è contata una volta per gruppo. Condividere un gruppo non garantisce l'accesso alla memoria di un altro dispositivo.",
+      "source": "03c4b1a4",
+      "status": "ai-verified"
+    },
+    "pair_numa": {
+      "text": "Nodo NUMA",
+      "source": "ef2c6a7c",
+      "status": "ai-verified"
+    },
+    "pair_pci": {
+      "text": "Radice PCI",
+      "source": "1365aa3d",
+      "status": "ai-verified"
+    },
+    "pair_iommu": {
+      "text": "Gruppo IOMMU",
+      "source": "6ba688fe",
+      "status": "ai-verified"
+    },
+    "pair_same": {
+      "text": "Uguale",
+      "source": "2a98b1de",
+      "status": "ai-verified"
+    },
+    "pair_different": {
+      "text": "Differente",
+      "source": "e9cdbd4d",
+      "status": "ai-verified"
+    },
+    "resources": {
+      "text": "Risorse attuali",
+      "source": "bdf686b6",
+      "status": "ai-verified"
+    },
+    "ram_available": {
+      "text": "RAM disponibile",
+      "source": "aeb0f337",
+      "status": "ai-verified"
+    },
+    "hardware_caution": {
+      "text": "Il rilevamento dell'hardware non è un controllo di sicurezza. La memoria disponibile è un'istantanea, non un budget autorizzato. Se la memoria GPU non è indicata, può trattarsi di memoria condivisa o di informazioni non disponibili.",
+      "source": "8aa664da",
+      "status": "ai-verified"
+    },
+    "desktop_native_partial": {
+      "text": "Inventario desktop nativo parziale",
+      "source": "a44c542a",
+      "status": "ai-verified"
+    },
+    "partial": {
+      "text": "Inventario parziale",
+      "source": "73d53522",
+      "status": "ai-verified"
+    },
+    "dedicated_memory": {
+      "text": "Memoria dedicata",
+      "source": "4a5ea97d",
+      "status": "ai-verified"
+    },
+    "used_memory": {
+      "text": "Memoria dedicata in uso (istantanea)",
+      "source": "1c8e6209",
+      "status": "ai-verified"
+    },
+    "needs_privacy": {
+      "text": "Scegli le tue preferenze. Restano sul tuo dispositivo e non sono mai osservazioni di ricerca.",
+      "source": "51244b1a",
+      "status": "ai-verified"
+    },
+    "needs_caution": {
+      "text": "Salvare le preferenze non installa un modello, non autorizza la ricerca e non avvia l'inferenza. I consigli sui modelli non sono disponibili in questa versione.",
+      "source": "28dc5676",
+      "status": "ai-verified"
+    },
+    "choose": {
+      "text": "Scegli…",
+      "source": "7ca41615",
+      "status": "ai-verified"
+    },
+    "save_needs": {
+      "text": "Salva preferenze",
+      "source": "089e57e3",
+      "status": "ai-verified"
+    },
+    "needs_missing": {
+      "text": "Ancora nessuna preferenza salvata.",
+      "source": "cacfaa77",
+      "status": "ai-verified"
+    },
+    "needs_loaded": {
+      "text": "Preferenze salvate caricate.",
+      "source": "3c4c470d",
+      "status": "ai-verified"
+    },
+    "needs_saved": {
+      "text": "Preferenze salvate su questo dispositivo.",
+      "source": "17241fe0",
+      "status": "ai-verified"
+    },
+    "needs_unavailable": {
+      "text": "Le preferenze locali non sono disponibili o non sono valide.",
+      "source": "bb46f3c7",
+      "status": "ai-verified"
+    },
+    "needs_saving": {
+      "text": "Salvataggio delle preferenze locali…",
+      "source": "308d2fb5",
+      "status": "ai-verified"
+    },
+    "cache_title": {
+      "text": "Posizioni note dei modelli",
+      "source": "7697e9ce",
+      "status": "ai-verified"
+    },
+    "default_desktop_cache_hints": {
+      "text": "Indizi dalle cache desktop predefinite dei modelli",
+      "source": "fd0544f3",
+      "status": "ai-verified"
+    },
+    "directory_hint": {
+      "text": "Directory trovata",
+      "source": "0541f4c8",
+      "status": "ai-verified"
+    },
+    "cache_not_found": {
+      "text": "Non rilevata in questa posizione",
+      "source": "03f462e0",
+      "status": "ai-verified"
+    },
+    "cache_entries": {
+      "text": "voci corrispondenti",
+      "source": "3a839508",
+      "status": "ai-verified"
+    },
+    "cache_truncated": {
+      "text": "Scansione incompleta",
+      "source": "da803baa",
+      "status": "ai-verified"
+    },
+    "gguf_title": {
+      "text": "Modello GGUF locale",
+      "source": "08ac1655",
+      "status": "ai-verified"
+    },
+    "location_title": {
+      "text": "Altre installazioni locali",
+      "source": "e67ee7c1",
+      "status": "ai-verified"
+    },
+    "location_intro": {
+      "text": "Conta i file GGUF in una cartella oppure controlla il nome del file di un runtime e i suoi bit di esecuzione. Inserisci un valore SHA-256 atteso per confrontare il file in locale. La compatibilità resta sconosciuta.",
+      "source": "b72e0fd9",
+      "status": "ai-verified"
+    },
+    "location_matched": {
+      "text": "Lo SHA-256 corrisponde al valore che hai inserito. L'origine resta non verificata.",
+      "source": "b670cc9c",
+      "status": "ai-verified"
+    },
+    "location_mismatch": {
+      "text": "Lo SHA-256 non corrisponde. Controlla il file del runtime e il valore atteso.",
+      "source": "e9bf7813",
+      "status": "ai-verified"
+    },
+    "location_large": {
+      "text": "Il file del runtime supera il limite di 1 GiB per il confronto del checksum.",
+      "source": "11296f33",
+      "status": "ai-verified"
+    },
+    "location_folder": {
+      "text": "Controlla la cartella dei modelli",
+      "source": "3b0b3677",
+      "status": "ai-verified"
+    },
+    "location_runtime": {
+      "text": "Controlla il file del runtime",
+      "source": "45e6ff6b",
+      "status": "ai-verified"
+    },
+    "trust_title": {
+      "text": "Fiducia nei runtime",
+      "source": "52545267",
+      "status": "ai-verified"
+    },
+    "trust_intro": {
+      "text": "Autoference copia un runtime e le librerie accanto a esso nella propria cartella privata. Una copia può avviarsi solo dopo che le hai dato fiducia qui. Durante la copia non viene eseguito nulla.",
+      "source": "dbb71ce2",
+      "status": "ai-verified"
+    },
+    "runtime_folder_choose": {
+      "text": "Scegli una cartella…",
+      "source": "dbdbacff",
+      "status": "ai-verified"
+    },
+    "runtime_folder_temporary": {
+      "text": "Usa l'archiviazione temporanea per questa sessione",
+      "source": "ee670793",
+      "status": "ai-verified"
+    },
+    "runtime_folder_default": {
+      "text": "I runtime e le decisioni di fiducia sono conservati nella cartella standard di Autoference.",
+      "source": "4b274341",
+      "status": "ai-verified"
+    },
+    "runtime_folder_chosen": {
+      "text": "I runtime e le decisioni di fiducia sono conservati nella cartella che hai scelto.",
+      "source": "54d31ae5",
+      "status": "ai-verified"
+    },
+    "runtime_folder_temporary_used": {
+      "text": "Archiviazione temporanea per questa sessione: le copie e le decisioni di fiducia vanno perse quando ti disconnetti o riavvii.",
+      "source": "736d9106",
+      "status": "ai-verified"
+    },
+    "runtime_folder_refused": {
+      "text": "Questa cartella non può essere usata:",
+      "source": "3e8cbed0",
+      "status": "ai-verified"
+    },
+    "runtime_folder_unavailable": {
+      "text": "Non è stato possibile controllare la cartella dei runtime.",
+      "source": "0558bcec",
+      "status": "ai-verified"
+    },
+    "runtime_folder_cancelled": {
+      "text": "Non è stata scelta alcuna cartella.",
+      "source": "9bd68f52",
+      "status": "ai-verified"
+    },
+    "runtime-folder-unreadable": {
+      "text": "Autoference non riesce a leggere quale cartella hai scelto. Scegli di nuovo una cartella.",
+      "source": "c3c1b2cc",
+      "status": "ai-verified"
+    },
+    "trust_choose": {
+      "text": "Copia ed esamina un runtime",
+      "source": "c7a8fc9b",
+      "status": "ai-verified"
+    },
+    "trust_dialog_title": {
+      "text": "Vuoi dare fiducia a questa copia del runtime?",
+      "source": "8b39f2da",
+      "status": "ai-verified"
+    },
+    "trust_digest": {
+      "text": "Digest dell'insieme dei file (SHA-256)",
+      "source": "290d252a",
+      "status": "ai-verified"
+    },
+    "trust_backend": {
+      "text": "Backend",
+      "source": "2fb4019a",
+      "status": "ai-verified"
+    },
+    "trust_revision": {
+      "text": "Revisione dichiarata",
+      "source": "3e793fc9",
+      "status": "ai-verified"
+    },
+    "trust_decision": {
+      "text": "Questa è una tua decisione, non una firma. Autoference non ha verificato chi ha compilato questo runtime. Dai fiducia solo a un runtime che hai ottenuto personalmente da una fonte su cui fai affidamento.",
+      "source": "e68acca7",
+      "status": "ai-verified"
+    },
+    "trust_cancel": {
+      "text": "Annulla",
+      "source": "19766ed6",
+      "status": "ai-verified"
+    },
+    "trust_confirm": {
+      "text": "Dai fiducia a questa copia",
+      "source": "045c73fd",
+      "status": "ai-verified"
+    },
+    "trust_revoke": {
+      "text": "Revoca la fiducia in questa copia",
+      "source": "434f144d",
+      "status": "ai-verified"
+    },
+    "trust_granted": {
+      "text": "Hai dato fiducia a questa copia. Può avviarsi.",
+      "source": "f4c5676c",
+      "status": "ai-verified"
+    },
+    "trust_revoked": {
+      "text": "Fiducia revocata. Questa copia non può più avviarsi.",
+      "source": "d4a0a2ee",
+      "status": "ai-verified"
+    },
+    "trust_declined": {
+      "text": "Fiducia non concessa. La copia resta non verificata e non può avviarsi.",
+      "source": "6f2a71f5",
+      "status": "ai-verified"
+    },
+    "trust_unknown": {
+      "text": "Questa copia non è più in attesa di una decisione. Copia di nuovo il runtime.",
+      "source": "bf93bcf4",
+      "status": "ai-verified"
+    },
+    "trust_revoked_before": {
+      "text": "La fiducia in questa copia è stata revocata in precedenza. La revoca è permanente.",
+      "source": "b1da9fde",
+      "status": "ai-verified"
+    },
+    "reference_title": {
+      "text": "Misurazione di riferimento su CPU",
+      "source": "c75da74e",
+      "status": "ai-verified"
+    },
+    "reference_intro": {
+      "text": "Misura sulla CPU il modello che hai controllato, usando la copia del runtime a cui hai dato fiducia, in un ambiente di sistema limitato e temporaneo. Nulla viene condiviso.",
+      "source": "ea510b17",
+      "status": "ai-verified"
+    },
+    "reference_limit": {
+      "text": "Tempo massimo",
+      "source": "95cd6757",
+      "status": "ai-verified"
+    },
+    "reference_minutes": {
+      "text": "Minuti",
+      "source": "4f846a84",
+      "status": "ai-verified"
+    },
+    "reference_minutes_unit": {
+      "text": "minuti",
+      "source": "90e63d85",
+      "status": "ai-verified"
+    },
+    "reference_up_to": {
+      "text": "fino a",
+      "source": "9c8dade5",
+      "status": "ai-verified"
+    },
+    "reference_limit_quick": {
+      "text": "Rapido",
+      "source": "9f49fadb",
+      "status": "ai-verified"
+    },
+    "reference_limit_standard": {
+      "text": "Standard",
+      "source": "ef669154",
+      "status": "ai-verified"
+    },
+    "reference_limit_extended": {
+      "text": "Esteso",
+      "source": "97b165f2",
+      "status": "ai-verified"
+    },
+    "reference_limit_manual": {
+      "text": "Avanzate: imposta tu i minuti",
+      "source": "36697007",
+      "status": "ai-verified"
+    },
+    "reference_recommended": {
+      "text": "consigliato; non ancora calibrato sulle misurazioni",
+      "source": "cd008225",
+      "status": "ai-verified"
+    },
+    "reference_limit_note": {
+      "text": "La misurazione si ferma non appena è completa; questo tempo è solo un limite massimo. Un'esecuzione che non termina in tempo non viene conservata.",
+      "source": "23ed9fe5",
+      "status": "ai-verified"
+    },
+    "reference_limit_invalid": {
+      "text": "Scegli uno dei limiti di tempo oppure un numero intero di minuti nell'intervallo consentito.",
+      "source": "e2ee25c5",
+      "status": "ai-verified"
+    },
+    "reference_inference_disabled": {
+      "text": "Le misurazioni sono disattivate in questa versione. Non si avvia nulla.",
+      "source": "d111b594",
+      "status": "ai-verified"
+    },
+    "reference_limits_unavailable": {
+      "text": "Non è stato possibile leggere i limiti di tempo, quindi nessuna misurazione può avviarsi.",
+      "source": "a64ae00d",
+      "status": "ai-verified"
+    },
+    "reference_run": {
+      "text": "Esegui misurazione di riferimento",
+      "source": "336ab4a0",
+      "status": "ai-verified"
+    },
+    "reference_cancel": {
+      "text": "Interrompi misurazione",
+      "source": "db55a3c7",
+      "status": "ai-verified"
+    },
+    "reference_running": {
+      "text": "Misurazione sulla CPU in corso. Passaggi completati:",
+      "source": "9faedeab",
+      "status": "ai-verified"
+    },
+    "reference_cancelling": {
+      "text": "Interruzione e pulizia…",
+      "source": "042ebb78",
+      "status": "ai-verified"
+    },
+    "reference_done": {
+      "text": "Misurazione terminata. Il runtime si è arrestato e i suoi limiti sono stati rimossi.",
+      "source": "c2aa3aed",
+      "status": "ai-verified"
+    },
+    "reference_weaker": {
+      "text": "I set di CPU non erano disponibili, quindi l'esecuzione è stata limitata tramite quota CPU e affinità. Questo isolamento è più debole.",
+      "source": "4c9a507e",
+      "status": "ai-verified"
+    },
+    "reference_estimate_unavailable": {
+      "text": "Autoference non riesce a stimare la memoria necessaria a questo modello sulla CPU, quindi non avvia una misurazione.",
+      "source": "7d8d9677",
+      "status": "ai-verified"
+    },
+    "reference_memory_insufficient": {
+      "text": "Non c'è abbastanza memoria libera per questo modello oltre alla riserva mantenuta per il resto del sistema, quindi non si avvia alcuna misurazione. Chiudi altri programmi o scegli un modello più piccolo.",
+      "source": "0fe3b156",
+      "status": "ai-verified"
+    },
+    "reference_cpu_reserve_unavailable": {
+      "text": "Questa misurazione richiede almeno tre core della CPU, uno dei quali resta libero per il tuo sistema. Qui ne sono disponibili meno.",
+      "source": "846ee6a1",
+      "status": "ai-verified"
+    },
+    "reference_prompt_unavailable": {
+      "text": "Il runtime non ha restituito una tokenizzazione utilizzabile del prompt di test. Non è stato misurato nulla.",
+      "source": "d07e1a9c",
+      "status": "ai-verified"
+    },
+    "reference_model_not_selected": {
+      "text": "Controlla prima un singolo file GGUF in Modelli.",
+      "source": "78ba3bbb",
+      "status": "ai-verified"
+    },
+    "reference_runtime_not_selected": {
+      "text": "Prima copia un runtime qui sopra e dai fiducia alla copia.",
+      "source": "876dc13c",
+      "status": "ai-verified"
+    },
+    "reference_busy": {
+      "text": "Una misurazione è già in corso.",
+      "source": "7c44daa9",
+      "status": "ai-verified"
+    },
+    "reference_systemd_run_missing": {
+      "text": "Questo sistema non ha un gestore dei servizi per limitare l'esecuzione. Non è stato eseguito nulla.",
+      "source": "c75c853d",
+      "status": "ai-verified"
+    },
+    "reference_scope_unavailable": {
+      "text": "Il gestore dei servizi della tua sessione non è riuscito ad avviare un ambiente limitato. Non è stato eseguito nulla.",
+      "source": "6999089f",
+      "status": "ai-verified"
+    },
+    "reference_scope_not_delegated": {
+      "text": "Il gestore dei servizi della tua sessione non delega i limiti di CPU, memoria e processi. Nulla è stato eseguito senza limiti.",
+      "source": "5cc3aa66",
+      "status": "ai-verified"
+    },
+    "reference_runtime_untrusted": {
+      "text": "Questa copia del runtime non ha la tua fiducia. Prima dai fiducia alla copia qui sopra.",
+      "source": "647f4f8b",
+      "status": "ai-verified"
+    },
+    "reference_runtime_revoked": {
+      "text": "La fiducia in questa copia del runtime è stata revocata. Non può avviarsi.",
+      "source": "ed739661",
+      "status": "ai-verified"
+    },
+    "reference_trust_unavailable": {
+      "text": "Non è stato possibile leggere le decisioni di fiducia. Non è stato eseguito nulla.",
+      "source": "abc8d37a",
+      "status": "ai-verified"
+    },
+    "reference_recovery_required": {
+      "text": "Un'esecuzione precedente è stata interrotta. Prima di una nuova misurazione è necessario un recupero.",
+      "source": "7b4d3d11",
+      "status": "ai-verified"
+    },
+    "reference_cancelled": {
+      "text": "Misurazione interrotta. Il runtime si è arrestato e nulla è stato conservato.",
+      "source": "fb7d25a8",
+      "status": "ai-verified"
+    },
+    "reference_teardown_failed": {
+      "text": "La misurazione è terminata, ma non è stato possibile confermare la pulizia. Riavvia il computer prima di misurare di nuovo.",
+      "source": "64c9c1fb",
+      "status": "ai-verified"
+    },
+    "reference_failed": {
+      "text": "La misurazione si è interrotta. Nulla è stato conservato.",
+      "source": "d5dbaeff",
+      "status": "ai-verified"
+    },
+    "runtime-symlink": {
+      "text": "La cartella del runtime contiene un collegamento che non può essere copiato in sicurezza.",
+      "source": "fd6038d1",
+      "status": "ai-verified"
+    },
+    "runtime-link-escapes": {
+      "text": "Un collegamento a una libreria punta fuori dalla cartella del runtime.",
+      "source": "03ef5481",
+      "status": "ai-verified"
+    },
+    "runtime-not-elf": {
+      "text": "Un file del runtime non è un programma o una libreria Linux a 64 bit.",
+      "source": "89bbbe04",
+      "status": "ai-verified"
+    },
+    "runtime-not-private": {
+      "text": "La cartella di Autoference può essere aperta da altri utenti. Autoference non la modifica; fai in modo che solo tu possa aprirla.",
+      "source": "e2ffd9c6",
+      "status": "ai-verified"
+    },
+    "runtime-unsupported": {
+      "text": "Autoference non può ancora controllare la propria cartella su questo sistema, quindi qui non importa né esegue un runtime.",
+      "source": "06d007cd",
+      "status": "ai-verified"
+    },
+    "runtime-ancestor-group-writable": {
+      "text": "Una directory superiore della cartella di Autoference è scrivibile dal gruppo.",
+      "source": "37caa40e",
+      "status": "ai-verified"
+    },
+    "runtime-ancestor-world-writable": {
+      "text": "Una directory superiore della cartella di Autoference è scrivibile da tutti.",
+      "source": "2e051572",
+      "status": "ai-verified"
+    },
+    "runtime-ancestor-owner": {
+      "text": "Una directory superiore della cartella di Autoference appartiene a un altro utente.",
+      "source": "bded0e39",
+      "status": "ai-verified"
+    },
+    "runtime-executable-not-member": {
+      "text": "Scegli il programma del runtime stesso, ad esempio llama-server.",
+      "source": "2f3f48f0",
+      "status": "ai-verified"
+    },
+    "location_count": {
+      "text": "Voci GGUF al momento dell'ispezione",
+      "source": "9568c63d",
+      "status": "ai-verified"
+    },
+    "location_skipped": {
+      "text": "Alcune voci sono state ignorate.",
+      "source": "82da0346",
+      "status": "ai-verified"
+    },
+    "location_limit": {
+      "text": "È stato raggiunto il limite dell'ispezione.",
+      "source": "65b3a133",
+      "status": "ai-verified"
+    },
+    "location_match": {
+      "text": "Corrispondenza del nome file",
+      "source": "31db45ac",
+      "status": "ai-verified"
+    },
+    "location_mode": {
+      "text": "Era impostato un bit di esecuzione.",
+      "source": "e3661ce5",
+      "status": "ai-verified"
+    },
+    "location_no_mode": {
+      "text": "Non era impostato alcun bit di esecuzione.",
+      "source": "d4bf64b8",
+      "status": "ai-verified"
+    },
+    "location_folder_error": {
+      "text": "Scegli una cartella locale accessibile e senza collegamenti.",
+      "source": "a49636e7",
+      "status": "ai-verified"
+    },
+    "location_runtime_error": {
+      "text": "Scegli un normale file di runtime locale, senza collegamenti e con un nome riconosciuto, ad esempio llama-server.",
+      "source": "4bfed402",
+      "status": "ai-verified"
+    },
+    "location_expired": {
+      "text": "Il risultato è scaduto. Controlla di nuovo la posizione per aggiornarlo.",
+      "source": "10c46ff3",
+      "status": "ai-verified"
+    },
+    "inspection_busy": {
+      "text": "È attiva un'altra attività locale. Riprova quando è terminata.",
+      "source": "ce08130b",
+      "status": "ai-verified"
+    },
+    "gguf_intro": {
+      "text": "Inserisci un percorso completo nella finestra nativa. Per un modello suddiviso, aggiungi ogni parte in ordine. Dopo la conferma, Autoference legge i file e ne calcola l'hash in locale. Nessun upload né inferenza.",
+      "source": "f99c13b6",
+      "status": "ai-verified"
+    },
+    "gguf_choose": {
+      "text": "Scegli file GGUF",
+      "source": "715b0181",
+      "status": "ai-verified"
+    },
+    "gguf_pending": {
+      "text": "Ispezione del modello in corso. Puoi annullare nella finestra nativa.",
+      "source": "83cc0b2d",
+      "status": "ai-verified"
+    },
+    "gguf_checked": {
+      "text": "Struttura del file controllata e SHA-256 calcolato.",
+      "source": "ba5d5e80",
+      "status": "ai-verified"
+    },
+    "gguf_matched": {
+      "text": "Struttura del file controllata. Ogni SHA-256 corrisponde al valore che hai inserito.",
+      "source": "75c7bbd5",
+      "status": "ai-verified"
+    },
+    "gguf_checksum": {
+      "text": "Inserisci esattamente 64 caratteri esadecimali per ogni file oppure lascia vuoti tutti i campi SHA-256.",
+      "source": "260a9611",
+      "status": "ai-verified"
+    },
+    "gguf_mismatch": {
+      "text": "Lo SHA-256 non corrisponde. Controlla i file, il loro ordine e i valori attesi prima di usare questo modello.",
+      "source": "12777c81",
+      "status": "ai-verified"
+    },
+    "gguf_done": {
+      "text": "Il contesto dichiarato soddisfa il minimo di riferimento. Capacità del runtime e qualità restano non verificate.",
+      "source": "3452e57d",
+      "status": "ai-verified"
+    },
+    "gguf_short": {
+      "text": "Il contesto dichiarato è troppo breve per l'esecuzione di riferimento. Scegli un modello con un contesto più lungo.",
+      "source": "75446faa",
+      "status": "ai-verified"
+    },
+    "gguf_missing": {
+      "text": "Il file non indica una lunghezza del contesto utilizzabile. L'esecuzione di riferimento richiede un minimo dichiarato.",
+      "source": "b6243e2e",
+      "status": "ai-verified"
+    },
+    "gguf_minimum": {
+      "text": "Minimo di riferimento in token",
+      "source": "55e3927a",
+      "status": "ai-verified"
+    },
+    "gguf_kv": {
+      "text": "Cache KV Q8_0 stimata al minimo di riferimento (byte)",
+      "source": "a71c7f8c",
+      "status": "ai-verified"
+    },
+    "gguf_kv_limit": {
+      "text": "La stima della cache esclude i pesi del modello e la memoria di lavoro.",
+      "source": "32d6ac51",
+      "status": "ai-verified"
+    },
+    "gguf_ram": {
+      "text": "RAM per l'inferenza su CPU al momento dell'ispezione",
+      "source": "32e451f6",
+      "status": "ai-verified"
+    },
+    "gguf_ram_short": {
+      "text": "RAM insufficiente dopo la riserva di sicurezza. La sola cache userebbe tutta la memoria rimanente o più.",
+      "source": "b2b2e67f",
+      "status": "ai-verified"
+    },
+    "gguf_ram_open": {
+      "text": "La sola cache lasciava spazio dopo la riserva di sicurezza. Il fabbisogno totale di memoria è sconosciuto.",
+      "source": "029a7bf0",
+      "status": "ai-verified"
+    },
+    "gguf_ram_unknown": {
+      "text": "Non è stato possibile controllare la RAM disponibile.",
+      "source": "82f7d235",
+      "status": "ai-verified"
+    },
+    "gguf_peak": {
+      "text": "Picco di RAM stimato per l'inferenza su CPU (byte)",
+      "source": "7f0ff331",
+      "status": "ai-verified"
+    },
+    "gguf_peak_note": {
+      "text": "Il picco include file del modello, cache e memoria di lavoro per Q8_0 con Flash Attention, batch 256 e microbatch 64.",
+      "source": "1170ed19",
+      "status": "ai-verified"
+    },
+    "gguf_peak_short": {
+      "text": "Il picco stimato supera il budget per la CPU, pari al 91% della RAM rimasta dopo la riserva di sicurezza.",
+      "source": "3bdbbbb7",
+      "status": "ai-verified"
+    },
+    "gguf_peak_open": {
+      "text": "La stima rientrava nel 91% della RAM rimasta dopo la riserva di sicurezza. I limiti dei processi restano non verificati.",
+      "source": "433c62b3",
+      "status": "ai-verified"
+    },
+    "gguf_pressure": {
+      "text": "Pressione di memoria e I/O al momento dell'ispezione",
+      "source": "58e4b03c",
+      "status": "ai-verified"
+    },
+    "gguf_pressure_high": {
+      "text": "La pressione superava i limiti per la CPU. Controlla di nuovo quando il sistema è meno occupato.",
+      "source": "c9737204",
+      "status": "ai-verified"
+    },
+    "gguf_pressure_low": {
+      "text": "Entrambe le letture rientravano nei limiti per la CPU.",
+      "source": "496f700f",
+      "status": "ai-verified"
+    },
+    "gguf_pressure_unknown": {
+      "text": "Non è stato possibile verificare entrambe le letture della pressione.",
+      "source": "dc904834",
+      "status": "ai-verified"
+    },
+    "gguf_cancelled": {
+      "text": "Ispezione annullata.",
+      "source": "3f3c9113",
+      "status": "ai-verified"
+    },
+    "gguf_location": {
+      "text": "Scegli un file GGUF locale accessibile e senza collegamenti, su ext, XFS, Btrfs o tmpfs. Se il file è stato spostato, selezionalo di nuovo.",
+      "source": "28946557",
+      "status": "ai-verified"
+    },
+    "gguf_timeout": {
+      "text": "Tempo scaduto per l'ispezione. Riprova quando l'archiviazione è meno occupata.",
+      "source": "6d418b6e",
+      "status": "ai-verified"
+    },
+    "gguf_split": {
+      "text": "Controlla le parti del GGUF. Seleziona ogni parte dello stesso modello una sola volta, in ordine.",
+      "source": "45280efb",
+      "status": "ai-verified"
+    },
+    "gguf_invalid": {
+      "text": "Non è stato possibile verificare la struttura del file. Controlla se il file è incompleto, modificato o non supportato.",
+      "source": "424fbd55",
+      "status": "ai-verified"
+    },
+    "gguf_version": {
+      "text": "Versione GGUF",
+      "source": "8f3e6d15",
+      "status": "ai-verified"
+    },
+    "gguf_files": {
+      "text": "File controllati",
+      "source": "f3724f5b",
+      "status": "ai-verified"
+    },
+    "gguf_bytes": {
+      "text": "Dimensione totale in byte",
+      "source": "9a695e06",
+      "status": "ai-verified"
+    },
+    "gguf_tensors": {
+      "text": "Tensori",
+      "source": "d529438b",
+      "status": "ai-verified"
+    },
+    "gguf_context": {
+      "text": "Contesto segnalato in token",
+      "source": "220d999d",
+      "status": "ai-verified"
+    },
+    "cache_caution": {
+      "text": "I conteggi sono indizi tratti dalle voci di directory, non modelli installati verificati o unici. Percorsi personalizzati e directory collegate possono sfuggire.",
+      "source": "5769cea8",
+      "status": "ai-verified"
+    },
+    "need_task": {
+      "text": "Uso principale",
+      "source": "d4923cff",
+      "status": "ai-verified"
+    },
+    "option_task_general": {
+      "text": "Domande quotidiane",
+      "source": "9ce1f704",
+      "status": "ai-verified"
+    },
+    "option_task_writing": {
+      "text": "Scrittura e traduzione",
+      "source": "d3ea6937",
+      "status": "ai-verified"
+    },
+    "option_task_coding": {
+      "text": "Programmazione",
+      "source": "e6aba2bd",
+      "status": "ai-verified"
+    },
+    "option_task_study": {
+      "text": "Apprendimento e studio",
+      "source": "d089cd83",
+      "status": "ai-verified"
+    },
+    "option_task_analysis": {
+      "text": "Analisi e ragionamento",
+      "source": "a265895c",
+      "status": "ai-verified"
+    },
+    "need_language": {
+      "text": "Lingua preferita per l'IA",
+      "source": "8bf7e022",
+      "status": "ai-verified"
+    },
+    "option_language_en": {
+      "text": "Inglese",
+      "source": "ba118bf7",
+      "status": "ai-verified"
+    },
+    "option_language_nl": {
+      "text": "Olandese",
+      "source": "45f16144",
+      "status": "ai-verified"
+    },
+    "option_language_multilingual": {
+      "text": "Più lingue",
+      "source": "63781402",
+      "status": "ai-verified"
+    },
+    "need_priority": {
+      "text": "Velocità o qualità",
+      "source": "cf9c54af",
+      "status": "ai-verified"
+    },
+    "option_priority_speed": {
+      "text": "Velocità",
+      "source": "c372fee9",
+      "status": "ai-verified"
+    },
+    "option_priority_balanced": {
+      "text": "Bilanciato",
+      "source": "5386ea5d",
+      "status": "ai-verified"
+    },
+    "option_priority_quality": {
+      "text": "Qualità",
+      "source": "1b2c08a8",
+      "status": "ai-verified"
+    },
+    "need_modality": {
+      "text": "Input richiesto",
+      "source": "fafaaf99",
+      "status": "ai-verified"
+    },
+    "option_modality_text": {
+      "text": "Testo",
+      "source": "71988c4d",
+      "status": "ai-verified"
+    },
+    "option_modality_vision": {
+      "text": "Immagini e testo",
+      "source": "78d08915",
+      "status": "ai-verified"
+    },
+    "option_modality_voice": {
+      "text": "Voce",
+      "source": "87bf2bc0",
+      "status": "ai-verified"
+    },
+    "need_storage": {
+      "text": "Budget di archiviazione per i modelli",
+      "source": "7154f1ef",
+      "status": "ai-verified"
+    },
+    "need_responsiveness": {
+      "text": "Reattività del dispositivo",
+      "source": "9c339b65",
+      "status": "ai-verified"
+    },
+    "option_responsiveness_high": {
+      "text": "Mantieni la reattività",
+      "source": "3630dd00",
+      "status": "ai-verified"
+    },
+    "option_responsiveness_balanced": {
+      "text": "Bilanciato",
+      "source": "5386ea5d",
+      "status": "ai-verified"
+    },
+    "option_responsiveness_dedicated": {
+      "text": "Più risorse per l'IA",
+      "source": "5e725e72",
+      "status": "ai-verified"
+    },
+    "services_title": {
+      "text": "Servizi e modelli locali in esecuzione",
+      "source": "31ce4ecd",
+      "status": "ai-verified"
+    },
+    "services_intro": {
+      "text": "Controlla gli endpoint di loopback predefiniti documentati. Vengono inviate solo richieste di metadati; nessun modello viene avviato o caricato.",
+      "source": "507ebb6b",
+      "status": "ai-verified"
+    },
+    "inspect_models": {
+      "text": "Controlla servizi locali",
+      "source": "e2eaf8a8",
+      "status": "ai-verified"
+    },
+    "fixed_loopback_metadata": {
+      "text": "Endpoint di loopback predefiniti ispezionati",
+      "source": "56b6e03c",
+      "status": "ai-verified"
+    },
+    "custom_service_intro": {
+      "text": "Per una porta diversa, scegli un solo servizio e conferma il suo indirizzo nella finestra nativa. Un servizio può inoltrare le richieste altrove.",
+      "source": "d0700118",
+      "status": "ai-verified"
+    },
+    "inspect_service": {
+      "text": "Controlla un servizio locale",
+      "source": "5f8d3c69",
+      "status": "ai-verified"
+    },
+    "selected_loopback_metadata": {
+      "text": "Servizio selezionato ispezionato. Non è noto dove vengono eseguiti i modelli.",
+      "source": "0148eee7",
+      "status": "ai-verified"
+    },
+    "service_cancelled": {
+      "text": "Controllo del servizio annullato.",
+      "source": "c7352eb4",
+      "status": "ai-verified"
+    },
+    "shortlist_expired": {
+      "text": "Controlla di nuovo il servizio per aggiornare l'elenco dei modelli scaduto.",
+      "source": "fc0b26c7",
+      "status": "ai-verified"
+    },
+    "service_endpoint_error": {
+      "text": "Inserisci 127.0.0.1 o [::1] seguito da due punti e da una porta da 1 a 65535.",
+      "source": "ad5038b4",
+      "status": "ai-verified"
+    },
+    "service_expired": {
+      "text": "Metadati del servizio scaduti. Controlla di nuovo il servizio per aggiornarli.",
+      "source": "3b285117",
+      "status": "ai-verified"
+    },
+    "local_service_no_metadata": {
+      "text": "Nessun servizio locale ha restituito metadati dei modelli utilizzabili. Controlla che il tuo servizio locale sia in esecuzione e accessibile, poi riprova.",
+      "source": "8cc76c9e",
+      "status": "ai-verified"
+    },
+    "metadata_responded": {
+      "text": "Risposta con metadati ricevuta — identità del servizio non verificata in modo indipendente",
+      "source": "7d4f3af9",
+      "status": "ai-verified"
+    },
+    "authentication_required": {
+      "text": "Autenticazione richiesta — non ispezionato",
+      "source": "7aa36d7c",
+      "status": "ai-verified"
+    },
+    "invalid_response": {
+      "text": "Risposta con metadati non riconosciuta",
+      "source": "f981f870",
+      "status": "ai-verified"
+    },
+    "model_loaded": {
+      "text": "Segnalato come caricato",
+      "source": "717500c2",
+      "status": "ai-verified"
+    },
+    "model_not_loaded": {
+      "text": "Segnalato come non caricato",
+      "source": "ce7be0e7",
+      "status": "ai-verified"
+    },
+    "model_loaded_unknown": {
+      "text": "Stato di caricamento sconosciuto",
+      "source": "6abe960c",
+      "status": "ai-verified"
+    },
+    "model_bytes": {
+      "text": "Dimensione del modello segnalata",
+      "source": "ba4c6f68",
+      "status": "ai-verified"
+    },
+    "model_kind": {
+      "text": "Tipo di modello segnalato",
+      "source": "54187fca",
+      "status": "ai-verified"
+    },
+    "model_kind_llm": {
+      "text": "Modello linguistico",
+      "source": "fd1c91bd",
+      "status": "ai-verified"
+    },
+    "model_kind_embedding": {
+      "text": "Modello di embedding",
+      "source": "24e3c122",
+      "status": "ai-verified"
+    },
+    "model_kind_decision": {
+      "text": "Modello decisionale",
+      "source": "1e7a941a",
+      "status": "ai-verified"
+    },
+    "model_parameters": {
+      "text": "Parametri segnalati",
+      "source": "12e089e7",
+      "status": "ai-verified"
+    },
+    "model_context": {
+      "text": "Contesto massimo segnalato",
+      "source": "ef7f88bd",
+      "status": "ai-verified"
+    },
+    "model_bits": {
+      "text": "Bit per peso segnalati",
+      "source": "6ea13137",
+      "status": "ai-verified"
+    },
+    "model_vision": {
+      "text": "Input di immagini segnalato",
+      "source": "045fc2f9",
+      "status": "ai-verified"
+    },
+    "model_tools": {
+      "text": "Uso di strumenti segnalato",
+      "source": "d679aaf9",
+      "status": "ai-verified"
+    },
+    "model_yes": {
+      "text": "Sì",
+      "source": "85a39ab3",
+      "status": "ai-verified"
+    },
+    "model_no": {
+      "text": "No",
+      "source": "1ea442a1",
+      "status": "ai-verified"
+    },
+    "model_characteristics_caution": {
+      "text": "Metadati del fornitore, non prove verificate di compatibilità o qualità.",
+      "source": "b3d5fffc",
+      "status": "ai-verified"
+    },
+    "model_compatibility": {
+      "text": "Compatibilità non verificata",
+      "source": "1c3e01a7",
+      "status": "ai-verified"
+    },
+    "openai_compatible": {
+      "text": "Endpoint compatibile con OpenAI (non identificato)",
+      "source": "0c8a0bfc",
+      "status": "ai-verified"
+    },
+    "chat_title": {
+      "text": "Chat locale",
+      "source": "1d979518",
+      "status": "ai-verified"
+    },
+    "chat_privacy": {
+      "text": "Il contenuto delle conversazioni private con l'IA non costituisce dati di ricerca. La chat richiede un modello locale verificato e un runtime protetto; questa versione non può accettare né inviare prompt.",
+      "source": "348c01c3",
+      "status": "ai-verified"
+    },
+    "no_verified_recommendation": {
+      "text": "Ancora nessun consiglio sui modelli: compatibilità del runtime, idoneità del modello e ammissione in base alla memoria disponibile non sono state verificate.",
+      "source": "91278035",
+      "status": "ai-verified"
+    },
+    "shortlist_title": {
+      "text": "Ipotesi sui modelli dai metadati",
+      "source": "f59dbc59",
+      "status": "ai-verified"
+    },
+    "shortlist_caution": {
+      "text": "Queste sono segnalazioni dei servizi locali, non prove verificate di compatibilità, qualità, titolarità o installazione. Nessun modello è selezionato. La dimensione locale segnalata non è una stima del download né della memoria.",
+      "source": "07aac03c",
+      "status": "ai-verified"
+    },
+    "shortlist_check": {
+      "text": "Dopo aver salvato le preferenze, controlla i servizi locali per vedere le ipotesi non verificate.",
+      "source": "a55eaebe",
+      "status": "ai-verified"
+    },
+    "shortlist_stale": {
+      "text": "Preferenze modificate. Salvale e controlla di nuovo i servizi locali per aggiornare le ipotesi.",
+      "source": "feec378e",
+      "status": "ai-verified"
+    },
+    "shortlist_preferences_missing": {
+      "text": "Salva le tue preferenze e controlla di nuovo i servizi locali.",
+      "source": "63c3e6ef",
+      "status": "ai-verified"
+    },
+    "shortlist_preferences_unavailable": {
+      "text": "Le preferenze salvate non sono disponibili; non è possibile mostrare ipotesi.",
+      "source": "8e61dcc2",
+      "status": "ai-verified"
+    },
+    "shortlist_metadata_unavailable": {
+      "text": "Non sono stati ricevuti metadati utilizzabili dai servizi locali. Questo non dimostra che non esista alcun modello.",
+      "source": "bfeac7fb",
+      "status": "ai-verified"
+    },
+    "shortlist_unavailable": {
+      "text": "Le ipotesi dai metadati non sono disponibili o non sono valide; nessun consiglio.",
+      "source": "d1f7f45b",
+      "status": "ai-verified"
+    },
+    "shortlist_insufficient_metadata": {
+      "text": "Metadati segnalati insufficienti; nessun consiglio.",
+      "source": "9ef5d5a1",
+      "status": "ai-verified"
+    },
+    "shortlist_no_matching_hints": {
+      "text": "Nessun indizio corrispondente nelle voci ispezionate. Potrebbero esistere altri modelli o servizi.",
+      "source": "8b6490cc",
+      "status": "ai-verified"
+    },
+    "shortlist_unqualified_hypothesis": {
+      "text": "Un'ipotesi plausibile dai metadati. Non selezionata né verificata.",
+      "source": "a8f22e40",
+      "status": "ai-verified"
+    },
+    "shortlist_ambiguous_hypotheses": {
+      "text": "Più ipotesi plausibili dai metadati. Nessuna classifica né selezione.",
+      "source": "5f288c2d",
+      "status": "ai-verified"
+    },
+    "shortlist_plausible": {
+      "text": "Plausibile in base ai metadati segnalati",
+      "source": "8881692b",
+      "status": "ai-verified"
+    },
+    "shortlist_needs_evidence": {
+      "text": "Servono più prove",
+      "source": "bdf8fda7",
+      "status": "ai-verified"
+    },
+    "shortlist_reported_incompatible": {
+      "text": "Discordanza segnalata — non è un'incompatibilità verificata",
+      "source": "895f51a6",
+      "status": "ai-verified"
+    },
+    "shortlist_reported_match": {
+      "text": "Corrispondenza segnalata",
+      "source": "5da053c6",
+      "status": "ai-verified"
+    },
+    "shortlist_unknown": {
+      "text": "Sconosciuto",
+      "source": "b764cdc0",
+      "status": "ai-verified"
+    },
+    "shortlist_reported_mismatch": {
+      "text": "Discordanza segnalata",
+      "source": "08f3cba0",
+      "status": "ai-verified"
+    },
+    "service_empty": {
+      "text": "Nessuna voce di modello segnalata",
+      "source": "65caa720",
+      "status": "ai-verified"
+    },
+    "service_truncated": {
+      "text": "Inventario incompleto",
+      "source": "4cf7074c",
+      "status": "ai-verified"
+    },
+    "navigation_label": {
+      "text": "Applicazione",
+      "source": "e7ad522e",
+      "status": "ai-verified"
+    }
+  }
+}

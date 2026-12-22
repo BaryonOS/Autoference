@@ -6,422 +6,1927 @@
     "skip": {
       "text": "Към съдържанието",
       "source": "ac576a66",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "subtitle": {
       "text": "Учим заедно. Оптимизираме индивидуално.",
       "source": "f39557a4",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "overview": {
       "text": "Общ преглед",
       "source": "d4b1ea57",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "knowledge": {
       "text": "Локални знания",
       "source": "6157fb64",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtimes": {
       "text": "Локален ИИ",
       "source": "5e1793a8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "settings": {
       "text": "Настройки",
       "source": "74a883a0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "development": {
       "text": "Версия за разработка · изследване само офлайн",
       "source": "f2c13e32",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "start": {
       "text": "ПЪРВИ СТЪПКИ",
       "source": "7184a5ed",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "welcome": {
       "text": "Вашият локален ИИ започва оттук",
       "source": "2825bdf7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "intro": {
       "text": "Проверете какво вече има на това устройство, преди да изберете или изтеглите модел.",
       "source": "b3fda278",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "boundary": {
       "text": "Тази версия за разработка не може да изпълнява модели, да оптимизира конфигурация или да изпраща изследователски данни.",
       "source": "1b3718fd",
-      "status": "machine-translated"
+      "status": "ai-verified"
+    },
+    "platform": {
+      "text": "Платформа на процеса",
+      "source": "aa3399dc",
+      "status": "ai-verified"
+    },
+    "parallelism": {
+      "text": "Наличен паралелизъм",
+      "source": "1cd1ea79",
+      "status": "ai-verified"
+    },
+    "knowledge_intro": {
+      "text": "Проверете съществуващия индекс на изследователските профили.",
+      "source": "77b3c4c1",
+      "status": "ai-verified"
+    },
+    "learning_title": {
+      "text": "Учене от локални изследвания",
+      "source": "ea5c0089",
+      "status": "ai-verified"
+    },
+    "learning_intro": {
+      "text": "Анализирайте последната завършена локална сесия на Autoference. Не се зарежда модел, не се стартира експеримент и не се изпращат данни.",
+      "source": "c6b2b403",
+      "status": "ai-verified"
+    },
+    "learning_scope": {
+      "text": "Исторически обхват на изпълнение",
+      "source": "6ae084b8",
+      "status": "ai-verified"
+    },
+    "learning_cpu": {
+      "text": "Само CPU",
+      "source": "978da783",
+      "status": "ai-verified"
+    },
+    "learning_hybrid": {
+      "text": "GPU / хибриден",
+      "source": "cdbce7a4",
+      "status": "ai-verified"
+    },
+    "learning_run": {
+      "text": "Обучение и оценяване на локален предиктор",
+      "source": "5f28bab1",
+      "status": "ai-verified"
+    },
+    "learning_model_note": {
+      "text": "Изберете GGUF. Обучението се извършва само ако той съответства на последната завършена сесия. Файловете се хешират локално.",
+      "source": "2038ae23",
+      "status": "ai-verified"
+    },
+    "learning_model": {
+      "text": "Проверка на GGUF и обучение на предиктор",
+      "source": "85ad3e5d",
+      "status": "ai-verified"
+    },
+    "learning_matched": {
+      "text": "Избраният модел съответства на сесията.",
+      "source": "ad47574e",
+      "status": "ai-verified"
+    },
+    "learning_model_mismatch": {
+      "text": "Избраният модел се различава от модела в последната завършена сесия. Не е стартирано обучение.",
+      "source": "16babf45",
+      "status": "ai-verified"
+    },
+    "learning_no_session": {
+      "text": "Няма завършена локална изследователска сесия.",
+      "source": "8e048bc6",
+      "status": "ai-verified"
+    },
+    "learning_insufficient": {
+      "text": "Твърде малко различни допустими конфигурации за отделно обучение, калибриране и оценяване.",
+      "source": "d9052332",
+      "status": "ai-verified"
+    },
+    "learning_incompatible": {
+      "text": "Последната сесия съдържа несъвместими или непотвърдени научни доказателства.",
+      "source": "90615de1",
+      "status": "ai-verified"
+    },
+    "learning_limit": {
+      "text": "Сесията надхвърля границите на ограничения анализ. Не е използван частичен набор от данни.",
+      "source": "930bf3e5",
+      "status": "ai-verified"
+    },
+    "learning_deadline": {
+      "text": "Анализът достигна ограничението си за време; не е запазена прогноза.",
+      "source": "33a9b343",
+      "status": "ai-verified"
+    },
+    "learning_validated": {
+      "text": "Историческият предиктор премина предварителното сравнение върху отделени данни.",
+      "source": "1a5fe83f",
+      "status": "ai-verified"
+    },
+    "learning_abstained": {
+      "text": "Предикторът не премина сравнението върху отделени данни; не се препоръчва хипотеза.",
+      "source": "ff5c6dd6",
+      "status": "ai-verified"
+    },
+    "learning_cells": {
+      "text": "Уникални допустими конфигурации",
+      "source": "89d9a4dd",
+      "status": "ai-verified"
+    },
+    "learning_rows": {
+      "text": "Допустими записани измервания",
+      "source": "a0b55c5c",
+      "status": "ai-verified"
+    },
+    "learning_split": {
+      "text": "Обучение / калибриране / оценяване",
+      "source": "bc55d02e",
+      "status": "ai-verified"
+    },
+    "learning_mae": {
+      "text": "Грешка на предиктора / на медианната база",
+      "source": "c68a3b08",
+      "status": "ai-verified"
+    },
+    "learning_coverage": {
+      "text": "Прогнозирани конфигурации за оценяване",
+      "source": "28e86b9b",
+      "status": "ai-verified"
+    },
+    "learning_interval": {
+      "text": "Наблюдавано покритие на интервала",
+      "source": "55ce7fc4",
+      "status": "ai-verified"
+    },
+    "learning_hypothesis": {
+      "text": "Нетествана историческа хипотеза за конфигурация",
+      "source": "dbe01430",
+      "status": "ai-verified"
+    },
+    "learning_no_hypothesis": {
+      "text": "Няма обоснована нетествана хипотеза в рамките на ограниченото историческо търсене.",
+      "source": "5831e4be",
+      "status": "ai-verified"
+    },
+    "learning_caution": {
+      "text": "Историческите прогнози от скрининг при студен старт не доказват текуща съвместимост или качество на модела и не дават разрешение за изпълнение. Запазената най-добра известна конфигурация не е променена.",
+      "source": "9c82547f",
+      "status": "ai-verified"
+    },
+    "runtime_intro": {
+      "text": "Проверете известните изпълними файлове, без да ги стартирате.",
+      "source": "082afa26",
+      "status": "ai-verified"
+    },
+    "rocm_title": {
+      "text": "Изчислителни платформи и библиотеки за ИИ",
+      "source": "cc0e1260",
+      "status": "ai-verified"
+    },
+    "libraries": {
+      "text": "Среди за изпълнение на ИИ и слоеве за транслация",
+      "source": "6fd75696",
+      "status": "ai-verified"
+    },
+    "npu_files": {
+      "text": "NPU библиотеки и софтуерни рамки",
+      "source": "0b523f3a",
+      "status": "ai-verified"
+    },
+    "rocm_intro": {
+      "text": "Всеки резултат описва локален файл или запис за софтуерна рамка на Apple. Модулите на GGML се проверяват отделно. Файл на CUDA може да идва и от слой за транслация.",
+      "source": "56f52ff7",
+      "status": "ai-verified"
+    },
+    "rocm_tools": {
+      "text": "Инструменти на ROCm",
+      "source": "2ca59787",
+      "status": "ai-verified"
+    },
+    "rocm_hip_runtime": {
+      "text": "ROCm / HIP (AMD) · библиотека за изпълнение на HIP",
+      "source": "065f089f",
+      "status": "ai-verified"
+    },
+    "rocm_llama_backend": {
+      "text": "Бекенд библиотека на llama.cpp за HIP",
+      "source": "e55e185e",
+      "status": "ai-verified"
+    },
+    "rocm_scanned": {
+      "text": "Проверката на локалните файлове завърши",
+      "source": "9dc0d1f8",
+      "status": "ai-verified"
+    },
+    "rocm_limited": {
+      "text": "Някои местоположения или файлове не можаха да бъдат проверени.",
+      "source": "bee49d3d",
+      "status": "ai-verified"
+    },
+    "rocm_found": {
+      "text": "Намерен е файл",
+      "source": "2371ff75",
+      "status": "ai-verified"
+    },
+    "rocm_not_observed": {
+      "text": "Не е намерено при тази проверка",
+      "source": "1f25848d",
+      "status": "ai-verified"
+    },
+    "rocm_unknown": {
+      "text": "Неизвестно — проверката е непълна или не е налична",
+      "source": "7f148d47",
+      "status": "ai-verified"
+    },
+    "rocm_unsupported": {
+      "text": "Не е проверено на тази операционна система",
+      "source": "97af9916",
+      "status": "ai-verified"
+    },
+    "rocm_caution": {
+      "text": "Съвместимостта на драйверите и изпълнението на модели не са тествани. Изпълнението върху GPU не е активирано. Тези резултати не могат да стартират задача на никое устройство.",
+      "source": "04af899e",
+      "status": "ai-verified"
+    },
+    "knowledge_scope": {
+      "text": "Приложението чете броя на профилите от настолния индекс по подразбиране, без да го променя.",
+      "source": "4e2dc5d7",
+      "status": "ai-verified"
+    },
+    "offline_cache_label": {
+      "text": "Офлайн тестов кеш",
+      "source": "c7bc7e81",
+      "status": "ai-verified"
+    },
+    "offline_cache_unconfigured": {
+      "text": "Не е конфигуриран",
+      "source": "dd1841d2",
+      "status": "ai-verified"
+    },
+    "offline_cache_fixture_match": {
+      "text": "Съответстващи синтетични тестови данни",
+      "source": "6af0696a",
+      "status": "ai-verified"
+    },
+    "offline_cache_local_fallback": {
+      "text": "Няма използваеми тестови данни",
+      "source": "0a58b6ac",
+      "status": "ai-verified"
+    },
+    "generation": {
+      "text": "Генериране",
+      "source": "40536dd8",
+      "status": "ai-verified"
+    },
+    "prefill": {
+      "text": "Обработка на подканата",
+      "source": "d19ac327",
+      "status": "ai-verified"
+    },
+    "combined": {
+      "text": "Комбинирана цел",
+      "source": "a6b7f208",
+      "status": "ai-verified"
+    },
+    "qualification": {
+      "text": "Запазените най-добри известни конфигурации не са потвърдени за тази среда. Нативната научна квалификация, защитеното активиране и връщането към предишно състояние все още не са налични.",
+      "source": "a619944e",
+      "status": "ai-verified"
+    },
+    "runtime_scope": {
+      "text": "Autoference проверява абсолютните папки в PATH и известните местоположения на библиотеки. Пропуска относителните пътища и празните записи и не се свързва с работещи услуги.",
+      "source": "c88fb289",
+      "status": "ai-verified"
+    },
+    "runtime_caution": {
+      "text": "Намерен изпълним файл не доказва изправност на инсталацията, съвместимост, управляемост или поддръжка на оптимизация. Нищо не се изпълнява и не се променя.",
+      "source": "179c9831",
+      "status": "ai-verified"
     },
     "language": {
       "text": "Език на приложението",
       "source": "b8352b44",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "language_local": {
       "text": "Изберете езика на приложението. Настройката остава на това устройство.",
       "source": "1f24f886",
-      "status": "machine-translated"
+      "status": "ai-verified"
+    },
+    "translations": {
+      "text": "Преводи",
+      "source": "266a41b9",
+      "status": "ai-verified"
+    },
+    "translations_method": {
+      "text": "Повечето преводи са направени от ИИ модели, а всеки превод е проверен от друг ИИ модел от същото семейство. Никой човек не е прегледал преводите.",
+      "source": "5ca0ceaf",
+      "status": "ai-verified"
     },
     "language_saved": {
       "text": "Езикът на приложението е запазен на това устройство.",
       "source": "6ad45bc4",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "language_session_only": {
       "text": "Езикът е променен за тази сесия; не можа да бъде запазен.",
       "source": "1ac4d00c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "research_purpose_title": {
       "text": "Защо съществува Autoference",
       "source": "26e1cd5c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "research_purpose": {
       "text": "Първата предвидена полза е да ви помогне да изберете и безопасно да оптимизирате локален ИИ. По-широкото изследване проучва хардуер и софтуер с контролирани, генерирани тестове, а не личната ви дейност.",
       "source": "d7a62945",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "research_exchange": {
-      "text": "Намерението е бъдещото официално приложение да бъде безплатно срещу информирано взаимно участие в изследването. Биха се предоставяли само допустими изследователски резултати при одобрени условия. Тази версия не активира ограничения за участие или изпращане на изследователски данни.",
-      "source": "dc12fe89",
-      "status": "machine-translated"
+      "text": "Предвидено е да се предоставят само изследователски резултати, които са научно необходими и не могат да бъдат проследени до отделен човек. Тази версия не активира нито ограничения за участие, нито изпращането на изследователски данни.",
+      "source": "dff9eb7e",
+      "status": "ai-verified"
     },
     "research_boundary": {
       "text": "Потвърдените изследвания може в бъдеще да послужат за вградената адаптация на цялата система в BaryonOS. На други операционни системи Autoference се ограничава до оптимизиране на локален ИИ и разрешени, ограничени и обратими експерименти, а не до непрекъсната настройка на цялата система. Тези бъдещи ползи не са доказани.",
       "source": "2b208cd1",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_title": {
       "text": "Настройване на локален ИИ в три стъпки",
       "source": "faab09fe",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_intro": {
       "text": "Кажете ни какво искате да правите, прегледайте данните от това устройство и при желание потърсете вече наличен локален ИИ.",
       "source": "eee936b3",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_goal": {
       "text": "Изберете целта си",
       "source": "3d4df8b0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_device": {
       "text": "Прегледайте това устройство",
       "source": "9f8baee8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_ai": {
       "text": "Проверете наличния локален ИИ (по желание)",
       "source": "454d682b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_goal_action": {
       "text": "Избор или промяна на предпочитанията",
       "source": "9f43becb",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_device_action": {
       "text": "Преглед на данните за устройството",
       "source": "b6a2b761",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_ai_action": {
       "text": "Преглед на възможностите за локален ИИ",
       "source": "b38008fd",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_device_partial": {
       "text": "Налични са частични данни за устройството; това не е проверка за безопасност.",
       "source": "28486136",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_reviewed": {
       "text": "Прегледано в тази сесия.",
       "source": "8f5a1692",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_device_unknown": {
       "text": "Данните за устройството не са налични или са неизвестни. Все пак можете да ги прегледате.",
       "source": "4bb9d3e3",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_ai_not_checked": {
       "text": "Локалните услуги не са проверени.",
       "source": "13c1059a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_ai_checking": {
       "text": "Проверка на метаданните на локалните услуги…",
       "source": "c5305b50",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_ai_checked": {
       "text": "Проверката на метаданните завърши; съвместимостта не е потвърдена.",
       "source": "f1bb76d4",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_ai_unavailable": {
       "text": "Метаданните на локалните услуги не са налични или не се поддържат.",
       "source": "e9f2392f",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_continue_device": {
       "text": "Напред: преглед на устройството",
       "source": "f1e89955",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_continue_ai": {
       "text": "Напред: възможности за локален ИИ",
       "source": "80f2135b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_device_review": {
       "text": "Прегледайте наличните данни. Неизвестните стойности не означават, че хардуерът липсва. Продължаването не разрешава изпълнението на никаква задача.",
       "source": "914c4cf6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_loading": {
       "text": "Зареждане на локалните предпочитания…",
       "source": "98139da3",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_dirty": {
       "text": "Предпочитанията са променени, но не са запазени.",
       "source": "2ac77ab0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_save_failed": {
       "text": "Предпочитанията не можаха да бъдат запазени. Изборът ви остава тук; опитайте да запазите отново.",
       "source": "b884dc71",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "participation": {
       "text": "Участие в изследването",
       "source": "332bbb73",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "policy": {
-      "text": "Предвидената политика за бъдещия официален продукт е безплатно ползване срещу принос. В тази версия не са активирани прегледани условия, налагане на участие или изпращане на приноси. Съществуващите права по лиценза MIT и локалните ресурси остават непроменени.",
-      "source": "622ddc34",
-      "status": "machine-translated"
+      "text": "Официалното приложение Autoference е предназначено за участници в изследователската програма. Присъединяването е доброволно. В рамките на програмата приносът е взаимен: участниците предоставят изследователски резултати и могат да използват знанията, изградени въз основа на тези резултати. Вие решавате дали резултатите да се изпращат автоматично, поотделно за всеки принос или изобщо да не се изпращат; това не променя какво може да прави приложението. Можете да напуснете изследователската програма, без да губите нито функции, нито локалните оптимизации, които вече имате. Тази версия не събира и не изпраща изследователски данни. Съществуващите права по лиценза MIT и локалните ресурси остават непроменени.",
+      "source": "59476dd5",
+      "status": "ai-verified"
     },
     "refresh": {
       "text": "Проверка на устройството",
       "source": "9f4c5257",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "pending": {
       "text": "Проверка на нативното приложение…",
       "source": "6458d787",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "connected": {
       "text": "Нативната проверка завърши.",
       "source": "c4ca5f5c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "failed": {
       "text": "Някои резултати от проверката не са налични. От това не може да се направи извод за липса или съвместимост.",
       "source": "62437a4a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "unknown": {
       "text": "Неизвестно",
       "source": "b764cdc0",
-      "status": "machine-translated"
+      "status": "ai-verified"
+    },
+    "missing": {
+      "text": "Базата данни по подразбиране не е намерена",
+      "source": "7c826dd2",
+      "status": "ai-verified"
+    },
+    "not_initialized": {
+      "text": "Индексът на профилите не е инициализиран",
+      "source": "f4205dbf",
+      "status": "ai-verified"
+    },
+    "unsupported_schema": {
+      "text": "Неподдържана схема — няма достъп до профилите",
+      "source": "bc62c470",
+      "status": "ai-verified"
     },
     "unavailable": {
       "text": "Не е налично",
       "source": "ca184496",
-      "status": "machine-translated"
+      "status": "ai-verified"
+    },
+    "empty": {
+      "text": "Няма запазени указатели към най-добри известни конфигурации",
+      "source": "843cdc3a",
+      "status": "ai-verified"
+    },
+    "stored_unverified": {
+      "text": "Намерени са запазени най-добри известни конфигурации — не са потвърдени за използване",
+      "source": "ee7ca905",
+      "status": "ai-verified"
+    },
+    "desktop_path_only": {
+      "text": "Ограничена проверка на PATH в настолна среда",
+      "source": "f8936f71",
+      "status": "ai-verified"
+    },
+    "truncated": {
+      "text": "Проверката е ограничена до първите 64 записа в PATH",
+      "source": "3f5d07e5",
+      "status": "ai-verified"
+    },
+    "unsupported": {
+      "text": "Проверката не се поддържа на тази платформа",
+      "source": "ae41c1eb",
+      "status": "ai-verified"
+    },
+    "found": {
+      "text": "Намерен е изпълним файл",
+      "source": "84642e6b",
+      "status": "ai-verified"
+    },
+    "not_found": {
+      "text": "Не е открит при тази проверка",
+      "source": "6b61f80c",
+      "status": "ai-verified"
     },
     "device": {
       "text": "Устройство",
       "source": "6ba0bdec",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs": {
       "text": "Вашите нужди",
       "source": "05184fff",
-      "status": "machine-translated"
+      "status": "ai-verified"
+    },
+    "device_intro": {
+      "text": "Проверете CPU, паметта и графиката.",
+      "source": "2250bd61",
+      "status": "ai-verified"
     },
     "needs_intro": {
       "text": "Кажете ни за какво искате да използвате ИИ.",
       "source": "82b4057b",
-      "status": "machine-translated"
+      "status": "ai-verified"
+    },
+    "capabilities": {
+      "text": "Хардуерни възможности",
+      "source": "8f7c552f",
+      "status": "ai-verified"
+    },
+    "cpu_model": {
+      "text": "Модел на CPU",
+      "source": "2242f4d9",
+      "status": "ai-verified"
+    },
+    "cpu_features": {
+      "text": "Открити инструкции на CPU",
+      "source": "f1fbdee0",
+      "status": "ai-verified"
+    },
+    "cpu_features_hint": {
+      "text": "Тези проверки описват процеса на това приложение. Средата за изпълнение може да използва други инструкции.",
+      "source": "09f8cdc7",
+      "status": "ai-verified"
+    },
+    "cpu_packages": {
+      "text": "Процесорни пакети",
+      "source": "ee095f1e",
+      "status": "ai-verified"
+    },
+    "numa_nodes": {
+      "text": "NUMA възли",
+      "source": "a19b47ea",
+      "status": "ai-verified"
+    },
+    "cpu_l3": {
+      "text": "Обединени L3 кешове",
+      "source": "069d1e2b",
+      "status": "ai-verified"
+    },
+    "cpu_groups_hint": {
+      "text": "Linux отчита тези групи за системата. Приложението може да има достъп до по-малко CPU.",
+      "source": "3d5753c8",
+      "status": "ai-verified"
+    },
+    "physical_cores": {
+      "text": "Физически ядра",
+      "source": "f8e1339f",
+      "status": "ai-verified"
+    },
+    "logical_cpus": {
+      "text": "Логически CPU",
+      "source": "c64af8cc",
+      "status": "ai-verified"
+    },
+    "ram_total": {
+      "text": "Обща RAM памет",
+      "source": "99401166",
+      "status": "ai-verified"
+    },
+    "graphics": {
+      "text": "Графика",
+      "source": "a874fca8",
+      "status": "ai-verified"
+    },
+    "accelerator_title": {
+      "text": "Интерфейси на Linux за ускорители",
+      "source": "22e01913",
+      "status": "ai-verified"
+    },
+    "node_intro": {
+      "text": "Това приложение проверява разрешенията за четене и запис, без да използва устройствата. Резултатите се отнасят за всяка група интерфейси и не могат да потвърдят поддръжка от среда за изпълнение.",
+      "source": "a42c711c",
+      "status": "ai-verified"
+    },
+    "node_read_write": {
+      "text": "Отчетени са разрешения за четене и запис",
+      "source": "2077b137",
+      "status": "ai-verified"
+    },
+    "node_denied": {
+      "text": "Разрешението е отказано",
+      "source": "59b77dbd",
+      "status": "ai-verified"
+    },
+    "node_mixed": {
+      "text": "Резултатите се различават между възлите",
+      "source": "2a1c7b23",
+      "status": "ai-verified"
+    },
+    "node_unknown": {
+      "text": "Неизвестно",
+      "source": "b764cdc0",
+      "status": "ai-verified"
+    },
+    "node_missing": {
+      "text": "Липсва възел на устройство",
+      "source": "898a7933",
+      "status": "ai-verified"
+    },
+    "node_not_observed": {
+      "text": "Не е наблюдаван интерфейс",
+      "source": "02071cd6",
+      "status": "ai-verified"
+    },
+    "accelerator_intro": {
+      "text": "Тези данни, отчетени от ядрото, може да се припокриват със списъка на графиката. Те не потвърждават съвместимост със среда за изпълнение или използваема памет.",
+      "source": "660f8148",
+      "status": "ai-verified"
+    },
+    "accelerator_empty": {
+      "text": "В тази моментна снимка не са отчетени интерфейси",
+      "source": "28e38454",
+      "status": "ai-verified"
+    },
+    "accelerator_driver": {
+      "text": "Драйвер на ядрото",
+      "source": "5731e9c1",
+      "status": "ai-verified"
+    },
+    "accelerator_pool": {
+      "text": "Отчетен пул VRAM",
+      "source": "06c59568",
+      "status": "ai-verified"
+    },
+    "accelerator_used": {
+      "text": "Използвано при проверката",
+      "source": "e077d9e3",
+      "status": "ai-verified"
+    },
+    "accelerator_gc": {
+      "text": "Графичен IP блок на AMD",
+      "source": "8c1dfd6d",
+      "status": "ai-verified"
+    },
+    "accelerator_max": {
+      "text": "Максимум на PCIe",
+      "source": "d8ddba14",
+      "status": "ai-verified"
+    },
+    "accelerator_link": {
+      "text": "PCIe при проверката",
+      "source": "8eb3d402",
+      "status": "ai-verified"
+    },
+    "sensor_inputs": {
+      "text": "Брой сензорни входове",
+      "source": "e26bbf49",
+      "status": "ai-verified"
+    },
+    "sensor_temp": {
+      "text": "Температура",
+      "source": "b958ce8b",
+      "status": "ai-verified"
+    },
+    "sensor_power": {
+      "text": "Мощност",
+      "source": "848e9656",
+      "status": "ai-verified"
+    },
+    "sensor_energy": {
+      "text": "Енергия",
+      "source": "f2fcd3f7",
+      "status": "ai-verified"
+    },
+    "pair_intro": {
+      "text": "Всяка двойка интерфейси се брои по веднъж за група. Споделянето на група не гарантира достъп до паметта на друго устройство.",
+      "source": "03c4b1a4",
+      "status": "ai-verified"
+    },
+    "pair_numa": {
+      "text": "NUMA възел",
+      "source": "ef2c6a7c",
+      "status": "ai-verified"
+    },
+    "pair_pci": {
+      "text": "PCI корен",
+      "source": "1365aa3d",
+      "status": "ai-verified"
+    },
+    "pair_iommu": {
+      "text": "IOMMU група",
+      "source": "6ba688fe",
+      "status": "ai-verified"
+    },
+    "pair_same": {
+      "text": "Съвпада",
+      "source": "2a98b1de",
+      "status": "ai-verified"
+    },
+    "pair_different": {
+      "text": "Различава се",
+      "source": "e9cdbd4d",
+      "status": "ai-verified"
+    },
+    "resources": {
+      "text": "Текущи ресурси",
+      "source": "bdf686b6",
+      "status": "ai-verified"
+    },
+    "ram_available": {
+      "text": "Налична RAM памет",
+      "source": "aeb0f337",
+      "status": "ai-verified"
+    },
+    "hardware_caution": {
+      "text": "Откриването на хардуер не е проверка за безопасност. Наличната памет е моментна снимка, а не разрешен бюджет. Липсваща стойност за паметта на GPU може да означава споделена памет или неналична информация.",
+      "source": "8aa664da",
+      "status": "ai-verified"
+    },
+    "desktop_native_partial": {
+      "text": "Частичен нативен опис в настолна среда",
+      "source": "a44c542a",
+      "status": "ai-verified"
+    },
+    "partial": {
+      "text": "Частичен опис",
+      "source": "73d53522",
+      "status": "ai-verified"
+    },
+    "dedicated_memory": {
+      "text": "Собствена памет",
+      "source": "4a5ea97d",
+      "status": "ai-verified"
+    },
+    "used_memory": {
+      "text": "Използвана собствена памет (моментна снимка)",
+      "source": "1c8e6209",
+      "status": "ai-verified"
     },
     "needs_privacy": {
       "text": "Изберете предпочитанията си. Те остават на вашето устройство и никога не са изследователски наблюдения.",
       "source": "51244b1a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_caution": {
       "text": "Запазването на предпочитанията не инсталира модел, не разрешава изследване и не стартира модел. В тази версия няма препоръки за модели.",
       "source": "28dc5676",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "choose": {
       "text": "Изберете…",
       "source": "7ca41615",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "save_needs": {
       "text": "Запазване на предпочитанията",
       "source": "089e57e3",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_missing": {
       "text": "Все още няма запазени предпочитания.",
       "source": "cacfaa77",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_loaded": {
       "text": "Запазените предпочитания са заредени.",
       "source": "3c4c470d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_saved": {
       "text": "Предпочитанията са запазени на това устройство.",
       "source": "17241fe0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_unavailable": {
       "text": "Локалните предпочитания не са налични или са невалидни.",
       "source": "bb46f3c7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_saving": {
       "text": "Запазване на локалните предпочитания…",
       "source": "308d2fb5",
-      "status": "machine-translated"
+      "status": "ai-verified"
+    },
+    "cache_title": {
+      "text": "Известни местоположения на модели",
+      "source": "7697e9ce",
+      "status": "ai-verified"
+    },
+    "default_desktop_cache_hints": {
+      "text": "Индикации от настолните кешове за модели по подразбиране",
+      "source": "fd0544f3",
+      "status": "ai-verified"
+    },
+    "directory_hint": {
+      "text": "Намерена е директория",
+      "source": "0541f4c8",
+      "status": "ai-verified"
+    },
+    "cache_not_found": {
+      "text": "Не е открито на това местоположение",
+      "source": "03f462e0",
+      "status": "ai-verified"
+    },
+    "cache_entries": {
+      "text": "съвпадащи записа",
+      "source": "3a839508",
+      "status": "ai-verified"
+    },
+    "cache_truncated": {
+      "text": "Проверката е непълна",
+      "source": "da803baa",
+      "status": "ai-verified"
+    },
+    "gguf_title": {
+      "text": "Локален GGUF модел",
+      "source": "08ac1655",
+      "status": "ai-verified"
+    },
+    "location_title": {
+      "text": "Други локални инсталации",
+      "source": "e67ee7c1",
+      "status": "ai-verified"
+    },
+    "location_intro": {
+      "text": "Пребройте GGUF файловете в папка или проверете името на файл на среда за изпълнение и битовете му за изпълнение. Въведете очаквана стойност на SHA-256, за да сравните файла локално. Съвместимостта остава неизвестна.",
+      "source": "b72e0fd9",
+      "status": "ai-verified"
+    },
+    "location_matched": {
+      "text": "SHA-256 съвпада с въведената от вас стойност. Източникът остава непотвърден.",
+      "source": "b670cc9c",
+      "status": "ai-verified"
+    },
+    "location_mismatch": {
+      "text": "SHA-256 не съвпада. Проверете файла на средата за изпълнение и очакваната стойност.",
+      "source": "e9bf7813",
+      "status": "ai-verified"
+    },
+    "location_large": {
+      "text": "Файлът на средата за изпълнение надхвърля ограничението от 1 GiB за сравняване на контролна сума.",
+      "source": "11296f33",
+      "status": "ai-verified"
+    },
+    "location_folder": {
+      "text": "Проверка на папка с модели",
+      "source": "3b0b3677",
+      "status": "ai-verified"
+    },
+    "location_runtime": {
+      "text": "Проверка на файл на среда за изпълнение",
+      "source": "45e6ff6b",
+      "status": "ai-verified"
+    },
+    "trust_title": {
+      "text": "Доверие в средите за изпълнение",
+      "source": "52545267",
+      "status": "ai-verified"
+    },
+    "trust_intro": {
+      "text": "Autoference копира среда за изпълнение и библиотеките до нея в частната си папка. Копие може да стартира едва след като му се доверите тук. По време на копирането нищо не се изпълнява.",
+      "source": "dbb71ce2",
+      "status": "ai-verified"
+    },
+    "runtime_folder_choose": {
+      "text": "Избор на папка…",
+      "source": "dbdbacff",
+      "status": "ai-verified"
+    },
+    "runtime_folder_temporary": {
+      "text": "Използване на временно хранилище за тази сесия",
+      "source": "ee670793",
+      "status": "ai-verified"
+    },
+    "runtime_folder_default": {
+      "text": "Средите за изпълнение и решенията за доверие се пазят в стандартната папка на Autoference.",
+      "source": "4b274341",
+      "status": "ai-verified"
+    },
+    "runtime_folder_chosen": {
+      "text": "Средите за изпълнение и решенията за доверие се пазят в избраната от вас папка.",
+      "source": "54d31ae5",
+      "status": "ai-verified"
+    },
+    "runtime_folder_temporary_used": {
+      "text": "Временно хранилище за тази сесия: копията и решенията за доверие се губят, когато излезете от профила или рестартирате.",
+      "source": "736d9106",
+      "status": "ai-verified"
+    },
+    "runtime_folder_refused": {
+      "text": "Тази папка не може да се използва:",
+      "source": "3e8cbed0",
+      "status": "ai-verified"
+    },
+    "runtime_folder_unavailable": {
+      "text": "Папката за среди за изпълнение не можа да бъде проверена.",
+      "source": "0558bcec",
+      "status": "ai-verified"
+    },
+    "runtime_folder_cancelled": {
+      "text": "Не е избрана папка.",
+      "source": "9bd68f52",
+      "status": "ai-verified"
+    },
+    "runtime-folder-unreadable": {
+      "text": "Autoference не може да прочете коя папка сте избрали. Изберете папка отново.",
+      "source": "c3c1b2cc",
+      "status": "ai-verified"
+    },
+    "trust_choose": {
+      "text": "Копиране и преглед на среда за изпълнение",
+      "source": "c7a8fc9b",
+      "status": "ai-verified"
+    },
+    "trust_dialog_title": {
+      "text": "Доверявате ли се на това копие на средата за изпълнение?",
+      "source": "8b39f2da",
+      "status": "ai-verified"
+    },
+    "trust_digest": {
+      "text": "Хеш на набора от файлове (SHA-256)",
+      "source": "290d252a",
+      "status": "ai-verified"
+    },
+    "trust_backend": {
+      "text": "Бекенд",
+      "source": "2fb4019a",
+      "status": "ai-verified"
+    },
+    "trust_revision": {
+      "text": "Декларирана ревизия",
+      "source": "3e793fc9",
+      "status": "ai-verified"
+    },
+    "trust_decision": {
+      "text": "Това е ваше собствено решение, а не подпис. Autoference не е потвърдил кой е създал тази среда за изпълнение. Доверявайте се само на среда за изпълнение, която сте получили сами от източник, на който разчитате.",
+      "source": "e68acca7",
+      "status": "ai-verified"
+    },
+    "trust_cancel": {
+      "text": "Отказ",
+      "source": "19766ed6",
+      "status": "ai-verified"
+    },
+    "trust_confirm": {
+      "text": "Доверявам се на това копие",
+      "source": "045c73fd",
+      "status": "ai-verified"
+    },
+    "trust_revoke": {
+      "text": "Оттегляне на доверието в това копие",
+      "source": "434f144d",
+      "status": "ai-verified"
+    },
+    "trust_granted": {
+      "text": "Доверявате се на това копие. Стартирането му е разрешено.",
+      "source": "f4c5676c",
+      "status": "ai-verified"
+    },
+    "trust_revoked": {
+      "text": "Доверието е оттеглено. Това копие вече не може да стартира.",
+      "source": "d4a0a2ee",
+      "status": "ai-verified"
+    },
+    "trust_declined": {
+      "text": "Не е доверено. Копието остава непотвърдено и не може да стартира.",
+      "source": "6f2a71f5",
+      "status": "ai-verified"
+    },
+    "trust_unknown": {
+      "text": "Това копие вече не очаква решение. Копирайте средата за изпълнение отново.",
+      "source": "bf93bcf4",
+      "status": "ai-verified"
+    },
+    "trust_revoked_before": {
+      "text": "Доверието в това копие беше оттеглено по-рано. Оттеглянето е окончателно.",
+      "source": "b1da9fde",
+      "status": "ai-verified"
+    },
+    "reference_title": {
+      "text": "Референтно измерване върху CPU",
+      "source": "c75da74e",
+      "status": "ai-verified"
+    },
+    "reference_intro": {
+      "text": "Измерва проверения от вас модел с копието на средата за изпълнение, на което сте се доверили, върху CPU, в ограничена и временна системна област. Нищо не се споделя.",
+      "source": "ea510b17",
+      "status": "ai-verified"
+    },
+    "reference_limit": {
+      "text": "Максимално време",
+      "source": "95cd6757",
+      "status": "ai-verified"
+    },
+    "reference_minutes": {
+      "text": "Минути",
+      "source": "4f846a84",
+      "status": "ai-verified"
+    },
+    "reference_minutes_unit": {
+      "text": "минути",
+      "source": "90e63d85",
+      "status": "ai-verified"
+    },
+    "reference_up_to": {
+      "text": "до",
+      "source": "9c8dade5",
+      "status": "ai-verified"
+    },
+    "reference_limit_quick": {
+      "text": "Бързо",
+      "source": "9f49fadb",
+      "status": "ai-verified"
+    },
+    "reference_limit_standard": {
+      "text": "Стандартно",
+      "source": "ef669154",
+      "status": "ai-verified"
+    },
+    "reference_limit_extended": {
+      "text": "Удължено",
+      "source": "97b165f2",
+      "status": "ai-verified"
+    },
+    "reference_limit_manual": {
+      "text": "За напреднали: задайте минутите сами",
+      "source": "36697007",
+      "status": "ai-verified"
+    },
+    "reference_recommended": {
+      "text": "препоръчително; все още не е калибрирано по измервания",
+      "source": "cd008225",
+      "status": "ai-verified"
+    },
+    "reference_limit_note": {
+      "text": "Измерването спира веднага щом приключи; това време е само горна граница. Изпълнение, което не завърши навреме, не се запазва.",
+      "source": "23ed9fe5",
+      "status": "ai-verified"
+    },
+    "reference_limit_invalid": {
+      "text": "Изберете едно от ограниченията за време или цял брой минути в разрешения диапазон.",
+      "source": "e2ee25c5",
+      "status": "ai-verified"
+    },
+    "reference_inference_disabled": {
+      "text": "Измерванията са изключени в тази версия. Нищо не се стартира.",
+      "source": "d111b594",
+      "status": "ai-verified"
+    },
+    "reference_limits_unavailable": {
+      "text": "Ограниченията за време не можаха да бъдат прочетени, затова не може да започне измерване.",
+      "source": "a64ae00d",
+      "status": "ai-verified"
+    },
+    "reference_run": {
+      "text": "Стартиране на референтно измерване",
+      "source": "336ab4a0",
+      "status": "ai-verified"
+    },
+    "reference_cancel": {
+      "text": "Спиране на измерването",
+      "source": "db55a3c7",
+      "status": "ai-verified"
+    },
+    "reference_running": {
+      "text": "Измерване върху CPU. Завършени стъпки:",
+      "source": "9faedeab",
+      "status": "ai-verified"
+    },
+    "reference_cancelling": {
+      "text": "Спиране и почистване…",
+      "source": "042ebb78",
+      "status": "ai-verified"
+    },
+    "reference_done": {
+      "text": "Измерването завърши. Средата за изпълнение спря и ограниченията ѝ бяха премахнати.",
+      "source": "c2aa3aed",
+      "status": "ai-verified"
+    },
+    "reference_weaker": {
+      "text": "Наборите от CPU не бяха налични, затова изпълнението беше ограничено чрез квота за CPU и афинитет. Тази изолация е по-слаба.",
+      "source": "4c9a507e",
+      "status": "ai-verified"
+    },
+    "reference_estimate_unavailable": {
+      "text": "Autoference не може да оцени паметта, която този модел изисква върху CPU, затова не стартира измерване.",
+      "source": "7d8d9677",
+      "status": "ai-verified"
+    },
+    "reference_memory_insufficient": {
+      "text": "Няма достатъчно свободна памет за този модел над резерва, запазен за останалата част от системата, затова не се стартира измерване. Затворете други програми или изберете по-малък модел.",
+      "source": "0fe3b156",
+      "status": "ai-verified"
+    },
+    "reference_cpu_reserve_unavailable": {
+      "text": "Това измерване изисква поне три ядра на CPU, едно от които остава свободно за системата ви. Тук са налични по-малко.",
+      "source": "846ee6a1",
+      "status": "ai-verified"
+    },
+    "reference_prompt_unavailable": {
+      "text": "Средата за изпълнение не върна използваема токенизация на тестовата подкана. Нищо не беше измерено.",
+      "source": "d07e1a9c",
+      "status": "ai-verified"
+    },
+    "reference_model_not_selected": {
+      "text": "Първо проверете един GGUF файл в раздела Модели.",
+      "source": "78ba3bbb",
+      "status": "ai-verified"
+    },
+    "reference_runtime_not_selected": {
+      "text": "Първо копирайте среда за изпълнение по-горе и ѝ се доверете.",
+      "source": "876dc13c",
+      "status": "ai-verified"
+    },
+    "reference_busy": {
+      "text": "Вече се изпълнява измерване.",
+      "source": "7c44daa9",
+      "status": "ai-verified"
+    },
+    "reference_systemd_run_missing": {
+      "text": "Тази система няма диспечер на услуги, който да ограничи изпълнението. Нищо не беше изпълнено.",
+      "source": "c75c853d",
+      "status": "ai-verified"
+    },
+    "reference_scope_unavailable": {
+      "text": "Диспечерът на услуги на вашата сесия не можа да стартира ограничена област. Нищо не беше изпълнено.",
+      "source": "6999089f",
+      "status": "ai-verified"
+    },
+    "reference_scope_not_delegated": {
+      "text": "Диспечерът на услуги на вашата сесия не предава ограниченията за CPU, памет и процеси. Нищо не беше изпълнено без ограничения.",
+      "source": "5cc3aa66",
+      "status": "ai-verified"
+    },
+    "reference_runtime_untrusted": {
+      "text": "Това копие на средата за изпълнение не е доверено. Първо му се доверете по-горе.",
+      "source": "647f4f8b",
+      "status": "ai-verified"
+    },
+    "reference_runtime_revoked": {
+      "text": "Доверието в това копие на средата за изпълнение беше оттеглено. То не може да стартира.",
+      "source": "ed739661",
+      "status": "ai-verified"
+    },
+    "reference_trust_unavailable": {
+      "text": "Решенията за доверие не можаха да бъдат прочетени. Нищо не беше изпълнено.",
+      "source": "abc8d37a",
+      "status": "ai-verified"
+    },
+    "reference_recovery_required": {
+      "text": "Предишно изпълнение беше прекъснато. Преди ново измерване е необходимо възстановяване.",
+      "source": "7b4d3d11",
+      "status": "ai-verified"
+    },
+    "reference_cancelled": {
+      "text": "Измерването е спряно. Средата за изпълнение спря и нищо не беше запазено.",
+      "source": "fb7d25a8",
+      "status": "ai-verified"
+    },
+    "reference_teardown_failed": {
+      "text": "Измерването приключи, но почистването не можа да бъде потвърдено. Рестартирайте компютъра, преди да измервате отново.",
+      "source": "64c9c1fb",
+      "status": "ai-verified"
+    },
+    "reference_failed": {
+      "text": "Измерването спря. Нищо не беше запазено.",
+      "source": "d5dbaeff",
+      "status": "ai-verified"
+    },
+    "runtime-symlink": {
+      "text": "Папката на средата за изпълнение съдържа връзка, която не може да бъде копирана безопасно.",
+      "source": "fd6038d1",
+      "status": "ai-verified"
+    },
+    "runtime-link-escapes": {
+      "text": "Връзка към библиотека сочи извън папката на средата за изпълнение.",
+      "source": "03ef5481",
+      "status": "ai-verified"
+    },
+    "runtime-not-elf": {
+      "text": "Файл на средата за изпълнение не е 64-битова програма или библиотека за Linux.",
+      "source": "89bbbe04",
+      "status": "ai-verified"
+    },
+    "runtime-not-private": {
+      "text": "Папката на Autoference може да бъде отваряна от други потребители. Autoference не я променя; разрешете отварянето ѝ само на себе си.",
+      "source": "e2ffd9c6",
+      "status": "ai-verified"
+    },
+    "runtime-unsupported": {
+      "text": "Autoference все още не може да провери папката си на тази система, затова тук не импортира и не стартира среда за изпълнение.",
+      "source": "06d007cd",
+      "status": "ai-verified"
+    },
+    "runtime-ancestor-group-writable": {
+      "text": "Родителска директория на папката на Autoference е достъпна за запис от групата.",
+      "source": "37caa40e",
+      "status": "ai-verified"
+    },
+    "runtime-ancestor-world-writable": {
+      "text": "Родителска директория на папката на Autoference е достъпна за запис от всички.",
+      "source": "2e051572",
+      "status": "ai-verified"
+    },
+    "runtime-ancestor-owner": {
+      "text": "Родителска директория на папката на Autoference е собственост на друг потребител.",
+      "source": "bded0e39",
+      "status": "ai-verified"
+    },
+    "runtime-executable-not-member": {
+      "text": "Изберете самата програма на средата за изпълнение, например llama-server.",
+      "source": "2f3f48f0",
+      "status": "ai-verified"
+    },
+    "location_count": {
+      "text": "GGUF записи при проверката",
+      "source": "9568c63d",
+      "status": "ai-verified"
+    },
+    "location_skipped": {
+      "text": "Някои записи бяха пропуснати.",
+      "source": "82da0346",
+      "status": "ai-verified"
+    },
+    "location_limit": {
+      "text": "Ограничението на проверката беше достигнато.",
+      "source": "65b3a133",
+      "status": "ai-verified"
+    },
+    "location_match": {
+      "text": "Съвпадение по име на файл",
+      "source": "31db45ac",
+      "status": "ai-verified"
+    },
+    "location_mode": {
+      "text": "Имаше зададен бит за изпълнение.",
+      "source": "e3661ce5",
+      "status": "ai-verified"
+    },
+    "location_no_mode": {
+      "text": "Нямаше зададен бит за изпълнение.",
+      "source": "d4bf64b8",
+      "status": "ai-verified"
+    },
+    "location_folder_error": {
+      "text": "Изберете достъпна локална папка без връзки.",
+      "source": "a49636e7",
+      "status": "ai-verified"
+    },
+    "location_runtime_error": {
+      "text": "Изберете обикновен локален файл на среда за изпълнение без връзки и с разпознато име, например llama-server.",
+      "source": "4bfed402",
+      "status": "ai-verified"
+    },
+    "location_expired": {
+      "text": "Резултатът е изтекъл. Проверете местоположението отново, за да го обновите.",
+      "source": "10c46ff3",
+      "status": "ai-verified"
+    },
+    "inspection_busy": {
+      "text": "Активна е друга локална операция. Опитайте отново, когато тя приключи.",
+      "source": "ce08130b",
+      "status": "ai-verified"
+    },
+    "gguf_intro": {
+      "text": "Въведете пълен път в нативния прозорец. При разделен модел добавете всяка част по ред. След потвърждение Autoference чете и хешира файловете локално. Без качване и без изпълнение на модел.",
+      "source": "f99c13b6",
+      "status": "ai-verified"
+    },
+    "gguf_choose": {
+      "text": "Избор на GGUF файл",
+      "source": "715b0181",
+      "status": "ai-verified"
+    },
+    "gguf_pending": {
+      "text": "Извършва се проверка на модела. Можете да я отмените в нативния прозорец.",
+      "source": "83cc0b2d",
+      "status": "ai-verified"
+    },
+    "gguf_checked": {
+      "text": "Файловата структура е проверена и SHA-256 е изчислен.",
+      "source": "ba5d5e80",
+      "status": "ai-verified"
+    },
+    "gguf_matched": {
+      "text": "Файловата структура е проверена. Всеки SHA-256 съвпада с въведената от вас стойност.",
+      "source": "75c7bbd5",
+      "status": "ai-verified"
+    },
+    "gguf_checksum": {
+      "text": "Въведете точно 64 шестнадесетични знака за всеки файл или оставете всички полета за SHA-256 празни.",
+      "source": "260a9611",
+      "status": "ai-verified"
+    },
+    "gguf_mismatch": {
+      "text": "SHA-256 не съвпада. Проверете файловете, реда им и очакваните стойности, преди да използвате този модел.",
+      "source": "12777c81",
+      "status": "ai-verified"
+    },
+    "gguf_done": {
+      "text": "Декларираният контекст отговаря на референтния минимум. Капацитетът на средата за изпълнение и качеството остават непотвърдени.",
+      "source": "3452e57d",
+      "status": "ai-verified"
+    },
+    "gguf_short": {
+      "text": "Декларираният контекст е твърде къс за референтното изпълнение. Изберете модел с по-дълъг контекст.",
+      "source": "75446faa",
+      "status": "ai-verified"
+    },
+    "gguf_missing": {
+      "text": "Файлът не отчита използваема дължина на контекста. Референтното изпълнение изисква деклариран минимум.",
+      "source": "b6243e2e",
+      "status": "ai-verified"
+    },
+    "gguf_minimum": {
+      "text": "Референтен минимум в токени",
+      "source": "55e3927a",
+      "status": "ai-verified"
+    },
+    "gguf_kv": {
+      "text": "Оценка на Q8_0 KV кеша при референтния минимум (байтове)",
+      "source": "a71c7f8c",
+      "status": "ai-verified"
+    },
+    "gguf_kv_limit": {
+      "text": "Оценката на кеша не включва теглата на модела и работната памет.",
+      "source": "32d6ac51",
+      "status": "ai-verified"
+    },
+    "gguf_ram": {
+      "text": "RAM памет за изпълнение на модел върху CPU при проверката",
+      "source": "32e451f6",
+      "status": "ai-verified"
+    },
+    "gguf_ram_short": {
+      "text": "Твърде малко RAM памет след резерва за безопасност. Само кешът би използвал цялата оставаща памет или повече.",
+      "source": "b2b2e67f",
+      "status": "ai-verified"
+    },
+    "gguf_ram_open": {
+      "text": "Ако се отчете само кешът, остава място след резерва за безопасност. Общите нужди от памет са неизвестни.",
+      "source": "029a7bf0",
+      "status": "ai-verified"
+    },
+    "gguf_ram_unknown": {
+      "text": "Наличната RAM памет не можа да бъде проверена.",
+      "source": "82f7d235",
+      "status": "ai-verified"
+    },
+    "gguf_peak": {
+      "text": "Оценка на пиковата RAM памет за изпълнение на модел върху CPU (байтове)",
+      "source": "7f0ff331",
+      "status": "ai-verified"
+    },
+    "gguf_peak_note": {
+      "text": "Пикът включва файловете на модела, кеша и работната памет за Q8_0 с Flash Attention, партида 256 и микропартида 64.",
+      "source": "1170ed19",
+      "status": "ai-verified"
+    },
+    "gguf_peak_short": {
+      "text": "Оцененият пик надхвърля бюджета за CPU от 91% от RAM паметта, оставаща след резерва за безопасност.",
+      "source": "3bdbbbb7",
+      "status": "ai-verified"
+    },
+    "gguf_peak_open": {
+      "text": "Оценката беше в рамките на 91% от RAM паметта, оставаща след резерва за безопасност. Ограниченията на процесите остават непотвърдени.",
+      "source": "433c62b3",
+      "status": "ai-verified"
+    },
+    "gguf_pressure": {
+      "text": "Натиск върху паметта и В/И при проверката",
+      "source": "58e4b03c",
+      "status": "ai-verified"
+    },
+    "gguf_pressure_high": {
+      "text": "Натискът надхвърли ограниченията за CPU. Проверете отново, когато системата е по-малко натоварена.",
+      "source": "c9737204",
+      "status": "ai-verified"
+    },
+    "gguf_pressure_low": {
+      "text": "И двете показания бяха в рамките на ограниченията за CPU.",
+      "source": "496f700f",
+      "status": "ai-verified"
+    },
+    "gguf_pressure_unknown": {
+      "text": "Поне едно от двете показания за натиск не можа да бъде потвърдено.",
+      "source": "dc904834",
+      "status": "ai-verified"
+    },
+    "gguf_cancelled": {
+      "text": "Проверката е отменена.",
+      "source": "3f3c9113",
+      "status": "ai-verified"
+    },
+    "gguf_location": {
+      "text": "Изберете достъпен локален GGUF файл без връзки върху ext, XFS, Btrfs или tmpfs. Ако файлът е преместен, изберете го отново.",
+      "source": "28946557",
+      "status": "ai-verified"
+    },
+    "gguf_timeout": {
+      "text": "Времето за проверка изтече. Опитайте отново, когато хранилището е по-малко натоварено.",
+      "source": "6d418b6e",
+      "status": "ai-verified"
+    },
+    "gguf_split": {
+      "text": "Проверете частите на GGUF. Изберете всяка част от един и същ модел по веднъж, по ред.",
+      "source": "45280efb",
+      "status": "ai-verified"
+    },
+    "gguf_invalid": {
+      "text": "Файловата структура не можа да бъде потвърдена. Проверете дали файлът не е непълен, променен или неподдържан.",
+      "source": "424fbd55",
+      "status": "ai-verified"
+    },
+    "gguf_version": {
+      "text": "Версия на GGUF",
+      "source": "8f3e6d15",
+      "status": "ai-verified"
+    },
+    "gguf_files": {
+      "text": "Проверени файлове",
+      "source": "f3724f5b",
+      "status": "ai-verified"
+    },
+    "gguf_bytes": {
+      "text": "Общ размер в байтове",
+      "source": "9a695e06",
+      "status": "ai-verified"
+    },
+    "gguf_tensors": {
+      "text": "Тензори",
+      "source": "d529438b",
+      "status": "ai-verified"
+    },
+    "gguf_context": {
+      "text": "Отчетен контекст в токени",
+      "source": "220d999d",
+      "status": "ai-verified"
+    },
+    "cache_caution": {
+      "text": "Бройките са индикации от записи в директории, а не потвърдени или уникални инсталирани модели. Персонализирани пътища и свързани директории може да бъдат пропуснати.",
+      "source": "5769cea8",
+      "status": "ai-verified"
     },
     "need_task": {
       "text": "Основна употреба",
       "source": "d4923cff",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_task_general": {
       "text": "Ежедневни въпроси",
       "source": "9ce1f704",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_task_writing": {
       "text": "Писане и превод",
       "source": "d3ea6937",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_task_coding": {
       "text": "Програмиране",
       "source": "e6aba2bd",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_task_study": {
       "text": "Учене",
       "source": "d089cd83",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_task_analysis": {
       "text": "Анализ и разсъждение",
       "source": "a265895c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "need_language": {
       "text": "Предпочитан език на ИИ",
       "source": "8bf7e022",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_language_en": {
       "text": "Английски",
       "source": "ba118bf7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_language_nl": {
       "text": "Нидерландски",
       "source": "45f16144",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_language_multilingual": {
       "text": "Няколко езика",
       "source": "63781402",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "need_priority": {
       "text": "Скорост или качество",
       "source": "cf9c54af",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_priority_speed": {
       "text": "Скорост",
       "source": "c372fee9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_priority_balanced": {
       "text": "Балансирано",
       "source": "5386ea5d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_priority_quality": {
       "text": "Качество",
       "source": "1b2c08a8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "need_modality": {
       "text": "Необходими входни данни",
       "source": "fafaaf99",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_modality_text": {
       "text": "Текст",
       "source": "71988c4d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_modality_vision": {
       "text": "Изображения и текст",
       "source": "78d08915",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_modality_voice": {
       "text": "Глас",
       "source": "87bf2bc0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "need_storage": {
       "text": "Място за съхранение на модели",
       "source": "7154f1ef",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "need_responsiveness": {
       "text": "Бързина на реакция на устройството",
       "source": "9c339b65",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_responsiveness_high": {
       "text": "Устройството да е бързо",
       "source": "3630dd00",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_responsiveness_balanced": {
       "text": "Балансирано",
       "source": "5386ea5d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_responsiveness_dedicated": {
       "text": "Повече ресурси за ИИ",
       "source": "5e725e72",
-      "status": "machine-translated"
+      "status": "ai-verified"
+    },
+    "services_title": {
+      "text": "Работещи локални услуги и модели",
+      "source": "31ce4ecd",
+      "status": "ai-verified"
+    },
+    "services_intro": {
+      "text": "Проверете документираните крайни точки на loopback по подразбиране. Изпращат се само заявки за метаданни; не се стартират и не се зареждат модели.",
+      "source": "507ebb6b",
+      "status": "ai-verified"
+    },
+    "inspect_models": {
+      "text": "Проверка на локалните услуги",
+      "source": "e2eaf8a8",
+      "status": "ai-verified"
+    },
+    "fixed_loopback_metadata": {
+      "text": "Крайните точки на loopback по подразбиране са проверени",
+      "source": "56b6e03c",
+      "status": "ai-verified"
+    },
+    "custom_service_intro": {
+      "text": "За друг порт изберете една услуга и потвърдете адреса ѝ в нативния прозорец. Услугата може да препраща заявки другаде.",
+      "source": "d0700118",
+      "status": "ai-verified"
+    },
+    "inspect_service": {
+      "text": "Проверка на една локална услуга",
+      "source": "5f8d3c69",
+      "status": "ai-verified"
+    },
+    "selected_loopback_metadata": {
+      "text": "Избраната услуга е проверена. Не е известно къде се изпълняват моделите.",
+      "source": "0148eee7",
+      "status": "ai-verified"
+    },
+    "service_cancelled": {
+      "text": "Проверката на услугата е отменена.",
+      "source": "c7352eb4",
+      "status": "ai-verified"
+    },
+    "shortlist_expired": {
+      "text": "Проверете услугата отново, за да актуализирате изтеклия списък с модели.",
+      "source": "fc0b26c7",
+      "status": "ai-verified"
+    },
+    "service_endpoint_error": {
+      "text": "Въведете 127.0.0.1 или [::1], последвано от двоеточие и порт от 1 до 65535.",
+      "source": "ad5038b4",
+      "status": "ai-verified"
+    },
+    "service_expired": {
+      "text": "Метаданните на услугата са изтекли. Проверете услугата отново, за да ги обновите.",
+      "source": "3b285117",
+      "status": "ai-verified"
+    },
+    "local_service_no_metadata": {
+      "text": "Нито една локална услуга не върна използваеми метаданни за модели. Проверете дали локалната ви услуга работи и е достъпна, след което опитайте отново.",
+      "source": "8cc76c9e",
+      "status": "ai-verified"
+    },
+    "metadata_responded": {
+      "text": "Получен е отговор с метаданни — идентичността на услугата не е потвърдена независимо",
+      "source": "7d4f3af9",
+      "status": "ai-verified"
+    },
+    "authentication_required": {
+      "text": "Изисква се удостоверяване — не е проверено",
+      "source": "7aa36d7c",
+      "status": "ai-verified"
+    },
+    "invalid_response": {
+      "text": "Неразпознат отговор с метаданни",
+      "source": "f981f870",
+      "status": "ai-verified"
+    },
+    "model_loaded": {
+      "text": "Отчетен като зареден",
+      "source": "717500c2",
+      "status": "ai-verified"
+    },
+    "model_not_loaded": {
+      "text": "Отчетен като незареден",
+      "source": "ce7be0e7",
+      "status": "ai-verified"
+    },
+    "model_loaded_unknown": {
+      "text": "Неизвестно дали е зареден",
+      "source": "6abe960c",
+      "status": "ai-verified"
+    },
+    "model_bytes": {
+      "text": "Отчетен размер на модела",
+      "source": "ba4c6f68",
+      "status": "ai-verified"
+    },
+    "model_kind": {
+      "text": "Отчетен тип на модела",
+      "source": "54187fca",
+      "status": "ai-verified"
+    },
+    "model_kind_llm": {
+      "text": "Езиков модел",
+      "source": "fd1c91bd",
+      "status": "ai-verified"
+    },
+    "model_kind_embedding": {
+      "text": "Модел за вграждане",
+      "source": "24e3c122",
+      "status": "ai-verified"
+    },
+    "model_kind_decision": {
+      "text": "Модел за вземане на решения",
+      "source": "1e7a941a",
+      "status": "ai-verified"
+    },
+    "model_parameters": {
+      "text": "Отчетени параметри",
+      "source": "12e089e7",
+      "status": "ai-verified"
+    },
+    "model_context": {
+      "text": "Отчетен максимален контекст",
+      "source": "ef7f88bd",
+      "status": "ai-verified"
+    },
+    "model_bits": {
+      "text": "Отчетени битове на тегло",
+      "source": "6ea13137",
+      "status": "ai-verified"
+    },
+    "model_vision": {
+      "text": "Отчетен вход с изображения",
+      "source": "045fc2f9",
+      "status": "ai-verified"
+    },
+    "model_tools": {
+      "text": "Отчетено използване на инструменти",
+      "source": "d679aaf9",
+      "status": "ai-verified"
+    },
+    "model_yes": {
+      "text": "Да",
+      "source": "85a39ab3",
+      "status": "ai-verified"
+    },
+    "model_no": {
+      "text": "Не",
+      "source": "1ea442a1",
+      "status": "ai-verified"
+    },
+    "model_characteristics_caution": {
+      "text": "Метаданни от доставчика, а не потвърдено доказателство за съвместимост или качество.",
+      "source": "b3d5fffc",
+      "status": "ai-verified"
+    },
+    "model_compatibility": {
+      "text": "Съвместимостта не е потвърдена",
+      "source": "1c3e01a7",
+      "status": "ai-verified"
+    },
+    "openai_compatible": {
+      "text": "Крайна точка, съвместима с OpenAI (неидентифицирана)",
+      "source": "0c8a0bfc",
+      "status": "ai-verified"
+    },
+    "chat_title": {
+      "text": "Локален чат",
+      "source": "1d979518",
+      "status": "ai-verified"
+    },
+    "chat_privacy": {
+      "text": "Съдържанието на личните разговори с ИИ не представлява изследователски данни. Чатът изисква потвърден локален модел и защитена среда за изпълнение; тази версия не може да приема или изпраща подкани.",
+      "source": "348c01c3",
+      "status": "ai-verified"
+    },
+    "no_verified_recommendation": {
+      "text": "Все още няма препоръка за модел: съвместимостта със средата за изпълнение, пригодността на модела и достатъчността на паметта не са потвърдени.",
+      "source": "91278035",
+      "status": "ai-verified"
+    },
+    "shortlist_title": {
+      "text": "Хипотези за модели по метаданни",
+      "source": "f59dbc59",
+      "status": "ai-verified"
+    },
+    "shortlist_caution": {
+      "text": "Това са данни, отчетени от локални услуги, а не потвърдено доказателство за съвместимост, качество, собственост или инсталация. Не е избран модел. Отчетеният локален размер не е оценка на размера за изтегляне или на необходимата памет.",
+      "source": "07aac03c",
+      "status": "ai-verified"
+    },
+    "shortlist_check": {
+      "text": "Проверете локалните услуги, след като запазите предпочитанията, за да видите непотвърдени хипотези.",
+      "source": "a55eaebe",
+      "status": "ai-verified"
+    },
+    "shortlist_stale": {
+      "text": "Предпочитанията са променени. Запазете ги и проверете локалните услуги отново, за да обновите хипотезите.",
+      "source": "feec378e",
+      "status": "ai-verified"
+    },
+    "shortlist_preferences_missing": {
+      "text": "Запазете предпочитанията си и проверете локалните услуги отново.",
+      "source": "63c3e6ef",
+      "status": "ai-verified"
+    },
+    "shortlist_preferences_unavailable": {
+      "text": "Запазените предпочитания не са налични; не могат да бъдат показани хипотези.",
+      "source": "8e61dcc2",
+      "status": "ai-verified"
+    },
+    "shortlist_metadata_unavailable": {
+      "text": "Не са получени използваеми метаданни от локални услуги. Това не доказва, че не съществува модел.",
+      "source": "bfeac7fb",
+      "status": "ai-verified"
+    },
+    "shortlist_unavailable": {
+      "text": "Хипотезите по метаданни не са налични или са невалидни; няма препоръка.",
+      "source": "d1f7f45b",
+      "status": "ai-verified"
+    },
+    "shortlist_insufficient_metadata": {
+      "text": "Недостатъчно отчетени метаданни; няма препоръка.",
+      "source": "9ef5d5a1",
+      "status": "ai-verified"
+    },
+    "shortlist_no_matching_hints": {
+      "text": "Няма съвпадащи индикации в проверените записи. Може да съществуват други модели или услуги.",
+      "source": "8b6490cc",
+      "status": "ai-verified"
+    },
+    "shortlist_unqualified_hypothesis": {
+      "text": "Една правдоподобна хипотеза по метаданни. Не е избрана или потвърдена.",
+      "source": "a8f22e40",
+      "status": "ai-verified"
+    },
+    "shortlist_ambiguous_hypotheses": {
+      "text": "Няколко правдоподобни хипотези по метаданни. Без класиране или избор.",
+      "source": "5f288c2d",
+      "status": "ai-verified"
+    },
+    "shortlist_plausible": {
+      "text": "Правдоподобно според отчетените метаданни",
+      "source": "8881692b",
+      "status": "ai-verified"
+    },
+    "shortlist_needs_evidence": {
+      "text": "Нужни са още доказателства",
+      "source": "bdf8fda7",
+      "status": "ai-verified"
+    },
+    "shortlist_reported_incompatible": {
+      "text": "Отчетено несъответствие — не е потвърдена констатация за несъвместимост",
+      "source": "895f51a6",
+      "status": "ai-verified"
+    },
+    "shortlist_reported_match": {
+      "text": "Отчетено съответствие",
+      "source": "5da053c6",
+      "status": "ai-verified"
+    },
+    "shortlist_unknown": {
+      "text": "Неизвестно",
+      "source": "b764cdc0",
+      "status": "ai-verified"
+    },
+    "shortlist_reported_mismatch": {
+      "text": "Отчетено несъответствие",
+      "source": "08f3cba0",
+      "status": "ai-verified"
+    },
+    "service_empty": {
+      "text": "Не са отчетени записи за модели",
+      "source": "65caa720",
+      "status": "ai-verified"
+    },
+    "service_truncated": {
+      "text": "Описът е непълен",
+      "source": "4cf7074c",
+      "status": "ai-verified"
     },
     "navigation_label": {
       "text": "Приложение",
       "source": "e7ad522e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     }
   }
 }

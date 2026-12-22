@@ -1,0 +1,1932 @@
+{
+  "format": 1,
+  "locale": "ro",
+  "name": "Română",
+  "messages": {
+    "skip": {
+      "text": "Salt la conținut",
+      "source": "ac576a66",
+      "status": "ai-verified"
+    },
+    "subtitle": {
+      "text": "Învățare colectivă. Optimizare individuală.",
+      "source": "f39557a4",
+      "status": "ai-verified"
+    },
+    "overview": {
+      "text": "Prezentare generală",
+      "source": "d4b1ea57",
+      "status": "ai-verified"
+    },
+    "knowledge": {
+      "text": "Cunoștințe locale",
+      "source": "6157fb64",
+      "status": "ai-verified"
+    },
+    "runtimes": {
+      "text": "AI locală",
+      "source": "5e1793a8",
+      "status": "ai-verified"
+    },
+    "settings": {
+      "text": "Setări",
+      "source": "74a883a0",
+      "status": "ai-verified"
+    },
+    "development": {
+      "text": "Versiune de dezvoltare · limită de cercetare offline",
+      "source": "f2c13e32",
+      "status": "ai-verified"
+    },
+    "start": {
+      "text": "PRIMII PAȘI",
+      "source": "7184a5ed",
+      "status": "ai-verified"
+    },
+    "welcome": {
+      "text": "AI locală a dvs. începe aici",
+      "source": "2825bdf7",
+      "status": "ai-verified"
+    },
+    "intro": {
+      "text": "Verificați ce are deja acest dispozitiv înainte de a alege sau descărca un model.",
+      "source": "b3fda278",
+      "status": "ai-verified"
+    },
+    "boundary": {
+      "text": "Această versiune de dezvoltare nu poate porni inferența, nu poate optimiza o configurație și nu poate transmite date de cercetare.",
+      "source": "1b3718fd",
+      "status": "ai-verified"
+    },
+    "platform": {
+      "text": "Platforma procesului",
+      "source": "aa3399dc",
+      "status": "ai-verified"
+    },
+    "parallelism": {
+      "text": "Paralelism disponibil",
+      "source": "1cd1ea79",
+      "status": "ai-verified"
+    },
+    "knowledge_intro": {
+      "text": "Inspectați indexul existent al profilurilor de cercetare.",
+      "source": "77b3c4c1",
+      "status": "ai-verified"
+    },
+    "learning_title": {
+      "text": "Învățare din cercetarea locală",
+      "source": "ea5c0089",
+      "status": "ai-verified"
+    },
+    "learning_intro": {
+      "text": "Analizați cea mai recentă sesiune Autoference locală finalizată. Nu se încarcă niciun model, nu se pornește niciun experiment și nu se transmit date.",
+      "source": "c6b2b403",
+      "status": "ai-verified"
+    },
+    "learning_scope": {
+      "text": "Domeniu de execuție istoric",
+      "source": "6ae084b8",
+      "status": "ai-verified"
+    },
+    "learning_cpu": {
+      "text": "Doar CPU",
+      "source": "978da783",
+      "status": "ai-verified"
+    },
+    "learning_hybrid": {
+      "text": "GPU / hibrid",
+      "source": "cdbce7a4",
+      "status": "ai-verified"
+    },
+    "learning_run": {
+      "text": "Antrenați și evaluați predictorul local",
+      "source": "5f28bab1",
+      "status": "ai-verified"
+    },
+    "learning_model_note": {
+      "text": "Alegeți un GGUF; antrenarea are loc numai dacă acesta corespunde celei mai recente sesiuni finalizate. Valorile hash ale fișierelor se calculează local.",
+      "source": "2038ae23",
+      "status": "ai-verified"
+    },
+    "learning_model": {
+      "text": "Verificați GGUF și antrenați predictorul",
+      "source": "85ad3e5d",
+      "status": "ai-verified"
+    },
+    "learning_matched": {
+      "text": "Modelul selectat corespunde sesiunii.",
+      "source": "ad47574e",
+      "status": "ai-verified"
+    },
+    "learning_model_mismatch": {
+      "text": "Modelul selectat diferă de cea mai recentă sesiune finalizată. Nu a început nicio antrenare.",
+      "source": "16babf45",
+      "status": "ai-verified"
+    },
+    "learning_no_session": {
+      "text": "Nicio sesiune de cercetare locală finalizată.",
+      "source": "8e048bc6",
+      "status": "ai-verified"
+    },
+    "learning_insufficient": {
+      "text": "Prea puține configurații eligibile distincte pentru antrenare, calibrare și evaluare separate.",
+      "source": "d9052332",
+      "status": "ai-verified"
+    },
+    "learning_incompatible": {
+      "text": "Cea mai recentă sesiune are dovezi științifice incompatibile sau neverificate.",
+      "source": "90615de1",
+      "status": "ai-verified"
+    },
+    "learning_limit": {
+      "text": "Sesiunea depășește limitele stabilite pentru analiză. Nu s-a folosit niciun set de date parțial.",
+      "source": "930bf3e5",
+      "status": "ai-verified"
+    },
+    "learning_deadline": {
+      "text": "Analiza a atins limita de timp; nu s-a păstrat nicio predicție.",
+      "source": "33a9b343",
+      "status": "ai-verified"
+    },
+    "learning_validated": {
+      "text": "Predictorul istoric a trecut comparația provizorie pe date reținute.",
+      "source": "1a5fe83f",
+      "status": "ai-verified"
+    },
+    "learning_abstained": {
+      "text": "Predictorul nu a trecut comparația pe date reținute; nu se recomandă nicio ipoteză.",
+      "source": "ff5c6dd6",
+      "status": "ai-verified"
+    },
+    "learning_cells": {
+      "text": "Configurații eligibile unice",
+      "source": "89d9a4dd",
+      "status": "ai-verified"
+    },
+    "learning_rows": {
+      "text": "Măsurători înregistrate eligibile",
+      "source": "a0b55c5c",
+      "status": "ai-verified"
+    },
+    "learning_split": {
+      "text": "Antrenare / calibrare / evaluare",
+      "source": "bc55d02e",
+      "status": "ai-verified"
+    },
+    "learning_mae": {
+      "text": "Eroarea predictorului / a referinței mediane",
+      "source": "c68a3b08",
+      "status": "ai-verified"
+    },
+    "learning_coverage": {
+      "text": "Configurații de evaluare prezise",
+      "source": "28e86b9b",
+      "status": "ai-verified"
+    },
+    "learning_interval": {
+      "text": "Acoperire observată a intervalului",
+      "source": "55ce7fc4",
+      "status": "ai-verified"
+    },
+    "learning_hypothesis": {
+      "text": "Ipoteză de configurație istorică netestată",
+      "source": "dbe01430",
+      "status": "ai-verified"
+    },
+    "learning_no_hypothesis": {
+      "text": "Nicio ipoteză netestată susținută în cadrul căutării istorice limitate.",
+      "source": "5831e4be",
+      "status": "ai-verified"
+    },
+    "learning_caution": {
+      "text": "Predicțiile istorice bazate pe măsurători preliminare scurte nu stabilesc compatibilitatea actuală, calitatea modelului sau permisiunea de executare. Cea mai bună configurație stocată rămâne neschimbată.",
+      "source": "9c82547f",
+      "status": "ai-verified"
+    },
+    "runtime_intro": {
+      "text": "Verificați executabilele cunoscute fără a le porni.",
+      "source": "082afa26",
+      "status": "ai-verified"
+    },
+    "rocm_title": {
+      "text": "Platforme de calcul și biblioteci AI",
+      "source": "cc0e1260",
+      "status": "ai-verified"
+    },
+    "libraries": {
+      "text": "Runtime-uri AI și straturi de traducere",
+      "source": "6fd75696",
+      "status": "ai-verified"
+    },
+    "npu_files": {
+      "text": "Biblioteci și frameworkuri NPU",
+      "source": "0b523f3a",
+      "status": "ai-verified"
+    },
+    "rocm_intro": {
+      "text": "Fiecare rezultat descrie un fișier local sau o înregistrare de framework Apple. Modulele GGML sunt verificate separat. Un fișier CUDA poate proveni și dintr-un strat de traducere.",
+      "source": "56f52ff7",
+      "status": "ai-verified"
+    },
+    "rocm_tools": {
+      "text": "Instrumente ROCm",
+      "source": "2ca59787",
+      "status": "ai-verified"
+    },
+    "rocm_hip_runtime": {
+      "text": "ROCm / HIP (AMD) · bibliotecă runtime HIP",
+      "source": "065f089f",
+      "status": "ai-verified"
+    },
+    "rocm_llama_backend": {
+      "text": "Bibliotecă backend HIP pentru llama.cpp",
+      "source": "e55e185e",
+      "status": "ai-verified"
+    },
+    "rocm_scanned": {
+      "text": "Inspecția fișierelor locale s-a încheiat",
+      "source": "9dc0d1f8",
+      "status": "ai-verified"
+    },
+    "rocm_limited": {
+      "text": "Unele locații sau fișiere nu au putut fi verificate.",
+      "source": "bee49d3d",
+      "status": "ai-verified"
+    },
+    "rocm_found": {
+      "text": "Fișier găsit",
+      "source": "2371ff75",
+      "status": "ai-verified"
+    },
+    "rocm_not_observed": {
+      "text": "Negăsit în cadrul acestei inspecții",
+      "source": "1f25848d",
+      "status": "ai-verified"
+    },
+    "rocm_unknown": {
+      "text": "Necunoscut — inspecție incompletă sau indisponibilă",
+      "source": "7f148d47",
+      "status": "ai-verified"
+    },
+    "rocm_unsupported": {
+      "text": "Neinspectat pe acest sistem de operare",
+      "source": "97af9916",
+      "status": "ai-verified"
+    },
+    "rocm_caution": {
+      "text": "Compatibilitatea driverelor și inferența nu au fost testate. Execuția pe GPU nu este activată. Aceste rezultate nu pot porni o sarcină de lucru pe niciun dispozitiv.",
+      "source": "04af899e",
+      "status": "ai-verified"
+    },
+    "knowledge_scope": {
+      "text": "Aplicația citește numărul de profiluri din indexul implicit pentru desktop, fără a-l modifica.",
+      "source": "4e2dc5d7",
+      "status": "ai-verified"
+    },
+    "offline_cache_label": {
+      "text": "Cache de test offline",
+      "source": "c7bc7e81",
+      "status": "ai-verified"
+    },
+    "offline_cache_unconfigured": {
+      "text": "Neconfigurat",
+      "source": "dd1841d2",
+      "status": "ai-verified"
+    },
+    "offline_cache_fixture_match": {
+      "text": "Date de test sintetice corespunzătoare",
+      "source": "6af0696a",
+      "status": "ai-verified"
+    },
+    "offline_cache_local_fallback": {
+      "text": "Fără date de test utilizabile",
+      "source": "0a58b6ac",
+      "status": "ai-verified"
+    },
+    "generation": {
+      "text": "Generare",
+      "source": "40536dd8",
+      "status": "ai-verified"
+    },
+    "prefill": {
+      "text": "Procesarea promptului",
+      "source": "d19ac327",
+      "status": "ai-verified"
+    },
+    "combined": {
+      "text": "Obiectiv combinat",
+      "source": "a6b7f208",
+      "status": "ai-verified"
+    },
+    "qualification": {
+      "text": "Cele mai bune configurații stocate nu sunt verificate pentru acest mediu. Calificarea științifică nativă, activarea protejată și revenirea nu sunt încă disponibile.",
+      "source": "a619944e",
+      "status": "ai-verified"
+    },
+    "runtime_scope": {
+      "text": "Autoference verifică dosarele absolute din PATH și locațiile cunoscute ale bibliotecilor. Omite căile relative și intrările goale și nu contactează serviciile care rulează.",
+      "source": "c88fb289",
+      "status": "ai-verified"
+    },
+    "runtime_caution": {
+      "text": "Un executabil găsit nu dovedește buna funcționare a instalării, compatibilitatea, posibilitatea de gestionare sau suportul pentru optimizare. Nimic nu este executat sau modificat.",
+      "source": "179c9831",
+      "status": "ai-verified"
+    },
+    "language": {
+      "text": "Limba aplicației",
+      "source": "b8352b44",
+      "status": "ai-verified"
+    },
+    "language_local": {
+      "text": "Alegeți limba aplicației. Această setare rămâne pe acest dispozitiv.",
+      "source": "1f24f886",
+      "status": "ai-verified"
+    },
+    "translations": {
+      "text": "Traduceri",
+      "source": "266a41b9",
+      "status": "ai-verified"
+    },
+    "translations_method": {
+      "text": "Majoritatea traducerilor au fost făcute de modele IA, iar fiecare traducere a fost verificată de un alt model IA din aceeași familie. Nicio persoană nu a revizuit traducerile.",
+      "source": "5ca0ceaf",
+      "status": "ai-verified"
+    },
+    "language_saved": {
+      "text": "Limba aplicației a fost salvată pe acest dispozitiv.",
+      "source": "6ad45bc4",
+      "status": "ai-verified"
+    },
+    "language_session_only": {
+      "text": "Limba a fost schimbată pentru această sesiune; nu a putut fi salvată.",
+      "source": "1ac4d00c",
+      "status": "ai-verified"
+    },
+    "research_purpose_title": {
+      "text": "De ce există Autoference",
+      "source": "26e1cd5c",
+      "status": "ai-verified"
+    },
+    "research_purpose": {
+      "text": "Primul beneficiu urmărit este să vă ajute să alegeți și să optimizați în siguranță AI locală. Cercetarea mai amplă studiază hardware-ul și software-ul prin teste generate și controlate, nu activitatea dvs. personală.",
+      "source": "d7a62945",
+      "status": "ai-verified"
+    },
+    "research_exchange": {
+      "text": "Intenția este să se contribuie doar cu rezultate ale cercetării care sunt necesare din punct de vedere științific și care nu pot fi asociate cu o persoană. Această versiune nu activează restricții de participare și nici transmiterea datelor de cercetare.",
+      "source": "dff9eb7e",
+      "status": "ai-verified"
+    },
+    "research_boundary": {
+      "text": "Cercetarea validată poate contribui, în cele din urmă, la adaptarea nativă la nivel de sistem a BaryonOS. Pe alte sisteme de operare, Autoference se limitează la optimizarea AI locale și la experimente autorizate, limitate și reversibile, nu la reglarea continuă a întregului sistem. Aceste beneficii viitoare nu au fost demonstrate.",
+      "source": "2b208cd1",
+      "status": "ai-verified"
+    },
+    "guide_title": {
+      "text": "Configurați AI locală în trei pași",
+      "source": "faab09fe",
+      "status": "ai-verified"
+    },
+    "guide_intro": {
+      "text": "Spuneți-ne ce doriți să faceți, examinați ce raportează acest dispozitiv și, opțional, căutați AI locală existentă.",
+      "source": "eee936b3",
+      "status": "ai-verified"
+    },
+    "guide_goal": {
+      "text": "Alegeți-vă obiectivul",
+      "source": "3d4df8b0",
+      "status": "ai-verified"
+    },
+    "guide_device": {
+      "text": "Examinați acest dispozitiv",
+      "source": "9f8baee8",
+      "status": "ai-verified"
+    },
+    "guide_ai": {
+      "text": "Verificați AI locală existentă (opțional)",
+      "source": "454d682b",
+      "status": "ai-verified"
+    },
+    "guide_goal_action": {
+      "text": "Alegeți sau actualizați preferințele",
+      "source": "9f43becb",
+      "status": "ai-verified"
+    },
+    "guide_device_action": {
+      "text": "Examinați informațiile despre dispozitiv",
+      "source": "b6a2b761",
+      "status": "ai-verified"
+    },
+    "guide_ai_action": {
+      "text": "Vedeți opțiunile de AI locală",
+      "source": "b38008fd",
+      "status": "ai-verified"
+    },
+    "guide_device_partial": {
+      "text": "Sunt disponibile informații parțiale despre dispozitiv; nu este o verificare de siguranță.",
+      "source": "28486136",
+      "status": "ai-verified"
+    },
+    "guide_reviewed": {
+      "text": "Examinat în această sesiune.",
+      "source": "8f5a1692",
+      "status": "ai-verified"
+    },
+    "guide_device_unknown": {
+      "text": "Informațiile despre dispozitiv sunt indisponibile sau necunoscute. Le puteți examina totuși.",
+      "source": "4bb9d3e3",
+      "status": "ai-verified"
+    },
+    "guide_ai_not_checked": {
+      "text": "Serviciile locale nu au fost verificate.",
+      "source": "13c1059a",
+      "status": "ai-verified"
+    },
+    "guide_ai_checking": {
+      "text": "Se verifică metadatele serviciilor locale…",
+      "source": "c5305b50",
+      "status": "ai-verified"
+    },
+    "guide_ai_checked": {
+      "text": "Scanarea metadatelor s-a încheiat; compatibilitatea nu este verificată.",
+      "source": "f1bb76d4",
+      "status": "ai-verified"
+    },
+    "guide_ai_unavailable": {
+      "text": "Metadatele serviciilor locale sunt indisponibile sau neacceptate.",
+      "source": "e9f2392f",
+      "status": "ai-verified"
+    },
+    "guide_continue_device": {
+      "text": "Urmează: examinați dispozitivul",
+      "source": "f1e89955",
+      "status": "ai-verified"
+    },
+    "guide_continue_ai": {
+      "text": "Urmează: vedeți opțiunile de AI locală",
+      "source": "80f2135b",
+      "status": "ai-verified"
+    },
+    "guide_device_review": {
+      "text": "Examinați informațiile disponibile. Valorile necunoscute nu înseamnă că hardware-ul lipsește. Continuarea nu aprobă nicio sarcină de lucru.",
+      "source": "914c4cf6",
+      "status": "ai-verified"
+    },
+    "needs_loading": {
+      "text": "Se încarcă preferințele locale…",
+      "source": "98139da3",
+      "status": "ai-verified"
+    },
+    "needs_dirty": {
+      "text": "Preferințele au fost modificate, dar nu au fost salvate.",
+      "source": "2ac77ab0",
+      "status": "ai-verified"
+    },
+    "needs_save_failed": {
+      "text": "Preferințele nu au putut fi salvate. Opțiunile dvs. rămân aici; încercați să salvați din nou.",
+      "source": "b884dc71",
+      "status": "ai-verified"
+    },
+    "participation": {
+      "text": "Participarea la cercetare",
+      "source": "332bbb73",
+      "status": "ai-verified"
+    },
+    "policy": {
+      "text": "Aplicația oficială Autoference este destinată participanților la programul de cercetare. Înscrierea este voluntară. În cadrul programului, contribuția este reciprocă: participanții contribuie cu rezultate ale cercetării și pot folosi cunoștințele construite pe baza acestor rezultate. Dvs. decideți dacă rezultatele sunt trimise automat, pentru fiecare contribuție în parte sau nu sunt trimise deloc; acest lucru nu schimbă ceea ce poate face aplicația. Puteți părăsi programul de cercetare fără să pierdeți funcționalități sau optimizările locale pe care le aveți deja. Această versiune nu colectează și nu trimite date de cercetare. Drepturile MIT existente și resursele locale rămân neschimbate.",
+      "source": "59476dd5",
+      "status": "ai-verified"
+    },
+    "refresh": {
+      "text": "Verificați dispozitivul",
+      "source": "9f4c5257",
+      "status": "ai-verified"
+    },
+    "pending": {
+      "text": "Se verifică aplicația nativă…",
+      "source": "6458d787",
+      "status": "ai-verified"
+    },
+    "connected": {
+      "text": "Inspecția nativă s-a încheiat.",
+      "source": "c4ca5f5c",
+      "status": "ai-verified"
+    },
+    "failed": {
+      "text": "Unele rezultate ale inspecției native sunt indisponibile. Nu se poate trage nicio concluzie privind absența sau compatibilitatea.",
+      "source": "62437a4a",
+      "status": "ai-verified"
+    },
+    "unknown": {
+      "text": "Necunoscut",
+      "source": "b764cdc0",
+      "status": "ai-verified"
+    },
+    "missing": {
+      "text": "Baza de date implicită nu a fost găsită",
+      "source": "7c826dd2",
+      "status": "ai-verified"
+    },
+    "not_initialized": {
+      "text": "Indexul profilurilor nu este inițializat",
+      "source": "f4205dbf",
+      "status": "ai-verified"
+    },
+    "unsupported_schema": {
+      "text": "Schemă neacceptată — fără acces la profiluri",
+      "source": "bc62c470",
+      "status": "ai-verified"
+    },
+    "unavailable": {
+      "text": "Indisponibil",
+      "source": "ca184496",
+      "status": "ai-verified"
+    },
+    "empty": {
+      "text": "Nicio trimitere stocată către cele mai bune configurații",
+      "source": "843cdc3a",
+      "status": "ai-verified"
+    },
+    "stored_unverified": {
+      "text": "S-au găsit cele mai bune configurații stocate — neverificate pentru utilizare",
+      "source": "ee7ca905",
+      "status": "ai-verified"
+    },
+    "desktop_path_only": {
+      "text": "Scanare limitată a PATH pe desktop",
+      "source": "f8936f71",
+      "status": "ai-verified"
+    },
+    "truncated": {
+      "text": "Scanare limitată la primele 64 de intrări din PATH",
+      "source": "3f5d07e5",
+      "status": "ai-verified"
+    },
+    "unsupported": {
+      "text": "Inspecție neacceptată pe această platformă",
+      "source": "ae41c1eb",
+      "status": "ai-verified"
+    },
+    "found": {
+      "text": "Executabil găsit",
+      "source": "84642e6b",
+      "status": "ai-verified"
+    },
+    "not_found": {
+      "text": "Nedetectat în această scanare",
+      "source": "6b61f80c",
+      "status": "ai-verified"
+    },
+    "device": {
+      "text": "Dispozitiv",
+      "source": "6ba0bdec",
+      "status": "ai-verified"
+    },
+    "needs": {
+      "text": "Nevoile dvs.",
+      "source": "05184fff",
+      "status": "ai-verified"
+    },
+    "device_intro": {
+      "text": "Inspectați CPU-ul, memoria și grafica.",
+      "source": "2250bd61",
+      "status": "ai-verified"
+    },
+    "needs_intro": {
+      "text": "Spuneți-ne pentru ce doriți să folosiți AI.",
+      "source": "82b4057b",
+      "status": "ai-verified"
+    },
+    "capabilities": {
+      "text": "Capabilități hardware",
+      "source": "8f7c552f",
+      "status": "ai-verified"
+    },
+    "cpu_model": {
+      "text": "Model CPU",
+      "source": "2242f4d9",
+      "status": "ai-verified"
+    },
+    "cpu_features": {
+      "text": "Instrucțiuni CPU detectate",
+      "source": "f1fbdee0",
+      "status": "ai-verified"
+    },
+    "cpu_features_hint": {
+      "text": "Aceste verificări descriu procesul acestei aplicații. Un runtime poate folosi instrucțiuni diferite.",
+      "source": "09f8cdc7",
+      "status": "ai-verified"
+    },
+    "cpu_packages": {
+      "text": "Pachete de procesor",
+      "source": "ee095f1e",
+      "status": "ai-verified"
+    },
+    "numa_nodes": {
+      "text": "Noduri NUMA",
+      "source": "a19b47ea",
+      "status": "ai-verified"
+    },
+    "cpu_l3": {
+      "text": "Cache-uri L3 unificate",
+      "source": "069d1e2b",
+      "status": "ai-verified"
+    },
+    "cpu_groups_hint": {
+      "text": "Linux raportează aceste grupuri pentru sistem. Aplicația poate avea acces la mai puține CPU-uri.",
+      "source": "3d5753c8",
+      "status": "ai-verified"
+    },
+    "physical_cores": {
+      "text": "Nuclee fizice",
+      "source": "f8e1339f",
+      "status": "ai-verified"
+    },
+    "logical_cpus": {
+      "text": "CPU-uri logice",
+      "source": "c64af8cc",
+      "status": "ai-verified"
+    },
+    "ram_total": {
+      "text": "RAM total",
+      "source": "99401166",
+      "status": "ai-verified"
+    },
+    "graphics": {
+      "text": "Grafică",
+      "source": "a874fca8",
+      "status": "ai-verified"
+    },
+    "accelerator_title": {
+      "text": "Interfețe Linux pentru acceleratoare",
+      "source": "22e01913",
+      "status": "ai-verified"
+    },
+    "node_intro": {
+      "text": "Această aplicație verifică permisiunile de citire și scriere fără a folosi dispozitivele. Rezultatele se aplică fiecărui grup de interfețe și nu pot confirma suportul unui runtime.",
+      "source": "a42c711c",
+      "status": "ai-verified"
+    },
+    "node_read_write": {
+      "text": "Permisiuni de citire și scriere raportate",
+      "source": "2077b137",
+      "status": "ai-verified"
+    },
+    "node_denied": {
+      "text": "Permisiune refuzată",
+      "source": "59b77dbd",
+      "status": "ai-verified"
+    },
+    "node_mixed": {
+      "text": "Rezultatele diferă între noduri",
+      "source": "2a1c7b23",
+      "status": "ai-verified"
+    },
+    "node_unknown": {
+      "text": "Necunoscut",
+      "source": "b764cdc0",
+      "status": "ai-verified"
+    },
+    "node_missing": {
+      "text": "Nodul de dispozitiv lipsește",
+      "source": "898a7933",
+      "status": "ai-verified"
+    },
+    "node_not_observed": {
+      "text": "Nicio interfață observată",
+      "source": "02071cd6",
+      "status": "ai-verified"
+    },
+    "accelerator_intro": {
+      "text": "Aceste rapoarte ale kernelului se pot suprapune cu lista de grafică. Ele nu confirmă compatibilitatea cu un runtime și nici memoria utilizabilă.",
+      "source": "660f8148",
+      "status": "ai-verified"
+    },
+    "accelerator_empty": {
+      "text": "Nicio interfață raportată în acest instantaneu",
+      "source": "28e38454",
+      "status": "ai-verified"
+    },
+    "accelerator_driver": {
+      "text": "Driver de kernel",
+      "source": "5731e9c1",
+      "status": "ai-verified"
+    },
+    "accelerator_pool": {
+      "text": "Pool VRAM raportat",
+      "source": "06c59568",
+      "status": "ai-verified"
+    },
+    "accelerator_used": {
+      "text": "Utilizat la inspecție",
+      "source": "e077d9e3",
+      "status": "ai-verified"
+    },
+    "accelerator_gc": {
+      "text": "IP grafic AMD",
+      "source": "8c1dfd6d",
+      "status": "ai-verified"
+    },
+    "accelerator_max": {
+      "text": "Maxim PCIe",
+      "source": "d8ddba14",
+      "status": "ai-verified"
+    },
+    "accelerator_link": {
+      "text": "PCIe la inspecție",
+      "source": "8eb3d402",
+      "status": "ai-verified"
+    },
+    "sensor_inputs": {
+      "text": "Număr de intrări ale senzorilor",
+      "source": "e26bbf49",
+      "status": "ai-verified"
+    },
+    "sensor_temp": {
+      "text": "Temperatură",
+      "source": "b958ce8b",
+      "status": "ai-verified"
+    },
+    "sensor_power": {
+      "text": "Putere",
+      "source": "848e9656",
+      "status": "ai-verified"
+    },
+    "sensor_energy": {
+      "text": "Energie",
+      "source": "f2fcd3f7",
+      "status": "ai-verified"
+    },
+    "pair_intro": {
+      "text": "Fiecare pereche de interfețe este numărată o singură dată pentru fiecare grup. Apartenența la același grup nu garantează accesul la memoria altui dispozitiv.",
+      "source": "03c4b1a4",
+      "status": "ai-verified"
+    },
+    "pair_numa": {
+      "text": "Nod NUMA",
+      "source": "ef2c6a7c",
+      "status": "ai-verified"
+    },
+    "pair_pci": {
+      "text": "Rădăcină PCI",
+      "source": "1365aa3d",
+      "status": "ai-verified"
+    },
+    "pair_iommu": {
+      "text": "Grup IOMMU",
+      "source": "6ba688fe",
+      "status": "ai-verified"
+    },
+    "pair_same": {
+      "text": "La fel",
+      "source": "2a98b1de",
+      "status": "ai-verified"
+    },
+    "pair_different": {
+      "text": "Diferit",
+      "source": "e9cdbd4d",
+      "status": "ai-verified"
+    },
+    "resources": {
+      "text": "Resurse curente",
+      "source": "bdf686b6",
+      "status": "ai-verified"
+    },
+    "ram_available": {
+      "text": "RAM disponibil",
+      "source": "aeb0f337",
+      "status": "ai-verified"
+    },
+    "hardware_caution": {
+      "text": "Detectarea hardware-ului nu este o verificare de siguranță. Memoria disponibilă este un instantaneu, nu un buget autorizat. Lipsa unei valori pentru memoria GPU poate însemna memorie partajată sau informații indisponibile.",
+      "source": "8aa664da",
+      "status": "ai-verified"
+    },
+    "desktop_native_partial": {
+      "text": "Inventar nativ parțial pe desktop",
+      "source": "a44c542a",
+      "status": "ai-verified"
+    },
+    "partial": {
+      "text": "Inventar parțial",
+      "source": "73d53522",
+      "status": "ai-verified"
+    },
+    "dedicated_memory": {
+      "text": "Memorie dedicată",
+      "source": "4a5ea97d",
+      "status": "ai-verified"
+    },
+    "used_memory": {
+      "text": "Memorie dedicată utilizată (instantaneu)",
+      "source": "1c8e6209",
+      "status": "ai-verified"
+    },
+    "needs_privacy": {
+      "text": "Alegeți-vă preferințele. Acestea rămân pe dispozitivul dvs. și nu sunt niciodată observații de cercetare.",
+      "source": "51244b1a",
+      "status": "ai-verified"
+    },
+    "needs_caution": {
+      "text": "Salvarea preferințelor nu instalează niciun model, nu autorizează cercetarea și nu pornește inferența. Recomandările de modele nu sunt disponibile în această versiune.",
+      "source": "28dc5676",
+      "status": "ai-verified"
+    },
+    "choose": {
+      "text": "Alegeți…",
+      "source": "7ca41615",
+      "status": "ai-verified"
+    },
+    "save_needs": {
+      "text": "Salvați preferințele",
+      "source": "089e57e3",
+      "status": "ai-verified"
+    },
+    "needs_missing": {
+      "text": "Încă nu există preferințe salvate.",
+      "source": "cacfaa77",
+      "status": "ai-verified"
+    },
+    "needs_loaded": {
+      "text": "Preferințele salvate au fost încărcate.",
+      "source": "3c4c470d",
+      "status": "ai-verified"
+    },
+    "needs_saved": {
+      "text": "Preferințele au fost salvate pe acest dispozitiv.",
+      "source": "17241fe0",
+      "status": "ai-verified"
+    },
+    "needs_unavailable": {
+      "text": "Preferințele locale sunt indisponibile sau nevalide.",
+      "source": "bb46f3c7",
+      "status": "ai-verified"
+    },
+    "needs_saving": {
+      "text": "Se salvează preferințele locale…",
+      "source": "308d2fb5",
+      "status": "ai-verified"
+    },
+    "cache_title": {
+      "text": "Locații cunoscute ale modelelor",
+      "source": "7697e9ce",
+      "status": "ai-verified"
+    },
+    "default_desktop_cache_hints": {
+      "text": "Indicii din cache-urile implicite de modele pentru desktop",
+      "source": "fd0544f3",
+      "status": "ai-verified"
+    },
+    "directory_hint": {
+      "text": "Dosar găsit",
+      "source": "0541f4c8",
+      "status": "ai-verified"
+    },
+    "cache_not_found": {
+      "text": "Nedetectat în această locație",
+      "source": "03f462e0",
+      "status": "ai-verified"
+    },
+    "cache_entries": {
+      "text": "intrări corespunzătoare",
+      "source": "3a839508",
+      "status": "ai-verified"
+    },
+    "cache_truncated": {
+      "text": "Scanare incompletă",
+      "source": "da803baa",
+      "status": "ai-verified"
+    },
+    "gguf_title": {
+      "text": "Model GGUF local",
+      "source": "08ac1655",
+      "status": "ai-verified"
+    },
+    "location_title": {
+      "text": "Alte instalări locale",
+      "source": "e67ee7c1",
+      "status": "ai-verified"
+    },
+    "location_intro": {
+      "text": "Numărați fișierele GGUF dintr-un dosar sau verificați numele de fișier al unui runtime și biții săi de executare. Introduceți un SHA-256 așteptat pentru a compara fișierul la nivel local. Compatibilitatea rămâne necunoscută.",
+      "source": "b72e0fd9",
+      "status": "ai-verified"
+    },
+    "location_matched": {
+      "text": "SHA-256 corespunde valorii introduse de dvs. Sursa rămâne neverificată.",
+      "source": "b670cc9c",
+      "status": "ai-verified"
+    },
+    "location_mismatch": {
+      "text": "SHA-256 nu corespunde. Verificați fișierul runtime și valoarea așteptată.",
+      "source": "e9bf7813",
+      "status": "ai-verified"
+    },
+    "location_large": {
+      "text": "Fișierul runtime depășește limita de 1 GiB pentru compararea sumei de control.",
+      "source": "11296f33",
+      "status": "ai-verified"
+    },
+    "location_folder": {
+      "text": "Verificați dosarul de modele",
+      "source": "3b0b3677",
+      "status": "ai-verified"
+    },
+    "location_runtime": {
+      "text": "Verificați fișierul runtime",
+      "source": "45e6ff6b",
+      "status": "ai-verified"
+    },
+    "trust_title": {
+      "text": "Încredere în runtime",
+      "source": "52545267",
+      "status": "ai-verified"
+    },
+    "trust_intro": {
+      "text": "Autoference copiază un runtime și bibliotecile de lângă el în dosarul său privat. O copie poate porni numai după ce îi acordați încredere aici. Nimic nu rulează în timpul copierii.",
+      "source": "dbb71ce2",
+      "status": "ai-verified"
+    },
+    "runtime_folder_choose": {
+      "text": "Alegeți un dosar…",
+      "source": "dbdbacff",
+      "status": "ai-verified"
+    },
+    "runtime_folder_temporary": {
+      "text": "Folosiți stocarea temporară pentru această sesiune",
+      "source": "ee670793",
+      "status": "ai-verified"
+    },
+    "runtime_folder_default": {
+      "text": "Runtime-urile și deciziile de încredere sunt păstrate în dosarul standard al Autoference.",
+      "source": "4b274341",
+      "status": "ai-verified"
+    },
+    "runtime_folder_chosen": {
+      "text": "Runtime-urile și deciziile de încredere sunt păstrate în dosarul ales de dvs.",
+      "source": "54d31ae5",
+      "status": "ai-verified"
+    },
+    "runtime_folder_temporary_used": {
+      "text": "Stocare temporară pentru această sesiune: copiile și deciziile de încredere se pierd când vă deconectați sau reporniți.",
+      "source": "736d9106",
+      "status": "ai-verified"
+    },
+    "runtime_folder_refused": {
+      "text": "Acest dosar nu poate fi folosit:",
+      "source": "3e8cbed0",
+      "status": "ai-verified"
+    },
+    "runtime_folder_unavailable": {
+      "text": "Dosarul runtime nu a putut fi verificat.",
+      "source": "0558bcec",
+      "status": "ai-verified"
+    },
+    "runtime_folder_cancelled": {
+      "text": "Nu a fost ales niciun dosar.",
+      "source": "9bd68f52",
+      "status": "ai-verified"
+    },
+    "runtime-folder-unreadable": {
+      "text": "Autoference nu poate citi ce dosar ați ales. Alegeți din nou un dosar.",
+      "source": "c3c1b2cc",
+      "status": "ai-verified"
+    },
+    "trust_choose": {
+      "text": "Copiați și examinați un runtime",
+      "source": "c7a8fc9b",
+      "status": "ai-verified"
+    },
+    "trust_dialog_title": {
+      "text": "Acordați încredere acestei copii de runtime?",
+      "source": "8b39f2da",
+      "status": "ai-verified"
+    },
+    "trust_digest": {
+      "text": "Amprenta setului de fișiere (SHA-256)",
+      "source": "290d252a",
+      "status": "ai-verified"
+    },
+    "trust_backend": {
+      "text": "Backend",
+      "source": "2fb4019a",
+      "status": "ai-verified"
+    },
+    "trust_revision": {
+      "text": "Revizie declarată",
+      "source": "3e793fc9",
+      "status": "ai-verified"
+    },
+    "trust_decision": {
+      "text": "Aceasta este propria dvs. decizie, nu o semnătură. Autoference nu a verificat cine a compilat acest runtime. Acordați încredere numai unui runtime pe care l-ați obținut dvs. înșivă dintr-o sursă pe care vă bazați.",
+      "source": "e68acca7",
+      "status": "ai-verified"
+    },
+    "trust_cancel": {
+      "text": "Anulați",
+      "source": "19766ed6",
+      "status": "ai-verified"
+    },
+    "trust_confirm": {
+      "text": "Acordați încredere acestei copii",
+      "source": "045c73fd",
+      "status": "ai-verified"
+    },
+    "trust_revoke": {
+      "text": "Revocați încrederea în această copie",
+      "source": "434f144d",
+      "status": "ai-verified"
+    },
+    "trust_granted": {
+      "text": "Aveți încredere în această copie. Îi este permis să pornească.",
+      "source": "f4c5676c",
+      "status": "ai-verified"
+    },
+    "trust_revoked": {
+      "text": "Încredere revocată. Această copie nu mai poate porni.",
+      "source": "d4a0a2ee",
+      "status": "ai-verified"
+    },
+    "trust_declined": {
+      "text": "Încredere neacordată. Copia rămâne neverificată și nu poate porni.",
+      "source": "6f2a71f5",
+      "status": "ai-verified"
+    },
+    "trust_unknown": {
+      "text": "Această copie nu mai așteaptă o decizie. Copiați din nou runtime-ul.",
+      "source": "bf93bcf4",
+      "status": "ai-verified"
+    },
+    "trust_revoked_before": {
+      "text": "Încrederea în această copie a fost revocată anterior. Revocarea este definitivă.",
+      "source": "b1da9fde",
+      "status": "ai-verified"
+    },
+    "reference_title": {
+      "text": "Măsurătoare de referință pe CPU",
+      "source": "c75da74e",
+      "status": "ai-verified"
+    },
+    "reference_intro": {
+      "text": "Măsoară modelul pe care l-ați verificat, cu copia de runtime căreia i-ați acordat încredere, pe CPU, într-un domeniu de sistem limitat și temporar. Nimic nu este partajat.",
+      "source": "ea510b17",
+      "status": "ai-verified"
+    },
+    "reference_limit": {
+      "text": "Timp maxim",
+      "source": "95cd6757",
+      "status": "ai-verified"
+    },
+    "reference_minutes": {
+      "text": "Minute",
+      "source": "4f846a84",
+      "status": "ai-verified"
+    },
+    "reference_minutes_unit": {
+      "text": "min",
+      "source": "90e63d85",
+      "status": "ai-verified"
+    },
+    "reference_up_to": {
+      "text": "până la",
+      "source": "9c8dade5",
+      "status": "ai-verified"
+    },
+    "reference_limit_quick": {
+      "text": "Rapid",
+      "source": "9f49fadb",
+      "status": "ai-verified"
+    },
+    "reference_limit_standard": {
+      "text": "Standard",
+      "source": "ef669154",
+      "status": "ai-verified"
+    },
+    "reference_limit_extended": {
+      "text": "Extins",
+      "source": "97b165f2",
+      "status": "ai-verified"
+    },
+    "reference_limit_manual": {
+      "text": "Avansat: setați dvs. minutele",
+      "source": "36697007",
+      "status": "ai-verified"
+    },
+    "reference_recommended": {
+      "text": "recomandat; încă necalibrat pe măsurători",
+      "source": "cd008225",
+      "status": "ai-verified"
+    },
+    "reference_limit_note": {
+      "text": "Măsurătoarea se oprește imediat ce este completă; acest timp este doar o limită superioară. O rulare care nu se termină la timp nu este păstrată.",
+      "source": "23ed9fe5",
+      "status": "ai-verified"
+    },
+    "reference_limit_invalid": {
+      "text": "Alegeți una dintre limitele de timp sau un număr întreg de minute în intervalul permis.",
+      "source": "e2ee25c5",
+      "status": "ai-verified"
+    },
+    "reference_inference_disabled": {
+      "text": "Măsurătorile sunt dezactivate în această versiune. Nu pornește nimic.",
+      "source": "d111b594",
+      "status": "ai-verified"
+    },
+    "reference_limits_unavailable": {
+      "text": "Limitele de timp nu au putut fi citite, așa că nu poate porni nicio măsurătoare.",
+      "source": "a64ae00d",
+      "status": "ai-verified"
+    },
+    "reference_run": {
+      "text": "Rulați măsurătoarea de referință",
+      "source": "336ab4a0",
+      "status": "ai-verified"
+    },
+    "reference_cancel": {
+      "text": "Opriți măsurătoarea",
+      "source": "db55a3c7",
+      "status": "ai-verified"
+    },
+    "reference_running": {
+      "text": "Se măsoară pe CPU. Pași finalizați:",
+      "source": "9faedeab",
+      "status": "ai-verified"
+    },
+    "reference_cancelling": {
+      "text": "Se oprește și se curăță…",
+      "source": "042ebb78",
+      "status": "ai-verified"
+    },
+    "reference_done": {
+      "text": "Măsurătoare încheiată. Runtime-ul s-a oprit, iar limitele sale au fost eliminate.",
+      "source": "c2aa3aed",
+      "status": "ai-verified"
+    },
+    "reference_weaker": {
+      "text": "Seturile de CPU nu erau disponibile, așa că rularea a fost limitată prin cotă de CPU și afinitate. Această izolare este mai slabă.",
+      "source": "4c9a507e",
+      "status": "ai-verified"
+    },
+    "reference_estimate_unavailable": {
+      "text": "Autoference nu poate estima memoria de care are nevoie acest model pe CPU, așa că nu pornește nicio măsurătoare.",
+      "source": "7d8d9677",
+      "status": "ai-verified"
+    },
+    "reference_memory_insufficient": {
+      "text": "Nu există suficientă memorie liberă pentru acest model peste rezerva păstrată pentru restul sistemului, așa că nu pornește nicio măsurătoare. Închideți alte programe sau alegeți un model mai mic.",
+      "source": "0fe3b156",
+      "status": "ai-verified"
+    },
+    "reference_cpu_reserve_unavailable": {
+      "text": "Această măsurătoare are nevoie de cel puțin trei nuclee CPU, dintre care unul rămâne liber pentru sistemul dvs. Aici sunt disponibile mai puține.",
+      "source": "846ee6a1",
+      "status": "ai-verified"
+    },
+    "reference_prompt_unavailable": {
+      "text": "Runtime-ul nu a returnat o tokenizare utilizabilă a promptului de test. Nu s-a măsurat nimic.",
+      "source": "d07e1a9c",
+      "status": "ai-verified"
+    },
+    "reference_model_not_selected": {
+      "text": "Verificați mai întâi un singur fișier GGUF la Modele.",
+      "source": "78ba3bbb",
+      "status": "ai-verified"
+    },
+    "reference_runtime_not_selected": {
+      "text": "Mai întâi copiați un runtime mai sus și acordați-i încredere.",
+      "source": "876dc13c",
+      "status": "ai-verified"
+    },
+    "reference_busy": {
+      "text": "O măsurătoare este deja în curs.",
+      "source": "7c44daa9",
+      "status": "ai-verified"
+    },
+    "reference_systemd_run_missing": {
+      "text": "Acest sistem nu are un manager de servicii care să limiteze rularea. Nu a rulat nimic.",
+      "source": "c75c853d",
+      "status": "ai-verified"
+    },
+    "reference_scope_unavailable": {
+      "text": "Managerul de servicii al sesiunii dvs. nu a putut porni un domeniu limitat. Nu a rulat nimic.",
+      "source": "6999089f",
+      "status": "ai-verified"
+    },
+    "reference_scope_not_delegated": {
+      "text": "Managerul de servicii al sesiunii dvs. nu deleagă limitele de CPU, memorie și procese. Nimic nu a rulat fără limite.",
+      "source": "5cc3aa66",
+      "status": "ai-verified"
+    },
+    "reference_runtime_untrusted": {
+      "text": "Acestei copii de runtime nu i s-a acordat încredere. Acordați-i mai întâi încredere mai sus.",
+      "source": "647f4f8b",
+      "status": "ai-verified"
+    },
+    "reference_runtime_revoked": {
+      "text": "Încrederea în această copie de runtime a fost revocată. Aceasta nu poate porni.",
+      "source": "ed739661",
+      "status": "ai-verified"
+    },
+    "reference_trust_unavailable": {
+      "text": "Deciziile de încredere nu au putut fi citite. Nu a rulat nimic.",
+      "source": "abc8d37a",
+      "status": "ai-verified"
+    },
+    "reference_recovery_required": {
+      "text": "O rulare anterioară a fost întreruptă. Este necesară recuperarea înainte de o nouă măsurătoare.",
+      "source": "7b4d3d11",
+      "status": "ai-verified"
+    },
+    "reference_cancelled": {
+      "text": "Măsurătoare oprită. Runtime-ul s-a oprit și nu s-a păstrat nimic.",
+      "source": "fb7d25a8",
+      "status": "ai-verified"
+    },
+    "reference_teardown_failed": {
+      "text": "Măsurătoarea s-a încheiat, dar curățarea nu a putut fi confirmată. Reporniți computerul înainte de a măsura din nou.",
+      "source": "64c9c1fb",
+      "status": "ai-verified"
+    },
+    "reference_failed": {
+      "text": "Măsurătoarea s-a oprit. Nu s-a păstrat nimic.",
+      "source": "d5dbaeff",
+      "status": "ai-verified"
+    },
+    "runtime-symlink": {
+      "text": "Dosarul runtime conține o legătură care nu poate fi copiată în siguranță.",
+      "source": "fd6038d1",
+      "status": "ai-verified"
+    },
+    "runtime-link-escapes": {
+      "text": "O legătură de bibliotecă indică în afara dosarului runtime.",
+      "source": "03ef5481",
+      "status": "ai-verified"
+    },
+    "runtime-not-elf": {
+      "text": "Un fișier runtime nu este un program sau o bibliotecă Linux pe 64 de biți.",
+      "source": "89bbbe04",
+      "status": "ai-verified"
+    },
+    "runtime-not-private": {
+      "text": "Dosarul Autoference poate fi deschis de alți utilizatori. Autoference nu îl modifică; permiteți deschiderea lui numai pentru dvs.",
+      "source": "e2ffd9c6",
+      "status": "ai-verified"
+    },
+    "runtime-unsupported": {
+      "text": "Autoference nu își poate verifica încă dosarul pe acest sistem, așa că nu importă și nu rulează niciun runtime aici.",
+      "source": "06d007cd",
+      "status": "ai-verified"
+    },
+    "runtime-ancestor-group-writable": {
+      "text": "Un dosar părinte al dosarului Autoference permite scrierea de către grup.",
+      "source": "37caa40e",
+      "status": "ai-verified"
+    },
+    "runtime-ancestor-world-writable": {
+      "text": "Un dosar părinte al dosarului Autoference permite scrierea de către oricine.",
+      "source": "2e051572",
+      "status": "ai-verified"
+    },
+    "runtime-ancestor-owner": {
+      "text": "Un dosar părinte al dosarului Autoference aparține altui utilizator.",
+      "source": "bded0e39",
+      "status": "ai-verified"
+    },
+    "runtime-executable-not-member": {
+      "text": "Alegeți chiar programul runtime, de exemplu llama-server.",
+      "source": "2f3f48f0",
+      "status": "ai-verified"
+    },
+    "location_count": {
+      "text": "Intrări GGUF la inspecție",
+      "source": "9568c63d",
+      "status": "ai-verified"
+    },
+    "location_skipped": {
+      "text": "Unele intrări au fost omise.",
+      "source": "82da0346",
+      "status": "ai-verified"
+    },
+    "location_limit": {
+      "text": "A fost atinsă limita inspecției.",
+      "source": "65b3a133",
+      "status": "ai-verified"
+    },
+    "location_match": {
+      "text": "Potrivire după numele fișierului",
+      "source": "31db45ac",
+      "status": "ai-verified"
+    },
+    "location_mode": {
+      "text": "Era setat un bit de executare.",
+      "source": "e3661ce5",
+      "status": "ai-verified"
+    },
+    "location_no_mode": {
+      "text": "Nu era setat niciun bit de executare.",
+      "source": "d4bf64b8",
+      "status": "ai-verified"
+    },
+    "location_folder_error": {
+      "text": "Alegeți un dosar local accesibil, fără legături.",
+      "source": "a49636e7",
+      "status": "ai-verified"
+    },
+    "location_runtime_error": {
+      "text": "Alegeți un fișier runtime local obișnuit, fără legături și cu un nume recunoscut, de exemplu llama-server.",
+      "source": "4bfed402",
+      "status": "ai-verified"
+    },
+    "location_expired": {
+      "text": "Rezultatul a expirat. Verificați din nou locația pentru a-l reîmprospăta.",
+      "source": "10c46ff3",
+      "status": "ai-verified"
+    },
+    "inspection_busy": {
+      "text": "O altă sarcină locală este activă. Încercați din nou când se termină.",
+      "source": "ce08130b",
+      "status": "ai-verified"
+    },
+    "gguf_intro": {
+      "text": "Introduceți o cale completă în fereastra nativă. Pentru un model împărțit, adăugați fiecare parte în ordine. După confirmare, Autoference citește fișierele și le calculează valorile hash la nivel local. Nu se încarcă nimic în rețea și nu se face inferență.",
+      "source": "f99c13b6",
+      "status": "ai-verified"
+    },
+    "gguf_choose": {
+      "text": "Alegeți fișierul GGUF",
+      "source": "715b0181",
+      "status": "ai-verified"
+    },
+    "gguf_pending": {
+      "text": "Inspecția modelului este în curs. Puteți anula în fereastra nativă.",
+      "source": "83cc0b2d",
+      "status": "ai-verified"
+    },
+    "gguf_checked": {
+      "text": "Structura fișierului a fost verificată și SHA-256 a fost calculat.",
+      "source": "ba5d5e80",
+      "status": "ai-verified"
+    },
+    "gguf_matched": {
+      "text": "Structura fișierului a fost verificată. Fiecare SHA-256 corespunde valorii introduse de dvs.",
+      "source": "75c7bbd5",
+      "status": "ai-verified"
+    },
+    "gguf_checksum": {
+      "text": "Introduceți exact 64 de caractere hexazecimale pentru fiecare fișier sau lăsați goale toate câmpurile SHA-256.",
+      "source": "260a9611",
+      "status": "ai-verified"
+    },
+    "gguf_mismatch": {
+      "text": "SHA-256 nu corespunde. Verificați fișierele, ordinea lor și valorile așteptate înainte de a folosi acest model.",
+      "source": "12777c81",
+      "status": "ai-verified"
+    },
+    "gguf_done": {
+      "text": "Contextul declarat atinge minimul de referință. Capacitatea runtime-ului și calitatea rămân neverificate.",
+      "source": "3452e57d",
+      "status": "ai-verified"
+    },
+    "gguf_short": {
+      "text": "Contextul declarat este prea scurt pentru rularea de referință. Alegeți un model cu un context mai lung.",
+      "source": "75446faa",
+      "status": "ai-verified"
+    },
+    "gguf_missing": {
+      "text": "Fișierul nu raportează o lungime de context utilizabilă. Rularea de referință necesită un minim declarat.",
+      "source": "b6243e2e",
+      "status": "ai-verified"
+    },
+    "gguf_minimum": {
+      "text": "Minim de referință în tokenuri",
+      "source": "55e3927a",
+      "status": "ai-verified"
+    },
+    "gguf_kv": {
+      "text": "Cache KV Q8_0 estimat la minimul de referință (octeți)",
+      "source": "a71c7f8c",
+      "status": "ai-verified"
+    },
+    "gguf_kv_limit": {
+      "text": "Estimarea pentru cache exclude ponderile modelului și memoria de lucru.",
+      "source": "32d6ac51",
+      "status": "ai-verified"
+    },
+    "gguf_ram": {
+      "text": "RAM pentru inferență pe CPU la inspecție",
+      "source": "32e451f6",
+      "status": "ai-verified"
+    },
+    "gguf_ram_short": {
+      "text": "Prea puțin RAM după rezerva de siguranță. Doar cache-ul ar folosi toată memoria rămasă sau mai mult.",
+      "source": "b2b2e67f",
+      "status": "ai-verified"
+    },
+    "gguf_ram_open": {
+      "text": "Luând în calcul doar cache-ul, a rămas loc după rezerva de siguranță. Necesarul total de memorie este necunoscut.",
+      "source": "029a7bf0",
+      "status": "ai-verified"
+    },
+    "gguf_ram_unknown": {
+      "text": "RAM-ul disponibil nu a putut fi verificat.",
+      "source": "82f7d235",
+      "status": "ai-verified"
+    },
+    "gguf_peak": {
+      "text": "Vârf estimat de RAM pentru inferență pe CPU (octeți)",
+      "source": "7f0ff331",
+      "status": "ai-verified"
+    },
+    "gguf_peak_note": {
+      "text": "Vârful include fișierele modelului, cache-ul și memoria de lucru pentru Q8_0 cu Flash Attention, batch 256 și microbatch 64.",
+      "source": "1170ed19",
+      "status": "ai-verified"
+    },
+    "gguf_peak_short": {
+      "text": "Vârful estimat depășește bugetul pentru CPU, de 91% din RAM-ul rămas după rezerva de siguranță.",
+      "source": "3bdbbbb7",
+      "status": "ai-verified"
+    },
+    "gguf_peak_open": {
+      "text": "Estimarea s-a încadrat în 91% din RAM-ul rămas după rezerva de siguranță. Limitele proceselor rămân neverificate.",
+      "source": "433c62b3",
+      "status": "ai-verified"
+    },
+    "gguf_pressure": {
+      "text": "Presiunea de memorie și I/O la inspecție",
+      "source": "58e4b03c",
+      "status": "ai-verified"
+    },
+    "gguf_pressure_high": {
+      "text": "Presiunea a depășit limitele pentru CPU. Verificați din nou când sistemul este mai puțin ocupat.",
+      "source": "c9737204",
+      "status": "ai-verified"
+    },
+    "gguf_pressure_low": {
+      "text": "Ambele citiri s-au încadrat în limitele pentru CPU.",
+      "source": "496f700f",
+      "status": "ai-verified"
+    },
+    "gguf_pressure_unknown": {
+      "text": "Nu s-au putut verifica ambele citiri de presiune.",
+      "source": "dc904834",
+      "status": "ai-verified"
+    },
+    "gguf_cancelled": {
+      "text": "Inspecție anulată.",
+      "source": "3f3c9113",
+      "status": "ai-verified"
+    },
+    "gguf_location": {
+      "text": "Alegeți un fișier GGUF local accesibil, fără legături, pe ext, XFS, Btrfs sau tmpfs. Dacă fișierul a fost mutat, selectați-l din nou.",
+      "source": "28946557",
+      "status": "ai-verified"
+    },
+    "gguf_timeout": {
+      "text": "Inspecția a depășit timpul alocat. Încercați din nou când stocarea este mai puțin ocupată.",
+      "source": "6d418b6e",
+      "status": "ai-verified"
+    },
+    "gguf_split": {
+      "text": "Verificați părțile GGUF. Selectați fiecare parte a aceluiași model o singură dată, în ordine.",
+      "source": "45280efb",
+      "status": "ai-verified"
+    },
+    "gguf_invalid": {
+      "text": "Structura fișierului nu a putut fi verificată. Verificați dacă fișierul este incomplet, modificat sau neacceptat.",
+      "source": "424fbd55",
+      "status": "ai-verified"
+    },
+    "gguf_version": {
+      "text": "Versiune GGUF",
+      "source": "8f3e6d15",
+      "status": "ai-verified"
+    },
+    "gguf_files": {
+      "text": "Fișiere verificate",
+      "source": "f3724f5b",
+      "status": "ai-verified"
+    },
+    "gguf_bytes": {
+      "text": "Dimensiune totală în octeți",
+      "source": "9a695e06",
+      "status": "ai-verified"
+    },
+    "gguf_tensors": {
+      "text": "Tensori",
+      "source": "d529438b",
+      "status": "ai-verified"
+    },
+    "gguf_context": {
+      "text": "Context raportat, în tokenuri",
+      "source": "220d999d",
+      "status": "ai-verified"
+    },
+    "cache_caution": {
+      "text": "Numerele sunt indicii din intrările de dosar, nu modele instalate verificate sau unice. Căile personalizate și dosarele legate pot fi omise.",
+      "source": "5769cea8",
+      "status": "ai-verified"
+    },
+    "need_task": {
+      "text": "Utilizare principală",
+      "source": "d4923cff",
+      "status": "ai-verified"
+    },
+    "option_task_general": {
+      "text": "Întrebări de zi cu zi",
+      "source": "9ce1f704",
+      "status": "ai-verified"
+    },
+    "option_task_writing": {
+      "text": "Scriere și traducere",
+      "source": "d3ea6937",
+      "status": "ai-verified"
+    },
+    "option_task_coding": {
+      "text": "Programare",
+      "source": "e6aba2bd",
+      "status": "ai-verified"
+    },
+    "option_task_study": {
+      "text": "Învățare și studiu",
+      "source": "d089cd83",
+      "status": "ai-verified"
+    },
+    "option_task_analysis": {
+      "text": "Analiză și raționament",
+      "source": "a265895c",
+      "status": "ai-verified"
+    },
+    "need_language": {
+      "text": "Limba preferată pentru AI",
+      "source": "8bf7e022",
+      "status": "ai-verified"
+    },
+    "option_language_en": {
+      "text": "Engleză",
+      "source": "ba118bf7",
+      "status": "ai-verified"
+    },
+    "option_language_nl": {
+      "text": "Neerlandeză",
+      "source": "45f16144",
+      "status": "ai-verified"
+    },
+    "option_language_multilingual": {
+      "text": "Mai multe limbi",
+      "source": "63781402",
+      "status": "ai-verified"
+    },
+    "need_priority": {
+      "text": "Viteză sau calitate",
+      "source": "cf9c54af",
+      "status": "ai-verified"
+    },
+    "option_priority_speed": {
+      "text": "Viteză",
+      "source": "c372fee9",
+      "status": "ai-verified"
+    },
+    "option_priority_balanced": {
+      "text": "Echilibrat",
+      "source": "5386ea5d",
+      "status": "ai-verified"
+    },
+    "option_priority_quality": {
+      "text": "Calitate",
+      "source": "1b2c08a8",
+      "status": "ai-verified"
+    },
+    "need_modality": {
+      "text": "Intrare necesară",
+      "source": "fafaaf99",
+      "status": "ai-verified"
+    },
+    "option_modality_text": {
+      "text": "Text",
+      "source": "71988c4d",
+      "status": "ai-verified"
+    },
+    "option_modality_vision": {
+      "text": "Imagini și text",
+      "source": "78d08915",
+      "status": "ai-verified"
+    },
+    "option_modality_voice": {
+      "text": "Voce",
+      "source": "87bf2bc0",
+      "status": "ai-verified"
+    },
+    "need_storage": {
+      "text": "Buget de stocare pentru modele",
+      "source": "7154f1ef",
+      "status": "ai-verified"
+    },
+    "need_responsiveness": {
+      "text": "Reactivitatea dispozitivului",
+      "source": "9c339b65",
+      "status": "ai-verified"
+    },
+    "option_responsiveness_high": {
+      "text": "Mențineți reactivitatea",
+      "source": "3630dd00",
+      "status": "ai-verified"
+    },
+    "option_responsiveness_balanced": {
+      "text": "Echilibrat",
+      "source": "5386ea5d",
+      "status": "ai-verified"
+    },
+    "option_responsiveness_dedicated": {
+      "text": "Resurse extra pentru AI",
+      "source": "5e725e72",
+      "status": "ai-verified"
+    },
+    "services_title": {
+      "text": "Servicii și modele locale care rulează",
+      "source": "31ce4ecd",
+      "status": "ai-verified"
+    },
+    "services_intro": {
+      "text": "Verificați punctele finale loopback implicite documentate. Se trimit numai cereri de metadate; niciun model nu este pornit sau încărcat.",
+      "source": "507ebb6b",
+      "status": "ai-verified"
+    },
+    "inspect_models": {
+      "text": "Verificați serviciile locale",
+      "source": "e2eaf8a8",
+      "status": "ai-verified"
+    },
+    "fixed_loopback_metadata": {
+      "text": "Puncte finale loopback implicite inspectate",
+      "source": "56b6e03c",
+      "status": "ai-verified"
+    },
+    "custom_service_intro": {
+      "text": "Pentru un alt port, alegeți un singur serviciu și confirmați-i adresa în fereastra nativă. Un serviciu poate redirecționa cererile în altă parte.",
+      "source": "d0700118",
+      "status": "ai-verified"
+    },
+    "inspect_service": {
+      "text": "Verificați un singur serviciu local",
+      "source": "5f8d3c69",
+      "status": "ai-verified"
+    },
+    "selected_loopback_metadata": {
+      "text": "Serviciul selectat a fost inspectat. Nu se știe unde rulează modelele.",
+      "source": "0148eee7",
+      "status": "ai-verified"
+    },
+    "service_cancelled": {
+      "text": "Verificarea serviciului a fost anulată.",
+      "source": "c7352eb4",
+      "status": "ai-verified"
+    },
+    "shortlist_expired": {
+      "text": "Verificați din nou serviciul pentru a actualiza lista de modele expirată.",
+      "source": "fc0b26c7",
+      "status": "ai-verified"
+    },
+    "service_endpoint_error": {
+      "text": "Introduceți 127.0.0.1 sau [::1], urmat de două puncte și un port de la 1 la 65535.",
+      "source": "ad5038b4",
+      "status": "ai-verified"
+    },
+    "service_expired": {
+      "text": "Metadatele serviciului au expirat. Verificați din nou serviciul pentru a le reîmprospăta.",
+      "source": "3b285117",
+      "status": "ai-verified"
+    },
+    "local_service_no_metadata": {
+      "text": "Niciun serviciu local nu a returnat metadate de model utilizabile. Verificați că serviciul dvs. local rulează și este accesibil, apoi încercați din nou.",
+      "source": "8cc76c9e",
+      "status": "ai-verified"
+    },
+    "metadata_responded": {
+      "text": "Răspuns cu metadate primit — identitatea serviciului nu a fost verificată independent",
+      "source": "7d4f3af9",
+      "status": "ai-verified"
+    },
+    "authentication_required": {
+      "text": "Autentificare necesară — neinspectat",
+      "source": "7aa36d7c",
+      "status": "ai-verified"
+    },
+    "invalid_response": {
+      "text": "Răspuns cu metadate nerecunoscut",
+      "source": "f981f870",
+      "status": "ai-verified"
+    },
+    "model_loaded": {
+      "text": "Raportat ca încărcat",
+      "source": "717500c2",
+      "status": "ai-verified"
+    },
+    "model_not_loaded": {
+      "text": "Raportat ca neîncărcat",
+      "source": "ce7be0e7",
+      "status": "ai-verified"
+    },
+    "model_loaded_unknown": {
+      "text": "Stare de încărcare necunoscută",
+      "source": "6abe960c",
+      "status": "ai-verified"
+    },
+    "model_bytes": {
+      "text": "Dimensiune raportată a modelului",
+      "source": "ba4c6f68",
+      "status": "ai-verified"
+    },
+    "model_kind": {
+      "text": "Tip de model raportat",
+      "source": "54187fca",
+      "status": "ai-verified"
+    },
+    "model_kind_llm": {
+      "text": "Model de limbaj",
+      "source": "fd1c91bd",
+      "status": "ai-verified"
+    },
+    "model_kind_embedding": {
+      "text": "Model de embedding",
+      "source": "24e3c122",
+      "status": "ai-verified"
+    },
+    "model_kind_decision": {
+      "text": "Model de decizie",
+      "source": "1e7a941a",
+      "status": "ai-verified"
+    },
+    "model_parameters": {
+      "text": "Parametri raportați",
+      "source": "12e089e7",
+      "status": "ai-verified"
+    },
+    "model_context": {
+      "text": "Context maxim raportat",
+      "source": "ef7f88bd",
+      "status": "ai-verified"
+    },
+    "model_bits": {
+      "text": "Biți per pondere raportați",
+      "source": "6ea13137",
+      "status": "ai-verified"
+    },
+    "model_vision": {
+      "text": "Intrare de imagini raportată",
+      "source": "045fc2f9",
+      "status": "ai-verified"
+    },
+    "model_tools": {
+      "text": "Utilizare de instrumente raportată",
+      "source": "d679aaf9",
+      "status": "ai-verified"
+    },
+    "model_yes": {
+      "text": "Da",
+      "source": "85a39ab3",
+      "status": "ai-verified"
+    },
+    "model_no": {
+      "text": "Nu",
+      "source": "1ea442a1",
+      "status": "ai-verified"
+    },
+    "model_characteristics_caution": {
+      "text": "Metadate ale furnizorului, nu dovezi verificate de compatibilitate sau calitate.",
+      "source": "b3d5fffc",
+      "status": "ai-verified"
+    },
+    "model_compatibility": {
+      "text": "Compatibilitate neverificată",
+      "source": "1c3e01a7",
+      "status": "ai-verified"
+    },
+    "openai_compatible": {
+      "text": "Punct final compatibil cu OpenAI (neidentificat)",
+      "source": "0c8a0bfc",
+      "status": "ai-verified"
+    },
+    "chat_title": {
+      "text": "Chat local",
+      "source": "1d979518",
+      "status": "ai-verified"
+    },
+    "chat_privacy": {
+      "text": "Conținutul conversațiilor private cu AI nu reprezintă date de cercetare. Chatul necesită un model local verificat și un runtime protejat; această versiune nu poate nici accepta, nici trimite prompturi.",
+      "source": "348c01c3",
+      "status": "ai-verified"
+    },
+    "no_verified_recommendation": {
+      "text": "Încă nicio recomandare de model: compatibilitatea cu runtime-ul, adecvarea modelului și admiterea în memorie nu au fost verificate.",
+      "source": "91278035",
+      "status": "ai-verified"
+    },
+    "shortlist_title": {
+      "text": "Ipoteze din metadatele modelelor",
+      "source": "f59dbc59",
+      "status": "ai-verified"
+    },
+    "shortlist_caution": {
+      "text": "Acestea sunt raportări ale serviciilor locale, nu dovezi verificate de compatibilitate, calitate, proprietate sau instalare. Nu este selectat niciun model. Dimensiunea locală raportată nu este o estimare pentru descărcare sau memorie.",
+      "source": "07aac03c",
+      "status": "ai-verified"
+    },
+    "shortlist_check": {
+      "text": "După salvarea preferințelor, verificați serviciile locale pentru a vedea ipoteze neverificate.",
+      "source": "a55eaebe",
+      "status": "ai-verified"
+    },
+    "shortlist_stale": {
+      "text": "Preferințele s-au modificat. Salvați-le și verificați din nou serviciile locale pentru a reîmprospăta ipotezele.",
+      "source": "feec378e",
+      "status": "ai-verified"
+    },
+    "shortlist_preferences_missing": {
+      "text": "Salvați-vă preferințele și verificați din nou serviciile locale.",
+      "source": "63c3e6ef",
+      "status": "ai-verified"
+    },
+    "shortlist_preferences_unavailable": {
+      "text": "Preferințele salvate sunt indisponibile; nu se pot afișa ipoteze.",
+      "source": "8e61dcc2",
+      "status": "ai-verified"
+    },
+    "shortlist_metadata_unavailable": {
+      "text": "Nu s-au primit metadate utilizabile de la serviciile locale. Aceasta nu stabilește că nu există niciun model.",
+      "source": "bfeac7fb",
+      "status": "ai-verified"
+    },
+    "shortlist_unavailable": {
+      "text": "Ipotezele din metadate sunt indisponibile sau nevalide; nicio recomandare.",
+      "source": "d1f7f45b",
+      "status": "ai-verified"
+    },
+    "shortlist_insufficient_metadata": {
+      "text": "Metadate raportate insuficiente; nicio recomandare.",
+      "source": "9ef5d5a1",
+      "status": "ai-verified"
+    },
+    "shortlist_no_matching_hints": {
+      "text": "Niciun indiciu corespunzător în intrările inspectate. Pot exista alte modele sau servicii.",
+      "source": "8b6490cc",
+      "status": "ai-verified"
+    },
+    "shortlist_unqualified_hypothesis": {
+      "text": "O singură ipoteză plauzibilă din metadate. Neselectată și neverificată.",
+      "source": "a8f22e40",
+      "status": "ai-verified"
+    },
+    "shortlist_ambiguous_hypotheses": {
+      "text": "Mai multe ipoteze plauzibile din metadate. Fără ierarhizare sau selecție.",
+      "source": "5f288c2d",
+      "status": "ai-verified"
+    },
+    "shortlist_plausible": {
+      "text": "Plauzibil conform metadatelor raportate",
+      "source": "8881692b",
+      "status": "ai-verified"
+    },
+    "shortlist_needs_evidence": {
+      "text": "Sunt necesare mai multe dovezi",
+      "source": "bdf8fda7",
+      "status": "ai-verified"
+    },
+    "shortlist_reported_incompatible": {
+      "text": "Nepotrivire raportată — nu este o constatare verificată de incompatibilitate",
+      "source": "895f51a6",
+      "status": "ai-verified"
+    },
+    "shortlist_reported_match": {
+      "text": "Potrivire raportată",
+      "source": "5da053c6",
+      "status": "ai-verified"
+    },
+    "shortlist_unknown": {
+      "text": "Necunoscut",
+      "source": "b764cdc0",
+      "status": "ai-verified"
+    },
+    "shortlist_reported_mismatch": {
+      "text": "Nepotrivire raportată",
+      "source": "08f3cba0",
+      "status": "ai-verified"
+    },
+    "service_empty": {
+      "text": "Nicio intrare de model raportată",
+      "source": "65caa720",
+      "status": "ai-verified"
+    },
+    "service_truncated": {
+      "text": "Inventar incomplet",
+      "source": "4cf7074c",
+      "status": "ai-verified"
+    },
+    "navigation_label": {
+      "text": "Aplicație",
+      "source": "e7ad522e",
+      "status": "ai-verified"
+    }
+  }
+}
