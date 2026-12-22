@@ -47,7 +47,7 @@ OPTIONAL = {
     ),
     "orbitaal-verify.yml": (
         ("orbitaal_tui/**", "tests/test_orbitaal*.py", "tools/*orbitaal*.py",
-         "requirements-orbitaal.txt", "requirements-orbitaal-graphics.txt", "dashboard.py",
+         "requirements-orbitaal.txt", "dashboard.py",
          "docs/orbitaal-*.md", ".github/workflows/orbitaal-verify.yml"),
         {"terminal", "engine-compatibility (baseline)", "engine-compatibility (persistent-pinned)"},
     ),

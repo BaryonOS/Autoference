@@ -13,7 +13,7 @@ python -m orbitaal_tui --db ~/ai/autotuner-results/experiments.sqlite3
 python -m orbitaal_tui --plain
 ```
 
-For optional terminal graphics on supported Python/terminal combinations, deliberately install `requirements-orbitaal-graphics.txt` instead. It uses separately distributed textual-image 0.14.4 (LGPL-3.0-or-later, Python 3.12+); no bundled third-party implementation. Unsupported protocols, missing dependencies, monochrome preferences and older Python retain the original-derived cell fallback. The original reference raster and derivative provenance are documented in the [brand notice](../orbitaal_tui/brand/NOTICE.md).
+Terminal graphics need no image library. In a Kitty-protocol terminal used directly (Kitty or Ghostty, not through tmux or screen), `--graphics auto` sends the packaged prepared raster of the original reference artwork once at startup; the terminal decodes and scales it, and the application only prints placeholder text. Every other terminal, monochrome preferences and redirected output keep the original-derived cell mark. Sixel is not implemented. The original reference raster and derivative provenance are documented in the [brand notice](../orbitaal_tui/brand/NOTICE.md).
 
 `--theme dark|light|contrast`, `--motion full|reduced|off`, `--ascii`, and `--graphics auto|cells|off` provide explicit presentation overrides. Dumb or redirected terminals use the standard-library read-only listing. The existing `autotune.py` CLI and dependency-free execution remain available. Package/entrypoint integration is deferred until the shared persistent-session package configuration is integrated.
 
