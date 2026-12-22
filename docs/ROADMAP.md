@@ -659,7 +659,7 @@ Ownership: Native Rust application-side collective client; shared versioned cont
 
 - State: waiting; mode: code; wave: 11; prerequisites: L03.1, L02.1, S03.2, C05.1.
 - Deliver: Bind real client authorization to reviewed terms and transport policy, separate public metadata requests from research, verify server identity and revoke pending data safely.
-- Accept when: Synthetic end-to-end refusal before approval and after withdrawal; real endpoint configuration stays disabled until explicit pilot authorization.
+- Accept when: Synthetic end-to-end refusal before approval and after withdrawal, including a withdrawal during a send; automatic, per-contribution and no transmission keep the same local functions; results can be inspected, exported and deleted locally; real endpoint configuration stays disabled until explicit pilot authorization.
 
 ### L04 — Integrated collective-guided local optimization (2 points; open)
 
@@ -751,7 +751,7 @@ Ownership: essential/frontend and presentation-only Tauri interfaces in coordina
 
 ## S — Security, privacy and governance (7 points)
 
-Ownership: Threat model, data minimization, security checks and independent legal/ethical/rights decisions; code implementation may proceed offline; no unilateral production authorization.
+Ownership: Threat model, data minimization, security checks and documented legal/ethical/rights decisions; code implementation may proceed offline; no unilateral production authorization.
 
 ### S01 — Threat model and privacy-by-design controls (2 points; open)
 
@@ -797,22 +797,22 @@ Ownership: Threat model, data minimization, security checks and independent lega
 
 ### S03 — Rights-cleared participation and legal/ethical release approval (2 points; open)
 
-#### S03.1 — Independent terms, licensing and research review
+#### S03.1 — Documented terms, licensing and research assessment
 
 - State: waiting; mode: review; wave: 3; prerequisites: S01.2.
-- Deliver: Obtain independent legal, privacy, ethical and rights assessment of ADR-004/CR-001, reciprocal participation, lawful basis, withdrawal, source-available licensing and existing MIT rights; verify compute service terms. Assess transparent reciprocal utility, automatic eligible contribution under informed authorization (not per-test upload), no forced quotas or redundant work, fair treatment of rare/resource-limited hardware and additional purpose scope of general workload research.
+- Deliver: Document a proportionate legal, privacy, ethical and rights assessment, based on primary law and official guidance, of ADR-011/CR-001, reciprocal participation, lawful basis, withdrawal, source-available licensing and existing MIT rights; verify compute service terms. Assess transparent reciprocal utility, eligible contribution under separate informed authorization (automatic, per contribution or none), no forced quotas or redundant work, fair treatment of rare/resource-limited hardware and additional purpose scope of general workload research.
 - Accept when: Record review outcomes and required changes; preserve original rights, no coercive quotas, no activation or restrictions from draft documents.
 
 #### S03.2 — Explicit maintainer approval and policy version
 
 - State: waiting; mode: review; wave: 10; prerequisites: S03.1, S02.2, L03.1.
 - Deliver: Resolve review conditions, record reviewed versioned terms, approved purposes, roles, data/retention policy, cost boundary and permitted pilot scope; distinguish operational approval from code merge.
-- Accept when: Independent approvals and explicit maintainer authorization recorded without private data; block production if unresolved; no consent inferred from repository visibility.
+- Accept when: Documented assessment outcomes and explicit maintainer authorization recorded without private data; block production if unresolved; no consent inferred from repository visibility.
 
 #### S03.3 — General-domain purpose and activation approval
 
 - State: waiting; mode: review; wave: 11; prerequisites: S03.2, S02.3, S01.3.
-- Deliver: Verify general-domain payload/purpose, participant disclosure and independent safety/privacy/legal/ethical review; obtain explicit maintainer approval for the specific expanded pilot. Do not silently extend AI-only authorization.
+- Deliver: Verify general-domain payload/purpose, participant disclosure and independent safety review and documented privacy/legal/ethical assessment; obtain explicit maintainer approval for the specific expanded pilot. Do not silently extend AI-only authorization.
 - Accept when: Versioned approved scope and independent review, renewed authorization where necessary, withdrawal and local fallback verified; block operation if unresolved.
 
 ### S04 — Operational security and incident readiness (1 points; open)
