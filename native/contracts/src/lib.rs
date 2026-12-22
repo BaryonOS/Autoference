@@ -250,6 +250,26 @@ mod tests {
     }
 
     #[test]
+    fn normalizer_abstains_on_malformed_fields() {
+        let topology = json!({"affinity":{"all":[0,1],"none":[]}});
+        let base = json!({"affinity":"all","threads":2,"threads_batch":2,"batch":64,
+            "ubatch":32,"gpu_layers":0});
+        assert!(normalize_configuration(&base, &topology).is_some());
+        for (field, value) in [("affinity", json!("none")), ("affinity", json!("other")),
+            ("gpu_layers", json!(-1)), ("gpu_layers", json!(false)),
+            ("load_mode", Value::Null), ("speculative", Value::Null)] {
+            let mut config = base.clone();
+            config[field] = value;
+            assert_eq!(normalize_configuration(&config, &topology), None, "{config}");
+        }
+        let mut gpu = base;
+        gpu["gpu_layers"] = json!(1);
+        assert!(normalize_configuration(&gpu, &topology).is_some());
+        gpu["cpu_moe"] = json!(1);
+        assert_eq!(normalize_configuration(&gpu, &topology), None);
+    }
+
+    #[test]
     #[ignore = "requires independently generated Python contract fixtures"]
     fn matches_python_contract_vectors() {
         let path = std::env::var_os("AUTOFERENCE_IDENTITY_VECTORS").unwrap();

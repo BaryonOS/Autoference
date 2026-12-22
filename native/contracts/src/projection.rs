@@ -64,8 +64,10 @@ fn normalize(config: &Map<String,Value>, topology: &Value) -> Option<Map<String,
 /// requires a fixed point of. Topology is a trusted local engine input, not IPC
 /// data. Source configuration remains unchanged. This neither checks the
 /// result against a capability domain nor admits it: project afterwards.
-/// Unsupported numeric forms, an unknown or empty affinity and a negative
-/// layer count abstain.
+/// Unsupported numeric forms and an unknown affinity abstain. So do inputs for
+/// which `norm` still returns a value: an empty affinity, a negative or
+/// non-integer layer count, a non-boolean `cpu_moe` with GPU layers, and a
+/// null `load_mode` or `speculative`.
 pub fn normalize_configuration(config: &Value, topology: &Value) -> Option<Value> {
     super::canonical_json(config)?;
     normalize(config.as_object()?,topology).map(Value::Object)

@@ -44,7 +44,7 @@ pub enum Refusal {
 const CORE: &[&str] = &["affinity", "threads", "threads_batch", "batch", "ubatch",
     "gpu_layers", "kv_offload"];
 const NEUTRAL: &[&str] = &["cpu_moe", "host_buffer", "moe_cache", "n_cpu_moe"];
-/// Fields the native CPU reference launch varies; generation draws only these.
+/// The CPU screen fields that generation draws; the others are pinned.
 const DRAWN: &[&str] = &["affinity", "threads", "threads_batch", "batch", "ubatch"];
 /// Draws per requested candidate before generation stops short.
 const MAX_DRAWS_PER_CANDIDATE: usize = 64;
@@ -132,18 +132,19 @@ fn grid(bound: &Value, state: &mut u64) -> Option<Value> {
 }
 
 /// Generate up to `count` distinct, unattempted canonical CPU screen
-/// configurations for the fields the native reference launch varies. Each
-/// draw takes the drawn fields independently from their `[lo, hi, step]` grid
+/// configurations. Each draw takes the drawn fields independently from their `[lo, hi, step]` grid
 /// where the manifest records one and otherwise from their recorded levels,
 /// pins the CPU cell, applies the contracts normalizer and keeps the result
 /// only if the canonical projection accepts it under the same checks as
-/// selection. Draws that leave the recorded domain are discarded, not repaired.
+/// selection. As in the Python reference, a thread count above the size of the
+/// drawn affinity becomes that size, which need not be a recorded level.
 /// Results are deduplicated by exact local key against the complete attempt
 /// history and earlier draws, and returned in draw order for a given seed.
 /// At most `MAX_DRAWS_PER_CANDIDATE` draws are made per requested candidate;
 /// a shorter result means that budget found no further cell and is not proof
 /// that the domain is exhausted. A domain in which no draw is a canonical CPU
-/// configuration is refused. Projected configurations only: no cost,
+/// configuration is refused. Reaching the deadline discards the partial pool.
+/// Projected configurations only: no cost,
 /// prediction, baseline, guided proposal, selection, execution or persistence.
 /// The draw sequence is native and is not the Python engine's sequence.
 pub fn cpu_screen_pool(
@@ -388,6 +389,23 @@ mod tests {
         for choice in chosen {
             assert!(fresh.contains(&choice.configuration));
         }
+    }
+
+    #[test]
+    fn pool_caps_threads_at_the_affinity_size() {
+        let meta = domain(json!({"affinity":["all"],"threads":[8],"threads_batch":[8],
+            "batch":[64],"ubatch":[32],"gpu_layers":[1,0],"kv_offload":[true,false]}), json!({}));
+        let pool = pool(&meta, AttemptHistory::Complete(&[]), 4, 17).unwrap();
+        assert_eq!(pool.len(), 1);
+        assert_eq!((&pool[0]["threads"], &pool[0]["threads_batch"]), (&json!(3), &json!(3)));
+        assert_eq!((&pool[0]["gpu_layers"], &pool[0]["kv_offload"]), (&json!(0), &json!(false)));
+    }
+
+    #[test]
+    fn pool_sequence_is_pinned_across_builds() {
+        let batches: Vec<_> = pool(&metadata(), AttemptHistory::Complete(&[]), 4, 17).unwrap()
+            .iter().map(|c| c["batch"].as_i64().unwrap()).collect();
+        assert_eq!(batches, [512, 256, 128, 64]);
     }
 
     #[test]
