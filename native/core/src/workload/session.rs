@@ -702,7 +702,7 @@ mod tests {
         too_large.scenario.phases[0].working_set_bytes = 8 << 20;
         too_large.scenario.envelope.max_working_set_bytes = 8 << 20;
         let report = run_session(authorization(600_000, 100), &[candidate(0, 60_000), too_large], 0,
-            || Some(sample()));
+            &AtomicBool::new(false), || Some(sample()));
         assert_eq!(report.end, End::Planner(NothingToRun::Finished));
         let outcomes = |seed| report.attempts.iter().filter(|a| seed_of(a) == seed)
             .map(|a| a.outcome.clone()).collect::<Vec<_>>();
