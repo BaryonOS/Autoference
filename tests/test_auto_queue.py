@@ -85,6 +85,9 @@ class AutoQueueTests(unittest.TestCase):
                 gh.reviews = [{"status": status, "started_at": started.isoformat()}]
                 self.assertEqual(q.reconcile_one(gh, listed(), True), result)
                 self.assertEqual(len(gh.mutations), int(result == "enqueued"))
+        gh = Fake()
+        gh.reviews = [{"status": "queued", "started_at": None}]  # no start, so no limit: do not wait
+        self.assertEqual(q.reconcile_one(gh, listed(), True), "enqueued")
 
     def test_direct_collaborator_evidence_is_identity_bound_and_rechecked(self):
         actor = {"type": "User", "login": "fixture", "id": 17}
