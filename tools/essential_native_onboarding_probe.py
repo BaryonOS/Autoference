@@ -808,7 +808,11 @@ def main():
             file_status("Qualcomm QNN HTP", "File found")
             visible_text("GPU execution is not enabled")
             probe_local_selection(root_dir, proc)
-            select("App language", 14)  # Dutch; the menu lists languages by their own name
+            # Only "Nederlands" starts with an n, so its place in the list does not matter.
+            tab_to("App language", {"combo box", "list box"})
+            key("space")
+            time.sleep(0.5)
+            key("n", "Return")
             visible_text("Apptaal op dit apparaat opgeslagen.")
             visible_text("Relatieve paden en lege vermeldingen worden overgeslagen")
             file_status("ROCm / HIP (AMD) · HIP-runtimebibliotheek", "Bestand gevonden")
