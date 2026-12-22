@@ -157,8 +157,11 @@ impl ExperimentStore {
     pub fn open(mut conn: Connection) -> Result<Self, StoreError> {
         initialize(&mut conn, APP_ID, &SCHEMA)?;
         // A write-ahead log would keep deleted content in a second file.
-        conn.query_row("PRAGMA journal_mode=DELETE", [], |_| Ok(()))?;
-        conn.query_row("PRAGMA secure_delete=ON", [], |_| Ok(()))?;
+        let journal: String = conn.query_row("PRAGMA journal_mode=DELETE", [], |r| r.get(0))?;
+        let secure_delete: i64 = conn.query_row("PRAGMA secure_delete=ON", [], |r| r.get(0))?;
+        if (journal.as_str(), secure_delete) != ("delete", 1) {
+            return Err(StoreError::Unavailable);
+        }
         Ok(Self { conn })
     }
 
@@ -413,6 +416,30 @@ mod tests {
         assert_eq!(judge(&store), Examined::Partly);
         assert_eq!(store.attempts().unwrap().len(), 3);
         assert_eq!(quiet(9, &store.earlier().unwrap()).attempts.len(), 3);
+    }
+
+    #[test]
+    fn a_varying_result_is_repeated_in_the_next_session_with_that_reason() {
+        let dir = Dir::new();
+        let mut store = open(&dir.file());
+        let mut varying = phases(100.0);
+        varying[1].rate = Some(RateSummary { median: 100.0, minimum: 80.0, spread: 50.0 });
+        store.record(&session(&[candidate(0)], &[], 1, DONE, |_| Outcome::Complete(varying.clone()))).unwrap();
+        store.record(&quiet(2, &store.earlier().unwrap())).unwrap();
+        assert_eq!(store.attempts().unwrap().iter().map(|a| (a.reason.as_str(), a.reason_value)).collect::<Vec<_>>(),
+            [("never-measured", None), ("high-spread", Some(0.5)), ("replication", Some(2.0))]);
+    }
+
+    #[test]
+    fn a_write_ahead_log_that_cannot_be_ended_is_refused() {
+        let dir = Dir::new();
+        drop(open(&dir.file()));
+        let other = Connection::open(dir.file()).unwrap();
+        other.query_row("PRAGMA journal_mode=WAL", [], |_| Ok(())).unwrap();
+        other.query_row("SELECT count(*) FROM attempt", [], |_| Ok(())).unwrap();
+        let conn = Connection::open(dir.file()).unwrap();
+        conn.busy_timeout(Duration::ZERO).unwrap();
+        assert_eq!(ExperimentStore::open(conn).err(), Some(StoreError::Unavailable));
     }
 
     #[test]

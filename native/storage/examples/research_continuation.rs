@@ -42,8 +42,10 @@ fn candidate(workload: Workload, working_set_bytes: u64, locality: Locality) -> 
 fn two_sessions(store: &mut ExperimentStore) -> Result<(), String> {
     let candidates = [candidate(Workload::CpuInteger, 0, Locality::None),
         candidate(Workload::MemoryAccess, 32 << 20, Locality::Scattered)];
+    println!("software fixture, not for publication");
     for _ in 0..2 {
         let earlier = store.earlier().map_err(|e| format!("{e:?}"))?;
+        println!("session starts with {} earlier attempts", earlier.len());
         let authorization = Authorization::new(Duration::from_secs(20), RUNS_PER_SESSION, 64 << 20, 8 << 30)
             .expect("the constants above are within the limits");
         let report = run_session(authorization, &candidates, &earlier, 0, &AtomicBool::new(false), read);
@@ -53,7 +55,6 @@ fn two_sessions(store: &mut ExperimentStore) -> Result<(), String> {
         }
     }
     let earlier = store.earlier().map_err(|e| format!("{e:?}"))?;
-    println!("software fixture, not for publication");
     print!("{}", store.export().map_err(|e| format!("{e:?}"))?);
     for question in earlier.iter().map(|e| &e.question).collect::<BTreeSet<_>>() {
         println!("{question}: {:?}", examined(question, &earlier));
