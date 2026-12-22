@@ -1,14 +1,14 @@
 {
   "date": "2026-12-18",
   "task": "H02.2",
-  "source_commit": "1a464d88ae90cbc206e09743bff8ebe6895451af",
+  "source_commit": "a49ebf2b342f9bb98a7ff469a890d41fb937dd72",
   "status": "open",
   "summary": "Clause map. Missing devices: accelerator observed_add_remove_and_retarget_refuse_entire_inventory and membership_bounds_and_absence_are_explicit (an empty list is not absence). Duplicate devices: accelerator aliases_deduplicate_but_distinct_equal_devices_do_not, contradictory_static_aliases_are_unavailable and duplicate class members refused. Shared memory: resources unified_memory_is_not_double_counted_and_overflow_cannot_fit and unverified_or_stale_mapping_never_establishes_accelerator_capacity, plus accelerator separate_pool_use_changes_never_change_reported_pool_capabilities for the GTT and visible pools. Unsupported backends: rocm unsupported_platform_and_unavailable_states_are_explicit and accelerator missing_memory_is_not_dedicated_or_zero_and_no_backend_is_inferred. Transient probe loss: accelerator missing_probe_or_wrong_device_refuses_even_unchanged_membership. Identity (new, contract level only): h02_2_identity_admission uses synthetic records in the shape the Python engine writes; nothing in the native hardware probe feeds this identity. It shows the v2 measurement identity is unchanged when safe_gpu, discovered_gpu, the device_local_verified flag of the mapping, used VRAM, temperature, current link width or serial-like fields change, with v1 as a sensitivity control, and that a stored v2 identity stays consistent after admission flips. The local exploration key is a separate identifier and does depend on the admitted mapping and link for GPU configurations. Open: under the current F contract the run-start device list and PCI bus address enter the v2 hardware component, so a device absent from the run-start record or a moved bus address yields a different identity; this is pinned, not changed, and needs an owner decision. No physical host read was taken.",
   "evidence": [
-    "https://github.com/BaryonOS/Autoference/blob/1a464d88ae90cbc206e09743bff8ebe6895451af/native/contracts/tests/h02_2_identity_admission.rs",
-    "https://github.com/BaryonOS/Autoference/blob/1a464d88ae90cbc206e09743bff8ebe6895451af/native/contracts/src/lib.rs",
-    "https://github.com/BaryonOS/Autoference/blob/1a464d88ae90cbc206e09743bff8ebe6895451af/native/core/src/hardware/accelerator.rs",
-    "https://github.com/BaryonOS/Autoference/blob/1a464d88ae90cbc206e09743bff8ebe6895451af/native/core/src/hardware/resources.rs",
-    "https://github.com/BaryonOS/Autoference/blob/1a464d88ae90cbc206e09743bff8ebe6895451af/native/core/src/discovery/rocm.rs"
+    "https://github.com/BaryonOS/Autoference/blob/a49ebf2b342f9bb98a7ff469a890d41fb937dd72/native/contracts/tests/h02_2_identity_admission.rs",
+    "https://github.com/BaryonOS/Autoference/blob/a49ebf2b342f9bb98a7ff469a890d41fb937dd72/native/contracts/src/lib.rs",
+    "https://github.com/BaryonOS/Autoference/blob/a49ebf2b342f9bb98a7ff469a890d41fb937dd72/native/core/src/hardware/accelerator.rs",
+    "https://github.com/BaryonOS/Autoference/blob/a49ebf2b342f9bb98a7ff469a890d41fb937dd72/native/core/src/hardware/resources.rs",
+    "https://github.com/BaryonOS/Autoference/blob/a49ebf2b342f9bb98a7ff469a890d41fb937dd72/native/core/src/discovery/rocm.rs"
   ]
 }
