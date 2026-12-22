@@ -5,9 +5,9 @@ import importlib.util
 import io
 import tempfile
 import unittest
+import unittest.mock
 from html.parser import HTMLParser
 from pathlib import Path
-from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 BUILDER = ROOT / "website" / "build.py"
@@ -64,10 +64,10 @@ class WebsiteTests(unittest.TestCase):
             old = root / "public" / "old" / "index.html"
             old.parent.mkdir(parents=True)
             old.write_text("old", encoding="utf-8")
-            with mock.patch.multiple(self.builder, ROOT=root, PUBLIC=root / "public"), \
+            with unittest.mock.patch.multiple(self.builder, ROOT=root, PUBLIC=root / "public"), \
                     contextlib.redirect_stdout(io.StringIO()):
                 for arguments in (["build.py"], ["build.py", "--check"]):
-                    with mock.patch("sys.argv", arguments):
+                    with unittest.mock.patch("sys.argv", arguments):
                         self.assertEqual(self.builder.main(), 0)
             self.assertFalse(old.exists())
 
