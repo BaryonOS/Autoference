@@ -25,6 +25,8 @@ A translated entry contains exactly:
 | `source` | The first eight hexadecimal digits of the SHA-256 of the English text that was translated |
 | `status` | `machine-translated`, `linguistically-reviewed` or `independently-reviewed`; `imported` for the Dutch text that predates this format |
 
+`essential/locales/imported.txt` pins the Dutch texts that may carry `imported`. A new or changed Dutch text needs another status; do not add lines to that file.
+
 Do not build a sentence from separate messages: word order and inflection differ between languages.
 
 ### Values and plural forms
@@ -45,18 +47,19 @@ Translations may follow in a later pull request:
 - A message without a translation is also shown in English.
 - A translation whose key no longer exists in `en.json` is obsolete. It is ignored and reported, and can be removed later.
 
+A new or changed English message makes every language incomplete, Dutch included. An incomplete language leaves the language menu until its translation follows, so update the Dutch text in the same pull request where possible. The report of `tools/localisation.py --check` shows per language whether it is still offered.
+
 Static elements that show English in another language are marked as English, so that a screen reader pronounces them correctly. Text that scripts write into the page, and text that comes from the native application, is not marked yet.
 
-## Which languages users can choose
+## What users see
 
-The language menu offers a language only when both conditions hold:
+A message is shown in the chosen language only when its translation is current. A `critical` message needs more: a person who did not write the translation must have approved it (`independently-reviewed`). Until then the application shows that message in English, whatever language is chosen.
 
-1. Every message is translated and current.
-2. A person who did not write the translation has approved every `critical` message (`independently-reviewed`).
+The language menu offers a language only when every message is shown in it. A language is therefore not offered while a translation is missing or stale, or while a critical message awaits approval.
 
-Dutch is the one exception to the second condition. Its text predates this format, is unchanged and stays available; no review of it is recorded, and its critical messages await the same review as those of every other language.
+Dutch is the one exception to the approval rule. Its text predates this format, is pinned in `imported.txt` and stays available; no review of it is recorded, and its critical messages await the same review as those of every other language.
 
-A language that is no longer offered remains in the menu of a user who had already chosen it, so that the choice can be changed.
+A language that is not offered remains selectable for a user who had already chosen it, so that the choice can be changed.
 
 ## Checks
 
@@ -66,7 +69,8 @@ A language that is no longer offered remains in the menu of a user who had alrea
 - a current translation whose value names or plural structure differ from the English text;
 - wrong plural categories for the language;
 - text longer than `max`;
-- empty text, text that is not in Unicode NFC, and control, invisible or replacement characters;
+- empty text, text that is not in Unicode NFC, and control, invisible, line-separator or replacement characters;
+- a Dutch text marked `imported` that is not pinned;
 - a generated module that is out of date.
 
 It reports missing, stale and obsolete translations without failing, so a new or changed English message never blocks unrelated work.

@@ -1,9 +1,13 @@
+import contextlib
+import io
 import json
 import pathlib
 import re
+import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
@@ -12,13 +16,14 @@ import localisation
 
 
 class LocalisationTest(unittest.TestCase):
-    def load(self, entry, english="Save {name}", tag="de", **source_fields):
+    def load(self, entry, english="Save {name}", tag="de", imported=(), **source_fields):
         """Load an English catalogue with one message and one translation of it."""
         source = english if isinstance(english, dict) and "text" in english else {"text": english}
         with tempfile.TemporaryDirectory() as folder:
             for locale, messages in (("en", {"save": source | source_fields}), (tag, entry)):
                 pathlib.Path(folder, f"{locale}.json").write_text(
                     json.dumps({"locale": locale, "name": locale, "messages": messages}), encoding="utf-8")
+            pathlib.Path(folder, localisation.IMPORTED).write_text("\n".join(imported), encoding="utf-8")
             return localisation.load(pathlib.Path(folder))
 
     def assert_error(self, expected, errors):
@@ -51,13 +56,14 @@ class LocalisationTest(unittest.TestCase):
             ("a\u0308 {name}", "not NFC"),
             ("\ufffd {name}", "replacement character"),
             ("\u202e{name} speichern", "invisible"),
+            ("{name}\u2028speichern", "invisible"),
+            ("{name}\x07 speichern", "invisible"),
         )
         for text, expected in cases:
             with self.subTest(text=text):
                 self.assert_error(expected, self.load({"save": self.entry(text)})[1])
         good = "{name} speichern"
         self.assert_error("unknown status", self.load({"save": self.entry(good, status="reviewed")})[1])
-        self.assert_error("only the Dutch", self.load({"save": self.entry(good, status="imported")})[1])
         self.assert_error("needs exactly", self.load({"save": {"text": good}})[1])
         self.assert_error("eight hexadecimal", self.load(
             {"save": {"text": good, "source": 12345678, "status": "machine-translated"}})[1])
@@ -101,19 +107,42 @@ class LocalisationTest(unittest.TestCase):
                 self.assertIn("0/1 current, 1 stale, 0 missing, 1 obsolete", localisation.report(catalogues))
                 self.assertIn('offeredLanguages: readonly Language[] = ["en"]', localisation.render(catalogues))
 
-    def test_language_is_offered_only_when_complete_and_critical_text_is_approved(self):
-        def is_offered(status, tag="de", **source_fields):
-            catalogues, errors = self.load({"save": self.entry("Sichern", "Save", status)}, "Save", tag, **source_fields)
+    def test_critical_text_is_shown_and_a_language_offered_only_after_approval(self):
+        def shown(status, tag="de", **fields):
+            catalogues, errors = self.load({"save": self.entry("Sichern", "Save", status)}, "Save", tag, **fields)
             self.assertEqual(errors, [])
+            self.assertEqual(bool(localisation.current(catalogues, tag)), localisation.offered(catalogues, tag))
             return localisation.offered(catalogues, tag)
 
-        self.assertTrue(is_offered("machine-translated"))
-        self.assertFalse(is_offered("machine-translated", critical=True))
-        self.assertFalse(is_offered("linguistically-reviewed", critical=True))
-        self.assertTrue(is_offered("independently-reviewed", critical=True))
-        self.assertTrue(is_offered("imported", "nl", critical=True))
+        pinned = [localisation.import_digest("save", "Save", "Sichern")]
+        self.assertTrue(shown("machine-translated"))
+        self.assertFalse(shown("machine-translated", critical=True))
+        self.assertFalse(shown("linguistically-reviewed", critical=True))
+        self.assertTrue(shown("independently-reviewed", critical=True))
+        self.assertTrue(shown("imported", "nl", imported=pinned, critical=True))
+        self.assertFalse(shown("machine-translated", "nl", imported=pinned, critical=True))
         catalogues, _ = self.load({}, "Save")
         self.assertFalse(localisation.offered(catalogues, "de"))
+
+    def test_imported_is_only_for_the_pinned_dutch_text(self):
+        new = {"save": self.entry("Bewaren", "Save", "imported")}
+        self.assert_error("imported is only for the Dutch text listed", self.load(new, "Save", "nl")[1])
+        self.assert_error("imported is only for the Dutch text listed", self.load(
+            new, "Save", "nl", imported=[localisation.import_digest("save", "Save", "Opslaan")])[1])
+        self.assert_error("only the Dutch", self.load({"save": self.entry("Sichern", "Save", "imported")}, "Save")[1])
+
+    def test_check_passes_on_the_repository_and_fails_on_a_stale_module(self):
+        tool = [sys.executable, str(ROOT / "tools/localisation.py")]
+        self.assertEqual(subprocess.run(tool + ["--check"], capture_output=True).returncode, 0)
+        with tempfile.TemporaryDirectory() as folder:
+            original = localisation.OUTPUT
+            localisation.OUTPUT = pathlib.Path(folder, "messages.ts")
+            try:
+                with contextlib.redirect_stderr(io.StringIO()) as stderr, mock.patch.object(sys, "argv", ["x", "--check"]):
+                    self.assertEqual(localisation.main(), 1)
+                self.assertIn("out of date", stderr.getvalue())
+            finally:
+                localisation.OUTPUT = original
 
     def test_messages_the_interface_cannot_show_yet_are_named(self):
         self.assertEqual(localisation.unsupported(self.load({})[0]), ["save"])

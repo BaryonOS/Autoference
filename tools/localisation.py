@@ -24,6 +24,10 @@ ROOT = Path(__file__).resolve().parents[1]
 LOCALES = ROOT / "essential/locales"
 OUTPUT = ROOT / "essential/frontend-src/messages.ts"
 SOURCE = "en"
+# A critical message is shown in a language only with one of these statuses.
+# `imported` is the Dutch text that predates these files; the list below pins it.
+APPROVED = ("independently-reviewed", "imported")
+IMPORTED = "imported.txt"
 # "imported" predates this format and has no recorded review. A status describes
 # who checked the wording; it never follows from passing this script.
 STATUSES = ("imported", "machine-translated", "linguistically-reviewed", "independently-reviewed")
@@ -68,12 +72,16 @@ def text_errors(tag: str, text: object) -> list[str]:
             errors.append("empty or non-text message")
         elif form != unicodedata.normalize("NFC", form):
             errors.append("text is not NFC")
-        elif any(unicodedata.category(c) in ("Cc", "Cf", "Cs", "Co", "Cn") and c != "\u00ad"
+        elif any(unicodedata.category(c) in ("Cc", "Cf", "Cs", "Co", "Cn", "Zl", "Zp") and c != "\u00ad"
                  or c == "\ufffd" for c in form):
             errors.append("control, invisible, unassigned or replacement character")
         elif re.search(r"[{}]", PLACEHOLDER.sub("", form)):
             errors.append("malformed placeholder")
     return errors
+
+
+def import_digest(key: str, english: object, text: object) -> str:
+    return digest(json.dumps([key, english, text], ensure_ascii=False))
 
 
 def names(text: str | dict[str, str]) -> set[str]:
@@ -111,8 +119,15 @@ def too_long(text: str | dict[str, str], limit: int | None) -> bool:
     return limit is not None and any(len(form) > limit for form in forms)
 
 
+def is_current(source: dict, key: str, entry: dict) -> bool:
+    """Whether the entry translates the English text as it is now."""
+    return key in source and entry["source"] == digest(source[key]["text"])
+
+
 def load(folder: Path) -> tuple[dict[str, dict], list[str]]:
     catalogues, errors = {}, []
+    listed = folder / IMPORTED
+    imported = set(listed.read_text(encoding="utf-8").split()) if listed.is_file() else set()
     for path in sorted(folder.glob("*.json")):
         tag = path.stem
         try:
@@ -147,9 +162,11 @@ def load(folder: Path) -> tuple[dict[str, dict], list[str]]:
                 continue
             # Obsolete and stale entries are not shipped (see current()), so only
             # a translation of the present English text must agree with it.
-            if key not in source or entry["source"] != digest(source[key]["text"]):
+            if not is_current(source, key, entry):
                 continue
             english = source[key]["text"]
+            if entry["status"] == "imported" and import_digest(key, english, entry["text"]) not in imported:
+                errors.append(f"{where}: imported is only for the Dutch text listed in {IMPORTED}")
             if isinstance(english, dict) != isinstance(entry["text"], dict):
                 errors.append(f"{where}: plural structure differs from English")
             elif names(english) != names(entry["text"]):
@@ -160,24 +177,21 @@ def load(folder: Path) -> tuple[dict[str, dict], list[str]]:
 
 
 def current(catalogues: dict[str, dict], tag: str) -> dict[str, str | dict[str, str]]:
-    """Messages safe to show. A stale one falls back to English: showing an
-    outdated warning is worse than showing it untranslated."""
+    """Messages safe to show. The others fall back to English: a stale one,
+    because an outdated warning is worse than an untranslated one, and a
+    critical one that no person has approved."""
     source = catalogues[SOURCE]["messages"]
     return {
         key: entry["text"]
         for key, entry in catalogues[tag]["messages"].items()
-        if tag == SOURCE or key in source and entry["source"] == digest(source[key]["text"])
+        if tag == SOURCE or is_current(source, key, entry)
+        and (not source[key].get("critical") or entry["status"] in APPROVED)
     }
 
 
 def offered(catalogues: dict[str, dict], tag: str) -> bool:
-    """Whether users may choose the language: every message is translated and
-    current, and a person has approved every critical one. Dutch predates the
-    format and stays available; its critical messages await the same review."""
-    source, entries = catalogues[SOURCE]["messages"], catalogues[tag]["messages"]
-    return len(current(catalogues, tag)) == len(source) and all(
-        tag == SOURCE or entries[key]["status"] in ("independently-reviewed", "imported")
-        for key, entry in source.items() if entry.get("critical"))
+    """Whether users may choose the language: every message is shown in it."""
+    return len(current(catalogues, tag)) == len(catalogues[SOURCE]["messages"])
 
 
 def unsupported(catalogues: dict[str, dict]) -> list[str]:
@@ -209,13 +223,14 @@ def report(catalogues: dict[str, dict]) -> str:
     critical = {key for key, entry in source.items() if entry.get("critical")}
     lines = [f"{SOURCE}: {len(source)} messages, {len(critical)} critical"]
     for tag in sorted(set(catalogues) - {SOURCE}):
-        entries, shown = catalogues[tag]["messages"], current(catalogues, tag)
-        reviewed = sum(entries[k]["status"] == "independently-reviewed" for k in critical & set(shown))
+        entries = catalogues[tag]["messages"]
+        fresh = {key for key, entry in entries.items() if is_current(source, key, entry)}
         known = set(entries) & set(source)
         lines.append(
-            f"{tag}: {len(shown)}/{len(source)} current, {len(known) - len(shown)} stale, "
+            f"{tag}: {len(fresh)}/{len(source)} current, {len(known) - len(fresh)} stale, "
             f"{len(source) - len(known)} missing, {len(entries) - len(known)} obsolete; "
-            f"critical independently reviewed {reviewed}/{len(critical)}; "
+            f"critical shown {len(critical & set(current(catalogues, tag)))}/{len(critical)}, independently reviewed "
+            f"{sum(entries[key]['status'] == 'independently-reviewed' for key in critical & fresh)}; "
             f"{'offered' if offered(catalogues, tag) else 'not offered'}"
         )
     return "\n".join(lines)

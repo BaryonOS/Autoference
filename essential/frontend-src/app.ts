@@ -104,7 +104,7 @@ try {
 // The chat view still carries its own English and Dutch table.
 const chatLanguage = (): "en" | "nl" => language === "nl" ? "nl" : "en";
 const languageMenu = element("language") as HTMLSelectElement;
-// A language that is not offered stays listed only while it is the saved choice.
+// A language that is not offered is listed only when it was the saved choice at start.
 languageMenu.replaceChildren(...(Object.keys(messages) as Language[])
   .filter(tag => offeredLanguages.includes(tag) || tag === language)
   .map(tag => {
@@ -142,7 +142,8 @@ const t = (key: string): string => messages[language][key] ?? messages.en[key] ?
 function show(node: HTMLElement, key: string): void {
   node.textContent = t(key);
   // Screen readers need the real language of a message that fell back to English.
-  if (messages[language][key] !== undefined) node.removeAttribute("lang"); else node.lang = "en";
+  const own = messages[language][key] !== undefined || (messages.en[key] === undefined && messages[language].unknown !== undefined);
+  if (own) node.removeAttribute("lang"); else node.lang = "en";
 }
 function memory(bytes: number | null | undefined): string {
   return typeof bytes === "number" && Number.isFinite(bytes) && bytes >= 0
