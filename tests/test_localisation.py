@@ -7,7 +7,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from unittest import mock
+import unittest.mock
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
@@ -138,7 +138,7 @@ class LocalisationTest(unittest.TestCase):
             original = localisation.OUTPUT
             localisation.OUTPUT = pathlib.Path(folder, "messages.ts")
             try:
-                with contextlib.redirect_stderr(io.StringIO()) as stderr, mock.patch.object(sys, "argv", ["x", "--check"]):
+                with contextlib.redirect_stderr(io.StringIO()) as stderr, unittest.mock.patch.object(sys, "argv", ["x", "--check"]):
                     self.assertEqual(localisation.main(), 1)
                 self.assertIn("out of date", stderr.getvalue())
             finally:
