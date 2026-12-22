@@ -116,7 +116,7 @@ export function topLine(state: ResearchState | null, failed: boolean): {key: str
   return line(!state.available ? "unavailable" : testsOn(state) ? "resting" : "off");
 }
 
-export type Action = "start" | "choose" | "limits" | "retry" | "delete-attempt" | "delete-everything";
+export type Action = "start" | "choose" | "reset" | "limits" | "retry" | "delete-attempt" | "delete-everything";
 export interface Work { heading: string; lead: string; note?: string; action?: Action }
 /** The first block of Now: the test that runs, or what a person can do instead. */
 export function workView(state: ResearchState | null, failed: boolean): Work {
@@ -126,7 +126,7 @@ export function workView(state: ResearchState | null, failed: boolean): Work {
   if (state.session.state === "running") return {heading: key("testing_now"),
     lead: state.session.test === undefined ? key("state_loading") : questionKey(state.session.kind)};
   if (!state.available) return {heading: key("state_unavailable"), lead: key("unavailable_lead")};
-  if (!state.choices.readable) return {heading: key("state_off"), lead: key("choices_unread"), action: "choose"};
+  if (!state.choices.readable) return {heading: key("state_off"), lead: key("choices_unread"), action: "reset"};
   if (state.records.state === "unavailable")
     return {heading: key("next"), lead: key("records_unread"), action: "delete-everything"};
   if (state.records.state === "attempt-unreadable")

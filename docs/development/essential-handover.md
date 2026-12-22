@@ -1,5 +1,16 @@
 # Essential application — persistent development handover
 
+## Pages Now and Participation checkpoint · 2026-12-23
+
+`claude/u-research-pages`, stacked on `claude/u-research-service`. Not merged.
+
+- `research-presentation.ts` decides what each answer of the service shows; `app.ts` paints it. The line at the top of every place holds the state and Stop. The state is read again each second only while tests run and the window is visible.
+- Participation keeps joining, allowing tests and sharing apart, with nothing chosen beforehand. Only "Share nothing" can be chosen. The texts about participation moved there from Settings and Overview; `policy` no longer says that nothing is collected on the device.
+- Unreadable choices offer only to store everything as off; unreadable records offer only to delete everything.
+- `data-sign` marks the places for symbols. No symbols or new colours are included.
+- Open: the new texts exist in English only. Every other language is therefore incomplete and leaves the language menu, and `essential_native_onboarding_probe.py` fails until at least Dutch is current. See [localisation.md](localisation.md).
+- Checked in a browser with synthetic answers, not in the native application. `essential_onboarding_probe.py` was changed but not run.
+
 ## Research service checkpoint · 2026-12-23
 
 `claude/u-research-service`, stacked on `claude/w-experiment-record`. Not merged. The service behind the pages "Participation" and "Now"; the pages themselves are not part of it.

@@ -1133,7 +1133,7 @@ function paintNow(): void {
   }
   setHidden("now-stop", !running, "now-work-title");
   nowAction = work.action;
-  if (nowAction) put("now-action", {start: "research_start_now", choose: "research_off_action", limits: "research_change_limits",
+  if (nowAction) put("now-action", {start: "research_start_now", choose: "research_off_action", reset: "research_choices_reset", limits: "research_change_limits",
     retry: "research_retry", "delete-attempt": "research_delete_unread", "delete-everything": "research_delete_all"}[nowAction]);
   setHidden("now-action", !nowAction, "now-work-title");
   const last = lastView(research), block = element("now-last");
@@ -1215,7 +1215,8 @@ function paintRecords(): void {
   for (const name of outcomes) showParts(element("count-" + name), [amount(records?.[name])]);
   const none = records?.state === "ready" && !attempts.length && outcomes.every(name => records[name] === 0);
   element("records-none").hidden = !none;
-  for (const id of ["records-json-toggle", "records-delete-all"]) setHidden(id, none, "records-title");
+  setHidden("records-json-toggle", none || records?.state === "unavailable", "records-title");
+  setHidden("records-delete-all", none, "records-title");
   setHidden("records-more", !attemptsNext, "records-title");
   const painted = JSON.stringify([language, attempts]);
   if (painted === attemptsPainted) return;
@@ -1249,7 +1250,7 @@ function paintRecords(): void {
       words.append(name, make("p", id + "-result", [...new Set(attempt.phases.map(phase => phase.workload))]
         .map((kind): Part => ({key: kindKey(kind)})).concat({key: outcomeKey(attempt)}, attempt.day)));
       if (attempt.readable && attempt.cause) words.append(make("p", id + "-cause", [{key: endKey(attempt.cause)}]));
-      row.append(words, remover(`delete-${id}`, "research_delete", id, {what: "attempt", session, number}));
+      row.append(words, remover(`delete-${id}`, "research_delete", `${title} ${id}`, {what: "attempt", session, number}));
       return row;
     }));
     return [head, rows];
@@ -1460,6 +1461,7 @@ element("now-action").addEventListener("click", () => {
   const unreadable = research?.records.attempt;
   if (nowAction === "start") { if (!researchWaiting) changeResearch("start_research_session"); }
   else if (nowAction === "retry") void readResearch();
+  else if (nowAction === "reset") changeResearch("disallow_research_tests");
   else if (nowAction === "delete-everything") askDeletion({what: "everything"});
   else if (nowAction === "delete-attempt" && unreadable) askDeletion({what: "attempt", ...unreadable});
   else showView("participation");

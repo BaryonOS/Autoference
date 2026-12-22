@@ -76,14 +76,14 @@ test("stop is on every place while a test runs, and the state says so", () => {
     assert.deepEqual(topLine(state(parts), false), {key: "research_state_" + key, stop: false});
   assert.equal(topLine(null, false).key, "research_state_loading");
   assert.equal(topLine(null, true).key, "research_state_unread");
-  assert.ok(page.indexOf('id="research-stop"') < page.indexOf('<div class="workspace">'));
+  assert.match(page.split('<div class="workspace">')[0], /<button id="research-stop"/);
 });
 test("each state offers what is possible, and a start only when nothing refuses it", () => {
   const action = (parts, failed = false) => workView(parts && state({tests: allowed, ...parts}), failed).action;
   assert.equal(action({}), "start");
   assert.equal(action({session: running}), undefined);
   assert.equal(action({available: false}), undefined);
-  assert.equal(action({choices: {readable: false}}), "choose");
+  assert.equal(action({choices: {readable: false}}), "reset");
   assert.equal(action({records: {state: "unavailable"}}), "delete-everything");
   assert.equal(action({records: {state: "attempt-unreadable", attempt: {session: 1, number: 2}}}), "delete-attempt");
   assert.equal(action({today: {allowed_ms: 5, used_ms: 5}}), "limits");
