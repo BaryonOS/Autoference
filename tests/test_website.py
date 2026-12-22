@@ -56,12 +56,18 @@ class WebsiteTests(unittest.TestCase):
 
     def test_each_page_is_complete_and_inert(self):
         routes = {self.builder.route(slug) for slug, _, _ in self.builder.PAGES}
+        blob = "https://github.com/BaryonOS/Autoference/blob/main/"
         for path, content in self.pages.items():
+            route = "/" + "/".join(path.relative_to(self.builder.PUBLIC).parts[:-1]) + "/"
+            route = route.replace("//", "/")
             with self.subTest(path=path.relative_to(self.builder.PUBLIC)):
                 page = Page()
                 page.feed(content)
                 self.assertNotIn("$", content.replace("$HOME", ""))
-                self.assertNotIn("script", page.tags)
+                self.assertFalse({"script", "form", "iframe", "style"} & set(page.tags))
+                self.assertNotRegex(content, r"\son[a-z]+=")
+                self.assertIn('<main id="main"', content)
+                self.assertIn(f'href="{route}" aria-current="page"', content)
                 self.assertEqual(page.tags.count("h1"), 1)
                 self.assertIn(content.count('aria-current="page"'), (1, 2))
                 self.assertEqual(page.meta["og:title"], page.title)
@@ -72,6 +78,8 @@ class WebsiteTests(unittest.TestCase):
                         self.assertIn(href, routes)
                     else:
                         self.assertTrue(href.startswith(("https://", "#")), href)
+                    if href.startswith(blob):
+                        self.assertTrue((ROOT / href[len(blob):]).is_file(), href)
 
     def test_sitemap_lists_every_page(self):
         sitemap = self.outputs[self.builder.PUBLIC / "sitemap.xml"]

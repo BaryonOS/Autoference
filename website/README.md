@@ -3,8 +3,9 @@
 Sources for the public Autoference website, intended for
 `autoference.baryonos.org` (project owner decision of 22 December 2026). The
 site presents Autoference as a tuner for local AI on existing operating
-systems. Autoference inside Baryon OS is described at
-`https://baryonos.org/autoference/`.
+systems. Autoference inside Baryon OS will be described at
+`https://baryonos.org/autoference/`; the pages link there once that page is
+published.
 
 ## Build
 
@@ -36,5 +37,6 @@ the product name as text until a wordmark is supplied.
 ## Publication
 
 Nothing here is published. Publication needs a DNS record and a GitHub Pages
-setting, which are project owner actions. The pages contain no script, no
+setting, which are project owner actions, and a deployment step that serves
+`website/public`. The pages contain no script, no
 tracking and no form.

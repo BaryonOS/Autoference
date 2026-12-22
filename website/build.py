@@ -20,7 +20,7 @@ SITE_URL = f"https://{HOST}"
 
 # (slug, title, description); the first four also appear in the header.
 PAGES = [
-    ("index", "Autoference", "A research platform that tunes local AI inference to the hardware it runs on and records how each result was measured."),
+    ("index", "Autoference", "A research platform that searches for better local AI inference settings on the hardware at hand and records how each result was measured."),
     ("how-it-works", "How it works", "What a run inspects, plans, measures and records, and what keeps it within bounds."),
     ("use", "Install and use", "What the research software needs, how to start it and where the results go."),
     ("faq", "Questions and troubleshooting", "Short answers about downloads, system changes, refusals to start and platforms."),
@@ -39,8 +39,9 @@ def route(slug):
 
 
 def links(pages, current, labels):
+    mark = ' aria-current="page"'
     return "\n".join(
-        f'          <li><a href="{route(slug)}"{" aria-current=\"page\"" if slug == current else ""}>'
+        f'          <li><a href="{route(slug)}"{mark if slug == current else ""}>'
         f'{escape(labels.get(slug, title))}</a></li>'
         for slug, title, _ in pages
     )
