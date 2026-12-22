@@ -31,7 +31,8 @@ concurrency:
   # not push out one that counts, so it gets a group of its own.
   group: >-
     ${{ (github.event_name == 'check_run' && github.event.check_run.name != 'Graphify' ||
-    github.event_name == 'workflow_run' && github.event.workflow_run.event != 'pull_request') &&
+    github.event_name == 'workflow_run' && github.event.workflow_run.event != 'pull_request' ||
+    github.ref != 'refs/heads/main') &&
     format('ignored-{0}', github.run_id) || 'autoference-central-merge-queue' }}
   cancel-in-progress: false
 jobs:
