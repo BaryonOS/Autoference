@@ -16,8 +16,12 @@ import re
 import subprocess
 import sys
 import tarfile
-import tomllib
 import zipfile
+
+try:
+    import tomllib
+except ImportError:  # Python 3.10; the source check needs 3.11 or later.
+    tomllib = None
 
 ROOT = Path(__file__).resolve().parents[1]
 RECORD = "docs/architecture/python-runtime-boundary.json"
@@ -38,7 +42,8 @@ REQUIREMENT_FILE = re.compile(r"(.*/)?([^/]*requirements[^/]*|requirements/.*)\.
 OTHER_MANIFEST = re.compile(r"(.*/)?(setup\.cfg|pipfile(\.lock)?|pylock.*\.toml|poetry\.lock|uv\.lock|pdm\.lock|"
                             r"environment\.ya?ml|conda.*\.ya?ml)|.+/pyproject\.toml", re.IGNORECASE)
 EMBEDDED_PYTHON = re.compile(r'^name = "(pyo3|cpython|python3-sys|rustpython|inline-python)[a-z0-9_-]*"', re.MULTILINE)
-HEAD = 128  # Enough of a file to see a shebang or an archive signature.
+HEAD = 512  # Enough of a file to see a shebang or an archive signature.
+PACKED = (b"PK\x03\x04", b"\x1f\x8b", b"BZh", b"\xfd7zXZ\x00", b"\x28\xb5\x2f\xfd", b"7z\xbc\xaf\x27\x1c", b"!<arch>\n")
 PRODUCT_EXECUTABLE = {"autoference-essential", "autoference-essential.exe"}
 
 
@@ -136,12 +141,17 @@ def python_member(name):
                or part in PYTHON_DIRECTORIES or INTERPRETER.fullmatch(part) for part in parts)
 
 
+def packed(head):
+    """Zip, gzip, bzip2, xz, zstd, 7z, ar and tar; each can hold files the check does not see."""
+    return head.startswith(PACKED) or head[257:262] == b"ustar"
+
+
 def check_members(members):
     """members: {name: first bytes of a regular file, or None for anything else}."""
     found = sorted(name for name, head in members.items() if python_member(name) or python_script(head or b""))
     if found:
         raise Refused("Python in a release package: " + ", ".join(found[:20]))
-    nested = sorted(name for name, head in members.items() if (head or b"").startswith(b"PK\x03\x04"))
+    nested = sorted(name for name, head in members.items() if packed(head or b""))
     if nested:
         raise Refused("Archive inside a release package cannot be judged: " + ", ".join(nested[:20]))
     if not any(head is not None and re.split(r"[/\\]", name)[-1].lower() in PRODUCT_EXECUTABLE
@@ -195,6 +205,12 @@ def git(*args):
     return subprocess.run(["git", "-C", str(ROOT), *args], check=True, capture_output=True, text=True).stdout
 
 
+def toml(text):
+    if tomllib is None:
+        raise Refused("The source check needs Python 3.11 or later")
+    return tomllib.loads(text)
+
+
 def repository():
     """Arguments of check_source that describe the checkout, apart from the record and its base."""
     tracked = [path for path in git("ls-files", "-z").split("\0") if path]
@@ -208,7 +224,7 @@ def repository():
                 if python_script(opened.read(HEAD)):
                     scripts.add(path)
     return {"tracked": tracked, "scripts": scripts,
-            "pyproject": tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8")),
+            "pyproject": toml((ROOT / "pyproject.toml").read_text(encoding="utf-8")),
             "requirements": texts(lambda path: not path.startswith(DEVELOPMENT) and REQUIREMENT_FILE.fullmatch(path)),
             "cargo_locks": texts(lambda path: PurePosixPath(path).name == "Cargo.lock")}
 
@@ -248,7 +264,7 @@ def main():
         check_source(record, base=base, **repository())
         print("Python runtime boundary holds" + (" and did not grow" if base else ""))
         return 0
-    except (Refused, OSError, subprocess.CalledProcessError, json.JSONDecodeError, tomllib.TOMLDecodeError) as exc:
+    except (Refused, OSError, subprocess.CalledProcessError, ValueError) as exc:
         print("Python runtime boundary refused: " + str(exc), file=sys.stderr)
         return 1
 

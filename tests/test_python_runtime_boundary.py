@@ -16,6 +16,7 @@ from tools import python_runtime_boundary as boundary
 ROOT = Path(__file__).resolve().parents[1]
 
 
+@unittest.skipUnless(boundary.tomllib, "The source check needs Python 3.11 or later")
 class PythonRuntimeBoundaryTests(unittest.TestCase):
     def setUp(self):
         self.record = boundary.load((ROOT / boundary.RECORD).read_text(encoding="utf-8"))
@@ -122,6 +123,12 @@ class PythonRuntimeBoundaryTests(unittest.TestCase):
             boundary.check_members({**clean, "usr/bin/run": b"#!/usr/bin/env python3\n"})
         with self.assertRaisesRegex(boundary.Refused, "cannot be judged"):
             boundary.check_members({**clean, "usr/lib/data.bin": b"PK\x03\x04rest"})
+        nested = io.BytesIO()
+        with tarfile.open(fileobj=nested, mode="w") as archive:
+            archive.addfile(tarfile.TarInfo("helper.py"))
+        for head in (nested.getvalue(), b"\x1f\x8b\x08rest", b"\x28\xb5\x2f\xfdrest"):
+            with self.assertRaisesRegex(boundary.Refused, "Archive inside"):
+                boundary.check_members({**clean, "usr/lib/data.bin": head[:boundary.HEAD]})
         # A listing without the product proves nothing about the product.
         for members in ({}, {"a": None}, {"essential.msi": b"x"}, {"autoference-essential": None}):
             with self.assertRaisesRegex(boundary.Refused, "product executable is not"):
