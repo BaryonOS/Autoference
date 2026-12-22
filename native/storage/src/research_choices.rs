@@ -7,7 +7,7 @@ use crate::reference_limit::TimeLimit;
 use crate::workload_measurement::{check_schema, initialize, StoreError};
 use autoference_core::workload::session::{MAX_MEMORY_CEILING_BYTES, MAX_RAM_RESERVE_BYTES};
 use autoference_core::workload::{identity::workload_id, reviewed, Workload};
-use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
+use rusqlite::{params, Connection, OptionalExtension, Row, TransactionBehavior};
 use std::ops::RangeInclusive;
 use std::path::Path;
 
@@ -131,9 +131,28 @@ pub fn load(path: &Path) -> Result<Choices, StoreError> {
     read(&conn)
 }
 
+/// As `load`; when that fails, once more in a way that may write, because only
+/// that can undo a write that a crash interrupted.
+pub fn load_repaired(path: &Path) -> Result<Choices, StoreError> {
+    load(path).or_else(|_| {
+        let mut found = Choices::default();
+        change(path, |choices| { found = choices.clone(); Ok::<_, StoreError>(()) })?;
+        Ok(found)
+    })
+}
+
+/// Strict: the conversion of the library takes every number but zero as a yes.
+fn yes_or_no(row: &Row, index: usize) -> rusqlite::Result<Option<bool>> {
+    row.get::<_, Option<i64>>(index)?.map(|value| match value {
+        0 => Ok(false),
+        1 => Ok(true),
+        _ => Err(rusqlite::Error::IntegralValueOutOfRange(index, value)),
+    }).transpose()
+}
+
 fn read(conn: &Connection) -> Result<Choices, StoreError> {
     let row = conn.query_row("SELECT joined,tests,kinds,minutes_per_day,memory_ceiling_bytes,
-        memory_free_bytes,sharing,used_day,used_ms FROM choices", [], |r| Ok((r.get(0)?, r.get(1)?,
+        memory_free_bytes,sharing,used_day,used_ms FROM choices", [], |r| Ok((yes_or_no(r, 0)?, yes_or_no(r, 1)?,
             r.get::<_, String>(2)?, r.get(3)?, r.get(4)?, r.get(5)?, r.get::<_, Option<String>>(6)?,
             r.get(7)?, r.get(8)?))).optional()?;
     let Some((joined, tests_allowed, kinds, minutes, ceiling, free, sharing, used_day, used)) = row else {
@@ -150,6 +169,32 @@ fn read(conn: &Connection) -> Result<Choices, StoreError> {
 /// Read, change and write in one transaction, also against another copy of the
 /// application. Refuses a sharing choice other than none without membership.
 pub fn change<E: From<StoreError>>(path: &Path, change: impl FnOnce(&mut Choices) -> Result<(), E>) -> Result<(), E> {
+    transact(path, read, change)
+}
+
+/// Switch tests off. The way out for the person when the row cannot be read:
+/// the choices about tests are then reset, and the rest stays where readable.
+pub fn refuse(path: &Path) -> Result<(), StoreError> {
+    transact(path, |conn| match read(conn) {
+        Err(StoreError::InvalidRecord) => salvage(conn),
+        choices => choices,
+    }, |choices| { choices.tests_allowed = Some(false); Ok(()) })
+}
+
+fn salvage(conn: &Connection) -> Result<Choices, StoreError> {
+    Ok(conn.query_row("SELECT joined,sharing,used_day,used_ms FROM choices", [], |r| {
+        let joined = yes_or_no(r, 0).unwrap_or_default();
+        let sharing: Option<String> = r.get(1).unwrap_or_default();
+        Ok(Choices { joined, sharing: sharing.and_then(|key| Sharing::parse(&key))
+                .filter(|sharing| joined == Some(true) || *sharing == Sharing::None),
+            used_day: r.get(2).unwrap_or_default(),
+            used_ms: r.get(3).ok().and_then(|used: i64| used.try_into().ok()).unwrap_or_default(),
+            ..Choices::default() })
+    })?)
+}
+
+fn transact<E: From<StoreError>>(path: &Path, read: impl FnOnce(&Connection) -> Result<Choices, StoreError>,
+    change: impl FnOnce(&mut Choices) -> Result<(), E>) -> Result<(), E> {
     let mut conn = crate::open_private(path)?;
     initialize(&mut conn, APP_ID, &[SCHEMA])?;
     let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate).map_err(StoreError::from)?;
@@ -312,20 +357,14 @@ pub(crate) mod tests {
         assert_eq!(charge(0, 1), Err(Halt::Changed));
     }
 
-    #[test]
-    fn a_change_recovers_from_a_crash_in_the_middle_of_a_write() {
-        let dir = Dir::new();
-        let path = dir.0.join("choices.sqlite3");
-        save(&path, &chosen()).unwrap();
-        let crashed = dir.0.join("crashed.sqlite3");
-        let conn = Connection::open(&path).unwrap();
-        conn.execute_batch("BEGIN IMMEDIATE; UPDATE choices SET minutes_per_day=1;").unwrap();
+    /// The files as a crash in the middle of a write of `path` leaves them.
+    pub(crate) fn crash(path: &Path, crashed: &Path, write: &str) {
+        let conn = Connection::open(path).unwrap();
+        conn.execute_batch(&format!("BEGIN IMMEDIATE; {write}")).unwrap();
         conn.cache_flush().unwrap();
         for suffix in ["", "-journal"] {
             let name = |path: &Path| { let mut name = path.as_os_str().to_owned(); name.push(suffix); name };
-            std::fs::copy(name(&path), name(&crashed)).unwrap();
+            std::fs::copy(name(path), name(crashed)).unwrap();
         }
-        change::<StoreError>(&crashed, |_| Ok(())).unwrap();
-        assert_eq!(load(&crashed).unwrap(), chosen());
     }
 }

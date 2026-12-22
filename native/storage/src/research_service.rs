@@ -3,7 +3,7 @@
 //! no network here; every answer is versioned JSON. What cannot be read is
 //! absent from an answer, never zero. Looking writes nothing, and only the
 //! person replaces a file that cannot be read.
-use crate::experiment_record::{attempt_json, end_key, reason_keys, Deletion, ExperimentStore, Totals};
+use crate::experiment_record::{attempt_json, end_key, name_running, reason_keys, Deletion, ExperimentStore, Totals};
 use crate::research_choices::{self as choices, Choices, Halt, Sharing, Tests};
 use crate::workload_measurement::StoreError;
 use autoference_core::supervision::linux_limits::HostSafetySample;
@@ -74,6 +74,9 @@ pub struct ResearchService {
     choices: PathBuf,
     records: PathBuf,
     state: Mutex<State>,
+    /// Of the latest session, apart from `state`, which its observer holds
+    /// while it writes: the end of the application must always reach it.
+    latest: Mutex<Option<Arc<Shared>>>,
     ended: Condvar,
 }
 
@@ -192,7 +195,7 @@ fn examined_kind(kind: Workload, earlier: &[Earlier]) -> Examined {
 impl ResearchService {
     pub fn new(choices: PathBuf, records: PathBuf) -> Self {
         Self { available: cfg!(target_os = "linux"), read: read_host, today, choices, records, state: Mutex::default(),
-            ended: Condvar::new() }
+            latest: Mutex::default(), ended: Condvar::new() }
     }
 
     fn store(&self) -> Result<ExperimentStore, StoreError> {
@@ -315,12 +318,13 @@ impl ResearchService {
     pub fn refuse_tests(&self) -> Answer {
         let mut state = lock(&self.state);
         if let Some(running) = &state.running { running.shared.stop(); }
-        let off = |choices: &mut Choices| choices.tests_allowed = Some(false);
-        // The way out for the person when the stored choices cannot be read.
-        if choices::load(&self.choices).is_err_and(StoreError::is_content) {
-            crate::remove_private(&self.choices).map_err(|()| "choices_unavailable")?;
-        }
-        self.change(&mut state, off)
+        choices::refuse(&self.choices).or_else(|error| {
+            // Only what is no database at all; one of a later build may be fine.
+            if error != StoreError::Damaged { return Err(error); }
+            crate::remove_private(&self.choices).map_err(|()| StoreError::Unavailable)?;
+            choices::refuse(&self.choices)
+        }).map_err(|_| "choices_unavailable")?;
+        Ok(self.describe(&mut state))
     }
 
     /// Under one lock with the check of a start, which so never sees an old choice.
@@ -345,7 +349,7 @@ impl ResearchService {
         if !self.available { return Err("tests_unsupported"); }
         let mut state = lock(&self.state);
         let begin = Instant::now();
-        let choices = choices::load(&self.choices).map_err(|_| "choices_unavailable")?;
+        let choices = choices::load_repaired(&self.choices).map_err(|_| "choices_unavailable")?;
         if choices.tests_allowed != Some(true) { return Err("tests_off"); }
         let alone = self.reserve(&state)?;
         let day = (self.today)();
@@ -362,6 +366,7 @@ impl ResearchService {
         let candidates: Vec<_> = tests.kinds.iter().flat_map(|kind| reviewed::candidates(*kind)).collect();
         let shared = Arc::new(Shared { cancel: AtomicBool::new(false), begin,
             allowed_ms: AtomicU64::new(granted_ms) });
+        *lock(&self.latest) = Some(Arc::clone(&shared));
         let (service, session, granted) = (Arc::clone(self), Arc::clone(&shared), tests.clone());
         // The lock is held until `running` is set, so the thread cannot end before that.
         std::thread::Builder::new().name("research-session".into()).spawn(move || {
@@ -388,6 +393,7 @@ impl ResearchService {
                     Progress::Ended { .. } => {
                         recording.observe(progress)?;
                         if let Some(running) = &mut state.running { running.current = None; }
+                        state.review = None;
                         choices::settle(&service.choices, today, usage.count(today, session.elapsed_ms()))?;
                     }
                 }
@@ -426,6 +432,7 @@ impl ResearchService {
     /// the application longer than `LONGEST_STOP` in all.
     pub fn shut_down(&self) {
         let deadline = Instant::now() + LONGEST_STOP;
+        if let Some(session) = &*lock(&self.latest) { session.stop(); }
         let state = loop {
             match self.state.try_lock() {
                 Ok(state) => break state,
@@ -455,9 +462,7 @@ impl ResearchService {
         let more = listed.len() > limit as usize;
         listed.truncate(limit as usize);
         let unfinished = state.running.as_ref().and_then(Running::unfinished);
-        for attempt in &mut listed {
-            if unfinished == Some((attempt.session, attempt.number)) { attempt.outcome = "running".into(); }
-        }
+        name_running(&mut listed, unfinished);
         let next = listed.last().filter(|_| more).map(|a| json!({ "session": a.session, "number": a.number }));
         let mut answer = json!({ "schema": RECORDS_FORMAT,
             "records": listed.into_iter().map(|a| known(attempt_json(a))).collect::<Vec<_>>() });
@@ -467,8 +472,9 @@ impl ResearchService {
 
     /// The whole record as the document of `ExperimentStore::export`.
     pub fn export(&self) -> Result<String, &'static str> {
-        let _state = lock(&self.state);
-        self.existing().and_then(|store| store.map(|store| store.export()).transpose())
+        let state = lock(&self.state);
+        let unfinished = state.running.as_ref().and_then(Running::unfinished);
+        self.existing().and_then(|store| store.map(|store| store.export_during(unfinished)).transpose())
             .map_err(|_| "records_unavailable")?.ok_or("records_empty")
     }
 
@@ -486,10 +492,12 @@ impl ResearchService {
             state = self.stopped(state, Instant::now() + LONGEST_STOP);
             if state.running.is_some() { return Err("session_running"); }
         }
+        // Another copy may be writing. The own measurement holds the lock itself.
+        let _alone = (what == Deletion::Everything && state.measuring.is_none())
+            .then(|| self.reserve(&state)).transpose()?;
         let removed = match self.remove(what) {
             // The way out for the person; how many there were cannot be known.
-            Err(error) if what == Deletion::Everything && error.is_content() => {
-                let _alone = self.reserve(&state)?;
+            Err(StoreError::Damaged) if what == Deletion::Everything => {
                 crate::remove_private(&self.records).map_err(|()| "records_unavailable")?;
                 0
             }
@@ -524,8 +532,10 @@ fn known(value: Value) -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::research_choices::tests::{save, Dir};
+    use crate::research_choices::tests::{crash, save, Dir};
+    use autoference_core::workload::executor::RateSummary;
     use autoference_core::workload::session::{plan_next, Attempt, Outcome};
+    use autoference_core::workload::Metric;
     use autoference_core::supervision::{linux_limits::SwapCounters, StopReason};
     use rusqlite::Connection;
     use std::sync::mpsc;
@@ -843,6 +853,9 @@ mod tests {
             .map(|a| a["outcome"].as_str().unwrap().to_owned()).collect::<Vec<_>>();
         assert_eq!(outcomes(), ["running", "interrupted", "stopped"]);
         assert_eq!(service.state()["records"]["interrupted"], 1);
+        let exported: Value = serde_json::from_str(&service.export().unwrap()).unwrap();
+        assert_eq!([0, 1, 2].map(|i| exported["attempts"][i]["outcome"].as_str().unwrap().to_owned()),
+            ["stopped", "interrupted", "running"]);
         let running = &service.records(None, 1).unwrap()["records"][0];
         assert_eq!((running.get("used_ms"), running.get("cause")), (None, None));
         service.stop();
@@ -911,17 +924,27 @@ mod tests {
     #[test]
     fn a_start_runs_the_planned_tests_and_keeps_every_result() {
         let dir = Dir::new();
-        let ready = Arc::new(ResearchService { read: cool_and_idle, ..Arc::into_inner(service(&dir)).unwrap() });
+        let with = |read| Arc::new(ResearchService { read, ..Arc::into_inner(service(&dir)).unwrap() });
+        let ready = with(cool_and_idle);
         ready.allow_tests(tests(&[CPU], 7)).unwrap();
-        ready.start_executing(|_, _, _, _| Err(ExecError::Repetitions)).unwrap();
+        ready.start_executing(|_, limits, _, _| {
+            assert_eq!(limits.memory_ceiling_bytes, 1 << 30);
+            Err(ExecError::Repetitions)
+        }).unwrap();
         let state = wait(&ready);
         let tests = state["last"]["tests"].as_u64().unwrap();
         assert!(tests > 0 && state["last"]["saved"] == true, "{state}");
         assert_eq!((&state["last"]["end"], &state["records"]["failed"]), (&json!("finished"), &json!(tests)));
-        // The reading decides, also here.
-        let blind = Arc::new(ResearchService { read: || None, ..Arc::into_inner(ready).unwrap() });
-        blind.start_executing(|_, _, _, _| unreachable!()).unwrap();
-        assert_eq!(wait(&blind)["last"], json!({ "end": "no-reading", "tests": 0 }));
+        // The reading decides, also here: none, or one byte too little for the
+        // chosen reserve of 9 GiB together with the ceiling.
+        let refused = |read| {
+            let service = with(read);
+            service.start_executing(|_, _, _, _| unreachable!()).unwrap();
+            wait(&service)["last"].clone()
+        };
+        assert_eq!(refused(|| None), json!({ "end": "no-reading", "tests": 0 }));
+        assert_eq!(refused(|| cool_and_idle().map(|sample| HostSafetySample {
+            ram_available_bytes: Some((10 << 30) - 1), ..sample })), json!({ "end": "memory-reserve", "tests": 0 }));
     }
 
     #[test]
@@ -1147,14 +1170,167 @@ mod tests {
     }
 
     #[test]
-    fn quitting_never_waits_longer_than_its_bound() {
+    fn quitting_always_stops_the_session_and_waits_no_longer_than_its_bound() {
         let dir = Dir::new();
         let service = service(&dir);
+        service.allow_tests(tests(&[CPU], 7)).unwrap();
+        let (stopped, seen) = mpsc::channel();
+        let (go, hang) = mpsc::channel::<()>();
+        service.start_with(move |session| {
+            while !session.cancel.load(Ordering::Acquire) { std::thread::sleep(Duration::from_millis(1)); }
+            stopped.send(()).unwrap();
+            let _ = hang.recv();
+            finished(session)
+        }).unwrap();
+        // Held as the observer does while it writes.
         let held = lock(&service.state);
         let (done, quit) = mpsc::channel();
-        let other = Arc::clone(&service);
-        std::thread::spawn(move || { other.shut_down(); let _ = done.send(()); });
-        assert!(quit.recv_timeout(Duration::from_secs(20)).is_ok());
+        let (other, begin) = (Arc::clone(&service), Instant::now());
+        std::thread::spawn(move || { other.shut_down(); let _ = done.send(begin.elapsed()); });
+        assert!(seen.recv_timeout(LONGEST_STOP).is_ok(), "asked to stop without the lock");
+        std::thread::sleep(LONGEST_STOP / 2);
         drop(held);
+        // Two waits of their own would take half as long again.
+        let took = quit.recv_timeout(LONGEST_STOP).unwrap();
+        assert!(took < LONGEST_STOP * 13 / 10, "{took:?}");
+        go.send(()).unwrap();
+        wait(&service);
+    }
+
+    #[test]
+    fn a_newer_or_unknown_choices_file_is_never_replaced() {
+        for change in ["PRAGMA user_version=2", "CREATE TABLE unrelated(value)"] {
+            let dir = Dir::new();
+            let service = service(&dir);
+            service.allow_tests(tests(&[CPU], 7)).unwrap();
+            Connection::open(&service.choices).unwrap().execute_batch(change).unwrap();
+            let before = std::fs::read(&service.choices).unwrap();
+            assert_eq!(service.refuse_tests(), Err("choices_unavailable"));
+            assert_eq!(service.start_with(finished), Err("choices_unavailable"));
+            assert!(std::fs::read(&service.choices).unwrap() == before, "{change}");
+        }
+    }
+
+    #[test]
+    fn switching_tests_off_keeps_what_can_be_read_of_a_damaged_row() {
+        for (damage, joined, sharing, used_ms) in [
+            ("minutes_per_day=-1", json!(true), json!("none"), 9000),
+            ("kinds=CAST(x'ff' AS TEXT)", json!(true), json!("none"), 9000),
+            ("sharing=CAST(x'ff' AS TEXT)", json!(true), Value::Null, 9000),
+            ("joined=7", Value::Null, json!("none"), 9000),
+            ("tests=7", json!(true), json!("none"), 9000),
+            ("used_ms=-1", json!(true), json!("none"), 0)] {
+            let dir = Dir::new();
+            let service = service(&dir);
+            service.set_joined(true).unwrap();
+            service.set_sharing("none").unwrap();
+            service.allow_tests(tests(&[CPU], 7)).unwrap();
+            use_time(&service, 9000);
+            Connection::open(&service.choices).unwrap().execute_batch(&format!(
+                "PRAGMA ignore_check_constraints=ON; UPDATE choices SET {damage}")).unwrap();
+            assert_eq!(service.state()["choices"]["readable"], false, "{damage}");
+            assert_eq!(service.set_joined(true), Err("choices_unavailable"), "{damage}");
+            let state = service.refuse_tests().unwrap();
+            let mut expected = json!({ "readable": true, "joined": joined, "sharing": sharing, "tests": {
+                "allowed": false, "kinds": [], "minutes_per_day": 10, "memory_ceiling_bytes": 256 << 20,
+                "memory_free_bytes": 8_u64 << 30 } });
+            expected = known(expected);
+            assert_eq!((&state["choices"], &state["today"]["used_ms"]), (&expected, &json!(used_ms)), "{damage}");
+        }
+    }
+
+    #[test]
+    fn a_start_works_after_an_interrupted_write() {
+        let dir = Dir::new();
+        let service = service(&dir);
+        service.allow_tests(tests(&[CPU], 7)).unwrap();
+        let crashed = Arc::new(ResearchService { available: true, today: || DAY,
+            ..ResearchService::new(dir.0.join("crashed.sqlite3"), dir.0.join("crashed-records.sqlite3")) });
+        record(&service, &[Some(1)]);
+        crash(&service.choices, &crashed.choices, "UPDATE choices SET minutes_per_day=1");
+        crash(&service.records, &crashed.records, "UPDATE attempt SET used_ms=2");
+        let state = crashed.state();
+        assert_eq!((&state["choices"]["readable"], &state["records"]["state"]), (&json!(false), &json!("unavailable")));
+        crashed.start_with(finished).unwrap();
+        let state = wait(&crashed);
+        assert_eq!((&state["last"]["end"], &state["choices"]["tests"]["minutes_per_day"]), (&json!("finished"), &json!(7)));
+        assert_eq!(crashed.records(None, 1).unwrap()["records"][0]["used_ms"], 1);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_symbolic_link_is_never_replaced() {
+        let dir = Dir::new();
+        let service = service(&dir);
+        let target = dir.0.join("target");
+        std::fs::write(&target, b"damaged").unwrap();
+        for path in [&service.choices, &service.records] { std::os::unix::fs::symlink(&target, path).unwrap(); }
+        assert_eq!(service.refuse_tests(), Err("choices_unavailable"));
+        assert_eq!(service.delete(Deletion::Everything), Err("records_unavailable"));
+        for path in [&service.choices, &service.records] { assert!(path.symlink_metadata().unwrap().is_symlink()); }
+        assert_eq!(std::fs::read(&target).unwrap(), b"damaged");
+    }
+
+    #[test]
+    fn a_new_day_gives_a_running_session_no_time_of_the_old_one() {
+        static TODAY: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(DAY);
+        let dir = Dir::new();
+        let service = Arc::new(ResearchService { today: || TODAY.load(Ordering::Acquire),
+            ..Arc::into_inner(service(&dir)).unwrap() });
+        service.allow_tests(tests(&[CPU], 7)).unwrap();
+        use_time(&service, 400_000);
+        service.start_with(|session| {
+            TODAY.store(DAY + 1, Ordering::Release);
+            until_stopped(session)
+        }).unwrap();
+        while service.state()["session"].get("test").is_none() { std::thread::sleep(Duration::from_millis(1)); }
+        service.stop();
+        let used = wait(&service)["today"]["used_ms"].as_u64().unwrap();
+        assert!(used < 400_000, "{used}");
+        assert_eq!(choices::load(&service.choices).unwrap().used_day, DAY + 1);
+    }
+
+    #[test]
+    fn a_result_counts_as_soon_as_its_test_ends() {
+        let dir = Dir::new();
+        let service = service(&dir);
+        service.allow_tests(tests(&[CPU], 7)).unwrap();
+        start_until_stopped(&service);
+        // Looked at during the test, so that the verdict is known.
+        assert_eq!(service.state()["kinds"][0]["examined"], "not-yet");
+        service.stop();
+        wait(&service);
+        let (announced, seen) = mpsc::channel();
+        let looking = Arc::clone(&service);
+        service.start_with(move |session| {
+            let run = next(session.candidates, session.earlier);
+            (session.observe)(Progress::Started { number: 1, run: &run })?;
+            looking.state();
+            let rate = RateSummary { median: 1.0, minimum: 1.0, spread: 0.0 };
+            let measured = PhaseMeasurement { phase_index: 0, metric: Metric::CorrectWorkPerSecond, correct_units: 1,
+                repetitions: 1, rate: Some(rate), first_pass_ns: None };
+            (session.observe)(Progress::Ended { attempt: &Attempt { run, outcome: Outcome::Complete(vec![measured]),
+                used: Duration::from_millis(5) }, stop: None })?;
+            announced.send(looking.state()).unwrap();
+            finished(session)
+        }).unwrap();
+        let state = seen.recv().unwrap();
+        assert_eq!((&state["records"]["complete"], &state["kinds"][0]["examined"]), (&json!(1), &json!("partly")));
+        wait(&service);
+    }
+
+    #[test]
+    fn everything_is_not_deleted_while_another_copy_runs_a_session() {
+        let dir = Dir::new();
+        let (first, second) = (service(&dir), service(&dir));
+        first.allow_tests(tests(&[CPU], 7)).unwrap();
+        start_until_stopped(&first);
+        assert_eq!(second.delete(Deletion::Everything), Err("session_running"));
+        first.stop();
+        assert_eq!(wait(&first)["last"]["saved"], true);
+        assert_eq!(second.delete(Deletion::Everything).unwrap()["removed"], 1);
+        // The own reference measurement writes no records.
+        let _measuring = second.measure().unwrap();
+        second.delete(Deletion::Everything).unwrap();
     }
 }

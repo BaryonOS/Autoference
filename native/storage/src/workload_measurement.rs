@@ -31,12 +31,12 @@ pub enum StoreError {
     Damaged,
     Unavailable,
 }
-impl StoreError {
-    /// The content is at fault, so that trying again cannot help.
-    pub(crate) fn is_content(self) -> bool { self != Self::Unavailable }
-}
 impl From<rusqlite::Error> for StoreError {
     fn from(error: rusqlite::Error) -> Self {
+        use rusqlite::Error::{FromSqlConversionFailure, IntegralValueOutOfRange, Utf8Error};
+        if matches!(error, FromSqlConversionFailure(..) | IntegralValueOutOfRange(..) | Utf8Error(..)) {
+            return Self::InvalidRecord;
+        }
         match error.sqlite_error_code() {
             Some(ErrorCode::NotADatabase | ErrorCode::DatabaseCorrupt) => Self::Damaged,
             _ => Self::Unavailable,
