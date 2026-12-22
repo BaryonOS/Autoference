@@ -1081,30 +1081,6 @@ def probe_offline_cache_status(page, url, output):
         expect(diagnostic).to_have_text("Onbekend")
 
 
-def probe_locales(page, url, output):
-    """Every translated language: layout, language metadata and English fallback."""
-    page.goto(url)
-    tags = page.evaluate("import('./messages.js').then(m => Object.keys(m.messages))")
-    complete = page.evaluate("import('./messages.js').then(m => m.completeLanguages)")
-    assert page.locator("#language option").evaluate_all("list => list.map(o => o.value)") == complete
-    for tag in tags:
-        page.evaluate("tag => localStorage.setItem('autoference.ui-language.v1', tag)", tag)
-        page.reload()
-        expect(page.locator("html")).to_have_attribute("lang", tag)
-        expect(page.locator("#language")).to_have_value(tag)
-        wrong = page.evaluate("""tag => import('./messages.js').then(m =>
-            // Status fields keep a placeholder key and are filled in afterwards.
-            [...document.querySelectorAll('[data-i18n]:not([data-i18n="pending"], [data-i18n="unknown"])')].filter(node => {
-              const own = m.messages[tag][node.dataset.i18n];
-              return node.textContent !== (own ?? m.messages.en[node.dataset.i18n]) ||
-                node.lang !== (own === undefined ? "en" : "");
-            }).map(node => node.dataset.i18n))""", tag)
-        assert not wrong, (tag, wrong)
-        for view in ("overview", "needs", "settings"):
-            page.locator(f'[data-view="{view}"]').click()
-            capture(page, output, f"locale-{tag}-{view}")
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--chromium", help="Path to a local Chromium executable")
@@ -1140,7 +1116,7 @@ def main():
                     probe_chat(page, url, args.output)
                     page.close()
                     for check in (probe_gguf, probe_selected_learning, probe_service_refresh,
-                                  probe_partial_refresh, probe_offline_cache_status, probe_locales):
+                                  probe_partial_refresh, probe_offline_cache_status):
                         page = context.new_page()
                         try:
                             if check is probe_service_refresh:

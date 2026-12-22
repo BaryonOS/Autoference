@@ -1011,38 +1011,46 @@
     },
     "option_task_general": {
       "text": "Everyday questions",
-      "context": "Menu option; at most about 24 characters, because a menu cannot wrap"
+      "context": "Menu option; a menu cannot wrap",
+      "max": 24
     },
     "option_task_writing": {
       "text": "Writing and translation",
-      "context": "Menu option; at most about 24 characters, because a menu cannot wrap"
+      "context": "Menu option; a menu cannot wrap",
+      "max": 24
     },
     "option_task_coding": {
       "text": "Programming",
-      "context": "Menu option; at most about 24 characters, because a menu cannot wrap"
+      "context": "Menu option; a menu cannot wrap",
+      "max": 24
     },
     "option_task_study": {
       "text": "Learning and studying",
-      "context": "Menu option; at most about 24 characters, because a menu cannot wrap"
+      "context": "Menu option; a menu cannot wrap",
+      "max": 24
     },
     "option_task_analysis": {
       "text": "Analysis and reasoning",
-      "context": "Menu option; at most about 24 characters, because a menu cannot wrap"
+      "context": "Menu option; a menu cannot wrap",
+      "max": 24
     },
     "need_language": {
       "text": "Preferred AI language"
     },
     "option_language_en": {
       "text": "English",
-      "context": "Menu option; at most about 24 characters, because a menu cannot wrap"
+      "context": "Menu option; a menu cannot wrap",
+      "max": 24
     },
     "option_language_nl": {
       "text": "Dutch",
-      "context": "Menu option; at most about 24 characters, because a menu cannot wrap"
+      "context": "Menu option; a menu cannot wrap",
+      "max": 24
     },
     "option_language_multilingual": {
       "text": "Multiple languages",
-      "context": "Menu option; at most about 24 characters, because a menu cannot wrap"
+      "context": "Menu option; a menu cannot wrap",
+      "max": 24
     },
     "need_priority": {
       "text": "Speed or quality",
@@ -1050,15 +1058,18 @@
     },
     "option_priority_speed": {
       "text": "Speed",
-      "context": "Menu option; at most about 24 characters, because a menu cannot wrap"
+      "context": "Menu option; a menu cannot wrap",
+      "max": 24
     },
     "option_priority_balanced": {
       "text": "Balanced",
-      "context": "Option between speed and quality; at most about 24 characters, because a menu cannot wrap"
+      "context": "Option between speed and quality; a menu cannot wrap",
+      "max": 24
     },
     "option_priority_quality": {
       "text": "Quality",
-      "context": "Menu option; at most about 24 characters, because a menu cannot wrap"
+      "context": "Menu option; a menu cannot wrap",
+      "max": 24
     },
     "need_modality": {
       "text": "Required input",
@@ -1066,15 +1077,18 @@
     },
     "option_modality_text": {
       "text": "Text",
-      "context": "Menu option; at most about 24 characters, because a menu cannot wrap"
+      "context": "Menu option; a menu cannot wrap",
+      "max": 24
     },
     "option_modality_vision": {
       "text": "Images and text",
-      "context": "Menu option; at most about 24 characters, because a menu cannot wrap"
+      "context": "Menu option; a menu cannot wrap",
+      "max": 24
     },
     "option_modality_voice": {
       "text": "Voice",
-      "context": "Kind of input: spoken audio; at most about 24 characters, because a menu cannot wrap"
+      "context": "Kind of input: spoken audio; a menu cannot wrap",
+      "max": 24
     },
     "need_storage": {
       "text": "Model storage budget",
@@ -1086,15 +1100,18 @@
     },
     "option_responsiveness_high": {
       "text": "Keep device responsive",
-      "context": "Menu option; at most about 24 characters, because a menu cannot wrap"
+      "context": "Menu option; a menu cannot wrap",
+      "max": 24
     },
     "option_responsiveness_balanced": {
       "text": "Balanced",
-      "context": "Option between a responsive device and more resources for AI; at most about 24 characters, because a menu cannot wrap"
+      "context": "Option between a responsive device and more resources for AI; a menu cannot wrap",
+      "max": 24
     },
     "option_responsiveness_dedicated": {
       "text": "More resources for AI",
-      "context": "Menu option; at most about 24 characters, because a menu cannot wrap"
+      "context": "Menu option; a menu cannot wrap",
+      "max": 24
     },
     "services_title": {
       "text": "Running local services and models"

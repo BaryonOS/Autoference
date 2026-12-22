@@ -1,5 +1,16 @@
 # Essential application — persistent development handover
 
+## Translation resources checkpoint · 2026-12-22
+
+Draft #393, `feat/essential-locales`, part of #392. Not merged.
+
+- The message table of `app.ts` moved to `essential/locales/<language>.json`; `tools/localisation.py --write` generates `essential/frontend-src/messages.ts`. Format, checks and review rules: [localisation.md](localisation.md).
+- Keys, English and Dutch text and the saved language key are unchanged. Dutch is 383 of 383 with status `imported`.
+- German, Greek, Bulgarian and Finnish hold 84 of 383 messages as machine translation. They are not offered in the language menu; none has had human review.
+- A language is offered only when it is complete and a person has approved its 46 critical messages. Dutch is the recorded exception.
+- Open: the chat, model advice, transfer and publication views keep their own English and Dutch tables; native commands still take `dutch: bool`; the English source still has American spellings; values and plural forms are validated but not yet supported by `app.ts`.
+- Evidence so far is the unit tests and a manual browser check of the fixture page at 320, 768 and 1440 pixels. No automated layout check, no native webview, assistive-technology or physical-device evidence.
+
 ## Runtime folder and time limit checkpoint · 2026-12-17 (late evening)
 
 Owner decisions of 2026-12-17. #366 (the application reference run) is merged.

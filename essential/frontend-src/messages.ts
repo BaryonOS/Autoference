@@ -8,8 +8,8 @@ export const languageNames: Record<Language, string> = {
   "fi": "Suomi",
   "nl": "Nederlands"
 };
-// Languages offered to users: every message is translated and current.
-export const completeLanguages: readonly Language[] = ["en", "nl"];
+// Languages users may choose; see offered() in tools/localisation.py.
+export const offeredLanguages: readonly Language[] = ["en", "nl"];
 export const messages: Record<Language, Record<string, string>> = {
   "en": {
     "skip": "Skip to content",
@@ -413,8 +413,8 @@ export const messages: Record<Language, Record<string, string>> = {
     "language_saved": "Езикът на приложението е запазен на това устройство.",
     "language_session_only": "Езикът е променен за тази сесия; не можа да бъде запазен.",
     "research_purpose_title": "Защо съществува Autoference",
-    "research_purpose": "Първата цел е да ви помогне да изберете и безопасно да оптимизирате локален ИИ. По-широкото изследване проучва хардуер и софтуер с контролирани, генерирани тестове, а не личната ви дейност.",
-    "research_exchange": "Намерението е бъдещото официално приложение да бъде безплатно срещу информирано взаимно участие в изследването. Ще се предоставят само допустими изследователски резултати при одобрени условия. Тази версия не активира ограничения за участие или изпращане на изследователски данни.",
+    "research_purpose": "Първата предвидена полза е да ви помогне да изберете и безопасно да оптимизирате локален ИИ. По-широкото изследване проучва хардуер и софтуер с контролирани, генерирани тестове, а не личната ви дейност.",
+    "research_exchange": "Намерението е бъдещото официално приложение да бъде безплатно срещу информирано взаимно участие в изследването. Биха се предоставяли само допустими изследователски резултати при одобрени условия. Тази версия не активира ограничения за участие или изпращане на изследователски данни.",
     "research_boundary": "Потвърдените изследвания може в бъдеще да послужат за вградената адаптация на цялата система в BaryonOS. На други операционни системи Autoference се ограничава до оптимизиране на локален ИИ и разрешени, ограничени и обратими експерименти, а не до непрекъсната настройка на цялата система. Тези бъдещи ползи не са доказани.",
     "guide_title": "Настройване на локален ИИ в три стъпки",
     "guide_intro": "Кажете ни какво искате да правите, прегледайте данните от това устройство и при желание потърсете вече наличен локален ИИ.",
@@ -440,8 +440,8 @@ export const messages: Record<Language, Record<string, string>> = {
     "participation": "Участие в изследването",
     "policy": "Предвидената политика за бъдещия официален продукт е безплатно ползване срещу принос. В тази версия не са активирани прегледани условия, налагане на участие или изпращане на приноси. Съществуващите права по лиценза MIT и локалните ресурси остават непроменени.",
     "refresh": "Проверка на устройството",
-    "pending": "Проверка на основното приложение…",
-    "connected": "Проверката от основното приложение завърши.",
+    "pending": "Проверка на нативното приложение…",
+    "connected": "Нативната проверка завърши.",
     "failed": "Някои резултати от проверката не са налични. От това не може да се направи извод за липса или съвместимост.",
     "unknown": "Неизвестно",
     "unavailable": "Не е налично",
@@ -560,7 +560,7 @@ export const messages: Record<Language, Record<string, string>> = {
     "need_modality": "Benötigte Eingabe",
     "option_modality_text": "Text",
     "option_modality_vision": "Bilder und Text",
-    "option_modality_voice": "Sprache",
+    "option_modality_voice": "Gesprochene Sprache",
     "need_storage": "Speicherplatz für Modelle",
     "need_responsiveness": "Reaktionsfähigkeit des Geräts",
     "option_responsiveness_high": "Gerät bleibt schnell",
@@ -671,7 +671,7 @@ export const messages: Record<Language, Record<string, string>> = {
     "language_saved": "Sovelluksen kieli on tallennettu tälle laitteelle.",
     "language_session_only": "Kieli vaihdettiin tämän istunnon ajaksi; sitä ei voitu tallentaa.",
     "research_purpose_title": "Miksi Autoference on olemassa",
-    "research_purpose": "Ensimmäinen tavoite on auttaa sinua valitsemaan ja optimoimaan paikallinen tekoäly turvallisesti. Laajempi tutkimus tarkastelee laitteistoja ja ohjelmistoja valvotuilla, generoiduilla testeillä, ei henkilökohtaista toimintaasi.",
+    "research_purpose": "Ensimmäinen tavoiteltu hyöty on auttaa sinua valitsemaan ja optimoimaan paikallinen tekoäly turvallisesti. Laajempi tutkimus tarkastelee laitteistoja ja ohjelmistoja valvotuilla, generoiduilla testeillä, ei henkilökohtaista toimintaasi.",
     "research_exchange": "Tulevan virallisen sovelluksen on tarkoitus olla maksuton vastineeksi tietoon perustuvasta osallistumisesta tutkimukseen. Vain soveltuvat tutkimustulokset luovutettaisiin hyväksyttyjen ehtojen mukaisesti. Tämä versio ei ota käyttöön osallistumisrajoituksia eikä tutkimustietojen lähettämistä.",
     "research_boundary": "Vahvistettua tutkimusta voidaan myöhemmin hyödyntää BaryonOS:n omassa, koko järjestelmän laajuisessa mukautuksessa. Muissa käyttöjärjestelmissä Autoference rajoittuu paikallisen tekoälyn optimointiin sekä luvallisiin, rajattuihin ja peruttavissa oleviin kokeisiin; se ei säädä koko järjestelmää jatkuvasti. Näitä tulevia hyötyjä ei ole vielä osoitettu.",
     "guide_title": "Ota paikallinen tekoäly käyttöön kolmessa vaiheessa",
@@ -696,7 +696,7 @@ export const messages: Record<Language, Record<string, string>> = {
     "needs_dirty": "Valintoja on muutettu, mutta niitä ei ole tallennettu.",
     "needs_save_failed": "Valintoja ei voitu tallentaa. Ne säilyvät tässä; yritä tallentaa uudelleen.",
     "participation": "Osallistuminen tutkimukseen",
-    "policy": "Tulevan virallisen tuotteen suunniteltu käytäntö on maksuton käyttö osallistumista vastaan. Tarkastettuja ehtoja, osallistumisen valvontaa tai tutkimustulosten lähettämistä ei ole otettu käyttöön tässä versiossa. Nykyiset MIT-oikeudet ja paikalliset aineistot säilyvät ennallaan.",
+    "policy": "Tulevan virallisen tuotteen suunniteltu käytäntö on maksuton käyttö osallistumista vastaan. Tarkastettuja ehtoja, osallistumisvelvoitteen täytäntöönpanoa tai tutkimustulosten lähettämistä ei ole otettu käyttöön tässä versiossa. Nykyiset MIT-oikeudet ja paikalliset aineistot säilyvät ennallaan.",
     "refresh": "Tarkista laite",
     "pending": "Tarkistetaan natiivisovellusta…",
     "connected": "Natiivisovelluksen tarkistus on valmis.",

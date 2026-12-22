@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Check translation resources and generate the module that the interface loads.
 
-Source: essential/locales/en.json. Every other <BCP 47 tag>.json file translates
-it. An entry records the hash of the English text it was translated from, so an
+Source: essential/locales/en.json. Every other <language code>.json file
+translates it. An entry records the hash of the English text it was translated from, so an
 edited source marks its translations stale without a separate register.
 
-Broken resources fail. Missing and stale translations are only counted: a missing
-one falls back to English per message, and neither may block unrelated work.
+Broken resources fail. Missing, stale and obsolete translations are only counted:
+each falls back to English or is dropped, and none may block unrelated work.
 
 Usage: localisation.py --check | --write
 """
@@ -68,8 +68,9 @@ def text_errors(tag: str, text: object) -> list[str]:
             errors.append("empty or non-text message")
         elif form != unicodedata.normalize("NFC", form):
             errors.append("text is not NFC")
-        elif any(unicodedata.category(c) in ("Cc", "Cs", "Co", "Cn") or c == "\ufffd" for c in form):
-            errors.append("control, unassigned or replacement character")
+        elif any(unicodedata.category(c) in ("Cc", "Cf", "Cs", "Co", "Cn") and c != "\u00ad"
+                 or c == "\ufffd" for c in form):
+            errors.append("control, invisible, unassigned or replacement character")
         elif re.search(r"[{}]", PLACEHOLDER.sub("", form)):
             errors.append("malformed placeholder")
     return errors
@@ -77,6 +78,37 @@ def text_errors(tag: str, text: object) -> list[str]:
 
 def names(text: str | dict[str, str]) -> set[str]:
     return set(PLACEHOLDER.findall(text if isinstance(text, str) else " ".join(text.values())))
+
+
+def entry_errors(tag: str, entry: object) -> list[str]:
+    """Errors in one entry's own fields, whatever the English says."""
+    if not isinstance(entry, dict):
+        return ["entry must be an object"]
+    errors = text_errors(tag, entry.get("text"))
+    if tag == SOURCE:
+        if not set(entry) <= {"text", "context", "critical", "max"}:
+            errors.append("unknown field")
+        if "context" in entry and not (isinstance(entry["context"], str) and entry["context"].strip()):
+            errors.append("context must be text")
+        if entry.get("critical", True) is not True:
+            errors.append("critical is either true or absent")
+        if "max" in entry and not (type(entry["max"]) is int and entry["max"] > 0):
+            errors.append("max must be a positive whole number")
+    else:
+        if set(entry) != {"text", "source", "status"}:
+            errors.append("needs exactly text, source and status")
+        if entry.get("status") not in STATUSES:
+            errors.append("unknown status")
+        elif entry["status"] == "imported" and tag != "nl":
+            errors.append("only the Dutch text that predates this format is imported")
+        if not isinstance(entry.get("source"), str) or not re.fullmatch(r"[0-9a-f]{8}", entry["source"]):
+            errors.append("source must be eight hexadecimal digits")
+    return errors
+
+
+def too_long(text: str | dict[str, str], limit: int | None) -> bool:
+    forms = [text] if isinstance(text, str) else text.values()
+    return limit is not None and any(len(form) > limit for form in forms)
 
 
 def load(folder: Path) -> tuple[dict[str, dict], list[str]]:
@@ -90,37 +122,40 @@ def load(folder: Path) -> tuple[dict[str, dict], list[str]]:
             continue
         if tag not in PLURALS or not isinstance(data, dict) or data.get("locale") != tag:
             errors.append(f"{tag}: unsupported or mismatched locale")
-        elif not isinstance(data.get("name"), str) or not isinstance(data.get("messages"), dict):
+        elif (not isinstance(data.get("name"), str) or not data["name"].strip()
+              or not isinstance(data.get("messages"), dict)):
             errors.append(f"{tag}: name and messages are required")
         else:
             catalogues[tag] = data
     if SOURCE not in catalogues:
         return catalogues, errors + ["en: no usable source catalogue"]
     source = catalogues[SOURCE]["messages"]
+    broken = {key for key, entry in source.items() if entry_errors(SOURCE, entry)}
     for tag, data in catalogues.items():
         for key, entry in data["messages"].items():
             where = f"{tag}.{key}"
-            if not KEY.fullmatch(key) or not isinstance(entry, dict):
-                errors.append(f"{where}: invalid key or entry")
+            if not KEY.fullmatch(key):
+                errors.append(f"{where}: invalid key")
                 continue
-            found = text_errors(tag, entry.get("text"))
+            found = entry_errors(tag, entry)
             errors += [f"{where}: {error}" for error in found]
+            if found or key in broken:
+                continue
             if tag == SOURCE:
+                if too_long(entry["text"], entry.get("max")):
+                    errors.append(f"{where}: longer than max")
                 continue
-            if key not in source:
-                errors.append(f"{where}: not in the English source")
+            # Obsolete and stale entries are not shipped (see current()), so only
+            # a translation of the present English text must agree with it.
+            if key not in source or entry["source"] != digest(source[key]["text"]):
                 continue
-            if entry.get("status") not in STATUSES or not re.fullmatch(r"[0-9a-f]{8}", str(entry.get("source"))):
-                errors.append(f"{where}: status or source hash is invalid")
-            english = source[key].get("text") if isinstance(source[key], dict) else None
-            if found or not english or text_errors(SOURCE, english):
-                continue
+            english = source[key]["text"]
             if isinstance(english, dict) != isinstance(entry["text"], dict):
                 errors.append(f"{where}: plural structure differs from English")
-            # A stale translation may keep an old placeholder until it is updated,
-            # but it is not shipped (see current()).
-            elif entry.get("source") == digest(english) and names(english) != names(entry["text"]):
+            elif names(english) != names(entry["text"]):
                 errors.append(f"{where}: placeholders differ from English")
+            elif too_long(entry["text"], source[key].get("max")):
+                errors.append(f"{where}: longer than max")
     return catalogues, errors
 
 
@@ -131,8 +166,25 @@ def current(catalogues: dict[str, dict], tag: str) -> dict[str, str | dict[str, 
     return {
         key: entry["text"]
         for key, entry in catalogues[tag]["messages"].items()
-        if tag == SOURCE or entry["source"] == digest(source[key]["text"])
+        if tag == SOURCE or key in source and entry["source"] == digest(source[key]["text"])
     }
+
+
+def offered(catalogues: dict[str, dict], tag: str) -> bool:
+    """Whether users may choose the language: every message is translated and
+    current, and a person has approved every critical one. Dutch predates the
+    format and stays available; its critical messages await the same review."""
+    source, entries = catalogues[SOURCE]["messages"], catalogues[tag]["messages"]
+    return len(current(catalogues, tag)) == len(source) and all(
+        tag == SOURCE or entries[key]["status"] in ("independently-reviewed", "imported")
+        for key, entry in source.items() if entry.get("critical"))
+
+
+def unsupported(catalogues: dict[str, dict]) -> list[str]:
+    """English messages the interface cannot show yet: app.ts neither fills in
+    values nor chooses a plural form. Add that there together with the message."""
+    return [key for key, entry in catalogues[SOURCE]["messages"].items()
+            if isinstance(entry["text"], dict) or names(entry["text"])]
 
 
 def render(catalogues: dict[str, dict]) -> str:
@@ -141,15 +193,13 @@ def render(catalogues: dict[str, dict]) -> str:
 
     tags = [SOURCE] + sorted(set(catalogues) - {SOURCE})
     texts = {tag: current(catalogues, tag) for tag in tags}
-    complete = [tag for tag in tags if len(texts[tag]) == len(texts[SOURCE])]
     return (
         "// Generated by tools/localisation.py from essential/locales. Do not edit.\n"
         f"export type Language = {' | '.join(json.dumps(tag) for tag in tags)};\n"
         f"export const languageNames: Record<Language, string> = {js({t: catalogues[t]['name'] for t in tags})};\n"
-        "// Languages offered to users: every message is translated and current.\n"
-        f"export const completeLanguages: readonly Language[] = {json.dumps(complete)};\n"
-        # shortcut: plain strings only, so the first plural message fails to compile;
-        # add Intl.PluralRules selection in app.ts together with that message.
+        "// Languages users may choose; see offered() in tools/localisation.py.\n"
+        "export const offeredLanguages: readonly Language[] = "
+        f"{json.dumps([tag for tag in tags if offered(catalogues, tag)])};\n"
         f"export const messages: Record<Language, Record<string, string>> = {js(texts)};\n"
     )
 
@@ -161,9 +211,12 @@ def report(catalogues: dict[str, dict]) -> str:
     for tag in sorted(set(catalogues) - {SOURCE}):
         entries, shown = catalogues[tag]["messages"], current(catalogues, tag)
         reviewed = sum(entries[k]["status"] == "independently-reviewed" for k in critical & set(shown))
+        known = set(entries) & set(source)
         lines.append(
-            f"{tag}: {len(shown)}/{len(source)} current, {len(entries) - len(shown)} stale, "
-            f"{len(source) - len(entries)} missing; critical independently reviewed {reviewed}/{len(critical)}"
+            f"{tag}: {len(shown)}/{len(source)} current, {len(known) - len(shown)} stale, "
+            f"{len(source) - len(known)} missing, {len(entries) - len(known)} obsolete; "
+            f"critical independently reviewed {reviewed}/{len(critical)}; "
+            f"{'offered' if offered(catalogues, tag) else 'not offered'}"
         )
     return "\n".join(lines)
 
@@ -175,6 +228,9 @@ def main() -> int:
     mode.add_argument("--write", action="store_true")
     write = parser.parse_args().write
     catalogues, errors = load(LOCALES)
+    if not errors:
+        errors = [f"en.{key}: app.ts cannot yet fill in values or choose plural forms"
+                  for key in unsupported(catalogues)]
     if errors:
         print("\n".join(errors), file=sys.stderr)
         return 1

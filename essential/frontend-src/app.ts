@@ -1,6 +1,6 @@
 import { acceleratorReport } from "./accelerator-presentation.js";
 import { LocalChatPresentation } from "./chat-presentation.js";
-import { completeLanguages, languageNames, messages, type Language } from "./messages.js";
+import { languageNames, messages, offeredLanguages, type Language } from "./messages.js";
 import { computeFiles, computeInspection, rocmToolNames } from "./rocm-presentation.js";
 // Presentation only. All inspection and storage operations are native commands.
 type View = "overview" | "device" | "needs" | "knowledge" | "runtimes" | "settings";
@@ -104,13 +104,14 @@ try {
 // The chat view still carries its own English and Dutch table.
 const chatLanguage = (): "en" | "nl" => language === "nl" ? "nl" : "en";
 const languageMenu = element("language") as HTMLSelectElement;
-for (const tag of Object.keys(messages) as Language[]) {
-  // An incomplete language stays out of the menu unless it was already chosen.
-  if (!completeLanguages.includes(tag) && tag !== language) continue;
-  const option = languageMenu.querySelector<HTMLOptionElement>(`option[value="${tag}"]`) ?? new Option(languageNames[tag], tag);
-  option.lang = tag;
-  languageMenu.append(option);
-}
+// A language that is not offered stays listed only while it is the saved choice.
+languageMenu.replaceChildren(...(Object.keys(messages) as Language[])
+  .filter(tag => offeredLanguages.includes(tag) || tag === language)
+  .map(tag => {
+    const option = new Option(languageNames[tag], tag);
+    option.lang = tag;
+    return option;
+  }));
 const chatPresentation = new LocalChatPresentation(element("chat-presentation"), chatLanguage());
 let connection = "pending";
 let status: Status | null = null;
@@ -138,6 +139,11 @@ let inventoryRevision = 0;
 let view: View = "overview";
 const views: View[] = ["overview", "device", "needs", "knowledge", "runtimes", "settings"];
 const t = (key: string): string => messages[language][key] ?? messages.en[key] ?? messages[language].unknown ?? messages.en.unknown;
+function show(node: HTMLElement, key: string): void {
+  node.textContent = t(key);
+  // Screen readers need the real language of a message that fell back to English.
+  if (messages[language][key] !== undefined) node.removeAttribute("lang"); else node.lang = "en";
+}
 function memory(bytes: number | null | undefined): string {
   return typeof bytes === "number" && Number.isFinite(bytes) && bytes >= 0
     ? new Intl.NumberFormat(language, {maximumFractionDigits: 2}).format(bytes / 1073741824) + " GiB" : t("unknown");
@@ -957,17 +963,12 @@ function paintComputeFiles(): void {
 }
 function paint(): void {
   document.documentElement.lang = language;
-  document.querySelectorAll<HTMLElement>("[data-i18n]").forEach(node => {
-    const key = node.dataset.i18n ?? "unknown";
-    node.textContent = t(key);
-    // Screen readers need the real language of a message that fell back to English.
-    if (messages[language][key] !== undefined) node.removeAttribute("lang"); else node.lang = "en";
-  });
+  document.querySelectorAll<HTMLElement>("[data-i18n]").forEach(node => show(node, node.dataset.i18n ?? "unknown"));
   element("navigation").setAttribute("aria-label", t("navigation_label"));
-  element("bridge").textContent = t(connection);
+  show(element("bridge"), connection);
   element("platform").textContent = status ? status.os + " / " + status.architecture : t("unknown");
   element("threads").textContent = String(status?.available_parallelism ?? t("unknown"));
-  element("knowledge-state").textContent = t(knowledge?.state ?? "unknown");
+  show(element("knowledge-state"), knowledge?.state ?? "unknown");
   const offlineCache = knowledge?.offline_collective;
   const cacheState = objectRecord(offlineCache) ? offlineCache.state : undefined;
   element("offline-test-cache-state").textContent = t(
@@ -977,6 +978,8 @@ function paint(): void {
   for (const key of ["gen", "prefill", "combined"] as const) {
     element(key + "-count").textContent = String(knowledge?.counts?.[key] ?? "—");
   }
+  // Built from several messages, so no single language mark applies.
+  element("runtime-state").removeAttribute("lang");
   element("runtime-state").textContent = t(inventory?.scope ?? "unknown") +
     (inventory?.truncated ? " — " + t("truncated") : "");
   const rows = element("runtime-list");
