@@ -25,7 +25,7 @@ REQUIRED = {
 OPTIONAL = {
     "essential-package-verify.yml": (
         (".github/workflows/essential-package-verify.yml", "essential/**", "native/**", "LICENSE",
-         "tools/essential_package_*.py", "tools/essential_release_*.py",
+         "tools/essential_package_*.py", "tools/python_runtime_boundary.py", "tools/essential_release_*.py",
          "tools/essential_rebuild_*.py", "tools/essential_contract_fixture.py",
          "tests/test_essential_package_*.py", "tests/test_essential_release_*.py",
          "tests/test_essential_rebuild_*.py", "tests/test_local_knowledge.py",
