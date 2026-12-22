@@ -1927,6 +1927,416 @@
       "text": "Aplikacija",
       "source": "e7ad522e",
       "status": "ai-verified"
+    },
+    "chat_unavailable": {
+      "text": "Lokalni chat nije dostupan u ovoj verziji.",
+      "source": "c3b62def",
+      "status": "ai-verified"
+    },
+    "chat_status_unknown": {
+      "text": "Status zadatka u nativnoj aplikaciji nije poznat. Potrebno je novo očitanje.",
+      "source": "5dbea00d",
+      "status": "ai-verified"
+    },
+    "chat_awaiting_admission": {
+      "text": "Čeka se odobrenje nativne aplikacije.",
+      "source": "2580918c",
+      "status": "ai-verified"
+    },
+    "chat_starting": {
+      "text": "Pokretanje – još se ne izvodi.",
+      "source": "2adb3af6",
+      "status": "ai-verified"
+    },
+    "chat_running": {
+      "text": "Lokalni zadatak se izvodi.",
+      "source": "21c5ba2c",
+      "status": "ai-verified"
+    },
+    "chat_draining_cancel": {
+      "text": "Zaustavljanje – čeka se čišćenje u nativnoj aplikaciji.",
+      "source": "0183e0ba",
+      "status": "ai-verified"
+    },
+    "chat_draining_complete": {
+      "text": "Odgovor je završio – čeka se čišćenje u nativnoj aplikaciji.",
+      "source": "312233f5",
+      "status": "ai-verified"
+    },
+    "chat_draining_fault": {
+      "text": "Greška zadatka – čeka se čišćenje u nativnoj aplikaciji.",
+      "source": "fb9a20c7",
+      "status": "ai-verified"
+    },
+    "chat_cancelled": {
+      "text": "Zadatak je otkazan.",
+      "source": "6932d629",
+      "status": "ai-verified"
+    },
+    "chat_refused": {
+      "text": "Nativna aplikacija odbila je zadatak.",
+      "source": "669bc70b",
+      "status": "ai-verified"
+    },
+    "chat_completed": {
+      "text": "Zadatak je dovršen; čišćenje je potvrđeno.",
+      "source": "57feeefb",
+      "status": "ai-verified"
+    },
+    "chat_failed": {
+      "text": "Zadatak nije uspio.",
+      "source": "ac6f0b53",
+      "status": "ai-verified"
+    },
+    "chat_recovery_required": {
+      "text": "Potreban je oporavak u nativnoj aplikaciji; nijedan novi zadatak nije sigurno pokrenuti.",
+      "source": "53e2716b",
+      "status": "ai-verified"
+    },
+    "chat_cancel_pending": {
+      "text": "Zatraženo je zaustavljanje – čeka se status nativne aplikacije.",
+      "source": "fd126728",
+      "status": "ai-verified"
+    },
+    "chat_cancel_failed": {
+      "text": "Zahtjev za zaustavljanje nije uspio. Pokušajte ponovno.",
+      "source": "c9fb7b77",
+      "status": "ai-verified"
+    },
+    "chat_incomplete": {
+      "text": "Prikazani odgovor možda nije potpun.",
+      "source": "94442c69",
+      "status": "ai-verified"
+    },
+    "chat_stop": {
+      "text": "Zaustavi lokalni zadatak",
+      "source": "b09efb16",
+      "status": "ai-verified"
+    },
+    "chat_response": {
+      "text": "Lokalni odgovor",
+      "source": "3636d3dc",
+      "status": "ai-verified"
+    },
+    "native_cancel": {
+      "text": "Odustani",
+      "source": "19766ed6",
+      "status": "ai-verified"
+    },
+    "native_gguf_title": {
+      "text": "Odaberi lokalnu GGUF datoteku",
+      "source": "fa3bad5a",
+      "status": "ai-verified"
+    },
+    "native_gguf_prompt": {
+      "text": "Puni lokalni _put do .gguf datoteke\nZa podijeljeni model unesite svaki dio redom. Nastavite nakon posljednjeg dijela.",
+      "source": "551dca62",
+      "status": "ai-verified"
+    },
+    "native_model_folder_title": {
+      "text": "Provjeri mapu s modelima",
+      "source": "b93d0ab5",
+      "status": "ai-verified"
+    },
+    "native_model_folder_prompt": {
+      "text": "Puni lokalni _put do mape\nBroji GGUF unose u ovoj mapi bez čitanja datoteka i podmapa.",
+      "source": "ef203943",
+      "status": "ai-verified"
+    },
+    "native_runtime_title": {
+      "text": "Provjeri datoteku izvršnog okruženja",
+      "source": "59ee6e57",
+      "status": "ai-verified"
+    },
+    "native_runtime_prompt": {
+      "text": "Puni lokalni _put do izvršnog okruženja\nProvjeravaju se naziv datoteke i bitovi za izvršavanje. Datoteka se neće pokrenuti.",
+      "source": "95cd1f24",
+      "status": "ai-verified"
+    },
+    "native_copy_runtime_title": {
+      "text": "Kopiraj izvršno okruženje",
+      "source": "326ee5ce",
+      "status": "ai-verified"
+    },
+    "native_copy_runtime_prompt": {
+      "text": "Puni lokalni _put do izvršnog okruženja\nIzvršno okruženje i biblioteke koje se nalaze uz njega kopiraju se u privatnu mapu aplikacije Autoference. Ništa se ne pokreće.",
+      "source": "9099de3f",
+      "status": "ai-verified"
+    },
+    "native_runtime_folder_title": {
+      "text": "Odaberi mapu izvršnih okruženja aplikacije Autoference",
+      "source": "f9ac9680",
+      "status": "ai-verified"
+    },
+    "native_runtime_folder_prompt": {
+      "text": "Puni lokalni _put do mape\nTu mapu i svaku mapu iznad nje smijete moći otvoriti samo vi. Autoference stvara mapu koja nedostaje, ali nikada ne mijenja postojeću.",
+      "source": "11834fa1",
+      "status": "ai-verified"
+    },
+    "native_next_step": {
+      "text": "Nastavi",
+      "source": "31fbef16",
+      "status": "ai-verified"
+    },
+    "native_inspect": {
+      "text": "Provjeri",
+      "source": "e0723a86",
+      "status": "ai-verified"
+    },
+    "native_add_part": {
+      "text": "_Dodaj sljedeći dio",
+      "source": "1c6e9bff",
+      "status": "ai-verified"
+    },
+    "native_runtime_checksum": {
+      "text": "Očekivani _SHA-256 (neobavezno)\nUnesite 64 heksadecimalna znaka da bi se datoteka lokalno pročitala i izračunao njezin sažetak\n(do 1 GiB). Ostavite prazno da bi se čitanje sadržaja preskočilo.",
+      "source": "b656be15",
+      "status": "ai-verified"
+    },
+    "native_part_checksum": {
+      "text": "Očekivani _SHA-256 za ovu datoteku (neobavezno)\nUnesite 64 heksadecimalna znaka za svaki dio ili sve ostavite prazno.",
+      "source": "c90eb9f5",
+      "status": "ai-verified"
+    },
+    "native_saved_copies_button": {
+      "text": "Spremljene _kopije…",
+      "source": "93b64bf0",
+      "status": "ai-verified"
+    },
+    "native_checksum_blank": {
+      "text": "Ostavite ovo prazno. Prvi dio nema kontrolni zbroj.",
+      "source": "726b488c",
+      "status": "ai-verified"
+    },
+    "native_checksum_invalid": {
+      "text": "Provjerite SHA-256. Unesite točno 64 heksadecimalna znaka.",
+      "source": "52964354",
+      "status": "ai-verified"
+    },
+    "native_choose_part": {
+      "text": "Odaberi GGUF dio {number}",
+      "source": "e0f0b452",
+      "status": "ai-verified"
+    },
+    "native_checking_runtime": {
+      "text": "Provjera izvršnog okruženja…",
+      "source": "f5e223c6",
+      "status": "ai-verified"
+    },
+    "native_confirm_title": {
+      "text": "Potvrdi provjeru modela",
+      "source": "57709fec",
+      "status": "ai-verified"
+    },
+    "native_check_and_train": {
+      "text": "Provjeri i treniraj",
+      "source": "1d7977e6",
+      "status": "ai-verified"
+    },
+    "native_keep_copy": {
+      "text": "Zadrži kopiju…",
+      "source": "65307d49",
+      "status": "ai-verified"
+    },
+    "native_confirm_learning": {
+      "text": "Odabrane datoteke · {count} (ukupno bajtova: {bytes})\nLokalno pročitati ove datoteke i izračunati njihove sažetke?\nLokalni prediktor ({target}) trenirat će se i vrednovati samo ako model odgovara posljednjoj dovršenoj sesiji.\nModel se neće pokrenuti. Nikakvi podaci neće se dijeliti.",
+      "source": "75f21719",
+      "status": "ai-verified"
+    },
+    "native_confirm_check": {
+      "text": "Odabrane datoteke · {count} (ukupno bajtova: {bytes})\nLokalno ih pročitati i izračunati njihove sažetke odabranim redoslijedom?\nAko se predmemorija može procijeniti, jednom će se provjeriti dostupni RAM, pritisak na memoriju i pritisak na I/O.\nModel se neće pokrenuti ni dijeliti.",
+      "source": "a9ee8a16",
+      "status": "ai-verified"
+    },
+    "native_confirm_checksum": {
+      "text": "Svaki SHA-256 usporedit će se s vrijednošću koju ste unijeli.",
+      "source": "09a49a6a",
+      "status": "ai-verified"
+    },
+    "native_hybrid": {
+      "text": "GPU / hibridno",
+      "source": "cdbce7a4",
+      "status": "ai-verified"
+    },
+    "native_saving_copy": {
+      "text": "Provjera i spremanje kopije…",
+      "source": "2a15b8c6",
+      "status": "ai-verified"
+    },
+    "native_checking_session": {
+      "text": "Provjera GGUF-a i lokalne sesije…",
+      "source": "b1ca2e56",
+      "status": "ai-verified"
+    },
+    "native_checking_gguf": {
+      "text": "Provjera GGUF-a…",
+      "source": "7222443e",
+      "status": "ai-verified"
+    },
+    "native_finding_copies": {
+      "text": "Traženje spremljenih kopija…",
+      "source": "ca7032dc",
+      "status": "ai-verified"
+    },
+    "native_saved_copies": {
+      "text": "Spremljene kopije",
+      "source": "1d55b82d",
+      "status": "ai-verified"
+    },
+    "native_no_copies": {
+      "text": "Još nema spremljenih kopija.",
+      "source": "4d8d827f",
+      "status": "ai-verified"
+    },
+    "native_close": {
+      "text": "Zatvori",
+      "source": "7d9eb7ac",
+      "status": "ai-verified"
+    },
+    "native_choose_copy": {
+      "text": "Odaberite _kopiju. Datoteke i zapisi o pohrani provjerit će se nakon potvrde.",
+      "source": "e34f18bd",
+      "status": "ai-verified"
+    },
+    "native_previous_page": {
+      "text": "Prethodno",
+      "source": "a57b08a4",
+      "status": "ai-verified"
+    },
+    "native_next_page": {
+      "text": "Sljedeće",
+      "source": "1ff57a29",
+      "status": "ai-verified"
+    },
+    "native_copy_entry": {
+      "text": "{number} · datoteke: {count} · bajtovi: {bytes}",
+      "source": "ba323279",
+      "status": "ai-verified"
+    },
+    "native_repair_title": {
+      "text": "Popravi prekinutu kopiju",
+      "source": "b15ee32d",
+      "status": "ai-verified"
+    },
+    "native_repair_message": {
+      "text": "Dio {number} privatne kopije – potvrđeni bajtovi: {keep}.\nOdbaciti sljedeće bajtove (broj: {tail}) i ponovno ih kopirati?\nIzvornik ostaje netaknut.",
+      "source": "130f845b",
+      "status": "ai-verified"
+    },
+    "native_repair": {
+      "text": "Popravi",
+      "source": "1196b6c5",
+      "status": "ai-verified"
+    },
+    "native_copy_title": {
+      "text": "Potvrdi lokalnu kopiju",
+      "source": "4d601923",
+      "status": "ai-verified"
+    },
+    "native_copy_message": {
+      "text": "Provjeriti odabrane datoteke i spremiti ih u privatnu pohranu aplikacije Autoference (bajtovi: {bytes})?\nPostojeća kopija provjerit će se ili će se njezino kopiranje nastaviti.\nIzvornik ostaje netaknut. Model se neće pokrenuti ni dijeliti.\nNastavite samo ako imate dopuštenje za kopiranje ovog modela.",
+      "source": "565491bf",
+      "status": "ai-verified"
+    },
+    "native_copy_action": {
+      "text": "Spremi kopiju",
+      "source": "6b9aff7e",
+      "status": "ai-verified"
+    },
+    "native_declined_title": {
+      "text": "Popravak je otkazan",
+      "source": "6dee6e49",
+      "status": "ai-verified"
+    },
+    "native_declined_message": {
+      "text": "Prekinuti dio ostao je nepromijenjen.",
+      "source": "e786e978",
+      "status": "ai-verified"
+    },
+    "native_saved_title": {
+      "text": "Lokalna kopija je spremljena",
+      "source": "ba792888",
+      "status": "ai-verified"
+    },
+    "native_saved_message": {
+      "text": "Autoference je provjerio i spremio cijeli model.\nIzvornik je nepromijenjen.",
+      "source": "75d4e477",
+      "status": "ai-verified"
+    },
+    "native_reused_title": {
+      "text": "Lokalna kopija je potvrđena",
+      "source": "2ea95800",
+      "status": "ai-verified"
+    },
+    "native_reused_message": {
+      "text": "Isti model već je u privatnoj pohrani.\nDruga kopija nije napravljena.",
+      "source": "353ab329",
+      "status": "ai-verified"
+    },
+    "native_budget_title": {
+      "text": "Provjerite pohranu za modele",
+      "source": "6339b7c5",
+      "status": "ai-verified"
+    },
+    "native_budget_message": {
+      "text": "Spremite budžet pohrane za modele u prikazu Vaše potrebe.\nOsigurajte dovoljno slobodnog prostora za cijeli model i rezervu od 2 GiB.",
+      "source": "a9dc77ce",
+      "status": "ai-verified"
+    },
+    "native_cancelled_title": {
+      "text": "Kopiranje je otkazano",
+      "source": "0a1cddf4",
+      "status": "ai-verified"
+    },
+    "native_cancelled_message": {
+      "text": "Radnja je otkazana. Privatna kopija može biti djelomična ili već spremljena; prozor Spremljene kopije pokazuje što je zadržano. Izvornici su nepromijenjeni.",
+      "source": "6baba807",
+      "status": "ai-verified"
+    },
+    "native_timed_out_title": {
+      "text": "Vrijeme za kopiranje je isteklo",
+      "source": "e13638b1",
+      "status": "ai-verified"
+    },
+    "native_timed_out_message": {
+      "text": "Dosegnuto je vremensko ograničenje. Privatna kopija može biti djelomična ili već spremljena; prozor Spremljene kopije pokazuje što je zadržano. Izvornici su nepromijenjeni.",
+      "source": "7b68a49f",
+      "status": "ai-verified"
+    },
+    "native_unavailable_title": {
+      "text": "Kopija nije potvrđena",
+      "source": "dd96a819",
+      "status": "ai-verified"
+    },
+    "native_unavailable_message": {
+      "text": "Privatnu kopiju nije bilo moguće potvrditi.\nProvjerite lokalnu pohranu i pokušajte ponovno s istim datotekama.\nIzvornici su nepromijenjeni.",
+      "source": "06c18474",
+      "status": "ai-verified"
+    },
+    "native_details_withheld": {
+      "text": "Kopija ostaje spremljena; pojedinosti provjere ne prikazuju se.",
+      "source": "3a1d891c",
+      "status": "ai-verified"
+    },
+    "native_service_title": {
+      "text": "Provjeri jedan lokalni servis",
+      "source": "5f8d3c69",
+      "status": "ai-verified"
+    },
+    "native_request_metadata": {
+      "text": "Zatraži metapodatke",
+      "source": "bcaa0b9c",
+      "status": "ai-verified"
+    },
+    "native_service_requests": {
+      "text": "_Servis i HTTP zahtjevi",
+      "source": "10c74f09",
+      "status": "ai-verified"
+    },
+    "native_service_address": {
+      "text": "Točna _adresa i port na 127.0.0.1 ili [::1]\nServisi mogu prosljeđivati zahtjeve. Koristite samo servis kojem vjerujete.",
+      "source": "be7f9208",
+      "status": "ai-verified"
     }
   }
 }

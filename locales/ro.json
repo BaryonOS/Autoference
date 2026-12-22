@@ -1927,6 +1927,416 @@
       "text": "Aplicație",
       "source": "e7ad522e",
       "status": "ai-verified"
+    },
+    "chat_unavailable": {
+      "text": "Chatul local nu este disponibil în această versiune.",
+      "source": "c3b62def",
+      "status": "ai-verified"
+    },
+    "chat_status_unknown": {
+      "text": "Starea nativă a sarcinii este necunoscută. Este necesară o nouă citire a stării.",
+      "source": "5dbea00d",
+      "status": "ai-verified"
+    },
+    "chat_awaiting_admission": {
+      "text": "Se așteaptă admiterea de către aplicația nativă.",
+      "source": "2580918c",
+      "status": "ai-verified"
+    },
+    "chat_starting": {
+      "text": "Se pornește — încă nu rulează.",
+      "source": "2adb3af6",
+      "status": "ai-verified"
+    },
+    "chat_running": {
+      "text": "Sarcina locală rulează.",
+      "source": "21c5ba2c",
+      "status": "ai-verified"
+    },
+    "chat_draining_cancel": {
+      "text": "Se oprește — se așteaptă curățarea de către aplicația nativă.",
+      "source": "0183e0ba",
+      "status": "ai-verified"
+    },
+    "chat_draining_complete": {
+      "text": "Răspuns încheiat — se așteaptă curățarea de către aplicația nativă.",
+      "source": "312233f5",
+      "status": "ai-verified"
+    },
+    "chat_draining_fault": {
+      "text": "Eroare a sarcinii — se așteaptă curățarea de către aplicația nativă.",
+      "source": "fb9a20c7",
+      "status": "ai-verified"
+    },
+    "chat_cancelled": {
+      "text": "Sarcină anulată.",
+      "source": "6932d629",
+      "status": "ai-verified"
+    },
+    "chat_refused": {
+      "text": "Sarcină refuzată la admiterea de către aplicația nativă.",
+      "source": "669bc70b",
+      "status": "ai-verified"
+    },
+    "chat_completed": {
+      "text": "Sarcină finalizată; curățare confirmată.",
+      "source": "57feeefb",
+      "status": "ai-verified"
+    },
+    "chat_failed": {
+      "text": "Sarcina a eșuat.",
+      "source": "ac6f0b53",
+      "status": "ai-verified"
+    },
+    "chat_recovery_required": {
+      "text": "Este necesară recuperarea de către aplicația nativă; nu este sigur să porniți nicio sarcină nouă.",
+      "source": "53e2716b",
+      "status": "ai-verified"
+    },
+    "chat_cancel_pending": {
+      "text": "Oprire solicitată — se așteaptă starea nativă.",
+      "source": "fd126728",
+      "status": "ai-verified"
+    },
+    "chat_cancel_failed": {
+      "text": "Solicitarea de oprire a eșuat. Încercați din nou.",
+      "source": "c9fb7b77",
+      "status": "ai-verified"
+    },
+    "chat_incomplete": {
+      "text": "Răspunsul afișat poate fi incomplet.",
+      "source": "94442c69",
+      "status": "ai-verified"
+    },
+    "chat_stop": {
+      "text": "Opriți sarcina locală",
+      "source": "b09efb16",
+      "status": "ai-verified"
+    },
+    "chat_response": {
+      "text": "Răspuns local",
+      "source": "3636d3dc",
+      "status": "ai-verified"
+    },
+    "native_cancel": {
+      "text": "Anulați",
+      "source": "19766ed6",
+      "status": "ai-verified"
+    },
+    "native_gguf_title": {
+      "text": "Alegeți un fișier GGUF local",
+      "source": "fa3bad5a",
+      "status": "ai-verified"
+    },
+    "native_gguf_prompt": {
+      "text": "_Calea locală completă către un fișier .gguf\nPentru un model împărțit, introduceți fiecare parte în ordine. Alegeți Continuați după ultima parte.",
+      "source": "551dca62",
+      "status": "ai-verified"
+    },
+    "native_model_folder_title": {
+      "text": "Verificați un dosar de modele",
+      "source": "b93d0ab5",
+      "status": "ai-verified"
+    },
+    "native_model_folder_prompt": {
+      "text": "_Calea locală completă a dosarului\nIntrările GGUF de aici vor fi numărate fără a se citi fișiere sau subdosare.",
+      "source": "ef203943",
+      "status": "ai-verified"
+    },
+    "native_runtime_title": {
+      "text": "Verificați un fișier runtime",
+      "source": "59ee6e57",
+      "status": "ai-verified"
+    },
+    "native_runtime_prompt": {
+      "text": "_Calea locală completă a runtime-ului\nSe verifică numele fișierului și biții de executare. Fișierul nu va fi executat.",
+      "source": "95cd1f24",
+      "status": "ai-verified"
+    },
+    "native_copy_runtime_title": {
+      "text": "Copiați un runtime",
+      "source": "326ee5ce",
+      "status": "ai-verified"
+    },
+    "native_copy_runtime_prompt": {
+      "text": "_Calea locală completă a runtime-ului\nRuntime-ul și bibliotecile de lângă el sunt copiate în dosarul privat al Autoference. Nu rulează nimic.",
+      "source": "9099de3f",
+      "status": "ai-verified"
+    },
+    "native_runtime_folder_title": {
+      "text": "Alegeți dosarul runtime al Autoference",
+      "source": "f9ac9680",
+      "status": "ai-verified"
+    },
+    "native_runtime_folder_prompt": {
+      "text": "_Calea locală completă a dosarului\nAcest dosar și toate dosarele de deasupra lui trebuie să poată fi deschise numai de dvs. Autoference creează un dosar care lipsește, dar nu modifică niciodată unul existent.",
+      "source": "11834fa1",
+      "status": "ai-verified"
+    },
+    "native_next_step": {
+      "text": "Continuați",
+      "source": "31fbef16",
+      "status": "ai-verified"
+    },
+    "native_inspect": {
+      "text": "Inspectați",
+      "source": "e0723a86",
+      "status": "ai-verified"
+    },
+    "native_add_part": {
+      "text": "_Adăugați partea următoare",
+      "source": "1c6e9bff",
+      "status": "ai-verified"
+    },
+    "native_runtime_checksum": {
+      "text": "_SHA-256 așteptat (opțional)\nIntroduceți 64 de caractere hexazecimale pentru a citi fișierul și a-i calcula valoarea hash la nivel local (până la 1 GiB). Lăsați gol pentru a nu citi conținutul.",
+      "source": "b656be15",
+      "status": "ai-verified"
+    },
+    "native_part_checksum": {
+      "text": "_SHA-256 așteptat pentru acest fișier (opțional)\nIntroduceți 64 de caractere hexazecimale pentru fiecare parte sau lăsați goale toate câmpurile.",
+      "source": "c90eb9f5",
+      "status": "ai-verified"
+    },
+    "native_saved_copies_button": {
+      "text": "Copii sal_vate…",
+      "source": "93b64bf0",
+      "status": "ai-verified"
+    },
+    "native_checksum_blank": {
+      "text": "Lăsați acest câmp gol. Prima parte nu are sumă de control.",
+      "source": "726b488c",
+      "status": "ai-verified"
+    },
+    "native_checksum_invalid": {
+      "text": "Verificați SHA-256. Introduceți exact 64 de caractere hexazecimale.",
+      "source": "52964354",
+      "status": "ai-verified"
+    },
+    "native_choose_part": {
+      "text": "Alegeți partea GGUF {number}",
+      "source": "e0f0b452",
+      "status": "ai-verified"
+    },
+    "native_checking_runtime": {
+      "text": "Se verifică runtime-ul…",
+      "source": "f5e223c6",
+      "status": "ai-verified"
+    },
+    "native_confirm_title": {
+      "text": "Confirmați inspecția modelului",
+      "source": "57709fec",
+      "status": "ai-verified"
+    },
+    "native_check_and_train": {
+      "text": "Verificați și antrenați",
+      "source": "1d7977e6",
+      "status": "ai-verified"
+    },
+    "native_keep_copy": {
+      "text": "Păstrați o copie…",
+      "source": "65307d49",
+      "status": "ai-verified"
+    },
+    "native_confirm_learning": {
+      "text": "Fișiere selectate · {count} (total octeți: {bytes})\nDoriți ca aplicația să citească aceste fișiere și să calculeze local valorile lor hash?\nVom antrena și evalua predictorul local ({target}) numai dacă modelul corespunde celei mai recente sesiuni finalizate.\nModelul nu va rula. Nu se vor partaja date.",
+      "source": "75f21719",
+      "status": "ai-verified"
+    },
+    "native_confirm_check": {
+      "text": "Fișiere selectate · {count} (total octeți: {bytes})\nDoriți ca aplicația să citească fișierele și să calculeze local valorile lor hash, în ordinea selectată?\nDacă putem estima cache-ul, vom verifica o singură dată RAM-ul disponibil, presiunea de memorie și presiunea I/O.\nModelul nu va rula și nu va fi partajat.",
+      "source": "a9ee8a16",
+      "status": "ai-verified"
+    },
+    "native_confirm_checksum": {
+      "text": "Fiecare SHA-256 va fi comparat cu valoarea introdusă de dvs.",
+      "source": "09a49a6a",
+      "status": "ai-verified"
+    },
+    "native_hybrid": {
+      "text": "GPU / hibrid",
+      "source": "cdbce7a4",
+      "status": "ai-verified"
+    },
+    "native_saving_copy": {
+      "text": "Se verifică și se salvează copia…",
+      "source": "2a15b8c6",
+      "status": "ai-verified"
+    },
+    "native_checking_session": {
+      "text": "Se verifică GGUF și sesiunea locală…",
+      "source": "b1ca2e56",
+      "status": "ai-verified"
+    },
+    "native_checking_gguf": {
+      "text": "Se inspectează GGUF…",
+      "source": "7222443e",
+      "status": "ai-verified"
+    },
+    "native_finding_copies": {
+      "text": "Se caută copiile salvate…",
+      "source": "ca7032dc",
+      "status": "ai-verified"
+    },
+    "native_saved_copies": {
+      "text": "Copii salvate",
+      "source": "1d55b82d",
+      "status": "ai-verified"
+    },
+    "native_no_copies": {
+      "text": "Încă nu există copii salvate.",
+      "source": "4d8d827f",
+      "status": "ai-verified"
+    },
+    "native_close": {
+      "text": "Închideți",
+      "source": "7d9eb7ac",
+      "status": "ai-verified"
+    },
+    "native_choose_copy": {
+      "text": "Alegeți o _copie. Fișierele și înregistrările de stocare vor fi verificate după confirmare.",
+      "source": "e34f18bd",
+      "status": "ai-verified"
+    },
+    "native_previous_page": {
+      "text": "Înapoi",
+      "source": "a57b08a4",
+      "status": "ai-verified"
+    },
+    "native_next_page": {
+      "text": "Înainte",
+      "source": "1ff57a29",
+      "status": "ai-verified"
+    },
+    "native_copy_entry": {
+      "text": "{number} · fișiere: {count} · octeți: {bytes}",
+      "source": "ba323279",
+      "status": "ai-verified"
+    },
+    "native_repair_title": {
+      "text": "Reparați copia întreruptă",
+      "source": "b15ee32d",
+      "status": "ai-verified"
+    },
+    "native_repair_message": {
+      "text": "Octeți verificați în partea {number} a copiei private: {keep}.\nEliminați octeții următori ({tail}) și îi copiați din nou?\nOriginalul rămâne intact.",
+      "source": "130f845b",
+      "status": "ai-verified"
+    },
+    "native_repair": {
+      "text": "Reparați",
+      "source": "1196b6c5",
+      "status": "ai-verified"
+    },
+    "native_copy_title": {
+      "text": "Confirmați copia locală",
+      "source": "4d601923",
+      "status": "ai-verified"
+    },
+    "native_copy_message": {
+      "text": "Doriți ca aplicația să verifice fișierele selectate și să le salveze în stocarea privată Autoference (octeți: {bytes})?\nO copie existentă va fi verificată sau reluată.\nOriginalul rămâne intact. Modelul nu va rula și nu va fi partajat.\nContinuați numai dacă aveți permisiunea de a copia acest model.",
+      "source": "565491bf",
+      "status": "ai-verified"
+    },
+    "native_copy_action": {
+      "text": "Salvați copia",
+      "source": "6b9aff7e",
+      "status": "ai-verified"
+    },
+    "native_declined_title": {
+      "text": "Reparare anulată",
+      "source": "6dee6e49",
+      "status": "ai-verified"
+    },
+    "native_declined_message": {
+      "text": "Partea întreruptă a rămas neschimbată.",
+      "source": "e786e978",
+      "status": "ai-verified"
+    },
+    "native_saved_title": {
+      "text": "Copie locală salvată",
+      "source": "ba792888",
+      "status": "ai-verified"
+    },
+    "native_saved_message": {
+      "text": "Autoference a verificat și a salvat modelul complet.\nOriginalul este neschimbat.",
+      "source": "75d4e477",
+      "status": "ai-verified"
+    },
+    "native_reused_title": {
+      "text": "Copie locală verificată",
+      "source": "2ea95800",
+      "status": "ai-verified"
+    },
+    "native_reused_message": {
+      "text": "Același model se află deja în stocarea privată.\nNu s-a făcut o a doua copie.",
+      "source": "353ab329",
+      "status": "ai-verified"
+    },
+    "native_budget_title": {
+      "text": "Verificați stocarea modelelor",
+      "source": "6339b7c5",
+      "status": "ai-verified"
+    },
+    "native_budget_message": {
+      "text": "Salvați un buget de stocare pentru modele în secțiunea Nevoile dvs.\nAsigurați suficient spațiu liber pentru întregul model și o rezervă de 2 GiB.",
+      "source": "a9dc77ce",
+      "status": "ai-verified"
+    },
+    "native_cancelled_title": {
+      "text": "Copiere anulată",
+      "source": "0a1cddf4",
+      "status": "ai-verified"
+    },
+    "native_cancelled_message": {
+      "text": "Operațiunea a fost anulată. Copia privată poate fi parțială sau deja salvată; fereastra Copii salvate arată ce s-a păstrat. Originalele sunt neschimbate.",
+      "source": "6baba807",
+      "status": "ai-verified"
+    },
+    "native_timed_out_title": {
+      "text": "Copierea a depășit timpul alocat",
+      "source": "e13638b1",
+      "status": "ai-verified"
+    },
+    "native_timed_out_message": {
+      "text": "Limita de timp a fost atinsă. Copia privată poate fi parțială sau deja salvată; fereastra Copii salvate arată ce s-a păstrat. Originalele sunt neschimbate.",
+      "source": "7b68a49f",
+      "status": "ai-verified"
+    },
+    "native_unavailable_title": {
+      "text": "Copie neconfirmată",
+      "source": "dd96a819",
+      "status": "ai-verified"
+    },
+    "native_unavailable_message": {
+      "text": "Copia privată nu a putut fi verificată.\nVerificați stocarea locală și încercați din nou cu aceleași fișiere.\nOriginalele sunt neschimbate.",
+      "source": "06c18474",
+      "status": "ai-verified"
+    },
+    "native_details_withheld": {
+      "text": "Copia rămâne salvată; detaliile inspecției nu sunt afișate.",
+      "source": "3a1d891c",
+      "status": "ai-verified"
+    },
+    "native_service_title": {
+      "text": "Verificați un serviciu local",
+      "source": "5f8d3c69",
+      "status": "ai-verified"
+    },
+    "native_request_metadata": {
+      "text": "Solicitați metadate",
+      "source": "bcaa0b9c",
+      "status": "ai-verified"
+    },
+    "native_service_requests": {
+      "text": "_Serviciu și cereri HTTP",
+      "source": "10c74f09",
+      "status": "ai-verified"
+    },
+    "native_service_address": {
+      "text": "_Adresa și portul exacte pe 127.0.0.1 sau [::1]\nServiciile pot redirecționa cererile. Folosiți numai un serviciu în care aveți încredere.",
+      "source": "be7f9208",
+      "status": "ai-verified"
     }
   }
 }
