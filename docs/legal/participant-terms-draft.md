@@ -14,8 +14,8 @@ Participants contribute scientific results about hardware and software configura
 - Accepting these terms permits no transmission. Nothing is transmitted before the participant separately authorizes it (ADR-011 §2).
 - Joining and authorizing transmission are separate choices. After joining, the participant chooses automatic contribution within the approved scope, a choice per contribution or no transmission; all three keep the same functions (ADR-011 §3).
 - Declining to join means that the official application starts no experiments or optimization. Declining does not restrict the existing MIT-licensed software (§9).
-- There are no contribution quotas, minimum benchmark counts, accounts, persistent device identifiers or tracking (ADR-004 §3).
-- The service has no online kill switch that degrades configurations already obtained (ADR-004 §3).
+- There are no contribution quotas, minimum benchmark counts, accounts, persistent device identifiers or tracking (ADR-011 §3).
+- The service has no online kill switch that degrades configurations already obtained (ADR-011 §3).
 
 Participation status today: the local participation code is an offline fixture. It hard-codes research transmission as disabled (`native/core/src/participation.rs`). The deployed Worker source rejects every request; the staging record reports this as of 2026-12-14 (`collective/cloudflare/worker.mjs`; [staging record](../architecture/cloudflare-staging.md)).
 
@@ -42,25 +42,25 @@ The validator rejects any other field. Strings must be fixed enumeration values,
 
 ## 4. Local execution limits
 
-- Acceptance is not permission for background compute, privileged system changes or access to other software (ADR-004 §3).
+- Acceptance is not permission for background compute, privileged system changes or access to other software (ADR-011 §2).
 - Each experiment needs a separate, bounded local authorization and passes the independent safety and quality supervisor.
 - Autoference changes supported settings only within authorized, temporary, reversible experiments with verified restoration. It is not a general operating-system optimizer ([AGENTS.md](../../AGENTS.md) rule 15).
-- Central recommendations are declarative hypotheses. They are not remote execution commands (ADR-004 §4).
+- Central recommendations are declarative hypotheses. They are not remote execution commands (ADR-011 §5).
 
 ## 5. Results and open-science use
 
-Contributions may build the knowledge base, train predictors and support publications. Methods, protocols, validated conclusions and negative findings stay public (CR-001 §8). Research data are not sold or used for advertising, commercial profiling or unrelated surveillance (ADR-004 §1). OPEN: dataset release licence, derived-model handling and anonymization criteria for any public release.
+Contributions may build the knowledge base, train predictors and support publications. Methods, protocols, validated conclusions and negative findings stay public (CR-001 §8). Research data are not sold or used for advertising, commercial profiling or unrelated surveillance (ADR-011 §1). OPEN: dataset release licence, derived-model handling and anonymization criteria for any public release.
 
 ## 6. Withdrawal
 
-- Withdrawal stops future transmission and cancels pending sends (ADR-004 §3).
+- Withdrawal stops future transmission and cancels pending sends (ADR-011 §3).
 - The participant keeps local profiles, user-owned models, results and existing licence rights. Withdrawal does not disable or slow local AI or delete user assets.
 - As implemented in offline fixtures: withdrawal invalidates pending requests; a durable local outbox records a `withdrawn` state, and a late server receipt cannot restore sending (`native/core/src/participation.rs`, `native/storage/src/collective_outbox.rs`).
 - OPEN: no server-side deletion exists. Treatment of records already received, backups, derived models and public releases is undefined. Records that have been lawfully anonymized or redistributed may not be recallable (CR-001 §6).
 
 ## 7. Service availability
 
-The hosted service would be a pilot. It may stop at any time, and stopping it does not stop local operation or remove local profiles (ADR-004 §3). The intended provider is Cloudflare. Paid upgrades are not authorized (`collective/cloudflare/deployment-contract.json`). UNVERIFIED: the account plan, the free-allowance hard stop and billing, because billing readback was refused ([staging record](../architecture/cloudflare-staging.md)). OPEN: an administrative kill switch for server collection is a requirement (S04.1), not an implemented control.
+The hosted service would be a pilot. It may stop at any time, and stopping it does not stop local operation or remove local profiles (ADR-011 §3). The intended provider is Cloudflare. Paid upgrades are not authorized (`collective/cloudflare/deployment-contract.json`). UNVERIFIED: the account plan, the free-allowance hard stop and billing, because billing readback was refused ([staging record](../architecture/cloudflare-staging.md)). OPEN: an administrative kill switch for server collection is a requirement (S04.1), not an implemented control.
 
 ## 8. No warranty
 
@@ -68,11 +68,11 @@ Autoference is early-stage research software provided without warranty (see [LIC
 
 ## 9. Licence relationship
 
-These terms do not amend the MIT licence. Existing MIT permissions, copyright notices, dataset and documentation rights remain in force. MIT recipients may use, modify, redistribute and run their copies, including non-participating forks ([NOTICE.md](../../NOTICE.md); ADR-004 §2). OPEN: the future source-available licence for the official application.
+These terms do not amend the MIT licence. Existing MIT permissions, copyright notices, dataset and documentation rights remain in force. MIT recipients may use, modify, redistribute and run their copies, including non-participating forks ([NOTICE.md](../../NOTICE.md); ADR-011 §4). OPEN: the future source-available licence for the official application.
 
 ## 10. Changes
 
-A material change of purpose, data schema or terms stops affected transmission until renewed assessment and any required renewed acceptance. The contribution scope is never broadened silently (ADR-004 §3). The local disclosure binding includes the terms revision, schema revision and digests of the notice and example payload; a change invalidates the earlier acceptance (`native/core/src/participation.rs`).
+A material change of purpose, data schema or terms stops affected transmission until renewed assessment and any required renewed acceptance. The contribution scope is never broadened silently (ADR-011 §2). The local disclosure binding includes the terms revision, schema revision and digests of the notice and example payload; a change invalidates the earlier acceptance (`native/core/src/participation.rs`).
 
 ## 11. Contact
 
