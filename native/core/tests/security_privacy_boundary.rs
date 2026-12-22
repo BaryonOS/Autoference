@@ -83,6 +83,7 @@ fn structurally_valid_repetition_does_not_establish_independence_or_authority() 
     // A distinct record is not an independent machine, authorization or
     // verified execution. Both examples remain structurally valid fixtures.
     let mut state = FixtureParticipation::new(disclosure(&row));
+    state.join();
     state.set_fixture_service_available(1, true);
     assert!(state.begin_fixture_request(1).is_none());
     assert_inert(&mut state, 1, Phase::AwaitingPreview, false);
@@ -98,6 +99,7 @@ fn changed_sample_and_withdrawal_invalidate_pending_fixture_request() {
     let new = disclosure(&changed);
     assert_ne!(old.sample_digest(), new.sample_digest());
     let mut state = FixtureParticipation::new(old);
+    state.join();
     state.set_fixture_service_available(1, true);
     let previous = state.preview_fixture(1).unwrap();
     assert!(state.accept_fixture(&previous, 1, 10));
@@ -125,6 +127,7 @@ fn changed_sample_and_withdrawal_invalidate_pending_fixture_request() {
 
     // Restart is not restoration of a grant or evidence of remote deletion.
     let mut restarted = FixtureParticipation::new(new);
+    restarted.join();
     restarted.set_fixture_service_available(4, true);
     assert!(restarted.begin_fixture_request(4).is_none());
     assert!(!restarted.finish_fixture_request(4, &request));
@@ -143,6 +146,7 @@ fn matching_closed_fixture_receipt_cannot_complete_withdrawn_request() {
     let wire = |field: &str| vector[field].as_str().unwrap().as_bytes();
 
     let mut state = FixtureParticipation::new(disclosure(&synthetic_record()));
+    state.join();
     state.set_fixture_service_available(1, true);
     let preview = state.preview_fixture(1).unwrap();
     assert!(state.accept_fixture(&preview, 1, 10));

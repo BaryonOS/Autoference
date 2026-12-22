@@ -40,6 +40,15 @@ pub enum Phase {
     ClockInvalid,
 }
 
+/// How results may leave the device (ADR-011). The choice never changes which
+/// local functions are available; without a grant nothing is sent.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Transmission {
+    None,
+    PerContribution,
+    Automatic,
+}
+
 /// Opaque, process-local preview ticket; not a persistent identifier.
 #[derive(Clone, Debug)]
 pub struct FixturePreview {
@@ -57,6 +66,9 @@ pub struct FixtureRequest(Arc<()>);
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct FixtureView {
     pub phase: Phase,
+    /// Joining opens local research; it is not consent to transmission.
+    pub local_research_available: bool,
+    pub transmission: Transmission,
     pub fixture_service_available: bool,
     pub fixture_request_pending: bool,
     pub research_transmission_enabled: bool,
@@ -70,7 +82,9 @@ pub struct FixtureView {
 #[derive(Debug)]
 pub struct FixtureParticipation {
     disclosure: Disclosure,
+    joined: bool,
     phase: Phase,
+    transmission: Transmission,
     preview: Option<Arc<()>>,
     expires: Option<u64>,
     pending: Option<Arc<()>>,
@@ -81,13 +95,15 @@ pub struct FixtureParticipation {
 impl FixtureParticipation {
     pub fn new(disclosure: Disclosure) -> Self {
         Self {
-            disclosure, phase: Phase::AwaitingPreview, preview: None,
+            disclosure, joined: false, phase: Phase::AwaitingPreview,
+            transmission: Transmission::None, preview: None,
             expires: None, pending: None, last_time: None, available: false,
         }
     }
 
     fn invalidate(&mut self, phase: Phase) {
         self.phase = phase;
+        self.transmission = Transmission::None;
         self.preview = None;
         self.expires = None;
         self.pending = None;
@@ -125,13 +141,35 @@ impl FixtureParticipation {
         Some(FixturePreview { disclosure: self.disclosure, ticket })
     }
 
+    /// Join the programme. This authorizes no transmission.
+    pub fn join(&mut self) { self.joined = true; }
+
+    /// End participation: local research stops and any grant ends. Local
+    /// assets and earlier results are not touched here.
+    pub fn leave(&mut self) {
+        self.joined = false;
+        self.invalidate(Phase::Withdrawn);
+    }
+
+    /// Refuse or withdraw transmission only; the participant stays joined.
     pub fn decline(&mut self) { self.invalidate(Phase::Declined); }
     pub fn withdraw(&mut self) { self.invalidate(Phase::Withdrawn); }
 
     /// Explicit fixture acknowledgement; the test TTL is not an entitlement
     /// limit or a decision about actual participation terms.
     pub fn accept_fixture(&mut self, preview: &FixturePreview, now: u64, ttl: u64) -> bool {
-        if !self.observe(now) || self.phase != Phase::Previewed
+        self.accept(preview, now, ttl, Transmission::Automatic)
+    }
+
+    /// The same acknowledgement for exactly one contribution. The grant ends
+    /// when that contribution is acknowledged; the next one needs a new preview.
+    pub fn accept_fixture_once(&mut self, preview: &FixturePreview, now: u64, ttl: u64) -> bool {
+        self.accept(preview, now, ttl, Transmission::PerContribution)
+    }
+
+    fn accept(&mut self, preview: &FixturePreview, now: u64, ttl: u64, transmission: Transmission)
+        -> bool {
+        if !self.observe(now) || !self.joined || self.phase != Phase::Previewed
             || preview.disclosure != self.disclosure
             || !self.preview.as_ref().is_some_and(|ticket| Arc::ptr_eq(ticket, &preview.ticket))
             || !(1..=MAX_FIXTURE_GRANT_SECONDS).contains(&ttl) {
@@ -139,6 +177,7 @@ impl FixtureParticipation {
         }
         let Some(expires) = now.checked_add(ttl) else { return false; };
         self.invalidate(Phase::FixtureAccepted);
+        self.transmission = transmission;
         self.expires = Some(expires);
         true
     }
@@ -169,6 +208,9 @@ impl FixtureParticipation {
             return false;
         }
         self.pending = None;
+        if self.transmission == Transmission::PerContribution {
+            self.invalidate(Phase::AwaitingPreview);
+        }
         true
     }
 
@@ -176,6 +218,8 @@ impl FixtureParticipation {
         self.observe(now);
         FixtureView {
             phase: self.phase,
+            local_research_available: self.joined,
+            transmission: self.transmission,
             fixture_service_available: self.available,
             fixture_request_pending: self.pending.is_some(),
             research_transmission_enabled: false,
@@ -210,7 +254,9 @@ mod tests {
         assert!(Disclosure::new(1, 0, [1;32], [2;32]).is_none());
         assert!(Disclosure::new(1, 1, [0;32], [2;32]).is_none());
         let mut a = FixtureParticipation::new(disclosure(1));
+        a.join();
         let mut b = FixtureParticipation::new(disclosure(1));
+        b.join();
         assert_boundary(&mut a, 1, Phase::AwaitingPreview);
         a.set_fixture_service_available(1, true);
         assert!(a.begin_fixture_request(1).is_none());
@@ -231,8 +277,66 @@ mod tests {
     }
 
     #[test]
+    fn joining_authorizes_no_transmission_and_transmission_changes_no_local_function() {
+        let mut state = FixtureParticipation::new(disclosure(1));
+        assert!(!state.view(1).local_research_available);
+        // Not joined: no grant is possible.
+        let early = state.preview_fixture(1).unwrap();
+        assert!(!state.accept_fixture(&early, 1, 10) && !state.accept_fixture_once(&early, 1, 10));
+
+        state.join();
+        state.set_fixture_service_available(1, true);
+        let none = state.view(1);
+        assert_eq!((none.local_research_available, none.transmission), (true, Transmission::None));
+        assert!(state.begin_fixture_request(1).is_none());
+
+        let preview = state.preview_fixture(1).unwrap();
+        assert!(state.accept_fixture(&preview, 1, 10));
+        let automatic = state.view(1);
+        assert_eq!((automatic.local_research_available, automatic.transmission),
+            (true, Transmission::Automatic));
+        for _ in 0..2 {
+            let request = state.begin_fixture_request(1).unwrap();
+            assert!(state.finish_fixture_request(1, &request));
+        }
+
+        // Withdrawing during a send ends the send and keeps local research.
+        let request = state.begin_fixture_request(1).unwrap();
+        state.withdraw();
+        assert!(!state.finish_fixture_request(1, &request));
+        let withdrawn = state.view(1);
+        assert_eq!((withdrawn.local_research_available, withdrawn.transmission),
+            (true, Transmission::None));
+
+        state.leave();
+        assert!(!state.view(1).local_research_available);
+        assert!(state.view(1).preserve_local_assets);
+    }
+
+    #[test]
+    fn a_grant_per_contribution_covers_exactly_one() {
+        let mut state = FixtureParticipation::new(disclosure(1));
+        state.join();
+        let preview = state.preview_fixture(1).unwrap();
+        assert!(state.accept_fixture_once(&preview, 1, 10));
+        state.set_fixture_service_available(1, true);
+        assert_eq!(state.view(1).transmission, Transmission::PerContribution);
+        // An outage does not use up the choice; the same contribution may retry.
+        let lost = state.begin_fixture_request(1).unwrap();
+        state.set_fixture_service_available(1, false);
+        assert!(!state.finish_fixture_request(1, &lost));
+        state.set_fixture_service_available(1, true);
+        let request = state.begin_fixture_request(1).unwrap();
+        assert!(state.finish_fixture_request(1, &request));
+        assert_eq!(state.view(1).transmission, Transmission::None);
+        assert!(state.begin_fixture_request(1).is_none());
+        assert!(!state.accept_fixture_once(&preview, 1, 10));
+    }
+
+    #[test]
     fn outage_and_withdrawal_cancel_only_simulated_requests() {
         let mut s = FixtureParticipation::new(disclosure(1));
+        s.join();
         authorize(&mut s, 10);
         let first = s.begin_fixture_request(11).unwrap();
         assert!(s.begin_fixture_request(11).is_none());
@@ -255,6 +359,7 @@ mod tests {
     #[test]
     fn material_change_expiry_clock_rollback_and_restart_refuse() {
         let mut s = FixtureParticipation::new(disclosure(1));
+        s.join();
         authorize(&mut s, 20);
         let pending = s.begin_fixture_request(21).unwrap();
         s.replace_disclosure(Disclosure::new(1, 1, [1;32], [3;32]).unwrap());
@@ -274,6 +379,7 @@ mod tests {
         let pending = s.begin_fixture_request(43).unwrap();
         let mut restarted = FixtureParticipation::new(disclosure(1));
         assert_boundary(&mut restarted, 43, Phase::AwaitingPreview);
+        restarted.join();
         authorize(&mut restarted, 43);
         let current = restarted.begin_fixture_request(43).unwrap();
         assert!(!restarted.finish_fixture_request(43, &pending));
