@@ -193,6 +193,8 @@ export class LocalChatPresentation {
 
   private paint(): void {
     const copy = labels[this.language];
+    // The app may show another language; the response itself has no known language.
+    for (const node of [this.status, this.detail, this.stop]) node.lang = this.language;
     const observation = this.observation;
     const phase = observation?.phase;
     const status = copy[phase ?? (observation?.sealed ? "status_unknown" : "unavailable")];

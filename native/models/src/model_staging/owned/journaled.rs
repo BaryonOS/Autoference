@@ -240,7 +240,7 @@ impl JournaledQuarantine {
             return Err(BindingError::RecoveryRequired);
         }
         verify_prefix_for_tail(&mut stage,&entry.checkpoint,&before,deadline,cancel)?;
-        Ok(PendingTailRecovery { owner:self,stage,key,entry,database,before })
+        Ok(PendingTailRecovery { owner:self,stage,key,entry,database,before,restart:false })
     }
 
     /// Recover a complete, still-pending artifact after interruption before
@@ -249,7 +249,7 @@ impl JournaledQuarantine {
     /// network, publication, deletion, or recovery of an incomplete tail.
     pub fn recover_complete(&self,ticket: ArtifactTicket,deadline: Instant,cancel: &AtomicBool)
         -> Result<StagedArtifact,BindingError> {
-        self.read_complete(ticket,State::Pending,deadline,cancel)
+        self.read_complete(ticket,State::Pending,false,deadline,cancel)?.map_err(|_|StageError::HashMismatch.into())
     }
 
     /// Reacquire one verified part with a fresh ticket after losing the
@@ -257,7 +257,7 @@ impl JournaledQuarantine {
     /// The returned file retains the lock for ordered complete-set checks.
     pub fn reopen_verified(&self,ticket: ArtifactTicket,deadline: Instant,cancel: &AtomicBool)
         -> Result<StagedArtifact,BindingError> {
-        self.read_complete(ticket,State::VerifiedBytes,deadline,cancel)
+        self.read_complete(ticket,State::VerifiedBytes,false,deadline,cancel)?.map_err(|_|StageError::HashMismatch.into())
     }
 
     /// Recover the entire approved plan in canonical order after restart.
@@ -341,8 +341,11 @@ impl JournaledQuarantine {
         observe().map_err(E::from)
     }
 
-    fn read_complete(&self,ticket: ArtifactTicket,expected:State,deadline:Instant,cancel:&AtomicBool)
-        -> Result<StagedArtifact,BindingError> {
+    // With `offer_tail`, a full-size pending stage whose journaled prefix
+    // still verifies but whose full digest does not is returned locked as
+    // the ordinary tail-repair preview instead of being dropped (issue 336).
+    fn read_complete(&self,ticket: ArtifactTicket,expected:State,offer_tail:bool,deadline:Instant,
+        cancel:&AtomicBool) -> Result<Result<StagedArtifact,PendingTailRecovery<'_>>,BindingError> {
         check(deadline,cancel)?;
         let key=key(&ticket)?;
         let mut stage=self.root.acquire_impl(ticket,StagingMode::Fresh,false)?;
@@ -372,8 +375,11 @@ impl JournaledQuarantine {
                 return Err(StageError::ResumeMismatch.into());
             }
         }
-        if digest_prefix(&mut stage.file,spec.bytes,&mut buffer,deadline,cancel)?!=spec.expected_sha256
-            || stamp(&stage.file)?!=before {
+        let exact=digest_prefix(&mut stage.file,spec.bytes,&mut buffer,deadline,cancel)?==spec.expected_sha256;
+        if !exact && offer_tail && repair && entry.checkpoint.offset<spec.bytes && stamp(&stage.file)?==before {
+            return Ok(Err(PendingTailRecovery { owner:self,stage,key,entry,database,before,restart:false }));
+        }
+        if !exact || stamp(&stage.file)?!=before {
             return Err(StageError::HashMismatch.into());
         }
         stage.root.validate(&stage.name,&stage.file,spec.bytes)?;
@@ -396,7 +402,7 @@ impl JournaledQuarantine {
         stage.root.validate(&stage.name,&stage.file,spec.bytes)?;
         if stamp(&stage.file)?!=before {return Err(StageError::Changed.into());}
         check(deadline,cancel)?;
-        Ok(StagedArtifact { file:stage.file,spec,plan_sha256:stage.ticket.plan_sha256 })
+        Ok(Ok(StagedArtifact { file:stage.file,spec,plan_sha256:stage.ticket.plan_sha256 }))
     }
 }
 
@@ -425,24 +431,46 @@ pub struct PendingTailRecovery<'a> {
     entry: journal::Entry,
     database: Stat,
     before: Stamp,
+    restart: bool,
 }
 impl<'a> PendingTailRecovery<'a> {
-    pub fn discarded_bytes(&self) -> u64 { self.before.bytes-self.entry.checkpoint.offset }
-    pub fn resume_offset(&self) -> u64 { self.entry.checkpoint.offset }
+    pub fn discarded_bytes(&self) -> u64 { self.before.bytes-self.resume_offset() }
+    pub fn resume_offset(&self) -> u64 { if self.restart { 0 } else { self.entry.checkpoint.offset } }
+
+    /// The journaled prefix proves what the stage holds, not that the source
+    /// still begins with it. When the approved source does not, keeping the
+    /// prefix could never verify: offer to discard the whole stage instead.
+    pub fn restart_unless_prefix_of(&mut self,source:&mut File,deadline:Instant,cancel:&AtomicBool)
+        -> Result<(),BindingError> {
+        let cp=&self.entry.checkpoint;
+        if let Some(prefix)=cp.prefix_sha256.as_deref() {
+            let mut buffer=vec![0;CHUNK];
+            self.restart=match digest_prefix(source,cp.offset,&mut buffer,deadline,cancel) {
+                Ok(digest)=>digest!=prefix,
+                // A source shorter than the prefix cannot begin with it either.
+                Err(StageError::Changed)=>true,
+                Err(error)=>return Err(error.into()),
+            };
+        }
+        Ok(())
+    }
 
     pub fn confirm(self,affirmative:bool,deadline:Instant,cancel:&AtomicBool)
         -> Result<JournaledStage<'a>,BindingError> {
         if !affirmative { return Err(JournalError::NotAuthorized.into()); }
-        let Self {owner,mut stage,key,entry,database,before}=self;
-        let cp=&entry.checkpoint;
+        let Self {owner,mut stage,key,entry,database,before,restart}=self;
+        let empty=Checkpoint::empty();
         check(deadline,cancel)?;
         owner.verify_database(&database)?;
         let (path,_)=owner.journal_path(false)?;
         let current=journal::load_for_recovery(&path,&key,true)?.ok_or(BindingError::RecoveryRequired)?;
         if current!=entry { return Err(JournalError::Conflict.into()); }
-        verify_prefix_for_tail(&mut stage,cp,&before,deadline,cancel)?;
+        verify_prefix_for_tail(&mut stage,&entry.checkpoint,&before,deadline,cancel)?;
         owner.verify_database(&database)?;
         let mut session=journal::resume_entry(&path,key,&entry,true)?;
+        // Journal first, then truncate; see `Session::rewind`.
+        if restart { session.rewind()?; }
+        let cp=if restart { &empty } else { &entry.checkpoint };
         session.while_current(|| {
             owner.verify_database(&database)?;
             check(deadline,cancel)?;

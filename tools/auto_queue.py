@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Trusted-main merge-queue reconciliation. No PR code, artifacts or direct merges."""
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 import json
 import os
 import re
@@ -13,6 +13,8 @@ REPO = "BaryonOS/Autoference"
 BASE = "main"
 HOLD = "autoqueue:hold"
 TRUSTED = {"OWNER", "MEMBER", "COLLABORATOR"}
+REVIEW_CHECK = "Graphify"
+REVIEW_LIMIT = timedelta(minutes=30)  # a review bot that hangs must not hold the queue
 SHA = re.compile(r"[0-9a-f]{40}\Z")
 DEPENDENCY_PREFIX = re.compile(r"\s*Autoference-Depends-On\b", re.IGNORECASE)
 DEPENDENCY_LINE = re.compile(r"Autoference-Depends-On: (#[1-9][0-9]{0,9}(?:, #[1-9][0-9]{0,9}){0,7})")
@@ -25,7 +27,7 @@ REQUIRED = {
 OPTIONAL = {
     "essential-package-verify.yml": (
         (".github/workflows/essential-package-verify.yml", "essential/**", "native/**", "LICENSE",
-         "tools/essential_package_*.py", "tools/essential_release_*.py",
+         "tools/essential_package_*.py", "tools/python_runtime_boundary.py", "tools/essential_release_*.py",
          "tools/essential_rebuild_*.py", "tools/essential_contract_fixture.py",
          "tests/test_essential_package_*.py", "tests/test_essential_release_*.py",
          "tests/test_essential_rebuild_*.py", "tests/test_local_knowledge.py",
@@ -416,6 +418,17 @@ def evidence(github, pr):
     return None
 
 
+def review_running(github, head):
+    """GitHub checks open conversations only at admission, so wait for the bot that opens them.
+
+    After new commits the check is only queued: that review starts once pushes stop for 30 minutes.
+    """
+    return any(run["status"] == "in_progress" and run["started_at"]
+               and datetime.now(timezone.utc) - timestamp(run["started_at"]) < REVIEW_LIMIT
+               for run in github.pages("/commits/" + head + "/check-runs", "check_runs",
+                                       check_name=REVIEW_CHECK))
+
+
 def reconcile_one(github, listed, apply):
     if listed.get("draft") is not False:
         return "draft" if listed.get("draft") is True else "draft status unavailable"
@@ -440,6 +453,8 @@ def reconcile_one(github, listed, apply):
     reason = evidence(github, pr)
     if reason:
         return reason
+    if review_running(github, pr["headRefOid"]):
+        return "waiting for the review bot"
     # Freshly recheck trust, head/base identity, queue/removal state and reviews.
     current_rest = github.get("/pulls/%d" % n)
     current = github.detail(n)

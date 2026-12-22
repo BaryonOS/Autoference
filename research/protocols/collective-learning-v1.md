@@ -9,7 +9,7 @@ Evaluate [H-09–H-22](../questions/collective-learning.md) under the binding [C
 
 Define the versioned workload, candidate domain, protocol/engine/model identities, context capacity and actual occupancy, quality and safety gates, relevant hardware capability representation, provenance, uncertainty, costs, and evidence status. Freeze a study-specific data and model cutoff, cohort representation, estimand, comparator, randomization, practical margins, uncertainty and analysis plan before confirmatory measurement. Document privacy transformation and admissible fields without exposing sensitive data.
 
-The participation policy for the future official application is now specified by [ADR-004](../../docs/architecture/adr-004-mandatory-reciprocal-participation.md). This protocol does not authorize mandatory access conditions, recruitment or transmission. Local-only research comparators and existing MIT local operation remain valid regardless of the intended official-product model.
+The participation policy for the future official application is now specified by [ADR-011](../../docs/architecture/adr-011-reciprocal-research-programme.md). This protocol does not authorize mandatory access conditions, recruitment or transmission. Local-only research comparators and existing MIT local operation remain valid regardless of the intended official-product model.
 
 ## Baselines and experimental allocation
 
