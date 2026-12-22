@@ -116,7 +116,8 @@ pub enum Outcome {
     /// All output was correct, but a phase has no measurable rate.
     Unmeasured(Vec<PhaseMeasurement>),
     Failed(ExecError),
-    /// `Deadline`: longer than its own estimate. `Cancelled`: by the guard.
+    /// `Deadline`: longer than its own estimate. `Cancelled`: by the guard or
+    /// the person; the end of the session says which.
     Stopped(StopReason),
 }
 
@@ -138,6 +139,7 @@ pub enum GuardStop {
 pub enum End {
     RefusedBeforeFirstRun(GuardStop),
     StoppedByGuard(GuardStop),
+    StoppedByPerson,
     Planner(NothingToRun),
 }
 
@@ -278,20 +280,24 @@ const TIMING: Timing =
 /// Run one session. `read` supplies one fresh host reading, or `None` when it
 /// cannot. It is called before the first run and then at a fixed interval on
 /// its own thread. A missing, late, stale or refused reading ends the session.
+/// Setting `cancel` ends it for the person, also in the middle of a run; the
+/// guard sets it too, so never clear it while a session runs.
 /// Returns only after `read` has returned.
 pub fn run_session(
     authorization: Authorization,
     candidates: &[Candidate],
     seed: u64,
+    cancel: &AtomicBool,
     read: impl FnMut() -> Option<HostSafetySample> + Send,
 ) -> SessionReport {
-    run_with(authorization, candidates, seed, TIMING, read, execute)
+    run_with(authorization, candidates, seed, cancel, TIMING, read, execute)
 }
 
 fn run_with(
     authorization: Authorization,
     candidates: &[Candidate],
     seed: u64,
+    cancel: &AtomicBool,
     timing: Timing,
     mut read: impl FnMut() -> Option<HostSafetySample> + Send,
     execute: impl Fn(&ValidatedScenario, Limits, &GuardSession, &AtomicBool)
@@ -312,7 +318,7 @@ fn run_with(
     };
     // The executor sees only `cancel`. The session obeys `latch`, which keeps
     // the first reason and is out of reach of the planner and the executor.
-    let (latch, cancel) = (OnceLock::new(), AtomicBool::new(false));
+    let latch = OnceLock::new();
     std::thread::scope(|scope| {
         // Owned by this closure, so a return or panic here ends both threads.
         let (session_open, session_ended) = mpsc::channel::<()>();
@@ -322,7 +328,7 @@ fn run_with(
             while session_ended.recv_timeout(timing.interval) == Err(mpsc::RecvTimeoutError::Timeout)
                 && send.send(read()).is_ok() {}
         });
-        let (latch, cancel) = (&latch, &cancel);
+        let latch = &latch;
         scope.spawn(move || {
             let stop = watch(&safety, swap, &samples, timing.maximum_age);
             let _ = latch.set(stop);
@@ -331,9 +337,12 @@ fn run_with(
         let mut attempts = Vec::new();
         let end = loop {
             // Pairs with the store above, so a seen cancel implies a seen reason.
-            cancel.load(Ordering::Acquire);
+            let cancelled = cancel.load(Ordering::Acquire);
             if let Some(&stop) = latch.get() {
                 break End::StoppedByGuard(stop);
+            }
+            if cancelled {
+                break End::StoppedByPerson;
             }
             let now = Instant::now();
             let left = authorization.remaining(now.duration_since(start), attempts.len());
@@ -582,7 +591,7 @@ mod tests {
             (Some(no_room), GuardStop::Refused(SafetyRefusal::RamReserve)),
         ] {
             let mut first = Some(first);
-            let report = run_with(authorization(60_000, 9), &[candidate(0, 10_000)], 0, TEST_TIMING,
+            let report = run_with(authorization(60_000, 9), &[candidate(0, 10_000)], 0, &AtomicBool::new(false), TEST_TIMING,
                 move || first.take().unwrap_or_else(|| Some(sample())), |_, _, _, _| panic!("ran"));
             assert_eq!(report, SessionReport { attempts: vec![], end: End::RefusedBeforeFirstRun(stop) });
         }
@@ -603,7 +612,7 @@ mod tests {
         ];
         for (later, stop) in cases {
             let mut calls = 0;
-            let report = run_with(authorization(60_000, 9), &[candidate(0, 30_000)], 0, TEST_TIMING, move || {
+            let report = run_with(authorization(60_000, 9), &[candidate(0, 30_000)], 0, &AtomicBool::new(false), TEST_TIMING, move || {
                 calls += 1;
                 if calls < 3 { Some(sample()) } else { later() }
             }, until_stopped);
@@ -615,11 +624,28 @@ mod tests {
     }
 
     #[test]
+    fn a_person_can_stop_before_and_during_a_run() {
+        let report = run_with(authorization(60_000, 9), &[candidate(0, 30_000)], 0,
+            &AtomicBool::new(true), TEST_TIMING, || Some(sample()), until_stopped);
+        assert_eq!((report.attempts.len(), report.end), (0, End::StoppedByPerson));
+
+        let cancel = AtomicBool::new(false);
+        let report = run_with(authorization(60_000, 9), &[candidate(0, 30_000)], 0, &cancel,
+            TEST_TIMING, || Some(sample()), |scenario, limits, guard, cancel| {
+                cancel.store(true, Ordering::Release);
+                until_stopped(scenario, limits, guard, cancel)
+            });
+        assert_eq!(report.end, End::StoppedByPerson);
+        assert_eq!(report.attempts.len(), 1);
+        assert_eq!(report.attempts[0].outcome, Outcome::Stopped(StopReason::Cancelled));
+    }
+
+    #[test]
     fn a_reading_that_hangs_stops_the_run() {
         let (release, released) = mpsc::channel::<()>();
         let mut first = true;
         let timing = Timing { interval: Duration::from_millis(1), maximum_age: Duration::from_secs(1) };
-        let report = run_with(authorization(60_000, 9), &[candidate(0, 30_000)], 0, timing, move || {
+        let report = run_with(authorization(60_000, 9), &[candidate(0, 30_000)], 0, &AtomicBool::new(false), timing, move || {
             if !std::mem::take(&mut first) { let _ = released.recv(); }
             Some(sample())
         }, |plan, limits, guard, cancel| {
@@ -634,7 +660,7 @@ mod tests {
     #[test]
     fn an_executor_that_clears_the_flag_cannot_continue_the_session() {
         let mut calls = 0;
-        let report = run_with(authorization(60_000, 9), &[candidate(0, 6000)], 0, TEST_TIMING, move || {
+        let report = run_with(authorization(60_000, 9), &[candidate(0, 6000)], 0, &AtomicBool::new(false), TEST_TIMING, move || {
             calls += 1;
             if calls == 1 { Some(sample()) } else { None }
         }, |plan, limits, guard, cancel| {
@@ -649,19 +675,19 @@ mod tests {
     #[test]
     fn a_panic_in_a_run_ends_the_guard() {
         let result = std::panic::catch_unwind(|| run_with(authorization(60_000, 9),
-            &[candidate(0, 6000)], 0, TEST_TIMING, || Some(sample()), |_, _, _, _| panic!("run fault")));
+            &[candidate(0, 6000)], 0, &AtomicBool::new(false), TEST_TIMING, || Some(sample()), |_, _, _, _| panic!("run fault")));
         assert!(result.is_err());
     }
 
     #[test]
     fn the_run_count_and_the_total_time_hold() {
         let candidates: Vec<_> = (0..5).map(|seed| candidate(seed, 6000)).collect();
-        let report = run_with(authorization(60_000, 2), &candidates, 0, TEST_TIMING, || Some(sample()),
+        let report = run_with(authorization(60_000, 2), &candidates, 0, &AtomicBool::new(false), TEST_TIMING, || Some(sample()),
             |_, _, _, _| Ok(measured(0.0)));
         assert_eq!((report.attempts.len(), report.end), (2, End::Planner(NothingToRun::RunsUsed)));
         // An endless run ends at its own estimate; the rest is too short for another.
         let candidates: Vec<_> = (0..5).map(|seed| candidate(seed, 600)).collect();
-        let report = run_with(authorization(1000, 9), &candidates, 0, TEST_TIMING, || Some(sample()),
+        let report = run_with(authorization(1000, 9), &candidates, 0, &AtomicBool::new(false), TEST_TIMING, || Some(sample()),
             |plan, limits, guard, cancel| {
                 assert!(guard.remaining(Instant::now()) <= Duration::from_millis(600));
                 until_stopped(plan, limits, guard, cancel)

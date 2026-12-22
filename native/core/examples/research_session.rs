@@ -11,6 +11,7 @@ use autoference_core::workload::executor::PhaseMeasurement;
 use autoference_core::workload::session::{run_session, Authorization, Candidate, End, Outcome};
 use autoference_core::workload::{identity, productivity, Arrival, DeclaredEnvironment, Envelope,
     Locality, Phase, Scenario, ScenarioFamily, Workload, SCENARIO_VERSION};
+use std::sync::atomic::AtomicBool;
 use std::time::Duration;
 
 const TOTAL_TIME: Duration = Duration::from_secs(20);
@@ -22,7 +23,7 @@ const UPPER_MS: u64 = 3000;
 #[cfg(target_os = "linux")]
 fn read() -> Option<autoference_core::supervision::linux_limits::HostSafetySample> {
     autoference_core::supervision::linux_limits::host_resources::observe_host_safety(
-        std::time::Instant::now() + Duration::from_secs(1), &std::sync::atomic::AtomicBool::new(false))
+        std::time::Instant::now() + Duration::from_secs(1), &AtomicBool::new(false))
 }
 
 #[cfg(not(target_os = "linux"))]
@@ -74,7 +75,7 @@ fn main() -> std::process::ExitCode {
     ];
     let authorization = Authorization::new(TOTAL_TIME, MAX_RUNS, MEMORY_CEILING_BYTES, RAM_RESERVE_BYTES)
         .expect("the constants above are within the limits");
-    let report = run_session(authorization, &candidates, seed, read);
+    let report = run_session(authorization, &candidates, seed, &AtomicBool::new(false), read);
     if let End::RefusedBeforeFirstRun(stop) = report.end {
         eprintln!("refused before the first run: {stop:?}. This example needs Linux with readable \
             memory, pressure, swap and CPU temperature, enough free memory and a CPU that is not hot \
