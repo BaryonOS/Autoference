@@ -13,6 +13,20 @@ python -m orbitaal_tui --db ~/ai/autotuner-results/experiments.sqlite3
 python -m orbitaal_tui --plain
 ```
 
+## Temporary status
+
+By owner decision of 2026-12-22 this interface is a temporary technical interface, not the product design, and its visual design is not refined further. The project's design workstream owns the complete Autoference interface design, including the Rust-native terminal interface that replaces this one ([#391](https://github.com/BaryonOS/Autoference/issues/391)). Removing the image libraries left five temporary technical limitations, which that issue resolves or retires by a recorded design decision:
+
+1. Sixel is not available: a terminal with Sixel but without the Kitty graphics protocol does not get the raster.
+2. A terminal without a graphics protocol shows the derived cell mark instead of the former colored half-block rendering of the raster.
+3. The raster needs a 24-bit color announcement in `COLORTERM`; without it, for example in a remote session that does not forward the variable, the cells are kept.
+4. Platforms without `termios` keep the cells, because the capability question needs it.
+5. Inside tmux or screen the question is not asked and the cells are kept.
+
+No graphics path of this interface has been seen in an actual terminal emulator; the checks are byte streams on a pseudo-terminal.
+
+## Terminal graphics
+
 Terminal graphics need no image library. With `--graphics auto` on a terminal that announces 24-bit color, the application asks the terminal before the interface starts whether it accepts the Kitty graphics protocol with Unicode placeholders. It sends the packaged prepared raster of the original reference artwork only when the terminal confirms that feature, or identifies itself as Kitty and accepts the protocol; the terminal decodes and scales the raster, and the application only prints placeholder text. A terminal that does not answer keeps the cells. Inside tmux or screen the question is not asked and the cells are kept. Every other terminal, monochrome preferences and redirected output keep the original-derived cell mark. Sixel is not implemented. The original reference raster and derivative provenance are documented in the [brand notice](../orbitaal_tui/brand/NOTICE.md).
 
 `--theme dark|light|contrast`, `--motion full|reduced|off`, `--ascii`, and `--graphics auto|cells|off` provide explicit presentation overrides. Dumb or redirected terminals use the standard-library read-only listing. The existing `autotune.py` CLI and dependency-free execution remain available. Package/entrypoint integration is deferred until the shared persistent-session package configuration is integrated.
