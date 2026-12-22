@@ -45,7 +45,7 @@ The closed fixture service ([staging-worker.mjs](../../collective/cloudflare/clo
 
 Run the offline Node and Python tests documented by the CI workflow. No CI deploy, credential, hosted load test, real participant submission or physical inference is needed. A private disabled deployment is not proof of working research API, physical safety, anonymity, operational cost, or general quality.
 
-Production activation must satisfy [ADR-002](adr-002-collective-adaptive-optimization.md), [ADR-003](adr-003-autonomous-workload-research.md), [ADR-004](adr-004-mandatory-reciprocal-participation.md), and [CR-001](reciprocal-research-participation.md). Shared scientific schema, transactional incumbent preservation, verified local consent and transmission behavior, privacy review, provenance, contribution validation, withdrawal, transport security, signed declarative recommendations, operational backups/recovery and budget/load verification remain prerequisites. Do not attach public ingress or enable a queue consumer merely by merging this change.
+Production activation must satisfy [ADR-002](adr-002-collective-adaptive-optimization.md), [ADR-003](adr-003-autonomous-workload-research.md), [ADR-011](adr-011-reciprocal-research-programme.md), and [CR-001](reciprocal-research-participation.md). Shared scientific schema, transactional incumbent preservation, verified local consent and transmission behavior, privacy review, provenance, contribution validation, withdrawal, transport security, signed declarative recommendations, operational backups/recovery and budget/load verification remain prerequisites. Do not attach public ingress or enable a queue consumer merely by merging this change.
 
 ## Recovery
 

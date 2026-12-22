@@ -30,6 +30,7 @@ fn reads_engine_contract_without_mutation_after_fixture_participation() {
     let before = std::fs::read(&path).unwrap();
     let disclosure = Disclosure::new(1, 1, [1; 32], [2; 32]).unwrap();
     let mut state = FixtureParticipation::new(disclosure);
+    state.join();
     assert_preserved(&path, &before, &mut state, Action::Observe, 1, Phase::AwaitingPreview);
 
     let declined = state.preview_fixture(2).unwrap();
@@ -56,6 +57,7 @@ fn reads_engine_contract_without_mutation_after_fixture_participation() {
     let changed = Disclosure::new(2, 1, [3; 32], [2; 32]).unwrap();
     assert_preserved(&path, &before, &mut state, Action::ReplaceDisclosure(changed), 16, Phase::AwaitingPreview);
     let mut restarted = FixtureParticipation::new(changed);
+    restarted.join();
     assert_preserved(&path, &before, &mut restarted, Action::Observe, 17, Phase::AwaitingPreview);
     assert!(restarted.begin_fixture_request(17).is_none());
 }
