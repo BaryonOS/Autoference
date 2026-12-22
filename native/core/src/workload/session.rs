@@ -34,7 +34,7 @@ pub const ENOUGH_SESSIONS: usize = 2;
 /// deviating result does not block a question for good.
 pub const ENOUGH_WINDOW: usize = 5;
 /// Complete results after which one session no longer repeats a question, and
-/// after which, over all sessions, variation no longer gives it priority.
+/// attempts of any kind after which variation no longer gives it priority.
 pub const NOISY_TARGET: u32 = 5;
 /// Attempts without a complete result after which a candidate is no longer
 /// chosen on this history. A stop by the person or the guard says nothing
@@ -300,7 +300,7 @@ impl<'a> History<'a> {
     /// The spread of the latest result, when it is a reason to repeat it first.
     fn noise(&self) -> Option<f64> {
         let spread = relative_spread(&self.complete.last()?.1);
-        (spread > STEADY_SPREAD && self.complete() < NOISY_TARGET).then_some(spread)
+        (spread > STEADY_SPREAD && self.tries < NOISY_TARGET).then_some(spread)
     }
 
     /// Steady results are still missing, or a new session can add the one that
@@ -318,9 +318,9 @@ fn replicate(candidate: &Candidate, number: u32) -> Option<ValidatedScenario> {
 
 /// Choose the next run, or say why there is none. Pure, and deterministic for
 /// a seed. Order: never attempted; then the largest spread above the threshold,
-/// for a question with fewer than `NOISY_TARGET` complete results; then the
-/// fewest attempts of any kind, so that every question gets its turn. Pass every earlier attempt, failed and
-/// stopped ones included; attempts at other questions are ignored. `earlier`
+/// for a question with fewer than `NOISY_TARGET` attempts of any kind; then the
+/// fewest attempts, so that every question gets its turn. Pass every earlier
+/// attempt, failed and stopped ones included; attempts at other questions are ignored. `earlier`
 /// holds other sessions in order, `attempts` the current one.
 pub fn plan_next(
     candidates: &[Candidate],
@@ -409,7 +409,8 @@ const TIMING: Timing =
 /// limits of the authorization count only the runs of this session.
 ///
 /// `observe` hears of every attempt on the calling thread, before and after the
-/// run; its time counts as used. It cannot change a run. Its first error ends
+/// run; its time counts towards the session, not towards the run. It cannot
+/// change a run. Its first error ends
 /// the session and is returned instead of the report, so that an attempt that
 /// could not be kept costs no more time.
 pub fn run_session<E>(
@@ -491,7 +492,10 @@ fn run_with<E>(
             if let Err(error) = observe(Progress::Started { number: attempts.len() as u32 + 1, run: &run }) {
                 break Err(error);
             }
-            let result = own_deadline(run.upper_ms, now)
+            // Keeping the attempt may have waited; the run still gets its own time.
+            let begun = Instant::now();
+            let left_ms = authorization.remaining(begun.duration_since(start), attempts.len()).time_ms;
+            let result = own_deadline(run.upper_ms.min(left_ms), begun)
                 .map_err(|_| ExecError::Stopped(StopReason::ProtocolFault))
                 .and_then(|guard| execute(&run.scenario, limits, &guard, cancel));
             let outcome = match result {
@@ -500,7 +504,7 @@ fn run_with<E>(
                 Err(ExecError::Stopped(reason)) => Outcome::Stopped(reason),
                 Err(error) => Outcome::Failed(error),
             };
-            let attempt = Attempt { run, outcome, used: now.elapsed() };
+            let attempt = Attempt { run, outcome, used: begun.elapsed() };
             stop = stopped();
             if let Err(error) = observe(Progress::Ended { attempt: &attempt, stop }) {
                 break Err(error);
@@ -515,8 +519,6 @@ fn run_with<E>(
     })
 }
 
-/// The planner admits only an estimate within the remaining time, so this
-/// deadline also keeps the total time.
 fn own_deadline(upper_ms: u64, now: Instant) -> Result<GuardSession, ProtocolError> {
     // No controller channel exists here, so the token is never compared.
     GuardBudget::new(upper_ms, StopToken::from_bytes([1; 32])?, MAX_TOTAL_TIME)?.begin(now)
@@ -823,6 +825,20 @@ mod tests {
     }
 
     #[test]
+    fn a_varying_question_that_the_guard_then_stops_does_not_end_every_session_first() {
+        let candidates = [candidate(0, 10), candidate(1, 10)];
+        let (varying, other) = (question(&candidates[0]), question(&candidates[1]));
+        let mut past = vec![earlier(&candidates[0], 1, 0, complete(100.0, 50.0)),
+            earlier(&candidates[1], 1, 0, complete(100.0, 100.0))];
+        for _ in 0..12 {
+            play(&candidates, &mut past, 4, 0, |run| if run.question == varying {
+                Outcome::Stopped(StopReason::Cancelled)
+            } else { Outcome::Complete(measured(0.01)) });
+        }
+        assert_eq!(examined(&other, &past), Examined::Enough);
+    }
+
+    #[test]
     fn results_of_another_engine_version_only_reserve_their_replicate() {
         let candidates = [candidate(0, 10)];
         for result in [complete(100.0, 90.0), EarlierResult::Unsuccessful] {
@@ -1101,6 +1117,34 @@ mod tests {
     }
 
     #[test]
+    fn a_slow_observer_takes_no_time_from_the_run_but_does_from_the_session() {
+        // Total time, estimate and wait in ms; the last case has too little left.
+        for (total, upper, wait, whole) in [(60_000, 6000, 50, true), (6000, 5000, 1100, false)] {
+            let times = Cell::new(None);
+            let result = super::run_with(authorization(total, 1), &[candidate(0, upper)], &[], 0,
+                &AtomicBool::new(false), TEST_TIMING, |progress| {
+                    if matches!(progress, Progress::Started { .. }) {
+                        let before = Instant::now();
+                        std::thread::sleep(Duration::from_millis(wait));
+                        times.set(Some((before, Instant::now())));
+                    }
+                    Ok::<_, Infallible>(())
+                }, || Some(sample()), |_, _, guard, _| {
+                    let (before, after) = times.get().unwrap();
+                    let now = Instant::now();
+                    let deadline = now + guard.remaining(now);
+                    if whole {
+                        assert!(deadline >= after + Duration::from_millis(upper));
+                    } else {
+                        assert!(deadline <= before + Duration::from_millis(total));
+                    }
+                    Ok(measured(0.0))
+                });
+            assert_eq!(result.unwrap().attempts.len(), 1);
+        }
+    }
+
+    #[test]
     fn an_executor_that_clears_the_flag_cannot_continue_the_session() {
         let started = AtomicBool::new(false);
         let report = run_with(authorization(60_000, 9), &[candidate(0, 6000)], &[], 0, &AtomicBool::new(false), TEST_TIMING, || {
@@ -1146,8 +1190,8 @@ mod tests {
         let mut too_large = candidate(1, 60_000);
         too_large.scenario.phases[0].working_set_bytes = 8 << 20;
         too_large.scenario.envelope.max_working_set_bytes = 8 << 20;
-        let Ok(report) = run_session(authorization(600_000, 100), &[candidate(0, 60_000), too_large], &[], 0,
-            &AtomicBool::new(false), |_| Ok::<_, Infallible>(()), || Some(sample()));
+        let report = run_with(authorization(600_000, 100), &[candidate(0, 60_000), too_large], &[], 0,
+            &AtomicBool::new(false), TEST_TIMING, || Some(sample()), execute);
         assert_eq!(report.end, End::Planner(NothingToRun::Finished));
         let outcomes = |seed| report.attempts.iter().filter(|a| seed_of(a) == seed)
             .map(|a| a.outcome.clone()).collect::<Vec<_>>();
