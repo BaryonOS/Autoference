@@ -64,15 +64,15 @@ fn model_directory(app: &tauri::AppHandle) -> Option<std::path::PathBuf> {
 
 pub(super) async fn choose_saved(
     parent: &gtk::ApplicationWindow,
-    dutch: bool,
+    text: &'static Texts,
     app: tauri::AppHandle,
 ) -> Result<SavedCopy, &'static str> {
-    let cancel = if dutch { "Annuleren" } else { "Cancel" };
+    let cancel = text.cancel;
     let mut cursor: Option<String> = None;
     let mut previous: Vec<Option<String>> = Vec::new();
     loop {
         let (progress, stop) = progress_dialog(parent,
-            if dutch { "Kopieën zoeken…" } else { "Finding saved copies…" }, cancel);
+            text.finding_copies, cancel);
         let token = stop.clone();
         let deadline = Instant::now() + Duration::from_secs(10);
         let handle = app.clone();
@@ -88,7 +88,7 @@ pub(super) async fn choose_saved(
         progress.hide();
         progress.close();
         if stopped { return Err("cancelled"); }
-        let title = if dutch { "Bewaarde kopieën" } else { "Saved copies" };
+        let title = text.saved_copies;
         let SavedCopyPage { mut copies, next_after } = result.map_err(|_| "unavailable")??;
         // A page of only empty folders is skipped, not shown; Previous keeps the
         // last shown page because the skipped cursor is never recorded.
@@ -102,32 +102,25 @@ pub(super) async fn choose_saved(
                 cursor = prior;
                 continue;
             }
-            show(parent, title, if dutch { "Er zijn nog geen kopieën." } else { "No copies are saved yet." },
-                &[(if dutch { "Sluiten" } else { "Close" }, ResponseType::Cancel)]).await;
+            show(parent, title, text.no_copies,
+                &[(text.close, ResponseType::Cancel)]).await;
             return Err("cancelled");
         }
-        let (prompt, action) = if dutch {
-            ("Kies een _kopie. De bestanden en registratie worden na bevestiging gecontroleerd.", "Verder")
-        } else {
-            ("Choose a _copy. Files and storage records will be checked after confirmation.", "Continue")
-        };
+        let (prompt, action) = (text.choose_copy, text.next_step);
         let picker = Dialog::with_buttons(Some(title), Some(parent),
             DialogFlags::MODAL | DialogFlags::DESTROY_WITH_PARENT,
             &[(cancel, ResponseType::Cancel), (action, ResponseType::Accept)]);
         if !previous.is_empty() {
-            picker.add_button(if dutch { "Vorige" } else { "Previous" }, ResponseType::Other(2));
+            picker.add_button(text.previous_page, ResponseType::Other(2));
         }
         if next_after.is_some() {
-            picker.add_button(if dutch { "Volgende" } else { "Next" }, ResponseType::Other(3));
+            picker.add_button(text.next_page, ResponseType::Other(3));
         }
         let list = gtk::ComboBoxText::new();
         for (i, copy) in copies.iter().enumerate() {
             let n = copy.paths().len();
-            let unit = match (dutch, n) {
-                (true, 1) => "bestand", (true, _) => "bestanden",
-                (false, 1) => "file", (false, _) => "files",
-            };
-            list.append_text(&format!("{} · {n} {unit} · {} bytes", i + 1, copy.bytes()));
+            list.append_text(&text.copy_entry.replace("{number}", &(i + 1).to_string())
+                .replace("{count}", &n.to_string()).replace("{bytes}", &copy.bytes().to_string()));
         }
         list.set_active(Some(0));
         let label = gtk::Label::with_mnemonic(prompt);
@@ -219,7 +212,7 @@ pub(super) fn save(
 // and a one-use reply channel, never a descriptor or a model path.
 pub(super) fn repair_prompt(
     progress: &Dialog,
-    dutch: bool,
+    text: &'static Texts,
     deadline: Instant,
     cancel: Arc<AtomicBool>,
 ) -> impl FnMut(usize, u64, u64) -> bool + Send + 'static {
@@ -232,17 +225,10 @@ pub(super) fn repair_prompt(
             if stopped.load(Ordering::Acquire) || Instant::now() >= deadline || !parent.is_visible() {
                 break;
             }
-            let (title, message, action, refuse) = if dutch {
-                ("Onderbroken kopie herstellen", format!(
-                    "Deel {part} van de privékopie heeft {keep} gecontroleerde bytes.\nDe volgende {tail} bytes verwijderen en opnieuw kopiëren?\nHet origineel blijft intact."),
-                 "Herstellen", "Annuleren")
-            } else {
-                ("Repair interrupted copy", format!(
-                    "Part {part} of the private copy has {keep} verified bytes.\nDiscard and recopy the next {tail} bytes?\nThe original stays intact."),
-                 "Repair", "Cancel")
-            };
-            let prompt = dialog(&parent, title, &message,
-                &[(refuse, ResponseType::Cancel), (action, ResponseType::Accept)]);
+            let message = text.repair_message.replace("{number}", &part.to_string())
+                .replace("{keep}", &keep.to_string()).replace("{tail}", &tail.to_string());
+            let prompt = dialog(&parent, text.repair_title, &message,
+                &[(text.cancel, ResponseType::Cancel), (text.repair, ResponseType::Accept)]);
             let child = prompt.clone();
             let stop = parent.connect_response(move |_, _| child.response(ResponseType::Cancel));
             let answer = gtk::glib::future_with_timeout(
@@ -261,18 +247,13 @@ pub(super) fn repair_prompt(
     }
 }
 
-pub(super) async fn confirm(parent: &gtk::ApplicationWindow, dutch: bool, bytes: u64) -> bool {
-    let (title, message, action) = if dutch {
-        ("Lokale kopie bevestigen",format!("De geselecteerde bestanden controleren en {bytes} bytes\nin de privéopslag van Autoference bewaren?\nEen bestaande kopie wordt gecontroleerd of hervat.\nHet origineel blijft intact. Het model wordt niet uitgevoerd of gedeeld.\nGa alleen verder als je dit model mag kopiëren."),"Kopie bewaren")
-    } else {
-        ("Confirm local copy",format!("Check the selected files and save {bytes} bytes\nin private Autoference storage?\nAn existing copy will be checked or resumed.\nThe original stays intact. The model will not run or be shared.\nContinue only if you have permission to copy this model."),"Save copy")
-    };
-    let cancel = if dutch { "Annuleren" } else { "Cancel" };
+pub(super) async fn confirm(parent: &gtk::ApplicationWindow, text: &'static Texts, bytes: u64) -> bool {
+    let message = text.copy_message.replace("{bytes}", &bytes.to_string());
     show(
         parent,
-        title,
+        text.copy_title,
         &message,
-        &[(cancel, ResponseType::Cancel), (action, ResponseType::Accept)],
+        &[(text.cancel, ResponseType::Cancel), (text.copy_action, ResponseType::Accept)],
     )
     .await
         == ResponseType::Accept
@@ -290,30 +271,19 @@ pub(super) fn inspection_status(saved: Option<ResultView>, expired: bool) -> Res
     }
 }
 
-pub(super) async fn report(parent: &gtk::ApplicationWindow, dutch: bool, result: &ResultView, details_withheld: bool) {
+pub(super) async fn report(parent: &gtk::ApplicationWindow, text: &'static Texts, result: &ResultView, details_withheld: bool) {
     use ResultView::*;
-    let (title,message)=match (result,dutch) {
-        (Declined,false)=>("Repair cancelled","The interrupted part was left unchanged."),
-        (Declined,true)=>("Herstel geannuleerd","Het onderbroken deel is ongewijzigd gebleven."),
-        (Saved,false)=>("Local copy saved","Autoference verified and saved the complete model.\nThe original is unchanged."),
-        (Saved,true)=>("Lokale kopie bewaard","Autoference heeft het volledige model gecontroleerd en bewaard.\nHet origineel is ongewijzigd."),
-        (Reused,false)=>("Local copy verified","The same model is already in private storage.\nNo second copy was made."),
-        (Reused,true)=>("Lokale kopie gecontroleerd","Dit model staat al in de privéopslag.\nEr is geen tweede kopie gemaakt."),
-        (Budget,false)=>("Check model storage","Save a model storage budget in Your needs.\nAllow enough free space for the whole model and a 2 GiB reserve."),
-        (Budget,true)=>("Modelopslag controleren","Sla een opslagbudget voor modellen op bij Jouw wensen.\nZorg voor vrije ruimte voor het hele model en 2 GiB reserve."),
-        (Cancelled,false)=>("Copy cancelled","The operation was cancelled. The private copy may be partial or already saved; Saved copies shows what was kept. The originals are unchanged."),
-        (Cancelled,true)=>("Kopie geannuleerd","De bewerking is geannuleerd. De privékopie kan gedeeltelijk of al bewaard zijn; Bewaarde kopieën toont wat er is. De originelen zijn ongewijzigd."),
-        (TimedOut,false)=>("Copy timed out","The time limit was reached. The private copy may be partial or already saved; Saved copies shows what was kept. The originals are unchanged."),
-        (TimedOut,true)=>("Kopietijd verstreken","De tijdslimiet is bereikt. De privékopie kan gedeeltelijk of al bewaard zijn; Bewaarde kopieën toont wat er is. De originelen zijn ongewijzigd."),
-        (Unavailable,false)=>("Copy not confirmed","The private copy could not be verified.\nCheck local storage and try the same files again.\nThe originals are unchanged."),
-        (Unavailable,true)=>("Kopie niet bevestigd","De privékopie kon niet worden gecontroleerd.\nControleer de lokale opslag en probeer dezelfde bestanden opnieuw.\nDe originelen zijn ongewijzigd."),
+    let (title, message) = match result {
+        Declined => (text.declined_title, text.declined_message),
+        Saved => (text.saved_title, text.saved_message),
+        Reused => (text.reused_title, text.reused_message),
+        Budget => (text.budget_title, text.budget_message),
+        Cancelled => (text.cancelled_title, text.cancelled_message),
+        TimedOut => (text.timed_out_title, text.timed_out_message),
+        Unavailable => (text.unavailable_title, text.unavailable_message),
     };
     let message = if details_withheld && matches!(result, Saved | Reused) {
-        format!("{message}\n{}", if dutch {
-            "De kopie blijft bewaard; de inspectiedetails worden niet getoond."
-        } else {
-            "The copy remains saved; inspection details are withheld."
-        })
+        format!("{message}\n{}", text.details_withheld)
     } else {
         message.to_owned()
     };
@@ -321,7 +291,7 @@ pub(super) async fn report(parent: &gtk::ApplicationWindow, dutch: bool, result:
         parent,
         title,
         &message,
-        &[(if dutch { "Sluiten" } else { "Close" }, ResponseType::Cancel)],
+        &[(text.close, ResponseType::Cancel)],
     )
     .await;
 }

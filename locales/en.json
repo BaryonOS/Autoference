@@ -1300,6 +1300,308 @@
     "navigation_label": {
       "text": "Application",
       "context": "Accessible name of the main navigation, read by screen readers"
+    },
+    "chat_unavailable": {
+      "text": "Local chat is not available in this build.",
+      "context": "Status of one local AI task"
+    },
+    "chat_status_unknown": {
+      "text": "Native task status is unknown. A fresh observation is required.",
+      "context": "Status of one local AI task"
+    },
+    "chat_awaiting_admission": {
+      "text": "Waiting for native admission.",
+      "context": "Status of one local AI task"
+    },
+    "chat_starting": {
+      "text": "Starting — not yet running.",
+      "context": "Status of one local AI task"
+    },
+    "chat_running": {
+      "text": "Local task running.",
+      "context": "Status of one local AI task"
+    },
+    "chat_draining_cancel": {
+      "text": "Stopping — waiting for native cleanup.",
+      "context": "Status of one local AI task"
+    },
+    "chat_draining_complete": {
+      "text": "Response ended — waiting for native cleanup.",
+      "context": "Status of one local AI task"
+    },
+    "chat_draining_fault": {
+      "text": "Task fault — waiting for native cleanup.",
+      "context": "Status of one local AI task"
+    },
+    "chat_cancelled": {
+      "text": "Task cancelled.",
+      "context": "Status of one local AI task"
+    },
+    "chat_refused": {
+      "text": "Task refused by native admission.",
+      "context": "Status of one local AI task"
+    },
+    "chat_completed": {
+      "text": "Task completed; cleanup confirmed.",
+      "context": "Status of one local AI task"
+    },
+    "chat_failed": {
+      "text": "Task failed.",
+      "context": "Status of one local AI task"
+    },
+    "chat_recovery_required": {
+      "text": "Native recovery required; no new task is safe to start.",
+      "context": "Status of one local AI task",
+      "critical": true
+    },
+    "chat_cancel_pending": {
+      "text": "Stop requested — waiting for native status.",
+      "context": "Status of one local AI task"
+    },
+    "chat_cancel_failed": {
+      "text": "Stop request failed. Try again.",
+      "context": "Status of one local AI task"
+    },
+    "chat_incomplete": {
+      "text": "The displayed response may be incomplete.",
+      "context": "Status of one local AI task"
+    },
+    "chat_stop": {
+      "text": "Stop local task",
+      "context": "Button"
+    },
+    "chat_response": {
+      "text": "Local response",
+      "context": "Name of the region with the answer, for screen readers"
+    },
+    "native_cancel": {
+      "text": "Cancel",
+      "context": "Button"
+    },
+    "native_gguf_title": {
+      "text": "Choose a local GGUF file"
+    },
+    "native_gguf_prompt": {
+      "text": "Full local _path to a .gguf file\nFor a split model, enter each part in order. Continue after the last part."
+    },
+    "native_model_folder_title": {
+      "text": "Check a model folder"
+    },
+    "native_model_folder_prompt": {
+      "text": "Full local folder _path\nCount GGUF entries here without reading files or subfolders."
+    },
+    "native_runtime_title": {
+      "text": "Check a runtime file"
+    },
+    "native_runtime_prompt": {
+      "text": "Full local runtime _path\nCheck the filename and execute bits. The file will not run.",
+      "critical": true
+    },
+    "native_copy_runtime_title": {
+      "text": "Copy a runtime"
+    },
+    "native_copy_runtime_prompt": {
+      "text": "Full local runtime _path\nThe runtime and the libraries beside it are copied into Autoference's private folder. Nothing runs.",
+      "critical": true
+    },
+    "native_runtime_folder_title": {
+      "text": "Choose Autoference's runtime folder"
+    },
+    "native_runtime_folder_prompt": {
+      "text": "Full local folder _path\nOnly you may be able to open it and every folder above it. Autoference creates a missing folder but never changes an existing one.",
+      "critical": true
+    },
+    "native_next_step": {
+      "text": "Continue",
+      "context": "Button: go on to the next step"
+    },
+    "native_inspect": {
+      "text": "Inspect",
+      "context": "Button: check the chosen file"
+    },
+    "native_add_part": {
+      "text": "_Add next part",
+      "context": "Button: choose the next part of a split file"
+    },
+    "native_runtime_checksum": {
+      "text": "Expected _SHA-256 (optional)\nEnter 64 hexadecimal characters to read and hash the file locally\n(up to 1 GiB). Leave blank to skip reading the contents."
+    },
+    "native_part_checksum": {
+      "text": "Expected _SHA-256 for this file (optional)\nEnter 64 hexadecimal characters for every part or leave all blank."
+    },
+    "native_saved_copies_button": {
+      "text": "Saved _copies…",
+      "context": "Button"
+    },
+    "native_checksum_blank": {
+      "text": "Leave this blank. The first part has no checksum."
+    },
+    "native_checksum_invalid": {
+      "text": "Check the SHA-256. Enter exactly 64 hexadecimal characters."
+    },
+    "native_choose_part": {
+      "text": "Choose GGUF part {number}",
+      "context": "Window title"
+    },
+    "native_checking_runtime": {
+      "text": "Checking runtime…"
+    },
+    "native_confirm_title": {
+      "text": "Confirm model inspection",
+      "context": "Window title"
+    },
+    "native_check_and_train": {
+      "text": "Check and train",
+      "context": "Button: check the model, then train the local predictor"
+    },
+    "native_keep_copy": {
+      "text": "Keep a copy…",
+      "context": "Button: save a private copy of the model"
+    },
+    "native_confirm_learning": {
+      "text": "Files selected · {count} ({bytes} bytes total)\nRead and hash these files locally?\nOnly if the model matches the latest completed session will we\ntrain and evaluate the local predictor ({target}).\nThe model will not run. No data will be shared.",
+      "critical": true
+    },
+    "native_confirm_check": {
+      "text": "Files selected · {count} ({bytes} bytes total)\nRead and hash locally in the selected order?\nIf we can estimate the cache, we'll check available RAM,\nmemory pressure and I/O pressure once.\nThe model will not run or be shared.",
+      "critical": true
+    },
+    "native_confirm_checksum": {
+      "text": "Each SHA-256 will be compared with the value you entered."
+    },
+    "native_hybrid": {
+      "text": "GPU / hybrid",
+      "context": "Where the model ran: on the graphics card and the processor together"
+    },
+    "native_saving_copy": {
+      "text": "Checking and saving copy…"
+    },
+    "native_checking_session": {
+      "text": "Checking GGUF and local session…"
+    },
+    "native_checking_gguf": {
+      "text": "Inspecting GGUF…"
+    },
+    "native_finding_copies": {
+      "text": "Finding saved copies…"
+    },
+    "native_saved_copies": {
+      "text": "Saved copies",
+      "context": "Window title"
+    },
+    "native_no_copies": {
+      "text": "No copies are saved yet."
+    },
+    "native_close": {
+      "text": "Close",
+      "context": "Button"
+    },
+    "native_choose_copy": {
+      "text": "Choose a _copy. Files and storage records will be checked after confirmation.",
+      "context": "The underscore stands before the letter that selects the list from the keyboard"
+    },
+    "native_previous_page": {
+      "text": "Previous",
+      "context": "Button: previous page of the list"
+    },
+    "native_next_page": {
+      "text": "Next",
+      "context": "Button: next page of the list"
+    },
+    "native_copy_entry": {
+      "text": "{number} · files: {count} · {bytes} bytes",
+      "context": "One line in a list of saved model copies"
+    },
+    "native_repair_title": {
+      "text": "Repair interrupted copy",
+      "context": "Window title"
+    },
+    "native_repair_message": {
+      "text": "Part {number} of the private copy has {keep} verified bytes.\nDiscard and recopy the next {tail} bytes?\nThe original stays intact.",
+      "critical": true
+    },
+    "native_repair": {
+      "text": "Repair",
+      "context": "Button: repair the interrupted copy"
+    },
+    "native_copy_title": {
+      "text": "Confirm local copy",
+      "context": "Window title"
+    },
+    "native_copy_message": {
+      "text": "Check the selected files and save {bytes} bytes\nin private Autoference storage?\nAn existing copy will be checked or resumed.\nThe original stays intact. The model will not run or be shared.\nContinue only if you have permission to copy this model.",
+      "critical": true
+    },
+    "native_copy_action": {
+      "text": "Save copy",
+      "context": "Button"
+    },
+    "native_declined_title": {
+      "text": "Repair cancelled"
+    },
+    "native_declined_message": {
+      "text": "The interrupted part was left unchanged.",
+      "critical": true
+    },
+    "native_saved_title": {
+      "text": "Local copy saved"
+    },
+    "native_saved_message": {
+      "text": "Autoference verified and saved the complete model.\nThe original is unchanged.",
+      "critical": true
+    },
+    "native_reused_title": {
+      "text": "Local copy verified"
+    },
+    "native_reused_message": {
+      "text": "The same model is already in private storage.\nNo second copy was made.",
+      "critical": true
+    },
+    "native_budget_title": {
+      "text": "Check model storage"
+    },
+    "native_budget_message": {
+      "text": "Save a model storage budget in Your needs.\nAllow enough free space for the whole model and a 2 GiB reserve.",
+      "critical": true
+    },
+    "native_cancelled_title": {
+      "text": "Copy cancelled"
+    },
+    "native_cancelled_message": {
+      "text": "The operation was cancelled. The private copy may be partial or already saved; Saved copies shows what was kept. The originals are unchanged.",
+      "critical": true
+    },
+    "native_timed_out_title": {
+      "text": "Copy timed out"
+    },
+    "native_timed_out_message": {
+      "text": "The time limit was reached. The private copy may be partial or already saved; Saved copies shows what was kept. The originals are unchanged.",
+      "critical": true
+    },
+    "native_unavailable_title": {
+      "text": "Copy not confirmed"
+    },
+    "native_unavailable_message": {
+      "text": "The private copy could not be verified.\nCheck local storage and try the same files again.\nThe originals are unchanged.",
+      "critical": true
+    },
+    "native_details_withheld": {
+      "text": "The copy remains saved; inspection details are withheld."
+    },
+    "native_service_title": {
+      "text": "Check one local service",
+      "context": "Window title"
+    },
+    "native_request_metadata": {
+      "text": "Request metadata",
+      "context": "Button"
+    },
+    "native_service_requests": {
+      "text": "_Service and HTTP requests"
+    },
+    "native_service_address": {
+      "text": "Exact _address and port on 127.0.0.1 or [::1]\nServices can forward requests. Only use a service you trust.",
+      "critical": true
     }
   }
 }

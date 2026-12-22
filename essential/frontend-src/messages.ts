@@ -27,7 +27,7 @@ export const languageNames: Record<Language, string> = {
   "sv": "Svenska"
 };
 // Languages users may choose; see offered() in tools/localisation.py.
-export const offeredLanguages: readonly Language[] = ["en", "bg", "cs", "da", "de", "el", "es", "et", "fi", "fr", "ga", "hr", "hu", "it", "lt", "lv", "mt", "nl", "pl", "pt", "ro", "sk", "sl", "sv"];
+export const offeredLanguages: readonly Language[] = ["en"];
 export const messages: Record<Language, Record<string, string>> = {
   "en": {
     "skip": "Skip to content",
@@ -414,7 +414,25 @@ export const messages: Record<Language, Record<string, string>> = {
     "shortlist_reported_mismatch": "Reported mismatch",
     "service_empty": "No model entries reported",
     "service_truncated": "Inventory incomplete",
-    "navigation_label": "Application"
+    "navigation_label": "Application",
+    "chat_unavailable": "Local chat is not available in this build.",
+    "chat_status_unknown": "Native task status is unknown. A fresh observation is required.",
+    "chat_awaiting_admission": "Waiting for native admission.",
+    "chat_starting": "Starting — not yet running.",
+    "chat_running": "Local task running.",
+    "chat_draining_cancel": "Stopping — waiting for native cleanup.",
+    "chat_draining_complete": "Response ended — waiting for native cleanup.",
+    "chat_draining_fault": "Task fault — waiting for native cleanup.",
+    "chat_cancelled": "Task cancelled.",
+    "chat_refused": "Task refused by native admission.",
+    "chat_completed": "Task completed; cleanup confirmed.",
+    "chat_failed": "Task failed.",
+    "chat_recovery_required": "Native recovery required; no new task is safe to start.",
+    "chat_cancel_pending": "Stop requested — waiting for native status.",
+    "chat_cancel_failed": "Stop request failed. Try again.",
+    "chat_incomplete": "The displayed response may be incomplete.",
+    "chat_stop": "Stop local task",
+    "chat_response": "Local response"
   },
   "bg": {
     "skip": "Към съдържанието",

@@ -38,6 +38,7 @@ class LocalisationTest(unittest.TestCase):
         catalogues, errors = localisation.load(localisation.LOCALES)
         self.assertEqual(errors, [])
         self.assertEqual(localisation.OUTPUT.read_text(encoding="utf-8"), localisation.render(catalogues))
+        self.assertEqual(localisation.NATIVE_OUTPUT.read_text(encoding="utf-8"), localisation.render_native(catalogues))
 
     def test_every_key_in_the_page_has_an_english_message(self):
         page = (ROOT / "essential/frontend/index.html").read_text(encoding="utf-8")
@@ -48,7 +49,9 @@ class LocalisationTest(unittest.TestCase):
 
     def test_broken_translations_are_rejected(self):
         cases = (
-            ("{name} speichern", "braces are reserved"),
+            ("{Name} speichern", "braces are reserved"),
+            ("{name} speichern", "same {values}"),
+            ("Spei\nchern", "line break"),
             ("Speichern}", "braces are reserved"),
             ("{Speichern", "braces are reserved"),
             ("", "empty or non-text"),

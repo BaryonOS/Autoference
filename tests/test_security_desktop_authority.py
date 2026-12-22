@@ -130,21 +130,21 @@ class DesktopAuthorityBoundaryTests(unittest.TestCase):
         signatures = re.findall(r"async fn inspect_selected_gguf\(([^)]*)\)", self.handler)
         self.assertEqual(len(signatures), 1)
         self.assertEqual(re.sub(r"\s+", "", signatures[0]),
-                         "window:tauri::WebviewWindow,dutch:bool")
+                         "window:tauri::WebviewWindow,language:String")
         locations = re.findall(r"async fn inspect_selected_location\(([^)]*)\)", self.handler)
         self.assertEqual([re.sub(r"\s+", "", signature) for signature in locations],
-                         ["window:tauri::WebviewWindow,dutch:bool,folder:bool"])
+                         ["window:tauri::WebviewWindow,language:String,folder:bool"])
         services = re.findall(r"async fn inspect_selected_service\(([^)]*)\)", self.handler)
         self.assertEqual([re.sub(r"\s+", "", signature) for signature in services],
-                         ["window:tauri::WebviewWindow,dutch:bool"])
+                         ["window:tauri::WebviewWindow,language:String"])
         learning = re.findall(r"async fn analyze_local_learning\(([^)]*)\)", self.handler)
         self.assertEqual([re.sub(r"\s+", "", signature) for signature in learning],
-                         ["window:tauri::WebviewWindow,scope:String,match_gguf:Option<bool>,dutch:Option<bool>"])
+                         ["window:tauri::WebviewWindow,scope:String,match_gguf:Option<bool>,language:Option<String>"])
 
     def test_runtime_trust_commands_take_no_path(self):
         # ADR-009: the picker is native; the WebView sends only a digest and an answer.
         expected = {
-            "prepare_runtime_trust": "window:tauri::WebviewWindow,dutch:bool",
+            "prepare_runtime_trust": "window:tauri::WebviewWindow,language:String",
             "confirm_runtime_trust": "app:tauri::AppHandle,identity:String,confirmed:bool",
             "revoke_runtime_trust": "app:tauri::AppHandle,identity:String",
         }
@@ -171,7 +171,7 @@ class DesktopAuthorityBoundaryTests(unittest.TestCase):
         # The runtime folder: the WebView picks a choice, never a path.
         for name, signature in {"runtime_folder_status": "app:tauri::AppHandle",
                                 "use_temporary_runtime_folder": "app:tauri::AppHandle",
-                                "choose_runtime_folder": "window:tauri::WebviewWindow,dutch:bool"}.items():
+                                "choose_runtime_folder": "window:tauri::WebviewWindow,language:String"}.items():
             found = re.findall(rf"fn {name}\(([^)]*)\)", self.handler)
             self.assertEqual([re.sub(r"\s+", "", s) for s in found], [signature], name)
         self.assertIn('TimeLimit::parse(&limit, minutes).ok_or("reference_limit_invalid")', (TAURI / "src/reference_measurement.rs").read_text(encoding="utf-8"))
