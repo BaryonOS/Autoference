@@ -75,7 +75,8 @@ fn main() -> std::process::ExitCode {
     ];
     let authorization = Authorization::new(TOTAL_TIME, MAX_RUNS, MEMORY_CEILING_BYTES, RAM_RESERVE_BYTES)
         .expect("the constants above are within the limits");
-    let report = run_session(authorization, &candidates, &[], seed, &AtomicBool::new(false), read);
+    let Ok(report) = run_session(authorization, &candidates, &[], seed, &AtomicBool::new(false),
+        |_| Ok::<_, std::convert::Infallible>(()), read);
     if let End::RefusedBeforeFirstRun(stop) = report.end {
         eprintln!("refused before the first run: {stop:?}. This example needs Linux with readable \
             memory, pressure, swap and CPU temperature, enough free memory and a CPU that is not hot \
