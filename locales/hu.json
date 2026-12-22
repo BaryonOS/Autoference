@@ -1,0 +1,1932 @@
+{
+  "format": 1,
+  "locale": "hu",
+  "name": "Magyar",
+  "messages": {
+    "skip": {
+      "text": "Ugrás a tartalomra",
+      "source": "ac576a66",
+      "status": "ai-verified"
+    },
+    "subtitle": {
+      "text": "Közös tanulás. Egyéni optimalizálás.",
+      "source": "f39557a4",
+      "status": "ai-verified"
+    },
+    "overview": {
+      "text": "Áttekintés",
+      "source": "d4b1ea57",
+      "status": "ai-verified"
+    },
+    "knowledge": {
+      "text": "Helyi tudás",
+      "source": "6157fb64",
+      "status": "ai-verified"
+    },
+    "runtimes": {
+      "text": "Helyi MI",
+      "source": "5e1793a8",
+      "status": "ai-verified"
+    },
+    "settings": {
+      "text": "Beállítások",
+      "source": "74a883a0",
+      "status": "ai-verified"
+    },
+    "development": {
+      "text": "Fejlesztői verzió · offline kutatási határ",
+      "source": "f2c13e32",
+      "status": "ai-verified"
+    },
+    "start": {
+      "text": "ELSŐ LÉPÉSEK",
+      "source": "7184a5ed",
+      "status": "ai-verified"
+    },
+    "welcome": {
+      "text": "Itt kezdődik az Ön helyi MI-je",
+      "source": "2825bdf7",
+      "status": "ai-verified"
+    },
+    "intro": {
+      "text": "Modell kiválasztása vagy letöltése előtt ellenőrizze, mi van már meg ezen az eszközön.",
+      "source": "b3fda278",
+      "status": "ai-verified"
+    },
+    "boundary": {
+      "text": "Ez a fejlesztői verzió nem tud inferenciát indítani, konfigurációt optimalizálni, sem kutatási adatokat továbbítani.",
+      "source": "1b3718fd",
+      "status": "ai-verified"
+    },
+    "platform": {
+      "text": "A folyamat platformja",
+      "source": "aa3399dc",
+      "status": "ai-verified"
+    },
+    "parallelism": {
+      "text": "Elérhető párhuzamosság",
+      "source": "1cd1ea79",
+      "status": "ai-verified"
+    },
+    "knowledge_intro": {
+      "text": "Tekintse meg a meglévő kutatási profilindexet.",
+      "source": "77b3c4c1",
+      "status": "ai-verified"
+    },
+    "learning_title": {
+      "text": "Tanulás a helyi kutatásból",
+      "source": "ea5c0089",
+      "status": "ai-verified"
+    },
+    "learning_intro": {
+      "text": "Elemezze a legutóbb befejezett helyi Autoference-munkamenetet. Nem töltődik be modell, nem indul kísérlet, és adat sem kerül továbbításra.",
+      "source": "c6b2b403",
+      "status": "ai-verified"
+    },
+    "learning_scope": {
+      "text": "Múltbeli végrehajtási hatókör",
+      "source": "6ae084b8",
+      "status": "ai-verified"
+    },
+    "learning_cpu": {
+      "text": "Csak CPU",
+      "source": "978da783",
+      "status": "ai-verified"
+    },
+    "learning_hybrid": {
+      "text": "GPU / hibrid",
+      "source": "cdbce7a4",
+      "status": "ai-verified"
+    },
+    "learning_run": {
+      "text": "Helyi előrejelző tanítása és kiértékelése",
+      "source": "5f28bab1",
+      "status": "ai-verified"
+    },
+    "learning_model_note": {
+      "text": "Tanításhoz csak akkor válasszon GGUF-modellt, ha az egyezik a legutóbb befejezett munkamenettel. A fájlok kivonata helyben készül.",
+      "source": "2038ae23",
+      "status": "ai-verified"
+    },
+    "learning_model": {
+      "text": "GGUF ellenőrzése és előrejelző tanítása",
+      "source": "85ad3e5d",
+      "status": "ai-verified"
+    },
+    "learning_matched": {
+      "text": "A kiválasztott modell egyezik a munkamenettel.",
+      "source": "ad47574e",
+      "status": "ai-verified"
+    },
+    "learning_model_mismatch": {
+      "text": "A kiválasztott modell eltér a legutóbb befejezett munkamenettől. Nem indult tanítás.",
+      "source": "16babf45",
+      "status": "ai-verified"
+    },
+    "learning_no_session": {
+      "text": "Nincs befejezett helyi kutatási munkamenet.",
+      "source": "8e048bc6",
+      "status": "ai-verified"
+    },
+    "learning_insufficient": {
+      "text": "Túl kevés a különböző, alkalmas konfiguráció a külön tanításhoz, kalibráláshoz és kiértékeléshez.",
+      "source": "d9052332",
+      "status": "ai-verified"
+    },
+    "learning_incompatible": {
+      "text": "A legutóbbi munkamenet tudományos bizonyítékai nem kompatibilisek vagy nincsenek igazolva.",
+      "source": "90615de1",
+      "status": "ai-verified"
+    },
+    "learning_limit": {
+      "text": "A munkamenet túllépi az elemzés rögzített korlátait. Részleges adatkészlet nem lett felhasználva.",
+      "source": "930bf3e5",
+      "status": "ai-verified"
+    },
+    "learning_deadline": {
+      "text": "Az elemzés elérte az időkorlátot; előrejelzés nem lett megőrizve.",
+      "source": "33a9b343",
+      "status": "ai-verified"
+    },
+    "learning_validated": {
+      "text": "A múltbeli előrejelző átment az ideiglenes, visszatartott adatokon végzett összehasonlításon.",
+      "source": "1a5fe83f",
+      "status": "ai-verified"
+    },
+    "learning_abstained": {
+      "text": "Az előrejelző nem ment át a visszatartott adatokon végzett összehasonlításon; nincs ajánlott hipotézis.",
+      "source": "ff5c6dd6",
+      "status": "ai-verified"
+    },
+    "learning_cells": {
+      "text": "Egyedi alkalmas konfigurációk",
+      "source": "89d9a4dd",
+      "status": "ai-verified"
+    },
+    "learning_rows": {
+      "text": "Alkalmas rögzített mérések",
+      "source": "a0b55c5c",
+      "status": "ai-verified"
+    },
+    "learning_split": {
+      "text": "Tanítás / kalibrálás / kiértékelés",
+      "source": "bc55d02e",
+      "status": "ai-verified"
+    },
+    "learning_mae": {
+      "text": "Előrejelző / mediánalapszint hibája",
+      "source": "c68a3b08",
+      "status": "ai-verified"
+    },
+    "learning_coverage": {
+      "text": "Előrejelzett kiértékelési konfigurációk",
+      "source": "28e86b9b",
+      "status": "ai-verified"
+    },
+    "learning_interval": {
+      "text": "Megfigyelt intervallumlefedettség",
+      "source": "55ce7fc4",
+      "status": "ai-verified"
+    },
+    "learning_hypothesis": {
+      "text": "Nem tesztelt múltbeli konfigurációs hipotézis",
+      "source": "dbe01430",
+      "status": "ai-verified"
+    },
+    "learning_no_hypothesis": {
+      "text": "A korlátozott múltbeli keresésben nincs alátámasztott, nem tesztelt hipotézis.",
+      "source": "5831e4be",
+      "status": "ai-verified"
+    },
+    "learning_caution": {
+      "text": "A rövid előzetes méréseken alapuló múltbeli előrejelzések nem igazolják sem a jelenlegi kompatibilitást, sem a modell minőségét, sem a végrehajtás engedélyezését. A tárolt eddigi legjobb konfiguráció változatlan.",
+      "source": "9c82547f",
+      "status": "ai-verified"
+    },
+    "runtime_intro": {
+      "text": "Ellenőrizze az ismert végrehajtható fájlokat anélkül, hogy elindítaná őket.",
+      "source": "082afa26",
+      "status": "ai-verified"
+    },
+    "rocm_title": {
+      "text": "Számítási platformok és MI-programkönyvtárak",
+      "source": "cc0e1260",
+      "status": "ai-verified"
+    },
+    "libraries": {
+      "text": "MI-futtatókörnyezetek és fordítórétegek",
+      "source": "6fd75696",
+      "status": "ai-verified"
+    },
+    "npu_files": {
+      "text": "NPU-programkönyvtárak és keretrendszerek",
+      "source": "0b523f3a",
+      "status": "ai-verified"
+    },
+    "rocm_intro": {
+      "text": "Minden eredmény egy helyi fájlt vagy egy Apple-keretrendszer bejegyzését írja le. A GGML-modulok ellenőrzése külön történik. Egy CUDA-fájl fordítórétegből is származhat.",
+      "source": "56f52ff7",
+      "status": "ai-verified"
+    },
+    "rocm_tools": {
+      "text": "ROCm-segédprogramok",
+      "source": "2ca59787",
+      "status": "ai-verified"
+    },
+    "rocm_hip_runtime": {
+      "text": "ROCm / HIP (AMD) · HIP-futtatókörnyezeti programkönyvtár",
+      "source": "065f089f",
+      "status": "ai-verified"
+    },
+    "rocm_llama_backend": {
+      "text": "A llama.cpp HIP-háttérrendszerének programkönyvtára",
+      "source": "e55e185e",
+      "status": "ai-verified"
+    },
+    "rocm_scanned": {
+      "text": "A helyi fájlok ellenőrzése befejeződött",
+      "source": "9dc0d1f8",
+      "status": "ai-verified"
+    },
+    "rocm_limited": {
+      "text": "Néhány helyet vagy fájlt nem sikerült ellenőrizni.",
+      "source": "bee49d3d",
+      "status": "ai-verified"
+    },
+    "rocm_found": {
+      "text": "Fájl megtalálva",
+      "source": "2371ff75",
+      "status": "ai-verified"
+    },
+    "rocm_not_observed": {
+      "text": "Ebben az ellenőrzésben nem található",
+      "source": "1f25848d",
+      "status": "ai-verified"
+    },
+    "rocm_unknown": {
+      "text": "Ismeretlen – az ellenőrzés hiányos vagy nem érhető el",
+      "source": "7f148d47",
+      "status": "ai-verified"
+    },
+    "rocm_unsupported": {
+      "text": "Ezen az operációs rendszeren nincs ellenőrizve",
+      "source": "97af9916",
+      "status": "ai-verified"
+    },
+    "rocm_caution": {
+      "text": "Az illesztőprogramok kompatibilitása és az inferencia nincs tesztelve. A GPU-s végrehajtás nincs engedélyezve. Ezek az eredmények egyetlen eszközön sem tudnak munkaterhelést indítani.",
+      "source": "04af899e",
+      "status": "ai-verified"
+    },
+    "knowledge_scope": {
+      "text": "Az alkalmazás az alapértelmezett asztali indexből olvassa ki a profilok számát, az index módosítása nélkül.",
+      "source": "4e2dc5d7",
+      "status": "ai-verified"
+    },
+    "offline_cache_label": {
+      "text": "Offline tesztgyorsítótár",
+      "source": "c7bc7e81",
+      "status": "ai-verified"
+    },
+    "offline_cache_unconfigured": {
+      "text": "Nincs beállítva",
+      "source": "dd1841d2",
+      "status": "ai-verified"
+    },
+    "offline_cache_fixture_match": {
+      "text": "Egyező szintetikus tesztadatok",
+      "source": "6af0696a",
+      "status": "ai-verified"
+    },
+    "offline_cache_local_fallback": {
+      "text": "Nincs használható tesztadat",
+      "source": "0a58b6ac",
+      "status": "ai-verified"
+    },
+    "generation": {
+      "text": "Generálás",
+      "source": "40536dd8",
+      "status": "ai-verified"
+    },
+    "prefill": {
+      "text": "Promptfeldolgozás",
+      "source": "d19ac327",
+      "status": "ai-verified"
+    },
+    "combined": {
+      "text": "Kombinált cél",
+      "source": "a6b7f208",
+      "status": "ai-verified"
+    },
+    "qualification": {
+      "text": "A tárolt eddigi legjobb konfigurációk nincsenek igazolva ehhez a környezethez. A natív tudományos minősítés, a védett aktiválás és a visszaállítás még nem érhető el.",
+      "source": "a619944e",
+      "status": "ai-verified"
+    },
+    "runtime_scope": {
+      "text": "Az Autoference a PATH abszolút mappáit és az ismert programkönyvtár-helyeket ellenőrzi. A relatív elérési utakat és az üres bejegyzéseket kihagyja, és nem lép kapcsolatba futó szolgáltatásokkal.",
+      "source": "c88fb289",
+      "status": "ai-verified"
+    },
+    "runtime_caution": {
+      "text": "A megtalált végrehajtható fájl nem bizonyítja sem a telepítés épségét, sem a kompatibilitást, sem a kezelhetőséget, sem az optimalizálás támogatását. Semmi sem fut le, és semmi sem módosul.",
+      "source": "179c9831",
+      "status": "ai-verified"
+    },
+    "language": {
+      "text": "Az alkalmazás nyelve",
+      "source": "b8352b44",
+      "status": "ai-verified"
+    },
+    "language_local": {
+      "text": "Válassza ki az alkalmazás nyelvét. Ez a beállítás ezen az eszközön marad.",
+      "source": "1f24f886",
+      "status": "ai-verified"
+    },
+    "translations": {
+      "text": "Fordítások",
+      "source": "266a41b9",
+      "status": "ai-verified"
+    },
+    "translations_method": {
+      "text": "A legtöbb fordítást MI-modellek készítették, és minden egyes fordítást egy másik, ugyanabba a családba tartozó MI-modell ellenőrzött. A fordításokat ember nem nézte át.",
+      "source": "5ca0ceaf",
+      "status": "ai-verified"
+    },
+    "language_saved": {
+      "text": "Az alkalmazás nyelve mentve ezen az eszközön.",
+      "source": "6ad45bc4",
+      "status": "ai-verified"
+    },
+    "language_session_only": {
+      "text": "A nyelv erre a munkamenetre módosult; menteni nem sikerült.",
+      "source": "1ac4d00c",
+      "status": "ai-verified"
+    },
+    "research_purpose_title": {
+      "text": "Miért létezik az Autoference",
+      "source": "26e1cd5c",
+      "status": "ai-verified"
+    },
+    "research_purpose": {
+      "text": "Az első tervezett előny, hogy segít Önnek kiválasztani és biztonságosan optimalizálni a helyi MI-t. A tágabb kutatás a hardvert és a szoftvert vizsgálja ellenőrzött, generált tesztekkel, nem az Ön személyes tevékenységét.",
+      "source": "d7a62945",
+      "status": "ai-verified"
+    },
+    "research_exchange": {
+      "text": "A szándék szerint csak olyan kutatási eredményekkel járulnak hozzá a résztvevők, amelyek tudományosan szükségesek, és nem vezethetők vissza személyre. Ez a verzió nem aktivál részvételi korlátozásokat, és nem aktiválja a kutatási adatok továbbítását.",
+      "source": "dff9eb7e",
+      "status": "ai-verified"
+    },
+    "research_boundary": {
+      "text": "A validált kutatás idővel támpontul szolgálhat a BaryonOS natív, rendszerszintű alkalmazkodásához. Más operációs rendszereken az Autoference a helyi MI optimalizálására és engedélyezett, korlátozott, visszafordítható kísérletekre szorítkozik, nem folyamatos rendszerszintű hangolásra. Ezek a jövőbeli előnyök nincsenek bizonyítva.",
+      "source": "2b208cd1",
+      "status": "ai-verified"
+    },
+    "guide_title": {
+      "text": "A helyi MI beállítása három lépésben",
+      "source": "faab09fe",
+      "status": "ai-verified"
+    },
+    "guide_intro": {
+      "text": "Mondja el, mit szeretne csinálni, nézze át az eszköz által jelentett adatokat, és ha szeretné, keressen meglévő helyi MI-t.",
+      "source": "eee936b3",
+      "status": "ai-verified"
+    },
+    "guide_goal": {
+      "text": "Cél kiválasztása",
+      "source": "3d4df8b0",
+      "status": "ai-verified"
+    },
+    "guide_device": {
+      "text": "Az eszköz áttekintése",
+      "source": "9f8baee8",
+      "status": "ai-verified"
+    },
+    "guide_ai": {
+      "text": "Meglévő helyi MI ellenőrzése (nem kötelező)",
+      "source": "454d682b",
+      "status": "ai-verified"
+    },
+    "guide_goal_action": {
+      "text": "Preferenciák megadása vagy módosítása",
+      "source": "9f43becb",
+      "status": "ai-verified"
+    },
+    "guide_device_action": {
+      "text": "Eszközadatok áttekintése",
+      "source": "b6a2b761",
+      "status": "ai-verified"
+    },
+    "guide_ai_action": {
+      "text": "Helyi MI-lehetőségek megtekintése",
+      "source": "b38008fd",
+      "status": "ai-verified"
+    },
+    "guide_device_partial": {
+      "text": "Részleges eszközadatok érhetők el; ez nem biztonsági ellenőrzés.",
+      "source": "28486136",
+      "status": "ai-verified"
+    },
+    "guide_reviewed": {
+      "text": "Ebben a munkamenetben áttekintve.",
+      "source": "8f5a1692",
+      "status": "ai-verified"
+    },
+    "guide_device_unknown": {
+      "text": "Az eszközadatok nem érhetők el vagy ismeretlenek. Ettől még áttekintheti őket.",
+      "source": "4bb9d3e3",
+      "status": "ai-verified"
+    },
+    "guide_ai_not_checked": {
+      "text": "A helyi szolgáltatások nincsenek ellenőrizve.",
+      "source": "13c1059a",
+      "status": "ai-verified"
+    },
+    "guide_ai_checking": {
+      "text": "Helyi szolgáltatások metaadatainak ellenőrzése…",
+      "source": "c5305b50",
+      "status": "ai-verified"
+    },
+    "guide_ai_checked": {
+      "text": "A metaadat-vizsgálat befejeződött; a kompatibilitás nincs igazolva.",
+      "source": "f1bb76d4",
+      "status": "ai-verified"
+    },
+    "guide_ai_unavailable": {
+      "text": "A helyi szolgáltatások metaadatai nem érhetők el vagy nem támogatottak.",
+      "source": "e9f2392f",
+      "status": "ai-verified"
+    },
+    "guide_continue_device": {
+      "text": "Tovább: az eszköz áttekintése",
+      "source": "f1e89955",
+      "status": "ai-verified"
+    },
+    "guide_continue_ai": {
+      "text": "Tovább: helyi MI-lehetőségek megtekintése",
+      "source": "80f2135b",
+      "status": "ai-verified"
+    },
+    "guide_device_review": {
+      "text": "Tekintse át az elérhető adatokat. Az ismeretlen értékek nem jelentik azt, hogy a hardver hiányzik. A folytatás semmilyen munkaterhelést nem hagy jóvá.",
+      "source": "914c4cf6",
+      "status": "ai-verified"
+    },
+    "needs_loading": {
+      "text": "Helyi preferenciák betöltése…",
+      "source": "98139da3",
+      "status": "ai-verified"
+    },
+    "needs_dirty": {
+      "text": "A preferenciák módosultak, de nincsenek mentve.",
+      "source": "2ac77ab0",
+      "status": "ai-verified"
+    },
+    "needs_save_failed": {
+      "text": "A preferenciákat nem sikerült menteni. A választásai itt megmaradnak; próbálja újra a mentést.",
+      "source": "b884dc71",
+      "status": "ai-verified"
+    },
+    "participation": {
+      "text": "Részvétel a kutatásban",
+      "source": "332bbb73",
+      "status": "ai-verified"
+    },
+    "policy": {
+      "text": "A hivatalos Autoference alkalmazás a kutatási program résztvevői számára készült. A csatlakozás önkéntes. A programon belül a közreműködés kölcsönös: a résztvevők kutatási eredményekkel járulnak hozzá, és használhatják az ezekből felépített tudást. Ön dönti el, hogy az eredmények elküldése automatikusan vagy beküldésenként történjen, vagy egyáltalán ne történjen meg; ez nem változtat azon, hogy mire képes az alkalmazás. Kiléphet a kutatási programból anélkül, hogy funkciókat veszítene, vagy elveszítené a már meglévő helyi optimalizálásokat. Ez a verzió nem gyűjt és nem küld kutatási adatokat. A meglévő MIT-jogok és a helyi tartalmak változatlanok maradnak.",
+      "source": "59476dd5",
+      "status": "ai-verified"
+    },
+    "refresh": {
+      "text": "Eszköz ellenőrzése",
+      "source": "9f4c5257",
+      "status": "ai-verified"
+    },
+    "pending": {
+      "text": "A natív alkalmazás ellenőrzése…",
+      "source": "6458d787",
+      "status": "ai-verified"
+    },
+    "connected": {
+      "text": "A natív ellenőrzés befejeződött.",
+      "source": "c4ca5f5c",
+      "status": "ai-verified"
+    },
+    "failed": {
+      "text": "A natív ellenőrzés egyes eredményei nem érhetők el. Sem hiányra, sem kompatibilitásra nem lehet következtetni.",
+      "source": "62437a4a",
+      "status": "ai-verified"
+    },
+    "unknown": {
+      "text": "Ismeretlen",
+      "source": "b764cdc0",
+      "status": "ai-verified"
+    },
+    "missing": {
+      "text": "Az alapértelmezett adatbázis nem található",
+      "source": "7c826dd2",
+      "status": "ai-verified"
+    },
+    "not_initialized": {
+      "text": "A profilindex nincs inicializálva",
+      "source": "f4205dbf",
+      "status": "ai-verified"
+    },
+    "unsupported_schema": {
+      "text": "Nem támogatott séma – nincs profilhozzáférés",
+      "source": "bc62c470",
+      "status": "ai-verified"
+    },
+    "unavailable": {
+      "text": "Nem érhető el",
+      "source": "ca184496",
+      "status": "ai-verified"
+    },
+    "empty": {
+      "text": "Nincs tárolt mutató eddigi legjobb konfigurációra",
+      "source": "843cdc3a",
+      "status": "ai-verified"
+    },
+    "stored_unverified": {
+      "text": "Tárolt eddigi legjobb konfigurációk találhatók – használatra nincsenek igazolva",
+      "source": "ee7ca905",
+      "status": "ai-verified"
+    },
+    "desktop_path_only": {
+      "text": "Korlátozott asztali PATH-vizsgálat",
+      "source": "f8936f71",
+      "status": "ai-verified"
+    },
+    "truncated": {
+      "text": "A vizsgálat az első 64 PATH-bejegyzésre korlátozódott",
+      "source": "3f5d07e5",
+      "status": "ai-verified"
+    },
+    "unsupported": {
+      "text": "Az ellenőrzés ezen a platformon nem támogatott",
+      "source": "ae41c1eb",
+      "status": "ai-verified"
+    },
+    "found": {
+      "text": "Végrehajtható fájl megtalálva",
+      "source": "84642e6b",
+      "status": "ai-verified"
+    },
+    "not_found": {
+      "text": "Ez a vizsgálat nem észlelte",
+      "source": "6b61f80c",
+      "status": "ai-verified"
+    },
+    "device": {
+      "text": "Eszköz",
+      "source": "6ba0bdec",
+      "status": "ai-verified"
+    },
+    "needs": {
+      "text": "Az Ön igényei",
+      "source": "05184fff",
+      "status": "ai-verified"
+    },
+    "device_intro": {
+      "text": "Tekintse meg a CPU, a memória és a grafikus hardver adatait.",
+      "source": "2250bd61",
+      "status": "ai-verified"
+    },
+    "needs_intro": {
+      "text": "Mondja el, mire szeretné használni az MI-t.",
+      "source": "82b4057b",
+      "status": "ai-verified"
+    },
+    "capabilities": {
+      "text": "Hardverképességek",
+      "source": "8f7c552f",
+      "status": "ai-verified"
+    },
+    "cpu_model": {
+      "text": "CPU-modell",
+      "source": "2242f4d9",
+      "status": "ai-verified"
+    },
+    "cpu_features": {
+      "text": "Észlelt CPU-utasítások",
+      "source": "f1fbdee0",
+      "status": "ai-verified"
+    },
+    "cpu_features_hint": {
+      "text": "Ezek az ellenőrzések ennek az alkalmazásnak a folyamatára vonatkoznak. Egy futtatókörnyezet más utasításokat használhat.",
+      "source": "09f8cdc7",
+      "status": "ai-verified"
+    },
+    "cpu_packages": {
+      "text": "Processzortokok",
+      "source": "ee095f1e",
+      "status": "ai-verified"
+    },
+    "numa_nodes": {
+      "text": "NUMA-csomópontok",
+      "source": "a19b47ea",
+      "status": "ai-verified"
+    },
+    "cpu_l3": {
+      "text": "Egyesített L3-gyorsítótárak",
+      "source": "069d1e2b",
+      "status": "ai-verified"
+    },
+    "cpu_groups_hint": {
+      "text": "A Linux ezeket a csoportokat a rendszerre vonatkozóan jelenti. Előfordulhat, hogy az alkalmazás kevesebb CPU-hoz fér hozzá.",
+      "source": "3d5753c8",
+      "status": "ai-verified"
+    },
+    "physical_cores": {
+      "text": "Fizikai magok",
+      "source": "f8e1339f",
+      "status": "ai-verified"
+    },
+    "logical_cpus": {
+      "text": "Logikai CPU-k",
+      "source": "c64af8cc",
+      "status": "ai-verified"
+    },
+    "ram_total": {
+      "text": "Összes RAM",
+      "source": "99401166",
+      "status": "ai-verified"
+    },
+    "graphics": {
+      "text": "Grafikus hardver",
+      "source": "a874fca8",
+      "status": "ai-verified"
+    },
+    "accelerator_title": {
+      "text": "Linux-gyorsítóinterfészek",
+      "source": "22e01913",
+      "status": "ai-verified"
+    },
+    "node_intro": {
+      "text": "Az alkalmazás az eszközök használata nélkül ellenőrzi az olvasási és írási engedélyeket. Az eredmények interfészcsoportonként érvényesek, és nem igazolhatják a futtatókörnyezet támogatását.",
+      "source": "a42c711c",
+      "status": "ai-verified"
+    },
+    "node_read_write": {
+      "text": "Olvasási és írási engedély jelentve",
+      "source": "2077b137",
+      "status": "ai-verified"
+    },
+    "node_denied": {
+      "text": "Engedély megtagadva",
+      "source": "59b77dbd",
+      "status": "ai-verified"
+    },
+    "node_mixed": {
+      "text": "Az eredmények csomópontonként eltérnek",
+      "source": "2a1c7b23",
+      "status": "ai-verified"
+    },
+    "node_unknown": {
+      "text": "Ismeretlen",
+      "source": "b764cdc0",
+      "status": "ai-verified"
+    },
+    "node_missing": {
+      "text": "Az eszközcsomópont hiányzik",
+      "source": "898a7933",
+      "status": "ai-verified"
+    },
+    "node_not_observed": {
+      "text": "Nincs észlelt interfész",
+      "source": "02071cd6",
+      "status": "ai-verified"
+    },
+    "accelerator_intro": {
+      "text": "Ezek a kerneljelentések átfedésben lehetnek a grafikus hardver listájával. Nem igazolják sem a futtatókörnyezettel való kompatibilitást, sem a használható memóriát.",
+      "source": "660f8148",
+      "status": "ai-verified"
+    },
+    "accelerator_empty": {
+      "text": "Ebben a pillanatképben nincs jelentett interfész",
+      "source": "28e38454",
+      "status": "ai-verified"
+    },
+    "accelerator_driver": {
+      "text": "Kernel-illesztőprogram",
+      "source": "5731e9c1",
+      "status": "ai-verified"
+    },
+    "accelerator_pool": {
+      "text": "Jelentett VRAM-készlet",
+      "source": "06c59568",
+      "status": "ai-verified"
+    },
+    "accelerator_used": {
+      "text": "Használatban az ellenőrzéskor",
+      "source": "e077d9e3",
+      "status": "ai-verified"
+    },
+    "accelerator_gc": {
+      "text": "AMD grafikus IP",
+      "source": "8c1dfd6d",
+      "status": "ai-verified"
+    },
+    "accelerator_max": {
+      "text": "PCIe-maximum",
+      "source": "d8ddba14",
+      "status": "ai-verified"
+    },
+    "accelerator_link": {
+      "text": "PCIe az ellenőrzéskor",
+      "source": "8eb3d402",
+      "status": "ai-verified"
+    },
+    "sensor_inputs": {
+      "text": "Érzékelőbemenetek száma",
+      "source": "e26bbf49",
+      "status": "ai-verified"
+    },
+    "sensor_temp": {
+      "text": "Hőmérséklet",
+      "source": "b958ce8b",
+      "status": "ai-verified"
+    },
+    "sensor_power": {
+      "text": "Teljesítmény",
+      "source": "848e9656",
+      "status": "ai-verified"
+    },
+    "sensor_energy": {
+      "text": "Energia",
+      "source": "f2fcd3f7",
+      "status": "ai-verified"
+    },
+    "pair_intro": {
+      "text": "Minden interfészpár csoportonként egyszer számít. A közös csoport nem garantálja a hozzáférést egy másik eszköz memóriájához.",
+      "source": "03c4b1a4",
+      "status": "ai-verified"
+    },
+    "pair_numa": {
+      "text": "NUMA-csomópont",
+      "source": "ef2c6a7c",
+      "status": "ai-verified"
+    },
+    "pair_pci": {
+      "text": "PCI-gyökér",
+      "source": "1365aa3d",
+      "status": "ai-verified"
+    },
+    "pair_iommu": {
+      "text": "IOMMU-csoport",
+      "source": "6ba688fe",
+      "status": "ai-verified"
+    },
+    "pair_same": {
+      "text": "Azonos",
+      "source": "2a98b1de",
+      "status": "ai-verified"
+    },
+    "pair_different": {
+      "text": "Eltérő",
+      "source": "e9cdbd4d",
+      "status": "ai-verified"
+    },
+    "resources": {
+      "text": "Jelenlegi erőforrások",
+      "source": "bdf686b6",
+      "status": "ai-verified"
+    },
+    "ram_available": {
+      "text": "Elérhető RAM",
+      "source": "aeb0f337",
+      "status": "ai-verified"
+    },
+    "hardware_caution": {
+      "text": "A hardverfelderítés nem biztonsági ellenőrzés. Az elérhető memória pillanatkép, és nem jelent engedélyezett keretet. A hiányzó GPU-memória megosztott memóriát vagy nem elérhető információt jelenthet.",
+      "source": "8aa664da",
+      "status": "ai-verified"
+    },
+    "desktop_native_partial": {
+      "text": "Részleges natív asztali leltár",
+      "source": "a44c542a",
+      "status": "ai-verified"
+    },
+    "partial": {
+      "text": "Részleges leltár",
+      "source": "73d53522",
+      "status": "ai-verified"
+    },
+    "dedicated_memory": {
+      "text": "Dedikált memória",
+      "source": "4a5ea97d",
+      "status": "ai-verified"
+    },
+    "used_memory": {
+      "text": "Használt dedikált memória (pillanatkép)",
+      "source": "1c8e6209",
+      "status": "ai-verified"
+    },
+    "needs_privacy": {
+      "text": "Válassza ki preferenciáit. Ezek az eszközén maradnak, és soha nem minősülnek kutatási megfigyelésnek.",
+      "source": "51244b1a",
+      "status": "ai-verified"
+    },
+    "needs_caution": {
+      "text": "A preferenciák mentése nem telepít modellt, nem engedélyez kutatást, és nem indít inferenciát. Modellajánlások ebben a verzióban nem érhetők el.",
+      "source": "28dc5676",
+      "status": "ai-verified"
+    },
+    "choose": {
+      "text": "Válasszon…",
+      "source": "7ca41615",
+      "status": "ai-verified"
+    },
+    "save_needs": {
+      "text": "Preferenciák mentése",
+      "source": "089e57e3",
+      "status": "ai-verified"
+    },
+    "needs_missing": {
+      "text": "Még nincsenek mentett preferenciák.",
+      "source": "cacfaa77",
+      "status": "ai-verified"
+    },
+    "needs_loaded": {
+      "text": "Mentett preferenciák betöltve.",
+      "source": "3c4c470d",
+      "status": "ai-verified"
+    },
+    "needs_saved": {
+      "text": "Preferenciák mentve ezen az eszközön.",
+      "source": "17241fe0",
+      "status": "ai-verified"
+    },
+    "needs_unavailable": {
+      "text": "A helyi preferenciák nem érhetők el vagy érvénytelenek.",
+      "source": "bb46f3c7",
+      "status": "ai-verified"
+    },
+    "needs_saving": {
+      "text": "Helyi preferenciák mentése…",
+      "source": "308d2fb5",
+      "status": "ai-verified"
+    },
+    "cache_title": {
+      "text": "Ismert modellhelyek",
+      "source": "7697e9ce",
+      "status": "ai-verified"
+    },
+    "default_desktop_cache_hints": {
+      "text": "Jelzések az alapértelmezett asztali modellgyorsítótárakból",
+      "source": "fd0544f3",
+      "status": "ai-verified"
+    },
+    "directory_hint": {
+      "text": "Mappa megtalálva",
+      "source": "0541f4c8",
+      "status": "ai-verified"
+    },
+    "cache_not_found": {
+      "text": "Ezen a helyen nincs észlelve",
+      "source": "03f462e0",
+      "status": "ai-verified"
+    },
+    "cache_entries": {
+      "text": "egyező bejegyzés",
+      "source": "3a839508",
+      "status": "ai-verified"
+    },
+    "cache_truncated": {
+      "text": "A vizsgálat hiányos",
+      "source": "da803baa",
+      "status": "ai-verified"
+    },
+    "gguf_title": {
+      "text": "Helyi GGUF-modell",
+      "source": "08ac1655",
+      "status": "ai-verified"
+    },
+    "location_title": {
+      "text": "Egyéb helyi telepítések",
+      "source": "e67ee7c1",
+      "status": "ai-verified"
+    },
+    "location_intro": {
+      "text": "Számolja meg a GGUF-fájlokat egy mappában, vagy ellenőrizze egy futtatókörnyezet fájlnevét és végrehajtási bitjeit. A fájl helyi összehasonlításához adja meg a várt SHA-256 értéket. A kompatibilitás továbbra is ismeretlen.",
+      "source": "b72e0fd9",
+      "status": "ai-verified"
+    },
+    "location_matched": {
+      "text": "Az SHA-256 megegyezik az Ön által megadott értékkel. A forrás továbbra sincs igazolva.",
+      "source": "b670cc9c",
+      "status": "ai-verified"
+    },
+    "location_mismatch": {
+      "text": "Az SHA-256 nem egyezik. Ellenőrizze a futtatókörnyezet fájlját és a várt értéket.",
+      "source": "e9bf7813",
+      "status": "ai-verified"
+    },
+    "location_large": {
+      "text": "A futtatókörnyezet fájlja meghaladja az ellenőrzőösszeg-összehasonlítás 1 GiB-os korlátját.",
+      "source": "11296f33",
+      "status": "ai-verified"
+    },
+    "location_folder": {
+      "text": "Modellmappa ellenőrzése",
+      "source": "3b0b3677",
+      "status": "ai-verified"
+    },
+    "location_runtime": {
+      "text": "Futtatókörnyezet-fájl ellenőrzése",
+      "source": "45e6ff6b",
+      "status": "ai-verified"
+    },
+    "trust_title": {
+      "text": "Futtatókörnyezetek iránti bizalom",
+      "source": "52545267",
+      "status": "ai-verified"
+    },
+    "trust_intro": {
+      "text": "Az Autoference a futtatókörnyezetet és a mellette lévő programkönyvtárakat a saját privát mappájába másolja. Egy másolat csak azután indulhat el, hogy Ön itt megbízott benne. Másolás közben semmi sem fut.",
+      "source": "dbb71ce2",
+      "status": "ai-verified"
+    },
+    "runtime_folder_choose": {
+      "text": "Mappa kiválasztása…",
+      "source": "dbdbacff",
+      "status": "ai-verified"
+    },
+    "runtime_folder_temporary": {
+      "text": "Ideiglenes tárhely használata ehhez a munkamenethez",
+      "source": "ee670793",
+      "status": "ai-verified"
+    },
+    "runtime_folder_default": {
+      "text": "A futtatókörnyezetek és a bizalmi döntések az Autoference alapértelmezett mappájában tárolódnak.",
+      "source": "4b274341",
+      "status": "ai-verified"
+    },
+    "runtime_folder_chosen": {
+      "text": "A futtatókörnyezetek és a bizalmi döntések az Ön által választott mappában tárolódnak.",
+      "source": "54d31ae5",
+      "status": "ai-verified"
+    },
+    "runtime_folder_temporary_used": {
+      "text": "Ideiglenes tárhely ehhez a munkamenethez: a másolatok és a bizalmi döntések kijelentkezéskor vagy újraindításkor elvesznek.",
+      "source": "736d9106",
+      "status": "ai-verified"
+    },
+    "runtime_folder_refused": {
+      "text": "Ez a mappa nem használható:",
+      "source": "3e8cbed0",
+      "status": "ai-verified"
+    },
+    "runtime_folder_unavailable": {
+      "text": "A futtatókörnyezetek mappáját nem sikerült ellenőrizni.",
+      "source": "0558bcec",
+      "status": "ai-verified"
+    },
+    "runtime_folder_cancelled": {
+      "text": "Nem lett mappa kiválasztva.",
+      "source": "9bd68f52",
+      "status": "ai-verified"
+    },
+    "runtime-folder-unreadable": {
+      "text": "Az Autoference nem tudja kiolvasni, melyik mappát választotta. Válasszon újra mappát.",
+      "source": "c3c1b2cc",
+      "status": "ai-verified"
+    },
+    "trust_choose": {
+      "text": "Futtatókörnyezet másolása és áttekintése",
+      "source": "c7a8fc9b",
+      "status": "ai-verified"
+    },
+    "trust_dialog_title": {
+      "text": "Megbízik ebben a futtatókörnyezet-másolatban?",
+      "source": "8b39f2da",
+      "status": "ai-verified"
+    },
+    "trust_digest": {
+      "text": "A teljes fájlkészlet kivonata (SHA-256)",
+      "source": "290d252a",
+      "status": "ai-verified"
+    },
+    "trust_backend": {
+      "text": "Háttérrendszer",
+      "source": "2fb4019a",
+      "status": "ai-verified"
+    },
+    "trust_revision": {
+      "text": "Deklarált revízió",
+      "source": "3e793fc9",
+      "status": "ai-verified"
+    },
+    "trust_decision": {
+      "text": "Ez az Ön saját döntése, nem aláírás. Az Autoference nem ellenőrizte, ki készítette ezt a futtatókörnyezetet. Csak olyan futtatókörnyezetben bízzon meg, amelyet Ön maga szerzett be olyan forrásból, amelyre hagyatkozik.",
+      "source": "e68acca7",
+      "status": "ai-verified"
+    },
+    "trust_cancel": {
+      "text": "Mégse",
+      "source": "19766ed6",
+      "status": "ai-verified"
+    },
+    "trust_confirm": {
+      "text": "Megbízom ebben a másolatban",
+      "source": "045c73fd",
+      "status": "ai-verified"
+    },
+    "trust_revoke": {
+      "text": "Az ebbe a másolatba vetett bizalom visszavonása",
+      "source": "434f144d",
+      "status": "ai-verified"
+    },
+    "trust_granted": {
+      "text": "Ön megbízik ebben a másolatban. A másolat elindulhat.",
+      "source": "f4c5676c",
+      "status": "ai-verified"
+    },
+    "trust_revoked": {
+      "text": "Bizalom visszavonva. Ez a másolat többé nem indulhat el.",
+      "source": "d4a0a2ee",
+      "status": "ai-verified"
+    },
+    "trust_declined": {
+      "text": "Ön nem bízott meg benne. A másolat továbbra sincs igazolva, és nem indulhat el.",
+      "source": "6f2a71f5",
+      "status": "ai-verified"
+    },
+    "trust_unknown": {
+      "text": "Ez a másolat már nem vár döntésre. Másolja újra a futtatókörnyezetet.",
+      "source": "bf93bcf4",
+      "status": "ai-verified"
+    },
+    "trust_revoked_before": {
+      "text": "Az ebbe a másolatba vetett bizalmat korábban visszavonták. A visszavonás végleges.",
+      "source": "b1da9fde",
+      "status": "ai-verified"
+    },
+    "reference_title": {
+      "text": "CPU-referenciamérés",
+      "source": "c75da74e",
+      "status": "ai-verified"
+    },
+    "reference_intro": {
+      "text": "Az Ön által ellenőrzött modellt méri azzal a futtatókörnyezet-másolattal, amelyben megbízott, a CPU-n, korlátozott és ideiglenes rendszerhatókörben. Semmi sem kerül megosztásra.",
+      "source": "ea510b17",
+      "status": "ai-verified"
+    },
+    "reference_limit": {
+      "text": "Maximális idő",
+      "source": "95cd6757",
+      "status": "ai-verified"
+    },
+    "reference_minutes": {
+      "text": "Perc",
+      "source": "4f846a84",
+      "status": "ai-verified"
+    },
+    "reference_minutes_unit": {
+      "text": "perc",
+      "source": "90e63d85",
+      "status": "ai-verified"
+    },
+    "reference_up_to": {
+      "text": "legfeljebb",
+      "source": "9c8dade5",
+      "status": "ai-verified"
+    },
+    "reference_limit_quick": {
+      "text": "Gyors",
+      "source": "9f49fadb",
+      "status": "ai-verified"
+    },
+    "reference_limit_standard": {
+      "text": "Normál",
+      "source": "ef669154",
+      "status": "ai-verified"
+    },
+    "reference_limit_extended": {
+      "text": "Bővített",
+      "source": "97b165f2",
+      "status": "ai-verified"
+    },
+    "reference_limit_manual": {
+      "text": "Speciális: saját percérték megadása",
+      "source": "36697007",
+      "status": "ai-verified"
+    },
+    "reference_recommended": {
+      "text": "ajánlott; mérések alapján még nincs kalibrálva",
+      "source": "cd008225",
+      "status": "ai-verified"
+    },
+    "reference_limit_note": {
+      "text": "A mérés leáll, amint elkészült; ez az idő csak felső korlát. Az időben be nem fejeződő futtatás nem lesz megőrizve.",
+      "source": "23ed9fe5",
+      "status": "ai-verified"
+    },
+    "reference_limit_invalid": {
+      "text": "Válasszon egyet az időkorlátok közül, vagy adjon meg egész számú percet a megengedett tartományon belül.",
+      "source": "e2ee25c5",
+      "status": "ai-verified"
+    },
+    "reference_inference_disabled": {
+      "text": "A mérések ebben a verzióban ki vannak kapcsolva. Semmi sem indul el.",
+      "source": "d111b594",
+      "status": "ai-verified"
+    },
+    "reference_limits_unavailable": {
+      "text": "Az időkorlátokat nem sikerült beolvasni, ezért nem indítható mérés.",
+      "source": "a64ae00d",
+      "status": "ai-verified"
+    },
+    "reference_run": {
+      "text": "Referenciamérés futtatása",
+      "source": "336ab4a0",
+      "status": "ai-verified"
+    },
+    "reference_cancel": {
+      "text": "Mérés leállítása",
+      "source": "db55a3c7",
+      "status": "ai-verified"
+    },
+    "reference_running": {
+      "text": "Mérés a CPU-n. Befejezett lépések:",
+      "source": "9faedeab",
+      "status": "ai-verified"
+    },
+    "reference_cancelling": {
+      "text": "Leállítás és takarítás…",
+      "source": "042ebb78",
+      "status": "ai-verified"
+    },
+    "reference_done": {
+      "text": "A mérés befejeződött. A futtatókörnyezet leállt, és a korlátai el lettek távolítva.",
+      "source": "c2aa3aed",
+      "status": "ai-verified"
+    },
+    "reference_weaker": {
+      "text": "CPU-készletek nem voltak elérhetők, ezért a futtatást CPU-kvóta és affinitás korlátozta. Ez az elkülönítés gyengébb.",
+      "source": "4c9a507e",
+      "status": "ai-verified"
+    },
+    "reference_estimate_unavailable": {
+      "text": "Az Autoference nem tudja megbecsülni, mennyi memóriára van szüksége ennek a modellnek a CPU-n, ezért nem indít mérést.",
+      "source": "7d8d9677",
+      "status": "ai-verified"
+    },
+    "reference_memory_insufficient": {
+      "text": "A rendszer többi részének fenntartott tartalékon felül nincs elég szabad memória ehhez a modellhez, ezért nem indul mérés. Zárjon be más programokat, vagy válasszon kisebb modellt.",
+      "source": "0fe3b156",
+      "status": "ai-verified"
+    },
+    "reference_cpu_reserve_unavailable": {
+      "text": "Ehhez a méréshez legalább három CPU-mag szükséges, amelyek közül egy szabadon marad a rendszere számára. Itt kevesebb érhető el.",
+      "source": "846ee6a1",
+      "status": "ai-verified"
+    },
+    "reference_prompt_unavailable": {
+      "text": "A futtatókörnyezet nem adta vissza a tesztprompt használható tokenizálását. Semmi sem lett megmérve.",
+      "source": "d07e1a9c",
+      "status": "ai-verified"
+    },
+    "reference_model_not_selected": {
+      "text": "Előbb ellenőrizzen egyetlen GGUF-fájlt a Modellek alatt.",
+      "source": "78ba3bbb",
+      "status": "ai-verified"
+    },
+    "reference_runtime_not_selected": {
+      "text": "Előbb másoljon át fent egy futtatókörnyezetet, és bízzon meg benne.",
+      "source": "876dc13c",
+      "status": "ai-verified"
+    },
+    "reference_busy": {
+      "text": "Már fut egy mérés.",
+      "source": "7c44daa9",
+      "status": "ai-verified"
+    },
+    "reference_systemd_run_missing": {
+      "text": "Ezen a rendszeren nincs szolgáltatáskezelő, amely korlátozná a futtatást. Semmi sem futott le.",
+      "source": "c75c853d",
+      "status": "ai-verified"
+    },
+    "reference_scope_unavailable": {
+      "text": "A munkamenete szolgáltatáskezelője nem tudott korlátozott hatókört indítani. Semmi sem futott le.",
+      "source": "6999089f",
+      "status": "ai-verified"
+    },
+    "reference_scope_not_delegated": {
+      "text": "A munkamenete szolgáltatáskezelője nem adja át a CPU-, memória- és folyamatkorlátokat. Korlátok nélkül semmi sem futott le.",
+      "source": "5cc3aa66",
+      "status": "ai-verified"
+    },
+    "reference_runtime_untrusted": {
+      "text": "Ebben a futtatókörnyezet-másolatban Ön nem bízik meg. Előbb bízzon meg benne fent.",
+      "source": "647f4f8b",
+      "status": "ai-verified"
+    },
+    "reference_runtime_revoked": {
+      "text": "Az ebbe a futtatókörnyezet-másolatba vetett bizalom vissza lett vonva. A másolat nem indulhat el.",
+      "source": "ed739661",
+      "status": "ai-verified"
+    },
+    "reference_trust_unavailable": {
+      "text": "A bizalmi döntéseket nem sikerült beolvasni. Semmi sem futott le.",
+      "source": "abc8d37a",
+      "status": "ai-verified"
+    },
+    "reference_recovery_required": {
+      "text": "Egy korábbi futtatás megszakadt. Új mérés előtt helyreállítás szükséges.",
+      "source": "7b4d3d11",
+      "status": "ai-verified"
+    },
+    "reference_cancelled": {
+      "text": "A mérés leállítva. A futtatókörnyezet leállt, és semmi sem lett megőrizve.",
+      "source": "fb7d25a8",
+      "status": "ai-verified"
+    },
+    "reference_teardown_failed": {
+      "text": "A mérés véget ért, de a takarítást nem sikerült megerősíteni. Újabb mérés előtt indítsa újra a számítógépet.",
+      "source": "64c9c1fb",
+      "status": "ai-verified"
+    },
+    "reference_failed": {
+      "text": "A mérés leállt. Semmi sem lett megőrizve.",
+      "source": "d5dbaeff",
+      "status": "ai-verified"
+    },
+    "runtime-symlink": {
+      "text": "A futtatókörnyezet mappája olyan hivatkozást tartalmaz, amely nem másolható biztonságosan.",
+      "source": "fd6038d1",
+      "status": "ai-verified"
+    },
+    "runtime-link-escapes": {
+      "text": "Egy programkönyvtár-hivatkozás a futtatókörnyezet mappáján kívülre mutat.",
+      "source": "03ef5481",
+      "status": "ai-verified"
+    },
+    "runtime-not-elf": {
+      "text": "A futtatókörnyezet egyik fájlja nem 64 bites Linux-program vagy -programkönyvtár.",
+      "source": "89bbbe04",
+      "status": "ai-verified"
+    },
+    "runtime-not-private": {
+      "text": "Az Autoference mappáját más felhasználók is megnyithatják. Az Autoference ezen nem változtat; csak saját magának engedélyezze a megnyitását.",
+      "source": "e2ffd9c6",
+      "status": "ai-verified"
+    },
+    "runtime-unsupported": {
+      "text": "Az Autoference ezen a rendszeren még nem tudja ellenőrizni a mappáját, ezért itt nem importál és nem futtat futtatókörnyezetet.",
+      "source": "06d007cd",
+      "status": "ai-verified"
+    },
+    "runtime-ancestor-group-writable": {
+      "text": "Az Autoference mappájának egyik szülőmappája a csoport számára írható.",
+      "source": "37caa40e",
+      "status": "ai-verified"
+    },
+    "runtime-ancestor-world-writable": {
+      "text": "Az Autoference mappájának egyik szülőmappája bárki számára írható.",
+      "source": "2e051572",
+      "status": "ai-verified"
+    },
+    "runtime-ancestor-owner": {
+      "text": "Az Autoference mappájának egyik szülőmappája egy másik felhasználó tulajdonában van.",
+      "source": "bded0e39",
+      "status": "ai-verified"
+    },
+    "runtime-executable-not-member": {
+      "text": "Magát a futtatókörnyezet programját válassza, például: llama-server.",
+      "source": "2f3f48f0",
+      "status": "ai-verified"
+    },
+    "location_count": {
+      "text": "GGUF-bejegyzések az ellenőrzéskor",
+      "source": "9568c63d",
+      "status": "ai-verified"
+    },
+    "location_skipped": {
+      "text": "Néhány bejegyzés ki lett hagyva.",
+      "source": "82da0346",
+      "status": "ai-verified"
+    },
+    "location_limit": {
+      "text": "Az ellenőrzés elérte a korlátját.",
+      "source": "65b3a133",
+      "status": "ai-verified"
+    },
+    "location_match": {
+      "text": "Fájlnév-egyezés",
+      "source": "31db45ac",
+      "status": "ai-verified"
+    },
+    "location_mode": {
+      "text": "Be volt állítva végrehajtási bit.",
+      "source": "e3661ce5",
+      "status": "ai-verified"
+    },
+    "location_no_mode": {
+      "text": "Nem volt beállítva végrehajtási bit.",
+      "source": "d4bf64b8",
+      "status": "ai-verified"
+    },
+    "location_folder_error": {
+      "text": "Válasszon hozzáférhető, hivatkozások nélküli helyi mappát.",
+      "source": "a49636e7",
+      "status": "ai-verified"
+    },
+    "location_runtime_error": {
+      "text": "Válasszon hivatkozások nélküli, közönséges helyi futtatókörnyezet-fájlt, amelynek felismert neve van, például: llama-server.",
+      "source": "4bfed402",
+      "status": "ai-verified"
+    },
+    "location_expired": {
+      "text": "Az eredmény lejárt. A frissítéséhez ellenőrizze újra a helyet.",
+      "source": "10c46ff3",
+      "status": "ai-verified"
+    },
+    "inspection_busy": {
+      "text": "Egy másik helyi feladat aktív. Próbálja újra, amikor befejeződött.",
+      "source": "ce08130b",
+      "status": "ai-verified"
+    },
+    "gguf_intro": {
+      "text": "Adja meg a teljes elérési utat a rendszerablakban. Felosztott modell esetén sorrendben adja hozzá az egyes részeket. Az Autoference megerősítés után helyben beolvassa a fájlokat, és kiszámítja a kivonatukat. Nincs feltöltés, nincs inferencia.",
+      "source": "f99c13b6",
+      "status": "ai-verified"
+    },
+    "gguf_choose": {
+      "text": "GGUF-fájl kiválasztása",
+      "source": "715b0181",
+      "status": "ai-verified"
+    },
+    "gguf_pending": {
+      "text": "A modell ellenőrzése folyamatban. A rendszerablakban megszakíthatja.",
+      "source": "83cc0b2d",
+      "status": "ai-verified"
+    },
+    "gguf_checked": {
+      "text": "A fájlszerkezet ellenőrizve, az SHA-256 kiszámítva.",
+      "source": "ba5d5e80",
+      "status": "ai-verified"
+    },
+    "gguf_matched": {
+      "text": "A fájlszerkezet ellenőrizve. Minden SHA-256 megegyezik az Ön által megadott értékkel.",
+      "source": "75c7bbd5",
+      "status": "ai-verified"
+    },
+    "gguf_checksum": {
+      "text": "Minden fájlhoz pontosan 64 hexadecimális karaktert adjon meg, vagy hagyja üresen az összes SHA-256 mezőt.",
+      "source": "260a9611",
+      "status": "ai-verified"
+    },
+    "gguf_mismatch": {
+      "text": "Az SHA-256 nem egyezik. Mielőtt használná ezt a modellt, ellenőrizze a fájlokat, a sorrendjüket és a várt értékeket.",
+      "source": "12777c81",
+      "status": "ai-verified"
+    },
+    "gguf_done": {
+      "text": "A deklarált kontextus eléri a referenciaminimumot. A futtatókörnyezet kapacitása és a minőség továbbra sincs igazolva.",
+      "source": "3452e57d",
+      "status": "ai-verified"
+    },
+    "gguf_short": {
+      "text": "A deklarált kontextus túl rövid a referenciafuttatáshoz. Válasszon hosszabb kontextusú modellt.",
+      "source": "75446faa",
+      "status": "ai-verified"
+    },
+    "gguf_missing": {
+      "text": "A fájl nem közöl használható kontextushosszt. A referenciafuttatáshoz deklarált minimum szükséges.",
+      "source": "b6243e2e",
+      "status": "ai-verified"
+    },
+    "gguf_minimum": {
+      "text": "Referenciaminimum tokenben",
+      "source": "55e3927a",
+      "status": "ai-verified"
+    },
+    "gguf_kv": {
+      "text": "Becsült Q8_0 KV-gyorsítótár a referenciaminimumnál (bájt)",
+      "source": "a71c7f8c",
+      "status": "ai-verified"
+    },
+    "gguf_kv_limit": {
+      "text": "A gyorsítótár becslése nem tartalmazza a modellsúlyokat és a munkamemóriát.",
+      "source": "32d6ac51",
+      "status": "ai-verified"
+    },
+    "gguf_ram": {
+      "text": "RAM a CPU-s inferenciához az ellenőrzéskor",
+      "source": "32e451f6",
+      "status": "ai-verified"
+    },
+    "gguf_ram_short": {
+      "text": "Túl kevés a RAM a biztonsági tartalék után. A gyorsítótár egymaga felhasználná a teljes maradék memóriát vagy annál többet.",
+      "source": "b2b2e67f",
+      "status": "ai-verified"
+    },
+    "gguf_ram_open": {
+      "text": "Csak a gyorsítótárral számolva maradt hely a biztonsági tartalék után. A teljes memóriaigény ismeretlen.",
+      "source": "029a7bf0",
+      "status": "ai-verified"
+    },
+    "gguf_ram_unknown": {
+      "text": "Az elérhető RAM-ot nem sikerült ellenőrizni.",
+      "source": "82f7d235",
+      "status": "ai-verified"
+    },
+    "gguf_peak": {
+      "text": "Becsült RAM-csúcs a CPU-s inferenciához (bájt)",
+      "source": "7f0ff331",
+      "status": "ai-verified"
+    },
+    "gguf_peak_note": {
+      "text": "A csúcsérték tartalmazza a modellfájlokat, a gyorsítótárat és a munkamemóriát Q8_0 esetén, Flash Attention, 256-os köteg és 64-es mikroköteg mellett.",
+      "source": "1170ed19",
+      "status": "ai-verified"
+    },
+    "gguf_peak_short": {
+      "text": "A becsült csúcs meghaladja a CPU-keretet, amely a biztonsági tartalék után maradó RAM 91%-a.",
+      "source": "3bdbbbb7",
+      "status": "ai-verified"
+    },
+    "gguf_peak_open": {
+      "text": "A becslés a biztonsági tartalék után maradó RAM 91%-án belül volt. A folyamatkorlátok továbbra sincsenek igazolva.",
+      "source": "433c62b3",
+      "status": "ai-verified"
+    },
+    "gguf_pressure": {
+      "text": "Memória- és I/O-nyomás az ellenőrzéskor",
+      "source": "58e4b03c",
+      "status": "ai-verified"
+    },
+    "gguf_pressure_high": {
+      "text": "A nyomás meghaladta a CPU-korlátokat. Ellenőrizze újra, amikor a rendszer kevésbé terhelt.",
+      "source": "c9737204",
+      "status": "ai-verified"
+    },
+    "gguf_pressure_low": {
+      "text": "Mindkét mért érték a CPU-korlátokon belül volt.",
+      "source": "496f700f",
+      "status": "ai-verified"
+    },
+    "gguf_pressure_unknown": {
+      "text": "Nem sikerült mindkét nyomásértéket ellenőrizni.",
+      "source": "dc904834",
+      "status": "ai-verified"
+    },
+    "gguf_cancelled": {
+      "text": "Ellenőrzés megszakítva.",
+      "source": "3f3c9113",
+      "status": "ai-verified"
+    },
+    "gguf_location": {
+      "text": "Válasszon hozzáférhető, hivatkozások nélküli helyi GGUF-fájlt ext, XFS, Btrfs vagy tmpfs fájlrendszeren. Ha a fájlt áthelyezték, válassza ki újra.",
+      "source": "28946557",
+      "status": "ai-verified"
+    },
+    "gguf_timeout": {
+      "text": "Az ellenőrzés túllépte az időkorlátot. Próbálja újra, amikor a tárolóeszköz kevésbé terhelt.",
+      "source": "6d418b6e",
+      "status": "ai-verified"
+    },
+    "gguf_split": {
+      "text": "Ellenőrizze a GGUF-részeket. Ugyanannak a modellnek minden részét egyszer válassza ki, sorrendben.",
+      "source": "45280efb",
+      "status": "ai-verified"
+    },
+    "gguf_invalid": {
+      "text": "A fájlszerkezetet nem sikerült igazolni. Ellenőrizze, hogy a fájl nem hiányos-e, nem módosult-e, és támogatott-e.",
+      "source": "424fbd55",
+      "status": "ai-verified"
+    },
+    "gguf_version": {
+      "text": "GGUF-verzió",
+      "source": "8f3e6d15",
+      "status": "ai-verified"
+    },
+    "gguf_files": {
+      "text": "Ellenőrzött fájlok",
+      "source": "f3724f5b",
+      "status": "ai-verified"
+    },
+    "gguf_bytes": {
+      "text": "Teljes méret bájtban",
+      "source": "9a695e06",
+      "status": "ai-verified"
+    },
+    "gguf_tensors": {
+      "text": "Tenzorok",
+      "source": "d529438b",
+      "status": "ai-verified"
+    },
+    "gguf_context": {
+      "text": "Jelentett kontextus tokenben",
+      "source": "220d999d",
+      "status": "ai-verified"
+    },
+    "cache_caution": {
+      "text": "A darabszámok mappabejegyzéseken alapuló jelzések, nem igazolt vagy egyedi telepített modellek. Az egyéni elérési utak és a hivatkozott mappák kimaradhatnak.",
+      "source": "5769cea8",
+      "status": "ai-verified"
+    },
+    "need_task": {
+      "text": "Fő felhasználás",
+      "source": "d4923cff",
+      "status": "ai-verified"
+    },
+    "option_task_general": {
+      "text": "Hétköznapi kérdések",
+      "source": "9ce1f704",
+      "status": "ai-verified"
+    },
+    "option_task_writing": {
+      "text": "Írás és fordítás",
+      "source": "d3ea6937",
+      "status": "ai-verified"
+    },
+    "option_task_coding": {
+      "text": "Programozás",
+      "source": "e6aba2bd",
+      "status": "ai-verified"
+    },
+    "option_task_study": {
+      "text": "Tanulás és felkészülés",
+      "source": "d089cd83",
+      "status": "ai-verified"
+    },
+    "option_task_analysis": {
+      "text": "Elemzés és érvelés",
+      "source": "a265895c",
+      "status": "ai-verified"
+    },
+    "need_language": {
+      "text": "Az MI kívánt nyelve",
+      "source": "8bf7e022",
+      "status": "ai-verified"
+    },
+    "option_language_en": {
+      "text": "Angol",
+      "source": "ba118bf7",
+      "status": "ai-verified"
+    },
+    "option_language_nl": {
+      "text": "Holland",
+      "source": "45f16144",
+      "status": "ai-verified"
+    },
+    "option_language_multilingual": {
+      "text": "Több nyelv",
+      "source": "63781402",
+      "status": "ai-verified"
+    },
+    "need_priority": {
+      "text": "Sebesség vagy minőség",
+      "source": "cf9c54af",
+      "status": "ai-verified"
+    },
+    "option_priority_speed": {
+      "text": "Sebesség",
+      "source": "c372fee9",
+      "status": "ai-verified"
+    },
+    "option_priority_balanced": {
+      "text": "Kiegyensúlyozott",
+      "source": "5386ea5d",
+      "status": "ai-verified"
+    },
+    "option_priority_quality": {
+      "text": "Minőség",
+      "source": "1b2c08a8",
+      "status": "ai-verified"
+    },
+    "need_modality": {
+      "text": "Szükséges bemenet",
+      "source": "fafaaf99",
+      "status": "ai-verified"
+    },
+    "option_modality_text": {
+      "text": "Szöveg",
+      "source": "71988c4d",
+      "status": "ai-verified"
+    },
+    "option_modality_vision": {
+      "text": "Képek és szöveg",
+      "source": "78d08915",
+      "status": "ai-verified"
+    },
+    "option_modality_voice": {
+      "text": "Beszéd",
+      "source": "87bf2bc0",
+      "status": "ai-verified"
+    },
+    "need_storage": {
+      "text": "Tárhelykeret a modellekhez",
+      "source": "7154f1ef",
+      "status": "ai-verified"
+    },
+    "need_responsiveness": {
+      "text": "Az eszköz válaszkészsége",
+      "source": "9c339b65",
+      "status": "ai-verified"
+    },
+    "option_responsiveness_high": {
+      "text": "Az eszköz maradjon gyors",
+      "source": "3630dd00",
+      "status": "ai-verified"
+    },
+    "option_responsiveness_balanced": {
+      "text": "Kiegyensúlyozott",
+      "source": "5386ea5d",
+      "status": "ai-verified"
+    },
+    "option_responsiveness_dedicated": {
+      "text": "Több erőforrás az MI-nek",
+      "source": "5e725e72",
+      "status": "ai-verified"
+    },
+    "services_title": {
+      "text": "Futó helyi szolgáltatások és modellek",
+      "source": "31ce4ecd",
+      "status": "ai-verified"
+    },
+    "services_intro": {
+      "text": "Ellenőrizze a dokumentált alapértelmezett loopback-végpontokat. Csak metaadat-kérések kerülnek elküldésre; modell nem indul el és nem töltődik be.",
+      "source": "507ebb6b",
+      "status": "ai-verified"
+    },
+    "inspect_models": {
+      "text": "Helyi szolgáltatások ellenőrzése",
+      "source": "e2eaf8a8",
+      "status": "ai-verified"
+    },
+    "fixed_loopback_metadata": {
+      "text": "Az alapértelmezett loopback-végpontok ellenőrizve",
+      "source": "56b6e03c",
+      "status": "ai-verified"
+    },
+    "custom_service_intro": {
+      "text": "Eltérő port esetén válasszon ki egy szolgáltatást, és erősítse meg a címét a rendszerablakban. Egy szolgáltatás máshová is továbbíthatja a kéréseket.",
+      "source": "d0700118",
+      "status": "ai-verified"
+    },
+    "inspect_service": {
+      "text": "Egy helyi szolgáltatás ellenőrzése",
+      "source": "5f8d3c69",
+      "status": "ai-verified"
+    },
+    "selected_loopback_metadata": {
+      "text": "A kiválasztott szolgáltatás ellenőrizve. Nem ismert, hol futnak a modellek.",
+      "source": "0148eee7",
+      "status": "ai-verified"
+    },
+    "service_cancelled": {
+      "text": "Szolgáltatás-ellenőrzés megszakítva.",
+      "source": "c7352eb4",
+      "status": "ai-verified"
+    },
+    "shortlist_expired": {
+      "text": "A lejárt modell-lista frissítéséhez ellenőrizze újra a szolgáltatást.",
+      "source": "fc0b26c7",
+      "status": "ai-verified"
+    },
+    "service_endpoint_error": {
+      "text": "Adja meg a 127.0.0.1 vagy az [::1] címet, majd kettőspontot és egy 1 és 65535 közötti portot.",
+      "source": "ad5038b4",
+      "status": "ai-verified"
+    },
+    "service_expired": {
+      "text": "A szolgáltatás metaadatai lejártak. A frissítésükhöz ellenőrizze újra a szolgáltatást.",
+      "source": "3b285117",
+      "status": "ai-verified"
+    },
+    "local_service_no_metadata": {
+      "text": "Egyetlen helyi szolgáltatás sem adott vissza használható modellmetaadatokat. Ellenőrizze, hogy a helyi szolgáltatása fut és elérhető, majd próbálja újra.",
+      "source": "8cc76c9e",
+      "status": "ai-verified"
+    },
+    "metadata_responded": {
+      "text": "Metaadat-válasz érkezett – a szolgáltatás azonossága nincs függetlenül igazolva",
+      "source": "7d4f3af9",
+      "status": "ai-verified"
+    },
+    "authentication_required": {
+      "text": "Hitelesítés szükséges – nincs ellenőrizve",
+      "source": "7aa36d7c",
+      "status": "ai-verified"
+    },
+    "invalid_response": {
+      "text": "Fel nem ismert metaadat-válasz",
+      "source": "f981f870",
+      "status": "ai-verified"
+    },
+    "model_loaded": {
+      "text": "Jelentés szerint betöltve",
+      "source": "717500c2",
+      "status": "ai-verified"
+    },
+    "model_not_loaded": {
+      "text": "Jelentés szerint nincs betöltve",
+      "source": "ce7be0e7",
+      "status": "ai-verified"
+    },
+    "model_loaded_unknown": {
+      "text": "A betöltési állapot ismeretlen",
+      "source": "6abe960c",
+      "status": "ai-verified"
+    },
+    "model_bytes": {
+      "text": "Jelentett modellméret",
+      "source": "ba4c6f68",
+      "status": "ai-verified"
+    },
+    "model_kind": {
+      "text": "Jelentett modelltípus",
+      "source": "54187fca",
+      "status": "ai-verified"
+    },
+    "model_kind_llm": {
+      "text": "Nyelvi modell",
+      "source": "fd1c91bd",
+      "status": "ai-verified"
+    },
+    "model_kind_embedding": {
+      "text": "Beágyazási modell",
+      "source": "24e3c122",
+      "status": "ai-verified"
+    },
+    "model_kind_decision": {
+      "text": "Döntési modell",
+      "source": "1e7a941a",
+      "status": "ai-verified"
+    },
+    "model_parameters": {
+      "text": "Jelentett paraméterek",
+      "source": "12e089e7",
+      "status": "ai-verified"
+    },
+    "model_context": {
+      "text": "Jelentett maximális kontextus",
+      "source": "ef7f88bd",
+      "status": "ai-verified"
+    },
+    "model_bits": {
+      "text": "Jelentett súlyonkénti bitszám",
+      "source": "6ea13137",
+      "status": "ai-verified"
+    },
+    "model_vision": {
+      "text": "Jelentett képbemenet",
+      "source": "045fc2f9",
+      "status": "ai-verified"
+    },
+    "model_tools": {
+      "text": "Jelentett eszközhívás",
+      "source": "d679aaf9",
+      "status": "ai-verified"
+    },
+    "model_yes": {
+      "text": "Igen",
+      "source": "85a39ab3",
+      "status": "ai-verified"
+    },
+    "model_no": {
+      "text": "Nem",
+      "source": "1ea442a1",
+      "status": "ai-verified"
+    },
+    "model_characteristics_caution": {
+      "text": "A szolgáltató metaadatai, nem a kompatibilitás vagy a minőség igazolt bizonyítéka.",
+      "source": "b3d5fffc",
+      "status": "ai-verified"
+    },
+    "model_compatibility": {
+      "text": "A kompatibilitás nincs igazolva",
+      "source": "1c3e01a7",
+      "status": "ai-verified"
+    },
+    "openai_compatible": {
+      "text": "OpenAI-kompatibilis végpont (azonosítatlan)",
+      "source": "0c8a0bfc",
+      "status": "ai-verified"
+    },
+    "chat_title": {
+      "text": "Helyi csevegés",
+      "source": "1d979518",
+      "status": "ai-verified"
+    },
+    "chat_privacy": {
+      "text": "A privát MI-beszélgetések tartalma nem kutatási adat. A csevegéshez igazolt helyi modell és védett futtatókörnyezet szükséges; ez a verzió nem tud promptokat fogadni vagy küldeni.",
+      "source": "348c01c3",
+      "status": "ai-verified"
+    },
+    "no_verified_recommendation": {
+      "text": "Még nincs modellajánlás: a futtatókörnyezettel való kompatibilitás, a modell alkalmassága és a memóriaigény jóváhagyása nincs igazolva.",
+      "source": "91278035",
+      "status": "ai-verified"
+    },
+    "shortlist_title": {
+      "text": "Metaadatokon alapuló modellhipotézisek",
+      "source": "f59dbc59",
+      "status": "ai-verified"
+    },
+    "shortlist_caution": {
+      "text": "Ezek helyi szolgáltatások jelentései, nem a kompatibilitás, a minőség, a tulajdonjog vagy a telepítés igazolt bizonyítékai. Nincs kiválasztva modell. A jelentett helyi méret nem a letöltési méret vagy a memóriaigény becslése.",
+      "source": "07aac03c",
+      "status": "ai-verified"
+    },
+    "shortlist_check": {
+      "text": "A nem igazolt hipotézisek megtekintéséhez a preferenciák mentése után ellenőrizze a helyi szolgáltatásokat.",
+      "source": "a55eaebe",
+      "status": "ai-verified"
+    },
+    "shortlist_stale": {
+      "text": "A preferenciák módosultak. A hipotézisek frissítéséhez mentse őket, és ellenőrizze újra a helyi szolgáltatásokat.",
+      "source": "feec378e",
+      "status": "ai-verified"
+    },
+    "shortlist_preferences_missing": {
+      "text": "Mentse preferenciáit, és ellenőrizze újra a helyi szolgáltatásokat.",
+      "source": "63c3e6ef",
+      "status": "ai-verified"
+    },
+    "shortlist_preferences_unavailable": {
+      "text": "A mentett preferenciák nem érhetők el; hipotézisek nem jeleníthetők meg.",
+      "source": "8e61dcc2",
+      "status": "ai-verified"
+    },
+    "shortlist_metadata_unavailable": {
+      "text": "Nem érkezett használható metaadat helyi szolgáltatástól. Ez nem bizonyítja, hogy nincs modell.",
+      "source": "bfeac7fb",
+      "status": "ai-verified"
+    },
+    "shortlist_unavailable": {
+      "text": "A metaadat-hipotézisek nem érhetők el vagy érvénytelenek; nincs ajánlás.",
+      "source": "d1f7f45b",
+      "status": "ai-verified"
+    },
+    "shortlist_insufficient_metadata": {
+      "text": "Nincs elég jelentett metaadat; nincs ajánlás.",
+      "source": "9ef5d5a1",
+      "status": "ai-verified"
+    },
+    "shortlist_no_matching_hints": {
+      "text": "Az ellenőrzött bejegyzésekben nincs egyező jelzés. Létezhetnek más modellek vagy szolgáltatások.",
+      "source": "8b6490cc",
+      "status": "ai-verified"
+    },
+    "shortlist_unqualified_hypothesis": {
+      "text": "Egy hihető metaadat-hipotézis. Nincs kiválasztva vagy igazolva.",
+      "source": "a8f22e40",
+      "status": "ai-verified"
+    },
+    "shortlist_ambiguous_hypotheses": {
+      "text": "Több hihető metaadat-hipotézis. Nincs rangsor vagy kiválasztás.",
+      "source": "5f288c2d",
+      "status": "ai-verified"
+    },
+    "shortlist_plausible": {
+      "text": "A jelentett metaadatok alapján hihető",
+      "source": "8881692b",
+      "status": "ai-verified"
+    },
+    "shortlist_needs_evidence": {
+      "text": "További bizonyíték szükséges",
+      "source": "bdf8fda7",
+      "status": "ai-verified"
+    },
+    "shortlist_reported_incompatible": {
+      "text": "Jelentett eltérés – nem az inkompatibilitás igazolt megállapítása",
+      "source": "895f51a6",
+      "status": "ai-verified"
+    },
+    "shortlist_reported_match": {
+      "text": "Jelentett egyezés",
+      "source": "5da053c6",
+      "status": "ai-verified"
+    },
+    "shortlist_unknown": {
+      "text": "Ismeretlen",
+      "source": "b764cdc0",
+      "status": "ai-verified"
+    },
+    "shortlist_reported_mismatch": {
+      "text": "Jelentett eltérés",
+      "source": "08f3cba0",
+      "status": "ai-verified"
+    },
+    "service_empty": {
+      "text": "Nincs jelentett modellbejegyzés",
+      "source": "65caa720",
+      "status": "ai-verified"
+    },
+    "service_truncated": {
+      "text": "A leltár hiányos",
+      "source": "4cf7074c",
+      "status": "ai-verified"
+    },
+    "navigation_label": {
+      "text": "Alkalmazás",
+      "source": "e7ad522e",
+      "status": "ai-verified"
+    }
+  }
+}

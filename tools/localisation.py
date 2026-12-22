@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Check translation resources and generate the module that the interface loads.
 
-Source: locales/en.json. Every other <language code>.json file translates it. An entry records the hash of the English text it was translated from, so an
-edited source marks its translations stale without a separate register.
+Source: locales/en.json. Every other <language code>.json file translates it. An
+entry records the hash of the English text it was translated from, so an edited
+source marks its translations stale without a separate register.
 
 Broken resources fail. Missing, stale and obsolete translations are only counted:
 each falls back to English or is dropped, and none may block unrelated work.
@@ -24,12 +25,11 @@ LOCALES = ROOT / "locales"
 OUTPUT = ROOT / "essential/frontend-src/messages.ts"
 SOURCE = "en"
 # A critical message is shown in a language only with one of these statuses.
-# `imported` is the Dutch text that predates these files; the list below pins it.
-APPROVED = ("independently-reviewed", "imported")
-IMPORTED = "imported.txt"
-# "imported" predates this format and has no recorded review. A status describes
-# who checked the wording; it never follows from passing this script.
-STATUSES = ("imported", "machine-translated", "linguistically-reviewed", "independently-reviewed")
+# "ai-verified" text went through the procedure in docs/development/localisation.md; no person read it.
+# Each holds only for texts listed in its file, so an edited text loses it.
+LISTED = {status: f"{status}.txt" for status in ("human-reviewed", "ai-verified")}
+# A status describes who checked the wording; it never follows from passing this script.
+STATUSES = ("machine-translated", *LISTED)
 FORMAT = 1
 TAGS = frozenset("bg cs da de el en es et fi fr ga hr hu it lt lv mt nl pl pt ro sk sl sv".split())
 KEY = re.compile(r"[a-z][a-z0-9_-]*")
@@ -62,8 +62,9 @@ def text_errors(text: object) -> list[str]:
     return errors
 
 
-def import_digest(key: str, english: str, text: str) -> str:
-    return digest(json.dumps([key, english, text], ensure_ascii=False))
+def text_digest(tag: str, key: str, message: dict, text: str) -> str:
+    # A message that becomes critical later needs the stricter procedure, so its pins lapse.
+    return digest(json.dumps([tag, key, message["text"], message.get("critical", False), text], ensure_ascii=False))
 
 
 def entry_errors(tag: str, entry: object) -> list[str]:
@@ -85,8 +86,6 @@ def entry_errors(tag: str, entry: object) -> list[str]:
             errors.append("needs exactly text, source and status")
         if entry.get("status") not in STATUSES:
             errors.append("unknown status")
-        elif entry["status"] == "imported" and tag != "nl":
-            errors.append("only the Dutch text that predates this format is imported")
         if not isinstance(entry.get("source"), str) or not re.fullmatch(r"[0-9a-f]{8}", entry["source"]):
             errors.append("source must be eight hexadecimal digits")
     return errors
@@ -99,8 +98,8 @@ def is_current(source: dict, key: str, entry: dict) -> bool:
 
 def load(folder: Path) -> tuple[dict[str, dict], list[str]]:
     catalogues, errors = {}, []
-    listed = folder / IMPORTED
-    imported = set(listed.read_text(encoding="utf-8").split()) if listed.is_file() else set()
+    listed = {status: set((folder / name).read_text(encoding="utf-8").split()) if (folder / name).is_file() else set()
+              for status, name in LISTED.items()}
     for path in sorted(folder.glob("*.json")):
         tag = path.stem
         try:
@@ -140,9 +139,10 @@ def load(folder: Path) -> tuple[dict[str, dict], list[str]]:
             # a translation of the present English text must agree with it.
             if not is_current(source, key, entry):
                 continue
-            english = source[key]["text"]
-            if entry["status"] == "imported" and import_digest(key, english, entry["text"]) not in imported:
-                errors.append(f"{where}: imported is only for the Dutch text listed in {IMPORTED}")
+            status = entry["status"]
+            if status in LISTED and text_digest(
+                    tag, key, source[key], entry["text"]) not in listed[status]:
+                errors.append(f"{where}: {status} is only for a text listed in {LISTED[status]}")
             if len(entry["text"]) > source[key].get("max", len(entry["text"])):
                 errors.append(f"{where}: longer than max")
     return catalogues, errors
@@ -151,19 +151,21 @@ def load(folder: Path) -> tuple[dict[str, dict], list[str]]:
 def current(catalogues: dict[str, dict], tag: str) -> dict[str, str]:
     """Messages safe to show. The others fall back to English: a stale one,
     because an outdated warning is worse than an untranslated one, and a
-    critical one that no person has approved."""
+    critical one that nobody has verified."""
     source = catalogues[SOURCE]["messages"]
     return {
         key: entry["text"]
         for key, entry in catalogues[tag]["messages"].items()
         if tag == SOURCE or is_current(source, key, entry)
-        and (not source[key].get("critical") or entry["status"] in APPROVED)
+        and (not source[key].get("critical") or entry["status"] in LISTED)
     }
 
 
 def offered(catalogues: dict[str, dict], tag: str) -> bool:
-    """Whether users may choose the language: every message is shown in it."""
-    return len(current(catalogues, tag)) == len(catalogues[SOURCE]["messages"])
+    """Whether users may choose the language: every message is shown in it,
+    except critical ones, so that a single disputed text does not hold a language back."""
+    source = catalogues[SOURCE]["messages"]
+    return {key for key, entry in source.items() if not entry.get("critical")} <= set(current(catalogues, tag))
 
 
 def render(catalogues: dict[str, dict]) -> str:
@@ -194,8 +196,9 @@ def report(catalogues: dict[str, dict]) -> str:
         lines.append(
             f"{tag}: {len(fresh)}/{len(source)} current, {len(known) - len(fresh)} stale, "
             f"{len(source) - len(known)} missing, {len(entries) - len(known)} obsolete; "
-            f"critical shown {len(critical & set(current(catalogues, tag)))}/{len(critical)}, independently reviewed "
-            f"{sum(entries[key]['status'] == 'independently-reviewed' for key in critical & fresh)}; "
+            f"critical shown {len(critical & set(current(catalogues, tag)))}/{len(critical)}; "
+            f"verified by a model {sum(entries[key]['status'] == 'ai-verified' for key in fresh)}, "
+            f"reviewed by a person {sum(entries[key]['status'] == 'human-reviewed' for key in fresh)}; "
             f"{'offered' if offered(catalogues, tag) else 'not offered'}"
         )
     return "\n".join(lines)

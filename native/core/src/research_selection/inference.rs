@@ -1,10 +1,13 @@
 //! Prospective CPU v6 search adapter. Uses F's canonical projection and
 //! O07.1's protected selector; does not execute, qualify or activate profiles.
+//! Candidate generation (`cpu_screen_pool`) and selection (`select_cpu_screen`)
+//! are separate steps that share one compatibility gate.
 use super::{Budget, Candidate, Cost, Domain, ObjectiveScope, Parameter, Bounds,
     Setting, Settings, SelectionKind, MAX_ATTEMPTS, MAX_CANDIDATES};
-use autoference_contracts::{local_exploration_key, project_configuration,
+use autoference_contracts::{local_exploration_key, normalize_configuration,
+    project_configuration,
     historical_learning::compatible::{verify_current_cpu, CpuArtifacts}};
-use serde_json::Value;
+use serde_json::{json, Map, Value};
 use std::{collections::{BTreeMap, BTreeSet}, time::Instant};
 
 #[derive(Clone, Debug, PartialEq)]
@@ -41,6 +44,10 @@ pub enum Refusal {
 const CORE: &[&str] = &["affinity", "threads", "threads_batch", "batch", "ubatch",
     "gpu_layers", "kv_offload"];
 const NEUTRAL: &[&str] = &["cpu_moe", "host_buffer", "moe_cache", "n_cpu_moe"];
+/// The CPU screen fields that generation draws; the others are pinned.
+const DRAWN: &[&str] = &["affinity", "threads", "threads_batch", "batch", "ubatch"];
+/// Draws per requested candidate before generation stops short.
+const MAX_DRAWS_PER_CANDIDATE: usize = 64;
 
 fn supported(field: &str) -> bool {
     CORE.contains(&field) || NEUTRAL.contains(&field)
@@ -75,27 +82,23 @@ fn cell_settings(key: &str) -> Option<Settings> {
     Some(BTreeMap::from([("cell".into(), Setting::Choice(digest.into()))]))
 }
 
-/// Select bounded, protected exploration only, from explicitly supplied
-/// canonical CPU screen candidates. No implicit reuse, guessed bounds,
-/// predicted measurements, baseline qualification or runtime admission.
-/// The shared selector accounts for estimated costs, not actual elapsed time.
-/// A complete current attempt snapshot and reviewed domain remain prerequisites
-/// for calling this in a real optimization session.
-pub fn select_cpu_screen(
+/// Compatibility gate shared by generation and selection: a complete bounded
+/// attempt history, the verified current manifest and artifacts, a search space
+/// limited to the supported CPU screen fields and the v6 cold screen scope.
+/// Returns the parsed manifest and the local keys of all attempted cells.
+fn admit(
     metadata: &str,
     observed: &CpuArtifacts<'_>,
     scope: &ObjectiveScope,
     history: AttemptHistory<'_>,
-    candidates: &[ScreenCandidate],
-    budget: &Budget,
-    seed: u64,
+    requested: usize,
     deadline: Instant,
-) -> Result<Vec<ScreenChoice>, Refusal> {
+) -> Result<(Value, BTreeSet<String>), Refusal> {
     if Instant::now() >= deadline { return Err(Refusal::Deadline); }
     let AttemptHistory::Complete(attempts) = history else {
         return Err(Refusal::IncompleteHistory);
     };
-    if attempts.len() > MAX_ATTEMPTS || candidates.len() > MAX_CANDIDATES {
+    if attempts.len() > MAX_ATTEMPTS || requested > MAX_CANDIDATES {
         return Err(Refusal::Limit);
     }
     verify_current_cpu(metadata, observed).map_err(|_| Refusal::Incompatible)?;
@@ -116,6 +119,94 @@ pub fn select_cpu_screen(
         if Instant::now() >= deadline { return Err(Refusal::Deadline); }
         attempted.insert(effective(&meta, config, &scope.objective)?.0);
     }
+    Ok((meta, attempted))
+}
+
+/// One value on the `[lo, hi, step]` grid of a verified domain.
+fn grid(bound: &Value, state: &mut u64) -> Option<Value> {
+    let (lo, hi, step) = (bound[0].as_i64()?, bound[1].as_i64()?, bound[2].as_i64()?);
+    if step <= 0 || hi < lo { return None; }
+    let cells = ((i128::from(hi) - i128::from(lo)) / i128::from(step)) as u128 + 1;
+    let index = (u128::from(super::next_random(state)) % cells) as i128;
+    Some(json!(i64::try_from(i128::from(lo) + index * i128::from(step)).ok()?))
+}
+
+/// Generate up to `count` distinct, unattempted canonical CPU screen
+/// configurations. Each draw takes the drawn fields independently from their `[lo, hi, step]` grid
+/// where the manifest records one and otherwise from their recorded levels,
+/// pins the CPU cell, applies the contracts normalizer and keeps the result
+/// only if the canonical projection accepts it under the same checks as
+/// selection. As in the Python reference, a thread count above the size of the
+/// drawn affinity becomes that size, which need not be a recorded level.
+/// Results are deduplicated by exact local key against the complete attempt
+/// history and earlier draws, and returned in draw order for a given seed.
+/// At most `MAX_DRAWS_PER_CANDIDATE` draws are made per requested candidate;
+/// a shorter result means that budget found no further cell and is not proof
+/// that the domain is exhausted. A domain in which no draw is a canonical CPU
+/// configuration is refused. Reaching the deadline discards the partial pool.
+/// Projected configurations only: no cost,
+/// prediction, baseline, guided proposal, selection, execution or persistence.
+/// The draw sequence is native and is not the Python engine's sequence.
+pub fn cpu_screen_pool(
+    metadata: &str,
+    observed: &CpuArtifacts<'_>,
+    scope: &ObjectiveScope,
+    history: AttemptHistory<'_>,
+    count: usize,
+    seed: u64,
+    deadline: Instant,
+) -> Result<Vec<Value>, Refusal> {
+    let (meta, mut seen) = admit(metadata, observed, scope, history, count, deadline)?;
+    let space = meta["search_space"].as_object().ok_or(Refusal::Incompatible)?;
+    let mut state = seed;
+    let mut canonical = false;
+    let mut pool = Vec::new();
+    for _ in 0..count * MAX_DRAWS_PER_CANDIDATE {
+        if pool.len() == count { break; }
+        if Instant::now() >= deadline { return Err(Refusal::Deadline); }
+        let mut draw = Map::new();
+        // Fixed field order keeps the sequence independent of map ordering.
+        for field in CORE.iter().chain(NEUTRAL) {
+            let Some(levels) = space.get(*field).and_then(Value::as_array)
+                .filter(|levels| !levels.is_empty()) else { continue; };
+            let value = if !DRAWN.contains(field) {
+                // The normalizer pins the remaining fields of a CPU cell.
+                if *field == "gpu_layers" { json!(0) } else { levels[0].clone() }
+            } else if let Some(bound) = meta["numeric_bounds"].get(*field) {
+                grid(bound, &mut state).ok_or(Refusal::Incompatible)?
+            } else {
+                levels[(super::next_random(&mut state) % levels.len() as u64) as usize].clone()
+            };
+            draw.insert((*field).to_owned(), value);
+        }
+        let Some(normal) = normalize_configuration(&Value::Object(draw), &meta["hardware"])
+            else { continue; };
+        let Ok((key, projected)) = effective(&meta, &normal, &scope.objective)
+            else { continue; };
+        canonical = true;
+        if seen.insert(key) { pool.push(projected); }
+    }
+    if count > 0 && !canonical { return Err(Refusal::Incompatible); }
+    Ok(pool)
+}
+
+/// Select bounded, protected exploration only, from explicitly supplied
+/// canonical CPU screen candidates. No implicit reuse, guessed bounds,
+/// predicted measurements, baseline qualification or runtime admission.
+/// The shared selector accounts for estimated costs, not actual elapsed time.
+/// A complete current attempt snapshot and reviewed domain remain prerequisites
+/// for calling this in a real optimization session.
+pub fn select_cpu_screen(
+    metadata: &str,
+    observed: &CpuArtifacts<'_>,
+    scope: &ObjectiveScope,
+    history: AttemptHistory<'_>,
+    candidates: &[ScreenCandidate],
+    budget: &Budget,
+    seed: u64,
+    deadline: Instant,
+) -> Result<Vec<ScreenChoice>, Refusal> {
+    let (meta, attempted) = admit(metadata, observed, scope, history, candidates.len(), deadline)?;
     let mut pool = BTreeMap::<String, (Value, Option<Cost>)>::new();
     for candidate in candidates {
         if Instant::now() >= deadline { return Err(Refusal::Deadline); }
@@ -221,6 +312,137 @@ mod tests {
 
     fn budget() -> Budget {
         Budget { unit: "ms".into(), total: 10, protected: 2, max_choices: 4 }
+    }
+
+    fn domain(space: Value, bounds: Value) -> Value {
+        let mut meta = metadata();
+        meta["search_space"] = space;
+        meta["numeric_bounds"] = bounds;
+        meta["measurement_identity"] = measurement_identity(&meta, false).unwrap();
+        meta
+    }
+
+    // 648 canonical cells: thread level 8 exceeds the three-CPU affinity and
+    // the batch and ubatch grids are wider than their two recorded levels.
+    fn wide() -> Value {
+        domain(json!({"affinity":["all"],"threads":[1,2,3,8],"threads_batch":[1,2,3],
+            "batch":[64,512],"ubatch":[32,64],"gpu_layers":[0],"kv_offload":[false],
+            "cpu_moe":[false],"host_buffer":[true]}),
+            json!({"batch":[64,512,64],"ubatch":[32,512,32]}))
+    }
+
+    fn pool_until(meta: &Value, history: AttemptHistory<'_>, count: usize, seed: u64,
+        deadline: Instant) -> Result<Vec<Value>, Refusal> {
+        cpu_screen_pool(&meta.to_string(), &CpuArtifacts {
+            model_sha256: &"b".repeat(64), binary_sha256: &"a".repeat(64),
+            context_capacity: 524288, kv_precision: "q8_0",
+        }, &scope(), history, count, seed, deadline)
+    }
+
+    fn pool(meta: &Value, history: AttemptHistory<'_>, count: usize, seed: u64)
+        -> Result<Vec<Value>, Refusal> {
+        pool_until(meta, history, count, seed, Instant::now() + Duration::from_secs(5))
+    }
+
+    fn keys(meta: &Value, pool: &[Value]) -> BTreeSet<String> {
+        pool.iter().map(|c| local_exploration_key(meta, c, &meta["search_space"],
+            &meta["numeric_bounds"], &meta["hardware"], "gen").unwrap()).collect()
+    }
+
+    #[test]
+    fn pool_is_reproducible_distinct_and_on_the_recorded_grid() {
+        let meta = wide();
+        let first = pool(&meta, AttemptHistory::Complete(&[]), 8, 17).unwrap();
+        assert_eq!(first.len(), 8);
+        assert_eq!(first, pool(&meta, AttemptHistory::Complete(&[]), 8, 17).unwrap());
+        assert_ne!(first, pool(&meta, AttemptHistory::Complete(&[]), 8, 18).unwrap());
+        let large = pool(&meta, AttemptHistory::Complete(&[]), 64, 17).unwrap();
+        assert_eq!(large.len(), 64);
+        assert_eq!(keys(&meta, &large).len(), 64);
+        let mut batches = BTreeSet::new();
+        for c in &large {
+            let (batch, ubatch) = (c["batch"].as_i64().unwrap(), c["ubatch"].as_i64().unwrap());
+            assert!((64..=512).contains(&batch) && batch % 64 == 0, "{c}");
+            assert!((32..=batch).contains(&ubatch) && ubatch % 32 == 0, "{c}");
+            assert!((1..=3).contains(&c["threads"].as_i64().unwrap()), "{c}");
+            assert_eq!((&c["gpu_layers"], &c["kv_offload"], &c["cpu_moe"], &c["host_buffer"]),
+                (&json!(0), &json!(false), &json!(false), &json!(true)));
+            batches.insert(batch);
+        }
+        // Only the grid, not the two recorded levels, reaches interior values.
+        assert!(batches.iter().any(|batch| ![64, 512].contains(batch)));
+    }
+
+    #[test]
+    fn pool_excludes_all_attempts_and_feeds_selection_unchanged() {
+        let meta = wide();
+        let attempts = pool(&meta, AttemptHistory::Complete(&[]), 8, 17).unwrap();
+        let fresh = pool(&meta, AttemptHistory::Complete(&attempts), 8, 17).unwrap();
+        assert_eq!(fresh.len(), 8);
+        assert!(keys(&meta, &fresh).is_disjoint(&keys(&meta, &attempts)));
+        for c in &fresh {
+            assert_eq!(effective(&meta, c, "gen").unwrap().1, *c);
+        }
+        let candidates: Vec<_> = fresh.iter().map(|c| candidate(c.clone(), 1)).collect();
+        let chosen = run(&meta, AttemptHistory::Complete(&attempts), &candidates, &budget()).unwrap();
+        assert_eq!(chosen.len(), 2);
+        for choice in chosen {
+            assert!(fresh.contains(&choice.configuration));
+        }
+    }
+
+    #[test]
+    fn pool_caps_threads_at_the_affinity_size() {
+        let meta = domain(json!({"affinity":["all"],"threads":[8],"threads_batch":[8],
+            "batch":[64],"ubatch":[32],"gpu_layers":[1,0],"kv_offload":[true,false]}), json!({}));
+        let pool = pool(&meta, AttemptHistory::Complete(&[]), 4, 17).unwrap();
+        assert_eq!(pool.len(), 1);
+        assert_eq!((&pool[0]["threads"], &pool[0]["threads_batch"]), (&json!(3), &json!(3)));
+        assert_eq!((&pool[0]["gpu_layers"], &pool[0]["kv_offload"]), (&json!(0), &json!(false)));
+    }
+
+    #[test]
+    fn pool_sequence_is_pinned_across_builds() {
+        let batches: Vec<_> = pool(&metadata(), AttemptHistory::Complete(&[]), 4, 17).unwrap()
+            .iter().map(|c| c["batch"].as_i64().unwrap()).collect();
+        assert_eq!(batches, [512, 256, 128, 64]);
+    }
+
+    #[test]
+    fn pool_returns_each_cell_of_a_tiny_domain_once_then_stops() {
+        let meta = metadata();
+        let batches = |pool: &[Value]| -> Vec<i64> {
+            let mut batches: Vec<_> = pool.iter().map(|c| c["batch"].as_i64().unwrap()).collect();
+            batches.sort_unstable();
+            batches
+        };
+        let all = pool(&meta, AttemptHistory::Complete(&[]), 16, 17).unwrap();
+        assert_eq!(batches(&all), [64, 128, 256, 512]);
+        let attempts = [config(128), config(256)];
+        assert_eq!(batches(&pool(&meta, AttemptHistory::Complete(&attempts), 16, 17).unwrap()),
+            [64, 512]);
+        assert_eq!(pool(&meta, AttemptHistory::Complete(&all), 16, 17), Ok(vec![]));
+    }
+
+    #[test]
+    fn pool_refuses_incomplete_history_unsupported_domains_limits_and_deadline() {
+        let meta = metadata();
+        assert_eq!(pool(&meta, AttemptHistory::Incomplete, 1, 17), Err(Refusal::IncompleteHistory));
+        assert_eq!(pool(&meta, AttemptHistory::Complete(&[]), MAX_CANDIDATES + 1, 17),
+            Err(Refusal::Limit));
+        assert_eq!(pool_until(&meta, AttemptHistory::Complete(&[]), 1, 17, Instant::now()),
+            Err(Refusal::Deadline));
+        // A zero count isolates the search-space check from the draws.
+        assert_eq!(pool(&meta, AttemptHistory::Complete(&[]), 0, 17), Ok(vec![]));
+        let mut space = meta["search_space"].clone();
+        space["flash"] = json!(["on"]);
+        assert_eq!(pool(&domain(space, json!({})), AttemptHistory::Complete(&[]), 0, 17),
+            Err(Refusal::Incompatible));
+        // A domain without the CPU cell is refused, not reported as exhausted.
+        let mut space = meta["search_space"].clone();
+        space["gpu_layers"] = json!([1]);
+        assert_eq!(pool(&domain(space, json!({})), AttemptHistory::Complete(&[]), 1, 17),
+            Err(Refusal::Incompatible));
     }
 
     #[test]

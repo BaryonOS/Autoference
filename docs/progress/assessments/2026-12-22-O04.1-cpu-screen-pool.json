@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-22",
+  "task": "O04.1",
+  "source_commit": "b63ff22156d1e07e477cc0b9859a84819b60da65",
+  "status": "in_progress",
+  "summary": "First native candidate generation slice. cpu_screen_pool draws affinity, threads, threads_batch, batch and ubatch from the manifest's recorded levels or [lo, hi, step] grids with the module's SplitMix64 sequence, pins the CPU cell, normalizes (thread counts are capped at the affinity size), projects and deduplicates by exact local exploration key against the complete attempt history and earlier draws; it shares one private compatibility gate with select_cpu_screen, whose checks and accepted fields are unchanged, and its output is accepted unchanged by select_cpu_screen in a synthetic test. Bounded by 64 draws per requested candidate, 256 candidates and the deadline; a short pool is not proof of exhaustion. The contracts crate exposes its existing normalizer as normalize_configuration, and the Python-generated identity vectors now carry 76 normalization cases on which catalog.norm and the native normalizer agreed in a local run. Software tests on synthetic metadata only; remote CI not yet observed. A manifest from the Python search is not accepted yet, because catalog.space records fields outside this screen. Not yet: baseline, guided selection, cost estimation, a production caller, comparison with the Python search on identical pools, execution or persistence. The native draw sequence is not the Python engine's. Not acceptance.",
+  "evidence": [
+    "native/core/src/research_selection/inference.rs",
+    "native/contracts/src/projection.rs",
+    "native/contracts/src/lib.rs",
+    "tools/essential_identity_vectors.py",
+    "docs/development/track-o-o04.1-handover.md"
+  ]
+}
