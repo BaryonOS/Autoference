@@ -4,6 +4,7 @@ import importlib.util
 import os
 from pathlib import Path
 import pty
+import re
 import select
 import signal
 import struct
@@ -20,13 +21,20 @@ HAS_TEXTUAL=importlib.util.find_spec("textual") is not None
 @unittest.skipUnless(HAS_TEXTUAL and sys.platform.startswith("linux"),"Optional Textual and Linux PTY required")
 class TerminalLifecycleTests(unittest.TestCase):
     def test_real_pty_resize_quit_and_restore(self):
+        self.lifecycle("cells","xterm-256color")
+
+    def test_default_mode_sends_no_terminal_graphics(self):
+        # No terminal graphics protocol is implemented, whatever the terminal says it is.
+        self.lifecycle("auto","xterm-kitty")
+
+    def lifecycle(self,graphics,term):
         with tempfile.TemporaryDirectory() as directory:
             master,slave=pty.openpty();proc=None;transcript=bytearray()
             try:
                 fcntl.ioctl(slave,termios.TIOCSWINSZ,struct.pack("HHHH",24,80,0,0))
                 before=termios.tcgetattr(slave)
-                env=dict(os.environ,TERM="xterm-256color",COLORTERM="truecolor",HOME=directory,PYTHONUNBUFFERED="1")
-                proc=subprocess.Popen([sys.executable,"-m","orbitaal_tui","--demo","--graphics","cells","--motion","off"],
+                env=dict(os.environ,TERM=term,COLORTERM="truecolor",HOME=directory,PYTHONUNBUFFERED="1")
+                proc=subprocess.Popen([sys.executable,"-m","orbitaal_tui","--demo","--graphics",graphics,"--motion","off"],
                                       cwd=ROOT,stdin=slave,stdout=slave,stderr=slave,env=env,start_new_session=True)
                 def receive(seconds,condition):
                     until=time.monotonic()+seconds
@@ -47,6 +55,8 @@ class TerminalLifecycleTests(unittest.TestCase):
                 self.assertEqual(proc.wait(timeout=3),0,bytes(transcript[-1000:]))
                 self.assertIn(b"\x1b[?1049l",transcript)
                 self.assertEqual(termios.tcgetattr(slave),before)
+                # Kitty graphics command, Sixel image (with or without parameters), Kitty placeholder.
+                self.assertIsNone(re.search(rb"\x1b_G|\x1bP[0-9;]*q|"+"\U0010eeee".encode(),bytes(transcript)))
             finally:
                 if proc is not None and proc.poll() is None:
                     proc.terminate()

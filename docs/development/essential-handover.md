@@ -1,5 +1,18 @@
 # Essential application — persistent development handover
 
+## Translation resources checkpoint · 2026-12-22
+
+Draft #393, `feat/essential-locales`, part of #392. Not merged.
+
+- The message table of `app.ts` moved to `locales/<language>.json`; `tools/localisation.py --write` generates `essential/frontend-src/messages.ts`. Format, checks and review rules: [localisation.md](localisation.md).
+- Keys, English and Dutch text and the saved language key are unchanged. Dutch is 383 of 383 with status `imported`, pinned in `locales/imported.txt`.
+- German, Greek, Bulgarian and Finnish hold 84 of 383 messages as machine translation without human review. They are not offered in the language menu.
+- A critical message is shown in a language only after a person approved its translation, and a language is offered only when every message is shown in it. Dutch is the recorded exception. None of the 46 critical messages has a recorded review in any language.
+- Open: the chat, model advice, transfer and publication views keep their own English and Dutch tables; native commands still take `dutch: bool`; the English source still has American spellings; values and plural forms are reserved in the format and not specified; text that scripts write into the page is not marked as English when it falls back.
+- Reviews: a subagent of the same workstream read each of the first two commits with a clean context. Of the six points on the first commit, four are fixed and two partly (the language mark covers static elements only, and nothing tests the `app.ts` changes). The points on the second commit that concern the code are fixed in the third. The Autoference Builder, owner of Essential, then reviewed the format and asked for four changes: a format marker, an exact description, values and plural forms as reserved, and one catalogue in `locales/` for all front ends. All four are in. A third read-only pass by a subagent of the same workstream then found an outdated section on plural forms in the guide and a test that would have blocked new English text until the Dutch followed; both are removed. The pull request lists the points. These are reviews within the project, not by an independent person.
+- Layout: measured by script in a Chromium browser on the fixture page built from `ca43c03f`: English, Dutch and the four new languages, all six views, at 320, 768 and 1440 pixels wide. In these 108 combinations the page never scrolled sideways and no option of a translated menu was wider than its menu. Neither the script nor its output is stored, and CI does not repeat the measurement. The third commit shows critical messages in English for the four new languages; that state was not measured again.
+- No test covers the `app.ts` changes. No native webview, assistive-technology or physical-device evidence.
+
 ## Runtime folder and time limit checkpoint · 2026-12-17 (late evening)
 
 Owner decisions of 2026-12-17. #366 (the application reference run) is merged.
