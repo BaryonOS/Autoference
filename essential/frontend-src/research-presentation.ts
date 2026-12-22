@@ -108,16 +108,16 @@ export function outcomeKey(attempt: Attempt): string {
 const testsOn = (state: ResearchState): boolean =>
   state.choices.readable && state.choices.tests.allowed === true && state.choices.tests.kinds.length > 0;
 
-/** The line at the top of every place. Stop is there while a test runs. */
+/** The line at the top of every place. Stop is there while a test runs, and when that is not known. */
 export function topLine(state: ResearchState | null, failed: boolean): {key: string; stop: boolean} {
   const line = (name: string, stop = false) => ({key: "research_state_" + name, stop});
-  if (!state) return line(failed ? "unread" : "loading");
+  if (!state) return line(failed ? "unread" : "loading", failed);
   if (state.session.state === "running") return line(state.session.stopping ? "stopping" : "running", true);
   return line(!state.available ? "unavailable" : testsOn(state) ? "resting" : "off");
 }
 
 export type Action = "start" | "choose" | "reset" | "limits" | "retry" | "delete-attempt" | "delete-everything";
-export interface Work { heading: string; lead: string; note?: string; action?: Action }
+export interface Work { heading: string; lead: string; note?: string; action?: Action; orDelete?: true }
 /** The first block of Now: the test that runs, or what a person can do instead. */
 export function workView(state: ResearchState | null, failed: boolean): Work {
   const key = (name: string) => "research_" + name;
@@ -128,13 +128,21 @@ export function workView(state: ResearchState | null, failed: boolean): Work {
   if (!state.available) return {heading: key("state_unavailable"), lead: key("unavailable_lead")};
   if (!state.choices.readable) return {heading: key("state_off"), lead: key("choices_unread"), action: "reset"};
   if (state.records.state === "unavailable")
-    return {heading: key("next"), lead: key("records_unread"), action: "delete-everything"};
+    return {heading: key("next"), lead: key("records_repair"),
+      ...(testsOn(state) && leftToday(state) !== 0 ? {action: "start", orDelete: true} : {action: "delete-everything"})};
   if (state.records.state === "attempt-unreadable")
     return {heading: key("next"), lead: key("record_unread"), action: "delete-attempt"};
   if (!testsOn(state)) return {heading: key("state_off"), lead: key("off_lead"), action: "choose"};
-  if (leftToday(state) === 0) return {heading: key("next"), lead: key("time_used_lead"), action: "limits"};
+  if (leftToday(state) === 0) return {heading: key("next"), lead: refusalKey("no_time_left"), note: key("new_day"), action: "limits"};
   return {heading: key("next"), lead: key("next_lead"), note: key("next_note"), action: "start"};
 }
+
+/** The service counts days in UTC. */
+export const nextDay = (now: number): number => (Math.floor(now / 86400000) + 1) * 86400000;
+
+/** Whether a press may start, join, leave, allow or delete. Stop never asks this. */
+export const deliberate = (press: {detail: number; repeat?: boolean}, sinceChange: number): boolean =>
+  press.detail <= 1 && !press.repeat && sinceChange >= 1000;
 
 /** Milliseconds, or undefined while either side is not known. */
 export function leftToday({today}: ResearchState): number | undefined {
@@ -149,10 +157,11 @@ export function whyKey(state: ResearchState): string {
 }
 
 /** How the latest session ended; null while one runs or when this is not known. */
-export function lastView(state: ResearchState | null): {protected: boolean; end: string; tests: number; unsaved: boolean} | null {
+export function lastView(state: ResearchState | null): {protected: boolean; cut: boolean; end: string; tests: number; unsaved: boolean} | null {
   if (!state?.last || state.session.state === "running") return null;
   const {end, tests, saved} = state.last;
-  return {protected: protections.includes(own(same, end)), end: endKey(end), tests, unsaved: saved === false};
+  const safety = protections.includes(own(same, end));
+  return {protected: safety, cut: safety && tests > 0, end: endKey(end), tests, unsaved: saved === false};
 }
 
 /** What the person is choosing. Nothing can be stored without a kind of test. */
@@ -160,8 +169,9 @@ export interface Draft { open: boolean; tests: Tests }
 export function draftOf({choices}: ResearchState, before: Draft | null): Draft {
   const {allowed, ...stored} = choices.tests;
   if (choices.readable && allowed === true) return {open: true, tests: stored};
-  // Kinds from a time before tests were switched off are not chosen again by the app.
-  return before ?? {open: false, tests: {...stored, kinds: []}};
+  // Only a part that is open without a kind stays; kinds from before are not chosen again by the app.
+  if (choices.readable && before?.open && !before.tests.kinds.length) return before;
+  return {open: false, tests: {...stored, kinds: []}};
 }
 
 const sharingWays = ["automatic", "each-time", "none"] as const;
@@ -180,3 +190,6 @@ export function deletionParts(what: Deletion): Named[] {
   return [{key: "research_session"}, String(what.session),
     ...(what.what === "attempt" ? [{key: "research_test"}, String(what.number)] : [])];
 }
+/** The service answers 0 when it replaced a file that it could not read. */
+export const deletedParts = (what: Deletion, removed: number): Named[] =>
+  what.what === "everything" && !removed ? [{key: "research_deleted_all"}] : [{key: "research_deleted"}, String(removed)];

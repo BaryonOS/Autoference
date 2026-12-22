@@ -18,7 +18,7 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 1rem/1.55 Inter, system-ui, sans-serif; }
-.skip { position: absolute; transform: translateY(-200%); z-index: 1; background: var(--surface); color: var(--text); padding: .8rem; }
+.skip { position: fixed; inset-block-start: 0; transform: translateY(-200%); z-index: 2; background: var(--surface); color: var(--text); padding: .8rem; }
 .skip:focus { transform: none; }
 .workspace { display: grid; grid-template-columns: minmax(13rem, 16rem) minmax(0, 1fr); min-height: 100vh; }
 .rail { background: var(--panel); border-inline-end: 1px solid var(--border); padding: 1.5rem; display: flex; flex-direction: column; gap: 1.5rem; }

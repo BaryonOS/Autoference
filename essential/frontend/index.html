@@ -77,12 +77,13 @@
           <div class="actions">
             <button id="now-stop" type="button" class="main" hidden data-sign="stop" data-i18n="research_stop_now">Stop now</button>
             <button id="now-action" type="button" class="main" hidden></button>
+            <button id="now-delete-all" type="button" hidden data-i18n="research_delete_all">Delete all records</button>
           </div>
         </article>
         <article class="block" id="now-last" hidden aria-labelledby="now-last-title">
           <h3 id="now-last-title" data-sign="last">—</h3>
           <p id="now-last-end" class="lead">—</p>
-          <p id="now-last-note" data-i18n="research_protected_note">The test that was running has no result. Lower limits make this less likely.</p>
+          <p id="now-last-note" data-i18n="research_protected_cut">A test that was cut short has no result.</p>
           <p id="now-last-unsaved" class="notice" data-i18n="research_last_unsaved">What happened in the last test was not saved.</p>
           <dl>
             <dt data-i18n="research_last_tests">Tests in that session</dt><dd id="now-last-tests">—</dd>
@@ -92,7 +93,7 @@
         <article class="block" id="now-today" aria-labelledby="now-today-title">
           <h3 id="now-today-title" data-sign="device" data-i18n="research_today">This device</h3>
           <dl class="figures">
-            <div data-sign="time"><dt data-i18n="research_used_today">used today</dt><dd id="today-used">—</dd></div>
+            <div data-sign="time"><dt data-i18n="research_counted_today">counted for today</dt><dd id="today-used">—</dd></div>
             <div data-sign="time"><dt data-i18n="research_allowed_today">allowed a day</dt><dd id="today-allowed">—</dd></div>
             <div data-sign="test"><dt data-i18n="research_tests_finished">tests finished</dt><dd id="today-tests">—</dd></div>
           </dl>

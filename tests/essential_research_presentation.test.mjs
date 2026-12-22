@@ -2,14 +2,18 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import test from "node:test";
 import {messages} from "../essential/frontend/messages.js";
-import {deletionParts, draftOf, endKey, kindKey, lastView, leftToday, outcomeKey, parseRecords, parseResearchState,
+import {deletedParts, deletionParts, deliberate, draftOf, endKey, kindKey, lastView, leftToday, nextDay, outcomeKey, parseRecords, parseResearchState,
   questionKey, refusalKey, sharingView, topLine, whyKey, workView} from "../essential/frontend/research-presentation.js";
 
 const read = path => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 const page = read("essential/frontend/index.html");
 const service = read("native/storage/src/research_service.rs").split("#[cfg(test)]")[0];
 const store = read("native/storage/src/experiment_record.rs").split("#[cfg(test)]")[0];
-const quoted = (source, pattern) => [...new Set([...source.matchAll(pattern)].map(match => match[1]))];
+const quoted = (source, pattern) => {
+  const found = [...new Set([...source.matchAll(pattern)].map(match => match[1]))];
+  assert.ok(found.length, `nothing matches ${pattern}`);
+  return found;
+};
 const english = key => { assert.ok(messages.en[key], key); return key; };
 
 const limits = {minutes_per_day: 10, memory_ceiling_bytes: 2 ** 28, memory_free_bytes: 2 ** 33};
@@ -74,8 +78,9 @@ test("stop is on every place while a test runs, and the state says so", () => {
   assert.equal(topLine(state({session: running}), true).stop, true);
   for (const [parts, key] of [[{}, "off"], [{tests: allowed}, "resting"], [{available: false}, "unavailable"]])
     assert.deepEqual(topLine(state(parts), false), {key: "research_state_" + key, stop: false});
-  assert.equal(topLine(null, false).key, "research_state_loading");
-  assert.equal(topLine(null, true).key, "research_state_unread");
+  assert.deepEqual(topLine(null, false), {key: "research_state_loading", stop: false});
+  // Tests can run while their state cannot be read.
+  assert.deepEqual(topLine(null, true), {key: "research_state_unread", stop: true});
   assert.match(page.split('<div class="workspace">')[0], /<button id="research-stop"/);
 });
 test("each state offers what is possible, and a start only when nothing refuses it", () => {
@@ -84,12 +89,36 @@ test("each state offers what is possible, and a start only when nothing refuses 
   assert.equal(action({session: running}), undefined);
   assert.equal(action({available: false}), undefined);
   assert.equal(action({choices: {readable: false}}), "reset");
-  assert.equal(action({records: {state: "unavailable"}}), "delete-everything");
+  // Starting can repair the records; deleting them comes second.
+  const damaged = parts => { const {action, orDelete} = workView(state({records: {state: "unavailable"}, ...parts}), false); return [action, orDelete]; };
+  assert.deepEqual(damaged({tests: allowed}), ["start", true]);
+  assert.deepEqual(damaged({}), ["delete-everything", undefined]);
+  assert.deepEqual(damaged({tests: allowed, today: {allowed_ms: 5, used_ms: 5}}), ["delete-everything", undefined]);
   assert.equal(action({records: {state: "attempt-unreadable", attempt: {session: 1, number: 2}}}), "delete-attempt");
   assert.equal(action({today: {allowed_ms: 5, used_ms: 5}}), "limits");
   assert.equal(action(null, true), "retry");
   assert.equal(action(null), undefined);
   assert.equal(parseResearchState(answer({records: {state: "attempt-unreadable"}})), null);
+});
+test("only a deliberate press acts", () => {
+  assert.equal(deliberate({detail: 1}, 1000), true);
+  assert.equal(deliberate({detail: 0, repeat: false}, Infinity), true);
+  for (const [press, since] of [[{detail: 1}, 999], [{detail: 2}, Infinity], [{detail: 0, repeat: true}, Infinity]])
+    assert.equal(deliberate(press, since), false);
+});
+test("a new day starts at midnight UTC", () => {
+  assert.equal(nextDay(Date.UTC(2026, 11, 23, 23, 59, 59, 999)), Date.UTC(2026, 11, 24));
+  assert.equal(nextDay(Date.UTC(2026, 11, 24)), Date.UTC(2026, 11, 25));
+  assert.equal(workView(state({tests: allowed, today: {allowed_ms: 5, used_ms: 5}}), false).note, english("research_new_day"));
+});
+test("no earlier choice of kinds comes back", () => {
+  const before = {open: true, tests: {kinds: ["cpu-integer"], ...limits}}, off = {open: false, tests: {kinds: [], ...limits}};
+  assert.deepEqual(draftOf(state({tests: {allowed: false, kinds: ["cpu-integer"]}}), before), off);
+  assert.deepEqual(draftOf(state({choices: {readable: false}}), before), off);
+  // The part that was just opened stays open until a kind is chosen.
+  const empty = {open: true, tests: {kinds: [], ...limits}};
+  assert.deepEqual(draftOf(state(), empty), empty);
+  assert.deepEqual(draftOf(state({choices: {readable: false}}), empty), off);
 });
 test("unreadable choices count as off", () => {
   const damaged = state({choices: {readable: false, joined: true, sharing: "none"}, tests: allowed, today: {}});
@@ -105,13 +134,15 @@ test("every refusal of the service has its own sentence", () => {
 });
 test("every end and every cause of the service has a sentence", () => {
   const keys = store.slice(store.indexOf("fn outcome_keys"), store.indexOf("fn known_keys"));
-  const codes = [...quoted(keys, /=> "([a-z-]+)"/g), ...quoted(service, /end: "([a-z-]+)"/g)];
+  const codes = [...quoted(keys, /=> "([a-z-]+)"/g), ...quoted(service, /=> \("([a-z-]+)", false\)/g)];
   assert.ok(codes.length >= 35, codes.join());
+  for (const code of ["not-recorded", "failed"]) assert.ok(codes.includes(code), code);
   for (const code of codes) assert.notEqual(english(endKey(code)), "research_end_unknown", code);
   for (const code of ["later-version", "toString"]) assert.equal(english(endKey(code)), "research_end_unknown");
   const guards = quoted(store.slice(store.indexOf("fn guard_key"), store.indexOf("fn known_keys")), /=> "([a-z-]+)"/g);
   for (const code of guards.filter(code => code !== "invalid-policy"))
     assert.equal(lastView(state({last: {end: code, tests: 1, saved: true}})).protected, true, code);
+  for (const [tests, cut] of [[0, false], [1, true]]) assert.equal(lastView(state({last: {end: "no-reading", tests}})).cut, cut);
   for (const code of ["person", "finished", "time-used"])
     assert.equal(lastView(state({last: {end: code, tests: 1, saved: true}})).protected, false, code);
   assert.equal(lastView(state({session: running, last: {end: "person", tests: 1}})), null);
@@ -142,4 +173,6 @@ test("records keep their outcome, and a deletion names what goes", () => {
   assert.deepEqual(deletionParts({what: "session", session: 3}), [{key: "research_session"}, "3"]);
   assert.deepEqual(deletionParts({what: "everything"}), [{key: "research_delete_everything"}]);
   assert.match(messages.en.research_delete_note, /cannot be undone/);
+  assert.deepEqual(deletedParts({what: "session", session: 3}, 2), [{key: english("research_deleted")}, "2"]);
+  assert.deepEqual(deletedParts({what: "everything"}, 0), [{key: english("research_deleted_all")}]);
 });

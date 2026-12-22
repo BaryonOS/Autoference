@@ -1381,8 +1381,9 @@
     "research_unread_lead": {
       "text": "The state of the tests could not be read."
     },
-    "research_time_used_lead": {
-      "text": "The time for tests today is used up. A new day starts at midnight UTC."
+    "research_new_day": {
+      "text": "More time for tests from:",
+      "context": "Shown when the time of today is used up; a time of day follows"
     },
     "research_test_number": {
       "text": "Test number",
@@ -1424,8 +1425,8 @@
       "text": "Stopped to protect the device",
       "context": "Heading"
     },
-    "research_protected_note": {
-      "text": "The test that was running has no result. Lower limits make this less likely."
+    "research_protected_cut": {
+      "text": "A test that was cut short has no result."
     },
     "research_last_tests": {
       "text": "Tests in that session",
@@ -1439,9 +1440,9 @@
       "text": "This device",
       "context": "Heading above the use of today"
     },
-    "research_used_today": {
-      "text": "used today",
-      "context": "Below an amount of time"
+    "research_counted_today": {
+      "text": "counted for today",
+      "context": "Below an amount of time, which includes all the time that the running test may take"
     },
     "research_allowed_today": {
       "text": "allowed a day",
@@ -1943,8 +1944,8 @@
     "research_records_none": {
       "text": "None yet. Every test that starts makes one."
     },
-    "research_records_unread": {
-      "text": "The records cannot be read, so no test can start. Deleting everything makes a new, empty file.",
+    "research_records_repair": {
+      "text": "The records cannot be read now. Starting tests can repair them after a crash. Deleting everything makes a new, empty file.",
       "critical": true
     },
     "research_record_unread": {
@@ -2022,6 +2023,9 @@
     "research_deleted": {
       "text": "Records deleted:",
       "context": "A number follows"
+    },
+    "research_deleted_all": {
+      "text": "The records are deleted."
     }
   }
 }

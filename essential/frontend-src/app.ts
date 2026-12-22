@@ -1,7 +1,7 @@
 import { acceleratorReport } from "./accelerator-presentation.js";
 import { LocalChatPresentation } from "./chat-presentation.js";
 import { languageNames, messages, offeredLanguages, type Language } from "./messages.js";
-import { deletionParts, draftOf, endKey, kindKey, lastView, leftToday, limitNames, outcomeKey, outcomes, parseRecords,
+import { deletedParts, deletionParts, deliberate, draftOf, endKey, kindKey, lastView, leftToday, limitNames, nextDay, outcomeKey, outcomes, parseRecords,
   parseResearchState, questionKey, refusalKey, sharingView, topLine, whyKey, workView,
   type Action, type Attempt, type AttemptId, type Deletion, type Draft, type ResearchState, type Tests } from "./research-presentation.js";
 import { computeFiles, computeInspection, rocmToolNames } from "./rocm-presentation.js";
@@ -578,9 +578,9 @@ async function revokeTrust(): Promise<void> {
 let referenceBusy = false;
 function referenceReason(reason: unknown): string {
   if (typeof reason !== "string") return "reference_failed";
+  if (reason === "reference_busy" && research?.session.state === "running") return refusalKey("session_running");
   if (reason.startsWith("reference_") && reason in messages.en) return reason;
   if (reason.startsWith("runtime-") && reason in messages.en) return reason;
-  if (reason.endsWith("session_running")) return refusalKey("session_running");
   return reason.startsWith("reference_scope_") ? "reference_scope_unavailable" : "reference_failed";
 }
 const referenceLimitNames: Record<string, string> = {
@@ -1015,25 +1015,27 @@ async function askResearch(command: string, args?: Record<string, unknown>, queu
     // A newer answer is already shown, but may not contain this change.
     if (asked < researchShown) { if (queued) void readResearch(); return; }
     researchShown = asked;
-    const ended = research?.session.state === "running" && answer.session.state === "idle";
+    const test = ({session}: ResearchState) => session.state === "running" ? session.test ?? 0 : null;
+    const moved = research !== null && test(research) !== test(answer);
     research = answer;
     researchFailed = false;
-    if (!researchWaiting) draft = draftOf(answer, draft);
-    if (ended && view === "participation") void loadRecords();
+    if (!researchWaiting || !answer.choices.readable) draft = draftOf(answer, draft);
+    if (moved && view === "participation") void loadRecords();
   } catch (reason) {
-    if (command === "research_state") researchFailed = true;
+    if (command === "research_state") { if (asked > researchShown) researchFailed = true; }
     else researchMessage = [{key: refusalKey(reason)}];
     if (queued && !researchWaiting && research) draft = draftOf(research, null);
   }
-  paintResearch();
   watchResearch();
+  paintResearch();
 }
 const readResearch = (): Promise<void> => askResearch("research_state");
 // One after another, so that the last choice of the person is the one that is stored.
 function changeResearch(command: string, args?: Record<string, unknown>): void {
   researchMessage = [];
   researchWaiting++;
-  researchQueue = researchQueue.then(() => askResearch(command, args, true));
+  const ask = () => askResearch(command, args, true);
+  researchQueue = researchQueue.then(ask, ask);
   paintResearch();
 }
 // Not in the queue: stopping never waits for another choice.
@@ -1043,8 +1045,9 @@ function stopResearch(): void {
 }
 function watchResearch(): void {
   window.clearTimeout(researchTimer);
-  if (research?.session.state === "running" && !document.hidden)
-    researchTimer = window.setTimeout(() => { void readResearch(); }, 1000);
+  if (!research || document.hidden) return;
+  const wait = research.session.state === "running" ? 0 : nextDay(Date.now()) - Date.now();
+  researchTimer = window.setTimeout(() => { void readResearch(); }, wait + 1000);
 }
 function chooseTests(change: Partial<Tests>): void {
   if (!draft) return;
@@ -1062,7 +1065,7 @@ async function loadRecords(more = false): Promise<void> {
   const asked = ++attemptsAsked;
   let found: ReturnType<typeof parseRecords> = null;
   try {
-    found = parseRecords(await callResearch("research_records", {limit: 20,
+    found = parseRecords(await callResearch("research_records", {limit: more ? 20 : Math.min(100, Math.max(20, attempts.length)),
       ...(more && attemptsNext ? {beforeSession: attemptsNext.session, beforeNumber: attemptsNext.number} : {})}));
     if (!found) throw "research_unavailable";
   } catch (reason) {
@@ -1086,6 +1089,7 @@ async function toggleJson(): Promise<void> {
 }
 function askDeletion(what: Deletion): void {
   deletion = what;
+  changed.set("delete-confirm", performance.now());
   showParts(element("delete-what"), deletionParts(what));
   element("delete-running").hidden = research?.session.state !== "running" || what.what === "attempt" &&
     !attempts.some(a => a.session === what.session && a.number === what.number && a.outcome === "running");
@@ -1098,15 +1102,31 @@ async function deleteRecords(): Promise<void> {
   try {
     const answer = await callResearch("delete_research_records", {...what});
     if (!objectRecord(answer) || !Number.isSafeInteger(answer.removed)) throw "research_unavailable";
-    researchMessage = [{key: "research_deleted"}, String(answer.removed)];
+    researchMessage = deletedParts(what, Number(answer.removed));
     showJson("");
   } catch (reason) { researchMessage = [{key: refusalKey(reason)}]; }
   await Promise.all([readResearch(), loadRecords()]);
 }
 const put = (id: string, key: string): void => showParts(element(id), [{key}]);
+// When a button appeared or got another meaning.
+const changed = new Map<string, number>();
+function mean(id: string, key: string): void {
+  const node = element(id);
+  if (node.dataset.means !== key) changed.set(id, performance.now());
+  node.dataset.means = key;
+  put(id, key);
+}
+function onlyDeliberate(event: MouseEvent | KeyboardEvent): void {
+  const pressed = (event.target as Element).closest<HTMLElement>("button, label:has([type=checkbox], [type=radio]), [type=checkbox], [type=radio]");
+  if (!pressed || pressed.id === "now-stop" || event instanceof KeyboardEvent && event.key !== "Enter") return;
+  if (deliberate(event, performance.now() - (changed.get(pressed.id) ?? -Infinity))) return;
+  event.preventDefault();
+  event.stopPropagation();
+}
 // A control that disappears while it has the focus hands it to a stable place.
 function setHidden(id: string, hidden: boolean, next: string): void {
   const node = element(id);
+  if (node.hidden && !hidden) changed.set(id, performance.now());
   const focused = hidden && !node.hidden && document.activeElement === node;
   node.hidden = hidden;
   if (focused) element(next).focus();
@@ -1123,7 +1143,8 @@ function paintNow(): void {
   const running = session?.state === "running";
   put("now-work-title", work.heading);
   put("now-lead", work.lead);
-  showParts(element("now-note"), work.note ? [{key: work.note}] : []);
+  const newDay = new Intl.DateTimeFormat(language, {timeStyle: "short"}).format(nextDay(Date.now()));
+  showParts(element("now-note"), work.note ? [{key: work.note}, ...(work.action === "limits" ? [newDay] : [])] : []);
   element("now-run").hidden = !running;
   if (research && running) {
     showParts(element("now-test"), [amount(session.test)]);
@@ -1133,9 +1154,10 @@ function paintNow(): void {
   }
   setHidden("now-stop", !running, "now-work-title");
   nowAction = work.action;
-  if (nowAction) put("now-action", {start: "research_start_now", choose: "research_off_action", reset: "research_choices_reset", limits: "research_change_limits",
+  if (nowAction) mean("now-action", {start: "research_start_now", choose: "research_off_action", reset: "research_choices_reset", limits: "research_change_limits",
     retry: "research_retry", "delete-attempt": "research_delete_unread", "delete-everything": "research_delete_all"}[nowAction]);
   setHidden("now-action", !nowAction, "now-work-title");
+  setHidden("now-delete-all", !work.orDelete, "now-work-title");
   const last = lastView(research), block = element("now-last");
   block.hidden = !last;
   if (last) {
@@ -1145,7 +1167,8 @@ function paintNow(): void {
     put("now-last-title", last.protected ? "research_protected" : "research_last");
     put("now-last-end", last.end);
     showParts(element("now-last-tests"), [amount(last.tests)]);
-    element("now-last-note").hidden = element("now-last-limits").hidden = !last.protected;
+    element("now-last-note").hidden = !last.cut;
+    element("now-last-limits").hidden = !last.protected;
     element("now-last-unsaved").hidden = !last.unsaved;
   }
   showParts(element("today-used"), [duration(research?.today.used_ms)]);
@@ -1159,7 +1182,7 @@ function paintParticipation(): void {
   put("membership-title", joined ? "research_member" : "research_together");
   put("membership-lead", joined ? "research_member_lead" : "research_together_lead");
   element("membership-terms").hidden = joined;
-  put("membership", joined ? "research_leave" : "research_join");
+  mean("membership", joined ? "research_leave" : "research_join");
   put("membership-note", joined ? "research_leave_note" : "research_join_note");
   (element("membership") as HTMLButtonElement).disabled = !readable;
   for (const [name, panel] of [["rules", "rules"], ["sample", "sample"], ["records-json", "json"]]) {
@@ -1210,7 +1233,7 @@ function paintParticipation(): void {
 function paintRecords(): void {
   const records = research?.records, unreadable = records?.state === "attempt-unreadable";
   element("records-unread").hidden = !unreadable && records?.state !== "unavailable";
-  put("records-unread", unreadable ? "research_record_unread" : "research_records_unread");
+  put("records-unread", unreadable ? "research_record_unread" : "research_records_repair");
   setHidden("records-delete-unread", !unreadable, "records-title");
   for (const name of outcomes) showParts(element("count-" + name), [amount(records?.[name])]);
   const none = records?.state === "ready" && !attempts.length && outcomes.every(name => records[name] === 0);
@@ -1455,6 +1478,8 @@ element("inspect-service").addEventListener("click", () => { void inspectModels(
 element("learn-local").addEventListener("click",()=>{void analyzeLearning();});
 element("learn-gguf").addEventListener("click",()=>{void analyzeLearning(true);});
 element("learning-execution").addEventListener("change",()=>{localLearning=null;learningState="unknown";paintLearning();});
+for (const id of ["now", "participation", "delete-dialog"]) for (const press of ["click", "keydown"] as const)
+  element(id).addEventListener(press, onlyDeliberate, true);
 element("research-stop").addEventListener("click", stopResearch);
 element("now-stop").addEventListener("click", stopResearch);
 element("now-action").addEventListener("click", () => {
@@ -1466,6 +1491,7 @@ element("now-action").addEventListener("click", () => {
   else if (nowAction === "delete-attempt" && unreadable) askDeletion({what: "attempt", ...unreadable});
   else showView("participation");
 });
+element("now-delete-all").addEventListener("click", () => askDeletion({what: "everything"}));
 element("now-last-limits").addEventListener("click", () => showView("participation"));
 document.addEventListener("visibilitychange", () => { if (document.hidden) watchResearch(); else void readResearch(); });
 element("choices-reset").addEventListener("click", () => changeResearch("disallow_research_tests"));
@@ -1477,7 +1503,7 @@ for (const name of ["rules", "sample"]) element(name + "-toggle").addEventListen
 });
 element("tests-allow").addEventListener("change", event => {
   if ((event.target as HTMLInputElement).checked) { chooseTests({}); return; }
-  if (draft) draft = {...draft, open: false};
+  if (draft) draft = {open: false, tests: {...draft.tests, kinds: []}};
   refuseTests();
 });
 element("tests-kinds").addEventListener("change", () => chooseTests({kinds:
