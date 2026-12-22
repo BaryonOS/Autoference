@@ -239,16 +239,16 @@ def probe(page, url, output):
 
     page.get_by_role("combobox", name="App language").select_option("nl")
     expect(page.locator("html")).to_have_attribute("lang", "nl")
-    expect(page.locator("#language-state")).to_have_text("App-taal op dit apparaat opgeslagen.")
-    expect(page.get_by_role("status", name="App-taal op dit apparaat opgeslagen.", exact=True)).to_be_visible()
+    expect(page.locator("#language-state")).to_have_text("Apptaal op dit apparaat opgeslagen.")
+    expect(page.get_by_role("status", name="Apptaal op dit apparaat opgeslagen.", exact=True)).to_be_visible()
     expect(page.locator("#runtimes")).to_contain_text("Relatieve paden en lege vermeldingen worden overgeslagen")
     expect(page.locator("#rocm-list dt").first).to_have_text("ROCm / HIP (AMD) · HIP-runtimebibliotheek")
     page.reload()
     expect(page.locator("#guide-goal-state")).to_have_text("Opgeslagen voorkeuren geladen.")
     expect(page.locator("html")).to_have_attribute("lang", "nl")
-    expect(page.get_by_role("combobox", name="App-taal")).to_have_value("nl")
-    expect(page.locator("#language-state")).to_have_accessible_name("App-taal op dit apparaat opgeslagen.")
-    expect(page.locator("#language")).to_have_accessible_description("App-taal op dit apparaat opgeslagen.")
+    expect(page.get_by_role("combobox", name="Apptaal")).to_have_value("nl")
+    expect(page.locator("#language-state")).to_have_accessible_name("Apptaal op dit apparaat opgeslagen.")
+    expect(page.locator("#language")).to_have_accessible_description("Apptaal op dit apparaat opgeslagen.")
     expect(page.get_by_role("heading", name="Waarom Autoference bestaat")).to_be_visible()
     expect(page.locator('[data-i18n="research_purpose"]')).to_contain_text(
         "niet je persoonlijke activiteiten")
@@ -276,7 +276,7 @@ def probe(page, url, output):
         return original.call(this, key, value);
       };
     }""")
-    page.get_by_role("combobox", name="App-taal").select_option("en")
+    page.get_by_role("combobox", name="Apptaal").select_option("en")
     expect(page.locator("#language-state")).to_have_text(
         "Language changed for this session; it could not be saved.")
     expect(page.locator("#language-state")).to_have_accessible_name(
@@ -322,7 +322,7 @@ def probe_shortlist(page, url, output):
     page.get_by_role("combobox", name="App language").select_option("nl")
     expect(page.locator(".model-hypothesis")).to_have_text("Plausibel op basis van gemelde metadata")
     capture(page, output, "shortlist-nl")
-    page.get_by_role("combobox", name="App-taal").select_option("en")
+    page.get_by_role("combobox", name="Apptaal").select_option("en")
     open_panel(page, "Your needs", "#needs-title")
     page.locator("#needs-task").select_option("study")
     assert page.evaluate("window.__fixture.calls.filter(c=>c==='inspect_local_models').length") == 1
@@ -692,13 +692,13 @@ def probe_gguf(page, url, output):
     capture(page, output, "selected-gguf-nl")
     page.evaluate("Object.assign(window.__fixture.gguf, {cpu_cache_shortfall:false, cpu_pressure_exceeded:false})")
     choose.press("Enter")
-    expect(details).to_contain_text("Het geschatte piekverbruik is hoger dan 91%")
+    expect(details).to_contain_text("Het geschatte piekverbruik is hoger dan het CPU-budget van 91%")
     expect(details).to_contain_text("Beide metingen bleven binnen de grenzen")
     page.evaluate("window.__fixture.gguf.cpu_pressure_exceeded = null")
     page.evaluate("window.__fixture.gguf.cpu_peak_shortfall = false")
     choose.press("Enter")
     expect(details).to_contain_text("De schatting bleef binnen 91%")
-    expect(details).to_contain_text("Proceslimieten zijn nog onbekend.")
+    expect(details).to_contain_text("Proceslimieten blijven ongeverifieerd.")
     expect(details).to_contain_text("De druk kon niet voor beide bronnen worden vastgesteld.")
     page.evaluate("Object.assign(window.__fixture.gguf, {reference_cpu_peak_bytes:null, cpu_peak_shortfall:null})")
     for shortfall, label in ((False, "Het totale geheugengebruik is onbekend."),
@@ -797,13 +797,13 @@ def probe_gguf(page, url, output):
     capture(page, output, "selected-runtime-en")
     page.locator("#language").select_option("nl")
     expect(location).to_contain_text("Er was geen uitvoerbit ingesteld.")
-    expect(location).to_contain_text("De bron is nog niet geverifieerd.")
+    expect(location).to_contain_text("De bron blijft ongeverifieerd.")
     capture(page, output, "selected-runtime-nl")
     for reason, text in (("mismatch", "Controleer het runtimebestand"), ("too_large", "limiet van 1 GiB")):
         page.evaluate("reason => window.__fixture.locationError = reason", reason)
         runtime.press("Enter")
         expect(location).to_contain_text(text)
-        expect(location).not_to_contain_text("De bron is nog niet geverifieerd.")
+        expect(location).not_to_contain_text("De bron blijft ongeverifieerd.")
     page.evaluate("window.__fixture.locationError = 'timeout'")
     runtime.press("Enter")
     expect(location).to_contain_text("Het resultaat is verlopen.")

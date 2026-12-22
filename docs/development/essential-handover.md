@@ -13,13 +13,16 @@
 
 ## Translation resources checkpoint · 2026-12-22
 
-Draft #393, `feat/essential-locales`, part of #392. Not merged.
+#393 moved the text into resource files and is merged. `feat/locales-eu-languages` adds the other languages; part of #392.
 
 - The message table of `app.ts` moved to `locales/<language>.json`; `tools/localisation.py --write` generates `essential/frontend-src/messages.ts`. Format, checks and review rules: [localisation.md](localisation.md).
-- Keys, English and Dutch text and the saved language key are unchanged. Dutch is 383 of 383 with status `imported`, pinned in `locales/imported.txt`.
-- German, Greek, Bulgarian and Finnish hold 84 of 383 messages as machine translation without human review. They are not offered in the language menu.
-- A critical message is shown in a language only after a person approved its translation, and a language is offered only when every message is shown in it. Dutch is the recorded exception. None of the 46 critical messages has a recorded review in any language.
-- Open: the chat, model advice, transfer and publication views keep their own English and Dutch tables; native commands still take `dutch: bool`; the English source still has American spellings; values and plural forms are reserved in the format and not specified; text that scripts write into the page is not marked as English when it falls back.
+- All 24 official EU languages hold 385 of 385 messages with status `ai-verified`, pinned to the exact text in `locales/ai-verified.txt`, and are offered in the language menu. The 46 critical messages also went through a blind back-translation and a comparison. No text has been reviewed by a person; the Settings page says so.
+- Approval by a person is no longer a condition (project owner, 22 December 2026). A critical message that is not verified appears in English and does not hold the language back.
+- The existing Dutch text went through the same check, which corrected 35 messages. The status `imported` is gone.
+- `policy` and `research_exchange` state the voluntary, reciprocal research programme that the project owner chose on 22 December 2026.
+- Open: ADR-004 section 1, `docs/ROADMAP.md`, rule 9 of `AGENTS.md`, CR-001 section 2 and the participation line of `README.md` still describe automatic contribution as a condition for the optimization workflow. The application follows the newer owner decision; those documents need a dated amendment.
+- A review by a subagent of the same workstream with a clean context found six points before the pull request: outdated Dutch text and a fixed menu position in `essential_native_onboarding_probe.py`, the documents above, an incomplete sentence about leaving the programme, a wrong source commit, a verification that would survive a later `critical` mark, and a claim about the origin of the Dutch text. All but the documents are fixed.
+- Open: the chat, model advice, transfer and publication views keep their own English and Dutch tables; native commands still take `dutch: bool`; the English source still has American spellings; values and plural forms are reserved in the format and not specified; text that comes from the native application is not marked as English when it falls back.
 - Reviews: a subagent of the same workstream read each of the first two commits with a clean context. Of the six points on the first commit, four are fixed and two partly (the language mark covers static elements only, and nothing tests the `app.ts` changes). The points on the second commit that concern the code are fixed in the third. The Autoference Builder, owner of Essential, then reviewed the format and asked for four changes: a format marker, an exact description, values and plural forms as reserved, and one catalogue in `locales/` for all front ends. All four are in. A third read-only pass by a subagent of the same workstream then found an outdated section on plural forms in the guide and a test that would have blocked new English text until the Dutch followed; both are removed. The pull request lists the points. These are reviews within the project, not by an independent person.
 - Layout: measured by script in a Chromium browser on the fixture page built from `ca43c03f`: English, Dutch and the four new languages, all six views, at 320, 768 and 1440 pixels wide. In these 108 combinations the page never scrolled sideways and no option of a translated menu was wider than its menu. Neither the script nor its output is stored, and CI does not repeat the measurement. The third commit shows critical messages in English for the four new languages; that state was not measured again.
 - No test covers the `app.ts` changes. No native webview, assistive-technology or physical-device evidence.
@@ -164,8 +167,29 @@ This section supersedes the queue positions and next actions below.
   failed publication privacy because commit trailers named a non-GitHub email
   address. Commits and PR bodies here carry no such address, and PR bodies
   must not quote runner home paths (the squash message embeds the body).
-- Issue #336 tracks repair of a full-size pending copy after a changed source
-  is restored; it needs a locked-stage handoff and was deferred from #337.
+- Issue #336 (M05.1): a full-size pending copy left by a changed source now
+  recovers once the source is restored. `read_complete` keeps the locked
+  stage after a full-digest mismatch when the journaled prefix still verifies,
+  and the copy step offers the existing approved tail repair from the journal
+  checkpoint. An altered prefix is refused and the stage left unchanged; a
+  repair that is declined, cancelled or past its deadline before the discard
+  starts leaves stage and journal unchanged. When the source had already changed before the last checkpoint,
+  the journaled prefix matches the stage but not the restored source; the
+  repair then compares the source with the journaled prefix, offers to discard
+  the whole stage, and rewinds the journal (`Session::rewind`, journal before
+  truncation) before copying from the first byte. Software tests only
+  (`restored_source_repairs_a_full_size_pending_copy`,
+  `full_size_pending_copy_keeps_only_a_verified_prefix`,
+  `restored_source_replaces_a_checkpointed_prefix_that_no_longer_matches_it`,
+  `rewind_forgets_the_prefix_only_for_the_current_writer`); no physical
+  acceptance. A stop between the rewind and the truncation leaves a full-size
+  stage without a recorded prefix, which the next approved repair discards;
+  the tests do not inject a fault there, nor a power loss. Limits: the whole
+  source is hashed only by the selection step before the copy, not again
+  before a discard; the prefix comparison reads the source prefix once more
+  before the offer; and the capacity check before the repair still counts the
+  bytes the stage already holds, so a nearly full disk refuses a repair that
+  would fit.
 - An audit of stranded remote branches found no missing product code; only
   unreferenced append-only assessments remain on their branches.
 - Ledger tests run from the repository root, because the closed executor is

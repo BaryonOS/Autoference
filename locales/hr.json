@@ -1,0 +1,1932 @@
+{
+  "format": 1,
+  "locale": "hr",
+  "name": "Hrvatski",
+  "messages": {
+    "skip": {
+      "text": "Preskoči na sadržaj",
+      "source": "ac576a66",
+      "status": "ai-verified"
+    },
+    "subtitle": {
+      "text": "Zajedničko učenje. Pojedinačna optimizacija.",
+      "source": "f39557a4",
+      "status": "ai-verified"
+    },
+    "overview": {
+      "text": "Pregled",
+      "source": "d4b1ea57",
+      "status": "ai-verified"
+    },
+    "knowledge": {
+      "text": "Lokalno znanje",
+      "source": "6157fb64",
+      "status": "ai-verified"
+    },
+    "runtimes": {
+      "text": "Lokalni AI",
+      "source": "5e1793a8",
+      "status": "ai-verified"
+    },
+    "settings": {
+      "text": "Postavke",
+      "source": "74a883a0",
+      "status": "ai-verified"
+    },
+    "development": {
+      "text": "Razvojna verzija · izvanmrežna granica istraživanja",
+      "source": "f2c13e32",
+      "status": "ai-verified"
+    },
+    "start": {
+      "text": "PRVI KORACI",
+      "source": "7184a5ed",
+      "status": "ai-verified"
+    },
+    "welcome": {
+      "text": "Vaš lokalni AI počinje ovdje",
+      "source": "2825bdf7",
+      "status": "ai-verified"
+    },
+    "intro": {
+      "text": "Provjerite što ovaj uređaj već ima prije nego što odaberete ili preuzmete model.",
+      "source": "b3fda278",
+      "status": "ai-verified"
+    },
+    "boundary": {
+      "text": "Ova razvojna verzija ne može pokrenuti inferenciju, optimizirati konfiguraciju ni slati istraživačke podatke.",
+      "source": "1b3718fd",
+      "status": "ai-verified"
+    },
+    "platform": {
+      "text": "Platforma procesa",
+      "source": "aa3399dc",
+      "status": "ai-verified"
+    },
+    "parallelism": {
+      "text": "Dostupni paralelizam",
+      "source": "1cd1ea79",
+      "status": "ai-verified"
+    },
+    "knowledge_intro": {
+      "text": "Pregledajte postojeći indeks istraživačkih profila.",
+      "source": "77b3c4c1",
+      "status": "ai-verified"
+    },
+    "learning_title": {
+      "text": "Učenje iz lokalnog istraživanja",
+      "source": "ea5c0089",
+      "status": "ai-verified"
+    },
+    "learning_intro": {
+      "text": "Analizirajte posljednju dovršenu lokalnu sesiju aplikacije Autoference. Ne učitava se nijedan model, ne pokreće se nijedan eksperiment i ne šalju se nikakvi podaci.",
+      "source": "c6b2b403",
+      "status": "ai-verified"
+    },
+    "learning_scope": {
+      "text": "Povijesni opseg izvođenja",
+      "source": "6ae084b8",
+      "status": "ai-verified"
+    },
+    "learning_cpu": {
+      "text": "Samo CPU",
+      "source": "978da783",
+      "status": "ai-verified"
+    },
+    "learning_hybrid": {
+      "text": "GPU / hibridno",
+      "source": "cdbce7a4",
+      "status": "ai-verified"
+    },
+    "learning_run": {
+      "text": "Treniraj i vrednuj lokalni prediktor",
+      "source": "5f28bab1",
+      "status": "ai-verified"
+    },
+    "learning_model_note": {
+      "text": "Odaberite GGUF: treniranje se pokreće samo ako odgovara posljednjoj dovršenoj sesiji. Sažeci datoteka računaju se lokalno.",
+      "source": "2038ae23",
+      "status": "ai-verified"
+    },
+    "learning_model": {
+      "text": "Provjeri GGUF i treniraj prediktor",
+      "source": "85ad3e5d",
+      "status": "ai-verified"
+    },
+    "learning_matched": {
+      "text": "Odabrani model odgovara sesiji.",
+      "source": "ad47574e",
+      "status": "ai-verified"
+    },
+    "learning_model_mismatch": {
+      "text": "Odabrani model razlikuje se od posljednje dovršene sesije. Treniranje nije pokrenuto.",
+      "source": "16babf45",
+      "status": "ai-verified"
+    },
+    "learning_no_session": {
+      "text": "Nema dovršene lokalne istraživačke sesije.",
+      "source": "8e048bc6",
+      "status": "ai-verified"
+    },
+    "learning_insufficient": {
+      "text": "Premalo različitih prihvatljivih konfiguracija za odvojeno treniranje, kalibraciju i vrednovanje.",
+      "source": "d9052332",
+      "status": "ai-verified"
+    },
+    "learning_incompatible": {
+      "text": "Posljednja sesija sadrži nekompatibilne ili nepotvrđene znanstvene dokaze.",
+      "source": "90615de1",
+      "status": "ai-verified"
+    },
+    "learning_limit": {
+      "text": "Sesija premašuje zadana ograničenja analize. Nije upotrijebljen djelomičan skup podataka.",
+      "source": "930bf3e5",
+      "status": "ai-verified"
+    },
+    "learning_deadline": {
+      "text": "Analiza je dosegla vremensko ograničenje; nijedno predviđanje nije zadržano.",
+      "source": "33a9b343",
+      "status": "ai-verified"
+    },
+    "learning_validated": {
+      "text": "Povijesni prediktor prošao je privremenu usporedbu na izdvojenim podacima.",
+      "source": "1a5fe83f",
+      "status": "ai-verified"
+    },
+    "learning_abstained": {
+      "text": "Prediktor nije prošao usporedbu na izdvojenim podacima; nijedna hipoteza nije preporučena.",
+      "source": "ff5c6dd6",
+      "status": "ai-verified"
+    },
+    "learning_cells": {
+      "text": "Jedinstvene prihvatljive konfiguracije",
+      "source": "89d9a4dd",
+      "status": "ai-verified"
+    },
+    "learning_rows": {
+      "text": "Prihvatljiva zabilježena mjerenja",
+      "source": "a0b55c5c",
+      "status": "ai-verified"
+    },
+    "learning_split": {
+      "text": "Treniranje / kalibracija / vrednovanje",
+      "source": "bc55d02e",
+      "status": "ai-verified"
+    },
+    "learning_mae": {
+      "text": "Pogreška prediktora / medijanske osnovice",
+      "source": "c68a3b08",
+      "status": "ai-verified"
+    },
+    "learning_coverage": {
+      "text": "Konfiguracije za vrednovanje s predviđanjem",
+      "source": "28e86b9b",
+      "status": "ai-verified"
+    },
+    "learning_interval": {
+      "text": "Opažena pokrivenost intervala",
+      "source": "55ce7fc4",
+      "status": "ai-verified"
+    },
+    "learning_hypothesis": {
+      "text": "Neispitana povijesna hipoteza o konfiguraciji",
+      "source": "dbe01430",
+      "status": "ai-verified"
+    },
+    "learning_no_hypothesis": {
+      "text": "Nema potkrijepljene neispitane hipoteze unutar ograničenog povijesnog pretraživanja.",
+      "source": "5831e4be",
+      "status": "ai-verified"
+    },
+    "learning_caution": {
+      "text": "Povijesna predviđanja hladnog probira ne utvrđuju trenutačnu kompatibilnost, kvalitetu modela ni dopuštenje za izvođenje. Spremljena najbolja poznata konfiguracija nije promijenjena.",
+      "source": "9c82547f",
+      "status": "ai-verified"
+    },
+    "runtime_intro": {
+      "text": "Provjerite poznate izvršne datoteke bez njihova pokretanja.",
+      "source": "082afa26",
+      "status": "ai-verified"
+    },
+    "rocm_title": {
+      "text": "Platforme za računanje i biblioteke za AI",
+      "source": "cc0e1260",
+      "status": "ai-verified"
+    },
+    "libraries": {
+      "text": "Izvršna okruženja za AI i slojevi za prevođenje",
+      "source": "6fd75696",
+      "status": "ai-verified"
+    },
+    "npu_files": {
+      "text": "Biblioteke i okviri za NPU",
+      "source": "0b523f3a",
+      "status": "ai-verified"
+    },
+    "rocm_intro": {
+      "text": "Svaki rezultat opisuje lokalnu datoteku ili zapis o Appleovu okviru. GGML moduli provjeravaju se zasebno. CUDA datoteka može potjecati i iz sloja za prevođenje.",
+      "source": "56f52ff7",
+      "status": "ai-verified"
+    },
+    "rocm_tools": {
+      "text": "ROCm alati",
+      "source": "2ca59787",
+      "status": "ai-verified"
+    },
+    "rocm_hip_runtime": {
+      "text": "ROCm / HIP (AMD) · HIP izvršna biblioteka",
+      "source": "065f089f",
+      "status": "ai-verified"
+    },
+    "rocm_llama_backend": {
+      "text": "HIP pozadinska biblioteka za llama.cpp",
+      "source": "e55e185e",
+      "status": "ai-verified"
+    },
+    "rocm_scanned": {
+      "text": "Provjera lokalnih datoteka dovršena",
+      "source": "9dc0d1f8",
+      "status": "ai-verified"
+    },
+    "rocm_limited": {
+      "text": "Neke lokacije ili datoteke nije bilo moguće provjeriti.",
+      "source": "bee49d3d",
+      "status": "ai-verified"
+    },
+    "rocm_found": {
+      "text": "Datoteka pronađena",
+      "source": "2371ff75",
+      "status": "ai-verified"
+    },
+    "rocm_not_observed": {
+      "text": "Nije pronađeno u ovoj provjeri",
+      "source": "1f25848d",
+      "status": "ai-verified"
+    },
+    "rocm_unknown": {
+      "text": "Nepoznato — provjera nepotpuna ili nedostupna",
+      "source": "7f148d47",
+      "status": "ai-verified"
+    },
+    "rocm_unsupported": {
+      "text": "Nije provjereno na ovom operacijskom sustavu",
+      "source": "97af9916",
+      "status": "ai-verified"
+    },
+    "rocm_caution": {
+      "text": "Kompatibilnost upravljačkih programa i inferencija nisu ispitane. Izvođenje na GPU-u nije omogućeno. Ovi rezultati ne mogu pokrenuti radno opterećenje ni na jednom uređaju.",
+      "source": "04af899e",
+      "status": "ai-verified"
+    },
+    "knowledge_scope": {
+      "text": "Aplikacija čita brojeve profila iz zadanog indeksa na računalu, a da ga pritom ne mijenja.",
+      "source": "4e2dc5d7",
+      "status": "ai-verified"
+    },
+    "offline_cache_label": {
+      "text": "Izvanmrežna testna predmemorija",
+      "source": "c7bc7e81",
+      "status": "ai-verified"
+    },
+    "offline_cache_unconfigured": {
+      "text": "Nije konfigurirano",
+      "source": "dd1841d2",
+      "status": "ai-verified"
+    },
+    "offline_cache_fixture_match": {
+      "text": "Odgovarajući sintetički testni podaci",
+      "source": "6af0696a",
+      "status": "ai-verified"
+    },
+    "offline_cache_local_fallback": {
+      "text": "Nema upotrebljivih testnih podataka",
+      "source": "0a58b6ac",
+      "status": "ai-verified"
+    },
+    "generation": {
+      "text": "Generiranje",
+      "source": "40536dd8",
+      "status": "ai-verified"
+    },
+    "prefill": {
+      "text": "Obrada upita",
+      "source": "d19ac327",
+      "status": "ai-verified"
+    },
+    "combined": {
+      "text": "Kombinirani cilj",
+      "source": "a6b7f208",
+      "status": "ai-verified"
+    },
+    "qualification": {
+      "text": "Spremljene najbolje poznate konfiguracije nisu potvrđene za ovo okruženje. Nativna znanstvena kvalifikacija, zaštićena aktivacija i vraćanje na prethodno stanje još nisu dostupni.",
+      "source": "a619944e",
+      "status": "ai-verified"
+    },
+    "runtime_scope": {
+      "text": "Autoference provjerava apsolutne mape u varijabli PATH i poznate lokacije biblioteka. Preskače relativne putove i prazne unose te se ne povezuje s pokrenutim servisima.",
+      "source": "c88fb289",
+      "status": "ai-verified"
+    },
+    "runtime_caution": {
+      "text": "Pronađena izvršna datoteka ne dokazuje ispravnost instalacije, kompatibilnost, upravljivost ni podršku za optimizaciju. Ništa se ne izvršava niti mijenja.",
+      "source": "179c9831",
+      "status": "ai-verified"
+    },
+    "language": {
+      "text": "Jezik aplikacije",
+      "source": "b8352b44",
+      "status": "ai-verified"
+    },
+    "language_local": {
+      "text": "Odaberite jezik aplikacije. Ova postavka ostaje na ovom uređaju.",
+      "source": "1f24f886",
+      "status": "ai-verified"
+    },
+    "translations": {
+      "text": "Prijevodi",
+      "source": "266a41b9",
+      "status": "ai-verified"
+    },
+    "translations_method": {
+      "text": "Većinu prijevoda izradili su modeli umjetne inteligencije, a svaki je prijevod provjerio drugi model umjetne inteligencije iz iste obitelji. Nijedna osoba nije pregledala prijevode.",
+      "source": "5ca0ceaf",
+      "status": "ai-verified"
+    },
+    "language_saved": {
+      "text": "Jezik aplikacije spremljen je na ovom uređaju.",
+      "source": "6ad45bc4",
+      "status": "ai-verified"
+    },
+    "language_session_only": {
+      "text": "Jezik je promijenjen za ovu sesiju; nije ga bilo moguće spremiti.",
+      "source": "1ac4d00c",
+      "status": "ai-verified"
+    },
+    "research_purpose_title": {
+      "text": "Zašto Autoference postoji",
+      "source": "26e1cd5c",
+      "status": "ai-verified"
+    },
+    "research_purpose": {
+      "text": "Prva je predviđena korist pomoći vam da odaberete i sigurno optimizirate lokalni AI. Šire istraživanje proučava hardver i softver s pomoću kontroliranih generiranih testova, a ne vašu osobnu aktivnost.",
+      "source": "d7a62945",
+      "status": "ai-verified"
+    },
+    "research_exchange": {
+      "text": "Predviđeno je da se prilažu samo rezultati istraživanja koji su znanstveno nužni i koje nije moguće povezati s nekom osobom. Ova verzija ne aktivira ograničenja sudjelovanja ni slanje istraživačkih podataka.",
+      "source": "dff9eb7e",
+      "status": "ai-verified"
+    },
+    "research_boundary": {
+      "text": "Validirano istraživanje može s vremenom poslužiti kao podloga za nativnu prilagodbu cijelog sustava BaryonOS. Na drugim operacijskim sustavima Autoference se ograničava na optimizaciju lokalnog AI-ja i dopuštene, ograničene i reverzibilne eksperimente, a ne na kontinuirano podešavanje cijelog sustava. Te buduće koristi nisu utvrđene.",
+      "source": "2b208cd1",
+      "status": "ai-verified"
+    },
+    "guide_title": {
+      "text": "Postavite lokalni AI u tri koraka",
+      "source": "faab09fe",
+      "status": "ai-verified"
+    },
+    "guide_intro": {
+      "text": "Recite nam što želite raditi, pregledajte što ovaj uređaj prijavljuje i, po želji, potražite postojeći lokalni AI.",
+      "source": "eee936b3",
+      "status": "ai-verified"
+    },
+    "guide_goal": {
+      "text": "Odaberite svoj cilj",
+      "source": "3d4df8b0",
+      "status": "ai-verified"
+    },
+    "guide_device": {
+      "text": "Pregledajte ovaj uređaj",
+      "source": "9f8baee8",
+      "status": "ai-verified"
+    },
+    "guide_ai": {
+      "text": "Provjerite postojeći lokalni AI (neobavezno)",
+      "source": "454d682b",
+      "status": "ai-verified"
+    },
+    "guide_goal_action": {
+      "text": "Odaberi ili izmijeni preferencije",
+      "source": "9f43becb",
+      "status": "ai-verified"
+    },
+    "guide_device_action": {
+      "text": "Pregledaj podatke o uređaju",
+      "source": "b6a2b761",
+      "status": "ai-verified"
+    },
+    "guide_ai_action": {
+      "text": "Prikaži opcije lokalnog AI-ja",
+      "source": "b38008fd",
+      "status": "ai-verified"
+    },
+    "guide_device_partial": {
+      "text": "Dostupni su djelomični podaci o uređaju; ovo nije sigurnosna provjera.",
+      "source": "28486136",
+      "status": "ai-verified"
+    },
+    "guide_reviewed": {
+      "text": "Pregledano u ovoj sesiji.",
+      "source": "8f5a1692",
+      "status": "ai-verified"
+    },
+    "guide_device_unknown": {
+      "text": "Podaci o uređaju nedostupni su ili nepoznati. Ipak ih možete pregledati.",
+      "source": "4bb9d3e3",
+      "status": "ai-verified"
+    },
+    "guide_ai_not_checked": {
+      "text": "Lokalni servisi nisu provjereni.",
+      "source": "13c1059a",
+      "status": "ai-verified"
+    },
+    "guide_ai_checking": {
+      "text": "Provjera metapodataka lokalnih servisa…",
+      "source": "c5305b50",
+      "status": "ai-verified"
+    },
+    "guide_ai_checked": {
+      "text": "Skeniranje metapodataka dovršeno; kompatibilnost nije potvrđena.",
+      "source": "f1bb76d4",
+      "status": "ai-verified"
+    },
+    "guide_ai_unavailable": {
+      "text": "Metapodaci lokalnih servisa nedostupni su ili nisu podržani.",
+      "source": "e9f2392f",
+      "status": "ai-verified"
+    },
+    "guide_continue_device": {
+      "text": "Dalje: pregled uređaja",
+      "source": "f1e89955",
+      "status": "ai-verified"
+    },
+    "guide_continue_ai": {
+      "text": "Dalje: prikaz opcija lokalnog AI-ja",
+      "source": "80f2135b",
+      "status": "ai-verified"
+    },
+    "guide_device_review": {
+      "text": "Pregledajte dostupne podatke. Nepoznate vrijednosti ne znače da hardvera nema. Nastavkom se ne odobrava nikakvo radno opterećenje.",
+      "source": "914c4cf6",
+      "status": "ai-verified"
+    },
+    "needs_loading": {
+      "text": "Učitavanje lokalnih preferencija…",
+      "source": "98139da3",
+      "status": "ai-verified"
+    },
+    "needs_dirty": {
+      "text": "Preferencije su promijenjene, ali nisu spremljene.",
+      "source": "2ac77ab0",
+      "status": "ai-verified"
+    },
+    "needs_save_failed": {
+      "text": "Preferencije nije bilo moguće spremiti. Vaši odabiri ostaju ovdje; pokušajte ih ponovno spremiti.",
+      "source": "b884dc71",
+      "status": "ai-verified"
+    },
+    "participation": {
+      "text": "Sudjelovanje u istraživanju",
+      "source": "332bbb73",
+      "status": "ai-verified"
+    },
+    "policy": {
+      "text": "Službena aplikacija Autoference namijenjena je sudionicima istraživačkog programa. Pridruživanje je dobrovoljno. Unutar programa doprinos je uzajaman: sudionici prilažu rezultate istraživanja i mogu se koristiti znanjem izgrađenim na temelju tih rezultata. Vi odlučujete hoće li se rezultati slati automatski, za svaki doprinos zasebno ili se uopće neće slati; to ne mijenja ono što aplikacija može. Možete napustiti istraživački program, a da ne izgubite funkcije ni lokalne optimizacije koje već imate. Ova verzija ne prikuplja i ne šalje istraživačke podatke. Postojeća prava iz licence MIT i lokalni resursi ostaju nepromijenjeni.",
+      "source": "59476dd5",
+      "status": "ai-verified"
+    },
+    "refresh": {
+      "text": "Provjeri uređaj",
+      "source": "9f4c5257",
+      "status": "ai-verified"
+    },
+    "pending": {
+      "text": "Provjera nativne aplikacije…",
+      "source": "6458d787",
+      "status": "ai-verified"
+    },
+    "connected": {
+      "text": "Nativna provjera je dovršena.",
+      "source": "c4ca5f5c",
+      "status": "ai-verified"
+    },
+    "failed": {
+      "text": "Neki rezultati nativne provjere nisu dostupni. Ne može se izvesti zaključak o odsutnosti ni o kompatibilnosti.",
+      "source": "62437a4a",
+      "status": "ai-verified"
+    },
+    "unknown": {
+      "text": "Nepoznato",
+      "source": "b764cdc0",
+      "status": "ai-verified"
+    },
+    "missing": {
+      "text": "Zadana baza podataka nije pronađena",
+      "source": "7c826dd2",
+      "status": "ai-verified"
+    },
+    "not_initialized": {
+      "text": "Indeks profila nije inicijaliziran",
+      "source": "f4205dbf",
+      "status": "ai-verified"
+    },
+    "unsupported_schema": {
+      "text": "Shema nije podržana — nema pristupa profilima",
+      "source": "bc62c470",
+      "status": "ai-verified"
+    },
+    "unavailable": {
+      "text": "Nedostupno",
+      "source": "ca184496",
+      "status": "ai-verified"
+    },
+    "empty": {
+      "text": "Nema spremljenih pokazivača na najbolje poznate konfiguracije",
+      "source": "843cdc3a",
+      "status": "ai-verified"
+    },
+    "stored_unverified": {
+      "text": "Pronađene spremljene najbolje poznate konfiguracije — nisu potvrđene za upotrebu",
+      "source": "ee7ca905",
+      "status": "ai-verified"
+    },
+    "desktop_path_only": {
+      "text": "Ograničeno skeniranje varijable PATH na računalu",
+      "source": "f8936f71",
+      "status": "ai-verified"
+    },
+    "truncated": {
+      "text": "Skeniranje ograničeno na prva 64 unosa varijable PATH",
+      "source": "3f5d07e5",
+      "status": "ai-verified"
+    },
+    "unsupported": {
+      "text": "Provjera nije podržana na ovoj platformi",
+      "source": "ae41c1eb",
+      "status": "ai-verified"
+    },
+    "found": {
+      "text": "Izvršna datoteka pronađena",
+      "source": "84642e6b",
+      "status": "ai-verified"
+    },
+    "not_found": {
+      "text": "Nije otkriveno u ovom skeniranju",
+      "source": "6b61f80c",
+      "status": "ai-verified"
+    },
+    "device": {
+      "text": "Uređaj",
+      "source": "6ba0bdec",
+      "status": "ai-verified"
+    },
+    "needs": {
+      "text": "Vaše potrebe",
+      "source": "05184fff",
+      "status": "ai-verified"
+    },
+    "device_intro": {
+      "text": "Pregledajte CPU, memoriju i grafiku.",
+      "source": "2250bd61",
+      "status": "ai-verified"
+    },
+    "needs_intro": {
+      "text": "Recite nam za što želite upotrebljavati AI.",
+      "source": "82b4057b",
+      "status": "ai-verified"
+    },
+    "capabilities": {
+      "text": "Mogućnosti hardvera",
+      "source": "8f7c552f",
+      "status": "ai-verified"
+    },
+    "cpu_model": {
+      "text": "Model CPU-a",
+      "source": "2242f4d9",
+      "status": "ai-verified"
+    },
+    "cpu_features": {
+      "text": "Otkrivene instrukcije CPU-a",
+      "source": "f1fbdee0",
+      "status": "ai-verified"
+    },
+    "cpu_features_hint": {
+      "text": "Ove provjere opisuju proces ove aplikacije. Izvršno okruženje može upotrebljavati drukčije instrukcije.",
+      "source": "09f8cdc7",
+      "status": "ai-verified"
+    },
+    "cpu_packages": {
+      "text": "Procesorski paketi",
+      "source": "ee095f1e",
+      "status": "ai-verified"
+    },
+    "numa_nodes": {
+      "text": "NUMA čvorovi",
+      "source": "a19b47ea",
+      "status": "ai-verified"
+    },
+    "cpu_l3": {
+      "text": "Objedinjene L3 predmemorije",
+      "source": "069d1e2b",
+      "status": "ai-verified"
+    },
+    "cpu_groups_hint": {
+      "text": "Linux prijavljuje ove grupe za sustav. Aplikacija možda ima pristup manjem broju CPU-a.",
+      "source": "3d5753c8",
+      "status": "ai-verified"
+    },
+    "physical_cores": {
+      "text": "Fizičke jezgre",
+      "source": "f8e1339f",
+      "status": "ai-verified"
+    },
+    "logical_cpus": {
+      "text": "Logički CPU-i",
+      "source": "c64af8cc",
+      "status": "ai-verified"
+    },
+    "ram_total": {
+      "text": "Ukupni RAM",
+      "source": "99401166",
+      "status": "ai-verified"
+    },
+    "graphics": {
+      "text": "Grafika",
+      "source": "a874fca8",
+      "status": "ai-verified"
+    },
+    "accelerator_title": {
+      "text": "Sučelja akceleratora u Linuxu",
+      "source": "22e01913",
+      "status": "ai-verified"
+    },
+    "node_intro": {
+      "text": "Ova aplikacija provjerava dopuštenja za čitanje i pisanje bez upotrebe uređaja. Rezultati se odnose na svaku grupu sučelja i ne mogu potvrditi podršku izvršnog okruženja.",
+      "source": "a42c711c",
+      "status": "ai-verified"
+    },
+    "node_read_write": {
+      "text": "Prijavljena dopuštenja za čitanje i pisanje",
+      "source": "2077b137",
+      "status": "ai-verified"
+    },
+    "node_denied": {
+      "text": "Dopuštenje odbijeno",
+      "source": "59b77dbd",
+      "status": "ai-verified"
+    },
+    "node_mixed": {
+      "text": "Rezultati se razlikuju među čvorovima",
+      "source": "2a1c7b23",
+      "status": "ai-verified"
+    },
+    "node_unknown": {
+      "text": "Nepoznato",
+      "source": "b764cdc0",
+      "status": "ai-verified"
+    },
+    "node_missing": {
+      "text": "Čvor uređaja nedostaje",
+      "source": "898a7933",
+      "status": "ai-verified"
+    },
+    "node_not_observed": {
+      "text": "Nije opaženo nijedno sučelje",
+      "source": "02071cd6",
+      "status": "ai-verified"
+    },
+    "accelerator_intro": {
+      "text": "Ova izvješća jezgre mogu se preklapati s popisom grafike. Ne potvrđuju kompatibilnost s izvršnim okruženjem ni upotrebljivu memoriju.",
+      "source": "660f8148",
+      "status": "ai-verified"
+    },
+    "accelerator_empty": {
+      "text": "U ovoj snimci stanja nije prijavljeno nijedno sučelje",
+      "source": "28e38454",
+      "status": "ai-verified"
+    },
+    "accelerator_driver": {
+      "text": "Upravljački program jezgre",
+      "source": "5731e9c1",
+      "status": "ai-verified"
+    },
+    "accelerator_pool": {
+      "text": "Prijavljeni skup VRAM-a",
+      "source": "06c59568",
+      "status": "ai-verified"
+    },
+    "accelerator_used": {
+      "text": "U upotrebi pri provjeri",
+      "source": "e077d9e3",
+      "status": "ai-verified"
+    },
+    "accelerator_gc": {
+      "text": "AMD grafički IP",
+      "source": "8c1dfd6d",
+      "status": "ai-verified"
+    },
+    "accelerator_max": {
+      "text": "PCIe maksimum",
+      "source": "d8ddba14",
+      "status": "ai-verified"
+    },
+    "accelerator_link": {
+      "text": "PCIe pri provjeri",
+      "source": "8eb3d402",
+      "status": "ai-verified"
+    },
+    "sensor_inputs": {
+      "text": "Broj ulaza senzora",
+      "source": "e26bbf49",
+      "status": "ai-verified"
+    },
+    "sensor_temp": {
+      "text": "Temperatura",
+      "source": "b958ce8b",
+      "status": "ai-verified"
+    },
+    "sensor_power": {
+      "text": "Snaga",
+      "source": "848e9656",
+      "status": "ai-verified"
+    },
+    "sensor_energy": {
+      "text": "Energija",
+      "source": "f2fcd3f7",
+      "status": "ai-verified"
+    },
+    "pair_intro": {
+      "text": "Svaki par sučelja broji se jedanput po grupi. Zajednička grupa ne jamči pristup memoriji drugog uređaja.",
+      "source": "03c4b1a4",
+      "status": "ai-verified"
+    },
+    "pair_numa": {
+      "text": "NUMA čvor",
+      "source": "ef2c6a7c",
+      "status": "ai-verified"
+    },
+    "pair_pci": {
+      "text": "PCI korijen",
+      "source": "1365aa3d",
+      "status": "ai-verified"
+    },
+    "pair_iommu": {
+      "text": "IOMMU grupa",
+      "source": "6ba688fe",
+      "status": "ai-verified"
+    },
+    "pair_same": {
+      "text": "Isto",
+      "source": "2a98b1de",
+      "status": "ai-verified"
+    },
+    "pair_different": {
+      "text": "Različito",
+      "source": "e9cdbd4d",
+      "status": "ai-verified"
+    },
+    "resources": {
+      "text": "Trenutačni resursi",
+      "source": "bdf686b6",
+      "status": "ai-verified"
+    },
+    "ram_available": {
+      "text": "Dostupni RAM",
+      "source": "aeb0f337",
+      "status": "ai-verified"
+    },
+    "hardware_caution": {
+      "text": "Otkrivanje hardvera nije sigurnosna provjera. Dostupna memorija snimka je stanja, a ne dopušteni budžet. Ako podatak o memoriji GPU-a nedostaje, to može značiti dijeljenu memoriju ili nedostupne podatke.",
+      "source": "8aa664da",
+      "status": "ai-verified"
+    },
+    "desktop_native_partial": {
+      "text": "Djelomičan nativni inventar računala",
+      "source": "a44c542a",
+      "status": "ai-verified"
+    },
+    "partial": {
+      "text": "Djelomičan inventar",
+      "source": "73d53522",
+      "status": "ai-verified"
+    },
+    "dedicated_memory": {
+      "text": "Namjenska memorija",
+      "source": "4a5ea97d",
+      "status": "ai-verified"
+    },
+    "used_memory": {
+      "text": "Zauzeta namjenska memorija (snimka stanja)",
+      "source": "1c8e6209",
+      "status": "ai-verified"
+    },
+    "needs_privacy": {
+      "text": "Odaberite svoje preferencije. One ostaju na vašem uređaju i nikada nisu istraživačka opažanja.",
+      "source": "51244b1a",
+      "status": "ai-verified"
+    },
+    "needs_caution": {
+      "text": "Spremanjem preferencija ne instalira se model, ne dopušta se istraživanje i ne pokreće se inferencija. Preporuke modela nisu dostupne u ovoj verziji.",
+      "source": "28dc5676",
+      "status": "ai-verified"
+    },
+    "choose": {
+      "text": "Odaberite…",
+      "source": "7ca41615",
+      "status": "ai-verified"
+    },
+    "save_needs": {
+      "text": "Spremi preferencije",
+      "source": "089e57e3",
+      "status": "ai-verified"
+    },
+    "needs_missing": {
+      "text": "Još nema spremljenih preferencija.",
+      "source": "cacfaa77",
+      "status": "ai-verified"
+    },
+    "needs_loaded": {
+      "text": "Učitane su spremljene preferencije.",
+      "source": "3c4c470d",
+      "status": "ai-verified"
+    },
+    "needs_saved": {
+      "text": "Preferencije su spremljene na ovom uređaju.",
+      "source": "17241fe0",
+      "status": "ai-verified"
+    },
+    "needs_unavailable": {
+      "text": "Lokalne preferencije nedostupne su ili nevažeće.",
+      "source": "bb46f3c7",
+      "status": "ai-verified"
+    },
+    "needs_saving": {
+      "text": "Spremanje lokalnih preferencija…",
+      "source": "308d2fb5",
+      "status": "ai-verified"
+    },
+    "cache_title": {
+      "text": "Poznate lokacije modela",
+      "source": "7697e9ce",
+      "status": "ai-verified"
+    },
+    "default_desktop_cache_hints": {
+      "text": "Naznake iz zadanih predmemorija modela na računalu",
+      "source": "fd0544f3",
+      "status": "ai-verified"
+    },
+    "directory_hint": {
+      "text": "Mapa pronađena",
+      "source": "0541f4c8",
+      "status": "ai-verified"
+    },
+    "cache_not_found": {
+      "text": "Nije otkriveno na ovoj lokaciji",
+      "source": "03f462e0",
+      "status": "ai-verified"
+    },
+    "cache_entries": {
+      "text": "podudaranja",
+      "source": "3a839508",
+      "status": "ai-verified"
+    },
+    "cache_truncated": {
+      "text": "Skeniranje nepotpuno",
+      "source": "da803baa",
+      "status": "ai-verified"
+    },
+    "gguf_title": {
+      "text": "Lokalni GGUF model",
+      "source": "08ac1655",
+      "status": "ai-verified"
+    },
+    "location_title": {
+      "text": "Druge lokalne instalacije",
+      "source": "e67ee7c1",
+      "status": "ai-verified"
+    },
+    "location_intro": {
+      "text": "Prebrojite GGUF datoteke u mapi ili provjerite naziv datoteke izvršnog okruženja i njezine izvršne bitove. Unesite očekivani SHA-256 da biste datoteku usporedili lokalno. Kompatibilnost ostaje nepoznata.",
+      "source": "b72e0fd9",
+      "status": "ai-verified"
+    },
+    "location_matched": {
+      "text": "SHA-256 podudara se s vrijednošću koju ste unijeli. Izvor i dalje nije potvrđen.",
+      "source": "b670cc9c",
+      "status": "ai-verified"
+    },
+    "location_mismatch": {
+      "text": "SHA-256 se ne podudara. Provjerite datoteku izvršnog okruženja i očekivanu vrijednost.",
+      "source": "e9bf7813",
+      "status": "ai-verified"
+    },
+    "location_large": {
+      "text": "Datoteka izvršnog okruženja premašuje ograničenje od 1 GiB za usporedbu kontrolnog zbroja.",
+      "source": "11296f33",
+      "status": "ai-verified"
+    },
+    "location_folder": {
+      "text": "Provjeri mapu s modelima",
+      "source": "3b0b3677",
+      "status": "ai-verified"
+    },
+    "location_runtime": {
+      "text": "Provjeri datoteku izvršnog okruženja",
+      "source": "45e6ff6b",
+      "status": "ai-verified"
+    },
+    "trust_title": {
+      "text": "Povjerenje u izvršno okruženje",
+      "source": "52545267",
+      "status": "ai-verified"
+    },
+    "trust_intro": {
+      "text": "Autoference kopira izvršno okruženje i biblioteke koje se nalaze uz njega u svoju privatnu mapu. Kopija se može pokrenuti tek nakon što joj ovdje ukažete povjerenje. Tijekom kopiranja ništa se ne izvršava.",
+      "source": "dbb71ce2",
+      "status": "ai-verified"
+    },
+    "runtime_folder_choose": {
+      "text": "Odaberi mapu…",
+      "source": "dbdbacff",
+      "status": "ai-verified"
+    },
+    "runtime_folder_temporary": {
+      "text": "Upotrijebi privremenu pohranu za ovu sesiju",
+      "source": "ee670793",
+      "status": "ai-verified"
+    },
+    "runtime_folder_default": {
+      "text": "Izvršna okruženja i odluke o povjerenju čuvaju se u standardnoj mapi aplikacije Autoference.",
+      "source": "4b274341",
+      "status": "ai-verified"
+    },
+    "runtime_folder_chosen": {
+      "text": "Izvršna okruženja i odluke o povjerenju čuvaju se u mapi koju ste odabrali.",
+      "source": "54d31ae5",
+      "status": "ai-verified"
+    },
+    "runtime_folder_temporary_used": {
+      "text": "Privremena pohrana za ovu sesiju: kopije i odluke o povjerenju gube se pri odjavi ili ponovnom pokretanju.",
+      "source": "736d9106",
+      "status": "ai-verified"
+    },
+    "runtime_folder_refused": {
+      "text": "Ova se mapa ne može upotrijebiti:",
+      "source": "3e8cbed0",
+      "status": "ai-verified"
+    },
+    "runtime_folder_unavailable": {
+      "text": "Mapu izvršnog okruženja nije bilo moguće provjeriti.",
+      "source": "0558bcec",
+      "status": "ai-verified"
+    },
+    "runtime_folder_cancelled": {
+      "text": "Nije odabrana nijedna mapa.",
+      "source": "9bd68f52",
+      "status": "ai-verified"
+    },
+    "runtime-folder-unreadable": {
+      "text": "Autoference ne može pročitati koju ste mapu odabrali. Ponovno odaberite mapu.",
+      "source": "c3c1b2cc",
+      "status": "ai-verified"
+    },
+    "trust_choose": {
+      "text": "Kopiraj i pregledaj izvršno okruženje",
+      "source": "c7a8fc9b",
+      "status": "ai-verified"
+    },
+    "trust_dialog_title": {
+      "text": "Vjerovati ovoj kopiji izvršnog okruženja?",
+      "source": "8b39f2da",
+      "status": "ai-verified"
+    },
+    "trust_digest": {
+      "text": "Sažetak skupa datoteka (SHA-256)",
+      "source": "290d252a",
+      "status": "ai-verified"
+    },
+    "trust_backend": {
+      "text": "Pozadinski sustav",
+      "source": "2fb4019a",
+      "status": "ai-verified"
+    },
+    "trust_revision": {
+      "text": "Navedena revizija",
+      "source": "3e793fc9",
+      "status": "ai-verified"
+    },
+    "trust_decision": {
+      "text": "Ovo je vaša vlastita odluka, a ne potpis. Aplikacija Autoference nije provjerila tko je izradio ovo izvršno okruženje. Vjerujte samo izvršnom okruženju koje ste sami pribavili iz izvora u koji se pouzdajete.",
+      "source": "e68acca7",
+      "status": "ai-verified"
+    },
+    "trust_cancel": {
+      "text": "Odustani",
+      "source": "19766ed6",
+      "status": "ai-verified"
+    },
+    "trust_confirm": {
+      "text": "Vjeruj ovoj kopiji",
+      "source": "045c73fd",
+      "status": "ai-verified"
+    },
+    "trust_revoke": {
+      "text": "Opozovi povjerenje u ovu kopiju",
+      "source": "434f144d",
+      "status": "ai-verified"
+    },
+    "trust_granted": {
+      "text": "Vjerujete ovoj kopiji. Kopija se smije pokrenuti.",
+      "source": "f4c5676c",
+      "status": "ai-verified"
+    },
+    "trust_revoked": {
+      "text": "Povjerenje je opozvano. Ova se kopija više ne može pokrenuti.",
+      "source": "d4a0a2ee",
+      "status": "ai-verified"
+    },
+    "trust_declined": {
+      "text": "Povjerenje nije dano. Kopija ostaje nepotvrđena i ne može se pokrenuti.",
+      "source": "6f2a71f5",
+      "status": "ai-verified"
+    },
+    "trust_unknown": {
+      "text": "Ova kopija više ne čeka odluku. Ponovno kopirajte izvršno okruženje.",
+      "source": "bf93bcf4",
+      "status": "ai-verified"
+    },
+    "trust_revoked_before": {
+      "text": "Povjerenje u ovu kopiju opozvano je ranije. Opoziv je trajan.",
+      "source": "b1da9fde",
+      "status": "ai-verified"
+    },
+    "reference_title": {
+      "text": "Referentno mjerenje na CPU-u",
+      "source": "c75da74e",
+      "status": "ai-verified"
+    },
+    "reference_intro": {
+      "text": "S pomoću kopije izvršnog okruženja kojoj ste ukazali povjerenje mjeri model koji ste provjerili, na CPU-u, unutar ograničenog i privremenog opsega sustava. Ništa se ne dijeli.",
+      "source": "ea510b17",
+      "status": "ai-verified"
+    },
+    "reference_limit": {
+      "text": "Maksimalno vrijeme",
+      "source": "95cd6757",
+      "status": "ai-verified"
+    },
+    "reference_minutes": {
+      "text": "Minute",
+      "source": "4f846a84",
+      "status": "ai-verified"
+    },
+    "reference_minutes_unit": {
+      "text": "min",
+      "source": "90e63d85",
+      "status": "ai-verified"
+    },
+    "reference_up_to": {
+      "text": "najviše",
+      "source": "9c8dade5",
+      "status": "ai-verified"
+    },
+    "reference_limit_quick": {
+      "text": "Brzo",
+      "source": "9f49fadb",
+      "status": "ai-verified"
+    },
+    "reference_limit_standard": {
+      "text": "Standardno",
+      "source": "ef669154",
+      "status": "ai-verified"
+    },
+    "reference_limit_extended": {
+      "text": "Prošireno",
+      "source": "97b165f2",
+      "status": "ai-verified"
+    },
+    "reference_limit_manual": {
+      "text": "Napredno: sami postavite minute",
+      "source": "36697007",
+      "status": "ai-verified"
+    },
+    "reference_recommended": {
+      "text": "preporučeno; još nije kalibrirano na temelju mjerenja",
+      "source": "cd008225",
+      "status": "ai-verified"
+    },
+    "reference_limit_note": {
+      "text": "Mjerenje se zaustavlja čim se dovrši; ovo je vrijeme samo gornja granica. Mjerenje koje ne završi na vrijeme ne čuva se.",
+      "source": "23ed9fe5",
+      "status": "ai-verified"
+    },
+    "reference_limit_invalid": {
+      "text": "Odaberite jedno od vremenskih ograničenja ili cijeli broj minuta unutar dopuštenog raspona.",
+      "source": "e2ee25c5",
+      "status": "ai-verified"
+    },
+    "reference_inference_disabled": {
+      "text": "Mjerenja su isključena u ovoj verziji. Ništa se ne pokreće.",
+      "source": "d111b594",
+      "status": "ai-verified"
+    },
+    "reference_limits_unavailable": {
+      "text": "Vremenska ograničenja nije bilo moguće pročitati pa se nijedno mjerenje ne može pokrenuti.",
+      "source": "a64ae00d",
+      "status": "ai-verified"
+    },
+    "reference_run": {
+      "text": "Pokreni referentno mjerenje",
+      "source": "336ab4a0",
+      "status": "ai-verified"
+    },
+    "reference_cancel": {
+      "text": "Zaustavi mjerenje",
+      "source": "db55a3c7",
+      "status": "ai-verified"
+    },
+    "reference_running": {
+      "text": "Mjerenje na CPU-u u tijeku. Dovršeni koraci:",
+      "source": "9faedeab",
+      "status": "ai-verified"
+    },
+    "reference_cancelling": {
+      "text": "Zaustavljanje i čišćenje…",
+      "source": "042ebb78",
+      "status": "ai-verified"
+    },
+    "reference_done": {
+      "text": "Mjerenje je završeno. Izvršno okruženje je zaustavljeno, a njegova su ograničenja uklonjena.",
+      "source": "c2aa3aed",
+      "status": "ai-verified"
+    },
+    "reference_weaker": {
+      "text": "Skupovi CPU-a nisu bili dostupni pa je izvođenje ograničeno kvotom i afinitetom CPU-a. Takva je izolacija slabija.",
+      "source": "4c9a507e",
+      "status": "ai-verified"
+    },
+    "reference_estimate_unavailable": {
+      "text": "Autoference ne može procijeniti koliko memorije ovaj model treba na CPU-u pa ne pokreće mjerenje.",
+      "source": "7d8d9677",
+      "status": "ai-verified"
+    },
+    "reference_memory_insufficient": {
+      "text": "Nema dovoljno slobodne memorije za ovaj model povrh rezerve koja se čuva za ostatak sustava pa se mjerenje ne pokreće. Zatvorite druge programe ili odaberite manji model.",
+      "source": "0fe3b156",
+      "status": "ai-verified"
+    },
+    "reference_cpu_reserve_unavailable": {
+      "text": "Za ovo su mjerenje potrebne najmanje tri jezgre CPU-a, od kojih jedna ostaje slobodna za vaš sustav. Ovdje ih je dostupno manje.",
+      "source": "846ee6a1",
+      "status": "ai-verified"
+    },
+    "reference_prompt_unavailable": {
+      "text": "Izvršno okruženje nije vratilo upotrebljivu tokenizaciju testnog upita. Ništa nije izmjereno.",
+      "source": "d07e1a9c",
+      "status": "ai-verified"
+    },
+    "reference_model_not_selected": {
+      "text": "Najprije provjerite jednu GGUF datoteku u odjeljku Modeli.",
+      "source": "78ba3bbb",
+      "status": "ai-verified"
+    },
+    "reference_runtime_not_selected": {
+      "text": "Najprije gore kopirajte izvršno okruženje i ukažite mu povjerenje.",
+      "source": "876dc13c",
+      "status": "ai-verified"
+    },
+    "reference_busy": {
+      "text": "Mjerenje je već u tijeku.",
+      "source": "7c44daa9",
+      "status": "ai-verified"
+    },
+    "reference_systemd_run_missing": {
+      "text": "Ovaj sustav nema upravitelj servisa koji bi ograničio izvođenje. Ništa nije izvršeno.",
+      "source": "c75c853d",
+      "status": "ai-verified"
+    },
+    "reference_scope_unavailable": {
+      "text": "Upravitelj servisa vaše sesije nije mogao pokrenuti ograničeni opseg. Ništa nije izvršeno.",
+      "source": "6999089f",
+      "status": "ai-verified"
+    },
+    "reference_scope_not_delegated": {
+      "text": "Upravitelj servisa vaše sesije ne prepušta ograničenja CPU-a, memorije i procesa. Ništa nije izvršeno bez ograničenja.",
+      "source": "5cc3aa66",
+      "status": "ai-verified"
+    },
+    "reference_runtime_untrusted": {
+      "text": "Ovoj kopiji izvršnog okruženja nije ukazano povjerenje. Najprije joj ga ukažite gore.",
+      "source": "647f4f8b",
+      "status": "ai-verified"
+    },
+    "reference_runtime_revoked": {
+      "text": "Povjerenje u ovu kopiju izvršnog okruženja opozvano je. Kopija se ne može pokrenuti.",
+      "source": "ed739661",
+      "status": "ai-verified"
+    },
+    "reference_trust_unavailable": {
+      "text": "Odluke o povjerenju nije bilo moguće pročitati. Ništa nije izvršeno.",
+      "source": "abc8d37a",
+      "status": "ai-verified"
+    },
+    "reference_recovery_required": {
+      "text": "Ranije izvođenje je prekinuto. Prije novog mjerenja potreban je oporavak.",
+      "source": "7b4d3d11",
+      "status": "ai-verified"
+    },
+    "reference_cancelled": {
+      "text": "Mjerenje je zaustavljeno. Izvršno okruženje je zaustavljeno i ništa nije sačuvano.",
+      "source": "fb7d25a8",
+      "status": "ai-verified"
+    },
+    "reference_teardown_failed": {
+      "text": "Mjerenje je završilo, ali čišćenje nije bilo moguće potvrditi. Ponovno pokrenite računalo prije novog mjerenja.",
+      "source": "64c9c1fb",
+      "status": "ai-verified"
+    },
+    "reference_failed": {
+      "text": "Mjerenje se zaustavilo. Ništa nije sačuvano.",
+      "source": "d5dbaeff",
+      "status": "ai-verified"
+    },
+    "runtime-symlink": {
+      "text": "Mapa izvršnog okruženja sadrži poveznicu koja se ne može sigurno kopirati.",
+      "source": "fd6038d1",
+      "status": "ai-verified"
+    },
+    "runtime-link-escapes": {
+      "text": "Poveznica biblioteke upućuje izvan mape izvršnog okruženja.",
+      "source": "03ef5481",
+      "status": "ai-verified"
+    },
+    "runtime-not-elf": {
+      "text": "Jedna datoteka izvršnog okruženja nije 64-bitni program ili biblioteka za Linux.",
+      "source": "89bbbe04",
+      "status": "ai-verified"
+    },
+    "runtime-not-private": {
+      "text": "Mapu aplikacije Autoference mogu otvoriti drugi korisnici. Autoference je ne mijenja; dopustite otvaranje samo sebi.",
+      "source": "e2ffd9c6",
+      "status": "ai-verified"
+    },
+    "runtime-unsupported": {
+      "text": "Autoference još ne može provjeriti svoju mapu na ovom sustavu pa ovdje ne uvozi i ne pokreće izvršno okruženje.",
+      "source": "06d007cd",
+      "status": "ai-verified"
+    },
+    "runtime-ancestor-group-writable": {
+      "text": "Grupa može pisati u jednu od nadređenih mapa mape aplikacije Autoference.",
+      "source": "37caa40e",
+      "status": "ai-verified"
+    },
+    "runtime-ancestor-world-writable": {
+      "text": "Svi mogu pisati u jednu od nadređenih mapa mape aplikacije Autoference.",
+      "source": "2e051572",
+      "status": "ai-verified"
+    },
+    "runtime-ancestor-owner": {
+      "text": "Jedna od nadređenih mapa mape aplikacije Autoference u vlasništvu je drugog korisnika.",
+      "source": "bded0e39",
+      "status": "ai-verified"
+    },
+    "runtime-executable-not-member": {
+      "text": "Odaberite sam program izvršnog okruženja, na primjer llama-server.",
+      "source": "2f3f48f0",
+      "status": "ai-verified"
+    },
+    "location_count": {
+      "text": "GGUF unosi pri provjeri",
+      "source": "9568c63d",
+      "status": "ai-verified"
+    },
+    "location_skipped": {
+      "text": "Neki su unosi preskočeni.",
+      "source": "82da0346",
+      "status": "ai-verified"
+    },
+    "location_limit": {
+      "text": "Dosegnuto je ograničenje provjere.",
+      "source": "65b3a133",
+      "status": "ai-verified"
+    },
+    "location_match": {
+      "text": "Podudaranje naziva datoteke",
+      "source": "31db45ac",
+      "status": "ai-verified"
+    },
+    "location_mode": {
+      "text": "Izvršni bit bio je postavljen.",
+      "source": "e3661ce5",
+      "status": "ai-verified"
+    },
+    "location_no_mode": {
+      "text": "Nijedan izvršni bit nije bio postavljen.",
+      "source": "d4bf64b8",
+      "status": "ai-verified"
+    },
+    "location_folder_error": {
+      "text": "Odaberite dostupnu lokalnu mapu bez poveznica.",
+      "source": "a49636e7",
+      "status": "ai-verified"
+    },
+    "location_runtime_error": {
+      "text": "Odaberite običnu lokalnu datoteku izvršnog okruženja bez poveznica i s prepoznatim nazivom, na primjer llama-server.",
+      "source": "4bfed402",
+      "status": "ai-verified"
+    },
+    "location_expired": {
+      "text": "Rezultat je istekao. Ponovno provjerite lokaciju da biste ga osvježili.",
+      "source": "10c46ff3",
+      "status": "ai-verified"
+    },
+    "inspection_busy": {
+      "text": "Drugi lokalni zadatak je aktivan. Pokušajte ponovno kada završi.",
+      "source": "ce08130b",
+      "status": "ai-verified"
+    },
+    "gguf_intro": {
+      "text": "Unesite puni put u nativnom prozoru. Za podijeljeni model dodajte svaki dio redom. Nakon potvrde Autoference lokalno čita datoteke i računa njihove sažetke. Nema slanja datoteka ni inferencije.",
+      "source": "f99c13b6",
+      "status": "ai-verified"
+    },
+    "gguf_choose": {
+      "text": "Odaberi GGUF datoteku",
+      "source": "715b0181",
+      "status": "ai-verified"
+    },
+    "gguf_pending": {
+      "text": "Provjera modela u tijeku. Možete odustati u nativnom prozoru.",
+      "source": "83cc0b2d",
+      "status": "ai-verified"
+    },
+    "gguf_checked": {
+      "text": "Struktura datoteke provjerena i SHA-256 izračunan.",
+      "source": "ba5d5e80",
+      "status": "ai-verified"
+    },
+    "gguf_matched": {
+      "text": "Struktura datoteke provjerena. Svaki SHA-256 podudara se s vrijednošću koju ste unijeli.",
+      "source": "75c7bbd5",
+      "status": "ai-verified"
+    },
+    "gguf_checksum": {
+      "text": "Unesite točno 64 heksadecimalna znaka za svaku datoteku ili ostavite sva SHA-256 polja prazna.",
+      "source": "260a9611",
+      "status": "ai-verified"
+    },
+    "gguf_mismatch": {
+      "text": "SHA-256 se ne podudara. Prije upotrebe ovog modela provjerite datoteke, njihov redoslijed i očekivane vrijednosti.",
+      "source": "12777c81",
+      "status": "ai-verified"
+    },
+    "gguf_done": {
+      "text": "Navedeni kontekst zadovoljava referentni minimum. Kapacitet izvršnog okruženja i kvaliteta i dalje nisu potvrđeni.",
+      "source": "3452e57d",
+      "status": "ai-verified"
+    },
+    "gguf_short": {
+      "text": "Navedeni kontekst prekratak je za referentno izvođenje. Odaberite model s duljim kontekstom.",
+      "source": "75446faa",
+      "status": "ai-verified"
+    },
+    "gguf_missing": {
+      "text": "Datoteka ne prijavljuje upotrebljivu duljinu konteksta. Referentno izvođenje zahtijeva navedeni minimum.",
+      "source": "b6243e2e",
+      "status": "ai-verified"
+    },
+    "gguf_minimum": {
+      "text": "Referentni minimum u tokenima",
+      "source": "55e3927a",
+      "status": "ai-verified"
+    },
+    "gguf_kv": {
+      "text": "Procijenjena Q8_0 KV predmemorija pri referentnom minimumu (bajtovi)",
+      "source": "a71c7f8c",
+      "status": "ai-verified"
+    },
+    "gguf_kv_limit": {
+      "text": "Procjena predmemorije ne uključuje težine modela ni radnu memoriju.",
+      "source": "32d6ac51",
+      "status": "ai-verified"
+    },
+    "gguf_ram": {
+      "text": "RAM za inferenciju na CPU-u pri provjeri",
+      "source": "32e451f6",
+      "status": "ai-verified"
+    },
+    "gguf_ram_short": {
+      "text": "Premalo RAM-a nakon sigurnosne rezerve. Sama predmemorija zauzela bi svu preostalu memoriju ili više.",
+      "source": "b2b2e67f",
+      "status": "ai-verified"
+    },
+    "gguf_ram_open": {
+      "text": "Sama predmemorija ostavila je prostora nakon sigurnosne rezerve. Ukupne potrebe za memorijom nisu poznate.",
+      "source": "029a7bf0",
+      "status": "ai-verified"
+    },
+    "gguf_ram_unknown": {
+      "text": "Nije bilo moguće provjeriti dostupni RAM.",
+      "source": "82f7d235",
+      "status": "ai-verified"
+    },
+    "gguf_peak": {
+      "text": "Procijenjena vršna potrošnja RAM-a za inferenciju na CPU-u (bajtovi)",
+      "source": "7f0ff331",
+      "status": "ai-verified"
+    },
+    "gguf_peak_note": {
+      "text": "Vršna vrijednost uključuje datoteke modela, predmemoriju i radnu memoriju za Q8_0 uz Flash Attention, batch 256 i microbatch 64.",
+      "source": "1170ed19",
+      "status": "ai-verified"
+    },
+    "gguf_peak_short": {
+      "text": "Procijenjena vršna vrijednost premašuje budžet za CPU od 91% RAM-a preostalog nakon sigurnosne rezerve.",
+      "source": "3bdbbbb7",
+      "status": "ai-verified"
+    },
+    "gguf_peak_open": {
+      "text": "Procjena je bila unutar 91% RAM-a preostalog nakon sigurnosne rezerve. Ograničenja procesa i dalje nisu potvrđena.",
+      "source": "433c62b3",
+      "status": "ai-verified"
+    },
+    "gguf_pressure": {
+      "text": "Pritisak na memoriju i I/O pri provjeri",
+      "source": "58e4b03c",
+      "status": "ai-verified"
+    },
+    "gguf_pressure_high": {
+      "text": "Pritisak je premašio ograničenja za CPU. Provjerite ponovno kada sustav bude manje opterećen.",
+      "source": "c9737204",
+      "status": "ai-verified"
+    },
+    "gguf_pressure_low": {
+      "text": "Oba su očitanja bila unutar ograničenja za CPU.",
+      "source": "496f700f",
+      "status": "ai-verified"
+    },
+    "gguf_pressure_unknown": {
+      "text": "Nije bilo moguće potvrditi oba očitanja pritiska.",
+      "source": "dc904834",
+      "status": "ai-verified"
+    },
+    "gguf_cancelled": {
+      "text": "Provjera je otkazana.",
+      "source": "3f3c9113",
+      "status": "ai-verified"
+    },
+    "gguf_location": {
+      "text": "Odaberite dostupnu lokalnu GGUF datoteku bez poveznica na datotečnom sustavu ext, XFS, Btrfs ili tmpfs. Ako je datoteka premještena, odaberite je ponovno.",
+      "source": "28946557",
+      "status": "ai-verified"
+    },
+    "gguf_timeout": {
+      "text": "Vrijeme provjere je isteklo. Pokušajte ponovno kada pohrana bude manje opterećena.",
+      "source": "6d418b6e",
+      "status": "ai-verified"
+    },
+    "gguf_split": {
+      "text": "Provjerite GGUF dijelove. Odaberite svaki dio istog modela jedanput, redom.",
+      "source": "45280efb",
+      "status": "ai-verified"
+    },
+    "gguf_invalid": {
+      "text": "Nije bilo moguće potvrditi strukturu datoteke. Provjerite je li datoteka nepotpuna, izmijenjena ili nepodržana.",
+      "source": "424fbd55",
+      "status": "ai-verified"
+    },
+    "gguf_version": {
+      "text": "GGUF verzija",
+      "source": "8f3e6d15",
+      "status": "ai-verified"
+    },
+    "gguf_files": {
+      "text": "Provjerene datoteke",
+      "source": "f3724f5b",
+      "status": "ai-verified"
+    },
+    "gguf_bytes": {
+      "text": "Ukupna veličina u bajtovima",
+      "source": "9a695e06",
+      "status": "ai-verified"
+    },
+    "gguf_tensors": {
+      "text": "Tenzori",
+      "source": "d529438b",
+      "status": "ai-verified"
+    },
+    "gguf_context": {
+      "text": "Prijavljeni kontekst u tokenima",
+      "source": "220d999d",
+      "status": "ai-verified"
+    },
+    "cache_caution": {
+      "text": "Brojevi su naznake na temelju unosa u mapama, a ne potvrđeni ili jedinstveni instalirani modeli. Prilagođeni putovi i povezane mape mogu biti izostavljeni.",
+      "source": "5769cea8",
+      "status": "ai-verified"
+    },
+    "need_task": {
+      "text": "Glavna namjena",
+      "source": "d4923cff",
+      "status": "ai-verified"
+    },
+    "option_task_general": {
+      "text": "Svakodnevna pitanja",
+      "source": "9ce1f704",
+      "status": "ai-verified"
+    },
+    "option_task_writing": {
+      "text": "Pisanje i prevođenje",
+      "source": "d3ea6937",
+      "status": "ai-verified"
+    },
+    "option_task_coding": {
+      "text": "Programiranje",
+      "source": "e6aba2bd",
+      "status": "ai-verified"
+    },
+    "option_task_study": {
+      "text": "Učenje i studiranje",
+      "source": "d089cd83",
+      "status": "ai-verified"
+    },
+    "option_task_analysis": {
+      "text": "Analiza i zaključivanje",
+      "source": "a265895c",
+      "status": "ai-verified"
+    },
+    "need_language": {
+      "text": "Željeni jezik AI-ja",
+      "source": "8bf7e022",
+      "status": "ai-verified"
+    },
+    "option_language_en": {
+      "text": "Engleski",
+      "source": "ba118bf7",
+      "status": "ai-verified"
+    },
+    "option_language_nl": {
+      "text": "Nizozemski",
+      "source": "45f16144",
+      "status": "ai-verified"
+    },
+    "option_language_multilingual": {
+      "text": "Više jezika",
+      "source": "63781402",
+      "status": "ai-verified"
+    },
+    "need_priority": {
+      "text": "Brzina ili kvaliteta",
+      "source": "cf9c54af",
+      "status": "ai-verified"
+    },
+    "option_priority_speed": {
+      "text": "Brzina",
+      "source": "c372fee9",
+      "status": "ai-verified"
+    },
+    "option_priority_balanced": {
+      "text": "Uravnoteženo",
+      "source": "5386ea5d",
+      "status": "ai-verified"
+    },
+    "option_priority_quality": {
+      "text": "Kvaliteta",
+      "source": "1b2c08a8",
+      "status": "ai-verified"
+    },
+    "need_modality": {
+      "text": "Potreban unos",
+      "source": "fafaaf99",
+      "status": "ai-verified"
+    },
+    "option_modality_text": {
+      "text": "Tekst",
+      "source": "71988c4d",
+      "status": "ai-verified"
+    },
+    "option_modality_vision": {
+      "text": "Slike i tekst",
+      "source": "78d08915",
+      "status": "ai-verified"
+    },
+    "option_modality_voice": {
+      "text": "Glas",
+      "source": "87bf2bc0",
+      "status": "ai-verified"
+    },
+    "need_storage": {
+      "text": "Budžet pohrane za modele",
+      "source": "7154f1ef",
+      "status": "ai-verified"
+    },
+    "need_responsiveness": {
+      "text": "Odzivnost uređaja",
+      "source": "9c339b65",
+      "status": "ai-verified"
+    },
+    "option_responsiveness_high": {
+      "text": "Uređaj ostaje odzivan",
+      "source": "3630dd00",
+      "status": "ai-verified"
+    },
+    "option_responsiveness_balanced": {
+      "text": "Uravnoteženo",
+      "source": "5386ea5d",
+      "status": "ai-verified"
+    },
+    "option_responsiveness_dedicated": {
+      "text": "Više resursa za AI",
+      "source": "5e725e72",
+      "status": "ai-verified"
+    },
+    "services_title": {
+      "text": "Pokrenuti lokalni servisi i modeli",
+      "source": "31ce4ecd",
+      "status": "ai-verified"
+    },
+    "services_intro": {
+      "text": "Provjerite dokumentirane zadane krajnje točke povratne petlje. Šalju se samo zahtjevi za metapodatke; modeli se ne pokreću i ne učitavaju.",
+      "source": "507ebb6b",
+      "status": "ai-verified"
+    },
+    "inspect_models": {
+      "text": "Provjeri lokalne servise",
+      "source": "e2eaf8a8",
+      "status": "ai-verified"
+    },
+    "fixed_loopback_metadata": {
+      "text": "Zadane krajnje točke povratne petlje provjerene",
+      "source": "56b6e03c",
+      "status": "ai-verified"
+    },
+    "custom_service_intro": {
+      "text": "Za drugi port odaberite jedan servis i potvrdite njegovu adresu u nativnom prozoru. Servis može prosljeđivati zahtjeve drugamo.",
+      "source": "d0700118",
+      "status": "ai-verified"
+    },
+    "inspect_service": {
+      "text": "Provjeri jedan lokalni servis",
+      "source": "5f8d3c69",
+      "status": "ai-verified"
+    },
+    "selected_loopback_metadata": {
+      "text": "Odabrani servis je provjeren. Nije poznato gdje se modeli izvode.",
+      "source": "0148eee7",
+      "status": "ai-verified"
+    },
+    "service_cancelled": {
+      "text": "Provjera servisa je otkazana.",
+      "source": "c7352eb4",
+      "status": "ai-verified"
+    },
+    "shortlist_expired": {
+      "text": "Ponovno provjerite servis da biste ažurirali istekli popis modela.",
+      "source": "fc0b26c7",
+      "status": "ai-verified"
+    },
+    "service_endpoint_error": {
+      "text": "Unesite 127.0.0.1 ili [::1], zatim dvotočku i port od 1 do 65535.",
+      "source": "ad5038b4",
+      "status": "ai-verified"
+    },
+    "service_expired": {
+      "text": "Metapodaci servisa su istekli. Ponovno provjerite servis da biste ih osvježili.",
+      "source": "3b285117",
+      "status": "ai-verified"
+    },
+    "local_service_no_metadata": {
+      "text": "Nijedan lokalni servis nije vratio upotrebljive metapodatke o modelima. Provjerite je li vaš lokalni servis pokrenut i dostupan, a zatim pokušajte ponovno.",
+      "source": "8cc76c9e",
+      "status": "ai-verified"
+    },
+    "metadata_responded": {
+      "text": "Odgovor s metapodacima primljen — identitet servisa nije neovisno potvrđen",
+      "source": "7d4f3af9",
+      "status": "ai-verified"
+    },
+    "authentication_required": {
+      "text": "Potrebna autentifikacija — nije provjereno",
+      "source": "7aa36d7c",
+      "status": "ai-verified"
+    },
+    "invalid_response": {
+      "text": "Neprepoznat odgovor s metapodacima",
+      "source": "f981f870",
+      "status": "ai-verified"
+    },
+    "model_loaded": {
+      "text": "Prijavljen kao učitan",
+      "source": "717500c2",
+      "status": "ai-verified"
+    },
+    "model_not_loaded": {
+      "text": "Prijavljen kao neučitan",
+      "source": "ce7be0e7",
+      "status": "ai-verified"
+    },
+    "model_loaded_unknown": {
+      "text": "Stanje učitanosti nepoznato",
+      "source": "6abe960c",
+      "status": "ai-verified"
+    },
+    "model_bytes": {
+      "text": "Prijavljena veličina modela",
+      "source": "ba4c6f68",
+      "status": "ai-verified"
+    },
+    "model_kind": {
+      "text": "Prijavljena vrsta modela",
+      "source": "54187fca",
+      "status": "ai-verified"
+    },
+    "model_kind_llm": {
+      "text": "Jezični model",
+      "source": "fd1c91bd",
+      "status": "ai-verified"
+    },
+    "model_kind_embedding": {
+      "text": "Model za ugrađivanje",
+      "source": "24e3c122",
+      "status": "ai-verified"
+    },
+    "model_kind_decision": {
+      "text": "Model odlučivanja",
+      "source": "1e7a941a",
+      "status": "ai-verified"
+    },
+    "model_parameters": {
+      "text": "Prijavljeni parametri",
+      "source": "12e089e7",
+      "status": "ai-verified"
+    },
+    "model_context": {
+      "text": "Prijavljeni maksimalni kontekst",
+      "source": "ef7f88bd",
+      "status": "ai-verified"
+    },
+    "model_bits": {
+      "text": "Prijavljeni bitovi po težini",
+      "source": "6ea13137",
+      "status": "ai-verified"
+    },
+    "model_vision": {
+      "text": "Prijavljen unos slika",
+      "source": "045fc2f9",
+      "status": "ai-verified"
+    },
+    "model_tools": {
+      "text": "Prijavljena upotreba alata",
+      "source": "d679aaf9",
+      "status": "ai-verified"
+    },
+    "model_yes": {
+      "text": "Da",
+      "source": "85a39ab3",
+      "status": "ai-verified"
+    },
+    "model_no": {
+      "text": "Ne",
+      "source": "1ea442a1",
+      "status": "ai-verified"
+    },
+    "model_characteristics_caution": {
+      "text": "Metapodaci pružatelja, a ne potvrđen dokaz kompatibilnosti ili kvalitete.",
+      "source": "b3d5fffc",
+      "status": "ai-verified"
+    },
+    "model_compatibility": {
+      "text": "Kompatibilnost nije potvrđena",
+      "source": "1c3e01a7",
+      "status": "ai-verified"
+    },
+    "openai_compatible": {
+      "text": "Krajnja točka kompatibilna s OpenAI-jem (neidentificirana)",
+      "source": "0c8a0bfc",
+      "status": "ai-verified"
+    },
+    "chat_title": {
+      "text": "Lokalni chat",
+      "source": "1d979518",
+      "status": "ai-verified"
+    },
+    "chat_privacy": {
+      "text": "Sadržaj privatnih razgovora s AI-jem ne spada u istraživačke podatke. Za chat su potrebni potvrđeni lokalni model i zaštićeno izvršno okruženje; ova verzija ne može primati ni slati upite.",
+      "source": "348c01c3",
+      "status": "ai-verified"
+    },
+    "no_verified_recommendation": {
+      "text": "Još nema preporuke modela: kompatibilnost s izvršnim okruženjem, prikladnost modela i dostatnost memorije nisu potvrđene.",
+      "source": "91278035",
+      "status": "ai-verified"
+    },
+    "shortlist_title": {
+      "text": "Hipoteze iz metapodataka o modelima",
+      "source": "f59dbc59",
+      "status": "ai-verified"
+    },
+    "shortlist_caution": {
+      "text": "Ovo su izvješća lokalnih servisa, a ne potvrđeni dokazi kompatibilnosti, kvalitete, vlasništva ili instalacije. Nijedan model nije odabran. Prijavljena lokalna veličina nije procjena veličine preuzimanja ni potrebne memorije.",
+      "source": "07aac03c",
+      "status": "ai-verified"
+    },
+    "shortlist_check": {
+      "text": "Nakon spremanja preferencija provjerite lokalne servise da biste vidjeli nepotvrđene hipoteze.",
+      "source": "a55eaebe",
+      "status": "ai-verified"
+    },
+    "shortlist_stale": {
+      "text": "Preferencije su promijenjene. Spremite ih i ponovno provjerite lokalne servise da biste osvježili hipoteze.",
+      "source": "feec378e",
+      "status": "ai-verified"
+    },
+    "shortlist_preferences_missing": {
+      "text": "Spremite svoje preferencije i ponovno provjerite lokalne servise.",
+      "source": "63c3e6ef",
+      "status": "ai-verified"
+    },
+    "shortlist_preferences_unavailable": {
+      "text": "Spremljene preferencije nisu dostupne; hipoteze se ne mogu prikazati.",
+      "source": "8e61dcc2",
+      "status": "ai-verified"
+    },
+    "shortlist_metadata_unavailable": {
+      "text": "Nisu primljeni upotrebljivi metapodaci lokalnih servisa. Time se ne utvrđuje da ne postoji nijedan model.",
+      "source": "bfeac7fb",
+      "status": "ai-verified"
+    },
+    "shortlist_unavailable": {
+      "text": "Hipoteze iz metapodataka nedostupne su ili nevažeće; nema preporuke.",
+      "source": "d1f7f45b",
+      "status": "ai-verified"
+    },
+    "shortlist_insufficient_metadata": {
+      "text": "Nedovoljno prijavljenih metapodataka; nema preporuke.",
+      "source": "9ef5d5a1",
+      "status": "ai-verified"
+    },
+    "shortlist_no_matching_hints": {
+      "text": "Nema odgovarajućih naznaka u provjerenim unosima. Možda postoje drugi modeli ili servisi.",
+      "source": "8b6490cc",
+      "status": "ai-verified"
+    },
+    "shortlist_unqualified_hypothesis": {
+      "text": "Jedna plauzibilna hipoteza iz metapodataka. Nije odabrana ni potvrđena.",
+      "source": "a8f22e40",
+      "status": "ai-verified"
+    },
+    "shortlist_ambiguous_hypotheses": {
+      "text": "Nekoliko plauzibilnih hipoteza iz metapodataka. Nema rangiranja ni odabira.",
+      "source": "5f288c2d",
+      "status": "ai-verified"
+    },
+    "shortlist_plausible": {
+      "text": "Plauzibilno prema prijavljenim metapodacima",
+      "source": "8881692b",
+      "status": "ai-verified"
+    },
+    "shortlist_needs_evidence": {
+      "text": "Potrebno je više dokaza",
+      "source": "bdf8fda7",
+      "status": "ai-verified"
+    },
+    "shortlist_reported_incompatible": {
+      "text": "Prijavljeno nepodudaranje — nije potvrđen nalaz nekompatibilnosti",
+      "source": "895f51a6",
+      "status": "ai-verified"
+    },
+    "shortlist_reported_match": {
+      "text": "Prijavljeno podudaranje",
+      "source": "5da053c6",
+      "status": "ai-verified"
+    },
+    "shortlist_unknown": {
+      "text": "Nepoznato",
+      "source": "b764cdc0",
+      "status": "ai-verified"
+    },
+    "shortlist_reported_mismatch": {
+      "text": "Prijavljeno nepodudaranje",
+      "source": "08f3cba0",
+      "status": "ai-verified"
+    },
+    "service_empty": {
+      "text": "Nije prijavljen nijedan unos modela",
+      "source": "65caa720",
+      "status": "ai-verified"
+    },
+    "service_truncated": {
+      "text": "Inventar nepotpun",
+      "source": "4cf7074c",
+      "status": "ai-verified"
+    },
+    "navigation_label": {
+      "text": "Aplikacija",
+      "source": "e7ad522e",
+      "status": "ai-verified"
+    }
+  }
+}

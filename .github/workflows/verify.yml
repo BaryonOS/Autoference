@@ -51,6 +51,15 @@ jobs:
           .venv/bin/python -m compileall -q *.py tests tools
           .venv/bin/python tools/run_tests.py
           .venv/bin/python tools/verify_repository.py
+      - name: Refuse new Python in the product runtime
+        env:
+          BASE_SHA: ${{ github.event_name == 'workflow_dispatch' && 'all' || github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+        run: |
+          base=()
+          # A manual run and the first push of a branch have no earlier record to compare with.
+          if [ "$BASE_SHA" != all ] && ! [[ "$BASE_SHA" =~ ^0+$ ]]; then base=(--base "$BASE_SHA"); fi
+          .venv/bin/python tools/python_runtime_boundary.py source "${base[@]}"
+          .venv/bin/python tools/python_runtime_boundary.py environment --python .venv/bin/python
       - name: Audit locked dependencies and resolved Python environments
         if: matrix.optimizer == 'optuna'
         timeout-minutes: 9
@@ -67,6 +76,7 @@ jobs:
           "$RUNNER_TEMP/orbitaal-audit/bin/python" -m pip check
           .venv/bin/python tools/dependency_audit.py --scanner "$scanner" \
             --python .venv/bin/python --python "$RUNNER_TEMP/orbitaal-audit/bin/python"
+          .venv/bin/python tools/python_runtime_boundary.py environment --python "$RUNNER_TEMP/orbitaal-audit/bin/python"
       - name: Measure synthetic dashboard software overhead
         run: .venv/bin/python tools/measure_dashboard_overhead.py
       - name: Validate full citation format

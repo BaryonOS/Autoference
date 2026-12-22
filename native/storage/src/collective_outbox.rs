@@ -99,6 +99,8 @@ impl FixtureOutbox {
             return Err(OutboxError::Refused);
         }
         self.active = None;
+        // The closed fixture stands for someone who already joined.
+        self.participation.join();
         let preview = self
             .participation
             .preview_fixture(now)
