@@ -1,10 +1,10 @@
-//! W04 bounded in-process executor for generated CPU-integer and memory
-//! readback phases. It computes each output locally, times it with the
-//! monotonic clock and checks it against the generated expectation. A
+//! W04 bounded in-process executor for generated CPU-integer, productivity
+//! proxy and memory readback phases. It computes each output locally, times it
+//! with the monotonic clock and checks it against the generated expectation. A
 //! mismatch fails the run and is never counted. No process, device, policy,
 //! admission or transmission authority; results are local observations only.
 
-use super::{Arrival, GeneratedItem, Metric, PlanError, ValidatedScenario, Workload};
+use super::{productivity, Arrival, GeneratedItem, Metric, PlanError, ValidatedScenario, Workload};
 use crate::supervision::{GuardSession, StopReason};
 use std::hint::black_box;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -17,9 +17,10 @@ pub const MAX_EXECUTOR_UNITS: u32 = 1 << 18;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct Limits {
-    /// Explicit ceiling for one phase's allocated working set.
+    /// Explicit ceiling for everything held at once: the working sets and the
+    /// pre-generated inputs of all phases together.
     pub memory_ceiling_bytes: u64,
-    /// Measured repetitions after one unrecorded warm-up pass.
+    /// Measured repetitions after the first pass, which is reported apart.
     pub repetitions: u32,
 }
 
@@ -28,6 +29,8 @@ pub enum ExecError {
     Repetitions,
     Unsupported { phase: usize },
     OverCeiling { phase: usize },
+    /// Declared phases overlap; this executor runs one phase after another.
+    Overlap { phase: usize },
     Allocation { phase: usize },
     Plan(PlanError),
     IncorrectOutput { phase: usize, ordinal: u32 },
@@ -44,19 +47,31 @@ pub struct RateSummary {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct PhaseMeasurement {
     pub phase_index: usize,
-    /// `CorrectWorkPerSecond` for CPU integer; `BytesPerSecond` (eight bytes
-    /// per verified word read) for memory phases, as their registry declares.
+    /// `BytesPerSecond` (eight bytes per verified word read) for memory phases,
+    /// otherwise `CorrectWorkPerSecond`, as their registry declares.
+    /// Each read also loads its list item, so this is not memory bandwidth.
     pub metric: Metric,
     /// Verified units in every measured repetition.
     pub correct_units: u32,
     pub repetitions: u32,
     /// `None` is unavailable (no measurable elapsed time), not a zero rate.
     pub rate: Option<RateSummary>,
+    /// Time of the first verified pass after entering this phase, which `rate`
+    /// excludes, without the output checks. The first phase follows preparation,
+    /// not another workload, and buffers are already filled. It is a change of workload, not the settling time of a policy
+    /// change (`transition-settling-min-v1`). Inputs differ per phase: compare it with this phase's own rate.
+    /// `None` is unavailable (no measurable elapsed time).
+    pub first_pass_ns: Option<u64>,
 }
 
-/// Run every phase in index order: one warm-up pass, then the measured
-/// repetitions. Declared start offsets, warmup and cooldown are not replayed;
-/// phases run back to back as fixed work. The whole scope is checked first.
+/// Run every phase in index order: one first pass, reported separately, then
+/// the measured repetitions. Declared start offsets, warmup and cooldown are not
+/// replayed; phases run back to back as fixed work, are listed in start order
+/// and may not overlap. The whole scope is checked first, and all seeds,
+/// expected outputs and filled buffers exist before the first phase starts, so
+/// preparing them does not sit between two phases. A productivity proxy still
+/// builds its input from the seed inside the timed unit.
+/// Only `guard` bounds the elapsed time; the envelope's time is a declaration.
 pub fn execute(
     plan: &ValidatedScenario,
     limits: Limits,
@@ -71,41 +86,62 @@ fn execute_with(
     limits: Limits,
     guard: &GuardSession,
     cancel: &AtomicBool,
-    evaluate: impl Fn(Option<&[u64]>, &GeneratedItem) -> Option<u64> + Copy,
+    evaluate: impl Fn(Workload, Option<&[u64]>, &GeneratedItem) -> Option<u64> + Copy,
 ) -> Result<Vec<PhaseMeasurement>, ExecError> {
     if !(MIN_REPETITIONS..=MAX_REPETITIONS).contains(&limits.repetitions) {
         return Err(ExecError::Repetitions);
     }
+    let (mut held, mut working_sets, mut previous_end) = (0_u64, 0_u64, 0_u64);
     for (phase_index, phase) in plan.manifest().phases.iter().enumerate() {
         let supported = matches!(phase.workload,
-            Workload::CpuInteger | Workload::MemoryAccess | Workload::CacheAccess);
+            Workload::CpuInteger | Workload::MemoryAccess | Workload::CacheAccess
+            | Workload::OfficeLayout | Workload::BrowserLayout
+            | Workload::BrowserImageDecode | Workload::DevelopmentCompileLink);
         if !supported || phase.arrival != Arrival::FixedWork || phase.workers != 1
             || phase.max_units > MAX_EXECUTOR_UNITS
         {
             return Err(ExecError::Unsupported { phase: phase_index });
         }
-        if phase.working_set_bytes > limits.memory_ceiling_bytes {
+        if phase.start_ms < previous_end {
+            return Err(ExecError::Overlap { phase: phase_index });
+        }
+        previous_end = phase.start_ms.saturating_add(phase.duration_ms);
+        held = held.saturating_add(phase.working_set_bytes)
+            .saturating_add(u64::from(phase.max_units) * size_of::<GeneratedItem>() as u64);
+        // Validation lets phases reuse memory; here every buffer exists at once.
+        working_sets = working_sets.saturating_add(phase.working_set_bytes);
+        if held > limits.memory_ceiling_bytes
+            || working_sets > plan.manifest().envelope.max_working_set_bytes
+        {
             return Err(ExecError::OverCeiling { phase: phase_index });
         }
     }
-    (0..plan.manifest().phases.len())
-        .map(|index| run_phase(plan, index, limits.repetitions, guard, cancel, evaluate))
+    let phases = 0..plan.manifest().phases.len();
+    let prepared = phases.map(|index| prepare(plan, index, guard, cancel))
+        .collect::<Result<Vec<_>, _>>()?;
+    prepared.iter().enumerate()
+        .map(|(index, input)| run_phase(plan, index, input, limits.repetitions, guard, cancel, evaluate))
         .collect()
 }
 
-fn run_phase(
+struct Prepared { items: Vec<GeneratedItem>, memory: Option<Vec<u64>> }
+
+fn prepare(
     plan: &ValidatedScenario,
     phase_index: usize,
-    repetitions: u32,
     guard: &GuardSession,
     cancel: &AtomicBool,
-    evaluate: impl Fn(Option<&[u64]>, &GeneratedItem) -> Option<u64>,
-) -> Result<PhaseMeasurement, ExecError> {
+) -> Result<Prepared, ExecError> {
     let phase = &plan.manifest().phases[phase_index];
-    let items = (0..phase.max_units)
-        .map(|ordinal| plan.item(phase_index, ordinal))
-        .collect::<Result<Vec<_>, _>>()
-        .map_err(ExecError::Plan)?;
+    let mut items = Vec::new();
+    items.try_reserve_exact(phase.max_units as usize)
+        .map_err(|_| ExecError::Allocation { phase: phase_index })?;
+    for ordinal in 0..phase.max_units {
+        if ordinal % TIMED_BATCH as u32 == 0 {
+            stop_check(guard, cancel, Instant::now())?;
+        }
+        items.push(plan.item(phase_index, ordinal).map_err(ExecError::Plan)?);
+    }
     let memory = if phase.workload.is_memory() {
         let words = phase.working_set_bytes / 8;
         let mut buffer = Vec::new();
@@ -122,16 +158,33 @@ fn run_phase(
     } else {
         None
     };
+    Ok(Prepared { items, memory })
+}
+
+fn run_phase(
+    plan: &ValidatedScenario,
+    phase_index: usize,
+    input: &Prepared,
+    repetitions: u32,
+    guard: &GuardSession,
+    cancel: &AtomicBool,
+    evaluate: impl Fn(Workload, Option<&[u64]>, &GeneratedItem) -> Option<u64>,
+) -> Result<PhaseMeasurement, ExecError> {
+    let phase = &plan.manifest().phases[phase_index];
+    let Prepared { items, memory } = input;
     let (metric, bytes_per_unit) = if memory.is_some() {
         (Metric::BytesPerSecond, 8.0)
     } else {
         (Metric::CorrectWorkPerSecond, 1.0)
     };
     let mut rates = Vec::with_capacity(repetitions as usize);
+    let mut first_pass_ns = None;
     for pass in 0..=repetitions {
-        let elapsed = timed_pass(phase_index, &items, memory.as_deref(), guard, cancel, &evaluate)?;
-        // Pass zero is the unrecorded warm-up.
-        if pass > 0 && !elapsed.is_zero() {
+        let elapsed = timed_pass(phase_index, phase.workload, items, memory.as_deref(), guard, cancel, &evaluate)?;
+        if elapsed.is_zero() { continue; }
+        if pass == 0 {
+            first_pass_ns = u64::try_from(elapsed.as_nanos()).ok();
+        } else {
             rates.push(f64::from(phase.max_units) * bytes_per_unit / elapsed.as_secs_f64());
         }
     }
@@ -146,16 +199,18 @@ fn run_phase(
             };
             RateSummary { median, spread: rates[rates.len() - 1] - rates[0] }
         });
-    Ok(PhaseMeasurement { phase_index, metric, correct_units: phase.max_units, repetitions, rate })
+    Ok(PhaseMeasurement { phase_index, metric, correct_units: phase.max_units, repetitions, rate,
+        first_pass_ns })
 }
 
 fn timed_pass(
     phase_index: usize,
+    workload: Workload,
     items: &[GeneratedItem],
     memory: Option<&[u64]>,
     guard: &GuardSession,
     cancel: &AtomicBool,
-    evaluate: &impl Fn(Option<&[u64]>, &GeneratedItem) -> Option<u64>,
+    evaluate: &impl Fn(Workload, Option<&[u64]>, &GeneratedItem) -> Option<u64>,
 ) -> Result<Duration, ExecError> {
     stop_check(guard, cancel, Instant::now())?;
     let mut elapsed = Duration::ZERO;
@@ -164,7 +219,7 @@ fn timed_pass(
         // Time a whole batch: a clock read per unit would dominate the measurement.
         let start = Instant::now();
         for (slot, item) in outputs.iter_mut().zip(chunk) {
-            *slot = black_box(evaluate(black_box(memory), black_box(item)));
+            *slot = black_box(evaluate(workload, black_box(memory), black_box(item)));
         }
         let end = Instant::now();
         elapsed += end.saturating_duration_since(start);
@@ -191,11 +246,13 @@ fn stop_check(guard: &GuardSession, cancel: &AtomicBool, now: Instant) -> Result
     }
 }
 
-/// The actual unit of work: a memory word read or an integer transform.
-fn evaluate(memory: Option<&[u64]>, item: &GeneratedItem) -> Option<u64> {
+/// The actual unit of work: a memory word read, an integer transform or a
+/// productivity proxy.
+fn evaluate(workload: Workload, memory: Option<&[u64]>, item: &GeneratedItem) -> Option<u64> {
     match (memory, item.word_index) {
         (Some(words), Some(index)) => words.get(usize::try_from(index).ok()?).copied(),
-        (None, None) => Some(integer_transform(item.operand)),
+        (None, None) if workload == Workload::CpuInteger => Some(integer_transform(item.operand)),
+        (None, None) => productivity::proxy_output(workload, item.operand),
         _ => None,
     }
 }
@@ -253,15 +310,57 @@ mod tests {
     }
 
     #[test]
+    fn a_transition_reports_each_first_pass_apart_from_the_rate() {
+        let mut scenario = plan().manifest().clone();
+        scenario.family = ScenarioFamily::Mixed;
+        scenario.phases[0].workload = Workload::DevelopmentCompileLink;
+        scenario.phases[0].working_set_bytes = productivity::DECLARED_SCRATCH_PER_WORKER;
+        let mut back = scenario.phases[0].clone();
+        (back.start_ms, back.depends_on) = (200, vec![1]);
+        scenario.phases.push(back);
+        // Slow only the first pass of the last phase: the rate must not see it.
+        let calls = std::sync::atomic::AtomicU32::new(0);
+        let slow = |workload, memory: Option<&[u64]>, item: &GeneratedItem| {
+            if calls.fetch_add(1, Ordering::Relaxed) == 2 * 4 * 4096 {
+                std::thread::sleep(Duration::from_millis(300));
+            }
+            evaluate(workload, memory, item)
+        };
+        let measured = execute_with(&scenario.validate().unwrap(), LIMITS, &guard(30_000),
+            &AtomicBool::new(false), slow).unwrap();
+        assert_eq!(measured.len(), 3);
+        assert!(measured.iter().all(|m| m.first_pass_ns.is_some() && m.rate.is_some()));
+        assert!(measured[2].first_pass_ns.unwrap() >= 300_000_000);
+        assert!(4096.0 / measured[2].rate.unwrap().median < 0.3);
+    }
+
+    #[test]
+    fn every_supported_workload_executes_its_own_computation() {
+        for workload in [Workload::CpuInteger, Workload::OfficeLayout, Workload::BrowserLayout,
+            Workload::BrowserImageDecode, Workload::DevelopmentCompileLink] {
+            let mut scenario = plan().manifest().clone();
+            scenario.family = ScenarioFamily::Mixed;
+            (scenario.phases[0].workload, scenario.phases[0].max_units) = (workload, 64);
+            if workload.is_productivity() {
+                scenario.phases[0].working_set_bytes = productivity::DECLARED_SCRATCH_PER_WORKER;
+            }
+            let measured = execute(&scenario.validate().unwrap(), LIMITS, &guard(30_000),
+                &AtomicBool::new(false)).unwrap();
+            assert_eq!((measured[0].metric, measured[0].correct_units),
+                (Metric::CorrectWorkPerSecond, 64), "{workload:?}");
+        }
+    }
+
+    #[test]
     fn a_wrong_computation_is_a_validation_failure_not_counted() {
-        let wrong = |memory: Option<&[u64]>, item: &GeneratedItem| evaluate(memory, item).map(|v| v ^ 1);
+        let wrong = |workload, memory: Option<&[u64]>, item: &GeneratedItem| evaluate(workload, memory, item).map(|v| v ^ 1);
         assert_eq!(execute_with(&plan(), LIMITS, &guard(30_000), &AtomicBool::new(false), wrong),
             Err(ExecError::IncorrectOutput { phase: 0, ordinal: 0 }));
         // Reading the wrong word is refused. An operand echo would match, because
         // memory items expect their initial word; only the buffer read covers that.
-        let wrong_word = |memory: Option<&[u64]>, item: &GeneratedItem| match (memory, item.word_index) {
+        let wrong_word = |workload, memory: Option<&[u64]>, item: &GeneratedItem| match (memory, item.word_index) {
             (Some(words), Some(index)) => words.get(usize::try_from(index ^ 1).ok()?).copied(),
-            _ => evaluate(memory, item),
+            _ => evaluate(workload, memory, item),
         };
         assert_eq!(execute_with(&plan(), LIMITS, &guard(30_000), &AtomicBool::new(false), wrong_word),
             Err(ExecError::IncorrectOutput { phase: 1, ordinal: 0 }));
@@ -270,9 +369,24 @@ mod tests {
     #[test]
     fn scope_ceiling_and_repetitions_are_refused_before_work() {
         let cancel = AtomicBool::new(false);
-        let below = Limits { memory_ceiling_bytes: (1 << 16) - 8, ..LIMITS };
-        assert_eq!(execute(&plan(), below, &guard(30_000), &cancel),
+        // The ceiling covers both phases' inputs and the memory phase's buffer.
+        let held = 2 * 4096 * size_of::<GeneratedItem>() as u64 + (1 << 16);
+        let ceiling = |memory_ceiling_bytes| Limits { memory_ceiling_bytes, ..LIMITS };
+        assert!(execute(&plan(), ceiling(held), &guard(30_000), &cancel).is_ok());
+        assert_eq!(execute(&plan(), ceiling(held - 1), &guard(30_000), &cancel),
             Err(ExecError::OverCeiling { phase: 1 }));
+        let mut declared = plan().manifest().clone();
+        declared.phases[0].workload = Workload::MemoryAccess;
+        (declared.phases[0].working_set_bytes, declared.phases[0].locality) = (1 << 16, Locality::Scattered);
+        declared.envelope.max_working_set_bytes = 1 << 16;
+        assert_eq!(execute(&declared.validate().unwrap(), LIMITS, &guard(30_000), &cancel),
+            Err(ExecError::OverCeiling { phase: 1 }));
+        let mut overlapping = plan().manifest().clone();
+        overlapping.phases[1].start_ms = 50;
+        overlapping.phases[1].depends_on.clear();
+        overlapping.envelope.max_workers = 2;
+        assert_eq!(execute(&overlapping.validate().unwrap(), LIMITS, &guard(30_000), &cancel),
+            Err(ExecError::Overlap { phase: 1 }));
         for repetitions in [2, MAX_REPETITIONS + 1] {
             assert_eq!(execute(&plan(), Limits { repetitions, ..LIMITS }, &guard(30_000), &cancel),
                 Err(ExecError::Repetitions));
@@ -294,11 +408,11 @@ mod tests {
             Err(ExecError::Stopped(StopReason::Deadline)));
         let cancel = AtomicBool::new(false);
         let calls = std::sync::atomic::AtomicU32::new(0);
-        let cancel_mid_run = |memory: Option<&[u64]>, item: &GeneratedItem| {
+        let cancel_mid_run = |workload, memory: Option<&[u64]>, item: &GeneratedItem| {
             if calls.fetch_add(1, Ordering::Relaxed) == 100 {
                 cancel.store(true, Ordering::Relaxed);
             }
-            evaluate(memory, item)
+            evaluate(workload, memory, item)
         };
         assert_eq!(execute_with(&plan(), LIMITS, &guard(30_000), &cancel, cancel_mid_run),
             Err(ExecError::Stopped(StopReason::Cancelled)));

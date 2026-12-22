@@ -409,11 +409,14 @@ fn soon(ms: u64) -> Instant {
     Instant::now() + Duration::from_millis(ms)
 }
 
-fn wait_for_zombie(pid: u32) {
+/// Wait until the child can be reaped, without reaping it. The `Z` state comes
+/// earlier: the main thread can be gone while another thread still exits.
+fn wait_for_exit(pid: u32) {
+    use rustix::process::{waitid, Pid, WaitId, WaitIdOptions};
     let end = soon(5_000);
-    while !std::fs::read_to_string(format!("/proc/{pid}/stat"))
-        .is_ok_and(|stat| stat.rsplit_once(") ").is_some_and(|(_, rest)| rest.starts_with('Z')))
-    {
+    let child = Pid::from_raw(pid as i32).unwrap();
+    let options = WaitIdOptions::EXITED | WaitIdOptions::NOWAIT | WaitIdOptions::NOHANG;
+    while waitid(WaitId::Pid(child), options).unwrap().is_none() {
         assert!(Instant::now() < end, "child did not exit");
         thread::sleep(Duration::from_millis(5));
     }
@@ -474,7 +477,7 @@ fn ownership_lost_between_admit_and_measure_sends_no_completion() {
     let (port, pid, flag) = (runtime.port, runtime.child.0.id(), runtime.flag.clone());
     let mut session = admit(&mut runtime.child.0, port, &key, soon(5_000), &cancel, |_| Ok::<(), ()>(())).unwrap();
     std::fs::write(flag.with_extension("go"), b"").unwrap();
-    wait_for_zombie(pid);
+    wait_for_exit(pid);
     let result = session.measure(&guard(5_000), &cancel, (open, ColdMeasurement::finish), now);
     assert_eq!(result.err(), Some(CompletionError::Ownership(Ownership::ChildExited)));
     drop(session);
