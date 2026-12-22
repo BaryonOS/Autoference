@@ -191,7 +191,8 @@ class WorkflowPolicyTests(unittest.TestCase):
     def test_trusted_main_queue_workflow_and_token_scope(self):
         workflow = load_workflow("auto-queue.yml")
         self.assertEqual(set(workflow["on"]),
-                         {"workflow_run", "push", "schedule", "workflow_dispatch"})
+                         {"workflow_run", "check_run", "push", "schedule", "workflow_dispatch"})
+        self.assertEqual(workflow["on"]["check_run"], {"types": ["completed"]})
         self.assertEqual(workflow["on"]["push"], {"branches": [q.BASE]})
         self.assertEqual(workflow["on"]["schedule"], [{"cron": "*/15 * * * *"}])
         self.assertEqual(workflow["on"]["workflow_dispatch"]["inputs"]["dry_run"]["default"],
@@ -210,6 +211,8 @@ class WorkflowPolicyTests(unittest.TestCase):
             "github.ref == 'refs/heads/main' && "
             "(github.event_name != 'workflow_run' || "
             "github.event.workflow_run.event == 'pull_request') && "
+            "(github.event_name != 'check_run' || "
+            f"github.event.check_run.name == '{q.REVIEW_CHECK}') && "
             "(vars.AUTOQUEUE_ENABLED == 'true' || github.event_name == 'workflow_dispatch') }}")
         checkout, mint, execute = job["steps"]
         self.assertRegex(checkout["uses"], r"^actions/checkout@[0-9a-f]{40}$")
