@@ -704,6 +704,20 @@ mod tests {
         service.stop();
         wait(&service);
         assert_eq!(outcomes(), ["stopped", "interrupted", "stopped"]);
+        // Between two tests of one session nothing is running.
+        let (announced, seen) = mpsc::channel();
+        service.start_with(move |session| {
+            let run = next(session.candidates, session.earlier);
+            (session.observe)(Progress::Started { number: 1, run: &run })?;
+            (session.observe)(Progress::Ended { attempt: &stopped_after(run, 5), stop: None })?;
+            announced.send(()).unwrap();
+            until_stopped(session)
+        }).unwrap();
+        seen.recv().unwrap();
+        let listed = outcomes();
+        assert_eq!(listed[listed.len() - 4..], ["stopped", "stopped", "interrupted", "stopped"]);
+        service.stop();
+        wait(&service);
     }
 
     #[test]
