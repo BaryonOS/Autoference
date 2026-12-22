@@ -60,16 +60,18 @@ class TestBrand(unittest.TestCase):
             thread=threading.Thread(target=terminal);thread.start()
             try:
                 with open(slave,"w",closefd=False) as stream:
-                    return brand.prepare_graphic("auto",dict(color,**environ),stream,stream),seen
+                    return brand.prepare_graphic("auto",environ,stream,stream),seen
             finally:
                 done.set();thread.join();os.close(master);os.close(slave)
-        named={"TERM":"xterm-kitty"}
-        for reply,environ in ((attributes,named),(ok+attributes,{}),(ok+feature%b"e=T"+attributes,named),
-                              (b"",named)):
+        named=dict(color,TERM="xterm-kitty");confirmed=ok+feature%b"U=1,e=T"+attributes
+        # A real terminal that would confirm is still not asked without 24-bit color or through a multiplexer.
+        for environ in ({"TERM":"xterm-kitty"},dict(named,COLORTERM="256"),dict(named,TMUX="1"),dict(named,STY="1")):
+            self.assertEqual(run(confirmed,environ),((None,"Derived terminal cells"),b""),environ)
+        for reply,environ in ((attributes,named),(ok+attributes,color),(ok+attributes,dict(color,KITTY_WINDOW_ID="1")),
+                              (ok+feature%b"e=T"+attributes,named),(b"",named)):
             (widget,status),seen=run(reply,environ)
             self.assertEqual((widget,status,seen.decode()),(None,"Derived terminal cells",brand.QUERY),reply)
-        for reply,environ in ((ok+feature%b"U=1,e=T"+attributes,{}),(ok+attributes,named),
-                              (ok+attributes,{"KITTY_WINDOW_ID":"1"})):
+        for reply,environ in ((confirmed,color),(ok+attributes,named)):
             (widget,status),seen=run(reply,environ)
             self.assertIn("Kitty",status)
             self.assertTrue(seen.decode().startswith(brand.QUERY))

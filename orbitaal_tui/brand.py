@@ -151,7 +151,11 @@ GRAPHIC_ROWS,GRAPHIC_COLUMNS=9,45
 QUERY="\x1b_Gi=31,s=1,v=1,a=q,t=d,f=24;AAAA\x1b\\\x1b_Ga=q,i=32,e=T,U=1\x1b\\\x1b[c"
 
 def placeholders_supported(stream,source,named):
-    """Ask the terminal itself; its name alone does not promise placeholders."""
+    """Ask the terminal itself; its name alone does not promise placeholders.
+
+    Only TERM names the terminal: each emulator sets its own, while other
+    variables are inherited by an emulator started from another one.
+    """
     import select,termios,time,tty
     fd=source.fileno();saved=termios.tcgetattr(fd);reply=b""
     try:
@@ -181,13 +185,15 @@ def prepare_graphic(mode,environ=None,stream=None,source=None):
     stream=sys.__stdout__ if stream is None else stream
     source=sys.__stdin__ if source is None else source
     # The image id travels as a 24-bit foreground color; a narrower palette would change it.
+    # A multiplexer may show the unanswered query as a title, so it is not asked.
     if (mode!="auto" or environ.get("COLORTERM") not in ("truecolor","24bit")
+            or "TMUX" in environ or "STY" in environ
             or stream is None or source is None or not stream.isatty()):
         return None,"Derived terminal cells"
     try:
         from rich.text import Text
         from textual.widgets import Static
-        if not placeholders_supported(stream,source,"KITTY_WINDOW_ID" in environ or "kitty" in environ.get("TERM","")):
+        if not placeholders_supported(stream,source,"kitty" in environ.get("TERM","")):
             return None,"Derived terminal cells"
         image=secrets.randbelow(0xfffffe)+1
         data=base64.b64encode(ASSETS.joinpath("original-logo-terminal.png").read_bytes()).decode("ascii")

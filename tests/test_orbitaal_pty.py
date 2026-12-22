@@ -45,7 +45,7 @@ class TerminalLifecycleTests(unittest.TestCase):
             try:
                 fcntl.ioctl(slave,termios.TIOCSWINSZ,struct.pack("HHHH",24,80,0,0))
                 before=termios.tcgetattr(slave)
-                env={k:v for k,v in os.environ.items() if k not in ("KITTY_WINDOW_ID","NO_COLOR")}
+                env={k:v for k,v in os.environ.items() if k not in ("TMUX","STY","NO_COLOR")}
                 env.update(TERM=term,COLORTERM="truecolor",HOME=directory,PYTHONUNBUFFERED="1")
                 proc=subprocess.Popen([sys.executable,"-m","orbitaal_tui","--demo","--graphics",graphics,"--motion","off"],
                                       cwd=ROOT,stdin=slave,stdout=slave,stderr=slave,env=env,start_new_session=True)
