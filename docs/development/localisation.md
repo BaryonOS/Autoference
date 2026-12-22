@@ -12,16 +12,14 @@ The folder `locales/` at the root of the repository is the only catalogue of int
 
 ### Texts outside the catalogue
 
-These parts of the desktop application still hold their own English and Dutch texts. The steps under "Changing text" do not reach them, and in every other language they appear in English:
+These views of the desktop application still hold their own English and Dutch texts. The application does not show them yet; only their checks load them. Move their texts into the catalogue when they are connected:
 
 | Part | File in `essential/` |
 |---|---|
-| Status and buttons of the chat | `frontend-src/chat-presentation.ts` |
 | Model advice | `frontend-src/model-advice-presentation.ts` |
 | Transfer records | `frontend-src/model-transfer-presentation.ts` |
 | Transfer failures | `frontend-src/model-transfer-failure-presentation.ts` |
 | Publication records | `frontend-src/model-publication-presentation.ts` |
-| Dialogs of the native application | `src-tauri/src/`, selected with a `dutch` argument |
 
 ### Structure, format 1
 
@@ -53,13 +51,19 @@ A translated entry contains exactly:
 
 The hash is the SHA-256 of the UTF-8 bytes of the English `text`, without quotes, escapes or a final line break, written as its first eight hexadecimal digits in lower case. For `Save` it is `1509f561`.
 
-Every text and language name is one non-empty line in Unicode NFC, without white space at the start or end and without control, invisible, unassigned or replacement characters; only the soft hyphen is allowed. Unknown fields and duplicate keys are errors.
+Every text and language name is non-empty, in Unicode NFC, without white space at the start or end and without control, invisible, unassigned or replacement characters; only the soft hyphen and a line break are allowed. A translation has a line break only where the English text has one or more. Unknown fields and duplicate keys are errors.
 
 `locales/ai-verified.txt` pins the texts that may carry `ai-verified`. A line is the same kind of hash, taken of the JSON array `[language code, key, English text, whether the message is critical, translated text]` as Python's `json.dumps` writes it with `ensure_ascii=False`. Only the check needs these files; a front end does not.
 
-### Reserved: values and plural forms
+### Values
 
-The characters `{` and `}` and a `text` that is an object are reserved for values and plural forms. Their meaning is not specified: which value selects the plural, how a literal brace is written and what a plural entry hashes are open. The check refuses both, so format 1 contains plain text only. Specify and implement them together with the first message that needs them.
+A name in braces, such as `{count}`, stands for a value that the program fills in. A translation holds the same values, each as often as the English text, in any order. All other braces are errors.
+
+Plural forms are not specified. Word a text so that it is correct for every number, for example `files: {count}`. The check refuses a `text` that is an object; specify plural forms together with the first message that cannot do without them.
+
+### Texts of native dialogs
+
+Messages whose key starts with `native_` go to `essential/src-tauri/src/native_text.rs`, a generated Rust module with one field for each message. A missing or misspelt key does not compile. The view sends the language code; an unknown code gives English. An underscore stands before the letter that serves as the access key of a label or button. A translation has as many underscores as the English text.
 
 Do not build a sentence from separate messages: word order and inflection differ between languages.
 
@@ -86,8 +90,6 @@ A message is shown in the chosen language only when its translation is current. 
 The language menu offers a language when every message that is not `critical` is shown in it. A critical message whose meaning is disputed appears in English and does not hold the language back. Approval by a person is not a condition for offering a language.
 
 The menu carries no label about the translation method. The Settings page explains it once for all languages (`translations_method`). Change that text when it is no longer true for every language, for example after a review by a person.
-
-In every language other than English and Dutch, the chat view, model advice, transfer and publication records, and the dialogs of the native application are still in English. They keep their own English and Dutch texts and do not read these files yet.
 
 A language that is not offered remains selectable for a user who had already chosen it, so that the choice can be changed.
 

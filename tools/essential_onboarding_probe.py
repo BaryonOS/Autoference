@@ -400,7 +400,7 @@ def probe_chat(page, url, output):
     expect(page.locator("#chat-presentation textarea")).to_have_count(0)
     capture(page, output, "chat-unavailable-en")
     page.locator("#language").select_option("nl")
-    expect(page.locator("[data-chat-status]")).to_have_text("Lokale chat is nog niet beschikbaar in deze versie.")
+    expect(page.locator("[data-chat-status]")).to_have_text("Lokale chat is niet beschikbaar in deze versie.")
     capture(page, output, "chat-unavailable-nl")
     page.locator("#language").select_option("en")
     initial_calls = page.evaluate("window.__fixture.calls.slice()")

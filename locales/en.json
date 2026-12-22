@@ -1388,13 +1388,13 @@
       "text": "Check a model folder"
     },
     "native_model_folder_prompt": {
-      "text": "Full local folder _path\nCount GGUF entries here without reading files or subfolders."
+      "text": "Full local folder _path\nGGUF entries here will be counted without reading files or subfolders."
     },
     "native_runtime_title": {
       "text": "Check a runtime file"
     },
     "native_runtime_prompt": {
-      "text": "Full local runtime _path\nCheck the filename and execute bits. The file will not run.",
+      "text": "Full local runtime _path\nThe filename and execute bits will be checked. The file will not run.",
       "critical": true
     },
     "native_copy_runtime_title": {
