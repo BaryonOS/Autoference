@@ -219,11 +219,20 @@ impl JournaledQuarantine {
                 let stat = statat(&self.root.directory, name.as_str(), AtFlags::SYMLINK_NOFOLLOW)
                     .map_err(|_| OwnershipError::UnsafeArtifact)?;
                 let bytes = u64::try_from(stat.st_size).map_err(|_| OwnershipError::UnsafeArtifact)?;
-                if bytes == ticket.spec().bytes {
-                    return self.recover_complete(ticket, deadline, cancel).map(drop);
-                }
-                if bytes > offset {
-                    let preview = self.prepare_pending_tail(ticket, deadline, cancel)?;
+                if bytes != ticket.spec().bytes && bytes <= offset {
+                    self.resume(ticket, deadline, cancel)?
+                } else {
+                    // A full-size stage that fails only its full digest gets the
+                    // same separately approved tail repair as a partial one.
+                    let mut preview = if bytes == ticket.spec().bytes {
+                        match self.read_complete(ticket, State::Pending, true, deadline, cancel)? {
+                            Ok(_) => return Ok(()),
+                            Err(preview) => preview,
+                        }
+                    } else {
+                        self.prepare_pending_tail(ticket, deadline, cancel)?
+                    };
+                    preview.restart_unless_prefix_of(&mut source, deadline, cancel)?;
                     let keep = preview.resume_offset();
                     let approved = repair(&preview.stage.file, keep, preview.discarded_bytes())?;
                     check(deadline, cancel)?;
@@ -233,8 +242,6 @@ impl JournaledQuarantine {
                     quota::check_capacity(&preview.stage.file, preview.stage.ticket.spec().bytes - keep,
                         preview.stage.ticket.reserve_bytes())?;
                     preview.confirm(true, deadline, cancel)?
-                } else {
-                    self.resume(ticket, deadline, cancel)?
                 }
             }
         };

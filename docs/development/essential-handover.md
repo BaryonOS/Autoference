@@ -140,8 +140,25 @@ This section supersedes the queue positions and next actions below.
   failed publication privacy because commit trailers named a non-GitHub email
   address. Commits and PR bodies here carry no such address, and PR bodies
   must not quote runner home paths (the squash message embeds the body).
-- Issue #336 tracks repair of a full-size pending copy after a changed source
-  is restored; it needs a locked-stage handoff and was deferred from #337.
+- Issue #336 (M05.1): a full-size pending copy left by a changed source now
+  recovers once the source is restored. `read_complete` keeps the locked
+  stage after a full-digest mismatch when the journaled prefix still verifies,
+  and the copy step offers the existing approved tail repair from the journal
+  checkpoint. An altered prefix is refused and the stage left unchanged; a
+  declined repair, a cancel or a passed deadline leave stage and journal
+  unchanged. When the source had already changed before the last checkpoint,
+  the journaled prefix matches the stage but not the restored source; the
+  repair then compares the source with the journaled prefix, offers to discard
+  the whole stage, and rewinds the journal (`Session::rewind`, journal before
+  truncation) before copying from the first byte. Software tests only
+  (`restored_source_repairs_a_full_size_pending_copy`,
+  `full_size_pending_copy_keeps_only_a_verified_prefix`,
+  `restored_source_replaces_a_checkpointed_prefix_that_no_longer_matches_it`,
+  `rewind_forgets_the_prefix_only_for_the_current_writer`); no physical
+  acceptance. Limits: the prefix comparison reads the source prefix once more
+  before the offer; and the capacity check before the repair still counts the
+  bytes the stage already holds, so a nearly full disk refuses a repair that
+  would fit.
 - An audit of stranded remote branches found no missing product code; only
   unreferenced append-only assessments remain on their branches.
 - Ledger tests run from the repository root, because the closed executor is

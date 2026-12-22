@@ -382,3 +382,160 @@ fn saved_picker_skips_empty_installed_folder() {
     assert_eq!(page.copies.len(), 1);
     assert!(page.copies[0].paths()[0].starts_with(q.path.join(format!("installed-{:064x}", 1))));
 }
+
+/// Issue 336: a changed source leaves a full-size `Pending` stage. Once the
+/// source is restored, the same plan must recover through the approved tail
+/// repair instead of failing its digest forever.
+#[test]
+fn restored_source_repairs_a_full_size_pending_copy() {
+    use super::super::local_copy::copy_local_with_repair;
+    let _serial = serial_fixture();
+    let f = Fixture::new();
+    let bytes = complete_set::synthetic_gguf(None);
+    let size = bytes.len() as u64;
+    let path = f.parent.join("selected");
+    let digests = [sha(&bytes)];
+    let cancel = AtomicBool::new(false);
+    let mut bad = bytes.clone();
+    *bad.last_mut().unwrap() ^= 1;
+    fs::write(&path, &bad).unwrap();
+    let files = || vec![File::open(&path).unwrap()];
+    let mismatch = Err(VerifiedSetError::Binding(BindingError::Ownership(OwnershipError::Staging(
+        StageError::HashMismatch))));
+    assert_eq!(copy_local(&f.root, files(), &digests, 1024, true, deadline(), &cancel), mismatch);
+    let (q, stage, id) = pending(&f, &files(), &digests);
+    let entry = || journal::load(&q.path.join(DB), &id).unwrap().unwrap();
+    assert_eq!((entry().state, entry().checkpoint.offset), (State::Pending, 0));
+    assert_eq!(fs::read(&stage).unwrap(), bad);
+    // The source is still wrong: the approved repair copies it again and the digest refuses again.
+    assert_eq!(copy_local_with_repair(&f.root, files(), &digests, 1024, true, deadline(), &cancel,
+        |part, kept, dropped| (part, kept, dropped) == (1, 0, size)), mismatch);
+    let before = entry();
+    assert_eq!(before.state, State::Pending);
+    assert_eq!(fs::read(&stage).unwrap(), bad);
+    fs::write(&path, &bytes).unwrap();
+    let unchanged = || {
+        assert_eq!(fs::read(&stage).unwrap(), bad);
+        assert_eq!(entry(), before);
+    };
+    // Without a repair decision nothing is discarded; the refusal is the one a partial stage gets.
+    assert_eq!(copy_local(&f.root, files(), &digests, 1024, true, deadline(), &cancel),
+        Err(VerifiedSetError::Binding(BindingError::Ownership(OwnershipError::Staging(StageError::NotAuthorized)))));
+    unchanged();
+    // Declining, or cancelling between the offer and the repair, leaves the stage as it was.
+    for stop in [false, true] {
+        let mut asked = 0;
+        assert!(copy_local_with_repair(&f.root, files(), &digests, 1024, true, deadline(), &cancel,
+            |part, kept, dropped| {
+                assert_eq!((part, kept, dropped), (1, 0, size));
+                asked += 1;
+                cancel.store(stop, Ordering::Release);
+                stop
+            }).is_err());
+        assert_eq!(asked, 1);
+        unchanged();
+        cancel.store(false, Ordering::Release);
+    }
+    // A deadline that passes while the decision is pending stops the approved repair.
+    let soon = Instant::now() + std::time::Duration::from_millis(300);
+    assert!(copy_local_with_repair(&f.root, files(), &digests, 1024, true, soon, &cancel,
+        |_, _, _| { std::thread::sleep(std::time::Duration::from_millis(350)); true }).is_err());
+    unchanged();
+    // A deadline that has passed refuses before anything is read or offered.
+    assert!(copy_local_with_repair(&f.root, files(), &digests, 1024, true, Instant::now(), &cancel,
+        |_, _, _| panic!("no offer after the deadline")).is_err());
+    unchanged();
+    assert_eq!(copy_local_with_repair(&f.root, files(), &digests, 1024, true, deadline(), &cancel,
+        |part, kept, dropped| (part, kept, dropped) == (1, 0, size)), Ok(Saved));
+    assert_eq!(fs::read(&path).unwrap(), bytes);
+}
+
+/// The journaled prefix decides what a full-size pending stage may keep:
+/// intact, only the tail is offered for repair; altered, nothing is offered.
+#[test]
+fn full_size_pending_copy_keeps_only_a_verified_prefix() {
+    use super::super::local_copy::copy_local_with_repair;
+    let _serial = serial_fixture();
+    let bytes = complete_set::synthetic_gguf(None);
+    let size = bytes.len() as u64;
+    let digests = [sha(&bytes)];
+    let cancel = AtomicBool::new(false);
+    let mut bad_tail = bytes.clone();
+    *bad_tail.last_mut().unwrap() ^= 1;
+    let mut bad_prefix = bad_tail.clone();
+    bad_prefix[0] ^= 1;
+    // (stage content, repair offered and approved, expected result)
+    for (content, offered) in [(&bad_prefix, false), (&bad_tail, true), (&bytes, false)] {
+        let f = Fixture::new();
+        let path = f.parent.join("selected");
+        fs::write(&path, &bytes).unwrap();
+        let files = || vec![File::open(&path).unwrap()];
+        let (q, stage, id) = pending(&f, &files(), &digests);
+        let ticket = ticket(&files(), &digests);
+        assert!(q.begin(ticket, deadline(), &cancel).unwrap()
+            .stage_fixture_prefix(&bytes[..2], deadline(), &cancel).is_err());
+        fs::write(&stage, content).unwrap();
+        let before = journal::load(&q.path.join(DB), &id).unwrap().unwrap();
+        assert_eq!((before.state, before.checkpoint.offset), (State::Pending, 2));
+        let mut asked = 0;
+        let result = copy_local_with_repair(&f.root, files(), &digests, 1024, true, deadline(), &cancel,
+            |part, kept, dropped| {
+                assert_eq!((part, kept, dropped), (1, 2, size - 2));
+                asked += 1;
+                true
+            });
+        assert_eq!(asked, usize::from(offered));
+        if content[0] == bytes[0] {
+            // A correct digest commits as before; an intact prefix is repaired from the source.
+            assert_eq!(result, Ok(Saved));
+        } else {
+            assert_eq!(result, Err(VerifiedSetError::Binding(BindingError::Ownership(
+                OwnershipError::Staging(StageError::ResumeMismatch)))));
+            assert_eq!(&fs::read(&stage).unwrap(), content);
+            assert_eq!(journal::load(&q.path.join(DB), &id).unwrap().unwrap(), before);
+        }
+        assert_eq!(fs::read(&path).unwrap(), bytes);
+    }
+}
+
+/// The realistic large-model case: the source changed before the last
+/// checkpoint, so the journaled prefix itself holds changed bytes. It matches
+/// the stage but not the restored source, and must not be kept.
+#[test]
+fn restored_source_replaces_a_checkpointed_prefix_that_no_longer_matches_it() {
+    use super::super::local_copy::copy_local_with_repair;
+    let _serial = serial_fixture();
+    let f = Fixture::new();
+    let bytes = complete_set::synthetic_gguf(None);
+    let size = bytes.len() as u64;
+    let digests = [sha(&bytes)];
+    let cancel = AtomicBool::new(false);
+    let mut bad = bytes.clone();
+    bad[0] ^= 1;
+    let path = f.parent.join("selected");
+    fs::write(&path, &bytes).unwrap();
+    let files = || vec![File::open(&path).unwrap()];
+    let (q, stage, id) = pending(&f, &files(), &digests);
+    assert!(q.begin(ticket(&files(), &digests), deadline(), &cancel).unwrap()
+        .stage_fixture_prefix(&bad[..2], deadline(), &cancel).is_err());
+    fs::write(&stage, &bad).unwrap();
+    assert_eq!(journal::load(&q.path.join(DB), &id).unwrap().unwrap().checkpoint.offset, 2);
+    let mut offers = Vec::new();
+    let result = copy_local_with_repair(&f.root, files(), &digests, 1024, true, deadline(), &cancel,
+        |part, kept, dropped| { offers.push((part, kept, dropped)); true });
+    assert_eq!(offers, [(1, 0, size)]);
+    assert_eq!(result, Ok(Saved));
+}
+
+fn ticket(files: &[File], digests: &[String]) -> ArtifactTicket {
+    super::super::local_copy::manifest(files, digests).unwrap().authorize(true, StorageBudget {
+        free_bytes: Some(1024), reserve_bytes: 0, authorized_additional_bytes: 1024,
+    }).unwrap().into_tickets().remove(0)
+}
+
+fn pending(f: &Fixture, files: &[File], digests: &[String]) -> (JournaledQuarantine, std::path::PathBuf, JournalKey) {
+    let ticket = ticket(files, digests);
+    let q = JournaledQuarantine::provision(&f.root).unwrap();
+    let (stage, id) = (q.path.join(leaf(&ticket)), key(&ticket).unwrap());
+    (q, stage, id)
+}
