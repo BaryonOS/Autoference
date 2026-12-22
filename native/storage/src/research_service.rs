@@ -1198,16 +1198,21 @@ mod tests {
     }
 
     #[test]
-    fn a_newer_or_unknown_choices_file_is_never_replaced() {
+    fn a_newer_or_unknown_file_is_never_replaced() {
         for change in ["PRAGMA user_version=2", "CREATE TABLE unrelated(value)"] {
             let dir = Dir::new();
             let service = service(&dir);
             service.allow_tests(tests(&[CPU], 7)).unwrap();
-            Connection::open(&service.choices).unwrap().execute_batch(change).unwrap();
-            let before = std::fs::read(&service.choices).unwrap();
+            record(&service, &[Some(1)]);
+            let files = || [&service.choices, &service.records].map(|path| std::fs::read(path).unwrap());
+            for path in [&service.choices, &service.records] {
+                Connection::open(path).unwrap().execute_batch(change).unwrap();
+            }
+            let before = files();
+            assert_eq!(service.delete(Deletion::Everything), Err("records_unavailable"));
             assert_eq!(service.refuse_tests(), Err("choices_unavailable"));
             assert_eq!(service.start_with(finished), Err("choices_unavailable"));
-            assert!(std::fs::read(&service.choices).unwrap() == before, "{change}");
+            assert!(files() == before, "{change}");
         }
     }
 
