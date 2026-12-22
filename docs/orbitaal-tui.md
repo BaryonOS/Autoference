@@ -13,7 +13,19 @@ python -m orbitaal_tui --db ~/ai/autotuner-results/experiments.sqlite3
 python -m orbitaal_tui --plain
 ```
 
-For optional terminal graphics on supported Python/terminal combinations, deliberately install `requirements-orbitaal-graphics.txt` instead. It uses separately distributed textual-image 0.14.4 (LGPL-3.0-or-later, Python 3.12+); no bundled third-party implementation. Unsupported protocols, missing dependencies, monochrome preferences and older Python retain the original-derived cell fallback. The original reference raster and derivative provenance are documented in the [brand notice](../orbitaal_tui/brand/NOTICE.md).
+## Temporary status
+
+By owner decision of 2026-12-22 this interface is a temporary technical interface, not the product design, and its visual design is not refined further. The project's design workstream owns the complete Autoference interface design, including the Rust-native terminal interface that replaces this one ([#391](https://github.com/BaryonOS/Autoference/issues/391)).
+
+This interface shows the original-derived cell mark on every terminal. It uses no image library and no terminal graphics protocol, so `--graphics auto` and `--graphics cells` are the same. The former optional backend drew the original raster through an image library, which was removed to clear a dependency advisory without an exception. That left these temporary technical limitations, which the issue above resolves or retires by a recorded design decision:
+
+1. The original raster is not displayed on any terminal.
+2. Sixel is not available.
+3. The Kitty graphics protocol is not available. A replacement that sent the raster with Unicode placeholders was written and withdrawn before integration: review found from the terminal's source that an image sent before the interface enters the alternate screen is not shown there, and no emulator was available to observe it.
+4. A terminal without a graphics protocol shows the derived cell mark instead of the former colored half-block rendering of the raster.
+5. A future graphics path has to settle what the withdrawn one left open: how the terminal is asked for its capabilities on platforms without `termios`, without a 24-bit color announcement in `COLORTERM` (for example a remote session that does not forward the variable), and inside tmux or screen.
+
+No graphics path of this interface has been seen in an actual terminal emulator. The original reference raster and derivative provenance are documented in the [brand notice](../orbitaal_tui/brand/NOTICE.md).
 
 `--theme dark|light|contrast`, `--motion full|reduced|off`, `--ascii`, and `--graphics auto|cells|off` provide explicit presentation overrides. Dumb or redirected terminals use the standard-library read-only listing. The existing `autotune.py` CLI and dependency-free execution remain available. Package/entrypoint integration is deferred until the shared persistent-session package configuration is integrated.
 
@@ -48,7 +60,7 @@ The child is launched using an argv list with no shell. Closing its private cont
 
 The result browser opens SQLite read-only and pages at 50 records. It reads engine-created manifest/selection files only for the selected committed run, validates provenance, and bounds the preview; it never overwrites or reranks raw records. Qualification, same-session Pareto fronts, reference comparisons, unexecuted scheduling decisions, and observed coverage are the engine's own results. Missing validation is never passed. Oversized previews remain in their original files. No telemetry leaves the machine.
 
-The terminal brand uses the original reference artwork where a supported graphics backend is available; derived cells sample the canonical original-mark reconstruction's paths and circles. The 1,400 ms finite convergence and 160 ms selection transition are nonblocking; reduced/off are static and decorative research loops are disabled. The other upstream timing roles remain available in the token contract; the terminal implementation does not claim native OS pixel/animation equivalence. Preferences are stored locally under XDG_CONFIG_HOME (or ~/.config), independent of scientific parameters. Demo mode uses a temporary synthetic database and reports and does not persist preferences or execute research.
+The terminal brand is the derived cell mark; its cells sample the canonical original-mark reconstruction's paths and circles. The 1,400 ms finite convergence and 160 ms selection transition are nonblocking; reduced/off are static and decorative research loops are disabled. The other upstream timing roles remain available in the token contract; the terminal implementation does not claim native OS pixel/animation equivalence. Preferences are stored locally under XDG_CONFIG_HOME (or ~/.config), independent of scientific parameters. Demo mode uses a temporary synthetic database and reports and does not persist preferences or execute research.
 
 See the [foundation](orbitaal-tui-foundation.md) and [acceptance record](orbitaal-acceptance.md).
 

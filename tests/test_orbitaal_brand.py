@@ -8,6 +8,17 @@ from orbitaal_tui.brand import brand_geometry,frame_grid,orbital_ease,render_bra
 from orbitaal_tui.preferences import default_preferences,load_preferences,save_preferences
 
 class TestBrand(unittest.TestCase):
+    def test_interface_names_no_image_library(self):
+        # The image libraries were removed to clear an advisory; a quiet optional import must not return.
+        root=Path(__file__).resolve().parents[1]
+        sources="".join(p.read_text(encoding="utf-8") for p in (root/"orbitaal_tui").glob("*.py"))
+        requirements=(root/"requirements-orbitaal.txt").read_text(encoding="utf-8").lower()
+        for name in ("PIL","textual_image"):
+            self.assertNotRegex(sources,rf"\b(import|from)\s+{name}\b")
+        for name in ("pillow","textual-image"):
+            self.assertNotIn(name,requirements)
+        self.assertFalse(list(root.glob("requirements-orbitaal-*.txt")))
+
     def test_original_geometry_and_finite_motion(self):
         grid,colors=brand_geometry(40)
         self.assertEqual(len(grid),40)

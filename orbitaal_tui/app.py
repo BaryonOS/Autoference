@@ -135,8 +135,6 @@ class OrbitaalApp(App):
     #text-view { height: 1fr; background: $surface; border: solid $secondary; padding: 0 1; }
     #brand-showcase { height: auto; padding: 0 0 1 0; }
     #brand-art { height: auto; }
-    #brand-graphic { height: 9; width: 100%; max-width: 80; }
-    #brand-caption { height: auto; padding: 0 1; text-style: bold; }
     #record-view { height: 1fr; }
     #record-controls { height: 3; }
     #record-subcontrols { height: 3; }
@@ -174,7 +172,7 @@ class OrbitaalApp(App):
     Screen.compact #nav-title { height: 1; }
     Screen.compact #dashboard-grid { grid-gutter: 0 1; }
     """
-    def __init__(self,records,prefs=None,*,demo=False,demo_state="active",controller=None,graphic=None,graphics_status="Cell fallback",preference_path=None):
+    def __init__(self,records,prefs=None,*,demo=False,demo_state="active",controller=None,graphics_status="Cell fallback",preference_path=None):
         super().__init__()
         self.records=records
         self.prefs=prefs or Preferences()
@@ -192,7 +190,6 @@ class OrbitaalApp(App):
         self._inspection_finished=False
         self._main_screen=None
         self._events={}
-        self.graphic=graphic
         self.graphics_status=graphics_status
         self.preference_path=preference_path
         self._previous_prefs=None
@@ -217,9 +214,6 @@ class OrbitaalApp(App):
                 with VerticalScroll(id="text-view"):
                     with Vertical(id="brand-showcase"):
                         yield Static(id="brand-art",markup=False)
-                        if self.graphic is not None:
-                            yield self.graphic
-                            yield Static("Autoference\nAutonomous Inference Research",id="brand-caption",markup=False)
                     yield Static(id="text-content",markup=False)
                 with Vertical(id="record-view",classes="hidden"):
                     with Horizontal(id="record-controls"):
@@ -325,13 +319,7 @@ class OrbitaalApp(App):
         visible=self.route in {"home","about"}
         self.query_one("#brand-showcase").set_class(not visible,"hidden")
         if not visible: return
-        use_graphic=self.graphic is not None and progress>=1 and not self.prefs.ascii_only and self.prefs.theme!="contrast"
-        self.query_one("#brand-art",Static).set_class(use_graphic,"hidden")
-        if self.graphic is not None:
-            self.graphic.set_class(not use_graphic,"hidden")
-            self.query_one("#brand-caption").set_class(not use_graphic,"hidden")
-        if not use_graphic:
-            self.query_one("#brand-art",Static).update(render_brand(self.prefs,self._brand_width,progress))
+        self.query_one("#brand-art",Static).update(render_brand(self.prefs,self._brand_width,progress))
 
     def stop_brand_motion(self):
         if self._boot_timer is not None:
