@@ -4,6 +4,7 @@
 /frontend/rocm-presentation.js
 /frontend/accelerator-presentation.js
 /frontend/chat-presentation.js
+/frontend/messages.js
 /frontend/model-advice-presentation.js
 /frontend/model-publication-presentation.js
 /frontend/model-transfer-failure-presentation.js
