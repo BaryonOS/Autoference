@@ -11,13 +11,13 @@ published.
 ## Build
 
 ```sh
-python3 -B website/build.py           # write website/public
-python3 -B website/build.py --check   # confirm the committed pages match the sources
+python3 -B tools/build_website.py           # write website/public
+python3 -B tools/build_website.py --check   # confirm the committed pages match the sources
 python3 -B -m unittest tests.test_website
 ```
 
 `src/layout.html` is the page frame, `src/pages/` holds one HTML fragment per
-page, and the page list with titles and descriptions is in `build.py`. The
+page, and the page list with titles and descriptions is in `tools/build_website.py`. The
 generator needs only the Python standard library. It is a development tool and
 no part of the product.
 

@@ -12,7 +12,7 @@ from pathlib import Path
 from string import Template
 from textwrap import indent
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1] / "website"
 SOURCE = ROOT / "src"
 PUBLIC = ROOT / "public"
 HOST = "autoference.baryonos.org"

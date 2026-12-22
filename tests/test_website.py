@@ -10,7 +10,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-BUILDER = ROOT / "website" / "build.py"
+BUILDER = ROOT / "tools" / "build_website.py"
 
 
 def load_builder():
@@ -66,7 +66,7 @@ class WebsiteTests(unittest.TestCase):
             old.write_text("old", encoding="utf-8")
             with unittest.mock.patch.multiple(self.builder, ROOT=root, PUBLIC=root / "public"), \
                     contextlib.redirect_stdout(io.StringIO()):
-                for arguments in (["build.py"], ["build.py", "--check"]):
+                for arguments in (["build_website.py"], ["build_website.py", "--check"]):
                     with unittest.mock.patch("sys.argv", arguments):
                         self.assertEqual(self.builder.main(), 0)
             self.assertFalse(old.exists())
