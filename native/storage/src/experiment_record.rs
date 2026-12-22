@@ -365,6 +365,7 @@ impl ExperimentStore {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::workload_measurement::MeasurementStore;
     use autoference_core::workload::executor::PhaseMeasurement;
     use autoference_core::workload::session::{examined, plan_next, Authorization, Candidate, Examined,
         NothingToRun, SessionReport};
@@ -546,6 +547,38 @@ mod tests {
     }
 
     #[test]
+    fn a_step_whose_commit_fails_is_not_kept_and_can_be_repeated() {
+        let dir = Dir::new();
+        let mut store = open(&dir.file());
+        store.conn.busy_timeout(Duration::ZERO).unwrap();
+        // A reader lets the write begin and refuses its commit.
+        let reader = Connection::open(dir.file()).unwrap();
+        reader.execute_batch("BEGIN").unwrap();
+        reader.query_row("SELECT count(*) FROM attempt", [], |r| r.get::<_, i64>(0)).unwrap();
+        let report = quiet(1, &[]);
+        let started = Progress::Started { number: 1, run: &report.attempts[0].run };
+        let mut recording = store.recording();
+        assert_eq!(recording.observe(started), Err(StoreError::Unavailable));
+        assert_eq!(recording.latest, None);
+        reader.execute_batch("ROLLBACK").unwrap();
+        assert_eq!(recording.observe(started), Ok(()));
+        assert_eq!(recording.latest, Some((1, 1)));
+    }
+
+    #[test]
+    fn deleting_the_running_attempt_makes_its_end_an_error() {
+        let dir = Dir::new();
+        let mut store = open(&dir.file());
+        let report = quiet(1, &[]);
+        let attempt = &report.attempts[0];
+        let mut recording = store.recording();
+        recording.observe(Progress::Started { number: 1, run: &attempt.run }).unwrap();
+        assert_eq!(open(&dir.file()).delete(Deletion::Everything), Ok(1));
+        assert_eq!(recording.observe(Progress::Ended { attempt, stop: None }), Err(StoreError::InvalidRecord));
+        assert_eq!(store.attempts(), Ok(vec![]));
+    }
+
+    #[test]
     fn an_attempt_that_never_ended_stays_interrupted_and_counts_as_a_failure() {
         let dir = Dir::new();
         let report = quiet(1, &[]);
@@ -606,6 +639,11 @@ mod tests {
         drop(open(&dir.file()));
         let conn = Connection::open_with_flags(dir.file(), rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY).unwrap();
         assert_eq!(ExperimentStore::open(conn).err(), Some(StoreError::Unavailable));
+
+        let older = dir.0.join("measurements");
+        drop(MeasurementStore::open(Connection::open(&older).unwrap()).unwrap());
+        let conn = Connection::open_with_flags(older, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY).unwrap();
+        assert_eq!(MeasurementStore::open(conn).err(), Some(StoreError::Unavailable));
     }
 
     #[test]
@@ -795,7 +833,7 @@ mod tests {
     #[test]
     fn another_database_is_refused() {
         let dir = Dir::new();
-        drop(crate::workload_measurement::MeasurementStore::open(Connection::open(dir.file()).unwrap()).unwrap());
+        drop(MeasurementStore::open(Connection::open(dir.file()).unwrap()).unwrap());
         assert_eq!(ExperimentStore::open(Connection::open(dir.file()).unwrap()).err(), Some(StoreError::WrongSchema));
         let changed = dir.0.join("changed.sqlite3");
         open(&changed).conn.execute_batch("CREATE TABLE extra(x)").unwrap();
