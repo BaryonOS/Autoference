@@ -45,13 +45,13 @@
       <article class="guide-topic section-divider" aria-labelledby="guide-title">
         <h2>What leaves the computer today?</h2>
         <p>Nothing, by the software's own action. The research software performs no download and no upload. The development build of the desktop application has external transmission disabled.</p>
-        <p>The output of a run stays on the computer. It contains private paths, process arguments, hardware identifiers and logs, so review it before sharing it.</p>
+        <p>The output of a run stays on the computer. It contains private paths, process arguments, temporary credentials for the local server, hardware identifiers and logs, so review it before sharing it.</p>
 
         <h2>Does it observe what the user does?</h2>
         <p>No. Experiments run generated workloads on the available hardware. They do not require the user to open applications, and they do not observe actual use. Before a run the software checks system load, temperatures and whether another inference or download program is running; it records only whether such a program was found.</p>
 
         <h2>What is the intended model for shared knowledge?</h2>
-        <p><strong>Status: planned.</strong> The official Autoference application is intended for participants in the research programme. Joining is voluntary. Within the programme, contribution is mutual: participants contribute research results and can use the knowledge built from them.</p>
+        <p><strong>Status: planned.</strong> The official application, Autoference Essential, is to be available only to participants in the research programme. Joining is voluntary. Within the programme, contribution is mutual: participants contribute research results and can use the knowledge built from them.</p>
         <ul>
           <li>Autoference is meant to run additional synthetic experiments on its own, within the research budget a participant has authorised.</li>
           <li>Participants keep control of their hardware, energy use and research budgets.</li>
@@ -59,7 +59,7 @@
           <li>A participant can leave the programme and keep the local optimisations already obtained.</li>
           <li>Rights already granted under the MIT licence remain.</li>
         </ul>
-        <p>Data collection is not active: no code sends results to another computer. It is to start only when the actual data flows, the anonymity of the data, the applicable legal conditions and the technical safeguards have been established sufficiently.</p>
+        <p>Data collection is not active: no code sends results to another computer. It is to start only when the actual data flows, the remaining risk that data can be traced to a person, the applicable legal conditions and the technical safeguards have been established sufficiently.</p>
 
         <h2>What could a shared recommendation do on a computer?</h2>
         <p>Only what the user authorises. A shared recommendation stays subject to local authorisation and to the same independent safety and quality checks as a local result. It carries no authority to execute anything remotely.</p>
@@ -90,7 +90,7 @@
   </main>
   <footer class="site-footer">
     <div class="wrap footer-inner">
-      <p>Autoference <span>·</span> Research into local AI performance</p>
+      <p>Autoference <span>·</span> Research into hardware, software and settings</p>
       <div>
         <a href="https://github.com/BaryonOS/Autoference">Source code</a>
         <a href="https://github.com/BaryonOS/Autoference/blob/main/SECURITY.md">Report a vulnerability</a>

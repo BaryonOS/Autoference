@@ -2,8 +2,9 @@
 
 Sources for the public Autoference website, intended for
 `autoference.baryonos.org` (project owner decision of 22 December 2026). The
-site presents Autoference as a tuner for local AI on existing operating
-systems. Autoference inside Baryon OS will be described at
+site presents Autoference as a
+research engine for hardware, software and settings, with local AI as its first
+field of use. Autoference inside Baryon OS will be described at
 `https://baryonos.org/autoference/`; the pages link there once that page is
 published.
 

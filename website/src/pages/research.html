@@ -5,14 +5,14 @@
 <h2>What works today?</h2>
 <p><strong>Status: experimental.</strong> The research software on Linux covers local AI only.</p>
 <ul>
-  <li><strong>Choosing the next experiment.</strong> A heuristic weighs the expected improvement, the uncertainty and the novelty of a candidate against its cost.</li>
-  <li><strong>Limits.</strong> A run has a time budget, and an independent guard watches memory, temperature and load.</li>
+  <li><strong>Choosing the next experiment.</strong> A heuristic weighs the expected improvement, the uncertainty and the novelty of a candidate against its cost. Part of the search is reserved for random and unusual candidates.</li>
+  <li><strong>Limits.</strong> A run has a time budget. System load is checked before the start, and an independent guard watches memory, temperature, and memory and storage pressure during the run.</li>
   <li><strong>Validation.</strong> The best candidates are loaded and measured again. Candidates that do not qualify are listed separately. This happens on the same computer in the same session; no other device has reproduced a result.</li>
 </ul>
 <p>No measurement result has been published.</p>
 
 <h2>What exists only as tested code?</h2>
-<p><strong>Status: experimental.</strong> These parts are tested with synthetic data. No application or command uses them yet.</p>
+<p><strong>Status: experimental.</strong> These parts are tested with synthetic data. No feature for users relies on them yet; some can be run as developer commands on generated examples.</p>
 <ul>
   <li><strong>Synthetic workloads.</strong> A generator describes artificial tasks, so that research does not depend on what a person does. Only processor, memory and cache tasks can be executed.</li>
   <li><strong>Return to a trusted configuration.</strong> The logic is tested, but nothing in the product activates a configuration.</li>
