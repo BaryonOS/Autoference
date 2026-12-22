@@ -1,0 +1,427 @@
+{
+  "format": 1,
+  "locale": "el",
+  "name": "Ελληνικά",
+  "messages": {
+    "skip": {
+      "text": "Μετάβαση στο περιεχόμενο",
+      "source": "ac576a66",
+      "status": "machine-translated"
+    },
+    "subtitle": {
+      "text": "Μαθαίνουμε μαζί. Βελτιστοποιούμε για τον καθένα.",
+      "source": "f39557a4",
+      "status": "machine-translated"
+    },
+    "overview": {
+      "text": "Επισκόπηση",
+      "source": "d4b1ea57",
+      "status": "machine-translated"
+    },
+    "knowledge": {
+      "text": "Τοπική γνώση",
+      "source": "6157fb64",
+      "status": "machine-translated"
+    },
+    "runtimes": {
+      "text": "Τοπική ΤΝ",
+      "source": "5e1793a8",
+      "status": "machine-translated"
+    },
+    "settings": {
+      "text": "Ρυθμίσεις",
+      "source": "74a883a0",
+      "status": "machine-translated"
+    },
+    "development": {
+      "text": "Έκδοση ανάπτυξης · έρευνα μόνο εκτός σύνδεσης",
+      "source": "f2c13e32",
+      "status": "machine-translated"
+    },
+    "start": {
+      "text": "ΠΡΩΤΑ ΒΗΜΑΤΑ",
+      "source": "7184a5ed",
+      "status": "machine-translated"
+    },
+    "welcome": {
+      "text": "Η τοπική σας ΤΝ ξεκινά εδώ",
+      "source": "2825bdf7",
+      "status": "machine-translated"
+    },
+    "intro": {
+      "text": "Ελέγξτε τι διαθέτει ήδη αυτή η συσκευή πριν επιλέξετε ή κατεβάσετε ένα μοντέλο.",
+      "source": "b3fda278",
+      "status": "machine-translated"
+    },
+    "boundary": {
+      "text": "Αυτή η έκδοση ανάπτυξης δεν μπορεί να εκτελέσει μοντέλα, να βελτιστοποιήσει ρυθμίσεις ή να διαβιβάσει ερευνητικά δεδομένα.",
+      "source": "1b3718fd",
+      "status": "machine-translated"
+    },
+    "language": {
+      "text": "Γλώσσα εφαρμογής",
+      "source": "b8352b44",
+      "status": "machine-translated"
+    },
+    "language_local": {
+      "text": "Επιλέξτε τη γλώσσα της εφαρμογής. Η ρύθμιση παραμένει σε αυτή τη συσκευή.",
+      "source": "1f24f886",
+      "status": "machine-translated"
+    },
+    "language_saved": {
+      "text": "Η γλώσσα της εφαρμογής αποθηκεύτηκε σε αυτή τη συσκευή.",
+      "source": "6ad45bc4",
+      "status": "machine-translated"
+    },
+    "language_session_only": {
+      "text": "Η γλώσσα άλλαξε για αυτή τη συνεδρία· δεν ήταν δυνατή η αποθήκευσή της.",
+      "source": "1ac4d00c",
+      "status": "machine-translated"
+    },
+    "research_purpose_title": {
+      "text": "Γιατί υπάρχει το Autoference",
+      "source": "26e1cd5c",
+      "status": "machine-translated"
+    },
+    "research_purpose": {
+      "text": "Το πρώτο επιδιωκόμενο όφελος είναι να σας βοηθήσει να επιλέξετε και να βελτιστοποιήσετε με ασφάλεια την τοπική ΤΝ. Η ευρύτερη έρευνα μελετά υλικό και λογισμικό με ελεγχόμενες, παραγόμενες δοκιμές και όχι την προσωπική σας δραστηριότητα.",
+      "source": "d7a62945",
+      "status": "machine-translated"
+    },
+    "research_exchange": {
+      "text": "Η μελλοντική επίσημη εφαρμογή προορίζεται να είναι δωρεάν, με αντάλλαγμα την ενημερωμένη συμμετοχή στην έρευνα. Θα συνεισφέρονταν μόνο επιλέξιμα ερευνητικά αποτελέσματα, σύμφωνα με εγκεκριμένους όρους. Αυτή η έκδοση δεν ενεργοποιεί περιορισμούς συμμετοχής ούτε διαβίβαση ερευνητικών δεδομένων.",
+      "source": "dc12fe89",
+      "status": "machine-translated"
+    },
+    "research_boundary": {
+      "text": "Η επικυρωμένη έρευνα ενδέχεται στο μέλλον να τροφοδοτήσει την εγγενή προσαρμογή ολόκληρου του συστήματος στο BaryonOS. Σε άλλα λειτουργικά συστήματα το Autoference περιορίζεται στη βελτιστοποίηση τοπικής ΤΝ και σε εξουσιοδοτημένα, περιορισμένα και αναστρέψιμα πειράματα, όχι στη συνεχή ρύθμιση ολόκληρου του συστήματος. Αυτά τα μελλοντικά οφέλη δεν έχουν αποδειχθεί.",
+      "source": "2b208cd1",
+      "status": "machine-translated"
+    },
+    "guide_title": {
+      "text": "Ρύθμιση τοπικής ΤΝ σε τρία βήματα",
+      "source": "faab09fe",
+      "status": "machine-translated"
+    },
+    "guide_intro": {
+      "text": "Πείτε μας τι θέλετε να κάνετε, δείτε τι αναφέρει αυτή η συσκευή και, προαιρετικά, αναζητήστε τοπική ΤΝ που υπάρχει ήδη.",
+      "source": "eee936b3",
+      "status": "machine-translated"
+    },
+    "guide_goal": {
+      "text": "Επιλέξτε τον στόχο σας",
+      "source": "3d4df8b0",
+      "status": "machine-translated"
+    },
+    "guide_device": {
+      "text": "Εξετάστε αυτή τη συσκευή",
+      "source": "9f8baee8",
+      "status": "machine-translated"
+    },
+    "guide_ai": {
+      "text": "Ελέγξτε την υπάρχουσα τοπική ΤΝ (προαιρετικό)",
+      "source": "454d682b",
+      "status": "machine-translated"
+    },
+    "guide_goal_action": {
+      "text": "Επιλογή ή ενημέρωση προτιμήσεων",
+      "source": "9f43becb",
+      "status": "machine-translated"
+    },
+    "guide_device_action": {
+      "text": "Προβολή πληροφοριών συσκευής",
+      "source": "b6a2b761",
+      "status": "machine-translated"
+    },
+    "guide_ai_action": {
+      "text": "Προβολή επιλογών τοπικής ΤΝ",
+      "source": "b38008fd",
+      "status": "machine-translated"
+    },
+    "guide_device_partial": {
+      "text": "Διατίθενται μερικές πληροφορίες συσκευής· δεν πρόκειται για έλεγχο ασφάλειας.",
+      "source": "28486136",
+      "status": "machine-translated"
+    },
+    "guide_reviewed": {
+      "text": "Εξετάστηκε σε αυτή τη συνεδρία.",
+      "source": "8f5a1692",
+      "status": "machine-translated"
+    },
+    "guide_device_unknown": {
+      "text": "Οι πληροφορίες συσκευής δεν είναι διαθέσιμες ή είναι άγνωστες. Μπορείτε ωστόσο να τις εξετάσετε.",
+      "source": "4bb9d3e3",
+      "status": "machine-translated"
+    },
+    "guide_ai_not_checked": {
+      "text": "Οι τοπικές υπηρεσίες δεν έχουν ελεγχθεί.",
+      "source": "13c1059a",
+      "status": "machine-translated"
+    },
+    "guide_ai_checking": {
+      "text": "Έλεγχος μεταδεδομένων τοπικών υπηρεσιών…",
+      "source": "c5305b50",
+      "status": "machine-translated"
+    },
+    "guide_ai_checked": {
+      "text": "Η σάρωση μεταδεδομένων ολοκληρώθηκε· η συμβατότητα δεν έχει επαληθευτεί.",
+      "source": "f1bb76d4",
+      "status": "machine-translated"
+    },
+    "guide_ai_unavailable": {
+      "text": "Τα μεταδεδομένα τοπικών υπηρεσιών δεν είναι διαθέσιμα ή δεν υποστηρίζονται.",
+      "source": "e9f2392f",
+      "status": "machine-translated"
+    },
+    "guide_continue_device": {
+      "text": "Επόμενο: εξέταση συσκευής",
+      "source": "f1e89955",
+      "status": "machine-translated"
+    },
+    "guide_continue_ai": {
+      "text": "Επόμενο: προβολή επιλογών τοπικής ΤΝ",
+      "source": "80f2135b",
+      "status": "machine-translated"
+    },
+    "guide_device_review": {
+      "text": "Εξετάστε τις διαθέσιμες πληροφορίες. Οι άγνωστες τιμές δεν σημαίνουν ότι λείπει το υλικό. Αν συνεχίσετε, δεν εγκρίνετε την εκτέλεση κανενός φόρτου εργασίας.",
+      "source": "914c4cf6",
+      "status": "machine-translated"
+    },
+    "needs_loading": {
+      "text": "Φόρτωση τοπικών προτιμήσεων…",
+      "source": "98139da3",
+      "status": "machine-translated"
+    },
+    "needs_dirty": {
+      "text": "Οι προτιμήσεις άλλαξαν αλλά δεν αποθηκεύτηκαν.",
+      "source": "2ac77ab0",
+      "status": "machine-translated"
+    },
+    "needs_save_failed": {
+      "text": "Δεν ήταν δυνατή η αποθήκευση των προτιμήσεων. Οι επιλογές σας παραμένουν εδώ· δοκιμάστε ξανά την αποθήκευση.",
+      "source": "b884dc71",
+      "status": "machine-translated"
+    },
+    "participation": {
+      "text": "Συμμετοχή στην έρευνα",
+      "source": "332bbb73",
+      "status": "machine-translated"
+    },
+    "policy": {
+      "text": "Η προβλεπόμενη πολιτική του μελλοντικού επίσημου προϊόντος είναι δωρεάν χρήση με αντάλλαγμα τη συνεισφορά. Σε αυτή την έκδοση δεν έχουν ενεργοποιηθεί ελεγμένοι όροι, επιβολή συμμετοχής ή διαβίβαση συνεισφορών. Τα υφιστάμενα δικαιώματα MIT και τα τοπικά στοιχεία παραμένουν αμετάβλητα.",
+      "source": "622ddc34",
+      "status": "machine-translated"
+    },
+    "refresh": {
+      "text": "Έλεγχος συσκευής",
+      "source": "9f4c5257",
+      "status": "machine-translated"
+    },
+    "pending": {
+      "text": "Έλεγχος της εγγενούς εφαρμογής…",
+      "source": "6458d787",
+      "status": "machine-translated"
+    },
+    "connected": {
+      "text": "Ο εγγενής έλεγχος ολοκληρώθηκε.",
+      "source": "c4ca5f5c",
+      "status": "machine-translated"
+    },
+    "failed": {
+      "text": "Ορισμένα αποτελέσματα του εγγενούς ελέγχου δεν είναι διαθέσιμα. Δεν μπορεί να εξαχθεί συμπέρασμα για απουσία ή συμβατότητα.",
+      "source": "62437a4a",
+      "status": "machine-translated"
+    },
+    "unknown": {
+      "text": "Άγνωστο",
+      "source": "b764cdc0",
+      "status": "machine-translated"
+    },
+    "unavailable": {
+      "text": "Μη διαθέσιμο",
+      "source": "ca184496",
+      "status": "machine-translated"
+    },
+    "device": {
+      "text": "Συσκευή",
+      "source": "6ba0bdec",
+      "status": "machine-translated"
+    },
+    "needs": {
+      "text": "Οι ανάγκες σας",
+      "source": "05184fff",
+      "status": "machine-translated"
+    },
+    "needs_intro": {
+      "text": "Πείτε μας για ποιο σκοπό θέλετε να χρησιμοποιήσετε την ΤΝ.",
+      "source": "82b4057b",
+      "status": "machine-translated"
+    },
+    "needs_privacy": {
+      "text": "Επιλέξτε τις προτιμήσεις σας. Παραμένουν στη συσκευή σας και δεν αποτελούν ποτέ ερευνητικές παρατηρήσεις.",
+      "source": "51244b1a",
+      "status": "machine-translated"
+    },
+    "needs_caution": {
+      "text": "Η αποθήκευση των προτιμήσεων δεν εγκαθιστά μοντέλο, δεν εγκρίνει έρευνα και δεν ξεκινά εκτέλεση μοντέλου. Οι προτάσεις μοντέλων δεν είναι διαθέσιμες σε αυτή την έκδοση.",
+      "source": "28dc5676",
+      "status": "machine-translated"
+    },
+    "choose": {
+      "text": "Επιλέξτε…",
+      "source": "7ca41615",
+      "status": "machine-translated"
+    },
+    "save_needs": {
+      "text": "Αποθήκευση προτιμήσεων",
+      "source": "089e57e3",
+      "status": "machine-translated"
+    },
+    "needs_missing": {
+      "text": "Δεν υπάρχουν ακόμη αποθηκευμένες προτιμήσεις.",
+      "source": "cacfaa77",
+      "status": "machine-translated"
+    },
+    "needs_loaded": {
+      "text": "Οι αποθηκευμένες προτιμήσεις φορτώθηκαν.",
+      "source": "3c4c470d",
+      "status": "machine-translated"
+    },
+    "needs_saved": {
+      "text": "Οι προτιμήσεις αποθηκεύτηκαν σε αυτή τη συσκευή.",
+      "source": "17241fe0",
+      "status": "machine-translated"
+    },
+    "needs_unavailable": {
+      "text": "Οι τοπικές προτιμήσεις δεν είναι διαθέσιμες ή δεν είναι έγκυρες.",
+      "source": "bb46f3c7",
+      "status": "machine-translated"
+    },
+    "needs_saving": {
+      "text": "Αποθήκευση τοπικών προτιμήσεων…",
+      "source": "308d2fb5",
+      "status": "machine-translated"
+    },
+    "need_task": {
+      "text": "Κύρια χρήση",
+      "source": "d4923cff",
+      "status": "machine-translated"
+    },
+    "option_task_general": {
+      "text": "Καθημερινές ερωτήσεις",
+      "source": "9ce1f704",
+      "status": "machine-translated"
+    },
+    "option_task_writing": {
+      "text": "Συγγραφή και μετάφραση",
+      "source": "d3ea6937",
+      "status": "machine-translated"
+    },
+    "option_task_coding": {
+      "text": "Προγραμματισμός",
+      "source": "e6aba2bd",
+      "status": "machine-translated"
+    },
+    "option_task_study": {
+      "text": "Μάθηση και μελέτη",
+      "source": "d089cd83",
+      "status": "machine-translated"
+    },
+    "option_task_analysis": {
+      "text": "Ανάλυση και συλλογισμός",
+      "source": "a265895c",
+      "status": "machine-translated"
+    },
+    "need_language": {
+      "text": "Προτιμώμενη γλώσσα ΤΝ",
+      "source": "8bf7e022",
+      "status": "machine-translated"
+    },
+    "option_language_en": {
+      "text": "Αγγλικά",
+      "source": "ba118bf7",
+      "status": "machine-translated"
+    },
+    "option_language_nl": {
+      "text": "Ολλανδικά",
+      "source": "45f16144",
+      "status": "machine-translated"
+    },
+    "option_language_multilingual": {
+      "text": "Πολλές γλώσσες",
+      "source": "63781402",
+      "status": "machine-translated"
+    },
+    "need_priority": {
+      "text": "Ταχύτητα ή ποιότητα",
+      "source": "cf9c54af",
+      "status": "machine-translated"
+    },
+    "option_priority_speed": {
+      "text": "Ταχύτητα",
+      "source": "c372fee9",
+      "status": "machine-translated"
+    },
+    "option_priority_balanced": {
+      "text": "Ισορροπία",
+      "source": "5386ea5d",
+      "status": "machine-translated"
+    },
+    "option_priority_quality": {
+      "text": "Ποιότητα",
+      "source": "1b2c08a8",
+      "status": "machine-translated"
+    },
+    "need_modality": {
+      "text": "Απαιτούμενη είσοδος",
+      "source": "fafaaf99",
+      "status": "machine-translated"
+    },
+    "option_modality_text": {
+      "text": "Κείμενο",
+      "source": "71988c4d",
+      "status": "machine-translated"
+    },
+    "option_modality_vision": {
+      "text": "Εικόνες και κείμενο",
+      "source": "78d08915",
+      "status": "machine-translated"
+    },
+    "option_modality_voice": {
+      "text": "Φωνή",
+      "source": "87bf2bc0",
+      "status": "machine-translated"
+    },
+    "need_storage": {
+      "text": "Διαθέσιμος χώρος για μοντέλα",
+      "source": "7154f1ef",
+      "status": "machine-translated"
+    },
+    "need_responsiveness": {
+      "text": "Απόκριση συσκευής",
+      "source": "9c339b65",
+      "status": "machine-translated"
+    },
+    "option_responsiveness_high": {
+      "text": "Γρήγορη απόκριση",
+      "source": "3630dd00",
+      "status": "machine-translated"
+    },
+    "option_responsiveness_balanced": {
+      "text": "Ισορροπία",
+      "source": "5386ea5d",
+      "status": "machine-translated"
+    },
+    "option_responsiveness_dedicated": {
+      "text": "Προτεραιότητα στην ΤΝ",
+      "source": "5e725e72",
+      "status": "machine-translated"
+    },
+    "navigation_label": {
+      "text": "Εφαρμογή",
+      "source": "e7ad522e",
+      "status": "machine-translated"
+    }
+  }
+}

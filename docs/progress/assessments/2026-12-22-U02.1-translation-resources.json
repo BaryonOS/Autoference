@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-22",
+  "task": "U02.1",
+  "source_commit": "85f12ebbe567e9781e05730c93dcced08a9b3cf5",
+  "status": "in_progress",
+  "summary": "The 382 interface messages in app.ts and one previously hard-coded accessible name moved to per-language resource files with a generated TypeScript module and automated checks. Dutch text is unchanged, pinned and has no recorded review. German, Greek, Bulgarian and Finnish cover 84 of 383 messages as machine translation without human review and are not offered. A critical message is shown in a language only after a person approved its translation, and a language is offered only when every message is shown in it. A scripted browser measurement of the fixture page built from ca43c03f (six languages, six views, 320, 768 and 1440 pixels) found no sideways scrolling and no translated menu option wider than its menu; the script and its output are not stored and CI does not repeat it. Three read-only reviews by a subagent of the same workstream and one by the Autoference Builder workstream found nothing that breaks what users see; the handover lists what was changed and what remains. The app.ts changes have no automated test. The chat view and native dialogs still support English and Dutch only. No native, assistive-technology or physical evidence.",
+  "evidence": [
+    "locales/en.json",
+    "tools/localisation.py",
+    "tests/test_localisation.py",
+    "docs/development/localisation.md",
+    "https://github.com/BaryonOS/Autoference/pull/393"
+  ]
+}
