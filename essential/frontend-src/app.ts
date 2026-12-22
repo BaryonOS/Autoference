@@ -105,7 +105,8 @@ try {
 const chatLanguage = (): "en" | "nl" => language === "nl" ? "nl" : "en";
 const languageMenu = element("language") as HTMLSelectElement;
 // A language that is not offered is listed only when it was the saved choice at start.
-const listedLanguages = (Object.keys(messages) as Language[]).filter(tag => offeredLanguages.includes(tag) || tag === language);
+const listedLanguages = (Object.keys(messages) as Language[]).filter(tag => offeredLanguages.includes(tag) || tag === language)
+  .sort((a, b) => languageNames[a].localeCompare(languageNames[b], "en"));
 const englishNames = new Intl.DisplayNames(["en"], {type: "language"});
 function paintLanguageMenu(): void {
   languageMenu.replaceChildren(...listedLanguages.map(tag => {
