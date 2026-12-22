@@ -1,9 +1,9 @@
 //! Native approval for one metadata inspection. No endpoint enters IPC.
+use crate::native_text::Texts;
 use autoference_core::runtime::external::{
     EndpointObservation, ExternalDecision, ExternalObservation, ExternalProvider, ReportedMetadata,
 };
 use autoference_models::{custom_discovery::AuthorizedLoopbackInspection, Provider};
-use crate::native_text::Texts;
 use gtk::{prelude::*, ComboBoxText, Dialog, DialogFlags, ResponseType};
 use serde_json::Value;
 use std::net::SocketAddr;
