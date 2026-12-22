@@ -1,0 +1,1279 @@
+{
+  "locale": "en",
+  "name": "English",
+  "messages": {
+    "skip": {
+      "text": "Skip to content",
+      "context": "Link for keyboard users that jumps past the navigation"
+    },
+    "subtitle": {
+      "text": "Learn collectively. Optimize individually.",
+      "context": "Product tagline under the logo"
+    },
+    "overview": {
+      "text": "Overview",
+      "context": "Navigation label for the first view"
+    },
+    "knowledge": {
+      "text": "Local knowledge",
+      "context": "Navigation label: research knowledge stored on this device"
+    },
+    "runtimes": {
+      "text": "Local AI",
+      "context": "Navigation label for the local AI view"
+    },
+    "settings": {
+      "text": "Settings",
+      "context": "Navigation label"
+    },
+    "development": {
+      "text": "Development build · offline research boundary"
+    },
+    "start": {
+      "text": "GETTING STARTED",
+      "context": "Small capitals above the welcome heading"
+    },
+    "welcome": {
+      "text": "Your local AI starts here"
+    },
+    "intro": {
+      "text": "Check what this device already has before choosing or downloading a model."
+    },
+    "boundary": {
+      "text": "This development build cannot start inference, optimize a configuration or transmit research data.",
+      "context": "Notice on the first view",
+      "critical": true
+    },
+    "platform": {
+      "text": "Process platform",
+      "context": "Label: operating system and processor type"
+    },
+    "parallelism": {
+      "text": "Available parallelism",
+      "context": "Label: number of threads the app may use"
+    },
+    "knowledge_intro": {
+      "text": "Inspect the existing research profile index."
+    },
+    "learning_title": {
+      "text": "Learn from local research"
+    },
+    "learning_intro": {
+      "text": "Analyze the latest completed local Autoference session. No model is loaded, experiment started or data transmitted.",
+      "critical": true
+    },
+    "learning_scope": {
+      "text": "Historical execution scope"
+    },
+    "learning_cpu": {
+      "text": "CPU only"
+    },
+    "learning_hybrid": {
+      "text": "GPU / hybrid"
+    },
+    "learning_run": {
+      "text": "Train and evaluate local predictor"
+    },
+    "learning_model_note": {
+      "text": "Choose a GGUF to train only if it matches the latest completed session. Files are hashed locally."
+    },
+    "learning_model": {
+      "text": "Check GGUF and train predictor"
+    },
+    "learning_matched": {
+      "text": "The selected model matches the session."
+    },
+    "learning_model_mismatch": {
+      "text": "The selected model differs from the latest completed session. No training started."
+    },
+    "learning_no_session": {
+      "text": "No completed local research session."
+    },
+    "learning_insufficient": {
+      "text": "Too few distinct eligible configurations for separate training, calibration and evaluation."
+    },
+    "learning_incompatible": {
+      "text": "The latest session has incompatible or unverified scientific evidence."
+    },
+    "learning_limit": {
+      "text": "The session exceeds bounded analysis limits. No partial dataset was used."
+    },
+    "learning_deadline": {
+      "text": "Analysis reached its time limit; no prediction retained."
+    },
+    "learning_validated": {
+      "text": "Historical predictor passed its provisional held-out comparison."
+    },
+    "learning_abstained": {
+      "text": "The predictor did not pass its held-out comparison; no hypothesis recommended."
+    },
+    "learning_cells": {
+      "text": "Unique eligible configurations"
+    },
+    "learning_rows": {
+      "text": "Eligible recorded measurements"
+    },
+    "learning_split": {
+      "text": "Train / calibrate / evaluate"
+    },
+    "learning_mae": {
+      "text": "Predictor / median baseline error"
+    },
+    "learning_coverage": {
+      "text": "Predicted evaluation configurations"
+    },
+    "learning_interval": {
+      "text": "Observed interval coverage"
+    },
+    "learning_hypothesis": {
+      "text": "Untested historical configuration hypothesis"
+    },
+    "learning_no_hypothesis": {
+      "text": "No supported untested hypothesis within the bounded historical search."
+    },
+    "learning_caution": {
+      "text": "Historical cold-screen predictions do not establish current compatibility, model quality or permission to execute. The stored incumbent is unchanged."
+    },
+    "runtime_intro": {
+      "text": "Check known executables without starting them."
+    },
+    "rocm_title": {
+      "text": "Compute platforms and AI libraries"
+    },
+    "libraries": {
+      "text": "AI runtimes and translation layers"
+    },
+    "npu_files": {
+      "text": "NPU libraries and frameworks"
+    },
+    "rocm_intro": {
+      "text": "Each result describes a local file or Apple framework record. GGML modules are checked separately. A CUDA file can also come from a translation layer."
+    },
+    "rocm_tools": {
+      "text": "ROCm tools"
+    },
+    "rocm_hip_runtime": {
+      "text": "ROCm / HIP (AMD) · HIP runtime library"
+    },
+    "rocm_llama_backend": {
+      "text": "llama.cpp HIP backend library"
+    },
+    "rocm_scanned": {
+      "text": "Local file inspection completed"
+    },
+    "rocm_limited": {
+      "text": "Some locations or files could not be checked."
+    },
+    "rocm_found": {
+      "text": "File found"
+    },
+    "rocm_not_observed": {
+      "text": "Not found within this inspection"
+    },
+    "rocm_unknown": {
+      "text": "Unknown — inspection incomplete or unavailable"
+    },
+    "rocm_unsupported": {
+      "text": "Not inspected on this operating system"
+    },
+    "rocm_caution": {
+      "text": "Driver compatibility and inference have not been tested. GPU execution is not enabled. These results cannot start a workload on any device."
+    },
+    "knowledge_scope": {
+      "text": "The app reads profile counts from the default desktop index without changing it."
+    },
+    "offline_cache_label": {
+      "text": "Offline test cache"
+    },
+    "offline_cache_unconfigured": {
+      "text": "Not configured"
+    },
+    "offline_cache_fixture_match": {
+      "text": "Matching synthetic test data"
+    },
+    "offline_cache_local_fallback": {
+      "text": "No usable test data"
+    },
+    "generation": {
+      "text": "Generation",
+      "context": "Label: text generation, a phase of AI inference"
+    },
+    "prefill": {
+      "text": "Prompt processing",
+      "context": "Label: processing of the prompt before generation starts"
+    },
+    "combined": {
+      "text": "Combined objective",
+      "context": "Label: optimisation target that combines both phases"
+    },
+    "qualification": {
+      "text": "Stored incumbents are not verified for this environment. Native scientific qualification, guarded activation and rollback are not available yet."
+    },
+    "runtime_scope": {
+      "text": "Autoference checks absolute folders in PATH and known library locations. It skips relative paths and empty entries and does not contact running services."
+    },
+    "runtime_caution": {
+      "text": "A found executable does not prove installation health, compatibility, manageability or optimization support. Nothing is executed or modified.",
+      "critical": true
+    },
+    "language": {
+      "text": "App language",
+      "context": "Label of the language menu for this app"
+    },
+    "language_local": {
+      "text": "Choose the app language. This setting stays on this device."
+    },
+    "language_saved": {
+      "text": "App language saved on this device."
+    },
+    "language_session_only": {
+      "text": "Language changed for this session; it could not be saved."
+    },
+    "research_purpose_title": {
+      "text": "Why Autoference exists"
+    },
+    "research_purpose": {
+      "text": "Helping you choose and safely optimize local AI is the first intended benefit. The broader research studies hardware and software using controlled generated tests, not your personal activity.",
+      "critical": true
+    },
+    "research_exchange": {
+      "text": "The future official app is intended to be free through informed reciprocal research participation. Only eligible research results within approved terms would be contributed. This build does not activate participation restrictions or research transmission.",
+      "critical": true
+    },
+    "research_boundary": {
+      "text": "Validated research may eventually inform BaryonOS's native system-wide adaptation. On other operating systems Autoference is limited to local AI optimization and authorized, bounded, reversible experiments, not continuous system-wide tuning. These future benefits have not been established.",
+      "critical": true
+    },
+    "guide_title": {
+      "text": "Set up local AI in three steps"
+    },
+    "guide_intro": {
+      "text": "Tell us what you want to do, review what this device reports, and optionally look for existing local AI."
+    },
+    "guide_goal": {
+      "text": "Choose your goal",
+      "context": "Step 1 of 3"
+    },
+    "guide_device": {
+      "text": "Review this device",
+      "context": "Step 2 of 3"
+    },
+    "guide_ai": {
+      "text": "Check existing local AI (optional)",
+      "context": "Step 3 of 3"
+    },
+    "guide_goal_action": {
+      "text": "Choose or update your preferences"
+    },
+    "guide_device_action": {
+      "text": "Review device information"
+    },
+    "guide_ai_action": {
+      "text": "View local AI options"
+    },
+    "guide_device_partial": {
+      "text": "Partial device information available; not a safety check."
+    },
+    "guide_reviewed": {
+      "text": "Reviewed this session."
+    },
+    "guide_device_unknown": {
+      "text": "Device information is unavailable or unknown. You can still review it."
+    },
+    "guide_ai_not_checked": {
+      "text": "Local services have not been checked."
+    },
+    "guide_ai_checking": {
+      "text": "Checking local service metadata…"
+    },
+    "guide_ai_checked": {
+      "text": "Metadata scan completed; compatibility is not verified."
+    },
+    "guide_ai_unavailable": {
+      "text": "Local service metadata is unavailable or unsupported."
+    },
+    "guide_continue_device": {
+      "text": "Next: review device"
+    },
+    "guide_continue_ai": {
+      "text": "Next: view local AI options"
+    },
+    "guide_device_review": {
+      "text": "Review the available information. Unknown values do not mean the hardware is absent. Continuing does not approve any workload."
+    },
+    "needs_loading": {
+      "text": "Loading local preferences…"
+    },
+    "needs_dirty": {
+      "text": "Preferences changed but not saved."
+    },
+    "needs_save_failed": {
+      "text": "Preferences could not be saved. Your choices remain here; try saving again."
+    },
+    "participation": {
+      "text": "Research participation",
+      "context": "Heading",
+      "critical": true
+    },
+    "policy": {
+      "text": "Free through contribution is the intended future official product policy. Reviewed terms, participation enforcement and contribution transmission are not activated in this build. Existing MIT rights and local assets are unchanged.",
+      "critical": true
+    },
+    "refresh": {
+      "text": "Check device",
+      "context": "Button that reads the hardware information again"
+    },
+    "pending": {
+      "text": "Checking the native application…",
+      "context": "Status message"
+    },
+    "connected": {
+      "text": "Native inspection completed."
+    },
+    "failed": {
+      "text": "Some native inspection results are unavailable. No absence or compatibility conclusion can be drawn."
+    },
+    "unknown": {
+      "text": "Unknown",
+      "context": "Value that could not be determined; stands alone"
+    },
+    "missing": {
+      "text": "Default database not found",
+      "context": "Status of the local research database"
+    },
+    "not_initialized": {
+      "text": "Profile index not initialized"
+    },
+    "unsupported_schema": {
+      "text": "Unsupported schema — no profile access"
+    },
+    "unavailable": {
+      "text": "Unavailable",
+      "context": "Status; stands alone"
+    },
+    "empty": {
+      "text": "No stored incumbent pointers",
+      "context": "Status: no best-known configurations are stored"
+    },
+    "stored_unverified": {
+      "text": "Stored incumbents found — not verified for use",
+      "context": "Status: best-known configurations are stored"
+    },
+    "desktop_path_only": {
+      "text": "Limited desktop PATH scan"
+    },
+    "truncated": {
+      "text": "Scan limited to the first 64 PATH entries",
+      "context": "Status added after another status"
+    },
+    "unsupported": {
+      "text": "Inspection not supported on this platform"
+    },
+    "found": {
+      "text": "Executable found",
+      "context": "Status of a program file"
+    },
+    "not_found": {
+      "text": "Not detected in this scan",
+      "context": "Status of a program file"
+    },
+    "device": {
+      "text": "Device",
+      "context": "Navigation label and heading: this computer"
+    },
+    "needs": {
+      "text": "Your needs",
+      "context": "Navigation label and heading: what the user wants from AI"
+    },
+    "device_intro": {
+      "text": "Inspect CPU, memory and graphics."
+    },
+    "needs_intro": {
+      "text": "Tell us what you want to use AI for."
+    },
+    "capabilities": {
+      "text": "Hardware capabilities"
+    },
+    "cpu_model": {
+      "text": "CPU model"
+    },
+    "cpu_features": {
+      "text": "Detected CPU instructions"
+    },
+    "cpu_features_hint": {
+      "text": "These checks describe this app process. A runtime may use different instructions."
+    },
+    "cpu_packages": {
+      "text": "Processor packages"
+    },
+    "numa_nodes": {
+      "text": "NUMA nodes"
+    },
+    "cpu_l3": {
+      "text": "Unified L3 caches"
+    },
+    "cpu_groups_hint": {
+      "text": "Linux reports these groups for the system. The app may have access to fewer CPUs."
+    },
+    "physical_cores": {
+      "text": "Physical cores"
+    },
+    "logical_cpus": {
+      "text": "Logical CPUs"
+    },
+    "ram_total": {
+      "text": "Total RAM"
+    },
+    "graphics": {
+      "text": "Graphics",
+      "context": "Heading: graphics hardware"
+    },
+    "accelerator_title": {
+      "text": "Linux accelerator interfaces"
+    },
+    "node_intro": {
+      "text": "This app checks read and write permissions without using the devices. The results apply to each group of interfaces and cannot confirm runtime support."
+    },
+    "node_read_write": {
+      "text": "Read and write permissions reported"
+    },
+    "node_denied": {
+      "text": "Permission denied"
+    },
+    "node_mixed": {
+      "text": "Results differ across nodes"
+    },
+    "node_unknown": {
+      "text": "Unknown"
+    },
+    "node_missing": {
+      "text": "Device node missing"
+    },
+    "node_not_observed": {
+      "text": "No interface observed"
+    },
+    "accelerator_intro": {
+      "text": "These kernel reports can overlap the graphics list. They do not confirm runtime compatibility or usable memory."
+    },
+    "accelerator_empty": {
+      "text": "No interfaces reported in this snapshot"
+    },
+    "accelerator_driver": {
+      "text": "Kernel driver"
+    },
+    "accelerator_pool": {
+      "text": "Reported VRAM pool"
+    },
+    "accelerator_used": {
+      "text": "Used at inspection"
+    },
+    "accelerator_gc": {
+      "text": "AMD graphics IP"
+    },
+    "accelerator_max": {
+      "text": "PCIe maximum"
+    },
+    "accelerator_link": {
+      "text": "PCIe at inspection"
+    },
+    "sensor_inputs": {
+      "text": "Sensor input counts"
+    },
+    "sensor_temp": {
+      "text": "Temperature"
+    },
+    "sensor_power": {
+      "text": "Power",
+      "context": "Label: electrical power sensors"
+    },
+    "sensor_energy": {
+      "text": "Energy",
+      "context": "Label: energy sensors"
+    },
+    "pair_intro": {
+      "text": "Each pair of interfaces is counted once per group. Sharing a group does not guarantee access to another device’s memory."
+    },
+    "pair_numa": {
+      "text": "NUMA node"
+    },
+    "pair_pci": {
+      "text": "PCI root"
+    },
+    "pair_iommu": {
+      "text": "IOMMU group"
+    },
+    "pair_same": {
+      "text": "Same",
+      "context": "Value: two devices share the same group"
+    },
+    "pair_different": {
+      "text": "Different",
+      "context": "Value: two devices are in different groups"
+    },
+    "resources": {
+      "text": "Current resources"
+    },
+    "ram_available": {
+      "text": "Available RAM"
+    },
+    "hardware_caution": {
+      "text": "Hardware discovery is not a safety check. Available memory is a snapshot, not an authorized budget. Missing GPU memory may mean shared memory or unavailable information.",
+      "critical": true
+    },
+    "desktop_native_partial": {
+      "text": "Partial native desktop inventory"
+    },
+    "partial": {
+      "text": "Partial inventory",
+      "context": "Status of the hardware inventory"
+    },
+    "dedicated_memory": {
+      "text": "Dedicated memory"
+    },
+    "used_memory": {
+      "text": "Used dedicated memory (snapshot)"
+    },
+    "needs_privacy": {
+      "text": "Choose your preferences. These stay on your device and are never research observations.",
+      "context": "Notice above the preferences form",
+      "critical": true
+    },
+    "needs_caution": {
+      "text": "Saving preferences does not install a model, authorize research or start inference. Model recommendations are not available in this build.",
+      "context": "Notice below the preferences form",
+      "critical": true
+    },
+    "choose": {
+      "text": "Choose…",
+      "context": "Placeholder option in a menu"
+    },
+    "save_needs": {
+      "text": "Save preferences"
+    },
+    "needs_missing": {
+      "text": "No saved preferences yet."
+    },
+    "needs_loaded": {
+      "text": "Saved preferences loaded."
+    },
+    "needs_saved": {
+      "text": "Preferences saved on this device."
+    },
+    "needs_unavailable": {
+      "text": "Local preferences are unavailable or invalid."
+    },
+    "needs_saving": {
+      "text": "Saving local preferences…"
+    },
+    "cache_title": {
+      "text": "Known model locations"
+    },
+    "default_desktop_cache_hints": {
+      "text": "Default desktop model-cache hints"
+    },
+    "directory_hint": {
+      "text": "Directory found"
+    },
+    "cache_not_found": {
+      "text": "Not detected at this location"
+    },
+    "cache_entries": {
+      "text": "matching entries",
+      "context": "Follows a number"
+    },
+    "cache_truncated": {
+      "text": "Scan incomplete"
+    },
+    "gguf_title": {
+      "text": "Local GGUF model"
+    },
+    "location_title": {
+      "text": "Other local installations"
+    },
+    "location_intro": {
+      "text": "Count GGUF files in a folder or check a runtime filename and its execute bits. Enter an expected SHA-256 to compare the file locally. Compatibility remains unknown.",
+      "critical": true
+    },
+    "location_matched": {
+      "text": "SHA-256 matches the value you entered. The source remains unverified.",
+      "critical": true
+    },
+    "location_mismatch": {
+      "text": "SHA-256 mismatch. Check the runtime file and the expected value.",
+      "critical": true
+    },
+    "location_large": {
+      "text": "The runtime file exceeds the 1 GiB limit for checksum comparison."
+    },
+    "location_folder": {
+      "text": "Check model folder"
+    },
+    "location_runtime": {
+      "text": "Check runtime file"
+    },
+    "trust_title": {
+      "text": "Runtime trust",
+      "critical": true
+    },
+    "trust_intro": {
+      "text": "Autoference copies a runtime and the libraries beside it into its private folder. A copy can only start after you trust it here. Nothing runs while copying.",
+      "critical": true
+    },
+    "runtime_folder_choose": {
+      "text": "Choose a folder…"
+    },
+    "runtime_folder_temporary": {
+      "text": "Use temporary storage for this session"
+    },
+    "runtime_folder_default": {
+      "text": "Runtimes and trust decisions are kept in Autoference's standard folder."
+    },
+    "runtime_folder_chosen": {
+      "text": "Runtimes and trust decisions are kept in the folder you chose."
+    },
+    "runtime_folder_temporary_used": {
+      "text": "Temporary storage for this session: copies and trust decisions are lost when you sign out or restart.",
+      "critical": true
+    },
+    "runtime_folder_refused": {
+      "text": "This folder cannot be used:",
+      "context": "Precedes a reason"
+    },
+    "runtime_folder_unavailable": {
+      "text": "The runtime folder could not be checked."
+    },
+    "runtime_folder_cancelled": {
+      "text": "No folder was chosen."
+    },
+    "runtime-folder-unreadable": {
+      "text": "Autoference cannot read which folder you chose. Choose a folder again."
+    },
+    "trust_choose": {
+      "text": "Copy and review a runtime"
+    },
+    "trust_dialog_title": {
+      "text": "Trust this runtime copy?",
+      "context": "Title of a security question",
+      "critical": true
+    },
+    "trust_digest": {
+      "text": "Closure digest (SHA-256)"
+    },
+    "trust_backend": {
+      "text": "Backend",
+      "context": "Label: the compute library that a runtime uses"
+    },
+    "trust_revision": {
+      "text": "Declared revision"
+    },
+    "trust_decision": {
+      "text": "This is your own decision, not a signature. Autoference has not verified who built this runtime. Trust only a runtime you obtained yourself from a source you rely on.",
+      "critical": true
+    },
+    "trust_cancel": {
+      "text": "Cancel",
+      "context": "Button that closes the trust question without trusting",
+      "critical": true
+    },
+    "trust_confirm": {
+      "text": "Trust this copy",
+      "context": "Button that allows the copied program to start",
+      "critical": true
+    },
+    "trust_revoke": {
+      "text": "Revoke trust in this copy",
+      "critical": true
+    },
+    "trust_granted": {
+      "text": "You trust this copy. It may start.",
+      "critical": true
+    },
+    "trust_revoked": {
+      "text": "Trust revoked. This copy can no longer start.",
+      "critical": true
+    },
+    "trust_declined": {
+      "text": "Not trusted. The copy stays unverified and cannot start.",
+      "critical": true
+    },
+    "trust_unknown": {
+      "text": "This copy is no longer waiting for a decision. Copy the runtime again.",
+      "critical": true
+    },
+    "trust_revoked_before": {
+      "text": "This copy was revoked earlier. Revocation is permanent.",
+      "critical": true
+    },
+    "reference_title": {
+      "text": "CPU reference measurement"
+    },
+    "reference_intro": {
+      "text": "Measures the model you checked with the runtime copy you trusted, on the CPU, inside a limited and temporary system scope. Nothing is shared.",
+      "critical": true
+    },
+    "reference_limit": {
+      "text": "Maximum time"
+    },
+    "reference_minutes": {
+      "text": "Minutes"
+    },
+    "reference_minutes_unit": {
+      "text": "minutes",
+      "context": "Follows a number"
+    },
+    "reference_up_to": {
+      "text": "up to",
+      "context": "Precedes a number of minutes"
+    },
+    "reference_limit_quick": {
+      "text": "Quick",
+      "context": "Name of a time limit"
+    },
+    "reference_limit_standard": {
+      "text": "Standard",
+      "context": "Name of a time limit"
+    },
+    "reference_limit_extended": {
+      "text": "Extended",
+      "context": "Name of a time limit"
+    },
+    "reference_limit_manual": {
+      "text": "Advanced: set the minutes yourself"
+    },
+    "reference_recommended": {
+      "text": "recommended; not yet calibrated on measurements"
+    },
+    "reference_limit_note": {
+      "text": "The measurement stops as soon as it is complete; this time is only an upper limit. A run that does not finish in time is not kept."
+    },
+    "reference_limit_invalid": {
+      "text": "Choose one of the time limits, or a whole number of minutes within the allowed range."
+    },
+    "reference_inference_disabled": {
+      "text": "Measurements are switched off in this build. Nothing starts.",
+      "critical": true
+    },
+    "reference_limits_unavailable": {
+      "text": "The time limits could not be read, so no measurement can start."
+    },
+    "reference_run": {
+      "text": "Run reference measurement"
+    },
+    "reference_cancel": {
+      "text": "Stop measuring"
+    },
+    "reference_running": {
+      "text": "Measuring on the CPU. Completed steps:",
+      "context": "Precedes a number"
+    },
+    "reference_cancelling": {
+      "text": "Stopping and cleaning up…"
+    },
+    "reference_done": {
+      "text": "Measurement finished. The runtime has stopped and its limits were removed."
+    },
+    "reference_weaker": {
+      "text": "CPU sets were not available, so the run was limited by CPU quota and affinity. That isolation is weaker."
+    },
+    "reference_estimate_unavailable": {
+      "text": "Autoference cannot estimate the memory this model needs on the CPU, so it does not start a measurement."
+    },
+    "reference_memory_insufficient": {
+      "text": "There is not enough free memory for this model above the reserve kept for the rest of the system, so no measurement starts. Close other programs or choose a smaller model."
+    },
+    "reference_cpu_reserve_unavailable": {
+      "text": "This measurement needs at least three CPU cores, one of which stays free for your system. Fewer are available here."
+    },
+    "reference_prompt_unavailable": {
+      "text": "The runtime did not return a usable tokenization of the test prompt. Nothing was measured."
+    },
+    "reference_model_not_selected": {
+      "text": "Check a single GGUF file under Models first."
+    },
+    "reference_runtime_not_selected": {
+      "text": "Copy and trust a runtime above first."
+    },
+    "reference_busy": {
+      "text": "A measurement is already running."
+    },
+    "reference_systemd_run_missing": {
+      "text": "This system has no service manager to limit the run. Nothing ran."
+    },
+    "reference_scope_unavailable": {
+      "text": "Your session's service manager could not start a limited scope. Nothing ran."
+    },
+    "reference_scope_not_delegated": {
+      "text": "Your session's service manager does not hand over CPU, memory and process limits. Nothing ran without limits."
+    },
+    "reference_runtime_untrusted": {
+      "text": "This runtime copy is not trusted. Trust it above first.",
+      "critical": true
+    },
+    "reference_runtime_revoked": {
+      "text": "Trust in this runtime copy was revoked. It cannot start.",
+      "critical": true
+    },
+    "reference_trust_unavailable": {
+      "text": "The trust decisions could not be read. Nothing ran."
+    },
+    "reference_recovery_required": {
+      "text": "An earlier run was interrupted. Recovery is needed before a new measurement.",
+      "critical": true
+    },
+    "reference_cancelled": {
+      "text": "Measurement stopped. The runtime has stopped and nothing was kept."
+    },
+    "reference_teardown_failed": {
+      "text": "The measurement ended, but cleanup could not be confirmed. Restart the computer before measuring again.",
+      "critical": true
+    },
+    "reference_failed": {
+      "text": "The measurement stopped. Nothing was kept."
+    },
+    "runtime-symlink": {
+      "text": "The runtime folder contains a link that cannot be copied safely.",
+      "critical": true
+    },
+    "runtime-link-escapes": {
+      "text": "A library link points outside the runtime folder.",
+      "critical": true
+    },
+    "runtime-not-elf": {
+      "text": "A runtime file is not a 64-bit Linux program or library."
+    },
+    "runtime-not-private": {
+      "text": "Autoference's folder can be opened by other users. Autoference does not change it; allow only yourself to open it.",
+      "critical": true
+    },
+    "runtime-unsupported": {
+      "text": "Autoference cannot check its folder on this system yet, so it does not import or run a runtime here."
+    },
+    "runtime-ancestor-group-writable": {
+      "text": "A parent directory of Autoference's folder is group-writable.",
+      "critical": true
+    },
+    "runtime-ancestor-world-writable": {
+      "text": "A parent directory of Autoference's folder is world-writable.",
+      "critical": true
+    },
+    "runtime-ancestor-owner": {
+      "text": "A parent directory of Autoference's folder is owned by another user.",
+      "critical": true
+    },
+    "runtime-executable-not-member": {
+      "text": "Choose the runtime program itself, such as llama-server."
+    },
+    "location_count": {
+      "text": "GGUF entries at inspection"
+    },
+    "location_skipped": {
+      "text": "Some entries were skipped."
+    },
+    "location_limit": {
+      "text": "The inspection limit was reached."
+    },
+    "location_match": {
+      "text": "Filename match"
+    },
+    "location_mode": {
+      "text": "An execute bit was set."
+    },
+    "location_no_mode": {
+      "text": "No execute bit was set."
+    },
+    "location_folder_error": {
+      "text": "Choose an accessible local folder without links."
+    },
+    "location_runtime_error": {
+      "text": "Choose a regular local runtime file without links and with a recognized name, such as llama-server."
+    },
+    "location_expired": {
+      "text": "The result expired. Check the location again to refresh it."
+    },
+    "inspection_busy": {
+      "text": "Another local task is active. Try again when it finishes."
+    },
+    "gguf_intro": {
+      "text": "Enter a full path in the native window. For a split model, add each part in order. Autoference reads and hashes the files locally after confirmation. No upload or inference.",
+      "critical": true
+    },
+    "gguf_choose": {
+      "text": "Choose GGUF file"
+    },
+    "gguf_pending": {
+      "text": "Model inspection in progress. You can cancel in the native window."
+    },
+    "gguf_checked": {
+      "text": "File structure checked and SHA-256 computed."
+    },
+    "gguf_matched": {
+      "text": "File structure checked. Each SHA-256 matches the value you entered.",
+      "critical": true
+    },
+    "gguf_checksum": {
+      "text": "Enter exactly 64 hexadecimal characters for each file or leave all SHA-256 fields blank."
+    },
+    "gguf_mismatch": {
+      "text": "SHA-256 mismatch. Check the files, their order and the expected values before using this model.",
+      "critical": true
+    },
+    "gguf_done": {
+      "text": "The declared context meets the reference minimum. Runtime capacity and quality remain unverified."
+    },
+    "gguf_short": {
+      "text": "The declared context is too short for the reference run. Choose a model with a longer context."
+    },
+    "gguf_missing": {
+      "text": "The file reports no usable context length. The reference run requires a declared minimum."
+    },
+    "gguf_minimum": {
+      "text": "Reference minimum in tokens"
+    },
+    "gguf_kv": {
+      "text": "Estimated Q8_0 KV cache at the reference minimum (bytes)"
+    },
+    "gguf_kv_limit": {
+      "text": "The cache estimate excludes model weights and working memory."
+    },
+    "gguf_ram": {
+      "text": "RAM for CPU inference at inspection"
+    },
+    "gguf_ram_short": {
+      "text": "Too little RAM after the safety reserve. The cache alone would use all remaining memory or more."
+    },
+    "gguf_ram_open": {
+      "text": "The cache alone left room after the safety reserve. Total memory needs are unknown."
+    },
+    "gguf_ram_unknown": {
+      "text": "Could not check available RAM."
+    },
+    "gguf_peak": {
+      "text": "Estimated peak RAM for CPU inference (bytes)"
+    },
+    "gguf_peak_note": {
+      "text": "The peak includes model files, cache and working memory for Q8_0 with Flash Attention, batch 256 and microbatch 64."
+    },
+    "gguf_peak_short": {
+      "text": "The estimated peak exceeds the CPU budget of 91% of RAM left after the safety reserve."
+    },
+    "gguf_peak_open": {
+      "text": "The estimate was within 91% of RAM left after the safety reserve. Process limits remain unverified."
+    },
+    "gguf_pressure": {
+      "text": "Memory and I/O pressure at inspection"
+    },
+    "gguf_pressure_high": {
+      "text": "Pressure exceeded the CPU limits. Check again when the system is less busy."
+    },
+    "gguf_pressure_low": {
+      "text": "Both readings were within the CPU limits."
+    },
+    "gguf_pressure_unknown": {
+      "text": "Could not verify both pressure readings."
+    },
+    "gguf_cancelled": {
+      "text": "Inspection cancelled."
+    },
+    "gguf_location": {
+      "text": "Choose an accessible local GGUF file without links on ext, XFS, Btrfs or tmpfs. If the file moved, select it again."
+    },
+    "gguf_timeout": {
+      "text": "Inspection timed out. Try again when storage is less busy."
+    },
+    "gguf_split": {
+      "text": "Check the GGUF parts. Select every part of the same model once, in order."
+    },
+    "gguf_invalid": {
+      "text": "Could not verify the file structure. Check for an incomplete, changed or unsupported file."
+    },
+    "gguf_version": {
+      "text": "GGUF version"
+    },
+    "gguf_files": {
+      "text": "Files checked"
+    },
+    "gguf_bytes": {
+      "text": "Total size in bytes"
+    },
+    "gguf_tensors": {
+      "text": "Tensors",
+      "context": "Label followed by a number"
+    },
+    "gguf_context": {
+      "text": "Reported context in tokens"
+    },
+    "cache_caution": {
+      "text": "Counts are directory-entry hints, not verified or unique installed models. Custom paths and linked directories may be missed."
+    },
+    "need_task": {
+      "text": "Main use",
+      "context": "Label of a menu"
+    },
+    "option_task_general": {
+      "text": "Everyday questions",
+      "context": "Menu option; at most about 24 characters, because a menu cannot wrap"
+    },
+    "option_task_writing": {
+      "text": "Writing and translation",
+      "context": "Menu option; at most about 24 characters, because a menu cannot wrap"
+    },
+    "option_task_coding": {
+      "text": "Programming",
+      "context": "Menu option; at most about 24 characters, because a menu cannot wrap"
+    },
+    "option_task_study": {
+      "text": "Learning and studying",
+      "context": "Menu option; at most about 24 characters, because a menu cannot wrap"
+    },
+    "option_task_analysis": {
+      "text": "Analysis and reasoning",
+      "context": "Menu option; at most about 24 characters, because a menu cannot wrap"
+    },
+    "need_language": {
+      "text": "Preferred AI language"
+    },
+    "option_language_en": {
+      "text": "English",
+      "context": "Menu option; at most about 24 characters, because a menu cannot wrap"
+    },
+    "option_language_nl": {
+      "text": "Dutch",
+      "context": "Menu option; at most about 24 characters, because a menu cannot wrap"
+    },
+    "option_language_multilingual": {
+      "text": "Multiple languages",
+      "context": "Menu option; at most about 24 characters, because a menu cannot wrap"
+    },
+    "need_priority": {
+      "text": "Speed or quality",
+      "context": "Label of a menu"
+    },
+    "option_priority_speed": {
+      "text": "Speed",
+      "context": "Menu option; at most about 24 characters, because a menu cannot wrap"
+    },
+    "option_priority_balanced": {
+      "text": "Balanced",
+      "context": "Option between speed and quality; at most about 24 characters, because a menu cannot wrap"
+    },
+    "option_priority_quality": {
+      "text": "Quality",
+      "context": "Menu option; at most about 24 characters, because a menu cannot wrap"
+    },
+    "need_modality": {
+      "text": "Required input",
+      "context": "Label of a menu: kinds of input the model must accept"
+    },
+    "option_modality_text": {
+      "text": "Text",
+      "context": "Menu option; at most about 24 characters, because a menu cannot wrap"
+    },
+    "option_modality_vision": {
+      "text": "Images and text",
+      "context": "Menu option; at most about 24 characters, because a menu cannot wrap"
+    },
+    "option_modality_voice": {
+      "text": "Voice",
+      "context": "Kind of input: spoken audio; at most about 24 characters, because a menu cannot wrap"
+    },
+    "need_storage": {
+      "text": "Model storage budget",
+      "context": "Label of a menu"
+    },
+    "need_responsiveness": {
+      "text": "Device responsiveness",
+      "context": "Label of a menu: how much the AI may slow down the computer"
+    },
+    "option_responsiveness_high": {
+      "text": "Keep device responsive",
+      "context": "Menu option; at most about 24 characters, because a menu cannot wrap"
+    },
+    "option_responsiveness_balanced": {
+      "text": "Balanced",
+      "context": "Option between a responsive device and more resources for AI; at most about 24 characters, because a menu cannot wrap"
+    },
+    "option_responsiveness_dedicated": {
+      "text": "More resources for AI",
+      "context": "Menu option; at most about 24 characters, because a menu cannot wrap"
+    },
+    "services_title": {
+      "text": "Running local services and models"
+    },
+    "services_intro": {
+      "text": "Check the documented default loopback endpoints. Only metadata requests are sent; no models are started or loaded.",
+      "critical": true
+    },
+    "inspect_models": {
+      "text": "Check local services"
+    },
+    "fixed_loopback_metadata": {
+      "text": "Default loopback endpoints inspected"
+    },
+    "custom_service_intro": {
+      "text": "For a different port, choose one service and confirm its address in the native window. A service can forward requests elsewhere.",
+      "critical": true
+    },
+    "inspect_service": {
+      "text": "Check one local service"
+    },
+    "selected_loopback_metadata": {
+      "text": "Selected service inspected. Where models run is unknown."
+    },
+    "service_cancelled": {
+      "text": "Service check cancelled."
+    },
+    "shortlist_expired": {
+      "text": "Check the service again to update the expired model list."
+    },
+    "service_endpoint_error": {
+      "text": "Enter 127.0.0.1 or [::1] followed by a colon and a port from 1 to 65535."
+    },
+    "service_expired": {
+      "text": "Service metadata expired. Check the service again to refresh it."
+    },
+    "local_service_no_metadata": {
+      "text": "No local service returned usable model metadata. Check that your local service is running and accessible, then try again."
+    },
+    "metadata_responded": {
+      "text": "Metadata response received — service identity not independently verified"
+    },
+    "authentication_required": {
+      "text": "Authentication required — not inspected"
+    },
+    "invalid_response": {
+      "text": "Unrecognized metadata response"
+    },
+    "model_loaded": {
+      "text": "Reported loaded"
+    },
+    "model_not_loaded": {
+      "text": "Reported not loaded"
+    },
+    "model_loaded_unknown": {
+      "text": "Loaded state unknown"
+    },
+    "model_bytes": {
+      "text": "Reported model size"
+    },
+    "model_kind": {
+      "text": "Reported model type"
+    },
+    "model_kind_llm": {
+      "text": "Language model"
+    },
+    "model_kind_embedding": {
+      "text": "Embedding model"
+    },
+    "model_kind_decision": {
+      "text": "Decision model",
+      "context": "Kind of model, beside language and embedding models"
+    },
+    "model_parameters": {
+      "text": "Reported parameters"
+    },
+    "model_context": {
+      "text": "Reported maximum context"
+    },
+    "model_bits": {
+      "text": "Reported bits per weight"
+    },
+    "model_vision": {
+      "text": "Reported image input"
+    },
+    "model_tools": {
+      "text": "Reported tool use"
+    },
+    "model_yes": {
+      "text": "Yes",
+      "context": "Value"
+    },
+    "model_no": {
+      "text": "No",
+      "context": "Value"
+    },
+    "model_characteristics_caution": {
+      "text": "Provider metadata, not verified compatibility or quality evidence."
+    },
+    "model_compatibility": {
+      "text": "Compatibility not verified"
+    },
+    "openai_compatible": {
+      "text": "OpenAI-compatible endpoint (unidentified)"
+    },
+    "chat_title": {
+      "text": "Local chat"
+    },
+    "chat_privacy": {
+      "text": "Private AI conversation content is not research data. Chat requires a verified local model and guarded runtime; this build cannot accept or send prompts.",
+      "critical": true
+    },
+    "no_verified_recommendation": {
+      "text": "No model recommendation yet: runtime compatibility, model suitability and memory admission have not been verified."
+    },
+    "shortlist_title": {
+      "text": "Model metadata hypotheses"
+    },
+    "shortlist_caution": {
+      "text": "These are local service reports, not verified compatibility, quality, ownership or installation evidence. No model is selected. Reported local size is not a download or memory estimate.",
+      "critical": true
+    },
+    "shortlist_check": {
+      "text": "Check local services after saving preferences to see unverified hypotheses."
+    },
+    "shortlist_stale": {
+      "text": "Preferences changed. Save them and check local services again to refresh hypotheses."
+    },
+    "shortlist_preferences_missing": {
+      "text": "Save your preferences and check local services again."
+    },
+    "shortlist_preferences_unavailable": {
+      "text": "Saved preferences are unavailable; no hypotheses can be shown."
+    },
+    "shortlist_metadata_unavailable": {
+      "text": "No usable local service metadata was received. This does not establish that no model exists."
+    },
+    "shortlist_unavailable": {
+      "text": "The metadata hypotheses are unavailable or invalid; no recommendation."
+    },
+    "shortlist_insufficient_metadata": {
+      "text": "Insufficient reported metadata; no recommendation."
+    },
+    "shortlist_no_matching_hints": {
+      "text": "No matching hints in the inspected entries. Other models or services may exist."
+    },
+    "shortlist_unqualified_hypothesis": {
+      "text": "One plausible metadata hypothesis. Not selected or verified."
+    },
+    "shortlist_ambiguous_hypotheses": {
+      "text": "Several plausible metadata hypotheses. No ranking or selection."
+    },
+    "shortlist_plausible": {
+      "text": "Plausible from reported metadata"
+    },
+    "shortlist_needs_evidence": {
+      "text": "Needs more evidence"
+    },
+    "shortlist_reported_incompatible": {
+      "text": "Reported mismatch — not a verified incompatibility finding"
+    },
+    "shortlist_reported_match": {
+      "text": "Reported match"
+    },
+    "shortlist_unknown": {
+      "text": "Unknown"
+    },
+    "shortlist_reported_mismatch": {
+      "text": "Reported mismatch"
+    },
+    "service_empty": {
+      "text": "No model entries reported"
+    },
+    "service_truncated": {
+      "text": "Inventory incomplete"
+    },
+    "navigation_label": {
+      "text": "Application",
+      "context": "Accessible name of the main navigation, read by screen readers"
+    }
+  }
+}

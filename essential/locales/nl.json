@@ -1,0 +1,1921 @@
+{
+  "locale": "nl",
+  "name": "Nederlands",
+  "messages": {
+    "skip": {
+      "text": "Naar inhoud",
+      "source": "ac576a66",
+      "status": "imported"
+    },
+    "subtitle": {
+      "text": "Samen leren. Individueel optimaliseren.",
+      "source": "f39557a4",
+      "status": "imported"
+    },
+    "overview": {
+      "text": "Overzicht",
+      "source": "d4b1ea57",
+      "status": "imported"
+    },
+    "knowledge": {
+      "text": "Lokale kennis",
+      "source": "6157fb64",
+      "status": "imported"
+    },
+    "runtimes": {
+      "text": "Lokale AI",
+      "source": "5e1793a8",
+      "status": "imported"
+    },
+    "settings": {
+      "text": "Instellingen",
+      "source": "74a883a0",
+      "status": "imported"
+    },
+    "development": {
+      "text": "Ontwikkelversie · offline onderzoeksgrens",
+      "source": "f2c13e32",
+      "status": "imported"
+    },
+    "start": {
+      "text": "AAN DE SLAG",
+      "source": "7184a5ed",
+      "status": "imported"
+    },
+    "welcome": {
+      "text": "Hier begint jouw lokale AI",
+      "source": "2825bdf7",
+      "status": "imported"
+    },
+    "intro": {
+      "text": "Controleer eerst wat dit apparaat al heeft voordat je een model kiest of downloadt.",
+      "source": "b3fda278",
+      "status": "imported"
+    },
+    "boundary": {
+      "text": "Deze ontwikkelversie kan geen inferentie starten, configuratie optimaliseren of onderzoeksgegevens verzenden.",
+      "source": "1b3718fd",
+      "status": "imported"
+    },
+    "platform": {
+      "text": "Procesplatform",
+      "source": "aa3399dc",
+      "status": "imported"
+    },
+    "parallelism": {
+      "text": "Beschikbare paralleliteit",
+      "source": "1cd1ea79",
+      "status": "imported"
+    },
+    "knowledge_intro": {
+      "text": "Bekijk de bestaande onderzoeksprofielindex.",
+      "source": "77b3c4c1",
+      "status": "imported"
+    },
+    "learning_title": {
+      "text": "Leren van lokaal onderzoek",
+      "source": "ea5c0089",
+      "status": "imported"
+    },
+    "learning_intro": {
+      "text": "Analyseer de laatst afgeronde lokale Autoference-sessie. Er wordt geen model geladen, experiment gestart of data verzonden.",
+      "source": "c6b2b403",
+      "status": "imported"
+    },
+    "learning_scope": {
+      "text": "Historische uitvoeringsvorm",
+      "source": "6ae084b8",
+      "status": "imported"
+    },
+    "learning_cpu": {
+      "text": "Alleen CPU",
+      "source": "978da783",
+      "status": "imported"
+    },
+    "learning_hybrid": {
+      "text": "GPU / hybride",
+      "source": "cdbce7a4",
+      "status": "imported"
+    },
+    "learning_run": {
+      "text": "Lokale voorspeller trainen en evalueren",
+      "source": "5f28bab1",
+      "status": "imported"
+    },
+    "learning_model_note": {
+      "text": "Train alleen als het gekozen GGUF-model overeenkomt met de laatste afgeronde sessie. De bestanden worden lokaal gehasht.",
+      "source": "2038ae23",
+      "status": "imported"
+    },
+    "learning_model": {
+      "text": "GGUF controleren en voorspeller trainen",
+      "source": "85ad3e5d",
+      "status": "imported"
+    },
+    "learning_matched": {
+      "text": "Het gekozen model komt overeen met de sessie.",
+      "source": "ad47574e",
+      "status": "imported"
+    },
+    "learning_model_mismatch": {
+      "text": "Het gekozen model wijkt af van de laatste afgeronde sessie. De training is niet gestart.",
+      "source": "16babf45",
+      "status": "imported"
+    },
+    "learning_no_session": {
+      "text": "Geen afgeronde lokale onderzoekssessie.",
+      "source": "8e048bc6",
+      "status": "imported"
+    },
+    "learning_insufficient": {
+      "text": "Te weinig unieke geschikte configuraties voor gescheiden training, kalibratie en evaluatie.",
+      "source": "d9052332",
+      "status": "imported"
+    },
+    "learning_incompatible": {
+      "text": "De laatste sessie heeft incompatibel of niet-geverifieerd wetenschappelijk bewijs.",
+      "source": "90615de1",
+      "status": "imported"
+    },
+    "learning_limit": {
+      "text": "De sessie overschrijdt de analyselimieten. Geen gedeeltelijke dataset gebruikt.",
+      "source": "930bf3e5",
+      "status": "imported"
+    },
+    "learning_deadline": {
+      "text": "De analyse heeft de tijdslimiet bereikt; geen voorspelling behouden.",
+      "source": "33a9b343",
+      "status": "imported"
+    },
+    "learning_validated": {
+      "text": "Historische voorspeller voldoet aan de voorlopige vergelijking op achtergehouden gegevens.",
+      "source": "1a5fe83f",
+      "status": "imported"
+    },
+    "learning_abstained": {
+      "text": "De voorspeller voldoet niet aan de vergelijking op achtergehouden gegevens; geen hypothese aanbevolen.",
+      "source": "ff5c6dd6",
+      "status": "imported"
+    },
+    "learning_cells": {
+      "text": "Unieke geschikte configuraties",
+      "source": "89d9a4dd",
+      "status": "imported"
+    },
+    "learning_rows": {
+      "text": "Geschikte vastgelegde metingen",
+      "source": "a0b55c5c",
+      "status": "imported"
+    },
+    "learning_split": {
+      "text": "Training / kalibratie / evaluatie",
+      "source": "bc55d02e",
+      "status": "imported"
+    },
+    "learning_mae": {
+      "text": "Voorspelfout model / mediaanreferentie",
+      "source": "c68a3b08",
+      "status": "imported"
+    },
+    "learning_coverage": {
+      "text": "Voorspelde evaluatieconfiguraties",
+      "source": "28e86b9b",
+      "status": "imported"
+    },
+    "learning_interval": {
+      "text": "Waargenomen intervaldekking",
+      "source": "55ce7fc4",
+      "status": "imported"
+    },
+    "learning_hypothesis": {
+      "text": "Nog niet geteste historische configuratiehypothese",
+      "source": "dbe01430",
+      "status": "imported"
+    },
+    "learning_no_hypothesis": {
+      "text": "Geen onderbouwde ongeteste hypothese binnen de begrensde historische zoekruimte.",
+      "source": "5831e4be",
+      "status": "imported"
+    },
+    "learning_caution": {
+      "text": "Historische cold-screenvoorspellingen bewijzen geen actuele compatibiliteit, modelkwaliteit of toestemming voor uitvoering. Het opgeslagen beste profiel blijft ongewijzigd.",
+      "source": "9c82547f",
+      "status": "imported"
+    },
+    "runtime_intro": {
+      "text": "Controleer bekende uitvoerbare bestanden zonder ze te starten.",
+      "source": "082afa26",
+      "status": "imported"
+    },
+    "rocm_title": {
+      "text": "Rekenplatforms en AI-bibliotheken",
+      "source": "cc0e1260",
+      "status": "imported"
+    },
+    "libraries": {
+      "text": "AI-runtimes en vertaallagen",
+      "source": "6fd75696",
+      "status": "imported"
+    },
+    "npu_files": {
+      "text": "NPU-bibliotheken en frameworks",
+      "source": "0b523f3a",
+      "status": "imported"
+    },
+    "rocm_intro": {
+      "text": "Elk resultaat gaat over een lokaal bestand of de gegevens van een Apple-framework. GGML-modules worden apart gecontroleerd. Een CUDA-bestand kan ook van een vertaallaag zijn.",
+      "source": "56f52ff7",
+      "status": "imported"
+    },
+    "rocm_tools": {
+      "text": "ROCm-hulpmiddelen",
+      "source": "2ca59787",
+      "status": "imported"
+    },
+    "rocm_hip_runtime": {
+      "text": "ROCm / HIP (AMD) · HIP-runtimebibliotheek",
+      "source": "065f089f",
+      "status": "imported"
+    },
+    "rocm_llama_backend": {
+      "text": "HIP-backendbibliotheek van llama.cpp",
+      "source": "e55e185e",
+      "status": "imported"
+    },
+    "rocm_scanned": {
+      "text": "Lokale bestandscontrole voltooid",
+      "source": "9dc0d1f8",
+      "status": "imported"
+    },
+    "rocm_limited": {
+      "text": "Sommige locaties of bestanden konden niet worden gecontroleerd.",
+      "source": "bee49d3d",
+      "status": "imported"
+    },
+    "rocm_found": {
+      "text": "Bestand gevonden",
+      "source": "2371ff75",
+      "status": "imported"
+    },
+    "rocm_not_observed": {
+      "text": "Niet gevonden binnen deze controle",
+      "source": "1f25848d",
+      "status": "imported"
+    },
+    "rocm_unknown": {
+      "text": "Onbekend — controle onvolledig of niet beschikbaar",
+      "source": "7f148d47",
+      "status": "imported"
+    },
+    "rocm_unsupported": {
+      "text": "Niet gecontroleerd op dit besturingssysteem",
+      "source": "97af9916",
+      "status": "imported"
+    },
+    "rocm_caution": {
+      "text": "Compatibiliteit van stuurprogramma’s en inferentie zijn niet getest. GPU-uitvoering is uitgeschakeld. Deze resultaten kunnen op geen enkel apparaat een taak starten.",
+      "source": "04af899e",
+      "status": "imported"
+    },
+    "knowledge_scope": {
+      "text": "De app leest profielaantallen uit de standaardindex op dit apparaat zonder die index te wijzigen.",
+      "source": "4e2dc5d7",
+      "status": "imported"
+    },
+    "offline_cache_label": {
+      "text": "Offline testcache",
+      "source": "c7bc7e81",
+      "status": "imported"
+    },
+    "offline_cache_unconfigured": {
+      "text": "Niet ingesteld",
+      "source": "dd1841d2",
+      "status": "imported"
+    },
+    "offline_cache_fixture_match": {
+      "text": "Passende synthetische testgegevens",
+      "source": "6af0696a",
+      "status": "imported"
+    },
+    "offline_cache_local_fallback": {
+      "text": "Geen bruikbare testgegevens",
+      "source": "0a58b6ac",
+      "status": "imported"
+    },
+    "generation": {
+      "text": "Generatie",
+      "source": "40536dd8",
+      "status": "imported"
+    },
+    "prefill": {
+      "text": "Promptverwerking",
+      "source": "d19ac327",
+      "status": "imported"
+    },
+    "combined": {
+      "text": "Gecombineerd doel",
+      "source": "a6b7f208",
+      "status": "imported"
+    },
+    "qualification": {
+      "text": "Opgeslagen voorkeursprofielen zijn niet voor deze omgeving geverifieerd. Native wetenschappelijke kwalificatie, beveiligde activatie en rollback zijn nog niet beschikbaar.",
+      "source": "a619944e",
+      "status": "imported"
+    },
+    "runtime_scope": {
+      "text": "Autoference controleert absolute mappaden in PATH en bekende bibliotheeklocaties. Relatieve paden en lege vermeldingen worden overgeslagen. De app maakt hierbij geen verbinding met actieve diensten.",
+      "source": "c88fb289",
+      "status": "imported"
+    },
+    "runtime_caution": {
+      "text": "Een gevonden uitvoerbaar bestand bewijst geen werkende installatie, compatibiliteit, beheerbaarheid of optimalisatieondersteuning. Er wordt niets gestart of gewijzigd.",
+      "source": "179c9831",
+      "status": "imported"
+    },
+    "language": {
+      "text": "App-taal",
+      "source": "b8352b44",
+      "status": "imported"
+    },
+    "language_local": {
+      "text": "Kies de app-taal. Deze instelling blijft op dit apparaat.",
+      "source": "1f24f886",
+      "status": "imported"
+    },
+    "language_saved": {
+      "text": "App-taal op dit apparaat opgeslagen.",
+      "source": "6ad45bc4",
+      "status": "imported"
+    },
+    "language_session_only": {
+      "text": "Taal gewijzigd voor deze sessie; opslaan is niet gelukt.",
+      "source": "1ac4d00c",
+      "status": "imported"
+    },
+    "research_purpose_title": {
+      "text": "Waarom Autoference bestaat",
+      "source": "26e1cd5c",
+      "status": "imported"
+    },
+    "research_purpose": {
+      "text": "Je helpen lokale AI te kiezen en veilig te optimaliseren is het eerste beoogde voordeel. Het bredere onderzoek bestudeert hardware en software met gecontroleerde, gegenereerde tests, niet je persoonlijke activiteiten.",
+      "source": "d7a62945",
+      "status": "imported"
+    },
+    "research_exchange": {
+      "text": "De toekomstige officiële app is bedoeld als gratis applicatie door geïnformeerde, wederkerige onderzoeksdeelname. Alleen geschikte onderzoeksresultaten binnen goedgekeurde voorwaarden zouden worden bijgedragen. Deze versie activeert geen deelnamebeperkingen of onderzoeksverzending.",
+      "source": "dc12fe89",
+      "status": "imported"
+    },
+    "research_boundary": {
+      "text": "Gevalideerd onderzoek kan uiteindelijk bijdragen aan de eigen systeemwijde aanpassing van BaryonOS. Op andere besturingssystemen beperkt Autoference zich tot lokale AI-optimalisatie en toegestane, begrensde, omkeerbare experimenten, niet continue systeemwijde optimalisatie. Deze toekomstige voordelen zijn nog niet aangetoond.",
+      "source": "2b208cd1",
+      "status": "imported"
+    },
+    "guide_title": {
+      "text": "Lokale AI voorbereiden in drie stappen",
+      "source": "faab09fe",
+      "status": "imported"
+    },
+    "guide_intro": {
+      "text": "Geef aan wat je wilt doen, bekijk wat dit apparaat meldt en zoek eventueel naar bestaande lokale AI.",
+      "source": "eee936b3",
+      "status": "imported"
+    },
+    "guide_goal": {
+      "text": "Kies je doel",
+      "source": "3d4df8b0",
+      "status": "imported"
+    },
+    "guide_device": {
+      "text": "Bekijk dit apparaat",
+      "source": "9f8baee8",
+      "status": "imported"
+    },
+    "guide_ai": {
+      "text": "Controleer bestaande lokale AI (optioneel)",
+      "source": "454d682b",
+      "status": "imported"
+    },
+    "guide_goal_action": {
+      "text": "Kies of wijzig je voorkeuren",
+      "source": "9f43becb",
+      "status": "imported"
+    },
+    "guide_device_action": {
+      "text": "Bekijk apparaatinformatie",
+      "source": "b6a2b761",
+      "status": "imported"
+    },
+    "guide_ai_action": {
+      "text": "Bekijk lokale AI-opties",
+      "source": "b38008fd",
+      "status": "imported"
+    },
+    "guide_device_partial": {
+      "text": "Gedeeltelijke apparaatinformatie beschikbaar; geen veiligheidscontrole.",
+      "source": "28486136",
+      "status": "imported"
+    },
+    "guide_reviewed": {
+      "text": "Deze sessie bekeken.",
+      "source": "8f5a1692",
+      "status": "imported"
+    },
+    "guide_device_unknown": {
+      "text": "Apparaatinformatie ontbreekt of is onbekend. Je kunt deze wel bekijken.",
+      "source": "4bb9d3e3",
+      "status": "imported"
+    },
+    "guide_ai_not_checked": {
+      "text": "Lokale diensten zijn nog niet gecontroleerd.",
+      "source": "13c1059a",
+      "status": "imported"
+    },
+    "guide_ai_checking": {
+      "text": "Metadata van lokale diensten controleren…",
+      "source": "c5305b50",
+      "status": "imported"
+    },
+    "guide_ai_checked": {
+      "text": "Metadatascan afgerond; compatibiliteit is niet geverifieerd.",
+      "source": "f1bb76d4",
+      "status": "imported"
+    },
+    "guide_ai_unavailable": {
+      "text": "Metadata van lokale diensten is niet beschikbaar of wordt niet ondersteund.",
+      "source": "e9f2392f",
+      "status": "imported"
+    },
+    "guide_continue_device": {
+      "text": "Volgende: bekijk het apparaat",
+      "source": "f1e89955",
+      "status": "imported"
+    },
+    "guide_continue_ai": {
+      "text": "Volgende: bekijk lokale AI-opties",
+      "source": "80f2135b",
+      "status": "imported"
+    },
+    "guide_device_review": {
+      "text": "Bekijk de beschikbare informatie. Onbekende waarden betekenen niet dat hardware ontbreekt. Doorgaan geeft geen toestemming voor uitvoering.",
+      "source": "914c4cf6",
+      "status": "imported"
+    },
+    "needs_loading": {
+      "text": "Lokale voorkeuren laden…",
+      "source": "98139da3",
+      "status": "imported"
+    },
+    "needs_dirty": {
+      "text": "Voorkeuren gewijzigd maar niet opgeslagen.",
+      "source": "2ac77ab0",
+      "status": "imported"
+    },
+    "needs_save_failed": {
+      "text": "Voorkeuren konden niet worden opgeslagen. Je keuzes blijven hier staan; probeer het opnieuw.",
+      "source": "b884dc71",
+      "status": "imported"
+    },
+    "participation": {
+      "text": "Onderzoeksdeelname",
+      "source": "332bbb73",
+      "status": "imported"
+    },
+    "policy": {
+      "text": "Gratis door bij te dragen is het beoogde beleid van de toekomstige officiële applicatie. Goedgekeurde voorwaarden, verplichte deelname en gegevensverzending zijn in deze versie niet geactiveerd. Bestaande MIT-rechten en lokale bestanden blijven ongewijzigd.",
+      "source": "622ddc34",
+      "status": "imported"
+    },
+    "refresh": {
+      "text": "Apparaat controleren",
+      "source": "9f4c5257",
+      "status": "imported"
+    },
+    "pending": {
+      "text": "Native applicatie controleren…",
+      "source": "6458d787",
+      "status": "imported"
+    },
+    "connected": {
+      "text": "Native inspectie afgerond.",
+      "source": "c4ca5f5c",
+      "status": "imported"
+    },
+    "failed": {
+      "text": "Een deel van de native inspectie is niet beschikbaar. Er kan geen afwezigheid of compatibiliteit worden vastgesteld.",
+      "source": "62437a4a",
+      "status": "imported"
+    },
+    "unknown": {
+      "text": "Onbekend",
+      "source": "b764cdc0",
+      "status": "imported"
+    },
+    "missing": {
+      "text": "Standaarddatabase niet gevonden",
+      "source": "7c826dd2",
+      "status": "imported"
+    },
+    "not_initialized": {
+      "text": "Profielindex niet geïnitialiseerd",
+      "source": "f4205dbf",
+      "status": "imported"
+    },
+    "unsupported_schema": {
+      "text": "Schema niet ondersteund — geen profieltoegang",
+      "source": "bc62c470",
+      "status": "imported"
+    },
+    "unavailable": {
+      "text": "Niet beschikbaar",
+      "source": "ca184496",
+      "status": "imported"
+    },
+    "empty": {
+      "text": "Geen opgeslagen verwijzingen naar voorkeursprofielen",
+      "source": "843cdc3a",
+      "status": "imported"
+    },
+    "stored_unverified": {
+      "text": "Voorkeursprofielen gevonden — niet geverifieerd voor gebruik",
+      "source": "ee7ca905",
+      "status": "imported"
+    },
+    "desktop_path_only": {
+      "text": "Beperkte desktop-PATH-scan",
+      "source": "f8936f71",
+      "status": "imported"
+    },
+    "truncated": {
+      "text": "Scan beperkt tot de eerste 64 PATH-vermeldingen",
+      "source": "3f5d07e5",
+      "status": "imported"
+    },
+    "unsupported": {
+      "text": "Inspectie niet ondersteund op dit platform",
+      "source": "ae41c1eb",
+      "status": "imported"
+    },
+    "found": {
+      "text": "Uitvoerbaar bestand gevonden",
+      "source": "84642e6b",
+      "status": "imported"
+    },
+    "not_found": {
+      "text": "Niet gedetecteerd tijdens deze scan",
+      "source": "6b61f80c",
+      "status": "imported"
+    },
+    "device": {
+      "text": "Apparaat",
+      "source": "6ba0bdec",
+      "status": "imported"
+    },
+    "needs": {
+      "text": "Jouw wensen",
+      "source": "05184fff",
+      "status": "imported"
+    },
+    "device_intro": {
+      "text": "Bekijk processor, geheugen en grafische hardware.",
+      "source": "2250bd61",
+      "status": "imported"
+    },
+    "needs_intro": {
+      "text": "Geef aan waarvoor je AI wilt gebruiken.",
+      "source": "82b4057b",
+      "status": "imported"
+    },
+    "capabilities": {
+      "text": "Hardwarecapaciteiten",
+      "source": "8f7c552f",
+      "status": "imported"
+    },
+    "cpu_model": {
+      "text": "Processormodel",
+      "source": "2242f4d9",
+      "status": "imported"
+    },
+    "cpu_features": {
+      "text": "Gedetecteerde CPU-instructies",
+      "source": "f1fbdee0",
+      "status": "imported"
+    },
+    "cpu_features_hint": {
+      "text": "Deze controle geldt voor het proces van deze app. Een runtime kan andere instructies gebruiken.",
+      "source": "09f8cdc7",
+      "status": "imported"
+    },
+    "cpu_packages": {
+      "text": "Processorpakketten",
+      "source": "ee095f1e",
+      "status": "imported"
+    },
+    "numa_nodes": {
+      "text": "NUMA-knooppunten",
+      "source": "a19b47ea",
+      "status": "imported"
+    },
+    "cpu_l3": {
+      "text": "Gecombineerde L3-caches",
+      "source": "069d1e2b",
+      "status": "imported"
+    },
+    "cpu_groups_hint": {
+      "text": "Linux meldt deze groepen voor het systeem. De app heeft mogelijk toegang tot minder CPU’s.",
+      "source": "3d5753c8",
+      "status": "imported"
+    },
+    "physical_cores": {
+      "text": "Fysieke cores",
+      "source": "f8e1339f",
+      "status": "imported"
+    },
+    "logical_cpus": {
+      "text": "Logische CPU's",
+      "source": "c64af8cc",
+      "status": "imported"
+    },
+    "ram_total": {
+      "text": "Totaal RAM",
+      "source": "99401166",
+      "status": "imported"
+    },
+    "graphics": {
+      "text": "Grafische hardware",
+      "source": "a874fca8",
+      "status": "imported"
+    },
+    "accelerator_title": {
+      "text": "Linux-interfaces voor versnellers",
+      "source": "22e01913",
+      "status": "imported"
+    },
+    "node_intro": {
+      "text": "De app controleert lees- en schrijfrechten zonder de apparaten te gebruiken. De uitkomst geldt per groep interfaces en zegt niet of een runtime werkt.",
+      "source": "a42c711c",
+      "status": "imported"
+    },
+    "node_read_write": {
+      "text": "Lees- en schrijfrechten gemeld",
+      "source": "2077b137",
+      "status": "imported"
+    },
+    "node_denied": {
+      "text": "Toegang geweigerd",
+      "source": "59b77dbd",
+      "status": "imported"
+    },
+    "node_mixed": {
+      "text": "Verschillende uitkomsten per apparaatbestand",
+      "source": "2a1c7b23",
+      "status": "imported"
+    },
+    "node_unknown": {
+      "text": "Onbekend",
+      "source": "b764cdc0",
+      "status": "imported"
+    },
+    "node_missing": {
+      "text": "Apparaatbestand ontbreekt",
+      "source": "898a7933",
+      "status": "imported"
+    },
+    "node_not_observed": {
+      "text": "Geen interface waargenomen",
+      "source": "02071cd6",
+      "status": "imported"
+    },
+    "accelerator_intro": {
+      "text": "Deze kernelgegevens kunnen dezelfde apparaten beschrijven als de grafische lijst. Compatibiliteit en bruikbaar geheugen zijn nog onbekend.",
+      "source": "660f8148",
+      "status": "imported"
+    },
+    "accelerator_empty": {
+      "text": "Geen interfaces gemeld in deze momentopname",
+      "source": "28e38454",
+      "status": "imported"
+    },
+    "accelerator_driver": {
+      "text": "Kernelstuurprogramma",
+      "source": "5731e9c1",
+      "status": "imported"
+    },
+    "accelerator_pool": {
+      "text": "Gemeld VRAM",
+      "source": "06c59568",
+      "status": "imported"
+    },
+    "accelerator_used": {
+      "text": "In gebruik bij controle",
+      "source": "e077d9e3",
+      "status": "imported"
+    },
+    "accelerator_gc": {
+      "text": "Grafische IP-versie van AMD",
+      "source": "8c1dfd6d",
+      "status": "imported"
+    },
+    "accelerator_max": {
+      "text": "PCIe-maximum",
+      "source": "d8ddba14",
+      "status": "imported"
+    },
+    "accelerator_link": {
+      "text": "PCIe bij controle",
+      "source": "8eb3d402",
+      "status": "imported"
+    },
+    "sensor_inputs": {
+      "text": "Aantal sensoringangen",
+      "source": "e26bbf49",
+      "status": "imported"
+    },
+    "sensor_temp": {
+      "text": "Temperatuur",
+      "source": "b958ce8b",
+      "status": "imported"
+    },
+    "sensor_power": {
+      "text": "Vermogen",
+      "source": "848e9656",
+      "status": "imported"
+    },
+    "sensor_energy": {
+      "text": "Energie",
+      "source": "f2fcd3f7",
+      "status": "imported"
+    },
+    "pair_intro": {
+      "text": "Elk paar interfaces telt één keer per groep. Een gedeelde groep garandeert geen toegang tot het geheugen van een ander apparaat.",
+      "source": "03c4b1a4",
+      "status": "imported"
+    },
+    "pair_numa": {
+      "text": "NUMA-knooppunt",
+      "source": "ef2c6a7c",
+      "status": "imported"
+    },
+    "pair_pci": {
+      "text": "PCI-hoofdbus",
+      "source": "1365aa3d",
+      "status": "imported"
+    },
+    "pair_iommu": {
+      "text": "IOMMU-groep",
+      "source": "6ba688fe",
+      "status": "imported"
+    },
+    "pair_same": {
+      "text": "Gelijk",
+      "source": "2a98b1de",
+      "status": "imported"
+    },
+    "pair_different": {
+      "text": "Verschillend",
+      "source": "e9cdbd4d",
+      "status": "imported"
+    },
+    "resources": {
+      "text": "Actuele resources",
+      "source": "bdf686b6",
+      "status": "imported"
+    },
+    "ram_available": {
+      "text": "Beschikbaar RAM",
+      "source": "aeb0f337",
+      "status": "imported"
+    },
+    "hardware_caution": {
+      "text": "Hardwaredetectie is geen veiligheidscontrole. Beschikbaar geheugen is een momentopname, geen toegestaan budget. Onbekend GPU-geheugen kan gedeeld geheugen of ontbrekende informatie betekenen.",
+      "source": "8aa664da",
+      "status": "imported"
+    },
+    "desktop_native_partial": {
+      "text": "Gedeeltelijke native desktopinventarisatie",
+      "source": "a44c542a",
+      "status": "imported"
+    },
+    "partial": {
+      "text": "Gedeeltelijke inventarisatie",
+      "source": "73d53522",
+      "status": "imported"
+    },
+    "dedicated_memory": {
+      "text": "Eigen videogeheugen",
+      "source": "4a5ea97d",
+      "status": "imported"
+    },
+    "used_memory": {
+      "text": "Gebruikt eigen videogeheugen (momentopname)",
+      "source": "1c8e6209",
+      "status": "imported"
+    },
+    "needs_privacy": {
+      "text": "Kies je voorkeuren. Deze blijven op je apparaat en worden nooit als onderzoekswaarnemingen gebruikt.",
+      "source": "51244b1a",
+      "status": "imported"
+    },
+    "needs_caution": {
+      "text": "Voorkeuren opslaan installeert geen model, geeft geen onderzoekstoestemming en start geen inferentie. Modelaanbevelingen zijn nog niet beschikbaar.",
+      "source": "28dc5676",
+      "status": "imported"
+    },
+    "choose": {
+      "text": "Kies…",
+      "source": "7ca41615",
+      "status": "imported"
+    },
+    "save_needs": {
+      "text": "Voorkeuren opslaan",
+      "source": "089e57e3",
+      "status": "imported"
+    },
+    "needs_missing": {
+      "text": "Nog geen opgeslagen voorkeuren.",
+      "source": "cacfaa77",
+      "status": "imported"
+    },
+    "needs_loaded": {
+      "text": "Opgeslagen voorkeuren geladen.",
+      "source": "3c4c470d",
+      "status": "imported"
+    },
+    "needs_saved": {
+      "text": "Voorkeuren op dit apparaat opgeslagen.",
+      "source": "17241fe0",
+      "status": "imported"
+    },
+    "needs_unavailable": {
+      "text": "Lokale voorkeuren zijn niet beschikbaar of ongeldig.",
+      "source": "bb46f3c7",
+      "status": "imported"
+    },
+    "needs_saving": {
+      "text": "Lokale voorkeuren opslaan…",
+      "source": "308d2fb5",
+      "status": "imported"
+    },
+    "cache_title": {
+      "text": "Bekende modellocaties",
+      "source": "7697e9ce",
+      "status": "imported"
+    },
+    "default_desktop_cache_hints": {
+      "text": "Aanwijzingen uit standaard desktopmodelcaches",
+      "source": "fd0544f3",
+      "status": "imported"
+    },
+    "directory_hint": {
+      "text": "Map gevonden",
+      "source": "0541f4c8",
+      "status": "imported"
+    },
+    "cache_not_found": {
+      "text": "Niet gedetecteerd op deze locatie",
+      "source": "03f462e0",
+      "status": "imported"
+    },
+    "cache_entries": {
+      "text": "passende vermeldingen",
+      "source": "3a839508",
+      "status": "imported"
+    },
+    "cache_truncated": {
+      "text": "Scan onvolledig",
+      "source": "da803baa",
+      "status": "imported"
+    },
+    "gguf_title": {
+      "text": "Lokaal GGUF-model",
+      "source": "08ac1655",
+      "status": "imported"
+    },
+    "location_title": {
+      "text": "Andere lokale installaties",
+      "source": "e67ee7c1",
+      "status": "imported"
+    },
+    "location_intro": {
+      "text": "Tel GGUF-bestanden in een map of controleer de bestandsnaam en uitvoerbits van een runtime. Vul de verwachte SHA-256 in om het bestand lokaal te vergelijken. Compatibiliteit blijft onbekend.",
+      "source": "b72e0fd9",
+      "status": "imported"
+    },
+    "location_matched": {
+      "text": "SHA-256 komt overeen met de ingevoerde waarde. De bron is nog niet geverifieerd.",
+      "source": "b670cc9c",
+      "status": "imported"
+    },
+    "location_mismatch": {
+      "text": "SHA-256 komt niet overeen. Controleer het runtimebestand en de verwachte waarde.",
+      "source": "e9bf7813",
+      "status": "imported"
+    },
+    "location_large": {
+      "text": "Het runtimebestand is groter dan de limiet van 1 GiB voor de controlesom.",
+      "source": "11296f33",
+      "status": "imported"
+    },
+    "location_folder": {
+      "text": "Modelmap controleren",
+      "source": "3b0b3677",
+      "status": "imported"
+    },
+    "location_runtime": {
+      "text": "Runtimebestand controleren",
+      "source": "45e6ff6b",
+      "status": "imported"
+    },
+    "trust_title": {
+      "text": "Vertrouwen in runtimes",
+      "source": "52545267",
+      "status": "imported"
+    },
+    "trust_intro": {
+      "text": "Autoference kopieert een runtime en de bibliotheken ernaast naar zijn privémap. Een kopie kan pas starten nadat u die hier vertrouwt. Tijdens het kopiëren wordt niets uitgevoerd.",
+      "source": "dbb71ce2",
+      "status": "imported"
+    },
+    "runtime_folder_choose": {
+      "text": "Map kiezen…",
+      "source": "dbdbacff",
+      "status": "imported"
+    },
+    "runtime_folder_temporary": {
+      "text": "Tijdelijke opslag gebruiken voor deze sessie",
+      "source": "ee670793",
+      "status": "imported"
+    },
+    "runtime_folder_default": {
+      "text": "Runtimes en vertrouwensbeslissingen staan in de standaardmap van Autoference.",
+      "source": "4b274341",
+      "status": "imported"
+    },
+    "runtime_folder_chosen": {
+      "text": "Runtimes en vertrouwensbeslissingen staan in de map die je koos.",
+      "source": "54d31ae5",
+      "status": "imported"
+    },
+    "runtime_folder_temporary_used": {
+      "text": "Tijdelijke opslag voor deze sessie: kopieën en vertrouwensbeslissingen verdwijnen bij afmelden of herstarten.",
+      "source": "736d9106",
+      "status": "imported"
+    },
+    "runtime_folder_refused": {
+      "text": "Deze map kan niet worden gebruikt:",
+      "source": "3e8cbed0",
+      "status": "imported"
+    },
+    "runtime_folder_unavailable": {
+      "text": "De runtimemap kon niet worden gecontroleerd.",
+      "source": "0558bcec",
+      "status": "imported"
+    },
+    "runtime_folder_cancelled": {
+      "text": "Er is geen map gekozen.",
+      "source": "9bd68f52",
+      "status": "imported"
+    },
+    "runtime-folder-unreadable": {
+      "text": "Autoference kan niet lezen welke map je koos. Kies opnieuw een map.",
+      "source": "c3c1b2cc",
+      "status": "imported"
+    },
+    "trust_choose": {
+      "text": "Runtime kopiëren en beoordelen",
+      "source": "c7a8fc9b",
+      "status": "imported"
+    },
+    "trust_dialog_title": {
+      "text": "Deze runtimekopie vertrouwen?",
+      "source": "8b39f2da",
+      "status": "imported"
+    },
+    "trust_digest": {
+      "text": "Samenvatting van de bestanden (SHA-256)",
+      "source": "290d252a",
+      "status": "imported"
+    },
+    "trust_backend": {
+      "text": "Backend",
+      "source": "2fb4019a",
+      "status": "imported"
+    },
+    "trust_revision": {
+      "text": "Opgegeven revisie",
+      "source": "3e793fc9",
+      "status": "imported"
+    },
+    "trust_decision": {
+      "text": "Dit is uw eigen beslissing, geen handtekening. Autoference heeft niet gecontroleerd wie deze runtime heeft gebouwd. Vertrouw alleen een runtime die u zelf hebt verkregen uit een bron waarop u vertrouwt.",
+      "source": "e68acca7",
+      "status": "imported"
+    },
+    "trust_cancel": {
+      "text": "Annuleren",
+      "source": "19766ed6",
+      "status": "imported"
+    },
+    "trust_confirm": {
+      "text": "Deze kopie vertrouwen",
+      "source": "045c73fd",
+      "status": "imported"
+    },
+    "trust_revoke": {
+      "text": "Vertrouwen in deze kopie intrekken",
+      "source": "434f144d",
+      "status": "imported"
+    },
+    "trust_granted": {
+      "text": "U vertrouwt deze kopie. Die mag starten.",
+      "source": "f4c5676c",
+      "status": "imported"
+    },
+    "trust_revoked": {
+      "text": "Vertrouwen ingetrokken. Deze kopie kan niet meer starten.",
+      "source": "d4a0a2ee",
+      "status": "imported"
+    },
+    "trust_declined": {
+      "text": "Niet vertrouwd. De kopie blijft ongecontroleerd en kan niet starten.",
+      "source": "6f2a71f5",
+      "status": "imported"
+    },
+    "trust_unknown": {
+      "text": "Deze kopie wacht niet meer op een beslissing. Kopieer de runtime opnieuw.",
+      "source": "bf93bcf4",
+      "status": "imported"
+    },
+    "trust_revoked_before": {
+      "text": "Het vertrouwen in deze kopie is eerder ingetrokken. Intrekken is definitief.",
+      "source": "b1da9fde",
+      "status": "imported"
+    },
+    "reference_title": {
+      "text": "CPU-referentiemeting",
+      "source": "c75da74e",
+      "status": "imported"
+    },
+    "reference_intro": {
+      "text": "Meet het gecontroleerde model met de vertrouwde runtimekopie, op de CPU, binnen een begrensde en tijdelijke systeemomgeving. Er wordt niets gedeeld.",
+      "source": "ea510b17",
+      "status": "imported"
+    },
+    "reference_limit": {
+      "text": "Maximale tijd",
+      "source": "95cd6757",
+      "status": "imported"
+    },
+    "reference_minutes": {
+      "text": "Minuten",
+      "source": "4f846a84",
+      "status": "imported"
+    },
+    "reference_minutes_unit": {
+      "text": "minuten",
+      "source": "90e63d85",
+      "status": "imported"
+    },
+    "reference_up_to": {
+      "text": "maximaal",
+      "source": "9c8dade5",
+      "status": "imported"
+    },
+    "reference_limit_quick": {
+      "text": "Snel",
+      "source": "9f49fadb",
+      "status": "imported"
+    },
+    "reference_limit_standard": {
+      "text": "Standaard",
+      "source": "ef669154",
+      "status": "imported"
+    },
+    "reference_limit_extended": {
+      "text": "Uitgebreid",
+      "source": "97b165f2",
+      "status": "imported"
+    },
+    "reference_limit_manual": {
+      "text": "Geavanceerd: zelf minuten instellen",
+      "source": "36697007",
+      "status": "imported"
+    },
+    "reference_recommended": {
+      "text": "aanbevolen; nog niet gekalibreerd op metingen",
+      "source": "cd008225",
+      "status": "imported"
+    },
+    "reference_limit_note": {
+      "text": "De meting stopt zodra ze klaar is; deze tijd is alleen een bovengrens. Een meting die niet op tijd klaar is, wordt niet bewaard.",
+      "source": "23ed9fe5",
+      "status": "imported"
+    },
+    "reference_limit_invalid": {
+      "text": "Kies een van de tijdslimieten, of een heel aantal minuten binnen het toegestane bereik.",
+      "source": "e2ee25c5",
+      "status": "imported"
+    },
+    "reference_inference_disabled": {
+      "text": "Metingen staan in deze versie uit. Er start niets.",
+      "source": "d111b594",
+      "status": "imported"
+    },
+    "reference_limits_unavailable": {
+      "text": "De tijdslimieten konden niet worden gelezen, dus er kan geen meting starten.",
+      "source": "a64ae00d",
+      "status": "imported"
+    },
+    "reference_run": {
+      "text": "Referentiemeting uitvoeren",
+      "source": "336ab4a0",
+      "status": "imported"
+    },
+    "reference_cancel": {
+      "text": "Meting stoppen",
+      "source": "db55a3c7",
+      "status": "imported"
+    },
+    "reference_running": {
+      "text": "Meting op de CPU bezig. Voltooide stappen:",
+      "source": "9faedeab",
+      "status": "imported"
+    },
+    "reference_cancelling": {
+      "text": "Stoppen en opruimen…",
+      "source": "042ebb78",
+      "status": "imported"
+    },
+    "reference_done": {
+      "text": "Meting voltooid. De runtime is gestopt en de grenzen zijn verwijderd.",
+      "source": "c2aa3aed",
+      "status": "imported"
+    },
+    "reference_weaker": {
+      "text": "CPU-sets waren niet beschikbaar, dus de meting werd begrensd met een CPU-quotum en affiniteit. Die isolatie is zwakker.",
+      "source": "4c9a507e",
+      "status": "imported"
+    },
+    "reference_estimate_unavailable": {
+      "text": "Autoference kan het geheugen dat dit model op de CPU nodig heeft niet schatten en start daarom geen meting.",
+      "source": "7d8d9677",
+      "status": "imported"
+    },
+    "reference_memory_insufficient": {
+      "text": "Er is niet genoeg vrij geheugen voor dit model boven de reserve voor de rest van het systeem, dus er start geen meting. Sluit andere programma's of kies een kleiner model.",
+      "source": "0fe3b156",
+      "status": "imported"
+    },
+    "reference_cpu_reserve_unavailable": {
+      "text": "Deze meting heeft minstens drie CPU-kernen nodig, waarvan er één vrij blijft voor je systeem. Hier zijn er minder beschikbaar.",
+      "source": "846ee6a1",
+      "status": "imported"
+    },
+    "reference_prompt_unavailable": {
+      "text": "De runtime gaf geen bruikbare tokenisatie van de testprompt terug. Er is niets gemeten.",
+      "source": "d07e1a9c",
+      "status": "imported"
+    },
+    "reference_model_not_selected": {
+      "text": "Controleer eerst één GGUF-bestand onder Modellen.",
+      "source": "78ba3bbb",
+      "status": "imported"
+    },
+    "reference_runtime_not_selected": {
+      "text": "Kopieer en vertrouw eerst hierboven een runtime.",
+      "source": "876dc13c",
+      "status": "imported"
+    },
+    "reference_busy": {
+      "text": "Er loopt al een meting.",
+      "source": "7c44daa9",
+      "status": "imported"
+    },
+    "reference_systemd_run_missing": {
+      "text": "Dit systeem heeft geen servicebeheer om de meting te begrenzen. Er is niets uitgevoerd.",
+      "source": "c75c853d",
+      "status": "imported"
+    },
+    "reference_scope_unavailable": {
+      "text": "Het servicebeheer van uw sessie kon geen begrensde omgeving starten. Er is niets uitgevoerd.",
+      "source": "6999089f",
+      "status": "imported"
+    },
+    "reference_scope_not_delegated": {
+      "text": "Het servicebeheer van uw sessie geeft geen CPU-, geheugen- en procesgrenzen door. Er is niets zonder grenzen uitgevoerd.",
+      "source": "5cc3aa66",
+      "status": "imported"
+    },
+    "reference_runtime_untrusted": {
+      "text": "Deze runtimekopie wordt niet vertrouwd. Vertrouw haar eerst hierboven.",
+      "source": "647f4f8b",
+      "status": "imported"
+    },
+    "reference_runtime_revoked": {
+      "text": "Het vertrouwen in deze runtimekopie is ingetrokken. Ze kan niet starten.",
+      "source": "ed739661",
+      "status": "imported"
+    },
+    "reference_trust_unavailable": {
+      "text": "De vertrouwensbeslissingen konden niet worden gelezen. Er is niets uitgevoerd.",
+      "source": "abc8d37a",
+      "status": "imported"
+    },
+    "reference_recovery_required": {
+      "text": "Een eerdere meting is onderbroken. Eerst is herstel nodig.",
+      "source": "7b4d3d11",
+      "status": "imported"
+    },
+    "reference_cancelled": {
+      "text": "Meting gestopt. De runtime is gestopt en er is niets bewaard.",
+      "source": "fb7d25a8",
+      "status": "imported"
+    },
+    "reference_teardown_failed": {
+      "text": "De meting is beëindigd, maar het opruimen kon niet worden bevestigd. Start de computer opnieuw voordat u opnieuw meet.",
+      "source": "64c9c1fb",
+      "status": "imported"
+    },
+    "reference_failed": {
+      "text": "De meting is gestopt. Er is niets bewaard.",
+      "source": "d5dbaeff",
+      "status": "imported"
+    },
+    "runtime-symlink": {
+      "text": "De runtimemap bevat een koppeling die niet veilig kan worden gekopieerd.",
+      "source": "fd6038d1",
+      "status": "imported"
+    },
+    "runtime-link-escapes": {
+      "text": "Een bibliotheekkoppeling wijst naar buiten de runtimemap.",
+      "source": "03ef5481",
+      "status": "imported"
+    },
+    "runtime-not-elf": {
+      "text": "Een runtimebestand is geen 64-bits Linux-programma of -bibliotheek.",
+      "source": "89bbbe04",
+      "status": "imported"
+    },
+    "runtime-not-private": {
+      "text": "De map van Autoference kan door andere gebruikers worden geopend. Autoference wijzigt dat niet; geef alleen jezelf toegang.",
+      "source": "e2ffd9c6",
+      "status": "imported"
+    },
+    "runtime-unsupported": {
+      "text": "Autoference kan zijn map op dit systeem nog niet controleren en importeert of start hier dus geen runtime.",
+      "source": "06d007cd",
+      "status": "imported"
+    },
+    "runtime-ancestor-group-writable": {
+      "text": "Een bovenliggende map van de map van Autoference is schrijfbaar voor de groep.",
+      "source": "37caa40e",
+      "status": "imported"
+    },
+    "runtime-ancestor-world-writable": {
+      "text": "Een bovenliggende map van de map van Autoference is schrijfbaar voor iedereen.",
+      "source": "2e051572",
+      "status": "imported"
+    },
+    "runtime-ancestor-owner": {
+      "text": "Een bovenliggende map van de map van Autoference is van een andere gebruiker.",
+      "source": "bded0e39",
+      "status": "imported"
+    },
+    "runtime-executable-not-member": {
+      "text": "Kies het runtimeprogramma zelf, zoals llama-server.",
+      "source": "2f3f48f0",
+      "status": "imported"
+    },
+    "location_count": {
+      "text": "GGUF-vermeldingen bij controle",
+      "source": "9568c63d",
+      "status": "imported"
+    },
+    "location_skipped": {
+      "text": "Sommige vermeldingen zijn overgeslagen.",
+      "source": "82da0346",
+      "status": "imported"
+    },
+    "location_limit": {
+      "text": "De controlelimiet is bereikt.",
+      "source": "65b3a133",
+      "status": "imported"
+    },
+    "location_match": {
+      "text": "Bestandsnaam komt overeen met",
+      "source": "31db45ac",
+      "status": "imported"
+    },
+    "location_mode": {
+      "text": "Er was een uitvoerbit ingesteld.",
+      "source": "e3661ce5",
+      "status": "imported"
+    },
+    "location_no_mode": {
+      "text": "Er was geen uitvoerbit ingesteld.",
+      "source": "d4bf64b8",
+      "status": "imported"
+    },
+    "location_folder_error": {
+      "text": "Kies een toegankelijke lokale map zonder koppelingen.",
+      "source": "a49636e7",
+      "status": "imported"
+    },
+    "location_runtime_error": {
+      "text": "Kies een lokaal runtimebestand zonder koppelingen en met een bekende naam, zoals llama-server.",
+      "source": "4bfed402",
+      "status": "imported"
+    },
+    "location_expired": {
+      "text": "Het resultaat is verlopen. Controleer de locatie opnieuw voor een actueel resultaat.",
+      "source": "10c46ff3",
+      "status": "imported"
+    },
+    "inspection_busy": {
+      "text": "Er loopt al een lokale taak. Probeer het opnieuw zodra die klaar is.",
+      "source": "ce08130b",
+      "status": "imported"
+    },
+    "gguf_intro": {
+      "text": "Voer het volledige pad in het systeemvenster in. Voeg bij een gesplitst model alle delen op volgorde toe. Na bevestiging leest en hasht Autoference de bestanden lokaal. Geen upload of inferentie.",
+      "source": "f99c13b6",
+      "status": "imported"
+    },
+    "gguf_choose": {
+      "text": "GGUF-bestand kiezen",
+      "source": "715b0181",
+      "status": "imported"
+    },
+    "gguf_pending": {
+      "text": "Modelcontrole bezig. Je kunt annuleren in het systeemvenster.",
+      "source": "83cc0b2d",
+      "status": "imported"
+    },
+    "gguf_checked": {
+      "text": "Bestandsstructuur gecontroleerd en SHA-256 berekend.",
+      "source": "ba5d5e80",
+      "status": "imported"
+    },
+    "gguf_matched": {
+      "text": "Bestandsstructuur gecontroleerd. Elke SHA-256 komt overeen met de ingevoerde waarde.",
+      "source": "75c7bbd5",
+      "status": "imported"
+    },
+    "gguf_checksum": {
+      "text": "Vul per bestand precies 64 hexadecimale tekens in of laat alle SHA-256-velden leeg.",
+      "source": "260a9611",
+      "status": "imported"
+    },
+    "gguf_mismatch": {
+      "text": "SHA-256 komt niet overeen. Controleer de bestanden, de volgorde en de verwachte waarden voordat je dit model gebruikt.",
+      "source": "12777c81",
+      "status": "imported"
+    },
+    "gguf_done": {
+      "text": "De gemelde context voldoet aan het referentieminimum. Runtimecapaciteit en kwaliteit zijn nog onbekend.",
+      "source": "3452e57d",
+      "status": "imported"
+    },
+    "gguf_short": {
+      "text": "De gemelde context is te klein voor de referentietest. Kies een model met een langere context.",
+      "source": "75446faa",
+      "status": "imported"
+    },
+    "gguf_missing": {
+      "text": "Het bestand vermeldt geen bruikbare contextlengte. De referentietest vereist een opgegeven minimum.",
+      "source": "b6243e2e",
+      "status": "imported"
+    },
+    "gguf_minimum": {
+      "text": "Referentieminimum in tokens",
+      "source": "55e3927a",
+      "status": "imported"
+    },
+    "gguf_kv": {
+      "text": "Geschatte Q8_0 KV-cache bij het referentieminimum (bytes)",
+      "source": "a71c7f8c",
+      "status": "imported"
+    },
+    "gguf_kv_limit": {
+      "text": "De schatting voor de cache is exclusief modelgewichten en werkgeheugen.",
+      "source": "32d6ac51",
+      "status": "imported"
+    },
+    "gguf_ram": {
+      "text": "RAM voor CPU-inferentie bij controle",
+      "source": "32e451f6",
+      "status": "imported"
+    },
+    "gguf_ram_short": {
+      "text": "Te weinig RAM na aftrek van de veiligheidsreserve. Alleen de cache vraagt al het resterende geheugen of meer.",
+      "source": "b2b2e67f",
+      "status": "imported"
+    },
+    "gguf_ram_open": {
+      "text": "Na aftrek van de veiligheidsreserve en de cache bleef er RAM over. Het totale geheugengebruik is onbekend.",
+      "source": "029a7bf0",
+      "status": "imported"
+    },
+    "gguf_ram_unknown": {
+      "text": "Het beschikbare RAM kon niet worden gecontroleerd.",
+      "source": "82f7d235",
+      "status": "imported"
+    },
+    "gguf_peak": {
+      "text": "Geschat piekverbruik van RAM voor CPU-inferentie (bytes)",
+      "source": "7f0ff331",
+      "status": "imported"
+    },
+    "gguf_peak_note": {
+      "text": "De piekschatting omvat modelbestanden, cache en werkgeheugen voor Q8_0 met Flash Attention, batch 256 en microbatch 64.",
+      "source": "1170ed19",
+      "status": "imported"
+    },
+    "gguf_peak_short": {
+      "text": "Het geschatte piekverbruik is hoger dan 91% van het RAM dat na de veiligheidsreserve overblijft.",
+      "source": "3bdbbbb7",
+      "status": "imported"
+    },
+    "gguf_peak_open": {
+      "text": "De schatting bleef binnen 91% van het RAM dat na de veiligheidsreserve overblijft. Proceslimieten zijn nog onbekend.",
+      "source": "433c62b3",
+      "status": "imported"
+    },
+    "gguf_pressure": {
+      "text": "Geheugen- en I/O-druk bij controle",
+      "source": "58e4b03c",
+      "status": "imported"
+    },
+    "gguf_pressure_high": {
+      "text": "De druk was te hoog voor de CPU-test. Controleer opnieuw als het systeem minder belast is.",
+      "source": "c9737204",
+      "status": "imported"
+    },
+    "gguf_pressure_low": {
+      "text": "Beide metingen bleven binnen de grenzen voor de CPU-test.",
+      "source": "496f700f",
+      "status": "imported"
+    },
+    "gguf_pressure_unknown": {
+      "text": "De druk kon niet voor beide bronnen worden vastgesteld.",
+      "source": "dc904834",
+      "status": "imported"
+    },
+    "gguf_cancelled": {
+      "text": "Controle geannuleerd.",
+      "source": "3f3c9113",
+      "status": "imported"
+    },
+    "gguf_location": {
+      "text": "Kies een toegankelijk lokaal GGUF-bestand zonder koppelingen op ext, XFS, Btrfs of tmpfs. Kies het opnieuw als het verplaatst is.",
+      "source": "28946557",
+      "status": "imported"
+    },
+    "gguf_timeout": {
+      "text": "De controle duurde te lang. Probeer het opnieuw als de opslag minder druk is.",
+      "source": "6d418b6e",
+      "status": "imported"
+    },
+    "gguf_split": {
+      "text": "Controleer de GGUF-delen. Kies alle delen van hetzelfde model één keer, in de juiste volgorde.",
+      "source": "45280efb",
+      "status": "imported"
+    },
+    "gguf_invalid": {
+      "text": "Bestandsstructuur niet bevestigd. Controleer of het bestand compleet, ongewijzigd en van een ondersteund type is.",
+      "source": "424fbd55",
+      "status": "imported"
+    },
+    "gguf_version": {
+      "text": "GGUF-versie",
+      "source": "8f3e6d15",
+      "status": "imported"
+    },
+    "gguf_files": {
+      "text": "Gecontroleerde bestanden",
+      "source": "f3724f5b",
+      "status": "imported"
+    },
+    "gguf_bytes": {
+      "text": "Totale grootte in bytes",
+      "source": "9a695e06",
+      "status": "imported"
+    },
+    "gguf_tensors": {
+      "text": "Tensoren",
+      "source": "d529438b",
+      "status": "imported"
+    },
+    "gguf_context": {
+      "text": "Gemelde context in tokens",
+      "source": "220d999d",
+      "status": "imported"
+    },
+    "cache_caution": {
+      "text": "Aantallen zijn aanwijzingen uit mapvermeldingen, geen geverifieerde of unieke geïnstalleerde modellen. Aangepaste paden en gekoppelde mappen kunnen ontbreken.",
+      "source": "5769cea8",
+      "status": "imported"
+    },
+    "need_task": {
+      "text": "Belangrijkste toepassing",
+      "source": "d4923cff",
+      "status": "imported"
+    },
+    "option_task_general": {
+      "text": "Dagelijkse vragen",
+      "source": "9ce1f704",
+      "status": "imported"
+    },
+    "option_task_writing": {
+      "text": "Schrijven en vertalen",
+      "source": "d3ea6937",
+      "status": "imported"
+    },
+    "option_task_coding": {
+      "text": "Programmeren",
+      "source": "e6aba2bd",
+      "status": "imported"
+    },
+    "option_task_study": {
+      "text": "Leren en studeren",
+      "source": "d089cd83",
+      "status": "imported"
+    },
+    "option_task_analysis": {
+      "text": "Analyse en redeneren",
+      "source": "a265895c",
+      "status": "imported"
+    },
+    "need_language": {
+      "text": "Gewenste AI-taal",
+      "source": "8bf7e022",
+      "status": "imported"
+    },
+    "option_language_en": {
+      "text": "Engels",
+      "source": "ba118bf7",
+      "status": "imported"
+    },
+    "option_language_nl": {
+      "text": "Nederlands",
+      "source": "45f16144",
+      "status": "imported"
+    },
+    "option_language_multilingual": {
+      "text": "Meerdere talen",
+      "source": "63781402",
+      "status": "imported"
+    },
+    "need_priority": {
+      "text": "Snelheid of kwaliteit",
+      "source": "cf9c54af",
+      "status": "imported"
+    },
+    "option_priority_speed": {
+      "text": "Snelheid",
+      "source": "c372fee9",
+      "status": "imported"
+    },
+    "option_priority_balanced": {
+      "text": "Gebalanceerd",
+      "source": "5386ea5d",
+      "status": "imported"
+    },
+    "option_priority_quality": {
+      "text": "Kwaliteit",
+      "source": "1b2c08a8",
+      "status": "imported"
+    },
+    "need_modality": {
+      "text": "Benodigde invoer",
+      "source": "fafaaf99",
+      "status": "imported"
+    },
+    "option_modality_text": {
+      "text": "Tekst",
+      "source": "71988c4d",
+      "status": "imported"
+    },
+    "option_modality_vision": {
+      "text": "Afbeeldingen en tekst",
+      "source": "78d08915",
+      "status": "imported"
+    },
+    "option_modality_voice": {
+      "text": "Spraak",
+      "source": "87bf2bc0",
+      "status": "imported"
+    },
+    "need_storage": {
+      "text": "Opslagbudget voor modellen",
+      "source": "7154f1ef",
+      "status": "imported"
+    },
+    "need_responsiveness": {
+      "text": "Reactievermogen apparaat",
+      "source": "9c339b65",
+      "status": "imported"
+    },
+    "option_responsiveness_high": {
+      "text": "Apparaat soepel houden",
+      "source": "3630dd00",
+      "status": "imported"
+    },
+    "option_responsiveness_balanced": {
+      "text": "Gebalanceerd",
+      "source": "5386ea5d",
+      "status": "imported"
+    },
+    "option_responsiveness_dedicated": {
+      "text": "Meer ruimte voor AI",
+      "source": "5e725e72",
+      "status": "imported"
+    },
+    "services_title": {
+      "text": "Draaiende lokale diensten en modellen",
+      "source": "31ce4ecd",
+      "status": "imported"
+    },
+    "services_intro": {
+      "text": "Controleer de gedocumenteerde standaard-loopbackendpoints. Er worden alleen metadata opgevraagd; geen modellen gestart of geladen.",
+      "source": "507ebb6b",
+      "status": "imported"
+    },
+    "inspect_models": {
+      "text": "Lokale diensten controleren",
+      "source": "e2eaf8a8",
+      "status": "imported"
+    },
+    "fixed_loopback_metadata": {
+      "text": "Standaard-loopbackendpoints gecontroleerd",
+      "source": "56b6e03c",
+      "status": "imported"
+    },
+    "custom_service_intro": {
+      "text": "Kies voor een afwijkende poort één dienst en bevestig het adres in het systeemvenster. Een dienst kan verzoeken doorsturen.",
+      "source": "d0700118",
+      "status": "imported"
+    },
+    "inspect_service": {
+      "text": "Eén lokale dienst controleren",
+      "source": "5f8d3c69",
+      "status": "imported"
+    },
+    "selected_loopback_metadata": {
+      "text": "Gekozen dienst gecontroleerd. Waar de modellen draaien is onbekend.",
+      "source": "0148eee7",
+      "status": "imported"
+    },
+    "service_cancelled": {
+      "text": "Dienstcontrole geannuleerd.",
+      "source": "c7352eb4",
+      "status": "imported"
+    },
+    "shortlist_expired": {
+      "text": "Controleer de dienst opnieuw om de verlopen modellenlijst te verversen.",
+      "source": "fc0b26c7",
+      "status": "imported"
+    },
+    "service_endpoint_error": {
+      "text": "Vul 127.0.0.1 of [::1] in, gevolgd door een dubbele punt en een poort van 1 tot en met 65535.",
+      "source": "ad5038b4",
+      "status": "imported"
+    },
+    "service_expired": {
+      "text": "De metadata zijn verlopen. Controleer de dienst opnieuw voor actuele gegevens.",
+      "source": "3b285117",
+      "status": "imported"
+    },
+    "local_service_no_metadata": {
+      "text": "Geen lokale dienst heeft bruikbare modelmetadata teruggegeven. Controleer of je lokale dienst draait en bereikbaar is. Probeer het daarna opnieuw.",
+      "source": "8cc76c9e",
+      "status": "imported"
+    },
+    "metadata_responded": {
+      "text": "Metadata ontvangen — dienstidentiteit niet onafhankelijk geverifieerd",
+      "source": "7d4f3af9",
+      "status": "imported"
+    },
+    "authentication_required": {
+      "text": "Authenticatie vereist — niet geïnspecteerd",
+      "source": "7aa36d7c",
+      "status": "imported"
+    },
+    "invalid_response": {
+      "text": "Onbekende metadatarespons",
+      "source": "f981f870",
+      "status": "imported"
+    },
+    "model_loaded": {
+      "text": "Volgens dienst geladen",
+      "source": "717500c2",
+      "status": "imported"
+    },
+    "model_not_loaded": {
+      "text": "Volgens dienst niet geladen",
+      "source": "ce7be0e7",
+      "status": "imported"
+    },
+    "model_loaded_unknown": {
+      "text": "Laadstatus onbekend",
+      "source": "6abe960c",
+      "status": "imported"
+    },
+    "model_bytes": {
+      "text": "Gerapporteerde modelgrootte",
+      "source": "ba4c6f68",
+      "status": "imported"
+    },
+    "model_kind": {
+      "text": "Gerapporteerd modeltype",
+      "source": "54187fca",
+      "status": "imported"
+    },
+    "model_kind_llm": {
+      "text": "Taalmodel",
+      "source": "fd1c91bd",
+      "status": "imported"
+    },
+    "model_kind_embedding": {
+      "text": "Embeddingmodel",
+      "source": "24e3c122",
+      "status": "imported"
+    },
+    "model_kind_decision": {
+      "text": "Beslismodel",
+      "source": "1e7a941a",
+      "status": "imported"
+    },
+    "model_parameters": {
+      "text": "Gerapporteerde parameters",
+      "source": "12e089e7",
+      "status": "imported"
+    },
+    "model_context": {
+      "text": "Gerapporteerde maximale context",
+      "source": "ef7f88bd",
+      "status": "imported"
+    },
+    "model_bits": {
+      "text": "Gerapporteerde bits per gewicht",
+      "source": "6ea13137",
+      "status": "imported"
+    },
+    "model_vision": {
+      "text": "Gerapporteerde beeldinvoer",
+      "source": "045fc2f9",
+      "status": "imported"
+    },
+    "model_tools": {
+      "text": "Gerapporteerd toolgebruik",
+      "source": "d679aaf9",
+      "status": "imported"
+    },
+    "model_yes": {
+      "text": "Ja",
+      "source": "85a39ab3",
+      "status": "imported"
+    },
+    "model_no": {
+      "text": "Nee",
+      "source": "1ea442a1",
+      "status": "imported"
+    },
+    "model_characteristics_caution": {
+      "text": "Metadata van de dienst, geen geverifieerd compatibiliteits- of kwaliteitsbewijs.",
+      "source": "b3d5fffc",
+      "status": "imported"
+    },
+    "model_compatibility": {
+      "text": "Compatibiliteit niet geverifieerd",
+      "source": "1c3e01a7",
+      "status": "imported"
+    },
+    "openai_compatible": {
+      "text": "OpenAI-compatibel endpoint (niet geïdentificeerd)",
+      "source": "0c8a0bfc",
+      "status": "imported"
+    },
+    "chat_title": {
+      "text": "Lokale chat",
+      "source": "1d979518",
+      "status": "imported"
+    },
+    "chat_privacy": {
+      "text": "Privégesprekken met AI zijn geen onderzoeksgegevens. Chat vereist een geverifieerd lokaal model en bewaakte runtime; deze versie kan geen prompts aannemen of versturen.",
+      "source": "348c01c3",
+      "status": "imported"
+    },
+    "no_verified_recommendation": {
+      "text": "Nog geen modelaanbeveling: runtimecompatibiliteit, modelgeschiktheid en geheugenbudget zijn niet geverifieerd.",
+      "source": "91278035",
+      "status": "imported"
+    },
+    "shortlist_title": {
+      "text": "Modelhypothesen uit metadata",
+      "source": "f59dbc59",
+      "status": "imported"
+    },
+    "shortlist_caution": {
+      "text": "Dit zijn meldingen van lokale diensten, geen bewijs van compatibiliteit, kwaliteit, eigendom of installatie. Er is geen model geselecteerd. De gemelde lokale omvang is geen schatting van download- of geheugengebruik.",
+      "source": "07aac03c",
+      "status": "imported"
+    },
+    "shortlist_check": {
+      "text": "Sla je voorkeuren op en controleer lokale diensten om ongeverifieerde hypothesen te bekijken.",
+      "source": "a55eaebe",
+      "status": "imported"
+    },
+    "shortlist_stale": {
+      "text": "Voorkeuren gewijzigd. Sla ze op en controleer lokale diensten opnieuw voor actuele hypothesen.",
+      "source": "feec378e",
+      "status": "imported"
+    },
+    "shortlist_preferences_missing": {
+      "text": "Sla je voorkeuren op en controleer lokale diensten opnieuw.",
+      "source": "63c3e6ef",
+      "status": "imported"
+    },
+    "shortlist_preferences_unavailable": {
+      "text": "Opgeslagen voorkeuren zijn niet beschikbaar; geen hypothesen.",
+      "source": "8e61dcc2",
+      "status": "imported"
+    },
+    "shortlist_metadata_unavailable": {
+      "text": "Geen bruikbare metadata van lokale diensten ontvangen. Dit betekent niet dat er geen model bestaat.",
+      "source": "bfeac7fb",
+      "status": "imported"
+    },
+    "shortlist_unavailable": {
+      "text": "Metadatahypothesen zijn niet beschikbaar of ongeldig; geen aanbeveling.",
+      "source": "d1f7f45b",
+      "status": "imported"
+    },
+    "shortlist_insufficient_metadata": {
+      "text": "Onvoldoende gerapporteerde metadata; geen aanbeveling.",
+      "source": "9ef5d5a1",
+      "status": "imported"
+    },
+    "shortlist_no_matching_hints": {
+      "text": "Geen passende aanwijzingen in de bekeken vermeldingen. Er kunnen andere modellen of diensten bestaan.",
+      "source": "8b6490cc",
+      "status": "imported"
+    },
+    "shortlist_unqualified_hypothesis": {
+      "text": "Eén plausibele metadatahypothese. Niet geselecteerd of geverifieerd.",
+      "source": "a8f22e40",
+      "status": "imported"
+    },
+    "shortlist_ambiguous_hypotheses": {
+      "text": "Meerdere plausibele metadatahypothesen. Geen rangschikking of selectie.",
+      "source": "5f288c2d",
+      "status": "imported"
+    },
+    "shortlist_plausible": {
+      "text": "Plausibel op basis van gemelde metadata",
+      "source": "8881692b",
+      "status": "imported"
+    },
+    "shortlist_needs_evidence": {
+      "text": "Meer bewijs nodig",
+      "source": "bdf8fda7",
+      "status": "imported"
+    },
+    "shortlist_reported_incompatible": {
+      "text": "Gemelde afwijking — geen bewezen incompatibiliteit",
+      "source": "895f51a6",
+      "status": "imported"
+    },
+    "shortlist_reported_match": {
+      "text": "Gemelde overeenkomst",
+      "source": "5da053c6",
+      "status": "imported"
+    },
+    "shortlist_unknown": {
+      "text": "Onbekend",
+      "source": "b764cdc0",
+      "status": "imported"
+    },
+    "shortlist_reported_mismatch": {
+      "text": "Gemelde afwijking",
+      "source": "08f3cba0",
+      "status": "imported"
+    },
+    "service_empty": {
+      "text": "Geen modelvermeldingen gerapporteerd",
+      "source": "65caa720",
+      "status": "imported"
+    },
+    "service_truncated": {
+      "text": "Inventarisatie onvolledig",
+      "source": "4cf7074c",
+      "status": "imported"
+    },
+    "navigation_label": {
+      "text": "Applicatie",
+      "source": "e7ad522e",
+      "status": "imported"
+    }
+  }
+}

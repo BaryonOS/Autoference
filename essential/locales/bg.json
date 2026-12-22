@@ -1,0 +1,426 @@
+{
+  "locale": "bg",
+  "name": "Български",
+  "messages": {
+    "skip": {
+      "text": "Към съдържанието",
+      "source": "ac576a66",
+      "status": "machine-translated"
+    },
+    "subtitle": {
+      "text": "Учим заедно. Оптимизираме индивидуално.",
+      "source": "f39557a4",
+      "status": "machine-translated"
+    },
+    "overview": {
+      "text": "Общ преглед",
+      "source": "d4b1ea57",
+      "status": "machine-translated"
+    },
+    "knowledge": {
+      "text": "Локални знания",
+      "source": "6157fb64",
+      "status": "machine-translated"
+    },
+    "runtimes": {
+      "text": "Локален ИИ",
+      "source": "5e1793a8",
+      "status": "machine-translated"
+    },
+    "settings": {
+      "text": "Настройки",
+      "source": "74a883a0",
+      "status": "machine-translated"
+    },
+    "development": {
+      "text": "Версия за разработка · изследване само офлайн",
+      "source": "f2c13e32",
+      "status": "machine-translated"
+    },
+    "start": {
+      "text": "ПЪРВИ СТЪПКИ",
+      "source": "7184a5ed",
+      "status": "machine-translated"
+    },
+    "welcome": {
+      "text": "Вашият локален ИИ започва оттук",
+      "source": "2825bdf7",
+      "status": "machine-translated"
+    },
+    "intro": {
+      "text": "Проверете какво вече има на това устройство, преди да изберете или изтеглите модел.",
+      "source": "b3fda278",
+      "status": "machine-translated"
+    },
+    "boundary": {
+      "text": "Тази версия за разработка не може да изпълнява модели, да оптимизира конфигурация или да изпраща изследователски данни.",
+      "source": "1b3718fd",
+      "status": "machine-translated"
+    },
+    "language": {
+      "text": "Език на приложението",
+      "source": "b8352b44",
+      "status": "machine-translated"
+    },
+    "language_local": {
+      "text": "Изберете езика на приложението. Настройката остава на това устройство.",
+      "source": "1f24f886",
+      "status": "machine-translated"
+    },
+    "language_saved": {
+      "text": "Езикът на приложението е запазен на това устройство.",
+      "source": "6ad45bc4",
+      "status": "machine-translated"
+    },
+    "language_session_only": {
+      "text": "Езикът е променен за тази сесия; не можа да бъде запазен.",
+      "source": "1ac4d00c",
+      "status": "machine-translated"
+    },
+    "research_purpose_title": {
+      "text": "Защо съществува Autoference",
+      "source": "26e1cd5c",
+      "status": "machine-translated"
+    },
+    "research_purpose": {
+      "text": "Първата цел е да ви помогне да изберете и безопасно да оптимизирате локален ИИ. По-широкото изследване проучва хардуер и софтуер с контролирани, генерирани тестове, а не личната ви дейност.",
+      "source": "d7a62945",
+      "status": "machine-translated"
+    },
+    "research_exchange": {
+      "text": "Намерението е бъдещото официално приложение да бъде безплатно срещу информирано взаимно участие в изследването. Ще се предоставят само допустими изследователски резултати при одобрени условия. Тази версия не активира ограничения за участие или изпращане на изследователски данни.",
+      "source": "dc12fe89",
+      "status": "machine-translated"
+    },
+    "research_boundary": {
+      "text": "Потвърдените изследвания може в бъдеще да послужат за вградената адаптация на цялата система в BaryonOS. На други операционни системи Autoference се ограничава до оптимизиране на локален ИИ и разрешени, ограничени и обратими експерименти, а не до непрекъсната настройка на цялата система. Тези бъдещи ползи не са доказани.",
+      "source": "2b208cd1",
+      "status": "machine-translated"
+    },
+    "guide_title": {
+      "text": "Настройване на локален ИИ в три стъпки",
+      "source": "faab09fe",
+      "status": "machine-translated"
+    },
+    "guide_intro": {
+      "text": "Кажете ни какво искате да правите, прегледайте данните от това устройство и при желание потърсете вече наличен локален ИИ.",
+      "source": "eee936b3",
+      "status": "machine-translated"
+    },
+    "guide_goal": {
+      "text": "Изберете целта си",
+      "source": "3d4df8b0",
+      "status": "machine-translated"
+    },
+    "guide_device": {
+      "text": "Прегледайте това устройство",
+      "source": "9f8baee8",
+      "status": "machine-translated"
+    },
+    "guide_ai": {
+      "text": "Проверете наличния локален ИИ (по желание)",
+      "source": "454d682b",
+      "status": "machine-translated"
+    },
+    "guide_goal_action": {
+      "text": "Избор или промяна на предпочитанията",
+      "source": "9f43becb",
+      "status": "machine-translated"
+    },
+    "guide_device_action": {
+      "text": "Преглед на данните за устройството",
+      "source": "b6a2b761",
+      "status": "machine-translated"
+    },
+    "guide_ai_action": {
+      "text": "Преглед на възможностите за локален ИИ",
+      "source": "b38008fd",
+      "status": "machine-translated"
+    },
+    "guide_device_partial": {
+      "text": "Налични са частични данни за устройството; това не е проверка за безопасност.",
+      "source": "28486136",
+      "status": "machine-translated"
+    },
+    "guide_reviewed": {
+      "text": "Прегледано в тази сесия.",
+      "source": "8f5a1692",
+      "status": "machine-translated"
+    },
+    "guide_device_unknown": {
+      "text": "Данните за устройството не са налични или са неизвестни. Все пак можете да ги прегледате.",
+      "source": "4bb9d3e3",
+      "status": "machine-translated"
+    },
+    "guide_ai_not_checked": {
+      "text": "Локалните услуги не са проверени.",
+      "source": "13c1059a",
+      "status": "machine-translated"
+    },
+    "guide_ai_checking": {
+      "text": "Проверка на метаданните на локалните услуги…",
+      "source": "c5305b50",
+      "status": "machine-translated"
+    },
+    "guide_ai_checked": {
+      "text": "Проверката на метаданните завърши; съвместимостта не е потвърдена.",
+      "source": "f1bb76d4",
+      "status": "machine-translated"
+    },
+    "guide_ai_unavailable": {
+      "text": "Метаданните на локалните услуги не са налични или не се поддържат.",
+      "source": "e9f2392f",
+      "status": "machine-translated"
+    },
+    "guide_continue_device": {
+      "text": "Напред: преглед на устройството",
+      "source": "f1e89955",
+      "status": "machine-translated"
+    },
+    "guide_continue_ai": {
+      "text": "Напред: възможности за локален ИИ",
+      "source": "80f2135b",
+      "status": "machine-translated"
+    },
+    "guide_device_review": {
+      "text": "Прегледайте наличните данни. Неизвестните стойности не означават, че хардуерът липсва. Продължаването не разрешава изпълнението на никаква задача.",
+      "source": "914c4cf6",
+      "status": "machine-translated"
+    },
+    "needs_loading": {
+      "text": "Зареждане на локалните предпочитания…",
+      "source": "98139da3",
+      "status": "machine-translated"
+    },
+    "needs_dirty": {
+      "text": "Предпочитанията са променени, но не са запазени.",
+      "source": "2ac77ab0",
+      "status": "machine-translated"
+    },
+    "needs_save_failed": {
+      "text": "Предпочитанията не можаха да бъдат запазени. Изборът ви остава тук; опитайте да запазите отново.",
+      "source": "b884dc71",
+      "status": "machine-translated"
+    },
+    "participation": {
+      "text": "Участие в изследването",
+      "source": "332bbb73",
+      "status": "machine-translated"
+    },
+    "policy": {
+      "text": "Предвидената политика за бъдещия официален продукт е безплатно ползване срещу принос. В тази версия не са активирани прегледани условия, налагане на участие или изпращане на приноси. Съществуващите права по лиценза MIT и локалните ресурси остават непроменени.",
+      "source": "622ddc34",
+      "status": "machine-translated"
+    },
+    "refresh": {
+      "text": "Проверка на устройството",
+      "source": "9f4c5257",
+      "status": "machine-translated"
+    },
+    "pending": {
+      "text": "Проверка на основното приложение…",
+      "source": "6458d787",
+      "status": "machine-translated"
+    },
+    "connected": {
+      "text": "Проверката от основното приложение завърши.",
+      "source": "c4ca5f5c",
+      "status": "machine-translated"
+    },
+    "failed": {
+      "text": "Някои резултати от проверката не са налични. От това не може да се направи извод за липса или съвместимост.",
+      "source": "62437a4a",
+      "status": "machine-translated"
+    },
+    "unknown": {
+      "text": "Неизвестно",
+      "source": "b764cdc0",
+      "status": "machine-translated"
+    },
+    "unavailable": {
+      "text": "Не е налично",
+      "source": "ca184496",
+      "status": "machine-translated"
+    },
+    "device": {
+      "text": "Устройство",
+      "source": "6ba0bdec",
+      "status": "machine-translated"
+    },
+    "needs": {
+      "text": "Вашите нужди",
+      "source": "05184fff",
+      "status": "machine-translated"
+    },
+    "needs_intro": {
+      "text": "Кажете ни за какво искате да използвате ИИ.",
+      "source": "82b4057b",
+      "status": "machine-translated"
+    },
+    "needs_privacy": {
+      "text": "Изберете предпочитанията си. Те остават на вашето устройство и никога не са изследователски наблюдения.",
+      "source": "51244b1a",
+      "status": "machine-translated"
+    },
+    "needs_caution": {
+      "text": "Запазването на предпочитанията не инсталира модел, не разрешава изследване и не стартира модел. В тази версия няма препоръки за модели.",
+      "source": "28dc5676",
+      "status": "machine-translated"
+    },
+    "choose": {
+      "text": "Изберете…",
+      "source": "7ca41615",
+      "status": "machine-translated"
+    },
+    "save_needs": {
+      "text": "Запазване на предпочитанията",
+      "source": "089e57e3",
+      "status": "machine-translated"
+    },
+    "needs_missing": {
+      "text": "Все още няма запазени предпочитания.",
+      "source": "cacfaa77",
+      "status": "machine-translated"
+    },
+    "needs_loaded": {
+      "text": "Запазените предпочитания са заредени.",
+      "source": "3c4c470d",
+      "status": "machine-translated"
+    },
+    "needs_saved": {
+      "text": "Предпочитанията са запазени на това устройство.",
+      "source": "17241fe0",
+      "status": "machine-translated"
+    },
+    "needs_unavailable": {
+      "text": "Локалните предпочитания не са налични или са невалидни.",
+      "source": "bb46f3c7",
+      "status": "machine-translated"
+    },
+    "needs_saving": {
+      "text": "Запазване на локалните предпочитания…",
+      "source": "308d2fb5",
+      "status": "machine-translated"
+    },
+    "need_task": {
+      "text": "Основна употреба",
+      "source": "d4923cff",
+      "status": "machine-translated"
+    },
+    "option_task_general": {
+      "text": "Ежедневни въпроси",
+      "source": "9ce1f704",
+      "status": "machine-translated"
+    },
+    "option_task_writing": {
+      "text": "Писане и превод",
+      "source": "d3ea6937",
+      "status": "machine-translated"
+    },
+    "option_task_coding": {
+      "text": "Програмиране",
+      "source": "e6aba2bd",
+      "status": "machine-translated"
+    },
+    "option_task_study": {
+      "text": "Учене",
+      "source": "d089cd83",
+      "status": "machine-translated"
+    },
+    "option_task_analysis": {
+      "text": "Анализ и разсъждение",
+      "source": "a265895c",
+      "status": "machine-translated"
+    },
+    "need_language": {
+      "text": "Предпочитан език на ИИ",
+      "source": "8bf7e022",
+      "status": "machine-translated"
+    },
+    "option_language_en": {
+      "text": "Английски",
+      "source": "ba118bf7",
+      "status": "machine-translated"
+    },
+    "option_language_nl": {
+      "text": "Нидерландски",
+      "source": "45f16144",
+      "status": "machine-translated"
+    },
+    "option_language_multilingual": {
+      "text": "Няколко езика",
+      "source": "63781402",
+      "status": "machine-translated"
+    },
+    "need_priority": {
+      "text": "Скорост или качество",
+      "source": "cf9c54af",
+      "status": "machine-translated"
+    },
+    "option_priority_speed": {
+      "text": "Скорост",
+      "source": "c372fee9",
+      "status": "machine-translated"
+    },
+    "option_priority_balanced": {
+      "text": "Балансирано",
+      "source": "5386ea5d",
+      "status": "machine-translated"
+    },
+    "option_priority_quality": {
+      "text": "Качество",
+      "source": "1b2c08a8",
+      "status": "machine-translated"
+    },
+    "need_modality": {
+      "text": "Необходими входни данни",
+      "source": "fafaaf99",
+      "status": "machine-translated"
+    },
+    "option_modality_text": {
+      "text": "Текст",
+      "source": "71988c4d",
+      "status": "machine-translated"
+    },
+    "option_modality_vision": {
+      "text": "Изображения и текст",
+      "source": "78d08915",
+      "status": "machine-translated"
+    },
+    "option_modality_voice": {
+      "text": "Глас",
+      "source": "87bf2bc0",
+      "status": "machine-translated"
+    },
+    "need_storage": {
+      "text": "Място за съхранение на модели",
+      "source": "7154f1ef",
+      "status": "machine-translated"
+    },
+    "need_responsiveness": {
+      "text": "Бързина на реакция на устройството",
+      "source": "9c339b65",
+      "status": "machine-translated"
+    },
+    "option_responsiveness_high": {
+      "text": "Устройството да е бързо",
+      "source": "3630dd00",
+      "status": "machine-translated"
+    },
+    "option_responsiveness_balanced": {
+      "text": "Балансирано",
+      "source": "5386ea5d",
+      "status": "machine-translated"
+    },
+    "option_responsiveness_dedicated": {
+      "text": "Повече ресурси за ИИ",
+      "source": "5e725e72",
+      "status": "machine-translated"
+    },
+    "navigation_label": {
+      "text": "Приложение",
+      "source": "e7ad522e",
+      "status": "machine-translated"
+    }
+  }
+}

@@ -28,6 +28,9 @@ jobs:
       - name: Isolated catalogue HTTPS certificate and response fixtures
         if: runner.os == 'Linux'
         run: python3 tools/essential_catalogue_tls_fixture.py
+      - name: Translation resources and generated messages
+        if: runner.os == 'Linux'
+        run: python3 tools/localisation.py --check
       - name: Compile locked TypeScript presentation
         working-directory: essential
         shell: bash
