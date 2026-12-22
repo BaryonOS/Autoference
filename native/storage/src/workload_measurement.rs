@@ -76,6 +76,8 @@ pub(crate) fn initialize(conn: &mut Connection, app_id: i64, schema: &[&str]) ->
         tx.pragma_update(None, "user_version", VERSION)?;
     }
     check_schema(&tx, app_id, schema)?;
+    // A real write, so that a file that cannot be written is refused here.
+    tx.pragma_update(None, "user_version", VERSION)?;
     Ok(tx.commit()?)
 }
 

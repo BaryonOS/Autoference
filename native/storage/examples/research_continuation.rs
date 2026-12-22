@@ -48,8 +48,9 @@ fn two_sessions(store: &mut ExperimentStore) -> Result<(), String> {
         println!("session starts with {} earlier attempts", earlier.len());
         let authorization = Authorization::new(Duration::from_secs(20), RUNS_PER_SESSION, 64 << 20, 8 << 30)
             .expect("the constants above are within the limits");
-        let report = run_session(authorization, &candidates, &earlier, 0, &AtomicBool::new(false), read);
-        store.record(&report).map_err(|e| format!("{e:?}"))?;
+        let mut recording = store.recording();
+        let report = run_session(authorization, &candidates, &earlier, 0, &AtomicBool::new(false),
+            |progress| recording.observe(progress), read).map_err(|e| format!("{e:?}"))?;
         if !matches!(report.end, End::Planner(_)) {
             return Err(format!("the session was refused or stopped: {:?}", report.end));
         }

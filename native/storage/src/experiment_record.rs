@@ -7,10 +7,10 @@ use crate::workload_measurement::{initialize, StoreError};
 use autoference_core::supervision::linux_limits::SafetyRefusal;
 use autoference_core::supervision::StopReason;
 use autoference_core::workload::executor::{ExecError, RateSummary};
-use autoference_core::workload::identity;
+use autoference_core::workload::{identity, reviewed};
 use autoference_core::workload::session::{engine_version, Attempt, Earlier, EarlierResult, End,
-    GuardStop, Outcome, Reason, SessionReport};
-use rusqlite::{params, Connection, Transaction, TransactionBehavior};
+    GuardStop, NextRun, Outcome, Progress, Reason};
+use rusqlite::{params, Connection, Params, Transaction, TransactionBehavior};
 use serde_json::json;
 
 pub const EXPORT_FORMAT: &str = "autoference-experiment-record-v1";
@@ -29,9 +29,10 @@ const SCHEMA: [&str; 3] = ["CREATE TABLE session_counter(
     replicate INTEGER NOT NULL CHECK(replicate>=0),
     reason TEXT NOT NULL CHECK(reason IN ('never-measured','high-spread','replication')),
     reason_value REAL CHECK((reason_value IS NULL)=(reason='never-measured')),
-    outcome TEXT NOT NULL CHECK(outcome IN ('complete','unmeasured','failed','stopped')),
-    cause TEXT CHECK((cause IS NULL)=(outcome IN ('complete','unmeasured'))),
-    used_ms INTEGER NOT NULL CHECK(used_ms>=0),
+    outcome TEXT NOT NULL CHECK(outcome IN ('complete','unmeasured','failed','stopped','interrupted')),
+    cause TEXT CHECK((cause IS NULL)=(outcome IN ('complete','unmeasured','interrupted'))),
+    used_ms INTEGER CHECK(used_ms>=0),
+    CHECK((used_ms IS NULL)=(outcome='interrupted')),
     PRIMARY KEY(session,number)
     ) STRICT, WITHOUT ROWID",
     "CREATE TABLE attempt_phase(
@@ -66,7 +67,7 @@ pub struct RecordedAttempt {
     pub session: u32,
     /// Position in its session, from one.
     pub number: u32,
-    /// UTC `YYYY-MM-DD` on which the session was recorded.
+    /// UTC `YYYY-MM-DD` on which the attempt started.
     pub day: String,
     pub engine: String,
     pub question: String,
@@ -75,10 +76,15 @@ pub struct RecordedAttempt {
     pub reason: String,
     /// Relative spread or number of complete results, as `reason` says.
     pub reason_value: Option<f64>,
+    /// `interrupted` while it runs, and for good when the program ended first.
     pub outcome: String,
     /// Why the attempt failed, or which limit or person stopped it.
     pub cause: Option<String>,
-    pub used_ms: u32,
+    /// `None` for an interrupted attempt.
+    pub used_ms: Option<u32>,
+    /// False when a reason, outcome or cause is unknown to this version. The
+    /// attempt can be listed, exported and deleted, but blocks `earlier`.
+    pub readable: bool,
     pub phases: Vec<RecordedPhase>,
 }
 
@@ -100,12 +106,14 @@ pub enum Deletion {
 
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct Totals {
-    /// Time of the attempts recorded on the current UTC day.
+    /// Time of the attempts recorded on the current UTC day. One that never
+    /// ended counts for the longest it could have taken.
     pub used_today_ms: u64,
     pub complete: u32,
     pub unmeasured: u32,
     pub failed: u32,
     pub stopped: u32,
+    pub interrupted: u32,
 }
 
 pub(crate) fn reason_keys(reason: Reason) -> (&'static str, Option<f64>) {
@@ -116,14 +124,14 @@ pub(crate) fn reason_keys(reason: Reason) -> (&'static str, Option<f64>) {
     }
 }
 
-fn outcome_keys(outcome: &Outcome, end: End) -> (&'static str, Option<&'static str>) {
+fn outcome_keys(outcome: &Outcome, stop: Option<End>) -> (&'static str, Option<&'static str>) {
     match outcome {
         Outcome::Complete(_) => ("complete", None),
         Outcome::Unmeasured(_) => ("unmeasured", None),
         Outcome::Stopped(reason) | Outcome::Failed(ExecError::Stopped(reason)) =>
-            ("stopped", Some(match (reason, end) {
-                (StopReason::Cancelled, End::StoppedByPerson) => "person",
-                (StopReason::Cancelled, End::StoppedByGuard(stop)) => guard_key(stop),
+            ("stopped", Some(match (reason, stop) {
+                (StopReason::Cancelled, Some(End::StoppedByPerson)) => "person",
+                (StopReason::Cancelled, Some(End::StoppedByGuard(stop))) => guard_key(stop),
                 (StopReason::Cancelled, _) => "cancelled",
                 (StopReason::ControllerLost, _) => "controller-lost",
                 (StopReason::Deadline, _) => "deadline",
@@ -169,46 +177,95 @@ fn guard_key(stop: GuardStop) -> &'static str {
 fn known_keys(attempt: &RecordedAttempt) -> bool {
     matches!(attempt.reason.as_str(), "never-measured" | "high-spread" | "replication")
         && match (attempt.outcome.as_str(), attempt.cause.as_deref()) {
-            ("complete" | "unmeasured", None) => true,
+            ("complete" | "unmeasured" | "interrupted", None) => true,
             ("failed", Some(cause)) => FAILURES.contains(&cause),
             ("stopped", Some(cause)) => OWN_STOPS.contains(&cause) || OUTSIDE_STOPS.contains(&cause),
             _ => false,
         }
 }
 
-fn insert(tx: &Transaction, session: u32, number: u32, attempt: &Attempt, end: End) -> Result<(), StoreError> {
-    let run = &attempt.run;
+fn start(tx: &Transaction, session: u32, number: u32, run: &NextRun) -> Result<(), StoreError> {
     let manifest = run.scenario.manifest();
     let scenario = identity::scenario_content_reference(&run.scenario).ok_or(StoreError::InvalidRecord)?;
     let (reason, reason_value) = reason_keys(run.reason);
-    let (outcome, cause) = outcome_keys(&attempt.outcome, end);
-    let used_ms = u32::try_from(attempt.used.as_millis()).map_err(|_| StoreError::InvalidRecord)?;
-    tx.execute("INSERT INTO attempt VALUES(?1,?2,date('now'),?3,?4,?5,?6,?7,?8,?9,?10,?11)",
+    tx.execute("INSERT INTO attempt VALUES(?1,?2,date('now'),?3,?4,?5,?6,?7,?8,'interrupted',NULL,NULL)",
         params![session, number, engine_version(), run.question, scenario, manifest.replicate,
-            reason, reason_value, outcome, cause, used_ms])?;
+            reason, reason_value])?;
+    for (index, phase) in manifest.phases.iter().enumerate() {
+        let workload = identity::workload_id(phase.workload).ok_or(StoreError::InvalidRecord)?;
+        tx.execute("INSERT INTO attempt_phase(session,number,phase,workload) VALUES(?1,?2,?3,?4)",
+            params![session, number, index as i64, workload])?;
+    }
+    Ok(())
+}
+
+fn finish(tx: &Transaction, session: u32, number: u32, attempt: &Attempt, stop: Option<End>) -> Result<(), StoreError> {
+    let scenario = &attempt.run.scenario;
+    let (outcome, cause) = outcome_keys(&attempt.outcome, stop);
+    let used_ms = u32::try_from(attempt.used.as_millis()).map_err(|_| StoreError::InvalidRecord)?;
+    let changed = tx.execute("UPDATE attempt SET outcome=?3,cause=?4,used_ms=?5
+        WHERE session=?1 AND number=?2 AND outcome='interrupted'",
+        params![session, number, outcome, cause, used_ms])?;
+    if changed != 1 {
+        return Err(StoreError::InvalidRecord);
+    }
     let measured = match &attempt.outcome {
         Outcome::Complete(phases) | Outcome::Unmeasured(phases) => phases.as_slice(),
         _ => &[],
     };
-    for (index, phase) in manifest.phases.iter().enumerate() {
-        let workload = identity::workload_id(phase.workload).ok_or(StoreError::InvalidRecord)?;
-        let result = measured.iter().find(|m| m.phase_index == index);
-        let rate = result.and_then(|m| m.rate);
-        if outcome == "complete" && rate.is_none() {
-            return Err(StoreError::InvalidRecord);
-        }
-        let metric = result.map(|m| identity::phase_metric(&run.scenario, index, m.metric)
-            .ok_or(StoreError::InvalidRecord)).transpose()?;
-        tx.execute("INSERT INTO attempt_phase VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9)",
-            params![session, number, index as i64, workload, metric.map(|m| m.metric),
-                rate.map(|r| r.median), rate.map(|r| r.minimum), rate.map(|r| r.spread),
-                result.map(|m| m.repetitions)])?;
+    if outcome == "complete" && (0..scenario.manifest().phases.len())
+        .any(|index| !measured.iter().any(|m| m.phase_index == index && m.rate.is_some())) {
+        return Err(StoreError::InvalidRecord);
+    }
+    for phase in measured {
+        let metric = identity::phase_metric(scenario, phase.phase_index, phase.metric)
+            .ok_or(StoreError::InvalidRecord)?;
+        tx.execute("UPDATE attempt_phase SET metric=?4,median=?5,minimum=?6,spread=?7,repetitions=?8
+            WHERE session=?1 AND number=?2 AND phase=?3",
+            params![session, number, phase.phase_index as i64, metric.metric, phase.rate.map(|r| r.median),
+                phase.rate.map(|r| r.minimum), phase.rate.map(|r| r.spread), phase.repetitions])?;
     }
     Ok(())
 }
 
 pub struct ExperimentStore {
     conn: Connection,
+}
+
+/// One session while it runs. It serves a single session: a second one with
+/// the same recording is refused at its first attempt.
+pub struct Recording<'a> {
+    store: &'a mut ExperimentStore,
+    /// Session and number of the latest attempt; `None` before the first.
+    latest: Option<(u32, u32)>,
+}
+
+impl Recording<'_> {
+    /// Keep one step of `run_session`. An attempt is written when it starts, so
+    /// that it survives a crash, and completed when it ends. On an error the
+    /// step was not kept.
+    pub fn observe(&mut self, progress: Progress<'_>) -> Result<(), StoreError> {
+        let tx = self.store.conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let latest = match progress {
+            Progress::Started { number, run } => {
+                let session = match self.latest {
+                    Some((session, _)) => session,
+                    None => tx.query_row("INSERT INTO session_counter VALUES(1,1)
+                        ON CONFLICT(slot) DO UPDATE SET last=last+1 RETURNING last", [], |r| r.get(0))?,
+                };
+                start(&tx, session, number, run)?;
+                (session, number)
+            }
+            Progress::Ended { attempt, stop } => {
+                let (session, number) = self.latest.ok_or(StoreError::InvalidRecord)?;
+                finish(&tx, session, number, attempt, stop)?;
+                (session, number)
+            }
+        };
+        tx.commit()?;
+        self.latest = Some(latest);
+        Ok(())
+    }
 }
 
 impl ExperimentStore {
@@ -224,37 +281,38 @@ impl ExperimentStore {
         Ok(Self { conn })
     }
 
-    /// Keep every attempt of one session, or nothing on an error. Returns the
-    /// number of the session, also when it has no attempts.
-    pub fn record(&mut self, report: &SessionReport) -> Result<u32, StoreError> {
-        let tx = self.conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
-        let session = tx.query_row("INSERT INTO session_counter VALUES(1,1)
-            ON CONFLICT(slot) DO UPDATE SET last=last+1 RETURNING last", [], |r| r.get(0))?;
-        for (number, attempt) in (1..).zip(&report.attempts) {
-            insert(&tx, session, number, attempt, report.end)?;
-        }
-        tx.commit()?;
-        Ok(session)
+    /// Record one session. It takes its number at its first attempt.
+    pub fn recording(&mut self) -> Recording<'_> {
+        Recording { store: self, latest: None }
     }
 
-    /// Every recorded attempt, of all engine versions, in order. An unknown
-    /// reason, outcome or cause is refused.
-    pub fn attempts(&self) -> Result<Vec<RecordedAttempt>, StoreError> {
+    /// At most `limit` attempts, newest first; with `before` (session and
+    /// number) only those that come before that attempt.
+    pub fn newest(&self, before: Option<(u32, u32)>, limit: u32) -> Result<Vec<RecordedAttempt>, StoreError> {
+        let (session, number) = before.unzip();
+        self.select("WHERE ?1 IS NULL OR (session,number)<(?1,?2) ORDER BY session DESC,number DESC LIMIT ?3",
+            params![session, number, limit])
+    }
+
+    /// Every recorded attempt, of all engine versions, in order.
+    fn attempts(&self) -> Result<Vec<RecordedAttempt>, StoreError> {
+        self.select("ORDER BY session,number", [])
+    }
+
+    fn select(&self, clause: &str, values: impl Params) -> Result<Vec<RecordedAttempt>, StoreError> {
         // One snapshot for both tables.
         let tx = self.conn.unchecked_transaction()?;
-        let mut attempts = tx.prepare("SELECT session,number,day,engine,question,scenario,replicate,
-            reason,reason_value,outcome,cause,used_ms FROM attempt ORDER BY session,number")?
-            .query_map([], |r| Ok(RecordedAttempt { session: r.get(0)?, number: r.get(1)?,
+        let mut attempts = tx.prepare(&format!("SELECT session,number,day,engine,question,scenario,replicate,
+            reason,reason_value,outcome,cause,used_ms FROM attempt {clause}"))?
+            .query_map(values, |r| Ok(RecordedAttempt { session: r.get(0)?, number: r.get(1)?,
                 day: r.get(2)?, engine: r.get(3)?, question: r.get(4)?, scenario: r.get(5)?,
                 replicate: r.get(6)?, reason: r.get(7)?, reason_value: r.get(8)?, outcome: r.get(9)?,
-                cause: r.get(10)?, used_ms: r.get(11)?, phases: vec![] }))?
+                cause: r.get(10)?, used_ms: r.get(11)?, readable: false, phases: vec![] }))?
             .collect::<Result<Vec<_>, _>>()?;
-        if !attempts.iter().all(known_keys) {
-            return Err(StoreError::InvalidRecord);
-        }
         let mut phases = tx.prepare("SELECT workload,metric,median,minimum,spread,repetitions
             FROM attempt_phase WHERE session=?1 AND number=?2 ORDER BY phase")?;
         for attempt in &mut attempts {
+            attempt.readable = known_keys(attempt);
             attempt.phases = phases.query_map([attempt.session, attempt.number], |r| {
                 let rate = match (r.get(2)?, r.get(3)?, r.get(4)?) {
                     (Some(median), Some(minimum), Some(spread)) => Some(RateSummary { median, minimum, spread }),
@@ -267,17 +325,21 @@ impl ExperimentStore {
     }
 
     pub fn totals(&self) -> Result<Totals, StoreError> {
-        let (used, totals): (i64, _) = self.conn.query_row("SELECT coalesce(sum(used_ms) FILTER (WHERE day=date('now')),0),
+        let (used, totals): (i64, _) = self.conn.query_row("SELECT
+            coalesce(sum(coalesce(used_ms,?1)) FILTER (WHERE day=date('now')),0),
             count(*) FILTER (WHERE outcome='complete'), count(*) FILTER (WHERE outcome='unmeasured'),
-            count(*) FILTER (WHERE outcome='failed'), count(*) FILTER (WHERE outcome='stopped') FROM attempt",
-            [], |r| Ok((r.get(0)?, Totals { used_today_ms: 0, complete: r.get(1)?, unmeasured: r.get(2)?,
-                failed: r.get(3)?, stopped: r.get(4)? })))?;
+            count(*) FILTER (WHERE outcome='failed'), count(*) FILTER (WHERE outcome='stopped'),
+            count(*) FILTER (WHERE outcome='interrupted') FROM attempt", [reviewed::UPPER_MS as i64], |r| Ok((r.get(0)?, Totals { used_today_ms: 0, complete: r.get(1)?, unmeasured: r.get(2)?,
+                failed: r.get(3)?, stopped: r.get(4)?, interrupted: r.get(5)? })))?;
         Ok(Totals { used_today_ms: u64::try_from(used).map_err(|_| StoreError::InvalidRecord)?, ..totals })
     }
 
-    /// The same attempts as input for the next session and for `examined`.
+    /// Every attempt, in order, as input for the next session and for
+    /// `examined`. An unreadable one is refused: it may hold a result that
+    /// would change the choice.
     pub fn earlier(&self) -> Result<Vec<Earlier>, StoreError> {
         self.attempts()?.into_iter().map(|a| {
+            if !a.readable { return Err(StoreError::InvalidRecord); }
             let result = match (a.outcome.as_str(), a.cause.as_deref()) {
                 ("complete", _) => EarlierResult::Complete(a.phases.iter().map(|p| p.rate)
                     .collect::<Option<_>>().ok_or(StoreError::InvalidRecord)?),
@@ -296,7 +358,7 @@ impl ExperimentStore {
             "session": a.session, "number": a.number, "day": a.day, "engine": a.engine,
             "question": a.question, "scenario": a.scenario, "replicate": a.replicate,
             "reason": a.reason, "reason_value": a.reason_value, "outcome": a.outcome,
-            "cause": a.cause, "used_ms": a.used_ms,
+            "cause": a.cause, "used_ms": a.used_ms, "readable": a.readable,
             "phases": a.phases.into_iter().map(|p| json!({
                 "workload": p.workload, "metric": p.metric, "repetitions": p.repetitions,
                 "median": p.rate.map(|r| r.median), "minimum": p.rate.map(|r| r.minimum),
@@ -329,9 +391,10 @@ impl ExperimentStore {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::workload_measurement::MeasurementStore;
     use autoference_core::workload::executor::PhaseMeasurement;
     use autoference_core::workload::session::{examined, plan_next, Authorization, Candidate, Examined,
-        NextRun, NothingToRun};
+        NothingToRun, SessionReport};
     use autoference_core::workload::{Arrival, DeclaredEnvironment, Envelope, Locality, Metric, Phase,
         PlanError, Scenario, ScenarioFamily, Workload, SCENARIO_VERSION};
     use std::path::{Path, PathBuf};
@@ -392,6 +455,17 @@ mod tests {
         SessionReport { attempts, end }
     }
 
+    /// Feed a finished session to the store as a running one would.
+    fn record(store: &mut ExperimentStore, report: &SessionReport) -> Result<u32, StoreError> {
+        let mut recording = store.recording();
+        for (number, attempt) in (1..).zip(&report.attempts) {
+            recording.observe(Progress::Started { number, run: &attempt.run })?;
+            let cancelled = attempt.outcome == Outcome::Stopped(StopReason::Cancelled);
+            recording.observe(Progress::Ended { attempt, stop: cancelled.then_some(report.end) })?;
+        }
+        Ok(recording.latest.unwrap().0)
+    }
+
     const DONE: End = End::Planner(NothingToRun::RunsUsed);
 
     fn quiet(runs: u32, earlier: &[Earlier]) -> SessionReport {
@@ -406,11 +480,13 @@ mod tests {
         let mut outcomes = [Outcome::Complete(phases(100.0)), Outcome::Complete(phases(100.0)),
             Outcome::Unmeasured(vec![]), Outcome::Failed(ExecError::Repetitions),
             Outcome::Stopped(StopReason::Cancelled)].into_iter();
-        store.record(&session(&[candidate(0), candidate(1)], &[], 5, DONE, |_| outcomes.next().unwrap())).unwrap();
-        let totals = Totals { used_today_ms: 35, complete: 2, unmeasured: 1, failed: 1, stopped: 1 };
+        record(&mut store, &session(&[candidate(0), candidate(1)], &[], 5, DONE, |_| outcomes.next().unwrap())).unwrap();
+        let totals = Totals { used_today_ms: 35, complete: 2, unmeasured: 1, failed: 1, stopped: 1, interrupted: 0 };
         assert_eq!(store.totals().unwrap(), totals);
         store.conn.execute("UPDATE attempt SET day='2020-01-01' WHERE number<3", []).unwrap();
         assert_eq!(store.totals().unwrap(), Totals { used_today_ms: 21, ..totals });
+        store.conn.execute("UPDATE attempt SET outcome='interrupted',cause=NULL,used_ms=NULL WHERE number=5", []).unwrap();
+        assert_eq!(store.totals().unwrap(), Totals { used_today_ms: 3014, stopped: 0, interrupted: 1, ..totals });
     }
 
     #[test]
@@ -458,14 +534,15 @@ mod tests {
         let mut expected = vec![];
         for (number, (outcome, end, key, cause)) in (1..).zip(cases) {
             let report = session(&[candidate(0)], &[], 1, end, |_| outcome.clone());
-            assert_eq!(open(&dir.file()).record(&report), Ok(number));
+            assert_eq!(record(&mut open(&dir.file()), &report), Ok(number));
             expected.push((report, key, cause));
         }
         let stored = open(&dir.file()).attempts().unwrap();
         assert_eq!(stored.len(), expected.len());
         for ((session, stored), (report, key, cause)) in (1..).zip(&stored).zip(&expected) {
             let run = &report.attempts[0].run;
-            assert_eq!((stored.session, stored.number, stored.replicate, stored.used_ms), (session, 1, 0, 7));
+            assert_eq!((stored.session, stored.number, stored.replicate, stored.used_ms), (session, 1, 0, Some(7)));
+            assert!(stored.readable);
             assert_eq!((stored.outcome.as_str(), stored.cause.as_deref()), (*key, *cause));
             assert_eq!((stored.reason.as_str(), stored.reason_value), ("never-measured", None));
             assert_eq!((&stored.question, &stored.engine), (&run.question, &engine_version()));
@@ -482,20 +559,134 @@ mod tests {
     }
 
     #[test]
-    fn a_session_is_kept_whole_or_not_at_all() {
+    fn a_result_that_cannot_be_kept_is_an_error_and_leaves_the_attempt_interrupted() {
+        for bad in [phases(f64::INFINITY), phases(-1.0), vec![], phases(100.0)[..1].to_vec()] {
+            let dir = Dir::new();
+            let mut store = open(&dir.file());
+            let mut report = quiet(3, &[]);
+            report.attempts[1].outcome = Outcome::Complete(bad);
+            assert!(record(&mut store, &report).is_err());
+            let stored = store.attempts().unwrap();
+            assert_eq!(stored.iter().map(|a| (a.number, a.outcome.as_str())).collect::<Vec<_>>(),
+                [(1, "complete"), (2, "interrupted")]);
+            assert!(stored[1].phases.iter().all(|p| p.metric.is_none() && p.rate.is_none()));
+        }
+    }
+
+    #[test]
+    fn a_locked_database_refuses_the_attempt_before_it_runs() {
         let dir = Dir::new();
         let mut store = open(&dir.file());
-        for bad in [f64::INFINITY, -1.0] {
-            let mut report = quiet(3, &[]);
-            report.attempts[2].outcome = Outcome::Complete(phases(bad));
-            assert!(store.record(&report).is_err());
-        }
-        let mut report = quiet(3, &[]);
-        report.attempts[2].outcome = Outcome::Complete(vec![]);
-        assert_eq!(store.record(&report), Err(StoreError::InvalidRecord));
+        store.conn.busy_timeout(Duration::ZERO).unwrap();
+        let other = Connection::open(dir.file()).unwrap();
+        other.execute_batch("BEGIN IMMEDIATE").unwrap();
+        let report = quiet(1, &[]);
+        let started = Progress::Started { number: 1, run: &report.attempts[0].run };
+        let mut recording = store.recording();
+        assert_eq!(recording.observe(started), Err(StoreError::Unavailable));
+        other.execute_batch("ROLLBACK").unwrap();
+        assert_eq!(recording.observe(started), Ok(()));
+        assert_eq!(recording.latest, Some((1, 1)));
+    }
+
+    #[test]
+    fn a_step_whose_commit_fails_is_not_kept_and_can_be_repeated() {
+        let dir = Dir::new();
+        let mut store = open(&dir.file());
+        store.conn.busy_timeout(Duration::ZERO).unwrap();
+        // A reader lets the write begin and refuses its commit.
+        let reader = Connection::open(dir.file()).unwrap();
+        reader.execute_batch("BEGIN").unwrap();
+        reader.query_row("SELECT count(*) FROM attempt", [], |r| r.get::<_, i64>(0)).unwrap();
+        let report = quiet(1, &[]);
+        let started = Progress::Started { number: 1, run: &report.attempts[0].run };
+        let mut recording = store.recording();
+        assert_eq!(recording.observe(started), Err(StoreError::Unavailable));
+        assert_eq!(recording.latest, None);
+        reader.execute_batch("ROLLBACK").unwrap();
+        assert_eq!(recording.observe(started), Ok(()));
+        assert_eq!(recording.latest, Some((1, 1)));
+    }
+
+    #[test]
+    fn deleting_the_running_attempt_makes_its_end_an_error() {
+        let dir = Dir::new();
+        let mut store = open(&dir.file());
+        let report = quiet(1, &[]);
+        let attempt = &report.attempts[0];
+        let mut recording = store.recording();
+        recording.observe(Progress::Started { number: 1, run: &attempt.run }).unwrap();
+        assert_eq!(open(&dir.file()).delete(Deletion::Everything), Ok(1));
+        assert_eq!(recording.observe(Progress::Ended { attempt, stop: None }), Err(StoreError::InvalidRecord));
         assert_eq!(store.attempts(), Ok(vec![]));
-        assert_eq!(store.record(&quiet(3, &[])), Ok(1));
-        assert_eq!(store.attempts().unwrap().iter().map(|a| a.number).collect::<Vec<_>>(), [1, 2, 3]);
+    }
+
+    #[test]
+    fn an_attempt_that_never_ended_stays_interrupted_and_counts_as_a_failure() {
+        let dir = Dir::new();
+        let report = quiet(1, &[]);
+        open(&dir.file()).recording()
+            .observe(Progress::Started { number: 1, run: &report.attempts[0].run }).unwrap();
+
+        let mut store = open(&dir.file());
+        let stored = store.newest(None, 9).unwrap();
+        assert_eq!((stored.len(), stored[0].outcome.as_str(), stored[0].readable), (1, "interrupted", true));
+        assert_eq!((stored[0].cause.as_deref(), stored[0].used_ms), (None, None));
+        assert_eq!(stored[0].phases.iter().map(|p| p.workload.as_str()).collect::<Vec<_>>(),
+            ["cpu-integer", "memory-access"]);
+        let earlier = store.earlier().unwrap();
+        assert_eq!(earlier[0].result, EarlierResult::Unsuccessful);
+        // The next session tries it once more, with another replicate.
+        let next = session(&[candidate(0)], &earlier, 9, DONE, |_| Outcome::Failed(ExecError::Repetitions));
+        assert_eq!(next.attempts.len(), 1);
+        assert_eq!(next.attempts[0].run.scenario.manifest().replicate, 1);
+        assert_eq!(record(&mut store, &next), Ok(2));
+    }
+
+    #[test]
+    fn one_session_cannot_be_recorded_twice() {
+        let dir = Dir::new();
+        let mut store = open(&dir.file());
+        let report = quiet(1, &[]);
+        let attempt = &report.attempts[0];
+        let started = Progress::Started { number: 1, run: &attempt.run };
+        let ended = Progress::Ended { attempt, stop: None };
+        let mut recording = store.recording();
+        assert_eq!(recording.observe(ended), Err(StoreError::InvalidRecord));
+        assert_eq!(recording.observe(started), Ok(()));
+        assert!(recording.observe(started).is_err());
+        assert_eq!(recording.observe(ended), Ok(()));
+        assert_eq!(recording.observe(ended), Err(StoreError::InvalidRecord));
+        assert!(recording.observe(started).is_err());
+        assert_eq!(store.attempts().unwrap().len(), 1);
+    }
+
+    #[test]
+    fn the_listing_is_newest_first_and_continues_from_a_cursor() {
+        let dir = Dir::new();
+        let mut store = open(&dir.file());
+        for _ in 0..2 { record(&mut store, &quiet(3, &[])).unwrap(); }
+        let page = |before, limit| store.newest(before, limit).unwrap().iter()
+            .map(|a| (a.session, a.number)).collect::<Vec<_>>();
+        assert_eq!(page(None, 2), [(2, 3), (2, 2)]);
+        assert_eq!(page(Some((2, 2)), 2), [(2, 1), (1, 3)]);
+        assert_eq!(page(Some((1, 3)), 9), [(1, 2), (1, 1)]);
+        assert_eq!(page(Some((1, 1)), 9), []);
+        assert_eq!(page(None, 0), []);
+        assert_eq!(store.newest(None, 1).unwrap()[0].phases.len(), 2);
+    }
+
+    #[test]
+    fn a_database_that_cannot_be_written_is_refused_at_once() {
+        let dir = Dir::new();
+        drop(open(&dir.file()));
+        let conn = Connection::open_with_flags(dir.file(), rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY).unwrap();
+        assert_eq!(ExperimentStore::open(conn).err(), Some(StoreError::Unavailable));
+
+        let older = dir.0.join("measurements");
+        drop(MeasurementStore::open(Connection::open(&older).unwrap()).unwrap());
+        let conn = Connection::open_with_flags(older, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY).unwrap();
+        assert_eq!(MeasurementStore::open(conn).err(), Some(StoreError::Unavailable));
     }
 
     #[test]
@@ -505,13 +696,13 @@ mod tests {
         let judge = |store: &ExperimentStore| examined(&question, &store.earlier().unwrap());
         let mut store = open(&dir.file());
         assert_eq!(judge(&store), Examined::NotYet);
-        store.record(&quiet(2, &[])).unwrap();
+        record(&mut store, &quiet(2, &[])).unwrap();
         assert_eq!(judge(&store), Examined::Partly);
         drop(store);
 
         let mut store = open(&dir.file());
         let second = quiet(9, &store.earlier().unwrap());
-        store.record(&second).unwrap();
+        record(&mut store, &second).unwrap();
         let stored = store.attempts().unwrap();
         assert_eq!(stored.iter().map(|a| (a.session, a.replicate, a.reason_value)).collect::<Vec<_>>(),
             [(1, 0, None), (1, 1, Some(1.0)), (2, 2, Some(2.0))]);
@@ -525,19 +716,22 @@ mod tests {
     }
 
     #[test]
-    fn unknown_keys_are_refused_on_reading_and_can_still_be_deleted() {
+    fn an_unreadable_attempt_is_listed_blocks_only_the_planner_and_can_be_deleted() {
         for change in ["reason='other'", "outcome='other'", "cause='other'", "cause='overlap'"] {
             let dir = Dir::new();
             let mut store = open(&dir.file());
-            store.record(&session(&[candidate(0)], &[], 1, End::StoppedByPerson,
+            record(&mut store, &quiet(1, &[])).unwrap();
+            record(&mut store, &session(&[candidate(0)], &[], 1, End::StoppedByPerson,
                 |_| Outcome::Stopped(StopReason::Cancelled))).unwrap();
-            assert!(store.export().is_ok());
             store.conn.execute_batch(&format!(
-                "PRAGMA ignore_check_constraints=ON; UPDATE attempt SET {change};")).unwrap();
-            assert_eq!(store.attempts(), Err(StoreError::InvalidRecord), "{change}");
+                "PRAGMA ignore_check_constraints=ON; UPDATE attempt SET {change} WHERE session=2;")).unwrap();
+            assert_eq!(store.newest(None, 9).unwrap().iter().map(|a| (a.session, a.readable)).collect::<Vec<_>>(),
+                [(2, false), (1, true)], "{change}");
             assert_eq!(store.earlier(), Err(StoreError::InvalidRecord), "{change}");
-            assert_eq!(store.export(), Err(StoreError::InvalidRecord), "{change}");
-            assert_eq!(store.delete(Deletion::Everything), Ok(1));
+            let document: serde_json::Value = serde_json::from_str(&store.export().unwrap()).unwrap();
+            assert_eq!(document["attempts"][1]["readable"], false);
+            assert_eq!(store.delete(Deletion::Attempt { session: 2, number: 1 }), Ok(1));
+            assert_eq!(store.earlier().unwrap().len(), 1);
         }
     }
 
@@ -547,8 +741,9 @@ mod tests {
         let mut store = open(&dir.file());
         let mut varying = phases(100.0);
         varying[1].rate = Some(RateSummary { median: 100.0, minimum: 80.0, spread: 50.0 });
-        store.record(&session(&[candidate(0)], &[], 1, DONE, |_| Outcome::Complete(varying.clone()))).unwrap();
-        store.record(&quiet(2, &store.earlier().unwrap())).unwrap();
+        record(&mut store, &session(&[candidate(0)], &[], 1, DONE, |_| Outcome::Complete(varying.clone()))).unwrap();
+        let second = quiet(2, &store.earlier().unwrap());
+        record(&mut store, &second).unwrap();
         assert_eq!(store.attempts().unwrap().iter().map(|a| (a.reason.as_str(), a.reason_value)).collect::<Vec<_>>(),
             [("never-measured", None), ("high-spread", Some(0.5)), ("replication", Some(2.0))]);
     }
@@ -577,7 +772,7 @@ mod tests {
             (Outcome::Failed(ExecError::Repetitions), DONE),
             (Outcome::Unmeasured(vec![]), DONE),
         ] {
-            store.record(&session(&[candidate(0)], &[], 1, end, |_| outcome.clone())).unwrap();
+            record(&mut store, &session(&[candidate(0)], &[], 1, end, |_| outcome.clone())).unwrap();
         }
         assert_eq!(store.earlier().unwrap().into_iter().map(|e| e.result).collect::<Vec<_>>(),
             [EarlierResult::Cancelled, EarlierResult::Cancelled, EarlierResult::Unsuccessful,
@@ -588,8 +783,8 @@ mod tests {
     fn the_export_is_complete_versioned_and_repeatable() {
         let dir = Dir::new();
         let mut store = open(&dir.file());
-        store.record(&quiet(1, &[])).unwrap();
-        store.record(&session(&[candidate(1)], &[], 1,
+        record(&mut store, &quiet(1, &[])).unwrap();
+        record(&mut store, &session(&[candidate(1)], &[], 1,
             End::StoppedByGuard(GuardStop::Refused(SafetyRefusal::MemoryPressure)),
             |_| Outcome::Stopped(StopReason::Cancelled))).unwrap();
         let text = store.export().unwrap();
@@ -601,7 +796,7 @@ mod tests {
             { "session": 1, "number": 1, "day": first.day, "engine": engine_version(),
               "question": first.question, "scenario": first.scenario, "replicate": 0,
               "reason": "never-measured", "reason_value": null, "outcome": "complete", "cause": null,
-              "used_ms": 7, "phases": [
+              "used_ms": 7, "readable": true, "phases": [
                 { "workload": "cpu-integer", "metric": "correct-work-rate", "repetitions": 5,
                   "median": 100.0, "minimum": 99.0, "spread": 2.0 },
                 { "workload": "memory-access", "metric": "byte-rate", "repetitions": 5,
@@ -610,7 +805,7 @@ mod tests {
               "question": second.question, "scenario": second.scenario, "replicate": 0,
               "reason": "never-measured", "reason_value": null, "outcome": "stopped",
               "cause": "memory-pressure",
-              "used_ms": 7, "phases": [
+              "used_ms": 7, "readable": true, "phases": [
                 { "workload": "cpu-integer", "metric": null, "repetitions": null,
                   "median": null, "minimum": null, "spread": null },
                 { "workload": "memory-access", "metric": null, "repetitions": null,
@@ -624,20 +819,20 @@ mod tests {
         let mut store = open(&dir.file());
         let left = |store: &ExperimentStore| store.attempts().unwrap().iter()
             .map(|a| (a.session, a.number)).collect::<Vec<_>>();
-        for _ in 0..3 { store.record(&quiet(2, &[])).unwrap(); }
+        for _ in 0..3 { record(&mut store, &quiet(2, &[])).unwrap(); }
         assert_eq!(store.delete(Deletion::Attempt { session: 1, number: 2 }), Ok(1));
         assert_eq!(store.delete(Deletion::Attempt { session: 1, number: 2 }), Ok(0));
         assert_eq!(left(&store), [(1, 1), (2, 1), (2, 2), (3, 1), (3, 2)]);
         assert_eq!(store.delete(Deletion::Session(3)), Ok(2));
         assert_eq!(left(&store), [(1, 1), (2, 1), (2, 2)]);
         assert!(store.attempts().unwrap().iter().all(|a| a.phases.len() == 2));
-        assert_eq!(store.record(&quiet(1, &[])), Ok(4));
+        assert_eq!(record(&mut store, &quiet(1, &[])), Ok(4));
         assert_eq!(store.delete(Deletion::Everything), Ok(4));
         assert_eq!(left(&store), []);
         let phases: i64 = store.conn.query_row("SELECT count(*) FROM attempt_phase", [], |r| r.get(0)).unwrap();
         assert_eq!(phases, 0);
         drop(store);
-        assert_eq!(open(&dir.file()).record(&quiet(1, &[])), Ok(5));
+        assert_eq!(record(&mut open(&dir.file()), &quiet(1, &[])), Ok(5));
     }
 
     #[test]
@@ -652,7 +847,7 @@ mod tests {
         for number in 1..=40 {
             let candidates: Vec<_> = (0..8).map(|n| candidate(u64::from(number) * 100 + n)).collect();
             let mut position = 0;
-            store.record(&session(&candidates, &[], 8, DONE, |_| {
+            record(&mut store, &session(&candidates, &[], 8, DONE, |_| {
                 position += 1;
                 Outcome::Complete(phases(median(number, position)))
             })).unwrap();
@@ -681,7 +876,7 @@ mod tests {
     #[test]
     fn another_database_is_refused() {
         let dir = Dir::new();
-        drop(crate::workload_measurement::MeasurementStore::open(Connection::open(dir.file()).unwrap()).unwrap());
+        drop(MeasurementStore::open(Connection::open(dir.file()).unwrap()).unwrap());
         assert_eq!(ExperimentStore::open(Connection::open(dir.file()).unwrap()).err(), Some(StoreError::WrongSchema));
         let changed = dir.0.join("changed.sqlite3");
         open(&changed).conn.execute_batch("CREATE TABLE extra(x)").unwrap();
