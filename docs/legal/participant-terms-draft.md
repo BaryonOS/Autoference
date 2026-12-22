@@ -2,7 +2,7 @@
 
 > **DRAFT — not operative.** Not a licence, agreement or privacy notice until the project maintainer records explicit approval (S03.2). The documented assessment (S03.1) does not yet cover this text. [ADR-011](../architecture/adr-011-reciprocal-research-programme.md) replaced ADR-004 on 22 December 2026 and prevails where this draft still describes the earlier model.
 
-Unnumbered draft (the local disclosure binding rejects revision 0; a number is assigned on approval). These terms describe the intended behaviour of the future official Autoference research application under [ADR-004](../architecture/adr-004-mandatory-reciprocal-participation.md) and [CR-001](../architecture/reciprocal-research-participation.md). Items marked **OPEN** are unresolved. Items marked **UNVERIFIED** could not be confirmed in the repository. The privacy notice is a separate document: [privacy-notice-draft.md](privacy-notice-draft.md).
+Unnumbered draft (the local disclosure binding rejects revision 0; a number is assigned on approval). These terms describe the intended behaviour of the future official Autoference research application under [ADR-011](../architecture/adr-011-reciprocal-research-programme.md) and [CR-001](../architecture/reciprocal-research-participation.md). Items marked **OPEN** are unresolved. Items marked **UNVERIFIED** could not be confirmed in the repository. The privacy notice is a separate document: [privacy-notice-draft.md](privacy-notice-draft.md).
 
 ## 1. Purpose
 
@@ -11,7 +11,7 @@ Participants contribute scientific results about hardware and software configura
 ## 2. Reciprocal model
 
 - One participation model applies. Joining is voluntary, and there is no separate official edition for nonparticipants (ADR-011 §1).
-- Nothing is transmitted before the participant explicitly accepts these terms and any separately required legal authorization (ADR-004 §3).
+- Accepting these terms permits no transmission. Nothing is transmitted before the participant separately authorizes it (ADR-011 §2).
 - Joining and authorizing transmission are separate choices. After joining, the participant chooses automatic contribution within the approved scope, a choice per contribution or no transmission; all three keep the same functions (ADR-011 §3).
 - Declining to join means that the official application starts no experiments or optimization. Declining does not restrict the existing MIT-licensed software (§9).
 - There are no contribution quotas, minimum benchmark counts, accounts, persistent device identifiers or tracking (ADR-004 §3).

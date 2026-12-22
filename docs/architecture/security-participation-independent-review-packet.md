@@ -29,7 +29,7 @@ No independent contributor-rights determination, model licence clearance, legal 
 
 For a future independent review record, include the reviewed source commit and exact artifact/target or policy version, scope and excluded purposes, jurisdictions and applicable authority, verified evidence references, actual reviewer role/independence and decision date, findings/required changes, residual risks, resolution evidence and explicit supported scope. Record only minimal necessary reviewer provenance through an approved private process; do not commit personal details, secrets, private evidence or raw logs. Distinguish not reviewed, unresolved conditions, refused, and independently reviewed decisions. An absent, expired, changed, contradictory or incomplete record is not approval.
 
-- **S03.1:** independent legal/privacy/ethical/rights decisions and current provider terms, after the actual S01.2 design is available.
+- **S03.1:** documented legal/privacy/ethical/rights assessment and current provider terms, after the actual S01.2 design is available.
 - **S03.2:** resolved S03.1/S02.2 conditions and L03.1 evidence, independently reviewed final versioned terms, purposes, roles, retention/withdrawal and cost/scope boundary, plus explicit maintainer approval for that precise pilot. A merged code PR is not this decision.
 - **S03.3:** separate S03.2/S02.3/S01.3 and general-domain review, purpose/version/authorization and withdrawal/fallback evidence, with explicit maintainer approval for the expansion. No silent widening.
 

@@ -2,7 +2,7 @@
 
 - **Date:** 2026-12-22
 - **Status:** product model and review policy decided by the maintainer; external research transmission remains disabled.
-- **Supersedes:** [ADR-004](adr-004-mandatory-reciprocal-participation.md) in full once merged. Provisions carried forward are restated below. ADR-002, ADR-003, ADR-005 and ADR-006 remain in force; read their references to ADR-004 and to external or independent legal approval as references to this ADR.
+- **Supersedes:** [ADR-004](adr-004-mandatory-reciprocal-participation.md) in full. Provisions carried forward are restated below. ADR-002, ADR-003, ADR-005 and ADR-006 remain in force; read their references to ADR-004 and to external or independent legal approval as references to this ADR.
 - **Related:** [CR-001](reciprocal-research-participation.md), [participant terms draft](../legal/participant-terms-draft.md), [privacy notice draft](../legal/privacy-notice-draft.md).
 
 **Free through contribution. Learn collectively. Optimize individually.**
@@ -30,6 +30,8 @@
 These six decisions stay separate: programme participation; local resource use; experiment categories; the legal basis for any personal data; external transmission; access conditions of a collective service.
 
 ## 3. Participation states
+
+This is the target behaviour. Today `native/core/src/participation.rs` models joining, the transmission choices and withdrawal offline, without a product screen or a transmission path. "No experiments or optimization" before joining and after leaving describes what the official programme offers; it is not an enforced lock, and MIT-licensed copies are unaffected.
 
 | State | Behaviour |
 | --- | --- |
@@ -80,10 +82,11 @@ External collection and transmission stay disabled until all of the following ar
 1. The actual end-to-end data flow, including transport metadata, logs and retention, is verified.
 2. The re-identification test passes its predefined threshold.
 3. All states and transitions in section 3 pass tests, including a withdrawal during a send.
-4. The privacy notice and terms match actual behaviour and name the controller, contact route, legal basis, recipients, retention and rights.
-5. The balancing test, processor terms, processing record and impact-assessment screening are documented where applicable.
-6. The assessment in section 6 covers the final version.
-7. The maintainer explicitly approves activation and its scope, on one bundled proposal with the actual data flows, privacy safeguards, remaining risks and test results.
+4. An independent security review of the client, the service and the release path is complete and its findings are resolved.
+5. The privacy notice and terms match actual behaviour and name the controller, contact route, legal basis, recipients, retention and rights.
+6. The balancing test, processor terms, processing record and impact-assessment screening are documented where applicable.
+7. The assessment in section 6 covers the final version.
+8. The maintainer explicitly approves activation and its scope, on one bundled proposal with the actual data flows, privacy safeguards, remaining risks and test results.
 
 Autonomous synthetic experiments, simulated usage states, local processing and optimization, the collective knowledge architecture, machine learning, research planning, minimization, anonymity validation and transfer preparation with synthetic test data continue without waiting for this list.
 
