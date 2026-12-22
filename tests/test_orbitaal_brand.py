@@ -40,13 +40,37 @@ class TestBrand(unittest.TestCase):
         self.assertEqual(data[:8]+data[12:16],b"\x89PNG\r\n\x1a\nIHDR")
         self.assertEqual(struct.unpack(">II",data[16:24]),(2231,886))
 
+    def test_prepared_half_blocks_are_the_recorded_colors(self):
+        import zlib
+        colors=zlib.decompress(brand.ASSETS.joinpath("original-logo-halfblocks.bin").read_bytes())
+        self.assertEqual(hashlib.sha256(colors).hexdigest(),
+                         "679556536646315c7f6ccb7fe33ee222a93ba5cb264338cc521b6c406a29412f")
+        if importlib.util.find_spec("rich") is None:self.skipTest("Optional Rich required")
+        from rich.console import Console
+        console=Console(width=200,color_system="truecolor")
+        for width,expected in ((1,1),(48,48),(80,80),(200,80)):
+            segments=list(brand.HalfBlocks().__rich_console__(console,console.options.update(max_width=width)))
+            rows="".join(s.text for s in segments).split("\n")
+            self.assertEqual(rows,["\u2580"*expected]*9+[""])
+            at=6*9*expected*(expected-1)//2
+            first,last=segments[0].style,segments[-2].style
+            self.assertEqual(bytes(first.color.triplet)+bytes(first.bgcolor.triplet),colors[at:at+6])
+            self.assertEqual(bytes(last.color.triplet)+bytes(last.bgcolor.triplet),colors[at+54*expected-6:at+54*expected])
+        # The corner is the artwork's own background, both halves.
+        self.assertEqual(colors[-6:],bytes((15,16,20))*2)
+
     def test_only_a_terminal_that_confirms_placeholders_gets_the_raster(self):
         pipe=io.StringIO();color={"COLORTERM":"truecolor"}
-        for mode,environ in (("cells",color),("auto",{"TERM":"xterm-kitty"}),("auto",color)):
-            self.assertEqual(brand.prepare_graphic(mode,environ,pipe,pipe),(None,"Derived terminal cells"))
-        self.assertEqual(pipe.getvalue(),"")
+        self.assertEqual(brand.prepare_graphic("cells",color,pipe,pipe),(None,"Derived terminal cells"))
         if importlib.util.find_spec("textual") is None or not sys.platform.startswith("linux"):
             self.skipTest("Optional Textual and Linux PTY required")
+        def blocks(result):
+            # Every refusal is the prepared half-block view, as before the image library was removed.
+            widget,status=result
+            self.assertEqual(status,"Prepared half blocks, original raster")
+            self.assertIsInstance(widget.content,brand.HalfBlocks)
+            self.assertEqual(widget.id,"brand-graphic")
+        blocks(brand.prepare_graphic("auto",color,pipe,pipe));self.assertEqual(pipe.getvalue(),"")
         import os,pty,select,threading
         ok,feature,attributes=b"\x1b_Gi=31;OK\x1b\\",b"\x1b_Gi=32,%s;OK\x1b\\",b"\x1b[?62;4c"
         def run(reply,environ):
@@ -66,11 +90,10 @@ class TestBrand(unittest.TestCase):
         named=dict(color,TERM="xterm-kitty");confirmed=ok+feature%b"U=1,e=T"+attributes
         # A real terminal that would confirm is still not asked without 24-bit color or through a multiplexer.
         for environ in ({"TERM":"xterm-kitty"},dict(named,COLORTERM="256"),dict(named,TMUX="1"),dict(named,STY="1")):
-            self.assertEqual(run(confirmed,environ),((None,"Derived terminal cells"),b""),environ)
+            result,seen=run(confirmed,environ);blocks(result);self.assertEqual(seen,b"",environ)
         for reply,environ in ((attributes,named),(ok+attributes,color),(ok+attributes,dict(color,KITTY_WINDOW_ID="1")),
                               (ok+feature%b"e=T"+attributes,named),(b"",named)):
-            (widget,status),seen=run(reply,environ)
-            self.assertEqual((widget,status,seen.decode()),(None,"Derived terminal cells",brand.QUERY),reply)
+            result,seen=run(reply,environ);blocks(result);self.assertEqual(seen.decode(),brand.QUERY,reply)
         for reply,environ in ((confirmed,color),(ok+attributes,named)):
             (widget,status),seen=run(reply,environ)
             self.assertIn("Kitty",status)

@@ -174,27 +174,59 @@ def placeholders_supported(stream,source,named):
     # Feature queries are recent; Kitty itself has long drawn placeholders.
     return named and {b"i=31"} in replies
 
-def prepare_graphic(mode,environ=None,stream=None,source=None):
-    """Hand the prepared original raster to a Kitty-protocol terminal.
+class HalfBlocks:
+    """The logo as colored half blocks, prepared for every widget width up to 80.
 
-    Runs before Textual takes terminal ownership and needs no image library:
-    the terminal decodes and scales the packaged PNG, and the widget is plain
-    placeholder text whose foreground color names the image.
+    The colors are a recording of what the former image library drew for the
+    same nine rows, so a terminal without a graphics protocol shows what it
+    showed before, and nothing is resized or decoded at run time.
     """
+    ROWS,WIDEST=9,80
+    def __init__(self):
+        import zlib
+        self.colors=zlib.decompress(ASSETS.joinpath("original-logo-halfblocks.bin").read_bytes())
+        if len(self.colors)!=6*self.ROWS*self.WIDEST*(self.WIDEST+1)//2:
+            raise ValueError("Prepared half blocks are incomplete")
+    def __rich_console__(self,console,options):
+        from rich.color import Color
+        from rich.segment import Segment
+        from rich.style import Style
+        width=max(1,min(options.max_width,self.WIDEST))
+        # Six bytes per cell (upper then lower color), widths stored in ascending order.
+        at=6*self.ROWS*width*(width-1)//2
+        for _ in range(self.ROWS):
+            for cell in range(at,at+6*width,6):
+                upper,lower=self.colors[cell:cell+3],self.colors[cell+3:cell+6]
+                yield Segment("\u2580",Style(color=Color.from_rgb(*upper),bgcolor=Color.from_rgb(*lower)))
+            yield Segment("\n");at+=6*width
+
+def prepare_graphic(mode,environ=None,stream=None,source=None):
+    """Prepare the original raster for the terminal without an image library.
+
+    Runs before Textual takes terminal ownership. A terminal that confirms
+    the Kitty graphics protocol decodes and scales the packaged PNG itself,
+    and the widget is plain placeholder text whose foreground color names the
+    image. Every other terminal gets the prepared half blocks.
+    """
+    if mode!="auto":return None,"Derived terminal cells"
     environ=os.environ if environ is None else environ
     stream=sys.__stdout__ if stream is None else stream
     source=sys.__stdin__ if source is None else source
-    # The image id travels as a 24-bit foreground color; a narrower palette would change it.
-    # A multiplexer may show the unanswered query as a title, so it is not asked.
-    if (mode!="auto" or environ.get("COLORTERM") not in ("truecolor","24bit")
-            or "TMUX" in environ or "STY" in environ
-            or stream is None or source is None or not stream.isatty()):
-        return None,"Derived terminal cells"
     try:
         from rich.text import Text
         from textual.widgets import Static
+        blocks=Static(HalfBlocks(),id="brand-graphic"),"Prepared half blocks, original raster"
+    except Exception as exc:
+        # A missing optional dependency or unreadable asset must not prevent startup.
+        return None,"Derived terminal cells ("+type(exc).__name__+")"
+    # The image id travels as a 24-bit foreground color; a narrower palette would change it.
+    # A multiplexer may show the unanswered query as a title, so it is not asked.
+    if (environ.get("COLORTERM") not in ("truecolor","24bit") or "TMUX" in environ or "STY" in environ
+            or stream is None or source is None or not stream.isatty()):
+        return blocks
+    try:
         if not placeholders_supported(stream,source,"kitty" in environ.get("TERM","")):
-            return None,"Derived terminal cells"
+            return blocks
         image=secrets.randbelow(0xfffffe)+1
         data=base64.b64encode(ASSETS.joinpath("original-logo-terminal.png").read_bytes()).decode("ascii")
         # Only the first chunk may carry keys other than m and q.
@@ -205,9 +237,9 @@ def prepare_graphic(mode,environ=None,stream=None,source=None):
         stream.write(f"\x1b_Ga=p,U=1,i={image},c={GRAPHIC_COLUMNS},r={GRAPHIC_ROWS},q=2\x1b\\")
         stream.flush()
         atexit.register(release_graphic,stream,image)
-    except Exception as exc:
-        # An unreadable asset or closed terminal must not prevent startup.
-        return None,"Derived terminal cells ("+type(exc).__name__+")"
+    except Exception:
+        # A terminal that cannot be asked or closes mid-way keeps the half blocks.
+        return blocks
     rows="\n".join("".join("\U0010eeee"+chr(DIACRITICS[row])+chr(DIACRITICS[column])
                            for column in range(GRAPHIC_COLUMNS)) for row in range(GRAPHIC_ROWS))
     color=f"rgb({image>>16},{image>>8&255},{image&255})"

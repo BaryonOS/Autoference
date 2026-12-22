@@ -34,10 +34,13 @@ class TerminalLifecycleTests(unittest.TestCase):
         self.assertLess(transcript.index(b"\x1b_Gf=100"),transcript.index(b"\x1b[?1049h"))
         self.assertTrue(transcript.rstrip().endswith(b"\x1b_Ga=d,d=I,i=%d,q=2\x1b\\"%image),transcript[-200:])
 
-    def test_silent_terminal_keeps_the_cells(self):
+    def test_terminal_without_graphics_shows_the_prepared_half_blocks(self):
         transcript=self.lifecycle("auto","xterm-kitty",b"\x1b[?62;4c")
         self.assertNotIn(b"\x1b_Gf=100",transcript)
         self.assertNotIn("\U0010eeee".encode(),transcript)
+        # The artwork background as upper and lower half of one cell, in 24-bit color.
+        self.assertRegex(transcript,rb"\x1b\[[0-9;]*38;2;15;16;20;48;2;15;16;20m\xe2\x96\x80")
+        self.assertGreater(transcript.count(b"\xe2\x96\x80"),48*9-1)
 
     def lifecycle(self,graphics,term,reply=None):
         with tempfile.TemporaryDirectory() as directory:
