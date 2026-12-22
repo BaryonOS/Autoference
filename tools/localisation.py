@@ -37,6 +37,7 @@ FORMAT = 1
 TAGS = frozenset("bg cs da de el en es et fi fr ga hr hu it lt lv mt nl pl pt ro sk sl sv".split())
 KEY = re.compile(r"[a-z][a-z0-9_-]*")
 VALUE = re.compile(r"\{[a-z]+\}")
+ACCESS_KEY = re.compile(r"_\w")
 
 
 def digest(text: str) -> str:
@@ -180,8 +181,11 @@ def value_errors(key: str, english: str, text: str) -> list[str]:
         errors.append("needs the same {values} as the English text")
     if "\n" in text and "\n" not in english:
         errors.append("has a line break that the English text does not have")
-    if key.startswith(NATIVE) and english.count("_") != text.count("_"):
-        errors.append("needs as many access keys (_) as the English text")
+    keys = [found.casefold() for found in ACCESS_KEY.findall(text)]
+    if key.startswith(NATIVE) and (len(keys), text.count("_")) != (len(ACCESS_KEY.findall(english)), english.count("_")):
+        errors.append("needs as many access keys (_ before a letter) as the English text")
+    elif key.startswith(NATIVE) and len(set(keys)) != len(keys):
+        errors.append("uses one access key twice")
     return errors
 
 

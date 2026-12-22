@@ -101,7 +101,6 @@ try {
     languageState = "language_saved";
   }
 } catch { languageState = "language_session_only"; }
-// The chat view still carries its own English and Dutch table.
 const languageMenu = element("language") as HTMLSelectElement;
 // A language that is not offered is listed only when it was the saved choice at start.
 const listedLanguages = (Object.keys(messages) as Language[]).filter(tag => offeredLanguages.includes(tag) || tag === language)

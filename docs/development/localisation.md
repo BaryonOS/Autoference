@@ -85,7 +85,7 @@ A message that falls back to English is marked as English, so that a screen read
 
 ## What users see
 
-A message is shown in the chosen language only when its translation is current. A `critical` message also needs the status `ai-verified` or `human-reviewed`. Without it the application shows that one message in English.
+A message is shown in the chosen language only when its translation is current. A `critical` message also needs the status `ai-verified` or `human-reviewed`. Without it the application shows that one message in English. The chat view is an exception: when one of its messages is missing, the whole view is in English.
 
 The language menu offers a language when every message that is not `critical` is shown in it. A critical message whose meaning is disputed appears in English and does not hold the language back. Approval by a person is not a condition for offering a language.
 

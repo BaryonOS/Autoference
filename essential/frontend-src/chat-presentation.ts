@@ -2,7 +2,9 @@ import { messages, type Language } from "./messages.js";
 // U03.1 internal view adapter; no native commands, storage, network or logs.
 // The future trusted coordinator supplies observations from a single native
 // attempt. The current application only constructs the unavailable view.
-const chatKeys = Object.keys(messages.en).filter(key => key.startsWith("chat_"));
+// The page itself shows the title and the privacy notice.
+const chatKeys = Object.keys(messages.en)
+  .filter(key => key.startsWith("chat_") && key !== "chat_title" && key !== "chat_privacy");
 const phases = [
   "awaiting_admission", "starting", "running", "draining_cancel",
   "draining_complete", "draining_fault", "cancelled", "refused",

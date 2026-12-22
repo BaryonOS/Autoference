@@ -155,15 +155,29 @@ class LocalisationTest(unittest.TestCase):
     def test_check_passes_on_the_repository_and_fails_on_a_stale_module(self):
         tool = [sys.executable, str(ROOT / "tools/localisation.py")]
         self.assertEqual(subprocess.run(tool + ["--check"], capture_output=True).returncode, 0)
-        with tempfile.TemporaryDirectory() as folder:
-            original = localisation.OUTPUT
-            localisation.OUTPUT = pathlib.Path(folder, "messages.ts")
-            try:
-                with contextlib.redirect_stderr(io.StringIO()) as stderr, unittest.mock.patch.object(sys, "argv", ["x", "--check"]):
-                    self.assertEqual(localisation.main(), 1)
+        for output in ("OUTPUT", "NATIVE_OUTPUT"):
+            with self.subTest(output=output), tempfile.TemporaryDirectory() as folder, \
+                    unittest.mock.patch.object(localisation, output, pathlib.Path(folder, "missing")), \
+                    unittest.mock.patch.object(sys, "argv", ["x", "--check"]), \
+                    contextlib.redirect_stderr(io.StringIO()) as stderr:
+                self.assertEqual(localisation.main(), 1)
                 self.assertIn("out of date", stderr.getvalue())
-            finally:
-                localisation.OUTPUT = original
+
+    def test_native_labels_need_usable_access_keys(self):
+        for text in ("_Datei", "D_atei"):
+            self.assertEqual(localisation.value_errors("native_x", "_File", text), [])
+        for text in ("Datei", "Datei_", "_ Datei", "_Da_tei"):
+            self.assertTrue(localisation.value_errors("native_x", "_File", text), text)
+        self.assertEqual(localisation.value_errors("native_x", "_File _Path", "_Datei _datei"), ["uses one access key twice"])
+
+    def test_the_program_fills_every_native_value(self):
+        source = "".join(path.read_text(encoding="utf-8") for path in (ROOT / "essential/src-tauri/src").rglob("*.rs")
+                         if path.name != "native_text.rs")
+        english = json.loads((ROOT / "locales/en.json").read_text(encoding="utf-8"))["messages"]
+        for key, message in english.items():
+            if key.startswith(localisation.NATIVE):
+                for value in localisation.VALUE.findall(message["text"]):
+                    self.assertIn(f'"{value}"', source, key)
 
 
 if __name__ == "__main__":

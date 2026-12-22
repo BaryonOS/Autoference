@@ -125,6 +125,7 @@ pub(super) async fn choose_saved(
         list.set_active(Some(0));
         let label = gtk::Label::with_mnemonic(prompt);
         label.set_mnemonic_widget(Some(&list));
+        super::wrap(&label);
         let area = picker.content_area();
         area.set_border_width(16);
         area.set_spacing(10);
@@ -322,6 +323,7 @@ fn dialog(
         buttons,
     );
     let label = gtk::Label::new(Some(message));
+    super::wrap(&label);
     label.set_margin_start(20);
     label.set_margin_end(20);
     label.set_margin_top(20);
