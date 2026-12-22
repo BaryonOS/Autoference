@@ -27,8 +27,9 @@ pub const SPREAD_THRESHOLD: f64 = 0.10;
 pub const REPLICATION_TARGET: u32 = 3;
 /// A candidate that stays noisy is no longer repeated from this many on.
 pub const NOISY_TARGET: u32 = 5;
-/// Attempts without a complete result, for any cause, after which a candidate
-/// is no longer chosen on this history.
+/// Attempts without a complete result after which a candidate is no longer
+/// chosen on this history. A stop by the person or the guard says nothing
+/// about the candidate and does not count.
 pub const MAX_UNSUCCESSFUL: u32 = 2;
 
 /// What one person allows for one session. It cannot be changed or copied, and
@@ -175,7 +176,7 @@ impl<'a> History<'a> {
             if let Outcome::Complete(phases) = &attempt.outcome {
                 history.complete += 1;
                 history.latest_spread = relative_spread(phases);
-            } else {
+            } else if attempt.outcome != Outcome::Stopped(StopReason::Cancelled) {
                 history.unsuccessful += 1;
             }
         }
@@ -280,8 +281,9 @@ const TIMING: Timing =
 /// Run one session. `read` supplies one fresh host reading, or `None` when it
 /// cannot. It is called before the first run and then at a fixed interval on
 /// its own thread. A missing, late, stale or refused reading ends the session.
-/// Setting `cancel` ends it for the person, also in the middle of a run; the
-/// guard sets it too, so never clear it while a session runs.
+/// Setting `cancel` ends it for the person, also in the middle of a run. The
+/// guard sets it too, so use a new flag for every session, and do not let
+/// `read` give up on it: that would report a stop by the person as `NoReading`.
 /// Returns only after `read` has returned.
 pub fn run_session(
     authorization: Authorization,
@@ -318,7 +320,7 @@ fn run_with(
     };
     // The executor sees only `cancel`. The session obeys `latch`, which keeps
     // the first reason and is out of reach of the planner and the executor.
-    let latch = OnceLock::new();
+    let (latch, ended) = (OnceLock::new(), AtomicBool::new(false));
     std::thread::scope(|scope| {
         // Owned by this closure, so a return or panic here ends both threads.
         let (session_open, session_ended) = mpsc::channel::<()>();
@@ -328,11 +330,14 @@ fn run_with(
             while session_ended.recv_timeout(timing.interval) == Err(mpsc::RecvTimeoutError::Timeout)
                 && send.send(read()).is_ok() {}
         });
-        let latch = &latch;
+        let (latch, ended) = (&latch, &ended);
         scope.spawn(move || {
             let stop = watch(&safety, swap, &samples, timing.maximum_age);
-            let _ = latch.set(stop);
-            cancel.store(true, Ordering::Release);
+            // After the last run a closed channel is no reason to stop.
+            if !ended.load(Ordering::Acquire) {
+                let _ = latch.set(stop);
+                cancel.store(true, Ordering::Release);
+            }
         });
         let mut attempts = Vec::new();
         let end = loop {
@@ -361,6 +366,7 @@ fn run_with(
             };
             attempts.push(Attempt { run, outcome, used: now.elapsed() });
         };
+        ended.store(true, Ordering::Release);
         drop(session_open);
         // A panic in `read` already stopped the session; keep the report.
         let _ = reader.join();
@@ -399,14 +405,17 @@ fn watch(
     samples: &mpsc::Receiver<Option<HostSafetySample>>,
     maximum_age: Duration,
 ) -> GuardStop {
+    let mut expires = Instant::now() + maximum_age;
     loop {
-        let Ok(Some(sample)) = samples.recv_timeout(maximum_age) else {
+        let wait = expires.saturating_duration_since(Instant::now());
+        let Ok(Some(sample)) = samples.recv_timeout(wait) else {
             return GuardStop::NoReading;
         };
         if let Err(refusal) = safety.check(&sample, Instant::now(), Stage::Running,
             WorkloadDevice::CpuOnly, Some(swap)) {
             return GuardStop::Refused(refusal);
         }
+        expires = sample.observed_at + maximum_age;
     }
 }
 
@@ -550,6 +559,19 @@ mod tests {
     }
 
     #[test]
+    fn stops_by_the_person_or_the_guard_do_not_close_a_candidate() {
+        let mut calls = 0;
+        let (attempts, nothing) = follow(&[candidate(0, 10)], 0, |_| {
+            calls += 1;
+            if calls <= 4 { Outcome::Stopped(StopReason::Cancelled) } else { Outcome::Complete(measured(0.0)) }
+        });
+        assert_eq!((attempts.len() as u32, nothing), (4 + REPLICATION_TARGET, NothingToRun::Finished));
+        for (number, attempt) in (0..).zip(&attempts) {
+            assert_eq!(attempt.run.scenario.manifest().replicate, number);
+        }
+    }
+
+    #[test]
     fn a_seed_fixes_the_order_and_the_supplied_order_does_not_matter() {
         let candidates: Vec<_> = (0..6).map(|seed| candidate(seed, 10)).collect();
         let reversed: Vec<_> = candidates.iter().rev().cloned().collect();
@@ -611,11 +633,14 @@ mod tests {
             (|| panic!("reader fault"), GuardStop::NoReading),
         ];
         for (later, stop) in cases {
-            let mut calls = 0;
-            let report = run_with(authorization(60_000, 9), &[candidate(0, 30_000)], 0, &AtomicBool::new(false), TEST_TIMING, move || {
-                calls += 1;
-                if calls < 3 { Some(sample()) } else { later() }
-            }, until_stopped);
+            // The reading turns bad only once the run has started, however slow the machine is.
+            let started = AtomicBool::new(false);
+            let report = run_with(authorization(60_000, 9), &[candidate(0, 30_000)], 0, &AtomicBool::new(false), TEST_TIMING, || {
+                if started.load(Ordering::Acquire) { later() } else { Some(sample()) }
+            }, |scenario, limits, guard, cancel| {
+                started.store(true, Ordering::Release);
+                until_stopped(scenario, limits, guard, cancel)
+            });
             assert_eq!(report.end, End::StoppedByGuard(stop));
             assert_eq!(report.attempts.len(), 1);
             assert_eq!(report.attempts[0].outcome, Outcome::Stopped(StopReason::Cancelled));
@@ -644,7 +669,7 @@ mod tests {
     fn a_reading_that_hangs_stops_the_run() {
         let (release, released) = mpsc::channel::<()>();
         let mut first = true;
-        let timing = Timing { interval: Duration::from_millis(1), maximum_age: Duration::from_secs(1) };
+        let timing = Timing { interval: Duration::from_millis(1), maximum_age: Duration::from_secs(3) };
         let report = run_with(authorization(60_000, 9), &[candidate(0, 30_000)], 0, &AtomicBool::new(false), timing, move || {
             if !std::mem::take(&mut first) { let _ = released.recv(); }
             Some(sample())
@@ -659,11 +684,11 @@ mod tests {
 
     #[test]
     fn an_executor_that_clears_the_flag_cannot_continue_the_session() {
-        let mut calls = 0;
-        let report = run_with(authorization(60_000, 9), &[candidate(0, 6000)], 0, &AtomicBool::new(false), TEST_TIMING, move || {
-            calls += 1;
-            if calls == 1 { Some(sample()) } else { None }
+        let started = AtomicBool::new(false);
+        let report = run_with(authorization(60_000, 9), &[candidate(0, 6000)], 0, &AtomicBool::new(false), TEST_TIMING, || {
+            if started.load(Ordering::Acquire) { None } else { Some(sample()) }
         }, |plan, limits, guard, cancel| {
+            started.store(true, Ordering::Release);
             let _ = until_stopped(plan, limits, guard, cancel);
             cancel.store(false, Ordering::Release);
             Ok(measured(0.0))
@@ -682,14 +707,16 @@ mod tests {
     #[test]
     fn the_run_count_and_the_total_time_hold() {
         let candidates: Vec<_> = (0..5).map(|seed| candidate(seed, 6000)).collect();
-        let report = run_with(authorization(60_000, 2), &candidates, 0, &AtomicBool::new(false), TEST_TIMING, || Some(sample()),
+        let cancel = AtomicBool::new(false);
+        let report = run_with(authorization(60_000, 2), &candidates, 0, &cancel, TEST_TIMING, || Some(sample()),
             |_, _, _, _| Ok(measured(0.0)));
+        assert!(!cancel.load(Ordering::Acquire), "a session that ends by itself must not look stopped");
         assert_eq!((report.attempts.len(), report.end), (2, End::Planner(NothingToRun::RunsUsed)));
         // An endless run ends at its own estimate; the rest is too short for another.
-        let candidates: Vec<_> = (0..5).map(|seed| candidate(seed, 600)).collect();
-        let report = run_with(authorization(1000, 9), &candidates, 0, &AtomicBool::new(false), TEST_TIMING, || Some(sample()),
+        let candidates: Vec<_> = (0..5).map(|seed| candidate(seed, 3000)).collect();
+        let report = run_with(authorization(5000, 9), &candidates, 0, &AtomicBool::new(false), TEST_TIMING, || Some(sample()),
             |plan, limits, guard, cancel| {
-                assert!(guard.remaining(Instant::now()) <= Duration::from_millis(600));
+                assert!(guard.remaining(Instant::now()) <= Duration::from_millis(3000));
                 until_stopped(plan, limits, guard, cancel)
             });
         assert_eq!((report.attempts.len(), report.end), (1, End::Planner(NothingToRun::TimeUsed)));
