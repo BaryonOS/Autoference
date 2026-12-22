@@ -36,14 +36,14 @@ Each contribution is one record in the offline preview schema `collective-empiri
 
 The validator rejects any other field. Strings must be fixed enumeration values, 64-character digests or a 40-character commit. A record is limited to 4,096 bytes of canonical JSON. The record has no timestamp field.
 
-**Never sent:** prompts, conversations or generated text; files or documents; usernames or account identifiers; hostnames; serial numbers or hardware addresses; filesystem paths; credentials or keys; model weights or other model content; actual application usage or browsing history; raw logs (ADR-004 §4; CR-001 §5).
+**Never sent:** prompts, conversations or generated text; files or documents; usernames or account identifiers; hostnames; serial numbers or hardware addresses; filesystem paths; credentials or keys; model weights or other model content; actual application usage or browsing history; raw logs (ADR-011 §5; CR-001 §5).
 
-**Limits of enforcement.** The validator checks field names and value formats. It cannot check that a digest refers to public content. A digest of a private descriptor passes validation ([preview policy](../architecture/security-empirical-preview-policy.md), cross-boundary regression). Exact hardware counts are not generalized. OPEN: the approved field projection, generalization of rare hardware, pilot domain scope (S03.3), disclosure of resource and energy cost, and fair treatment of limited hardware and rejected contributions (ADR-004 §3, §5).
+**Limits of enforcement.** The validator checks field names and value formats. It cannot check that a digest refers to public content. A digest of a private descriptor passes validation ([preview policy](../architecture/security-empirical-preview-policy.md), cross-boundary regression). Exact hardware counts are not generalized. OPEN: the approved field projection, generalization of rare hardware, pilot domain scope (S03.3), disclosure of resource and energy cost, and fair treatment of limited hardware and rejected contributions (ADR-011 §1 and §3).
 
 ## 4. Local execution limits
 
 - Acceptance is not permission for background compute, privileged system changes or access to other software (ADR-011 §2).
-- Each experiment needs a separate, bounded local authorization and passes the independent safety and quality supervisor.
+- Experiments run only within the budget and categories the participant authorized locally, and pass the independent safety and quality supervisor.
 - Autoference changes supported settings only within authorized, temporary, reversible experiments with verified restoration. It is not a general operating-system optimizer ([AGENTS.md](../../AGENTS.md) rule 15).
 - Central recommendations are declarative hypotheses. They are not remote execution commands (ADR-011 §5).
 

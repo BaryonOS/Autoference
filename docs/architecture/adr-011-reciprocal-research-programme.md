@@ -17,13 +17,13 @@
 6. Reciprocity is the founding principle and is not a technical access lock. Autoference remains primarily a distributed scientific research programme.
 7. Autonomous synthetic experiments are a core function: the engine keeps investigating by itself which configurations work best under different simulated conditions.
 8. Results are kept locally, where the participant can inspect, export and delete them.
-9. The application is offered free of charge and non-commercially, without advertising, sale of data, commercial profiling or unrelated surveillance.
+9. The application is offered free of charge and non-commercially, without advertising, sale of data, commercial profiling or unrelated surveillance. It states clearly that experiments use computing time and energy.
 
 ## 2. Two separate acts
 
 **Joining** and **authorizing transmission** are distinct, separately recorded acts. Joining is not consent to transmission. Neither is installation, a licence or the use of local features.
 
-- *Joining* accepts the programme terms and lets the participant set budgets and experiment categories. Local experiments and optimization start only after joining and local authorization.
+- *Joining* accepts the programme terms and lets the participant set budgets and experiment categories. Local experiments and optimization start only after joining and local authorization. Joining is not permission for unbounded background compute, privileged system changes or access to other software.
 - *Authorizing transmission* is a prior, affirmative choice made after showing the purpose, exact fields, recipient, retention and an example payload. Nothing is preselected.
 - One authorization may cover many future contributions while purpose, data categories, recipient and conditions remain unchanged. It is bound to a policy and schema version. A material change suspends automatic transmission until the participant chooses again.
 
@@ -44,7 +44,7 @@ This is the target behaviour. Today `native/core/src/participation.rs` models jo
 - The three transmission choices have the same functions and can be changed at any time. Without a choice nothing is sent.
 - Withdrawing automatic transmission leads to **per contribution**, or to **no transmission** if the participant chooses that, never to loss of access or of optimizations already obtained. Withdrawal is as easy as authorization and takes effect before the next send.
 - Ending participation is a separate action.
-- Withholding a contribution has no technical penalty. Reciprocity is a programme commitment, not a lock. Do not use quotas, accounts, persistent device or installation identifiers, or server-side tracking to enforce it.
+- Limited hardware, a rejected contribution or a negative result has no penalty. Withholding a contribution has no technical penalty. Reciprocity is a programme commitment, not a lock. Do not use quotas, minimum benchmark counts, accounts, persistent device or installation identifiers, or server-side tracking to enforce it.
 - An outage or offline use never degrades obtained configurations. Pending contributions stay bounded and are retried only while the authorization is valid.
 - Make contributing simple, transparent and attractive without manipulation, guilt, dark patterns or artificial limits.
 - Participants can see their own experiments, their contribution to new knowledge, the hardware and software combinations examined, optimizations found, research questions answered, configurations still insufficiently examined and collective progress. The personal part comes from local data only. No permanent device identifiers and no public individual rankings.

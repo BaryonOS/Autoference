@@ -16,13 +16,13 @@ Hardware similarity is not identical hardware identity: different architectures 
 
 | Lifecycle | Intended behavior after separate lawful activation |
 | --- | --- |
-| Before informed acceptance | No contribution transmission or entry to the gated official research workflow; clear disclosure, inspectable scope, accept or decline. |
-| Authorized active participant | Local optimization and collective knowledge access; automatic contribution of eligible minimized results within the approved scope. |
+| Before informed acceptance | No contribution transmission and no experiments of the official programme; clear disclosure, inspectable scope, accept or decline. |
+| Authorized active participant | Local optimization and collective knowledge access; eligible minimized results are sent automatically within the approved scope, per contribution or not at all, as the participant chose. The functions are the same. |
 | Temporary service/network outage | Safe local fallback, preserve qualified profiles and user assets, bounded pending results only while authorized. |
 | No eligible new experiment | Reuse knowledge without forced redundant experiments or arbitrary quotas; no penalty for valid negative results or limited hardware. |
 | Withdrawal | Stop future transmission and pending sends; withdrawing transmission removes no functions, and ending participation stops new experiments; retain previous configurations, local assets and existing licence rights. |
 
-Declining participation is not a restriction on the existing MIT implementation or on independently licensed forks. The intended official product's access condition is not operational and does not permit hidden collection, forced workload execution, advertisements, data sale or commercial profiling. The local safety supervisor, scientific quality gates and user-defined resource budget are independent of participation. Do not disable independently running local AI, remove local assets, or degrade performance to compel continued contribution.
+Declining participation is not a restriction on the existing MIT implementation or on independently licensed forks. The official programme is not operational and does not permit hidden collection, forced workload execution, advertisements, data sale or commercial profiling. The local safety supervisor, scientific quality gates and user-defined resource budget are independent of participation. Do not disable independently running local AI, remove local assets, or degrade performance to compel continued contribution.
 
 Contribution validity, fair handling of offline or resource-limited participants, access and abuse mechanisms, withdrawal, retention and exact terms must be independently assessed before activation. No quota, contribution frequency, time-limited entitlement, persistent device ID or authentication mechanism is selected.
 
@@ -32,7 +32,7 @@ All components below are **proposed** as operational collective services. The ve
 
 | Component | Proposed responsibility and boundary |
 | --- | --- |
-| Community Research Network | Authorized automatic exchange of eligible versioned research contributions and declarative recommendations within the future official product's reciprocal participation model; no inbound execution channel. |
+| Community Research Network | Exchange of eligible versioned research contributions, as each participant authorized it, and declarative recommendations within the future official product's reciprocal participation model; no inbound execution channel. |
 | Privacy Engine | Local allowlist projection, minimization, redaction, risk-aware generalization and preview of the exact proposed export. Reject unknown or disallowed fields by default. |
 | Consent Manager | Separate, purpose-specific participation and transmission authorization; withdrawal, settings and notice version management. Account-free options remain open. |
 | Research Contribution Validator | Schema, software/protocol provenance, consistency, duplicate handling, anomaly and quality checks; quarantine and adjudication. |

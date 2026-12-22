@@ -21,8 +21,8 @@ except ImportError:  # Python 3.10
 ROOT = Path(__file__).resolve().parents[1]
 SOURCES = ("native/*/src/*.rs", "essential/src-tauri/src/*.rs")
 COMMENT = re.compile(r"(?<!:)//[^\n]*")
-NETWORK = re.compile(r"reqwest|(?:std|tokio|rustix)::net::(?!Ip|SocketAddr)|Tcp(?:Stream|Listener)|UdpSocket"
-                     r"|Unix(?:Stream|Datagram)|ToSocketAddrs|Command::new\(\"(?:curl|wget|nc)\"")
+NETWORK = re.compile(r"reqwest|(?:std|tokio|rustix)::net::(?!Ip|SocketAddr|\{(?:\s*(?:Ip|SocketAddr)\w*\s*,?)+\})|Tcp(?:Stream|Listener)|UdpSocket"
+                     r"|Unix(?:Stream|Datagram)|ToSocketAddrs|Command::new\(\"(?:[^\"]*/)?(?:curl|wget|nc)\"")
 # Loopback to a local inference server, or public model discovery and download.
 NETWORK_FILES = frozenset({
     "essential/src-tauri/src/selected_service.rs",
@@ -42,14 +42,16 @@ NETWORK_FILES = frozenset({
 })
 # Only this crate may reach another computer, and it only reads.
 CLIENT_CRATE = "native/models/"
-UPLOAD = re.compile(r"\.(?:post|put|patch|request|multipart|body|execute)\(|Method::(?:POST|PUT|PATCH|from_bytes)")
-RESEARCH = re.compile(r"anonymous_contribution|collective_empirical|collective_outbox|offline_outbox|offline_collective|participation")
-# Every direct dependency elsewhere, so that a new one is looked at first.
+UPLOAD = re.compile(r"(?:\.|::)(?:post|put|patch|request|multipart|body|execute)\(|Method::(?:POST|PUT|PATCH|from_bytes)")
+RESEARCH = re.compile(r"anonymous_contribution|collective_empirical|collective_outbox|offline_outbox|offline_collective"
+                      r"|(?:::|\{)\s*participation\b|\bparticipation::")
+# Every direct dependency, so that a new one is looked at first.
 DEPENDENCIES = frozenset({
     "autoference-contracts", "autoference-core", "autoference-models", "autoference-storage",
     "autoference-windows-fs", "base64", "getrandom", "gtk", "openssl", "rusqlite", "rustix", "serde",
     "serde_json", "sha2", "sysinfo", "tauri", "tauri-build", "windows-sys",
 })
+CLIENT_DEPENDENCIES = frozenset({"reqwest", "tokio"})
 
 
 def tracked(*patterns):
@@ -76,8 +78,8 @@ def violations(sources, manifests):
     found += [f"{name}: network code uses research records" for name, text in sources.items()
               if name in NETWORK_FILES and RESEARCH.search(text)]
     found += [f"{name}: unreviewed dependency {dependency}" for name, text in manifests.items()
-              if not name.startswith(CLIENT_CRATE)
-              for dependency in dependencies(tomllib.loads(text)) if dependency not in DEPENDENCIES]
+              for dependency in dependencies(tomllib.loads(text)) if dependency not in DEPENDENCIES
+              and not (name.startswith(CLIENT_CRATE) and dependency in CLIENT_DEPENDENCIES)]
     return found
 
 
@@ -105,6 +107,8 @@ class NoResearchTransmissionTest(unittest.TestCase):
             (client, 'client.execute(request)'),
             (outbox, "std::os::unix::net::UnixDatagram::unbound()"),
             (outbox, 'Command::new("curl")'),
+            (outbox, 'Command::new("/usr/bin/curl")'),
+            (client, "ureq::post(url)"),
         ]
         for name, text in cases:
             with self.subTest(name=name, text=text):
@@ -117,10 +121,15 @@ class NoResearchTransmissionTest(unittest.TestCase):
                 manifest = {**self.manifests, "native/storage/Cargo.toml": text}
                 self.assertEqual(len(violations(self.sources, manifest)), 1)
 
+    def test_a_new_client_dependency_is_refused_in_the_client_crate_too(self):
+        manifest = {**self.manifests, CLIENT_CRATE + "Cargo.toml": '[dependencies]\nureq = "3"'}
+        self.assertEqual(len(violations(self.sources, manifest)), 1)
+
     def test_ordinary_code_is_accepted(self):
         outbox = "native/storage/src/collective_outbox.rs"
         loopback = "native/core/src/runtime/loopback.rs"
         for name, text in ((outbox, "// reqwest is not used here"), (outbox, "use std::net::IpAddr;"),
+                           (outbox, "use std::net::{IpAddr, SocketAddr};"), (loopback, '"participation"'),
                            (loopback, "// independent of participation")):
             with self.subTest(name=name, text=text):
                 changed = {**self.sources, name: self.sources[name] + "\n" + text}

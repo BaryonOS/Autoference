@@ -55,7 +55,6 @@ As configured: D1, the Queue and R2 are bound with EU jurisdiction; D1 read repl
 
 Defined values:
 
-- Queue messages: 3,600 seconds (`deployment-contract.json`, `message_retention_seconds`). This is a staging setting, not an approved policy.
 - R2: incomplete multipart uploads are aborted after seven days ([staging record](../architecture/cloudflare-staging.md)).
 
 OPEN: to be fixed before approval. This applies to D1 research records, R2 archive objects, backups, derived models, public releases and provider operational logs. No retention period is approved ([preview policy](../architecture/security-empirical-preview-policy.md)). R2 is reserved for immutable archives, which limits later deletion.
