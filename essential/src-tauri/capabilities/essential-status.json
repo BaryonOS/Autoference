@@ -26,6 +26,14 @@
     "allow-reference-time-limits",
     "allow-runtime-folder-status",
     "allow-use-temporary-runtime-folder",
-    "allow-choose-runtime-folder"
+    "allow-choose-runtime-folder",
+    "allow-research-state",
+    "allow-set-research-membership",
+    "allow-allow-research-tests",
+    "allow-disallow-research-tests",
+    "allow-set-research-sharing",
+    "allow-stop-research-session",
+    "allow-export-research-records",
+    "allow-delete-research-records"
   ]
 }

@@ -18,6 +18,8 @@ COMMANDS = frozenset({
     "prepare_runtime_trust", "confirm_runtime_trust", "revoke_runtime_trust",
     "run_reference_measurement", "reference_measurement_progress", "cancel_reference_measurement",
     "reference_time_limits", "runtime_folder_status", "use_temporary_runtime_folder", "choose_runtime_folder",
+    "research_state", "set_research_membership", "allow_research_tests", "disallow_research_tests",
+    "set_research_sharing", "stop_research_session", "export_research_records", "delete_research_records",
 })
 CSP = {
     "default-src": ("'self'",),
@@ -196,6 +198,25 @@ class DesktopAuthorityBoundaryTests(unittest.TestCase):
         self.assertIn("run.cancel.store(false", start)
         self.assertIn("let _gate = run.gate.lock()", start)
         self.assertIn("let _gate = run.gate.lock();", measurement.split("pub fn cancel(", 1)[1].split("\n}\n", 1)[0])
+
+    def test_research_commands_take_choices_and_never_a_path(self):
+        expected = {
+            "research_state": "app:tauri::AppHandle",
+            "set_research_membership": "app:tauri::AppHandle,joined:bool",
+            "allow_research_tests": "app:tauri::AppHandle,kinds:Vec<String>,minutes_per_day:u32,"
+                                    "memory_ceiling_bytes:u64,memory_free_bytes:u64",
+            "disallow_research_tests": "app:tauri::AppHandle",
+            "set_research_sharing": "app:tauri::AppHandle,sharing:String",
+            "stop_research_session": "app:tauri::AppHandle",
+            "export_research_records": "app:tauri::AppHandle",
+            "delete_research_records": "app:tauri::AppHandle,what:String,session:Option<u32>,number:Option<u32>",
+        }
+        self.assertEqual(set(expected), {name for name in COMMANDS if "research" in name})
+        for name, signature in expected.items():
+            found = re.findall(rf"async fn {name}\(([^)]*)\)", self.handler)
+            self.assertEqual([re.sub(r"\s+", "", s) for s in found], [signature], name)
+        # The end of the application stops a running session.
+        self.assertRegex(self.handler, r"RunEvent::Exit = event \{[^}]*ResearchService>>\(\) \{ service\.shut_down\(\)")
 
     def test_supervisor_role_follows_the_inference_switch(self):
         # The supervisor role is reachable from argv; only the build switch may
