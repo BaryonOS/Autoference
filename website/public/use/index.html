@@ -35,7 +35,7 @@
     </div>
   </header>
   <main id="main" tabindex="-1">
-    <section class="sky guide-sky" aria-labelledby="guide-title">
+    <section class="sky guide-sky">
       <div class="wrap guide-intro">
         <h1 id="guide-title">Install and use</h1>
         <p class="lead">What the research software needs, how to start it and where the results go.</p>
@@ -61,7 +61,7 @@
           <li><code>git clone https://github.com/BaryonOS/Autoference.git "$HOME/Autoference"</code></li>
           <li><code>python3 "$HOME/Autoference/autotune.py"</code></li>
         </ol>
-        <p>Choose an executable and a model by number. The guide first produces a plan without loading the model. It then offers to finish without loading a model, or to authorise a benchmark of a chosen duration, for example a quick validation of up to 10 minutes or an exploratory run of up to 45. It refuses to start a benchmark when the plan failed, another inference process is active or the telemetry is unsafe.</p>
+        <p>Choose an executable and a model by number. The guide first produces a plan without loading the model. It then offers to finish without loading a model, or to authorise a benchmark of a chosen duration, for example a quick validation of up to 10 minutes or an exploratory run of up to 45 minutes. It refuses to start a benchmark when the plan failed, another inference process is active or the telemetry is unsafe.</p>
 
         <h2>Where do the results go?</h2>
         <p>To a private output directory, by default <code>~/ai/autotuner-results</code>. The option <code>--output</code> selects another directory, and <code>python3 autotune.py --help</code> lists every option.</p>

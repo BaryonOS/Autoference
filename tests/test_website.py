@@ -1,9 +1,13 @@
 """Checks for the generated Autoference website."""
 
+import contextlib
 import importlib.util
+import io
+import tempfile
 import unittest
 from html.parser import HTMLParser
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 BUILDER = ROOT / "website" / "build.py"
@@ -53,6 +57,19 @@ class WebsiteTests(unittest.TestCase):
         for path, content in self.outputs.items():
             with self.subTest(path=path.relative_to(public)):
                 self.assertEqual(path.read_text(encoding="utf-8"), content)
+
+    def test_build_removes_files_it_no_longer_writes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            old = root / "public" / "old" / "index.html"
+            old.parent.mkdir(parents=True)
+            old.write_text("old", encoding="utf-8")
+            with mock.patch.multiple(self.builder, ROOT=root, PUBLIC=root / "public"), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                for arguments in (["build.py"], ["build.py", "--check"]):
+                    with mock.patch("sys.argv", arguments):
+                        self.assertEqual(self.builder.main(), 0)
+            self.assertFalse(old.exists())
 
     def test_each_page_is_complete_and_inert(self):
         routes = {self.builder.route(slug) for slug, _, _ in self.builder.PAGES}
