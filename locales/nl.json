@@ -349,8 +349,8 @@
       "status": "ai-verified"
     },
     "translations_method": {
-      "text": "Vertalingen worden gemaakt en gecontroleerd door verschillende AI-modellen uit dezelfde familie. Geen mens heeft ze nagekeken.",
-      "source": "09aed335",
+      "text": "De meeste vertalingen zijn gemaakt door AI-modellen en elke vertaling is gecontroleerd door een ander AI-model uit dezelfde familie. Geen mens heeft de vertalingen nagekeken.",
+      "source": "5ca0ceaf",
       "status": "ai-verified"
     },
     "language_saved": {
@@ -494,8 +494,8 @@
       "status": "ai-verified"
     },
     "policy": {
-      "text": "De officiële applicatie Autoference is bedoeld voor deelnemers aan het onderzoeksprogramma. Meedoen is vrijwillig. Binnen het programma is bijdragen wederkerig: deelnemers dragen onderzoeksresultaten bij en kunnen de kennis gebruiken die daaruit wordt opgebouwd. Je beslist zelf of resultaten automatisch, per bijdrage of helemaal niet worden verzonden; dit verandert niets aan wat de applicatie kan. Je kunt het programma verlaten en de lokale optimalisaties behouden die je al hebt. Deze versie verzamelt of verzendt geen onderzoeksgegevens. Bestaande MIT-rechten en lokale bestanden blijven ongewijzigd.",
-      "source": "b34e5e1f",
+      "text": "De officiële applicatie Autoference is bedoeld voor deelnemers aan het onderzoeksprogramma. Meedoen is vrijwillig. Binnen het programma is bijdragen wederkerig: deelnemers dragen onderzoeksresultaten bij en kunnen de kennis gebruiken die daaruit wordt opgebouwd. Je beslist zelf of resultaten automatisch, per bijdrage of helemaal niet worden verzonden; dit verandert niets aan wat de applicatie kan. Je kunt het onderzoeksprogramma verlaten zonder functies of de lokale optimalisaties die je al hebt te verliezen. Deze versie verzamelt of verzendt geen onderzoeksgegevens. Bestaande MIT-rechten en lokale bestanden blijven ongewijzigd.",
+      "source": "59476dd5",
       "status": "ai-verified"
     },
     "refresh": {

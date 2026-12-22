@@ -349,8 +349,8 @@
       "status": "ai-verified"
     },
     "translations_method": {
-      "text": "Oversættelser laves og kontrolleres af forskellige AI-modeller fra samme familie. Intet menneske har gennemgået dem.",
-      "source": "09aed335",
+      "text": "De fleste oversættelser er lavet af AI-modeller, og hver oversættelse er kontrolleret af en anden AI-model fra samme familie. Intet menneske har gennemgået oversættelserne.",
+      "source": "5ca0ceaf",
       "status": "ai-verified"
     },
     "language_saved": {
@@ -494,8 +494,8 @@
       "status": "ai-verified"
     },
     "policy": {
-      "text": "Den officielle Autoference-applikation er beregnet til deltagere i forskningsprogrammet. Det er frivilligt at være med. I programmet er bidragene gensidige: Deltagerne bidrager med forskningsresultater og kan bruge den viden, der opbygges ud fra resultaterne. Du bestemmer, om resultater sendes automatisk, pr. bidrag eller slet ikke; det ændrer ikke på, hvad applikationen kan. Du kan forlade programmet og beholde de lokale optimeringer, du allerede har. Denne version hverken indsamler eller sender forskningsdata. Eksisterende MIT-rettigheder og lokale ressourcer er uændrede.",
-      "source": "b34e5e1f",
+      "text": "Den officielle Autoference-applikation er beregnet til deltagere i forskningsprogrammet. Det er frivilligt at være med. I programmet er bidragene gensidige: Deltagerne bidrager med forskningsresultater og kan bruge den viden, der opbygges ud fra resultaterne. Du bestemmer, om resultater sendes automatisk, pr. bidrag eller slet ikke; det ændrer ikke på, hvad applikationen kan. Du kan forlade forskningsprogrammet uden at miste funktioner eller de lokale optimeringer, du allerede har. Denne version hverken indsamler eller sender forskningsdata. Eksisterende MIT-rettigheder og lokale ressourcer er uændrede.",
+      "source": "59476dd5",
       "status": "ai-verified"
     },
     "refresh": {

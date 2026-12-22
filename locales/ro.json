@@ -349,8 +349,8 @@
       "status": "ai-verified"
     },
     "translations_method": {
-      "text": "Traducerile sunt făcute și verificate de modele IA diferite din aceeași familie. Nicio persoană nu le-a revizuit.",
-      "source": "09aed335",
+      "text": "Majoritatea traducerilor au fost făcute de modele IA, iar fiecare traducere a fost verificată de un alt model IA din aceeași familie. Nicio persoană nu a revizuit traducerile.",
+      "source": "5ca0ceaf",
       "status": "ai-verified"
     },
     "language_saved": {
@@ -494,8 +494,8 @@
       "status": "ai-verified"
     },
     "policy": {
-      "text": "Aplicația oficială Autoference este destinată participanților la programul de cercetare. Înscrierea este voluntară. În cadrul programului, contribuția este reciprocă: participanții contribuie cu rezultate ale cercetării și pot folosi cunoștințele construite pe baza acestor rezultate. Dvs. decideți dacă rezultatele sunt trimise automat, pentru fiecare contribuție în parte sau nu sunt trimise deloc; acest lucru nu schimbă ceea ce poate face aplicația. Puteți părăsi programul și puteți păstra optimizările locale pe care le aveți deja. Această versiune nu colectează și nu trimite date de cercetare. Drepturile MIT existente și resursele locale rămân neschimbate.",
-      "source": "b34e5e1f",
+      "text": "Aplicația oficială Autoference este destinată participanților la programul de cercetare. Înscrierea este voluntară. În cadrul programului, contribuția este reciprocă: participanții contribuie cu rezultate ale cercetării și pot folosi cunoștințele construite pe baza acestor rezultate. Dvs. decideți dacă rezultatele sunt trimise automat, pentru fiecare contribuție în parte sau nu sunt trimise deloc; acest lucru nu schimbă ceea ce poate face aplicația. Puteți părăsi programul de cercetare fără să pierdeți funcționalități sau optimizările locale pe care le aveți deja. Această versiune nu colectează și nu trimite date de cercetare. Drepturile MIT existente și resursele locale rămân neschimbate.",
+      "source": "59476dd5",
       "status": "ai-verified"
     },
     "refresh": {

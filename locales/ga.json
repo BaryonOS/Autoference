@@ -349,8 +349,8 @@
       "status": "ai-verified"
     },
     "translations_method": {
-      "text": "Is samhlacha éagsúla intleachta saorga ón teaghlach céanna a dhéanann agus a sheiceálann na haistriúcháin. Níl siad athbhreithnithe ag aon duine.",
-      "source": "09aed335",
+      "text": "Is samhlacha intleachta saorga a rinne formhór na n-aistriúchán, agus is samhail eile ón teaghlach céanna a sheiceáil gach aistriúchán. Níl na haistriúcháin athbhreithnithe ag aon duine.",
+      "source": "5ca0ceaf",
       "status": "ai-verified"
     },
     "language_saved": {
@@ -494,8 +494,8 @@
       "status": "ai-verified"
     },
     "policy": {
-      "text": "Tá feidhmchlár oifigiúil Autoference ceaptha do rannpháirtithe sa chlár taighde. Tá sé deonach dul isteach sa chlár. Laistigh den chlár, tá an rannchuidiú frithpháirteach: cuireann rannpháirtithe torthaí taighde ar fáil agus is féidir leo an t-eolas a fhorbraítear as na torthaí sin a úsáid. Is tusa a chinneann an seoltar torthaí go huathoibríoch, de réir gach rannchuidithe ar leith, nó nach seoltar ar chor ar bith iad; ní athraíonn sé sin an méid is féidir leis an bhfeidhmchlár a dhéanamh. Is féidir leat an clár a fhágáil agus na hoptamuithe áitiúla atá agat cheana a choinneáil. Ní bhailíonn ná ní sheolann an leagan seo sonraí taighde. Níl aon athrú ar na cearta MIT atá ann cheana ná ar na hacmhainní áitiúla.",
-      "source": "b34e5e1f",
+      "text": "Tá feidhmchlár oifigiúil Autoference ceaptha do rannpháirtithe sa chlár taighde. Tá sé deonach dul isteach sa chlár. Laistigh den chlár, tá an rannchuidiú frithpháirteach: cuireann rannpháirtithe torthaí taighde ar fáil agus is féidir leo an t-eolas a fhorbraítear as na torthaí sin a úsáid. Is tusa a chinneann an seoltar torthaí go huathoibríoch, de réir gach rannchuidithe ar leith, nó nach seoltar ar chor ar bith iad; ní athraíonn sé sin an méid is féidir leis an bhfeidhmchlár a dhéanamh. Is féidir leat an clár taighde a fhágáil gan feidhmeanna ná na hoptamuithe áitiúla atá agat cheana a chailleadh. Ní bhailíonn ná ní sheolann an leagan seo sonraí taighde. Níl aon athrú ar na cearta MIT atá ann cheana ná ar na hacmhainní áitiúla.",
+      "source": "59476dd5",
       "status": "ai-verified"
     },
     "refresh": {

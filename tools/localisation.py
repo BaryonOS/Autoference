@@ -62,8 +62,9 @@ def text_errors(text: object) -> list[str]:
     return errors
 
 
-def text_digest(tag: str, key: str, english: str, text: str) -> str:
-    return digest(json.dumps([tag, key, english, text], ensure_ascii=False))
+def text_digest(tag: str, key: str, message: dict, text: str) -> str:
+    # A message that becomes critical later needs the stricter procedure, so its pins lapse.
+    return digest(json.dumps([tag, key, message["text"], message.get("critical", False), text], ensure_ascii=False))
 
 
 def entry_errors(tag: str, entry: object) -> list[str]:
@@ -140,7 +141,7 @@ def load(folder: Path) -> tuple[dict[str, dict], list[str]]:
                 continue
             status = entry["status"]
             if status in LISTED and text_digest(
-                    tag, key, source[key]["text"], entry["text"]) not in listed[status]:
+                    tag, key, source[key], entry["text"]) not in listed[status]:
                 errors.append(f"{where}: {status} is only for a text listed in {LISTED[status]}")
             if len(entry["text"]) > source[key].get("max", len(entry["text"])):
                 errors.append(f"{where}: longer than max")

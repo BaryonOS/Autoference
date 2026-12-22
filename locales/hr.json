@@ -349,8 +349,8 @@
       "status": "ai-verified"
     },
     "translations_method": {
-      "text": "Prijevode izrađuju i provjeravaju različiti modeli umjetne inteligencije iz iste obitelji. Nijedna osoba ih nije pregledala.",
-      "source": "09aed335",
+      "text": "Većinu prijevoda izradili su modeli umjetne inteligencije, a svaki je prijevod provjerio drugi model umjetne inteligencije iz iste obitelji. Nijedna osoba nije pregledala prijevode.",
+      "source": "5ca0ceaf",
       "status": "ai-verified"
     },
     "language_saved": {
@@ -494,8 +494,8 @@
       "status": "ai-verified"
     },
     "policy": {
-      "text": "Službena aplikacija Autoference namijenjena je sudionicima istraživačkog programa. Pridruživanje je dobrovoljno. Unutar programa doprinos je uzajaman: sudionici prilažu rezultate istraživanja i mogu se koristiti znanjem izgrađenim na temelju tih rezultata. Vi odlučujete hoće li se rezultati slati automatski, za svaki doprinos zasebno ili se uopće neće slati; to ne mijenja ono što aplikacija može. Možete napustiti program i zadržati lokalne optimizacije koje već imate. Ova verzija ne prikuplja i ne šalje istraživačke podatke. Postojeća prava iz licence MIT i lokalni resursi ostaju nepromijenjeni.",
-      "source": "b34e5e1f",
+      "text": "Službena aplikacija Autoference namijenjena je sudionicima istraživačkog programa. Pridruživanje je dobrovoljno. Unutar programa doprinos je uzajaman: sudionici prilažu rezultate istraživanja i mogu se koristiti znanjem izgrađenim na temelju tih rezultata. Vi odlučujete hoće li se rezultati slati automatski, za svaki doprinos zasebno ili se uopće neće slati; to ne mijenja ono što aplikacija može. Možete napustiti istraživački program, a da ne izgubite funkcije ni lokalne optimizacije koje već imate. Ova verzija ne prikuplja i ne šalje istraživačke podatke. Postojeća prava iz licence MIT i lokalni resursi ostaju nepromijenjeni.",
+      "source": "59476dd5",
       "status": "ai-verified"
     },
     "refresh": {

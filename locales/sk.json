@@ -349,8 +349,8 @@
       "status": "ai-verified"
     },
     "translations_method": {
-      "text": "Preklady vytvárajú a kontrolujú rôzne modely AI z rovnakej rodiny. Žiadny človek ich neskontroloval.",
-      "source": "09aed335",
+      "text": "Väčšinu prekladov vytvorili modely AI a každý preklad skontroloval iný model AI z rovnakej rodiny. Žiadny človek preklady neskontroloval.",
+      "source": "5ca0ceaf",
       "status": "ai-verified"
     },
     "language_saved": {
@@ -494,8 +494,8 @@
       "status": "ai-verified"
     },
     "policy": {
-      "text": "Oficiálna aplikácia Autoference je určená účastníkom výskumného programu. Zapojenie je dobrovoľné. V rámci programu je prispievanie vzájomné: účastníci prispievajú výsledkami výskumu a môžu využívať poznatky, ktoré z nich vznikajú. Sami rozhodujete, či sa výsledky odosielajú automaticky, po jednotlivých príspevkoch alebo sa neodosielajú vôbec; na tom, čo aplikácia dokáže, sa tým nič nemení. Program môžete opustiť a ponechať si lokálne optimalizácie, ktoré už máte. Táto zostava nezhromažďuje ani neodosiela výskumné údaje. Existujúce práva z licencie MIT a lokálne prostriedky zostávajú nezmenené.",
-      "source": "b34e5e1f",
+      "text": "Oficiálna aplikácia Autoference je určená účastníkom výskumného programu. Zapojenie je dobrovoľné. V rámci programu je prispievanie vzájomné: účastníci prispievajú výsledkami výskumu a môžu využívať poznatky, ktoré z nich vznikajú. Sami rozhodujete, či sa výsledky odosielajú automaticky, po jednotlivých príspevkoch alebo sa neodosielajú vôbec; na tom, čo aplikácia dokáže, sa tým nič nemení. Výskumný program môžete opustiť bez toho, aby ste prišli o funkcie alebo o lokálne optimalizácie, ktoré už máte. Táto zostava nezhromažďuje ani neodosiela výskumné údaje. Existujúce práva z licencie MIT a lokálne prostriedky zostávajú nezmenené.",
+      "source": "59476dd5",
       "status": "ai-verified"
     },
     "refresh": {

@@ -349,8 +349,8 @@
       "status": "ai-verified"
     },
     "translations_method": {
-      "text": "Übersetzungen werden von verschiedenen KI-Modellen derselben Familie erstellt und geprüft. Kein Mensch hat sie überprüft.",
-      "source": "09aed335",
+      "text": "Die meisten Übersetzungen wurden von KI-Modellen erstellt, und jede Übersetzung wurde von einem anderen KI-Modell derselben Familie geprüft. Kein Mensch hat die Übersetzungen überprüft.",
+      "source": "5ca0ceaf",
       "status": "ai-verified"
     },
     "language_saved": {
@@ -494,8 +494,8 @@
       "status": "ai-verified"
     },
     "policy": {
-      "text": "Die offizielle Anwendung Autoference ist für Teilnehmende am Forschungsprogramm vorgesehen. Der Beitritt ist freiwillig. Innerhalb des Programms beruht das Beitragen auf Gegenseitigkeit: Teilnehmende tragen Forschungsergebnisse bei und können das daraus aufgebaute Wissen nutzen. Du entscheidest, ob Ergebnisse automatisch, einzeln pro Beitrag oder gar nicht gesendet werden; das ändert nichts daran, was die Anwendung kann. Du kannst das Programm verlassen und die lokalen Optimierungen behalten, die du bereits hast. Diese Version erhebt und sendet keine Forschungsdaten. Bestehende MIT-Rechte und lokale Inhalte bleiben unverändert.",
-      "source": "b34e5e1f",
+      "text": "Die offizielle Anwendung Autoference ist für Teilnehmende am Forschungsprogramm vorgesehen. Der Beitritt ist freiwillig. Innerhalb des Programms beruht das Beitragen auf Gegenseitigkeit: Teilnehmende tragen Forschungsergebnisse bei und können das daraus aufgebaute Wissen nutzen. Du entscheidest, ob Ergebnisse automatisch, einzeln pro Beitrag oder gar nicht gesendet werden; das ändert nichts daran, was die Anwendung kann. Du kannst das Forschungsprogramm verlassen, ohne Funktionen oder die lokalen Optimierungen zu verlieren, die du bereits hast. Diese Version erhebt und sendet keine Forschungsdaten. Bestehende MIT-Rechte und lokale Inhalte bleiben unverändert.",
+      "source": "59476dd5",
       "status": "ai-verified"
     },
     "refresh": {

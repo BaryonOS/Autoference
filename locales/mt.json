@@ -349,8 +349,8 @@
       "status": "ai-verified"
     },
     "translations_method": {
-      "text": "It-traduzzjonijiet isiru u jiġu vverifikati minn mudelli differenti tal-IA tal-istess familja. L-ebda persuna ma rrevediethom.",
-      "source": "09aed335",
+      "text": "Il-biċċa l-kbira tat-traduzzjonijiet saru minn mudelli tal-IA, u kull traduzzjoni ġiet ivverifikata minn mudell ieħor tal-IA tal-istess familja. L-ebda persuna ma rrevediet it-traduzzjonijiet.",
+      "source": "5ca0ceaf",
       "status": "ai-verified"
     },
     "language_saved": {
@@ -494,8 +494,8 @@
       "status": "ai-verified"
     },
     "policy": {
-      "text": "L-applikazzjoni uffiċjali Autoference hija maħsuba għall-parteċipanti fil-programm ta' riċerka. Is-sħubija hija volontarja. Fi ħdan il-programm, il-kontribut huwa reċiproku: il-parteċipanti jikkontribwixxu riżultati tar-riċerka u jistgħu jużaw l-għarfien mibni fuq dawn ir-riżultati. Int tiddeċiedi jekk ir-riżultati jintbagħtux awtomatikament, kontribut b'kontribut, jew ma jintbagħtu xejn; dan ma jibdilx dak li tista' tagħmel l-applikazzjoni. Tista' titlaq mill-programm u żżomm l-ottimizzazzjonijiet lokali li diġà għandek. Din il-verżjoni la tiġbor u lanqas tibgħat data tar-riċerka. Id-drittijiet MIT eżistenti u r-riżorsi lokali jibqgħu l-istess.",
-      "source": "b34e5e1f",
+      "text": "L-applikazzjoni uffiċjali Autoference hija maħsuba għall-parteċipanti fil-programm ta' riċerka. Is-sħubija hija volontarja. Fi ħdan il-programm, il-kontribut huwa reċiproku: il-parteċipanti jikkontribwixxu riżultati tar-riċerka u jistgħu jużaw l-għarfien mibni fuq dawn ir-riżultati. Int tiddeċiedi jekk ir-riżultati jintbagħtux awtomatikament, kontribut b'kontribut, jew ma jintbagħtu xejn; dan ma jibdilx dak li tista' tagħmel l-applikazzjoni. Tista' titlaq mill-programm ta' riċerka mingħajr ma titlef funzjonijiet jew l-ottimizzazzjonijiet lokali li diġà għandek. Din il-verżjoni la tiġbor u lanqas tibgħat data tar-riċerka. Id-drittijiet MIT eżistenti u r-riżorsi lokali jibqgħu l-istess.",
+      "source": "59476dd5",
       "status": "ai-verified"
     },
     "refresh": {

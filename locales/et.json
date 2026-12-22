@@ -349,8 +349,8 @@
       "status": "ai-verified"
     },
     "translations_method": {
-      "text": "Tõlkeid teevad ja kontrollivad sama perekonna erinevad tehisintellekti mudelid. Ükski inimene ei ole neid üle vaadanud.",
-      "source": "09aed335",
+      "text": "Enamiku tõlgetest on teinud tehisintellekti mudelid ja iga tõlget on kontrollinud mõni teine sama perekonna tehisintellekti mudel. Ükski inimene ei ole tõlkeid üle vaadanud.",
+      "source": "5ca0ceaf",
       "status": "ai-verified"
     },
     "language_saved": {
@@ -494,8 +494,8 @@
       "status": "ai-verified"
     },
     "policy": {
-      "text": "Autoference'i ametlik rakendus on mõeldud uurimisprogrammis osalejatele. Liitumine on vabatahtlik. Programmis on panustamine vastastikune: osalejad panustavad uurimistulemustega ja saavad kasutada nende tulemuste põhjal loodud teadmisi. Sina otsustad, kas tulemused saadetakse automaatselt, iga panuse kaupa või ei saadeta neid üldse; see ei muuda seda, mida rakendus teha suudab. Võid programmist lahkuda ja alles jätta kohalikud optimeeringud, mis sul juba on. See versioon ei kogu ega saada uurimisandmeid. Olemasolevad MIT-litsentsi õigused ja kohalikud ressursid jäävad muutumatuks.",
-      "source": "b34e5e1f",
+      "text": "Autoference'i ametlik rakendus on mõeldud uurimisprogrammis osalejatele. Liitumine on vabatahtlik. Programmis on panustamine vastastikune: osalejad panustavad uurimistulemustega ja saavad kasutada nende tulemuste põhjal loodud teadmisi. Sina otsustad, kas tulemused saadetakse automaatselt, iga panuse kaupa või ei saadeta neid üldse; see ei muuda seda, mida rakendus teha suudab. Võid uurimisprogrammist lahkuda, kaotamata funktsioone ega kohalikke optimeeringuid, mis sul juba on. See versioon ei kogu ega saada uurimisandmeid. Olemasolevad MIT-litsentsi õigused ja kohalikud ressursid jäävad muutumatuks.",
+      "source": "59476dd5",
       "status": "ai-verified"
     },
     "refresh": {

@@ -349,8 +349,8 @@
       "status": "ai-verified"
     },
     "translations_method": {
-      "text": "Les traductions sont réalisées et vérifiées par différents modèles d'IA d'une même famille. Aucune personne ne les a relues.",
-      "source": "09aed335",
+      "text": "La plupart des traductions ont été réalisées par des modèles d'IA, et chaque traduction a été vérifiée par un autre modèle d'IA de la même famille. Aucune personne ne les a relues.",
+      "source": "5ca0ceaf",
       "status": "ai-verified"
     },
     "language_saved": {
@@ -494,8 +494,8 @@
       "status": "ai-verified"
     },
     "policy": {
-      "text": "L'application officielle Autoference est destinée aux participants au programme de recherche. L'adhésion est volontaire. Au sein du programme, la contribution est mutuelle : les participants apportent des résultats de recherche et peuvent utiliser les connaissances constituées à partir de ces résultats. Vous décidez si les résultats sont envoyés automatiquement, contribution par contribution ou pas du tout ; cela ne change pas ce que l'application peut faire. Vous pouvez quitter le programme et conserver les optimisations locales dont vous disposez déjà. Cette version ne collecte ni n'envoie de données de recherche. Les droits MIT existants et les ressources locales restent inchangés.",
-      "source": "b34e5e1f",
+      "text": "L'application officielle Autoference est destinée aux participants au programme de recherche. L'adhésion est volontaire. Au sein du programme, la contribution est mutuelle : les participants apportent des résultats de recherche et peuvent utiliser les connaissances constituées à partir de ces résultats. Vous décidez si les résultats sont envoyés automatiquement, contribution par contribution ou pas du tout ; cela ne change pas ce que l'application peut faire. Vous pouvez quitter le programme de recherche sans perdre de fonctionnalités ni les optimisations locales dont vous disposez déjà. Cette version ne collecte ni n'envoie de données de recherche. Les droits MIT existants et les ressources locales restent inchangés.",
+      "source": "59476dd5",
       "status": "ai-verified"
     },
     "refresh": {

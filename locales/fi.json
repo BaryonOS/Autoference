@@ -349,8 +349,8 @@
       "status": "ai-verified"
     },
     "translations_method": {
-      "text": "Käännökset tekevät ja tarkistavat eri tekoälymallit, jotka kuuluvat samaan malliperheeseen. Kukaan ihminen ei ole tarkistanut niitä.",
-      "source": "09aed335",
+      "text": "Useimmat käännökset ovat tekoälymallien tekemiä, ja jokaisen käännöksen on tarkistanut toinen samaan malliperheeseen kuuluva tekoälymalli. Kukaan ihminen ei ole tarkistanut käännöksiä.",
+      "source": "5ca0ceaf",
       "status": "ai-verified"
     },
     "language_saved": {
@@ -494,8 +494,8 @@
       "status": "ai-verified"
     },
     "policy": {
-      "text": "Virallinen Autoference-sovellus on tarkoitettu tutkimusohjelman osallistujille. Liittyminen on vapaaehtoista. Ohjelmassa panokset ovat vastavuoroisia: osallistujat luovuttavat tutkimustuloksia ja voivat käyttää niiden pohjalta kertynyttä tietoa. Sinä päätät, lähetetäänkö tulokset automaattisesti vai luovutus kerrallaan vai eikö niitä lähetetä lainkaan; tämä ei muuta sitä, mitä sovellus pystyy tekemään. Voit poistua ohjelmasta ja säilyttää paikalliset optimoinnit, jotka sinulla jo on. Tämä versio ei kerää eikä lähetä tutkimustietoja. Nykyiset MIT-oikeudet ja paikalliset aineistot säilyvät ennallaan.",
-      "source": "b34e5e1f",
+      "text": "Virallinen Autoference-sovellus on tarkoitettu tutkimusohjelman osallistujille. Liittyminen on vapaaehtoista. Ohjelmassa panokset ovat vastavuoroisia: osallistujat luovuttavat tutkimustuloksia ja voivat käyttää niiden pohjalta kertynyttä tietoa. Sinä päätät, lähetetäänkö tulokset automaattisesti vai luovutus kerrallaan vai eikö niitä lähetetä lainkaan; tämä ei muuta sitä, mitä sovellus pystyy tekemään. Voit poistua tutkimusohjelmasta menettämättä toimintoja tai paikallisia optimointeja, jotka sinulla jo on. Tämä versio ei kerää eikä lähetä tutkimustietoja. Nykyiset MIT-oikeudet ja paikalliset aineistot säilyvät ennallaan.",
+      "source": "59476dd5",
       "status": "ai-verified"
     },
     "refresh": {

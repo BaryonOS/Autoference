@@ -55,7 +55,7 @@ The hash is the SHA-256 of the UTF-8 bytes of the English `text`, without quotes
 
 Every text and language name is one non-empty line in Unicode NFC, without white space at the start or end and without control, invisible, unassigned or replacement characters; only the soft hyphen is allowed. Unknown fields and duplicate keys are errors.
 
-`locales/ai-verified.txt` pins the texts that may carry `ai-verified`. A line is the same kind of hash, taken of the JSON array `[language code, key, English text, translated text]` as Python's `json.dumps` writes it with `ensure_ascii=False`. Only the check needs these files; a front end does not.
+`locales/ai-verified.txt` pins the texts that may carry `ai-verified`. A line is the same kind of hash, taken of the JSON array `[language code, key, English text, whether the message is critical, translated text]` as Python's `json.dumps` writes it with `ensure_ascii=False`. Only the check needs these files; a front end does not.
 
 ### Reserved: values and plural forms
 

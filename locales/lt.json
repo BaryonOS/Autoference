@@ -349,8 +349,8 @@
       "status": "ai-verified"
     },
     "translations_method": {
-      "text": "Vertimus atlieka ir tikrina skirtingi tos pačios šeimos DI modeliai. Joks žmogus jų neperžiūrėjo.",
-      "source": "09aed335",
+      "text": "Daugumą vertimų atliko DI modeliai, o kiekvieną vertimą patikrino kitas tos pačios šeimos DI modelis. Joks žmogus vertimų neperžiūrėjo.",
+      "source": "5ca0ceaf",
       "status": "ai-verified"
     },
     "language_saved": {
@@ -494,8 +494,8 @@
       "status": "ai-verified"
     },
     "policy": {
-      "text": "Oficiali „Autoference“ programa skirta tyrimų programos dalyviams. Dalyvavimas tyrimų programoje yra savanoriškas. Tyrimų programoje prisidedama abipusiai: dalyviai teikia tyrimų rezultatus ir gali naudotis iš šių rezultatų sukauptomis žiniomis. Jūs sprendžiate, ar rezultatai siunčiami automatiškai, atskirai kiekvienam indėliui, ar visai nesiunčiami; tai nekeičia to, ką gali „Autoference“ programa. Galite pasitraukti iš tyrimų programos ir pasilikti vietinius optimizavimus, kuriuos jau turite. Ši versija nerenka ir nesiunčia tyrimų duomenų. Esamos MIT licencijos teisės ir vietiniai ištekliai nesikeičia.",
-      "source": "b34e5e1f",
+      "text": "Oficiali „Autoference“ programa skirta tyrimų programos dalyviams. Dalyvavimas tyrimų programoje yra savanoriškas. Tyrimų programoje prisidedama abipusiai: dalyviai teikia tyrimų rezultatus ir gali naudotis iš šių rezultatų sukauptomis žiniomis. Jūs sprendžiate, ar rezultatai siunčiami automatiškai, atskirai kiekvienam indėliui, ar visai nesiunčiami; tai nekeičia to, ką gali „Autoference“ programa. Galite pasitraukti iš tyrimų programos neprarasdami nei funkcijų, nei vietinių optimizavimų, kuriuos jau turite. Ši versija nerenka ir nesiunčia tyrimų duomenų. Esamos MIT licencijos teisės ir vietiniai ištekliai nesikeičia.",
+      "source": "59476dd5",
       "status": "ai-verified"
     },
     "refresh": {

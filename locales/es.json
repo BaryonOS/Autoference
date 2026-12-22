@@ -349,8 +349,8 @@
       "status": "ai-verified"
     },
     "translations_method": {
-      "text": "Las traducciones las hacen y comprueban distintos modelos de IA de la misma familia. Ninguna persona las ha revisado.",
-      "source": "09aed335",
+      "text": "La mayoría de las traducciones las hicieron modelos de IA, y otro modelo de IA de la misma familia comprobó cada traducción. Ninguna persona las ha revisado.",
+      "source": "5ca0ceaf",
       "status": "ai-verified"
     },
     "language_saved": {
@@ -494,8 +494,8 @@
       "status": "ai-verified"
     },
     "policy": {
-      "text": "La aplicación oficial Autoference está destinada a participantes en el programa de investigación. Unirse es voluntario. Dentro del programa, la contribución es mutua: los participantes contribuyen con resultados de investigación y pueden utilizar los conocimientos generados a partir de ellos. Tú decides si los resultados se envían automáticamente, contribución por contribución o no se envían en absoluto; esto no cambia lo que la aplicación puede hacer. Puedes abandonar el programa y conservar las optimizaciones locales que ya tienes. Esta versión no recopila ni envía datos de investigación. Los derechos MIT existentes y los recursos locales no cambian.",
-      "source": "b34e5e1f",
+      "text": "La aplicación oficial Autoference está destinada a participantes en el programa de investigación. Unirse es voluntario. Dentro del programa, la contribución es mutua: los participantes contribuyen con resultados de investigación y pueden utilizar los conocimientos generados a partir de ellos. Tú decides si los resultados se envían automáticamente, contribución por contribución o no se envían en absoluto; esto no cambia lo que la aplicación puede hacer. Puedes abandonar el programa de investigación sin perder funciones ni las optimizaciones locales que ya tienes. Esta versión no recopila ni envía datos de investigación. Los derechos MIT existentes y los recursos locales no cambian.",
+      "source": "59476dd5",
       "status": "ai-verified"
     },
     "refresh": {

@@ -808,8 +808,8 @@ def main():
             file_status("Qualcomm QNN HTP", "File found")
             visible_text("GPU execution is not enabled")
             probe_local_selection(root_dir, proc)
-            select("App language", 1)
-            visible_text("App-taal op dit apparaat opgeslagen.")
+            select("App language", 14)  # Dutch; the menu lists languages by their own name
+            visible_text("Apptaal op dit apparaat opgeslagen.")
             visible_text("Relatieve paden en lege vermeldingen worden overgeslagen")
             file_status("ROCm / HIP (AMD) · HIP-runtimebibliotheek", "Bestand gevonden")
             file_status("Google TPU / XLA (libtpu)", "Bestand gevonden")
@@ -819,7 +819,7 @@ def main():
             close_owned(proc, window)
         with app(binary, env) as (proc, window):
             visible_text("Opgeslagen voorkeuren geladen.")
-            visible_text("App-taal op dit apparaat opgeslagen.")
+            visible_text("Apptaal op dit apparaat opgeslagen.")
             visible_text("Waarom Autoference bestaat")
             assert read_needs(prefs) == expected
             activate("Bekijk apparaatinformatie")

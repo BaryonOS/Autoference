@@ -349,8 +349,8 @@
       "status": "ai-verified"
     },
     "translations_method": {
-      "text": "Prevode ustvarjajo in preverjajo različni modeli UI iz iste družine. Noben človek jih ni pregledal.",
-      "source": "09aed335",
+      "text": "Večino prevodov so ustvarili modeli UI, vsak prevod pa je preveril drug model UI iz iste družine. Noben človek prevodov ni pregledal.",
+      "source": "5ca0ceaf",
       "status": "ai-verified"
     },
     "language_saved": {
@@ -494,8 +494,8 @@
       "status": "ai-verified"
     },
     "policy": {
-      "text": "Uradna aplikacija Autoference je namenjena udeležencem raziskovalnega programa. Pridružitev je prostovoljna. V okviru programa je prispevanje vzajemno: udeleženci prispevajo rezultate raziskav in lahko uporabljajo znanje, zgrajeno na podlagi teh rezultatov. Vi odločate, ali se rezultati pošiljajo samodejno, za vsak prispevek posebej ali se sploh ne pošiljajo; to ne spremeni tega, kaj aplikacija zmore. Program lahko zapustite in obdržite lokalne optimizacije, ki jih že imate. Ta različica ne zbira in ne pošilja raziskovalnih podatkov. Obstoječe pravice iz licence MIT in lokalni viri ostajajo nespremenjeni.",
-      "source": "b34e5e1f",
+      "text": "Uradna aplikacija Autoference je namenjena udeležencem raziskovalnega programa. Pridružitev je prostovoljna. V okviru programa je prispevanje vzajemno: udeleženci prispevajo rezultate raziskav in lahko uporabljajo znanje, zgrajeno na podlagi teh rezultatov. Vi odločate, ali se rezultati pošiljajo samodejno, za vsak prispevek posebej ali se sploh ne pošiljajo; to ne spremeni tega, kaj aplikacija zmore. Raziskovalni program lahko zapustite, ne da bi izgubili funkcije ali lokalne optimizacije, ki jih že imate. Ta različica ne zbira in ne pošilja raziskovalnih podatkov. Obstoječe pravice iz licence MIT in lokalni viri ostajajo nespremenjeni.",
+      "source": "59476dd5",
       "status": "ai-verified"
     },
     "refresh": {

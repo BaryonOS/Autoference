@@ -349,8 +349,8 @@
       "status": "ai-verified"
     },
     "translations_method": {
-      "text": "As traduções são feitas e verificadas por diferentes modelos de IA da mesma família. Nenhuma pessoa as reviu.",
-      "source": "09aed335",
+      "text": "A maioria das traduções foi feita por modelos de IA e cada tradução foi verificada por outro modelo de IA da mesma família. Nenhuma pessoa as reviu.",
+      "source": "5ca0ceaf",
       "status": "ai-verified"
     },
     "language_saved": {
@@ -494,8 +494,8 @@
       "status": "ai-verified"
     },
     "policy": {
-      "text": "A aplicação oficial Autoference destina-se a participantes no programa de investigação. A adesão é voluntária. No âmbito do programa, a contribuição é mútua: os participantes contribuem com resultados de investigação e podem utilizar o conhecimento construído a partir deles. Cabe-lhe decidir se os resultados são enviados automaticamente, contribuição a contribuição ou não são enviados de todo; isto não altera o que a aplicação pode fazer. Pode sair do programa e manter as otimizações locais que já tem. Esta compilação não recolhe nem envia dados de investigação. Os direitos MIT existentes e os recursos locais permanecem inalterados.",
-      "source": "b34e5e1f",
+      "text": "A aplicação oficial Autoference destina-se a participantes no programa de investigação. A adesão é voluntária. No âmbito do programa, a contribuição é mútua: os participantes contribuem com resultados de investigação e podem utilizar o conhecimento construído a partir deles. Cabe-lhe decidir se os resultados são enviados automaticamente, contribuição a contribuição ou não são enviados de todo; isto não altera o que a aplicação pode fazer. Pode sair do programa de investigação sem perder funcionalidades nem as otimizações locais que já tem. Esta compilação não recolhe nem envia dados de investigação. Os direitos MIT existentes e os recursos locais permanecem inalterados.",
+      "source": "59476dd5",
       "status": "ai-verified"
     },
     "refresh": {

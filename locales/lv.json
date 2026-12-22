@@ -349,8 +349,8 @@
       "status": "ai-verified"
     },
     "translations_method": {
-      "text": "Tulkojumus veido un pārbauda dažādi vienas saimes MI modeļi. Neviens cilvēks tos nav pārskatījis.",
-      "source": "09aed335",
+      "text": "Lielāko daļu tulkojumu izveidoja MI modeļi, un katru tulkojumu pārbaudīja cits tās pašas saimes MI modelis. Neviens cilvēks tulkojumus nav pārskatījis.",
+      "source": "5ca0ceaf",
       "status": "ai-verified"
     },
     "language_saved": {
@@ -494,8 +494,8 @@
       "status": "ai-verified"
     },
     "policy": {
-      "text": "Oficiālā Autoference lietojumprogramma ir paredzēta pētniecības programmas dalībniekiem. Pievienošanās ir brīvprātīga. Pētniecības programmā ieguldījums ir abpusējs: dalībnieki sniedz pētniecības rezultātus un var izmantot zināšanas, kas izveidotas no šiem rezultātiem. Jūs izlemjat, vai rezultāti tiek nosūtīti automātiski, par katru ieguldījumu atsevišķi vai netiek nosūtīti vispār; tas nemaina to, ko lietojumprogramma spēj. Jūs varat izstāties no pētniecības programmas un paturēt lokālās optimizācijas, kas jums jau ir. Šis būvējums nevāc un nesūta pētniecības datus. Esošās MIT licences tiesības un lokālie resursi paliek nemainīgi.",
-      "source": "b34e5e1f",
+      "text": "Oficiālā Autoference lietojumprogramma ir paredzēta pētniecības programmas dalībniekiem. Pievienošanās ir brīvprātīga. Pētniecības programmā ieguldījums ir abpusējs: dalībnieki sniedz pētniecības rezultātus un var izmantot zināšanas, kas izveidotas no šiem rezultātiem. Jūs izlemjat, vai rezultāti tiek nosūtīti automātiski, par katru ieguldījumu atsevišķi vai netiek nosūtīti vispār; tas nemaina to, ko lietojumprogramma spēj. Jūs varat izstāties no pētniecības programmas, nezaudējot ne funkcijas, ne lokālās optimizācijas, kas jums jau ir. Šis būvējums nevāc un nesūta pētniecības datus. Esošās MIT licences tiesības un lokālie resursi paliek nemainīgi.",
+      "source": "59476dd5",
       "status": "ai-verified"
     },
     "refresh": {

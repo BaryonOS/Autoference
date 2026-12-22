@@ -349,8 +349,8 @@
       "status": "ai-verified"
     },
     "translations_method": {
-      "text": "Tłumaczenia tworzą i sprawdzają różne modele AI z tej samej rodziny. Żaden człowiek ich nie sprawdził.",
-      "source": "09aed335",
+      "text": "Większość tłumaczeń stworzyły modele AI, a każde tłumaczenie sprawdził inny model AI z tej samej rodziny. Żaden człowiek nie sprawdził tłumaczeń.",
+      "source": "5ca0ceaf",
       "status": "ai-verified"
     },
     "language_saved": {
@@ -494,8 +494,8 @@
       "status": "ai-verified"
     },
     "policy": {
-      "text": "Oficjalna aplikacja Autoference jest przeznaczona dla uczestników programu badawczego. Przystąpienie jest dobrowolne. W ramach programu wkład jest wzajemny: uczestnicy przekazują wyniki badań i mogą korzystać z wiedzy, która powstaje na podstawie tych wyników. To Ty decydujesz, czy wyniki są wysyłane automatycznie, osobno dla każdego wkładu, czy nie są wysyłane wcale; nie zmienia to tego, co potrafi aplikacja. Możesz opuścić program i zachować lokalne optymalizacje, które już masz. Ta wersja nie zbiera ani nie wysyła danych badawczych. Istniejące prawa wynikające z licencji MIT i zasoby lokalne pozostają bez zmian.",
-      "source": "b34e5e1f",
+      "text": "Oficjalna aplikacja Autoference jest przeznaczona dla uczestników programu badawczego. Przystąpienie jest dobrowolne. W ramach programu wkład jest wzajemny: uczestnicy przekazują wyniki badań i mogą korzystać z wiedzy, która powstaje na podstawie tych wyników. To Ty decydujesz, czy wyniki są wysyłane automatycznie, osobno dla każdego wkładu, czy nie są wysyłane wcale; nie zmienia to tego, co potrafi aplikacja. Możesz opuścić program badawczy, nie tracąc żadnych funkcji ani lokalnych optymalizacji, które już masz. Ta wersja nie zbiera ani nie wysyła danych badawczych. Istniejące prawa wynikające z licencji MIT i zasoby lokalne pozostają bez zmian.",
+      "source": "59476dd5",
       "status": "ai-verified"
     },
     "refresh": {

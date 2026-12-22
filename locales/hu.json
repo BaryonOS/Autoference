@@ -349,8 +349,8 @@
       "status": "ai-verified"
     },
     "translations_method": {
-      "text": "A fordításokat ugyanazon család különböző MI-modelljei készítik és ellenőrzik. Ember nem nézte át őket.",
-      "source": "09aed335",
+      "text": "A legtöbb fordítást MI-modellek készítették, és minden egyes fordítást egy másik, ugyanabba a családba tartozó MI-modell ellenőrzött. A fordításokat ember nem nézte át.",
+      "source": "5ca0ceaf",
       "status": "ai-verified"
     },
     "language_saved": {
@@ -494,8 +494,8 @@
       "status": "ai-verified"
     },
     "policy": {
-      "text": "A hivatalos Autoference alkalmazás a kutatási program résztvevői számára készült. A csatlakozás önkéntes. A programon belül a közreműködés kölcsönös: a résztvevők kutatási eredményekkel járulnak hozzá, és használhatják az ezekből felépített tudást. Ön dönti el, hogy az eredmények elküldése automatikusan vagy beküldésenként történjen, vagy egyáltalán ne történjen meg; ez nem változtat azon, hogy mire képes az alkalmazás. Kiléphet a programból, és megtarthatja a már meglévő helyi optimalizálásokat. Ez a verzió nem gyűjt és nem küld kutatási adatokat. A meglévő MIT-jogok és a helyi tartalmak változatlanok maradnak.",
-      "source": "b34e5e1f",
+      "text": "A hivatalos Autoference alkalmazás a kutatási program résztvevői számára készült. A csatlakozás önkéntes. A programon belül a közreműködés kölcsönös: a résztvevők kutatási eredményekkel járulnak hozzá, és használhatják az ezekből felépített tudást. Ön dönti el, hogy az eredmények elküldése automatikusan vagy beküldésenként történjen, vagy egyáltalán ne történjen meg; ez nem változtat azon, hogy mire képes az alkalmazás. Kiléphet a kutatási programból anélkül, hogy funkciókat veszítene, vagy elveszítené a már meglévő helyi optimalizálásokat. Ez a verzió nem gyűjt és nem küld kutatási adatokat. A meglévő MIT-jogok és a helyi tartalmak változatlanok maradnak.",
+      "source": "59476dd5",
       "status": "ai-verified"
     },
     "refresh": {
