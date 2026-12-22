@@ -94,6 +94,7 @@ def main():
         for path in PUBLIC.rglob("*"):
             if path.is_file() and path not in outputs:
                 path.unlink()
+                print(f"Removed, not generated: {path.relative_to(ROOT)}")
         for path, content in outputs.items():
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(content, encoding="utf-8")
