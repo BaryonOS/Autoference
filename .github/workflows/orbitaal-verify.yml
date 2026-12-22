@@ -7,7 +7,6 @@ on:
       - 'tests/test_orbitaal*.py'
       - 'tools/*orbitaal*.py'
       - 'requirements-orbitaal.txt'
-      - 'requirements-orbitaal-graphics.txt'
       - 'dashboard.py'
       - 'docs/orbitaal-*.md'
       - '.github/workflows/orbitaal-verify.yml'
@@ -25,7 +24,7 @@ jobs:
       - name: Explicit optional test environment
         run: |
           python3 -m venv .venv
-          .venv/bin/python -m pip install -r requirements-orbitaal-graphics.txt
+          .venv/bin/python -m pip install -r requirements-orbitaal.txt
           .venv/bin/python -m pip check
       - name: Test presentation and local record inspection
         run: |

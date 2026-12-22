@@ -63,7 +63,7 @@ jobs:
           "$scanner" --version
           python3 -m venv "$RUNNER_TEMP/orbitaal-audit"
           "$RUNNER_TEMP/orbitaal-audit/bin/python" -m pip install --only-binary=:all: --require-hashes -r "$RUNNER_TEMP/autoference-pip.txt"
-          "$RUNNER_TEMP/orbitaal-audit/bin/python" -m pip install -r requirements-orbitaal-graphics.txt
+          "$RUNNER_TEMP/orbitaal-audit/bin/python" -m pip install -r requirements-orbitaal.txt
           "$RUNNER_TEMP/orbitaal-audit/bin/python" -m pip check
           .venv/bin/python tools/dependency_audit.py --scanner "$scanner" \
             --python .venv/bin/python --python "$RUNNER_TEMP/orbitaal-audit/bin/python"
