@@ -343,6 +343,16 @@
       "source": "1f24f886",
       "status": "imported"
     },
+    "translations": {
+      "text": "Vertalingen",
+      "source": "266a41b9",
+      "status": "machine-translated"
+    },
+    "translations_method": {
+      "text": "Vertalingen worden gemaakt en gecontroleerd door verschillende AI-modellen uit dezelfde familie. Geen mens heeft ze nagekeken.",
+      "source": "09aed335",
+      "status": "machine-translated"
+    },
     "language_saved": {
       "text": "App-taal op dit apparaat opgeslagen.",
       "source": "6ad45bc4",

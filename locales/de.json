@@ -58,6 +58,281 @@
       "source": "1b3718fd",
       "status": "machine-translated"
     },
+    "platform": {
+      "text": "Prozessplattform",
+      "source": "aa3399dc",
+      "status": "machine-translated"
+    },
+    "parallelism": {
+      "text": "Verfügbare Parallelität",
+      "source": "1cd1ea79",
+      "status": "machine-translated"
+    },
+    "knowledge_intro": {
+      "text": "Sieh dir den vorhandenen Index der Forschungsprofile an.",
+      "source": "77b3c4c1",
+      "status": "machine-translated"
+    },
+    "learning_title": {
+      "text": "Aus lokaler Forschung lernen",
+      "source": "ea5c0089",
+      "status": "machine-translated"
+    },
+    "learning_intro": {
+      "text": "Analysiere die zuletzt abgeschlossene lokale Autoference-Sitzung. Dabei wird kein Modell geladen, kein Experiment gestartet und es werden keine Daten übertragen.",
+      "source": "c6b2b403",
+      "status": "machine-translated"
+    },
+    "learning_scope": {
+      "text": "Historische Ausführungsart",
+      "source": "6ae084b8",
+      "status": "machine-translated"
+    },
+    "learning_cpu": {
+      "text": "Nur CPU",
+      "source": "978da783",
+      "status": "machine-translated"
+    },
+    "learning_hybrid": {
+      "text": "GPU / hybrid",
+      "source": "cdbce7a4",
+      "status": "machine-translated"
+    },
+    "learning_run": {
+      "text": "Lokales Vorhersagemodell trainieren und auswerten",
+      "source": "5f28bab1",
+      "status": "machine-translated"
+    },
+    "learning_model_note": {
+      "text": "Wähle eine GGUF-Datei. Trainiert wird nur, wenn sie mit der zuletzt abgeschlossenen Sitzung übereinstimmt. Die Hashwerte der Dateien werden lokal berechnet.",
+      "source": "2038ae23",
+      "status": "machine-translated"
+    },
+    "learning_model": {
+      "text": "GGUF prüfen und Vorhersagemodell trainieren",
+      "source": "85ad3e5d",
+      "status": "machine-translated"
+    },
+    "learning_matched": {
+      "text": "Das ausgewählte Modell stimmt mit der Sitzung überein.",
+      "source": "ad47574e",
+      "status": "machine-translated"
+    },
+    "learning_model_mismatch": {
+      "text": "Das ausgewählte Modell weicht von der zuletzt abgeschlossenen Sitzung ab. Es wurde kein Training gestartet.",
+      "source": "16babf45",
+      "status": "machine-translated"
+    },
+    "learning_no_session": {
+      "text": "Keine abgeschlossene lokale Forschungssitzung.",
+      "source": "8e048bc6",
+      "status": "machine-translated"
+    },
+    "learning_insufficient": {
+      "text": "Zu wenige unterschiedliche geeignete Konfigurationen, um Training, Kalibrierung und Auswertung zu trennen.",
+      "source": "d9052332",
+      "status": "machine-translated"
+    },
+    "learning_incompatible": {
+      "text": "Die letzte Sitzung enthält inkompatible oder unbestätigte wissenschaftliche Belege.",
+      "source": "90615de1",
+      "status": "machine-translated"
+    },
+    "learning_limit": {
+      "text": "Die Sitzung überschreitet die festgelegten Analyselimits. Es wurde kein Teildatensatz verwendet.",
+      "source": "930bf3e5",
+      "status": "machine-translated"
+    },
+    "learning_deadline": {
+      "text": "Die Analyse hat ihr Zeitlimit erreicht; es wurde keine Vorhersage behalten.",
+      "source": "33a9b343",
+      "status": "machine-translated"
+    },
+    "learning_validated": {
+      "text": "Das historische Vorhersagemodell hat seinen vorläufigen Vergleich mit zurückgehaltenen Daten bestanden.",
+      "source": "1a5fe83f",
+      "status": "machine-translated"
+    },
+    "learning_abstained": {
+      "text": "Das Vorhersagemodell hat seinen Vergleich mit zurückgehaltenen Daten nicht bestanden; es wird keine Hypothese empfohlen.",
+      "source": "ff5c6dd6",
+      "status": "machine-translated"
+    },
+    "learning_cells": {
+      "text": "Unterschiedliche geeignete Konfigurationen",
+      "source": "89d9a4dd",
+      "status": "machine-translated"
+    },
+    "learning_rows": {
+      "text": "Geeignete aufgezeichnete Messungen",
+      "source": "a0b55c5c",
+      "status": "machine-translated"
+    },
+    "learning_split": {
+      "text": "Training / Kalibrierung / Auswertung",
+      "source": "bc55d02e",
+      "status": "machine-translated"
+    },
+    "learning_mae": {
+      "text": "Fehler: Vorhersagemodell / Median-Baseline",
+      "source": "c68a3b08",
+      "status": "machine-translated"
+    },
+    "learning_coverage": {
+      "text": "Vorhergesagte Auswertungskonfigurationen",
+      "source": "28e86b9b",
+      "status": "machine-translated"
+    },
+    "learning_interval": {
+      "text": "Beobachtete Intervallabdeckung",
+      "source": "55ce7fc4",
+      "status": "machine-translated"
+    },
+    "learning_hypothesis": {
+      "text": "Ungetestete historische Konfigurationshypothese",
+      "source": "dbe01430",
+      "status": "machine-translated"
+    },
+    "learning_no_hypothesis": {
+      "text": "Keine gestützte ungetestete Hypothese innerhalb der begrenzten historischen Suche.",
+      "source": "5831e4be",
+      "status": "machine-translated"
+    },
+    "learning_caution": {
+      "text": "Historische Vorhersagen aus kurzen Vorabmessungen weisen weder aktuelle Kompatibilität noch Modellqualität noch eine Berechtigung zur Ausführung nach. Die gespeicherte Bestkonfiguration bleibt unverändert.",
+      "source": "9c82547f",
+      "status": "machine-translated"
+    },
+    "runtime_intro": {
+      "text": "Prüfe bekannte ausführbare Dateien, ohne sie zu starten.",
+      "source": "082afa26",
+      "status": "machine-translated"
+    },
+    "rocm_title": {
+      "text": "Rechenplattformen und KI-Bibliotheken",
+      "source": "cc0e1260",
+      "status": "machine-translated"
+    },
+    "libraries": {
+      "text": "KI-Runtimes und Übersetzungsschichten",
+      "source": "6fd75696",
+      "status": "machine-translated"
+    },
+    "npu_files": {
+      "text": "NPU-Bibliotheken und -Frameworks",
+      "source": "0b523f3a",
+      "status": "machine-translated"
+    },
+    "rocm_intro": {
+      "text": "Jedes Ergebnis beschreibt eine lokale Datei oder einen Apple-Framework-Eintrag. GGML-Module werden separat geprüft. Eine CUDA-Datei kann auch von einer Übersetzungsschicht stammen.",
+      "source": "56f52ff7",
+      "status": "machine-translated"
+    },
+    "rocm_tools": {
+      "text": "ROCm-Werkzeuge",
+      "source": "2ca59787",
+      "status": "machine-translated"
+    },
+    "rocm_hip_runtime": {
+      "text": "ROCm / HIP (AMD) · HIP-Runtime-Bibliothek",
+      "source": "065f089f",
+      "status": "machine-translated"
+    },
+    "rocm_llama_backend": {
+      "text": "HIP-Backend-Bibliothek von llama.cpp",
+      "source": "e55e185e",
+      "status": "machine-translated"
+    },
+    "rocm_scanned": {
+      "text": "Lokale Dateiprüfung abgeschlossen",
+      "source": "9dc0d1f8",
+      "status": "machine-translated"
+    },
+    "rocm_limited": {
+      "text": "Einige Speicherorte oder Dateien konnten nicht geprüft werden.",
+      "source": "bee49d3d",
+      "status": "machine-translated"
+    },
+    "rocm_found": {
+      "text": "Datei gefunden",
+      "source": "2371ff75",
+      "status": "machine-translated"
+    },
+    "rocm_not_observed": {
+      "text": "Bei dieser Prüfung nicht gefunden",
+      "source": "1f25848d",
+      "status": "machine-translated"
+    },
+    "rocm_unknown": {
+      "text": "Unbekannt – Prüfung unvollständig oder nicht verfügbar",
+      "source": "7f148d47",
+      "status": "machine-translated"
+    },
+    "rocm_unsupported": {
+      "text": "Auf diesem Betriebssystem nicht geprüft",
+      "source": "97af9916",
+      "status": "machine-translated"
+    },
+    "rocm_caution": {
+      "text": "Treiberkompatibilität und Inferenz wurden nicht getestet. Die GPU-Ausführung ist nicht aktiviert. Diese Ergebnisse können auf keinem Gerät eine Rechenlast starten.",
+      "source": "04af899e",
+      "status": "machine-translated"
+    },
+    "knowledge_scope": {
+      "text": "Die App liest Profilanzahlen aus dem Standard-Desktop-Index, ohne ihn zu ändern.",
+      "source": "4e2dc5d7",
+      "status": "machine-translated"
+    },
+    "offline_cache_label": {
+      "text": "Offline-Testcache",
+      "source": "c7bc7e81",
+      "status": "machine-translated"
+    },
+    "offline_cache_unconfigured": {
+      "text": "Nicht konfiguriert",
+      "source": "dd1841d2",
+      "status": "machine-translated"
+    },
+    "offline_cache_fixture_match": {
+      "text": "Passende synthetische Testdaten",
+      "source": "6af0696a",
+      "status": "machine-translated"
+    },
+    "offline_cache_local_fallback": {
+      "text": "Keine nutzbaren Testdaten",
+      "source": "0a58b6ac",
+      "status": "machine-translated"
+    },
+    "generation": {
+      "text": "Generierung",
+      "source": "40536dd8",
+      "status": "machine-translated"
+    },
+    "prefill": {
+      "text": "Prompt-Verarbeitung",
+      "source": "d19ac327",
+      "status": "machine-translated"
+    },
+    "combined": {
+      "text": "Kombiniertes Ziel",
+      "source": "a6b7f208",
+      "status": "machine-translated"
+    },
+    "qualification": {
+      "text": "Gespeicherte Bestkonfigurationen sind für diese Umgebung nicht bestätigt. Native wissenschaftliche Qualifizierung, abgesicherte Aktivierung und Rollback sind noch nicht verfügbar.",
+      "source": "a619944e",
+      "status": "machine-translated"
+    },
+    "runtime_scope": {
+      "text": "Autoference prüft absolute Ordner in PATH und bekannte Speicherorte von Bibliotheken. Relative Pfade und leere Einträge werden übersprungen; laufende Dienste werden nicht kontaktiert.",
+      "source": "c88fb289",
+      "status": "machine-translated"
+    },
+    "runtime_caution": {
+      "text": "Eine gefundene ausführbare Datei beweist weder eine intakte Installation noch Kompatibilität, Verwaltbarkeit oder Optimierungsunterstützung. Es wird nichts ausgeführt oder verändert.",
+      "source": "179c9831",
+      "status": "machine-translated"
+    },
     "language": {
       "text": "App-Sprache",
       "source": "b8352b44",
@@ -66,6 +341,16 @@
     "language_local": {
       "text": "Wähle die App-Sprache. Diese Einstellung bleibt auf diesem Gerät.",
       "source": "1f24f886",
+      "status": "machine-translated"
+    },
+    "translations": {
+      "text": "Übersetzungen",
+      "source": "266a41b9",
+      "status": "machine-translated"
+    },
+    "translations_method": {
+      "text": "Übersetzungen werden von verschiedenen KI-Modellen derselben Familie erstellt und geprüft. Kein Mensch hat sie überprüft.",
+      "source": "09aed335",
       "status": "machine-translated"
     },
     "language_saved": {
@@ -238,9 +523,59 @@
       "source": "b764cdc0",
       "status": "machine-translated"
     },
+    "missing": {
+      "text": "Standarddatenbank nicht gefunden",
+      "source": "7c826dd2",
+      "status": "machine-translated"
+    },
+    "not_initialized": {
+      "text": "Profilindex nicht initialisiert",
+      "source": "f4205dbf",
+      "status": "machine-translated"
+    },
+    "unsupported_schema": {
+      "text": "Schema nicht unterstützt – kein Profilzugriff",
+      "source": "bc62c470",
+      "status": "machine-translated"
+    },
     "unavailable": {
       "text": "Nicht verfügbar",
       "source": "ca184496",
+      "status": "machine-translated"
+    },
+    "empty": {
+      "text": "Keine gespeicherten Verweise auf Bestkonfigurationen",
+      "source": "843cdc3a",
+      "status": "machine-translated"
+    },
+    "stored_unverified": {
+      "text": "Gespeicherte Bestkonfigurationen gefunden – nicht für die Nutzung bestätigt",
+      "source": "ee7ca905",
+      "status": "machine-translated"
+    },
+    "desktop_path_only": {
+      "text": "Eingeschränkte Desktop-PATH-Prüfung",
+      "source": "f8936f71",
+      "status": "machine-translated"
+    },
+    "truncated": {
+      "text": "Prüfung auf die ersten 64 PATH-Einträge beschränkt",
+      "source": "3f5d07e5",
+      "status": "machine-translated"
+    },
+    "unsupported": {
+      "text": "Prüfung auf dieser Plattform nicht unterstützt",
+      "source": "ae41c1eb",
+      "status": "machine-translated"
+    },
+    "found": {
+      "text": "Ausführbare Datei gefunden",
+      "source": "84642e6b",
+      "status": "machine-translated"
+    },
+    "not_found": {
+      "text": "Bei dieser Prüfung nicht erkannt",
+      "source": "6b61f80c",
       "status": "machine-translated"
     },
     "device": {
@@ -253,9 +588,239 @@
       "source": "05184fff",
       "status": "machine-translated"
     },
+    "device_intro": {
+      "text": "Sieh dir CPU, Arbeitsspeicher und Grafik an.",
+      "source": "2250bd61",
+      "status": "machine-translated"
+    },
     "needs_intro": {
       "text": "Sag uns, wofür du KI nutzen möchtest.",
       "source": "82b4057b",
+      "status": "machine-translated"
+    },
+    "capabilities": {
+      "text": "Hardwarefähigkeiten",
+      "source": "8f7c552f",
+      "status": "machine-translated"
+    },
+    "cpu_model": {
+      "text": "CPU-Modell",
+      "source": "2242f4d9",
+      "status": "machine-translated"
+    },
+    "cpu_features": {
+      "text": "Erkannte CPU-Befehlssätze",
+      "source": "f1fbdee0",
+      "status": "machine-translated"
+    },
+    "cpu_features_hint": {
+      "text": "Diese Prüfungen beschreiben den Prozess dieser App. Eine Runtime kann andere Befehlssätze verwenden.",
+      "source": "09f8cdc7",
+      "status": "machine-translated"
+    },
+    "cpu_packages": {
+      "text": "Prozessorpakete",
+      "source": "ee095f1e",
+      "status": "machine-translated"
+    },
+    "numa_nodes": {
+      "text": "NUMA-Knoten",
+      "source": "a19b47ea",
+      "status": "machine-translated"
+    },
+    "cpu_l3": {
+      "text": "Kombinierte L3-Caches",
+      "source": "069d1e2b",
+      "status": "machine-translated"
+    },
+    "cpu_groups_hint": {
+      "text": "Linux meldet diese Gruppen für das System. Die App hat möglicherweise Zugriff auf weniger CPUs.",
+      "source": "3d5753c8",
+      "status": "machine-translated"
+    },
+    "physical_cores": {
+      "text": "Physische Kerne",
+      "source": "f8e1339f",
+      "status": "machine-translated"
+    },
+    "logical_cpus": {
+      "text": "Logische CPUs",
+      "source": "c64af8cc",
+      "status": "machine-translated"
+    },
+    "ram_total": {
+      "text": "RAM gesamt",
+      "source": "99401166",
+      "status": "machine-translated"
+    },
+    "graphics": {
+      "text": "Grafik",
+      "source": "a874fca8",
+      "status": "machine-translated"
+    },
+    "accelerator_title": {
+      "text": "Linux-Schnittstellen für Beschleuniger",
+      "source": "22e01913",
+      "status": "machine-translated"
+    },
+    "node_intro": {
+      "text": "Diese App prüft Lese- und Schreibberechtigungen, ohne die Geräte zu verwenden. Die Ergebnisse gelten je Gruppe von Schnittstellen und können keine Runtime-Unterstützung bestätigen.",
+      "source": "a42c711c",
+      "status": "machine-translated"
+    },
+    "node_read_write": {
+      "text": "Lese- und Schreibberechtigungen gemeldet",
+      "source": "2077b137",
+      "status": "machine-translated"
+    },
+    "node_denied": {
+      "text": "Berechtigung verweigert",
+      "source": "59b77dbd",
+      "status": "machine-translated"
+    },
+    "node_mixed": {
+      "text": "Ergebnisse je Gerätedatei unterschiedlich",
+      "source": "2a1c7b23",
+      "status": "machine-translated"
+    },
+    "node_unknown": {
+      "text": "Unbekannt",
+      "source": "b764cdc0",
+      "status": "machine-translated"
+    },
+    "node_missing": {
+      "text": "Gerätedatei fehlt",
+      "source": "898a7933",
+      "status": "machine-translated"
+    },
+    "node_not_observed": {
+      "text": "Keine Schnittstelle beobachtet",
+      "source": "02071cd6",
+      "status": "machine-translated"
+    },
+    "accelerator_intro": {
+      "text": "Diese Kernel-Meldungen können sich mit der Grafikliste überschneiden. Sie bestätigen weder Runtime-Kompatibilität noch nutzbaren Speicher.",
+      "source": "660f8148",
+      "status": "machine-translated"
+    },
+    "accelerator_empty": {
+      "text": "In dieser Momentaufnahme keine Schnittstellen gemeldet",
+      "source": "28e38454",
+      "status": "machine-translated"
+    },
+    "accelerator_driver": {
+      "text": "Kernel-Treiber",
+      "source": "5731e9c1",
+      "status": "machine-translated"
+    },
+    "accelerator_pool": {
+      "text": "Gemeldeter VRAM-Pool",
+      "source": "06c59568",
+      "status": "machine-translated"
+    },
+    "accelerator_used": {
+      "text": "Bei der Prüfung belegt",
+      "source": "e077d9e3",
+      "status": "machine-translated"
+    },
+    "accelerator_gc": {
+      "text": "AMD-Grafik-IP",
+      "source": "8c1dfd6d",
+      "status": "machine-translated"
+    },
+    "accelerator_max": {
+      "text": "PCIe-Maximum",
+      "source": "d8ddba14",
+      "status": "machine-translated"
+    },
+    "accelerator_link": {
+      "text": "PCIe bei der Prüfung",
+      "source": "8eb3d402",
+      "status": "machine-translated"
+    },
+    "sensor_inputs": {
+      "text": "Anzahl der Sensoreingänge",
+      "source": "e26bbf49",
+      "status": "machine-translated"
+    },
+    "sensor_temp": {
+      "text": "Temperatur",
+      "source": "b958ce8b",
+      "status": "machine-translated"
+    },
+    "sensor_power": {
+      "text": "Leistung",
+      "source": "848e9656",
+      "status": "machine-translated"
+    },
+    "sensor_energy": {
+      "text": "Energie",
+      "source": "f2fcd3f7",
+      "status": "machine-translated"
+    },
+    "pair_intro": {
+      "text": "Jedes Schnittstellenpaar wird pro Gruppe einmal gezählt. Eine gemeinsame Gruppe garantiert keinen Zugriff auf den Speicher eines anderen Geräts.",
+      "source": "03c4b1a4",
+      "status": "machine-translated"
+    },
+    "pair_numa": {
+      "text": "NUMA-Knoten",
+      "source": "ef2c6a7c",
+      "status": "machine-translated"
+    },
+    "pair_pci": {
+      "text": "PCI-Root",
+      "source": "1365aa3d",
+      "status": "machine-translated"
+    },
+    "pair_iommu": {
+      "text": "IOMMU-Gruppe",
+      "source": "6ba688fe",
+      "status": "machine-translated"
+    },
+    "pair_same": {
+      "text": "Gleich",
+      "source": "2a98b1de",
+      "status": "machine-translated"
+    },
+    "pair_different": {
+      "text": "Verschieden",
+      "source": "e9cdbd4d",
+      "status": "machine-translated"
+    },
+    "resources": {
+      "text": "Aktuelle Ressourcen",
+      "source": "bdf686b6",
+      "status": "machine-translated"
+    },
+    "ram_available": {
+      "text": "RAM verfügbar",
+      "source": "aeb0f337",
+      "status": "machine-translated"
+    },
+    "hardware_caution": {
+      "text": "Die Hardwareerkennung ist keine Sicherheitsprüfung. Der verfügbare Arbeitsspeicher ist eine Momentaufnahme, kein genehmigtes Budget. Ein fehlender GPU-Speicherwert kann gemeinsam genutzten Speicher oder nicht verfügbare Informationen bedeuten.",
+      "source": "8aa664da",
+      "status": "machine-translated"
+    },
+    "desktop_native_partial": {
+      "text": "Natives Desktop-Teilinventar",
+      "source": "a44c542a",
+      "status": "machine-translated"
+    },
+    "partial": {
+      "text": "Teilinventar",
+      "source": "73d53522",
+      "status": "machine-translated"
+    },
+    "dedicated_memory": {
+      "text": "Dedizierter Speicher",
+      "source": "4a5ea97d",
+      "status": "machine-translated"
+    },
+    "used_memory": {
+      "text": "Belegter dedizierter Speicher (Momentaufnahme)",
+      "source": "1c8e6209",
       "status": "machine-translated"
     },
     "needs_privacy": {
@@ -301,6 +866,666 @@
     "needs_saving": {
       "text": "Lokale Präferenzen werden gespeichert …",
       "source": "308d2fb5",
+      "status": "machine-translated"
+    },
+    "cache_title": {
+      "text": "Bekannte Modellspeicherorte",
+      "source": "7697e9ce",
+      "status": "machine-translated"
+    },
+    "default_desktop_cache_hints": {
+      "text": "Hinweise aus Standard-Desktop-Modellcaches",
+      "source": "fd0544f3",
+      "status": "machine-translated"
+    },
+    "directory_hint": {
+      "text": "Ordner gefunden",
+      "source": "0541f4c8",
+      "status": "machine-translated"
+    },
+    "cache_not_found": {
+      "text": "An diesem Speicherort nicht erkannt",
+      "source": "03f462e0",
+      "status": "machine-translated"
+    },
+    "cache_entries": {
+      "text": "passende Einträge",
+      "source": "3a839508",
+      "status": "machine-translated"
+    },
+    "cache_truncated": {
+      "text": "Prüfung unvollständig",
+      "source": "da803baa",
+      "status": "machine-translated"
+    },
+    "gguf_title": {
+      "text": "Lokales GGUF-Modell",
+      "source": "08ac1655",
+      "status": "machine-translated"
+    },
+    "location_title": {
+      "text": "Andere lokale Installationen",
+      "source": "e67ee7c1",
+      "status": "machine-translated"
+    },
+    "location_intro": {
+      "text": "Zähle GGUF-Dateien in einem Ordner oder prüfe den Dateinamen einer Runtime und ihre Ausführungsbits. Gib einen erwarteten SHA-256-Wert ein, um die Datei lokal zu vergleichen. Die Kompatibilität bleibt unbekannt.",
+      "source": "b72e0fd9",
+      "status": "machine-translated"
+    },
+    "location_matched": {
+      "text": "SHA-256 stimmt mit dem von dir eingegebenen Wert überein. Die Quelle bleibt unbestätigt.",
+      "source": "b670cc9c",
+      "status": "machine-translated"
+    },
+    "location_mismatch": {
+      "text": "SHA-256 stimmt nicht überein. Prüfe die Runtime-Datei und den erwarteten Wert.",
+      "source": "e9bf7813",
+      "status": "machine-translated"
+    },
+    "location_large": {
+      "text": "Die Runtime-Datei überschreitet das Limit von 1 GiB für den Prüfsummenvergleich.",
+      "source": "11296f33",
+      "status": "machine-translated"
+    },
+    "location_folder": {
+      "text": "Modellordner prüfen",
+      "source": "3b0b3677",
+      "status": "machine-translated"
+    },
+    "location_runtime": {
+      "text": "Runtime-Datei prüfen",
+      "source": "45e6ff6b",
+      "status": "machine-translated"
+    },
+    "trust_title": {
+      "text": "Vertrauen in Runtimes",
+      "source": "52545267",
+      "status": "machine-translated"
+    },
+    "trust_intro": {
+      "text": "Autoference kopiert eine Runtime und die daneben liegenden Bibliotheken in seinen privaten Ordner. Eine Kopie kann erst starten, wenn du ihr hier vertraust. Beim Kopieren wird nichts ausgeführt.",
+      "source": "dbb71ce2",
+      "status": "machine-translated"
+    },
+    "runtime_folder_choose": {
+      "text": "Ordner auswählen …",
+      "source": "dbdbacff",
+      "status": "machine-translated"
+    },
+    "runtime_folder_temporary": {
+      "text": "Temporären Speicher für diese Sitzung verwenden",
+      "source": "ee670793",
+      "status": "machine-translated"
+    },
+    "runtime_folder_default": {
+      "text": "Runtimes und Vertrauensentscheidungen liegen im Standardordner von Autoference.",
+      "source": "4b274341",
+      "status": "machine-translated"
+    },
+    "runtime_folder_chosen": {
+      "text": "Runtimes und Vertrauensentscheidungen liegen in dem Ordner, den du ausgewählt hast.",
+      "source": "54d31ae5",
+      "status": "machine-translated"
+    },
+    "runtime_folder_temporary_used": {
+      "text": "Temporärer Speicher für diese Sitzung: Kopien und Vertrauensentscheidungen gehen verloren, wenn du dich abmeldest oder neu startest.",
+      "source": "736d9106",
+      "status": "machine-translated"
+    },
+    "runtime_folder_refused": {
+      "text": "Dieser Ordner kann nicht verwendet werden:",
+      "source": "3e8cbed0",
+      "status": "machine-translated"
+    },
+    "runtime_folder_unavailable": {
+      "text": "Der Runtime-Ordner konnte nicht geprüft werden.",
+      "source": "0558bcec",
+      "status": "machine-translated"
+    },
+    "runtime_folder_cancelled": {
+      "text": "Es wurde kein Ordner ausgewählt.",
+      "source": "9bd68f52",
+      "status": "machine-translated"
+    },
+    "runtime-folder-unreadable": {
+      "text": "Autoference kann nicht lesen, welchen Ordner du ausgewählt hast. Wähle erneut einen Ordner aus.",
+      "source": "c3c1b2cc",
+      "status": "machine-translated"
+    },
+    "trust_choose": {
+      "text": "Runtime kopieren und ansehen",
+      "source": "c7a8fc9b",
+      "status": "machine-translated"
+    },
+    "trust_dialog_title": {
+      "text": "Dieser Runtime-Kopie vertrauen?",
+      "source": "8b39f2da",
+      "status": "machine-translated"
+    },
+    "trust_digest": {
+      "text": "Gesamt-Hashwert der Dateien (SHA-256)",
+      "source": "290d252a",
+      "status": "machine-translated"
+    },
+    "trust_backend": {
+      "text": "Backend",
+      "source": "2fb4019a",
+      "status": "machine-translated"
+    },
+    "trust_revision": {
+      "text": "Angegebene Revision",
+      "source": "3e793fc9",
+      "status": "machine-translated"
+    },
+    "trust_decision": {
+      "text": "Das ist deine eigene Entscheidung, keine Signatur. Autoference hat nicht überprüft, wer diese Runtime erstellt hat. Vertraue nur einer Runtime, die du selbst aus einer Quelle bezogen hast, auf die du dich verlässt.",
+      "source": "e68acca7",
+      "status": "machine-translated"
+    },
+    "trust_cancel": {
+      "text": "Abbrechen",
+      "source": "19766ed6",
+      "status": "machine-translated"
+    },
+    "trust_confirm": {
+      "text": "Dieser Kopie vertrauen",
+      "source": "045c73fd",
+      "status": "machine-translated"
+    },
+    "trust_revoke": {
+      "text": "Vertrauen in diese Kopie widerrufen",
+      "source": "434f144d",
+      "status": "machine-translated"
+    },
+    "trust_granted": {
+      "text": "Du vertraust dieser Kopie. Sie darf starten.",
+      "source": "f4c5676c",
+      "status": "machine-translated"
+    },
+    "trust_revoked": {
+      "text": "Vertrauen widerrufen. Diese Kopie kann nicht mehr starten.",
+      "source": "d4a0a2ee",
+      "status": "machine-translated"
+    },
+    "trust_declined": {
+      "text": "Vertrauen nicht erteilt. Die Kopie bleibt unbestätigt und kann nicht starten.",
+      "source": "6f2a71f5",
+      "status": "machine-translated"
+    },
+    "trust_unknown": {
+      "text": "Diese Kopie wartet nicht mehr auf eine Entscheidung. Kopiere die Runtime erneut.",
+      "source": "bf93bcf4",
+      "status": "machine-translated"
+    },
+    "trust_revoked_before": {
+      "text": "Das Vertrauen in diese Kopie wurde zuvor widerrufen. Der Widerruf ist endgültig.",
+      "source": "b1da9fde",
+      "status": "machine-translated"
+    },
+    "reference_title": {
+      "text": "CPU-Referenzmessung",
+      "source": "c75da74e",
+      "status": "machine-translated"
+    },
+    "reference_intro": {
+      "text": "Misst das von dir geprüfte Modell mit der Runtime-Kopie, der du vertraust, auf der CPU in einem begrenzten, temporären Systembereich. Es wird nichts geteilt.",
+      "source": "ea510b17",
+      "status": "machine-translated"
+    },
+    "reference_limit": {
+      "text": "Höchstdauer",
+      "source": "95cd6757",
+      "status": "machine-translated"
+    },
+    "reference_minutes": {
+      "text": "Minuten",
+      "source": "4f846a84",
+      "status": "machine-translated"
+    },
+    "reference_minutes_unit": {
+      "text": "Minuten",
+      "source": "90e63d85",
+      "status": "machine-translated"
+    },
+    "reference_up_to": {
+      "text": "bis zu",
+      "source": "9c8dade5",
+      "status": "machine-translated"
+    },
+    "reference_limit_quick": {
+      "text": "Schnell",
+      "source": "9f49fadb",
+      "status": "machine-translated"
+    },
+    "reference_limit_standard": {
+      "text": "Standard",
+      "source": "ef669154",
+      "status": "machine-translated"
+    },
+    "reference_limit_extended": {
+      "text": "Ausführlich",
+      "source": "97b165f2",
+      "status": "machine-translated"
+    },
+    "reference_limit_manual": {
+      "text": "Erweitert: Minuten selbst festlegen",
+      "source": "36697007",
+      "status": "machine-translated"
+    },
+    "reference_recommended": {
+      "text": "empfohlen; noch nicht anhand von Messungen kalibriert",
+      "source": "cd008225",
+      "status": "machine-translated"
+    },
+    "reference_limit_note": {
+      "text": "Die Messung endet, sobald sie abgeschlossen ist; diese Zeit ist nur eine Obergrenze. Ein Lauf, der nicht rechtzeitig fertig wird, wird nicht behalten.",
+      "source": "23ed9fe5",
+      "status": "machine-translated"
+    },
+    "reference_limit_invalid": {
+      "text": "Wähle eines der Zeitlimits oder eine ganze Minutenzahl im zulässigen Bereich.",
+      "source": "e2ee25c5",
+      "status": "machine-translated"
+    },
+    "reference_inference_disabled": {
+      "text": "Messungen sind in dieser Version ausgeschaltet. Es wird nichts gestartet.",
+      "source": "d111b594",
+      "status": "machine-translated"
+    },
+    "reference_limits_unavailable": {
+      "text": "Die Zeitlimits konnten nicht gelesen werden, daher kann keine Messung starten.",
+      "source": "a64ae00d",
+      "status": "machine-translated"
+    },
+    "reference_run": {
+      "text": "Referenzmessung starten",
+      "source": "336ab4a0",
+      "status": "machine-translated"
+    },
+    "reference_cancel": {
+      "text": "Messung stoppen",
+      "source": "db55a3c7",
+      "status": "machine-translated"
+    },
+    "reference_running": {
+      "text": "Messung auf der CPU läuft. Abgeschlossene Schritte:",
+      "source": "9faedeab",
+      "status": "machine-translated"
+    },
+    "reference_cancelling": {
+      "text": "Wird gestoppt und aufgeräumt …",
+      "source": "042ebb78",
+      "status": "machine-translated"
+    },
+    "reference_done": {
+      "text": "Messung abgeschlossen. Die Runtime ist gestoppt, und ihre Limits wurden entfernt.",
+      "source": "c2aa3aed",
+      "status": "machine-translated"
+    },
+    "reference_weaker": {
+      "text": "CPU-Sets waren nicht verfügbar, daher wurde der Lauf über CPU-Kontingent und Affinität begrenzt. Diese Isolierung ist schwächer.",
+      "source": "4c9a507e",
+      "status": "machine-translated"
+    },
+    "reference_estimate_unavailable": {
+      "text": "Autoference kann nicht abschätzen, wie viel Arbeitsspeicher dieses Modell auf der CPU benötigt, und startet daher keine Messung.",
+      "source": "7d8d9677",
+      "status": "machine-translated"
+    },
+    "reference_memory_insufficient": {
+      "text": "Über die Reserve für das übrige System hinaus ist nicht genug Arbeitsspeicher für dieses Modell frei, daher startet keine Messung. Schließe andere Programme oder wähle ein kleineres Modell.",
+      "source": "0fe3b156",
+      "status": "machine-translated"
+    },
+    "reference_cpu_reserve_unavailable": {
+      "text": "Diese Messung benötigt mindestens drei CPU-Kerne, von denen einer für dein System frei bleibt. Hier sind weniger verfügbar.",
+      "source": "846ee6a1",
+      "status": "machine-translated"
+    },
+    "reference_prompt_unavailable": {
+      "text": "Die Runtime hat keine nutzbare Tokenisierung des Test-Prompts zurückgegeben. Es wurde nichts gemessen.",
+      "source": "d07e1a9c",
+      "status": "machine-translated"
+    },
+    "reference_model_not_selected": {
+      "text": "Prüfe zuerst eine einzelne GGUF-Datei unter Modelle.",
+      "source": "78ba3bbb",
+      "status": "machine-translated"
+    },
+    "reference_runtime_not_selected": {
+      "text": "Kopiere zuerst weiter oben eine Runtime und vertraue ihr.",
+      "source": "876dc13c",
+      "status": "machine-translated"
+    },
+    "reference_busy": {
+      "text": "Es läuft bereits eine Messung.",
+      "source": "7c44daa9",
+      "status": "machine-translated"
+    },
+    "reference_systemd_run_missing": {
+      "text": "Dieses System hat keinen Dienstmanager, der den Lauf begrenzen kann. Es wurde nichts ausgeführt.",
+      "source": "c75c853d",
+      "status": "machine-translated"
+    },
+    "reference_scope_unavailable": {
+      "text": "Der Dienstmanager deiner Sitzung konnte keinen begrenzten Bereich einrichten. Es wurde nichts ausgeführt.",
+      "source": "6999089f",
+      "status": "machine-translated"
+    },
+    "reference_scope_not_delegated": {
+      "text": "Der Dienstmanager deiner Sitzung gibt keine CPU-, Arbeitsspeicher- und Prozesslimits weiter. Ohne Limits wurde nichts ausgeführt.",
+      "source": "5cc3aa66",
+      "status": "machine-translated"
+    },
+    "reference_runtime_untrusted": {
+      "text": "Dieser Runtime-Kopie wird nicht vertraut. Vertraue ihr zuerst weiter oben.",
+      "source": "647f4f8b",
+      "status": "machine-translated"
+    },
+    "reference_runtime_revoked": {
+      "text": "Das Vertrauen in diese Runtime-Kopie wurde widerrufen. Sie kann nicht starten.",
+      "source": "ed739661",
+      "status": "machine-translated"
+    },
+    "reference_trust_unavailable": {
+      "text": "Die Vertrauensentscheidungen konnten nicht gelesen werden. Es wurde nichts ausgeführt.",
+      "source": "abc8d37a",
+      "status": "machine-translated"
+    },
+    "reference_recovery_required": {
+      "text": "Ein früherer Lauf wurde unterbrochen. Vor einer neuen Messung ist eine Wiederherstellung nötig.",
+      "source": "7b4d3d11",
+      "status": "machine-translated"
+    },
+    "reference_cancelled": {
+      "text": "Messung gestoppt. Die Runtime ist gestoppt, und es wurde nichts behalten.",
+      "source": "fb7d25a8",
+      "status": "machine-translated"
+    },
+    "reference_teardown_failed": {
+      "text": "Die Messung ist beendet, aber das Aufräumen konnte nicht bestätigt werden. Starte den Computer neu, bevor du erneut misst.",
+      "source": "64c9c1fb",
+      "status": "machine-translated"
+    },
+    "reference_failed": {
+      "text": "Die Messung wurde gestoppt. Es wurde nichts behalten.",
+      "source": "d5dbaeff",
+      "status": "machine-translated"
+    },
+    "runtime-symlink": {
+      "text": "Der Runtime-Ordner enthält eine Verknüpfung, die nicht sicher kopiert werden kann.",
+      "source": "fd6038d1",
+      "status": "machine-translated"
+    },
+    "runtime-link-escapes": {
+      "text": "Eine Bibliotheksverknüpfung zeigt auf ein Ziel außerhalb des Runtime-Ordners.",
+      "source": "03ef5481",
+      "status": "machine-translated"
+    },
+    "runtime-not-elf": {
+      "text": "Eine Runtime-Datei ist weder ein 64-Bit-Linux-Programm noch eine 64-Bit-Linux-Bibliothek.",
+      "source": "89bbbe04",
+      "status": "machine-translated"
+    },
+    "runtime-not-private": {
+      "text": "Der Autoference-Ordner kann von anderen Benutzern geöffnet werden. Autoference ändert ihn nicht; erlaube nur dir selbst, ihn zu öffnen.",
+      "source": "e2ffd9c6",
+      "status": "machine-translated"
+    },
+    "runtime-unsupported": {
+      "text": "Autoference kann seinen Ordner auf diesem System noch nicht prüfen und importiert oder startet hier daher keine Runtime.",
+      "source": "06d007cd",
+      "status": "machine-translated"
+    },
+    "runtime-ancestor-group-writable": {
+      "text": "Ein übergeordneter Ordner des Autoference-Ordners ist für die Gruppe beschreibbar.",
+      "source": "37caa40e",
+      "status": "machine-translated"
+    },
+    "runtime-ancestor-world-writable": {
+      "text": "Ein übergeordneter Ordner des Autoference-Ordners ist für alle beschreibbar.",
+      "source": "2e051572",
+      "status": "machine-translated"
+    },
+    "runtime-ancestor-owner": {
+      "text": "Ein übergeordneter Ordner des Autoference-Ordners gehört einem anderen Benutzer.",
+      "source": "bded0e39",
+      "status": "machine-translated"
+    },
+    "runtime-executable-not-member": {
+      "text": "Wähle das Runtime-Programm selbst aus, zum Beispiel llama-server.",
+      "source": "2f3f48f0",
+      "status": "machine-translated"
+    },
+    "location_count": {
+      "text": "GGUF-Einträge bei der Prüfung",
+      "source": "9568c63d",
+      "status": "machine-translated"
+    },
+    "location_skipped": {
+      "text": "Einige Einträge wurden übersprungen.",
+      "source": "82da0346",
+      "status": "machine-translated"
+    },
+    "location_limit": {
+      "text": "Das Prüflimit wurde erreicht.",
+      "source": "65b3a133",
+      "status": "machine-translated"
+    },
+    "location_match": {
+      "text": "Übereinstimmender Dateiname",
+      "source": "31db45ac",
+      "status": "machine-translated"
+    },
+    "location_mode": {
+      "text": "Ein Ausführungsbit war gesetzt.",
+      "source": "e3661ce5",
+      "status": "machine-translated"
+    },
+    "location_no_mode": {
+      "text": "Es war kein Ausführungsbit gesetzt.",
+      "source": "d4bf64b8",
+      "status": "machine-translated"
+    },
+    "location_folder_error": {
+      "text": "Wähle einen zugänglichen lokalen Ordner ohne Verknüpfungen.",
+      "source": "a49636e7",
+      "status": "machine-translated"
+    },
+    "location_runtime_error": {
+      "text": "Wähle eine reguläre lokale Runtime-Datei ohne Verknüpfungen und mit einem erkannten Namen, zum Beispiel llama-server.",
+      "source": "4bfed402",
+      "status": "machine-translated"
+    },
+    "location_expired": {
+      "text": "Das Ergebnis ist abgelaufen. Prüfe den Speicherort erneut, um es zu aktualisieren.",
+      "source": "10c46ff3",
+      "status": "machine-translated"
+    },
+    "inspection_busy": {
+      "text": "Eine andere lokale Aufgabe ist aktiv. Versuche es erneut, wenn sie beendet ist.",
+      "source": "ce08130b",
+      "status": "machine-translated"
+    },
+    "gguf_intro": {
+      "text": "Gib im nativen Fenster einen vollständigen Pfad ein. Füge bei einem aufgeteilten Modell jeden Teil der Reihe nach hinzu. Nach der Bestätigung liest Autoference die Dateien lokal und berechnet ihre Hashwerte. Kein Upload, keine Inferenz.",
+      "source": "f99c13b6",
+      "status": "machine-translated"
+    },
+    "gguf_choose": {
+      "text": "GGUF-Datei auswählen",
+      "source": "715b0181",
+      "status": "machine-translated"
+    },
+    "gguf_pending": {
+      "text": "Modellprüfung läuft. Du kannst im nativen Fenster abbrechen.",
+      "source": "83cc0b2d",
+      "status": "machine-translated"
+    },
+    "gguf_checked": {
+      "text": "Dateistruktur geprüft und SHA-256 berechnet.",
+      "source": "ba5d5e80",
+      "status": "machine-translated"
+    },
+    "gguf_matched": {
+      "text": "Dateistruktur geprüft. Jeder SHA-256-Wert stimmt mit dem von dir eingegebenen Wert überein.",
+      "source": "75c7bbd5",
+      "status": "machine-translated"
+    },
+    "gguf_checksum": {
+      "text": "Gib für jede Datei genau 64 Hexadezimalzeichen ein oder lass alle SHA-256-Felder leer.",
+      "source": "260a9611",
+      "status": "machine-translated"
+    },
+    "gguf_mismatch": {
+      "text": "SHA-256 stimmt nicht überein. Prüfe die Dateien, ihre Reihenfolge und die erwarteten Werte, bevor du dieses Modell verwendest.",
+      "source": "12777c81",
+      "status": "machine-translated"
+    },
+    "gguf_done": {
+      "text": "Der angegebene Kontext erfüllt das Referenzminimum. Runtime-Kapazität und Qualität bleiben unbestätigt.",
+      "source": "3452e57d",
+      "status": "machine-translated"
+    },
+    "gguf_short": {
+      "text": "Der angegebene Kontext ist für den Referenzlauf zu kurz. Wähle ein Modell mit längerem Kontext.",
+      "source": "75446faa",
+      "status": "machine-translated"
+    },
+    "gguf_missing": {
+      "text": "Die Datei meldet keine nutzbare Kontextlänge. Der Referenzlauf erfordert ein angegebenes Minimum.",
+      "source": "b6243e2e",
+      "status": "machine-translated"
+    },
+    "gguf_minimum": {
+      "text": "Referenzminimum in Tokens",
+      "source": "55e3927a",
+      "status": "machine-translated"
+    },
+    "gguf_kv": {
+      "text": "Geschätzter Q8_0-KV-Cache beim Referenzminimum (Bytes)",
+      "source": "a71c7f8c",
+      "status": "machine-translated"
+    },
+    "gguf_kv_limit": {
+      "text": "Die Cache-Schätzung enthält weder Modellgewichte noch Arbeitspuffer.",
+      "source": "32d6ac51",
+      "status": "machine-translated"
+    },
+    "gguf_ram": {
+      "text": "RAM für CPU-Inferenz bei der Prüfung",
+      "source": "32e451f6",
+      "status": "machine-translated"
+    },
+    "gguf_ram_short": {
+      "text": "Zu wenig RAM nach Abzug der Sicherheitsreserve. Allein der Cache würde den gesamten verbleibenden Arbeitsspeicher oder mehr belegen.",
+      "source": "b2b2e67f",
+      "status": "machine-translated"
+    },
+    "gguf_ram_open": {
+      "text": "Der Cache allein ließ nach Abzug der Sicherheitsreserve noch Platz. Der gesamte Arbeitsspeicherbedarf ist unbekannt.",
+      "source": "029a7bf0",
+      "status": "machine-translated"
+    },
+    "gguf_ram_unknown": {
+      "text": "Wie viel RAM verfügbar ist, konnte nicht geprüft werden.",
+      "source": "82f7d235",
+      "status": "machine-translated"
+    },
+    "gguf_peak": {
+      "text": "Geschätzter RAM-Spitzenbedarf für CPU-Inferenz (Bytes)",
+      "source": "7f0ff331",
+      "status": "machine-translated"
+    },
+    "gguf_peak_note": {
+      "text": "Der Spitzenbedarf umfasst Modelldateien, Cache und Arbeitspuffer für Q8_0 mit Flash Attention, Batch 256 und Microbatch 64.",
+      "source": "1170ed19",
+      "status": "machine-translated"
+    },
+    "gguf_peak_short": {
+      "text": "Der geschätzte Spitzenbedarf überschreitet das CPU-Budget von 91 % des nach Abzug der Sicherheitsreserve verbleibenden RAM.",
+      "source": "3bdbbbb7",
+      "status": "machine-translated"
+    },
+    "gguf_peak_open": {
+      "text": "Die Schätzung lag innerhalb von 91 % des nach Abzug der Sicherheitsreserve verbleibenden RAM. Prozesslimits bleiben unbestätigt.",
+      "source": "433c62b3",
+      "status": "machine-translated"
+    },
+    "gguf_pressure": {
+      "text": "Arbeitsspeicher- und E/A-Druck bei der Prüfung",
+      "source": "58e4b03c",
+      "status": "machine-translated"
+    },
+    "gguf_pressure_high": {
+      "text": "Der Druck lag über den CPU-Limits. Prüfe erneut, wenn das System weniger ausgelastet ist.",
+      "source": "c9737204",
+      "status": "machine-translated"
+    },
+    "gguf_pressure_low": {
+      "text": "Beide Messwerte lagen innerhalb der CPU-Limits.",
+      "source": "496f700f",
+      "status": "machine-translated"
+    },
+    "gguf_pressure_unknown": {
+      "text": "Es konnten nicht beide Druckmesswerte bestätigt werden.",
+      "source": "dc904834",
+      "status": "machine-translated"
+    },
+    "gguf_cancelled": {
+      "text": "Prüfung abgebrochen.",
+      "source": "3f3c9113",
+      "status": "machine-translated"
+    },
+    "gguf_location": {
+      "text": "Wähle eine zugängliche lokale GGUF-Datei ohne Verknüpfungen auf ext, XFS, Btrfs oder tmpfs. Wenn die Datei verschoben wurde, wähle sie erneut aus.",
+      "source": "28946557",
+      "status": "machine-translated"
+    },
+    "gguf_timeout": {
+      "text": "Die Prüfung hat zu lange gedauert. Versuche es erneut, wenn der Speicher weniger ausgelastet ist.",
+      "source": "6d418b6e",
+      "status": "machine-translated"
+    },
+    "gguf_split": {
+      "text": "Prüfe die GGUF-Teile. Wähle jeden Teil desselben Modells einmal und der Reihe nach aus.",
+      "source": "45280efb",
+      "status": "machine-translated"
+    },
+    "gguf_invalid": {
+      "text": "Die Dateistruktur konnte nicht bestätigt werden. Prüfe, ob die Datei unvollständig, verändert oder nicht unterstützt ist.",
+      "source": "424fbd55",
+      "status": "machine-translated"
+    },
+    "gguf_version": {
+      "text": "GGUF-Version",
+      "source": "8f3e6d15",
+      "status": "machine-translated"
+    },
+    "gguf_files": {
+      "text": "Geprüfte Dateien",
+      "source": "f3724f5b",
+      "status": "machine-translated"
+    },
+    "gguf_bytes": {
+      "text": "Gesamtgröße in Bytes",
+      "source": "9a695e06",
+      "status": "machine-translated"
+    },
+    "gguf_tensors": {
+      "text": "Tensoren",
+      "source": "d529438b",
+      "status": "machine-translated"
+    },
+    "gguf_context": {
+      "text": "Gemeldeter Kontext in Tokens",
+      "source": "220d999d",
+      "status": "machine-translated"
+    },
+    "cache_caution": {
+      "text": "Die Zahlen sind Hinweise aus Ordnereinträgen; sie stehen nicht für bestätigte oder jeweils unterschiedliche installierte Modelle. Benutzerdefinierte Pfade und verknüpfte Ordner werden möglicherweise nicht erfasst.",
+      "source": "5769cea8",
       "status": "machine-translated"
     },
     "need_task": {
@@ -416,6 +1641,286 @@
     "option_responsiveness_dedicated": {
       "text": "Mehr Ressourcen für KI",
       "source": "5e725e72",
+      "status": "machine-translated"
+    },
+    "services_title": {
+      "text": "Laufende lokale Dienste und Modelle",
+      "source": "31ce4ecd",
+      "status": "machine-translated"
+    },
+    "services_intro": {
+      "text": "Prüfe die dokumentierten Standard-Loopback-Endpunkte. Es werden nur Metadatenanfragen gesendet; es werden keine Modelle gestartet oder geladen.",
+      "source": "507ebb6b",
+      "status": "machine-translated"
+    },
+    "inspect_models": {
+      "text": "Lokale Dienste prüfen",
+      "source": "e2eaf8a8",
+      "status": "machine-translated"
+    },
+    "fixed_loopback_metadata": {
+      "text": "Standard-Loopback-Endpunkte geprüft",
+      "source": "56b6e03c",
+      "status": "machine-translated"
+    },
+    "custom_service_intro": {
+      "text": "Wähle für einen anderen Port einen einzelnen Dienst aus und bestätige seine Adresse im nativen Fenster. Ein Dienst kann Anfragen an andere Ziele weiterleiten.",
+      "source": "d0700118",
+      "status": "machine-translated"
+    },
+    "inspect_service": {
+      "text": "Einen lokalen Dienst prüfen",
+      "source": "5f8d3c69",
+      "status": "machine-translated"
+    },
+    "selected_loopback_metadata": {
+      "text": "Ausgewählter Dienst geprüft. Wo die Modelle laufen, ist unbekannt.",
+      "source": "0148eee7",
+      "status": "machine-translated"
+    },
+    "service_cancelled": {
+      "text": "Dienstprüfung abgebrochen.",
+      "source": "c7352eb4",
+      "status": "machine-translated"
+    },
+    "shortlist_expired": {
+      "text": "Prüfe den Dienst erneut, um die abgelaufene Modellliste zu aktualisieren.",
+      "source": "fc0b26c7",
+      "status": "machine-translated"
+    },
+    "service_endpoint_error": {
+      "text": "Gib 127.0.0.1 oder [::1] ein, gefolgt von einem Doppelpunkt und einem Port von 1 bis 65535.",
+      "source": "ad5038b4",
+      "status": "machine-translated"
+    },
+    "service_expired": {
+      "text": "Die Metadaten des Dienstes sind abgelaufen. Prüfe den Dienst erneut, um sie zu aktualisieren.",
+      "source": "3b285117",
+      "status": "machine-translated"
+    },
+    "local_service_no_metadata": {
+      "text": "Kein lokaler Dienst hat nutzbare Modellmetadaten zurückgegeben. Prüfe, ob dein lokaler Dienst läuft und erreichbar ist, und versuche es dann erneut.",
+      "source": "8cc76c9e",
+      "status": "machine-translated"
+    },
+    "metadata_responded": {
+      "text": "Metadatenantwort erhalten – Identität des Dienstes nicht unabhängig bestätigt",
+      "source": "7d4f3af9",
+      "status": "machine-translated"
+    },
+    "authentication_required": {
+      "text": "Authentifizierung erforderlich – nicht geprüft",
+      "source": "7aa36d7c",
+      "status": "machine-translated"
+    },
+    "invalid_response": {
+      "text": "Metadatenantwort nicht erkannt",
+      "source": "f981f870",
+      "status": "machine-translated"
+    },
+    "model_loaded": {
+      "text": "Als geladen gemeldet",
+      "source": "717500c2",
+      "status": "machine-translated"
+    },
+    "model_not_loaded": {
+      "text": "Als nicht geladen gemeldet",
+      "source": "ce7be0e7",
+      "status": "machine-translated"
+    },
+    "model_loaded_unknown": {
+      "text": "Ladezustand unbekannt",
+      "source": "6abe960c",
+      "status": "machine-translated"
+    },
+    "model_bytes": {
+      "text": "Gemeldete Modellgröße",
+      "source": "ba4c6f68",
+      "status": "machine-translated"
+    },
+    "model_kind": {
+      "text": "Gemeldeter Modelltyp",
+      "source": "54187fca",
+      "status": "machine-translated"
+    },
+    "model_kind_llm": {
+      "text": "Sprachmodell",
+      "source": "fd1c91bd",
+      "status": "machine-translated"
+    },
+    "model_kind_embedding": {
+      "text": "Embedding-Modell",
+      "source": "24e3c122",
+      "status": "machine-translated"
+    },
+    "model_kind_decision": {
+      "text": "Entscheidungsmodell",
+      "source": "1e7a941a",
+      "status": "machine-translated"
+    },
+    "model_parameters": {
+      "text": "Gemeldete Parameter",
+      "source": "12e089e7",
+      "status": "machine-translated"
+    },
+    "model_context": {
+      "text": "Gemeldeter maximaler Kontext",
+      "source": "ef7f88bd",
+      "status": "machine-translated"
+    },
+    "model_bits": {
+      "text": "Gemeldete Bits pro Gewicht",
+      "source": "6ea13137",
+      "status": "machine-translated"
+    },
+    "model_vision": {
+      "text": "Gemeldete Bildeingabe",
+      "source": "045fc2f9",
+      "status": "machine-translated"
+    },
+    "model_tools": {
+      "text": "Gemeldete Werkzeugnutzung",
+      "source": "d679aaf9",
+      "status": "machine-translated"
+    },
+    "model_yes": {
+      "text": "Ja",
+      "source": "85a39ab3",
+      "status": "machine-translated"
+    },
+    "model_no": {
+      "text": "Nein",
+      "source": "1ea442a1",
+      "status": "machine-translated"
+    },
+    "model_characteristics_caution": {
+      "text": "Metadaten des Anbieters, kein bestätigter Beleg für Kompatibilität oder Qualität.",
+      "source": "b3d5fffc",
+      "status": "machine-translated"
+    },
+    "model_compatibility": {
+      "text": "Kompatibilität nicht bestätigt",
+      "source": "1c3e01a7",
+      "status": "machine-translated"
+    },
+    "openai_compatible": {
+      "text": "OpenAI-kompatibler Endpunkt (nicht identifiziert)",
+      "source": "0c8a0bfc",
+      "status": "machine-translated"
+    },
+    "chat_title": {
+      "text": "Lokaler Chat",
+      "source": "1d979518",
+      "status": "machine-translated"
+    },
+    "chat_privacy": {
+      "text": "Inhalte privater KI-Unterhaltungen sind keine Forschungsdaten. Der Chat erfordert ein bestätigtes lokales Modell und eine abgesicherte Runtime; diese Version kann keine Prompts annehmen oder senden.",
+      "source": "348c01c3",
+      "status": "machine-translated"
+    },
+    "no_verified_recommendation": {
+      "text": "Noch keine Modellempfehlung: Runtime-Kompatibilität, Modelleignung und Zulässigkeit des Arbeitsspeicherbedarfs wurden nicht bestätigt.",
+      "source": "91278035",
+      "status": "machine-translated"
+    },
+    "shortlist_title": {
+      "text": "Modellhypothesen aus Metadaten",
+      "source": "f59dbc59",
+      "status": "machine-translated"
+    },
+    "shortlist_caution": {
+      "text": "Dies sind Meldungen lokaler Dienste, keine bestätigten Belege für Kompatibilität, Qualität, Eigentum oder Installation. Es ist kein Modell ausgewählt. Die gemeldete lokale Größe ist keine Schätzung für Download oder Arbeitsspeicher.",
+      "source": "07aac03c",
+      "status": "machine-translated"
+    },
+    "shortlist_check": {
+      "text": "Prüfe lokale Dienste, nachdem du die Präferenzen gespeichert hast, um unbestätigte Hypothesen zu sehen.",
+      "source": "a55eaebe",
+      "status": "machine-translated"
+    },
+    "shortlist_stale": {
+      "text": "Präferenzen geändert. Speichere sie und prüfe lokale Dienste erneut, um die Hypothesen zu aktualisieren.",
+      "source": "feec378e",
+      "status": "machine-translated"
+    },
+    "shortlist_preferences_missing": {
+      "text": "Speichere deine Präferenzen und prüfe lokale Dienste erneut.",
+      "source": "63c3e6ef",
+      "status": "machine-translated"
+    },
+    "shortlist_preferences_unavailable": {
+      "text": "Gespeicherte Präferenzen sind nicht verfügbar; es können keine Hypothesen angezeigt werden.",
+      "source": "8e61dcc2",
+      "status": "machine-translated"
+    },
+    "shortlist_metadata_unavailable": {
+      "text": "Es wurden keine nutzbaren Metadaten lokaler Dienste empfangen. Damit ist nicht nachgewiesen, dass kein Modell vorhanden ist.",
+      "source": "bfeac7fb",
+      "status": "machine-translated"
+    },
+    "shortlist_unavailable": {
+      "text": "Die Metadatenhypothesen sind nicht verfügbar oder ungültig; keine Empfehlung.",
+      "source": "d1f7f45b",
+      "status": "machine-translated"
+    },
+    "shortlist_insufficient_metadata": {
+      "text": "Gemeldete Metadaten unzureichend; keine Empfehlung.",
+      "source": "9ef5d5a1",
+      "status": "machine-translated"
+    },
+    "shortlist_no_matching_hints": {
+      "text": "Keine passenden Hinweise in den geprüften Einträgen. Möglicherweise gibt es andere Modelle oder Dienste.",
+      "source": "8b6490cc",
+      "status": "machine-translated"
+    },
+    "shortlist_unqualified_hypothesis": {
+      "text": "Eine plausible Metadatenhypothese. Weder ausgewählt noch bestätigt.",
+      "source": "a8f22e40",
+      "status": "machine-translated"
+    },
+    "shortlist_ambiguous_hypotheses": {
+      "text": "Mehrere plausible Metadatenhypothesen. Keine Rangfolge, keine Auswahl.",
+      "source": "5f288c2d",
+      "status": "machine-translated"
+    },
+    "shortlist_plausible": {
+      "text": "Plausibel laut gemeldeten Metadaten",
+      "source": "8881692b",
+      "status": "machine-translated"
+    },
+    "shortlist_needs_evidence": {
+      "text": "Weitere Belege nötig",
+      "source": "bdf8fda7",
+      "status": "machine-translated"
+    },
+    "shortlist_reported_incompatible": {
+      "text": "Gemeldete Abweichung – keine bestätigte Inkompatibilität",
+      "source": "895f51a6",
+      "status": "machine-translated"
+    },
+    "shortlist_reported_match": {
+      "text": "Gemeldete Übereinstimmung",
+      "source": "5da053c6",
+      "status": "machine-translated"
+    },
+    "shortlist_unknown": {
+      "text": "Unbekannt",
+      "source": "b764cdc0",
+      "status": "machine-translated"
+    },
+    "shortlist_reported_mismatch": {
+      "text": "Gemeldete Abweichung",
+      "source": "08f3cba0",
+      "status": "machine-translated"
+    },
+    "service_empty": {
+      "text": "Keine Modelleinträge gemeldet",
+      "source": "65caa720",
+      "status": "machine-translated"
+    },
+    "service_truncated": {
+      "text": "Inventar unvollständig",
+      "source": "4cf7074c",
       "status": "machine-translated"
     },
     "navigation_label": {

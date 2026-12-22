@@ -1,0 +1,1917 @@
+{
+  "format": 1,
+  "locale": "sv",
+  "name": "Svenska",
+  "messages": {
+    "skip": {
+      "text": "Hoppa till innehåll",
+      "source": "ac576a66",
+      "status": "machine-translated"
+    },
+    "subtitle": {
+      "text": "Lär tillsammans. Optimera individuellt.",
+      "source": "f39557a4",
+      "status": "machine-translated"
+    },
+    "overview": {
+      "text": "Översikt",
+      "source": "d4b1ea57",
+      "status": "machine-translated"
+    },
+    "knowledge": {
+      "text": "Lokal kunskap",
+      "source": "6157fb64",
+      "status": "machine-translated"
+    },
+    "runtimes": {
+      "text": "Lokal AI",
+      "source": "5e1793a8",
+      "status": "machine-translated"
+    },
+    "settings": {
+      "text": "Inställningar",
+      "source": "74a883a0",
+      "status": "machine-translated"
+    },
+    "development": {
+      "text": "Utvecklingsversion · offlinegräns för forskning",
+      "source": "f2c13e32",
+      "status": "machine-translated"
+    },
+    "start": {
+      "text": "KOM IGÅNG",
+      "source": "7184a5ed",
+      "status": "machine-translated"
+    },
+    "welcome": {
+      "text": "Din lokala AI börjar här",
+      "source": "2825bdf7",
+      "status": "machine-translated"
+    },
+    "intro": {
+      "text": "Kontrollera vad den här enheten redan har innan du väljer eller hämtar en modell.",
+      "source": "b3fda278",
+      "status": "machine-translated"
+    },
+    "boundary": {
+      "text": "Den här utvecklingsversionen kan inte starta inferens, optimera en konfiguration eller överföra forskningsdata.",
+      "source": "1b3718fd",
+      "status": "machine-translated"
+    },
+    "platform": {
+      "text": "Processplattform",
+      "source": "aa3399dc",
+      "status": "machine-translated"
+    },
+    "parallelism": {
+      "text": "Tillgänglig parallellism",
+      "source": "1cd1ea79",
+      "status": "machine-translated"
+    },
+    "knowledge_intro": {
+      "text": "Inspektera det befintliga indexet över forskningsprofiler.",
+      "source": "77b3c4c1",
+      "status": "machine-translated"
+    },
+    "learning_title": {
+      "text": "Lär av lokal forskning",
+      "source": "ea5c0089",
+      "status": "machine-translated"
+    },
+    "learning_intro": {
+      "text": "Analysera den senast slutförda lokala Autoference-sessionen. Ingen modell läses in, inget experiment startas och inga data överförs.",
+      "source": "c6b2b403",
+      "status": "machine-translated"
+    },
+    "learning_scope": {
+      "text": "Historiskt körningsomfång",
+      "source": "6ae084b8",
+      "status": "machine-translated"
+    },
+    "learning_cpu": {
+      "text": "Endast CPU",
+      "source": "978da783",
+      "status": "machine-translated"
+    },
+    "learning_hybrid": {
+      "text": "GPU / hybrid",
+      "source": "cdbce7a4",
+      "status": "machine-translated"
+    },
+    "learning_run": {
+      "text": "Träna och utvärdera lokal prediktor",
+      "source": "5f28bab1",
+      "status": "machine-translated"
+    },
+    "learning_model_note": {
+      "text": "Välj en GGUF-fil om träningen bara ska ske när den matchar den senast slutförda sessionen. Filerna hashas lokalt.",
+      "source": "2038ae23",
+      "status": "machine-translated"
+    },
+    "learning_model": {
+      "text": "Kontrollera GGUF och träna prediktor",
+      "source": "85ad3e5d",
+      "status": "machine-translated"
+    },
+    "learning_matched": {
+      "text": "Den valda modellen matchar sessionen.",
+      "source": "ad47574e",
+      "status": "machine-translated"
+    },
+    "learning_model_mismatch": {
+      "text": "Den valda modellen skiljer sig från den senast slutförda sessionen. Ingen träning startades.",
+      "source": "16babf45",
+      "status": "machine-translated"
+    },
+    "learning_no_session": {
+      "text": "Ingen slutförd lokal forskningssession.",
+      "source": "8e048bc6",
+      "status": "machine-translated"
+    },
+    "learning_insufficient": {
+      "text": "För få olika lämpliga konfigurationer för separat träning, kalibrering och utvärdering.",
+      "source": "d9052332",
+      "status": "machine-translated"
+    },
+    "learning_incompatible": {
+      "text": "Den senaste sessionen har inkompatibla eller overifierade vetenskapliga belägg.",
+      "source": "90615de1",
+      "status": "machine-translated"
+    },
+    "learning_limit": {
+      "text": "Sessionen överskrider gränserna för avgränsad analys. Ingen partiell datamängd användes.",
+      "source": "930bf3e5",
+      "status": "machine-translated"
+    },
+    "learning_deadline": {
+      "text": "Analysen nådde sin tidsgräns; ingen prediktion behölls.",
+      "source": "33a9b343",
+      "status": "machine-translated"
+    },
+    "learning_validated": {
+      "text": "Den historiska prediktorn klarade sin preliminära jämförelse mot undanhållna data.",
+      "source": "1a5fe83f",
+      "status": "machine-translated"
+    },
+    "learning_abstained": {
+      "text": "Prediktorn klarade inte sin jämförelse mot undanhållna data; ingen hypotes rekommenderas.",
+      "source": "ff5c6dd6",
+      "status": "machine-translated"
+    },
+    "learning_cells": {
+      "text": "Unika lämpliga konfigurationer",
+      "source": "89d9a4dd",
+      "status": "machine-translated"
+    },
+    "learning_rows": {
+      "text": "Lämpliga registrerade mätningar",
+      "source": "a0b55c5c",
+      "status": "machine-translated"
+    },
+    "learning_split": {
+      "text": "Träna / kalibrera / utvärdera",
+      "source": "bc55d02e",
+      "status": "machine-translated"
+    },
+    "learning_mae": {
+      "text": "Fel för prediktor / medianbaslinje",
+      "source": "c68a3b08",
+      "status": "machine-translated"
+    },
+    "learning_coverage": {
+      "text": "Predicerade utvärderingskonfigurationer",
+      "source": "28e86b9b",
+      "status": "machine-translated"
+    },
+    "learning_interval": {
+      "text": "Observerad intervalltäckning",
+      "source": "55ce7fc4",
+      "status": "machine-translated"
+    },
+    "learning_hypothesis": {
+      "text": "Otestad historisk konfigurationshypotes",
+      "source": "dbe01430",
+      "status": "machine-translated"
+    },
+    "learning_no_hypothesis": {
+      "text": "Ingen underbyggd otestad hypotes inom den avgränsade historiska sökningen.",
+      "source": "5831e4be",
+      "status": "machine-translated"
+    },
+    "learning_caution": {
+      "text": "Prediktioner från historiska, korta första mätningar är inget belägg för aktuell kompatibilitet eller modellkvalitet och ger inget tillstånd att köra. Den sparade bästa kända konfigurationen är oförändrad.",
+      "source": "9c82547f",
+      "status": "machine-translated"
+    },
+    "runtime_intro": {
+      "text": "Kontrollera kända körbara filer utan att starta dem.",
+      "source": "082afa26",
+      "status": "machine-translated"
+    },
+    "rocm_title": {
+      "text": "Beräkningsplattformar och AI-bibliotek",
+      "source": "cc0e1260",
+      "status": "machine-translated"
+    },
+    "libraries": {
+      "text": "AI-körmiljöer och översättningslager",
+      "source": "6fd75696",
+      "status": "machine-translated"
+    },
+    "npu_files": {
+      "text": "NPU-bibliotek och ramverk",
+      "source": "0b523f3a",
+      "status": "machine-translated"
+    },
+    "rocm_intro": {
+      "text": "Varje resultat beskriver en lokal fil eller en post för ett Apple-ramverk. GGML-moduler kontrolleras separat. En CUDA-fil kan också komma från ett översättningslager.",
+      "source": "56f52ff7",
+      "status": "machine-translated"
+    },
+    "rocm_tools": {
+      "text": "ROCm-verktyg",
+      "source": "2ca59787",
+      "status": "machine-translated"
+    },
+    "rocm_hip_runtime": {
+      "text": "ROCm / HIP (AMD) · HIP-körtidsbibliotek",
+      "source": "065f089f",
+      "status": "machine-translated"
+    },
+    "rocm_llama_backend": {
+      "text": "HIP-backendbibliotek för llama.cpp",
+      "source": "e55e185e",
+      "status": "machine-translated"
+    },
+    "rocm_scanned": {
+      "text": "Lokal filinspektion slutförd",
+      "source": "9dc0d1f8",
+      "status": "machine-translated"
+    },
+    "rocm_limited": {
+      "text": "Vissa platser eller filer kunde inte kontrolleras.",
+      "source": "bee49d3d",
+      "status": "machine-translated"
+    },
+    "rocm_found": {
+      "text": "Filen hittades",
+      "source": "2371ff75",
+      "status": "machine-translated"
+    },
+    "rocm_not_observed": {
+      "text": "Hittades inte i den här inspektionen",
+      "source": "1f25848d",
+      "status": "machine-translated"
+    },
+    "rocm_unknown": {
+      "text": "Okänt — inspektionen är ofullständig eller inte tillgänglig",
+      "source": "7f148d47",
+      "status": "machine-translated"
+    },
+    "rocm_unsupported": {
+      "text": "Inspekteras inte på det här operativsystemet",
+      "source": "97af9916",
+      "status": "machine-translated"
+    },
+    "rocm_caution": {
+      "text": "Drivrutinskompatibilitet och inferens har inte testats. GPU-körning är inte aktiverad. De här resultaten kan inte starta en arbetsbelastning på någon enhet.",
+      "source": "04af899e",
+      "status": "machine-translated"
+    },
+    "knowledge_scope": {
+      "text": "Appen läser antalet profiler från skrivbordsversionens standardindex utan att ändra det.",
+      "source": "4e2dc5d7",
+      "status": "machine-translated"
+    },
+    "offline_cache_label": {
+      "text": "Offline-testcache",
+      "source": "c7bc7e81",
+      "status": "machine-translated"
+    },
+    "offline_cache_unconfigured": {
+      "text": "Inte konfigurerad",
+      "source": "dd1841d2",
+      "status": "machine-translated"
+    },
+    "offline_cache_fixture_match": {
+      "text": "Matchande syntetiska testdata",
+      "source": "6af0696a",
+      "status": "machine-translated"
+    },
+    "offline_cache_local_fallback": {
+      "text": "Inga användbara testdata",
+      "source": "0a58b6ac",
+      "status": "machine-translated"
+    },
+    "generation": {
+      "text": "Generering",
+      "source": "40536dd8",
+      "status": "machine-translated"
+    },
+    "prefill": {
+      "text": "Promptbearbetning",
+      "source": "d19ac327",
+      "status": "machine-translated"
+    },
+    "combined": {
+      "text": "Kombinerat mål",
+      "source": "a6b7f208",
+      "status": "machine-translated"
+    },
+    "qualification": {
+      "text": "Sparade bästa kända konfigurationer är inte verifierade för den här miljön. Nativ vetenskaplig kvalificering, skyddad aktivering och återgång är inte tillgängliga ännu.",
+      "source": "a619944e",
+      "status": "machine-translated"
+    },
+    "runtime_scope": {
+      "text": "Autoference kontrollerar absoluta mappar i PATH och kända biblioteksplatser. Relativa sökvägar och tomma poster hoppas över, och tjänster som körs kontaktas inte.",
+      "source": "c88fb289",
+      "status": "machine-translated"
+    },
+    "runtime_caution": {
+      "text": "En hittad körbar fil bevisar inte installationens skick, kompatibilitet, hanterbarhet eller optimeringsstöd. Ingenting körs eller ändras.",
+      "source": "179c9831",
+      "status": "machine-translated"
+    },
+    "language": {
+      "text": "Appspråk",
+      "source": "b8352b44",
+      "status": "machine-translated"
+    },
+    "language_local": {
+      "text": "Välj appspråk. Den här inställningen stannar på den här enheten.",
+      "source": "1f24f886",
+      "status": "machine-translated"
+    },
+    "translations": {
+      "text": "Översättningar",
+      "source": "266a41b9",
+      "status": "machine-translated"
+    },
+    "translations_method": {
+      "text": "Översättningar görs och kontrolleras av olika AI-modeller i samma familj. Ingen människa har granskat dem.",
+      "source": "09aed335",
+      "status": "machine-translated"
+    },
+    "language_saved": {
+      "text": "Appspråket sparades på den här enheten.",
+      "source": "6ad45bc4",
+      "status": "machine-translated"
+    },
+    "language_session_only": {
+      "text": "Språket ändrades för den här sessionen; det kunde inte sparas.",
+      "source": "1ac4d00c",
+      "status": "machine-translated"
+    },
+    "research_purpose_title": {
+      "text": "Varför Autoference finns",
+      "source": "26e1cd5c",
+      "status": "machine-translated"
+    },
+    "research_purpose": {
+      "text": "Att hjälpa dig välja och säkert optimera lokal AI är den första avsedda fördelen. Den bredare forskningen studerar maskinvara och programvara med kontrollerade, genererade tester, inte din personliga aktivitet.",
+      "source": "d7a62945",
+      "status": "machine-translated"
+    },
+    "research_boundary": {
+      "text": "Validerad forskning kan så småningom ge underlag till den inbyggda systemomfattande anpassningen i BaryonOS. På andra operativsystem är Autoference begränsat till lokal AI-optimering och godkända, avgränsade, reversibla experiment, inte kontinuerlig systemomfattande finjustering. De här framtida fördelarna är inte belagda.",
+      "source": "2b208cd1",
+      "status": "machine-translated"
+    },
+    "guide_title": {
+      "text": "Konfigurera lokal AI i tre steg",
+      "source": "faab09fe",
+      "status": "machine-translated"
+    },
+    "guide_intro": {
+      "text": "Berätta vad du vill göra, granska vad den här enheten rapporterar och leta om du vill efter befintlig lokal AI.",
+      "source": "eee936b3",
+      "status": "machine-translated"
+    },
+    "guide_goal": {
+      "text": "Välj ditt mål",
+      "source": "3d4df8b0",
+      "status": "machine-translated"
+    },
+    "guide_device": {
+      "text": "Granska den här enheten",
+      "source": "9f8baee8",
+      "status": "machine-translated"
+    },
+    "guide_ai": {
+      "text": "Kontrollera befintlig lokal AI (valfritt)",
+      "source": "454d682b",
+      "status": "machine-translated"
+    },
+    "guide_goal_action": {
+      "text": "Välj eller uppdatera dina preferenser",
+      "source": "9f43becb",
+      "status": "machine-translated"
+    },
+    "guide_device_action": {
+      "text": "Granska enhetsinformation",
+      "source": "b6a2b761",
+      "status": "machine-translated"
+    },
+    "guide_ai_action": {
+      "text": "Visa alternativ för lokal AI",
+      "source": "b38008fd",
+      "status": "machine-translated"
+    },
+    "guide_device_partial": {
+      "text": "Partiell enhetsinformation tillgänglig; ingen säkerhetskontroll.",
+      "source": "28486136",
+      "status": "machine-translated"
+    },
+    "guide_reviewed": {
+      "text": "Granskat under den här sessionen.",
+      "source": "8f5a1692",
+      "status": "machine-translated"
+    },
+    "guide_device_unknown": {
+      "text": "Enhetsinformationen är okänd eller inte tillgänglig. Du kan ändå granska den.",
+      "source": "4bb9d3e3",
+      "status": "machine-translated"
+    },
+    "guide_ai_not_checked": {
+      "text": "Lokala tjänster har inte kontrollerats.",
+      "source": "13c1059a",
+      "status": "machine-translated"
+    },
+    "guide_ai_checking": {
+      "text": "Kontrollerar metadata för lokala tjänster…",
+      "source": "c5305b50",
+      "status": "machine-translated"
+    },
+    "guide_ai_checked": {
+      "text": "Metadatagenomsökningen är slutförd; kompatibiliteten är inte verifierad.",
+      "source": "f1bb76d4",
+      "status": "machine-translated"
+    },
+    "guide_ai_unavailable": {
+      "text": "Metadata för lokala tjänster är inte tillgängliga eller stöds inte.",
+      "source": "e9f2392f",
+      "status": "machine-translated"
+    },
+    "guide_continue_device": {
+      "text": "Nästa: granska enheten",
+      "source": "f1e89955",
+      "status": "machine-translated"
+    },
+    "guide_continue_ai": {
+      "text": "Nästa: visa alternativ för lokal AI",
+      "source": "80f2135b",
+      "status": "machine-translated"
+    },
+    "guide_device_review": {
+      "text": "Granska den tillgängliga informationen. Okända värden betyder inte att maskinvaran saknas. Genom att fortsätta godkänner du ingen arbetsbelastning.",
+      "source": "914c4cf6",
+      "status": "machine-translated"
+    },
+    "needs_loading": {
+      "text": "Läser in lokala preferenser…",
+      "source": "98139da3",
+      "status": "machine-translated"
+    },
+    "needs_dirty": {
+      "text": "Preferenserna har ändrats men inte sparats.",
+      "source": "2ac77ab0",
+      "status": "machine-translated"
+    },
+    "needs_save_failed": {
+      "text": "Preferenserna kunde inte sparas. Dina val finns kvar här; försök spara igen.",
+      "source": "b884dc71",
+      "status": "machine-translated"
+    },
+    "refresh": {
+      "text": "Kontrollera enheten",
+      "source": "9f4c5257",
+      "status": "machine-translated"
+    },
+    "pending": {
+      "text": "Kontrollerar den nativa appen…",
+      "source": "6458d787",
+      "status": "machine-translated"
+    },
+    "connected": {
+      "text": "Den nativa inspektionen är slutförd.",
+      "source": "c4ca5f5c",
+      "status": "machine-translated"
+    },
+    "failed": {
+      "text": "Vissa resultat från den nativa inspektionen är inte tillgängliga. Ingen slutsats om frånvaro eller kompatibilitet kan dras.",
+      "source": "62437a4a",
+      "status": "machine-translated"
+    },
+    "unknown": {
+      "text": "Okänt",
+      "source": "b764cdc0",
+      "status": "machine-translated"
+    },
+    "missing": {
+      "text": "Standarddatabasen hittades inte",
+      "source": "7c826dd2",
+      "status": "machine-translated"
+    },
+    "not_initialized": {
+      "text": "Profilindexet är inte initierat",
+      "source": "f4205dbf",
+      "status": "machine-translated"
+    },
+    "unsupported_schema": {
+      "text": "Schemat stöds inte — ingen profilåtkomst",
+      "source": "bc62c470",
+      "status": "machine-translated"
+    },
+    "unavailable": {
+      "text": "Inte tillgängligt",
+      "source": "ca184496",
+      "status": "machine-translated"
+    },
+    "empty": {
+      "text": "Inga sparade pekare till bästa kända konfigurationer",
+      "source": "843cdc3a",
+      "status": "machine-translated"
+    },
+    "stored_unverified": {
+      "text": "Sparade bästa kända konfigurationer hittades — inte verifierade för användning",
+      "source": "ee7ca905",
+      "status": "machine-translated"
+    },
+    "desktop_path_only": {
+      "text": "Begränsad PATH-genomsökning för skrivbord",
+      "source": "f8936f71",
+      "status": "machine-translated"
+    },
+    "truncated": {
+      "text": "Genomsökningen är begränsad till de första 64 PATH-posterna",
+      "source": "3f5d07e5",
+      "status": "machine-translated"
+    },
+    "unsupported": {
+      "text": "Inspektion stöds inte på den här plattformen",
+      "source": "ae41c1eb",
+      "status": "machine-translated"
+    },
+    "found": {
+      "text": "Körbar fil hittades",
+      "source": "84642e6b",
+      "status": "machine-translated"
+    },
+    "not_found": {
+      "text": "Upptäcktes inte i den här genomsökningen",
+      "source": "6b61f80c",
+      "status": "machine-translated"
+    },
+    "device": {
+      "text": "Enhet",
+      "source": "6ba0bdec",
+      "status": "machine-translated"
+    },
+    "needs": {
+      "text": "Dina behov",
+      "source": "05184fff",
+      "status": "machine-translated"
+    },
+    "device_intro": {
+      "text": "Inspektera CPU, minne och grafik.",
+      "source": "2250bd61",
+      "status": "machine-translated"
+    },
+    "needs_intro": {
+      "text": "Berätta vad du vill använda AI till.",
+      "source": "82b4057b",
+      "status": "machine-translated"
+    },
+    "capabilities": {
+      "text": "Maskinvarufunktioner",
+      "source": "8f7c552f",
+      "status": "machine-translated"
+    },
+    "cpu_model": {
+      "text": "CPU-modell",
+      "source": "2242f4d9",
+      "status": "machine-translated"
+    },
+    "cpu_features": {
+      "text": "Upptäckta CPU-instruktioner",
+      "source": "f1fbdee0",
+      "status": "machine-translated"
+    },
+    "cpu_features_hint": {
+      "text": "De här kontrollerna beskriver den här appens process. En körmiljö kan använda andra instruktioner.",
+      "source": "09f8cdc7",
+      "status": "machine-translated"
+    },
+    "cpu_packages": {
+      "text": "Processorpaket",
+      "source": "ee095f1e",
+      "status": "machine-translated"
+    },
+    "numa_nodes": {
+      "text": "NUMA-noder",
+      "source": "a19b47ea",
+      "status": "machine-translated"
+    },
+    "cpu_l3": {
+      "text": "Enhetliga L3-cacheminnen",
+      "source": "069d1e2b",
+      "status": "machine-translated"
+    },
+    "cpu_groups_hint": {
+      "text": "Linux rapporterar de här grupperna för systemet. Appen kan ha åtkomst till färre CPU:er.",
+      "source": "3d5753c8",
+      "status": "machine-translated"
+    },
+    "physical_cores": {
+      "text": "Fysiska kärnor",
+      "source": "f8e1339f",
+      "status": "machine-translated"
+    },
+    "logical_cpus": {
+      "text": "Logiska CPU:er",
+      "source": "c64af8cc",
+      "status": "machine-translated"
+    },
+    "ram_total": {
+      "text": "Totalt RAM",
+      "source": "99401166",
+      "status": "machine-translated"
+    },
+    "graphics": {
+      "text": "Grafik",
+      "source": "a874fca8",
+      "status": "machine-translated"
+    },
+    "accelerator_title": {
+      "text": "Linux-gränssnitt för acceleratorer",
+      "source": "22e01913",
+      "status": "machine-translated"
+    },
+    "node_intro": {
+      "text": "Appen kontrollerar läs- och skrivbehörighet utan att använda enheterna. Resultaten gäller varje grupp av gränssnitt och kan inte bekräfta körmiljöstöd.",
+      "source": "a42c711c",
+      "status": "machine-translated"
+    },
+    "node_read_write": {
+      "text": "Läs- och skrivbehörighet rapporterad",
+      "source": "2077b137",
+      "status": "machine-translated"
+    },
+    "node_denied": {
+      "text": "Behörighet nekad",
+      "source": "59b77dbd",
+      "status": "machine-translated"
+    },
+    "node_mixed": {
+      "text": "Resultaten skiljer sig mellan enhetsnoder",
+      "source": "2a1c7b23",
+      "status": "machine-translated"
+    },
+    "node_unknown": {
+      "text": "Okänt",
+      "source": "b764cdc0",
+      "status": "machine-translated"
+    },
+    "node_missing": {
+      "text": "Enhetsnod saknas",
+      "source": "898a7933",
+      "status": "machine-translated"
+    },
+    "node_not_observed": {
+      "text": "Inget gränssnitt observerat",
+      "source": "02071cd6",
+      "status": "machine-translated"
+    },
+    "accelerator_intro": {
+      "text": "De här kernelrapporterna kan överlappa grafiklistan. De bekräftar inte körmiljökompatibilitet eller användbart minne.",
+      "source": "660f8148",
+      "status": "machine-translated"
+    },
+    "accelerator_empty": {
+      "text": "Inga gränssnitt rapporterade i den här ögonblicksbilden",
+      "source": "28e38454",
+      "status": "machine-translated"
+    },
+    "accelerator_driver": {
+      "text": "Kerneldrivrutin",
+      "source": "5731e9c1",
+      "status": "machine-translated"
+    },
+    "accelerator_pool": {
+      "text": "Rapporterad VRAM-pool",
+      "source": "06c59568",
+      "status": "machine-translated"
+    },
+    "accelerator_used": {
+      "text": "Använt vid inspektionen",
+      "source": "e077d9e3",
+      "status": "machine-translated"
+    },
+    "accelerator_gc": {
+      "text": "Grafik-IP från AMD",
+      "source": "8c1dfd6d",
+      "status": "machine-translated"
+    },
+    "accelerator_max": {
+      "text": "PCIe-maximum",
+      "source": "d8ddba14",
+      "status": "machine-translated"
+    },
+    "accelerator_link": {
+      "text": "PCIe vid inspektionen",
+      "source": "8eb3d402",
+      "status": "machine-translated"
+    },
+    "sensor_inputs": {
+      "text": "Antal sensoringångar",
+      "source": "e26bbf49",
+      "status": "machine-translated"
+    },
+    "sensor_temp": {
+      "text": "Temperatur",
+      "source": "b958ce8b",
+      "status": "machine-translated"
+    },
+    "sensor_power": {
+      "text": "Effekt",
+      "source": "848e9656",
+      "status": "machine-translated"
+    },
+    "sensor_energy": {
+      "text": "Energi",
+      "source": "f2fcd3f7",
+      "status": "machine-translated"
+    },
+    "pair_intro": {
+      "text": "Varje par av gränssnitt räknas en gång per grupp. Att dela en grupp garanterar inte åtkomst till en annan enhets minne.",
+      "source": "03c4b1a4",
+      "status": "machine-translated"
+    },
+    "pair_numa": {
+      "text": "NUMA-nod",
+      "source": "ef2c6a7c",
+      "status": "machine-translated"
+    },
+    "pair_pci": {
+      "text": "PCI-rot",
+      "source": "1365aa3d",
+      "status": "machine-translated"
+    },
+    "pair_iommu": {
+      "text": "IOMMU-grupp",
+      "source": "6ba688fe",
+      "status": "machine-translated"
+    },
+    "pair_same": {
+      "text": "Samma",
+      "source": "2a98b1de",
+      "status": "machine-translated"
+    },
+    "pair_different": {
+      "text": "Olika",
+      "source": "e9cdbd4d",
+      "status": "machine-translated"
+    },
+    "resources": {
+      "text": "Aktuella resurser",
+      "source": "bdf686b6",
+      "status": "machine-translated"
+    },
+    "ram_available": {
+      "text": "Tillgängligt RAM",
+      "source": "aeb0f337",
+      "status": "machine-translated"
+    },
+    "hardware_caution": {
+      "text": "Identifiering av maskinvara är ingen säkerhetskontroll. Tillgängligt minne är en ögonblicksbild, inte en godkänd budget. Om GPU-minne saknas kan det betyda delat minne eller att informationen inte är tillgänglig.",
+      "source": "8aa664da",
+      "status": "machine-translated"
+    },
+    "desktop_native_partial": {
+      "text": "Partiell nativ skrivbordsinventering",
+      "source": "a44c542a",
+      "status": "machine-translated"
+    },
+    "partial": {
+      "text": "Partiell inventering",
+      "source": "73d53522",
+      "status": "machine-translated"
+    },
+    "dedicated_memory": {
+      "text": "Dedikerat minne",
+      "source": "4a5ea97d",
+      "status": "machine-translated"
+    },
+    "used_memory": {
+      "text": "Använt dedikerat minne (ögonblicksbild)",
+      "source": "1c8e6209",
+      "status": "machine-translated"
+    },
+    "needs_privacy": {
+      "text": "Välj dina preferenser. De stannar på din enhet och är aldrig forskningsobservationer.",
+      "source": "51244b1a",
+      "status": "machine-translated"
+    },
+    "needs_caution": {
+      "text": "Att spara preferenser installerar ingen modell, ger inget tillstånd till forskning och startar ingen inferens. Modellrekommendationer är inte tillgängliga i den här versionen.",
+      "source": "28dc5676",
+      "status": "machine-translated"
+    },
+    "choose": {
+      "text": "Välj…",
+      "source": "7ca41615",
+      "status": "machine-translated"
+    },
+    "save_needs": {
+      "text": "Spara preferenser",
+      "source": "089e57e3",
+      "status": "machine-translated"
+    },
+    "needs_missing": {
+      "text": "Inga sparade preferenser ännu.",
+      "source": "cacfaa77",
+      "status": "machine-translated"
+    },
+    "needs_loaded": {
+      "text": "Sparade preferenser lästes in.",
+      "source": "3c4c470d",
+      "status": "machine-translated"
+    },
+    "needs_saved": {
+      "text": "Preferenserna sparades på den här enheten.",
+      "source": "17241fe0",
+      "status": "machine-translated"
+    },
+    "needs_unavailable": {
+      "text": "Lokala preferenser är ogiltiga eller inte tillgängliga.",
+      "source": "bb46f3c7",
+      "status": "machine-translated"
+    },
+    "needs_saving": {
+      "text": "Sparar lokala preferenser…",
+      "source": "308d2fb5",
+      "status": "machine-translated"
+    },
+    "cache_title": {
+      "text": "Kända modellplatser",
+      "source": "7697e9ce",
+      "status": "machine-translated"
+    },
+    "default_desktop_cache_hints": {
+      "text": "Ledtrådar från skrivbordets standardmodellcachar",
+      "source": "fd0544f3",
+      "status": "machine-translated"
+    },
+    "directory_hint": {
+      "text": "Mappen hittades",
+      "source": "0541f4c8",
+      "status": "machine-translated"
+    },
+    "cache_not_found": {
+      "text": "Upptäcktes inte på den här platsen",
+      "source": "03f462e0",
+      "status": "machine-translated"
+    },
+    "cache_entries": {
+      "text": "matchande poster",
+      "source": "3a839508",
+      "status": "machine-translated"
+    },
+    "cache_truncated": {
+      "text": "Genomsökningen är ofullständig",
+      "source": "da803baa",
+      "status": "machine-translated"
+    },
+    "gguf_title": {
+      "text": "Lokal GGUF-modell",
+      "source": "08ac1655",
+      "status": "machine-translated"
+    },
+    "location_title": {
+      "text": "Andra lokala installationer",
+      "source": "e67ee7c1",
+      "status": "machine-translated"
+    },
+    "location_intro": {
+      "text": "Räkna GGUF-filer i en mapp eller kontrollera en körmiljös filnamn och exekveringsbitar. Ange en förväntad SHA-256 för att jämföra filen lokalt. Kompatibiliteten förblir okänd.",
+      "source": "b72e0fd9",
+      "status": "machine-translated"
+    },
+    "location_matched": {
+      "text": "SHA-256 matchar värdet du angav. Källan förblir overifierad.",
+      "source": "b670cc9c",
+      "status": "machine-translated"
+    },
+    "location_mismatch": {
+      "text": "SHA-256 matchar inte. Kontrollera körmiljöfilen och det förväntade värdet.",
+      "source": "e9bf7813",
+      "status": "machine-translated"
+    },
+    "location_large": {
+      "text": "Körmiljöfilen överskrider gränsen på 1 GiB för jämförelse av kontrollsumma.",
+      "source": "11296f33",
+      "status": "machine-translated"
+    },
+    "location_folder": {
+      "text": "Kontrollera modellmapp",
+      "source": "3b0b3677",
+      "status": "machine-translated"
+    },
+    "location_runtime": {
+      "text": "Kontrollera körmiljöfil",
+      "source": "45e6ff6b",
+      "status": "machine-translated"
+    },
+    "trust_title": {
+      "text": "Förtroende för körmiljöer",
+      "source": "52545267",
+      "status": "machine-translated"
+    },
+    "trust_intro": {
+      "text": "Autoference kopierar en körmiljö och biblioteken bredvid den till sin privata mapp. En kopia kan starta först när du här har valt att lita på den. Ingenting körs under kopieringen.",
+      "source": "dbb71ce2",
+      "status": "machine-translated"
+    },
+    "runtime_folder_choose": {
+      "text": "Välj en mapp…",
+      "source": "dbdbacff",
+      "status": "machine-translated"
+    },
+    "runtime_folder_temporary": {
+      "text": "Använd tillfällig lagring för den här sessionen",
+      "source": "ee670793",
+      "status": "machine-translated"
+    },
+    "runtime_folder_default": {
+      "text": "Körmiljöer och förtroendebeslut förvaras i standardmappen för Autoference.",
+      "source": "4b274341",
+      "status": "machine-translated"
+    },
+    "runtime_folder_chosen": {
+      "text": "Körmiljöer och förtroendebeslut förvaras i mappen du valde.",
+      "source": "54d31ae5",
+      "status": "machine-translated"
+    },
+    "runtime_folder_temporary_used": {
+      "text": "Tillfällig lagring för den här sessionen: kopior och förtroendebeslut går förlorade när du loggar ut eller startar om.",
+      "source": "736d9106",
+      "status": "machine-translated"
+    },
+    "runtime_folder_refused": {
+      "text": "Den här mappen kan inte användas:",
+      "source": "3e8cbed0",
+      "status": "machine-translated"
+    },
+    "runtime_folder_unavailable": {
+      "text": "Körmiljömappen kunde inte kontrolleras.",
+      "source": "0558bcec",
+      "status": "machine-translated"
+    },
+    "runtime_folder_cancelled": {
+      "text": "Ingen mapp valdes.",
+      "source": "9bd68f52",
+      "status": "machine-translated"
+    },
+    "runtime-folder-unreadable": {
+      "text": "Autoference kan inte läsa vilken mapp du valde. Välj en mapp igen.",
+      "source": "c3c1b2cc",
+      "status": "machine-translated"
+    },
+    "trust_choose": {
+      "text": "Kopiera och granska en körmiljö",
+      "source": "c7a8fc9b",
+      "status": "machine-translated"
+    },
+    "trust_dialog_title": {
+      "text": "Lita på den här körmiljökopian?",
+      "source": "8b39f2da",
+      "status": "machine-translated"
+    },
+    "trust_digest": {
+      "text": "Hashvärde för filuppsättningen (SHA-256)",
+      "source": "290d252a",
+      "status": "machine-translated"
+    },
+    "trust_backend": {
+      "text": "Backend",
+      "source": "2fb4019a",
+      "status": "machine-translated"
+    },
+    "trust_revision": {
+      "text": "Deklarerad revision",
+      "source": "3e793fc9",
+      "status": "machine-translated"
+    },
+    "trust_decision": {
+      "text": "Det här är ditt eget beslut, inte en signatur. Autoference har inte verifierat vem som byggde den här körmiljön. Lita bara på en körmiljö som du själv har skaffat från en källa du förlitar dig på.",
+      "source": "e68acca7",
+      "status": "machine-translated"
+    },
+    "trust_cancel": {
+      "text": "Avbryt",
+      "source": "19766ed6",
+      "status": "machine-translated"
+    },
+    "trust_confirm": {
+      "text": "Lita på den här kopian",
+      "source": "045c73fd",
+      "status": "machine-translated"
+    },
+    "trust_revoke": {
+      "text": "Återkalla förtroendet för den här kopian",
+      "source": "434f144d",
+      "status": "machine-translated"
+    },
+    "trust_granted": {
+      "text": "Du litar på den här kopian. Den får starta.",
+      "source": "f4c5676c",
+      "status": "machine-translated"
+    },
+    "trust_revoked": {
+      "text": "Förtroendet har återkallats. Den här kopian kan inte längre starta.",
+      "source": "d4a0a2ee",
+      "status": "machine-translated"
+    },
+    "trust_declined": {
+      "text": "Inte betrodd. Kopian förblir overifierad och kan inte starta.",
+      "source": "6f2a71f5",
+      "status": "machine-translated"
+    },
+    "trust_unknown": {
+      "text": "Den här kopian väntar inte längre på ett beslut. Kopiera körmiljön igen.",
+      "source": "bf93bcf4",
+      "status": "machine-translated"
+    },
+    "trust_revoked_before": {
+      "text": "Förtroendet för den här kopian återkallades tidigare. Återkallelse är permanent.",
+      "source": "b1da9fde",
+      "status": "machine-translated"
+    },
+    "reference_title": {
+      "text": "CPU-referensmätning",
+      "source": "c75da74e",
+      "status": "machine-translated"
+    },
+    "reference_intro": {
+      "text": "Mäter modellen som du har kontrollerat, på CPU:n och med körmiljökopian du litar på, i en begränsad och tillfällig systemmiljö. Ingenting delas.",
+      "source": "ea510b17",
+      "status": "machine-translated"
+    },
+    "reference_limit": {
+      "text": "Maxtid",
+      "source": "95cd6757",
+      "status": "machine-translated"
+    },
+    "reference_minutes": {
+      "text": "Minuter",
+      "source": "4f846a84",
+      "status": "machine-translated"
+    },
+    "reference_minutes_unit": {
+      "text": "minuter",
+      "source": "90e63d85",
+      "status": "machine-translated"
+    },
+    "reference_up_to": {
+      "text": "upp till",
+      "source": "9c8dade5",
+      "status": "machine-translated"
+    },
+    "reference_limit_quick": {
+      "text": "Snabb",
+      "source": "9f49fadb",
+      "status": "machine-translated"
+    },
+    "reference_limit_standard": {
+      "text": "Standard",
+      "source": "ef669154",
+      "status": "machine-translated"
+    },
+    "reference_limit_extended": {
+      "text": "Utökad",
+      "source": "97b165f2",
+      "status": "machine-translated"
+    },
+    "reference_limit_manual": {
+      "text": "Avancerat: ange minuterna själv",
+      "source": "36697007",
+      "status": "machine-translated"
+    },
+    "reference_recommended": {
+      "text": "rekommenderad; ännu inte kalibrerad mot mätningar",
+      "source": "cd008225",
+      "status": "machine-translated"
+    },
+    "reference_limit_note": {
+      "text": "Mätningen stoppas så snart den är klar; den här tiden är bara en övre gräns. En körning som inte blir klar i tid behålls inte.",
+      "source": "23ed9fe5",
+      "status": "machine-translated"
+    },
+    "reference_limit_invalid": {
+      "text": "Välj en av tidsgränserna, eller ett helt antal minuter inom det tillåtna intervallet.",
+      "source": "e2ee25c5",
+      "status": "machine-translated"
+    },
+    "reference_inference_disabled": {
+      "text": "Mätningar är avstängda i den här versionen. Ingenting startar.",
+      "source": "d111b594",
+      "status": "machine-translated"
+    },
+    "reference_limits_unavailable": {
+      "text": "Tidsgränserna kunde inte läsas, så ingen mätning kan starta.",
+      "source": "a64ae00d",
+      "status": "machine-translated"
+    },
+    "reference_run": {
+      "text": "Kör referensmätning",
+      "source": "336ab4a0",
+      "status": "machine-translated"
+    },
+    "reference_cancel": {
+      "text": "Stoppa mätningen",
+      "source": "db55a3c7",
+      "status": "machine-translated"
+    },
+    "reference_running": {
+      "text": "Mäter på CPU:n. Slutförda steg:",
+      "source": "9faedeab",
+      "status": "machine-translated"
+    },
+    "reference_cancelling": {
+      "text": "Stoppar och städar upp…",
+      "source": "042ebb78",
+      "status": "machine-translated"
+    },
+    "reference_done": {
+      "text": "Mätningen är klar. Körmiljön har stoppats och dess gränser har tagits bort.",
+      "source": "c2aa3aed",
+      "status": "machine-translated"
+    },
+    "reference_weaker": {
+      "text": "CPU-uppsättningar var inte tillgängliga, så körningen begränsades med CPU-kvot och affinitet. Den isoleringen är svagare.",
+      "source": "4c9a507e",
+      "status": "machine-translated"
+    },
+    "reference_estimate_unavailable": {
+      "text": "Autoference kan inte uppskatta hur mycket minne den här modellen behöver på CPU:n och startar därför ingen mätning.",
+      "source": "7d8d9677",
+      "status": "machine-translated"
+    },
+    "reference_memory_insufficient": {
+      "text": "Det finns inte tillräckligt med ledigt minne för den här modellen utöver reserven för resten av systemet, så ingen mätning startar. Stäng andra program eller välj en mindre modell.",
+      "source": "0fe3b156",
+      "status": "machine-translated"
+    },
+    "reference_cpu_reserve_unavailable": {
+      "text": "Den här mätningen behöver minst tre CPU-kärnor, varav en lämnas ledig för ditt system. Färre är tillgängliga här.",
+      "source": "846ee6a1",
+      "status": "machine-translated"
+    },
+    "reference_prompt_unavailable": {
+      "text": "Körmiljön returnerade ingen användbar tokenisering av testprompten. Ingenting mättes.",
+      "source": "d07e1a9c",
+      "status": "machine-translated"
+    },
+    "reference_model_not_selected": {
+      "text": "Kontrollera först en enskild GGUF-fil under Modeller.",
+      "source": "78ba3bbb",
+      "status": "machine-translated"
+    },
+    "reference_runtime_not_selected": {
+      "text": "Kopiera först en körmiljö ovan och lita på den.",
+      "source": "876dc13c",
+      "status": "machine-translated"
+    },
+    "reference_busy": {
+      "text": "En mätning pågår redan.",
+      "source": "7c44daa9",
+      "status": "machine-translated"
+    },
+    "reference_systemd_run_missing": {
+      "text": "Det här systemet har ingen tjänsthanterare som kan begränsa körningen. Ingenting kördes.",
+      "source": "c75c853d",
+      "status": "machine-translated"
+    },
+    "reference_scope_unavailable": {
+      "text": "Tjänsthanteraren för din session kunde inte starta en begränsad systemmiljö. Ingenting kördes.",
+      "source": "6999089f",
+      "status": "machine-translated"
+    },
+    "reference_scope_not_delegated": {
+      "text": "Tjänsthanteraren för din session överlåter inte kontrollen över gränserna för CPU, minne och processer. Ingenting kördes utan gränser.",
+      "source": "5cc3aa66",
+      "status": "machine-translated"
+    },
+    "reference_runtime_untrusted": {
+      "text": "Den här körmiljökopian är inte betrodd. Lita på den ovan först.",
+      "source": "647f4f8b",
+      "status": "machine-translated"
+    },
+    "reference_runtime_revoked": {
+      "text": "Förtroendet för den här körmiljökopian har återkallats. Den kan inte starta.",
+      "source": "ed739661",
+      "status": "machine-translated"
+    },
+    "reference_trust_unavailable": {
+      "text": "Förtroendebesluten kunde inte läsas. Ingenting kördes.",
+      "source": "abc8d37a",
+      "status": "machine-translated"
+    },
+    "reference_recovery_required": {
+      "text": "En tidigare körning avbröts. Återställning krävs före en ny mätning.",
+      "source": "7b4d3d11",
+      "status": "machine-translated"
+    },
+    "reference_cancelled": {
+      "text": "Mätningen stoppades. Körmiljön har stoppats och ingenting behölls.",
+      "source": "fb7d25a8",
+      "status": "machine-translated"
+    },
+    "reference_teardown_failed": {
+      "text": "Mätningen avslutades, men uppstädningen kunde inte bekräftas. Starta om datorn innan du mäter igen.",
+      "source": "64c9c1fb",
+      "status": "machine-translated"
+    },
+    "reference_failed": {
+      "text": "Mätningen stoppades. Ingenting behölls.",
+      "source": "d5dbaeff",
+      "status": "machine-translated"
+    },
+    "runtime-symlink": {
+      "text": "Körmiljömappen innehåller en länk som inte kan kopieras säkert.",
+      "source": "fd6038d1",
+      "status": "machine-translated"
+    },
+    "runtime-link-escapes": {
+      "text": "En bibliotekslänk pekar utanför körmiljömappen.",
+      "source": "03ef5481",
+      "status": "machine-translated"
+    },
+    "runtime-not-elf": {
+      "text": "En körmiljöfil är inte ett 64-bitars Linux-program eller Linux-bibliotek.",
+      "source": "89bbbe04",
+      "status": "machine-translated"
+    },
+    "runtime-not-private": {
+      "text": "Mappen för Autoference kan öppnas av andra användare. Autoference ändrar den inte; ge bara dig själv rätt att öppna den.",
+      "source": "e2ffd9c6",
+      "status": "machine-translated"
+    },
+    "runtime-unsupported": {
+      "text": "Autoference kan ännu inte kontrollera sin mapp på det här systemet och importerar eller kör därför ingen körmiljö här.",
+      "source": "06d007cd",
+      "status": "machine-translated"
+    },
+    "runtime-ancestor-group-writable": {
+      "text": "En överordnad mapp till mappen för Autoference är skrivbar för gruppen.",
+      "source": "37caa40e",
+      "status": "machine-translated"
+    },
+    "runtime-ancestor-world-writable": {
+      "text": "En överordnad mapp till mappen för Autoference är skrivbar för alla.",
+      "source": "2e051572",
+      "status": "machine-translated"
+    },
+    "runtime-ancestor-owner": {
+      "text": "En överordnad mapp till mappen för Autoference ägs av en annan användare.",
+      "source": "bded0e39",
+      "status": "machine-translated"
+    },
+    "runtime-executable-not-member": {
+      "text": "Välj själva körmiljöprogrammet, till exempel llama-server.",
+      "source": "2f3f48f0",
+      "status": "machine-translated"
+    },
+    "location_count": {
+      "text": "GGUF-poster vid inspektionen",
+      "source": "9568c63d",
+      "status": "machine-translated"
+    },
+    "location_skipped": {
+      "text": "Vissa poster hoppades över.",
+      "source": "82da0346",
+      "status": "machine-translated"
+    },
+    "location_limit": {
+      "text": "Inspektionsgränsen nåddes.",
+      "source": "65b3a133",
+      "status": "machine-translated"
+    },
+    "location_match": {
+      "text": "Filnamnsmatchning",
+      "source": "31db45ac",
+      "status": "machine-translated"
+    },
+    "location_mode": {
+      "text": "En exekveringsbit var satt.",
+      "source": "e3661ce5",
+      "status": "machine-translated"
+    },
+    "location_no_mode": {
+      "text": "Ingen exekveringsbit var satt.",
+      "source": "d4bf64b8",
+      "status": "machine-translated"
+    },
+    "location_folder_error": {
+      "text": "Välj en åtkomlig lokal mapp utan länkar.",
+      "source": "a49636e7",
+      "status": "machine-translated"
+    },
+    "location_runtime_error": {
+      "text": "Välj en vanlig lokal körmiljöfil utan länkar och med ett igenkänt namn, till exempel llama-server.",
+      "source": "4bfed402",
+      "status": "machine-translated"
+    },
+    "location_expired": {
+      "text": "Resultatet har gått ut. Kontrollera platsen igen för att uppdatera det.",
+      "source": "10c46ff3",
+      "status": "machine-translated"
+    },
+    "inspection_busy": {
+      "text": "En annan lokal uppgift är aktiv. Försök igen när den är klar.",
+      "source": "ce08130b",
+      "status": "machine-translated"
+    },
+    "gguf_intro": {
+      "text": "Ange en fullständig sökväg i systemfönstret. För en uppdelad modell lägger du till varje del i ordning. Autoference läser och hashar filerna lokalt efter bekräftelse. Ingen uppladdning eller inferens.",
+      "source": "f99c13b6",
+      "status": "machine-translated"
+    },
+    "gguf_choose": {
+      "text": "Välj GGUF-fil",
+      "source": "715b0181",
+      "status": "machine-translated"
+    },
+    "gguf_pending": {
+      "text": "Modellinspektion pågår. Du kan avbryta i systemfönstret.",
+      "source": "83cc0b2d",
+      "status": "machine-translated"
+    },
+    "gguf_checked": {
+      "text": "Filstrukturen kontrollerad och SHA-256 beräknad.",
+      "source": "ba5d5e80",
+      "status": "machine-translated"
+    },
+    "gguf_matched": {
+      "text": "Filstrukturen kontrollerad. Varje SHA-256 matchar värdet du angav.",
+      "source": "75c7bbd5",
+      "status": "machine-translated"
+    },
+    "gguf_checksum": {
+      "text": "Ange exakt 64 hexadecimala tecken för varje fil eller lämna alla SHA-256-fält tomma.",
+      "source": "260a9611",
+      "status": "machine-translated"
+    },
+    "gguf_mismatch": {
+      "text": "SHA-256 matchar inte. Kontrollera filerna, deras ordning och de förväntade värdena innan du använder den här modellen.",
+      "source": "12777c81",
+      "status": "machine-translated"
+    },
+    "gguf_done": {
+      "text": "Den deklarerade kontexten uppfyller referensminimum. Körmiljöns kapacitet och kvalitet förblir overifierade.",
+      "source": "3452e57d",
+      "status": "machine-translated"
+    },
+    "gguf_short": {
+      "text": "Den deklarerade kontexten är för kort för referenskörningen. Välj en modell med längre kontext.",
+      "source": "75446faa",
+      "status": "machine-translated"
+    },
+    "gguf_missing": {
+      "text": "Filen rapporterar ingen användbar kontextlängd. Referenskörningen kräver ett deklarerat minimum.",
+      "source": "b6243e2e",
+      "status": "machine-translated"
+    },
+    "gguf_minimum": {
+      "text": "Referensminimum i tokens",
+      "source": "55e3927a",
+      "status": "machine-translated"
+    },
+    "gguf_kv": {
+      "text": "Uppskattad Q8_0 KV-cache vid referensminimum (byte)",
+      "source": "a71c7f8c",
+      "status": "machine-translated"
+    },
+    "gguf_kv_limit": {
+      "text": "Cacheuppskattningen omfattar inte modellvikter eller arbetsminne.",
+      "source": "32d6ac51",
+      "status": "machine-translated"
+    },
+    "gguf_ram": {
+      "text": "RAM för CPU-inferens vid inspektionen",
+      "source": "32e451f6",
+      "status": "machine-translated"
+    },
+    "gguf_ram_short": {
+      "text": "För lite RAM efter säkerhetsreserven. Enbart cachen skulle använda allt återstående minne eller mer.",
+      "source": "b2b2e67f",
+      "status": "machine-translated"
+    },
+    "gguf_ram_open": {
+      "text": "Enbart cachen lämnade utrymme kvar efter säkerhetsreserven. Det totala minnesbehovet är okänt.",
+      "source": "029a7bf0",
+      "status": "machine-translated"
+    },
+    "gguf_ram_unknown": {
+      "text": "Kunde inte kontrollera tillgängligt RAM.",
+      "source": "82f7d235",
+      "status": "machine-translated"
+    },
+    "gguf_peak": {
+      "text": "Uppskattad RAM-topp för CPU-inferens (byte)",
+      "source": "7f0ff331",
+      "status": "machine-translated"
+    },
+    "gguf_peak_note": {
+      "text": "Toppen omfattar modellfiler, cache och arbetsminne för Q8_0 med Flash Attention, batch 256 och mikrobatch 64.",
+      "source": "1170ed19",
+      "status": "machine-translated"
+    },
+    "gguf_peak_short": {
+      "text": "Den uppskattade toppen överskrider CPU-budgeten på 91 % av det RAM som återstår efter säkerhetsreserven.",
+      "source": "3bdbbbb7",
+      "status": "machine-translated"
+    },
+    "gguf_peak_open": {
+      "text": "Uppskattningen låg inom 91 % av det RAM som återstår efter säkerhetsreserven. Processgränserna förblir overifierade.",
+      "source": "433c62b3",
+      "status": "machine-translated"
+    },
+    "gguf_pressure": {
+      "text": "Minnes- och I/O-belastning vid inspektionen",
+      "source": "58e4b03c",
+      "status": "machine-translated"
+    },
+    "gguf_pressure_high": {
+      "text": "Belastningen överskred CPU-gränserna. Kontrollera igen när systemet är mindre belastat.",
+      "source": "c9737204",
+      "status": "machine-translated"
+    },
+    "gguf_pressure_low": {
+      "text": "Båda avläsningarna låg inom CPU-gränserna.",
+      "source": "496f700f",
+      "status": "machine-translated"
+    },
+    "gguf_pressure_unknown": {
+      "text": "Kunde inte verifiera båda belastningsavläsningarna.",
+      "source": "dc904834",
+      "status": "machine-translated"
+    },
+    "gguf_cancelled": {
+      "text": "Inspektionen avbröts.",
+      "source": "3f3c9113",
+      "status": "machine-translated"
+    },
+    "gguf_location": {
+      "text": "Välj en åtkomlig lokal GGUF-fil utan länkar på ext, XFS, Btrfs eller tmpfs. Om filen har flyttats väljer du den igen.",
+      "source": "28946557",
+      "status": "machine-translated"
+    },
+    "gguf_timeout": {
+      "text": "Inspektionen tog för lång tid. Försök igen när lagringen är mindre belastad.",
+      "source": "6d418b6e",
+      "status": "machine-translated"
+    },
+    "gguf_split": {
+      "text": "Kontrollera GGUF-delarna. Välj varje del av samma modell en gång, i ordning.",
+      "source": "45280efb",
+      "status": "machine-translated"
+    },
+    "gguf_invalid": {
+      "text": "Kunde inte verifiera filstrukturen. Kontrollera om filen är ofullständig, ändrad eller inte stöds.",
+      "source": "424fbd55",
+      "status": "machine-translated"
+    },
+    "gguf_version": {
+      "text": "GGUF-version",
+      "source": "8f3e6d15",
+      "status": "machine-translated"
+    },
+    "gguf_files": {
+      "text": "Kontrollerade filer",
+      "source": "f3724f5b",
+      "status": "machine-translated"
+    },
+    "gguf_bytes": {
+      "text": "Total storlek i byte",
+      "source": "9a695e06",
+      "status": "machine-translated"
+    },
+    "gguf_tensors": {
+      "text": "Tensorer",
+      "source": "d529438b",
+      "status": "machine-translated"
+    },
+    "gguf_context": {
+      "text": "Rapporterad kontext i tokens",
+      "source": "220d999d",
+      "status": "machine-translated"
+    },
+    "cache_caution": {
+      "text": "Antalen är ledtrådar från mapposter, inte verifierade eller unika installerade modeller. Anpassade sökvägar och länkade mappar kan missas.",
+      "source": "5769cea8",
+      "status": "machine-translated"
+    },
+    "need_task": {
+      "text": "Huvudsaklig användning",
+      "source": "d4923cff",
+      "status": "machine-translated"
+    },
+    "option_task_general": {
+      "text": "Vardagsfrågor",
+      "source": "9ce1f704",
+      "status": "machine-translated"
+    },
+    "option_task_writing": {
+      "text": "Skriva och översätta",
+      "source": "d3ea6937",
+      "status": "machine-translated"
+    },
+    "option_task_coding": {
+      "text": "Programmering",
+      "source": "e6aba2bd",
+      "status": "machine-translated"
+    },
+    "option_task_study": {
+      "text": "Lärande och studier",
+      "source": "d089cd83",
+      "status": "machine-translated"
+    },
+    "option_task_analysis": {
+      "text": "Analys och resonemang",
+      "source": "a265895c",
+      "status": "machine-translated"
+    },
+    "need_language": {
+      "text": "Önskat AI-språk",
+      "source": "8bf7e022",
+      "status": "machine-translated"
+    },
+    "option_language_en": {
+      "text": "Engelska",
+      "source": "ba118bf7",
+      "status": "machine-translated"
+    },
+    "option_language_nl": {
+      "text": "Nederländska",
+      "source": "45f16144",
+      "status": "machine-translated"
+    },
+    "option_language_multilingual": {
+      "text": "Flera språk",
+      "source": "63781402",
+      "status": "machine-translated"
+    },
+    "need_priority": {
+      "text": "Hastighet eller kvalitet",
+      "source": "cf9c54af",
+      "status": "machine-translated"
+    },
+    "option_priority_speed": {
+      "text": "Hastighet",
+      "source": "c372fee9",
+      "status": "machine-translated"
+    },
+    "option_priority_balanced": {
+      "text": "Balanserat",
+      "source": "5386ea5d",
+      "status": "machine-translated"
+    },
+    "option_priority_quality": {
+      "text": "Kvalitet",
+      "source": "1b2c08a8",
+      "status": "machine-translated"
+    },
+    "need_modality": {
+      "text": "Indata som krävs",
+      "source": "fafaaf99",
+      "status": "machine-translated"
+    },
+    "option_modality_text": {
+      "text": "Text",
+      "source": "71988c4d",
+      "status": "machine-translated"
+    },
+    "option_modality_vision": {
+      "text": "Bilder och text",
+      "source": "78d08915",
+      "status": "machine-translated"
+    },
+    "option_modality_voice": {
+      "text": "Röst",
+      "source": "87bf2bc0",
+      "status": "machine-translated"
+    },
+    "need_storage": {
+      "text": "Lagringsbudget för modeller",
+      "source": "7154f1ef",
+      "status": "machine-translated"
+    },
+    "need_responsiveness": {
+      "text": "Enhetens responsivitet",
+      "source": "9c339b65",
+      "status": "machine-translated"
+    },
+    "option_responsiveness_high": {
+      "text": "Håll enheten responsiv",
+      "source": "3630dd00",
+      "status": "machine-translated"
+    },
+    "option_responsiveness_balanced": {
+      "text": "Balanserat",
+      "source": "5386ea5d",
+      "status": "machine-translated"
+    },
+    "option_responsiveness_dedicated": {
+      "text": "Mer resurser till AI",
+      "source": "5e725e72",
+      "status": "machine-translated"
+    },
+    "services_title": {
+      "text": "Lokala tjänster och modeller som körs",
+      "source": "31ce4ecd",
+      "status": "machine-translated"
+    },
+    "services_intro": {
+      "text": "Kontrollera de dokumenterade standardslutpunkterna för loopback. Endast metadataförfrågningar skickas; inga modeller startas eller läses in.",
+      "source": "507ebb6b",
+      "status": "machine-translated"
+    },
+    "inspect_models": {
+      "text": "Kontrollera lokala tjänster",
+      "source": "e2eaf8a8",
+      "status": "machine-translated"
+    },
+    "fixed_loopback_metadata": {
+      "text": "Standardslutpunkter för loopback inspekterade",
+      "source": "56b6e03c",
+      "status": "machine-translated"
+    },
+    "custom_service_intro": {
+      "text": "För en annan port väljer du en tjänst och bekräftar dess adress i systemfönstret. En tjänst kan vidarebefordra förfrågningar någon annanstans.",
+      "source": "d0700118",
+      "status": "machine-translated"
+    },
+    "inspect_service": {
+      "text": "Kontrollera en lokal tjänst",
+      "source": "5f8d3c69",
+      "status": "machine-translated"
+    },
+    "selected_loopback_metadata": {
+      "text": "Vald tjänst inspekterad. Var modellerna körs är okänt.",
+      "source": "0148eee7",
+      "status": "machine-translated"
+    },
+    "service_cancelled": {
+      "text": "Tjänstkontrollen avbröts.",
+      "source": "c7352eb4",
+      "status": "machine-translated"
+    },
+    "shortlist_expired": {
+      "text": "Kontrollera tjänsten igen för att uppdatera den utgångna modellistan.",
+      "source": "fc0b26c7",
+      "status": "machine-translated"
+    },
+    "service_endpoint_error": {
+      "text": "Ange 127.0.0.1 eller [::1] följt av ett kolon och en port från 1 till 65535.",
+      "source": "ad5038b4",
+      "status": "machine-translated"
+    },
+    "service_expired": {
+      "text": "Tjänstens metadata har gått ut. Kontrollera tjänsten igen för att uppdatera dem.",
+      "source": "3b285117",
+      "status": "machine-translated"
+    },
+    "local_service_no_metadata": {
+      "text": "Ingen lokal tjänst returnerade användbara modellmetadata. Kontrollera att din lokala tjänst körs och är åtkomlig, och försök sedan igen.",
+      "source": "8cc76c9e",
+      "status": "machine-translated"
+    },
+    "metadata_responded": {
+      "text": "Metadatasvar mottaget — tjänstens identitet är inte oberoende verifierad",
+      "source": "7d4f3af9",
+      "status": "machine-translated"
+    },
+    "authentication_required": {
+      "text": "Autentisering krävs — inte inspekterad",
+      "source": "7aa36d7c",
+      "status": "machine-translated"
+    },
+    "invalid_response": {
+      "text": "Metadatasvaret känns inte igen",
+      "source": "f981f870",
+      "status": "machine-translated"
+    },
+    "model_loaded": {
+      "text": "Rapporterad som inläst",
+      "source": "717500c2",
+      "status": "machine-translated"
+    },
+    "model_not_loaded": {
+      "text": "Rapporterad som inte inläst",
+      "source": "ce7be0e7",
+      "status": "machine-translated"
+    },
+    "model_loaded_unknown": {
+      "text": "Inläsningsstatus okänd",
+      "source": "6abe960c",
+      "status": "machine-translated"
+    },
+    "model_bytes": {
+      "text": "Rapporterad modellstorlek",
+      "source": "ba4c6f68",
+      "status": "machine-translated"
+    },
+    "model_kind": {
+      "text": "Rapporterad modelltyp",
+      "source": "54187fca",
+      "status": "machine-translated"
+    },
+    "model_kind_llm": {
+      "text": "Språkmodell",
+      "source": "fd1c91bd",
+      "status": "machine-translated"
+    },
+    "model_kind_embedding": {
+      "text": "Inbäddningsmodell",
+      "source": "24e3c122",
+      "status": "machine-translated"
+    },
+    "model_kind_decision": {
+      "text": "Beslutsmodell",
+      "source": "1e7a941a",
+      "status": "machine-translated"
+    },
+    "model_parameters": {
+      "text": "Rapporterade parametrar",
+      "source": "12e089e7",
+      "status": "machine-translated"
+    },
+    "model_context": {
+      "text": "Rapporterad maximal kontext",
+      "source": "ef7f88bd",
+      "status": "machine-translated"
+    },
+    "model_bits": {
+      "text": "Rapporterade bitar per vikt",
+      "source": "6ea13137",
+      "status": "machine-translated"
+    },
+    "model_vision": {
+      "text": "Rapporterade bildindata",
+      "source": "045fc2f9",
+      "status": "machine-translated"
+    },
+    "model_tools": {
+      "text": "Rapporterad verktygsanvändning",
+      "source": "d679aaf9",
+      "status": "machine-translated"
+    },
+    "model_yes": {
+      "text": "Ja",
+      "source": "85a39ab3",
+      "status": "machine-translated"
+    },
+    "model_no": {
+      "text": "Nej",
+      "source": "1ea442a1",
+      "status": "machine-translated"
+    },
+    "model_characteristics_caution": {
+      "text": "Metadata från leverantören, inte verifierade belägg för kompatibilitet eller kvalitet.",
+      "source": "b3d5fffc",
+      "status": "machine-translated"
+    },
+    "model_compatibility": {
+      "text": "Kompatibiliteten är inte verifierad",
+      "source": "1c3e01a7",
+      "status": "machine-translated"
+    },
+    "openai_compatible": {
+      "text": "OpenAI-kompatibel slutpunkt (oidentifierad)",
+      "source": "0c8a0bfc",
+      "status": "machine-translated"
+    },
+    "chat_title": {
+      "text": "Lokal chatt",
+      "source": "1d979518",
+      "status": "machine-translated"
+    },
+    "chat_privacy": {
+      "text": "Innehållet i privata AI-samtal är inte forskningsdata. Chatt kräver en verifierad lokal modell och en skyddad körmiljö; den här versionen kan inte ta emot eller skicka promptar.",
+      "source": "348c01c3",
+      "status": "machine-translated"
+    },
+    "no_verified_recommendation": {
+      "text": "Ingen modellrekommendation ännu: körmiljökompatibilitet, modellens lämplighet och att minnet räcker har inte verifierats.",
+      "source": "91278035",
+      "status": "machine-translated"
+    },
+    "shortlist_title": {
+      "text": "Modellhypoteser från metadata",
+      "source": "f59dbc59",
+      "status": "machine-translated"
+    },
+    "shortlist_caution": {
+      "text": "Det här är rapporter från lokala tjänster, inte verifierade belägg för kompatibilitet, kvalitet, ägande eller installation. Ingen modell är vald. Rapporterad lokal storlek är ingen hämtnings- eller minnesuppskattning.",
+      "source": "07aac03c",
+      "status": "machine-translated"
+    },
+    "shortlist_check": {
+      "text": "Kontrollera lokala tjänster efter att du har sparat preferenser för att se overifierade hypoteser.",
+      "source": "a55eaebe",
+      "status": "machine-translated"
+    },
+    "shortlist_stale": {
+      "text": "Preferenserna har ändrats. Spara dem och kontrollera lokala tjänster igen för att uppdatera hypoteserna.",
+      "source": "feec378e",
+      "status": "machine-translated"
+    },
+    "shortlist_preferences_missing": {
+      "text": "Spara dina preferenser och kontrollera lokala tjänster igen.",
+      "source": "63c3e6ef",
+      "status": "machine-translated"
+    },
+    "shortlist_preferences_unavailable": {
+      "text": "Sparade preferenser är inte tillgängliga; inga hypoteser kan visas.",
+      "source": "8e61dcc2",
+      "status": "machine-translated"
+    },
+    "shortlist_metadata_unavailable": {
+      "text": "Inga användbara metadata från lokala tjänster togs emot. Det här fastställer inte att ingen modell finns.",
+      "source": "bfeac7fb",
+      "status": "machine-translated"
+    },
+    "shortlist_unavailable": {
+      "text": "Metadatahypoteserna är ogiltiga eller inte tillgängliga; ingen rekommendation.",
+      "source": "d1f7f45b",
+      "status": "machine-translated"
+    },
+    "shortlist_insufficient_metadata": {
+      "text": "Otillräckliga rapporterade metadata; ingen rekommendation.",
+      "source": "9ef5d5a1",
+      "status": "machine-translated"
+    },
+    "shortlist_no_matching_hints": {
+      "text": "Inga matchande ledtrådar i de inspekterade posterna. Andra modeller eller tjänster kan finnas.",
+      "source": "8b6490cc",
+      "status": "machine-translated"
+    },
+    "shortlist_unqualified_hypothesis": {
+      "text": "En rimlig metadatahypotes. Inte vald eller verifierad.",
+      "source": "a8f22e40",
+      "status": "machine-translated"
+    },
+    "shortlist_ambiguous_hypotheses": {
+      "text": "Flera rimliga metadatahypoteser. Ingen rangordning och inget urval.",
+      "source": "5f288c2d",
+      "status": "machine-translated"
+    },
+    "shortlist_plausible": {
+      "text": "Rimlig utifrån rapporterade metadata",
+      "source": "8881692b",
+      "status": "machine-translated"
+    },
+    "shortlist_needs_evidence": {
+      "text": "Fler belägg behövs",
+      "source": "bdf8fda7",
+      "status": "machine-translated"
+    },
+    "shortlist_reported_incompatible": {
+      "text": "Rapporterad avvikelse — inget verifierat fynd av inkompatibilitet",
+      "source": "895f51a6",
+      "status": "machine-translated"
+    },
+    "shortlist_reported_match": {
+      "text": "Rapporterad matchning",
+      "source": "5da053c6",
+      "status": "machine-translated"
+    },
+    "shortlist_unknown": {
+      "text": "Okänt",
+      "source": "b764cdc0",
+      "status": "machine-translated"
+    },
+    "shortlist_reported_mismatch": {
+      "text": "Rapporterad avvikelse",
+      "source": "08f3cba0",
+      "status": "machine-translated"
+    },
+    "service_empty": {
+      "text": "Inga modellposter rapporterade",
+      "source": "65caa720",
+      "status": "machine-translated"
+    },
+    "service_truncated": {
+      "text": "Inventeringen är ofullständig",
+      "source": "4cf7074c",
+      "status": "machine-translated"
+    },
+    "navigation_label": {
+      "text": "App",
+      "source": "e7ad522e",
+      "status": "machine-translated"
+    }
+  }
+}

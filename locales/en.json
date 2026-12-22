@@ -224,6 +224,14 @@
     "language_local": {
       "text": "Choose the app language. This setting stays on this device."
     },
+    "translations": {
+      "text": "Translations",
+      "context": "Heading on the settings page"
+    },
+    "translations_method": {
+      "text": "Translations are made and checked by different AI models of the same family. No person has reviewed them.",
+      "context": "One central explanation under that heading; it must stay true for every language"
+    },
     "language_saved": {
       "text": "App language saved on this device."
     },

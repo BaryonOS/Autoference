@@ -105,13 +105,18 @@ try {
 const chatLanguage = (): "en" | "nl" => language === "nl" ? "nl" : "en";
 const languageMenu = element("language") as HTMLSelectElement;
 // A language that is not offered is listed only when it was the saved choice at start.
-languageMenu.replaceChildren(...(Object.keys(messages) as Language[])
-  .filter(tag => offeredLanguages.includes(tag) || tag === language)
-  .map(tag => {
-    const option = new Option(languageNames[tag], tag);
+const listedLanguages = (Object.keys(messages) as Language[]).filter(tag => offeredLanguages.includes(tag) || tag === language);
+const englishNames = new Intl.DisplayNames(["en"], {type: "language"});
+function paintLanguageMenu(): void {
+  languageMenu.replaceChildren(...listedLanguages.map(tag => {
+    const name = languageNames[tag];
+    // Not every reader knows the script of a language they do not use.
+    const option = new Option(tag === language || /\p{Script=Latin}/u.test(name) ? name : `${name} (${englishNames.of(tag)})`, tag);
     option.lang = tag;
     return option;
   }));
+  languageMenu.value = language;
+}
 const chatPresentation = new LocalChatPresentation(element("chat-presentation"), chatLanguage());
 let connection = "pending";
 let status: Status | null = null;
@@ -144,6 +149,18 @@ function show(node: HTMLElement, key: string): void {
   // Screen readers need the real language of a message that fell back to English.
   const own = messages[language][key] !== undefined || (messages.en[key] === undefined && messages[language].unknown !== undefined);
   if (own) node.removeAttribute("lang"); else node.lang = "en";
+}
+// Several texts in one node; each message that fell back to English carries its own language mark.
+type Part = string | {key: string};
+function showParts(node: HTMLElement, parts: Part[], separator = " "): void {
+  const next = node.cloneNode(false) as HTMLElement;
+  parts.forEach((part, index) => {
+    const span = document.createElement("span");
+    if (typeof part === "string") span.textContent = part; else show(span, part.key);
+    next.append(...(index ? [separator] : []), span);
+  });
+  // An unchanged status must not be announced again.
+  if (!node.isEqualNode(next)) node.replaceChildren(...next.childNodes);
 }
 function memory(bytes: number | null | undefined): string {
   return typeof bytes === "number" && Number.isFinite(bytes) && bytes >= 0
@@ -467,10 +484,9 @@ function paintRuntimeFolder(): void {
   (element("runtime-folder-choose") as HTMLButtonElement).disabled = busy;
   (element("runtime-folder-temporary") as HTMLButtonElement).disabled = busy || runtimeFolder?.choice === "temporary";
   // An empty choice marks a failed status read, not a folder that was refused.
-  const text = !runtimeFolder ? "" : runtimeFolder.choice === "" ? t("runtime_folder_unavailable") :
-    runtimeFolder.state === "ready" ? t(runtimeFolderChoices[runtimeFolder.choice]) :
-    `${t("runtime_folder_refused")} ${t(runtimeFolder.state in messages.en ? runtimeFolder.state : "unavailable")}`;
-  if (element("runtime-folder-state").textContent !== text) element("runtime-folder-state").textContent = text;
+  showParts(element("runtime-folder-state"), (!runtimeFolder ? [] : runtimeFolder.choice === "" ? ["runtime_folder_unavailable"] :
+    runtimeFolder.state === "ready" ? [runtimeFolderChoices[runtimeFolder.choice]] :
+    ["runtime_folder_refused", runtimeFolder.state in messages.en ? runtimeFolder.state : "unavailable"]).map(key => ({key})));
 }
 async function changeRuntimeFolder(command: "choose_runtime_folder" | "use_temporary_runtime_folder"): Promise<void> {
   const bridge = window.__TAURI__?.core;
@@ -488,11 +504,13 @@ async function changeRuntimeFolder(command: "choose_runtime_folder" | "use_tempo
     paintTrust();
   }
 }
-function paintTrust(state?: string): void {
+let trustState = "";
+function paintTrust(state = trustState): void {
+  trustState = state;
   paintRuntimeFolder();
   (element("trust-runtime") as HTMLButtonElement).disabled = trustBusy || status?.os !== "linux";
   element("trust-revoke").hidden = trustedCopy === null;
-  if (state !== undefined) element("trust-state").textContent = state === "pending" ? t("pending") : t(state);
+  showParts(element("trust-state"), state ? [{key: state}] : []);
 }
 async function prepareTrust(): Promise<void> {
   const bridge = window.__TAURI__?.core;
@@ -584,19 +602,21 @@ function paintReferenceLimits(): void {
   select.disabled = referenceBusy;
   minutes.disabled = referenceBusy;
 }
-function paintReference(text?: string, done = 0, planned = 0): void {
+let referenceParts: Part[] = [];
+function paintReference(parts?: Part[], done = 0, planned = 0): void {
   paintReferenceLimits();
   const enabled = referenceLimits?.inference_enabled === true;
   (element("reference-run") as HTMLButtonElement).disabled = referenceBusy || status?.os !== "linux" || !enabled;
-  if (text === undefined && !referenceBusy && !enabled && connection !== "pending") {
-    text = t(referenceLimits ? "reference_inference_disabled" : "reference_limits_unavailable");
+  if (parts) referenceParts = parts;
+  else if (!referenceBusy && !enabled && connection !== "pending") {
+    referenceParts = [{key: referenceLimits ? "reference_inference_disabled" : "reference_limits_unavailable"}];
   }
   element("reference-cancel").hidden = !referenceBusy;
   const bar = element("reference-progress") as HTMLProgressElement;
   bar.hidden = !referenceBusy;
   bar.max = Math.max(planned, 1);
   bar.value = Math.min(done, bar.max);
-  if (text !== undefined && element("reference-state").textContent !== text) element("reference-state").textContent = text;
+  showParts(element("reference-state"), referenceParts);
 }
 async function runReference(): Promise<void> {
   const bridge = window.__TAURI__?.core;
@@ -606,9 +626,8 @@ async function runReference(): Promise<void> {
   if (limit === "manual" && !minutesInput.reportValidity()) return;
   const minutes = limit === "manual" ? Number(minutesInput.value) : null;
   referenceBusy = true;
-  paintReference(t("pending"));
+  paintReference([{key: "pending"}]);
   element("reference-cancel").focus();
-  let shown = "";
   const timer = window.setInterval(async () => {
     try {
       const progress = await bridge.invoke<unknown>("reference_measurement_progress");
@@ -616,20 +635,17 @@ async function runReference(): Promise<void> {
       if (!referenceBusy || !objectRecord(progress) || progress.running !== true) return;
       const done = Number(progress.completed), planned = Number(progress.planned);
       if (!Number.isSafeInteger(done) || !Number.isSafeInteger(planned) || planned < 1) return;
-      const text = `${t("reference_running")} ${done} / ${planned}`;
-      // Announce only a changed step, not every poll.
-      paintReference(text === shown ? undefined : text, done, planned);
-      shown = text;
+      paintReference([{key: "reference_running"}, `${done} / ${planned}`], done, planned);
     } catch { /* the run's own result reports failures */ }
   }, 1000);
   try {
     const result = await bridge.invoke<unknown>("run_reference_measurement", {limit, minutes});
     if (!objectRecord(result) || result.schema !== "essential-reference-measurement-v2") throw "reference_failed";
     referenceBusy = false;
-    paintReference(result.isolation_weaker === true ? `${t("reference_done")} ${t("reference_weaker")}` : t("reference_done"));
+    paintReference([{key: "reference_done"}, ...(result.isolation_weaker === true ? [{key: "reference_weaker"}] : [])]);
   } catch (reason) {
     referenceBusy = false;
-    paintReference(t(referenceReason(reason)));
+    paintReference([{key: referenceReason(reason)}]);
   } finally {
     window.clearInterval(timer);
     referenceBusy = false;
@@ -640,7 +656,7 @@ async function runReference(): Promise<void> {
 async function cancelReference(): Promise<void> {
   const bridge = window.__TAURI__?.core;
   if (!bridge || !referenceBusy) return;
-  paintReference(t("reference_cancelling"));
+  paintReference([{key: "reference_cancelling"}]);
   try { await bridge.invoke<unknown>("cancel_reference_measurement"); } catch { /* the run reports the outcome */ }
 }
 
@@ -655,8 +671,8 @@ function paintLocation(): void {
     (element(id) as HTMLButtonElement).disabled = locationBusy || connection === "pending";
   }
   const result = locationResult;
-  element("location-state").textContent = locationBusy ? t("pending") : !result ? "" :
-    [t(result.state), result.value, ...(result.notes ?? []).map(t)].filter(x => x !== undefined).join(" · ");
+  showParts(element("location-state"), locationBusy ? [{key: "pending"}] : !result ? [] :
+    [{key: result.state}, ...(result.value === undefined ? [] : [String(result.value)]), ...(result.notes ?? []).map(key => ({key}))], " · ");
 }
 
 async function inspectLocation(folder: boolean): Promise<void> {
@@ -721,10 +737,9 @@ let ggufDetails: [string,number | null | RamResult | PressureResult][] = [];
 function paintGguf(): void {
   element("gguf").hidden = status?.os !== "linux";
   (element("inspect-gguf") as HTMLButtonElement).disabled = ggufState === "gguf_pending" || connection === "pending";
-  element("gguf-state").textContent = (ggufDetails.length ? t(ggufMatched ? "gguf_matched" : "gguf_checked") + " " : "") +
-    (ggufState ? t(ggufState) : "") +
-    (ggufDetails.some(([label]) => label === "gguf_kv") ? " " + t("gguf_kv_limit") : "") +
-    (ggufDetails.some(([label]) => label === "gguf_peak") ? " " + t("gguf_peak_note") : "");
+  showParts(element("gguf-state"), [ggufDetails.length ? (ggufMatched ? "gguf_matched" : "gguf_checked") : "", ggufState,
+    ggufDetails.some(([label]) => label === "gguf_kv") ? "gguf_kv_limit" : "",
+    ggufDetails.some(([label]) => label === "gguf_peak") ? "gguf_peak_note" : ""].filter(Boolean).map(key => ({key})));
   const list = element("gguf-details");
   list.replaceChildren();
   for (const [label, value] of ggufDetails) {
@@ -925,7 +940,6 @@ function paintGuide(): void {
     next === "device" ? "guide_device_action" : "guide_ai_action");
   element("needs-next").hidden = !savedNeeds();
   (element("review-device") as HTMLButtonElement).disabled = connection === "pending";
-  (element("language") as HTMLSelectElement).value = language;
   const state = element("language-state");
   const message = t(languageState);
   // WebKit can expose a status with an empty Text interface after restart.
@@ -1116,6 +1130,7 @@ element("language").addEventListener("change", event => {
     window.localStorage.setItem(languageKey, language);
     languageState = window.localStorage.getItem(languageKey) === language ? "language_saved" : "language_session_only";
   } catch { languageState = "language_session_only"; }
+  paintLanguageMenu();
   paint();
 });
 document.querySelectorAll<HTMLButtonElement>("[data-view]").forEach(button => {
@@ -1151,6 +1166,7 @@ element("inspect-service").addEventListener("click", () => { void inspectModels(
 element("learn-local").addEventListener("click",()=>{void analyzeLearning();});
 element("learn-gguf").addEventListener("click",()=>{void analyzeLearning(true);});
 element("learning-execution").addEventListener("change",()=>{localLearning=null;learningState="unknown";paintLearning();});
+paintLanguageMenu();
 void refresh();
 void loadNeeds();
 export {};

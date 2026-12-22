@@ -58,6 +58,281 @@
       "source": "1b3718fd",
       "status": "machine-translated"
     },
+    "platform": {
+      "text": "Πλατφόρμα διεργασίας",
+      "source": "aa3399dc",
+      "status": "machine-translated"
+    },
+    "parallelism": {
+      "text": "Διαθέσιμος παραλληλισμός",
+      "source": "1cd1ea79",
+      "status": "machine-translated"
+    },
+    "knowledge_intro": {
+      "text": "Ελέγξτε το υπάρχον ευρετήριο ερευνητικών προφίλ.",
+      "source": "77b3c4c1",
+      "status": "machine-translated"
+    },
+    "learning_title": {
+      "text": "Μάθηση από τοπική έρευνα",
+      "source": "ea5c0089",
+      "status": "machine-translated"
+    },
+    "learning_intro": {
+      "text": "Αναλύστε την τελευταία ολοκληρωμένη τοπική συνεδρία του Autoference. Δεν φορτώνεται μοντέλο, δεν ξεκινά πείραμα και δεν διαβιβάζονται δεδομένα.",
+      "source": "c6b2b403",
+      "status": "machine-translated"
+    },
+    "learning_scope": {
+      "text": "Πεδίο ιστορικών εκτελέσεων",
+      "source": "6ae084b8",
+      "status": "machine-translated"
+    },
+    "learning_cpu": {
+      "text": "Μόνο CPU",
+      "source": "978da783",
+      "status": "machine-translated"
+    },
+    "learning_hybrid": {
+      "text": "GPU / υβριδικό",
+      "source": "cdbce7a4",
+      "status": "machine-translated"
+    },
+    "learning_run": {
+      "text": "Εκπαίδευση και αξιολόγηση τοπικού μοντέλου πρόβλεψης",
+      "source": "5f28bab1",
+      "status": "machine-translated"
+    },
+    "learning_model_note": {
+      "text": "Επιλέξτε ένα GGUF, ώστε η εκπαίδευση να γίνει μόνο αν αντιστοιχεί στην τελευταία ολοκληρωμένη συνεδρία. Η τιμή κατακερματισμού των αρχείων υπολογίζεται τοπικά.",
+      "source": "2038ae23",
+      "status": "machine-translated"
+    },
+    "learning_model": {
+      "text": "Έλεγχος GGUF και εκπαίδευση μοντέλου πρόβλεψης",
+      "source": "85ad3e5d",
+      "status": "machine-translated"
+    },
+    "learning_matched": {
+      "text": "Το επιλεγμένο μοντέλο αντιστοιχεί στη συνεδρία.",
+      "source": "ad47574e",
+      "status": "machine-translated"
+    },
+    "learning_model_mismatch": {
+      "text": "Το επιλεγμένο μοντέλο διαφέρει από αυτό της τελευταίας ολοκληρωμένης συνεδρίας. Δεν ξεκίνησε εκπαίδευση.",
+      "source": "16babf45",
+      "status": "machine-translated"
+    },
+    "learning_no_session": {
+      "text": "Δεν υπάρχει ολοκληρωμένη τοπική ερευνητική συνεδρία.",
+      "source": "8e048bc6",
+      "status": "machine-translated"
+    },
+    "learning_insufficient": {
+      "text": "Πολύ λίγες διακριτές επιλέξιμες διαμορφώσεις για χωριστή εκπαίδευση, βαθμονόμηση και αξιολόγηση.",
+      "source": "d9052332",
+      "status": "machine-translated"
+    },
+    "learning_incompatible": {
+      "text": "Η τελευταία συνεδρία περιέχει ασύμβατα ή μη επαληθευμένα επιστημονικά τεκμήρια.",
+      "source": "90615de1",
+      "status": "machine-translated"
+    },
+    "learning_limit": {
+      "text": "Η συνεδρία υπερβαίνει τα καθορισμένα όρια ανάλυσης. Δεν χρησιμοποιήθηκε μερικό σύνολο δεδομένων.",
+      "source": "930bf3e5",
+      "status": "machine-translated"
+    },
+    "learning_deadline": {
+      "text": "Η ανάλυση έφτασε στο χρονικό της όριο· δεν διατηρήθηκε καμία πρόβλεψη.",
+      "source": "33a9b343",
+      "status": "machine-translated"
+    },
+    "learning_validated": {
+      "text": "Το ιστορικό μοντέλο πρόβλεψης πέρασε την προσωρινή σύγκριση σε δεδομένα εκτός εκπαίδευσης.",
+      "source": "1a5fe83f",
+      "status": "machine-translated"
+    },
+    "learning_abstained": {
+      "text": "Το μοντέλο πρόβλεψης δεν πέρασε τη σύγκριση σε δεδομένα εκτός εκπαίδευσης· δεν προτείνεται καμία υπόθεση.",
+      "source": "ff5c6dd6",
+      "status": "machine-translated"
+    },
+    "learning_cells": {
+      "text": "Μοναδικές επιλέξιμες διαμορφώσεις",
+      "source": "89d9a4dd",
+      "status": "machine-translated"
+    },
+    "learning_rows": {
+      "text": "Επιλέξιμες καταγεγραμμένες μετρήσεις",
+      "source": "a0b55c5c",
+      "status": "machine-translated"
+    },
+    "learning_split": {
+      "text": "Εκπαίδευση / βαθμονόμηση / αξιολόγηση",
+      "source": "bc55d02e",
+      "status": "machine-translated"
+    },
+    "learning_mae": {
+      "text": "Σφάλμα μοντέλου πρόβλεψης / βάσης αναφοράς διαμέσου",
+      "source": "c68a3b08",
+      "status": "machine-translated"
+    },
+    "learning_coverage": {
+      "text": "Διαμορφώσεις αξιολόγησης με πρόβλεψη",
+      "source": "28e86b9b",
+      "status": "machine-translated"
+    },
+    "learning_interval": {
+      "text": "Παρατηρούμενη κάλυψη διαστημάτων",
+      "source": "55ce7fc4",
+      "status": "machine-translated"
+    },
+    "learning_hypothesis": {
+      "text": "Μη δοκιμασμένη ιστορική υπόθεση διαμόρφωσης",
+      "source": "dbe01430",
+      "status": "machine-translated"
+    },
+    "learning_no_hypothesis": {
+      "text": "Καμία τεκμηριωμένη μη δοκιμασμένη υπόθεση εντός της οριοθετημένης ιστορικής αναζήτησης.",
+      "source": "5831e4be",
+      "status": "machine-translated"
+    },
+    "learning_caution": {
+      "text": "Οι ιστορικές προβλέψεις από προκαταρκτικό έλεγχο με κενή κρυφή μνήμη δεν αποδεικνύουν τρέχουσα συμβατότητα, ποιότητα μοντέλου ή άδεια εκτέλεσης. Η αποθηκευμένη βέλτιστη γνωστή διαμόρφωση παραμένει αμετάβλητη.",
+      "source": "9c82547f",
+      "status": "machine-translated"
+    },
+    "runtime_intro": {
+      "text": "Ελέγξτε γνωστά εκτελέσιμα αρχεία χωρίς να τα ξεκινήσετε.",
+      "source": "082afa26",
+      "status": "machine-translated"
+    },
+    "rocm_title": {
+      "text": "Υπολογιστικές πλατφόρμες και βιβλιοθήκες ΤΝ",
+      "source": "cc0e1260",
+      "status": "machine-translated"
+    },
+    "libraries": {
+      "text": "Περιβάλλοντα εκτέλεσης ΤΝ και επίπεδα μετάφρασης",
+      "source": "6fd75696",
+      "status": "machine-translated"
+    },
+    "npu_files": {
+      "text": "Βιβλιοθήκες και πλαίσια λογισμικού NPU",
+      "source": "0b523f3a",
+      "status": "machine-translated"
+    },
+    "rocm_intro": {
+      "text": "Κάθε αποτέλεσμα περιγράφει ένα τοπικό αρχείο ή μια εγγραφή πλαισίου λογισμικού της Apple. Οι μονάδες GGML ελέγχονται χωριστά. Ένα αρχείο CUDA μπορεί να προέρχεται και από επίπεδο μετάφρασης.",
+      "source": "56f52ff7",
+      "status": "machine-translated"
+    },
+    "rocm_tools": {
+      "text": "Εργαλεία ROCm",
+      "source": "2ca59787",
+      "status": "machine-translated"
+    },
+    "rocm_hip_runtime": {
+      "text": "ROCm / HIP (AMD) · βιβλιοθήκη περιβάλλοντος εκτέλεσης HIP",
+      "source": "065f089f",
+      "status": "machine-translated"
+    },
+    "rocm_llama_backend": {
+      "text": "Βιβλιοθήκη backend HIP του llama.cpp",
+      "source": "e55e185e",
+      "status": "machine-translated"
+    },
+    "rocm_scanned": {
+      "text": "Ο έλεγχος τοπικών αρχείων ολοκληρώθηκε",
+      "source": "9dc0d1f8",
+      "status": "machine-translated"
+    },
+    "rocm_limited": {
+      "text": "Δεν ήταν δυνατός ο έλεγχος ορισμένων τοποθεσιών ή αρχείων.",
+      "source": "bee49d3d",
+      "status": "machine-translated"
+    },
+    "rocm_found": {
+      "text": "Βρέθηκε αρχείο",
+      "source": "2371ff75",
+      "status": "machine-translated"
+    },
+    "rocm_not_observed": {
+      "text": "Δεν βρέθηκε σε αυτόν τον έλεγχο",
+      "source": "1f25848d",
+      "status": "machine-translated"
+    },
+    "rocm_unknown": {
+      "text": "Άγνωστο — ο έλεγχος είναι ελλιπής ή μη διαθέσιμος",
+      "source": "7f148d47",
+      "status": "machine-translated"
+    },
+    "rocm_unsupported": {
+      "text": "Δεν ελέγχθηκε σε αυτό το λειτουργικό σύστημα",
+      "source": "97af9916",
+      "status": "machine-translated"
+    },
+    "rocm_caution": {
+      "text": "Η συμβατότητα των προγραμμάτων οδήγησης και η εκτέλεση μοντέλων δεν έχουν δοκιμαστεί. Η εκτέλεση σε GPU δεν είναι ενεργοποιημένη. Αυτά τα αποτελέσματα δεν μπορούν να ξεκινήσουν φόρτο εργασίας σε καμία συσκευή.",
+      "source": "04af899e",
+      "status": "machine-translated"
+    },
+    "knowledge_scope": {
+      "text": "Η εφαρμογή διαβάζει το πλήθος των προφίλ από το προεπιλεγμένο ευρετήριο του υπολογιστή, χωρίς να το τροποποιεί.",
+      "source": "4e2dc5d7",
+      "status": "machine-translated"
+    },
+    "offline_cache_label": {
+      "text": "Κρυφή μνήμη δοκιμών εκτός σύνδεσης",
+      "source": "c7bc7e81",
+      "status": "machine-translated"
+    },
+    "offline_cache_unconfigured": {
+      "text": "Δεν έχει ρυθμιστεί",
+      "source": "dd1841d2",
+      "status": "machine-translated"
+    },
+    "offline_cache_fixture_match": {
+      "text": "Αντίστοιχα συνθετικά δεδομένα δοκιμών",
+      "source": "6af0696a",
+      "status": "machine-translated"
+    },
+    "offline_cache_local_fallback": {
+      "text": "Δεν υπάρχουν αξιοποιήσιμα δεδομένα δοκιμών",
+      "source": "0a58b6ac",
+      "status": "machine-translated"
+    },
+    "generation": {
+      "text": "Παραγωγή",
+      "source": "40536dd8",
+      "status": "machine-translated"
+    },
+    "prefill": {
+      "text": "Επεξεργασία προτροπής",
+      "source": "d19ac327",
+      "status": "machine-translated"
+    },
+    "combined": {
+      "text": "Συνδυασμένος στόχος",
+      "source": "a6b7f208",
+      "status": "machine-translated"
+    },
+    "qualification": {
+      "text": "Οι αποθηκευμένες βέλτιστες γνωστές διαμορφώσεις δεν έχουν επαληθευτεί για αυτό το περιβάλλον. Ο εγγενής επιστημονικός έλεγχος καταλληλότητας, η προστατευμένη ενεργοποίηση και η επαναφορά δεν διατίθενται ακόμη.",
+      "source": "a619944e",
+      "status": "machine-translated"
+    },
+    "runtime_scope": {
+      "text": "Το Autoference ελέγχει τους φακέλους του PATH με απόλυτη διαδρομή και γνωστές τοποθεσίες βιβλιοθηκών. Παραλείπει τις σχετικές διαδρομές και τις κενές καταχωρίσεις και δεν επικοινωνεί με υπηρεσίες που εκτελούνται.",
+      "source": "c88fb289",
+      "status": "machine-translated"
+    },
+    "runtime_caution": {
+      "text": "Η εύρεση ενός εκτελέσιμου αρχείου δεν αποδεικνύει ορθή λειτουργία της εγκατάστασης, συμβατότητα, δυνατότητα διαχείρισης ή υποστήριξη βελτιστοποίησης. Τίποτα δεν εκτελείται ούτε τροποποιείται.",
+      "source": "179c9831",
+      "status": "machine-translated"
+    },
     "language": {
       "text": "Γλώσσα εφαρμογής",
       "source": "b8352b44",
@@ -66,6 +341,16 @@
     "language_local": {
       "text": "Επιλέξτε τη γλώσσα της εφαρμογής. Η ρύθμιση παραμένει σε αυτή τη συσκευή.",
       "source": "1f24f886",
+      "status": "machine-translated"
+    },
+    "translations": {
+      "text": "Μεταφράσεις",
+      "source": "266a41b9",
+      "status": "machine-translated"
+    },
+    "translations_method": {
+      "text": "Οι μεταφράσεις γίνονται και ελέγχονται από διαφορετικά μοντέλα ΤΝ της ίδιας οικογένειας. Κανένας άνθρωπος δεν τις έχει ελέγξει.",
+      "source": "09aed335",
       "status": "machine-translated"
     },
     "language_saved": {
@@ -238,9 +523,59 @@
       "source": "b764cdc0",
       "status": "machine-translated"
     },
+    "missing": {
+      "text": "Η προεπιλεγμένη βάση δεδομένων δεν βρέθηκε",
+      "source": "7c826dd2",
+      "status": "machine-translated"
+    },
+    "not_initialized": {
+      "text": "Το ευρετήριο προφίλ δεν έχει αρχικοποιηθεί",
+      "source": "f4205dbf",
+      "status": "machine-translated"
+    },
+    "unsupported_schema": {
+      "text": "Μη υποστηριζόμενο σχήμα — χωρίς πρόσβαση σε προφίλ",
+      "source": "bc62c470",
+      "status": "machine-translated"
+    },
     "unavailable": {
       "text": "Μη διαθέσιμο",
       "source": "ca184496",
+      "status": "machine-translated"
+    },
+    "empty": {
+      "text": "Κανένας αποθηκευμένος δείκτης βέλτιστης γνωστής διαμόρφωσης",
+      "source": "843cdc3a",
+      "status": "machine-translated"
+    },
+    "stored_unverified": {
+      "text": "Βρέθηκαν αποθηκευμένες βέλτιστες γνωστές διαμορφώσεις — μη επαληθευμένες για χρήση",
+      "source": "ee7ca905",
+      "status": "machine-translated"
+    },
+    "desktop_path_only": {
+      "text": "Περιορισμένη σάρωση PATH υπολογιστή",
+      "source": "f8936f71",
+      "status": "machine-translated"
+    },
+    "truncated": {
+      "text": "Η σάρωση περιορίστηκε στις πρώτες 64 καταχωρίσεις PATH",
+      "source": "3f5d07e5",
+      "status": "machine-translated"
+    },
+    "unsupported": {
+      "text": "Ο έλεγχος δεν υποστηρίζεται σε αυτή την πλατφόρμα",
+      "source": "ae41c1eb",
+      "status": "machine-translated"
+    },
+    "found": {
+      "text": "Βρέθηκε εκτελέσιμο αρχείο",
+      "source": "84642e6b",
+      "status": "machine-translated"
+    },
+    "not_found": {
+      "text": "Δεν ανιχνεύθηκε σε αυτή τη σάρωση",
+      "source": "6b61f80c",
       "status": "machine-translated"
     },
     "device": {
@@ -253,9 +588,239 @@
       "source": "05184fff",
       "status": "machine-translated"
     },
+    "device_intro": {
+      "text": "Ελέγξτε CPU, μνήμη και γραφικά.",
+      "source": "2250bd61",
+      "status": "machine-translated"
+    },
     "needs_intro": {
       "text": "Πείτε μας για ποιο σκοπό θέλετε να χρησιμοποιήσετε την ΤΝ.",
       "source": "82b4057b",
+      "status": "machine-translated"
+    },
+    "capabilities": {
+      "text": "Δυνατότητες υλικού",
+      "source": "8f7c552f",
+      "status": "machine-translated"
+    },
+    "cpu_model": {
+      "text": "Μοντέλο CPU",
+      "source": "2242f4d9",
+      "status": "machine-translated"
+    },
+    "cpu_features": {
+      "text": "Εντολές CPU που ανιχνεύθηκαν",
+      "source": "f1fbdee0",
+      "status": "machine-translated"
+    },
+    "cpu_features_hint": {
+      "text": "Αυτοί οι έλεγχοι αφορούν τη διεργασία αυτής της εφαρμογής. Ένα περιβάλλον εκτέλεσης ενδέχεται να χρησιμοποιεί διαφορετικές εντολές.",
+      "source": "09f8cdc7",
+      "status": "machine-translated"
+    },
+    "cpu_packages": {
+      "text": "Πακέτα επεξεργαστή",
+      "source": "ee095f1e",
+      "status": "machine-translated"
+    },
+    "numa_nodes": {
+      "text": "Κόμβοι NUMA",
+      "source": "a19b47ea",
+      "status": "machine-translated"
+    },
+    "cpu_l3": {
+      "text": "Ενοποιημένες κρυφές μνήμες L3",
+      "source": "069d1e2b",
+      "status": "machine-translated"
+    },
+    "cpu_groups_hint": {
+      "text": "Το Linux αναφέρει αυτές τις ομάδες για το σύστημα. Η εφαρμογή ενδέχεται να έχει πρόσβαση σε λιγότερες CPU.",
+      "source": "3d5753c8",
+      "status": "machine-translated"
+    },
+    "physical_cores": {
+      "text": "Φυσικοί πυρήνες",
+      "source": "f8e1339f",
+      "status": "machine-translated"
+    },
+    "logical_cpus": {
+      "text": "Λογικές CPU",
+      "source": "c64af8cc",
+      "status": "machine-translated"
+    },
+    "ram_total": {
+      "text": "Συνολική RAM",
+      "source": "99401166",
+      "status": "machine-translated"
+    },
+    "graphics": {
+      "text": "Γραφικά",
+      "source": "a874fca8",
+      "status": "machine-translated"
+    },
+    "accelerator_title": {
+      "text": "Διεπαφές επιταχυντών Linux",
+      "source": "22e01913",
+      "status": "machine-translated"
+    },
+    "node_intro": {
+      "text": "Αυτή η εφαρμογή ελέγχει τα δικαιώματα ανάγνωσης και εγγραφής χωρίς να χρησιμοποιεί τις συσκευές. Τα αποτελέσματα ισχύουν ανά ομάδα διεπαφών και δεν μπορούν να επιβεβαιώσουν υποστήριξη από περιβάλλον εκτέλεσης.",
+      "source": "a42c711c",
+      "status": "machine-translated"
+    },
+    "node_read_write": {
+      "text": "Αναφέρθηκαν δικαιώματα ανάγνωσης και εγγραφής",
+      "source": "2077b137",
+      "status": "machine-translated"
+    },
+    "node_denied": {
+      "text": "Άρνηση πρόσβασης",
+      "source": "59b77dbd",
+      "status": "machine-translated"
+    },
+    "node_mixed": {
+      "text": "Τα αποτελέσματα διαφέρουν μεταξύ κόμβων",
+      "source": "2a1c7b23",
+      "status": "machine-translated"
+    },
+    "node_unknown": {
+      "text": "Άγνωστο",
+      "source": "b764cdc0",
+      "status": "machine-translated"
+    },
+    "node_missing": {
+      "text": "Λείπει ο κόμβος συσκευής",
+      "source": "898a7933",
+      "status": "machine-translated"
+    },
+    "node_not_observed": {
+      "text": "Δεν παρατηρήθηκε διεπαφή",
+      "source": "02071cd6",
+      "status": "machine-translated"
+    },
+    "accelerator_intro": {
+      "text": "Αυτές οι αναφορές του πυρήνα Linux μπορεί να επικαλύπτονται με τη λίστα γραφικών. Δεν επιβεβαιώνουν συμβατότητα με περιβάλλον εκτέλεσης ούτε αξιοποιήσιμη μνήμη.",
+      "source": "660f8148",
+      "status": "machine-translated"
+    },
+    "accelerator_empty": {
+      "text": "Δεν αναφέρθηκαν διεπαφές σε αυτό το στιγμιότυπο",
+      "source": "28e38454",
+      "status": "machine-translated"
+    },
+    "accelerator_driver": {
+      "text": "Πρόγραμμα οδήγησης πυρήνα",
+      "source": "5731e9c1",
+      "status": "machine-translated"
+    },
+    "accelerator_pool": {
+      "text": "Αναφερόμενο απόθεμα VRAM",
+      "source": "06c59568",
+      "status": "machine-translated"
+    },
+    "accelerator_used": {
+      "text": "Σε χρήση κατά τον έλεγχο",
+      "source": "e077d9e3",
+      "status": "machine-translated"
+    },
+    "accelerator_gc": {
+      "text": "IP γραφικών AMD",
+      "source": "8c1dfd6d",
+      "status": "machine-translated"
+    },
+    "accelerator_max": {
+      "text": "Μέγιστο PCIe",
+      "source": "d8ddba14",
+      "status": "machine-translated"
+    },
+    "accelerator_link": {
+      "text": "PCIe κατά τον έλεγχο",
+      "source": "8eb3d402",
+      "status": "machine-translated"
+    },
+    "sensor_inputs": {
+      "text": "Πλήθος εισόδων αισθητήρων",
+      "source": "e26bbf49",
+      "status": "machine-translated"
+    },
+    "sensor_temp": {
+      "text": "Θερμοκρασία",
+      "source": "b958ce8b",
+      "status": "machine-translated"
+    },
+    "sensor_power": {
+      "text": "Ισχύς",
+      "source": "848e9656",
+      "status": "machine-translated"
+    },
+    "sensor_energy": {
+      "text": "Ενέργεια",
+      "source": "f2fcd3f7",
+      "status": "machine-translated"
+    },
+    "pair_intro": {
+      "text": "Κάθε ζεύγος διεπαφών μετριέται μία φορά ανά ομάδα. Η κοινή ομάδα δεν εγγυάται πρόσβαση στη μνήμη άλλης συσκευής.",
+      "source": "03c4b1a4",
+      "status": "machine-translated"
+    },
+    "pair_numa": {
+      "text": "Κόμβος NUMA",
+      "source": "ef2c6a7c",
+      "status": "machine-translated"
+    },
+    "pair_pci": {
+      "text": "Ρίζα PCI",
+      "source": "1365aa3d",
+      "status": "machine-translated"
+    },
+    "pair_iommu": {
+      "text": "Ομάδα IOMMU",
+      "source": "6ba688fe",
+      "status": "machine-translated"
+    },
+    "pair_same": {
+      "text": "Ταυτίζεται",
+      "source": "2a98b1de",
+      "status": "machine-translated"
+    },
+    "pair_different": {
+      "text": "Διαφέρει",
+      "source": "e9cdbd4d",
+      "status": "machine-translated"
+    },
+    "resources": {
+      "text": "Τρέχοντες πόροι",
+      "source": "bdf686b6",
+      "status": "machine-translated"
+    },
+    "ram_available": {
+      "text": "Διαθέσιμη RAM",
+      "source": "aeb0f337",
+      "status": "machine-translated"
+    },
+    "hardware_caution": {
+      "text": "Ο εντοπισμός υλικού δεν αποτελεί έλεγχο ασφάλειας. Η διαθέσιμη μνήμη είναι στιγμιότυπο, όχι εγκεκριμένος προϋπολογισμός. Η απουσία τιμής για τη μνήμη GPU μπορεί να σημαίνει κοινόχρηστη μνήμη ή μη διαθέσιμες πληροφορίες.",
+      "source": "8aa664da",
+      "status": "machine-translated"
+    },
+    "desktop_native_partial": {
+      "text": "Μερική εγγενής απογραφή υπολογιστή",
+      "source": "a44c542a",
+      "status": "machine-translated"
+    },
+    "partial": {
+      "text": "Μερική απογραφή",
+      "source": "73d53522",
+      "status": "machine-translated"
+    },
+    "dedicated_memory": {
+      "text": "Αποκλειστική μνήμη",
+      "source": "4a5ea97d",
+      "status": "machine-translated"
+    },
+    "used_memory": {
+      "text": "Αποκλειστική μνήμη σε χρήση (στιγμιότυπο)",
+      "source": "1c8e6209",
       "status": "machine-translated"
     },
     "needs_privacy": {
@@ -301,6 +866,666 @@
     "needs_saving": {
       "text": "Αποθήκευση τοπικών προτιμήσεων…",
       "source": "308d2fb5",
+      "status": "machine-translated"
+    },
+    "cache_title": {
+      "text": "Γνωστές τοποθεσίες μοντέλων",
+      "source": "7697e9ce",
+      "status": "machine-translated"
+    },
+    "default_desktop_cache_hints": {
+      "text": "Ενδείξεις από προεπιλεγμένες κρυφές μνήμες μοντέλων του υπολογιστή",
+      "source": "fd0544f3",
+      "status": "machine-translated"
+    },
+    "directory_hint": {
+      "text": "Βρέθηκε φάκελος",
+      "source": "0541f4c8",
+      "status": "machine-translated"
+    },
+    "cache_not_found": {
+      "text": "Δεν ανιχνεύθηκε σε αυτή την τοποθεσία",
+      "source": "03f462e0",
+      "status": "machine-translated"
+    },
+    "cache_entries": {
+      "text": "αντίστοιχες καταχωρίσεις",
+      "source": "3a839508",
+      "status": "machine-translated"
+    },
+    "cache_truncated": {
+      "text": "Ελλιπής σάρωση",
+      "source": "da803baa",
+      "status": "machine-translated"
+    },
+    "gguf_title": {
+      "text": "Τοπικό μοντέλο GGUF",
+      "source": "08ac1655",
+      "status": "machine-translated"
+    },
+    "location_title": {
+      "text": "Άλλες τοπικές εγκαταστάσεις",
+      "source": "e67ee7c1",
+      "status": "machine-translated"
+    },
+    "location_intro": {
+      "text": "Μετρήστε τα αρχεία GGUF σε έναν φάκελο ή ελέγξτε το όνομα αρχείου ενός περιβάλλοντος εκτέλεσης και τα bit εκτέλεσής του. Εισαγάγετε το αναμενόμενο SHA-256 για να συγκριθεί το αρχείο τοπικά. Η συμβατότητα παραμένει άγνωστη.",
+      "source": "b72e0fd9",
+      "status": "machine-translated"
+    },
+    "location_matched": {
+      "text": "Το SHA-256 ταυτίζεται με την τιμή που εισαγάγατε. Η πηγή παραμένει μη επαληθευμένη.",
+      "source": "b670cc9c",
+      "status": "machine-translated"
+    },
+    "location_mismatch": {
+      "text": "Ασυμφωνία SHA-256. Ελέγξτε το αρχείο του περιβάλλοντος εκτέλεσης και την αναμενόμενη τιμή.",
+      "source": "e9bf7813",
+      "status": "machine-translated"
+    },
+    "location_large": {
+      "text": "Το αρχείο του περιβάλλοντος εκτέλεσης υπερβαίνει το όριο του 1 GiB για τη σύγκριση αθροίσματος ελέγχου.",
+      "source": "11296f33",
+      "status": "machine-translated"
+    },
+    "location_folder": {
+      "text": "Έλεγχος φακέλου μοντέλων",
+      "source": "3b0b3677",
+      "status": "machine-translated"
+    },
+    "location_runtime": {
+      "text": "Έλεγχος αρχείου περιβάλλοντος εκτέλεσης",
+      "source": "45e6ff6b",
+      "status": "machine-translated"
+    },
+    "trust_title": {
+      "text": "Εμπιστοσύνη σε περιβάλλοντα εκτέλεσης",
+      "source": "52545267",
+      "status": "machine-translated"
+    },
+    "trust_intro": {
+      "text": "Το Autoference αντιγράφει στον ιδιωτικό του φάκελο ένα περιβάλλον εκτέλεσης μαζί με τις βιβλιοθήκες που βρίσκονται δίπλα του. Ένα αντίγραφο μπορεί να ξεκινήσει μόνο αφού το εμπιστευτείτε εδώ. Κατά την αντιγραφή δεν εκτελείται τίποτα.",
+      "source": "dbb71ce2",
+      "status": "machine-translated"
+    },
+    "runtime_folder_choose": {
+      "text": "Επιλογή φακέλου…",
+      "source": "dbdbacff",
+      "status": "machine-translated"
+    },
+    "runtime_folder_temporary": {
+      "text": "Χρήση προσωρινού χώρου αποθήκευσης για αυτή τη συνεδρία",
+      "source": "ee670793",
+      "status": "machine-translated"
+    },
+    "runtime_folder_default": {
+      "text": "Τα περιβάλλοντα εκτέλεσης και οι αποφάσεις εμπιστοσύνης φυλάσσονται στον προεπιλεγμένο φάκελο του Autoference.",
+      "source": "4b274341",
+      "status": "machine-translated"
+    },
+    "runtime_folder_chosen": {
+      "text": "Τα περιβάλλοντα εκτέλεσης και οι αποφάσεις εμπιστοσύνης φυλάσσονται στον φάκελο που επιλέξατε.",
+      "source": "54d31ae5",
+      "status": "machine-translated"
+    },
+    "runtime_folder_temporary_used": {
+      "text": "Προσωρινός χώρος αποθήκευσης για αυτή τη συνεδρία: τα αντίγραφα και οι αποφάσεις εμπιστοσύνης χάνονται όταν αποσυνδεθείτε ή κάνετε επανεκκίνηση.",
+      "source": "736d9106",
+      "status": "machine-translated"
+    },
+    "runtime_folder_refused": {
+      "text": "Αυτός ο φάκελος δεν μπορεί να χρησιμοποιηθεί:",
+      "source": "3e8cbed0",
+      "status": "machine-translated"
+    },
+    "runtime_folder_unavailable": {
+      "text": "Δεν ήταν δυνατός ο έλεγχος του φακέλου των περιβαλλόντων εκτέλεσης.",
+      "source": "0558bcec",
+      "status": "machine-translated"
+    },
+    "runtime_folder_cancelled": {
+      "text": "Δεν επιλέχθηκε φάκελος.",
+      "source": "9bd68f52",
+      "status": "machine-translated"
+    },
+    "runtime-folder-unreadable": {
+      "text": "Το Autoference δεν μπορεί να διαβάσει ποιον φάκελο επιλέξατε. Επιλέξτε ξανά φάκελο.",
+      "source": "c3c1b2cc",
+      "status": "machine-translated"
+    },
+    "trust_choose": {
+      "text": "Αντιγραφή και εξέταση περιβάλλοντος εκτέλεσης",
+      "source": "c7a8fc9b",
+      "status": "machine-translated"
+    },
+    "trust_dialog_title": {
+      "text": "Εμπιστεύεστε αυτό το αντίγραφο περιβάλλοντος εκτέλεσης;",
+      "source": "8b39f2da",
+      "status": "machine-translated"
+    },
+    "trust_digest": {
+      "text": "Σύνοψη συνόλου αρχείων (SHA-256)",
+      "source": "290d252a",
+      "status": "machine-translated"
+    },
+    "trust_backend": {
+      "text": "Backend",
+      "source": "2fb4019a",
+      "status": "machine-translated"
+    },
+    "trust_revision": {
+      "text": "Δηλωμένη αναθεώρηση",
+      "source": "3e793fc9",
+      "status": "machine-translated"
+    },
+    "trust_decision": {
+      "text": "Αυτή είναι δική σας απόφαση, όχι υπογραφή. Το Autoference δεν έχει επαληθεύσει ποιος κατασκεύασε αυτό το περιβάλλον εκτέλεσης. Να εμπιστεύεστε μόνο περιβάλλον εκτέλεσης που αποκτήσατε εσείς οι ίδιοι από πηγή στην οποία βασίζεστε.",
+      "source": "e68acca7",
+      "status": "machine-translated"
+    },
+    "trust_cancel": {
+      "text": "Ακύρωση",
+      "source": "19766ed6",
+      "status": "machine-translated"
+    },
+    "trust_confirm": {
+      "text": "Εμπιστεύομαι αυτό το αντίγραφο",
+      "source": "045c73fd",
+      "status": "machine-translated"
+    },
+    "trust_revoke": {
+      "text": "Ανάκληση εμπιστοσύνης σε αυτό το αντίγραφο",
+      "source": "434f144d",
+      "status": "machine-translated"
+    },
+    "trust_granted": {
+      "text": "Εμπιστεύεστε αυτό το αντίγραφο. Επιτρέπεται να ξεκινήσει.",
+      "source": "f4c5676c",
+      "status": "machine-translated"
+    },
+    "trust_revoked": {
+      "text": "Η εμπιστοσύνη ανακλήθηκε. Αυτό το αντίγραφο δεν μπορεί πλέον να ξεκινήσει.",
+      "source": "d4a0a2ee",
+      "status": "machine-translated"
+    },
+    "trust_declined": {
+      "text": "Δεν δόθηκε εμπιστοσύνη. Το αντίγραφο παραμένει μη επαληθευμένο και δεν μπορεί να ξεκινήσει.",
+      "source": "6f2a71f5",
+      "status": "machine-translated"
+    },
+    "trust_unknown": {
+      "text": "Αυτό το αντίγραφο δεν αναμένει πλέον απόφαση. Αντιγράψτε ξανά το περιβάλλον εκτέλεσης.",
+      "source": "bf93bcf4",
+      "status": "machine-translated"
+    },
+    "trust_revoked_before": {
+      "text": "Η εμπιστοσύνη σε αυτό το αντίγραφο ανακλήθηκε παλαιότερα. Η ανάκληση είναι οριστική.",
+      "source": "b1da9fde",
+      "status": "machine-translated"
+    },
+    "reference_title": {
+      "text": "Μέτρηση αναφοράς σε CPU",
+      "source": "c75da74e",
+      "status": "machine-translated"
+    },
+    "reference_intro": {
+      "text": "Μετρά στην CPU το μοντέλο που ελέγξατε, με το αντίγραφο περιβάλλοντος εκτέλεσης που εμπιστευτήκατε, μέσα σε περιορισμένο και προσωρινό πεδίο συστήματος. Δεν κοινοποιείται τίποτα.",
+      "source": "ea510b17",
+      "status": "machine-translated"
+    },
+    "reference_limit": {
+      "text": "Μέγιστος χρόνος",
+      "source": "95cd6757",
+      "status": "machine-translated"
+    },
+    "reference_minutes": {
+      "text": "Λεπτά",
+      "source": "4f846a84",
+      "status": "machine-translated"
+    },
+    "reference_minutes_unit": {
+      "text": "λεπτά",
+      "source": "90e63d85",
+      "status": "machine-translated"
+    },
+    "reference_up_to": {
+      "text": "έως",
+      "source": "9c8dade5",
+      "status": "machine-translated"
+    },
+    "reference_limit_quick": {
+      "text": "Γρήγορο",
+      "source": "9f49fadb",
+      "status": "machine-translated"
+    },
+    "reference_limit_standard": {
+      "text": "Τυπικό",
+      "source": "ef669154",
+      "status": "machine-translated"
+    },
+    "reference_limit_extended": {
+      "text": "Εκτεταμένο",
+      "source": "97b165f2",
+      "status": "machine-translated"
+    },
+    "reference_limit_manual": {
+      "text": "Για προχωρημένους: ορίστε εσείς τα λεπτά",
+      "source": "36697007",
+      "status": "machine-translated"
+    },
+    "reference_recommended": {
+      "text": "προτείνεται· δεν έχει ακόμη βαθμονομηθεί με βάση μετρήσεις",
+      "source": "cd008225",
+      "status": "machine-translated"
+    },
+    "reference_limit_note": {
+      "text": "Η μέτρηση σταματά μόλις ολοκληρωθεί· αυτός ο χρόνος είναι μόνο ανώτατο όριο. Εκτέλεση που δεν ολοκληρώνεται εγκαίρως δεν διατηρείται.",
+      "source": "23ed9fe5",
+      "status": "machine-translated"
+    },
+    "reference_limit_invalid": {
+      "text": "Επιλέξτε ένα από τα χρονικά όρια ή έναν ακέραιο αριθμό λεπτών εντός του επιτρεπόμενου εύρους.",
+      "source": "e2ee25c5",
+      "status": "machine-translated"
+    },
+    "reference_inference_disabled": {
+      "text": "Οι μετρήσεις είναι απενεργοποιημένες σε αυτή την έκδοση. Δεν ξεκινά τίποτα.",
+      "source": "d111b594",
+      "status": "machine-translated"
+    },
+    "reference_limits_unavailable": {
+      "text": "Δεν ήταν δυνατή η ανάγνωση των χρονικών ορίων, επομένως δεν μπορεί να ξεκινήσει μέτρηση.",
+      "source": "a64ae00d",
+      "status": "machine-translated"
+    },
+    "reference_run": {
+      "text": "Εκτέλεση μέτρησης αναφοράς",
+      "source": "336ab4a0",
+      "status": "machine-translated"
+    },
+    "reference_cancel": {
+      "text": "Διακοπή μέτρησης",
+      "source": "db55a3c7",
+      "status": "machine-translated"
+    },
+    "reference_running": {
+      "text": "Γίνεται μέτρηση στην CPU. Ολοκληρωμένα βήματα:",
+      "source": "9faedeab",
+      "status": "machine-translated"
+    },
+    "reference_cancelling": {
+      "text": "Διακοπή και εκκαθάριση…",
+      "source": "042ebb78",
+      "status": "machine-translated"
+    },
+    "reference_done": {
+      "text": "Η μέτρηση ολοκληρώθηκε. Το περιβάλλον εκτέλεσης σταμάτησε και τα όριά του καταργήθηκαν.",
+      "source": "c2aa3aed",
+      "status": "machine-translated"
+    },
+    "reference_weaker": {
+      "text": "Τα σύνολα CPU δεν ήταν διαθέσιμα, οπότε η εκτέλεση περιορίστηκε με ποσόστωση και συσχέτιση CPU. Αυτή η απομόνωση είναι ασθενέστερη.",
+      "source": "4c9a507e",
+      "status": "machine-translated"
+    },
+    "reference_estimate_unavailable": {
+      "text": "Το Autoference δεν μπορεί να εκτιμήσει τη μνήμη που χρειάζεται αυτό το μοντέλο στην CPU, επομένως δεν ξεκινά μέτρηση.",
+      "source": "7d8d9677",
+      "status": "machine-translated"
+    },
+    "reference_memory_insufficient": {
+      "text": "Δεν υπάρχει αρκετή ελεύθερη μνήμη για αυτό το μοντέλο πέρα από την εφεδρεία που διατηρείται για το υπόλοιπο σύστημα, επομένως δεν ξεκινά μέτρηση. Κλείστε άλλα προγράμματα ή επιλέξτε μικρότερο μοντέλο.",
+      "source": "0fe3b156",
+      "status": "machine-translated"
+    },
+    "reference_cpu_reserve_unavailable": {
+      "text": "Αυτή η μέτρηση χρειάζεται τουλάχιστον τρεις πυρήνες CPU, από τους οποίους ο ένας μένει ελεύθερος για το σύστημά σας. Εδώ διατίθενται λιγότεροι.",
+      "source": "846ee6a1",
+      "status": "machine-translated"
+    },
+    "reference_prompt_unavailable": {
+      "text": "Το περιβάλλον εκτέλεσης δεν επέστρεψε αξιοποιήσιμη διάσπαση της δοκιμαστικής προτροπής σε tokens. Δεν μετρήθηκε τίποτα.",
+      "source": "d07e1a9c",
+      "status": "machine-translated"
+    },
+    "reference_model_not_selected": {
+      "text": "Ελέγξτε πρώτα ένα μόνο αρχείο GGUF στα Μοντέλα.",
+      "source": "78ba3bbb",
+      "status": "machine-translated"
+    },
+    "reference_runtime_not_selected": {
+      "text": "Πρώτα αντιγράψτε και εμπιστευτείτε ένα περιβάλλον εκτέλεσης παραπάνω.",
+      "source": "876dc13c",
+      "status": "machine-translated"
+    },
+    "reference_busy": {
+      "text": "Εκτελείται ήδη μια μέτρηση.",
+      "source": "7c44daa9",
+      "status": "machine-translated"
+    },
+    "reference_systemd_run_missing": {
+      "text": "Αυτό το σύστημα δεν διαθέτει διαχειριστή υπηρεσιών για τον περιορισμό της εκτέλεσης. Δεν εκτελέστηκε τίποτα.",
+      "source": "c75c853d",
+      "status": "machine-translated"
+    },
+    "reference_scope_unavailable": {
+      "text": "Ο διαχειριστής υπηρεσιών της συνεδρίας σας δεν μπόρεσε να ξεκινήσει περιορισμένο πεδίο. Δεν εκτελέστηκε τίποτα.",
+      "source": "6999089f",
+      "status": "machine-translated"
+    },
+    "reference_scope_not_delegated": {
+      "text": "Ο διαχειριστής υπηρεσιών της συνεδρίας σας δεν μεταβιβάζει τα όρια CPU, μνήμης και διεργασιών. Δεν εκτελέστηκε τίποτα χωρίς όρια.",
+      "source": "5cc3aa66",
+      "status": "machine-translated"
+    },
+    "reference_runtime_untrusted": {
+      "text": "Δεν έχετε εμπιστευτεί αυτό το αντίγραφο περιβάλλοντος εκτέλεσης. Εμπιστευτείτε το πρώτα παραπάνω.",
+      "source": "647f4f8b",
+      "status": "machine-translated"
+    },
+    "reference_runtime_revoked": {
+      "text": "Η εμπιστοσύνη σε αυτό το αντίγραφο περιβάλλοντος εκτέλεσης έχει ανακληθεί. Δεν μπορεί να ξεκινήσει.",
+      "source": "ed739661",
+      "status": "machine-translated"
+    },
+    "reference_trust_unavailable": {
+      "text": "Δεν ήταν δυνατή η ανάγνωση των αποφάσεων εμπιστοσύνης. Δεν εκτελέστηκε τίποτα.",
+      "source": "abc8d37a",
+      "status": "machine-translated"
+    },
+    "reference_recovery_required": {
+      "text": "Μια προηγούμενη εκτέλεση διακόπηκε. Απαιτείται αποκατάσταση πριν από νέα μέτρηση.",
+      "source": "7b4d3d11",
+      "status": "machine-translated"
+    },
+    "reference_cancelled": {
+      "text": "Η μέτρηση σταμάτησε. Το περιβάλλον εκτέλεσης σταμάτησε και δεν διατηρήθηκε τίποτα.",
+      "source": "fb7d25a8",
+      "status": "machine-translated"
+    },
+    "reference_teardown_failed": {
+      "text": "Η μέτρηση τερματίστηκε, αλλά δεν ήταν δυνατή η επιβεβαίωση της εκκαθάρισης. Επανεκκινήστε τον υπολογιστή πριν μετρήσετε ξανά.",
+      "source": "64c9c1fb",
+      "status": "machine-translated"
+    },
+    "reference_failed": {
+      "text": "Η μέτρηση σταμάτησε. Δεν διατηρήθηκε τίποτα.",
+      "source": "d5dbaeff",
+      "status": "machine-translated"
+    },
+    "runtime-symlink": {
+      "text": "Ο φάκελος του περιβάλλοντος εκτέλεσης περιέχει σύνδεσμο που δεν μπορεί να αντιγραφεί με ασφάλεια.",
+      "source": "fd6038d1",
+      "status": "machine-translated"
+    },
+    "runtime-link-escapes": {
+      "text": "Ένας σύνδεσμος βιβλιοθήκης δείχνει εκτός του φακέλου του περιβάλλοντος εκτέλεσης.",
+      "source": "03ef5481",
+      "status": "machine-translated"
+    },
+    "runtime-not-elf": {
+      "text": "Ένα αρχείο του περιβάλλοντος εκτέλεσης δεν είναι πρόγραμμα ή βιβλιοθήκη Linux 64-bit.",
+      "source": "89bbbe04",
+      "status": "machine-translated"
+    },
+    "runtime-not-private": {
+      "text": "Ο φάκελος του Autoference μπορεί να ανοιχτεί από άλλους χρήστες. Το Autoference δεν τον τροποποιεί· ρυθμίστε τον ώστε να μπορείτε να τον ανοίγετε μόνο εσείς.",
+      "source": "e2ffd9c6",
+      "status": "machine-translated"
+    },
+    "runtime-unsupported": {
+      "text": "Το Autoference δεν μπορεί ακόμη να ελέγξει τον φάκελό του σε αυτό το σύστημα, επομένως δεν εισάγει ούτε εκτελεί περιβάλλον εκτέλεσης εδώ.",
+      "source": "06d007cd",
+      "status": "machine-translated"
+    },
+    "runtime-ancestor-group-writable": {
+      "text": "Ένας γονικός φάκελος του φακέλου του Autoference είναι εγγράψιμος από την ομάδα.",
+      "source": "37caa40e",
+      "status": "machine-translated"
+    },
+    "runtime-ancestor-world-writable": {
+      "text": "Ένας γονικός φάκελος του φακέλου του Autoference είναι εγγράψιμος από όλους.",
+      "source": "2e051572",
+      "status": "machine-translated"
+    },
+    "runtime-ancestor-owner": {
+      "text": "Ένας γονικός φάκελος του φακέλου του Autoference ανήκει σε άλλον χρήστη.",
+      "source": "bded0e39",
+      "status": "machine-translated"
+    },
+    "runtime-executable-not-member": {
+      "text": "Επιλέξτε το ίδιο το πρόγραμμα του περιβάλλοντος εκτέλεσης, όπως το llama-server.",
+      "source": "2f3f48f0",
+      "status": "machine-translated"
+    },
+    "location_count": {
+      "text": "Καταχωρίσεις GGUF κατά τον έλεγχο",
+      "source": "9568c63d",
+      "status": "machine-translated"
+    },
+    "location_skipped": {
+      "text": "Ορισμένες καταχωρίσεις παραλείφθηκαν.",
+      "source": "82da0346",
+      "status": "machine-translated"
+    },
+    "location_limit": {
+      "text": "Συμπληρώθηκε το όριο ελέγχου.",
+      "source": "65b3a133",
+      "status": "machine-translated"
+    },
+    "location_match": {
+      "text": "Αντιστοιχία ονόματος αρχείου",
+      "source": "31db45ac",
+      "status": "machine-translated"
+    },
+    "location_mode": {
+      "text": "Είχε οριστεί bit εκτέλεσης.",
+      "source": "e3661ce5",
+      "status": "machine-translated"
+    },
+    "location_no_mode": {
+      "text": "Δεν είχε οριστεί κανένα bit εκτέλεσης.",
+      "source": "d4bf64b8",
+      "status": "machine-translated"
+    },
+    "location_folder_error": {
+      "text": "Επιλέξτε έναν προσβάσιμο τοπικό φάκελο χωρίς συνδέσμους.",
+      "source": "a49636e7",
+      "status": "machine-translated"
+    },
+    "location_runtime_error": {
+      "text": "Επιλέξτε ένα κανονικό τοπικό αρχείο περιβάλλοντος εκτέλεσης, χωρίς συνδέσμους και με αναγνωρισμένο όνομα, όπως llama-server.",
+      "source": "4bfed402",
+      "status": "machine-translated"
+    },
+    "location_expired": {
+      "text": "Το αποτέλεσμα έληξε. Ελέγξτε ξανά την τοποθεσία για να το ανανεώσετε.",
+      "source": "10c46ff3",
+      "status": "machine-translated"
+    },
+    "inspection_busy": {
+      "text": "Εκτελείται άλλη τοπική εργασία. Δοκιμάστε ξανά όταν ολοκληρωθεί.",
+      "source": "ce08130b",
+      "status": "machine-translated"
+    },
+    "gguf_intro": {
+      "text": "Εισαγάγετε μια πλήρη διαδρομή στο εγγενές παράθυρο. Για μοντέλο χωρισμένο σε μέρη, προσθέστε κάθε μέρος με τη σειρά. Μετά την επιβεβαίωση, το Autoference διαβάζει τα αρχεία και υπολογίζει την τιμή κατακερματισμού τους τοπικά. Δεν αποστέλλεται τίποτα και δεν εκτελείται μοντέλο.",
+      "source": "f99c13b6",
+      "status": "machine-translated"
+    },
+    "gguf_choose": {
+      "text": "Επιλογή αρχείου GGUF",
+      "source": "715b0181",
+      "status": "machine-translated"
+    },
+    "gguf_pending": {
+      "text": "Ο έλεγχος του μοντέλου βρίσκεται σε εξέλιξη. Μπορείτε να τον ακυρώσετε στο εγγενές παράθυρο.",
+      "source": "83cc0b2d",
+      "status": "machine-translated"
+    },
+    "gguf_checked": {
+      "text": "Η δομή του αρχείου ελέγχθηκε και το SHA-256 υπολογίστηκε.",
+      "source": "ba5d5e80",
+      "status": "machine-translated"
+    },
+    "gguf_matched": {
+      "text": "Η δομή του αρχείου ελέγχθηκε. Κάθε SHA-256 ταυτίζεται με την τιμή που εισαγάγατε.",
+      "source": "75c7bbd5",
+      "status": "machine-translated"
+    },
+    "gguf_checksum": {
+      "text": "Εισαγάγετε ακριβώς 64 δεκαεξαδικούς χαρακτήρες για κάθε αρχείο ή αφήστε κενά όλα τα πεδία SHA-256.",
+      "source": "260a9611",
+      "status": "machine-translated"
+    },
+    "gguf_mismatch": {
+      "text": "Ασυμφωνία SHA-256. Ελέγξτε τα αρχεία, τη σειρά τους και τις αναμενόμενες τιμές πριν χρησιμοποιήσετε αυτό το μοντέλο.",
+      "source": "12777c81",
+      "status": "machine-translated"
+    },
+    "gguf_done": {
+      "text": "Το δηλωμένο πλαίσιο καλύπτει το ελάχιστο αναφοράς. Η χωρητικότητα του περιβάλλοντος εκτέλεσης και η ποιότητα παραμένουν μη επαληθευμένες.",
+      "source": "3452e57d",
+      "status": "machine-translated"
+    },
+    "gguf_short": {
+      "text": "Το δηλωμένο πλαίσιο είναι πολύ μικρό για την εκτέλεση αναφοράς. Επιλέξτε μοντέλο με μεγαλύτερο πλαίσιο.",
+      "source": "75446faa",
+      "status": "machine-translated"
+    },
+    "gguf_missing": {
+      "text": "Το αρχείο δεν αναφέρει αξιοποιήσιμο μήκος πλαισίου. Η εκτέλεση αναφοράς απαιτεί δηλωμένο ελάχιστο.",
+      "source": "b6243e2e",
+      "status": "machine-translated"
+    },
+    "gguf_minimum": {
+      "text": "Ελάχιστο αναφοράς σε tokens",
+      "source": "55e3927a",
+      "status": "machine-translated"
+    },
+    "gguf_kv": {
+      "text": "Εκτιμώμενη κρυφή μνήμη KV Q8_0 στο ελάχιστο αναφοράς (bytes)",
+      "source": "a71c7f8c",
+      "status": "machine-translated"
+    },
+    "gguf_kv_limit": {
+      "text": "Η εκτίμηση για την κρυφή μνήμη δεν περιλαμβάνει τα βάρη του μοντέλου και τη μνήμη εργασίας.",
+      "source": "32d6ac51",
+      "status": "machine-translated"
+    },
+    "gguf_ram": {
+      "text": "RAM για εκτέλεση μοντέλου σε CPU κατά τον έλεγχο",
+      "source": "32e451f6",
+      "status": "machine-translated"
+    },
+    "gguf_ram_short": {
+      "text": "Πολύ λίγη RAM μετά την εφεδρεία ασφαλείας. Η κρυφή μνήμη από μόνη της θα χρησιμοποιούσε όλη την υπόλοιπη μνήμη ή και περισσότερη.",
+      "source": "b2b2e67f",
+      "status": "machine-translated"
+    },
+    "gguf_ram_open": {
+      "text": "Η κρυφή μνήμη από μόνη της άφησε ελεύθερο χώρο μετά την εφεδρεία ασφαλείας. Οι συνολικές ανάγκες σε μνήμη είναι άγνωστες.",
+      "source": "029a7bf0",
+      "status": "machine-translated"
+    },
+    "gguf_ram_unknown": {
+      "text": "Δεν ήταν δυνατός ο έλεγχος της διαθέσιμης RAM.",
+      "source": "82f7d235",
+      "status": "machine-translated"
+    },
+    "gguf_peak": {
+      "text": "Εκτιμώμενη μέγιστη χρήση RAM για εκτέλεση μοντέλου σε CPU (bytes)",
+      "source": "7f0ff331",
+      "status": "machine-translated"
+    },
+    "gguf_peak_note": {
+      "text": "Η μέγιστη χρήση περιλαμβάνει αρχεία μοντέλου, κρυφή μνήμη και μνήμη εργασίας για Q8_0 με Flash Attention, batch 256 και microbatch 64.",
+      "source": "1170ed19",
+      "status": "machine-translated"
+    },
+    "gguf_peak_short": {
+      "text": "Η εκτιμώμενη μέγιστη χρήση υπερβαίνει τον προϋπολογισμό CPU, δηλαδή το 91% της RAM που απομένει μετά την εφεδρεία ασφαλείας.",
+      "source": "3bdbbbb7",
+      "status": "machine-translated"
+    },
+    "gguf_peak_open": {
+      "text": "Η εκτίμηση ήταν εντός του 91% της RAM που απομένει μετά την εφεδρεία ασφαλείας. Τα όρια διεργασιών παραμένουν μη επαληθευμένα.",
+      "source": "433c62b3",
+      "status": "machine-translated"
+    },
+    "gguf_pressure": {
+      "text": "Πίεση μνήμης και I/O κατά τον έλεγχο",
+      "source": "58e4b03c",
+      "status": "machine-translated"
+    },
+    "gguf_pressure_high": {
+      "text": "Η πίεση υπερέβη τα όρια για CPU. Ελέγξτε ξανά όταν το σύστημα είναι λιγότερο απασχολημένο.",
+      "source": "c9737204",
+      "status": "machine-translated"
+    },
+    "gguf_pressure_low": {
+      "text": "Και οι δύο τιμές ήταν εντός των ορίων για CPU.",
+      "source": "496f700f",
+      "status": "machine-translated"
+    },
+    "gguf_pressure_unknown": {
+      "text": "Δεν ήταν δυνατή η επαλήθευση και των δύο τιμών πίεσης.",
+      "source": "dc904834",
+      "status": "machine-translated"
+    },
+    "gguf_cancelled": {
+      "text": "Ο έλεγχος ακυρώθηκε.",
+      "source": "3f3c9113",
+      "status": "machine-translated"
+    },
+    "gguf_location": {
+      "text": "Επιλέξτε ένα προσβάσιμο τοπικό αρχείο GGUF χωρίς συνδέσμους, σε ext, XFS, Btrfs ή tmpfs. Αν το αρχείο μετακινήθηκε, επιλέξτε το ξανά.",
+      "source": "28946557",
+      "status": "machine-translated"
+    },
+    "gguf_timeout": {
+      "text": "Το χρονικό όριο του ελέγχου έληξε. Δοκιμάστε ξανά όταν το μέσο αποθήκευσης είναι λιγότερο απασχολημένο.",
+      "source": "6d418b6e",
+      "status": "machine-translated"
+    },
+    "gguf_split": {
+      "text": "Ελέγξτε τα μέρη GGUF. Επιλέξτε κάθε μέρος του ίδιου μοντέλου μία φορά, με τη σειρά.",
+      "source": "45280efb",
+      "status": "machine-translated"
+    },
+    "gguf_invalid": {
+      "text": "Δεν ήταν δυνατή η επαλήθευση της δομής του αρχείου. Ελέγξτε μήπως το αρχείο είναι ελλιπές, τροποποιημένο ή μη υποστηριζόμενο.",
+      "source": "424fbd55",
+      "status": "machine-translated"
+    },
+    "gguf_version": {
+      "text": "Έκδοση GGUF",
+      "source": "8f3e6d15",
+      "status": "machine-translated"
+    },
+    "gguf_files": {
+      "text": "Αρχεία που ελέγχθηκαν",
+      "source": "f3724f5b",
+      "status": "machine-translated"
+    },
+    "gguf_bytes": {
+      "text": "Συνολικό μέγεθος σε bytes",
+      "source": "9a695e06",
+      "status": "machine-translated"
+    },
+    "gguf_tensors": {
+      "text": "Τανυστές",
+      "source": "d529438b",
+      "status": "machine-translated"
+    },
+    "gguf_context": {
+      "text": "Αναφερόμενο πλαίσιο σε tokens",
+      "source": "220d999d",
+      "status": "machine-translated"
+    },
+    "cache_caution": {
+      "text": "Οι αριθμοί είναι ενδείξεις από καταχωρίσεις φακέλων, όχι επαληθευμένα ή μοναδικά εγκατεστημένα μοντέλα. Προσαρμοσμένες διαδρομές και συνδεδεμένοι φάκελοι ενδέχεται να μην ανιχνευθούν.",
+      "source": "5769cea8",
       "status": "machine-translated"
     },
     "need_task": {
@@ -416,6 +1641,286 @@
     "option_responsiveness_dedicated": {
       "text": "Προτεραιότητα στην ΤΝ",
       "source": "5e725e72",
+      "status": "machine-translated"
+    },
+    "services_title": {
+      "text": "Τοπικές υπηρεσίες και μοντέλα σε εκτέλεση",
+      "source": "31ce4ecd",
+      "status": "machine-translated"
+    },
+    "services_intro": {
+      "text": "Ελέγξτε τα τεκμηριωμένα προεπιλεγμένα τελικά σημεία loopback. Αποστέλλονται μόνο αιτήματα μεταδεδομένων· κανένα μοντέλο δεν ξεκινά ούτε φορτώνεται.",
+      "source": "507ebb6b",
+      "status": "machine-translated"
+    },
+    "inspect_models": {
+      "text": "Έλεγχος τοπικών υπηρεσιών",
+      "source": "e2eaf8a8",
+      "status": "machine-translated"
+    },
+    "fixed_loopback_metadata": {
+      "text": "Ελέγχθηκαν τα προεπιλεγμένα τελικά σημεία loopback",
+      "source": "56b6e03c",
+      "status": "machine-translated"
+    },
+    "custom_service_intro": {
+      "text": "Για διαφορετική θύρα, επιλέξτε μία υπηρεσία και επιβεβαιώστε τη διεύθυνσή της στο εγγενές παράθυρο. Μια υπηρεσία μπορεί να προωθεί αιτήματα αλλού.",
+      "source": "d0700118",
+      "status": "machine-translated"
+    },
+    "inspect_service": {
+      "text": "Έλεγχος μίας τοπικής υπηρεσίας",
+      "source": "5f8d3c69",
+      "status": "machine-translated"
+    },
+    "selected_loopback_metadata": {
+      "text": "Η επιλεγμένη υπηρεσία ελέγχθηκε. Δεν είναι γνωστό πού εκτελούνται τα μοντέλα.",
+      "source": "0148eee7",
+      "status": "machine-translated"
+    },
+    "service_cancelled": {
+      "text": "Ο έλεγχος της υπηρεσίας ακυρώθηκε.",
+      "source": "c7352eb4",
+      "status": "machine-translated"
+    },
+    "shortlist_expired": {
+      "text": "Ελέγξτε ξανά την υπηρεσία για να ενημερώσετε τη λίστα μοντέλων που έληξε.",
+      "source": "fc0b26c7",
+      "status": "machine-translated"
+    },
+    "service_endpoint_error": {
+      "text": "Εισαγάγετε 127.0.0.1 ή [::1], ακολουθούμενο από άνω και κάτω τελεία και μια θύρα από 1 έως 65535.",
+      "source": "ad5038b4",
+      "status": "machine-translated"
+    },
+    "service_expired": {
+      "text": "Τα μεταδεδομένα της υπηρεσίας έληξαν. Ελέγξτε ξανά την υπηρεσία για να τα ανανεώσετε.",
+      "source": "3b285117",
+      "status": "machine-translated"
+    },
+    "local_service_no_metadata": {
+      "text": "Καμία τοπική υπηρεσία δεν επέστρεψε αξιοποιήσιμα μεταδεδομένα μοντέλων. Βεβαιωθείτε ότι η τοπική σας υπηρεσία εκτελείται και είναι προσβάσιμη και, στη συνέχεια, δοκιμάστε ξανά.",
+      "source": "8cc76c9e",
+      "status": "machine-translated"
+    },
+    "metadata_responded": {
+      "text": "Λήφθηκε απόκριση μεταδεδομένων — η ταυτότητα της υπηρεσίας δεν έχει επαληθευτεί ανεξάρτητα",
+      "source": "7d4f3af9",
+      "status": "machine-translated"
+    },
+    "authentication_required": {
+      "text": "Απαιτείται έλεγχος ταυτότητας — δεν ελέγχθηκε",
+      "source": "7aa36d7c",
+      "status": "machine-translated"
+    },
+    "invalid_response": {
+      "text": "Μη αναγνωρίσιμη απόκριση μεταδεδομένων",
+      "source": "f981f870",
+      "status": "machine-translated"
+    },
+    "model_loaded": {
+      "text": "Αναφέρεται ως φορτωμένο",
+      "source": "717500c2",
+      "status": "machine-translated"
+    },
+    "model_not_loaded": {
+      "text": "Αναφέρεται ως μη φορτωμένο",
+      "source": "ce7be0e7",
+      "status": "machine-translated"
+    },
+    "model_loaded_unknown": {
+      "text": "Άγνωστη κατάσταση φόρτωσης",
+      "source": "6abe960c",
+      "status": "machine-translated"
+    },
+    "model_bytes": {
+      "text": "Αναφερόμενο μέγεθος μοντέλου",
+      "source": "ba4c6f68",
+      "status": "machine-translated"
+    },
+    "model_kind": {
+      "text": "Αναφερόμενος τύπος μοντέλου",
+      "source": "54187fca",
+      "status": "machine-translated"
+    },
+    "model_kind_llm": {
+      "text": "Γλωσσικό μοντέλο",
+      "source": "fd1c91bd",
+      "status": "machine-translated"
+    },
+    "model_kind_embedding": {
+      "text": "Μοντέλο ενσωματώσεων",
+      "source": "24e3c122",
+      "status": "machine-translated"
+    },
+    "model_kind_decision": {
+      "text": "Μοντέλο αποφάσεων",
+      "source": "1e7a941a",
+      "status": "machine-translated"
+    },
+    "model_parameters": {
+      "text": "Αναφερόμενες παράμετροι",
+      "source": "12e089e7",
+      "status": "machine-translated"
+    },
+    "model_context": {
+      "text": "Αναφερόμενο μέγιστο πλαίσιο",
+      "source": "ef7f88bd",
+      "status": "machine-translated"
+    },
+    "model_bits": {
+      "text": "Αναφερόμενα bit ανά βάρος",
+      "source": "6ea13137",
+      "status": "machine-translated"
+    },
+    "model_vision": {
+      "text": "Αναφερόμενη είσοδος εικόνας",
+      "source": "045fc2f9",
+      "status": "machine-translated"
+    },
+    "model_tools": {
+      "text": "Αναφερόμενη χρήση εργαλείων",
+      "source": "d679aaf9",
+      "status": "machine-translated"
+    },
+    "model_yes": {
+      "text": "Ναι",
+      "source": "85a39ab3",
+      "status": "machine-translated"
+    },
+    "model_no": {
+      "text": "Όχι",
+      "source": "1ea442a1",
+      "status": "machine-translated"
+    },
+    "model_characteristics_caution": {
+      "text": "Μεταδεδομένα του παρόχου, όχι επαληθευμένα τεκμήρια συμβατότητας ή ποιότητας.",
+      "source": "b3d5fffc",
+      "status": "machine-translated"
+    },
+    "model_compatibility": {
+      "text": "Η συμβατότητα δεν έχει επαληθευτεί",
+      "source": "1c3e01a7",
+      "status": "machine-translated"
+    },
+    "openai_compatible": {
+      "text": "Τελικό σημείο συμβατό με OpenAI (μη ταυτοποιημένο)",
+      "source": "0c8a0bfc",
+      "status": "machine-translated"
+    },
+    "chat_title": {
+      "text": "Τοπική συνομιλία",
+      "source": "1d979518",
+      "status": "machine-translated"
+    },
+    "chat_privacy": {
+      "text": "Το περιεχόμενο των ιδιωτικών συνομιλιών με ΤΝ δεν αποτελεί ερευνητικά δεδομένα. Η συνομιλία απαιτεί επαληθευμένο τοπικό μοντέλο και προστατευμένο περιβάλλον εκτέλεσης· αυτή η έκδοση δεν μπορεί να δεχτεί ή να στείλει προτροπές.",
+      "source": "348c01c3",
+      "status": "machine-translated"
+    },
+    "no_verified_recommendation": {
+      "text": "Δεν υπάρχει ακόμη πρόταση μοντέλου: η συμβατότητα με το περιβάλλον εκτέλεσης, η καταλληλότητα του μοντέλου και η επάρκεια μνήμης δεν έχουν επαληθευτεί.",
+      "source": "91278035",
+      "status": "machine-translated"
+    },
+    "shortlist_title": {
+      "text": "Υποθέσεις από μεταδεδομένα μοντέλων",
+      "source": "f59dbc59",
+      "status": "machine-translated"
+    },
+    "shortlist_caution": {
+      "text": "Πρόκειται για αναφορές τοπικών υπηρεσιών, όχι για επαληθευμένα τεκμήρια συμβατότητας, ποιότητας, ιδιοκτησίας ή εγκατάστασης. Δεν έχει επιλεγεί κανένα μοντέλο. Το αναφερόμενο τοπικό μέγεθος δεν αποτελεί εκτίμηση για λήψη ή για μνήμη.",
+      "source": "07aac03c",
+      "status": "machine-translated"
+    },
+    "shortlist_check": {
+      "text": "Αφού αποθηκεύσετε τις προτιμήσεις, ελέγξτε τις τοπικές υπηρεσίες για να δείτε μη επαληθευμένες υποθέσεις.",
+      "source": "a55eaebe",
+      "status": "machine-translated"
+    },
+    "shortlist_stale": {
+      "text": "Οι προτιμήσεις άλλαξαν. Αποθηκεύστε τις και ελέγξτε ξανά τις τοπικές υπηρεσίες για να ανανεώσετε τις υποθέσεις.",
+      "source": "feec378e",
+      "status": "machine-translated"
+    },
+    "shortlist_preferences_missing": {
+      "text": "Αποθηκεύστε τις προτιμήσεις σας και ελέγξτε ξανά τις τοπικές υπηρεσίες.",
+      "source": "63c3e6ef",
+      "status": "machine-translated"
+    },
+    "shortlist_preferences_unavailable": {
+      "text": "Οι αποθηκευμένες προτιμήσεις δεν είναι διαθέσιμες· δεν μπορούν να εμφανιστούν υποθέσεις.",
+      "source": "8e61dcc2",
+      "status": "machine-translated"
+    },
+    "shortlist_metadata_unavailable": {
+      "text": "Δεν λήφθηκαν αξιοποιήσιμα μεταδεδομένα τοπικών υπηρεσιών. Αυτό δεν αποδεικνύει ότι δεν υπάρχει μοντέλο.",
+      "source": "bfeac7fb",
+      "status": "machine-translated"
+    },
+    "shortlist_unavailable": {
+      "text": "Οι υποθέσεις από μεταδεδομένα δεν είναι διαθέσιμες ή δεν είναι έγκυρες· καμία πρόταση.",
+      "source": "d1f7f45b",
+      "status": "machine-translated"
+    },
+    "shortlist_insufficient_metadata": {
+      "text": "Ανεπαρκή αναφερόμενα μεταδεδομένα· καμία πρόταση.",
+      "source": "9ef5d5a1",
+      "status": "machine-translated"
+    },
+    "shortlist_no_matching_hints": {
+      "text": "Δεν βρέθηκαν αντίστοιχες ενδείξεις στις καταχωρίσεις που ελέγχθηκαν. Ενδέχεται να υπάρχουν άλλα μοντέλα ή υπηρεσίες.",
+      "source": "8b6490cc",
+      "status": "machine-translated"
+    },
+    "shortlist_unqualified_hypothesis": {
+      "text": "Μία εύλογη υπόθεση από μεταδεδομένα. Δεν έχει επιλεγεί ούτε επαληθευτεί.",
+      "source": "a8f22e40",
+      "status": "machine-translated"
+    },
+    "shortlist_ambiguous_hypotheses": {
+      "text": "Αρκετές εύλογες υποθέσεις από μεταδεδομένα. Χωρίς κατάταξη ή επιλογή.",
+      "source": "5f288c2d",
+      "status": "machine-translated"
+    },
+    "shortlist_plausible": {
+      "text": "Εύλογο βάσει των αναφερόμενων μεταδεδομένων",
+      "source": "8881692b",
+      "status": "machine-translated"
+    },
+    "shortlist_needs_evidence": {
+      "text": "Απαιτούνται περισσότερα τεκμήρια",
+      "source": "bdf8fda7",
+      "status": "machine-translated"
+    },
+    "shortlist_reported_incompatible": {
+      "text": "Αναφερόμενη αναντιστοιχία — όχι επαληθευμένο εύρημα ασυμβατότητας",
+      "source": "895f51a6",
+      "status": "machine-translated"
+    },
+    "shortlist_reported_match": {
+      "text": "Αναφερόμενη αντιστοιχία",
+      "source": "5da053c6",
+      "status": "machine-translated"
+    },
+    "shortlist_unknown": {
+      "text": "Άγνωστο",
+      "source": "b764cdc0",
+      "status": "machine-translated"
+    },
+    "shortlist_reported_mismatch": {
+      "text": "Αναφερόμενη αναντιστοιχία",
+      "source": "08f3cba0",
+      "status": "machine-translated"
+    },
+    "service_empty": {
+      "text": "Δεν αναφέρθηκαν καταχωρίσεις μοντέλων",
+      "source": "65caa720",
+      "status": "machine-translated"
+    },
+    "service_truncated": {
+      "text": "Ελλιπής απογραφή",
+      "source": "4cf7074c",
       "status": "machine-translated"
     },
     "navigation_label": {
