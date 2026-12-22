@@ -60,8 +60,11 @@ fn admission_and_transient_device_state_do_not_change_v2_identity() {
     // A stored v2 identity stays consistent after admission flips back and forth.
     let mut stored = admitted_meta.clone();
     stored["measurement_identity"] = v2(&base);
-    stored["safe_gpu"] = Value::Null;
-    assert_eq!(identity_consistent(&stored), Some(v2(&base)));
+    let admitted = stored["safe_gpu"].clone();
+    for admission in [Value::Null, admitted.clone(), Value::Null, admitted] {
+        stored["safe_gpu"] = admission;
+        assert_eq!(identity_consistent(&stored), Some(v2(&base)));
+    }
 }
 
 #[test]
