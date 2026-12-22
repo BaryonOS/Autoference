@@ -246,7 +246,7 @@
       "critical": true
     },
     "research_exchange": {
-      "text": "The future official app is intended to be free through informed reciprocal research participation. Only eligible research results within approved terms would be contributed. This build does not activate participation restrictions or research transmission.",
+      "text": "Only research results that are scientifically necessary and cannot be traced to a person are meant to be contributed. This build does not activate participation restrictions or research transmission.",
       "critical": true
     },
     "research_boundary": {
@@ -325,7 +325,7 @@
       "critical": true
     },
     "policy": {
-      "text": "Free through contribution is the intended future official product policy. Reviewed terms, participation enforcement and contribution transmission are not activated in this build. Existing MIT rights and local assets are unchanged.",
+      "text": "The official Autoference application is intended for participants in the research programme. Joining is voluntary. Within the programme, contribution is mutual: participants contribute research results and can use the knowledge built from them. You decide whether results are sent automatically, per contribution or not at all; this does not change what the application can do. You can leave the programme and keep the local optimizations you already have. This build does not collect or send research data. Existing MIT rights and local assets are unchanged.",
       "critical": true
     },
     "refresh": {

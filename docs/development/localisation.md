@@ -101,7 +101,7 @@ A language that is not offered remains selectable for a user who had already cho
 - reserved characters and structures;
 - a current translation longer than `max`, or an English text longer than its own `max`;
 - text that breaks the text rules above;
-- a current text marked `imported` or `ai-verified` that is not pinned;
+- a current text marked `imported`, `ai-verified` or `human-reviewed` that is not pinned;
 - a generated module that is out of date.
 
 It reports missing, stale and obsolete translations without failing, so a new or changed English message never blocks unrelated work.
@@ -122,7 +122,7 @@ A passing check says nothing about the quality of a translation, and does not sh
 
 Models of one family can share an error, so `ai-verified` is not evidence of legal or linguistic equivalence, and never stands for a review by a person. Texts that are legally binding keep the requirements that the law sets for them.
 
-Set `human-reviewed` only after a qualified person who did not write the translation has approved it. No text has this status yet. Before the first one receives it, pin it in the same way as `ai-verified`.
+Set `human-reviewed` only after a qualified person who did not write the translation has approved it. It needs a pin in `human-reviewed.txt`. No text has this status yet.
 
 ## Terminology
 

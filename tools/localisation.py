@@ -27,11 +27,10 @@ SOURCE = "en"
 # A critical message is shown in a language only with one of these statuses.
 # "imported" is the Dutch text that predates these files. "ai-verified" text went
 # through the procedure in docs/development/localisation.md; no person read it.
-# Both hold only for texts listed in their file, so an edited text loses them.
-APPROVED = ("human-reviewed", "ai-verified", "imported")
-LISTED = {"imported": "imported.txt", "ai-verified": "ai-verified.txt"}
+# Each holds only for texts listed in its file, so an edited text loses it.
+LISTED = {status: f"{status}.txt" for status in ("human-reviewed", "ai-verified", "imported")}
 # A status describes who checked the wording; it never follows from passing this script.
-STATUSES = ("machine-translated", *APPROVED)
+STATUSES = ("machine-translated", *LISTED)
 FORMAT = 1
 TAGS = frozenset("bg cs da de el en es et fi fr ga hr hu it lt lv mt nl pl pt ro sk sl sv".split())
 KEY = re.compile(r"[a-z][a-z0-9_-]*")
@@ -161,7 +160,7 @@ def current(catalogues: dict[str, dict], tag: str) -> dict[str, str]:
         key: entry["text"]
         for key, entry in catalogues[tag]["messages"].items()
         if tag == SOURCE or is_current(source, key, entry)
-        and (not source[key].get("critical") or entry["status"] in APPROVED)
+        and (not source[key].get("critical") or entry["status"] in LISTED)
     }
 
 

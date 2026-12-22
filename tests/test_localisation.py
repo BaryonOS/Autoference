@@ -136,12 +136,12 @@ class LocalisationTest(unittest.TestCase):
         self.assertTrue(shown("machine-translated"))
         self.assertFalse(shown("machine-translated", critical=True))
         self.assertTrue(shown("ai-verified", critical=True, listed=listed("ai-verified")))
-        self.assertTrue(shown("human-reviewed", critical=True))
+        self.assertTrue(shown("human-reviewed", critical=True, listed=listed("human-reviewed")))
         self.assertTrue(shown("imported", "nl", critical=True, listed=listed("imported", "nl")))
         self.assertFalse(shown("machine-translated", "nl", critical=True, listed=listed("imported", "nl")))
 
     def test_a_status_holds_only_for_the_exact_text_that_was_listed(self):
-        for status, tag in (("imported", "nl"), ("ai-verified", "de")):
+        for status, tag in (("imported", "nl"), ("ai-verified", "de"), ("human-reviewed", "de")):
             new = {"save": self.entry("Bewaren", "Save", status)}
             self.assert_error("is only for a text listed", self.load(new, "Save", tag)[1])
             pins = {status: [localisation.text_digest(status, tag, "save", "Save", "Opslaan")]}
