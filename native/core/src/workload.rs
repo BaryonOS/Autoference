@@ -1,11 +1,13 @@
 //! AW-P1 workload definitions and deterministic input planning.
 //! Planning has no adapter, measurement, admission, process, policy or transmission
-//! authority; `executor` alone runs bounded in-process generated work.
+//! authority; `executor` alone runs bounded in-process generated work, and
+//! `session` chooses and guards a series of such runs.
 
 pub mod execution_fixture;
 pub mod executor;
 pub mod productivity;
 pub mod media;
+pub mod session;
 
 /// Structural parser/planner limit, not a physical resource recommendation.
 pub const MAX_PHASES: usize = 64;

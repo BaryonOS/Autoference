@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-22",
+  "task": "W04.2",
+  "source_commit": "b0bcdbb113ef9cbab2a9535d7cec8f9183ce65dc",
+  "status": "in_progress",
+  "summary": "The bounded in-process executor now also runs the four productivity proxies, prepares all seeds, expected outputs and buffers before the first phase and reports the first pass of each phase apart from its steady rate, so a seeded transition development, memory, development runs for real through a developer example. The memory ceiling covers all working sets and inputs together, the summed working sets may not exceed the declared envelope, input generation observes the guard and the cancel flag, and overlapping phases are refused. Tests fail when the total ceiling or the overlap refusal is removed. The first pass is a change of workload, not a policy settling time; the byte rate is not memory bandwidth. Software tests and local example runs only; remote CI not yet observed. Not yet: overlap, planner, resource and contamination checks in this executor, storage of the first pass, executor version in the scenario reference, physical measurement. Not acceptance.",
+  "evidence": [
+    "native/core/src/workload/executor.rs",
+    "native/core/examples/workload_transition.rs",
+    "docs/development/track-w-handover.md"
+  ]
+}
