@@ -257,8 +257,8 @@ pub struct ExperimentStore {
     conn: Connection,
 }
 
-/// One session while it runs. It serves a single session: a second one with
-/// the same recording is refused at its first attempt.
+/// One session while it runs. It serves a single session: attempts must follow
+/// each other from one, so a second session is refused at its first attempt.
 pub struct Recording<'a> {
     store: &'a mut ExperimentStore,
     /// Session and number of the latest attempt; `None` before the first.
@@ -277,7 +277,8 @@ impl Recording<'_> {
         let latest = match progress {
             Progress::Started { number, run } => {
                 let session = match self.latest {
-                    Some((session, _)) => session,
+                    Some((session, last)) if number == last + 1 => session,
+                    Some(_) => return Err(StoreError::InvalidRecord),
                     None => tx.query_row("INSERT INTO session_counter VALUES(1,1)
                         ON CONFLICT(slot) DO UPDATE SET last=last+1 RETURNING last", [], |r| r.get(0))?,
                 };
@@ -299,6 +300,7 @@ impl Recording<'_> {
 impl ExperimentStore {
     /// Initializes an empty database; any other existing content is refused.
     pub fn open(mut conn: Connection) -> Result<Self, StoreError> {
+        conn.busy_timeout(std::time::Duration::from_millis(250))?;
         initialize(&mut conn, APP_ID, &SCHEMA)?;
         // A write-ahead log would keep deleted content in a second file.
         let journal: String = conn.query_row("PRAGMA journal_mode=DELETE", [], |r| r.get(0))?;
@@ -682,6 +684,18 @@ mod tests {
         assert_eq!(recording.observe(ended), Err(StoreError::InvalidRecord));
         assert!(recording.observe(started).is_err());
         assert_eq!(store.attempts().unwrap().len(), 1);
+    }
+
+    #[test]
+    fn a_deleted_first_attempt_does_not_open_its_recording_to_a_second_session() {
+        let dir = Dir::new();
+        let mut store = open(&dir.file());
+        let report = quiet(1, &[]);
+        let started = Progress::Started { number: 1, run: &report.attempts[0].run };
+        let mut recording = store.recording();
+        assert_eq!(recording.observe(started), Ok(()));
+        recording.store.delete(Deletion::Everything).unwrap();
+        assert_eq!(recording.observe(started), Err(StoreError::InvalidRecord));
     }
 
     #[test]
