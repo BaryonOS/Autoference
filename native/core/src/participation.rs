@@ -66,8 +66,6 @@ pub struct FixtureRequest(Arc<()>);
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct FixtureView {
     pub phase: Phase,
-    /// Joining opens local research; it is not consent to transmission.
-    pub local_research_available: bool,
     pub transmission: Transmission,
     pub fixture_service_available: bool,
     pub fixture_request_pending: bool,
@@ -141,11 +139,11 @@ impl FixtureParticipation {
         Some(FixturePreview { disclosure: self.disclosure, ticket })
     }
 
-    /// Join the programme. This authorizes no transmission.
+    /// Join the programme. This authorizes no transmission and starts no
+    /// experiment. Local research does not depend on it.
     pub fn join(&mut self) { self.joined = true; }
 
-    /// End participation: local research stops and any grant ends. Local
-    /// assets and earlier results are not touched here.
+    /// End participation: any grant ends, and nothing else changes.
     pub fn leave(&mut self) {
         self.joined = false;
         self.invalidate(Phase::Withdrawn);
@@ -218,7 +216,6 @@ impl FixtureParticipation {
         self.observe(now);
         FixtureView {
             phase: self.phase,
-            local_research_available: self.joined,
             transmission: self.transmission,
             fixture_service_available: self.available,
             fixture_request_pending: self.pending.is_some(),
@@ -277,39 +274,37 @@ mod tests {
     }
 
     #[test]
-    fn joining_authorizes_no_transmission_and_transmission_changes_no_local_function() {
+    fn joining_authorizes_no_transmission_and_leaving_ends_every_grant() {
         let mut state = FixtureParticipation::new(disclosure(1));
-        assert!(!state.view(1).local_research_available);
         // Not joined: no grant is possible.
         let early = state.preview_fixture(1).unwrap();
         assert!(!state.accept_fixture(&early, 1, 10) && !state.accept_fixture_once(&early, 1, 10));
 
         state.join();
         state.set_fixture_service_available(1, true);
-        let none = state.view(1);
-        assert_eq!((none.local_research_available, none.transmission), (true, Transmission::None));
+        assert_eq!(state.view(1).transmission, Transmission::None);
         assert!(state.begin_fixture_request(1).is_none());
 
         let preview = state.preview_fixture(1).unwrap();
         assert!(state.accept_fixture(&preview, 1, 10));
-        let automatic = state.view(1);
-        assert_eq!((automatic.local_research_available, automatic.transmission),
-            (true, Transmission::Automatic));
+        assert_eq!(state.view(1).transmission, Transmission::Automatic);
         for _ in 0..2 {
             let request = state.begin_fixture_request(1).unwrap();
             assert!(state.finish_fixture_request(1, &request));
         }
 
-        // Withdrawing during a send ends the send and keeps local research.
+        // Withdrawing during a send ends the send.
         let request = state.begin_fixture_request(1).unwrap();
         state.withdraw();
         assert!(!state.finish_fixture_request(1, &request));
-        let withdrawn = state.view(1);
-        assert_eq!((withdrawn.local_research_available, withdrawn.transmission),
-            (true, Transmission::None));
+        assert_eq!(state.view(1).transmission, Transmission::None);
 
+        let preview = state.preview_fixture(1).unwrap();
+        assert!(state.accept_fixture(&preview, 1, 10));
         state.leave();
-        assert!(!state.view(1).local_research_available);
+        assert_eq!(state.view(1).transmission, Transmission::None);
+        let late = state.preview_fixture(1).unwrap();
+        assert!(!state.accept_fixture(&late, 1, 10));
         assert!(state.view(1).preserve_local_assets);
     }
 

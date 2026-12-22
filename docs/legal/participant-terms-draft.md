@@ -13,7 +13,7 @@ Participants contribute scientific results about hardware and software configura
 - One participation model applies. Joining is voluntary, and there is no separate official edition for nonparticipants (ADR-011 §1).
 - Accepting these terms permits no transmission. Nothing is transmitted before the participant separately authorizes it (ADR-011 §2).
 - Joining and authorizing transmission are separate choices. After joining, the participant chooses automatic contribution within the approved scope, a choice per contribution or no transmission; all three keep the same functions (ADR-011 §3).
-- Declining to join means that the official application starts no experiments or optimization. Declining does not restrict the existing MIT-licensed software (§9).
+- Allowing experiments on the device is a separate local choice that works without joining. Declining to join only means that nothing can be shared. Declining does not restrict the existing MIT-licensed software (§9).
 - There are no contribution quotas, minimum benchmark counts, accounts, persistent device identifiers or tracking (ADR-011 §3).
 - The service has no online kill switch that degrades configurations already obtained (ADR-011 §3).
 

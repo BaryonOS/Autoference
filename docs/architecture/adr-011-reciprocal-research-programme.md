@@ -9,7 +9,7 @@
 
 ## 1. Product model
 
-1. The official Autoference research application is intended exclusively for participants in the research programme. There is no separate official consumer edition without research participation.
+1. The official Autoference research application is meant for participants in the research programme. There is no separate official consumer edition without research participation.
 2. Joining the programme is voluntary. Reciprocity applies within the programme.
 3. Autoference autonomously runs additional synthetic experiments within research budgets the participant has authorized. Participants control hardware, energy use and budgets.
 4. Only scientifically necessary research data that have been demonstrated to be non-traceable are contributed.
@@ -23,7 +23,7 @@
 
 **Joining** and **authorizing transmission** are distinct, separately recorded acts. Joining is not consent to transmission. Neither is installation, a licence or the use of local features.
 
-- *Joining* accepts the programme terms and lets the participant set budgets and experiment categories. Local experiments and optimization start only after joining and local authorization. Joining is not permission for unbounded background compute, privileged system changes or access to other software.
+- *Joining* accepts the programme terms and makes it possible to choose how results are shared. It starts no experiment and shares nothing. Local experiments are a separate choice: they run only for the categories and within the limits the person allows on the device, and also without joining. Neither choice is permission for unbounded background compute, privileged system changes or access to other software.
 - *Authorizing transmission* is a prior, affirmative choice made after showing the purpose, exact fields, recipient, retention and an example payload. Nothing is preselected.
 - One authorization may cover many future contributions while purpose, data categories, recipient and conditions remain unchanged. It is bound to a policy and schema version. A material change suspends automatic transmission until the participant chooses again.
 
@@ -31,19 +31,20 @@ These six decisions stay separate: programme participation; local resource use; 
 
 ## 3. Participation states
 
-This is the target behaviour. Today `native/core/src/participation.rs` models joining, the transmission choices and withdrawal offline, without a product screen or a transmission path. "No experiments or optimization" before joining and after leaving describes what the official programme offers; it is not an enforced lock, and MIT-licensed copies are unaffected.
+This is the target behaviour. Today `native/core/src/participation.rs` models joining, the transmission choices and withdrawal offline, without a product screen or a transmission path. The maintainer approved the design with three separate choices (join, allow tests, share results) on 22 December 2026.
 
 | State | Behaviour |
 | --- | --- |
-| Not joined | Explain the programme. No experiments, optimization or research transmission. Existing MIT-licensed copies are unaffected. |
+| Not joined | Explain the programme. No research transmission. Local experiments and optimization run if the person allows them. |
 | Participant, automatic | Contributions within the authorized version are validated locally and sent without a new prompt. |
 | Participant, per contribution | Each contribution is prepared and shown; the participant sends or withholds it. All local functions and published collective knowledge remain available. |
 | Participant, no transmission | Nothing is prepared for sending or sent. Results stay local. All local functions and published collective knowledge remain available. |
-| Participation ended | No new experiments or transmission; pending items are deleted. Obtained configurations can still be used and reverted; results can be viewed, exported and deleted; security updates remain available. |
+| Participation ended | Transmission ends and pending items are deleted. Nothing else changes: experiments, results, configurations and updates stay as they were. |
 
 - The three transmission choices have the same functions and can be changed at any time. Without a choice nothing is sent.
 - Withdrawing automatic transmission leads to **per contribution**, or to **no transmission** if the participant chooses that, never to loss of access or of optimizations already obtained. Withdrawal is as easy as authorization and takes effect before the next send.
-- Ending participation is a separate action.
+- Ending participation is a separate action. It ends sharing and nothing else.
+- Automatic transmission covers results from the moment it is chosen. Earlier results wait for a separate choice.
 - Limited hardware, a rejected contribution or a negative result has no penalty. Withholding a contribution has no technical penalty. Reciprocity is a programme commitment, not a lock. Do not use quotas, minimum benchmark counts, accounts, persistent device or installation identifiers, or server-side tracking to enforce it.
 - An outage or offline use never degrades obtained configurations. Pending contributions stay bounded and are retried only while the authorization is valid.
 - Make contributing simple, transparent and attractive without manipulation, guilt, dark patterns or artificial limits.
@@ -73,7 +74,7 @@ External legal approval is not a standard precondition for development, integrat
 - A specific statutory obligation or a material unresolved risk is reported with the affected function and the reason. It holds only that function.
 - Technical, privacy, security and scientific tests are unchanged.
 
-Known open question: no ruling was found on whether consent under ePrivacy Directive Article 5(3) is freely given where an application is offered only within a research programme. The *per contribution* state mitigates this; it does not remove the uncertainty. Do not rely on the "strictly necessary" exemption for background contributions.
+Known open question: no ruling was found on whether consent under ePrivacy Directive Article 5(3) is freely given where an application is meant for participants in a research programme. That its functions depend neither on joining nor on sending mitigates this; it does not remove the uncertainty. Do not rely on the "strictly necessary" exemption for background contributions.
 
 ## 7. Activation of external transmission
 

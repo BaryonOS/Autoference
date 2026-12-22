@@ -56,7 +56,7 @@ Article 5(3) permits access to stored information only with consent, or under on
 1. access for the sole purpose of carrying out the transmission of a communication;
 2. access strictly necessary for an information society service explicitly requested by the user.
 
-**Consent is the basis.** Consent under the ePrivacy Directive has the GDPR meaning (A7). The EDPB's guidance on consent says: "access to services and functionalities must not be made conditional on the consent of a user to the storing of information, or gaining of access to information already stored, in the terminal equipment" (Guidelines 05/2020, version 1.1, para. 39). Under ADR-004 participation, and with it transmission, was a condition of use, so valid consent was not available. Under ADR-011 it can be: a participant who does not send, or who withdraws, keeps the same functions. One point stays open. The official application is offered only within the research programme, and no ruling was found on whether that affects how free the choice is (ADR-011 §6). The payload's anonymity does not remove the need for this consent (A4).
+**Consent is the basis.** Consent under the ePrivacy Directive has the GDPR meaning (A7). The EDPB's guidance on consent says: "access to services and functionalities must not be made conditional on the consent of a user to the storing of information, or gaining of access to information already stored, in the terminal equipment" (Guidelines 05/2020, version 1.1, para. 39). Under ADR-004 participation, and with it transmission, was a condition of use, so valid consent was not available. Under ADR-011 it can be: a participant who does not send, or who withdraws, keeps the same functions. One point stays open. The official application is meant for participants in the research programme. Its functions work without joining, which supports a free choice, but no ruling on such a programme was found (ADR-011 §6). The payload's anonymity does not remove the need for this consent (A4).
 
 What the design must show for this consent to be valid:
 
@@ -194,7 +194,7 @@ No field may be sent unless it appears in this table or in a later approved revi
 
 Status of each question:
 
-1. **Freely given consent.** Is consent to sending freely given when the application is offered only within a research programme, although sending changes no functions? No ruling was found. Report it again when transmission is proposed for activation.
+1. **Freely given consent.** Is consent to sending freely given when the application is meant for participants in a research programme, although neither joining nor sending changes its functions? No ruling was found. Report it again when transmission is proposed for activation.
 2. **S03.1 and S03.2 order.** The owner decided on 17 December 2026 that S03.2 design and implementation may continue before S03.1. This does not waive S03.1, establish compliance or authorize production processing. The review packet's requirement that S03.2 approval needs resolved S03.1 conditions still governs final approval.
 3. **Controller identification.** The owner decided that the operative privacy notice, including the legally required controller identification, is prepared outside this repository and linked from here. Production processing stays disabled until it is published.
 4. **Cloudflare account.** The owner decided that no paid plan is used. A8 explains why none appears to be needed. The maintainer confirms which agreement version the account accepted.

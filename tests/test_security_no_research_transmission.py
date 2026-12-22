@@ -91,7 +91,7 @@ class NoResearchTransmissionTest(unittest.TestCase):
         cls.manifests = tracked("native/*Cargo.toml", "essential/src-tauri/Cargo.toml")
 
     def test_product_source_has_no_research_transmission(self):
-        self.assertTrue(NETWORK_FILES <= self.sources.keys())
+        self.assertLessEqual(NETWORK_FILES, self.sources.keys())
         self.assertIn("native/models/Cargo.toml", self.manifests)
         self.assertEqual(violations(self.sources, self.manifests), [])
 

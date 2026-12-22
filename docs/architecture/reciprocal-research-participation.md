@@ -16,11 +16,11 @@ Hardware similarity is not identical hardware identity: different architectures 
 
 | Lifecycle | Intended behavior after separate lawful activation |
 | --- | --- |
-| Before informed acceptance | No contribution transmission and no experiments of the official programme; clear disclosure, inspectable scope, accept or decline. |
+| Before informed acceptance | No contribution transmission; local experiments only if the person allows them; clear disclosure, inspectable scope, accept or decline. |
 | Authorized active participant | Local optimization and collective knowledge access; eligible minimized results are sent automatically within the approved scope, per contribution or not at all, as the participant chose. The functions are the same. |
 | Temporary service/network outage | Safe local fallback, preserve qualified profiles and user assets, bounded pending results only while authorized. |
 | No eligible new experiment | Reuse knowledge without forced redundant experiments or arbitrary quotas; no penalty for valid negative results or limited hardware. |
-| Withdrawal | Stop future transmission and pending sends; withdrawing transmission removes no functions, and ending participation stops new experiments; retain previous configurations, local assets and existing licence rights. |
+| Withdrawal | Stop future transmission and pending sends; withdrawing transmission or ending participation removes no functions; retain previous configurations, local assets and existing licence rights. |
 
 Declining participation is not a restriction on the existing MIT implementation or on independently licensed forks. The official programme is not operational and does not permit hidden collection, forced workload execution, advertisements, data sale or commercial profiling. The local safety supervisor, scientific quality gates and user-defined resource budget are independent of participation. Do not disable independently running local AI, remove local assets, or degrade performance to compel continued contribution.
 

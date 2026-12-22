@@ -30,7 +30,7 @@ No field is approved for export. The field inventory sets `transmission_authoriz
 
 ## 3. Lawful basis
 
-OPEN. No lawful basis is asserted here. S03.1 must determine it. Questions include whether the data are personal data, whether consent is freely given when the application is offered only within a research programme and sending is a separate free choice (GDPR Article 7(4)), and how terminal-equipment rules apply (ePrivacy Directive Article 5(3); Dutch Telecommunications Act Article 11.7a) even if the payload is not personal data. Accepting the participation terms is not the same as legal consent.
+OPEN. No lawful basis is asserted here. S03.1 must determine it. Questions include whether the data are personal data, whether consent is freely given when the application is meant for participants in a research programme and sending is a separate choice without loss of functions (GDPR Article 7(4)), and how terminal-equipment rules apply (ePrivacy Directive Article 5(3); Dutch Telecommunications Act Article 11.7a) even if the payload is not personal data. Accepting the participation terms is not the same as legal consent.
 
 Input for S03.1, not a decision: the [legal pre-assessment](collective-pilot-legal-preassessment.md) records which of these questions were checked against primary sources, the retention and withdrawal requirements and the maximum field granularity for the empirical projector.
 
