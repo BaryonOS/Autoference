@@ -218,4 +218,5 @@ def release_graphic(stream,image):
     try:
         stream.write(f"\x1b_Ga=d,d=I,i={image},q=2\x1b\\");stream.flush()
     except (OSError,ValueError):
+        # Runs at exit: a terminal that is already closed has nothing left to free.
         pass
