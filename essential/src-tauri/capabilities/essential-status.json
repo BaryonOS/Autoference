@@ -32,7 +32,9 @@
     "allow-allow-research-tests",
     "allow-disallow-research-tests",
     "allow-set-research-sharing",
+    "allow-start-research-session",
     "allow-stop-research-session",
+    "allow-research-records",
     "allow-export-research-records",
     "allow-delete-research-records"
   ]

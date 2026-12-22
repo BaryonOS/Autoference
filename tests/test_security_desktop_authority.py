@@ -19,7 +19,8 @@ COMMANDS = frozenset({
     "run_reference_measurement", "reference_measurement_progress", "cancel_reference_measurement",
     "reference_time_limits", "runtime_folder_status", "use_temporary_runtime_folder", "choose_runtime_folder",
     "research_state", "set_research_membership", "allow_research_tests", "disallow_research_tests",
-    "set_research_sharing", "stop_research_session", "export_research_records", "delete_research_records",
+    "set_research_sharing", "start_research_session", "stop_research_session",
+    "research_records", "export_research_records", "delete_research_records",
 })
 CSP = {
     "default-src": ("'self'",),
@@ -207,7 +208,9 @@ class DesktopAuthorityBoundaryTests(unittest.TestCase):
                                     "memory_ceiling_bytes:u64,memory_free_bytes:u64",
             "disallow_research_tests": "app:tauri::AppHandle",
             "set_research_sharing": "app:tauri::AppHandle,sharing:String",
+            "start_research_session": "app:tauri::AppHandle",
             "stop_research_session": "app:tauri::AppHandle",
+            "research_records": "app:tauri::AppHandle,limit:u32,before_session:Option<u32>,before_number:Option<u32>",
             "export_research_records": "app:tauri::AppHandle",
             "delete_research_records": "app:tauri::AppHandle,what:String,session:Option<u32>,number:Option<u32>",
         }

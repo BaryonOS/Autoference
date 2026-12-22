@@ -9,9 +9,9 @@ use autoference_core::supervision::StopReason;
 use autoference_core::workload::executor::{ExecError, RateSummary};
 use autoference_core::workload::{identity, reviewed};
 use autoference_core::workload::session::{engine_version, Attempt, Earlier, EarlierResult, End,
-    GuardStop, NextRun, Outcome, Progress, Reason};
+    GuardStop, NothingToRun, NextRun, Outcome, Progress, Reason};
 use rusqlite::{params, Connection, Params, Transaction, TransactionBehavior};
-use serde_json::json;
+use serde_json::{json, Value};
 
 pub const EXPORT_FORMAT: &str = "autoference-experiment-record-v1";
 const APP_ID: i64 = 0x4155_4552; // AUER
@@ -150,6 +150,17 @@ fn outcome_keys(outcome: &Outcome, stop: Option<End>) -> (&'static str, Option<&
     }
 }
 
+pub(crate) fn end_key(end: End) -> &'static str {
+    match end {
+        End::RefusedBeforeFirstRun(stop) | End::StoppedByGuard(stop) => guard_key(stop),
+        End::StoppedByPerson => "person",
+        End::Planner(NothingToRun::Finished) => "finished",
+        End::Planner(NothingToRun::RunsUsed) => "runs-used",
+        End::Planner(NothingToRun::TimeUsed) => "time-used",
+        End::Planner(NothingToRun::InvalidCandidates) => "invalid-candidates",
+    }
+}
+
 fn guard_key(stop: GuardStop) -> &'static str {
     match stop {
         GuardStop::NoReading => "no-reading",
@@ -182,6 +193,20 @@ fn known_keys(attempt: &RecordedAttempt) -> bool {
             ("stopped", Some(cause)) => OWN_STOPS.contains(&cause) || OUTSIDE_STOPS.contains(&cause),
             _ => false,
         }
+}
+
+pub(crate) fn attempt_json(a: RecordedAttempt) -> Value {
+    json!({
+        "session": a.session, "number": a.number, "day": a.day, "engine": a.engine,
+        "question": a.question, "scenario": a.scenario, "replicate": a.replicate,
+        "reason": a.reason, "reason_value": a.reason_value, "outcome": a.outcome,
+        "cause": a.cause, "used_ms": a.used_ms, "readable": a.readable,
+        "phases": a.phases.into_iter().map(|p| json!({
+            "workload": p.workload, "metric": p.metric, "repetitions": p.repetitions,
+            "median": p.rate.map(|r| r.median), "minimum": p.rate.map(|r| r.minimum),
+            "spread": p.rate.map(|r| r.spread),
+        })).collect::<Vec<_>>(),
+    })
 }
 
 fn start(tx: &Transaction, session: u32, number: u32, run: &NextRun) -> Result<(), StoreError> {
@@ -241,6 +266,9 @@ pub struct Recording<'a> {
 }
 
 impl Recording<'_> {
+    /// Session and number of the latest attempt.
+    pub fn latest(&self) -> Option<(u32, u32)> { self.latest }
+
     /// Keep one step of `run_session`. An attempt is written when it starts, so
     /// that it survives a crash, and completed when it ends. On an error the
     /// step was not kept.
@@ -324,6 +352,11 @@ impl ExperimentStore {
         Ok(attempts)
     }
 
+    /// Session and number of the first attempt that blocks `earlier`.
+    pub fn unreadable(&self) -> Result<Option<(u32, u32)>, StoreError> {
+        Ok(self.attempts()?.iter().find(|a| !a.readable).map(|a| (a.session, a.number)))
+    }
+
     pub fn totals(&self) -> Result<Totals, StoreError> {
         let (used, totals): (i64, _) = self.conn.query_row("SELECT
             coalesce(sum(coalesce(used_ms,?1)) FILTER (WHERE day=date('now')),0),
@@ -354,17 +387,7 @@ impl ExperimentStore {
     /// Everything that is recorded, as one JSON document. The same content
     /// gives the same text.
     pub fn export(&self) -> Result<String, StoreError> {
-        let attempts: Vec<_> = self.attempts()?.into_iter().map(|a| json!({
-            "session": a.session, "number": a.number, "day": a.day, "engine": a.engine,
-            "question": a.question, "scenario": a.scenario, "replicate": a.replicate,
-            "reason": a.reason, "reason_value": a.reason_value, "outcome": a.outcome,
-            "cause": a.cause, "used_ms": a.used_ms, "readable": a.readable,
-            "phases": a.phases.into_iter().map(|p| json!({
-                "workload": p.workload, "metric": p.metric, "repetitions": p.repetitions,
-                "median": p.rate.map(|r| r.median), "minimum": p.rate.map(|r| r.minimum),
-                "spread": p.rate.map(|r| r.spread),
-            })).collect::<Vec<_>>(),
-        })).collect();
+        let attempts: Vec<_> = self.attempts()?.into_iter().map(attempt_json).collect();
         Ok(format!("{:#}\n", json!({ "format": EXPORT_FORMAT, "attempts": attempts })))
     }
 

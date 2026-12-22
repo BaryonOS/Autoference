@@ -750,8 +750,20 @@ async fn set_research_sharing(app: tauri::AppHandle, sharing: String) -> Result<
 }
 
 #[tauri::command]
+async fn start_research_session(app: tauri::AppHandle) -> Result<Value, &'static str> {
+    research(app, |service| service.start()).await
+}
+
+#[tauri::command]
 async fn stop_research_session(app: tauri::AppHandle) -> Result<Value, &'static str> {
     research(app, |service| Ok(service.stop())).await
+}
+
+#[tauri::command]
+async fn research_records(app: tauri::AppHandle, limit: u32, before_session: Option<u32>,
+    before_number: Option<u32>) -> Result<Value, &'static str> {
+    if before_session.is_some() != before_number.is_some() { return Err("choice_invalid"); }
+    research(app, move |service| service.records(before_session.zip(before_number), limit)).await
 }
 
 #[tauri::command]
@@ -793,7 +805,7 @@ pub fn run() {
             reference_measurement::manage(app.handle());
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![application_status, local_knowledge_summary, local_runtime_inventory, hardware_inventory, model_cache_inventory, load_requirements, save_requirements, inspect_local_models, inspect_selected_gguf, inspect_selected_location, inspect_selected_service, analyze_local_learning, prepare_runtime_trust, confirm_runtime_trust, revoke_runtime_trust, run_reference_measurement, reference_time_limits, runtime_folder_status, use_temporary_runtime_folder, choose_runtime_folder, reference_measurement_progress, cancel_reference_measurement, research_state, set_research_membership, allow_research_tests, disallow_research_tests, set_research_sharing, stop_research_session, export_research_records, delete_research_records])
+        .invoke_handler(tauri::generate_handler![application_status, local_knowledge_summary, local_runtime_inventory, hardware_inventory, model_cache_inventory, load_requirements, save_requirements, inspect_local_models, inspect_selected_gguf, inspect_selected_location, inspect_selected_service, analyze_local_learning, prepare_runtime_trust, confirm_runtime_trust, revoke_runtime_trust, run_reference_measurement, reference_time_limits, runtime_folder_status, use_temporary_runtime_folder, choose_runtime_folder, reference_measurement_progress, cancel_reference_measurement, research_state, set_research_membership, allow_research_tests, disallow_research_tests, set_research_sharing, start_research_session, stop_research_session, research_records, export_research_records, delete_research_records])
         .build(tauri::generate_context!())
         .expect("Autoference Essential startup failed")
         .run(|app, event| {
