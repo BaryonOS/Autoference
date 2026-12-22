@@ -8,6 +8,7 @@ pub mod preferences;
 pub mod model_journal;
 pub mod participation;
 pub mod workload_measurement;
+pub mod experiment_record;
 
 use rusqlite::{Connection, OpenFlags};
 use std::io::ErrorKind;
