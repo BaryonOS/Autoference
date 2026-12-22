@@ -4,6 +4,7 @@ import importlib.util
 import os
 from pathlib import Path
 import pty
+import re
 import select
 import signal
 import struct
@@ -54,8 +55,8 @@ class TerminalLifecycleTests(unittest.TestCase):
                 self.assertEqual(proc.wait(timeout=3),0,bytes(transcript[-1000:]))
                 self.assertIn(b"\x1b[?1049l",transcript)
                 self.assertEqual(termios.tcgetattr(slave),before)
-                for graphics_bytes in (b"\x1b_G",b"\x1bPq","\U0010eeee".encode()):
-                    self.assertNotIn(graphics_bytes,transcript)
+                # Kitty graphics command, Sixel image (with or without parameters), Kitty placeholder.
+                self.assertIsNone(re.search(rb"\x1b_G|\x1bP[0-9;]*q|"+"\U0010eeee".encode(),bytes(transcript)))
             finally:
                 if proc is not None and proc.poll() is None:
                     proc.terminate()
