@@ -127,6 +127,8 @@ impl From<StoreError> for RunError {
 /// run is reused whatever `limits` asks for: repeating an equivalent experiment
 /// is avoided on purpose, and each returned row states its own repetitions. A failed,
 /// cancelled or stopped run stores nothing, so it never suppresses a retry.
+/// The scope the executor accepts applies here too: phases may not overlap, and
+/// the ceiling covers the working sets of all phases together.
 pub fn run_synthetic_scenario(
     store: &mut MeasurementStore,
     scenario: Scenario,
@@ -232,6 +234,32 @@ mod tests {
         let RunOutcome::Measured(stored) = persist(&mut first, &plan, &reference, &phases).unwrap()
         else { panic!("expected a new measurement") };
         assert_eq!(persist(&mut second, &plan, &reference, &phases), Ok(RunOutcome::AlreadyMeasured(stored)));
+    }
+
+    #[test]
+    fn a_proxy_phase_is_stored_and_overlapping_phases_store_nothing() {
+        let dir = dir();
+        let mut store = MeasurementStore::open(Connection::open(dir.0.join("proxy.sqlite3")).unwrap()).unwrap();
+        let mut proxy = scenario(6);
+        proxy.family = ScenarioFamily::Mixed;
+        proxy.phases[0].workload = Workload::OfficeLayout;
+        proxy.phases[0].max_units = 64;
+        proxy.phases[0].working_set_bytes =
+            autoference_core::workload::productivity::DECLARED_SCRATCH_PER_WORKER;
+        let RunOutcome::Measured(rows) = run_synthetic_scenario(&mut store, proxy.clone(), LIMITS,
+            &guard(), &AtomicBool::new(false)).unwrap() else { panic!("expected a new measurement") };
+        assert_eq!(rows.iter().map(|m| m.metric.as_str()).collect::<Vec<_>>(),
+            ["correct-work-rate", "byte-rate"]);
+
+        proxy.seed = 7;
+        proxy.envelope.max_workers = 2;
+        proxy.phases[1].start_ms = 50;
+        proxy.phases[1].depends_on.clear();
+        let reference = identity::scenario_content_reference(&proxy.clone().validate().unwrap()).unwrap();
+        assert!(matches!(
+            run_synthetic_scenario(&mut store, proxy, LIMITS, &guard(), &AtomicBool::new(false)),
+            Err(RunError::Execution(ExecError::Overlap { .. }))));
+        assert!(store.lookup(&reference).unwrap().is_empty());
     }
 
     #[test]

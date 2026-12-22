@@ -20,7 +20,7 @@ pub struct Limits {
     /// Explicit ceiling for everything held at once: the working sets and the
     /// pre-generated inputs of all phases together.
     pub memory_ceiling_bytes: u64,
-    /// Measured repetitions after one unrecorded warm-up pass.
+    /// Measured repetitions after the first pass, which is reported apart.
     pub repetitions: u32,
 }
 
@@ -57,7 +57,8 @@ pub struct PhaseMeasurement {
     /// `None` is unavailable (no measurable elapsed time), not a zero rate.
     pub rate: Option<RateSummary>,
     /// Time of the first verified pass after entering this phase, which `rate`
-    /// excludes. It is a change of workload, not the settling time of a policy
+    /// excludes, without the output checks. The first phase follows preparation,
+    /// not another workload, and buffers are already filled. It is a change of workload, not the settling time of a policy
     /// change (`transition-settling-min-v1`). Inputs differ per phase: compare it with this phase's own rate.
     /// `None` is unavailable (no measurable elapsed time).
     pub first_pass_ns: Option<u64>,
@@ -65,9 +66,11 @@ pub struct PhaseMeasurement {
 
 /// Run every phase in index order: one first pass, reported separately, then
 /// the measured repetitions. Declared start offsets, warmup and cooldown are not
-/// replayed; phases run back to back as fixed work and may not overlap. The
-/// whole scope is checked first, and all inputs exist before the first phase
-/// starts, so generating them does not hide the cost of a change of phase.
+/// replayed; phases run back to back as fixed work, are listed in start order
+/// and may not overlap. The whole scope is checked first, and all seeds,
+/// expected outputs and filled buffers exist before the first phase starts, so
+/// preparing them does not sit between two phases. A productivity proxy still
+/// builds its input from the seed inside the timed unit.
 /// Only `guard` bounds the elapsed time; the envelope's time is a declaration.
 pub fn execute(
     plan: &ValidatedScenario,
