@@ -155,6 +155,38 @@ fn swap_counters(value: SwapTraffic) -> SwapCounters {
     SwapCounters { input_bytes: value.input_bytes, output_bytes: value.output_bytes }
 }
 
+/// As old as its oldest reading. A missing reading stays missing, never zero.
+fn safety_sample(snapshot: &ResourceSnapshot) -> Option<HostSafetySample> {
+    let (ram, pressure) = (snapshot.host_memory.as_ref(), snapshot.pressure.as_ref());
+    let (thermal, swap) = (snapshot.thermal.as_ref(), snapshot.swap_traffic.as_ref());
+    let observed_at = [ram.map(|v| v.observed_at), pressure.map(|v| v.observed_at),
+        thermal.map(|v| v.observed_at), swap.map(|v| v.observed_at)].into_iter().flatten().min()?;
+    Some(HostSafetySample {
+        observed_at,
+        ram_total_bytes: ram.map(|v| v.value.total_bytes),
+        ram_available_bytes: ram.map(|v| v.value.available_bytes),
+        cpu_max_millidegrees_c: thermal.and_then(|v| v.value.cpu_millidegrees_celsius),
+        memory_some_hundredths: pressure.and_then(|v| v.value.memory_some).map(|p| p.get()),
+        memory_full_hundredths: pressure.and_then(|v| v.value.memory_full).map(|p| p.get()),
+        io_full_hundredths: pressure.and_then(|v| v.value.io_full).map(|p| p.get()),
+        swap: swap.map(|v| swap_counters(v.value)),
+    })
+}
+
+/// The host part of the supervisor's reading, for in-process work that has no
+/// control group: memory, pressure, swap and CPU temperature. It cannot show
+/// disk space, a CPU allowance or an enforced memory limit.
+#[cfg(target_os = "linux")]
+pub fn observe_host_safety(
+    deadline: Instant,
+    cancel: &std::sync::atomic::AtomicBool,
+) -> Option<HostSafetySample> {
+    use crate::hardware::resources::{linux_cpu, linux_memory};
+    let mut snapshot = linux_memory::observe_for_supervisor(deadline, cancel)?;
+    snapshot.thermal = linux_cpu::thermal(deadline, cancel);
+    safety_sample(&snapshot)
+}
+
 impl CpuReferenceSafety {
     // All six required observations have been validated at the same instant.
     // Keep this process-local bound outside the public readback struct.
@@ -206,22 +238,11 @@ impl CpuReferenceSafety {
         if device != WorkloadDevice::CpuOnly {
             return Err(HostResourceError::Safety(SafetyRefusal::AcceleratorUnverified));
         }
-        let ram = fresh(snapshot.host_memory.as_ref(), now, self.maximum_age, HostField::Memory)?;
-        let pressure = fresh(snapshot.pressure.as_ref(), now, self.maximum_age, HostField::Pressure)?;
-        let thermal = fresh(snapshot.thermal.as_ref(), now, self.maximum_age, HostField::Thermal)?;
-        let swap = fresh(snapshot.swap_traffic.as_ref(), now, self.maximum_age, HostField::Swap)?;
-        let oldest = ram.observed_at.min(pressure.observed_at)
-            .min(thermal.observed_at).min(swap.observed_at);
-        let sample = HostSafetySample {
-            observed_at: oldest,
-            ram_total_bytes: Some(ram.value.total_bytes),
-            ram_available_bytes: Some(ram.value.available_bytes),
-            cpu_max_millidegrees_c: thermal.value.cpu_millidegrees_celsius,
-            memory_some_hundredths: pressure.value.memory_some.map(|p| p.get()),
-            memory_full_hundredths: pressure.value.memory_full.map(|p| p.get()),
-            io_full_hundredths: pressure.value.io_full.map(|p| p.get()),
-            swap: Some(swap_counters(swap.value)),
-        };
+        fresh(snapshot.host_memory.as_ref(), now, self.maximum_age, HostField::Memory)?;
+        fresh(snapshot.pressure.as_ref(), now, self.maximum_age, HostField::Pressure)?;
+        fresh(snapshot.thermal.as_ref(), now, self.maximum_age, HostField::Thermal)?;
+        fresh(snapshot.swap_traffic.as_ref(), now, self.maximum_age, HostField::Swap)?;
+        let sample = safety_sample(snapshot).ok_or(HostResourceError::Missing(HostField::Memory))?;
         self.check(&sample, now, stage, device, preflight_swap)
             .map_err(HostResourceError::Safety)
     }
