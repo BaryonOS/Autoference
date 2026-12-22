@@ -32,7 +32,7 @@ The project uses *organized serendipity* to describe a deliberate allocation of 
 
 [ADR-006](docs/architecture/adr-006-baryonos-exclusive-adaptive-engine.md) defines the overarching product strategy: Autoference is a general autonomous hardware research platform, with local AI optimization as its first direct user benefit. Generated experiments and collective component-level intelligence ultimately enable BaryonOS to select and safely adapt its own settings by hardware and workload. The full persistent OS-wide settings pilot is exclusive to native BaryonOS; Autoference on existing operating systems performs bounded research and local AI optimization, not system-wide runtime management. The reCAPTCHA-inspired exchange is transparent, not hidden behavioral collection.
 
-## Free through contribution — reciprocal research participation
+## Reciprocal research participation
 
 [ADR-011](docs/architecture/adr-011-reciprocal-research-programme.md) sets the product model: the official Autoference research application is free of monetary charge and intended only for participants in the research programme. Joining is voluntary; within the programme participation is reciprocal, and there is no separate official edition without it. Joining is not consent to transmission: sending eligible, privacy-minimized scientific results needs a separate, prior authorization that can be withdrawn. Participants send automatically, per contribution or not at all, with the same functions. Ending participation keeps the configurations already obtained and all rights under the existing licence. No advertising, subscription or sale of user data is intended.
 

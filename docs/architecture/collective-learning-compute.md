@@ -18,7 +18,7 @@ A canonical JSON snapshot includes a training digest, model and evaluation, and 
 
 ## Required production training and submission pathway
 
-Maintainer intent is to enable automatic eligible research contributions and automatic production retraining, within a verified no-additional-cost budget and the reviewed requirements of ADR-004. This pipeline does not authorize or activate those operations. Build the following in sequence with the shared knowledge-store owners:
+Maintainer intent is to enable automatic eligible research contributions and automatic production retraining, within a verified no-additional-cost budget and the reviewed requirements of ADR-011. This pipeline does not authorize or activate those operations. Build the following in sequence with the shared knowledge-store owners:
 
 1. Finalize approved minimized contribution schema, scientific eligibility and provenance, transport/authentication, withdrawal and abuse controls; complete a documented legal, ethical, privacy and rights assessment and an independent security review. No persistent device identifiers or actual behavior data.
 2. Connect Cloudflare ingestion to a reviewed quarantine and evidence-admission path. Publish only authorized immutable dataset snapshots to a separately approved training adapter, with bounded size, provenance and digest. Keep raw research data, secrets, and sensitive metadata out of public GitHub logs, repositories and artifacts.
@@ -26,7 +26,7 @@ Maintainer intent is to enable automatic eligible research contributions and aut
 4. Freeze fit, calibration and evaluation groups/protocols; compare against current qualified model and simpler baselines; preserve negative results, quantify uncertainty/negative transfer, and abstain on inadequate evidence. A failed, stale, unqualified or inferior candidate never replaces a qualified incumbent.
 5. After approved independent validation, publish a versioned signed non-executable model artifact and evidence manifest through the knowledge store. Activate transactionally, retain rollback, and let the local independent supervisor retain final authority. A prediction never establishes local safety or actual improvement.
 
-Production automation remains disabled until these conditions and the actual cost boundary are verified. No paid upgrade, Cloudflare route change, production credentials, public participant endpoint, or external research transmission is introduced here. See [ADR-002](adr-002-collective-adaptive-optimization.md), [ADR-003](adr-003-autonomous-workload-research.md), [ADR-004](adr-004-mandatory-reciprocal-participation.md), and [CR-001](reciprocal-research-participation.md).
+Production automation remains disabled until these conditions and the actual cost boundary are verified. No paid upgrade, Cloudflare route change, production credentials, public participant endpoint, or external research transmission is introduced here. See [ADR-002](adr-002-collective-adaptive-optimization.md), [ADR-003](adr-003-autonomous-workload-research.md), [ADR-011](adr-011-reciprocal-research-programme.md), and [CR-001](reciprocal-research-participation.md).
 
 ## Verification
 

@@ -3,7 +3,7 @@
 - Status: maintainer-directed scope clarification, integrated through protected PR #48. Implementation and external activation remain separately gated.
 - Date: 2026-12-08.
 - Scope: Autoference research, Essential, collective knowledge and the portable BaryonOS consumer boundary.
-- Extends [ADR-002](adr-002-collective-adaptive-optimization.md) and [ADR-003](adr-003-autonomous-workload-research.md); preserves [ADR-004](adr-004-mandatory-reciprocal-participation.md), [CR-001](reciprocal-research-participation.md), existing MIT rights and independent activation gates. ADR-001 remains historical.
+- Extends [ADR-002](adr-002-collective-adaptive-optimization.md) and [ADR-003](adr-003-autonomous-workload-research.md); preserves [ADR-011](adr-011-reciprocal-research-programme.md) (successor of ADR-004), [CR-001](reciprocal-research-participation.md), existing MIT rights and independent activation gates. ADR-001 remains historical.
 
 ## Decision and product vision
 
@@ -13,7 +13,7 @@ Autoference is a general-purpose autonomous distributed hardware and software op
 
 The distributed utility/knowledge-generation strategy is analogous to the maintainer's reCAPTCHA inspiration: deliver direct value while contributing to a larger cumulative research effort. The analogy concerns reciprocal utility, not hidden collection. Essential should be independently useful before BaryonOS matures: discover hardware, existing AI engines and models, assess compatibility, retrieve validated profiles, guide model selection/management, safely optimize within explicit resource/time budgets and preserve the best qualified local profile. Use native Rust/Tauri and Orbitaal direction; do not make users learn inference settings.
 
-The future official application is intended to be free of monetary payment through informed reciprocal participation, not a permanent nonparticipating optimization edition. Following reviewed lawful activation, eligible novel and scientifically valid negative results are automatically contributed within approved scope without per-experiment upload prompts. Authorization of compute remains separately bounded. No quotas, forced redundant experiments, advertisements, data sales, artificial degradation or permanent device IDs. Existing MIT recipients, offline resilience, withdrawal and local assets remain protected; no licence transition, access restriction, collection or live training is authorized here. ADR-004/CR-001 control conflicts and legal/ethical/security/privacy gates.
+The future official application is intended to be free of monetary payment through informed reciprocal participation, not a permanent nonparticipating optimization edition. Following reviewed lawful activation, eligible novel and scientifically valid negative results are automatically contributed within approved scope without per-experiment upload prompts. Authorization of compute remains separately bounded. No quotas, forced redundant experiments, advertisements, data sales, artificial degradation or permanent device IDs. Existing MIT recipients, offline resilience, withdrawal and local assets remain protected; no licence transition, access restriction, collection or live training is authorized here. ADR-011/CR-001 control conflicts and legal/ethical/security/privacy gates.
 
 ## BaryonOS-exclusive system optimization
 

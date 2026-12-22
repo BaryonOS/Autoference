@@ -800,7 +800,7 @@ Ownership: Threat model, data minimization, security checks and documented legal
 #### S03.1 — Documented terms, licensing and research assessment
 
 - State: waiting; mode: review; wave: 3; prerequisites: S01.2.
-- Deliver: Document a proportionate legal, privacy, ethical and rights assessment, based on primary law and official guidance, of ADR-004/CR-001, reciprocal participation, lawful basis, withdrawal, source-available licensing and existing MIT rights; verify compute service terms. Assess transparent reciprocal utility, automatic eligible contribution under informed authorization (not per-test upload), no forced quotas or redundant work, fair treatment of rare/resource-limited hardware and additional purpose scope of general workload research.
+- Deliver: Document a proportionate legal, privacy, ethical and rights assessment, based on primary law and official guidance, of ADR-011/CR-001, reciprocal participation, lawful basis, withdrawal, source-available licensing and existing MIT rights; verify compute service terms. Assess transparent reciprocal utility, automatic eligible contribution under informed authorization (not per-test upload), no forced quotas or redundant work, fair treatment of rare/resource-limited hardware and additional purpose scope of general workload research.
 - Accept when: Record review outcomes and required changes; preserve original rights, no coercive quotas, no activation or restrictions from draft documents.
 
 #### S03.2 — Explicit maintainer approval and policy version

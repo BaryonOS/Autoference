@@ -1,6 +1,6 @@
 # S01.2 — Field-level review inventory and prospective withdrawal policy
 
-**Status:** review-only, default deny; not an approved allowlist, privacy projector, legal policy, live collection or full S01.2 completion. Inspected [ae7effad4a8c80a7e7c317d720fd130ebbd9d316](https://github.com/BaryonOS/Autoference/commit/ae7effad4a8c80a7e7c317d720fd130ebbd9d316), 2026-12-08. C02.1's offline native/hosted structural parity (#59/#84/#96) is integrated, but its owner has not completed public compatibility, parameter and workload definitions or actual projection alignment. The fixed register and independent approvals remain authoritative. S01.1 inventory, ADR-004/005/006, CR-001 and existing MIT rights apply. No personal data were used.
+**Status:** review-only, default deny; not an approved allowlist, privacy projector, legal policy, live collection or full S01.2 completion. Inspected [ae7effad4a8c80a7e7c317d720fd130ebbd9d316](https://github.com/BaryonOS/Autoference/commit/ae7effad4a8c80a7e7c317d720fd130ebbd9d316), 2026-12-08. C02.1's offline native/hosted structural parity (#59/#84/#96) is integrated, but its owner has not completed public compatibility, parameter and workload definitions or actual projection alignment. The fixed register and independent approvals remain authoritative. S01.1 inventory, ADR-011/005/006, CR-001 and existing MIT rights apply. No personal data were used.
 
 ## Field-purpose review
 
