@@ -36,19 +36,26 @@ fn v1(meta: &Value) -> Value {
 #[test]
 fn admission_and_transient_device_state_do_not_change_v2_identity() {
     let base = meta();
-    let admitted = json!({"pci":"0000:00:00.0", "engine_device":"ROCm0", "driver":"amdgpu"});
+    // The admitted mapping in the shape the engine records it.
+    let admitted = json!({"pci":"0000:00:00.0", "vendor":"0x1002", "device":"0x0001",
+        "driver":"amdgpu", "vram_total":17179869184u64, "engine_device":"ROCm0",
+        "device_local_verified":true, "link_width":"16", "link_speed":"16.0 GT/s PCIe"});
     let fluctuations: [fn(&mut Value, &Value); 6] = [
         |m, a| m["safe_gpu"] = a.clone(),
         |m, a| m["discovered_gpu"] = a.clone(),
         |m, _| m["initial_telemetry"]["gpus"][0]["vram_used"] = json!(9_999_999),
         |m, _| m["initial_telemetry"]["gpus"][0]["temp"] = json!(90000),
         |m, _| m["initial_telemetry"]["gpus"][0]["link_width"] = json!("4"),
-        |m, _| m["initial_telemetry"]["gpus"][0]["device_local_verified"] = json!(true),
+        |m, a| {
+            m["safe_gpu"] = a.clone();
+            m["safe_gpu"]["device_local_verified"] = json!(false);
+        },
     ];
-    for change in fluctuations {
+    for (case, change) in fluctuations.into_iter().enumerate() {
         let mut flipped = base.clone();
         change(&mut flipped, &admitted);
-        assert_eq!(v2(&base), v2(&flipped));
+        assert_ne!(base, flipped, "fluctuation {case} changed nothing");
+        assert_eq!(v2(&base), v2(&flipped), "fluctuation {case} moved the v2 identity");
     }
     // Control: the admission-dependent v1 mapping and v1 link fields do move.
     let mut admitted_meta = base.clone();
@@ -84,7 +91,7 @@ fn device_serial_fields_never_enter_identity() {
 fn run_start_device_list_and_bus_address_are_recorded_hardware_context() {
     // Current F contract, pinned rather than changed here: a device missing from
     // the run-start record, or a different PCI bus address, is a different v2
-    // hardware component. Later live probe loss never rewrites the stored record.
+    // hardware component.
     let base = meta();
     let mut lost = base.clone();
     lost["initial_telemetry"]["gpus"] = json!([]);
