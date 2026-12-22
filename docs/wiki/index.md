@@ -8,11 +8,11 @@ This page is the reading guide to the technical documentation. The wiki also hol
 
 ## Find a subject
 
-Many of these documents describe one development step or a test with artificial data, not a finished product function. The [progress register](../PROGRESS.md) records what has been accepted. The [architecture folder](../architecture) holds the documents that are not listed here.
+Many of these documents describe one development step or a test with artificial data, not a finished product function. The [progress register](../PROGRESS.md) records what has been accepted. Further documents are in the [architecture](../architecture), [development](../development) and [research](../../research) folders.
 
 ### Use and safety
 
-- [Installation and operation](../usage.md)
+- [Installation and operation of the research software](../usage.md)
 - [Safety and quality rules](../safety-and-quality.md)
 - [Architecture and compatibility of the research software](../architecture.md)
 - [Live research dashboard](../live-dashboard.md)
@@ -22,6 +22,8 @@ Many of these documents describe one development step or a test with artificial 
 
 - [Research questions and hypotheses](../../research/questions/hypotheses.md)
 - [Search methodology](../../research/methodology/search.md)
+- [Benchmark protocol](../../research/protocols/benchmark-v2.md)
+- [Evidence registry](../../research/results/evidence.md)
 - [Design of controlled studies](../architecture/controlled-study-design-v1.md)
 - [Persistent sessions and campaigns](../architecture/persistent-research-v019.md)
 - [Final validation of candidates](../architecture/validation-scheduling-v018.md)
@@ -30,12 +32,13 @@ Many of these documents describe one development step or a test with artificial 
 
 - [Decision on autonomous workload research](../architecture/adr-003-autonomous-workload-research.md)
 - [Workload registry](../architecture/generated-workload-registry-v1.md)
-- [Bounded scenario execution](../architecture/bounded-scenario-execution-fixture-v1.md)
+- [Test fixture for bounded scenario execution](../architecture/bounded-scenario-execution-fixture-v1.md)
 - [Trust model for general workloads](../architecture/security-general-workload-trust-model.md)
 
 ### Native application
 
-- [Native foundation](../architecture/essential-native-foundation.md)
+- [Current state of the native application](../development/essential-handover.md)
+- [Native foundation (historical record)](../architecture/essential-native-foundation.md)
 - [Rust-native product runtime](../architecture/adr-010-rust-native-product-runtime.md)
 - [Model advisor and its evidence policy](../architecture/essential-model-advisor.md)
 - [Model file plans and private staging](../architecture/essential-model-staging.md)
@@ -46,19 +49,20 @@ Many of these documents describe one development step or a test with artificial 
 - [Runtime CPU placement](../architecture/adr-007-runtime-cpu-placement.md)
 - [Runtime launch readiness](../architecture/adr-008-runtime-launch-readiness.md)
 - [Runtime trust](../architecture/adr-009-runtime-trust.md)
-- [Supervision of owned workloads](../architecture/essential-owned-workload-supervision.md)
-- [Runtime recovery](../architecture/essential-runtime-recovery-intent.md)
+- [Supervision of owned workloads: protocol and process fixtures](../architecture/essential-owned-workload-supervision.md)
+- [Record of runtime recovery intent](../architecture/essential-runtime-recovery-intent.md)
 
 ### Collective research
 
+- [Research questions on collective learning](../../research/questions/collective-learning.md)
 - [Decision on collective optimization](../architecture/adr-002-collective-adaptive-optimization.md)
-- [Closed research loop](../architecture/collective-closed-loop.md)
+- [Closed research loop: local software integration](../architecture/collective-closed-loop.md)
 - [Anonymous contribution data flow](../architecture/anonymous-contribution-dataflow.md)
-- [Staging environment](../architecture/cloudflare-staging.md)
+- [Closed Cloudflare staging infrastructure](../architecture/cloudflare-staging.md)
 
-### Relation to Baryon OS
+### Relation to BaryonOS
 
-- [System optimization reserved for Baryon OS](../architecture/adr-006-baryonos-exclusive-adaptive-engine.md)
+- [Automatic system-wide settings reserved for BaryonOS](../architecture/adr-006-baryonos-exclusive-adaptive-engine.md)
 
 ### Security
 
@@ -69,7 +73,7 @@ Many of these documents describe one development step or a test with artificial 
 ### Builds and releases
 
 - [Development builds](../development/essential-development-build.md)
-- [Release trust](../architecture/essential-release-trust.md)
+- [Release trust: development-test contract](../architecture/essential-release-trust.md)
 - [Reproducible build evidence](../architecture/essential-reproducible-build-evidence.md)
 - [Build bill of materials](../architecture/essential-release-sbom.md)
 
