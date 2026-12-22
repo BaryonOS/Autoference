@@ -1,0 +1,215 @@
+//! What one person chose about research on this computer: membership, tests
+//! and sharing are three separate choices and none is preselected. An own
+//! app-private database, because the preferences store accepts only its first
+//! schema. No start, transmission or consent authority.
+use crate::reference_limit::TimeLimit;
+use crate::workload_measurement::{check_schema, initialize, StoreError};
+use autoference_core::workload::session::{MAX_MEMORY_CEILING_BYTES, MAX_RAM_RESERVE_BYTES};
+use autoference_core::workload::{identity::workload_id, reviewed, Workload};
+use rusqlite::{params, OptionalExtension};
+use std::ops::RangeInclusive;
+use std::path::Path;
+
+pub const MINUTES_PER_DAY: RangeInclusive<u32> = TimeLimit::MANUAL_MINUTES;
+pub const MEMORY_CEILING_BYTES: RangeInclusive<u64> = reviewed::MEMORY_BYTES..=MAX_MEMORY_CEILING_BYTES;
+/// The guard never keeps less free than the lower bound, and on a large
+/// computer more.
+pub const MEMORY_FREE_BYTES: RangeInclusive<u64> = 8 << 30..=MAX_RAM_RESERVE_BYTES;
+
+const APP_ID: i64 = 0x4155_5243; // AURC
+const SCHEMA: &str = "CREATE TABLE choices(
+    slot INTEGER PRIMARY KEY CHECK(slot=1),
+    joined INTEGER CHECK(joined IN (0,1)),
+    tests INTEGER CHECK(tests IN (0,1)),
+    kinds TEXT NOT NULL,
+    minutes_per_day INTEGER NOT NULL,
+    memory_ceiling_bytes INTEGER NOT NULL,
+    memory_free_bytes INTEGER NOT NULL,
+    sharing TEXT CHECK(sharing IN ('none','each-time','automatic')),
+    CHECK(joined IS 1 OR sharing IS NULL OR sharing='none')
+    ) STRICT";
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Sharing {
+    None,
+    EachTime,
+    Automatic,
+}
+
+impl Sharing {
+    pub fn parse(key: &str) -> Option<Self> {
+        [Self::None, Self::EachTime, Self::Automatic].into_iter().find(|s| s.key() == key)
+    }
+
+    pub fn key(self) -> &'static str {
+        match self {
+            Self::None => "none",
+            Self::EachTime => "each-time",
+            Self::Automatic => "automatic",
+        }
+    }
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Tests {
+    pub kinds: Vec<Workload>,
+    pub minutes_per_day: u32,
+    pub memory_ceiling_bytes: u64,
+    pub memory_free_bytes: u64,
+}
+
+impl Default for Tests {
+    /// Limits to show before the person chooses; no kind of work is selected.
+    fn default() -> Self {
+        Self { kinds: vec![], minutes_per_day: TimeLimit::RECOMMENDED.minutes(),
+            memory_ceiling_bytes: 256 << 20, memory_free_bytes: *MEMORY_FREE_BYTES.start() }
+    }
+}
+
+impl Tests {
+    /// `None` for an unknown or repeated kind of work or a limit out of range.
+    pub fn new<'a>(kinds: impl Iterator<Item = &'a str>, minutes_per_day: u32,
+        memory_ceiling_bytes: u64, memory_free_bytes: u64) -> Option<Self> {
+        let kinds = kinds.map(|id| reviewed::KINDS.into_iter().find(|k| workload_id(*k) == Some(id)))
+            .collect::<Option<Vec<_>>>()?;
+        (kinds.iter().enumerate().all(|(index, kind)| !kinds[..index].contains(kind))
+            && MINUTES_PER_DAY.contains(&minutes_per_day)
+            && MEMORY_CEILING_BYTES.contains(&memory_ceiling_bytes)
+            && MEMORY_FREE_BYTES.contains(&memory_free_bytes))
+            .then_some(Self { kinds, minutes_per_day, memory_ceiling_bytes, memory_free_bytes })
+    }
+}
+
+/// `None` is a choice that was never made.
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct Choices {
+    pub joined: Option<bool>,
+    pub tests_allowed: Option<bool>,
+    pub tests: Tests,
+    pub sharing: Option<Sharing>,
+}
+
+/// No file means that nothing was chosen. Anything unknown is an error, for
+/// which the caller treats every choice as off.
+pub fn load(path: &Path) -> Result<Choices, StoreError> {
+    let Some(conn) = crate::open_read_only(path).map_err(|()| StoreError::Unavailable)? else {
+        return Ok(Choices::default());
+    };
+    check_schema(&conn, APP_ID, &[SCHEMA])?;
+    let row = conn.query_row("SELECT joined,tests,kinds,minutes_per_day,memory_ceiling_bytes,
+        memory_free_bytes,sharing FROM choices", [], |r| Ok((r.get(0)?, r.get(1)?, r.get::<_, String>(2)?,
+            r.get(3)?, r.get(4)?, r.get(5)?, r.get::<_, Option<String>>(6)?))).optional()?;
+    let Some((joined, tests_allowed, kinds, minutes, ceiling, free, sharing)) = row else {
+        return Ok(Choices::default());
+    };
+    let bytes = |value: i64| u64::try_from(value).map_err(|_| StoreError::InvalidRecord);
+    let tests = Tests::new(kinds.split_terminator(','), minutes, bytes(ceiling)?, bytes(free)?)
+        .filter(|tests| tests_allowed != Some(true) || !tests.kinds.is_empty())
+        .ok_or(StoreError::InvalidRecord)?;
+    let sharing = sharing.map(|key| Sharing::parse(&key).ok_or(StoreError::InvalidRecord)).transpose()?;
+    Ok(Choices { joined, tests_allowed, tests, sharing })
+}
+
+/// Refuses a sharing choice other than none without membership.
+pub fn save(path: &Path, choices: &Choices) -> Result<(), StoreError> {
+    let mut conn = crate::open_private(path).map_err(|()| StoreError::Unavailable)?;
+    initialize(&mut conn, APP_ID, &[SCHEMA])?;
+    let bytes = |value| i64::try_from(value).map_err(|_| StoreError::InvalidRecord);
+    let kinds: Vec<_> = choices.tests.kinds.iter().filter_map(|k| workload_id(*k)).collect();
+    conn.execute("INSERT OR REPLACE INTO choices VALUES(1,?1,?2,?3,?4,?5,?6,?7)",
+        params![choices.joined, choices.tests_allowed, kinds.join(","), choices.tests.minutes_per_day,
+            bytes(choices.tests.memory_ceiling_bytes)?, bytes(choices.tests.memory_free_bytes)?,
+            choices.sharing.map(Sharing::key)])?;
+    Ok(())
+}
+
+#[cfg(test)]
+pub(crate) mod tests {
+    use super::*;
+    use rusqlite::Connection;
+    use std::path::PathBuf;
+
+    pub(crate) struct Dir(pub(crate) PathBuf);
+    impl Drop for Dir {
+        fn drop(&mut self) { let _ = std::fs::remove_dir_all(&self.0); }
+    }
+    impl Dir {
+        pub(crate) fn new() -> Self {
+            use std::sync::atomic::{AtomicUsize, Ordering};
+            static NEXT: AtomicUsize = AtomicUsize::new(0);
+            let path = std::env::temp_dir().canonicalize().unwrap().join(format!("autoference-rc-{}-{}",
+                std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
+            std::fs::create_dir(&path).unwrap();
+            Self(path)
+        }
+    }
+
+    fn chosen() -> Choices {
+        Choices { joined: Some(true), tests_allowed: Some(true), sharing: Some(Sharing::Automatic),
+            tests: Tests::new(["memory-access", "cpu-integer"].into_iter(), 7, 1 << 30, 9 << 30).unwrap() }
+    }
+
+    #[test]
+    fn nothing_is_chosen_until_it_is_saved_and_reading_creates_no_file() {
+        let dir = Dir::new();
+        let path = dir.0.join("config/choices.sqlite3");
+        let unset = load(&path).unwrap();
+        assert_eq!((unset.joined, unset.tests_allowed, unset.sharing), (None, None, None));
+        assert!(unset.tests.kinds.is_empty() && !dir.0.join("config").exists());
+        // The limits that are shown are ones the person could choose.
+        let shown = &unset.tests;
+        assert!(Tests::new([].into_iter(), shown.minutes_per_day, shown.memory_ceiling_bytes,
+            shown.memory_free_bytes).is_some());
+        save(&path, &chosen()).unwrap();
+        assert_eq!(load(&path).unwrap(), chosen());
+        #[cfg(unix)]
+        for entry in [&*path, path.parent().unwrap()] {
+            use std::os::unix::fs::PermissionsExt;
+            assert_eq!(entry.metadata().unwrap().permissions().mode() & 0o077, 0);
+        }
+    }
+
+    #[test]
+    fn sharing_needs_membership_and_a_refused_choice_changes_nothing() {
+        let dir = Dir::new();
+        let path = dir.0.join("choices.sqlite3");
+        save(&path, &chosen()).unwrap();
+        for joined in [None, Some(false)] {
+            for sharing in [Sharing::EachTime, Sharing::Automatic] {
+                assert!(save(&path, &Choices { joined, sharing: Some(sharing), ..chosen() }).is_err());
+            }
+        }
+        assert_eq!(load(&path).unwrap(), chosen());
+        save(&path, &Choices { joined: None, sharing: Some(Sharing::None), ..chosen() }).unwrap();
+    }
+
+    #[test]
+    fn limits_out_of_range_and_unknown_or_repeated_kinds_are_refused() {
+        let new = |kinds: &[&str], minutes, ceiling, free|
+            Tests::new(kinds.iter().copied(), minutes, ceiling, free).is_some();
+        let (ceiling, free) = (64 << 20, 8 << 30);
+        assert!(new(&["cpu-integer"], 1, ceiling, free) && new(&["cpu-integer"], 1440, 16 << 30, 1 << 40));
+        assert!(!new(&["inference-v6"], 1, ceiling, free) && !new(&["cpu-integer", "cpu-integer"], 1, ceiling, free));
+        assert!(!new(&[], 0, ceiling, free) && !new(&[], 1441, ceiling, free));
+        assert!(!new(&[], 1, ceiling - 1, free) && !new(&[], 1, (16 << 30) + 1, free));
+        assert!(!new(&[], 1, ceiling, free - 1) && !new(&[], 1, ceiling, (1 << 40) + 1));
+    }
+
+    #[test]
+    fn unknown_or_damaged_content_is_never_read_as_a_choice() {
+        for damage in ["UPDATE choices SET kinds='unknown'", "UPDATE choices SET kinds=''",
+            "UPDATE choices SET minutes_per_day=0", "UPDATE choices SET memory_ceiling_bytes=-1",
+            "UPDATE choices SET memory_free_bytes=1", "PRAGMA user_version=2", "PRAGMA application_id=1",
+            "CREATE TABLE unrelated(value)"] {
+            let dir = Dir::new();
+            let path = dir.0.join("choices.sqlite3");
+            save(&path, &chosen()).unwrap();
+            Connection::open(&path).unwrap().execute_batch(damage).unwrap();
+            assert!(load(&path).is_err(), "{damage}");
+        }
+        let dir = Dir::new();
+        let path = dir.0.join("choices.sqlite3");
+        std::fs::write(&path, b"not a database, but long enough to look at").unwrap();
+        assert!(load(&path).is_err() && save(&path, &chosen()).is_err());
+    }
+}

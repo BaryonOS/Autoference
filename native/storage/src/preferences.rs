@@ -1,9 +1,8 @@
 //! Local application preferences, not a second scientific database.
 //! All values are explicit finite choices; no free text or research transmission.
 use autoference_core::requirements::Requirements;
-use rusqlite::{params, Connection, OpenFlags, OptionalExtension};
+use rusqlite::{params, Connection, OptionalExtension};
 use std::path::Path;
-use std::time::Duration;
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum Load {
@@ -51,24 +50,8 @@ pub fn load(path: &Path) -> Load {
 }
 
 pub fn save(path: &Path, needs: &Requirements) -> Result<(), ()> {
-    if !super::checked_database(path)? {
-        let mut dir = std::fs::DirBuilder::new();
-        let mut file = std::fs::OpenOptions::new();
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
-            dir.mode(0o700);
-            file.mode(0o600);
-        }
-        dir.recursive(true).create(path.parent().ok_or(())?).map_err(|_| ())?;
-        if super::checked_database(path)? { return Err(()); }
-        file.write(true).create_new(true).open(path).map_err(|_| ())?;
-    }
+    let mut conn = super::open_private(path)?;
     let result = (|| {
-        let mut conn = Connection::open_with_flags(path,
-            OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_NOFOLLOW)?;
-        conn.busy_timeout(Duration::from_millis(250))?;
-        conn.execute_batch("PRAGMA trusted_schema=OFF; PRAGMA synchronous=FULL;")?;
         let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
         match version(&tx)? {
             0 => {

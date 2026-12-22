@@ -9,6 +9,7 @@ pub mod model_journal;
 pub mod participation;
 pub mod workload_measurement;
 pub mod experiment_record;
+pub mod research_choices;
 
 use rusqlite::{Connection, OpenFlags};
 use std::io::ErrorKind;
@@ -99,6 +100,28 @@ fn open_read_only(path: &Path) -> Result<Option<Connection>, ()> {
     conn.busy_timeout(Duration::from_millis(250)).map_err(|_| ())?;
     conn.execute_batch("PRAGMA query_only=ON; PRAGMA trusted_schema=OFF;").map_err(|_| ())?;
     Ok(Some(conn))
+}
+
+/// An app-private database that only this user can open, created when missing.
+fn open_private(path: &Path) -> Result<Connection, ()> {
+    if !checked_database(path)? {
+        let mut dir = std::fs::DirBuilder::new();
+        let mut file = std::fs::OpenOptions::new();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
+            dir.mode(0o700);
+            file.mode(0o600);
+        }
+        dir.recursive(true).create(path.parent().ok_or(())?).map_err(|_| ())?;
+        if checked_database(path)? { return Err(()); }
+        file.write(true).create_new(true).open(path).map_err(|_| ())?;
+    }
+    let conn = Connection::open_with_flags(path,
+        OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_NOFOLLOW).map_err(|_| ())?;
+    conn.busy_timeout(Duration::from_millis(250)).map_err(|_| ())?;
+    conn.execute_batch("PRAGMA trusted_schema=OFF; PRAGMA synchronous=FULL;").map_err(|_| ())?;
+    Ok(conn)
 }
 
 /// No database creation, migration, recovery, mutation or raw record export.

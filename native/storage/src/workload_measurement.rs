@@ -51,7 +51,7 @@ pub struct StoredMeasurement {
     pub day: String,
 }
 
-fn check_schema(conn: &Connection, app_id: i64, schema: &[&str]) -> Result<(), StoreError> {
+pub(crate) fn check_schema(conn: &Connection, app_id: i64, schema: &[&str]) -> Result<(), StoreError> {
     let identity: (i64, i64) = (conn.query_row("PRAGMA application_id", [], |r| r.get(0))?,
         conn.query_row("PRAGMA user_version", [], |r| r.get(0))?);
     let objects: Vec<String> = conn.prepare("SELECT sql FROM sqlite_schema")?
