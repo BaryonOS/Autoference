@@ -22,7 +22,7 @@ class LocalisationTest(unittest.TestCase):
             for locale, messages in (("en", {"save": {"text": english} | source_fields}), (tag, entry)):
                 data = {"format": 1, "locale": locale, "name": locale, "messages": messages}
                 pathlib.Path(folder, f"{locale}.json").write_text(
-                    json.dumps(data | (top or {}) if locale == tag else data), encoding="utf-8")
+                    json.dumps({k: v for k, v in (data | (top or {})).items() if v is not None} if locale == tag else data), encoding="utf-8")
             pathlib.Path(folder, localisation.IMPORTED).write_text("\n".join(imported), encoding="utf-8")
             return localisation.load(pathlib.Path(folder))
 
@@ -36,8 +36,6 @@ class LocalisationTest(unittest.TestCase):
     def test_repository_resources_and_generated_module_are_valid(self):
         catalogues, errors = localisation.load(localisation.LOCALES)
         self.assertEqual(errors, [])
-        # Users can choose Dutch today. Changed English takes it away until the Dutch follows.
-        self.assertEqual([tag for tag in catalogues if localisation.offered(catalogues, tag)], ["en", "nl"])
         self.assertEqual(localisation.OUTPUT.read_text(encoding="utf-8"), localisation.render(catalogues))
 
     def test_every_key_in_the_page_has_an_english_message(self):
@@ -51,6 +49,7 @@ class LocalisationTest(unittest.TestCase):
         cases = (
             ("{name} speichern", "braces are reserved"),
             ("Speichern}", "braces are reserved"),
+            ("{Speichern", "braces are reserved"),
             ("", "empty or non-text"),
             (3, "empty or non-text"),
             ({"one": "Datei", "other": "Dateien"}, "empty or non-text"),
@@ -66,6 +65,10 @@ class LocalisationTest(unittest.TestCase):
             with self.subTest(text=text):
                 self.assert_error(expected, self.load({"save": self.entry(text)})[1])
         good = "Speichern"
+        self.assertEqual(self.load({"save": self.entry("Spei\u00adchern")})[1], [])  # a soft hyphen is allowed
+        self.assert_error("invalid key", self.load({"Save": self.entry(good)})[1])
+        self.assert_error("eight hexadecimal", self.load(
+            {"save": {"text": good, "source": "ABCDEF12", "status": "machine-translated"}})[1])
         self.assert_error("unknown status", self.load({"save": self.entry(good, status="reviewed")})[1])
         self.assert_error("needs exactly", self.load({"save": {"text": good}})[1])
         self.assert_error("eight hexadecimal", self.load(

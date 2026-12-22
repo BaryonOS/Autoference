@@ -26,9 +26,9 @@ A source entry in `en.json` contains:
 | Field | Meaning |
 |---|---|
 | `text` | The English text |
-| `context` | Optional. Where the text appears, when the text alone is ambiguous |
+| `context` | Optional text, not blank. Where the text appears, when the text alone is ambiguous |
 | `critical` | Optional, `true`. The text concerns consent, privacy, trust, data loss or recovery |
-| `max` | Optional. The largest number of characters (Unicode code points) that fits, for text that cannot wrap |
+| `max` | Optional whole number above zero. The largest number of characters (Unicode code points) that fits, for text that cannot wrap |
 
 A translated entry contains exactly:
 
@@ -42,19 +42,13 @@ The hash is the SHA-256 of the UTF-8 bytes of the English `text`, without quotes
 
 Every text and language name is one non-empty line in Unicode NFC, without white space at the start or end and without control, invisible, unassigned or replacement characters; only the soft hyphen is allowed. Unknown fields and duplicate keys are errors.
 
-`locales/imported.txt` pins the Dutch texts that may carry `imported`. A new or changed Dutch text needs another status; do not add lines to that file.
+`locales/imported.txt` pins the Dutch texts that may carry `imported`. A new or changed Dutch text needs another status; do not add lines to that file. A line is the same kind of hash, taken of the JSON array `[key, English text, Dutch text]` as Python's `json.dumps` writes it with `ensure_ascii=False`. Only the check needs this file; a front end does not.
 
 ### Reserved: values and plural forms
 
 The characters `{` and `}` and a `text` that is an object are reserved for values and plural forms. Their meaning is not specified: which value selects the plural, how a literal brace is written and what a plural entry hashes are open. The check refuses both, so format 1 contains plain text only. Specify and implement them together with the first message that needs them.
 
 Do not build a sentence from separate messages: word order and inflection differ between languages.
-
-### Values and plural forms
-
-The format has a notation for values, `{name}`, and for plural forms, one text per CLDR plural category. The tool validates both: a translation must use the same value names as the English text and the plural categories of its own language.
-
-The application cannot show such messages yet. It neither fills in values nor chooses a plural form, and no message uses them. The check fails when the first one is added to `en.json`, so that this support is written and tested in `app.ts` together with that message.
 
 ## Changing text
 
@@ -88,9 +82,9 @@ A language that is not offered remains selectable for a user who had already cho
 
 - a file that does not follow the structure above, or an unsupported language code;
 - reserved characters and structures;
-- text longer than `max`;
+- a current translation longer than `max`, or an English text longer than its own `max`;
 - text that breaks the text rules above;
-- a Dutch text marked `imported` that is not pinned;
+- a current Dutch text marked `imported` that is not pinned;
 - a generated module that is out of date.
 
 It reports missing, stale and obsolete translations without failing, so a new or changed English message never blocks unrelated work.
