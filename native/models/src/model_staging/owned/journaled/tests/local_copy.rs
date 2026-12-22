@@ -505,26 +505,53 @@ fn full_size_pending_copy_keeps_only_a_verified_prefix() {
 fn restored_source_replaces_a_checkpointed_prefix_that_no_longer_matches_it() {
     use super::super::local_copy::copy_local_with_repair;
     let _serial = serial_fixture();
-    let f = Fixture::new();
     let bytes = complete_set::synthetic_gguf(None);
     let size = bytes.len() as u64;
     let digests = [sha(&bytes)];
-    let cancel = AtomicBool::new(false);
     let mut bad = bytes.clone();
     bad[0] ^= 1;
-    let path = f.parent.join("selected");
-    fs::write(&path, &bytes).unwrap();
-    let files = || vec![File::open(&path).unwrap()];
-    let (q, stage, id) = pending(&f, &files(), &digests);
-    assert!(q.begin(ticket(&files(), &digests), deadline(), &cancel).unwrap()
-        .stage_fixture_prefix(&bad[..2], deadline(), &cancel).is_err());
-    fs::write(&stage, &bad).unwrap();
-    assert_eq!(journal::load(&q.path.join(DB), &id).unwrap().unwrap().checkpoint.offset, 2);
-    let mut offers = Vec::new();
-    let result = copy_local_with_repair(&f.root, files(), &digests, 1024, true, deadline(), &cancel,
-        |part, kept, dropped| { offers.push((part, kept, dropped)); true });
-    assert_eq!(offers, [(1, 0, size)]);
-    assert_eq!(result, Ok(Saved));
+    for interrupted in [false, true] {
+        let f = Fixture::new();
+        let cancel = AtomicBool::new(false);
+        let path = f.parent.join("selected");
+        fs::write(&path, &bytes).unwrap();
+        let files = || vec![File::open(&path).unwrap()];
+        let (q, stage, id) = pending(&f, &files(), &digests);
+        assert!(q.begin(ticket(&files(), &digests), deadline(), &cancel).unwrap()
+            .stage_fixture_prefix(&bad[..2], deadline(), &cancel).is_err());
+        fs::write(&stage, &bad).unwrap();
+        let load = || journal::load(&q.path.join(DB), &id).unwrap().unwrap();
+        let before = load();
+        assert_eq!(before.checkpoint.offset, 2);
+        // Declined, or cancelled while the decision is pending: nothing changes.
+        for approve in [false, true] {
+            assert!(copy_local_with_repair(&f.root, files(), &digests, 1024, true, deadline(), &cancel,
+                |part, kept, dropped| {
+                    assert_eq!((part, kept, dropped), (1, 0, size));
+                    cancel.store(approve, Ordering::Release);
+                    approve
+                }).is_err());
+            cancel.store(false, Ordering::Release);
+            assert_eq!(fs::read(&stage).unwrap(), bad);
+            assert_eq!(load(), before);
+        }
+        if interrupted {
+            // Stop right after the approved discard: the journal forgot the prefix
+            // too, so the next copy starts at the first byte without another offer.
+            let mut preview = q.read_complete(ticket(&files(), &digests), State::Pending, true,
+                deadline(), &cancel).unwrap().err().unwrap();
+            let mut source = File::open(&path).unwrap();
+            preview.restart_unless_prefix_of(&mut source, deadline(), &cancel).unwrap();
+            drop(preview.confirm(true, deadline(), &cancel).unwrap());
+            assert_eq!(fs::metadata(&stage).unwrap().len(), 0);
+            assert_eq!((load().state, load().checkpoint), (State::Pending, Checkpoint::empty()));
+        }
+        let mut offers = Vec::new();
+        let result = copy_local_with_repair(&f.root, files(), &digests, 1024, true, deadline(), &cancel,
+            |part, kept, dropped| { offers.push((part, kept, dropped)); true });
+        assert_eq!(offers, if interrupted { vec![] } else { vec![(1, 0, size)] });
+        assert_eq!(result, Ok(Saved));
+    }
 }
 
 fn ticket(files: &[File], digests: &[String]) -> ArtifactTicket {

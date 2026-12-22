@@ -80,7 +80,9 @@ fn configure(conn: &Connection, writable: bool) -> Result<(), JournalError> {
     conn.busy_timeout(Duration::from_millis(250))?;
     conn.execute_batch("PRAGMA trusted_schema=OFF;")?;
     if writable {
-        conn.execute_batch("PRAGMA synchronous=FULL;")?;
+        // EXTRA also syncs the directory after a commit. Callers truncate or
+        // replace file bytes next, so a commit must not roll back on power loss.
+        conn.execute_batch("PRAGMA synchronous=EXTRA;")?;
     } else {
         conn.execute_batch("PRAGMA query_only=ON;")?;
     }
@@ -461,8 +463,10 @@ mod tests {
         let entry=load(&f.path,&key()).unwrap().unwrap();
         let mut stale=resume(&f.path,key(),&entry.checkpoint,true).unwrap();
         let mut current=resume(&f.path,key(),&entry.checkpoint,true).unwrap();
+        assert_eq!(stale.rewind(),Err(JournalError::Conflict));
         current.checkpoint(cp(20)).unwrap();
         assert_eq!(stale.rewind(),Err(JournalError::Conflict));
+        assert_eq!(current.conn.query_row("PRAGMA synchronous",[],|r|r.get::<_,i64>(0)),Ok(3));
         assert_eq!(load(&f.path,&key()).unwrap().unwrap().checkpoint,cp(20));
     }
     #[test]
