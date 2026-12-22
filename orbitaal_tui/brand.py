@@ -133,27 +133,3 @@ def render_brand(prefs,width=80,progress=1.):
         out.append("\nBaryonOS\nAutoference",style="bold")
         out.append("\nAutonomous Inference\nResearch")
     return out
-
-def prepare_graphic(mode):
-    """Probe optional protocol before Textual takes terminal ownership."""
-    if mode!="auto":return None,"Derived terminal cells"
-    try:
-        from PIL import Image,ImageChops
-        # This import performs the library's terminal capability selection
-        # before the application starts; the package is never auto-installed.
-        from textual_image.widget import Image as TerminalImage
-        with ASSETS.joinpath("original-logo.webp").open("rb") as handle:
-            im=Image.open(handle).convert("RGB")
-        bg=im.getpixel((0,0))
-        diff=ImageChops.difference(im,Image.new("RGB",im.size,bg))
-        # Ignore minor background compression variations, not artwork.
-        bbox=diff.convert("L").point(lambda x:255 if x>35 else 0).getbbox()
-        if bbox is None:raise ValueError("Original reference artwork not detected")
-        crop=im.crop(bbox);clear=round(im.width*.08)
-        framed=Image.new("RGB",(crop.width+2*clear,crop.height+2*clear),bg)
-        framed.paste(crop,(clear,clear))
-        return TerminalImage(framed,id="brand-graphic"),"Optional terminal-image protocol / library fallback"
-    except Exception as exc:
-        # A missing optional dependency or unsupported terminal must not
-        # prevent startup; the original-derived cell mark remains usable.
-        return None,"Derived terminal cells ("+type(exc).__name__+")"
