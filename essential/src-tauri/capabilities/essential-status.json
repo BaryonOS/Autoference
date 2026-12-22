@@ -1,6 +1,6 @@
 {
   "identifier": "essential-status",
-  "description": "Bounded local inventory and explicit finite local application preferences; no inference or transmission.",
+  "description": "Bounded local inventory, local application choices and records, and bounded local measurements and generated tests that the person starts; no transmission.",
   "windows": [
     "main"
   ],
