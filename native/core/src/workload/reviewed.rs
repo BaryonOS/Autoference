@@ -7,7 +7,7 @@ use super::{identity, productivity, Arrival, DeclaredEnvironment, Envelope, Loca
 
 /// Enough for the working set and the inputs of every entry.
 pub const MEMORY_BYTES: u64 = 64 << 20;
-pub const UPPER_MS: u64 = 3000;
+const UPPER_MS: u64 = 3000;
 
 pub const KINDS: [Workload; 7] = [Workload::CpuInteger, Workload::CacheAccess, Workload::MemoryAccess,
     Workload::OfficeLayout, Workload::BrowserLayout, Workload::BrowserImageDecode,

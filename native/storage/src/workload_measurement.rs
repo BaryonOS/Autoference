@@ -6,7 +6,7 @@
 use autoference_core::supervision::GuardSession;
 use autoference_core::workload::executor::{self, ExecError, Limits, PhaseMeasurement};
 use autoference_core::workload::{identity, PlanError, Scenario, ValidatedScenario};
-use rusqlite::{params, Connection, TransactionBehavior};
+use rusqlite::{params, Connection, ErrorCode, TransactionBehavior};
 use std::sync::atomic::AtomicBool;
 
 const APP_ID: i64 = 0x4155_574d; // AUWM
@@ -27,10 +27,21 @@ const SCHEMA: &str = "CREATE TABLE workload_measurement(
 pub enum StoreError {
     WrongSchema,
     InvalidRecord,
+    /// Not a database, or a broken one.
+    Damaged,
     Unavailable,
 }
+impl StoreError {
+    /// The content is at fault, so that trying again cannot help.
+    pub(crate) fn is_content(self) -> bool { self != Self::Unavailable }
+}
 impl From<rusqlite::Error> for StoreError {
-    fn from(_: rusqlite::Error) -> Self { Self::Unavailable }
+    fn from(error: rusqlite::Error) -> Self {
+        match error.sqlite_error_code() {
+            Some(ErrorCode::NotADatabase | ErrorCode::DatabaseCorrupt) => Self::Damaged,
+            _ => Self::Unavailable,
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]

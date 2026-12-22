@@ -50,7 +50,7 @@ pub fn load(path: &Path) -> Load {
 }
 
 pub fn save(path: &Path, needs: &Requirements) -> Result<(), ()> {
-    let mut conn = super::open_private(path)?;
+    let mut conn = super::open_private(path).map_err(|_| ())?;
     let result = (|| {
         let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
         match version(&tx)? {
