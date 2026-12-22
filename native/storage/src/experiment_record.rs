@@ -4,11 +4,12 @@
 //! connection. Rows hold no host, path, user or hardware identifier.
 //! No transmission, admission or qualification authority.
 use crate::workload_measurement::{initialize, StoreError};
+use autoference_core::supervision::linux_limits::SafetyRefusal;
 use autoference_core::supervision::StopReason;
 use autoference_core::workload::executor::{ExecError, RateSummary};
 use autoference_core::workload::identity;
 use autoference_core::workload::session::{engine_version, Attempt, Earlier, EarlierResult, End,
-    Outcome, Reason, SessionReport};
+    GuardStop, Outcome, Reason, SessionReport};
 use rusqlite::{params, Connection, Transaction, TransactionBehavior};
 use serde_json::json;
 
@@ -49,6 +50,16 @@ const SCHEMA: [&str; 3] = ["CREATE TABLE session_counter(
     PRIMARY KEY(session,number,phase)
     ) STRICT, WITHOUT ROWID"];
 
+const FAILURES: [&str; 7] = ["repetitions", "unsupported", "over-ceiling", "overlap", "allocation",
+    "plan", "incorrect-output"];
+/// Stops that count against the question; every other stop came from outside.
+const OWN_STOPS: [&str; 3] = ["controller-lost", "deadline", "protocol-fault"];
+const OUTSIDE_STOPS: [&str; 19] = ["person", "cancelled", "no-reading", "invalid-policy",
+    "stale-or-future-reading", "missing-memory", "invalid-memory", "memory-reserve",
+    "missing-cpu-temperature", "invalid-cpu-temperature", "cpu-temperature", "missing-pressure",
+    "invalid-pressure", "memory-pressure", "io-pressure", "missing-swap", "swap-counter-regression",
+    "swap-activity", "accelerator-unverified"];
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct RecordedAttempt {
     /// Counted in this database only; a number is never used twice.
@@ -65,7 +76,7 @@ pub struct RecordedAttempt {
     /// Relative spread or number of complete results, as `reason` says.
     pub reason_value: Option<f64>,
     pub outcome: String,
-    /// Why the attempt failed or was stopped.
+    /// Why the attempt failed, or which limit or person stopped it.
     pub cause: Option<String>,
     pub used_ms: u32,
     pub phases: Vec<RecordedPhase>,
@@ -94,7 +105,7 @@ fn outcome_keys(outcome: &Outcome, end: End) -> (&'static str, Option<&'static s
         Outcome::Stopped(reason) | Outcome::Failed(ExecError::Stopped(reason)) =>
             ("stopped", Some(match (reason, end) {
                 (StopReason::Cancelled, End::StoppedByPerson) => "person",
-                (StopReason::Cancelled, End::StoppedByGuard(_)) => "guard",
+                (StopReason::Cancelled, End::StoppedByGuard(stop)) => guard_key(stop),
                 (StopReason::Cancelled, _) => "cancelled",
                 (StopReason::ControllerLost, _) => "controller-lost",
                 (StopReason::Deadline, _) => "deadline",
@@ -111,6 +122,40 @@ fn outcome_keys(outcome: &Outcome, end: End) -> (&'static str, Option<&'static s
             ExecError::Stopped(_) => unreachable!("handled above"),
         })),
     }
+}
+
+fn guard_key(stop: GuardStop) -> &'static str {
+    match stop {
+        GuardStop::NoReading => "no-reading",
+        GuardStop::Refused(refusal) => match refusal {
+            SafetyRefusal::InvalidPolicy => "invalid-policy",
+            SafetyRefusal::StaleOrFuture => "stale-or-future-reading",
+            SafetyRefusal::MissingRam => "missing-memory",
+            SafetyRefusal::InvalidRam => "invalid-memory",
+            SafetyRefusal::RamReserve => "memory-reserve",
+            SafetyRefusal::MissingCpuTemperature => "missing-cpu-temperature",
+            SafetyRefusal::InvalidCpuTemperature => "invalid-cpu-temperature",
+            SafetyRefusal::CpuTemperature => "cpu-temperature",
+            SafetyRefusal::MissingPressure => "missing-pressure",
+            SafetyRefusal::InvalidPressure => "invalid-pressure",
+            SafetyRefusal::MemoryPressure => "memory-pressure",
+            SafetyRefusal::IoPressure => "io-pressure",
+            SafetyRefusal::MissingSwap => "missing-swap",
+            SafetyRefusal::SwapCounterRegression => "swap-counter-regression",
+            SafetyRefusal::SwapActivity => "swap-activity",
+            SafetyRefusal::AcceleratorUnverified => "accelerator-unverified",
+        },
+    }
+}
+
+fn known_keys(attempt: &RecordedAttempt) -> bool {
+    matches!(attempt.reason.as_str(), "never-measured" | "high-spread" | "replication")
+        && match (attempt.outcome.as_str(), attempt.cause.as_deref()) {
+            ("complete" | "unmeasured", None) => true,
+            ("failed", Some(cause)) => FAILURES.contains(&cause),
+            ("stopped", Some(cause)) => OWN_STOPS.contains(&cause) || OUTSIDE_STOPS.contains(&cause),
+            _ => false,
+        }
 }
 
 fn insert(tx: &Transaction, session: u32, number: u32, attempt: &Attempt, end: End) -> Result<(), StoreError> {
@@ -178,7 +223,8 @@ impl ExperimentStore {
         Ok(session)
     }
 
-    /// Every recorded attempt, of all engine versions, in order.
+    /// Every recorded attempt, of all engine versions, in order. An unknown
+    /// reason, outcome or cause is refused.
     pub fn attempts(&self) -> Result<Vec<RecordedAttempt>, StoreError> {
         // One snapshot for both tables.
         let tx = self.conn.unchecked_transaction()?;
@@ -189,6 +235,9 @@ impl ExperimentStore {
                 replicate: r.get(6)?, reason: r.get(7)?, reason_value: r.get(8)?, outcome: r.get(9)?,
                 cause: r.get(10)?, used_ms: r.get(11)?, phases: vec![] }))?
             .collect::<Result<Vec<_>, _>>()?;
+        if !attempts.iter().all(known_keys) {
+            return Err(StoreError::InvalidRecord);
+        }
         let mut phases = tx.prepare("SELECT workload,metric,median,minimum,spread,repetitions
             FROM attempt_phase WHERE session=?1 AND number=?2 ORDER BY phase")?;
         for attempt in &mut attempts {
@@ -209,7 +258,7 @@ impl ExperimentStore {
             let result = match (a.outcome.as_str(), a.cause.as_deref()) {
                 ("complete", _) => EarlierResult::Complete(a.phases.iter().map(|p| p.rate)
                     .collect::<Option<_>>().ok_or(StoreError::InvalidRecord)?),
-                ("stopped", Some("person" | "guard" | "cancelled")) => EarlierResult::Cancelled,
+                ("stopped", Some(cause)) if OUTSIDE_STOPS.contains(&cause) => EarlierResult::Cancelled,
                 _ => EarlierResult::Unsuccessful,
             };
             Ok(Earlier { session: a.session, engine: a.engine, question: a.question,
@@ -259,7 +308,7 @@ mod tests {
     use super::*;
     use autoference_core::workload::executor::PhaseMeasurement;
     use autoference_core::workload::session::{examined, plan_next, Authorization, Candidate, Examined,
-        GuardStop, NextRun, NothingToRun};
+        NextRun, NothingToRun};
     use autoference_core::workload::{Arrival, DeclaredEnvironment, Envelope, Locality, Metric, Phase,
         PlanError, Scenario, ScenarioFamily, Workload, SCENARIO_VERSION};
     use std::path::{Path, PathBuf};
@@ -329,7 +378,7 @@ mod tests {
     #[test]
     fn every_kind_of_attempt_round_trips_after_reopening() {
         let dir = Dir::new();
-        let cases = [
+        let mut cases = vec![
             (Outcome::Complete(phases(100.0)), DONE, "complete", None),
             (Outcome::Unmeasured(phases(1.0).into_iter().map(|p| PhaseMeasurement { rate: None, ..p }).collect()),
                 DONE, "unmeasured", None),
@@ -347,8 +396,27 @@ mod tests {
             (Outcome::Stopped(StopReason::Cancelled), DONE, "stopped", Some("cancelled")),
             (Outcome::Stopped(StopReason::Cancelled), End::StoppedByPerson, "stopped", Some("person")),
             (Outcome::Stopped(StopReason::Cancelled), End::StoppedByGuard(GuardStop::NoReading),
-                "stopped", Some("guard")),
+                "stopped", Some("no-reading")),
         ];
+        cases.extend([
+            (SafetyRefusal::InvalidPolicy, "invalid-policy"),
+            (SafetyRefusal::StaleOrFuture, "stale-or-future-reading"),
+            (SafetyRefusal::MissingRam, "missing-memory"),
+            (SafetyRefusal::InvalidRam, "invalid-memory"),
+            (SafetyRefusal::RamReserve, "memory-reserve"),
+            (SafetyRefusal::MissingCpuTemperature, "missing-cpu-temperature"),
+            (SafetyRefusal::InvalidCpuTemperature, "invalid-cpu-temperature"),
+            (SafetyRefusal::CpuTemperature, "cpu-temperature"),
+            (SafetyRefusal::MissingPressure, "missing-pressure"),
+            (SafetyRefusal::InvalidPressure, "invalid-pressure"),
+            (SafetyRefusal::MemoryPressure, "memory-pressure"),
+            (SafetyRefusal::IoPressure, "io-pressure"),
+            (SafetyRefusal::MissingSwap, "missing-swap"),
+            (SafetyRefusal::SwapCounterRegression, "swap-counter-regression"),
+            (SafetyRefusal::SwapActivity, "swap-activity"),
+            (SafetyRefusal::AcceleratorUnverified, "accelerator-unverified"),
+        ].map(|(refusal, key)| (Outcome::Stopped(StopReason::Cancelled),
+            End::StoppedByGuard(GuardStop::Refused(refusal)), "stopped", Some(key))));
         let mut expected = vec![];
         for (number, (outcome, end, key, cause)) in (1..).zip(cases) {
             let report = session(&[candidate(0)], &[], 1, end, |_| outcome.clone());
@@ -419,6 +487,23 @@ mod tests {
     }
 
     #[test]
+    fn unknown_keys_are_refused_on_reading_and_can_still_be_deleted() {
+        for change in ["reason='other'", "outcome='other'", "cause='other'", "cause='overlap'"] {
+            let dir = Dir::new();
+            let mut store = open(&dir.file());
+            store.record(&session(&[candidate(0)], &[], 1, End::StoppedByPerson,
+                |_| Outcome::Stopped(StopReason::Cancelled))).unwrap();
+            assert!(store.export().is_ok());
+            store.conn.execute_batch(&format!(
+                "PRAGMA ignore_check_constraints=ON; UPDATE attempt SET {change};")).unwrap();
+            assert_eq!(store.attempts(), Err(StoreError::InvalidRecord), "{change}");
+            assert_eq!(store.earlier(), Err(StoreError::InvalidRecord), "{change}");
+            assert_eq!(store.export(), Err(StoreError::InvalidRecord), "{change}");
+            assert_eq!(store.delete(Deletion::Everything), Ok(1));
+        }
+    }
+
+    #[test]
     fn a_varying_result_is_repeated_in_the_next_session_with_that_reason() {
         let dir = Dir::new();
         let mut store = open(&dir.file());
@@ -448,7 +533,8 @@ mod tests {
         let mut store = open(&dir.file());
         for (outcome, end) in [
             (Outcome::Stopped(StopReason::Cancelled), End::StoppedByPerson),
-            (Outcome::Stopped(StopReason::Cancelled), End::StoppedByGuard(GuardStop::NoReading)),
+            (Outcome::Stopped(StopReason::Cancelled),
+                End::StoppedByGuard(GuardStop::Refused(SafetyRefusal::CpuTemperature))),
             (Outcome::Stopped(StopReason::Deadline), DONE),
             (Outcome::Failed(ExecError::Repetitions), DONE),
             (Outcome::Unmeasured(vec![]), DONE),
@@ -465,7 +551,8 @@ mod tests {
         let dir = Dir::new();
         let mut store = open(&dir.file());
         store.record(&quiet(1, &[])).unwrap();
-        store.record(&session(&[candidate(1)], &[], 1, End::StoppedByPerson,
+        store.record(&session(&[candidate(1)], &[], 1,
+            End::StoppedByGuard(GuardStop::Refused(SafetyRefusal::MemoryPressure)),
             |_| Outcome::Stopped(StopReason::Cancelled))).unwrap();
         let text = store.export().unwrap();
         assert_eq!(open(&dir.file()).export().unwrap(), text);
@@ -483,7 +570,8 @@ mod tests {
                   "median": 100.0, "minimum": 99.0, "spread": 2.0 }] },
             { "session": 2, "number": 1, "day": second.day, "engine": engine_version(),
               "question": second.question, "scenario": second.scenario, "replicate": 0,
-              "reason": "never-measured", "reason_value": null, "outcome": "stopped", "cause": "person",
+              "reason": "never-measured", "reason_value": null, "outcome": "stopped",
+              "cause": "memory-pressure",
               "used_ms": 7, "phases": [
                 { "workload": "cpu-integer", "metric": null, "repetitions": null,
                   "median": null, "minimum": null, "spread": null },
