@@ -1,6 +1,6 @@
 # Research participation privacy notice (draft)
 
-> **DRAFT — not operative.** Not a licence, agreement or privacy notice until the project maintainer records explicit approval (S03.2). Independent legal, privacy and ethical review (S03.1) has not taken place. ADR-004 and CR-001 make that review a precondition of approval; approval stays blocked on it unless the project maintainer records a decision otherwise.
+> **DRAFT — not operative.** Not a licence, agreement or privacy notice until the project maintainer records explicit approval (S03.2). The documented assessment (S03.1) does not yet cover this text. [ADR-011](../architecture/adr-011-reciprocal-research-programme.md) replaced ADR-004 on 22 December 2026 and prevails where this draft still describes the earlier model.
 
 Unnumbered draft. This notice describes how the future collective research service would process contributed data. It accompanies the [participant terms draft](participant-terms-draft.md). Items marked **OPEN** are unresolved. Items marked **UNVERIFIED** could not be confirmed in the repository. No participant data are collected today: the Worker source returns HTTP 503 for every request without reading it, as recorded in the staging record of 2026-12-14 (`collective/cloudflare/worker.mjs`), and `research_collection_enabled` is `false` (`collective/cloudflare/deployment-contract.json`).
 
@@ -88,7 +88,7 @@ Not implemented: production authentication, key management, an incident procedur
 
 ## 12. OPEN items before approval
 
-1. Independent legal, privacy, ethical and rights review (S03.1). S03.2 depends on S03.1 (`docs/progress.json`); approval without it conflicts with ADR-004 §5.
+1. Documented legal, privacy, ethical and rights assessment (S03.1). S03.2 depends on S03.1 (`docs/progress.json`).
 2. Controller and processor roles; jurisdiction; representative.
 3. Lawful basis; consent conditionality; ePrivacy Article 5(3).
 4. Approved field projection and generalization of rare hardware.

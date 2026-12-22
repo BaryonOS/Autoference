@@ -659,7 +659,7 @@ Ownership: Native Rust application-side collective client; shared versioned cont
 
 - State: waiting; mode: code; wave: 11; prerequisites: L03.1, L02.1, S03.2, C05.1.
 - Deliver: Bind real client authorization to reviewed terms and transport policy, separate public metadata requests from research, verify server identity and revoke pending data safely.
-- Accept when: Synthetic end-to-end refusal before approval and after withdrawal; real endpoint configuration stays disabled until explicit pilot authorization.
+- Accept when: Synthetic end-to-end refusal before approval and after withdrawal, including a withdrawal during a send; automatic, per-contribution and no transmission keep the same local functions; results can be inspected, exported and deleted locally; real endpoint configuration stays disabled until explicit pilot authorization.
 
 ### L04 — Integrated collective-guided local optimization (2 points; open)
 
