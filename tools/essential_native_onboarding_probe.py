@@ -810,6 +810,8 @@ def main():
             probe_local_selection(root_dir, proc)
             # Only "Nederlands" starts with an n, so its place in the list does not matter.
             tab_to("App language", {"combo box", "list box"})
+            # The list is long enough to open below the pointer, and the row there would be selected.
+            command("xdotool", "mousemove", "0", "0")
             # The page process opens the list, so keys sent before it is open are lost.
             key("space")
             wait_for("App language list open", lambda: focused("English", {"table cell"}))
