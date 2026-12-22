@@ -12,7 +12,7 @@ H0: it loses the margin of section 8 or more. H1: it loses less. The test is one
 
 - `Search.mode` deals 20 slots: 7 exploit, 4 interaction, 4 novelty, 3 random, 2 verify. Only exploit turns consult the backend. `ResearchProgress.protected_retry` can add random or novelty rounds.
 - `ModelSearch.proposals` returns at most 12 configurations. `Search.choose` puts them in a pool. On every second exploit turn, with at least four distinct measured configurations and no plateau, the pool holds only these proposals. On other exploit turns the engine adds its own candidates. `Surrogate.utility` ranks the pool in both cases.
-- With the `fallback` backend, `proposals` returns an empty list. Arm A is therefore arm B plus Optuna proposals.
+- With the `fallback` backend, `proposals` returns an empty list. A differs from B only through the Optuna proposals.
 - Failed, timed-out and unsafe attempts never train the surrogate. An unsafe attempt ends the session.
 
 ## 3. Arms
@@ -38,11 +38,11 @@ Every backend passes these first. They address the shared interface (`proposals`
 - An expired deadline stops proposals; an error leads to the recorded fallback.
 - Outside verify turns, `choose` returns an admitted, untried configuration or none.
 
-Python draws with Mersenne Twister, the Rust selection code with SplitMix64. Equal seeds therefore give different trajectories in B and C. For the selector alone, both rank one recorded candidate pool with the same history; the order must agree within a declared numerical tolerance.
+Python draws with Mersenne Twister, the Rust selection code (`next_random`) with SplitMix64. Equal seeds therefore give different trajectories in B and C. For the selector alone, both rank one recorded candidate pool with the same history; the order must agree within a declared numerical tolerance.
 
 ## 5. Tasks
 
-**Stage 1, replay.** A task is one hardware class, model, KV precision and measurement protocol with a frozen response surface (Eggensperger et al., 2015). The surface returns status, duration, screen metrics and final metrics. Recorded configurations give *replayed* values. Others give *predicted* values from a model frozen beforehand. That model is neither a kernel surrogate nor a Parzen estimator, since either would favour an arm.
+**Stage 1, replay.** A task is one hardware class, model, KV precision and measurement protocol with a frozen response surface (Eggensperger et al., 2015). It returns status, duration, screen metrics and final metrics, and gives both sessions of a pair the same answer for the same configuration. Recorded configurations give *replayed* values. Others give *predicted* values from a model frozen beforehand. That model is neither a kernel surrogate nor a Parzen estimator, since either would favour an arm.
 
 Entry rule: a qualified reference; a randomized sample with screen and final measurements, failures included; and a held-out rank correlation of at least 0.8 (proposed, open). The [evidence registry](../results/evidence.md) lists no physical result, so no eligible task is known today.
 
@@ -52,7 +52,7 @@ Entry rule: a qualified reference; a randomized sample with screen and final mea
 
 ## 6. Pairing, budgets and deadlines
 
-A pair shares task, seed, budget and references; imported hypotheses are empty. A and B also diverge under equal seeds, because they consume the shared random stream differently. Pairs are therefore compared on outcome per budget only.
+A pair shares task, seed, budget and references; imported hypotheses are empty. A and B also diverge under equal seeds, because they consume the shared random stream differently. Pairs are compared on outcome per budget only.
 
 - **Primary budget:** elapsed time of an `extended` session, 240 minutes (proposed, open). Secondary: 45 and 1,440 minutes.
 - **Charged:** every attempt in the reference, screen, verify and final phases at full duration, including failed and timed-out attempts.
@@ -62,7 +62,7 @@ A pair shares task, seed, budget and references; imported hypotheses are empty. 
 
 ## 7. Outcomes
 
-**Primary:** `y = ln(score)`, where `score` compares the final metrics of the best configuration that passes `final_validation_pass` with those of the reference. The reference is itself eligible, so a session without a better qualified configuration, or ended by an unsafe attempt before one, has `y = 0`. The paired difference is `d = y(B) - y(A)`.
+**Primary:** `y = ln(score)`, where `score` compares the final metrics of the best configuration that passes `final_validation_pass` with those of the reference. The reference is itself eligible, so a session without a better qualified configuration, or ended by an unsafe attempt before one, has `y = 0`. The paired difference is `d = y(B) - y(A)`. In stage 2 a session whose reference fails qualification has no `y`; the pair is reported as missing with its reason, and the verdict must also hold when every missing `d` takes the lowest value observed in its task.
 
 **Secondary, for every arm:**
 
@@ -76,9 +76,9 @@ A pair shares task, seed, budget and references; imported hypotheses are empty. 
 
 Proposed: `delta = 0.02` over all tasks (about 2 %) and `delta_task = 0.05` for each task. Both are open until the maintainer confirms them.
 
-The [hypothesis register](../questions/hypotheses.md) uses 5 % as the practical effect threshold. The overall margin must be clearly smaller. It may also not exceed half the advantage of A over Random in the pilot; otherwise a backend that loses most of the benefit could pass. Noise raises the number of pairs, never the margin.
+The [hypothesis register](../questions/hypotheses.md) uses 5 % as the practical effect threshold. The overall margin must be clearly smaller, and at most half the advantage of A over Random in the pilot; otherwise a backend that loses most of the benefit could pass. Noise raises the number of pairs, never the margin.
 
-The pilot runs A against A and A against Random, never B.
+The pilot runs A against A and A against Random, never B. Its seeds are not reused.
 
 ## 9. Analysis
 
@@ -87,11 +87,11 @@ The pilot runs A against A and A against Random, never B.
 - **Pass:** the one-sided 95 % lower bound lies above `-delta`, and that of every task above `-delta_task`.
 - **Equivalence** is claimed only if the 90 % interval also lies within `±delta` (Schuirmann, 1987).
 - **Assumptions:** pairs are independent, tasks are fixed, and there are enough pairs for a percentile interval.
-- **Controls:** A against A must pass. Random against A must not.
+- **Controls:** A against A must pass, with different listed seeds in the two sessions, because equal seeds would replay the same session. Random against A must not pass.
 
 **Sensitivity analyses, not confirmatory:**
 
-1. Pool step off: arm A returns the first admitted Optuna proposal, without surrogate ranking or engine candidates. Arm B is unchanged, because it has no proposals of its own. This switch exists only in the harness.
+1. Pool step off: on every exploit turn with at least four distinct measured configurations, A returns the first admitted Optuna proposal, without surrogate ranking or engine candidates. B is unchanged, because it has no proposals of its own. The product has no such switch; the harness must add it.
 2. Each arm is charged its own measured selection time.
 
 **Sample size:** with a true difference of zero and a normal approximation, 90 % power needs `N = (1.645 + 1.282)² s² / delta² = 8.6 s² / delta²` pairs in total, and `(1.645 + 1.645)² = 10.8` instead of 8.6 for equivalence (Julious, 2004). The same formula with `delta_task` gives the minimum per task. `s` is the within-task standard deviation of `d`, unknown today. The upper 80 % confidence limit from the A against A pilot is used (Browne, 1995). If B varies more, the interval widens; `N` does not change.
