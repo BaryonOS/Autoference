@@ -80,7 +80,9 @@ fn configure(conn: &Connection, writable: bool) -> Result<(), JournalError> {
     conn.busy_timeout(Duration::from_millis(250))?;
     conn.execute_batch("PRAGMA trusted_schema=OFF;")?;
     if writable {
-        conn.execute_batch("PRAGMA synchronous=FULL;")?;
+        // EXTRA also syncs the directory after a commit. Callers truncate or
+        // replace file bytes next, so a commit must not roll back on power loss.
+        conn.execute_batch("PRAGMA synchronous=EXTRA;")?;
     } else {
         conn.execute_batch("PRAGMA query_only=ON;")?;
     }
@@ -310,6 +312,26 @@ impl Session {
         Ok(())
     }
 
+    /// Forget the recorded prefix so the stage is copied again from its first
+    /// byte. Record this before truncating the file: an interruption in
+    /// between then leaves an oversized stage, which the next approved repair
+    /// discards, never a journaled prefix that the file no longer holds.
+    pub fn rewind(&mut self) -> Result<(), JournalError> {
+        // Nothing to forget, but a stale writer must still learn that it is stale.
+        if self.checkpoint.offset == 0 { return self.ensure_current(); }
+        let next = self.generation.checked_add(1).ok_or(JournalError::Conflict)?;
+        let changed = self.conn.execute(
+            "UPDATE model_stage SET generation=?1,offset=0,prefix_sha256=NULL
+             WHERE plan_sha256=?2 AND artifact_sha256=?3 AND expected_bytes=?4 AND generation=?5 AND state=0
+             AND offset=?6 AND prefix_sha256 IS ?7",
+            params![next,self.key.plan_sha256,self.key.artifact_sha256,self.key.expected_bytes,
+                self.generation,self.checkpoint.offset as i64,self.checkpoint.prefix_sha256])?;
+        if changed != 1 { return Err(JournalError::Conflict); }
+        self.generation = next;
+        self.checkpoint = Checkpoint::empty();
+        Ok(())
+    }
+
     /// The caller must first synchronize and independently read back the
     /// exact file bytes. A verified-byte record is not an installation,
     /// immutable snapshot or permission to execute a model.
@@ -420,6 +442,35 @@ mod tests {
         assert!(matches!(resume(&f.path,key(),&cp(10),false),Err(JournalError::NotAuthorized)));
         let mut s=resume(&f.path,key(),&entry.checkpoint,true).unwrap();
         s.checkpoint(cp(20)).unwrap();
+        assert_eq!(load(&f.path,&key()).unwrap().unwrap().checkpoint,cp(20));
+    }
+    #[test]
+    fn rewind_forgets_the_prefix_only_for_the_current_writer() {
+        let f=Fixture::new();
+        let mut s=begin(&f.path,key(),true).unwrap();
+        let fresh=load(&f.path,&key()).unwrap().unwrap();
+        s.rewind().unwrap();
+        assert_eq!(load(&f.path,&key()).unwrap().unwrap(),fresh);
+        // A resume takes the claim; the earlier writer is refused at offset 0 too.
+        let mut stale=std::mem::replace(&mut s,resume(&f.path,key(),&Checkpoint::empty(),true).unwrap());
+        assert_eq!(stale.rewind(),Err(JournalError::Conflict));
+        s.checkpoint(cp(10)).unwrap();
+        let before=load(&f.path,&key()).unwrap().unwrap();
+        s.rewind().unwrap();
+        let after=load(&f.path,&key()).unwrap().unwrap();
+        assert_eq!((after.state,after.checkpoint,after.generation),
+            (State::Pending,Checkpoint::empty(),before.generation+1));
+        // The same writer continues from the first byte.
+        s.checkpoint(cp(5)).unwrap();
+        drop(s);
+        // A writer that lost its claim cannot rewind what another one recorded.
+        let entry=load(&f.path,&key()).unwrap().unwrap();
+        let mut stale=resume(&f.path,key(),&entry.checkpoint,true).unwrap();
+        let mut current=resume(&f.path,key(),&entry.checkpoint,true).unwrap();
+        assert_eq!(stale.rewind(),Err(JournalError::Conflict));
+        current.checkpoint(cp(20)).unwrap();
+        assert_eq!(stale.rewind(),Err(JournalError::Conflict));
+        assert_eq!(current.conn.query_row("PRAGMA synchronous",[],|r|r.get::<_,i64>(0)),Ok(3));
         assert_eq!(load(&f.path,&key()).unwrap().unwrap().checkpoint,cp(20));
     }
     #[test]
