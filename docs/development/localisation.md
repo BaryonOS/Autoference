@@ -4,28 +4,49 @@ Autoference is written in British English and is to support all 24 official lang
 
 ## Files
 
-`essential/locales/en.json` holds the English source. Every other language has one file, named after its two-letter language code, such as `essential/locales/de.json`. Only the 24 official languages of the European Union are accepted; regional variants such as `pt-PT` are not supported yet.
+The folder `locales/` at the root of the repository is the only catalogue of interface text. It serves every front end: the desktop application, the planned Rust terminal interface and the part inside BaryonOS. A front end reads these files or a module generated from them; it does not keep a copy of its own.
 
-`tools/localisation.py --write` generates `essential/frontend-src/messages.ts` from these files. The application therefore needs no parser, network request or Python runtime to load a language, and every language works offline.
+`locales/en.json` holds the English source. Every other language has one file, named after its two-letter language code, such as `locales/de.json`. Only the 24 official languages of the European Union are accepted; regional variants such as `pt-PT` are not supported yet.
 
-A source entry contains:
+`tools/localisation.py --write` generates `essential/frontend-src/messages.ts` for the desktop application. The application therefore needs no parser, network request or Python runtime to load a language, and every language works offline.
+
+### Structure, format 1
+
+Every file is a JSON object in UTF-8 with exactly these fields:
+
+| Field | Meaning |
+|---|---|
+| `format` | The number `1`. A reader refuses any other value |
+| `locale` | The language code; equal to the file name without `.json` |
+| `name` | The name of the language in that language, at most 40 characters |
+| `messages` | An object with one entry per key. A key starts with a lower-case letter and contains only `a` to `z`, digits, `_` and `-` |
+
+A source entry in `en.json` contains:
 
 | Field | Meaning |
 |---|---|
 | `text` | The English text |
 | `context` | Optional. Where the text appears, when the text alone is ambiguous |
 | `critical` | Optional, `true`. The text concerns consent, privacy, trust, data loss or recovery |
-| `max` | Optional. The largest number of characters that fits, for text that cannot wrap |
+| `max` | Optional. The largest number of characters (Unicode code points) that fits, for text that cannot wrap |
 
 A translated entry contains exactly:
 
 | Field | Meaning |
 |---|---|
 | `text` | The translation |
-| `source` | The first eight hexadecimal digits of the SHA-256 of the English text that was translated |
+| `source` | The hash of the English text that was translated |
 | `status` | `machine-translated`, `linguistically-reviewed` or `independently-reviewed`; `imported` for the Dutch text that predates this format |
 
-`essential/locales/imported.txt` pins the Dutch texts that may carry `imported`. A new or changed Dutch text needs another status; do not add lines to that file.
+The hash is the SHA-256 of the UTF-8 bytes of the English `text`, without quotes, escapes or a final line break, written as its first eight hexadecimal digits in lower case. For `Save` it is `1509f561`.
+
+Every text and language name is one non-empty line in Unicode NFC, without white space at the start or end and without control, invisible, unassigned or replacement characters; only the soft hyphen is allowed. Unknown fields and duplicate keys are errors.
+
+`locales/imported.txt` pins the Dutch texts that may carry `imported`. A new or changed Dutch text needs another status; do not add lines to that file.
+
+### Reserved: values and plural forms
+
+The characters `{` and `}` and a `text` that is an object are reserved for values and plural forms. Their meaning is not specified: which value selects the plural, how a literal brace is written and what a plural entry hashes are open. The check refuses both, so format 1 contains plain text only. Specify and implement them together with the first message that needs them.
 
 Do not build a sentence from separate messages: word order and inflection differ between languages.
 
@@ -65,11 +86,10 @@ A language that is not offered remains selectable for a user who had already cho
 
 `python3 tools/localisation.py --check` runs in the verification workflow. It fails on:
 
-- malformed files, duplicate keys, unknown fields and unsupported language codes;
-- a current translation whose value names or plural structure differ from the English text;
-- wrong plural categories for the language;
+- a file that does not follow the structure above, or an unsupported language code;
+- reserved characters and structures;
 - text longer than `max`;
-- empty text, text that is not in Unicode NFC, and control, invisible, line-separator or replacement characters;
+- text that breaks the text rules above;
 - a Dutch text marked `imported` that is not pinned;
 - a generated module that is out of date.
 
@@ -81,7 +101,7 @@ A passing check says nothing about the quality of a translation, and does not sh
 
 `machine-translated` marks text produced by a language model. `imported` marks the Dutch text that existed before this format. Neither may be described as reviewed. A model that checks its own translation does not change the status.
 
-Set `linguistically-reviewed` after a separate linguistic review, and say in the pull request who or what performed it. Set `independently-reviewed` only after a qualified person who did not write the translation has approved it.
+Set `linguistically-reviewed` after a separate linguistic review, and say in the pull request who or what performed it. Set `independently-reviewed` only after a qualified person who did not write the translation has approved it. The status is one word in the entry, so a later edit of the text would keep it. Before the first entry receives it, a separate record must bind the approval to the approved text.
 
 ## Terminology
 

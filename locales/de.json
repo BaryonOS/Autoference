@@ -1,424 +1,425 @@
 {
-  "locale": "fi",
-  "name": "Suomi",
+  "format": 1,
+  "locale": "de",
+  "name": "Deutsch",
   "messages": {
     "skip": {
-      "text": "Siirry sisältöön",
+      "text": "Zum Inhalt springen",
       "source": "ac576a66",
       "status": "machine-translated"
     },
     "subtitle": {
-      "text": "Opitaan yhdessä. Optimoidaan yksilöllisesti.",
+      "text": "Gemeinsam lernen. Individuell optimieren.",
       "source": "f39557a4",
       "status": "machine-translated"
     },
     "overview": {
-      "text": "Yleiskatsaus",
+      "text": "Übersicht",
       "source": "d4b1ea57",
       "status": "machine-translated"
     },
     "knowledge": {
-      "text": "Paikallinen tieto",
+      "text": "Lokales Wissen",
       "source": "6157fb64",
       "status": "machine-translated"
     },
     "runtimes": {
-      "text": "Paikallinen tekoäly",
+      "text": "Lokale KI",
       "source": "5e1793a8",
       "status": "machine-translated"
     },
     "settings": {
-      "text": "Asetukset",
+      "text": "Einstellungen",
       "source": "74a883a0",
       "status": "machine-translated"
     },
     "development": {
-      "text": "Kehitysversio · tutkimus vain offline-tilassa",
+      "text": "Entwicklungsversion · Forschungsgrenze: offline",
       "source": "f2c13e32",
       "status": "machine-translated"
     },
     "start": {
-      "text": "ALOITUS",
+      "text": "ERSTE SCHRITTE",
       "source": "7184a5ed",
       "status": "machine-translated"
     },
     "welcome": {
-      "text": "Paikallinen tekoälysi alkaa tästä",
+      "text": "Hier beginnt deine lokale KI",
       "source": "2825bdf7",
       "status": "machine-translated"
     },
     "intro": {
-      "text": "Tarkista, mitä tällä laitteella jo on, ennen kuin valitset tai lataat mallin.",
+      "text": "Prüfe zuerst, was auf diesem Gerät schon vorhanden ist, bevor du ein Modell auswählst oder herunterlädst.",
       "source": "b3fda278",
       "status": "machine-translated"
     },
     "boundary": {
-      "text": "Tämä kehitysversio ei voi käynnistää päättelyä, optimoida kokoonpanoa eikä lähettää tutkimustietoja.",
+      "text": "Diese Entwicklungsversion kann keine Inferenz starten, keine Konfiguration optimieren und keine Forschungsdaten übertragen.",
       "source": "1b3718fd",
       "status": "machine-translated"
     },
     "language": {
-      "text": "Sovelluksen kieli",
+      "text": "App-Sprache",
       "source": "b8352b44",
       "status": "machine-translated"
     },
     "language_local": {
-      "text": "Valitse sovelluksen kieli. Asetus pysyy tällä laitteella.",
+      "text": "Wähle die App-Sprache. Diese Einstellung bleibt auf diesem Gerät.",
       "source": "1f24f886",
       "status": "machine-translated"
     },
     "language_saved": {
-      "text": "Sovelluksen kieli on tallennettu tälle laitteelle.",
+      "text": "App-Sprache auf diesem Gerät gespeichert.",
       "source": "6ad45bc4",
       "status": "machine-translated"
     },
     "language_session_only": {
-      "text": "Kieli vaihdettiin tämän istunnon ajaksi; sitä ei voitu tallentaa.",
+      "text": "Sprache für diese Sitzung geändert; sie konnte nicht gespeichert werden.",
       "source": "1ac4d00c",
       "status": "machine-translated"
     },
     "research_purpose_title": {
-      "text": "Miksi Autoference on olemassa",
+      "text": "Warum es Autoference gibt",
       "source": "26e1cd5c",
       "status": "machine-translated"
     },
     "research_purpose": {
-      "text": "Ensimmäinen tavoiteltu hyöty on auttaa sinua valitsemaan ja optimoimaan paikallinen tekoäly turvallisesti. Laajempi tutkimus tarkastelee laitteistoja ja ohjelmistoja valvotuilla, generoiduilla testeillä, ei henkilökohtaista toimintaasi.",
+      "text": "Der erste beabsichtigte Nutzen ist, dir bei der Auswahl und sicheren Optimierung lokaler KI zu helfen. Die weiter gefasste Forschung untersucht Hardware und Software mit kontrollierten, generierten Tests und nicht deine persönlichen Aktivitäten.",
       "source": "d7a62945",
       "status": "machine-translated"
     },
     "research_exchange": {
-      "text": "Tulevan virallisen sovelluksen on tarkoitus olla maksuton vastineeksi tietoon perustuvasta osallistumisesta tutkimukseen. Vain soveltuvat tutkimustulokset luovutettaisiin hyväksyttyjen ehtojen mukaisesti. Tämä versio ei ota käyttöön osallistumisrajoituksia eikä tutkimustietojen lähettämistä.",
+      "text": "Die künftige offizielle App soll durch informierte, wechselseitige Forschungsteilnahme kostenlos sein. Beigetragen würden nur geeignete Forschungsergebnisse im Rahmen genehmigter Bedingungen. Diese Version aktiviert weder Teilnahmebeschränkungen noch die Übertragung von Forschungsdaten.",
       "source": "dc12fe89",
       "status": "machine-translated"
     },
     "research_boundary": {
-      "text": "Vahvistettua tutkimusta voidaan myöhemmin hyödyntää BaryonOS:n omassa, koko järjestelmän laajuisessa mukautuksessa. Muissa käyttöjärjestelmissä Autoference rajoittuu paikallisen tekoälyn optimointiin sekä luvallisiin, rajattuihin ja peruttavissa oleviin kokeisiin; se ei säädä koko järjestelmää jatkuvasti. Näitä tulevia hyötyjä ei ole vielä osoitettu.",
+      "text": "Validierte Forschung kann später in die native systemweite Anpassung von BaryonOS einfließen. Auf anderen Betriebssystemen beschränkt sich Autoference auf die Optimierung lokaler KI und auf genehmigte, begrenzte und umkehrbare Experimente; es passt nicht fortlaufend das ganze System an. Dieser künftige Nutzen ist noch nicht nachgewiesen.",
       "source": "2b208cd1",
       "status": "machine-translated"
     },
     "guide_title": {
-      "text": "Ota paikallinen tekoäly käyttöön kolmessa vaiheessa",
+      "text": "Lokale KI in drei Schritten einrichten",
       "source": "faab09fe",
       "status": "machine-translated"
     },
     "guide_intro": {
-      "text": "Kerro, mitä haluat tehdä, katso, mitä tämä laite ilmoittaa, ja etsi halutessasi laitteella jo olevaa paikallista tekoälyä.",
+      "text": "Sag uns, was du tun möchtest, sieh dir an, was dieses Gerät meldet, und suche bei Bedarf nach bereits vorhandener lokaler KI.",
       "source": "eee936b3",
       "status": "machine-translated"
     },
     "guide_goal": {
-      "text": "Valitse tavoitteesi",
+      "text": "Ziel auswählen",
       "source": "3d4df8b0",
       "status": "machine-translated"
     },
     "guide_device": {
-      "text": "Tarkastele tätä laitetta",
+      "text": "Dieses Gerät ansehen",
       "source": "9f8baee8",
       "status": "machine-translated"
     },
     "guide_ai": {
-      "text": "Tarkista laitteella jo oleva paikallinen tekoäly (valinnainen)",
+      "text": "Vorhandene lokale KI prüfen (optional)",
       "source": "454d682b",
       "status": "machine-translated"
     },
     "guide_goal_action": {
-      "text": "Tee tai muuta valintoja",
+      "text": "Präferenzen auswählen oder ändern",
       "source": "9f43becb",
       "status": "machine-translated"
     },
     "guide_device_action": {
-      "text": "Näytä laitteen tiedot",
+      "text": "Geräteinformationen ansehen",
       "source": "b6a2b761",
       "status": "machine-translated"
     },
     "guide_ai_action": {
-      "text": "Näytä paikallisen tekoälyn vaihtoehdot",
+      "text": "Optionen für lokale KI ansehen",
       "source": "b38008fd",
       "status": "machine-translated"
     },
     "guide_device_partial": {
-      "text": "Laitteen tiedot ovat osittain saatavilla; tämä ei ole turvallisuustarkistus.",
+      "text": "Geräteinformationen teilweise verfügbar; dies ist keine Sicherheitsprüfung.",
       "source": "28486136",
       "status": "machine-translated"
     },
     "guide_reviewed": {
-      "text": "Tarkasteltu tässä istunnossa.",
+      "text": "In dieser Sitzung angesehen.",
       "source": "8f5a1692",
       "status": "machine-translated"
     },
     "guide_device_unknown": {
-      "text": "Laitteen tiedot eivät ole saatavilla tai niitä ei tunneta. Voit silti tarkastella niitä.",
+      "text": "Geräteinformationen sind nicht verfügbar oder unbekannt. Du kannst sie trotzdem ansehen.",
       "source": "4bb9d3e3",
       "status": "machine-translated"
     },
     "guide_ai_not_checked": {
-      "text": "Paikallisia palveluja ei ole tarkistettu.",
+      "text": "Lokale Dienste wurden noch nicht geprüft.",
       "source": "13c1059a",
       "status": "machine-translated"
     },
     "guide_ai_checking": {
-      "text": "Tarkistetaan paikallisten palvelujen metatietoja…",
+      "text": "Metadaten lokaler Dienste werden geprüft …",
       "source": "c5305b50",
       "status": "machine-translated"
     },
     "guide_ai_checked": {
-      "text": "Metatiedot on tarkistettu; yhteensopivuutta ei ole varmistettu.",
+      "text": "Metadatenprüfung abgeschlossen; die Kompatibilität ist nicht bestätigt.",
       "source": "f1bb76d4",
       "status": "machine-translated"
     },
     "guide_ai_unavailable": {
-      "text": "Paikallisten palvelujen metatiedot eivät ole saatavilla tai niitä ei tueta.",
+      "text": "Metadaten lokaler Dienste sind nicht verfügbar oder werden nicht unterstützt.",
       "source": "e9f2392f",
       "status": "machine-translated"
     },
     "guide_continue_device": {
-      "text": "Seuraavaksi: tarkastele laitetta",
+      "text": "Weiter: Gerät ansehen",
       "source": "f1e89955",
       "status": "machine-translated"
     },
     "guide_continue_ai": {
-      "text": "Seuraavaksi: paikallisen tekoälyn vaihtoehdot",
+      "text": "Weiter: Optionen für lokale KI ansehen",
       "source": "80f2135b",
       "status": "machine-translated"
     },
     "guide_device_review": {
-      "text": "Tarkastele saatavilla olevia tietoja. Tuntematon arvo ei tarkoita, että laitteisto puuttuu. Jatkaminen ei hyväksy minkään kuorman suorittamista.",
+      "text": "Sieh dir die verfügbaren Informationen an. Unbekannte Werte bedeuten nicht, dass die Hardware fehlt. Wenn du fortfährst, wird dadurch keine Rechenlast genehmigt.",
       "source": "914c4cf6",
       "status": "machine-translated"
     },
     "needs_loading": {
-      "text": "Ladataan paikallisia valintoja…",
+      "text": "Lokale Präferenzen werden geladen …",
       "source": "98139da3",
       "status": "machine-translated"
     },
     "needs_dirty": {
-      "text": "Valintoja on muutettu, mutta niitä ei ole tallennettu.",
+      "text": "Präferenzen geändert, aber nicht gespeichert.",
       "source": "2ac77ab0",
       "status": "machine-translated"
     },
     "needs_save_failed": {
-      "text": "Valintoja ei voitu tallentaa. Ne säilyvät tässä; yritä tallentaa uudelleen.",
+      "text": "Die Präferenzen konnten nicht gespeichert werden. Deine Auswahl bleibt hier erhalten; versuche erneut, sie zu speichern.",
       "source": "b884dc71",
       "status": "machine-translated"
     },
     "participation": {
-      "text": "Osallistuminen tutkimukseen",
+      "text": "Teilnahme an der Forschung",
       "source": "332bbb73",
       "status": "machine-translated"
     },
     "policy": {
-      "text": "Tulevan virallisen tuotteen suunniteltu käytäntö on maksuton käyttö osallistumista vastaan. Tarkastettuja ehtoja, osallistumisvelvoitteen täytäntöönpanoa tai tutkimustulosten lähettämistä ei ole otettu käyttöön tässä versiossa. Nykyiset MIT-oikeudet ja paikalliset aineistot säilyvät ennallaan.",
+      "text": "Für das künftige offizielle Produkt ist vorgesehen, dass es im Gegenzug für Beiträge kostenlos ist. In dieser Version sind weder geprüfte Bedingungen noch eine Durchsetzung der Teilnahme oder die Übertragung von Beiträgen aktiv. Bestehende MIT-Rechte und lokale Inhalte bleiben unverändert.",
       "source": "622ddc34",
       "status": "machine-translated"
     },
     "refresh": {
-      "text": "Tarkista laite",
+      "text": "Gerät prüfen",
       "source": "9f4c5257",
       "status": "machine-translated"
     },
     "pending": {
-      "text": "Tarkistetaan natiivisovellusta…",
+      "text": "Die native Anwendung wird geprüft …",
       "source": "6458d787",
       "status": "machine-translated"
     },
     "connected": {
-      "text": "Natiivisovelluksen tarkistus on valmis.",
+      "text": "Native Prüfung abgeschlossen.",
       "source": "c4ca5f5c",
       "status": "machine-translated"
     },
     "failed": {
-      "text": "Osa natiivisovelluksen tarkistustuloksista ei ole saatavilla. Tuloksista ei voi päätellä, että jotain puuttuu tai että jokin on yhteensopiva.",
+      "text": "Einige Ergebnisse der nativen Prüfung sind nicht verfügbar. Daraus lässt sich weder auf fehlende Komponenten noch auf Kompatibilität schließen.",
       "source": "62437a4a",
       "status": "machine-translated"
     },
     "unknown": {
-      "text": "Ei tiedossa",
+      "text": "Unbekannt",
       "source": "b764cdc0",
       "status": "machine-translated"
     },
     "unavailable": {
-      "text": "Ei saatavilla",
+      "text": "Nicht verfügbar",
       "source": "ca184496",
       "status": "machine-translated"
     },
     "device": {
-      "text": "Laite",
+      "text": "Gerät",
       "source": "6ba0bdec",
       "status": "machine-translated"
     },
     "needs": {
-      "text": "Tarpeesi",
+      "text": "Deine Anforderungen",
       "source": "05184fff",
       "status": "machine-translated"
     },
     "needs_intro": {
-      "text": "Kerro, mihin haluat käyttää tekoälyä.",
+      "text": "Sag uns, wofür du KI nutzen möchtest.",
       "source": "82b4057b",
       "status": "machine-translated"
     },
     "needs_privacy": {
-      "text": "Tee valintasi. Ne pysyvät laitteellasi, eivätkä ne ole koskaan tutkimushavaintoja.",
+      "text": "Wähle deine Präferenzen. Sie bleiben auf deinem Gerät und gelten nie als Forschungsbeobachtungen.",
       "source": "51244b1a",
       "status": "machine-translated"
     },
     "needs_caution": {
-      "text": "Valintojen tallentaminen ei asenna mallia, anna lupaa tutkimukseen eikä käynnistä päättelyä. Mallisuositukset eivät ole käytettävissä tässä versiossa.",
+      "text": "Das Speichern der Präferenzen installiert kein Modell, genehmigt keine Forschung und startet keine Inferenz. Modellempfehlungen sind in dieser Version nicht verfügbar.",
       "source": "28dc5676",
       "status": "machine-translated"
     },
     "choose": {
-      "text": "Valitse…",
+      "text": "Auswählen …",
       "source": "7ca41615",
       "status": "machine-translated"
     },
     "save_needs": {
-      "text": "Tallenna valinnat",
+      "text": "Präferenzen speichern",
       "source": "089e57e3",
       "status": "machine-translated"
     },
     "needs_missing": {
-      "text": "Tallennettuja valintoja ei vielä ole.",
+      "text": "Noch keine Präferenzen gespeichert.",
       "source": "cacfaa77",
       "status": "machine-translated"
     },
     "needs_loaded": {
-      "text": "Tallennetut valinnat on ladattu.",
+      "text": "Gespeicherte Präferenzen geladen.",
       "source": "3c4c470d",
       "status": "machine-translated"
     },
     "needs_saved": {
-      "text": "Valinnat on tallennettu tälle laitteelle.",
+      "text": "Präferenzen auf diesem Gerät gespeichert.",
       "source": "17241fe0",
       "status": "machine-translated"
     },
     "needs_unavailable": {
-      "text": "Paikalliset valinnat eivät ole saatavilla tai ne ovat virheellisiä.",
+      "text": "Lokale Präferenzen sind nicht verfügbar oder ungültig.",
       "source": "bb46f3c7",
       "status": "machine-translated"
     },
     "needs_saving": {
-      "text": "Tallennetaan paikallisia valintoja…",
+      "text": "Lokale Präferenzen werden gespeichert …",
       "source": "308d2fb5",
       "status": "machine-translated"
     },
     "need_task": {
-      "text": "Pääasiallinen käyttö",
+      "text": "Hauptverwendung",
       "source": "d4923cff",
       "status": "machine-translated"
     },
     "option_task_general": {
-      "text": "Arkiset kysymykset",
+      "text": "Alltagsfragen",
       "source": "9ce1f704",
       "status": "machine-translated"
     },
     "option_task_writing": {
-      "text": "Kirjoitus ja käännökset",
+      "text": "Schreiben und Übersetzen",
       "source": "d3ea6937",
       "status": "machine-translated"
     },
     "option_task_coding": {
-      "text": "Ohjelmointi",
+      "text": "Programmieren",
       "source": "e6aba2bd",
       "status": "machine-translated"
     },
     "option_task_study": {
-      "text": "Oppiminen ja opiskelu",
+      "text": "Lernen und Studieren",
       "source": "d089cd83",
       "status": "machine-translated"
     },
     "option_task_analysis": {
-      "text": "Analysointi ja päättely",
+      "text": "Analyse und Denkarbeit",
       "source": "a265895c",
       "status": "machine-translated"
     },
     "need_language": {
-      "text": "Tekoälyn ensisijainen kieli",
+      "text": "Bevorzugte Sprache der KI",
       "source": "8bf7e022",
       "status": "machine-translated"
     },
     "option_language_en": {
-      "text": "Englanti",
+      "text": "Englisch",
       "source": "ba118bf7",
       "status": "machine-translated"
     },
     "option_language_nl": {
-      "text": "Hollanti",
+      "text": "Niederländisch",
       "source": "45f16144",
       "status": "machine-translated"
     },
     "option_language_multilingual": {
-      "text": "Useita kieliä",
+      "text": "Mehrere Sprachen",
       "source": "63781402",
       "status": "machine-translated"
     },
     "need_priority": {
-      "text": "Nopeus vai laatu",
+      "text": "Geschwindigkeit oder Qualität",
       "source": "cf9c54af",
       "status": "machine-translated"
     },
     "option_priority_speed": {
-      "text": "Nopeus",
+      "text": "Geschwindigkeit",
       "source": "c372fee9",
       "status": "machine-translated"
     },
     "option_priority_balanced": {
-      "text": "Tasapainoinen",
+      "text": "Ausgewogen",
       "source": "5386ea5d",
       "status": "machine-translated"
     },
     "option_priority_quality": {
-      "text": "Laatu",
+      "text": "Qualität",
       "source": "1b2c08a8",
       "status": "machine-translated"
     },
     "need_modality": {
-      "text": "Tarvittava syöte",
+      "text": "Benötigte Eingabe",
       "source": "fafaaf99",
       "status": "machine-translated"
     },
     "option_modality_text": {
-      "text": "Teksti",
+      "text": "Text",
       "source": "71988c4d",
       "status": "machine-translated"
     },
     "option_modality_vision": {
-      "text": "Kuvat ja teksti",
+      "text": "Bilder und Text",
       "source": "78d08915",
       "status": "machine-translated"
     },
     "option_modality_voice": {
-      "text": "Puhe",
+      "text": "Gesprochene Sprache",
       "source": "87bf2bc0",
       "status": "machine-translated"
     },
     "need_storage": {
-      "text": "Tallennustila malleille",
+      "text": "Speicherplatz für Modelle",
       "source": "7154f1ef",
       "status": "machine-translated"
     },
     "need_responsiveness": {
-      "text": "Laitteen reagointikyky",
+      "text": "Reaktionsfähigkeit des Geräts",
       "source": "9c339b65",
       "status": "machine-translated"
     },
     "option_responsiveness_high": {
-      "text": "Laite reagoi nopeasti",
+      "text": "Gerät bleibt schnell",
       "source": "3630dd00",
       "status": "machine-translated"
     },
     "option_responsiveness_balanced": {
-      "text": "Tasapainoinen",
+      "text": "Ausgewogen",
       "source": "5386ea5d",
       "status": "machine-translated"
     },
     "option_responsiveness_dedicated": {
-      "text": "Lisää tehoa tekoälylle",
+      "text": "Mehr Ressourcen für KI",
       "source": "5e725e72",
       "status": "machine-translated"
     },
     "navigation_label": {
-      "text": "Sovellus",
+      "text": "Anwendung",
       "source": "e7ad522e",
       "status": "machine-translated"
     }

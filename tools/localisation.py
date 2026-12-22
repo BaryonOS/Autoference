@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """Check translation resources and generate the module that the interface loads.
 
-Source: essential/locales/en.json. Every other <language code>.json file
-translates it. An entry records the hash of the English text it was translated from, so an
+Source: locales/en.json. Every other <language code>.json file translates it. An entry records the hash of the English text it was translated from, so an
 edited source marks its translations stale without a separate register.
 
 Broken resources fail. Missing, stale and obsolete translations are only counted:
@@ -21,7 +20,7 @@ import unicodedata
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-LOCALES = ROOT / "essential/locales"
+LOCALES = ROOT / "locales"
 OUTPUT = ROOT / "essential/frontend-src/messages.ts"
 SOURCE = "en"
 # A critical message is shown in a language only with one of these statuses.
@@ -31,25 +30,13 @@ IMPORTED = "imported.txt"
 # "imported" predates this format and has no recorded review. A status describes
 # who checked the wording; it never follows from passing this script.
 STATUSES = ("imported", "machine-translated", "linguistically-reviewed", "independently-reviewed")
-# CLDR cardinal categories for the 24 official EU languages.
-PLURALS = {
-    **dict.fromkeys("bg da de el en et fi hu nl sv".split(), {"one", "other"}),
-    **dict.fromkeys("es fr it pt".split(), {"one", "many", "other"}),
-    **dict.fromkeys("cs lt sk".split(), {"one", "few", "many", "other"}),
-    **dict.fromkeys("hr ro".split(), {"one", "few", "other"}),
-    "ga": {"one", "two", "few", "many", "other"},
-    "lv": {"zero", "one", "other"},
-    "mt": {"one", "two", "few", "many", "other"},
-    "pl": {"one", "few", "many", "other"},
-    "sl": {"one", "two", "few", "other"},
-}
+FORMAT = 1
+TAGS = frozenset("bg cs da de el en es et fi fr ga hr hu it lt lv mt nl pl pt ro sk sl sv".split())
 KEY = re.compile(r"[a-z][a-z0-9_-]*")
-PLACEHOLDER = re.compile(r"\{([a-z][a-z0-9_]*)\}")
 
 
-def digest(text: str | dict[str, str]) -> str:
-    raw = text if isinstance(text, str) else json.dumps(text, ensure_ascii=False, sort_keys=True)
-    return hashlib.sha256(raw.encode()).hexdigest()[:8]
+def digest(text: str) -> str:
+    return hashlib.sha256(text.encode()).hexdigest()[:8]
 
 
 def unique(pairs: list[tuple[str, object]]) -> dict[str, object]:
@@ -59,40 +46,31 @@ def unique(pairs: list[tuple[str, object]]) -> dict[str, object]:
     return result
 
 
-def text_errors(tag: str, text: object) -> list[str]:
-    if isinstance(text, dict):
-        if set(text) != PLURALS[tag]:
-            return [f"plural forms must be {sorted(PLURALS[tag])}"]
-        forms = list(text.values())
-    else:
-        forms = [text]
+def text_errors(text: object) -> list[str]:
+    if not isinstance(text, str) or not text:
+        return ["empty or non-text message"]
     errors = []
-    for form in forms:
-        if not isinstance(form, str) or not form.strip():
-            errors.append("empty or non-text message")
-        elif form != unicodedata.normalize("NFC", form):
-            errors.append("text is not NFC")
-        elif any(unicodedata.category(c) in ("Cc", "Cf", "Cs", "Co", "Cn", "Zl", "Zp") and c != "\u00ad"
-                 or c == "\ufffd" for c in form):
-            errors.append("control, invisible, unassigned or replacement character")
-        elif re.search(r"[{}]", PLACEHOLDER.sub("", form)):
-            errors.append("malformed placeholder")
+    if text != text.strip():
+        errors.append("white space at the start or end")
+    if text != unicodedata.normalize("NFC", text):
+        errors.append("text is not NFC")
+    if any(unicodedata.category(c) in ("Cc", "Cf", "Cs", "Co", "Cn", "Zl", "Zp") and c != "\u00ad"
+           or c == "\ufffd" for c in text):
+        errors.append("control, invisible, unassigned or replacement character")
+    if "{" in text or "}" in text:
+        errors.append("braces are reserved for values and plural forms, which are not specified yet")
     return errors
 
 
-def import_digest(key: str, english: object, text: object) -> str:
+def import_digest(key: str, english: str, text: str) -> str:
     return digest(json.dumps([key, english, text], ensure_ascii=False))
-
-
-def names(text: str | dict[str, str]) -> set[str]:
-    return set(PLACEHOLDER.findall(text if isinstance(text, str) else " ".join(text.values())))
 
 
 def entry_errors(tag: str, entry: object) -> list[str]:
     """Errors in one entry's own fields, whatever the English says."""
     if not isinstance(entry, dict):
         return ["entry must be an object"]
-    errors = text_errors(tag, entry.get("text"))
+    errors = text_errors(entry.get("text"))
     if tag == SOURCE:
         if not set(entry) <= {"text", "context", "critical", "max"}:
             errors.append("unknown field")
@@ -114,11 +92,6 @@ def entry_errors(tag: str, entry: object) -> list[str]:
     return errors
 
 
-def too_long(text: str | dict[str, str], limit: int | None) -> bool:
-    forms = [text] if isinstance(text, str) else text.values()
-    return limit is not None and any(len(form) > limit for form in forms)
-
-
 def is_current(source: dict, key: str, entry: dict) -> bool:
     """Whether the entry translates the English text as it is now."""
     return key in source and entry["source"] == digest(source[key]["text"])
@@ -135,11 +108,14 @@ def load(folder: Path) -> tuple[dict[str, dict], list[str]]:
         except ValueError as error:  # includes JSON and UTF-8 decoding errors
             errors.append(f"{tag}: {error}")
             continue
-        if tag not in PLURALS or not isinstance(data, dict) or data.get("locale") != tag:
+        if tag not in TAGS or not isinstance(data, dict) or data.get("locale") != tag:
             errors.append(f"{tag}: unsupported or mismatched locale")
-        elif (not isinstance(data.get("name"), str) or not data["name"].strip()
-              or not isinstance(data.get("messages"), dict)):
-            errors.append(f"{tag}: name and messages are required")
+        elif type(data.get("format")) is not int or data["format"] != FORMAT:
+            errors.append(f"{tag}: format must be {FORMAT}")
+        elif set(data) != {"format", "locale", "name", "messages"} or not isinstance(data["messages"], dict):
+            errors.append(f"{tag}: needs exactly format, locale, name and messages")
+        elif text_errors(data["name"]) or len(data["name"]) > 40:
+            errors.append(f"{tag}: name must be text of at most 40 characters")
         else:
             catalogues[tag] = data
     if SOURCE not in catalogues:
@@ -157,7 +133,7 @@ def load(folder: Path) -> tuple[dict[str, dict], list[str]]:
             if found or key in broken:
                 continue
             if tag == SOURCE:
-                if too_long(entry["text"], entry.get("max")):
+                if len(entry["text"]) > entry.get("max", len(entry["text"])):
                     errors.append(f"{where}: longer than max")
                 continue
             # Obsolete and stale entries are not shipped (see current()), so only
@@ -167,16 +143,12 @@ def load(folder: Path) -> tuple[dict[str, dict], list[str]]:
             english = source[key]["text"]
             if entry["status"] == "imported" and import_digest(key, english, entry["text"]) not in imported:
                 errors.append(f"{where}: imported is only for the Dutch text listed in {IMPORTED}")
-            if isinstance(english, dict) != isinstance(entry["text"], dict):
-                errors.append(f"{where}: plural structure differs from English")
-            elif names(english) != names(entry["text"]):
-                errors.append(f"{where}: placeholders differ from English")
-            elif too_long(entry["text"], source[key].get("max")):
+            if len(entry["text"]) > source[key].get("max", len(entry["text"])):
                 errors.append(f"{where}: longer than max")
     return catalogues, errors
 
 
-def current(catalogues: dict[str, dict], tag: str) -> dict[str, str | dict[str, str]]:
+def current(catalogues: dict[str, dict], tag: str) -> dict[str, str]:
     """Messages safe to show. The others fall back to English: a stale one,
     because an outdated warning is worse than an untranslated one, and a
     critical one that no person has approved."""
@@ -194,13 +166,6 @@ def offered(catalogues: dict[str, dict], tag: str) -> bool:
     return len(current(catalogues, tag)) == len(catalogues[SOURCE]["messages"])
 
 
-def unsupported(catalogues: dict[str, dict]) -> list[str]:
-    """English messages the interface cannot show yet: app.ts neither fills in
-    values nor chooses a plural form. Add that there together with the message."""
-    return [key for key, entry in catalogues[SOURCE]["messages"].items()
-            if isinstance(entry["text"], dict) or names(entry["text"])]
-
-
 def render(catalogues: dict[str, dict]) -> str:
     def js(value: object) -> str:
         return json.dumps(value, ensure_ascii=False, indent=2)
@@ -208,7 +173,7 @@ def render(catalogues: dict[str, dict]) -> str:
     tags = [SOURCE] + sorted(set(catalogues) - {SOURCE})
     texts = {tag: current(catalogues, tag) for tag in tags}
     return (
-        "// Generated by tools/localisation.py from essential/locales. Do not edit.\n"
+        "// Generated by tools/localisation.py from locales. Do not edit.\n"
         f"export type Language = {' | '.join(json.dumps(tag) for tag in tags)};\n"
         f"export const languageNames: Record<Language, string> = {js({t: catalogues[t]['name'] for t in tags})};\n"
         "// Languages users may choose; see offered() in tools/localisation.py.\n"
@@ -243,9 +208,6 @@ def main() -> int:
     mode.add_argument("--write", action="store_true")
     write = parser.parse_args().write
     catalogues, errors = load(LOCALES)
-    if not errors:
-        errors = [f"en.{key}: app.ts cannot yet fill in values or choose plural forms"
-                  for key in unsupported(catalogues)]
     if errors:
         print("\n".join(errors), file=sys.stderr)
         return 1
