@@ -1,8 +1,8 @@
 # Research participation terms (draft)
 
-> **DRAFT — not operative.** Not a licence, agreement or privacy notice until the project maintainer records explicit approval (S03.2). Independent legal, privacy and ethical review (S03.1) has not taken place. ADR-004 and CR-001 make that review a precondition of approval; approval stays blocked on it unless the project maintainer records a decision otherwise.
+> **DRAFT — not operative.** Not a licence, agreement or privacy notice until the project maintainer records explicit approval (S03.2). The documented assessment (S03.1) does not yet cover this text. [ADR-011](../architecture/adr-011-reciprocal-research-programme.md) replaced ADR-004 on 22 December 2026 and prevails where this draft still describes the earlier model.
 
-Unnumbered draft (the local disclosure binding rejects revision 0; a number is assigned on approval). These terms describe the intended behaviour of the future official Autoference research application under [ADR-004](../architecture/adr-004-mandatory-reciprocal-participation.md) and [CR-001](../architecture/reciprocal-research-participation.md). Items marked **OPEN** are unresolved. Items marked **UNVERIFIED** could not be confirmed in the repository. The privacy notice is a separate document: [privacy-notice-draft.md](privacy-notice-draft.md).
+Unnumbered draft (the local disclosure binding rejects revision 0; a number is assigned on approval). These terms describe the intended behaviour of the future official Autoference research application under [ADR-011](../architecture/adr-011-reciprocal-research-programme.md) and [CR-001](../architecture/reciprocal-research-participation.md). Items marked **OPEN** are unresolved. Items marked **UNVERIFIED** could not be confirmed in the repository. The privacy notice is a separate document: [privacy-notice-draft.md](privacy-notice-draft.md).
 
 ## 1. Purpose
 
@@ -10,12 +10,12 @@ Participants contribute scientific results about hardware and software configura
 
 ## 2. Reciprocal model
 
-- One participation model applies. There is no separate edition that optimizes without contributing (ADR-004 §1).
-- Nothing is transmitted before the participant explicitly accepts these terms and any separately required legal authorization (ADR-004 §3).
-- Accepting enables the optimization workflow. It also enables automatic contribution of eligible, minimized results within the approved scope, without a new prompt after every experiment where the law permits (ADR-004 §1).
-- Declining means the participant does not enter the optimization workflow. Declining does not restrict the existing MIT-licensed software (§9).
-- There are no contribution quotas, minimum benchmark counts, accounts, persistent device identifiers or tracking (ADR-004 §3).
-- The service has no online kill switch that degrades configurations already obtained (ADR-004 §3).
+- One participation model applies. Joining is voluntary, and there is no separate official edition for nonparticipants (ADR-011 §1).
+- Accepting these terms permits no transmission. Nothing is transmitted before the participant separately authorizes it (ADR-011 §2).
+- Joining and authorizing transmission are separate choices. After joining, the participant chooses automatic contribution within the approved scope, a choice per contribution or no transmission; all three keep the same functions (ADR-011 §3).
+- Allowing experiments on the device is a separate local choice that works without joining. Declining to join only means that nothing can be shared. Declining does not restrict the existing MIT-licensed software (§9).
+- There are no contribution quotas, minimum benchmark counts, accounts, persistent device identifiers or tracking (ADR-011 §3).
+- The service has no online kill switch that degrades configurations already obtained (ADR-011 §3).
 
 Participation status today: the local participation code is an offline fixture. It hard-codes research transmission as disabled (`native/core/src/participation.rs`). The deployed Worker source rejects every request; the staging record reports this as of 2026-12-14 (`collective/cloudflare/worker.mjs`; [staging record](../architecture/cloudflare-staging.md)).
 
@@ -36,31 +36,31 @@ Each contribution is one record in the offline preview schema `collective-empiri
 
 The validator rejects any other field. Strings must be fixed enumeration values, 64-character digests or a 40-character commit. A record is limited to 4,096 bytes of canonical JSON. The record has no timestamp field.
 
-**Never sent:** prompts, conversations or generated text; files or documents; usernames or account identifiers; hostnames; serial numbers or hardware addresses; filesystem paths; credentials or keys; model weights or other model content; actual application usage or browsing history; raw logs (ADR-004 §4; CR-001 §5).
+**Never sent:** prompts, conversations or generated text; files or documents; usernames or account identifiers; hostnames; serial numbers or hardware addresses; filesystem paths; credentials or keys; model weights or other model content; actual application usage or browsing history; raw logs (ADR-011 §5; CR-001 §5).
 
-**Limits of enforcement.** The validator checks field names and value formats. It cannot check that a digest refers to public content. A digest of a private descriptor passes validation ([preview policy](../architecture/security-empirical-preview-policy.md), cross-boundary regression). Exact hardware counts are not generalized. OPEN: the approved field projection, generalization of rare hardware, pilot domain scope (S03.3), disclosure of resource and energy cost, and fair treatment of limited hardware and rejected contributions (ADR-004 §3, §5).
+**Limits of enforcement.** The validator checks field names and value formats. It cannot check that a digest refers to public content. A digest of a private descriptor passes validation ([preview policy](../architecture/security-empirical-preview-policy.md), cross-boundary regression). Exact hardware counts are not generalized. OPEN: the approved field projection, generalization of rare hardware, pilot domain scope (S03.3), disclosure of resource and energy cost, and fair treatment of limited hardware and rejected contributions (ADR-011 §1 and §3).
 
 ## 4. Local execution limits
 
-- Acceptance is not permission for background compute, privileged system changes or access to other software (ADR-004 §3).
-- Each experiment needs a separate, bounded local authorization and passes the independent safety and quality supervisor.
+- Acceptance is not permission for background compute, privileged system changes or access to other software (ADR-011 §2).
+- Experiments run only within the budget and categories the participant authorized locally, and pass the independent safety and quality supervisor.
 - Autoference changes supported settings only within authorized, temporary, reversible experiments with verified restoration. It is not a general operating-system optimizer ([AGENTS.md](../../AGENTS.md) rule 15).
-- Central recommendations are declarative hypotheses. They are not remote execution commands (ADR-004 §4).
+- Central recommendations are declarative hypotheses. They are not remote execution commands (ADR-011 §5).
 
 ## 5. Results and open-science use
 
-Contributions may build the knowledge base, train predictors and support publications. Methods, protocols, validated conclusions and negative findings stay public (CR-001 §8). Research data are not sold or used for advertising, commercial profiling or unrelated surveillance (ADR-004 §1). OPEN: dataset release licence, derived-model handling and anonymization criteria for any public release.
+Contributions may build the knowledge base, train predictors and support publications. Methods, protocols, validated conclusions and negative findings stay public (CR-001 §8). Research data are not sold or used for advertising, commercial profiling or unrelated surveillance (ADR-011 §1). OPEN: dataset release licence, derived-model handling and anonymization criteria for any public release.
 
 ## 6. Withdrawal
 
-- Withdrawal stops future transmission and cancels pending sends (ADR-004 §3).
+- Withdrawal stops future transmission and cancels pending sends (ADR-011 §3).
 - The participant keeps local profiles, user-owned models, results and existing licence rights. Withdrawal does not disable or slow local AI or delete user assets.
 - As implemented in offline fixtures: withdrawal invalidates pending requests; a durable local outbox records a `withdrawn` state, and a late server receipt cannot restore sending (`native/core/src/participation.rs`, `native/storage/src/collective_outbox.rs`).
 - OPEN: no server-side deletion exists. Treatment of records already received, backups, derived models and public releases is undefined. Records that have been lawfully anonymized or redistributed may not be recallable (CR-001 §6).
 
 ## 7. Service availability
 
-The hosted service would be a pilot. It may stop at any time, and stopping it does not stop local operation or remove local profiles (ADR-004 §3). The intended provider is Cloudflare. Paid upgrades are not authorized (`collective/cloudflare/deployment-contract.json`). UNVERIFIED: the account plan, the free-allowance hard stop and billing, because billing readback was refused ([staging record](../architecture/cloudflare-staging.md)). OPEN: an administrative kill switch for server collection is a requirement (S04.1), not an implemented control.
+The hosted service would be a pilot. It may stop at any time, and stopping it does not stop local operation or remove local profiles (ADR-011 §3). The intended provider is Cloudflare. Paid upgrades are not authorized (`collective/cloudflare/deployment-contract.json`). UNVERIFIED: the account plan, the free-allowance hard stop and billing, because billing readback was refused ([staging record](../architecture/cloudflare-staging.md)). OPEN: an administrative kill switch for server collection is a requirement (S04.1), not an implemented control.
 
 ## 8. No warranty
 
@@ -68,11 +68,11 @@ Autoference is early-stage research software provided without warranty (see [LIC
 
 ## 9. Licence relationship
 
-These terms do not amend the MIT licence. Existing MIT permissions, copyright notices, dataset and documentation rights remain in force. MIT recipients may use, modify, redistribute and run their copies, including non-participating forks ([NOTICE.md](../../NOTICE.md); ADR-004 §2). OPEN: the future source-available licence for the official application.
+These terms do not amend the MIT licence. Existing MIT permissions, copyright notices, dataset and documentation rights remain in force. MIT recipients may use, modify, redistribute and run their copies, including non-participating forks ([NOTICE.md](../../NOTICE.md); ADR-011 §4). OPEN: the future source-available licence for the official application.
 
 ## 10. Changes
 
-A material change of purpose, data schema or terms stops affected transmission until renewed assessment and any required renewed acceptance. The contribution scope is never broadened silently (ADR-004 §3). The local disclosure binding includes the terms revision, schema revision and digests of the notice and example payload; a change invalidates the earlier acceptance (`native/core/src/participation.rs`).
+A material change of purpose, data schema or terms stops affected transmission until renewed assessment and any required renewed acceptance. The contribution scope is never broadened silently (ADR-011 §2). The local disclosure binding includes the terms revision, schema revision and digests of the notice and example payload; a change invalidates the earlier acceptance (`native/core/src/participation.rs`).
 
 ## 11. Contact
 
