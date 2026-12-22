@@ -4,7 +4,7 @@
 //! repetition count and a UTC day: no host, path or hardware identifier.
 //! No transmission, admission or qualification authority.
 use autoference_core::supervision::GuardSession;
-use autoference_core::workload::executor::{self, ExecError, Limits, PhaseMeasurement, RateSummary};
+use autoference_core::workload::executor::{self, ExecError, Limits, PhaseMeasurement};
 use autoference_core::workload::{identity, PlanError, Scenario, ValidatedScenario};
 use rusqlite::{params, Connection, TransactionBehavior};
 use std::sync::atomic::AtomicBool;
@@ -33,26 +33,52 @@ impl From<rusqlite::Error> for StoreError {
     fn from(_: rusqlite::Error) -> Self { Self::Unavailable }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct StoredRate {
+    pub median: f64,
+    /// Range (maximum minus minimum); the minimum itself is not stored here.
+    pub spread: f64,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct StoredMeasurement {
     pub phase: usize,
     pub metric: String,
     /// `None` is a stored unavailable measurement, not a zero rate.
-    pub rate: Option<RateSummary>,
+    pub rate: Option<StoredRate>,
     pub repetitions: u32,
     /// UTC `YYYY-MM-DD`.
     pub day: String,
 }
 
-fn check_schema(conn: &Connection) -> Result<(), StoreError> {
+fn check_schema(conn: &Connection, app_id: i64, schema: &[&str]) -> Result<(), StoreError> {
     let identity: (i64, i64) = (conn.query_row("PRAGMA application_id", [], |r| r.get(0))?,
         conn.query_row("PRAGMA user_version", [], |r| r.get(0))?);
-    let objects: Vec<String> = conn.prepare("SELECT sql FROM sqlite_schema LIMIT 2")?
+    let objects: Vec<String> = conn.prepare("SELECT sql FROM sqlite_schema")?
         .query_map([], |r| r.get(0))?.collect::<Result<_, _>>()?;
-    if identity != (APP_ID, VERSION) || objects != [SCHEMA] {
+    if identity != (app_id, VERSION) || objects != schema {
         return Err(StoreError::WrongSchema);
     }
     Ok(())
+}
+
+/// Initializes an empty database; any other existing content is refused.
+pub(crate) fn initialize(conn: &mut Connection, app_id: i64, schema: &[&str]) -> Result<(), StoreError> {
+    conn.execute_batch("PRAGMA trusted_schema=OFF;")?;
+    let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    let objects: i64 = tx.query_row("SELECT COUNT(*) FROM sqlite_schema", [], |r| r.get(0))?;
+    let version: i64 = tx.query_row("PRAGMA user_version", [], |r| r.get(0))?;
+    if objects == 0 && version == 0 {
+        for table in schema {
+            tx.execute_batch(table)?;
+        }
+        tx.pragma_update(None, "application_id", app_id)?;
+        tx.pragma_update(None, "user_version", VERSION)?;
+    }
+    check_schema(&tx, app_id, schema)?;
+    // A real write, so that a file that cannot be written is refused here.
+    tx.pragma_update(None, "user_version", VERSION)?;
+    Ok(tx.commit()?)
 }
 
 pub struct MeasurementStore {
@@ -62,17 +88,7 @@ pub struct MeasurementStore {
 impl MeasurementStore {
     /// Initializes an empty database; any other existing content is refused.
     pub fn open(mut conn: Connection) -> Result<Self, StoreError> {
-        conn.execute_batch("PRAGMA trusted_schema=OFF;")?;
-        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
-        let objects: i64 = tx.query_row("SELECT COUNT(*) FROM sqlite_schema", [], |r| r.get(0))?;
-        let version: i64 = tx.query_row("PRAGMA user_version", [], |r| r.get(0))?;
-        if objects == 0 && version == 0 {
-            tx.execute_batch(SCHEMA)?;
-            tx.pragma_update(None, "application_id", APP_ID)?;
-            tx.pragma_update(None, "user_version", VERSION)?;
-        }
-        check_schema(&tx)?;
-        tx.commit()?;
+        initialize(&mut conn, APP_ID, &[SCHEMA])?;
         Ok(Self { conn })
     }
 
@@ -88,7 +104,7 @@ impl MeasurementStore {
             let (phase, metric, median, spread, repetitions, day) = row?;
             let rate = match (median, spread) {
                 (Some(median), Some(spread)) if median.is_finite() && spread.is_finite() =>
-                    Some(RateSummary { median, spread }),
+                    Some(StoredRate { median, spread }),
                 (None, None) => None,
                 _ => return Err(StoreError::InvalidRecord),
             };

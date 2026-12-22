@@ -22,7 +22,7 @@ pub struct MetricReference {
 // Explicit vocabulary. Future registry variants must be reviewed before receiving
 // stable identifiers; they abstain rather than inheriting an unrelated identity.
 #[allow(unreachable_patterns)]
-pub(crate) fn workload_id(value: Workload) -> Option<&'static str> {
+pub fn workload_id(value: Workload) -> Option<&'static str> {
     Some(match value {
         Workload::CpuInteger => "cpu-integer",
         Workload::CacheAccess => "cache-access",

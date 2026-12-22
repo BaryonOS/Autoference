@@ -40,6 +40,7 @@ pub enum ExecError {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct RateSummary {
     pub median: f64,
+    pub minimum: f64,
     /// Range (maximum minus minimum) across measured repetitions.
     pub spread: f64,
 }
@@ -197,7 +198,7 @@ fn run_phase(
             } else {
                 rates[middle]
             };
-            RateSummary { median, spread: rates[rates.len() - 1] - rates[0] }
+            RateSummary { median, minimum: rates[0], spread: rates[rates.len() - 1] - rates[0] }
         });
     Ok(PhaseMeasurement { phase_index, metric, correct_units: phase.max_units, repetitions, rate,
         first_pass_ns })
@@ -307,6 +308,19 @@ mod tests {
             assert!(rate.median.is_finite() && rate.median > 0.0);
             assert!(rate.spread.is_finite() && rate.spread >= 0.0);
         }
+    }
+
+    #[test]
+    fn the_minimum_is_the_rate_of_the_slowest_measured_pass() {
+        let calls = std::sync::atomic::AtomicU32::new(0);
+        let slow = |workload, memory: Option<&[u64]>, item: &GeneratedItem| {
+            if calls.fetch_add(1, Ordering::Relaxed) == 2 * 4096 {
+                std::thread::sleep(Duration::from_millis(300));
+            }
+            evaluate(workload, memory, item)
+        };
+        let measured = execute_with(&plan(), LIMITS, &guard(30_000), &AtomicBool::new(false), slow).unwrap();
+        assert!(4096.0 / measured[0].rate.unwrap().minimum >= 0.3);
     }
 
     #[test]

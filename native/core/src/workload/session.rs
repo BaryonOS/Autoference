@@ -1,16 +1,18 @@
 //! W04 closed research loop for generated in-process work: choose the next
 //! run, execute it, record the outcome, choose again, stop. One session spends
 //! one authorization. A separate guard checks supplied host readings and can
-//! only stop the session. No storage, network, setting or admission authority;
-//! the report holds local observations only.
+//! only stop the session. The caller may pass the attempts of earlier sessions.
+//! No storage, network, setting or admission authority; the report holds local
+//! observations only.
 
-use super::executor::{execute, ExecError, Limits, PhaseMeasurement};
+use super::executor::{execute, ExecError, Limits, PhaseMeasurement, RateSummary};
 use super::{identity, Scenario, ValidatedScenario};
 use crate::research_selection as selection;
 use crate::supervision::linux_limits::{
     CpuReferenceSafety, HostSafetySample, SafetyRefusal, Stage, SwapCounters, WorkloadDevice,
 };
 use crate::supervision::{GuardBudget, GuardSession, ProtocolError, StopReason, StopToken};
+use std::collections::BTreeSet;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{mpsc, OnceLock};
 use std::time::{Duration, Instant};
@@ -21,15 +23,23 @@ pub const MAX_MEMORY_CEILING_BYTES: u64 = 16 << 30;
 pub const MAX_RAM_RESERVE_BYTES: u64 = 1 << 40;
 /// Measured passes in every run, so that spreads are comparable.
 pub const REPETITIONS: u32 = 5;
-/// Range divided by median, above which a complete result is repeated first.
-pub const SPREAD_THRESHOLD: f64 = 0.10;
-/// Complete results wanted for every candidate.
+/// Largest range divided by median of a steady result. A complete result above
+/// it is repeated first and does not count towards `Examined::Enough`.
+pub const STEADY_SPREAD: f64 = 0.12;
+/// Steady results wanted among the latest `ENOUGH_WINDOW` of every question.
 pub const REPLICATION_TARGET: u32 = 3;
-/// A candidate that stays noisy is no longer repeated from this many on.
+/// Sessions that must each have one of those steady results.
+pub const ENOUGH_SESSIONS: usize = 2;
+/// Only this many of the latest complete results are judged, so that an old
+/// deviating result does not block a question for good.
+pub const ENOUGH_WINDOW: usize = 5;
+/// Complete results after which one session no longer repeats a question, and
+/// attempts of any kind after which variation no longer gives it priority.
 pub const NOISY_TARGET: u32 = 5;
 /// Attempts without a complete result after which a candidate is no longer
 /// chosen on this history. A stop by the person or the guard says nothing
-/// about the candidate and does not count.
+/// about the candidate and does not count. Failures of earlier sessions leave
+/// one more try in every session, so that no question is excluded for good.
 pub const MAX_UNSUCCESSFUL: u32 = 2;
 
 /// What one person allows for one session. It cannot be changed or copied, and
@@ -84,9 +94,9 @@ pub struct Candidate {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Reason {
     NeverMeasured,
-    /// The latest complete result varied more than `SPREAD_THRESHOLD`.
+    /// The latest complete result varied more than `STEADY_SPREAD`.
     HighSpread { relative: f64 },
-    /// Fewest complete results so far; zero means that only failures exist.
+    /// Fewest attempts so far. `complete` is zero after only failures and stops.
     Replication { complete: u32 },
 }
 
@@ -102,7 +112,7 @@ pub struct NextRun {
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum NothingToRun {
-    /// Every candidate reached its target or its bound on failures.
+    /// Every candidate reached its target or a bound of this session.
     Finished,
     RunsUsed,
     /// Something is still wanted, but its estimate exceeds the remaining time.
@@ -144,6 +154,16 @@ pub enum End {
     Planner(NothingToRun),
 }
 
+/// What a session tells its observer.
+#[derive(Clone, Copy, Debug)]
+pub enum Progress<'a> {
+    /// Before a run. Attempts are numbered from one.
+    Started { number: u32, run: &'a NextRun },
+    /// After it. `stop` is the end of the session when the guard or the person
+    /// ended it, which also says who stopped a `Cancelled` attempt.
+    Ended { attempt: &'a Attempt, stop: Option<End> },
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct SessionReport {
     /// Every attempt in order, negative ones included.
@@ -151,31 +171,123 @@ pub struct SessionReport {
     pub end: End,
 }
 
+/// The crate and scenario-content version that produced a result. The generator
+/// version of every phase is already part of the question reference.
+pub fn engine_version() -> String {
+    format!("{}+{}", env!("CARGO_PKG_VERSION"), identity::SCENARIO_CONTENT_SCHEMA)
+}
+
+/// An attempt of an earlier session, reduced to what later choices need.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Earlier {
+    pub session: u32,
+    /// `engine_version` at the time. A result of another version is not
+    /// comparable, so it counts for nothing but its replicate number.
+    pub engine: String,
+    pub question: String,
+    pub replicate: u32,
+    pub result: EarlierResult,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum EarlierResult {
+    /// The rate of every phase, in phase order.
+    Complete(Vec<RateSummary>),
+    Unsuccessful,
+    /// Stopped by the person or the guard.
+    Cancelled,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Examined {
+    /// No complete result of any engine version.
+    NotYet,
+    Partly,
+    Enough,
+}
+
+/// How well one question has been examined. The latest `ENOUGH_WINDOW` complete
+/// results of the current engine version decide, and all of them must agree,
+/// also one that varies too much to count. `earlier` must be in order.
+pub fn examined(question: &str, earlier: &[Earlier]) -> Examined {
+    let engine = engine_version();
+    let (mut complete, mut current) = (false, vec![]);
+    for past in earlier.iter().filter(|e| e.question == question) {
+        if let EarlierResult::Complete(rates) = &past.result {
+            complete = true;
+            if past.engine == engine { current.push((Some(past.session), rates.clone())); }
+        }
+    }
+    match judge(&current) {
+        _ if !complete => Examined::NotYet,
+        Judgement { enough: true, .. } => Examined::Enough,
+        _ => Examined::Partly,
+    }
+}
+
+/// The session, `None` for the running one, and the rate of every phase.
+type Complete = (Option<u32>, Vec<RateSummary>);
+
+struct Judgement {
+    steady: usize,
+    enough: bool,
+}
+
+fn judge(complete: &[Complete]) -> Judgement {
+    let latest = &complete[complete.len().saturating_sub(ENOUGH_WINDOW)..];
+    let steady: Vec<_> = latest.iter()
+        .filter(|(_, rates)| relative_spread(rates) <= STEADY_SPREAD).map(|(session, _)| session).collect();
+    let sessions = steady.iter().collect::<BTreeSet<_>>().len();
+    let phases = latest.iter().map(|(_, rates)| rates.len()).max().unwrap_or(0);
+    let agree = (0..phases).all(|phase| {
+        let rates = || latest.iter().map(|(_, rates)| rates.get(phase));
+        let highest_minimum = rates().flatten().map(|r| r.minimum).fold(0.0, f64::max);
+        rates().all(|r| r.is_some_and(|r| r.minimum + r.spread >= highest_minimum))
+    });
+    Judgement { steady: steady.len(), enough: agree && sessions >= ENOUGH_SESSIONS
+        && steady.len() >= REPLICATION_TARGET as usize }
+}
+
 /// Largest range relative to its median over the phases of one result.
-fn relative_spread(phases: &[PhaseMeasurement]) -> f64 {
-    phases.iter().filter_map(|p| p.rate).map(|r| r.spread / r.median).fold(0.0, f64::max)
+fn relative_spread(rates: &[RateSummary]) -> f64 {
+    rates.iter().map(|r| r.spread / r.median).fold(0.0, f64::max)
 }
 
 struct History<'a> {
     candidate: &'a Candidate,
     question: String,
-    complete: u32,
+    /// Results of the current engine version, in order.
+    complete: Vec<Complete>,
+    complete_now: u32,
     unsuccessful: u32,
+    /// Attempts of any kind with the current engine version.
+    tries: u32,
     next_replicate: u32,
-    latest_spread: f64,
 }
 
 impl<'a> History<'a> {
-    fn new(candidate: &'a Candidate, attempts: &[Attempt]) -> Option<Self> {
+    fn new(candidate: &'a Candidate, earlier: &[Earlier], attempts: &[Attempt]) -> Option<Self> {
         let question = identity::scenario_content_reference(&replicate(candidate, 0)?)?;
-        let mut history = Self { candidate, question, complete: 0, unsuccessful: 0,
-            next_replicate: 0, latest_spread: 0.0 };
-        for attempt in attempts.iter().filter(|a| a.run.question == history.question) {
+        let mut history = Self { candidate, question: question.clone(), complete: vec![], complete_now: 0,
+            unsuccessful: 0, tries: 0, next_replicate: 0 };
+        let engine = engine_version();
+        for past in earlier.iter().filter(|e| e.question == question) {
+            history.next_replicate = history.next_replicate.max(past.replicate.checked_add(1)?);
+            if past.engine != engine { continue; }
+            history.tries += 1;
+            match &past.result {
+                EarlierResult::Complete(rates) => history.complete.push((Some(past.session), rates.clone())),
+                EarlierResult::Unsuccessful => history.unsuccessful = MAX_UNSUCCESSFUL - 1,
+                EarlierResult::Cancelled => {}
+            }
+        }
+        for attempt in attempts.iter().filter(|a| a.run.question == question) {
             let used = attempt.run.scenario.manifest().replicate;
             history.next_replicate = history.next_replicate.max(used.checked_add(1)?);
+            history.tries += 1;
             if let Outcome::Complete(phases) = &attempt.outcome {
-                history.complete += 1;
-                history.latest_spread = relative_spread(phases);
+                history.complete_now += 1;
+                history.complete.push((None, phases.iter().filter_map(|p| p.rate).collect()));
             } else if attempt.outcome != Outcome::Stopped(StopReason::Cancelled) {
                 history.unsuccessful += 1;
             }
@@ -183,14 +295,20 @@ impl<'a> History<'a> {
         Some(history)
     }
 
-    fn attempted(&self) -> bool { self.complete + self.unsuccessful > 0 }
+    fn complete(&self) -> u32 { self.complete.len() as u32 }
 
-    fn noisy(&self) -> bool {
-        self.complete > 0 && self.complete < NOISY_TARGET && self.latest_spread > SPREAD_THRESHOLD
+    /// The spread of the latest result, when it is a reason to repeat it first.
+    fn noise(&self) -> Option<f64> {
+        let spread = relative_spread(&self.complete.last()?.1);
+        (spread > STEADY_SPREAD && self.tries < NOISY_TARGET).then_some(spread)
     }
 
+    /// Steady results are still missing, or a new session can add the one that
+    /// may settle a question that is not yet `Examined::Enough`.
     fn wanted(&self) -> bool {
-        self.unsuccessful < MAX_UNSUCCESSFUL && (self.complete < REPLICATION_TARGET || self.noisy())
+        let judgement = judge(&self.complete);
+        self.unsuccessful < MAX_UNSUCCESSFUL && self.complete_now < NOISY_TARGET && !judgement.enough
+            && (judgement.steady < REPLICATION_TARGET as usize || self.complete_now == 0)
     }
 }
 
@@ -199,16 +317,19 @@ fn replicate(candidate: &Candidate, number: u32) -> Option<ValidatedScenario> {
 }
 
 /// Choose the next run, or say why there is none. Pure, and deterministic for
-/// a seed. Order: never attempted; then the largest spread above the threshold;
-/// then the fewest complete results. Pass every earlier attempt, failed and
-/// stopped ones included; attempts at other questions are ignored.
+/// a seed. Order: never attempted; then the largest spread above the threshold,
+/// for a question with fewer than `NOISY_TARGET` attempts of any kind; then the
+/// fewest attempts, so that every question gets its turn. Pass every earlier
+/// attempt, failed and stopped ones included; attempts at other questions are ignored. `earlier`
+/// holds other sessions in order, `attempts` the current one.
 pub fn plan_next(
     candidates: &[Candidate],
-    earlier: &[Attempt],
+    earlier: &[Earlier],
+    attempts: &[Attempt],
     remaining: Remaining,
     seed: u64,
 ) -> Result<NextRun, NothingToRun> {
-    let mut histories = candidates.iter().map(|c| History::new(c, earlier))
+    let mut histories = candidates.iter().map(|c| History::new(c, earlier, attempts))
         .collect::<Option<Vec<_>>>().ok_or(NothingToRun::InvalidCandidates)?;
     // Ties must not depend on the order in which candidates were supplied.
     histories.sort_by(|a, b| a.question.cmp(&b.question));
@@ -222,12 +343,12 @@ pub fn plan_next(
         return Err(NothingToRun::RunsUsed);
     }
     let open = || histories.iter()
-        .filter(|h| h.attempted() && h.wanted() && h.candidate.upper_ms <= remaining.time_ms);
-    let noisy = || open().filter(|h| h.noisy())
-        .max_by(|a, b| a.latest_spread.total_cmp(&b.latest_spread))
-        .map(|h| (h, Reason::HighSpread { relative: h.latest_spread }));
-    let least = || open().min_by_key(|h| h.complete)
-        .map(|h| (h, Reason::Replication { complete: h.complete }));
+        .filter(|h| h.tries > 0 && h.wanted() && h.candidate.upper_ms <= remaining.time_ms);
+    let noisy = || open().filter_map(|h| Some((h, h.noise()?)))
+        .max_by(|a, b| a.1.total_cmp(&b.1))
+        .map(|(h, relative)| (h, Reason::HighSpread { relative }));
+    let least = || open().min_by_key(|h| h.tries)
+        .map(|h| (h, Reason::Replication { complete: h.complete() }));
     let Some((history, reason)) = new.map(|h| (h, Reason::NeverMeasured)).or_else(noisy).or_else(least)
     else {
         return Err(if histories.iter().any(History::wanted) { NothingToRun::TimeUsed }
@@ -262,7 +383,7 @@ fn never_attempted<'h, 'c>(
     let pool: Vec<_> = histories.iter().map(|h| selection::Candidate { settings: settings(h),
         cost: Some(selection::Cost { unit: "ms".into(), upper: h.candidate.upper_ms }),
         prediction: None }).collect();
-    let attempted: Vec<_> = histories.iter().filter(|h| h.attempted()).map(settings).collect();
+    let attempted: Vec<_> = histories.iter().filter(|h| h.tries > 0).map(settings).collect();
     // No predictions exist, so the whole budget is unguided exploration.
     let budget = selection::Budget { unit: "ms".into(), total: remaining.time_ms,
         protected: remaining.time_ms, max_choices: 1 };
@@ -284,27 +405,39 @@ const TIMING: Timing =
 /// Setting `cancel` ends it for the person, also in the middle of a run. The
 /// guard sets it too, so use a new flag for every session, and do not let
 /// `read` give up on it: that would report a stop by the person as `NoReading`.
-/// Returns only after `read` has returned.
-pub fn run_session(
+/// Returns only after `read` has returned. `earlier` guides the choices; the
+/// limits of the authorization count only the runs of this session.
+///
+/// `observe` hears of every attempt on the calling thread, before and after the
+/// run; its time counts towards the session, not towards the run. It cannot
+/// change a run. Its first error ends
+/// the session and is returned instead of the report, so that an attempt that
+/// could not be kept costs no more time.
+pub fn run_session<E>(
     authorization: Authorization,
     candidates: &[Candidate],
+    earlier: &[Earlier],
     seed: u64,
     cancel: &AtomicBool,
+    observe: impl FnMut(Progress<'_>) -> Result<(), E>,
     read: impl FnMut() -> Option<HostSafetySample> + Send,
-) -> SessionReport {
-    run_with(authorization, candidates, seed, cancel, TIMING, read, execute)
+) -> Result<SessionReport, E> {
+    run_with(authorization, candidates, earlier, seed, cancel, TIMING, observe, read, execute)
 }
 
-fn run_with(
+#[allow(clippy::too_many_arguments)]
+fn run_with<E>(
     authorization: Authorization,
     candidates: &[Candidate],
+    earlier: &[Earlier],
     seed: u64,
     cancel: &AtomicBool,
     timing: Timing,
+    mut observe: impl FnMut(Progress<'_>) -> Result<(), E>,
     mut read: impl FnMut() -> Option<HostSafetySample> + Send,
     execute: impl Fn(&ValidatedScenario, Limits, &GuardSession, &AtomicBool)
         -> Result<Vec<PhaseMeasurement>, ExecError>,
-) -> SessionReport {
+) -> Result<SessionReport, E> {
     let start = Instant::now();
     let limits = Limits { memory_ceiling_bytes: authorization.memory_ceiling_bytes,
         repetitions: REPETITIONS };
@@ -316,7 +449,7 @@ fn run_with(
         });
     let (safety, swap) = match admitted {
         Ok(admitted) => admitted,
-        Err(stop) => return SessionReport { attempts: vec![], end: End::RefusedBeforeFirstRun(stop) },
+        Err(stop) => return Ok(SessionReport { attempts: vec![], end: End::RefusedBeforeFirstRun(stop) }),
     };
     // The executor sees only `cancel`. The session obeys `latch`, which keeps
     // the first reason and is out of reach of the planner and the executor.
@@ -339,43 +472,56 @@ fn run_with(
                 cancel.store(true, Ordering::Release);
             }
         });
-        let mut attempts = Vec::new();
-        let end = loop {
+        let stopped = || {
             // Pairs with the store above, so a seen cancel implies a seen reason.
             let cancelled = cancel.load(Ordering::Acquire);
-            if let Some(&stop) = latch.get() {
-                break End::StoppedByGuard(stop);
-            }
-            if cancelled {
-                break End::StoppedByPerson;
+            latch.get().map(|&stop| End::StoppedByGuard(stop)).or(cancelled.then_some(End::StoppedByPerson))
+        };
+        let mut attempts = Vec::new();
+        let mut stop = None;
+        let end = loop {
+            if let Some(end) = stop.or_else(stopped) {
+                break Ok(end);
             }
             let now = Instant::now();
             let left = authorization.remaining(now.duration_since(start), attempts.len());
-            let run = match plan_next(candidates, &attempts, left, seed) {
+            let run = match plan_next(candidates, earlier, &attempts, left, seed) {
                 Ok(run) => run,
-                Err(nothing) => break End::Planner(nothing),
+                Err(nothing) => break Ok(End::Planner(nothing)),
             };
-            let result = own_deadline(run.upper_ms, now)
-                .map_err(|_| ExecError::Stopped(StopReason::ProtocolFault))
-                .and_then(|guard| execute(&run.scenario, limits, &guard, cancel));
+            if let Err(error) = observe(Progress::Started { number: attempts.len() as u32 + 1, run: &run }) {
+                break Err(error);
+            }
+            // Keeping the attempt may have waited: the run still gets its whole
+            // own time, or does not start.
+            let begun = Instant::now();
+            let fits = authorization.remaining(begun.duration_since(start), attempts.len()).time_ms >= run.upper_ms;
+            let result = if fits {
+                own_deadline(run.upper_ms, begun)
+                    .map_err(|_| ExecError::Stopped(StopReason::ProtocolFault))
+                    .and_then(|guard| execute(&run.scenario, limits, &guard, cancel))
+            } else { Err(ExecError::Stopped(StopReason::Cancelled)) };
             let outcome = match result {
                 Ok(phases) if phases.iter().all(|p| p.rate.is_some()) => Outcome::Complete(phases),
                 Ok(phases) => Outcome::Unmeasured(phases),
                 Err(ExecError::Stopped(reason)) => Outcome::Stopped(reason),
                 Err(error) => Outcome::Failed(error),
             };
-            attempts.push(Attempt { run, outcome, used: now.elapsed() });
+            let attempt = Attempt { run, outcome, used: begun.elapsed() };
+            stop = stopped().or((!fits).then_some(End::Planner(NothingToRun::TimeUsed)));
+            if let Err(error) = observe(Progress::Ended { attempt: &attempt, stop }) {
+                break Err(error);
+            }
+            attempts.push(attempt);
         };
         ended.store(true, Ordering::Release);
         drop(session_open);
         // A panic in `read` already stopped the session; keep the report.
         let _ = reader.join();
-        SessionReport { attempts, end }
+        end.map(|end| SessionReport { attempts, end })
     })
 }
 
-/// The planner admits only an estimate within the remaining time, so this
-/// deadline also keeps the total time.
 fn own_deadline(upper_ms: u64, now: Instant) -> Result<GuardSession, ProtocolError> {
     // No controller channel exists here, so the token is never compared.
     GuardBudget::new(upper_ms, StopToken::from_bytes([1; 32])?, MAX_TOTAL_TIME)?.begin(now)
@@ -422,7 +568,8 @@ fn watch(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use super::super::executor::RateSummary;
+    use std::cell::{Cell, RefCell};
+    use std::convert::Infallible;
     use crate::workload::{Arrival, DeclaredEnvironment, Envelope, Locality, Metric, Phase,
         ScenarioFamily, Workload, SCENARIO_VERSION};
 
@@ -458,7 +605,18 @@ mod tests {
     fn measured(relative: f64) -> Vec<PhaseMeasurement> {
         vec![PhaseMeasurement { phase_index: 0, metric: Metric::CorrectWorkPerSecond,
             correct_units: 4096, repetitions: REPETITIONS, first_pass_ns: Some(1),
-            rate: Some(RateSummary { median: 100.0, spread: 100.0 * relative }) }]
+            rate: Some(RateSummary { median: 100.0, minimum: 100.0, spread: 100.0 * relative }) }]
+    }
+
+    /// A session that nobody observes.
+    #[allow(clippy::too_many_arguments)]
+    fn run_with(authorization: Authorization, candidates: &[Candidate], earlier: &[Earlier], seed: u64,
+        cancel: &AtomicBool, timing: Timing, read: impl FnMut() -> Option<HostSafetySample> + Send,
+        execute: impl Fn(&ValidatedScenario, Limits, &GuardSession, &AtomicBool)
+            -> Result<Vec<PhaseMeasurement>, ExecError>) -> SessionReport {
+        let Ok(report) = super::run_with(authorization, candidates, earlier, seed, cancel, timing,
+            |_| Ok::<_, Infallible>(()), read, execute);
+        report
     }
 
     /// An endless run: it ends only through the guard or its own deadline.
@@ -474,11 +632,16 @@ mod tests {
     }
 
     /// Follow the planner with invented outcomes until it stops.
-    fn follow(candidates: &[Candidate], seed: u64, mut outcome: impl FnMut(&NextRun) -> Outcome)
+    fn follow(candidates: &[Candidate], seed: u64, outcome: impl FnMut(&NextRun) -> Outcome)
         -> (Vec<Attempt>, NothingToRun) {
+        follow_after(candidates, &[], seed, outcome)
+    }
+
+    fn follow_after(candidates: &[Candidate], earlier: &[Earlier], seed: u64,
+        mut outcome: impl FnMut(&NextRun) -> Outcome) -> (Vec<Attempt>, NothingToRun) {
         let mut attempts = Vec::new();
         loop {
-            match plan_next(candidates, &attempts, left(1000, 100), seed) {
+            match plan_next(candidates, earlier, &attempts, left(1000, 100), seed) {
                 Ok(run) => {
                     let outcome = outcome(&run);
                     attempts.push(Attempt { run, outcome, used: Duration::ZERO });
@@ -518,12 +681,244 @@ mod tests {
                 _ => 0.01,
             })));
         assert_eq!(nothing, NothingToRun::Finished);
-        assert_eq!(attempts.len(), 3 * REPLICATION_TARGET as usize);
+        // The two varying results do not count, so both questions get one more.
+        assert_eq!(attempts.len(), 3 * REPLICATION_TARGET as usize + 2);
         assert!(attempts[..3].iter().all(|a| a.run.reason == Reason::NeverMeasured));
         assert_eq!((seed_of(&attempts[3]), attempts[3].run.reason), (2, Reason::HighSpread { relative: 0.5 }));
         assert_eq!((seed_of(&attempts[4]), attempts[4].run.reason), (1, Reason::HighSpread { relative: 0.3 }));
         assert_eq!((seed_of(&attempts[5]), attempts[5].run.reason), (0, Reason::Replication { complete: 1 }));
-        assert!(attempts[6..].iter().all(|a| a.run.reason == Reason::Replication { complete: 2 }));
+        assert!(attempts[6..9].iter().all(|a| a.run.reason == Reason::Replication { complete: 2 }));
+        assert!(attempts[9..].iter().all(|a| a.run.reason == Reason::Replication { complete: 3 }));
+    }
+
+    fn question(candidate: &Candidate) -> String {
+        identity::scenario_content_reference(&replicate(candidate, 0).unwrap()).unwrap()
+    }
+
+    fn earlier(candidate: &Candidate, session: u32, replicate: u32, result: EarlierResult) -> Earlier {
+        Earlier { session, engine: engine_version(), question: question(candidate), replicate, result }
+    }
+
+    /// A complete result with one phase, from `minimum` to `minimum + spread`.
+    fn complete(minimum: f64, spread: f64) -> EarlierResult {
+        EarlierResult::Complete(vec![RateSummary { median: 100.0, minimum, spread }])
+    }
+
+    #[test]
+    fn earlier_sessions_guide_the_choice_and_their_replicates_are_not_repeated() {
+        let candidates = [candidate(0, 10), candidate(1, 10), candidate(2, 10)];
+        let past = [
+            earlier(&candidates[0], 1, 0, complete(100.0, 0.0)),
+            earlier(&candidates[0], 1, 4, EarlierResult::Cancelled),
+            earlier(&candidates[1], 1, 0, complete(100.0, 0.0)),
+            earlier(&candidates[1], 2, 1, complete(100.0, 30.0)),
+        ];
+        let next = |candidates: &[Candidate], past: &[Earlier]| {
+            let run = plan_next(candidates, past, &[], left(1000, 9), 0).unwrap();
+            (run.scenario.manifest().seed, run.scenario.manifest().replicate, run.reason)
+        };
+        assert_eq!(next(&candidates, &past), (2, 0, Reason::NeverMeasured));
+        assert_eq!(next(&candidates[..2], &past), (1, 2, Reason::HighSpread { relative: 0.3 }));
+        assert_eq!(next(&candidates[..1], &past), (0, 5, Reason::Replication { complete: 1 }));
+    }
+
+    /// Play one session of at most `runs` attempts after `past` and add it there.
+    /// A cancelled attempt ends the session, as it does for a real one.
+    fn play(candidates: &[Candidate], past: &mut Vec<Earlier>, runs: u32, seed: u64,
+        mut outcome: impl FnMut(&NextRun) -> Outcome) -> Vec<Attempt> {
+        let session = past.last().map_or(1, |e| e.session + 1);
+        let mut attempts = vec![];
+        while let Ok(run) = plan_next(candidates, past, &attempts,
+            authorization(1000, runs).remaining(Duration::ZERO, attempts.len()), seed) {
+            assert!(attempts.len() < 100, "the planner never finishes");
+            let outcome = outcome(&run);
+            attempts.push(Attempt { run, outcome, used: Duration::ZERO });
+            if attempts.last().unwrap().outcome == Outcome::Stopped(StopReason::Cancelled) { break; }
+        }
+        past.extend(attempts.iter().map(|a| Earlier { session, engine: engine_version(),
+            question: a.run.question.clone(), replicate: a.run.scenario.manifest().replicate,
+            result: match &a.outcome {
+                Outcome::Complete(phases) => EarlierResult::Complete(phases.iter().filter_map(|p| p.rate).collect()),
+                Outcome::Stopped(StopReason::Cancelled) => EarlierResult::Cancelled,
+                _ => EarlierResult::Unsuccessful,
+            } }));
+        attempts
+    }
+
+    /// Runs and verdict of each session on one question. The result depends on
+    /// the session and the position in it, both from one.
+    fn sessions<const N: usize>(mut result: impl FnMut(usize, usize) -> Vec<PhaseMeasurement>)
+        -> [(usize, Examined); N] {
+        let this = [candidate(0, 10)];
+        let mut past = vec![];
+        std::array::from_fn(|index| {
+            let mut number = 0;
+            let attempts = play(&this, &mut past, 100, 0, |_| {
+                number += 1;
+                Outcome::Complete(result(index + 1, number))
+            });
+            (attempts.len(), examined(&question(&this[0]), &past))
+        })
+    }
+
+    #[test]
+    fn a_second_session_adds_what_one_session_cannot_and_a_third_has_nothing_left() {
+        use Examined::{Enough, Partly};
+        assert_eq!(sessions(|_, _| measured(0.01)), [(3, Partly), (1, Enough), (0, Enough)]);
+        // The limit itself is steady for the planner and for the verdict.
+        assert_eq!(sessions(|_, _| measured(STEADY_SPREAD)), [(3, Partly), (1, Enough), (0, Enough)]);
+        // A varying result is not the one that was missing.
+        assert_eq!(sessions(|session, _| measured(if session == 2 { 0.2 } else { 0.01 })),
+            [(3, Partly), (1, Partly), (1, Enough), (0, Enough)]);
+    }
+
+    #[test]
+    fn varying_results_are_repeated_in_every_session_but_never_without_end() {
+        use Examined::{Enough, Partly};
+        let bound = NOISY_TARGET as usize;
+        assert_eq!(sessions(|_, _| measured(0.121)), [(bound, Partly); 3]);
+        assert_eq!(sessions(|session, _| measured(if session == 1 { 0.3 } else { 0.01 })),
+            [(bound, Partly), (3, Partly), (1, Enough), (0, Enough)]);
+    }
+
+    #[test]
+    fn a_disagreement_is_tested_once_per_session_until_the_old_results_leave_the_window() {
+        use Examined::{Enough, Partly};
+        let changed = || {
+            let mut phases = measured(0.01);
+            phases[0].rate = Some(RateSummary { median: 150.0, minimum: 150.0, spread: 1.0 });
+            phases
+        };
+        assert_eq!(sessions(|session, _| if session == 1 { measured(0.01) } else { changed() }),
+            [(3, Partly), (1, Partly), (1, Partly), (1, Partly), (1, Partly), (1, Enough), (0, Enough)]);
+        // One deviating result blocks for as long as it is among the latest five.
+        assert_eq!(sessions(|session, _| if session == 2 { changed() } else { measured(0.01) }),
+            [(3, Partly), (1, Partly), (1, Partly), (1, Partly), (1, Partly), (1, Partly), (1, Enough)]);
+    }
+
+    #[test]
+    fn a_question_that_always_varies_does_not_starve_the_others() {
+        for (varying, seed) in [(0, 0), (1, 0), (0, 1), (1, 1)] {
+            let candidates = [candidate(0, 10), candidate(1, 10)];
+            let steady = question(&candidates[1 - varying as usize]);
+            let mut past = vec![];
+            for _ in 0..4 {
+                play(&candidates, &mut past, 4, seed, |run| Outcome::Complete(measured(
+                    if run.scenario.manifest().seed == varying { 0.5 } else { 0.01 })));
+            }
+            assert_eq!(examined(&steady, &past), Examined::Enough);
+            assert!(past.iter().any(|e| e.session == 4 && e.question != steady), "it still gets its turn");
+        }
+    }
+
+    #[test]
+    fn a_question_that_the_guard_stops_does_not_end_every_session_first() {
+        for (stopped, seed) in [(0, 0), (1, 0), (0, 1), (1, 1)] {
+            let candidates = [candidate(0, 10), candidate(1, 10)];
+            let other = question(&candidates[1 - stopped as usize]);
+            let mut past = vec![];
+            for _ in 0..8 {
+                play(&candidates, &mut past, 4, seed, |run| if run.scenario.manifest().seed == stopped {
+                    Outcome::Stopped(StopReason::Cancelled)
+                } else { Outcome::Complete(measured(0.01)) });
+            }
+            assert_eq!(examined(&other, &past), Examined::Enough);
+            assert!(past.iter().filter(|e| e.question != other).count() >= 3, "it is not given up");
+        }
+    }
+
+    #[test]
+    fn a_varying_question_that_the_guard_then_stops_does_not_end_every_session_first() {
+        let candidates = [candidate(0, 10), candidate(1, 10)];
+        let (varying, other) = (question(&candidates[0]), question(&candidates[1]));
+        let mut past = vec![earlier(&candidates[0], 1, 0, complete(100.0, 50.0)),
+            earlier(&candidates[1], 1, 0, complete(100.0, 100.0))];
+        for _ in 0..12 {
+            play(&candidates, &mut past, 4, 0, |run| if run.question == varying {
+                Outcome::Stopped(StopReason::Cancelled)
+            } else { Outcome::Complete(measured(0.01)) });
+        }
+        assert_eq!(examined(&other, &past), Examined::Enough);
+    }
+
+    #[test]
+    fn results_of_another_engine_version_only_reserve_their_replicate() {
+        let candidates = [candidate(0, 10)];
+        for result in [complete(100.0, 90.0), EarlierResult::Unsuccessful] {
+            let past: Vec<_> = (0..5).map(|replicate| Earlier { engine: "0.0.0".into(),
+                ..earlier(&candidates[0], 1, replicate, result.clone()) }).collect();
+            let run = plan_next(&candidates, &past, &[], left(1000, 9), 0).unwrap();
+            assert_eq!((run.reason, run.scenario.manifest().replicate), (Reason::NeverMeasured, 5));
+        }
+    }
+
+    #[test]
+    fn earlier_failures_leave_one_try_in_every_session() {
+        let candidates = [candidate(0, 6000)];
+        let past: Vec<_> = (0..4).map(|n| earlier(&candidates[0], 1, n, EarlierResult::Unsuccessful)).collect();
+        let report = run_with(authorization(60_000, 9), &candidates, &past, 0, &AtomicBool::new(false),
+            TEST_TIMING, || Some(sample()), |_, _, _, _| Err(ExecError::Repetitions));
+        assert_eq!((report.attempts.len(), report.end), (1, End::Planner(NothingToRun::Finished)));
+    }
+
+    #[test]
+    fn runs_of_earlier_sessions_do_not_spend_this_authorization() {
+        let candidates = [candidate(0, 6000), candidate(1, 6000)];
+        let past: Vec<_> = (0..2).map(|n| earlier(&candidates[0], 1, n, complete(100.0, 0.0))).collect();
+        let report = run_with(authorization(60_000, 2), &candidates, &past, 0, &AtomicBool::new(false),
+            TEST_TIMING, || Some(sample()), |_, _, _, _| Ok(measured(0.0)));
+        assert_eq!((report.attempts.len(), report.end), (2, End::Planner(NothingToRun::RunsUsed)));
+        assert!(report.attempts.iter().all(|a| seed_of(a) == 1), "the other question has two results already");
+    }
+
+    #[test]
+    fn enough_needs_steady_agreeing_results_of_this_version_from_two_sessions() {
+        let (this, other) = (candidate(0, 10), candidate(1, 10));
+        let judge = |results: &[(u32, EarlierResult)]| {
+            let past: Vec<_> = (0..).zip(results).map(|(n, (session, result))|
+                earlier(&this, *session, n, result.clone())).collect();
+            examined(&question(&this), &past)
+        };
+        let steady = || complete(100.0, 12.0);
+        assert_eq!(judge(&[(1, steady()), (1, steady()), (2, steady())]), Examined::Enough);
+        // Ranges that only touch still overlap.
+        assert_eq!(judge(&[(1, steady()), (1, steady()), (2, complete(112.0, 1.0))]), Examined::Enough);
+        // A varying result that agrees does not count and does not harm.
+        assert_eq!(judge(&[(1, steady()), (1, steady()), (2, steady()), (2, complete(90.0, 50.0))]), Examined::Enough);
+        for partly in [
+            vec![(1, steady())],
+            vec![(1, steady()), (2, steady())],
+            vec![(1, steady()), (1, steady()), (1, steady())],
+            vec![(1, steady()), (1, steady()), (2, complete(100.0, 12.1))],
+            vec![(1, steady()), (1, steady()), (2, complete(112.1, 1.0))],
+            vec![(1, steady()), (1, steady()), (2, steady()), (2, complete(50.0, 49.0))],
+        ] {
+            assert_eq!(judge(&partly), Examined::Partly, "{partly:?}");
+        }
+        assert_eq!(judge(&[]), Examined::NotYet);
+        assert_eq!(judge(&[(1, EarlierResult::Unsuccessful), (2, EarlierResult::Cancelled)]), Examined::NotYet);
+
+        let mut past: Vec<_> = [1, 1, 2].iter().zip(0..).map(|(&session, n)|
+            earlier(&this, session, n, steady())).collect();
+        assert_eq!(examined(&question(&this), &past), Examined::Enough);
+        assert_eq!(examined(&question(&other), &past), Examined::NotYet);
+        past.iter_mut().for_each(|e| e.engine = "0.0.0".into());
+        assert_eq!(examined(&question(&this), &past), Examined::Partly);
+    }
+
+    #[test]
+    fn every_phase_must_be_steady_and_agree() {
+        let this = candidate(0, 10);
+        let judge = |second: [RateSummary; 3]| {
+            let first = RateSummary { median: 100.0, minimum: 100.0, spread: 1.0 };
+            let past: Vec<_> = [1, 1, 2].iter().zip(0..).zip(second).map(|((&session, n), second)|
+                earlier(&this, session, n, EarlierResult::Complete(vec![first, second]))).collect();
+            examined(&question(&this), &past)
+        };
+        let rate = |minimum, spread| RateSummary { median: 10.0, minimum, spread };
+        assert_eq!(judge([rate(10.0, 1.0); 3]), Examined::Enough);
+        assert_eq!(judge([rate(10.0, 1.0), rate(10.0, 1.0), rate(10.0, 1.3)]), Examined::Partly);
+        assert_eq!(judge([rate(10.0, 1.0), rate(10.0, 1.0), rate(12.0, 1.0)]), Examined::Partly);
     }
 
     #[test]
@@ -584,7 +979,7 @@ mod tests {
 
     #[test]
     fn the_planner_stays_within_what_remains_and_refuses_bad_lists() {
-        let plan = |candidates: &[Candidate], remaining| plan_next(candidates, &[], remaining, 0);
+        let plan = |candidates: &[Candidate], remaining| plan_next(candidates, &[], &[], remaining, 0);
         let pair = [candidate(0, 11), candidate(1, 10)];
         assert_eq!(plan(&pair, left(10, 1)).unwrap().upper_ms, 10);
         assert_eq!(plan(&pair, left(9, 1)), Err(NothingToRun::TimeUsed));
@@ -592,7 +987,7 @@ mod tests {
         // Repetition obeys the same time limit as a first run.
         let run = plan(&pair[1..], left(10, 1)).unwrap();
         let earlier = [Attempt { run, outcome: Outcome::Complete(measured(0.5)), used: Duration::ZERO }];
-        assert_eq!(plan_next(&pair[1..], &earlier, left(9, 1), 0), Err(NothingToRun::TimeUsed));
+        assert_eq!(plan_next(&pair[1..], &[], &earlier, left(9, 1), 0), Err(NothingToRun::TimeUsed));
         let mut other_replicate = candidate(0, 11);
         other_replicate.scenario.replicate = 3;
         let mut invalid = candidate(5, 10);
@@ -613,7 +1008,7 @@ mod tests {
             (Some(no_room), GuardStop::Refused(SafetyRefusal::RamReserve)),
         ] {
             let mut first = Some(first);
-            let report = run_with(authorization(60_000, 9), &[candidate(0, 10_000)], 0, &AtomicBool::new(false), TEST_TIMING,
+            let report = run_with(authorization(60_000, 9), &[candidate(0, 10_000)], &[], 0, &AtomicBool::new(false), TEST_TIMING,
                 move || first.take().unwrap_or_else(|| Some(sample())), |_, _, _, _| panic!("ran"));
             assert_eq!(report, SessionReport { attempts: vec![], end: End::RefusedBeforeFirstRun(stop) });
         }
@@ -635,7 +1030,7 @@ mod tests {
         for (later, stop) in cases {
             // The reading turns bad only once the run has started, however slow the machine is.
             let started = AtomicBool::new(false);
-            let report = run_with(authorization(60_000, 9), &[candidate(0, 30_000)], 0, &AtomicBool::new(false), TEST_TIMING, || {
+            let report = run_with(authorization(60_000, 9), &[candidate(0, 30_000)], &[], 0, &AtomicBool::new(false), TEST_TIMING, || {
                 if started.load(Ordering::Acquire) { later() } else { Some(sample()) }
             }, |scenario, limits, guard, cancel| {
                 started.store(true, Ordering::Release);
@@ -650,12 +1045,12 @@ mod tests {
 
     #[test]
     fn a_person_can_stop_before_and_during_a_run() {
-        let report = run_with(authorization(60_000, 9), &[candidate(0, 30_000)], 0,
+        let report = run_with(authorization(60_000, 9), &[candidate(0, 30_000)], &[], 0,
             &AtomicBool::new(true), TEST_TIMING, || Some(sample()), until_stopped);
         assert_eq!((report.attempts.len(), report.end), (0, End::StoppedByPerson));
 
         let cancel = AtomicBool::new(false);
-        let report = run_with(authorization(60_000, 9), &[candidate(0, 30_000)], 0, &cancel,
+        let report = run_with(authorization(60_000, 9), &[candidate(0, 30_000)], &[], 0, &cancel,
             TEST_TIMING, || Some(sample()), |scenario, limits, guard, cancel| {
                 cancel.store(true, Ordering::Release);
                 until_stopped(scenario, limits, guard, cancel)
@@ -670,7 +1065,7 @@ mod tests {
         let (release, released) = mpsc::channel::<()>();
         let mut first = true;
         let timing = Timing { interval: Duration::from_millis(1), maximum_age: Duration::from_secs(3) };
-        let report = run_with(authorization(60_000, 9), &[candidate(0, 30_000)], 0, &AtomicBool::new(false), timing, move || {
+        let report = run_with(authorization(60_000, 9), &[candidate(0, 30_000)], &[], 0, &AtomicBool::new(false), timing, move || {
             if !std::mem::take(&mut first) { let _ = released.recv(); }
             Some(sample())
         }, |plan, limits, guard, cancel| {
@@ -683,9 +1078,79 @@ mod tests {
     }
 
     #[test]
+    fn the_observer_sees_every_attempt_before_and_after_it_and_who_stopped_it() {
+        let seen = RefCell::new(vec![]);
+        let candidates = [candidate(0, 6000), candidate(1, 6000)];
+        for (runs, by_guard) in [(2, false), (9, true)] {
+            let started = AtomicBool::new(false);
+            let cancel = AtomicBool::new(false);
+            let calls = Cell::new(0);
+            let report = super::run_with(authorization(60_000, runs), &candidates, &[], 0, &cancel, TEST_TIMING,
+                |progress| Ok::<_, Infallible>(seen.borrow_mut().push(match progress {
+                    Progress::Started { number, run } => (number, run.question.clone(), None, calls.get()),
+                    Progress::Ended { attempt, stop } => (0, attempt.run.question.clone(), stop, calls.get()),
+                })),
+                || if started.load(Ordering::Acquire) { None } else { Some(sample()) },
+                |plan, limits, guard, cancel| {
+                    calls.set(calls.get() + 1);
+                    if calls.get() == 1 { return Ok(measured(0.0)); }
+                    if by_guard { started.store(true, Ordering::Release) } else { cancel.store(true, Ordering::Release) }
+                    until_stopped(plan, limits, guard, cancel)
+                }).unwrap();
+            let stop = if by_guard { End::StoppedByGuard(GuardStop::NoReading) } else { End::StoppedByPerson };
+            assert_eq!(report.end, stop);
+            let question = |index: usize| report.attempts[index].run.question.clone();
+            assert_eq!(seen.take(), [(1, question(0), None, 0), (0, question(0), None, 1),
+                (2, question(1), None, 1), (0, question(1), Some(stop), 2)]);
+        }
+    }
+
+    #[test]
+    fn an_observer_error_reaches_the_caller_and_ends_the_session() {
+        // The first call is before the first run, the second one after it.
+        for (failing_call, expected_runs) in [(1, 0), (2, 1), (3, 1)] {
+            let (calls, runs) = (Cell::new(0), Cell::new(0));
+            let result = super::run_with(authorization(60_000, 9), &[candidate(0, 6000)], &[], 0,
+                &AtomicBool::new(false), TEST_TIMING, |_| {
+                    calls.set(calls.get() + 1);
+                    if calls.get() == failing_call { Err("not kept") } else { Ok(()) }
+                }, || Some(sample()), |_, _, _, _| { runs.set(runs.get() + 1); Ok(measured(0.0)) });
+            assert_eq!((result, calls.get(), runs.get()), (Err("not kept"), failing_call, expected_runs));
+        }
+    }
+
+    #[test]
+    fn a_slow_observer_takes_no_time_from_the_run_but_does_from_the_session() {
+        // Total time, estimate and wait in ms; the last case has too little left.
+        for (total, upper, wait, fits) in [(60_000, 6000, 50, true), (6000, 5000, 1100, false)] {
+            let waited = Cell::new(None);
+            let runs = Cell::new(0);
+            let report = super::run_with(authorization(total, 1), &[candidate(0, upper)], &[], 0,
+                &AtomicBool::new(false), TEST_TIMING, |progress| {
+                    if matches!(progress, Progress::Started { .. }) {
+                        std::thread::sleep(Duration::from_millis(wait));
+                        waited.set(Some(Instant::now()));
+                    }
+                    Ok::<_, Infallible>(())
+                }, || Some(sample()), |_, _, guard, _| {
+                    runs.set(runs.get() + 1);
+                    let now = Instant::now();
+                    assert!(now + guard.remaining(now) >= waited.get().unwrap() + Duration::from_millis(upper));
+                    Ok(measured(0.0))
+                }).unwrap();
+            assert_eq!((runs.get(), report.attempts.len()), (fits as u32, 1));
+            if !fits {
+                // Says nothing about the question, so it is no failure of it.
+                assert_eq!(report.attempts[0].outcome, Outcome::Stopped(StopReason::Cancelled));
+                assert_eq!(report.end, End::Planner(NothingToRun::TimeUsed));
+            }
+        }
+    }
+
+    #[test]
     fn an_executor_that_clears_the_flag_cannot_continue_the_session() {
         let started = AtomicBool::new(false);
-        let report = run_with(authorization(60_000, 9), &[candidate(0, 6000)], 0, &AtomicBool::new(false), TEST_TIMING, || {
+        let report = run_with(authorization(60_000, 9), &[candidate(0, 6000)], &[], 0, &AtomicBool::new(false), TEST_TIMING, || {
             if started.load(Ordering::Acquire) { None } else { Some(sample()) }
         }, |plan, limits, guard, cancel| {
             started.store(true, Ordering::Release);
@@ -700,7 +1165,7 @@ mod tests {
     #[test]
     fn a_panic_in_a_run_ends_the_guard() {
         let result = std::panic::catch_unwind(|| run_with(authorization(60_000, 9),
-            &[candidate(0, 6000)], 0, &AtomicBool::new(false), TEST_TIMING, || Some(sample()), |_, _, _, _| panic!("run fault")));
+            &[candidate(0, 6000)], &[], 0, &AtomicBool::new(false), TEST_TIMING, || Some(sample()), |_, _, _, _| panic!("run fault")));
         assert!(result.is_err());
     }
 
@@ -708,13 +1173,13 @@ mod tests {
     fn the_run_count_and_the_total_time_hold() {
         let candidates: Vec<_> = (0..5).map(|seed| candidate(seed, 6000)).collect();
         let cancel = AtomicBool::new(false);
-        let report = run_with(authorization(60_000, 2), &candidates, 0, &cancel, TEST_TIMING, || Some(sample()),
+        let report = run_with(authorization(60_000, 2), &candidates, &[], 0, &cancel, TEST_TIMING, || Some(sample()),
             |_, _, _, _| Ok(measured(0.0)));
         assert!(!cancel.load(Ordering::Acquire), "a session that ends by itself must not look stopped");
         assert_eq!((report.attempts.len(), report.end), (2, End::Planner(NothingToRun::RunsUsed)));
         // An endless run ends at its own estimate; the rest is too short for another.
         let candidates: Vec<_> = (0..5).map(|seed| candidate(seed, 3000)).collect();
-        let report = run_with(authorization(5000, 9), &candidates, 0, &AtomicBool::new(false), TEST_TIMING, || Some(sample()),
+        let report = run_with(authorization(5000, 9), &candidates, &[], 0, &AtomicBool::new(false), TEST_TIMING, || Some(sample()),
             |plan, limits, guard, cancel| {
                 assert!(guard.remaining(Instant::now()) <= Duration::from_millis(3000));
                 until_stopped(plan, limits, guard, cancel)
@@ -728,8 +1193,8 @@ mod tests {
         let mut too_large = candidate(1, 60_000);
         too_large.scenario.phases[0].working_set_bytes = 8 << 20;
         too_large.scenario.envelope.max_working_set_bytes = 8 << 20;
-        let report = run_session(authorization(600_000, 100), &[candidate(0, 60_000), too_large], 0,
-            &AtomicBool::new(false), || Some(sample()));
+        let report = run_with(authorization(600_000, 100), &[candidate(0, 60_000), too_large], &[], 0,
+            &AtomicBool::new(false), TEST_TIMING, || Some(sample()), execute);
         assert_eq!(report.end, End::Planner(NothingToRun::Finished));
         let outcomes = |seed| report.attempts.iter().filter(|a| seed_of(a) == seed)
             .map(|a| a.outcome.clone()).collect::<Vec<_>>();
