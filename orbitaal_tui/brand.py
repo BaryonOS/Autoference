@@ -1,13 +1,8 @@
 """Original-mark terminal adaptation, never a replacement Autoference logo."""
-import atexit
-import base64
 from functools import lru_cache
 from importlib.resources import files
 import math
-import os
 import re
-import secrets
-import sys
 import xml.etree.ElementTree as ET
 
 ASSETS=files("orbitaal_tui").joinpath("brand")
@@ -138,85 +133,3 @@ def render_brand(prefs,width=80,progress=1.):
         out.append("\nBaryonOS\nAutoference",style="bold")
         out.append("\nAutonomous Inference\nResearch")
     return out
-
-# The Kitty graphics protocol's first row/column diacritics, in table order.
-DIACRITICS=(0x305,0x30d,0x30e,0x310,0x312,0x33d,0x33e,0x33f,0x346,0x34a,0x34b,0x34c,0x350,0x351,0x352,0x357,
-            0x35b,0x363,0x364,0x365,0x366,0x367,0x368,0x369,0x36a,0x36b,0x36c,0x36d,0x36e,0x36f,0x483,0x484,
-            0x485,0x486,0x487,0x592,0x593,0x594,0x595,0x597,0x598,0x599,0x59c,0x59d,0x59e,0x59f,0x5a0,0x5a1)
-# Nine rows of two-to-one cells hold the 2231x886 derived raster in 45 columns.
-GRAPHIC_ROWS,GRAPHIC_COLUMNS=9,45
-
-# A normal query, then a feature query for Unicode placeholders, then the
-# device attributes request every terminal answers: no reply is a refusal.
-QUERY="\x1b_Gi=31,s=1,v=1,a=q,t=d,f=24;AAAA\x1b\\\x1b_Ga=q,i=32,e=T,U=1\x1b\\\x1b[c"
-
-def placeholders_supported(stream,source,named):
-    """Ask the terminal itself; its name alone does not promise placeholders.
-
-    Only TERM names the terminal: each emulator sets its own, while other
-    variables are inherited by an emulator started from another one.
-    """
-    import select,termios,time,tty
-    fd=source.fileno();saved=termios.tcgetattr(fd);reply=b""
-    try:
-        tty.setcbreak(fd)
-        stream.write(QUERY);stream.flush()
-        until=time.monotonic()+1
-        while (not re.search(rb"\x1b\[\?[0-9;]*c",reply)
-               and select.select([fd],[],[],max(0,until-time.monotonic()))[0]):
-            reply+=os.read(fd,4096)
-    finally:
-        termios.tcsetattr(fd,termios.TCSANOW,saved)
-    replies=[set(keys.split(b",")) for keys in re.findall(rb"\x1b_G([^;\x1b]*);OK",reply)]
-    for keys in replies:
-        if {b"i=32",b"e=T"}<=keys:
-            return b"U=1" in keys
-    # Feature queries are recent; Kitty itself has long drawn placeholders.
-    return named and {b"i=31"} in replies
-
-def prepare_graphic(mode,environ=None,stream=None,source=None):
-    """Hand the prepared original raster to a Kitty-protocol terminal.
-
-    Runs before Textual takes terminal ownership and needs no image library:
-    the terminal decodes and scales the packaged PNG, and the widget is plain
-    placeholder text whose foreground color names the image.
-    """
-    environ=os.environ if environ is None else environ
-    stream=sys.__stdout__ if stream is None else stream
-    source=sys.__stdin__ if source is None else source
-    # The image id travels as a 24-bit foreground color; a narrower palette would change it.
-    # A multiplexer may show the unanswered query as a title, so it is not asked.
-    if (mode!="auto" or environ.get("COLORTERM") not in ("truecolor","24bit")
-            or "TMUX" in environ or "STY" in environ
-            or stream is None or source is None or not stream.isatty()):
-        return None,"Derived terminal cells"
-    try:
-        from rich.text import Text
-        from textual.widgets import Static
-        if not placeholders_supported(stream,source,"kitty" in environ.get("TERM","")):
-            return None,"Derived terminal cells"
-        image=secrets.randbelow(0xfffffe)+1
-        data=base64.b64encode(ASSETS.joinpath("original-logo-terminal.png").read_bytes()).decode("ascii")
-        # Only the first chunk may carry keys other than m and q.
-        keys=f"f=100,i={image},q=2,"
-        for start in range(0,len(data),4096):
-            more=int(start+4096<len(data))
-            stream.write(f"\x1b_G{keys}m={more};{data[start:start+4096]}\x1b\\");keys="q=2,"
-        stream.write(f"\x1b_Ga=p,U=1,i={image},c={GRAPHIC_COLUMNS},r={GRAPHIC_ROWS},q=2\x1b\\")
-        stream.flush()
-        atexit.register(release_graphic,stream,image)
-    except Exception as exc:
-        # An unreadable asset or closed terminal must not prevent startup.
-        return None,"Derived terminal cells ("+type(exc).__name__+")"
-    rows="\n".join("".join("\U0010eeee"+chr(DIACRITICS[row])+chr(DIACRITICS[column])
-                           for column in range(GRAPHIC_COLUMNS)) for row in range(GRAPHIC_ROWS))
-    color=f"rgb({image>>16},{image>>8&255},{image&255})"
-    return Static(Text(rows,style=color,no_wrap=True),id="brand-graphic"),"Kitty graphics protocol, original raster"
-
-def release_graphic(stream,image):
-    """Delete the placement and free the image data in the terminal."""
-    try:
-        stream.write(f"\x1b_Ga=d,d=I,i={image},q=2\x1b\\");stream.flush()
-    except (OSError,ValueError):
-        # Runs at exit: a terminal that is already closed has nothing left to free.
-        pass
