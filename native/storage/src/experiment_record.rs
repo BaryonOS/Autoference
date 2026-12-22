@@ -98,6 +98,24 @@ pub enum Deletion {
     Everything,
 }
 
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct Totals {
+    /// Time of the attempts recorded on the current UTC day.
+    pub used_today_ms: u64,
+    pub complete: u32,
+    pub unmeasured: u32,
+    pub failed: u32,
+    pub stopped: u32,
+}
+
+pub(crate) fn reason_keys(reason: Reason) -> (&'static str, Option<f64>) {
+    match reason {
+        Reason::NeverMeasured => ("never-measured", None),
+        Reason::HighSpread { relative } => ("high-spread", Some(relative)),
+        Reason::Replication { complete } => ("replication", Some(f64::from(complete))),
+    }
+}
+
 fn outcome_keys(outcome: &Outcome, end: End) -> (&'static str, Option<&'static str>) {
     match outcome {
         Outcome::Complete(_) => ("complete", None),
@@ -162,11 +180,7 @@ fn insert(tx: &Transaction, session: u32, number: u32, attempt: &Attempt, end: E
     let run = &attempt.run;
     let manifest = run.scenario.manifest();
     let scenario = identity::scenario_content_reference(&run.scenario).ok_or(StoreError::InvalidRecord)?;
-    let (reason, reason_value) = match run.reason {
-        Reason::NeverMeasured => ("never-measured", None),
-        Reason::HighSpread { relative } => ("high-spread", Some(relative)),
-        Reason::Replication { complete } => ("replication", Some(f64::from(complete))),
-    };
+    let (reason, reason_value) = reason_keys(run.reason);
     let (outcome, cause) = outcome_keys(&attempt.outcome, end);
     let used_ms = u32::try_from(attempt.used.as_millis()).map_err(|_| StoreError::InvalidRecord)?;
     tx.execute("INSERT INTO attempt VALUES(?1,?2,date('now'),?3,?4,?5,?6,?7,?8,?9,?10,?11)",
@@ -250,6 +264,15 @@ impl ExperimentStore {
             })?.collect::<Result<_, _>>()?;
         }
         Ok(attempts)
+    }
+
+    pub fn totals(&self) -> Result<Totals, StoreError> {
+        let (used, totals): (i64, _) = self.conn.query_row("SELECT coalesce(sum(used_ms) FILTER (WHERE day=date('now')),0),
+            count(*) FILTER (WHERE outcome='complete'), count(*) FILTER (WHERE outcome='unmeasured'),
+            count(*) FILTER (WHERE outcome='failed'), count(*) FILTER (WHERE outcome='stopped') FROM attempt",
+            [], |r| Ok((r.get(0)?, Totals { used_today_ms: 0, complete: r.get(1)?, unmeasured: r.get(2)?,
+                failed: r.get(3)?, stopped: r.get(4)? })))?;
+        Ok(Totals { used_today_ms: u64::try_from(used).map_err(|_| StoreError::InvalidRecord)?, ..totals })
     }
 
     /// The same attempts as input for the next session and for `examined`.
@@ -373,6 +396,21 @@ mod tests {
 
     fn quiet(runs: u32, earlier: &[Earlier]) -> SessionReport {
         session(&[candidate(0)], earlier, runs, DONE, |_| Outcome::Complete(phases(100.0)))
+    }
+
+    #[test]
+    fn totals_count_every_outcome_and_only_the_time_of_today() {
+        let dir = Dir::new();
+        let mut store = open(&dir.file());
+        assert_eq!(store.totals().unwrap(), Totals::default());
+        let mut outcomes = [Outcome::Complete(phases(100.0)), Outcome::Complete(phases(100.0)),
+            Outcome::Unmeasured(vec![]), Outcome::Failed(ExecError::Repetitions),
+            Outcome::Stopped(StopReason::Cancelled)].into_iter();
+        store.record(&session(&[candidate(0), candidate(1)], &[], 5, DONE, |_| outcomes.next().unwrap())).unwrap();
+        let totals = Totals { used_today_ms: 35, complete: 2, unmeasured: 1, failed: 1, stopped: 1 };
+        assert_eq!(store.totals().unwrap(), totals);
+        store.conn.execute("UPDATE attempt SET day='2020-01-01' WHERE number<3", []).unwrap();
+        assert_eq!(store.totals().unwrap(), Totals { used_today_ms: 21, ..totals });
     }
 
     #[test]
