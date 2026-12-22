@@ -3,6 +3,7 @@ import hashlib
 import io
 import re
 import struct
+import sys
 import tempfile
 import importlib.util
 import unittest
@@ -39,25 +40,42 @@ class TestBrand(unittest.TestCase):
         self.assertEqual(data[:8]+data[12:16],b"\x89PNG\r\n\x1a\nIHDR")
         self.assertEqual(struct.unpack(">II",data[16:24]),(2231,886))
 
-    def test_only_a_direct_kitty_terminal_gets_the_raster(self):
-        class Terminal(io.StringIO):
-            tty=True
-            def isatty(self):return self.tty
-        kitty={"TERM":"xterm-kitty"}
-        refused=[("cells",kitty,Terminal()),("auto",{"TERM":"xterm-256color"},Terminal()),
-                 ("auto",dict(kitty,TMUX="1"),Terminal()),("auto",dict(kitty,STY="1"),Terminal())]
-        pipe=Terminal();pipe.tty=False;refused.append(("auto",kitty,pipe))
-        for mode,environ,stream in refused:
-            self.assertEqual(brand.prepare_graphic(mode,environ,stream),(None,"Derived terminal cells"))
-            self.assertEqual(stream.getvalue(),"")
-        if importlib.util.find_spec("textual") is None:self.skipTest("Optional Textual required")
-        for environ in (kitty,{"KITTY_WINDOW_ID":"1"},{"TERM_PROGRAM":"ghostty"}):
-            stream=Terminal()
-            widget,status=brand.prepare_graphic("auto",environ,stream)
+    def test_only_a_terminal_that_confirms_placeholders_gets_the_raster(self):
+        pipe=io.StringIO();color={"COLORTERM":"truecolor"}
+        for mode,environ in (("cells",color),("auto",{"TERM":"xterm-kitty"}),("auto",color)):
+            self.assertEqual(brand.prepare_graphic(mode,environ,pipe,pipe),(None,"Derived terminal cells"))
+        self.assertEqual(pipe.getvalue(),"")
+        if importlib.util.find_spec("textual") is None or not sys.platform.startswith("linux"):
+            self.skipTest("Optional Textual and Linux PTY required")
+        import os,pty,select,threading
+        ok,feature,attributes=b"\x1b_Gi=31;OK\x1b\\",b"\x1b_Gi=32,%s;OK\x1b\\",b"\x1b[?62;4c"
+        def run(reply,environ):
+            # The test is the terminal: it answers the query and records what it is sent.
+            master,slave=pty.openpty();seen=bytearray();done=threading.Event()
+            def terminal():
+                answered=False
+                while not done.is_set() or select.select([master],[],[],0)[0]:
+                    if select.select([master],[],[],.02)[0]:seen.extend(os.read(master,65536))
+                    if not answered and seen.endswith(b"\x1b[c"):answered=True;os.write(master,reply)
+            thread=threading.Thread(target=terminal);thread.start()
+            try:
+                with open(slave,"w",closefd=False) as stream:
+                    return brand.prepare_graphic("auto",dict(color,**environ),stream,stream),seen
+            finally:
+                done.set();thread.join();os.close(master);os.close(slave)
+        named={"TERM":"xterm-kitty"}
+        for reply,environ in ((attributes,named),(ok+attributes,{}),(ok+feature%b"e=T"+attributes,named),
+                              (b"",named)):
+            (widget,status),seen=run(reply,environ)
+            self.assertEqual((widget,status,seen.decode()),(None,"Derived terminal cells",brand.QUERY),reply)
+        for reply,environ in ((ok+feature%b"U=1,e=T"+attributes,{}),(ok+attributes,named),
+                              (ok+attributes,{"KITTY_WINDOW_ID":"1"})):
+            (widget,status),seen=run(reply,environ)
             self.assertIn("Kitty",status)
-            commands=re.findall(r"\x1b_G([^;\x1b]*)(?:;([^\x1b]*))?\x1b\\",stream.getvalue())
-            self.assertEqual("".join(f"\x1b_G{k};{d}\x1b\\" if d else f"\x1b_G{k}\x1b\\" for k,d in commands),
-                             stream.getvalue())
+            self.assertTrue(seen.decode().startswith(brand.QUERY))
+            sent=seen.decode()[len(brand.QUERY):]
+            commands=re.findall(r"\x1b_G([^;\x1b]*)(?:;([^\x1b]*))?\x1b\\",sent)
+            self.assertEqual("".join(f"\x1b_G{k};{d}\x1b\\" if d else f"\x1b_G{k}\x1b\\" for k,d in commands),sent)
             image=int(re.fullmatch(r"f=100,i=(\d+),q=2,m=1",commands[0][0])[1])
             self.assertTrue(0<image<1<<24)
             self.assertEqual([k for k,_ in commands[1:-2]],["q=2,m=1"]*(len(commands)-3))
@@ -73,8 +91,7 @@ class TestBrand(unittest.TestCase):
                 self.assertEqual(row,"".join("\U0010eeee"+chr(brand.DIACRITICS[number])+chr(brand.DIACRITICS[c])
                                              for c in range(45)))
             self.assertEqual(text.style,f"rgb({image>>16},{image>>8&255},{image&255})")
-            stream.seek(0);stream.truncate()
-            brand.release_graphic(stream,image)
+            stream=io.StringIO();brand.release_graphic(stream,image)
             self.assertEqual(stream.getvalue(),f"\x1b_Ga=d,d=I,i={image},q=2\x1b\\")
             stream.close();brand.release_graphic(stream,image)
 

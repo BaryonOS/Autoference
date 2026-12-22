@@ -146,7 +146,31 @@ DIACRITICS=(0x305,0x30d,0x30e,0x310,0x312,0x33d,0x33e,0x33f,0x346,0x34a,0x34b,0x
 # Nine rows of two-to-one cells hold the 2231x886 derived raster in 45 columns.
 GRAPHIC_ROWS,GRAPHIC_COLUMNS=9,45
 
-def prepare_graphic(mode,environ=None,stream=None):
+# A normal query, then a feature query for Unicode placeholders, then the
+# device attributes request every terminal answers: no reply is a refusal.
+QUERY="\x1b_Gi=31,s=1,v=1,a=q,t=d,f=24;AAAA\x1b\\\x1b_Ga=q,i=32,e=T,U=1\x1b\\\x1b[c"
+
+def placeholders_supported(stream,source,named):
+    """Ask the terminal itself; its name alone does not promise placeholders."""
+    import select,termios,time,tty
+    fd=source.fileno();saved=termios.tcgetattr(fd);reply=b""
+    try:
+        tty.setcbreak(fd)
+        stream.write(QUERY);stream.flush()
+        until=time.monotonic()+1
+        while (not re.search(rb"\x1b\[\?[0-9;]*c",reply)
+               and select.select([fd],[],[],max(0,until-time.monotonic()))[0]):
+            reply+=os.read(fd,4096)
+    finally:
+        termios.tcsetattr(fd,termios.TCSANOW,saved)
+    replies=[set(keys.split(b",")) for keys in re.findall(rb"\x1b_G([^;\x1b]*);OK",reply)]
+    for keys in replies:
+        if {b"i=32",b"e=T"}<=keys:
+            return b"U=1" in keys
+    # Feature queries are recent; Kitty itself has long drawn placeholders.
+    return named and {b"i=31"} in replies
+
+def prepare_graphic(mode,environ=None,stream=None,source=None):
     """Hand the prepared original raster to a Kitty-protocol terminal.
 
     Runs before Textual takes terminal ownership and needs no image library:
@@ -155,15 +179,16 @@ def prepare_graphic(mode,environ=None,stream=None):
     """
     environ=os.environ if environ is None else environ
     stream=sys.__stdout__ if stream is None else stream
-    kitty=("KITTY_WINDOW_ID" in environ or "kitty" in environ.get("TERM","")
-           or environ.get("TERM_PROGRAM")=="ghostty")
-    # Multiplexers need a passthrough this code cannot confirm; keep the cells.
-    if (mode!="auto" or not kitty or "TMUX" in environ or "STY" in environ
-            or stream is None or not stream.isatty()):
+    source=sys.__stdin__ if source is None else source
+    # The image id travels as a 24-bit foreground color; a narrower palette would change it.
+    if (mode!="auto" or environ.get("COLORTERM") not in ("truecolor","24bit")
+            or stream is None or source is None or not stream.isatty()):
         return None,"Derived terminal cells"
     try:
         from rich.text import Text
         from textual.widgets import Static
+        if not placeholders_supported(stream,source,"KITTY_WINDOW_ID" in environ or "kitty" in environ.get("TERM","")):
+            return None,"Derived terminal cells"
         image=secrets.randbelow(0xfffffe)+1
         data=base64.b64encode(ASSETS.joinpath("original-logo-terminal.png").read_bytes()).decode("ascii")
         # Only the first chunk may carry keys other than m and q.
