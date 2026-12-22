@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-22",
+  "task": "U02.1",
+  "source_commit": "acfe9c830347e592666f6581f2f563c207a67950",
+  "status": "in_progress",
+  "summary": "The desktop application offers all 24 official languages of the European Union. Every language holds 385 of 385 messages with status ai-verified, pinned to the exact text. The 46 critical messages also went through a blind back-translation into English and a comparison with the source; no message is left with an unresolved difference in meaning. The models that translated, checked and judged are different models of one family. No person has reviewed any text, and the Settings page says so. Approval by a person is no longer a condition for offering a language (project owner, 22 December 2026). policy and research_exchange describe the voluntary, reciprocal research programme the project owner chose the same day. A scripted browser measurement of the built page (24 languages, six views, 320, 768 and 1440 pixels, 432 combinations) found no sideways scrolling, clipped button or message falling back to English; the script is not stored and CI does not repeat it. The chat, model advice, transfer and publication views and the native dialogs still support English and Dutch only. No native, assistive-technology or physical evidence.",
+  "evidence": [
+    "locales/en.json",
+    "locales/ai-verified.txt",
+    "tools/localisation.py",
+    "tests/test_localisation.py",
+    "docs/development/localisation.md"
+  ]
+}

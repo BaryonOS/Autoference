@@ -6,1912 +6,1927 @@
     "skip": {
       "text": "Přejít k obsahu",
       "source": "ac576a66",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "subtitle": {
       "text": "Společné učení. Individuální optimalizace.",
       "source": "f39557a4",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "overview": {
       "text": "Přehled",
       "source": "d4b1ea57",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "knowledge": {
       "text": "Lokální znalosti",
       "source": "6157fb64",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtimes": {
       "text": "Lokální AI",
       "source": "5e1793a8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "settings": {
       "text": "Nastavení",
       "source": "74a883a0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "development": {
       "text": "Vývojové sestavení · offline hranice výzkumu",
       "source": "f2c13e32",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "start": {
       "text": "ZAČÍNÁME",
       "source": "7184a5ed",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "welcome": {
       "text": "Vaše lokální AI začíná zde",
       "source": "2825bdf7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "intro": {
       "text": "Než vyberete nebo stáhnete model, zkontrolujte, co už toto zařízení má.",
       "source": "b3fda278",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "boundary": {
       "text": "Toto vývojové sestavení nemůže spustit inferenci, optimalizovat konfiguraci ani odesílat výzkumná data.",
       "source": "1b3718fd",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "platform": {
       "text": "Platforma procesu",
       "source": "aa3399dc",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "parallelism": {
       "text": "Dostupný paralelismus",
       "source": "1cd1ea79",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "knowledge_intro": {
       "text": "Prohlédněte si stávající index výzkumných profilů.",
       "source": "77b3c4c1",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_title": {
       "text": "Učení z lokálního výzkumu",
       "source": "ea5c0089",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_intro": {
       "text": "Analyzujte poslední dokončenou lokální relaci Autoference. Nenačte se žádný model, nespustí se žádný experiment a neodešlou se žádná data.",
       "source": "c6b2b403",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_scope": {
       "text": "Historický rozsah provádění",
       "source": "6ae084b8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_cpu": {
       "text": "Pouze CPU",
       "source": "978da783",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_hybrid": {
       "text": "GPU / hybridní",
       "source": "cdbce7a4",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_run": {
       "text": "Natrénovat a vyhodnotit lokální prediktor",
       "source": "5f28bab1",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_model_note": {
-      "text": "Vyberte GGUF, aby trénování proběhlo jen tehdy, když odpovídá poslední dokončené relaci. Hash souborů se počítá lokálně.",
+      "text": "Vyberte GGUF; trénování proběhne jen tehdy, když soubor odpovídá poslední dokončené relaci. Hash souborů se počítá lokálně.",
       "source": "2038ae23",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_model": {
       "text": "Zkontrolovat GGUF a natrénovat prediktor",
       "source": "85ad3e5d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_matched": {
       "text": "Vybraný model odpovídá relaci.",
       "source": "ad47574e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_model_mismatch": {
       "text": "Vybraný model se liší od poslední dokončené relace. Trénování nebylo spuštěno.",
       "source": "16babf45",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_no_session": {
       "text": "Žádná dokončená lokální výzkumná relace.",
       "source": "8e048bc6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_insufficient": {
       "text": "Příliš málo jedinečných způsobilých konfigurací pro oddělené trénování, kalibraci a vyhodnocení.",
       "source": "d9052332",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_incompatible": {
       "text": "Poslední relace obsahuje nekompatibilní nebo neověřené vědecké důkazy.",
       "source": "90615de1",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_limit": {
       "text": "Relace překračuje pevné limity analýzy. Nebyla použita žádná částečná datová sada.",
       "source": "930bf3e5",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_deadline": {
       "text": "Analýza dosáhla časového limitu; žádná predikce nebyla uchována.",
       "source": "33a9b343",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_validated": {
       "text": "Historický prediktor prošel předběžným porovnáním na odložených datech.",
       "source": "1a5fe83f",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_abstained": {
       "text": "Prediktor neprošel porovnáním na odložených datech; nedoporučuje se žádná hypotéza.",
       "source": "ff5c6dd6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_cells": {
       "text": "Jedinečné způsobilé konfigurace",
       "source": "89d9a4dd",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_rows": {
       "text": "Způsobilá zaznamenaná měření",
       "source": "a0b55c5c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_split": {
       "text": "Trénování / kalibrace / vyhodnocení",
       "source": "bc55d02e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_mae": {
-      "text": "Chyba prediktoru / mediánového základu",
+      "text": "Chyba prediktoru / referenčního mediánu",
       "source": "c68a3b08",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_coverage": {
       "text": "Predikované vyhodnocovací konfigurace",
       "source": "28e86b9b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_interval": {
       "text": "Pozorované pokrytí intervalů",
       "source": "55ce7fc4",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_hypothesis": {
       "text": "Neotestovaná historická hypotéza konfigurace",
       "source": "dbe01430",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_no_hypothesis": {
       "text": "Žádná podložená neotestovaná hypotéza v rámci omezeného historického hledání.",
       "source": "5831e4be",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_caution": {
       "text": "Historické predikce z krátkých předběžných měření neprokazují aktuální kompatibilitu, kvalitu modelu ani oprávnění ke spuštění. Uložená nejlepší známá konfigurace se nemění.",
       "source": "9c82547f",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_intro": {
       "text": "Zkontrolujte známé spustitelné soubory bez jejich spuštění.",
       "source": "082afa26",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "rocm_title": {
       "text": "Výpočetní platformy a knihovny AI",
       "source": "cc0e1260",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "libraries": {
       "text": "Běhová prostředí AI a překladové vrstvy",
       "source": "6fd75696",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "npu_files": {
       "text": "Knihovny a frameworky pro NPU",
       "source": "0b523f3a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "rocm_intro": {
       "text": "Každý výsledek popisuje lokální soubor nebo záznam frameworku Apple. Moduly GGML se kontrolují zvlášť. Soubor CUDA může pocházet i z překladové vrstvy.",
       "source": "56f52ff7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "rocm_tools": {
       "text": "Nástroje ROCm",
       "source": "2ca59787",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "rocm_hip_runtime": {
       "text": "ROCm / HIP (AMD) · běhová knihovna HIP",
       "source": "065f089f",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "rocm_llama_backend": {
       "text": "Knihovna backendu HIP pro llama.cpp",
       "source": "e55e185e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "rocm_scanned": {
       "text": "Kontrola lokálních souborů dokončena",
       "source": "9dc0d1f8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "rocm_limited": {
       "text": "Některá umístění nebo soubory se nepodařilo zkontrolovat.",
       "source": "bee49d3d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "rocm_found": {
       "text": "Soubor nalezen",
       "source": "2371ff75",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "rocm_not_observed": {
       "text": "Při této kontrole nenalezeno",
       "source": "1f25848d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "rocm_unknown": {
       "text": "Neznámé — kontrola neúplná nebo nedostupná",
       "source": "7f148d47",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "rocm_unsupported": {
       "text": "V tomto operačním systému nezkontrolováno",
       "source": "97af9916",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "rocm_caution": {
       "text": "Kompatibilita ovladačů ani inference nebyly testovány. Spouštění na GPU není zapnuto. Tyto výsledky nemohou spustit úlohu na žádném zařízení.",
       "source": "04af899e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "knowledge_scope": {
       "text": "Aplikace čte počty profilů z výchozího indexu v počítači a nemění ho.",
       "source": "4e2dc5d7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "offline_cache_label": {
       "text": "Offline testovací mezipaměť",
       "source": "c7bc7e81",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "offline_cache_unconfigured": {
       "text": "Nenastaveno",
       "source": "dd1841d2",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "offline_cache_fixture_match": {
       "text": "Odpovídající syntetická testovací data",
       "source": "6af0696a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "offline_cache_local_fallback": {
       "text": "Žádná použitelná testovací data",
       "source": "0a58b6ac",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "generation": {
       "text": "Generování",
       "source": "40536dd8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "prefill": {
       "text": "Zpracování promptu",
       "source": "d19ac327",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "combined": {
       "text": "Kombinovaný cíl",
       "source": "a6b7f208",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "qualification": {
       "text": "Uložené nejlepší známé konfigurace nejsou pro toto prostředí ověřeny. Nativní vědecká kvalifikace, hlídaná aktivace a vrácení změn zatím nejsou k dispozici.",
       "source": "a619944e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_scope": {
       "text": "Autoference kontroluje absolutní složky v proměnné PATH a známá umístění knihoven. Relativní cesty a prázdné položky přeskakuje a nekontaktuje spuštěné služby.",
       "source": "c88fb289",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_caution": {
       "text": "Nalezený spustitelný soubor neprokazuje funkčnost instalace, kompatibilitu, spravovatelnost ani podporu optimalizace. Nic se nespouští ani nemění.",
       "source": "179c9831",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "language": {
       "text": "Jazyk aplikace",
       "source": "b8352b44",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "language_local": {
       "text": "Vyberte jazyk aplikace. Toto nastavení zůstává v tomto zařízení.",
       "source": "1f24f886",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "translations": {
       "text": "Překlady",
       "source": "266a41b9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "translations_method": {
       "text": "Překlady vytvářejí a kontrolují různé modely AI ze stejné rodiny. Žádný člověk je nezkontroloval.",
       "source": "09aed335",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "language_saved": {
       "text": "Jazyk aplikace uložen v tomto zařízení.",
       "source": "6ad45bc4",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "language_session_only": {
       "text": "Jazyk změněn pro tuto relaci; nepodařilo se ho uložit.",
       "source": "1ac4d00c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "research_purpose_title": {
       "text": "Proč Autoference existuje",
       "source": "26e1cd5c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "research_purpose": {
       "text": "Prvním zamýšleným přínosem je pomoci vám vybrat a bezpečně optimalizovat lokální AI. Širší výzkum zkoumá hardware a software pomocí řízených generovaných testů, nikoli vaši osobní aktivitu.",
       "source": "d7a62945",
-      "status": "machine-translated"
+      "status": "ai-verified"
+    },
+    "research_exchange": {
+      "text": "Záměrem je přispívat pouze výsledky výzkumu, které jsou vědecky nezbytné a nelze je spojit s žádnou osobou. Toto sestavení neaktivuje odesílání výzkumných dat ani omezení účasti.",
+      "source": "dff9eb7e",
+      "status": "ai-verified"
     },
     "research_boundary": {
       "text": "Validovaný výzkum může časem posloužit jako podklad pro nativní celosystémovou adaptaci v BaryonOS. V jiných operačních systémech se Autoference omezuje na optimalizaci lokální AI a na schválené, omezené a vratné experimenty, nikoli na průběžné celosystémové ladění. Tyto budoucí přínosy nebyly prokázány.",
       "source": "2b208cd1",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_title": {
       "text": "Nastavte lokální AI ve třech krocích",
       "source": "faab09fe",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_intro": {
       "text": "Řekněte nám, co chcete dělat, prohlédněte si, co hlásí toto zařízení, a případně vyhledejte stávající lokální AI.",
       "source": "eee936b3",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_goal": {
       "text": "Vyberte si cíl",
       "source": "3d4df8b0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_device": {
       "text": "Prohlédněte si toto zařízení",
       "source": "9f8baee8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_ai": {
       "text": "Zkontrolujte stávající lokální AI (volitelné)",
       "source": "454d682b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_goal_action": {
       "text": "Vybrat nebo upravit předvolby",
       "source": "9f43becb",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_device_action": {
       "text": "Prohlédnout informace o zařízení",
       "source": "b6a2b761",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_ai_action": {
       "text": "Zobrazit možnosti lokální AI",
       "source": "b38008fd",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_device_partial": {
       "text": "K dispozici jsou částečné informace o zařízení; nejde o bezpečnostní kontrolu.",
       "source": "28486136",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_reviewed": {
       "text": "V této relaci prohlédnuto.",
       "source": "8f5a1692",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_device_unknown": {
       "text": "Informace o zařízení nejsou k dispozici nebo jsou neznámé. Přesto si je můžete prohlédnout.",
       "source": "4bb9d3e3",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_ai_not_checked": {
       "text": "Lokální služby nebyly zkontrolovány.",
       "source": "13c1059a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_ai_checking": {
       "text": "Kontrola metadat lokálních služeb…",
       "source": "c5305b50",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_ai_checked": {
       "text": "Prohledání metadat dokončeno; kompatibilita není ověřena.",
       "source": "f1bb76d4",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_ai_unavailable": {
       "text": "Metadata lokálních služeb nejsou k dispozici nebo nejsou podporována.",
       "source": "e9f2392f",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_continue_device": {
       "text": "Další: prohlédnout zařízení",
       "source": "f1e89955",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_continue_ai": {
       "text": "Další: zobrazit možnosti lokální AI",
       "source": "80f2135b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_device_review": {
       "text": "Prohlédněte si dostupné informace. Neznámé hodnoty neznamenají, že hardware chybí. Pokračováním neschvalujete žádnou úlohu.",
       "source": "914c4cf6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_loading": {
       "text": "Načítání lokálních předvoleb…",
       "source": "98139da3",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_dirty": {
       "text": "Předvolby byly změněny, ale nejsou uloženy.",
       "source": "2ac77ab0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_save_failed": {
       "text": "Předvolby se nepodařilo uložit. Vaše volby zde zůstávají; zkuste je uložit znovu.",
       "source": "b884dc71",
-      "status": "machine-translated"
+      "status": "ai-verified"
+    },
+    "participation": {
+      "text": "Účast na výzkumu",
+      "source": "332bbb73",
+      "status": "ai-verified"
+    },
+    "policy": {
+      "text": "Oficiální aplikace Autoference je určena účastníkům výzkumného programu. Zapojení je dobrovolné. V rámci programu je přispívání vzájemné: účastníci přispívají výsledky výzkumu a mohou využívat poznatky, které z nich vznikají. Sami rozhodujete, zda se výsledky odesílají automaticky, po jednotlivých příspěvcích, nebo se neodesílají vůbec; na tom, co aplikace umí, se tím nic nemění. Program můžete opustit a ponechat si lokální optimalizace, které už máte. Toto sestavení neshromažďuje ani neodesílá výzkumná data. Stávající práva z licence MIT a lokální prostředky zůstávají beze změny.",
+      "source": "b34e5e1f",
+      "status": "ai-verified"
     },
     "refresh": {
       "text": "Zkontrolovat zařízení",
       "source": "9f4c5257",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "pending": {
       "text": "Kontrola nativní aplikace…",
       "source": "6458d787",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "connected": {
       "text": "Nativní kontrola dokončena.",
       "source": "c4ca5f5c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "failed": {
       "text": "Některé výsledky nativní kontroly nejsou k dispozici. Nelze vyvodit žádný závěr o nepřítomnosti ani o kompatibilitě.",
       "source": "62437a4a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "unknown": {
       "text": "Neznámé",
       "source": "b764cdc0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "missing": {
       "text": "Výchozí databáze nenalezena",
       "source": "7c826dd2",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "not_initialized": {
       "text": "Index profilů není inicializován",
       "source": "f4205dbf",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "unsupported_schema": {
       "text": "Nepodporované schéma — bez přístupu k profilům",
       "source": "bc62c470",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "unavailable": {
       "text": "Nedostupné",
       "source": "ca184496",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "empty": {
       "text": "Žádné uložené odkazy na nejlepší známé konfigurace",
       "source": "843cdc3a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "stored_unverified": {
       "text": "Nalezeny uložené nejlepší známé konfigurace — neověřeny pro použití",
       "source": "ee7ca905",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "desktop_path_only": {
       "text": "Omezené prohledání PATH v počítači",
       "source": "f8936f71",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "truncated": {
       "text": "Prohledávání omezeno na prvních 64 položek PATH",
       "source": "3f5d07e5",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "unsupported": {
       "text": "Kontrola není na této platformě podporována",
       "source": "ae41c1eb",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "found": {
       "text": "Spustitelný soubor nalezen",
       "source": "84642e6b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "not_found": {
       "text": "Při tomto prohledávání nezjištěno",
       "source": "6b61f80c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "device": {
       "text": "Zařízení",
       "source": "6ba0bdec",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs": {
       "text": "Vaše potřeby",
       "source": "05184fff",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "device_intro": {
       "text": "Prohlédněte si CPU, paměť a grafiku.",
       "source": "2250bd61",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_intro": {
       "text": "Řekněte nám, k čemu chcete AI používat.",
       "source": "82b4057b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "capabilities": {
       "text": "Možnosti hardwaru",
       "source": "8f7c552f",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cpu_model": {
       "text": "Model CPU",
       "source": "2242f4d9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cpu_features": {
       "text": "Zjištěné instrukce CPU",
       "source": "f1fbdee0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cpu_features_hint": {
       "text": "Tyto kontroly popisují proces této aplikace. Běhové prostředí může používat jiné instrukce.",
       "source": "09f8cdc7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cpu_packages": {
       "text": "Pouzdra procesorů",
       "source": "ee095f1e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "numa_nodes": {
       "text": "Uzly NUMA",
       "source": "a19b47ea",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cpu_l3": {
       "text": "Sjednocené mezipaměti L3",
       "source": "069d1e2b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cpu_groups_hint": {
       "text": "Linux hlásí tyto skupiny pro celý systém. Aplikace může mít přístup k menšímu počtu CPU.",
       "source": "3d5753c8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "physical_cores": {
       "text": "Fyzická jádra",
       "source": "f8e1339f",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "logical_cpus": {
       "text": "Logická CPU",
       "source": "c64af8cc",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "ram_total": {
       "text": "Celková RAM",
       "source": "99401166",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "graphics": {
       "text": "Grafika",
       "source": "a874fca8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "accelerator_title": {
       "text": "Linuxová rozhraní akcelerátorů",
       "source": "22e01913",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "node_intro": {
       "text": "Aplikace kontroluje oprávnění ke čtení a zápisu, aniž by zařízení použila. Výsledky platí pro každou skupinu rozhraní a nemohou potvrdit podporu běhového prostředí.",
       "source": "a42c711c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "node_read_write": {
       "text": "Hlášena oprávnění ke čtení i zápisu",
       "source": "2077b137",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "node_denied": {
       "text": "Oprávnění odepřeno",
       "source": "59b77dbd",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "node_mixed": {
       "text": "Výsledky se u jednotlivých uzlů liší",
       "source": "2a1c7b23",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "node_unknown": {
       "text": "Neznámé",
       "source": "b764cdc0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "node_missing": {
       "text": "Uzel zařízení chybí",
       "source": "898a7933",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "node_not_observed": {
       "text": "Nezjištěno žádné rozhraní",
       "source": "02071cd6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "accelerator_intro": {
       "text": "Tato hlášení jádra se mohou překrývat se seznamem grafiky. Nepotvrzují kompatibilitu s běhovým prostředím ani využitelnou paměť.",
       "source": "660f8148",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "accelerator_empty": {
       "text": "V tomto snímku nejsou hlášena žádná rozhraní",
       "source": "28e38454",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "accelerator_driver": {
       "text": "Ovladač jádra",
       "source": "5731e9c1",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "accelerator_pool": {
       "text": "Hlášený fond VRAM",
       "source": "06c59568",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "accelerator_used": {
       "text": "Využito při kontrole",
       "source": "e077d9e3",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "accelerator_gc": {
       "text": "Grafické IP AMD",
       "source": "8c1dfd6d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "accelerator_max": {
       "text": "Maximum PCIe",
       "source": "d8ddba14",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "accelerator_link": {
       "text": "PCIe při kontrole",
       "source": "8eb3d402",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "sensor_inputs": {
       "text": "Počty vstupů senzorů",
       "source": "e26bbf49",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "sensor_temp": {
       "text": "Teplota",
       "source": "b958ce8b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "sensor_power": {
       "text": "Příkon",
       "source": "848e9656",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "sensor_energy": {
       "text": "Energie",
       "source": "f2fcd3f7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "pair_intro": {
       "text": "Každá dvojice rozhraní se v každé skupině počítá jednou. Sdílení skupiny nezaručuje přístup k paměti jiného zařízení.",
       "source": "03c4b1a4",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "pair_numa": {
       "text": "Uzel NUMA",
       "source": "ef2c6a7c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "pair_pci": {
       "text": "Kořen PCI",
       "source": "1365aa3d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "pair_iommu": {
       "text": "Skupina IOMMU",
       "source": "6ba688fe",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "pair_same": {
       "text": "Shoduje se",
       "source": "2a98b1de",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "pair_different": {
       "text": "Liší se",
       "source": "e9cdbd4d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "resources": {
       "text": "Aktuální prostředky",
       "source": "bdf686b6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "ram_available": {
       "text": "Dostupná RAM",
       "source": "aeb0f337",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "hardware_caution": {
       "text": "Zjišťování hardwaru není bezpečnostní kontrola. Dostupná paměť je snímek, nikoli schválený rozpočet. Chybějící údaj o paměti GPU může znamenat sdílenou paměť nebo nedostupné informace.",
       "source": "8aa664da",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "desktop_native_partial": {
       "text": "Částečný nativní soupis počítače",
       "source": "a44c542a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "partial": {
       "text": "Částečný soupis",
       "source": "73d53522",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "dedicated_memory": {
       "text": "Vyhrazená paměť",
       "source": "4a5ea97d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "used_memory": {
       "text": "Využitá vyhrazená paměť (snímek)",
       "source": "1c8e6209",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_privacy": {
       "text": "Vyberte své předvolby. Zůstávají ve vašem zařízení a nikdy nejsou výzkumnými pozorováními.",
       "source": "51244b1a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_caution": {
       "text": "Uložením předvoleb se nenainstaluje model, neschválí výzkum ani nespustí inference. Doporučení modelů nejsou v tomto sestavení k dispozici.",
       "source": "28dc5676",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "choose": {
       "text": "Vyberte…",
       "source": "7ca41615",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "save_needs": {
       "text": "Uložit předvolby",
       "source": "089e57e3",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_missing": {
       "text": "Zatím žádné uložené předvolby.",
       "source": "cacfaa77",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_loaded": {
       "text": "Uložené předvolby načteny.",
       "source": "3c4c470d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_saved": {
       "text": "Předvolby uloženy v tomto zařízení.",
       "source": "17241fe0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_unavailable": {
       "text": "Lokální předvolby nejsou k dispozici nebo jsou neplatné.",
       "source": "bb46f3c7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_saving": {
       "text": "Ukládání lokálních předvoleb…",
       "source": "308d2fb5",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cache_title": {
       "text": "Známá umístění modelů",
       "source": "7697e9ce",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "default_desktop_cache_hints": {
       "text": "Indicie z výchozích mezipamětí modelů v počítači",
       "source": "fd0544f3",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "directory_hint": {
       "text": "Složka nalezena",
       "source": "0541f4c8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cache_not_found": {
       "text": "V tomto umístění nezjištěno",
       "source": "03f462e0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cache_entries": {
       "text": "odpovídajících položek",
       "source": "3a839508",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cache_truncated": {
       "text": "Prohledávání neúplné",
       "source": "da803baa",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_title": {
       "text": "Lokální model GGUF",
       "source": "08ac1655",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_title": {
       "text": "Další lokální instalace",
       "source": "e67ee7c1",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_intro": {
       "text": "Spočítejte soubory GGUF ve složce nebo zkontrolujte název souboru běhového prostředí a jeho spustitelné bity. Zadejte očekávanou hodnotu SHA-256 a soubor se porovná lokálně. Kompatibilita zůstává neznámá.",
       "source": "b72e0fd9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_matched": {
       "text": "SHA-256 odpovídá hodnotě, kterou jste zadali. Zdroj zůstává neověřený.",
       "source": "b670cc9c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_mismatch": {
       "text": "SHA-256 neodpovídá. Zkontrolujte soubor běhového prostředí a očekávanou hodnotu.",
       "source": "e9bf7813",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_large": {
       "text": "Soubor běhového prostředí překračuje limit 1 GiB pro porovnání kontrolního součtu.",
       "source": "11296f33",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_folder": {
       "text": "Zkontrolovat složku modelů",
       "source": "3b0b3677",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_runtime": {
       "text": "Zkontrolovat soubor běhového prostředí",
       "source": "45e6ff6b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_title": {
       "text": "Důvěra v běhová prostředí",
       "source": "52545267",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_intro": {
       "text": "Autoference zkopíruje běhové prostředí a knihovny vedle něj do své soukromé složky. Kopie se může spustit až poté, co jí zde udělíte důvěru. Během kopírování se nic nespouští.",
       "source": "dbb71ce2",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_folder_choose": {
       "text": "Vybrat složku…",
       "source": "dbdbacff",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_folder_temporary": {
       "text": "Použít pro tuto relaci dočasné úložiště",
       "source": "ee670793",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_folder_default": {
       "text": "Běhová prostředí a rozhodnutí o důvěře se uchovávají ve standardní složce Autoference.",
       "source": "4b274341",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_folder_chosen": {
       "text": "Běhová prostředí a rozhodnutí o důvěře se uchovávají ve složce, kterou jste vybrali.",
       "source": "54d31ae5",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_folder_temporary_used": {
       "text": "Dočasné úložiště pro tuto relaci: kopie a rozhodnutí o důvěře se ztratí při odhlášení nebo restartu.",
       "source": "736d9106",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_folder_refused": {
       "text": "Tuto složku nelze použít:",
       "source": "3e8cbed0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_folder_unavailable": {
       "text": "Složku běhových prostředí se nepodařilo zkontrolovat.",
       "source": "0558bcec",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_folder_cancelled": {
       "text": "Nebyla vybrána žádná složka.",
       "source": "9bd68f52",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime-folder-unreadable": {
       "text": "Autoference nedokáže přečíst, kterou složku jste vybrali. Vyberte složku znovu.",
       "source": "c3c1b2cc",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_choose": {
       "text": "Zkopírovat a posoudit běhové prostředí",
       "source": "c7a8fc9b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_dialog_title": {
       "text": "Důvěřovat této kopii běhového prostředí?",
       "source": "8b39f2da",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_digest": {
       "text": "Otisk sady souborů (SHA-256)",
       "source": "290d252a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_backend": {
       "text": "Backend",
       "source": "2fb4019a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_revision": {
       "text": "Deklarovaná revize",
       "source": "3e793fc9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_decision": {
       "text": "Toto je vaše vlastní rozhodnutí, nikoli podpis. Aplikace Autoference neověřila, kdo toto běhové prostředí sestavil. Důvěřujte pouze běhovému prostředí, které jste sami získali ze zdroje, na který se spoléháte.",
       "source": "e68acca7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_cancel": {
       "text": "Zrušit",
       "source": "19766ed6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_confirm": {
       "text": "Důvěřovat této kopii",
       "source": "045c73fd",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_revoke": {
       "text": "Odvolat důvěru v tuto kopii",
       "source": "434f144d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_granted": {
       "text": "Této kopii důvěřujete. Smí se spustit.",
       "source": "f4c5676c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_revoked": {
       "text": "Důvěra odvolána. Tato kopie se už nemůže spustit.",
       "source": "d4a0a2ee",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_declined": {
       "text": "Důvěra neudělena. Kopie zůstává neověřená a nemůže se spustit.",
       "source": "6f2a71f5",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_unknown": {
       "text": "Tato kopie už nečeká na rozhodnutí. Zkopírujte běhové prostředí znovu.",
       "source": "bf93bcf4",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_revoked_before": {
       "text": "Důvěra v tuto kopii byla odvolána již dříve. Odvolání je trvalé.",
       "source": "b1da9fde",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_title": {
       "text": "Referenční měření na CPU",
       "source": "c75da74e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_intro": {
-      "text": "Změří model, který jste zkontrolovali, pomocí kopie běhového prostředí, jíž jste udělili důvěru, a to na CPU v omezeném a dočasném systémovém rozsahu. Nic se nesdílí.",
+      "text": "Změří model, který jste zkontrolovali, pomocí kopie běhového prostředí, jíž jste udělili důvěru, a to na CPU v omezeném a dočasném systémovém prostředí. Nic se nesdílí.",
       "source": "ea510b17",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_limit": {
       "text": "Maximální doba",
       "source": "95cd6757",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_minutes": {
       "text": "Minuty",
       "source": "4f846a84",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_minutes_unit": {
       "text": "min",
       "source": "90e63d85",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_up_to": {
       "text": "nejvýše",
       "source": "9c8dade5",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_limit_quick": {
       "text": "Rychlé",
       "source": "9f49fadb",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_limit_standard": {
       "text": "Standardní",
       "source": "ef669154",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_limit_extended": {
       "text": "Rozšířené",
       "source": "97b165f2",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_limit_manual": {
       "text": "Pokročilé: nastavit minuty ručně",
       "source": "36697007",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_recommended": {
       "text": "doporučeno; zatím nekalibrováno podle měření",
       "source": "cd008225",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_limit_note": {
       "text": "Měření skončí, jakmile je hotové; tato doba je jen horní limit. Běh, který nedoběhne včas, se neuchová.",
       "source": "23ed9fe5",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_limit_invalid": {
       "text": "Vyberte jeden z časových limitů nebo celý počet minut v povoleném rozsahu.",
       "source": "e2ee25c5",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_inference_disabled": {
       "text": "Měření jsou v tomto sestavení vypnuta. Nic se nespustí.",
       "source": "d111b594",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_limits_unavailable": {
       "text": "Časové limity se nepodařilo načíst, takže nelze spustit žádné měření.",
       "source": "a64ae00d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_run": {
       "text": "Spustit referenční měření",
       "source": "336ab4a0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_cancel": {
       "text": "Zastavit měření",
       "source": "db55a3c7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_running": {
       "text": "Probíhá měření na CPU. Dokončené kroky:",
       "source": "9faedeab",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_cancelling": {
       "text": "Zastavování a úklid…",
       "source": "042ebb78",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_done": {
       "text": "Měření dokončeno. Běhové prostředí se zastavilo a jeho limity byly odstraněny.",
       "source": "c2aa3aed",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_weaker": {
       "text": "Sady CPU nebyly k dispozici, takže běh byl omezen kvótou CPU a afinitou. Taková izolace je slabší.",
       "source": "4c9a507e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_estimate_unavailable": {
       "text": "Autoference nedokáže odhadnout, kolik paměti tento model na CPU potřebuje, a proto měření nespustí.",
       "source": "7d8d9677",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_memory_insufficient": {
       "text": "Pro tento model není dost volné paměti nad rezervou ponechanou pro zbytek systému, takže se žádné měření nespustí. Zavřete jiné programy nebo vyberte menší model.",
       "source": "0fe3b156",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_cpu_reserve_unavailable": {
       "text": "Toto měření potřebuje alespoň tři jádra CPU, z nichž jedno zůstává volné pro váš systém. Zde jich je k dispozici méně.",
       "source": "846ee6a1",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_prompt_unavailable": {
       "text": "Běhové prostředí nevrátilo použitelnou tokenizaci testovacího promptu. Nic nebylo změřeno.",
       "source": "d07e1a9c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_model_not_selected": {
       "text": "Nejprve zkontrolujte jeden soubor GGUF v části Modely.",
       "source": "78ba3bbb",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_runtime_not_selected": {
       "text": "Nejprve výše zkopírujte běhové prostředí a udělte mu důvěru.",
       "source": "876dc13c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_busy": {
       "text": "Měření už probíhá.",
       "source": "7c44daa9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_systemd_run_missing": {
       "text": "Tento systém nemá správce služeb, který by běh omezil. Nic se nespustilo.",
       "source": "c75c853d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_scope_unavailable": {
-      "text": "Správce služeb vaší relace nedokázal spustit omezený rozsah. Nic se nespustilo.",
+      "text": "Správce služeb vaší relace nedokázal spustit omezené systémové prostředí. Nic se nespustilo.",
       "source": "6999089f",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_scope_not_delegated": {
       "text": "Správce služeb vaší relace nepředává limity CPU, paměti a procesů. Bez limitů se nic nespustilo.",
       "source": "5cc3aa66",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_runtime_untrusted": {
       "text": "Této kopii běhového prostředí nebyla udělena důvěra. Nejprve jí výše důvěru udělte.",
       "source": "647f4f8b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_runtime_revoked": {
       "text": "Důvěra v tuto kopii běhového prostředí byla odvolána. Nemůže se spustit.",
       "source": "ed739661",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_trust_unavailable": {
       "text": "Rozhodnutí o důvěře se nepodařilo načíst. Nic se nespustilo.",
       "source": "abc8d37a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_recovery_required": {
       "text": "Dřívější běh byl přerušen. Před novým měřením je nutné obnovení.",
       "source": "7b4d3d11",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_cancelled": {
       "text": "Měření zastaveno. Běhové prostředí se zastavilo a nic nebylo uchováno.",
       "source": "fb7d25a8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_teardown_failed": {
       "text": "Měření skončilo, ale úklid se nepodařilo potvrdit. Před dalším měřením restartujte počítač.",
       "source": "64c9c1fb",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_failed": {
       "text": "Měření se zastavilo. Nic nebylo uchováno.",
       "source": "d5dbaeff",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime-symlink": {
       "text": "Složka běhového prostředí obsahuje odkaz, který nelze bezpečně zkopírovat.",
       "source": "fd6038d1",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime-link-escapes": {
       "text": "Odkaz některé knihovny míří mimo složku běhového prostředí.",
       "source": "03ef5481",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime-not-elf": {
       "text": "Některý soubor běhového prostředí není 64bitový linuxový program ani knihovna.",
       "source": "89bbbe04",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime-not-private": {
       "text": "Složku Autoference mohou otevřít jiní uživatelé. Autoference ji nemění; povolte její otevření pouze sobě.",
       "source": "e2ffd9c6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime-unsupported": {
       "text": "Autoference zatím v tomto systému nedokáže zkontrolovat svou složku, a proto zde běhové prostředí neimportuje ani nespouští.",
       "source": "06d007cd",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime-ancestor-group-writable": {
       "text": "Do některé nadřazené složky složky Autoference může zapisovat skupina.",
       "source": "37caa40e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime-ancestor-world-writable": {
       "text": "Do některé nadřazené složky složky Autoference může zapisovat kdokoli.",
       "source": "2e051572",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime-ancestor-owner": {
       "text": "Některou nadřazenou složku složky Autoference vlastní jiný uživatel.",
       "source": "bded0e39",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime-executable-not-member": {
       "text": "Vyberte přímo program běhového prostředí, například llama-server.",
       "source": "2f3f48f0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_count": {
       "text": "Položky GGUF při kontrole",
       "source": "9568c63d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_skipped": {
       "text": "Některé položky byly přeskočeny.",
       "source": "82da0346",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_limit": {
       "text": "Byl dosažen limit kontroly.",
       "source": "65b3a133",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_match": {
       "text": "Shoda názvu souboru",
       "source": "31db45ac",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_mode": {
       "text": "Byl nastaven spustitelný bit.",
       "source": "e3661ce5",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_no_mode": {
       "text": "Nebyl nastaven žádný spustitelný bit.",
       "source": "d4bf64b8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_folder_error": {
       "text": "Vyberte přístupnou lokální složku bez odkazů.",
       "source": "a49636e7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_runtime_error": {
       "text": "Vyberte běžný lokální soubor běhového prostředí bez odkazů a s rozpoznaným názvem, například llama-server.",
       "source": "4bfed402",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_expired": {
       "text": "Platnost výsledku vypršela. Zkontrolujte umístění znovu, aby se aktualizoval.",
       "source": "10c46ff3",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "inspection_busy": {
       "text": "Probíhá jiná lokální úloha. Zkuste to znovu, až skončí.",
       "source": "ce08130b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_intro": {
       "text": "Zadejte úplnou cestu v systémovém okně. U rozděleného modelu přidejte všechny části popořadě. Po potvrzení Autoference soubory lokálně přečte a vypočítá jejich hash. Žádné nahrávání ani inference.",
       "source": "f99c13b6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_choose": {
       "text": "Vybrat soubor GGUF",
       "source": "715b0181",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_pending": {
       "text": "Probíhá kontrola modelu. Zrušit ji můžete v systémovém okně.",
       "source": "83cc0b2d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_checked": {
       "text": "Struktura souboru zkontrolována a hodnota SHA-256 vypočítána.",
       "source": "ba5d5e80",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_matched": {
       "text": "Struktura souboru zkontrolována. Každá hodnota SHA-256 odpovídá hodnotě, kterou jste zadali.",
       "source": "75c7bbd5",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_checksum": {
       "text": "Zadejte pro každý soubor přesně 64 hexadecimálních znaků, nebo nechte všechna pole SHA-256 prázdná.",
       "source": "260a9611",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_mismatch": {
       "text": "SHA-256 neodpovídá. Než tento model použijete, zkontrolujte soubory, jejich pořadí a očekávané hodnoty.",
       "source": "12777c81",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_done": {
       "text": "Deklarovaný kontext splňuje referenční minimum. Kapacita běhového prostředí a kvalita zůstávají neověřené.",
       "source": "3452e57d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_short": {
       "text": "Deklarovaný kontext je pro referenční běh příliš krátký. Vyberte model s delším kontextem.",
       "source": "75446faa",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_missing": {
       "text": "Soubor neuvádí použitelnou délku kontextu. Referenční běh vyžaduje deklarované minimum.",
       "source": "b6243e2e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_minimum": {
       "text": "Referenční minimum v tokenech",
       "source": "55e3927a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_kv": {
       "text": "Odhad mezipaměti KV Q8_0 při referenčním minimu (bajty)",
       "source": "a71c7f8c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_kv_limit": {
       "text": "Odhad mezipaměti nezahrnuje váhy modelu ani pracovní paměť.",
       "source": "32d6ac51",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_ram": {
       "text": "RAM pro inferenci na CPU při kontrole",
       "source": "32e451f6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_ram_short": {
       "text": "Po odečtení bezpečnostní rezervy zbývá příliš málo RAM. Samotná mezipaměť by spotřebovala veškerou zbývající paměť nebo více.",
       "source": "b2b2e67f",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_ram_open": {
       "text": "Samotná mezipaměť po odečtení bezpečnostní rezervy ponechala volné místo. Celkové nároky na paměť nejsou známy.",
       "source": "029a7bf0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_ram_unknown": {
       "text": "Dostupnou RAM se nepodařilo zkontrolovat.",
       "source": "82f7d235",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_peak": {
       "text": "Odhadovaná špička RAM pro inferenci na CPU (bajty)",
       "source": "7f0ff331",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_peak_note": {
       "text": "Špička zahrnuje soubory modelu, mezipaměť a pracovní paměť pro Q8_0 s Flash Attention, dávkou 256 a mikrodávkou 64.",
       "source": "1170ed19",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_peak_short": {
       "text": "Odhadovaná špička překračuje rozpočet CPU ve výši 91 % RAM zbývající po bezpečnostní rezervě.",
       "source": "3bdbbbb7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_peak_open": {
       "text": "Odhad se vešel do 91 % RAM zbývající po bezpečnostní rezervě. Limity procesů zůstávají neověřené.",
       "source": "433c62b3",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_pressure": {
       "text": "Tlak na paměť a I/O při kontrole",
       "source": "58e4b03c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_pressure_high": {
       "text": "Tlak překročil limity pro CPU. Zkontrolujte znovu, až bude systém méně vytížený.",
       "source": "c9737204",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_pressure_low": {
       "text": "Obě naměřené hodnoty byly v mezích limitů pro CPU.",
       "source": "496f700f",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_pressure_unknown": {
       "text": "Obě hodnoty tlaku se nepodařilo ověřit.",
       "source": "dc904834",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_cancelled": {
       "text": "Kontrola zrušena.",
       "source": "3f3c9113",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_location": {
       "text": "Vyberte přístupný lokální soubor GGUF bez odkazů, uložený na ext, XFS, Btrfs nebo tmpfs. Pokud byl soubor přesunut, vyberte ho znovu.",
       "source": "28946557",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_timeout": {
       "text": "Časový limit kontroly vypršel. Zkuste to znovu, až bude úložiště méně vytížené.",
       "source": "6d418b6e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_split": {
       "text": "Zkontrolujte části GGUF. Každou část téhož modelu vyberte jednou, popořadě.",
       "source": "45280efb",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_invalid": {
       "text": "Strukturu souboru se nepodařilo ověřit. Zkontrolujte, zda soubor není neúplný, změněný nebo nepodporovaný.",
       "source": "424fbd55",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_version": {
       "text": "Verze GGUF",
       "source": "8f3e6d15",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_files": {
       "text": "Zkontrolované soubory",
       "source": "f3724f5b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_bytes": {
       "text": "Celková velikost v bajtech",
       "source": "9a695e06",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_tensors": {
       "text": "Tenzory",
       "source": "d529438b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_context": {
       "text": "Hlášený kontext v tokenech",
       "source": "220d999d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cache_caution": {
       "text": "Počty jsou indicie z položek složek, nikoli ověřené nebo jedinečné nainstalované modely. Vlastní cesty a složky připojené odkazem mohou být vynechány.",
       "source": "5769cea8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "need_task": {
       "text": "Hlavní využití",
       "source": "d4923cff",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_task_general": {
       "text": "Každodenní dotazy",
       "source": "9ce1f704",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_task_writing": {
       "text": "Psaní a překlad",
       "source": "d3ea6937",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_task_coding": {
       "text": "Programování",
       "source": "e6aba2bd",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_task_study": {
       "text": "Učení a studium",
       "source": "d089cd83",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_task_analysis": {
       "text": "Analýza a uvažování",
       "source": "a265895c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "need_language": {
       "text": "Preferovaný jazyk AI",
       "source": "8bf7e022",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_language_en": {
       "text": "Angličtina",
       "source": "ba118bf7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_language_nl": {
       "text": "Nizozemština",
       "source": "45f16144",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_language_multilingual": {
       "text": "Více jazyků",
       "source": "63781402",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "need_priority": {
       "text": "Rychlost nebo kvalita",
       "source": "cf9c54af",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_priority_speed": {
       "text": "Rychlost",
       "source": "c372fee9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_priority_balanced": {
       "text": "Vyvážené",
       "source": "5386ea5d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_priority_quality": {
       "text": "Kvalita",
       "source": "1b2c08a8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "need_modality": {
       "text": "Požadovaný vstup",
       "source": "fafaaf99",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_modality_text": {
       "text": "Text",
       "source": "71988c4d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_modality_vision": {
       "text": "Obrázky a text",
       "source": "78d08915",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_modality_voice": {
       "text": "Hlas",
       "source": "87bf2bc0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "need_storage": {
       "text": "Rozpočet úložiště pro modely",
       "source": "7154f1ef",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "need_responsiveness": {
       "text": "Odezva zařízení",
       "source": "9c339b65",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_responsiveness_high": {
       "text": "Zachovat odezvu zařízení",
       "source": "3630dd00",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_responsiveness_balanced": {
       "text": "Vyvážené",
       "source": "5386ea5d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_responsiveness_dedicated": {
       "text": "Více prostředků pro AI",
       "source": "5e725e72",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "services_title": {
       "text": "Spuštěné lokální služby a modely",
       "source": "31ce4ecd",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "services_intro": {
       "text": "Zkontrolujte zdokumentované výchozí koncové body zpětné smyčky. Odesílají se pouze požadavky na metadata; žádné modely se nespouštějí ani nenačítají.",
       "source": "507ebb6b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "inspect_models": {
       "text": "Zkontrolovat lokální služby",
       "source": "e2eaf8a8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "fixed_loopback_metadata": {
       "text": "Výchozí koncové body zpětné smyčky zkontrolovány",
       "source": "56b6e03c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "custom_service_intro": {
       "text": "Pro jiný port vyberte jednu službu a potvrďte její adresu v systémovém okně. Služba může požadavky přeposílat jinam.",
       "source": "d0700118",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "inspect_service": {
       "text": "Zkontrolovat jednu lokální službu",
       "source": "5f8d3c69",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "selected_loopback_metadata": {
       "text": "Vybraná služba zkontrolována. Kde modely běží, není známo.",
       "source": "0148eee7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "service_cancelled": {
       "text": "Kontrola služby zrušena.",
       "source": "c7352eb4",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_expired": {
       "text": "Zkontrolujte službu znovu, aby se aktualizoval seznam modelů, jehož platnost vypršela.",
       "source": "fc0b26c7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "service_endpoint_error": {
       "text": "Zadejte 127.0.0.1 nebo [::1], poté dvojtečku a port od 1 do 65535.",
       "source": "ad5038b4",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "service_expired": {
       "text": "Platnost metadat služby vypršela. Zkontrolujte službu znovu, aby se aktualizovala.",
       "source": "3b285117",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "local_service_no_metadata": {
       "text": "Žádná lokální služba nevrátila použitelná metadata modelů. Zkontrolujte, že vaše lokální služba běží a je dostupná, a zkuste to znovu.",
       "source": "8cc76c9e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "metadata_responded": {
       "text": "Přijata odpověď s metadaty — identita služby nebyla nezávisle ověřena",
       "source": "7d4f3af9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "authentication_required": {
       "text": "Vyžadováno ověření totožnosti — nezkontrolováno",
       "source": "7aa36d7c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "invalid_response": {
       "text": "Nerozpoznaná odpověď s metadaty",
       "source": "f981f870",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_loaded": {
       "text": "Podle hlášení načten",
       "source": "717500c2",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_not_loaded": {
       "text": "Podle hlášení nenačten",
       "source": "ce7be0e7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_loaded_unknown": {
       "text": "Stav načtení neznámý",
       "source": "6abe960c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_bytes": {
       "text": "Hlášená velikost modelu",
       "source": "ba4c6f68",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_kind": {
       "text": "Hlášený typ modelu",
       "source": "54187fca",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_kind_llm": {
       "text": "Jazykový model",
       "source": "fd1c91bd",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_kind_embedding": {
       "text": "Embeddingový model",
       "source": "24e3c122",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_kind_decision": {
       "text": "Rozhodovací model",
       "source": "1e7a941a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_parameters": {
       "text": "Hlášené parametry",
       "source": "12e089e7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_context": {
       "text": "Hlášený maximální kontext",
       "source": "ef7f88bd",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_bits": {
       "text": "Hlášený počet bitů na váhu",
       "source": "6ea13137",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_vision": {
       "text": "Hlášený obrazový vstup",
       "source": "045fc2f9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_tools": {
       "text": "Hlášené používání nástrojů",
       "source": "d679aaf9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_yes": {
       "text": "Ano",
       "source": "85a39ab3",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_no": {
       "text": "Ne",
       "source": "1ea442a1",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_characteristics_caution": {
       "text": "Metadata od poskytovatele, nikoli ověřený důkaz kompatibility nebo kvality.",
       "source": "b3d5fffc",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_compatibility": {
       "text": "Kompatibilita neověřena",
       "source": "1c3e01a7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "openai_compatible": {
       "text": "Koncový bod kompatibilní s OpenAI (neidentifikovaný)",
       "source": "0c8a0bfc",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "chat_title": {
       "text": "Lokální chat",
       "source": "1d979518",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "chat_privacy": {
       "text": "Obsah soukromých konverzací s AI není výzkumnými daty. Chat vyžaduje ověřený lokální model a hlídané běhové prostředí; toto sestavení nemůže přijímat ani odesílat prompty.",
       "source": "348c01c3",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "no_verified_recommendation": {
       "text": "Zatím žádné doporučení modelu: kompatibilita běhového prostředí, vhodnost modelu ani přípustnost z hlediska paměti nebyly ověřeny.",
       "source": "91278035",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_title": {
       "text": "Hypotézy z metadat modelů",
       "source": "f59dbc59",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_caution": {
-      "text": "Jde o hlášení lokálních služeb, nikoli o ověřený důkaz kompatibility, kvality, vlastnictví nebo instalace. Není vybrán žádný model. Hlášená lokální velikost není odhadem stahování ani paměti.",
+      "text": "Jde o hlášení lokálních služeb, nikoli o ověřený důkaz kompatibility, kvality, vlastnictví nebo instalace. Není vybrán žádný model. Hlášená lokální velikost není odhadem velikosti stahování ani potřebné paměti.",
       "source": "07aac03c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_check": {
       "text": "Po uložení předvoleb zkontrolujte lokální služby a zobrazí se neověřené hypotézy.",
       "source": "a55eaebe",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_stale": {
       "text": "Předvolby se změnily. Uložte je a znovu zkontrolujte lokální služby, aby se hypotézy aktualizovaly.",
       "source": "feec378e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_preferences_missing": {
       "text": "Uložte své předvolby a znovu zkontrolujte lokální služby.",
       "source": "63c3e6ef",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_preferences_unavailable": {
       "text": "Uložené předvolby nejsou k dispozici; nelze zobrazit žádné hypotézy.",
       "source": "8e61dcc2",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_metadata_unavailable": {
       "text": "Nebyla přijata žádná použitelná metadata lokálních služeb. To neprokazuje, že žádný model neexistuje.",
       "source": "bfeac7fb",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_unavailable": {
       "text": "Hypotézy z metadat nejsou k dispozici nebo jsou neplatné; žádné doporučení.",
       "source": "d1f7f45b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_insufficient_metadata": {
       "text": "Nedostatek hlášených metadat; žádné doporučení.",
       "source": "9ef5d5a1",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_no_matching_hints": {
       "text": "Ve zkontrolovaných položkách nejsou žádné odpovídající indicie. Mohou existovat další modely nebo služby.",
       "source": "8b6490cc",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_unqualified_hypothesis": {
       "text": "Jedna věrohodná hypotéza z metadat. Nevybrána ani neověřena.",
       "source": "a8f22e40",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_ambiguous_hypotheses": {
       "text": "Několik věrohodných hypotéz z metadat. Bez pořadí a bez výběru.",
       "source": "5f288c2d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_plausible": {
       "text": "Věrohodné podle hlášených metadat",
       "source": "8881692b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_needs_evidence": {
       "text": "Je potřeba více důkazů",
       "source": "bdf8fda7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_reported_incompatible": {
       "text": "Hlášena neshoda — nejde o ověřené zjištění nekompatibility",
       "source": "895f51a6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_reported_match": {
       "text": "Hlášena shoda",
       "source": "5da053c6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_unknown": {
       "text": "Neznámé",
       "source": "b764cdc0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_reported_mismatch": {
       "text": "Hlášena neshoda",
       "source": "08f3cba0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "service_empty": {
       "text": "Nejsou hlášeny žádné položky modelů",
       "source": "65caa720",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "service_truncated": {
       "text": "Soupis neúplný",
       "source": "4cf7074c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "navigation_label": {
       "text": "Aplikace",
       "source": "e7ad522e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     }
   }
 }

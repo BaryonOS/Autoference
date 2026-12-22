@@ -6,1912 +6,1927 @@
     "skip": {
       "text": "Aqbeż għall-kontenut",
       "source": "ac576a66",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "subtitle": {
       "text": "Tagħlim kollettiv. Ottimizzazzjoni individwali.",
       "source": "f39557a4",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "overview": {
       "text": "Ħarsa ġenerali",
       "source": "d4b1ea57",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "knowledge": {
       "text": "Għarfien lokali",
       "source": "6157fb64",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtimes": {
       "text": "AI lokali",
       "source": "5e1793a8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "settings": {
       "text": "Issettjar",
       "source": "74a883a0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "development": {
       "text": "Verżjoni tal-iżvilupp · limitu tar-riċerka offline",
       "source": "f2c13e32",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "start": {
       "text": "BIEX TIBDA",
       "source": "7184a5ed",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "welcome": {
       "text": "L-AI lokali tiegħek tibda hawn",
       "source": "2825bdf7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "intro": {
       "text": "Iċċekkja x'għandu diġà dan l-apparat qabel ma tagħżel jew tniżżel mudell.",
       "source": "b3fda278",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "boundary": {
       "text": "Din il-verżjoni tal-iżvilupp ma tistax tibda inferenza, tottimizza konfigurazzjoni jew tittrażmetti data tar-riċerka.",
       "source": "1b3718fd",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "platform": {
       "text": "Pjattaforma tal-proċess",
       "source": "aa3399dc",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "parallelism": {
       "text": "Paralleliżmu disponibbli",
       "source": "1cd1ea79",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "knowledge_intro": {
       "text": "Spezzjona l-indiċi eżistenti tal-profili tar-riċerka.",
       "source": "77b3c4c1",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_title": {
       "text": "Tgħallem mir-riċerka lokali",
       "source": "ea5c0089",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_intro": {
       "text": "Analizza l-aħħar sessjoni lokali mitmuma ta' Autoference. Ma jitgħabba l-ebda mudell, ma jinbeda l-ebda esperiment u ma tiġi trażmessa l-ebda data.",
       "source": "c6b2b403",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_scope": {
       "text": "Ambitu storiku tal-eżekuzzjoni",
       "source": "6ae084b8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_cpu": {
       "text": "CPU biss",
       "source": "978da783",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_hybrid": {
       "text": "GPU / ibridu",
       "source": "cdbce7a4",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_run": {
       "text": "Ħarreġ u evalwa l-predittur lokali",
       "source": "5f28bab1",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_model_note": {
       "text": "Agħżel GGUF biex tħarreġ biss jekk jaqbel mal-aħħar sessjoni mitmuma. Il-hash tal-fajls jiġi kkalkulat lokalment.",
       "source": "2038ae23",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_model": {
       "text": "Iċċekkja l-GGUF u ħarreġ il-predittur",
       "source": "85ad3e5d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_matched": {
       "text": "Il-mudell magħżul jaqbel mas-sessjoni.",
       "source": "ad47574e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_model_mismatch": {
       "text": "Il-mudell magħżul huwa differenti mill-aħħar sessjoni mitmuma. Ma nbeda l-ebda taħriġ.",
       "source": "16babf45",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_no_session": {
       "text": "L-ebda sessjoni lokali ta' riċerka mitmuma.",
       "source": "8e048bc6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_insufficient": {
       "text": "Ftit wisq konfigurazzjonijiet eliġibbli distinti għal taħriġ, kalibrazzjoni u evalwazzjoni separati.",
       "source": "d9052332",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_incompatible": {
       "text": "L-aħħar sessjoni għandha evidenza xjentifika inkompatibbli jew mhux ivverifikata.",
       "source": "90615de1",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_limit": {
       "text": "Is-sessjoni taqbeż il-limiti stabbiliti tal-analiżi. Ma ntuża l-ebda sett ta' data parzjali.",
       "source": "930bf3e5",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_deadline": {
       "text": "L-analiżi laħqet il-limitu ta' ħin tagħha; ma nżammet l-ebda previżjoni.",
       "source": "33a9b343",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_validated": {
       "text": "Il-predittur storiku għadda mill-paragun provviżorju tiegħu fuq data miżmuma apparti.",
       "source": "1a5fe83f",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_abstained": {
       "text": "Il-predittur ma għaddiex mill-paragun tiegħu fuq data miżmuma apparti; ma ġiet irrakkomandata l-ebda ipoteżi.",
       "source": "ff5c6dd6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_cells": {
       "text": "Konfigurazzjonijiet eliġibbli uniċi",
       "source": "89d9a4dd",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_rows": {
       "text": "Kejliet eliġibbli rreġistrati",
       "source": "a0b55c5c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_split": {
       "text": "Taħriġ / kalibrazzjoni / evalwazzjoni",
       "source": "bc55d02e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_mae": {
       "text": "Żball tal-predittur / tal-linja bażi medjana",
       "source": "c68a3b08",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_coverage": {
       "text": "Konfigurazzjonijiet ta' evalwazzjoni bi previżjoni",
       "source": "28e86b9b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_interval": {
       "text": "Kopertura osservata tal-intervall",
       "source": "55ce7fc4",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_hypothesis": {
       "text": "Ipoteżi ta' konfigurazzjoni storika mhux ittestjata",
       "source": "dbe01430",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_no_hypothesis": {
       "text": "L-ebda ipoteżi sostnuta u mhux ittestjata fit-tfittxija storika limitata.",
       "source": "5831e4be",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_caution": {
       "text": "Il-previżjonijiet storiċi ta' kejl preliminari qasir mingħajr cache ma jistabbilixxux kompatibbiltà attwali, kwalità tal-mudell jew permess għall-eżekuzzjoni. L-aħjar konfigurazzjoni maħżuna ma nbidlitx.",
       "source": "9c82547f",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_intro": {
       "text": "Iċċekkja fajls eżegwibbli magħrufa mingħajr ma tibdihom.",
       "source": "082afa26",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "rocm_title": {
       "text": "Pjattaformi tal-komputazzjoni u libreriji tal-AI",
       "source": "cc0e1260",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "libraries": {
       "text": "Runtimes tal-AI u saffi ta' traduzzjoni",
       "source": "6fd75696",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "npu_files": {
       "text": "Libreriji u frameworks tal-NPU",
       "source": "0b523f3a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "rocm_intro": {
       "text": "Kull riżultat jiddeskrivi fajl lokali jew rekord ta' framework ta' Apple. Il-moduli GGML jiġu ċċekkjati separatament. Fajl CUDA jista' jiġi wkoll minn saff ta' traduzzjoni.",
       "source": "56f52ff7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "rocm_tools": {
       "text": "Għodod ROCm",
       "source": "2ca59787",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "rocm_hip_runtime": {
       "text": "ROCm / HIP (AMD) · librerija tar-runtime HIP",
       "source": "065f089f",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "rocm_llama_backend": {
       "text": "Librerija tal-backend HIP ta' llama.cpp",
       "source": "e55e185e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "rocm_scanned": {
       "text": "L-ispezzjoni tal-fajls lokali tlestiet",
       "source": "9dc0d1f8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "rocm_limited": {
       "text": "Xi postijiet jew fajls ma setgħux jiġu ċċekkjati.",
       "source": "bee49d3d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "rocm_found": {
       "text": "Fajl misjub",
       "source": "2371ff75",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "rocm_not_observed": {
       "text": "Ma nstabx f'din l-ispezzjoni",
       "source": "1f25848d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "rocm_unknown": {
       "text": "Mhux magħruf — spezzjoni mhux kompluta jew mhux disponibbli",
       "source": "7f148d47",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "rocm_unsupported": {
       "text": "Mhux spezzjonat f'din is-sistema operattiva",
       "source": "97af9916",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "rocm_caution": {
       "text": "Il-kompatibbiltà tad-drajvers u l-inferenza ma ġewx ittestjati. L-eżekuzzjoni bil-GPU mhijiex attivata. Dawn ir-riżultati ma jistgħu jibdew l-ebda tagħbija ta' xogħol fuq l-ebda apparat.",
       "source": "04af899e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "knowledge_scope": {
       "text": "L-app taqra l-għadd tal-profili mill-indiċi predefinit tad-desktop mingħajr ma tibdlu.",
       "source": "4e2dc5d7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "offline_cache_label": {
       "text": "Cache tat-test offline",
       "source": "c7bc7e81",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "offline_cache_unconfigured": {
       "text": "Mhux konfigurat",
       "source": "dd1841d2",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "offline_cache_fixture_match": {
       "text": "Data tat-test sintetika li taqbel",
       "source": "6af0696a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "offline_cache_local_fallback": {
       "text": "L-ebda data tat-test użabbli",
       "source": "0a58b6ac",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "generation": {
       "text": "Ġenerazzjoni",
       "source": "40536dd8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "prefill": {
       "text": "Ipproċessar tal-prompt",
       "source": "d19ac327",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "combined": {
       "text": "Għan ikkombinat",
       "source": "a6b7f208",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "qualification": {
       "text": "L-aħjar konfigurazzjonijiet maħżuna mhumiex ivverifikati għal dan l-ambjent. Il-kwalifikazzjoni xjentifika nattiva, l-attivazzjoni protetta u r-rollback għadhom mhumiex disponibbli.",
       "source": "a619944e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_scope": {
       "text": "Autoference jiċċekkja l-folders assoluti fil-PATH u l-postijiet magħrufa tal-libreriji. Jaqbeż il-paths relattivi u l-entrati vojta u ma jikkuntattjax servizzi li qed jaħdmu.",
       "source": "c88fb289",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_caution": {
       "text": "Fajl eżegwibbli misjub ma jipprovax li l-installazzjoni taħdem sew, u lanqas kompatibbiltà, ġestibbiltà jew appoġġ għall-ottimizzazzjoni. Xejn ma jiġi eżegwit jew modifikat.",
       "source": "179c9831",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "language": {
       "text": "Lingwa tal-app",
       "source": "b8352b44",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "language_local": {
       "text": "Agħżel il-lingwa tal-app. Dan l-issettjar jibqa' fuq dan l-apparat.",
       "source": "1f24f886",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "translations": {
       "text": "Traduzzjonijiet",
       "source": "266a41b9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "translations_method": {
       "text": "It-traduzzjonijiet isiru u jiġu vverifikati minn mudelli differenti tal-IA tal-istess familja. L-ebda persuna ma rrevediethom.",
       "source": "09aed335",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "language_saved": {
       "text": "Il-lingwa tal-app ġiet issejvjata fuq dan l-apparat.",
       "source": "6ad45bc4",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "language_session_only": {
       "text": "Il-lingwa nbidlet għal din is-sessjoni; ma setgħetx tiġi ssejvjata.",
       "source": "1ac4d00c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "research_purpose_title": {
       "text": "Għaliex jeżisti Autoference",
       "source": "26e1cd5c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "research_purpose": {
       "text": "L-ewwel benefiċċju maħsub huwa l-għajnuna biex tagħżel u tottimizza b'mod sigur l-AI lokali. Ir-riċerka usa' tistudja l-ħardwer u s-softwer permezz ta' testijiet ikkontrollati u ġġenerati, mhux l-attività personali tiegħek.",
       "source": "d7a62945",
-      "status": "machine-translated"
+      "status": "ai-verified"
+    },
+    "research_exchange": {
+      "text": "Il-ħsieb hu li jiġu kkontribwiti biss riżultati tar-riċerka li huma xjentifikament meħtieġa u li ma jistgħux jiġu ttraċċati lura għal persuna. Din il-verżjoni la tattiva restrizzjonijiet fuq il-parteċipazzjoni u lanqas it-trażmissjoni ta' data tar-riċerka.",
+      "source": "dff9eb7e",
+      "status": "ai-verified"
     },
     "research_boundary": {
       "text": "Riċerka vvalidata tista' maż-żmien isservi ta' bażi għall-adattament nattiv ta' BaryonOS fis-sistema kollha. F'sistemi operattivi oħra, Autoference huwa limitat għall-ottimizzazzjoni tal-AI lokali u għal esperimenti awtorizzati, delimitati u riversibbli, mhux irfinar kontinwu tas-sistema kollha. Dawn il-benefiċċji futuri ma ġewx stabbiliti.",
       "source": "2b208cd1",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_title": {
       "text": "Issettja l-AI lokali fi tliet passi",
       "source": "faab09fe",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_intro": {
       "text": "Għidilna x'tixtieq tagħmel, irrevedi x'jirrapporta dan l-apparat u, jekk trid, fittex AI lokali eżistenti.",
       "source": "eee936b3",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_goal": {
       "text": "Agħżel l-għan tiegħek",
       "source": "3d4df8b0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_device": {
       "text": "Irrevedi dan l-apparat",
       "source": "9f8baee8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_ai": {
       "text": "Iċċekkja l-AI lokali eżistenti (fakultattiv)",
       "source": "454d682b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_goal_action": {
       "text": "Agħżel jew aġġorna l-preferenzi tiegħek",
       "source": "9f43becb",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_device_action": {
       "text": "Irrevedi l-informazzjoni tal-apparat",
       "source": "b6a2b761",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_ai_action": {
       "text": "Ara l-għażliet tal-AI lokali",
       "source": "b38008fd",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_device_partial": {
       "text": "Informazzjoni parzjali tal-apparat disponibbli; mhux kontroll ta' sigurtà.",
       "source": "28486136",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_reviewed": {
       "text": "Rivedut f'din is-sessjoni.",
       "source": "8f5a1692",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_device_unknown": {
       "text": "L-informazzjoni tal-apparat mhijiex disponibbli jew mhijiex magħrufa. Xorta tista' tirrevediha.",
       "source": "4bb9d3e3",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_ai_not_checked": {
       "text": "Is-servizzi lokali ma ġewx iċċekkjati.",
       "source": "13c1059a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_ai_checking": {
       "text": "Qed tiġi ċċekkjata l-metadata tas-servizzi lokali…",
       "source": "c5305b50",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_ai_checked": {
       "text": "L-iskan tal-metadata tlesta; il-kompatibbiltà mhijiex ivverifikata.",
       "source": "f1bb76d4",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_ai_unavailable": {
       "text": "Il-metadata tas-servizzi lokali mhijiex disponibbli jew mhijiex appoġġjata.",
       "source": "e9f2392f",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_continue_device": {
       "text": "Li jmiss: irrevedi l-apparat",
       "source": "f1e89955",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_continue_ai": {
       "text": "Li jmiss: ara l-għażliet tal-AI lokali",
       "source": "80f2135b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_device_review": {
       "text": "Irrevedi l-informazzjoni disponibbli. Valuri mhux magħrufa ma jfissrux li l-ħardwer huwa nieqes. Li tkompli ma japprova l-ebda tagħbija ta' xogħol.",
       "source": "914c4cf6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_loading": {
       "text": "Qed jitgħabbew il-preferenzi lokali…",
       "source": "98139da3",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_dirty": {
       "text": "Il-preferenzi nbidlu iżda ma ġewx issejvjati.",
       "source": "2ac77ab0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_save_failed": {
       "text": "Il-preferenzi ma setgħux jiġu ssejvjati. L-għażliet tiegħek jibqgħu hawn; erġa' pprova ssejvja.",
       "source": "b884dc71",
-      "status": "machine-translated"
+      "status": "ai-verified"
+    },
+    "participation": {
+      "text": "Parteċipazzjoni fir-riċerka",
+      "source": "332bbb73",
+      "status": "ai-verified"
+    },
+    "policy": {
+      "text": "L-applikazzjoni uffiċjali Autoference hija maħsuba għall-parteċipanti fil-programm ta' riċerka. Is-sħubija hija volontarja. Fi ħdan il-programm, il-kontribut huwa reċiproku: il-parteċipanti jikkontribwixxu riżultati tar-riċerka u jistgħu jużaw l-għarfien mibni fuq dawn ir-riżultati. Int tiddeċiedi jekk ir-riżultati jintbagħtux awtomatikament, kontribut b'kontribut, jew ma jintbagħtu xejn; dan ma jibdilx dak li tista' tagħmel l-applikazzjoni. Tista' titlaq mill-programm u żżomm l-ottimizzazzjonijiet lokali li diġà għandek. Din il-verżjoni la tiġbor u lanqas tibgħat data tar-riċerka. Id-drittijiet MIT eżistenti u r-riżorsi lokali jibqgħu l-istess.",
+      "source": "b34e5e1f",
+      "status": "ai-verified"
     },
     "refresh": {
       "text": "Iċċekkja l-apparat",
       "source": "9f4c5257",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "pending": {
       "text": "Qed tiġi ċċekkjata l-applikazzjoni nattiva…",
       "source": "6458d787",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "connected": {
       "text": "L-ispezzjoni nattiva tlestiet.",
       "source": "c4ca5f5c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "failed": {
       "text": "Xi riżultati tal-ispezzjoni nattiva mhumiex disponibbli. Ma tista' tinsilet l-ebda konklużjoni dwar assenza jew kompatibbiltà.",
       "source": "62437a4a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "unknown": {
       "text": "Mhux magħruf",
       "source": "b764cdc0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "missing": {
       "text": "Id-database predefinita ma nstabitx",
       "source": "7c826dd2",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "not_initialized": {
       "text": "L-indiċi tal-profili mhux inizjalizzat",
       "source": "f4205dbf",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "unsupported_schema": {
       "text": "Skema mhux appoġġjata — l-ebda aċċess għall-profili",
       "source": "bc62c470",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "unavailable": {
       "text": "Mhux disponibbli",
       "source": "ca184496",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "empty": {
       "text": "L-ebda referenza maħżuna għall-aħjar konfigurazzjonijiet",
       "source": "843cdc3a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "stored_unverified": {
       "text": "Instabu l-aħjar konfigurazzjonijiet maħżuna — mhux ivverifikati għall-użu",
       "source": "ee7ca905",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "desktop_path_only": {
       "text": "Skan limitat tal-PATH tad-desktop",
       "source": "f8936f71",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "truncated": {
       "text": "Skan limitat għall-ewwel 64 entrata tal-PATH",
       "source": "3f5d07e5",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "unsupported": {
       "text": "Spezzjoni mhux appoġġjata fuq din il-pjattaforma",
       "source": "ae41c1eb",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "found": {
       "text": "Fajl eżegwibbli misjub",
       "source": "84642e6b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "not_found": {
       "text": "Mhux identifikat f'dan l-iskan",
       "source": "6b61f80c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "device": {
       "text": "Apparat",
       "source": "6ba0bdec",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs": {
       "text": "Il-ħtiġijiet tiegħek",
       "source": "05184fff",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "device_intro": {
       "text": "Spezzjona s-CPU, il-memorja u l-grafika.",
       "source": "2250bd61",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_intro": {
       "text": "Għidilna għalxiex trid tuża l-AI.",
       "source": "82b4057b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "capabilities": {
       "text": "Kapaċitajiet tal-ħardwer",
       "source": "8f7c552f",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cpu_model": {
       "text": "Mudell tas-CPU",
       "source": "2242f4d9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cpu_features": {
       "text": "Istruzzjonijiet tas-CPU identifikati",
       "source": "f1fbdee0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cpu_features_hint": {
       "text": "Dawn il-kontrolli jiddeskrivu l-proċess ta' din l-app. Runtime jista' juża istruzzjonijiet differenti.",
       "source": "09f8cdc7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cpu_packages": {
       "text": "Pakketti tal-proċessur",
       "source": "ee095f1e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "numa_nodes": {
       "text": "Nodi NUMA",
       "source": "a19b47ea",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cpu_l3": {
       "text": "Caches L3 unifikati",
       "source": "069d1e2b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cpu_groups_hint": {
       "text": "Linux jirrapporta dawn il-gruppi għas-sistema. L-app jista' jkollha aċċess għal inqas CPUs.",
       "source": "3d5753c8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "physical_cores": {
       "text": "Cores fiżiċi",
       "source": "f8e1339f",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "logical_cpus": {
       "text": "CPUs loġiċi",
       "source": "c64af8cc",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "ram_total": {
       "text": "RAM totali",
       "source": "99401166",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "graphics": {
       "text": "Grafika",
       "source": "a874fca8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "accelerator_title": {
       "text": "Interfaċċi tal-aċċeleraturi ta' Linux",
       "source": "22e01913",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "node_intro": {
       "text": "Din l-app tiċċekkja l-permessi tal-qari u l-kitba mingħajr ma tuża l-apparati. Ir-riżultati japplikaw għal kull grupp ta' interfaċċi u ma jistgħux jikkonfermaw l-appoġġ tar-runtime.",
       "source": "a42c711c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "node_read_write": {
       "text": "Permessi tal-qari u l-kitba rrappurtati",
       "source": "2077b137",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "node_denied": {
       "text": "Permess miċħud",
       "source": "59b77dbd",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "node_mixed": {
       "text": "Ir-riżultati jvarjaw bejn in-nodi",
       "source": "2a1c7b23",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "node_unknown": {
       "text": "Mhux magħruf",
       "source": "b764cdc0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "node_missing": {
       "text": "Nodu tal-apparat nieqes",
       "source": "898a7933",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "node_not_observed": {
       "text": "L-ebda interfaċċa osservata",
       "source": "02071cd6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "accelerator_intro": {
       "text": "Dawn ir-rapporti tal-kernel jistgħu jikkoinċidu mal-lista tal-grafika. Ma jikkonfermawx il-kompatibbiltà tar-runtime jew memorja użabbli.",
       "source": "660f8148",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "accelerator_empty": {
       "text": "L-ebda interfaċċa rrappurtata f'din l-istampa tal-mument",
       "source": "28e38454",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "accelerator_driver": {
       "text": "Drajver tal-kernel",
       "source": "5731e9c1",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "accelerator_pool": {
       "text": "Pool tal-VRAM irrappurtat",
       "source": "06c59568",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "accelerator_used": {
       "text": "Użat waqt l-ispezzjoni",
       "source": "e077d9e3",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "accelerator_gc": {
       "text": "IP tal-grafika AMD",
       "source": "8c1dfd6d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "accelerator_max": {
       "text": "Massimu PCIe",
       "source": "d8ddba14",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "accelerator_link": {
       "text": "PCIe waqt l-ispezzjoni",
       "source": "8eb3d402",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "sensor_inputs": {
       "text": "Għadd ta' inputs tas-sensuri",
       "source": "e26bbf49",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "sensor_temp": {
       "text": "Temperatura",
       "source": "b958ce8b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "sensor_power": {
       "text": "Potenza",
       "source": "848e9656",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "sensor_energy": {
       "text": "Enerġija",
       "source": "f2fcd3f7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "pair_intro": {
-      "text": "Kull par ta' interfaċċi jingħadd darba għal kull grupp. Il-qsim ta' grupp ma jiggarantixxix aċċess għall-memorja ta' apparat ieħor.",
+      "text": "Kull par ta' interfaċċi jingħadd darba għal kull grupp. Li jkunu fl-istess grupp ma jiggarantixxix aċċess għall-memorja ta' apparat ieħor.",
       "source": "03c4b1a4",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "pair_numa": {
       "text": "Nodu NUMA",
       "source": "ef2c6a7c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "pair_pci": {
       "text": "Root PCI",
       "source": "1365aa3d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "pair_iommu": {
       "text": "Grupp IOMMU",
       "source": "6ba688fe",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "pair_same": {
       "text": "L-istess",
       "source": "2a98b1de",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "pair_different": {
       "text": "Differenti",
       "source": "e9cdbd4d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "resources": {
       "text": "Riżorsi attwali",
       "source": "bdf686b6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "ram_available": {
       "text": "RAM disponibbli",
       "source": "aeb0f337",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "hardware_caution": {
       "text": "L-iskoperta tal-ħardwer mhijiex kontroll ta' sigurtà. Il-memorja disponibbli hija stampa tal-mument, mhux baġit awtorizzat. Memorja tal-GPU nieqsa tista' tfisser memorja kondiviża jew informazzjoni mhux disponibbli.",
       "source": "8aa664da",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "desktop_native_partial": {
       "text": "Inventarju nattiv parzjali tad-desktop",
       "source": "a44c542a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "partial": {
       "text": "Inventarju parzjali",
       "source": "73d53522",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "dedicated_memory": {
       "text": "Memorja ddedikata",
       "source": "4a5ea97d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "used_memory": {
       "text": "Memorja ddedikata użata (stampa tal-mument)",
       "source": "1c8e6209",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_privacy": {
       "text": "Agħżel il-preferenzi tiegħek. Dawn jibqgħu fuq l-apparat tiegħek u qatt mhuma osservazzjonijiet tar-riċerka.",
       "source": "51244b1a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_caution": {
       "text": "L-issejvjar tal-preferenzi ma jinstallax mudell, ma jawtorizzax riċerka u ma jibdix inferenza. Ir-rakkomandazzjonijiet tal-mudelli mhumiex disponibbli f'din il-verżjoni.",
       "source": "28dc5676",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "choose": {
       "text": "Agħżel…",
       "source": "7ca41615",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "save_needs": {
       "text": "Issejvja l-preferenzi",
       "source": "089e57e3",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_missing": {
       "text": "Għad m'hemmx preferenzi ssejvjati.",
       "source": "cacfaa77",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_loaded": {
       "text": "Il-preferenzi ssejvjati tgħabbew.",
       "source": "3c4c470d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_saved": {
       "text": "Il-preferenzi ġew issejvjati fuq dan l-apparat.",
       "source": "17241fe0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_unavailable": {
       "text": "Il-preferenzi lokali mhumiex disponibbli jew mhumiex validi.",
       "source": "bb46f3c7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_saving": {
       "text": "Qed jiġu ssejvjati l-preferenzi lokali…",
       "source": "308d2fb5",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cache_title": {
       "text": "Postijiet magħrufa tal-mudelli",
       "source": "7697e9ce",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "default_desktop_cache_hints": {
       "text": "Indikazzjonijiet mill-caches predefiniti tal-mudelli tad-desktop",
       "source": "fd0544f3",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "directory_hint": {
       "text": "Direttorju misjub",
       "source": "0541f4c8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cache_not_found": {
       "text": "Mhux identifikat f'dan il-post",
       "source": "03f462e0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cache_entries": {
       "text": "entrati li jaqblu",
       "source": "3a839508",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cache_truncated": {
       "text": "Skan mhux komplut",
       "source": "da803baa",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_title": {
       "text": "Mudell GGUF lokali",
       "source": "08ac1655",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_title": {
       "text": "Installazzjonijiet lokali oħra",
       "source": "e67ee7c1",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_intro": {
       "text": "Għodd il-fajls GGUF f'folder jew iċċekkja l-isem tal-fajl ta' runtime u l-bits tal-eżekuzzjoni tiegħu. Daħħal SHA-256 mistenni biex tqabbel il-fajl lokalment. Il-kompatibbiltà tibqa' mhux magħrufa.",
       "source": "b72e0fd9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_matched": {
       "text": "L-SHA-256 jaqbel mal-valur li daħħalt. Is-sors jibqa' mhux ivverifikat.",
       "source": "b670cc9c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_mismatch": {
       "text": "L-SHA-256 ma jaqbilx. Iċċekkja l-fajl tar-runtime u l-valur mistenni.",
       "source": "e9bf7813",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_large": {
       "text": "Il-fajl tar-runtime jaqbeż il-limitu ta' 1 GiB għat-tqabbil tal-checksum.",
       "source": "11296f33",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_folder": {
       "text": "Iċċekkja l-folder tal-mudelli",
       "source": "3b0b3677",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_runtime": {
       "text": "Iċċekkja l-fajl tar-runtime",
       "source": "45e6ff6b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_title": {
       "text": "Fiduċja fir-runtimes",
       "source": "52545267",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_intro": {
       "text": "Autoference jikkopja runtime u l-libreriji ta' ħdejh fil-folder privat tiegħu. Kopja tista' tibda biss wara li tafdaha hawn. Waqt l-ikkupjar ma jiġi eżegwit xejn.",
       "source": "dbb71ce2",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_folder_choose": {
       "text": "Agħżel folder…",
       "source": "dbdbacff",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_folder_temporary": {
       "text": "Uża ħażna temporanja għal din is-sessjoni",
       "source": "ee670793",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_folder_default": {
       "text": "Ir-runtimes u d-deċiżjonijiet ta' fiduċja jinżammu fil-folder standard ta' Autoference.",
       "source": "4b274341",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_folder_chosen": {
       "text": "Ir-runtimes u d-deċiżjonijiet ta' fiduċja jinżammu fil-folder li għażilt.",
       "source": "54d31ae5",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_folder_temporary_used": {
       "text": "Ħażna temporanja għal din is-sessjoni: il-kopji u d-deċiżjonijiet ta' fiduċja jintilfu meta toħroġ mill-kont jew tirristartja.",
       "source": "736d9106",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_folder_refused": {
       "text": "Dan il-folder ma jistax jintuża:",
       "source": "3e8cbed0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_folder_unavailable": {
       "text": "Il-folder tar-runtime ma setax jiġi ċċekkjat.",
       "source": "0558bcec",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_folder_cancelled": {
       "text": "Ma ntgħażel l-ebda folder.",
       "source": "9bd68f52",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime-folder-unreadable": {
       "text": "Autoference ma jistax jaqra liema folder għażilt. Erġa' agħżel folder.",
       "source": "c3c1b2cc",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_choose": {
       "text": "Ikkopja u rrevedi runtime",
       "source": "c7a8fc9b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_dialog_title": {
       "text": "Tafda din il-kopja tar-runtime?",
       "source": "8b39f2da",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_digest": {
       "text": "Hash tal-fajls ikkupjati kollha (SHA-256)",
       "source": "290d252a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_backend": {
       "text": "Backend",
       "source": "2fb4019a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_revision": {
       "text": "Reviżjoni ddikjarata",
       "source": "3e793fc9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_decision": {
       "text": "Din hija deċiżjoni tiegħek, mhux firma. Autoference ma vverifikax min bena dan ir-runtime. Afda biss runtime li ksibt int stess minn sors li tistrieħ fuqu.",
       "source": "e68acca7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_cancel": {
       "text": "Ikkanċella",
       "source": "19766ed6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_confirm": {
       "text": "Afda din il-kopja",
       "source": "045c73fd",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_revoke": {
       "text": "Irrevoka l-fiduċja f'din il-kopja",
       "source": "434f144d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_granted": {
       "text": "Inti tafda din il-kopja. Il-kopja tista' tibda.",
       "source": "f4c5676c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_revoked": {
       "text": "Fiduċja rrevokata. Din il-kopja ma tistax tibda aktar.",
       "source": "d4a0a2ee",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_declined": {
       "text": "Mhux fdata. Il-kopja tibqa' mhux ivverifikata u ma tistax tibda.",
       "source": "6f2a71f5",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_unknown": {
       "text": "Din il-kopja m'għadhiex tistenna deċiżjoni. Erġa' kkopja r-runtime.",
       "source": "bf93bcf4",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_revoked_before": {
       "text": "Il-fiduċja f'din il-kopja ġiet irrevokata qabel. Ir-revoka hija permanenti.",
       "source": "b1da9fde",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_title": {
       "text": "Kejl ta' referenza tas-CPU",
       "source": "c75da74e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_intro": {
       "text": "Ikejjel il-mudell li ċċekkjajt bil-kopja tar-runtime li fdajt, fuq is-CPU, ġewwa ambjent tas-sistema limitat u temporanju. Xejn ma jiġi kondiviż.",
       "source": "ea510b17",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_limit": {
       "text": "Ħin massimu",
       "source": "95cd6757",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_minutes": {
       "text": "Minuti",
       "source": "4f846a84",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_minutes_unit": {
       "text": "min",
       "source": "90e63d85",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_up_to": {
       "text": "sa",
       "source": "9c8dade5",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_limit_quick": {
       "text": "Rapidu",
       "source": "9f49fadb",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_limit_standard": {
       "text": "Standard",
       "source": "ef669154",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_limit_extended": {
       "text": "Estiż",
       "source": "97b165f2",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_limit_manual": {
       "text": "Avvanzat: issettja l-minuti int stess",
       "source": "36697007",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_recommended": {
       "text": "rakkomandat; għadu mhux ikkalibrat fuq kejliet",
       "source": "cd008225",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_limit_note": {
       "text": "Il-kejl jieqaf hekk kif jitlesta; dan il-ħin huwa biss limitu massimu. Eżekuzzjoni li ma titlestiex fil-ħin ma tinżammx.",
       "source": "23ed9fe5",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_limit_invalid": {
       "text": "Agħżel wieħed mil-limiti ta' ħin, jew numru sħiħ ta' minuti fil-firxa permessa.",
       "source": "e2ee25c5",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_inference_disabled": {
       "text": "Il-kejl huwa mitfi f'din il-verżjoni. Ma jibda xejn.",
       "source": "d111b594",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_limits_unavailable": {
       "text": "Il-limiti ta' ħin ma setgħux jinqraw, għalhekk ma jista' jibda l-ebda kejl.",
       "source": "a64ae00d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_run": {
       "text": "Wettaq kejl ta' referenza",
       "source": "336ab4a0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_cancel": {
       "text": "Waqqaf il-kejl",
       "source": "db55a3c7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_running": {
       "text": "Qed isir kejl fuq is-CPU. Passi mitmuma:",
       "source": "9faedeab",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_cancelling": {
       "text": "Qed jitwaqqaf u jitnaddaf…",
       "source": "042ebb78",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_done": {
       "text": "Il-kejl tlesta. Ir-runtime waqaf u l-limiti tiegħu tneħħew.",
       "source": "c2aa3aed",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_weaker": {
       "text": "Is-settijiet tas-CPU ma kinux disponibbli, għalhekk l-eżekuzzjoni ġiet limitata bi kwota u affinità tas-CPU. Dak l-iżolament huwa aktar dgħajjef.",
       "source": "4c9a507e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_estimate_unavailable": {
       "text": "Autoference ma jistax jistma l-memorja li dan il-mudell jeħtieġ fuq is-CPU, għalhekk ma jibdix kejl.",
       "source": "7d8d9677",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_memory_insufficient": {
       "text": "M'hemmx biżżejjed memorja ħielsa għal dan il-mudell lil hinn mir-riżerva miżmuma għall-bqija tas-sistema, għalhekk ma jibda l-ebda kejl. Agħlaq programmi oħra jew agħżel mudell iżgħar.",
       "source": "0fe3b156",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_cpu_reserve_unavailable": {
       "text": "Dan il-kejl jeħtieġ mill-inqas tliet cores tas-CPU, li wieħed minnhom jibqa' ħieles għas-sistema tiegħek. Hawn hemm inqas disponibbli.",
       "source": "846ee6a1",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_prompt_unavailable": {
       "text": "Ir-runtime ma rritornax tokenizzazzjoni użabbli tal-prompt tat-test. Ma tkejjel xejn.",
       "source": "d07e1a9c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_model_not_selected": {
       "text": "L-ewwel iċċekkja fajl GGUF wieħed taħt Mudelli.",
       "source": "78ba3bbb",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_runtime_not_selected": {
       "text": "L-ewwel ikkopja u afda runtime hawn fuq.",
       "source": "876dc13c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_busy": {
       "text": "Diġà għaddej kejl.",
       "source": "7c44daa9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_systemd_run_missing": {
       "text": "Din is-sistema m'għandhiex maniġer tas-servizzi biex jillimita l-eżekuzzjoni. Ma ġie eżegwit xejn.",
       "source": "c75c853d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_scope_unavailable": {
       "text": "Il-maniġer tas-servizzi tas-sessjoni tiegħek ma setax jibda ambjent limitat. Ma ġie eżegwit xejn.",
       "source": "6999089f",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_scope_not_delegated": {
       "text": "Il-maniġer tas-servizzi tas-sessjoni tiegħek ma jgħaddix il-limiti tas-CPU, tal-memorja u tal-proċessi. Ma ġie eżegwit xejn mingħajr limiti.",
       "source": "5cc3aa66",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_runtime_untrusted": {
       "text": "Din il-kopja tar-runtime mhijiex fdata. L-ewwel afdaha hawn fuq.",
       "source": "647f4f8b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_runtime_revoked": {
       "text": "Il-fiduċja f'din il-kopja tar-runtime ġiet irrevokata. Il-kopja ma tistax tibda.",
       "source": "ed739661",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_trust_unavailable": {
       "text": "Id-deċiżjonijiet ta' fiduċja ma setgħux jinqraw. Ma ġie eżegwit xejn.",
       "source": "abc8d37a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_recovery_required": {
       "text": "Eżekuzzjoni preċedenti ġiet interrotta. Jeħtieġ irkupru qabel kejl ġdid.",
       "source": "7b4d3d11",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_cancelled": {
       "text": "Il-kejl twaqqaf. Ir-runtime waqaf u ma nżamm xejn.",
       "source": "fb7d25a8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_teardown_failed": {
       "text": "Il-kejl intemm, iżda t-tindif ma setax jiġi kkonfermat. Irristartja l-kompjuter qabel ma terġa' tkejjel.",
       "source": "64c9c1fb",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_failed": {
       "text": "Il-kejl waqaf. Ma nżamm xejn.",
       "source": "d5dbaeff",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime-symlink": {
       "text": "Il-folder tar-runtime fih link li ma jistax jiġi kkupjat b'mod sigur.",
       "source": "fd6038d1",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime-link-escapes": {
       "text": "Link ta' librerija jipponta barra mill-folder tar-runtime.",
       "source": "03ef5481",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime-not-elf": {
       "text": "Fajl tar-runtime mhuwiex programm jew librerija Linux ta' 64 bit.",
       "source": "89bbbe04",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime-not-private": {
       "text": "Il-folder ta' Autoference jista' jinfetaħ minn utenti oħra. Autoference ma jibdilx dan; agħti l-permess li tiftħu lilek innifsek biss.",
       "source": "e2ffd9c6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime-unsupported": {
       "text": "Autoference għadu ma jistax jiċċekkja l-folder tiegħu fuq din is-sistema, għalhekk hawn ma jimportax u ma jeżegwixxix runtime.",
       "source": "06d007cd",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime-ancestor-group-writable": {
       "text": "Direttorju superjuri tal-folder ta' Autoference jista' jinkiteb mill-grupp.",
       "source": "37caa40e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime-ancestor-world-writable": {
       "text": "Direttorju superjuri tal-folder ta' Autoference jista' jinkiteb minn kulħadd.",
       "source": "2e051572",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime-ancestor-owner": {
       "text": "Direttorju superjuri tal-folder ta' Autoference huwa ta' utent ieħor.",
       "source": "bded0e39",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime-executable-not-member": {
       "text": "Agħżel il-programm tar-runtime innifsu, bħal llama-server.",
       "source": "2f3f48f0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_count": {
       "text": "Entrati GGUF waqt l-ispezzjoni",
       "source": "9568c63d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_skipped": {
       "text": "Xi entrati nqabżu.",
       "source": "82da0346",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_limit": {
       "text": "Intlaħaq il-limitu tal-ispezzjoni.",
       "source": "65b3a133",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_match": {
       "text": "Isem tal-fajl li jaqbel",
       "source": "31db45ac",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_mode": {
       "text": "Kien issettjat bit tal-eżekuzzjoni.",
       "source": "e3661ce5",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_no_mode": {
       "text": "Ma kien issettjat l-ebda bit tal-eżekuzzjoni.",
       "source": "d4bf64b8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_folder_error": {
       "text": "Agħżel folder lokali aċċessibbli mingħajr links.",
       "source": "a49636e7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_runtime_error": {
       "text": "Agħżel fajl regolari lokali tar-runtime mingħajr links u b'isem rikonoxxut, bħal llama-server.",
       "source": "4bfed402",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_expired": {
       "text": "Ir-riżultat skada. Erġa' ċċekkja l-post biex taġġornah.",
       "source": "10c46ff3",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "inspection_busy": {
       "text": "Kompitu lokali ieħor huwa attiv. Erġa' pprova meta jispiċċa.",
       "source": "ce08130b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_intro": {
       "text": "Daħħal path sħiħ fit-tieqa nattiva. Għal mudell maqsum, żid kull parti fl-ordni. Wara l-konferma, Autoference jaqra l-fajls u jikkalkula l-hash tagħhom lokalment. Ma jittella' xejn u ma ssir l-ebda inferenza.",
       "source": "f99c13b6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_choose": {
       "text": "Agħżel fajl GGUF",
       "source": "715b0181",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_pending": {
       "text": "L-ispezzjoni tal-mudell għaddejja. Tista' tikkanċella fit-tieqa nattiva.",
       "source": "83cc0b2d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_checked": {
       "text": "L-istruttura tal-fajl ġiet iċċekkjata u l-SHA-256 ġie kkalkulat.",
       "source": "ba5d5e80",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_matched": {
       "text": "L-istruttura tal-fajl ġiet iċċekkjata. Kull SHA-256 jaqbel mal-valur li daħħalt.",
       "source": "75c7bbd5",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_checksum": {
       "text": "Daħħal eżattament 64 karattru eżadeċimali għal kull fajl jew ħalli l-oqsma kollha tal-SHA-256 vojta.",
       "source": "260a9611",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_mismatch": {
       "text": "L-SHA-256 ma jaqbilx. Iċċekkja l-fajls, l-ordni tagħhom u l-valuri mistennija qabel tuża dan il-mudell.",
       "source": "12777c81",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_done": {
       "text": "Il-kuntest iddikjarat jilħaq il-minimu ta' referenza. Il-kapaċità tar-runtime u l-kwalità jibqgħu mhux ivverifikati.",
       "source": "3452e57d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_short": {
       "text": "Il-kuntest iddikjarat huwa qasir wisq għall-eżekuzzjoni ta' referenza. Agħżel mudell b'kuntest itwal.",
       "source": "75446faa",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_missing": {
       "text": "Il-fajl ma jirrapporta l-ebda tul ta' kuntest użabbli. L-eżekuzzjoni ta' referenza teħtieġ minimu ddikjarat.",
       "source": "b6243e2e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_minimum": {
       "text": "Minimu ta' referenza f'tokens",
       "source": "55e3927a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_kv": {
       "text": "Cache KV Q8_0 stmat fil-minimu ta' referenza (bytes)",
       "source": "a71c7f8c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_kv_limit": {
       "text": "L-istima tal-cache teskludi l-piżijiet tal-mudell u l-memorja tax-xogħol.",
       "source": "32d6ac51",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_ram": {
       "text": "RAM għall-inferenza bis-CPU waqt l-ispezzjoni",
       "source": "32e451f6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_ram_short": {
       "text": "Ftit wisq RAM wara r-riżerva ta' sigurtà. Il-cache waħdu jkun juża l-memorja kollha li tifdal jew aktar.",
       "source": "b2b2e67f",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_ram_open": {
       "text": "Il-cache waħdu ħalla spazju wara r-riżerva ta' sigurtà. Il-ħtiġijiet totali tal-memorja mhumiex magħrufa.",
       "source": "029a7bf0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_ram_unknown": {
       "text": "Ir-RAM disponibbli ma setgħetx tiġi ċċekkjata.",
       "source": "82f7d235",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_peak": {
       "text": "Quċċata stmata tar-RAM għall-inferenza bis-CPU (bytes)",
       "source": "7f0ff331",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_peak_note": {
       "text": "Il-quċċata tinkludi l-fajls tal-mudell, il-cache u l-memorja tax-xogħol għal Q8_0 b'Flash Attention, batch 256 u microbatch 64.",
       "source": "1170ed19",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_peak_short": {
       "text": "Il-quċċata stmata taqbeż il-baġit tas-CPU ta' 91% tar-RAM li tifdal wara r-riżerva ta' sigurtà.",
       "source": "3bdbbbb7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_peak_open": {
       "text": "L-istima kienet fi ħdan 91% tar-RAM li tifdal wara r-riżerva ta' sigurtà. Il-limiti tal-proċess jibqgħu mhux ivverifikati.",
       "source": "433c62b3",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_pressure": {
       "text": "Pressjoni tal-memorja u tal-I/O waqt l-ispezzjoni",
       "source": "58e4b03c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_pressure_high": {
       "text": "Il-pressjoni qabżet il-limiti tas-CPU. Erġa' ċċekkja meta s-sistema tkun inqas okkupata.",
       "source": "c9737204",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_pressure_low": {
       "text": "Iż-żewġ qarjiet kienu fi ħdan il-limiti tas-CPU.",
       "source": "496f700f",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_pressure_unknown": {
       "text": "Iż-żewġ qarjiet tal-pressjoni ma setgħux jiġu vverifikati.",
       "source": "dc904834",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_cancelled": {
       "text": "Spezzjoni kkanċellata.",
       "source": "3f3c9113",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_location": {
       "text": "Agħżel fajl GGUF lokali aċċessibbli mingħajr links fuq ext, XFS, Btrfs jew tmpfs. Jekk il-fajl ġie mċaqlaq, erġa' agħżlu.",
       "source": "28946557",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_timeout": {
       "text": "L-ispezzjoni ħadet wisq ħin. Erġa' pprova meta l-ħażna tkun inqas okkupata.",
       "source": "6d418b6e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_split": {
       "text": "Iċċekkja l-partijiet tal-GGUF. Agħżel kull parti tal-istess mudell darba, fl-ordni.",
       "source": "45280efb",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_invalid": {
       "text": "L-istruttura tal-fajl ma setgħetx tiġi vverifikata. Iċċekkja jekk il-fajl huwiex mhux komplut, mibdul jew mhux appoġġjat.",
       "source": "424fbd55",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_version": {
       "text": "Verżjoni tal-GGUF",
       "source": "8f3e6d15",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_files": {
       "text": "Fajls iċċekkjati",
       "source": "f3724f5b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_bytes": {
       "text": "Daqs totali f'bytes",
       "source": "9a695e06",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_tensors": {
       "text": "Tensuri",
       "source": "d529438b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_context": {
       "text": "Kuntest irrappurtat f'tokens",
       "source": "220d999d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cache_caution": {
       "text": "L-għadd huwa indikazzjoni mill-entrati tad-direttorji, mhux mudelli installati vverifikati jew uniċi. Paths personalizzati u direttorji llinkjati jistgħu jinqabżu.",
       "source": "5769cea8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "need_task": {
       "text": "Użu ewlieni",
       "source": "d4923cff",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_task_general": {
       "text": "Mistoqsijiet ta' kuljum",
       "source": "9ce1f704",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_task_writing": {
       "text": "Kitba u traduzzjoni",
       "source": "d3ea6937",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_task_coding": {
       "text": "Programmazzjoni",
       "source": "e6aba2bd",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_task_study": {
       "text": "Tagħlim u studju",
       "source": "d089cd83",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_task_analysis": {
       "text": "Analiżi u raġunament",
       "source": "a265895c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "need_language": {
       "text": "Lingwa ppreferuta tal-AI",
       "source": "8bf7e022",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_language_en": {
       "text": "Ingliż",
       "source": "ba118bf7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_language_nl": {
       "text": "Olandiż",
       "source": "45f16144",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_language_multilingual": {
       "text": "Diversi lingwi",
       "source": "63781402",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "need_priority": {
       "text": "Veloċità jew kwalità",
       "source": "cf9c54af",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_priority_speed": {
       "text": "Veloċità",
       "source": "c372fee9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_priority_balanced": {
       "text": "Bilanċjat",
       "source": "5386ea5d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_priority_quality": {
       "text": "Kwalità",
       "source": "1b2c08a8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "need_modality": {
       "text": "Input meħtieġ",
       "source": "fafaaf99",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_modality_text": {
       "text": "Test",
       "source": "71988c4d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_modality_vision": {
       "text": "Stampi u test",
       "source": "78d08915",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_modality_voice": {
       "text": "Vuċi",
       "source": "87bf2bc0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "need_storage": {
       "text": "Baġit tal-ħażna għall-mudelli",
       "source": "7154f1ef",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "need_responsiveness": {
       "text": "Reattività tal-apparat",
       "source": "9c339b65",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_responsiveness_high": {
       "text": "Żomm l-apparat reattiv",
       "source": "3630dd00",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_responsiveness_balanced": {
       "text": "Bilanċjat",
       "source": "5386ea5d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_responsiveness_dedicated": {
       "text": "Aktar riżorsi għall-AI",
       "source": "5e725e72",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "services_title": {
       "text": "Servizzi u mudelli lokali li qed jaħdmu",
       "source": "31ce4ecd",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "services_intro": {
       "text": "Iċċekkja l-endpoints predefiniti dokumentati tal-loopback. Jintbagħtu biss talbiet għall-metadata; ma jinbeda jew jitgħabba l-ebda mudell.",
       "source": "507ebb6b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "inspect_models": {
       "text": "Iċċekkja s-servizzi lokali",
       "source": "e2eaf8a8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "fixed_loopback_metadata": {
       "text": "Endpoints predefiniti tal-loopback spezzjonati",
       "source": "56b6e03c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "custom_service_intro": {
       "text": "Għal port differenti, agħżel servizz wieħed u kkonferma l-indirizz tiegħu fit-tieqa nattiva. Servizz jista' jgħaddi t-talbiet band'oħra.",
       "source": "d0700118",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "inspect_service": {
       "text": "Iċċekkja servizz lokali wieħed",
       "source": "5f8d3c69",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "selected_loopback_metadata": {
       "text": "Is-servizz magħżul ġie spezzjonat. Fejn jaħdmu l-mudelli mhux magħruf.",
       "source": "0148eee7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "service_cancelled": {
       "text": "Il-kontroll tas-servizz ġie kkanċellat.",
       "source": "c7352eb4",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_expired": {
       "text": "Erġa' ċċekkja s-servizz biex taġġorna l-lista skaduta tal-mudelli.",
       "source": "fc0b26c7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "service_endpoint_error": {
       "text": "Daħħal 127.0.0.1 jew [::1] segwit minn żewġ punti u port minn 1 sa 65535.",
       "source": "ad5038b4",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "service_expired": {
       "text": "Il-metadata tas-servizz skadiet. Erġa' ċċekkja s-servizz biex taġġornaha.",
       "source": "3b285117",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "local_service_no_metadata": {
       "text": "L-ebda servizz lokali ma rritorna metadata użabbli tal-mudelli. Iċċekkja li s-servizz lokali tiegħek qed jaħdem u huwa aċċessibbli, imbagħad erġa' pprova.",
       "source": "8cc76c9e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "metadata_responded": {
       "text": "Risposta tal-metadata riċevuta — l-identità tas-servizz mhux ivverifikata b'mod indipendenti",
       "source": "7d4f3af9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "authentication_required": {
       "text": "Awtentikazzjoni meħtieġa — mhux spezzjonat",
       "source": "7aa36d7c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "invalid_response": {
       "text": "Risposta tal-metadata mhux rikonoxxuta",
       "source": "f981f870",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_loaded": {
       "text": "Irrappurtat bħala mgħobbi",
       "source": "717500c2",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_not_loaded": {
       "text": "Irrappurtat bħala mhux mgħobbi",
       "source": "ce7be0e7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_loaded_unknown": {
       "text": "Stat tat-tagħbija mhux magħruf",
       "source": "6abe960c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_bytes": {
       "text": "Daqs tal-mudell irrappurtat",
       "source": "ba4c6f68",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_kind": {
       "text": "Tip ta' mudell irrappurtat",
       "source": "54187fca",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_kind_llm": {
       "text": "Mudell tal-lingwa",
       "source": "fd1c91bd",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_kind_embedding": {
       "text": "Mudell ta' embedding",
       "source": "24e3c122",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_kind_decision": {
       "text": "Mudell ta' deċiżjoni",
       "source": "1e7a941a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_parameters": {
       "text": "Parametri rrappurtati",
       "source": "12e089e7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_context": {
       "text": "Kuntest massimu rrappurtat",
       "source": "ef7f88bd",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_bits": {
       "text": "Bits għal kull piż irrappurtati",
       "source": "6ea13137",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_vision": {
       "text": "Input ta' stampi rrappurtat",
       "source": "045fc2f9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_tools": {
       "text": "Użu ta' għodod irrappurtat",
       "source": "d679aaf9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_yes": {
       "text": "Iva",
       "source": "85a39ab3",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_no": {
       "text": "Le",
       "source": "1ea442a1",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_characteristics_caution": {
       "text": "Metadata tal-fornitur, mhux evidenza vverifikata ta' kompatibbiltà jew kwalità.",
       "source": "b3d5fffc",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_compatibility": {
       "text": "Kompatibbiltà mhux ivverifikata",
       "source": "1c3e01a7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "openai_compatible": {
       "text": "Endpoint kompatibbli ma' OpenAI (mhux identifikat)",
       "source": "0c8a0bfc",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "chat_title": {
       "text": "Chat lokali",
       "source": "1d979518",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "chat_privacy": {
       "text": "Il-kontenut tal-konversazzjonijiet privati mal-AI mhuwiex data tar-riċerka. Iċ-chat jeħtieġ mudell lokali vverifikat u runtime protett; din il-verżjoni ma tistax taċċetta jew tibgħat prompts.",
       "source": "348c01c3",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "no_verified_recommendation": {
       "text": "Għad m'hemmx rakkomandazzjoni ta' mudell: il-kompatibbiltà tar-runtime, l-adegwatezza tal-mudell u l-ammissjoni tiegħu skont il-memorja disponibbli ma ġewx ivverifikati.",
       "source": "91278035",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_title": {
       "text": "Ipoteżijiet tal-mudelli mill-metadata",
       "source": "f59dbc59",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_caution": {
       "text": "Dawn huma rapporti tas-servizzi lokali, mhux evidenza vverifikata ta' kompatibbiltà, kwalità, sjieda jew installazzjoni. Ma ntgħażel l-ebda mudell. Id-daqs lokali rrappurtat mhuwiex stima tat-tniżżil jew tal-memorja.",
       "source": "07aac03c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_check": {
       "text": "Iċċekkja s-servizzi lokali wara li ssejvja l-preferenzi biex tara ipoteżijiet mhux ivverifikati.",
       "source": "a55eaebe",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_stale": {
       "text": "Il-preferenzi nbidlu. Issejvjahom u erġa' ċċekkja s-servizzi lokali biex taġġorna l-ipoteżijiet.",
       "source": "feec378e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_preferences_missing": {
       "text": "Issejvja l-preferenzi tiegħek u erġa' ċċekkja s-servizzi lokali.",
       "source": "63c3e6ef",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_preferences_unavailable": {
       "text": "Il-preferenzi ssejvjati mhumiex disponibbli; ma tista' tintwera l-ebda ipoteżi.",
       "source": "8e61dcc2",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_metadata_unavailable": {
       "text": "Ma waslet l-ebda metadata użabbli tas-servizzi lokali. Dan ma jistabbilixxix li ma jeżisti l-ebda mudell.",
       "source": "bfeac7fb",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_unavailable": {
       "text": "L-ipoteżijiet mill-metadata mhumiex disponibbli jew mhumiex validi; l-ebda rakkomandazzjoni.",
       "source": "d1f7f45b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_insufficient_metadata": {
       "text": "Metadata rrappurtata insuffiċjenti; l-ebda rakkomandazzjoni.",
       "source": "9ef5d5a1",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_no_matching_hints": {
       "text": "L-ebda indikazzjoni li taqbel fl-entrati spezzjonati. Jistgħu jeżistu mudelli jew servizzi oħra.",
       "source": "8b6490cc",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_unqualified_hypothesis": {
       "text": "Ipoteżi plawżibbli waħda mill-metadata. Mhux magħżula jew ivverifikata.",
       "source": "a8f22e40",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_ambiguous_hypotheses": {
       "text": "Diversi ipoteżijiet plawżibbli mill-metadata. L-ebda klassifikazzjoni jew għażla.",
       "source": "5f288c2d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_plausible": {
       "text": "Plawżibbli skont il-metadata rrappurtata",
       "source": "8881692b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_needs_evidence": {
       "text": "Meħtieġa aktar evidenza",
       "source": "bdf8fda7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_reported_incompatible": {
       "text": "Nuqqas ta' qbil irrappurtat — mhux sejba vverifikata ta' inkompatibbiltà",
       "source": "895f51a6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_reported_match": {
       "text": "Qbil irrappurtat",
       "source": "5da053c6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_unknown": {
       "text": "Mhux magħruf",
       "source": "b764cdc0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_reported_mismatch": {
       "text": "Nuqqas ta' qbil irrappurtat",
       "source": "08f3cba0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "service_empty": {
       "text": "L-ebda entrata ta' mudell irrappurtata",
       "source": "65caa720",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "service_truncated": {
       "text": "Inventarju mhux komplut",
       "source": "4cf7074c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "navigation_label": {
       "text": "Applikazzjoni",
       "source": "e7ad522e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     }
   }
 }

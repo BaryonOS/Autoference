@@ -6,1912 +6,1927 @@
     "skip": {
       "text": "Liigu sisu juurde",
       "source": "ac576a66",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "subtitle": {
       "text": "Õpi ühiselt. Optimeeri individuaalselt.",
       "source": "f39557a4",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "overview": {
       "text": "Ülevaade",
       "source": "d4b1ea57",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "knowledge": {
       "text": "Kohalikud teadmised",
       "source": "6157fb64",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtimes": {
       "text": "Kohalik tehisaru",
       "source": "5e1793a8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "settings": {
       "text": "Sätted",
       "source": "74a883a0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "development": {
       "text": "Arendusversioon · võrguühenduseta uurimispiir",
       "source": "f2c13e32",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "start": {
       "text": "ALUSTAMINE",
       "source": "7184a5ed",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "welcome": {
       "text": "Sinu kohalik tehisaru algab siit",
       "source": "2825bdf7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "intro": {
       "text": "Enne mudeli valimist või allalaadimist kontrolli, mis selles seadmes juba olemas on.",
       "source": "b3fda278",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "boundary": {
       "text": "See arendusversioon ei saa käivitada järeldamist, optimeerida konfiguratsiooni ega edastada uurimisandmeid.",
       "source": "1b3718fd",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "platform": {
       "text": "Protsessi platvorm",
       "source": "aa3399dc",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "parallelism": {
       "text": "Saadaolev paralleelsus",
       "source": "1cd1ea79",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "knowledge_intro": {
       "text": "Kontrolli olemasolevat uurimisprofiilide indeksit.",
       "source": "77b3c4c1",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_title": {
       "text": "Kohalikust uurimistööst õppimine",
       "source": "ea5c0089",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_intro": {
       "text": "Analüüsi viimast lõpetatud kohalikku Autoference'i seanssi. Mudelit ei laadita, katset ei käivitata ja andmeid ei edastata.",
       "source": "c6b2b403",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_scope": {
       "text": "Ajalooline täitmisulatus",
       "source": "6ae084b8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_cpu": {
       "text": "Ainult CPU",
       "source": "978da783",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_hybrid": {
       "text": "GPU / hübriid",
       "source": "cdbce7a4",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_run": {
       "text": "Treeni ja hinda kohalikku ennustajat",
       "source": "5f28bab1",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_model_note": {
       "text": "Vali GGUF; treenitakse ainult siis, kui see vastab viimasele lõpetatud seansile. Failide räsi arvutatakse kohalikult.",
       "source": "2038ae23",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_model": {
       "text": "Kontrolli GGUF-i ja treeni ennustajat",
       "source": "85ad3e5d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_matched": {
       "text": "Valitud mudel vastab seansile.",
       "source": "ad47574e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_model_mismatch": {
       "text": "Valitud mudel erineb viimasest lõpetatud seansist. Treenimist ei alustatud.",
       "source": "16babf45",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_no_session": {
       "text": "Lõpetatud kohalikku uurimisseanssi pole.",
       "source": "8e048bc6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_insufficient": {
       "text": "Eraldi treenimiseks, kalibreerimiseks ja hindamiseks on liiga vähe erinevaid kõlblikke konfiguratsioone.",
       "source": "d9052332",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_incompatible": {
       "text": "Viimase seansi teaduslik tõendusmaterjal on ühildumatu või kinnitamata.",
       "source": "90615de1",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_limit": {
       "text": "Seanss ületab analüüsile seatud piirid. Osalist andmestikku ei kasutatud.",
       "source": "930bf3e5",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_deadline": {
       "text": "Analüüs jõudis ajapiiranguni; ühtegi ennustust ei säilitatud.",
       "source": "33a9b343",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_validated": {
       "text": "Ajalooline ennustaja läbis esialgse võrdluse kõrvale jäetud andmetel.",
       "source": "1a5fe83f",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_abstained": {
       "text": "Ennustaja ei läbinud võrdlust kõrvale jäetud andmetel; ühtegi hüpoteesi ei soovitata.",
       "source": "ff5c6dd6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_cells": {
       "text": "Unikaalsed kõlblikud konfiguratsioonid",
       "source": "89d9a4dd",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_rows": {
       "text": "Kõlblikud salvestatud mõõtmised",
       "source": "a0b55c5c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_split": {
       "text": "Treenimine / kalibreerimine / hindamine",
       "source": "bc55d02e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_mae": {
       "text": "Ennustaja / mediaani baastaseme viga",
       "source": "c68a3b08",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_coverage": {
       "text": "Ennustatud hindamiskonfiguratsioonid",
       "source": "28e86b9b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_interval": {
       "text": "Vaadeldud intervalli katvus",
       "source": "55ce7fc4",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_hypothesis": {
       "text": "Testimata ajaloolise konfiguratsiooni hüpotees",
       "source": "dbe01430",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_no_hypothesis": {
       "text": "Piiratud ajaloolise otsingu piires pole põhjendatud testimata hüpoteesi.",
       "source": "5831e4be",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_caution": {
       "text": "Ajaloolised lühikese vahemäluta eelmõõtmise ennustused ei tõenda praegust ühilduvust, mudeli kvaliteeti ega täitmisluba. Salvestatud senine parim konfiguratsioon on muutmata.",
       "source": "9c82547f",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_intro": {
       "text": "Kontrolli teadaolevaid käivitatavaid faile neid käivitamata.",
       "source": "082afa26",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "rocm_title": {
       "text": "Arvutusplatvormid ja tehisaruteegid",
       "source": "cc0e1260",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "libraries": {
       "text": "Tehisaru käituskeskkonnad ja tõlkekihid",
       "source": "6fd75696",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "npu_files": {
       "text": "NPU teegid ja raamistikud",
       "source": "0b523f3a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "rocm_intro": {
       "text": "Iga tulemus kirjeldab kohalikku faili või Apple'i raamistiku kirjet. GGML-mooduleid kontrollitakse eraldi. CUDA-fail võib pärineda ka tõlkekihist.",
       "source": "56f52ff7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "rocm_tools": {
       "text": "ROCm-i tööriistad",
       "source": "2ca59787",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "rocm_hip_runtime": {
       "text": "ROCm / HIP (AMD) · HIP käitusteek",
       "source": "065f089f",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "rocm_llama_backend": {
       "text": "llama.cpp HIP-taustsüsteemi teek",
       "source": "e55e185e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "rocm_scanned": {
       "text": "Kohalike failide kontroll lõpetatud",
       "source": "9dc0d1f8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "rocm_limited": {
       "text": "Mõnda asukohta või faili ei saanud kontrollida.",
       "source": "bee49d3d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "rocm_found": {
       "text": "Fail leitud",
       "source": "2371ff75",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "rocm_not_observed": {
       "text": "Selle kontrolli käigus ei leitud",
       "source": "1f25848d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "rocm_unknown": {
       "text": "Teadmata — kontroll on poolik või pole saadaval",
       "source": "7f148d47",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "rocm_unsupported": {
       "text": "Selles operatsioonisüsteemis kontrollimata",
       "source": "97af9916",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "rocm_caution": {
       "text": "Draiverite ühilduvust ja järeldamist ei ole testitud. GPU-l täitmine ei ole sisse lülitatud. Need tulemused ei saa üheski seadmes töökoormust käivitada.",
       "source": "04af899e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "knowledge_scope": {
       "text": "Rakendus loeb profiilide arvu töölaua vaikeindeksist seda muutmata.",
       "source": "4e2dc5d7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "offline_cache_label": {
       "text": "Võrguühenduseta testvahemälu",
       "source": "c7bc7e81",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "offline_cache_unconfigured": {
       "text": "Seadistamata",
       "source": "dd1841d2",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "offline_cache_fixture_match": {
       "text": "Vastavad sünteetilised testandmed",
       "source": "6af0696a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "offline_cache_local_fallback": {
       "text": "Kasutatavaid testandmeid pole",
       "source": "0a58b6ac",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "generation": {
       "text": "Genereerimine",
       "source": "40536dd8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "prefill": {
       "text": "Viiba töötlemine",
       "source": "d19ac327",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "combined": {
       "text": "Kombineeritud eesmärk",
       "source": "a6b7f208",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "qualification": {
       "text": "Salvestatud senised parimad konfiguratsioonid ei ole selle keskkonna jaoks kinnitatud. Platvormiomane teaduslik kvalifitseerimine, kaitstud aktiveerimine ja tagasipööramine ei ole veel saadaval.",
       "source": "a619944e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_scope": {
       "text": "Autoference kontrollib PATH-i absoluutseid kaustu ja teadaolevaid teekide asukohti. See jätab vahele suhtelised teed ja tühjad kirjed ega võta ühendust töötavate teenustega.",
       "source": "c88fb289",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_caution": {
       "text": "Leitud käivitatav fail ei tõenda installi korrasolekut, ühilduvust, hallatavust ega optimeerimise tuge. Midagi ei käivitata ega muudeta.",
       "source": "179c9831",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "language": {
       "text": "Rakenduse keel",
       "source": "b8352b44",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "language_local": {
       "text": "Vali rakenduse keel. See säte jääb sellesse seadmesse.",
       "source": "1f24f886",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "translations": {
       "text": "Tõlked",
       "source": "266a41b9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "translations_method": {
       "text": "Tõlkeid teevad ja kontrollivad sama perekonna erinevad tehisintellekti mudelid. Ükski inimene ei ole neid üle vaadanud.",
       "source": "09aed335",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "language_saved": {
       "text": "Rakenduse keel on sellesse seadmesse salvestatud.",
       "source": "6ad45bc4",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "language_session_only": {
       "text": "Keel on selleks seansiks muudetud; seda ei saanud salvestada.",
       "source": "1ac4d00c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "research_purpose_title": {
       "text": "Miks Autoference olemas on",
       "source": "26e1cd5c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "research_purpose": {
       "text": "Esimene kavandatud kasu on aidata sul valida kohalikku tehisaru ja seda ohutult optimeerida. Laiem uurimistöö uurib riist- ja tarkvara kontrollitud, genereeritud testide abil, mitte sinu isiklikku tegevust.",
       "source": "d7a62945",
-      "status": "machine-translated"
+      "status": "ai-verified"
+    },
+    "research_exchange": {
+      "text": "Kavas on panustada ainult uurimistulemustega, mis on teaduslikult vajalikud ja mida ei saa seostada ühegi isikuga. See versioon ei aktiveeri osalemispiiranguid ega uurimisandmete edastamist.",
+      "source": "dff9eb7e",
+      "status": "ai-verified"
     },
     "research_boundary": {
       "text": "Valideeritud uurimistöö võib lõpuks anda sisendit BaryonOS-i enda süsteemiülesele kohandumisele. Teistes operatsioonisüsteemides piirdub Autoference kohaliku tehisaru optimeerimise ning lubatud, piiratud ja tagasipööratavate katsetega, mitte pideva süsteemiülese häälestamisega. Seda tulevast kasu ei ole tõendatud.",
       "source": "2b208cd1",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_title": {
       "text": "Seadista kohalik tehisaru kolme sammuga",
       "source": "faab09fe",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_intro": {
       "text": "Ütle meile, mida soovid teha, vaata üle, mida see seade teatab, ja soovi korral otsi olemasolevat kohalikku tehisaru.",
       "source": "eee936b3",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_goal": {
       "text": "Vali eesmärk",
       "source": "3d4df8b0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_device": {
       "text": "Vaata see seade üle",
       "source": "9f8baee8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_ai": {
       "text": "Kontrolli olemasolevat kohalikku tehisaru (valikuline)",
       "source": "454d682b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_goal_action": {
       "text": "Vali või muuda oma eelistusi",
       "source": "9f43becb",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_device_action": {
       "text": "Vaata seadme teave üle",
       "source": "b6a2b761",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_ai_action": {
       "text": "Vaata kohaliku tehisaru valikuid",
       "source": "b38008fd",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_device_partial": {
       "text": "Seadme teave on osaliselt saadaval; see ei ole ohutuskontroll.",
       "source": "28486136",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_reviewed": {
       "text": "Selles seansis üle vaadatud.",
       "source": "8f5a1692",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_device_unknown": {
       "text": "Seadme teave pole saadaval või on teadmata. Saad selle siiski üle vaadata.",
       "source": "4bb9d3e3",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_ai_not_checked": {
       "text": "Kohalikke teenuseid ei ole kontrollitud.",
       "source": "13c1059a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_ai_checking": {
       "text": "Kohalike teenuste metaandmete kontrollimine…",
       "source": "c5305b50",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_ai_checked": {
       "text": "Metaandmete skannimine lõpetatud; ühilduvus ei ole kinnitatud.",
       "source": "f1bb76d4",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_ai_unavailable": {
       "text": "Kohalike teenuste metaandmed pole saadaval või neid ei toetata.",
       "source": "e9f2392f",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_continue_device": {
       "text": "Edasi: vaata seade üle",
       "source": "f1e89955",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_continue_ai": {
       "text": "Edasi: vaata kohaliku tehisaru valikuid",
       "source": "80f2135b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_device_review": {
       "text": "Vaata saadaolev teave üle. Teadmata väärtused ei tähenda, et riistvara puudub. Jätkamine ei kiida heaks ühtegi töökoormust.",
       "source": "914c4cf6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_loading": {
       "text": "Kohalike eelistuste laadimine…",
       "source": "98139da3",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_dirty": {
       "text": "Eelistusi on muudetud, kuid need on salvestamata.",
       "source": "2ac77ab0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_save_failed": {
       "text": "Eelistusi ei saanud salvestada. Sinu valikud jäävad siia alles; proovi uuesti salvestada.",
       "source": "b884dc71",
-      "status": "machine-translated"
+      "status": "ai-verified"
+    },
+    "participation": {
+      "text": "Uurimistöös osalemine",
+      "source": "332bbb73",
+      "status": "ai-verified"
+    },
+    "policy": {
+      "text": "Autoference'i ametlik rakendus on mõeldud uurimisprogrammis osalejatele. Liitumine on vabatahtlik. Programmis on panustamine vastastikune: osalejad panustavad uurimistulemustega ja saavad kasutada nende tulemuste põhjal loodud teadmisi. Sina otsustad, kas tulemused saadetakse automaatselt, iga panuse kaupa või ei saadeta neid üldse; see ei muuda seda, mida rakendus teha suudab. Võid programmist lahkuda ja alles jätta kohalikud optimeeringud, mis sul juba on. See versioon ei kogu ega saada uurimisandmeid. Olemasolevad MIT-litsentsi õigused ja kohalikud ressursid jäävad muutumatuks.",
+      "source": "b34e5e1f",
+      "status": "ai-verified"
     },
     "refresh": {
       "text": "Kontrolli seadet",
       "source": "9f4c5257",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "pending": {
       "text": "Omarakenduse kontrollimine…",
       "source": "6458d787",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "connected": {
       "text": "Omarakenduse kontroll lõpetatud.",
       "source": "c4ca5f5c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "failed": {
       "text": "Osa omarakenduse kontrolli tulemusi pole saadaval. Puudumise ega ühilduvuse kohta ei saa järeldusi teha.",
       "source": "62437a4a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "unknown": {
       "text": "Teadmata",
       "source": "b764cdc0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "missing": {
       "text": "Vaikeandmebaasi ei leitud",
       "source": "7c826dd2",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "not_initialized": {
       "text": "Profiiliindeks on initsialiseerimata",
       "source": "f4205dbf",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "unsupported_schema": {
       "text": "Toetamata skeem — profiilidele juurdepääs puudub",
       "source": "bc62c470",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "unavailable": {
       "text": "Pole saadaval",
       "source": "ca184496",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "empty": {
       "text": "Salvestatud viiteid senistele parimatele konfiguratsioonidele pole",
       "source": "843cdc3a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "stored_unverified": {
       "text": "Leiti salvestatud senised parimad konfiguratsioonid — kasutamiseks kinnitamata",
       "source": "ee7ca905",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "desktop_path_only": {
       "text": "Piiratud töölaua PATH-i skannimine",
       "source": "f8936f71",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "truncated": {
       "text": "Skannimine piirdus PATH-i esimese 64 kirjega",
       "source": "3f5d07e5",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "unsupported": {
       "text": "Sellel platvormil kontrolli ei toetata",
       "source": "ae41c1eb",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "found": {
       "text": "Käivitatav fail leitud",
       "source": "84642e6b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "not_found": {
       "text": "Selle skannimise käigus ei tuvastatud",
       "source": "6b61f80c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "device": {
       "text": "Seade",
       "source": "6ba0bdec",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs": {
       "text": "Sinu vajadused",
       "source": "05184fff",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "device_intro": {
       "text": "Kontrolli CPU-d, mälu ja graafikat.",
       "source": "2250bd61",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_intro": {
       "text": "Ütle meile, milleks soovid tehisaru kasutada.",
       "source": "82b4057b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "capabilities": {
       "text": "Riistvara võimalused",
       "source": "8f7c552f",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cpu_model": {
       "text": "CPU mudel",
       "source": "2242f4d9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cpu_features": {
       "text": "Tuvastatud CPU käsud",
       "source": "f1fbdee0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cpu_features_hint": {
       "text": "Need kontrollid kirjeldavad selle rakenduse protsessi. Käituskeskkond võib kasutada teisi käske.",
       "source": "09f8cdc7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cpu_packages": {
       "text": "Protsessoripaketid",
       "source": "ee095f1e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "numa_nodes": {
       "text": "NUMA-sõlmed",
       "source": "a19b47ea",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cpu_l3": {
       "text": "Ühtsed L3-vahemälud",
       "source": "069d1e2b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cpu_groups_hint": {
       "text": "Linux teatab need rühmad süsteemi kohta. Rakendusel võib olla juurdepääs vähematele CPU-dele.",
       "source": "3d5753c8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "physical_cores": {
       "text": "Füüsilised tuumad",
       "source": "f8e1339f",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "logical_cpus": {
       "text": "Loogilised CPU-d",
       "source": "c64af8cc",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "ram_total": {
       "text": "RAM kokku",
       "source": "99401166",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "graphics": {
       "text": "Graafika",
       "source": "a874fca8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "accelerator_title": {
       "text": "Linuxi kiirendiliidesed",
       "source": "22e01913",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "node_intro": {
       "text": "Rakendus kontrollib lugemis- ja kirjutamisõigusi seadmeid kasutamata. Tulemused kehtivad iga liideserühma kohta ega saa kinnitada käituskeskkonna tuge.",
       "source": "a42c711c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "node_read_write": {
       "text": "Teatatud lugemis- ja kirjutamisõigused",
       "source": "2077b137",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "node_denied": {
       "text": "Õigused puuduvad",
       "source": "59b77dbd",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "node_mixed": {
       "text": "Tulemused on sõlmeti erinevad",
       "source": "2a1c7b23",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "node_unknown": {
       "text": "Teadmata",
       "source": "b764cdc0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "node_missing": {
       "text": "Seadmesõlm puudub",
       "source": "898a7933",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "node_not_observed": {
       "text": "Liidest ei täheldatud",
       "source": "02071cd6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "accelerator_intro": {
       "text": "Need tuuma teated võivad kattuda graafikaloendiga. Need ei kinnita käituskeskkonna ühilduvust ega kasutatavat mälu.",
       "source": "660f8148",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "accelerator_empty": {
       "text": "Selles hetkeseisus liideseid ei teatatud",
       "source": "28e38454",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "accelerator_driver": {
       "text": "Tuuma draiver",
       "source": "5731e9c1",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "accelerator_pool": {
-      "text": "Teatatud VRAM-i varu",
+      "text": "Teatatud VRAM-i kogum",
       "source": "06c59568",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "accelerator_used": {
       "text": "Kasutusel kontrolli ajal",
       "source": "e077d9e3",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "accelerator_gc": {
       "text": "AMD graafika-IP",
       "source": "8c1dfd6d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "accelerator_max": {
       "text": "PCIe maksimum",
       "source": "d8ddba14",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "accelerator_link": {
       "text": "PCIe kontrolli ajal",
       "source": "8eb3d402",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "sensor_inputs": {
       "text": "Andurisisendite arv",
       "source": "e26bbf49",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "sensor_temp": {
       "text": "Temperatuur",
       "source": "b958ce8b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "sensor_power": {
       "text": "Võimsus",
       "source": "848e9656",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "sensor_energy": {
       "text": "Energia",
       "source": "f2fcd3f7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "pair_intro": {
       "text": "Iga liidesepaar loetakse rühma kohta üks kord. Rühma jagamine ei taga juurdepääsu teise seadme mälule.",
       "source": "03c4b1a4",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "pair_numa": {
       "text": "NUMA-sõlm",
       "source": "ef2c6a7c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "pair_pci": {
       "text": "PCI-juur",
       "source": "1365aa3d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "pair_iommu": {
       "text": "IOMMU-rühm",
       "source": "6ba688fe",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "pair_same": {
       "text": "Sama",
       "source": "2a98b1de",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "pair_different": {
       "text": "Erinev",
       "source": "e9cdbd4d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "resources": {
       "text": "Praegused ressursid",
       "source": "bdf686b6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "ram_available": {
       "text": "Saadaolev RAM",
       "source": "aeb0f337",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "hardware_caution": {
       "text": "Riistvara tuvastamine ei ole ohutuskontroll. Saadaolev mälu on hetkeseis, mitte lubatud eelarve. Puuduv GPU-mälu võib tähendada jagatud mälu või seda, et teave pole saadaval.",
       "source": "8aa664da",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "desktop_native_partial": {
       "text": "Osaline omarakenduse inventuur töölaual",
       "source": "a44c542a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "partial": {
       "text": "Osaline inventuur",
       "source": "73d53522",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "dedicated_memory": {
       "text": "Eraldatud mälu",
       "source": "4a5ea97d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "used_memory": {
       "text": "Kasutatud eraldatud mälu (hetkeseis)",
       "source": "1c8e6209",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_privacy": {
       "text": "Vali oma eelistused. Need jäävad sinu seadmesse ega ole kunagi uurimisvaatlused.",
       "source": "51244b1a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_caution": {
       "text": "Eelistuste salvestamine ei installi mudelit, ei anna luba uurimistööks ega käivita järeldamist. Mudelisoovitused ei ole selles versioonis saadaval.",
       "source": "28dc5676",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "choose": {
       "text": "Vali…",
       "source": "7ca41615",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "save_needs": {
       "text": "Salvesta eelistused",
       "source": "089e57e3",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_missing": {
       "text": "Salvestatud eelistusi veel pole.",
       "source": "cacfaa77",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_loaded": {
       "text": "Salvestatud eelistused laaditud.",
       "source": "3c4c470d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_saved": {
       "text": "Eelistused on sellesse seadmesse salvestatud.",
       "source": "17241fe0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_unavailable": {
       "text": "Kohalikud eelistused pole saadaval või on vigased.",
       "source": "bb46f3c7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_saving": {
       "text": "Kohalike eelistuste salvestamine…",
       "source": "308d2fb5",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cache_title": {
       "text": "Teadaolevad mudelite asukohad",
       "source": "7697e9ce",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "default_desktop_cache_hints": {
       "text": "Töölaua vaikimisi mudelivahemälude vihjed",
       "source": "fd0544f3",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "directory_hint": {
       "text": "Kaust leitud",
       "source": "0541f4c8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cache_not_found": {
       "text": "Selles asukohas ei tuvastatud",
       "source": "03f462e0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cache_entries": {
       "text": "vastavat kirjet",
       "source": "3a839508",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cache_truncated": {
       "text": "Skannimine on poolik",
       "source": "da803baa",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_title": {
       "text": "Kohalik GGUF-mudel",
       "source": "08ac1655",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_title": {
       "text": "Muud kohalikud installid",
       "source": "e67ee7c1",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_intro": {
       "text": "Loenda kaustas olevad GGUF-failid või kontrolli käituskeskkonna failinime ja selle käivitusbitte. Sisesta oodatav SHA-256, et võrrelda faili kohalikult. Ühilduvus jääb teadmata.",
       "source": "b72e0fd9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_matched": {
       "text": "SHA-256 vastab sinu sisestatud väärtusele. Allikas jääb kinnitamata.",
       "source": "b670cc9c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_mismatch": {
       "text": "SHA-256 ei kattu. Kontrolli käituskeskkonna faili ja oodatavat väärtust.",
       "source": "e9bf7813",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_large": {
       "text": "Käituskeskkonna fail ületab kontrollsumma võrdlemise 1 GiB piirangu.",
       "source": "11296f33",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_folder": {
       "text": "Kontrolli mudelikausta",
       "source": "3b0b3677",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_runtime": {
       "text": "Kontrolli käituskeskkonna faili",
       "source": "45e6ff6b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_title": {
       "text": "Käituskeskkonna usaldamine",
       "source": "52545267",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_intro": {
       "text": "Autoference kopeerib käituskeskkonna ja selle kõrval olevad teegid oma privaatsesse kausta. Koopia saab käivituda alles pärast seda, kui oled seda siin usaldanud. Kopeerimise ajal ei käivitata midagi.",
       "source": "dbb71ce2",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_folder_choose": {
       "text": "Vali kaust…",
       "source": "dbdbacff",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_folder_temporary": {
       "text": "Kasuta selles seansis ajutist salvestusruumi",
       "source": "ee670793",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_folder_default": {
       "text": "Käituskeskkondi ja usaldusotsuseid hoitakse Autoference'i tavakaustas.",
       "source": "4b274341",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_folder_chosen": {
       "text": "Käituskeskkondi ja usaldusotsuseid hoitakse sinu valitud kaustas.",
       "source": "54d31ae5",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_folder_temporary_used": {
       "text": "Ajutine salvestusruum selleks seansiks: koopiad ja usaldusotsused lähevad kaotsi, kui logid välja või teed taaskäivituse.",
       "source": "736d9106",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_folder_refused": {
       "text": "Seda kausta ei saa kasutada:",
       "source": "3e8cbed0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_folder_unavailable": {
       "text": "Käituskeskkondade kausta ei saanud kontrollida.",
       "source": "0558bcec",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_folder_cancelled": {
       "text": "Kausta ei valitud.",
       "source": "9bd68f52",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime-folder-unreadable": {
       "text": "Autoference ei saa lugeda, millise kausta sa valisid. Vali kaust uuesti.",
       "source": "c3c1b2cc",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_choose": {
       "text": "Kopeeri käituskeskkond ja vaata see üle",
       "source": "c7a8fc9b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_dialog_title": {
       "text": "Kas usaldad seda käituskeskkonna koopiat?",
       "source": "8b39f2da",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_digest": {
       "text": "Failikogumi räsi (SHA-256)",
       "source": "290d252a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_backend": {
       "text": "Taustsüsteem",
       "source": "2fb4019a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_revision": {
       "text": "Deklareeritud redaktsioon",
       "source": "3e793fc9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_decision": {
       "text": "See on sinu enda otsus, mitte allkiri. Autoference ei ole kontrollinud, kes selle käituskeskkonna ehitas. Usalda ainult käituskeskkonda, mille hankisid ise allikast, mida pead usaldusväärseks.",
       "source": "e68acca7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_cancel": {
       "text": "Tühista",
       "source": "19766ed6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_confirm": {
       "text": "Usalda seda koopiat",
       "source": "045c73fd",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_revoke": {
       "text": "Võta selle koopia usaldus tagasi",
       "source": "434f144d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_granted": {
       "text": "Sa usaldad seda koopiat. See võib käivituda.",
       "source": "f4c5676c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_revoked": {
       "text": "Usaldus on tagasi võetud. See koopia ei saa enam käivituda.",
       "source": "d4a0a2ee",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_declined": {
       "text": "Ei usaldatud. Koopia jääb kinnitamata ega saa käivituda.",
       "source": "6f2a71f5",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_unknown": {
       "text": "See koopia ei oota enam otsust. Kopeeri käituskeskkond uuesti.",
       "source": "bf93bcf4",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_revoked_before": {
       "text": "Selle koopia usaldus võeti varem tagasi. Tagasivõtmine on jääv.",
       "source": "b1da9fde",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_title": {
       "text": "CPU võrdlusmõõtmine",
       "source": "c75da74e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_intro": {
       "text": "Mõõdab sinu kontrollitud mudelit sinu usaldatud käituskeskkonna koopiaga CPU-l, piiratud ja ajutises süsteemikeskkonnas. Midagi ei jagata.",
       "source": "ea510b17",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_limit": {
       "text": "Maksimaalne aeg",
       "source": "95cd6757",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_minutes": {
       "text": "Minutid",
       "source": "4f846a84",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_minutes_unit": {
       "text": "minutit",
       "source": "90e63d85",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_up_to": {
       "text": "kuni",
       "source": "9c8dade5",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_limit_quick": {
       "text": "Kiire",
       "source": "9f49fadb",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_limit_standard": {
       "text": "Tavaline",
       "source": "ef669154",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_limit_extended": {
       "text": "Pikendatud",
       "source": "97b165f2",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_limit_manual": {
       "text": "Täpsem: määra minutid ise",
       "source": "36697007",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_recommended": {
       "text": "soovitatav; mõõtmiste põhjal veel kalibreerimata",
       "source": "cd008225",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_limit_note": {
       "text": "Mõõtmine peatub kohe, kui see on lõpule jõudnud; see aeg on ainult ülempiir. Käivitust, mis õigeks ajaks ei lõpe, ei säilitata.",
       "source": "23ed9fe5",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_limit_invalid": {
       "text": "Vali üks ajapiirangutest või täisarv minuteid lubatud vahemikus.",
       "source": "e2ee25c5",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_inference_disabled": {
       "text": "Mõõtmised on selles versioonis välja lülitatud. Midagi ei käivitu.",
       "source": "d111b594",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_limits_unavailable": {
       "text": "Ajapiiranguid ei saanud lugeda, seega ei saa ühtegi mõõtmist alustada.",
       "source": "a64ae00d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_run": {
       "text": "Käivita võrdlusmõõtmine",
       "source": "336ab4a0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_cancel": {
       "text": "Peata mõõtmine",
       "source": "db55a3c7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_running": {
       "text": "Mõõtmine CPU-l. Lõpetatud sammud:",
       "source": "9faedeab",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_cancelling": {
       "text": "Peatamine ja puhastamine…",
       "source": "042ebb78",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_done": {
       "text": "Mõõtmine lõpetatud. Käituskeskkond on peatunud ja selle piirangud eemaldati.",
       "source": "c2aa3aed",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_weaker": {
       "text": "CPU-komplektid ei olnud saadaval, seega piirati käivitust CPU-kvoodi ja afiinsusega. See isolatsioon on nõrgem.",
       "source": "4c9a507e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_estimate_unavailable": {
       "text": "Autoference ei saa hinnata, kui palju mälu see mudel CPU-l vajab, seega ei alusta see mõõtmist.",
       "source": "7d8d9677",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_memory_insufficient": {
       "text": "Selle mudeli jaoks ei ole piisavalt vaba mälu lisaks varule, mida hoitakse ülejäänud süsteemi jaoks, seega mõõtmist ei alustata. Sulge teised programmid või vali väiksem mudel.",
       "source": "0fe3b156",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_cpu_reserve_unavailable": {
       "text": "See mõõtmine vajab vähemalt kolme CPU tuuma, millest üks jääb sinu süsteemi jaoks vabaks. Siin on saadaval vähem.",
       "source": "846ee6a1",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_prompt_unavailable": {
       "text": "Käituskeskkond ei tagastanud testviiba kasutatavat sõnestust. Midagi ei mõõdetud.",
       "source": "d07e1a9c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_model_not_selected": {
       "text": "Kontrolli esmalt jaotises Mudelid ühte GGUF-faili.",
       "source": "78ba3bbb",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_runtime_not_selected": {
       "text": "Esmalt kopeeri ülal käituskeskkond ja usalda seda.",
       "source": "876dc13c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_busy": {
       "text": "Mõõtmine juba käib.",
       "source": "7c44daa9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_systemd_run_missing": {
       "text": "Selles süsteemis pole teenusehaldurit, mis käivitust piiraks. Midagi ei käivitatud.",
       "source": "c75c853d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_scope_unavailable": {
       "text": "Sinu seansi teenusehaldur ei saanud piiratud keskkonda käivitada. Midagi ei käivitatud.",
       "source": "6999089f",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_scope_not_delegated": {
       "text": "Sinu seansi teenusehaldur ei anna üle CPU, mälu ja protsesside piiranguid. Ilma piiranguteta ei käivitatud midagi.",
       "source": "5cc3aa66",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_runtime_untrusted": {
       "text": "See käituskeskkonna koopia ei ole usaldatud. Esmalt usalda seda ülal.",
       "source": "647f4f8b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_runtime_revoked": {
       "text": "Selle käituskeskkonna koopia usaldus võeti tagasi. See ei saa käivituda.",
       "source": "ed739661",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_trust_unavailable": {
       "text": "Usaldusotsuseid ei saanud lugeda. Midagi ei käivitatud.",
       "source": "abc8d37a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_recovery_required": {
       "text": "Varasem käivitus katkes. Enne uut mõõtmist on vajalik taaste.",
       "source": "7b4d3d11",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_cancelled": {
       "text": "Mõõtmine peatatud. Käituskeskkond on peatunud ja midagi ei säilitatud.",
       "source": "fb7d25a8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_teardown_failed": {
       "text": "Mõõtmine lõppes, kuid puhastamist ei õnnestunud kinnitada. Enne uut mõõtmist taaskäivita arvuti.",
       "source": "64c9c1fb",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_failed": {
       "text": "Mõõtmine peatus. Midagi ei säilitatud.",
       "source": "d5dbaeff",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime-symlink": {
       "text": "Käituskeskkonna kaust sisaldab linki, mida ei saa ohutult kopeerida.",
       "source": "fd6038d1",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime-link-escapes": {
       "text": "Teegi link osutab käituskeskkonna kaustast väljapoole.",
       "source": "03ef5481",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime-not-elf": {
       "text": "Käituskeskkonna fail ei ole 64-bitine Linuxi programm ega teek.",
       "source": "89bbbe04",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime-not-private": {
       "text": "Autoference'i kausta saavad avada teised kasutajad. Autoference seda ei muuda; luba kausta avada ainult iseendal.",
       "source": "e2ffd9c6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime-unsupported": {
       "text": "Autoference ei saa selles süsteemis veel oma kausta kontrollida, seega ei impordi ega käivita see siin käituskeskkonda.",
       "source": "06d007cd",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime-ancestor-group-writable": {
       "text": "Üks Autoference'i kausta ülemkaustadest on rühmale kirjutatav.",
       "source": "37caa40e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime-ancestor-world-writable": {
       "text": "Üks Autoference'i kausta ülemkaustadest on kõigile kirjutatav.",
       "source": "2e051572",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime-ancestor-owner": {
       "text": "Ühe Autoference'i kausta ülemkausta omanik on teine kasutaja.",
       "source": "bded0e39",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime-executable-not-member": {
       "text": "Vali käituskeskkonna programm ise, näiteks llama-server.",
       "source": "2f3f48f0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_count": {
       "text": "GGUF-kirjed kontrolli ajal",
       "source": "9568c63d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_skipped": {
       "text": "Mõned kirjed jäeti vahele.",
       "source": "82da0346",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_limit": {
       "text": "Kontrolli piirmäär saavutati.",
       "source": "65b3a133",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_match": {
       "text": "Failinimi kattub",
       "source": "31db45ac",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_mode": {
       "text": "Käivitusbitt oli seatud.",
       "source": "e3661ce5",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_no_mode": {
       "text": "Ühtegi käivitusbitti ei olnud seatud.",
       "source": "d4bf64b8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_folder_error": {
       "text": "Vali ligipääsetav kohalik kaust ilma linkideta.",
       "source": "a49636e7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_runtime_error": {
       "text": "Vali tavaline kohalik käituskeskkonna fail ilma linkideta ja tuntud nimega, näiteks llama-server.",
       "source": "4bfed402",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_expired": {
       "text": "Tulemus aegus. Selle värskendamiseks kontrolli asukohta uuesti.",
       "source": "10c46ff3",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "inspection_busy": {
       "text": "Teine kohalik toiming on pooleli. Proovi uuesti, kui see on lõppenud.",
       "source": "ce08130b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_intro": {
       "text": "Sisesta omarakenduse aknas täielik tee. Osadeks jagatud mudeli puhul lisa kõik osad õiges järjekorras. Pärast kinnitust loeb Autoference faile ja arvutab nende räsi kohalikult. Üleslaadimist ega järeldamist ei toimu.",
       "source": "f99c13b6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_choose": {
       "text": "Vali GGUF-fail",
       "source": "715b0181",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_pending": {
       "text": "Mudeli kontroll on pooleli. Saad selle omarakenduse aknas tühistada.",
       "source": "83cc0b2d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_checked": {
       "text": "Faili struktuur kontrollitud ja SHA-256 arvutatud.",
       "source": "ba5d5e80",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_matched": {
       "text": "Faili struktuur kontrollitud. Iga SHA-256 vastab sinu sisestatud väärtusele.",
       "source": "75c7bbd5",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_checksum": {
       "text": "Sisesta iga faili kohta täpselt 64 kuueteistkümnendmärki või jäta kõik SHA-256 väljad tühjaks.",
       "source": "260a9611",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_mismatch": {
       "text": "SHA-256 ei kattu. Enne selle mudeli kasutamist kontrolli faile, nende järjekorda ja oodatavaid väärtusi.",
       "source": "12777c81",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_done": {
       "text": "Deklareeritud kontekst vastab võrdlusmiinimumile. Käituskeskkonna võimekus ja kvaliteet jäävad kinnitamata.",
       "source": "3452e57d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_short": {
       "text": "Deklareeritud kontekst on võrdluskäivituse jaoks liiga lühike. Vali pikema kontekstiga mudel.",
       "source": "75446faa",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_missing": {
       "text": "Fail ei teata kasutatavat kontekstipikkust. Võrdluskäivitus nõuab deklareeritud miinimumi.",
       "source": "b6243e2e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_minimum": {
       "text": "Võrdlusmiinimum sõnedes",
       "source": "55e3927a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_kv": {
       "text": "Hinnanguline Q8_0 KV-vahemälu võrdlusmiinimumi juures (baitides)",
       "source": "a71c7f8c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_kv_limit": {
       "text": "Vahemälu hinnang ei sisalda mudeli kaale ega töömälu.",
       "source": "32d6ac51",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_ram": {
       "text": "RAM CPU-l järeldamiseks kontrolli ajal",
       "source": "32e451f6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_ram_short": {
       "text": "Pärast ohutusvaru jääb liiga vähe RAM-i. Ainuüksi vahemälu kasutaks kogu ülejäänud mälu või rohkem.",
       "source": "b2b2e67f",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_ram_open": {
       "text": "Ainuüksi vahemälu jättis pärast ohutusvaru ruumi üle. Kogu mäluvajadus on teadmata.",
       "source": "029a7bf0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_ram_unknown": {
       "text": "Saadaolevat RAM-i ei saanud kontrollida.",
       "source": "82f7d235",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_peak": {
       "text": "Hinnanguline RAM-i tippkasutus CPU-l järeldamisel (baitides)",
       "source": "7f0ff331",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_peak_note": {
-      "text": "Tippkasutus hõlmab mudelifaile, vahemälu ja töömälu Q8_0 jaoks koos Flash Attentioniga, partii 256 ja mikropartii 64.",
+      "text": "Tippkasutus hõlmab mudelifaile, vahemälu ja töömälu Q8_0 jaoks koos Flash Attentioniga, kui partii on 256 ja mikropartii 64.",
       "source": "1170ed19",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_peak_short": {
       "text": "Hinnanguline tippkasutus ületab CPU-eelarve, mis on 91% pärast ohutusvaru alles jäävast RAM-ist.",
       "source": "3bdbbbb7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_peak_open": {
       "text": "Hinnang jäi 91% piiresse pärast ohutusvaru alles jäävast RAM-ist. Protsessi piirangud jäävad kinnitamata.",
       "source": "433c62b3",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_pressure": {
       "text": "Mälu ja S/V surve kontrolli ajal",
       "source": "58e4b03c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_pressure_high": {
       "text": "Surve ületas CPU piirangud. Kontrolli uuesti, kui süsteem on vähem hõivatud.",
       "source": "c9737204",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_pressure_low": {
       "text": "Mõlemad näidud jäid CPU piirangute piiresse.",
       "source": "496f700f",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_pressure_unknown": {
       "text": "Mõlemat survenäitu ei õnnestunud kinnitada.",
       "source": "dc904834",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_cancelled": {
       "text": "Kontroll tühistatud.",
       "source": "3f3c9113",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_location": {
       "text": "Vali ligipääsetav kohalik ilma linkideta GGUF-fail failisüsteemis ext, XFS, Btrfs või tmpfs. Kui fail on teisaldatud, vali see uuesti.",
       "source": "28946557",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_timeout": {
       "text": "Kontroll aegus. Proovi uuesti, kui salvestusseade on vähem hõivatud.",
       "source": "6d418b6e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_split": {
       "text": "Kontrolli GGUF-i osi. Vali sama mudeli iga osa üks kord ja õiges järjekorras.",
       "source": "45280efb",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_invalid": {
       "text": "Faili struktuuri ei õnnestunud kinnitada. Kontrolli, ega fail ole poolik, muudetud või toetamata.",
       "source": "424fbd55",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_version": {
       "text": "GGUF-i versioon",
       "source": "8f3e6d15",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_files": {
       "text": "Kontrollitud failid",
       "source": "f3724f5b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_bytes": {
       "text": "Kogumaht baitides",
       "source": "9a695e06",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_tensors": {
       "text": "Tensorid",
       "source": "d529438b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_context": {
       "text": "Teatatud kontekst sõnedes",
       "source": "220d999d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cache_caution": {
       "text": "Arvud on kaustakirjete põhjal saadud vihjed, mitte kinnitatud ega unikaalsed installitud mudelid. Kohandatud teed ja lingitud kaustad võivad jääda märkamata.",
       "source": "5769cea8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "need_task": {
       "text": "Peamine kasutusala",
       "source": "d4923cff",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_task_general": {
       "text": "Igapäevased küsimused",
       "source": "9ce1f704",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_task_writing": {
       "text": "Kirjutamine ja tõlkimine",
       "source": "d3ea6937",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_task_coding": {
       "text": "Programmeerimine",
       "source": "e6aba2bd",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_task_study": {
       "text": "Õppimine ja õpingud",
       "source": "d089cd83",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_task_analysis": {
       "text": "Analüüs ja arutlus",
       "source": "a265895c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "need_language": {
       "text": "Tehisaru eelistatud keel",
       "source": "8bf7e022",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_language_en": {
       "text": "Inglise keel",
       "source": "ba118bf7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_language_nl": {
       "text": "Hollandi keel",
       "source": "45f16144",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_language_multilingual": {
       "text": "Mitu keelt",
       "source": "63781402",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "need_priority": {
       "text": "Kiirus või kvaliteet",
       "source": "cf9c54af",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_priority_speed": {
       "text": "Kiirus",
       "source": "c372fee9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_priority_balanced": {
       "text": "Tasakaalustatud",
       "source": "5386ea5d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_priority_quality": {
       "text": "Kvaliteet",
       "source": "1b2c08a8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "need_modality": {
       "text": "Nõutav sisend",
       "source": "fafaaf99",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_modality_text": {
       "text": "Tekst",
       "source": "71988c4d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_modality_vision": {
       "text": "Pildid ja tekst",
       "source": "78d08915",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_modality_voice": {
       "text": "Hääl",
       "source": "87bf2bc0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "need_storage": {
       "text": "Mudelite salvestusruumi eelarve",
       "source": "7154f1ef",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "need_responsiveness": {
       "text": "Seadme reageerimiskiirus",
       "source": "9c339b65",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_responsiveness_high": {
       "text": "Hoia seade reageerivana",
       "source": "3630dd00",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_responsiveness_balanced": {
       "text": "Tasakaalustatud",
       "source": "5386ea5d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_responsiveness_dedicated": {
       "text": "Tehisarule lisaressursse",
       "source": "5e725e72",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "services_title": {
       "text": "Töötavad kohalikud teenused ja mudelid",
       "source": "31ce4ecd",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "services_intro": {
       "text": "Kontrolli dokumenteeritud vaikimisi tagasisilmuse lõpp-punkte. Saadetakse ainult metaandmete päringuid; ühtegi mudelit ei käivitata ega laadita.",
       "source": "507ebb6b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "inspect_models": {
       "text": "Kontrolli kohalikke teenuseid",
       "source": "e2eaf8a8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "fixed_loopback_metadata": {
       "text": "Vaikimisi tagasisilmuse lõpp-punktid kontrollitud",
       "source": "56b6e03c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "custom_service_intro": {
       "text": "Teise pordi jaoks vali üks teenus ja kinnita selle aadress omarakenduse aknas. Teenus võib päringuid mujale edastada.",
       "source": "d0700118",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "inspect_service": {
       "text": "Kontrolli ühte kohalikku teenust",
       "source": "5f8d3c69",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "selected_loopback_metadata": {
       "text": "Valitud teenus kontrollitud. Kus mudelid töötavad, on teadmata.",
       "source": "0148eee7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "service_cancelled": {
       "text": "Teenuse kontroll tühistatud.",
       "source": "c7352eb4",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_expired": {
       "text": "Aegunud mudeliloendi värskendamiseks kontrolli teenust uuesti.",
       "source": "fc0b26c7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "service_endpoint_error": {
       "text": "Sisesta 127.0.0.1 või [::1] ning selle järel koolon ja port vahemikus 1 kuni 65535.",
       "source": "ad5038b4",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "service_expired": {
       "text": "Teenuse metaandmed aegusid. Nende värskendamiseks kontrolli teenust uuesti.",
       "source": "3b285117",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "local_service_no_metadata": {
       "text": "Ükski kohalik teenus ei tagastanud kasutatavaid mudeli metaandmeid. Kontrolli, et sinu kohalik teenus töötab ja on ligipääsetav, ning proovi siis uuesti.",
       "source": "8cc76c9e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "metadata_responded": {
       "text": "Metaandmete vastus saadud — teenuse identiteet pole sõltumatult kinnitatud",
       "source": "7d4f3af9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "authentication_required": {
       "text": "Nõutav on autentimine — kontrollimata",
       "source": "7aa36d7c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "invalid_response": {
       "text": "Tundmatu metaandmete vastus",
       "source": "f981f870",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_loaded": {
       "text": "Teatatud: laaditud",
       "source": "717500c2",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_not_loaded": {
       "text": "Teatatud: laadimata",
       "source": "ce7be0e7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_loaded_unknown": {
       "text": "Laadimisolek teadmata",
       "source": "6abe960c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_bytes": {
       "text": "Teatatud mudeli suurus",
       "source": "ba4c6f68",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_kind": {
       "text": "Teatatud mudeli tüüp",
       "source": "54187fca",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_kind_llm": {
       "text": "Keelemudel",
       "source": "fd1c91bd",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_kind_embedding": {
       "text": "Vektoresitusmudel",
       "source": "24e3c122",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_kind_decision": {
       "text": "Otsustusmudel",
       "source": "1e7a941a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_parameters": {
       "text": "Teatatud parameetrid",
       "source": "12e089e7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_context": {
       "text": "Teatatud maksimaalne kontekst",
       "source": "ef7f88bd",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_bits": {
       "text": "Teatatud bittide arv kaalu kohta",
       "source": "6ea13137",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_vision": {
       "text": "Teatatud pildisisend",
       "source": "045fc2f9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_tools": {
       "text": "Teatatud tööriistakasutus",
       "source": "d679aaf9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_yes": {
       "text": "Jah",
       "source": "85a39ab3",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_no": {
       "text": "Ei",
       "source": "1ea442a1",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_characteristics_caution": {
       "text": "Pakkuja metaandmed, mitte kinnitatud tõend ühilduvuse või kvaliteedi kohta.",
       "source": "b3d5fffc",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_compatibility": {
       "text": "Ühilduvus kinnitamata",
       "source": "1c3e01a7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "openai_compatible": {
       "text": "OpenAI-ga ühilduv lõpp-punkt (tuvastamata)",
       "source": "0c8a0bfc",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "chat_title": {
       "text": "Kohalik vestlus",
       "source": "1d979518",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "chat_privacy": {
       "text": "Privaatsete tehisaruvestluste sisu ei ole uurimisandmed. Vestlus nõuab kinnitatud kohalikku mudelit ja kaitstud käituskeskkonda; see versioon ei saa viipu vastu võtta ega saata.",
       "source": "348c01c3",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "no_verified_recommendation": {
       "text": "Mudelisoovitust veel pole: käituskeskkonna ühilduvus, mudeli sobivus ja mudeli mahtumine mällu ei ole kinnitatud.",
       "source": "91278035",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_title": {
       "text": "Metaandmetel põhinevad mudelihüpoteesid",
       "source": "f59dbc59",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_caution": {
       "text": "Need on kohalike teenuste teated, mitte kinnitatud tõendid ühilduvuse, kvaliteedi, omandiõiguse või installimise kohta. Ühtegi mudelit ei ole valitud. Teatatud kohalik suurus ei ole allalaadimise ega mälu hinnang.",
       "source": "07aac03c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_check": {
       "text": "Kinnitamata hüpoteeside nägemiseks kontrolli pärast eelistuste salvestamist kohalikke teenuseid.",
       "source": "a55eaebe",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_stale": {
       "text": "Eelistusi on muudetud. Hüpoteeside värskendamiseks salvesta need ja kontrolli kohalikke teenuseid uuesti.",
       "source": "feec378e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_preferences_missing": {
       "text": "Salvesta oma eelistused ja kontrolli kohalikke teenuseid uuesti.",
       "source": "63c3e6ef",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_preferences_unavailable": {
       "text": "Salvestatud eelistused pole saadaval; hüpoteese ei saa kuvada.",
       "source": "8e61dcc2",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_metadata_unavailable": {
       "text": "Kasutatavaid kohalike teenuste metaandmeid ei saadud. See ei tõenda, et ühtegi mudelit pole olemas.",
       "source": "bfeac7fb",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_unavailable": {
       "text": "Metaandmetel põhinevad hüpoteesid pole saadaval või on vigased; soovitust pole.",
       "source": "d1f7f45b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_insufficient_metadata": {
       "text": "Teatatud metaandmeid on liiga vähe; soovitust pole.",
       "source": "9ef5d5a1",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_no_matching_hints": {
       "text": "Kontrollitud kirjetes vastavaid vihjeid pole. Võib olla teisi mudeleid või teenuseid.",
       "source": "8b6490cc",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_unqualified_hypothesis": {
       "text": "Üks usutav metaandmetel põhinev hüpotees. Pole valitud ega kinnitatud.",
       "source": "a8f22e40",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_ambiguous_hypotheses": {
       "text": "Mitu usutavat metaandmetel põhinevat hüpoteesi. Järjestust ega valikut pole.",
       "source": "5f288c2d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_plausible": {
       "text": "Teatatud metaandmete põhjal usutav",
       "source": "8881692b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_needs_evidence": {
       "text": "Vajab rohkem tõendeid",
       "source": "bdf8fda7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_reported_incompatible": {
       "text": "Teatatud mittevastavus — see ei ole kinnitatud ühildumatuse leid",
       "source": "895f51a6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_reported_match": {
       "text": "Teatatud vastavus",
       "source": "5da053c6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_unknown": {
       "text": "Teadmata",
       "source": "b764cdc0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_reported_mismatch": {
       "text": "Teatatud mittevastavus",
       "source": "08f3cba0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "service_empty": {
       "text": "Mudelikirjeid ei teatatud",
       "source": "65caa720",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "service_truncated": {
       "text": "Inventuur on poolik",
       "source": "4cf7074c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "navigation_label": {
       "text": "Rakendus",
       "source": "e7ad522e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     }
   }
 }

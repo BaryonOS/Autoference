@@ -25,10 +25,9 @@ LOCALES = ROOT / "locales"
 OUTPUT = ROOT / "essential/frontend-src/messages.ts"
 SOURCE = "en"
 # A critical message is shown in a language only with one of these statuses.
-# "imported" is the Dutch text that predates these files. "ai-verified" text went
-# through the procedure in docs/development/localisation.md; no person read it.
+# "ai-verified" text went through the procedure in docs/development/localisation.md; no person read it.
 # Each holds only for texts listed in its file, so an edited text loses it.
-LISTED = {status: f"{status}.txt" for status in ("human-reviewed", "ai-verified", "imported")}
+LISTED = {status: f"{status}.txt" for status in ("human-reviewed", "ai-verified")}
 # A status describes who checked the wording; it never follows from passing this script.
 STATUSES = ("machine-translated", *LISTED)
 FORMAT = 1
@@ -63,9 +62,8 @@ def text_errors(text: object) -> list[str]:
     return errors
 
 
-def text_digest(status: str, tag: str, key: str, english: str, text: str) -> str:
-    parts = [key, english, text] if status == "imported" else [tag, key, english, text]
-    return digest(json.dumps(parts, ensure_ascii=False))
+def text_digest(tag: str, key: str, english: str, text: str) -> str:
+    return digest(json.dumps([tag, key, english, text], ensure_ascii=False))
 
 
 def entry_errors(tag: str, entry: object) -> list[str]:
@@ -87,8 +85,6 @@ def entry_errors(tag: str, entry: object) -> list[str]:
             errors.append("needs exactly text, source and status")
         if entry.get("status") not in STATUSES:
             errors.append("unknown status")
-        elif entry["status"] == "imported" and tag != "nl":
-            errors.append("only the Dutch text that predates this format is imported")
         if not isinstance(entry.get("source"), str) or not re.fullmatch(r"[0-9a-f]{8}", entry["source"]):
             errors.append("source must be eight hexadecimal digits")
     return errors
@@ -144,7 +140,7 @@ def load(folder: Path) -> tuple[dict[str, dict], list[str]]:
                 continue
             status = entry["status"]
             if status in LISTED and text_digest(
-                    status, tag, key, source[key]["text"], entry["text"]) not in listed[status]:
+                    tag, key, source[key]["text"], entry["text"]) not in listed[status]:
                 errors.append(f"{where}: {status} is only for a text listed in {LISTED[status]}")
             if len(entry["text"]) > source[key].get("max", len(entry["text"])):
                 errors.append(f"{where}: longer than max")

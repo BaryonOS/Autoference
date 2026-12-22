@@ -49,13 +49,13 @@ A translated entry contains exactly:
 |---|---|
 | `text` | The translation |
 | `source` | The hash of the English text that was translated |
-| `status` | `machine-translated`, `ai-verified` or `human-reviewed`; `imported` for the Dutch text that predates this format |
+| `status` | `machine-translated`, `ai-verified` or `human-reviewed` |
 
 The hash is the SHA-256 of the UTF-8 bytes of the English `text`, without quotes, escapes or a final line break, written as its first eight hexadecimal digits in lower case. For `Save` it is `1509f561`.
 
 Every text and language name is one non-empty line in Unicode NFC, without white space at the start or end and without control, invisible, unassigned or replacement characters; only the soft hyphen is allowed. Unknown fields and duplicate keys are errors.
 
-`locales/imported.txt` pins the Dutch texts that may carry `imported`. A new or changed Dutch text needs another status; do not add lines to that file. A line is the same kind of hash, taken of the JSON array `[key, English text, Dutch text]` as Python's `json.dumps` writes it with `ensure_ascii=False`. `locales/ai-verified.txt` pins the texts that may carry `ai-verified` in the same way, with the array `[language code, key, English text, translated text]`. Only the check needs these files; a front end does not.
+`locales/ai-verified.txt` pins the texts that may carry `ai-verified`. A line is the same kind of hash, taken of the JSON array `[language code, key, English text, translated text]` as Python's `json.dumps` writes it with `ensure_ascii=False`. Only the check needs these files; a front end does not.
 
 ### Reserved: values and plural forms
 
@@ -81,15 +81,13 @@ A message that falls back to English is marked as English, so that a screen read
 
 ## What users see
 
-A message is shown in the chosen language only when its translation is current. A `critical` message also needs the status `ai-verified`, `human-reviewed` or `imported`. Without it the application shows that one message in English.
+A message is shown in the chosen language only when its translation is current. A `critical` message also needs the status `ai-verified` or `human-reviewed`. Without it the application shows that one message in English.
 
 The language menu offers a language when every message that is not `critical` is shown in it. A critical message whose meaning is disputed appears in English and does not hold the language back. Approval by a person is not a condition for offering a language.
 
 The menu carries no label about the translation method. The Settings page explains it once for all languages (`translations_method`). Change that text when it is no longer true for every language, for example after a review by a person.
 
 In every language other than English and Dutch, the chat view, model advice, transfer and publication records, and the dialogs of the native application are still in English. They keep their own English and Dutch texts and do not read these files yet.
-
-The Dutch text that predates this format is pinned in `imported.txt` and stays available, also where it has not been verified.
 
 A language that is not offered remains selectable for a user who had already chosen it, so that the choice can be changed.
 
@@ -101,7 +99,7 @@ A language that is not offered remains selectable for a user who had already cho
 - reserved characters and structures;
 - a current translation longer than `max`, or an English text longer than its own `max`;
 - text that breaks the text rules above;
-- a current text marked `imported`, `ai-verified` or `human-reviewed` that is not pinned;
+- a current text marked `ai-verified` or `human-reviewed` that is not pinned;
 - a generated module that is out of date.
 
 It reports missing, stale and obsolete translations without failing, so a new or changed English message never blocks unrelated work.
@@ -110,7 +108,7 @@ A passing check says nothing about the quality of a translation, and does not sh
 
 ## Verification
 
-`machine-translated` marks text produced by a language model without a further check. `imported` marks the Dutch text that existed before this format. Neither may be described as verified or reviewed.
+`machine-translated` marks text produced by a language model without a further check. It may not be described as verified or reviewed.
 
 `ai-verified` marks text that a language model other than the author of its final wording has assessed against the English, in a separate run that did not see how the translation was made. A critical text also goes through these steps:
 

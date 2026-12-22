@@ -131,22 +131,19 @@ class LocalisationTest(unittest.TestCase):
             return "Sichern" in localisation.render(catalogues)
 
         def listed(status, tag="de"):
-            return {status: [localisation.text_digest(status, tag, "save", "Save", "Sichern")]}
+            return {status: [localisation.text_digest(tag, "save", "Save", "Sichern")]}
 
         self.assertTrue(shown("machine-translated"))
         self.assertFalse(shown("machine-translated", critical=True))
         self.assertTrue(shown("ai-verified", critical=True, listed=listed("ai-verified")))
         self.assertTrue(shown("human-reviewed", critical=True, listed=listed("human-reviewed")))
-        self.assertTrue(shown("imported", "nl", critical=True, listed=listed("imported", "nl")))
-        self.assertFalse(shown("machine-translated", "nl", critical=True, listed=listed("imported", "nl")))
 
     def test_a_status_holds_only_for_the_exact_text_that_was_listed(self):
-        for status, tag in (("imported", "nl"), ("ai-verified", "de"), ("human-reviewed", "de")):
+        for status, tag in (("ai-verified", "nl"), ("human-reviewed", "de")):
             new = {"save": self.entry("Bewaren", "Save", status)}
             self.assert_error("is only for a text listed", self.load(new, "Save", tag)[1])
-            pins = {status: [localisation.text_digest(status, tag, "save", "Save", "Opslaan")]}
+            pins = {status: [localisation.text_digest(tag, "save", "Save", "Opslaan")]}
             self.assert_error("is only for a text listed", self.load(new, "Save", tag, listed=pins)[1])
-        self.assert_error("only the Dutch", self.load({"save": self.entry("Sichern", "Save", "imported")}, "Save")[1])
 
     def test_check_passes_on_the_repository_and_fails_on_a_stale_module(self):
         tool = [sys.executable, str(ROOT / "tools/localisation.py")]

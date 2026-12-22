@@ -6,1912 +6,1927 @@
     "skip": {
       "text": "Léim go dtí an t-inneachar",
       "source": "ac576a66",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "subtitle": {
       "text": "Foghlaim le chéile. Optamú ar bhonn aonair.",
       "source": "f39557a4",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "overview": {
       "text": "Forléargas",
       "source": "d4b1ea57",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "knowledge": {
       "text": "Eolas áitiúil",
       "source": "6157fb64",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtimes": {
       "text": "IS áitiúil",
       "source": "5e1793a8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "settings": {
       "text": "Socruithe",
       "source": "74a883a0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "development": {
       "text": "Leagan forbartha · teorainn taighde as líne",
       "source": "f2c13e32",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "start": {
       "text": "AG TOSÚ",
       "source": "7184a5ed",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "welcome": {
       "text": "Tosaíonn d'intleacht shaorga áitiúil anseo",
       "source": "2825bdf7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "intro": {
       "text": "Seiceáil a bhfuil ar an ngléas seo cheana sula roghnaíonn tú nó sula n-íoslódálann tú samhail.",
       "source": "b3fda278",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "boundary": {
       "text": "Ní féidir leis an leagan forbartha seo tátal a thosú, cumraíocht a optamú ná sonraí taighde a tharchur.",
       "source": "1b3718fd",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "platform": {
       "text": "Ardán an phróisis",
       "source": "aa3399dc",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "parallelism": {
       "text": "Comhuainíocht ar fáil",
       "source": "1cd1ea79",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "knowledge_intro": {
       "text": "Iniúch an t-innéacs próifílí taighde atá ann cheana.",
       "source": "77b3c4c1",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_title": {
       "text": "Foghlaim ó thaighde áitiúil",
       "source": "ea5c0089",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_intro": {
       "text": "Anailísigh an seisiún áitiúil Autoference is déanaí a críochnaíodh. Ní lódáiltear samhail, ní thosaítear turgnamh agus ní tharchuirtear sonraí.",
       "source": "c6b2b403",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_scope": {
       "text": "Raon rite stairiúil",
       "source": "6ae084b8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_cpu": {
       "text": "CPU amháin",
       "source": "978da783",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_hybrid": {
       "text": "GPU / hibrideach",
       "source": "cdbce7a4",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_run": {
       "text": "Traenáil agus measúnaigh an tuarthóir áitiúil",
       "source": "5f28bab1",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_model_note": {
       "text": "Roghnaigh GGUF le traenáil; ní thraenáiltear ach má mheaitseálann sé an seisiún is déanaí a críochnaíodh. Haiseáiltear comhaid go háitiúil.",
       "source": "2038ae23",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_model": {
       "text": "Seiceáil GGUF agus traenáil an tuarthóir",
       "source": "85ad3e5d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_matched": {
       "text": "Meaitseálann an tsamhail roghnaithe an seisiún.",
       "source": "ad47574e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_model_mismatch": {
       "text": "Tá an tsamhail roghnaithe difriúil ón seisiún is déanaí a críochnaíodh. Níor tosaíodh aon traenáil.",
       "source": "16babf45",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_no_session": {
       "text": "Níl aon seisiún taighde áitiúil críochnaithe ann.",
       "source": "8e048bc6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_insufficient": {
       "text": "Róbheagán cumraíochtaí incháilithe éagsúla le haghaidh traenála, calabraithe agus measúnaithe ar leithligh.",
       "source": "d9052332",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_incompatible": {
       "text": "Tá fianaise eolaíoch neamh-chomhoiriúnach nó neamhfhíoraithe sa seisiún is déanaí.",
       "source": "90615de1",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_limit": {
       "text": "Sáraíonn an seisiún teorainneacha na hanailíse teoranta. Níor úsáideadh aon tacar sonraí páirteach.",
       "source": "930bf3e5",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_deadline": {
       "text": "Shroich an anailís a teorainn ama; níor coinníodh aon tuar.",
       "source": "33a9b343",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_validated": {
       "text": "D'éirigh leis an tuarthóir stairiúil sa chomparáid shealadach ar shonraí a coinníodh siar.",
       "source": "1a5fe83f",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_abstained": {
       "text": "Níor éirigh leis an tuarthóir sa chomparáid ar shonraí a coinníodh siar; níor moladh aon hipitéis.",
       "source": "ff5c6dd6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_cells": {
       "text": "Cumraíochtaí incháilithe uathúla",
       "source": "89d9a4dd",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_rows": {
       "text": "Tomhais thaifeadta incháilithe",
       "source": "a0b55c5c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_split": {
       "text": "Traenáil / calabrú / measúnú",
       "source": "bc55d02e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_mae": {
       "text": "Earráid an tuarthóra / na bonnlíne airmheáin",
       "source": "c68a3b08",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_coverage": {
       "text": "Cumraíochtaí measúnaithe tuartha",
       "source": "28e86b9b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_interval": {
       "text": "Clúdach eatraimh a breathnaíodh",
       "source": "55ce7fc4",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_hypothesis": {
       "text": "Hipitéis chumraíochta stairiúil nár tástáladh",
       "source": "dbe01430",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_no_hypothesis": {
       "text": "Níl aon hipitéis neamhthástáilte a bhfuil tacaíocht aici laistigh den chuardach stairiúil teoranta.",
       "source": "5831e4be",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_caution": {
       "text": "Ní cruthúnas ar chomhoiriúnacht reatha, ar cháilíocht samhla ná ar chead rite iad tuartha stairiúla a bhaineann le réamhthomhas gearr gan taisce. Tá an chumraíocht is fearr atá stóráilte gan athrú.",
       "source": "9c82547f",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_intro": {
       "text": "Seiceáil comhaid inrite aitheanta gan iad a thosú.",
       "source": "082afa26",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "rocm_title": {
       "text": "Ardáin ríomhaireachta agus leabharlanna IS",
       "source": "cc0e1260",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "libraries": {
       "text": "Córais am rite IS agus sraitheanna aistriúcháin",
       "source": "6fd75696",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "npu_files": {
       "text": "Leabharlanna agus creataí NPU",
       "source": "0b523f3a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "rocm_intro": {
       "text": "Déanann gach toradh cur síos ar chomhad áitiúil nó ar thaifead creata Apple. Seiceáiltear modúil GGML ar leithligh. Féadann comhad CUDA teacht ó shraith aistriúcháin freisin.",
       "source": "56f52ff7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "rocm_tools": {
       "text": "Uirlisí ROCm",
       "source": "2ca59787",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "rocm_hip_runtime": {
       "text": "ROCm / HIP (AMD) · leabharlann am rite HIP",
       "source": "065f089f",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "rocm_llama_backend": {
       "text": "Leabharlann chúil HIP llama.cpp",
       "source": "e55e185e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "rocm_scanned": {
       "text": "Críochnaíodh iniúchadh na gcomhad áitiúil",
       "source": "9dc0d1f8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "rocm_limited": {
       "text": "Níorbh fhéidir roinnt suíomhanna nó comhad a sheiceáil.",
       "source": "bee49d3d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "rocm_found": {
       "text": "Aimsíodh comhad",
       "source": "2371ff75",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "rocm_not_observed": {
       "text": "Níor aimsíodh san iniúchadh seo",
       "source": "1f25848d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "rocm_unknown": {
       "text": "Anaithnid — iniúchadh neamhiomlán nó gan fáil",
       "source": "7f148d47",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "rocm_unsupported": {
       "text": "Ní iniúchtar ar an gcóras oibriúcháin seo",
       "source": "97af9916",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "rocm_caution": {
       "text": "Níor tástáladh comhoiriúnacht tiománaithe ná tátal. Níl rith ar GPU cumasaithe. Ní féidir leis na torthaí seo ualach oibre a thosú ar ghléas ar bith.",
       "source": "04af899e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "knowledge_scope": {
       "text": "Léann an aip líon na bpróifílí ón innéacs deisce réamhshocraithe gan é a athrú.",
       "source": "4e2dc5d7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "offline_cache_label": {
       "text": "Taisce tástála as líne",
       "source": "c7bc7e81",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "offline_cache_unconfigured": {
       "text": "Gan chumrú",
       "source": "dd1841d2",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "offline_cache_fixture_match": {
       "text": "Sonraí tástála sintéiseacha a mheaitseálann",
       "source": "6af0696a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "offline_cache_local_fallback": {
       "text": "Gan sonraí tástála inúsáidte",
       "source": "0a58b6ac",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "generation": {
       "text": "Giniúint",
       "source": "40536dd8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "prefill": {
       "text": "Próiseáil na leide",
       "source": "d19ac327",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "combined": {
       "text": "Cuspóir comhcheangailte",
       "source": "a6b7f208",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "qualification": {
       "text": "Níor fíoraíodh don timpeallacht seo na cumraíochtaí is fearr atá stóráilte. Níl cáiliú eolaíoch dúchasach, gníomhachtú cosanta ná rolladh siar ar fáil go fóill.",
       "source": "a619944e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_scope": {
       "text": "Seiceálann Autoference fillteáin absalóideacha in PATH agus suíomhanna aitheanta leabharlann. Fágann sé conairí coibhneasta agus iontrálacha folmha ar lár agus ní dhéanann sé teagmháil le seirbhísí atá ar siúl.",
       "source": "c88fb289",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_caution": {
       "text": "Ní chruthaíonn comhad inrite a aimsíodh sláinte na suiteála, comhoiriúnacht, inbhainistitheacht ná tacaíocht optamaithe. Ní ritear ná ní athraítear aon rud.",
       "source": "179c9831",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "language": {
       "text": "Teanga na haipe",
       "source": "b8352b44",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "language_local": {
       "text": "Roghnaigh teanga na haipe. Fanann an socrú seo ar an ngléas seo.",
       "source": "1f24f886",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "translations": {
       "text": "Aistriúcháin",
       "source": "266a41b9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "translations_method": {
       "text": "Is samhlacha éagsúla intleachta saorga ón teaghlach céanna a dhéanann agus a sheiceálann na haistriúcháin. Níl siad athbhreithnithe ag aon duine.",
       "source": "09aed335",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "language_saved": {
       "text": "Sábháladh teanga na haipe ar an ngléas seo.",
       "source": "6ad45bc4",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "language_session_only": {
       "text": "Athraíodh an teanga don seisiún seo; níorbh fhéidir í a shábháil.",
       "source": "1ac4d00c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "research_purpose_title": {
       "text": "Cén fáth a bhfuil Autoference ann",
       "source": "26e1cd5c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "research_purpose": {
       "text": "Is é an chéad sochar atá beartaithe cabhrú leat IS áitiúil a roghnú agus a optamú go sábháilte. Déanann an taighde níos leithne staidéar ar chrua-earraí agus ar bhogearraí le tástálacha ginte rialaithe, ní ar do ghníomhaíocht phearsanta.",
       "source": "d7a62945",
-      "status": "machine-translated"
+      "status": "ai-verified"
+    },
+    "research_exchange": {
+      "text": "Níl sé beartaithe ach torthaí taighde atá riachtanach ó thaobh na heolaíochta de agus nach féidir a rianú chuig duine a chur ar fáil. Ní ghníomhachtaíonn an leagan seo srianta rannpháirtíochta ná tarchur sonraí taighde.",
+      "source": "dff9eb7e",
+      "status": "ai-verified"
     },
     "research_boundary": {
       "text": "D'fhéadfadh taighde bailíochtaithe bonn eolais a chur, in am trátha, faoi oiriúnú dúchasach BaryonOS ar fud an chórais. Ar chórais oibriúcháin eile, tá Autoference teoranta d'optamú IS áitiúil agus do thurgnaimh údaraithe, theoranta, inchúlaithe, ní do thiúnadh leanúnach ar fud an chórais. Níor cruthaíodh na sochair thodhchaíocha seo.",
       "source": "2b208cd1",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_title": {
       "text": "Socraigh IS áitiúil i dtrí chéim",
       "source": "faab09fe",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_intro": {
       "text": "Inis dúinn cad ba mhaith leat a dhéanamh, athbhreithnigh a dtuairiscíonn an gléas seo, agus, más mian leat, cuardaigh IS áitiúil atá ann cheana.",
       "source": "eee936b3",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_goal": {
       "text": "Roghnaigh do sprioc",
       "source": "3d4df8b0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_device": {
       "text": "Athbhreithnigh an gléas seo",
       "source": "9f8baee8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_ai": {
       "text": "Seiceáil IS áitiúil atá ann cheana (roghnach)",
       "source": "454d682b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_goal_action": {
       "text": "Roghnaigh nó nuashonraigh do shainroghanna",
       "source": "9f43becb",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_device_action": {
       "text": "Athbhreithnigh faisnéis an ghléis",
       "source": "b6a2b761",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_ai_action": {
       "text": "Féach ar roghanna IS áitiúil",
       "source": "b38008fd",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_device_partial": {
       "text": "Faisnéis pháirteach faoin ngléas ar fáil; ní seiceáil sábháilteachta é seo.",
       "source": "28486136",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_reviewed": {
       "text": "Athbhreithníodh sa seisiún seo.",
       "source": "8f5a1692",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_device_unknown": {
       "text": "Níl faisnéis an ghléis ar fáil nó tá sí anaithnid. Is féidir leat í a athbhreithniú fós.",
       "source": "4bb9d3e3",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_ai_not_checked": {
       "text": "Níor seiceáladh seirbhísí áitiúla.",
       "source": "13c1059a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_ai_checking": {
       "text": "Meiteashonraí seirbhísí áitiúla á seiceáil…",
       "source": "c5305b50",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_ai_checked": {
       "text": "Críochnaíodh scanadh na meiteashonraí; níor fíoraíodh comhoiriúnacht.",
       "source": "f1bb76d4",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_ai_unavailable": {
       "text": "Níl meiteashonraí seirbhísí áitiúla ar fáil nó ní thacaítear leo.",
       "source": "e9f2392f",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_continue_device": {
       "text": "Ar aghaidh: athbhreithnigh an gléas",
       "source": "f1e89955",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_continue_ai": {
       "text": "Ar aghaidh: féach ar roghanna IS áitiúil",
       "source": "80f2135b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_device_review": {
       "text": "Athbhreithnigh an fhaisnéis atá ar fáil. Ní chiallaíonn luachanna anaithnide nach bhfuil na crua-earraí ann. Ní fhaomhann leanúint ar aghaidh ualach oibre ar bith.",
       "source": "914c4cf6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_loading": {
       "text": "Sainroghanna áitiúla á lódáil…",
       "source": "98139da3",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_dirty": {
       "text": "Athraíodh na sainroghanna ach níor sábháladh iad.",
       "source": "2ac77ab0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_save_failed": {
       "text": "Níorbh fhéidir na sainroghanna a shábháil. Fanann do roghanna anseo; bain triail as iad a shábháil arís.",
       "source": "b884dc71",
-      "status": "machine-translated"
+      "status": "ai-verified"
+    },
+    "participation": {
+      "text": "Rannpháirtíocht sa taighde",
+      "source": "332bbb73",
+      "status": "ai-verified"
+    },
+    "policy": {
+      "text": "Tá feidhmchlár oifigiúil Autoference ceaptha do rannpháirtithe sa chlár taighde. Tá sé deonach dul isteach sa chlár. Laistigh den chlár, tá an rannchuidiú frithpháirteach: cuireann rannpháirtithe torthaí taighde ar fáil agus is féidir leo an t-eolas a fhorbraítear as na torthaí sin a úsáid. Is tusa a chinneann an seoltar torthaí go huathoibríoch, de réir gach rannchuidithe ar leith, nó nach seoltar ar chor ar bith iad; ní athraíonn sé sin an méid is féidir leis an bhfeidhmchlár a dhéanamh. Is féidir leat an clár a fhágáil agus na hoptamuithe áitiúla atá agat cheana a choinneáil. Ní bhailíonn ná ní sheolann an leagan seo sonraí taighde. Níl aon athrú ar na cearta MIT atá ann cheana ná ar na hacmhainní áitiúla.",
+      "source": "b34e5e1f",
+      "status": "ai-verified"
     },
     "refresh": {
       "text": "Seiceáil an gléas",
       "source": "9f4c5257",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "pending": {
       "text": "An feidhmchlár dúchasach á sheiceáil…",
       "source": "6458d787",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "connected": {
       "text": "Críochnaíodh an t-iniúchadh dúchasach.",
       "source": "c4ca5f5c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "failed": {
       "text": "Níl roinnt torthaí ón iniúchadh dúchasach ar fáil. Ní féidir aon chonclúid a bhaint maidir le heaspa ná le comhoiriúnacht.",
       "source": "62437a4a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "unknown": {
       "text": "Anaithnid",
       "source": "b764cdc0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "missing": {
       "text": "Níor aimsíodh an bunachar sonraí réamhshocraithe",
       "source": "7c826dd2",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "not_initialized": {
       "text": "Níor túsaíodh innéacs na bpróifílí",
       "source": "f4205dbf",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "unsupported_schema": {
       "text": "Scéimre gan tacaíocht — gan rochtain ar phróifílí",
       "source": "bc62c470",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "unavailable": {
       "text": "Níl ar fáil",
       "source": "ca184496",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "empty": {
       "text": "Níl aon phointeoir stóráilte chuig na cumraíochtaí is fearr",
       "source": "843cdc3a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "stored_unverified": {
       "text": "Aimsíodh na cumraíochtaí is fearr atá stóráilte — níor fíoraíodh iad lena n-úsáid",
       "source": "ee7ca905",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "desktop_path_only": {
       "text": "Scanadh teoranta ar PATH na deisce",
       "source": "f8936f71",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "truncated": {
       "text": "Scanadh teoranta don chéad 64 iontráil PATH",
       "source": "3f5d07e5",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "unsupported": {
       "text": "Ní thacaítear le hiniúchadh ar an ardán seo",
       "source": "ae41c1eb",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "found": {
       "text": "Aimsíodh comhad inrite",
       "source": "84642e6b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "not_found": {
       "text": "Níor braitheadh sa scanadh seo",
       "source": "6b61f80c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "device": {
       "text": "Gléas",
       "source": "6ba0bdec",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs": {
       "text": "Do riachtanais",
       "source": "05184fff",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "device_intro": {
       "text": "Iniúch an CPU, an chuimhne agus na grafaicí.",
       "source": "2250bd61",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_intro": {
       "text": "Inis dúinn cad chuige ar mhaith leat IS a úsáid.",
       "source": "82b4057b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "capabilities": {
       "text": "Cumais na gcrua-earraí",
       "source": "8f7c552f",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cpu_model": {
       "text": "Samhail an CPU",
       "source": "2242f4d9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cpu_features": {
       "text": "Treoracha CPU a braitheadh",
       "source": "f1fbdee0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cpu_features_hint": {
       "text": "Baineann na seiceálacha seo le próiseas na haipe seo. D'fhéadfadh córas am rite treoracha eile a úsáid.",
       "source": "09f8cdc7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cpu_packages": {
       "text": "Pacáistí próiseálaí",
       "source": "ee095f1e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "numa_nodes": {
       "text": "Nóid NUMA",
       "source": "a19b47ea",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cpu_l3": {
       "text": "Taiscí aontaithe L3",
       "source": "069d1e2b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cpu_groups_hint": {
       "text": "Tuairiscíonn Linux na grúpaí seo don chóras. D'fhéadfadh sé go mbeadh rochtain ag an aip ar níos lú CPUanna.",
       "source": "3d5753c8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "physical_cores": {
       "text": "Croíthe fisiceacha",
       "source": "f8e1339f",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "logical_cpus": {
       "text": "CPUanna loighciúla",
       "source": "c64af8cc",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "ram_total": {
       "text": "RAM iomlán",
       "source": "99401166",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "graphics": {
       "text": "Grafaicí",
       "source": "a874fca8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "accelerator_title": {
       "text": "Comhéadain luasairí Linux",
       "source": "22e01913",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "node_intro": {
       "text": "Seiceálann an aip seo ceadanna léite agus scríofa gan na gléasanna a úsáid. Baineann na torthaí le gach grúpa comhéadan agus ní féidir leo tacaíocht am rite a dheimhniú.",
       "source": "a42c711c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "node_read_write": {
       "text": "Tuairiscíodh ceadanna léite agus scríofa",
       "source": "2077b137",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "node_denied": {
       "text": "Cead diúltaithe",
       "source": "59b77dbd",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "node_mixed": {
       "text": "Ní hionann na torthaí ó nód go nód",
       "source": "2a1c7b23",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "node_unknown": {
       "text": "Anaithnid",
       "source": "b764cdc0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "node_missing": {
       "text": "Nód gléis ar iarraidh",
       "source": "898a7933",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "node_not_observed": {
       "text": "Níor breathnaíodh aon chomhéadan",
       "source": "02071cd6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "accelerator_intro": {
       "text": "Féadann na tuairiscí seo ón eithne forluí leis an liosta grafaicí. Ní dheimhníonn siad comhoiriúnacht am rite ná cuimhne inúsáidte.",
       "source": "660f8148",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "accelerator_empty": {
       "text": "Níor tuairiscíodh aon chomhéadan sa léargas reatha seo",
       "source": "28e38454",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "accelerator_driver": {
       "text": "Tiománaí eithne",
       "source": "5731e9c1",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "accelerator_pool": {
       "text": "Linn VRAM tuairiscithe",
       "source": "06c59568",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "accelerator_used": {
       "text": "In úsáid tráth an iniúchta",
       "source": "e077d9e3",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "accelerator_gc": {
       "text": "IP grafaicí AMD",
       "source": "8c1dfd6d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "accelerator_max": {
       "text": "Uasmhéid PCIe",
       "source": "d8ddba14",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "accelerator_link": {
       "text": "PCIe tráth an iniúchta",
       "source": "8eb3d402",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "sensor_inputs": {
       "text": "Líon na n-ionchur braiteora",
       "source": "e26bbf49",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "sensor_temp": {
       "text": "Teocht",
       "source": "b958ce8b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "sensor_power": {
       "text": "Cumhacht",
       "source": "848e9656",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "sensor_energy": {
       "text": "Fuinneamh",
       "source": "f2fcd3f7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "pair_intro": {
       "text": "Comhairtear gach péire comhéadan uair amháin in aghaidh an ghrúpa. Ní ráthaíonn grúpa a chomhroinnt rochtain ar chuimhne gléis eile.",
       "source": "03c4b1a4",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "pair_numa": {
       "text": "Nód NUMA",
       "source": "ef2c6a7c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "pair_pci": {
       "text": "Fréamh PCI",
       "source": "1365aa3d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "pair_iommu": {
       "text": "Grúpa IOMMU",
       "source": "6ba688fe",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "pair_same": {
       "text": "Ionann",
       "source": "2a98b1de",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "pair_different": {
       "text": "Éagsúil",
       "source": "e9cdbd4d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "resources": {
       "text": "Acmhainní reatha",
       "source": "bdf686b6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "ram_available": {
       "text": "RAM ar fáil",
       "source": "aeb0f337",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "hardware_caution": {
       "text": "Ní seiceáil sábháilteachta é aimsiú crua-earraí. Is léargas reatha í an chuimhne atá ar fáil, ní buiséad údaraithe. Má tá cuimhne GPU ar iarraidh, d'fhéadfadh sé gur cuimhne chomhroinnte atá i gceist nó nach bhfuil an fhaisnéis ar fáil.",
       "source": "8aa664da",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "desktop_native_partial": {
       "text": "Fardal páirteach dúchasach na deisce",
       "source": "a44c542a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "partial": {
       "text": "Fardal páirteach",
       "source": "73d53522",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "dedicated_memory": {
       "text": "Cuimhne thiomnaithe",
       "source": "4a5ea97d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "used_memory": {
       "text": "Cuimhne thiomnaithe in úsáid (léargas reatha)",
       "source": "1c8e6209",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_privacy": {
       "text": "Roghnaigh do shainroghanna. Fanann siad ar do ghléas agus ní breathnuithe taighde iad choíche.",
       "source": "51244b1a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_caution": {
       "text": "Nuair a shábháiltear sainroghanna, ní shuiteáiltear samhail, ní údaraítear taighde agus ní thosaítear tátal. Níl moltaí samhlacha ar fáil sa leagan seo.",
       "source": "28dc5676",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "choose": {
       "text": "Roghnaigh…",
       "source": "7ca41615",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "save_needs": {
       "text": "Sábháil sainroghanna",
       "source": "089e57e3",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_missing": {
       "text": "Níl aon sainrogha sábháilte fós.",
       "source": "cacfaa77",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_loaded": {
       "text": "Lódáladh na sainroghanna sábháilte.",
       "source": "3c4c470d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_saved": {
       "text": "Sábháladh na sainroghanna ar an ngléas seo.",
       "source": "17241fe0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_unavailable": {
       "text": "Níl na sainroghanna áitiúla ar fáil nó tá siad neamhbhailí.",
       "source": "bb46f3c7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_saving": {
       "text": "Sainroghanna áitiúla á sábháil…",
       "source": "308d2fb5",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cache_title": {
       "text": "Suíomhanna aitheanta samhlacha",
       "source": "7697e9ce",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "default_desktop_cache_hints": {
       "text": "Noda ó thaiscí samhlacha réamhshocraithe na deisce",
       "source": "fd0544f3",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "directory_hint": {
       "text": "Aimsíodh comhadlann",
       "source": "0541f4c8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cache_not_found": {
       "text": "Níor braitheadh sa suíomh seo",
       "source": "03f462e0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cache_entries": {
       "text": "iontráil a mheaitseálann",
       "source": "3a839508",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cache_truncated": {
       "text": "Scanadh neamhiomlán",
       "source": "da803baa",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_title": {
       "text": "Samhail GGUF áitiúil",
       "source": "08ac1655",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_title": {
       "text": "Suiteálacha áitiúla eile",
       "source": "e67ee7c1",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_intro": {
       "text": "Comhair comhaid GGUF i bhfillteán nó seiceáil ainm comhaid am rite agus a ghiotáin rite. Cuir isteach an SHA-256 a bhfuiltear ag súil leis chun an comhad a chur i gcomparáid go háitiúil. Fanann an chomhoiriúnacht anaithnid.",
       "source": "b72e0fd9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_matched": {
       "text": "Meaitseálann SHA-256 an luach a chuir tú isteach. Tá an fhoinse fós gan fíorú.",
       "source": "b670cc9c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_mismatch": {
       "text": "Ní mheaitseálann SHA-256. Seiceáil an comhad am rite agus an luach a bhfuiltear ag súil leis.",
       "source": "e9bf7813",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_large": {
       "text": "Sáraíonn an comhad am rite an teorainn 1 GiB do chomparáid suime seiceála.",
       "source": "11296f33",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_folder": {
       "text": "Seiceáil fillteán samhlacha",
       "source": "3b0b3677",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_runtime": {
       "text": "Seiceáil comhad am rite",
       "source": "45e6ff6b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_title": {
       "text": "Muinín as córais am rite",
       "source": "52545267",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_intro": {
       "text": "Cóipeálann Autoference córas am rite agus na leabharlanna taobh leis isteach ina fhillteán príobháideach. Ní féidir le cóip tosú go dtí go gcuireann tú muinín inti anseo. Ní ritear aon rud le linn na cóipeála.",
       "source": "dbb71ce2",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_folder_choose": {
       "text": "Roghnaigh fillteán…",
       "source": "dbdbacff",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_folder_temporary": {
       "text": "Úsáid stóras sealadach don seisiún seo",
       "source": "ee670793",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_folder_default": {
       "text": "Coinnítear córais am rite agus cinntí muiníne i bhfillteán caighdeánach Autoference.",
       "source": "4b274341",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_folder_chosen": {
       "text": "Coinnítear córais am rite agus cinntí muiníne san fhillteán a roghnaigh tú.",
       "source": "54d31ae5",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_folder_temporary_used": {
       "text": "Stóras sealadach don seisiún seo: cailltear cóipeanna agus cinntí muiníne nuair a shíníonn tú amach nó nuair a atosaíonn tú.",
       "source": "736d9106",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_folder_refused": {
       "text": "Ní féidir an fillteán seo a úsáid:",
       "source": "3e8cbed0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_folder_unavailable": {
       "text": "Níorbh fhéidir an fillteán am rite a sheiceáil.",
       "source": "0558bcec",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_folder_cancelled": {
       "text": "Níor roghnaíodh aon fhillteán.",
       "source": "9bd68f52",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime-folder-unreadable": {
       "text": "Ní féidir le Autoference a léamh cén fillteán a roghnaigh tú. Roghnaigh fillteán arís.",
       "source": "c3c1b2cc",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_choose": {
       "text": "Cóipeáil agus athbhreithnigh córas am rite",
       "source": "c7a8fc9b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_dialog_title": {
       "text": "Muinín a chur sa chóip am rite seo?",
       "source": "8b39f2da",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_digest": {
       "text": "Achoimre na gcomhad (SHA-256)",
       "source": "290d252a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_backend": {
       "text": "Ceann cúil",
       "source": "2fb4019a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_revision": {
       "text": "Leasú dearbhaithe",
       "source": "3e793fc9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_decision": {
       "text": "Is é seo do chinneadh féin, ní síniú é. Níor fhíoraigh Autoference cé a thóg an córas am rite seo. Ná cuir muinín ach i gcóras am rite a fuair tú féin ó fhoinse a bhfuil tú ag brath uirthi.",
       "source": "e68acca7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_cancel": {
       "text": "Cealaigh",
       "source": "19766ed6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_confirm": {
       "text": "Cuir muinín sa chóip seo",
       "source": "045c73fd",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_revoke": {
       "text": "Cúlghair an mhuinín sa chóip seo",
       "source": "434f144d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_granted": {
       "text": "Tá muinín agat as an gcóip seo. Tá cead aici tosú.",
       "source": "f4c5676c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_revoked": {
       "text": "Cúlghaireadh an mhuinín. Ní féidir leis an gcóip seo tosú a thuilleadh.",
       "source": "d4a0a2ee",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_declined": {
       "text": "Níor cuireadh muinín inti. Fanann an chóip gan fíorú agus ní féidir léi tosú.",
       "source": "6f2a71f5",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_unknown": {
       "text": "Níl an chóip seo ag fanacht le cinneadh a thuilleadh. Cóipeáil an córas am rite arís.",
       "source": "bf93bcf4",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_revoked_before": {
       "text": "Cúlghaireadh an chóip seo níos luaithe. Tá an chúlghairm buan.",
       "source": "b1da9fde",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_title": {
       "text": "Tomhas tagartha CPU",
       "source": "c75da74e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_intro": {
       "text": "Tomhaistear an tsamhail a sheiceáil tú, leis an gcóip am rite ar chuir tú muinín inti, ar an CPU, laistigh de thimpeallacht chórais theoranta shealadach. Ní roinntear aon rud.",
       "source": "ea510b17",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_limit": {
       "text": "Am uasta",
       "source": "95cd6757",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_minutes": {
       "text": "Nóiméid",
       "source": "4f846a84",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_minutes_unit": {
       "text": "nóiméad",
       "source": "90e63d85",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_up_to": {
       "text": "suas le",
       "source": "9c8dade5",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_limit_quick": {
       "text": "Gasta",
       "source": "9f49fadb",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_limit_standard": {
       "text": "Caighdeánach",
       "source": "ef669154",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_limit_extended": {
       "text": "Sínte",
       "source": "97b165f2",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_limit_manual": {
       "text": "Ardleibhéal: socraigh na nóiméid tú féin",
       "source": "36697007",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_recommended": {
       "text": "molta; gan chalabrú ar thomhais go fóill",
       "source": "cd008225",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_limit_note": {
       "text": "Stopann an tomhas a luaithe a bhíonn sé críochnaithe; níl san am seo ach uasteorainn. Ní choinnítear rith nach gcríochnaíonn in am.",
       "source": "23ed9fe5",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_limit_invalid": {
       "text": "Roghnaigh ceann de na teorainneacha ama, nó slánuimhir nóiméad laistigh den raon ceadaithe.",
       "source": "e2ee25c5",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_inference_disabled": {
       "text": "Tá tomhais múchta sa leagan seo. Ní thosaíonn aon rud.",
       "source": "d111b594",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_limits_unavailable": {
       "text": "Níorbh fhéidir na teorainneacha ama a léamh, mar sin ní féidir aon tomhas a thosú.",
       "source": "a64ae00d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_run": {
       "text": "Rith tomhas tagartha",
       "source": "336ab4a0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_cancel": {
       "text": "Stop an tomhas",
       "source": "db55a3c7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_running": {
       "text": "Tomhas ar siúl ar an CPU. Céimeanna críochnaithe:",
       "source": "9faedeab",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_cancelling": {
       "text": "Á stopadh agus á ghlanadh…",
       "source": "042ebb78",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_done": {
       "text": "Tomhas críochnaithe. Tá an córas am rite stoptha agus baineadh a theorainneacha.",
       "source": "c2aa3aed",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_weaker": {
       "text": "Ní raibh tacair CPU ar fáil, mar sin cuireadh teorainn leis an rith le cuóta CPU agus le finíocht. Tá an t-aonrú sin níos laige.",
       "source": "4c9a507e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_estimate_unavailable": {
       "text": "Ní féidir le Autoference meastachán a dhéanamh ar an gcuimhne a theastaíonn ón tsamhail seo ar an CPU, mar sin ní thosaíonn sé tomhas.",
       "source": "7d8d9677",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_memory_insufficient": {
       "text": "Níl go leor cuimhne saor don tsamhail seo os cionn an chúltaca a choinnítear don chuid eile den chóras, mar sin ní thosaíonn aon tomhas. Dún ríomhchláir eile nó roghnaigh samhail níos lú.",
       "source": "0fe3b156",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_cpu_reserve_unavailable": {
       "text": "Teastaíonn trí chroí CPU ar a laghad don tomhas seo, agus fanann ceann acu saor do do chóras. Tá níos lú ná sin ar fáil anseo.",
       "source": "846ee6a1",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_prompt_unavailable": {
       "text": "Níor thug an córas am rite comharthú inúsáidte ar an leid tástála ar ais. Níor tomhaiseadh aon rud.",
       "source": "d07e1a9c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_model_not_selected": {
       "text": "Seiceáil comhad GGUF amháin faoi Samhlacha ar dtús.",
       "source": "78ba3bbb",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_runtime_not_selected": {
       "text": "Cóipeáil córas am rite thuas agus cuir muinín ann ar dtús.",
       "source": "876dc13c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_busy": {
       "text": "Tá tomhas ar siúl cheana.",
       "source": "7c44daa9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_systemd_run_missing": {
       "text": "Níl bainisteoir seirbhísí ag an gcóras seo chun teorainn a chur leis an rith. Níor ritheadh aon rud.",
       "source": "c75c853d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_scope_unavailable": {
       "text": "Níorbh fhéidir le bainisteoir seirbhísí do sheisiúin timpeallacht theoranta a thosú. Níor ritheadh aon rud.",
       "source": "6999089f",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_scope_not_delegated": {
       "text": "Ní thugann bainisteoir seirbhísí do sheisiúin teorainneacha CPU, cuimhne agus próiseas ar aghaidh. Níor ritheadh aon rud gan teorainneacha.",
       "source": "5cc3aa66",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_runtime_untrusted": {
       "text": "Níl muinín curtha sa chóip am rite seo. Cuir muinín inti thuas ar dtús.",
       "source": "647f4f8b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_runtime_revoked": {
       "text": "Cúlghaireadh an mhuinín sa chóip am rite seo. Ní féidir léi tosú.",
       "source": "ed739661",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_trust_unavailable": {
       "text": "Níorbh fhéidir na cinntí muiníne a léamh. Níor ritheadh aon rud.",
       "source": "abc8d37a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_recovery_required": {
       "text": "Cuireadh isteach ar rith níos luaithe. Tá athshlánú de dhíth roimh thomhas nua.",
       "source": "7b4d3d11",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_cancelled": {
       "text": "Stopadh an tomhas. Tá an córas am rite stoptha agus níor coinníodh aon rud.",
       "source": "fb7d25a8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_teardown_failed": {
       "text": "Chríochnaigh an tomhas, ach níorbh fhéidir an glanadh a dheimhniú. Atosaigh an ríomhaire sula ndéanann tú tomhas arís.",
       "source": "64c9c1fb",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_failed": {
       "text": "Tá an tomhas stoptha. Níor coinníodh aon rud.",
       "source": "d5dbaeff",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime-symlink": {
       "text": "Tá nasc san fhillteán am rite nach féidir a chóipeáil go sábháilte.",
       "source": "fd6038d1",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime-link-escapes": {
       "text": "Tá nasc leabharlainne ag pointeáil lasmuigh den fhillteán am rite.",
       "source": "03ef5481",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime-not-elf": {
       "text": "Tá comhad am rite ann nach ríomhchlár ná leabharlann Linux 64-giotán é.",
       "source": "89bbbe04",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime-not-private": {
       "text": "Is féidir le húsáideoirí eile fillteán Autoference a oscailt. Ní athraíonn Autoference é sin; ná ceadaigh d'aon duine ach duit féin é a oscailt.",
       "source": "e2ffd9c6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime-unsupported": {
       "text": "Ní féidir le Autoference a fhillteán a sheiceáil ar an gcóras seo go fóill, mar sin ní iompórtálann ná ní ritheann sé córas am rite anseo.",
       "source": "06d007cd",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime-ancestor-group-writable": {
       "text": "Tá máthairchomhadlann d'fhillteán Autoference inscríofa ag an ngrúpa.",
       "source": "37caa40e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime-ancestor-world-writable": {
       "text": "Tá máthairchomhadlann d'fhillteán Autoference inscríofa ag cách.",
       "source": "2e051572",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime-ancestor-owner": {
       "text": "Is le húsáideoir eile máthairchomhadlann d'fhillteán Autoference.",
       "source": "bded0e39",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime-executable-not-member": {
       "text": "Roghnaigh an ríomhchlár am rite féin, mar shampla llama-server.",
       "source": "2f3f48f0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_count": {
       "text": "Iontrálacha GGUF tráth an iniúchta",
       "source": "9568c63d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_skipped": {
       "text": "Fágadh roinnt iontrálacha ar lár.",
       "source": "82da0346",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_limit": {
       "text": "Sroicheadh teorainn an iniúchta.",
       "source": "65b3a133",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_match": {
       "text": "Meaitseáil ainm comhaid",
       "source": "31db45ac",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_mode": {
       "text": "Bhí giotán rite socraithe.",
       "source": "e3661ce5",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_no_mode": {
       "text": "Ní raibh aon ghiotán rite socraithe.",
       "source": "d4bf64b8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_folder_error": {
       "text": "Roghnaigh fillteán áitiúil inrochtana gan naisc.",
       "source": "a49636e7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_runtime_error": {
       "text": "Roghnaigh gnáthchomhad am rite áitiúil gan naisc agus a bhfuil ainm aitheanta air, mar shampla llama-server.",
       "source": "4bfed402",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_expired": {
       "text": "Chuaigh an toradh in éag. Seiceáil an suíomh arís chun é a athnuachan.",
       "source": "10c46ff3",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "inspection_busy": {
       "text": "Tá tasc áitiúil eile ar siúl. Bain triail eile as nuair a chríochnóidh sé.",
       "source": "ce08130b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_intro": {
       "text": "Cuir isteach conair iomlán san fhuinneog dhúchasach. I gcás samhla roinnte, cuir isteach gach cuid in ord. Léann agus haiseálann Autoference na comhaid go háitiúil tar éis deimhnithe. Gan uaslódáil ná tátal.",
       "source": "f99c13b6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_choose": {
       "text": "Roghnaigh comhad GGUF",
       "source": "715b0181",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_pending": {
       "text": "Iniúchadh na samhla ar siúl. Is féidir leat cealú san fhuinneog dhúchasach.",
       "source": "83cc0b2d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_checked": {
       "text": "Seiceáladh struchtúr an chomhaid agus ríomhadh SHA-256.",
       "source": "ba5d5e80",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_matched": {
       "text": "Seiceáladh struchtúr an chomhaid. Meaitseálann gach SHA-256 an luach a chuir tú isteach.",
       "source": "75c7bbd5",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_checksum": {
       "text": "Cuir isteach 64 carachtar heicsidheachúlach go beacht do gach comhad nó fág gach réimse SHA-256 bán.",
       "source": "260a9611",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_mismatch": {
       "text": "Ní mheaitseálann SHA-256. Seiceáil na comhaid, a n-ord agus na luachanna a bhfuiltear ag súil leo sula n-úsáideann tú an tsamhail seo.",
       "source": "12777c81",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_done": {
       "text": "Sásaíonn an comhthéacs dearbhaithe an t-íosmhéid tagartha. Tá acmhainn am rite agus cáilíocht fós gan fíorú.",
       "source": "3452e57d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_short": {
       "text": "Tá an comhthéacs dearbhaithe róghearr don rith tagartha. Roghnaigh samhail a bhfuil comhthéacs níos faide aici.",
       "source": "75446faa",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_missing": {
       "text": "Ní thuairiscíonn an comhad fad comhthéacs inúsáidte. Teastaíonn íosmhéid dearbhaithe don rith tagartha.",
       "source": "b6243e2e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_minimum": {
       "text": "Íosmhéid tagartha i gcomharthaí",
       "source": "55e3927a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_kv": {
       "text": "Taisce KV Q8_0 mheasta ag an íosmhéid tagartha (bearta)",
       "source": "a71c7f8c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_kv_limit": {
       "text": "Ní chuimsíonn meastachán na taisce meáchain na samhla ná cuimhne oibre.",
       "source": "32d6ac51",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_ram": {
       "text": "RAM do thátal CPU tráth an iniúchta",
       "source": "32e451f6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_ram_short": {
       "text": "Róbheagán RAM tar éis an chúltaca sábháilteachta. D'úsáidfeadh an taisce amháin an chuimhne uile atá fágtha nó níos mó.",
       "source": "b2b2e67f",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_ram_open": {
       "text": "D'fhág an taisce amháin spás tar éis an chúltaca sábháilteachta. Ní fios na riachtanais chuimhne iomlána.",
       "source": "029a7bf0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_ram_unknown": {
       "text": "Níorbh fhéidir an RAM atá ar fáil a sheiceáil.",
       "source": "82f7d235",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_peak": {
       "text": "Buaic-RAM measta do thátal CPU (bearta)",
       "source": "7f0ff331",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_peak_note": {
       "text": "Cuimsíonn an bhuaic comhaid samhla, taisce agus cuimhne oibre do Q8_0 le Flash Attention, baisc 256 agus micribhaisc 64.",
       "source": "1170ed19",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_peak_short": {
       "text": "Sáraíonn an bhuaic mheasta an buiséad CPU, is é sin 91% den RAM atá fágtha tar éis an chúltaca sábháilteachta.",
       "source": "3bdbbbb7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_peak_open": {
       "text": "Bhí an meastachán laistigh de 91% den RAM atá fágtha tar éis an chúltaca sábháilteachta. Tá teorainneacha próisis fós gan fíorú.",
       "source": "433c62b3",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_pressure": {
       "text": "Brú cuimhne agus I/A tráth an iniúchta",
       "source": "58e4b03c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_pressure_high": {
       "text": "Sháraigh an brú na teorainneacha CPU. Seiceáil arís nuair nach mbeidh an córas chomh gnóthach.",
       "source": "c9737204",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_pressure_low": {
       "text": "Bhí an dá léamh laistigh de na teorainneacha CPU.",
       "source": "496f700f",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_pressure_unknown": {
       "text": "Níorbh fhéidir an dá léamh brú a fhíorú.",
       "source": "dc904834",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_cancelled": {
       "text": "Cealaíodh an t-iniúchadh.",
       "source": "3f3c9113",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_location": {
       "text": "Roghnaigh comhad GGUF áitiúil inrochtana gan naisc ar ext, XFS, Btrfs nó tmpfs. Má bogadh an comhad, roghnaigh arís é.",
       "source": "28946557",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_timeout": {
       "text": "Chuaigh an t-iniúchadh thar am. Bain triail eile as nuair nach mbeidh an stóras chomh gnóthach.",
       "source": "6d418b6e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_split": {
       "text": "Seiceáil na codanna GGUF. Roghnaigh gach cuid den tsamhail chéanna uair amháin, in ord.",
       "source": "45280efb",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_invalid": {
       "text": "Níorbh fhéidir struchtúr an chomhaid a fhíorú. Seiceáil an bhfuil an comhad neamhiomlán, athraithe nó gan tacaíocht.",
       "source": "424fbd55",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_version": {
       "text": "Leagan GGUF",
       "source": "8f3e6d15",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_files": {
       "text": "Comhaid a seiceáladh",
       "source": "f3724f5b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_bytes": {
       "text": "Méid iomlán i mbearta",
       "source": "9a695e06",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_tensors": {
       "text": "Teinseoirí",
       "source": "d529438b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_context": {
       "text": "Comhthéacs tuairiscithe i gcomharthaí",
       "source": "220d999d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cache_caution": {
       "text": "Is noda ó iontrálacha comhadlainne iad na háirimh, ní samhlacha suiteáilte fíoraithe ná uathúla. D'fhéadfaí conairí saincheaptha agus comhadlanna nasctha a fhágáil ar lár.",
       "source": "5769cea8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "need_task": {
       "text": "Príomhúsáid",
       "source": "d4923cff",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_task_general": {
       "text": "Ceisteanna laethúla",
       "source": "9ce1f704",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_task_writing": {
       "text": "Scríobh agus aistriú",
       "source": "d3ea6937",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_task_coding": {
       "text": "Ríomhchlárú",
       "source": "e6aba2bd",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_task_study": {
       "text": "Foghlaim agus staidéar",
       "source": "d089cd83",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_task_analysis": {
       "text": "Anailís agus réasúnú",
       "source": "a265895c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "need_language": {
       "text": "Rogha teanga don IS",
       "source": "8bf7e022",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_language_en": {
       "text": "Béarla",
       "source": "ba118bf7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_language_nl": {
       "text": "Ollainnis",
       "source": "45f16144",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_language_multilingual": {
       "text": "Roinnt teangacha",
       "source": "63781402",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "need_priority": {
       "text": "Luas nó cáilíocht",
       "source": "cf9c54af",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_priority_speed": {
       "text": "Luas",
       "source": "c372fee9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_priority_balanced": {
       "text": "Cothromaithe",
       "source": "5386ea5d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_priority_quality": {
       "text": "Cáilíocht",
       "source": "1b2c08a8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "need_modality": {
       "text": "Ionchur riachtanach",
       "source": "fafaaf99",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_modality_text": {
       "text": "Téacs",
       "source": "71988c4d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_modality_vision": {
       "text": "Íomhánna agus téacs",
       "source": "78d08915",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_modality_voice": {
       "text": "Guth",
       "source": "87bf2bc0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "need_storage": {
       "text": "Buiséad stórais do shamhlacha",
       "source": "7154f1ef",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "need_responsiveness": {
       "text": "Freagrúlacht an ghléis",
       "source": "9c339b65",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_responsiveness_high": {
       "text": "Coinnigh gléas freagrúil",
       "source": "3630dd00",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_responsiveness_balanced": {
       "text": "Cothromaithe",
       "source": "5386ea5d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_responsiveness_dedicated": {
       "text": "Breis acmhainní don IS",
       "source": "5e725e72",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "services_title": {
       "text": "Seirbhísí agus samhlacha áitiúla atá ar siúl",
       "source": "31ce4ecd",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "services_intro": {
       "text": "Seiceáil na críochphointí lúb siar réamhshocraithe atá doiciméadaithe. Ní sheoltar ach iarratais ar mheiteashonraí; ní thosaítear ná ní lódáiltear samhail ar bith.",
       "source": "507ebb6b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "inspect_models": {
       "text": "Seiceáil seirbhísí áitiúla",
       "source": "e2eaf8a8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "fixed_loopback_metadata": {
       "text": "Iniúchadh na críochphointí lúb siar réamhshocraithe",
       "source": "56b6e03c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "custom_service_intro": {
       "text": "Le haghaidh poirt eile, roghnaigh seirbhís amháin agus deimhnigh a seoladh san fhuinneog dhúchasach. Is féidir le seirbhís iarratais a chur ar aghaidh go háit eile.",
       "source": "d0700118",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "inspect_service": {
       "text": "Seiceáil seirbhís áitiúil amháin",
       "source": "5f8d3c69",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "selected_loopback_metadata": {
       "text": "Iniúchadh an tseirbhís roghnaithe. Ní fios cá ritheann na samhlacha.",
       "source": "0148eee7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "service_cancelled": {
       "text": "Cealaíodh seiceáil na seirbhíse.",
       "source": "c7352eb4",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_expired": {
       "text": "Seiceáil an tseirbhís arís chun an liosta samhlacha atá imithe in éag a nuashonrú.",
       "source": "fc0b26c7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "service_endpoint_error": {
       "text": "Cuir isteach 127.0.0.1 nó [::1], ansin idirstad agus port ó 1 go 65535.",
       "source": "ad5038b4",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "service_expired": {
       "text": "Chuaigh meiteashonraí na seirbhíse in éag. Seiceáil an tseirbhís arís chun iad a athnuachan.",
       "source": "3b285117",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "local_service_no_metadata": {
       "text": "Níor thug aon seirbhís áitiúil meiteashonraí samhla inúsáidte ar ais. Seiceáil go bhfuil do sheirbhís áitiúil ar siúl agus inrochtana, ansin bain triail eile as.",
       "source": "8cc76c9e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "metadata_responded": {
       "text": "Fuarthas freagra meiteashonraí — níor fíoraíodh céannacht na seirbhíse go neamhspleách",
       "source": "7d4f3af9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "authentication_required": {
       "text": "Fíordheimhniú de dhíth — níor iniúchadh",
       "source": "7aa36d7c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "invalid_response": {
       "text": "Freagra meiteashonraí nár aithníodh",
       "source": "f981f870",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_loaded": {
       "text": "Lódáilte, de réir tuairisce",
       "source": "717500c2",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_not_loaded": {
       "text": "Gan lódáil, de réir tuairisce",
       "source": "ce7be0e7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_loaded_unknown": {
       "text": "Staid lódála anaithnid",
       "source": "6abe960c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_bytes": {
       "text": "Méid tuairiscithe na samhla",
       "source": "ba4c6f68",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_kind": {
       "text": "Cineál tuairiscithe na samhla",
       "source": "54187fca",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_kind_llm": {
       "text": "Samhail teanga",
       "source": "fd1c91bd",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_kind_embedding": {
       "text": "Samhail leabaithe",
       "source": "24e3c122",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_kind_decision": {
       "text": "Samhail chinnteoireachta",
       "source": "1e7a941a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_parameters": {
       "text": "Paraiméadair thuairiscithe",
       "source": "12e089e7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_context": {
       "text": "Comhthéacs uasta tuairiscithe",
       "source": "ef7f88bd",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_bits": {
       "text": "Giotáin tuairiscithe in aghaidh an mheáchain",
       "source": "6ea13137",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_vision": {
       "text": "Ionchur íomhánna tuairiscithe",
       "source": "045fc2f9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_tools": {
       "text": "Úsáid uirlisí tuairiscithe",
       "source": "d679aaf9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_yes": {
       "text": "Tá",
       "source": "85a39ab3",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_no": {
       "text": "Níl",
       "source": "1ea442a1",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_characteristics_caution": {
       "text": "Meiteashonraí ón soláthraí, ní fianaise fhíoraithe ar chomhoiriúnacht ná ar cháilíocht.",
       "source": "b3d5fffc",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_compatibility": {
       "text": "Comhoiriúnacht gan fíorú",
       "source": "1c3e01a7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "openai_compatible": {
       "text": "Críochphointe comhoiriúnach le OpenAI (gan aithint)",
       "source": "0c8a0bfc",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "chat_title": {
       "text": "Comhrá áitiúil",
       "source": "1d979518",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "chat_privacy": {
       "text": "Ní sonraí taighde é inneachar comhráite príobháideacha IS. Teastaíonn samhail áitiúil fhíoraithe agus córas am rite cosanta don chomhrá; ní féidir leis an leagan seo leideanna a ghlacadh ná a sheoladh.",
       "source": "348c01c3",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "no_verified_recommendation": {
       "text": "Níl aon mholadh samhla ann go fóill: níor fíoraíodh comhoiriúnacht am rite, oiriúnacht na samhla ná an bhfuil dóthain cuimhne ann di.",
       "source": "91278035",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_title": {
       "text": "Hipitéisí ó mheiteashonraí samhlacha",
       "source": "f59dbc59",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_caution": {
       "text": "Is tuairiscí ó sheirbhísí áitiúla iad seo, ní fianaise fhíoraithe ar chomhoiriúnacht, ar cháilíocht, ar úinéireacht ná ar shuiteáil. Níl aon samhail roghnaithe. Ní meastachán ar íoslódáil ná ar chuimhne é an méid áitiúil tuairiscithe.",
       "source": "07aac03c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_check": {
       "text": "Seiceáil seirbhísí áitiúla tar éis sainroghanna a shábháil chun hipitéisí neamhfhíoraithe a fheiceáil.",
       "source": "a55eaebe",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_stale": {
       "text": "Athraíodh na sainroghanna. Sábháil iad agus seiceáil seirbhísí áitiúla arís chun na hipitéisí a athnuachan.",
       "source": "feec378e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_preferences_missing": {
       "text": "Sábháil do shainroghanna agus seiceáil seirbhísí áitiúla arís.",
       "source": "63c3e6ef",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_preferences_unavailable": {
       "text": "Níl na sainroghanna sábháilte ar fáil; ní féidir hipitéisí a thaispeáint.",
       "source": "8e61dcc2",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_metadata_unavailable": {
       "text": "Ní bhfuarthas meiteashonraí inúsáidte ó sheirbhísí áitiúla. Ní chruthaíonn sé seo nach bhfuil aon samhail ann.",
       "source": "bfeac7fb",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_unavailable": {
       "text": "Níl na hipitéisí meiteashonraí ar fáil nó tá siad neamhbhailí; gan mholadh.",
       "source": "d1f7f45b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_insufficient_metadata": {
       "text": "Níl go leor meiteashonraí tuairiscithe ann; gan mholadh.",
       "source": "9ef5d5a1",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_no_matching_hints": {
       "text": "Níl aon nod a mheaitseálann sna hiontrálacha a iniúchadh. D'fhéadfadh samhlacha nó seirbhísí eile a bheith ann.",
       "source": "8b6490cc",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_unqualified_hypothesis": {
       "text": "Hipitéis mheiteashonraí inchreidte amháin. Níor roghnaíodh ná níor fíoraíodh í.",
       "source": "a8f22e40",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_ambiguous_hypotheses": {
       "text": "Roinnt hipitéisí meiteashonraí inchreidte. Gan rangú ná roghnú.",
       "source": "5f288c2d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_plausible": {
       "text": "Inchreidte de réir na meiteashonraí tuairiscithe",
       "source": "8881692b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_needs_evidence": {
       "text": "Tuilleadh fianaise de dhíth",
       "source": "bdf8fda7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_reported_incompatible": {
       "text": "Mímheaitseáil tuairiscithe — ní cinneadh fíoraithe ar neamh-chomhoiriúnacht é",
       "source": "895f51a6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_reported_match": {
       "text": "Meaitseáil tuairiscithe",
       "source": "5da053c6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_unknown": {
       "text": "Anaithnid",
       "source": "b764cdc0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_reported_mismatch": {
       "text": "Mímheaitseáil tuairiscithe",
       "source": "08f3cba0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "service_empty": {
       "text": "Níor tuairiscíodh aon iontráil samhla",
       "source": "65caa720",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "service_truncated": {
       "text": "Fardal neamhiomlán",
       "source": "4cf7074c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "navigation_label": {
       "text": "Feidhmchlár",
       "source": "e7ad522e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     }
   }
 }

@@ -6,1912 +6,1927 @@
     "skip": {
       "text": "Pāriet uz saturu",
       "source": "ac576a66",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "subtitle": {
       "text": "Mācīties kopā. Optimizēt individuāli.",
       "source": "f39557a4",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "overview": {
       "text": "Pārskats",
       "source": "d4b1ea57",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "knowledge": {
       "text": "Lokālās zināšanas",
       "source": "6157fb64",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtimes": {
       "text": "Lokālais MI",
       "source": "5e1793a8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "settings": {
       "text": "Iestatījumi",
       "source": "74a883a0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "development": {
       "text": "Izstrādes būvējums · bezsaistes pētniecības robeža",
       "source": "f2c13e32",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "start": {
       "text": "DARBA SĀKŠANA",
       "source": "7184a5ed",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "welcome": {
       "text": "Jūsu lokālais MI sākas šeit",
       "source": "2825bdf7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "intro": {
       "text": "Pirms modeļa izvēles vai lejupielādes pārbaudiet, kas šajā ierīcē jau ir.",
       "source": "b3fda278",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "boundary": {
       "text": "Šis izstrādes būvējums nevar ne sākt secināšanu, ne optimizēt konfigurāciju, ne pārsūtīt pētniecības datus.",
       "source": "1b3718fd",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "platform": {
       "text": "Procesa platforma",
       "source": "aa3399dc",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "parallelism": {
       "text": "Pieejamais paralēlisms",
       "source": "1cd1ea79",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "knowledge_intro": {
       "text": "Apskatiet esošo pētniecības profilu indeksu.",
       "source": "77b3c4c1",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_title": {
       "text": "Mācīšanās no lokālās pētniecības",
       "source": "ea5c0089",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_intro": {
       "text": "Analizējiet pēdējo pabeigto lokālo Autoference sesiju. Netiek ne ielādēts modelis, ne sākts eksperiments, ne pārsūtīti dati.",
       "source": "c6b2b403",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_scope": {
       "text": "Vēsturiskais izpildes tvērums",
       "source": "6ae084b8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_cpu": {
       "text": "Tikai CPU",
       "source": "978da783",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_hybrid": {
       "text": "GPU / hibrīds",
       "source": "cdbce7a4",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_run": {
       "text": "Apmācīt un novērtēt lokālo prognozētāju",
       "source": "5f28bab1",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_model_note": {
       "text": "Izvēlieties GGUF, lai apmācība notiktu tikai tad, ja tas atbilst pēdējai pabeigtajai sesijai. Failu jaucējvērtības tiek aprēķinātas lokāli.",
       "source": "2038ae23",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_model": {
       "text": "Pārbaudīt GGUF un apmācīt prognozētāju",
       "source": "85ad3e5d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_matched": {
       "text": "Izvēlētais modelis atbilst sesijai.",
       "source": "ad47574e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_model_mismatch": {
       "text": "Izvēlētais modelis atšķiras no pēdējās pabeigtās sesijas. Apmācība netika sākta.",
       "source": "16babf45",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_no_session": {
       "text": "Nav pabeigtas lokālās pētniecības sesijas.",
       "source": "8e048bc6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_insufficient": {
       "text": "Pārāk maz atšķirīgu atbilstīgu konfigurāciju atsevišķai apmācībai, kalibrēšanai un novērtēšanai.",
       "source": "d9052332",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_incompatible": {
       "text": "Pēdējās sesijas zinātniskie pierādījumi ir nesaderīgi vai nepārbaudīti.",
       "source": "90615de1",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_limit": {
       "text": "Sesija pārsniedz ierobežotās analīzes robežas. Daļēja datu kopa netika izmantota.",
       "source": "930bf3e5",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_deadline": {
       "text": "Analīze sasniedza laika ierobežojumu; prognoze netika paturēta.",
       "source": "33a9b343",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_validated": {
       "text": "Vēsturiskais prognozētājs izturēja provizorisko salīdzinājumu ar atliktajiem datiem.",
       "source": "1a5fe83f",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_abstained": {
       "text": "Prognozētājs neizturēja salīdzinājumu ar atliktajiem datiem; neviena hipotēze netiek ieteikta.",
       "source": "ff5c6dd6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_cells": {
       "text": "Unikālas atbilstīgas konfigurācijas",
       "source": "89d9a4dd",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_rows": {
       "text": "Reģistrētie atbilstīgie mērījumi",
       "source": "a0b55c5c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_split": {
       "text": "Apmācība / kalibrēšana / novērtēšana",
       "source": "bc55d02e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_mae": {
       "text": "Prognozētāja / mediānas bāzlīnijas kļūda",
       "source": "c68a3b08",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_coverage": {
       "text": "Prognozētās novērtēšanas konfigurācijas",
       "source": "28e86b9b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_interval": {
       "text": "Novērotais intervāla pārklājums",
       "source": "55ce7fc4",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_hypothesis": {
       "text": "Netestēta vēsturiska konfigurācijas hipotēze",
       "source": "dbe01430",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_no_hypothesis": {
       "text": "Ierobežotajā vēsturiskajā meklēšanā nav pamatotas netestētas hipotēzes.",
       "source": "5831e4be",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_caution": {
       "text": "Vēsturiskās aukstās atlases prognozes nepierāda ne pašreizējo saderību, ne modeļa kvalitāti, ne atļauju izpildīt. Saglabātā labākā zināmā konfigurācija nav mainīta.",
       "source": "9c82547f",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_intro": {
       "text": "Pārbaudiet zināmos izpildāmos failus, tos nepalaižot.",
       "source": "082afa26",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "rocm_title": {
       "text": "Skaitļošanas platformas un MI bibliotēkas",
       "source": "cc0e1260",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "libraries": {
       "text": "MI izpildvides un tulkošanas slāņi",
       "source": "6fd75696",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "npu_files": {
       "text": "NPU bibliotēkas un ietvari",
       "source": "0b523f3a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "rocm_intro": {
       "text": "Katrs rezultāts apraksta lokālu failu vai Apple ietvara ierakstu. GGML moduļi tiek pārbaudīti atsevišķi. CUDA fails var būt arī no tulkošanas slāņa.",
       "source": "56f52ff7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "rocm_tools": {
       "text": "ROCm rīki",
       "source": "2ca59787",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "rocm_hip_runtime": {
       "text": "ROCm / HIP (AMD) · HIP izpildvides bibliotēka",
       "source": "065f089f",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "rocm_llama_backend": {
       "text": "llama.cpp HIP aizmugursistēmas bibliotēka",
       "source": "e55e185e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "rocm_scanned": {
       "text": "Lokālo failu pārbaude pabeigta",
       "source": "9dc0d1f8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "rocm_limited": {
       "text": "Dažas atrašanās vietas vai failus nevarēja pārbaudīt.",
       "source": "bee49d3d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "rocm_found": {
       "text": "Fails atrasts",
       "source": "2371ff75",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "rocm_not_observed": {
       "text": "Šajā pārbaudē nav atrasts",
       "source": "1f25848d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "rocm_unknown": {
       "text": "Nav zināms — pārbaude nepilnīga vai nav pieejama",
       "source": "7f148d47",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "rocm_unsupported": {
       "text": "Šajā operētājsistēmā nav pārbaudīts",
       "source": "97af9916",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "rocm_caution": {
       "text": "Draiveru saderība un secināšana nav testētas. Izpilde ar GPU nav iespējota. Šie rezultāti nevar sākt darba slodzi nevienā ierīcē.",
       "source": "04af899e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "knowledge_scope": {
       "text": "Lietotne nolasa profilu skaitu no noklusējuma darbvirsmas indeksa, to nemainot.",
       "source": "4e2dc5d7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "offline_cache_label": {
       "text": "Bezsaistes testa kešatmiņa",
       "source": "c7bc7e81",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "offline_cache_unconfigured": {
       "text": "Nav konfigurēta",
       "source": "dd1841d2",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "offline_cache_fixture_match": {
       "text": "Atbilstoši sintētiskie testa dati",
       "source": "6af0696a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "offline_cache_local_fallback": {
       "text": "Nav izmantojamu testa datu",
       "source": "0a58b6ac",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "generation": {
       "text": "Ģenerēšana",
       "source": "40536dd8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "prefill": {
       "text": "Uzvednes apstrāde",
       "source": "d19ac327",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "combined": {
       "text": "Apvienotais mērķis",
       "source": "a6b7f208",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "qualification": {
       "text": "Saglabātās labākās zināmās konfigurācijas šai videi nav pārbaudītas. Vietējā zinātniskā kvalifikācija, aizsargāta aktivizēšana un atrite vēl nav pieejamas.",
       "source": "a619944e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_scope": {
       "text": "Autoference pārbauda absolūtās mapes, kas norādītas PATH, un zināmās bibliotēku atrašanās vietas. Relatīvie ceļi un tukši ieraksti tiek izlaisti, un saziņa ar palaistiem pakalpojumiem nenotiek.",
       "source": "c88fb289",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_caution": {
       "text": "Atrasts izpildāmais fails nepierāda ne instalācijas darbspēju, ne saderību, ne pārvaldāmību, ne optimizācijas atbalstu. Nekas netiek ne izpildīts, ne mainīts.",
       "source": "179c9831",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "language": {
       "text": "Lietotnes valoda",
       "source": "b8352b44",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "language_local": {
       "text": "Izvēlieties lietotnes valodu. Šis iestatījums paliek šajā ierīcē.",
       "source": "1f24f886",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "translations": {
       "text": "Tulkojumi",
       "source": "266a41b9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "translations_method": {
       "text": "Tulkojumus veido un pārbauda dažādi vienas saimes MI modeļi. Neviens cilvēks tos nav pārskatījis.",
       "source": "09aed335",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "language_saved": {
       "text": "Lietotnes valoda saglabāta šajā ierīcē.",
       "source": "6ad45bc4",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "language_session_only": {
       "text": "Valoda mainīta šai sesijai; to neizdevās saglabāt.",
       "source": "1ac4d00c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "research_purpose_title": {
       "text": "Kāpēc pastāv Autoference",
       "source": "26e1cd5c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "research_purpose": {
       "text": "Pirmais iecerētais ieguvums ir palīdzēt jums izvēlēties un droši optimizēt lokālo MI. Plašākais pētījums pēta aparatūru un programmatūru, izmantojot kontrolētus ģenerētus testus, nevis jūsu personiskās darbības.",
       "source": "d7a62945",
-      "status": "machine-translated"
+      "status": "ai-verified"
+    },
+    "research_exchange": {
+      "text": "Ir paredzēts sniegt tikai tādus pētniecības rezultātus, kas ir zinātniski nepieciešami un ko nevar sasaistīt ar personu. Šis būvējums neaktivizē ne dalības ierobežojumus, ne pētniecības datu pārsūtīšanu.",
+      "source": "dff9eb7e",
+      "status": "ai-verified"
     },
     "research_boundary": {
       "text": "Validēti pētījumi ar laiku var palīdzēt veidot BaryonOS iebūvēto pielāgošanos visas sistēmas mērogā. Citās operētājsistēmās Autoference aprobežojas ar lokālā MI optimizāciju un atļautiem, ierobežotiem, atgriezeniskiem eksperimentiem, nevis nepārtrauktu visas sistēmas regulēšanu. Šie nākotnes ieguvumi nav pierādīti.",
       "source": "2b208cd1",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_title": {
       "text": "Lokālā MI iestatīšana trīs soļos",
       "source": "faab09fe",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_intro": {
       "text": "Pastāstiet, ko vēlaties darīt, pārskatiet šīs ierīces sniegtās ziņas un, ja vēlaties, pameklējiet esošu lokālo MI.",
       "source": "eee936b3",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_goal": {
       "text": "Izvēlieties mērķi",
       "source": "3d4df8b0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_device": {
       "text": "Pārskatiet šo ierīci",
       "source": "9f8baee8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_ai": {
       "text": "Pārbaudiet esošo lokālo MI (neobligāti)",
       "source": "454d682b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_goal_action": {
       "text": "Izvēlēties vai atjaunināt preferences",
       "source": "9f43becb",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_device_action": {
       "text": "Pārskatīt ierīces informāciju",
       "source": "b6a2b761",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_ai_action": {
       "text": "Skatīt lokālā MI opcijas",
       "source": "b38008fd",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_device_partial": {
       "text": "Pieejama daļēja ierīces informācija; tā nav drošības pārbaude.",
       "source": "28486136",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_reviewed": {
       "text": "Pārskatīts šajā sesijā.",
       "source": "8f5a1692",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_device_unknown": {
       "text": "Ierīces informācija nav pieejama vai nav zināma. To tomēr varat pārskatīt.",
       "source": "4bb9d3e3",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_ai_not_checked": {
       "text": "Lokālie pakalpojumi nav pārbaudīti.",
       "source": "13c1059a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_ai_checking": {
       "text": "Notiek lokālo pakalpojumu metadatu pārbaude…",
       "source": "c5305b50",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_ai_checked": {
       "text": "Metadatu skenēšana pabeigta; saderība nav pārbaudīta.",
       "source": "f1bb76d4",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_ai_unavailable": {
       "text": "Lokālo pakalpojumu metadati nav pieejami vai netiek atbalstīti.",
       "source": "e9f2392f",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_continue_device": {
       "text": "Tālāk: pārskatīt ierīci",
       "source": "f1e89955",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_continue_ai": {
       "text": "Tālāk: skatīt lokālā MI opcijas",
       "source": "80f2135b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_device_review": {
       "text": "Pārskatiet pieejamo informāciju. Nezināmas vērtības nenozīmē, ka aparatūras nav. Turpinot netiek apstiprināta neviena darba slodze.",
       "source": "914c4cf6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_loading": {
       "text": "Notiek lokālo preferenču ielāde…",
       "source": "98139da3",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_dirty": {
       "text": "Preferences mainītas, bet nav saglabātas.",
       "source": "2ac77ab0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_save_failed": {
       "text": "Preferences neizdevās saglabāt. Jūsu izvēles paliek šeit; mēģiniet saglabāt vēlreiz.",
       "source": "b884dc71",
-      "status": "machine-translated"
+      "status": "ai-verified"
+    },
+    "participation": {
+      "text": "Dalība pētniecībā",
+      "source": "332bbb73",
+      "status": "ai-verified"
+    },
+    "policy": {
+      "text": "Oficiālā Autoference lietojumprogramma ir paredzēta pētniecības programmas dalībniekiem. Pievienošanās ir brīvprātīga. Pētniecības programmā ieguldījums ir abpusējs: dalībnieki sniedz pētniecības rezultātus un var izmantot zināšanas, kas izveidotas no šiem rezultātiem. Jūs izlemjat, vai rezultāti tiek nosūtīti automātiski, par katru ieguldījumu atsevišķi vai netiek nosūtīti vispār; tas nemaina to, ko lietojumprogramma spēj. Jūs varat izstāties no pētniecības programmas un paturēt lokālās optimizācijas, kas jums jau ir. Šis būvējums nevāc un nesūta pētniecības datus. Esošās MIT licences tiesības un lokālie resursi paliek nemainīgi.",
+      "source": "b34e5e1f",
+      "status": "ai-verified"
     },
     "refresh": {
       "text": "Pārbaudīt ierīci",
       "source": "9f4c5257",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "pending": {
       "text": "Notiek vietējās lietojumprogrammas pārbaude…",
       "source": "6458d787",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "connected": {
       "text": "Vietējā pārbaude pabeigta.",
       "source": "c4ca5f5c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "failed": {
       "text": "Daži vietējās pārbaudes rezultāti nav pieejami. Nevar secināt ne par neesamību, ne par saderību.",
       "source": "62437a4a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "unknown": {
       "text": "Nav zināms",
       "source": "b764cdc0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "missing": {
       "text": "Noklusējuma datubāze nav atrasta",
       "source": "7c826dd2",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "not_initialized": {
       "text": "Profilu indekss nav inicializēts",
       "source": "f4205dbf",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "unsupported_schema": {
       "text": "Neatbalstīta shēma — nav piekļuves profiliem",
       "source": "bc62c470",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "unavailable": {
       "text": "Nav pieejams",
       "source": "ca184496",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "empty": {
       "text": "Nav saglabātu norāžu uz labākajām zināmajām konfigurācijām",
       "source": "843cdc3a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "stored_unverified": {
       "text": "Atrastas saglabātas labākās zināmās konfigurācijas — nav pārbaudītas lietošanai",
       "source": "ee7ca905",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "desktop_path_only": {
       "text": "Ierobežota darbvirsmas PATH skenēšana",
       "source": "f8936f71",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "truncated": {
       "text": "Skenēšana ierobežota līdz pirmajiem 64 PATH ierakstiem",
       "source": "3f5d07e5",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "unsupported": {
       "text": "Šajā platformā pārbaude netiek atbalstīta",
       "source": "ae41c1eb",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "found": {
       "text": "Izpildāmais fails atrasts",
       "source": "84642e6b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "not_found": {
       "text": "Šajā skenēšanā nav konstatēts",
       "source": "6b61f80c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "device": {
       "text": "Ierīce",
       "source": "6ba0bdec",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs": {
       "text": "Jūsu vajadzības",
       "source": "05184fff",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "device_intro": {
       "text": "Apskatiet CPU, atmiņu un grafiku.",
       "source": "2250bd61",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_intro": {
       "text": "Pastāstiet, kam vēlaties izmantot MI.",
       "source": "82b4057b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "capabilities": {
       "text": "Aparatūras iespējas",
       "source": "8f7c552f",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cpu_model": {
       "text": "CPU modelis",
       "source": "2242f4d9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cpu_features": {
       "text": "Konstatētās CPU instrukcijas",
       "source": "f1fbdee0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cpu_features_hint": {
       "text": "Šīs pārbaudes apraksta šīs lietotnes procesu. Izpildvide var izmantot citas instrukcijas.",
       "source": "09f8cdc7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cpu_packages": {
       "text": "Procesoru korpusi",
       "source": "ee095f1e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "numa_nodes": {
       "text": "NUMA mezgli",
       "source": "a19b47ea",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cpu_l3": {
       "text": "Vienotās L3 kešatmiņas",
       "source": "069d1e2b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cpu_groups_hint": {
       "text": "Linux norāda šīs grupas visai sistēmai. Lietotnei var būt piekļuve mazākam CPU skaitam.",
       "source": "3d5753c8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "physical_cores": {
       "text": "Fiziskie kodoli",
       "source": "f8e1339f",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "logical_cpus": {
       "text": "Loģiskie CPU",
       "source": "c64af8cc",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "ram_total": {
       "text": "Kopējā RAM",
       "source": "99401166",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "graphics": {
       "text": "Grafika",
       "source": "a874fca8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "accelerator_title": {
       "text": "Linux paātrinātāju saskarnes",
       "source": "22e01913",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "node_intro": {
       "text": "Šī lietotne pārbauda lasīšanas un rakstīšanas atļaujas, neizmantojot ierīces. Rezultāti attiecas uz katru saskarņu grupu un nevar apstiprināt izpildvides atbalstu.",
       "source": "a42c711c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "node_read_write": {
       "text": "Ziņotas lasīšanas un rakstīšanas atļaujas",
       "source": "2077b137",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "node_denied": {
       "text": "Atļauja liegta",
       "source": "59b77dbd",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "node_mixed": {
       "text": "Rezultāti dažādiem mezgliem atšķiras",
       "source": "2a1c7b23",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "node_unknown": {
       "text": "Nav zināms",
       "source": "b764cdc0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "node_missing": {
       "text": "Trūkst ierīces mezgla",
       "source": "898a7933",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "node_not_observed": {
       "text": "Saskarne nav novērota",
       "source": "02071cd6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "accelerator_intro": {
       "text": "Šie sistēmas kodola ziņojumi var pārklāties ar grafikas sarakstu. Tie neapstiprina ne izpildvides saderību, ne izmantojamo atmiņu.",
       "source": "660f8148",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "accelerator_empty": {
       "text": "Šajā momentuzņēmumā saskarnes nav ziņotas",
       "source": "28e38454",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "accelerator_driver": {
       "text": "Kodola draiveris",
       "source": "5731e9c1",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "accelerator_pool": {
       "text": "Ziņotais VRAM pūls",
       "source": "06c59568",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "accelerator_used": {
       "text": "Izmantots pārbaudes brīdī",
       "source": "e077d9e3",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "accelerator_gc": {
       "text": "AMD grafikas IP",
       "source": "8c1dfd6d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "accelerator_max": {
       "text": "PCIe maksimums",
       "source": "d8ddba14",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "accelerator_link": {
       "text": "PCIe pārbaudes brīdī",
       "source": "8eb3d402",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "sensor_inputs": {
       "text": "Sensoru ieeju skaits",
       "source": "e26bbf49",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "sensor_temp": {
       "text": "Temperatūra",
       "source": "b958ce8b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "sensor_power": {
       "text": "Jauda",
       "source": "848e9656",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "sensor_energy": {
       "text": "Enerģija",
       "source": "f2fcd3f7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "pair_intro": {
       "text": "Katrs saskarņu pāris katrā grupā tiek skaitīts vienreiz. Kopīga grupa negarantē piekļuvi citas ierīces atmiņai.",
       "source": "03c4b1a4",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "pair_numa": {
       "text": "NUMA mezgls",
       "source": "ef2c6a7c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "pair_pci": {
       "text": "PCI sakne",
       "source": "1365aa3d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "pair_iommu": {
       "text": "IOMMU grupa",
       "source": "6ba688fe",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "pair_same": {
       "text": "Sakrīt",
       "source": "2a98b1de",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "pair_different": {
       "text": "Atšķiras",
       "source": "e9cdbd4d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "resources": {
       "text": "Pašreizējie resursi",
       "source": "bdf686b6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "ram_available": {
       "text": "Pieejamā RAM",
       "source": "aeb0f337",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "hardware_caution": {
       "text": "Aparatūras noteikšana nav drošības pārbaude. Pieejamā atmiņa ir momentuzņēmums, nevis atļauts budžets. Ja GPU atmiņa nav norādīta, tas var nozīmēt koplietojamu atmiņu vai nepieejamu informāciju.",
       "source": "8aa664da",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "desktop_native_partial": {
       "text": "Daļēja vietējā darbvirsmas inventarizācija",
       "source": "a44c542a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "partial": {
       "text": "Daļēja inventarizācija",
       "source": "73d53522",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "dedicated_memory": {
       "text": "Atvēlētā atmiņa",
       "source": "4a5ea97d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "used_memory": {
       "text": "Izmantotā atvēlētā atmiņa (momentuzņēmums)",
       "source": "1c8e6209",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_privacy": {
       "text": "Izvēlieties preferences. Tās paliek jūsu ierīcē un nekad nav pētniecības novērojumi.",
       "source": "51244b1a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_caution": {
-      "text": "Preferenču saglabāšana neinstalē modeli, neatļauj pētniecību un nesāk secināšanu. Modeļu ieteikumi šajā būvējumā nav pieejami.",
+      "text": "Preferenču saglabāšana neinstalē modeli, nedod atļauju pētniecībai un nesāk secināšanu. Modeļu ieteikumi šajā būvējumā nav pieejami.",
       "source": "28dc5676",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "choose": {
       "text": "Izvēlieties…",
       "source": "7ca41615",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "save_needs": {
       "text": "Saglabāt preferences",
       "source": "089e57e3",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_missing": {
       "text": "Saglabātu preferenču vēl nav.",
       "source": "cacfaa77",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_loaded": {
       "text": "Saglabātās preferences ielādētas.",
       "source": "3c4c470d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_saved": {
       "text": "Preferences saglabātas šajā ierīcē.",
       "source": "17241fe0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_unavailable": {
       "text": "Lokālās preferences nav pieejamas vai nav derīgas.",
       "source": "bb46f3c7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_saving": {
       "text": "Notiek lokālo preferenču saglabāšana…",
       "source": "308d2fb5",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cache_title": {
       "text": "Zināmās modeļu atrašanās vietas",
       "source": "7697e9ce",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "default_desktop_cache_hints": {
       "text": "Norādes no noklusējuma darbvirsmas modeļu kešatmiņām",
       "source": "fd0544f3",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "directory_hint": {
       "text": "Mape atrasta",
       "source": "0541f4c8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cache_not_found": {
       "text": "Šajā atrašanās vietā nav konstatēts",
       "source": "03f462e0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cache_entries": {
       "text": "atbilstoši ieraksti",
       "source": "3a839508",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cache_truncated": {
       "text": "Skenēšana nepilnīga",
       "source": "da803baa",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_title": {
       "text": "Lokāls GGUF modelis",
       "source": "08ac1655",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_title": {
       "text": "Citas lokālās instalācijas",
       "source": "e67ee7c1",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_intro": {
       "text": "Saskaitiet GGUF failus mapē vai pārbaudiet izpildvides faila nosaukumu un izpildes bitus. Ievadiet sagaidāmo SHA-256, lai salīdzinātu failu lokāli. Saderība joprojām nav zināma.",
       "source": "b72e0fd9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_matched": {
       "text": "SHA-256 atbilst jūsu ievadītajai vērtībai. Avots joprojām nav pārbaudīts.",
       "source": "b670cc9c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_mismatch": {
       "text": "SHA-256 neatbilst. Pārbaudiet izpildvides failu un sagaidāmo vērtību.",
       "source": "e9bf7813",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_large": {
       "text": "Izpildvides fails pārsniedz 1 GiB ierobežojumu kontrolsummas salīdzināšanai.",
       "source": "11296f33",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_folder": {
       "text": "Pārbaudīt modeļu mapi",
       "source": "3b0b3677",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_runtime": {
       "text": "Pārbaudīt izpildvides failu",
       "source": "45e6ff6b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_title": {
       "text": "Uzticēšanās izpildvidēm",
       "source": "52545267",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_intro": {
       "text": "Autoference kopē izpildvidi un tai blakus esošās bibliotēkas savā privātajā mapē. Kopiju var palaist tikai pēc tam, kad šeit tai uzticaties. Kopēšanas laikā nekas netiek palaists.",
       "source": "dbb71ce2",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_folder_choose": {
       "text": "Izvēlēties mapi…",
       "source": "dbdbacff",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_folder_temporary": {
       "text": "Šai sesijai izmantot pagaidu krātuvi",
       "source": "ee670793",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_folder_default": {
       "text": "Uzticēšanās lēmumi un izpildvides tiek glabāti Autoference standarta mapē.",
       "source": "4b274341",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_folder_chosen": {
       "text": "Uzticēšanās lēmumi un izpildvides tiek glabāti jūsu izvēlētajā mapē.",
       "source": "54d31ae5",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_folder_temporary_used": {
       "text": "Pagaidu krātuve šai sesijai: uzticēšanās lēmumi un kopijas tiek zaudēti, kad izrakstāties vai restartējat.",
       "source": "736d9106",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_folder_refused": {
       "text": "Šo mapi nevar izmantot:",
       "source": "3e8cbed0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_folder_unavailable": {
       "text": "Izpildvides mapi nevarēja pārbaudīt.",
       "source": "0558bcec",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_folder_cancelled": {
       "text": "Mape netika izvēlēta.",
       "source": "9bd68f52",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime-folder-unreadable": {
       "text": "Autoference nevar nolasīt, kuru mapi izvēlējāties. Izvēlieties mapi vēlreiz.",
       "source": "c3c1b2cc",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_choose": {
       "text": "Kopēt un pārskatīt izpildvidi",
       "source": "c7a8fc9b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_dialog_title": {
       "text": "Vai uzticēties šai izpildvides kopijai?",
       "source": "8b39f2da",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_digest": {
       "text": "Failu kopas īssavilkums (SHA-256)",
       "source": "290d252a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_backend": {
       "text": "Aizmugursistēma",
       "source": "2fb4019a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_revision": {
       "text": "Deklarētā revīzija",
       "source": "3e793fc9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_decision": {
       "text": "Tas ir jūsu pašu lēmums, nevis paraksts. Lietotne Autoference nav pārbaudījusi, kas izveidoja šo izpildvidi. Uzticieties tikai izpildvidei, ko paši ieguvāt no avota, uz kuru paļaujaties.",
       "source": "e68acca7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_cancel": {
       "text": "Atcelt",
       "source": "19766ed6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_confirm": {
       "text": "Uzticēties šai kopijai",
       "source": "045c73fd",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_revoke": {
       "text": "Atsaukt uzticēšanos šai kopijai",
       "source": "434f144d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_granted": {
       "text": "Jūs uzticaties šai kopijai. To drīkst palaist.",
       "source": "f4c5676c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_revoked": {
       "text": "Uzticēšanās atsaukta. Šo kopiju vairs nevar palaist.",
       "source": "d4a0a2ee",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_declined": {
       "text": "Uzticēšanās nav piešķirta. Kopija paliek nepārbaudīta, un to nevar palaist.",
       "source": "6f2a71f5",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_unknown": {
       "text": "Šī kopija vairs negaida lēmumu. Kopējiet izpildvidi vēlreiz.",
       "source": "bf93bcf4",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_revoked_before": {
       "text": "Uzticēšanās šai kopijai tika atsaukta jau agrāk. Atsaukšana ir pastāvīga.",
       "source": "b1da9fde",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_title": {
       "text": "CPU atsauces mērījums",
       "source": "c75da74e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_intro": {
       "text": "Mēra jūsu pārbaudīto modeli ar izpildvides kopiju, kurai uzticaties, izmantojot CPU, ierobežotā un pagaidu sistēmas tvērumā. Nekas netiek kopīgots.",
       "source": "ea510b17",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_limit": {
       "text": "Maksimālais laiks",
       "source": "95cd6757",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_minutes": {
       "text": "Minūtes",
       "source": "4f846a84",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_minutes_unit": {
       "text": "minūtes",
       "source": "90e63d85",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_up_to": {
       "text": "ne vairāk kā",
       "source": "9c8dade5",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_limit_quick": {
       "text": "Ātrs",
       "source": "9f49fadb",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_limit_standard": {
       "text": "Standarta",
       "source": "ef669154",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_limit_extended": {
       "text": "Pagarināts",
       "source": "97b165f2",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_limit_manual": {
       "text": "Papildu: iestatīt minūtes manuāli",
       "source": "36697007",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_recommended": {
       "text": "ieteicams; vēl nav kalibrēts pēc mērījumiem",
       "source": "cd008225",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_limit_note": {
       "text": "Mērījums apstājas, tiklīdz tas ir pabeigts; šis laiks ir tikai augšējā robeža. Mērījums, kas netiek pabeigts laikā, netiek paturēts.",
       "source": "23ed9fe5",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_limit_invalid": {
       "text": "Izvēlieties kādu no laika ierobežojumiem vai veselu minūšu skaitu atļautajā diapazonā.",
       "source": "e2ee25c5",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_inference_disabled": {
       "text": "Šajā būvējumā mērījumi ir izslēgti. Nekas netiek palaists.",
       "source": "d111b594",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_limits_unavailable": {
       "text": "Laika ierobežojumus nevarēja nolasīt, tāpēc mērījumu nevar sākt.",
       "source": "a64ae00d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_run": {
       "text": "Veikt atsauces mērījumu",
       "source": "336ab4a0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_cancel": {
       "text": "Apturēt mērīšanu",
       "source": "db55a3c7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_running": {
       "text": "Notiek mērīšana ar CPU. Pabeigtie soļi:",
       "source": "9faedeab",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_cancelling": {
       "text": "Notiek apturēšana un tīrīšana…",
       "source": "042ebb78",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_done": {
       "text": "Mērījums pabeigts. Izpildvide ir apstājusies, un tās ierobežojumi ir noņemti.",
       "source": "c2aa3aed",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_weaker": {
       "text": "CPU kopas nebija pieejamas, tāpēc mērījums tika ierobežots ar CPU kvotu un afinitāti. Šāda izolācija ir vājāka.",
       "source": "4c9a507e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_estimate_unavailable": {
       "text": "Autoference nevar aplēst atmiņu, kas šim modelim nepieciešama, izmantojot CPU, tāpēc mērījums netiek sākts.",
       "source": "7d8d9677",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_memory_insufficient": {
       "text": "Šim modelim nepietiek brīvas atmiņas virs rezerves, kas atstāta pārējai sistēmai, tāpēc mērījums netiek sākts. Aizveriet citas programmas vai izvēlieties mazāku modeli.",
       "source": "0fe3b156",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_cpu_reserve_unavailable": {
       "text": "Šim mērījumam nepieciešami vismaz trīs CPU kodoli, no kuriem viens paliek brīvs jūsu sistēmai. Šeit ir pieejams mazāk.",
       "source": "846ee6a1",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_prompt_unavailable": {
       "text": "Izpildvide neatgrieza izmantojamu testa uzvednes dalījumu tekstvienībās. Nekas netika izmērīts.",
       "source": "d07e1a9c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_model_not_selected": {
       "text": "Vispirms sadaļā Modeļi pārbaudiet vienu GGUF failu.",
       "source": "78ba3bbb",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_runtime_not_selected": {
       "text": "Vispirms augstāk kopējiet izpildvidi un uzticieties tai.",
       "source": "876dc13c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_busy": {
       "text": "Mērījums jau notiek.",
       "source": "7c44daa9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_systemd_run_missing": {
       "text": "Šajā sistēmā nav pakalpojumu pārvaldnieka, kas ierobežotu mērījumu. Nekas netika palaists.",
       "source": "c75c853d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_scope_unavailable": {
       "text": "Jūsu sesijas pakalpojumu pārvaldnieks nevarēja sākt ierobežotu tvērumu. Nekas netika palaists.",
       "source": "6999089f",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_scope_not_delegated": {
       "text": "Jūsu sesijas pakalpojumu pārvaldnieks nenodod CPU, atmiņas un procesu ierobežojumus. Bez ierobežojumiem nekas netika palaists.",
       "source": "5cc3aa66",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_runtime_untrusted": {
       "text": "Šai izpildvides kopijai uzticēšanās nav piešķirta. Vispirms augstāk uzticieties tai.",
       "source": "647f4f8b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_runtime_revoked": {
       "text": "Uzticēšanās šai izpildvides kopijai ir atsaukta. To nevar palaist.",
       "source": "ed739661",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_trust_unavailable": {
       "text": "Uzticēšanās lēmumus nevarēja nolasīt. Nekas netika palaists.",
       "source": "abc8d37a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_recovery_required": {
       "text": "Agrāks mērījums tika pārtraukts. Pirms jauna mērījuma ir nepieciešama atkopšana.",
       "source": "7b4d3d11",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_cancelled": {
       "text": "Mērījums apturēts. Izpildvide ir apstājusies, un nekas netika paturēts.",
       "source": "fb7d25a8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_teardown_failed": {
       "text": "Mērījums beidzās, taču tīrīšanu nevarēja apstiprināt. Pirms atkārtotas mērīšanas restartējiet datoru.",
       "source": "64c9c1fb",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_failed": {
       "text": "Mērījums apstājās. Nekas netika paturēts.",
       "source": "d5dbaeff",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime-symlink": {
       "text": "Izpildvides mapē ir saite, ko nevar droši kopēt.",
       "source": "fd6038d1",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime-link-escapes": {
       "text": "Kāda bibliotēkas saite norāda ārpus izpildvides mapes.",
       "source": "03ef5481",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime-not-elf": {
       "text": "Kāds izpildvides fails nav 64 bitu Linux programma vai bibliotēka.",
       "source": "89bbbe04",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime-not-private": {
       "text": "Autoference mapi var atvērt citi lietotāji. Autoference to nemaina; atļaujiet to atvērt tikai sev.",
       "source": "e2ffd9c6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime-unsupported": {
       "text": "Autoference šajā sistēmā vēl nevar pārbaudīt savu mapi, tāpēc šeit izpildvide netiek ne importēta, ne palaista.",
       "source": "06d007cd",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime-ancestor-group-writable": {
       "text": "Kādā Autoference mapes virsmapē var rakstīt grupa.",
       "source": "37caa40e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime-ancestor-world-writable": {
       "text": "Kādā Autoference mapes virsmapē var rakstīt ikviens.",
       "source": "2e051572",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime-ancestor-owner": {
       "text": "Kāda Autoference mapes virsmape pieder citam lietotājam.",
       "source": "bded0e39",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime-executable-not-member": {
       "text": "Izvēlieties pašu izpildvides programmu, piemēram, llama-server.",
       "source": "2f3f48f0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_count": {
       "text": "GGUF ieraksti pārbaudes brīdī",
       "source": "9568c63d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_skipped": {
       "text": "Daži ieraksti tika izlaisti.",
       "source": "82da0346",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_limit": {
       "text": "Sasniegts pārbaudes ierobežojums.",
       "source": "65b3a133",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_match": {
       "text": "Faila nosaukuma atbilstība",
       "source": "31db45ac",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_mode": {
       "text": "Bija iestatīts izpildes bits.",
       "source": "e3661ce5",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_no_mode": {
       "text": "Neviens izpildes bits nebija iestatīts.",
       "source": "d4bf64b8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_folder_error": {
       "text": "Izvēlieties pieejamu lokālu mapi bez saitēm.",
       "source": "a49636e7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_runtime_error": {
       "text": "Izvēlieties parastu lokālu izpildvides failu bez saitēm un ar atpazītu nosaukumu, piemēram, llama-server.",
       "source": "4bfed402",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_expired": {
       "text": "Rezultāta derīgums ir beidzies. Pārbaudiet atrašanās vietu vēlreiz, lai to atsvaidzinātu.",
       "source": "10c46ff3",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "inspection_busy": {
       "text": "Ir aktīvs cits lokāls uzdevums. Mēģiniet vēlreiz, kad tas būs pabeigts.",
       "source": "ce08130b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_intro": {
       "text": "Ievadiet pilnu ceļu sistēmas logā. Sadalītam modelim pievienojiet katru daļu pēc kārtas. Pēc apstiprināšanas Autoference lokāli nolasa failus un aprēķina to jaucējvērtības. Bez augšupielādes un secināšanas.",
       "source": "f99c13b6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_choose": {
       "text": "Izvēlēties GGUF failu",
       "source": "715b0181",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_pending": {
       "text": "Notiek modeļa pārbaude. Varat atcelt sistēmas logā.",
       "source": "83cc0b2d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_checked": {
       "text": "Faila struktūra pārbaudīta, SHA-256 aprēķināts.",
       "source": "ba5d5e80",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_matched": {
       "text": "Faila struktūra pārbaudīta. Katrs SHA-256 atbilst jūsu ievadītajai vērtībai.",
       "source": "75c7bbd5",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_checksum": {
       "text": "Katram failam ievadiet tieši 64 heksadecimālas rakstzīmes vai atstājiet visus SHA-256 laukus tukšus.",
       "source": "260a9611",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_mismatch": {
       "text": "SHA-256 neatbilst. Pirms šī modeļa izmantošanas pārbaudiet failus, to secību un sagaidāmās vērtības.",
       "source": "12777c81",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_done": {
       "text": "Deklarētais konteksts atbilst atsauces minimumam. Izpildvides kapacitāte un kvalitāte joprojām nav pārbaudītas.",
       "source": "3452e57d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_short": {
       "text": "Deklarētais konteksts ir pārāk īss atsauces mērījumam. Izvēlieties modeli ar garāku kontekstu.",
       "source": "75446faa",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_missing": {
       "text": "Fails neziņo izmantojamu konteksta garumu. Atsauces mērījumam nepieciešams deklarēts minimums.",
       "source": "b6243e2e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_minimum": {
       "text": "Atsauces minimums tekstvienībās",
       "source": "55e3927a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_kv": {
       "text": "Aplēstā Q8_0 KV kešatmiņa pie atsauces minimuma (baiti)",
       "source": "a71c7f8c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_kv_limit": {
       "text": "Kešatmiņas aplēsē nav iekļauti modeļa svari un darba atmiņa.",
       "source": "32d6ac51",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_ram": {
       "text": "RAM CPU secināšanai pārbaudes brīdī",
       "source": "32e451f6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_ram_short": {
       "text": "Pēc drošības rezerves atliek pārāk maz RAM. Kešatmiņa vien aizņemtu visu atlikušo atmiņu vai vairāk.",
       "source": "b2b2e67f",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_ram_open": {
       "text": "Ar kešatmiņu vien pēc drošības rezerves vēl palika brīva vieta. Kopējās atmiņas vajadzības nav zināmas.",
       "source": "029a7bf0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_ram_unknown": {
       "text": "Nevarēja pārbaudīt pieejamo RAM.",
       "source": "82f7d235",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_peak": {
       "text": "Aplēstais RAM maksimums CPU secināšanai (baiti)",
       "source": "7f0ff331",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_peak_note": {
-      "text": "Maksimumā ietilpst modeļa faili, kešatmiņa un darba atmiņa Q8_0 ar Flash Attention, paketi 256 un mikropaketi 64.",
+      "text": "Maksimumā ietilpst modeļa faili, kešatmiņa un darba atmiņa, izmantojot Q8_0 ar Flash Attention, paketi 256 un mikropaketi 64.",
       "source": "1170ed19",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_peak_short": {
       "text": "Aplēstais maksimums pārsniedz CPU budžetu, kas ir 91% no RAM, kura atliek pēc drošības rezerves.",
       "source": "3bdbbbb7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_peak_open": {
       "text": "Aplēse iekļāvās 91% no RAM, kas atliek pēc drošības rezerves. Procesa ierobežojumi joprojām nav pārbaudīti.",
       "source": "433c62b3",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_pressure": {
       "text": "Atmiņas un I/O spiediens pārbaudes brīdī",
       "source": "58e4b03c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_pressure_high": {
       "text": "Spiediens pārsniedza CPU ierobežojumus. Pārbaudiet vēlreiz, kad sistēma būs mazāk noslogota.",
       "source": "c9737204",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_pressure_low": {
       "text": "Abi rādījumi iekļāvās CPU ierobežojumos.",
       "source": "496f700f",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_pressure_unknown": {
       "text": "Nevarēja pārbaudīt abus spiediena rādījumus.",
       "source": "dc904834",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_cancelled": {
       "text": "Pārbaude atcelta.",
       "source": "3f3c9113",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_location": {
       "text": "Izvēlieties pieejamu lokālu GGUF failu bez saitēm ext, XFS, Btrfs vai tmpfs failu sistēmā. Ja fails ir pārvietots, izvēlieties to vēlreiz.",
       "source": "28946557",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_timeout": {
       "text": "Pārbaudei iestājās noildze. Mēģiniet vēlreiz, kad krātuve būs mazāk noslogota.",
       "source": "6d418b6e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_split": {
       "text": "Pārbaudiet GGUF daļas. Izvēlieties katru viena modeļa daļu vienreiz, pēc kārtas.",
       "source": "45280efb",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_invalid": {
       "text": "Faila struktūru nevarēja pārbaudīt. Pārbaudiet, vai fails nav nepilnīgs, mainīts vai neatbalstīts.",
       "source": "424fbd55",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_version": {
       "text": "GGUF versija",
       "source": "8f3e6d15",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_files": {
       "text": "Pārbaudītie faili",
       "source": "f3724f5b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_bytes": {
       "text": "Kopējais lielums baitos",
       "source": "9a695e06",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_tensors": {
       "text": "Tensori",
       "source": "d529438b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_context": {
       "text": "Ziņotais konteksts tekstvienībās",
       "source": "220d999d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cache_caution": {
       "text": "Skaitļi ir norādes no mapju ierakstiem, nevis pārbaudīti vai unikāli instalēti modeļi. Pielāgoti ceļi un saistītas mapes var būt palaisti garām.",
       "source": "5769cea8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "need_task": {
       "text": "Galvenais lietojums",
       "source": "d4923cff",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_task_general": {
       "text": "Ikdienas jautājumi",
       "source": "9ce1f704",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_task_writing": {
       "text": "Rakstīšana un tulkošana",
       "source": "d3ea6937",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_task_coding": {
       "text": "Programmēšana",
       "source": "e6aba2bd",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_task_study": {
       "text": "Mācīšanās un studijas",
       "source": "d089cd83",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_task_analysis": {
       "text": "Analīze un spriešana",
       "source": "a265895c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "need_language": {
       "text": "Vēlamā MI valoda",
       "source": "8bf7e022",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_language_en": {
       "text": "Angļu valoda",
       "source": "ba118bf7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_language_nl": {
       "text": "Nīderlandiešu valoda",
       "source": "45f16144",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_language_multilingual": {
       "text": "Vairākas valodas",
       "source": "63781402",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "need_priority": {
       "text": "Ātrums vai kvalitāte",
       "source": "cf9c54af",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_priority_speed": {
       "text": "Ātrums",
       "source": "c372fee9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_priority_balanced": {
       "text": "Līdzsvars",
       "source": "5386ea5d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_priority_quality": {
       "text": "Kvalitāte",
       "source": "1b2c08a8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "need_modality": {
       "text": "Nepieciešamā ievade",
       "source": "fafaaf99",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_modality_text": {
       "text": "Teksts",
       "source": "71988c4d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_modality_vision": {
       "text": "Attēli un teksts",
       "source": "78d08915",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_modality_voice": {
       "text": "Balss",
       "source": "87bf2bc0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "need_storage": {
       "text": "Krātuves budžets modeļiem",
       "source": "7154f1ef",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "need_responsiveness": {
       "text": "Ierīces atsaucība",
       "source": "9c339b65",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_responsiveness_high": {
-      "text": "Ierīce paliek atsaucīga",
+      "text": "Nepalēnināt ierīci",
       "source": "3630dd00",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_responsiveness_balanced": {
       "text": "Līdzsvars",
       "source": "5386ea5d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_responsiveness_dedicated": {
       "text": "Vairāk resursu MI",
       "source": "5e725e72",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "services_title": {
       "text": "Palaistie lokālie pakalpojumi un modeļi",
       "source": "31ce4ecd",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "services_intro": {
       "text": "Pārbaudiet dokumentētos noklusējuma atgriezeniskās cilpas galapunktus. Tiek sūtīti tikai metadatu pieprasījumi; modeļi netiek ne palaisti, ne ielādēti.",
       "source": "507ebb6b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "inspect_models": {
       "text": "Pārbaudīt lokālos pakalpojumus",
       "source": "e2eaf8a8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "fixed_loopback_metadata": {
       "text": "Noklusējuma atgriezeniskās cilpas galapunkti pārbaudīti",
       "source": "56b6e03c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "custom_service_intro": {
       "text": "Citam portam izvēlieties vienu pakalpojumu un apstipriniet tā adresi sistēmas logā. Pakalpojums var pārsūtīt pieprasījumus citur.",
       "source": "d0700118",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "inspect_service": {
       "text": "Pārbaudīt vienu lokālo pakalpojumu",
       "source": "5f8d3c69",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "selected_loopback_metadata": {
       "text": "Izvēlētais pakalpojums pārbaudīts. Nav zināms, kur modeļi darbojas.",
       "source": "0148eee7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "service_cancelled": {
       "text": "Pakalpojuma pārbaude atcelta.",
       "source": "c7352eb4",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_expired": {
       "text": "Pārbaudiet pakalpojumu vēlreiz, lai atjauninātu modeļu sarakstu, kura derīgums ir beidzies.",
       "source": "fc0b26c7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "service_endpoint_error": {
       "text": "Ievadiet 127.0.0.1 vai [::1], aiz tā kolu un portu no 1 līdz 65535.",
       "source": "ad5038b4",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "service_expired": {
       "text": "Pakalpojuma metadatu derīgums ir beidzies. Pārbaudiet pakalpojumu vēlreiz, lai tos atsvaidzinātu.",
       "source": "3b285117",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "local_service_no_metadata": {
       "text": "Neviens lokālais pakalpojums neatgrieza izmantojamus modeļu metadatus. Pārbaudiet, vai jūsu lokālais pakalpojums darbojas un ir pieejams, un mēģiniet vēlreiz.",
       "source": "8cc76c9e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "metadata_responded": {
       "text": "Saņemta metadatu atbilde — pakalpojuma identitāte nav neatkarīgi pārbaudīta",
       "source": "7d4f3af9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "authentication_required": {
       "text": "Nepieciešama autentifikācija — nav pārbaudīts",
       "source": "7aa36d7c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "invalid_response": {
       "text": "Neatpazīta metadatu atbilde",
       "source": "f981f870",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_loaded": {
       "text": "Ziņots kā ielādēts",
       "source": "717500c2",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_not_loaded": {
       "text": "Ziņots kā neielādēts",
       "source": "ce7be0e7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_loaded_unknown": {
       "text": "Ielādes stāvoklis nav zināms",
       "source": "6abe960c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_bytes": {
       "text": "Ziņotais modeļa lielums",
       "source": "ba4c6f68",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_kind": {
       "text": "Ziņotais modeļa tips",
       "source": "54187fca",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_kind_llm": {
       "text": "Valodas modelis",
       "source": "fd1c91bd",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_kind_embedding": {
       "text": "Iegulumu modelis",
       "source": "24e3c122",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_kind_decision": {
       "text": "Lēmumu modelis",
       "source": "1e7a941a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_parameters": {
       "text": "Ziņotie parametri",
       "source": "12e089e7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_context": {
       "text": "Ziņotais maksimālais konteksts",
       "source": "ef7f88bd",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_bits": {
       "text": "Ziņotie biti uz svaru",
       "source": "6ea13137",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_vision": {
       "text": "Ziņotā attēlu ievade",
       "source": "045fc2f9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_tools": {
       "text": "Ziņotā rīku izmantošana",
       "source": "d679aaf9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_yes": {
       "text": "Jā",
       "source": "85a39ab3",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_no": {
       "text": "Nē",
       "source": "1ea442a1",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_characteristics_caution": {
       "text": "Nodrošinātāja metadati, nevis pārbaudīti saderības vai kvalitātes pierādījumi.",
       "source": "b3d5fffc",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_compatibility": {
       "text": "Saderība nav pārbaudīta",
       "source": "1c3e01a7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "openai_compatible": {
       "text": "Ar OpenAI saderīgs galapunkts (neidentificēts)",
       "source": "0c8a0bfc",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "chat_title": {
       "text": "Lokālā tērzēšana",
       "source": "1d979518",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "chat_privacy": {
-      "text": "Privātu MI sarunu saturs nav pētniecības dati. Tērzēšanai nepieciešams pārbaudīts lokālais modelis un aizsargāta izpildvide; šis būvējums nevar ne pieņemt, ne nosūtīt uzvednes.",
+      "text": "Privātu MI sarunu saturs nav pētniecības dati. Tērzēšanai nepieciešams pārbaudīts lokāls modelis un aizsargāta izpildvide; šis būvējums nevar ne pieņemt, ne nosūtīt uzvednes.",
       "source": "348c01c3",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "no_verified_recommendation": {
-      "text": "Modeļa ieteikuma vēl nav: izpildvides saderība, modeļa piemērotība un atmiņas pielaide nav pārbaudītas.",
+      "text": "Modeļa ieteikuma vēl nav: izpildvides saderība, modeļa piemērotība un atmiņas pietiekamība nav pārbaudītas.",
       "source": "91278035",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_title": {
       "text": "Modeļu metadatu hipotēzes",
       "source": "f59dbc59",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_caution": {
       "text": "Tie ir lokālo pakalpojumu ziņojumi, nevis pārbaudīti pierādījumi par saderību, kvalitāti, īpašumtiesībām vai instalāciju. Neviens modelis nav izvēlēts. Ziņotais lokālais lielums nav lejupielādes vai atmiņas aplēse.",
       "source": "07aac03c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_check": {
       "text": "Pēc preferenču saglabāšanas pārbaudiet lokālos pakalpojumus, lai skatītu nepārbaudītas hipotēzes.",
       "source": "a55eaebe",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_stale": {
       "text": "Preferences mainītas. Saglabājiet tās un vēlreiz pārbaudiet lokālos pakalpojumus, lai atsvaidzinātu hipotēzes.",
       "source": "feec378e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_preferences_missing": {
       "text": "Saglabājiet preferences un vēlreiz pārbaudiet lokālos pakalpojumus.",
       "source": "63c3e6ef",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_preferences_unavailable": {
       "text": "Saglabātās preferences nav pieejamas; hipotēzes nevar parādīt.",
       "source": "8e61dcc2",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_metadata_unavailable": {
       "text": "Netika saņemti izmantojami lokālo pakalpojumu metadati. Tas nepierāda, ka nav neviena modeļa.",
       "source": "bfeac7fb",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_unavailable": {
       "text": "Metadatu hipotēzes nav pieejamas vai nav derīgas; ieteikuma nav.",
       "source": "d1f7f45b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_insufficient_metadata": {
       "text": "Nepietiek ziņoto metadatu; ieteikuma nav.",
       "source": "9ef5d5a1",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_no_matching_hints": {
       "text": "Pārbaudītajos ierakstos nav atbilstošu norāžu. Var pastāvēt citi modeļi vai pakalpojumi.",
       "source": "8b6490cc",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_unqualified_hypothesis": {
       "text": "Viena ticama metadatu hipotēze. Nav ne izvēlēta, ne pārbaudīta.",
       "source": "a8f22e40",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_ambiguous_hypotheses": {
       "text": "Vairākas ticamas metadatu hipotēzes. Nav ne ranžēšanas, ne izvēles.",
       "source": "5f288c2d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_plausible": {
       "text": "Ticams pēc ziņotajiem metadatiem",
       "source": "8881692b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_needs_evidence": {
       "text": "Nepieciešams vairāk pierādījumu",
       "source": "bdf8fda7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_reported_incompatible": {
       "text": "Ziņota neatbilstība — nav pārbaudīts nesaderības konstatējums",
       "source": "895f51a6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_reported_match": {
       "text": "Ziņota atbilstība",
       "source": "5da053c6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_unknown": {
       "text": "Nav zināms",
       "source": "b764cdc0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_reported_mismatch": {
       "text": "Ziņota neatbilstība",
       "source": "08f3cba0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "service_empty": {
       "text": "Modeļu ieraksti nav ziņoti",
       "source": "65caa720",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "service_truncated": {
       "text": "Inventarizācija nepilnīga",
       "source": "4cf7074c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "navigation_label": {
       "text": "Lietojumprogramma",
       "source": "e7ad522e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     }
   }
 }

@@ -6,1927 +6,1927 @@
     "skip": {
       "text": "Siirry sisältöön",
       "source": "ac576a66",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "subtitle": {
       "text": "Opitaan yhdessä. Optimoidaan yksilöllisesti.",
       "source": "f39557a4",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "overview": {
       "text": "Yleiskatsaus",
       "source": "d4b1ea57",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "knowledge": {
       "text": "Paikallinen tieto",
       "source": "6157fb64",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtimes": {
       "text": "Paikallinen tekoäly",
       "source": "5e1793a8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "settings": {
       "text": "Asetukset",
       "source": "74a883a0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "development": {
       "text": "Kehitysversio · tutkimus vain offline-tilassa",
       "source": "f2c13e32",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "start": {
       "text": "ALOITUS",
       "source": "7184a5ed",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "welcome": {
       "text": "Paikallinen tekoälysi alkaa tästä",
       "source": "2825bdf7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "intro": {
       "text": "Tarkista, mitä tällä laitteella jo on, ennen kuin valitset tai lataat mallin.",
       "source": "b3fda278",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "boundary": {
       "text": "Tämä kehitysversio ei voi käynnistää päättelyä, optimoida kokoonpanoa eikä lähettää tutkimustietoja.",
       "source": "1b3718fd",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "platform": {
       "text": "Prosessin alusta",
       "source": "aa3399dc",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "parallelism": {
       "text": "Käytettävissä oleva rinnakkaisuus",
       "source": "1cd1ea79",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "knowledge_intro": {
       "text": "Tarkastele olemassa olevaa tutkimusprofiili-indeksiä.",
       "source": "77b3c4c1",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_title": {
       "text": "Oppiminen paikallisesta tutkimuksesta",
       "source": "ea5c0089",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_intro": {
       "text": "Analysoi viimeisin valmistunut paikallinen Autoference-istunto. Mallia ei ladata muistiin, koetta ei käynnistetä eikä tietoja lähetetä.",
       "source": "c6b2b403",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_scope": {
       "text": "Historiatietojen suoritustapa",
       "source": "6ae084b8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_cpu": {
       "text": "Vain CPU",
       "source": "978da783",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_hybrid": {
       "text": "GPU / hybridi",
       "source": "cdbce7a4",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_run": {
       "text": "Kouluta ja arvioi paikallinen ennustin",
       "source": "5f28bab1",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_model_note": {
       "text": "Valitse GGUF, jos haluat kouluttaa vain silloin, kun se vastaa viimeisintä valmistunutta istuntoa. Tiedostojen tiivisteet lasketaan paikallisesti.",
       "source": "2038ae23",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_model": {
       "text": "Tarkista GGUF ja kouluta ennustin",
       "source": "85ad3e5d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_matched": {
       "text": "Valittu malli vastaa istuntoa.",
       "source": "ad47574e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_model_mismatch": {
       "text": "Valittu malli poikkeaa viimeisimmästä valmistuneesta istunnosta. Koulutusta ei käynnistetty.",
       "source": "16babf45",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_no_session": {
       "text": "Ei valmistunutta paikallista tutkimusistuntoa.",
       "source": "8e048bc6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_insufficient": {
       "text": "Liian vähän soveltuvia eri kokoonpanoja erillistä koulutusta, kalibrointia ja arviointia varten.",
       "source": "d9052332",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_incompatible": {
       "text": "Viimeisimmän istunnon tieteellinen näyttö on yhteensopimatonta tai varmistamatonta.",
       "source": "90615de1",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_limit": {
       "text": "Istunto ylittää analyysille asetetut rajat. Osittaista aineistoa ei käytetty.",
       "source": "930bf3e5",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_deadline": {
       "text": "Analyysi saavutti aikarajansa; ennustetta ei säilytetty.",
       "source": "33a9b343",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_validated": {
       "text": "Historiatietoihin perustuva ennustin läpäisi alustavan vertailun erilleen jätetyllä aineistolla.",
       "source": "1a5fe83f",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_abstained": {
       "text": "Ennustin ei läpäissyt vertailua erilleen jätetyllä aineistolla; hypoteesia ei suositella.",
       "source": "ff5c6dd6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_cells": {
       "text": "Soveltuvat eri kokoonpanot",
       "source": "89d9a4dd",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_rows": {
       "text": "Soveltuvat tallennetut mittaukset",
       "source": "a0b55c5c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_split": {
       "text": "Koulutus / kalibrointi / arviointi",
       "source": "bc55d02e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_mae": {
       "text": "Ennustimen / mediaanivertailutason virhe",
       "source": "c68a3b08",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_coverage": {
       "text": "Ennustetut arviointikokoonpanot",
       "source": "28e86b9b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_interval": {
       "text": "Ennustevälin havaittu kattavuus",
       "source": "55ce7fc4",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_hypothesis": {
       "text": "Testaamaton historiatietoihin perustuva kokoonpanohypoteesi",
       "source": "dbe01430",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_no_hypothesis": {
       "text": "Rajatussa historiatietojen haussa ei ole perusteltua testaamatonta hypoteesia.",
       "source": "5831e4be",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "learning_caution": {
       "text": "Aiempiin lyhyisiin esimittauksiin perustuvat ennusteet eivät osoita nykyistä yhteensopivuutta tai mallin laatua eivätkä anna lupaa suorittamiseen. Tallennettu paras kokoonpano säilyy ennallaan.",
       "source": "9c82547f",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_intro": {
       "text": "Tarkista tunnetut suoritettavat tiedostot käynnistämättä niitä.",
       "source": "082afa26",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "rocm_title": {
       "text": "Laskenta-alustat ja tekoälykirjastot",
       "source": "cc0e1260",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "libraries": {
       "text": "Tekoälyn ajoympäristöt ja käännöskerrokset",
       "source": "6fd75696",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "npu_files": {
       "text": "NPU-kirjastot ja -kehykset",
       "source": "0b523f3a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "rocm_intro": {
       "text": "Kukin tulos kuvaa paikallista tiedostoa tai Apple-kehyksen tietuetta. GGML-moduulit tarkistetaan erikseen. CUDA-tiedosto voi olla peräisin myös käännöskerroksesta.",
       "source": "56f52ff7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "rocm_tools": {
       "text": "ROCm-työkalut",
       "source": "2ca59787",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "rocm_hip_runtime": {
       "text": "ROCm / HIP (AMD) · HIP:n ajonaikainen kirjasto",
       "source": "065f089f",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "rocm_llama_backend": {
       "text": "llama.cpp:n HIP-taustajärjestelmän kirjasto",
       "source": "e55e185e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "rocm_scanned": {
       "text": "Paikallisten tiedostojen tarkistus valmis",
       "source": "9dc0d1f8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "rocm_limited": {
       "text": "Joitakin sijainteja tai tiedostoja ei voitu tarkistaa.",
       "source": "bee49d3d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "rocm_found": {
       "text": "Tiedosto löytyi",
       "source": "2371ff75",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "rocm_not_observed": {
       "text": "Ei löytynyt tässä tarkistuksessa",
       "source": "1f25848d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "rocm_unknown": {
       "text": "Ei tiedossa — tarkistus puutteellinen tai ei saatavilla",
       "source": "7f148d47",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "rocm_unsupported": {
       "text": "Ei tarkistettu tässä käyttöjärjestelmässä",
       "source": "97af9916",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "rocm_caution": {
       "text": "Ohjainten yhteensopivuutta ja päättelyä ei ole testattu. GPU-suoritusta ei ole otettu käyttöön. Nämä tulokset eivät voi käynnistää kuormaa millään laitteella.",
       "source": "04af899e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "knowledge_scope": {
       "text": "Sovellus lukee profiilien määrät työpöytäsovelluksen oletusindeksistä muuttamatta sitä.",
       "source": "4e2dc5d7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "offline_cache_label": {
       "text": "Offline-testivälimuisti",
       "source": "c7bc7e81",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "offline_cache_unconfigured": {
       "text": "Ei määritetty",
       "source": "dd1841d2",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "offline_cache_fixture_match": {
       "text": "Vastaava synteettinen testiaineisto",
       "source": "6af0696a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "offline_cache_local_fallback": {
       "text": "Ei käyttökelpoista testiaineistoa",
       "source": "0a58b6ac",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "generation": {
       "text": "Generointi",
       "source": "40536dd8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "prefill": {
       "text": "Kehotteen käsittely",
       "source": "d19ac327",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "combined": {
       "text": "Yhdistetty tavoite",
       "source": "a6b7f208",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "qualification": {
       "text": "Tallennettuja parhaita kokoonpanoja ei ole varmistettu tälle ympäristölle. Natiivi tieteellinen kelpuutus, suojattu käyttöönotto ja paluu aiempaan tilaan eivät ole vielä käytettävissä.",
       "source": "a619944e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_scope": {
       "text": "Autoference tarkistaa PATH-muuttujan absoluuttiset kansiot ja tunnetut kirjastosijainnit. Se ohittaa suhteelliset polut ja tyhjät merkinnät eikä ota yhteyttä käynnissä oleviin palveluihin.",
       "source": "c88fb289",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_caution": {
       "text": "Löydetty suoritettava tiedosto ei todista asennuksen toimivuutta, yhteensopivuutta, hallittavuutta eikä optimointitukea. Mitään ei suoriteta eikä muuteta.",
       "source": "179c9831",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "language": {
       "text": "Sovelluksen kieli",
       "source": "b8352b44",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "language_local": {
       "text": "Valitse sovelluksen kieli. Asetus pysyy tällä laitteella.",
       "source": "1f24f886",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "translations": {
       "text": "Käännökset",
       "source": "266a41b9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "translations_method": {
       "text": "Käännökset tekevät ja tarkistavat eri tekoälymallit, jotka kuuluvat samaan malliperheeseen. Kukaan ihminen ei ole tarkistanut niitä.",
       "source": "09aed335",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "language_saved": {
       "text": "Sovelluksen kieli on tallennettu tälle laitteelle.",
       "source": "6ad45bc4",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "language_session_only": {
       "text": "Kieli vaihdettiin tämän istunnon ajaksi; sitä ei voitu tallentaa.",
       "source": "1ac4d00c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "research_purpose_title": {
       "text": "Miksi Autoference on olemassa",
       "source": "26e1cd5c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "research_purpose": {
-      "text": "Ensimmäinen tavoiteltu hyöty on auttaa sinua valitsemaan ja optimoimaan paikallinen tekoäly turvallisesti. Laajempi tutkimus tarkastelee laitteistoja ja ohjelmistoja valvotuilla, generoiduilla testeillä, ei henkilökohtaista toimintaasi.",
+      "text": "Ensimmäinen tavoiteltu hyöty on auttaa sinua valitsemaan ja optimoimaan paikallinen tekoäly turvallisesti. Laajempi tutkimus tarkastelee laitteistoja ja ohjelmistoja kontrolloiduilla, generoiduilla testeillä, ei henkilökohtaista toimintaasi.",
       "source": "d7a62945",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "research_exchange": {
-      "text": "Tulevan virallisen sovelluksen on tarkoitus olla maksuton vastineeksi tietoon perustuvasta osallistumisesta tutkimukseen. Vain soveltuvat tutkimustulokset luovutettaisiin hyväksyttyjen ehtojen mukaisesti. Tämä versio ei ota käyttöön osallistumisrajoituksia eikä tutkimustietojen lähettämistä.",
-      "source": "dc12fe89",
-      "status": "machine-translated"
+      "text": "Tarkoitus on, että luovutetaan vain tutkimustuloksia, jotka ovat tieteellisesti välttämättömiä ja joita ei voida jäljittää henkilöön. Tämä versio ei ota käyttöön osallistumisrajoituksia eikä tutkimustietojen lähettämistä.",
+      "source": "dff9eb7e",
+      "status": "ai-verified"
     },
     "research_boundary": {
       "text": "Vahvistettua tutkimusta voidaan myöhemmin hyödyntää BaryonOS:n omassa, koko järjestelmän laajuisessa mukautuksessa. Muissa käyttöjärjestelmissä Autoference rajoittuu paikallisen tekoälyn optimointiin sekä luvallisiin, rajattuihin ja peruttavissa oleviin kokeisiin; se ei säädä koko järjestelmää jatkuvasti. Näitä tulevia hyötyjä ei ole vielä osoitettu.",
       "source": "2b208cd1",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_title": {
       "text": "Ota paikallinen tekoäly käyttöön kolmessa vaiheessa",
       "source": "faab09fe",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_intro": {
       "text": "Kerro, mitä haluat tehdä, katso, mitä tämä laite ilmoittaa, ja etsi halutessasi laitteella jo olevaa paikallista tekoälyä.",
       "source": "eee936b3",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_goal": {
       "text": "Valitse tavoitteesi",
       "source": "3d4df8b0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_device": {
       "text": "Tarkastele tätä laitetta",
       "source": "9f8baee8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_ai": {
       "text": "Tarkista laitteella jo oleva paikallinen tekoäly (valinnainen)",
       "source": "454d682b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_goal_action": {
       "text": "Tee tai muuta valintoja",
       "source": "9f43becb",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_device_action": {
       "text": "Näytä laitteen tiedot",
       "source": "b6a2b761",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_ai_action": {
       "text": "Näytä paikallisen tekoälyn vaihtoehdot",
       "source": "b38008fd",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_device_partial": {
       "text": "Laitteen tiedot ovat osittain saatavilla; tämä ei ole turvallisuustarkistus.",
       "source": "28486136",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_reviewed": {
       "text": "Tarkasteltu tässä istunnossa.",
       "source": "8f5a1692",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_device_unknown": {
       "text": "Laitteen tiedot eivät ole saatavilla tai niitä ei tunneta. Voit silti tarkastella niitä.",
       "source": "4bb9d3e3",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_ai_not_checked": {
       "text": "Paikallisia palveluja ei ole tarkistettu.",
       "source": "13c1059a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_ai_checking": {
       "text": "Tarkistetaan paikallisten palvelujen metatietoja…",
       "source": "c5305b50",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_ai_checked": {
       "text": "Metatiedot on tarkistettu; yhteensopivuutta ei ole varmistettu.",
       "source": "f1bb76d4",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_ai_unavailable": {
       "text": "Paikallisten palvelujen metatiedot eivät ole saatavilla tai niitä ei tueta.",
       "source": "e9f2392f",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_continue_device": {
       "text": "Seuraavaksi: tarkastele laitetta",
       "source": "f1e89955",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_continue_ai": {
       "text": "Seuraavaksi: paikallisen tekoälyn vaihtoehdot",
       "source": "80f2135b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "guide_device_review": {
       "text": "Tarkastele saatavilla olevia tietoja. Tuntematon arvo ei tarkoita, että laitteisto puuttuu. Jatkaminen ei hyväksy minkään kuorman suorittamista.",
       "source": "914c4cf6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_loading": {
       "text": "Ladataan paikallisia valintoja…",
       "source": "98139da3",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_dirty": {
       "text": "Valintoja on muutettu, mutta niitä ei ole tallennettu.",
       "source": "2ac77ab0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_save_failed": {
       "text": "Valintoja ei voitu tallentaa. Ne säilyvät tässä; yritä tallentaa uudelleen.",
       "source": "b884dc71",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "participation": {
       "text": "Osallistuminen tutkimukseen",
       "source": "332bbb73",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "policy": {
-      "text": "Tulevan virallisen tuotteen suunniteltu käytäntö on maksuton käyttö osallistumista vastaan. Tarkastettuja ehtoja, osallistumisvelvoitteen täytäntöönpanoa tai tutkimustulosten lähettämistä ei ole otettu käyttöön tässä versiossa. Nykyiset MIT-oikeudet ja paikalliset aineistot säilyvät ennallaan.",
-      "source": "622ddc34",
-      "status": "machine-translated"
+      "text": "Virallinen Autoference-sovellus on tarkoitettu tutkimusohjelman osallistujille. Liittyminen on vapaaehtoista. Ohjelmassa panokset ovat vastavuoroisia: osallistujat luovuttavat tutkimustuloksia ja voivat käyttää niiden pohjalta kertynyttä tietoa. Sinä päätät, lähetetäänkö tulokset automaattisesti vai luovutus kerrallaan vai eikö niitä lähetetä lainkaan; tämä ei muuta sitä, mitä sovellus pystyy tekemään. Voit poistua ohjelmasta ja säilyttää paikalliset optimoinnit, jotka sinulla jo on. Tämä versio ei kerää eikä lähetä tutkimustietoja. Nykyiset MIT-oikeudet ja paikalliset aineistot säilyvät ennallaan.",
+      "source": "b34e5e1f",
+      "status": "ai-verified"
     },
     "refresh": {
       "text": "Tarkista laite",
       "source": "9f4c5257",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "pending": {
       "text": "Tarkistetaan natiivisovellusta…",
       "source": "6458d787",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "connected": {
       "text": "Natiivisovelluksen tarkistus on valmis.",
       "source": "c4ca5f5c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "failed": {
       "text": "Osa natiivisovelluksen tarkistustuloksista ei ole saatavilla. Tuloksista ei voi päätellä, että jotain puuttuu tai että jokin on yhteensopiva.",
       "source": "62437a4a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "unknown": {
       "text": "Ei tiedossa",
       "source": "b764cdc0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "missing": {
       "text": "Oletustietokantaa ei löytynyt",
       "source": "7c826dd2",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "not_initialized": {
       "text": "Profiili-indeksiä ei ole alustettu",
       "source": "f4205dbf",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "unsupported_schema": {
       "text": "Skeemaa ei tueta — ei pääsyä profiileihin",
       "source": "bc62c470",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "unavailable": {
       "text": "Ei saatavilla",
       "source": "ca184496",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "empty": {
       "text": "Ei tallennettuja viittauksia parhaisiin kokoonpanoihin",
       "source": "843cdc3a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "stored_unverified": {
       "text": "Tallennettuja parhaita kokoonpanoja löytyi — ei varmistettu käyttöön",
       "source": "ee7ca905",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "desktop_path_only": {
       "text": "Rajoitettu työpöytäsovelluksen PATH-tarkistus",
       "source": "f8936f71",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "truncated": {
       "text": "Tarkistus rajattu 64 ensimmäiseen PATH-merkintään",
       "source": "3f5d07e5",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "unsupported": {
       "text": "Tarkistusta ei tueta tällä alustalla",
       "source": "ae41c1eb",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "found": {
       "text": "Suoritettava tiedosto löytyi",
       "source": "84642e6b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "not_found": {
       "text": "Ei havaittu tässä tarkistuksessa",
       "source": "6b61f80c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "device": {
       "text": "Laite",
       "source": "6ba0bdec",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs": {
       "text": "Tarpeesi",
       "source": "05184fff",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "device_intro": {
       "text": "Tarkastele CPU:ta, muistia ja grafiikkaa.",
       "source": "2250bd61",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_intro": {
       "text": "Kerro, mihin haluat käyttää tekoälyä.",
       "source": "82b4057b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "capabilities": {
       "text": "Laitteiston ominaisuudet",
       "source": "8f7c552f",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cpu_model": {
       "text": "CPU-malli",
       "source": "2242f4d9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cpu_features": {
       "text": "Havaitut CPU-käskyt",
       "source": "f1fbdee0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cpu_features_hint": {
       "text": "Nämä tarkistukset kuvaavat tämän sovelluksen prosessia. Ajoympäristö voi käyttää eri käskyjä.",
       "source": "09f8cdc7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cpu_packages": {
       "text": "Suoritinpaketit",
       "source": "ee095f1e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "numa_nodes": {
       "text": "NUMA-solmut",
       "source": "a19b47ea",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cpu_l3": {
       "text": "Yhtenäiset L3-välimuistit",
       "source": "069d1e2b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cpu_groups_hint": {
       "text": "Linux ilmoittaa nämä ryhmät koko järjestelmän osalta. Sovelluksen käytettävissä voi olla vähemmän CPU:ita.",
       "source": "3d5753c8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "physical_cores": {
       "text": "Fyysiset ytimet",
       "source": "f8e1339f",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "logical_cpus": {
       "text": "Loogiset CPU:t",
       "source": "c64af8cc",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "ram_total": {
       "text": "RAM yhteensä",
       "source": "99401166",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "graphics": {
       "text": "Grafiikka",
       "source": "a874fca8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "accelerator_title": {
       "text": "Linuxin kiihdytinrajapinnat",
       "source": "22e01913",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "node_intro": {
       "text": "Tämä sovellus tarkistaa luku- ja kirjoitusoikeudet käyttämättä laitteita. Tulokset koskevat kutakin rajapintaryhmää eivätkä voi vahvistaa ajoympäristön tukea.",
       "source": "a42c711c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "node_read_write": {
       "text": "Luku- ja kirjoitusoikeudet ilmoitettu",
       "source": "2077b137",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "node_denied": {
       "text": "Käyttöoikeus evätty",
       "source": "59b77dbd",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "node_mixed": {
       "text": "Tulokset vaihtelevat laitetiedostoittain",
       "source": "2a1c7b23",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "node_unknown": {
       "text": "Ei tiedossa",
       "source": "b764cdc0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "node_missing": {
       "text": "Laitetiedosto puuttuu",
       "source": "898a7933",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "node_not_observed": {
       "text": "Rajapintaa ei havaittu",
       "source": "02071cd6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "accelerator_intro": {
       "text": "Nämä ytimen ilmoittamat tiedot voivat olla päällekkäisiä grafiikkaluettelon kanssa. Ne eivät vahvista ajoympäristön yhteensopivuutta eivätkä käytettävissä olevaa muistia.",
       "source": "660f8148",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "accelerator_empty": {
       "text": "Tässä tilannekuvassa ei ilmoitettu rajapintoja",
       "source": "28e38454",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "accelerator_driver": {
       "text": "Ytimen ohjain",
       "source": "5731e9c1",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "accelerator_pool": {
       "text": "Ilmoitettu VRAM-varanto",
       "source": "06c59568",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "accelerator_used": {
       "text": "Käytössä tarkistushetkellä",
       "source": "e077d9e3",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "accelerator_gc": {
       "text": "AMD:n grafiikka-IP",
       "source": "8c1dfd6d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "accelerator_max": {
       "text": "PCIe-enimmäisarvo",
       "source": "d8ddba14",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "accelerator_link": {
       "text": "PCIe tarkistushetkellä",
       "source": "8eb3d402",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "sensor_inputs": {
       "text": "Anturitulojen määrät",
       "source": "e26bbf49",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "sensor_temp": {
       "text": "Lämpötila",
       "source": "b958ce8b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "sensor_power": {
       "text": "Teho",
       "source": "848e9656",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "sensor_energy": {
       "text": "Energia",
       "source": "f2fcd3f7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "pair_intro": {
       "text": "Kukin rajapintapari lasketaan kerran ryhmää kohti. Yhteinen ryhmä ei takaa pääsyä toisen laitteen muistiin.",
       "source": "03c4b1a4",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "pair_numa": {
       "text": "NUMA-solmu",
       "source": "ef2c6a7c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "pair_pci": {
       "text": "PCI-juuri",
       "source": "1365aa3d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "pair_iommu": {
       "text": "IOMMU-ryhmä",
       "source": "6ba688fe",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "pair_same": {
       "text": "Sama",
       "source": "2a98b1de",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "pair_different": {
       "text": "Eri",
       "source": "e9cdbd4d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "resources": {
       "text": "Nykyiset resurssit",
       "source": "bdf686b6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "ram_available": {
       "text": "Käytettävissä oleva RAM",
       "source": "aeb0f337",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "hardware_caution": {
       "text": "Laitteiston tunnistus ei ole turvallisuustarkistus. Käytettävissä oleva muisti on tilannekuva, ei käyttöön hyväksytty budjetti. Jos GPU-muistin tieto puuttuu, kyse voi olla jaetusta muistista tai siitä, ettei tietoa ole saatavilla.",
       "source": "8aa664da",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "desktop_native_partial": {
       "text": "Osittainen natiivi työpöytäkartoitus",
       "source": "a44c542a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "partial": {
       "text": "Osittainen kartoitus",
       "source": "73d53522",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "dedicated_memory": {
       "text": "Oma näyttömuisti",
       "source": "4a5ea97d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "used_memory": {
       "text": "Käytetty oma näyttömuisti (tilannekuva)",
       "source": "1c8e6209",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_privacy": {
       "text": "Tee valintasi. Ne pysyvät laitteellasi, eivätkä ne ole koskaan tutkimushavaintoja.",
       "source": "51244b1a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_caution": {
       "text": "Valintojen tallentaminen ei asenna mallia, anna lupaa tutkimukseen eikä käynnistä päättelyä. Mallisuositukset eivät ole käytettävissä tässä versiossa.",
       "source": "28dc5676",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "choose": {
       "text": "Valitse…",
       "source": "7ca41615",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "save_needs": {
       "text": "Tallenna valinnat",
       "source": "089e57e3",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_missing": {
       "text": "Tallennettuja valintoja ei vielä ole.",
       "source": "cacfaa77",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_loaded": {
       "text": "Tallennetut valinnat on ladattu.",
       "source": "3c4c470d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_saved": {
       "text": "Valinnat on tallennettu tälle laitteelle.",
       "source": "17241fe0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_unavailable": {
       "text": "Paikalliset valinnat eivät ole saatavilla tai ne ovat virheellisiä.",
       "source": "bb46f3c7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "needs_saving": {
       "text": "Tallennetaan paikallisia valintoja…",
       "source": "308d2fb5",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cache_title": {
       "text": "Tunnetut mallisijainnit",
       "source": "7697e9ce",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "default_desktop_cache_hints": {
       "text": "Vihjeet työpöytäsovellusten oletusmallivälimuisteista",
       "source": "fd0544f3",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "directory_hint": {
       "text": "Kansio löytyi",
       "source": "0541f4c8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cache_not_found": {
       "text": "Ei havaittu tässä sijainnissa",
       "source": "03f462e0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cache_entries": {
       "text": "vastaavaa merkintää",
       "source": "3a839508",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cache_truncated": {
       "text": "Tarkistus puutteellinen",
       "source": "da803baa",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_title": {
       "text": "Paikallinen GGUF-malli",
       "source": "08ac1655",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_title": {
       "text": "Muut paikalliset asennukset",
       "source": "e67ee7c1",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_intro": {
       "text": "Laske kansion GGUF-tiedostot tai tarkista ajoympäristön tiedostonimi ja suoritusbitit. Anna odotettu SHA-256, jos haluat verrata tiedostoa paikallisesti. Yhteensopivuus ei silti ole tiedossa.",
       "source": "b72e0fd9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_matched": {
       "text": "SHA-256 vastaa antamaasi arvoa. Lähdettä ei silti ole varmistettu.",
       "source": "b670cc9c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_mismatch": {
       "text": "SHA-256 ei täsmää. Tarkista ajoympäristön tiedosto ja odotettu arvo.",
       "source": "e9bf7813",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_large": {
       "text": "Ajoympäristön tiedosto ylittää tarkistussumman vertailun 1 GiB:n rajan.",
       "source": "11296f33",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_folder": {
       "text": "Tarkista mallikansio",
       "source": "3b0b3677",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_runtime": {
       "text": "Tarkista ajoympäristön tiedosto",
       "source": "45e6ff6b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_title": {
       "text": "Luottamus ajoympäristöihin",
       "source": "52545267",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_intro": {
       "text": "Autoference kopioi ajoympäristön ja sen vieressä olevat kirjastot yksityiseen kansioonsa. Kopio voi käynnistyä vasta, kun olet tässä päättänyt luottaa siihen. Kopioinnin aikana mitään ei suoriteta.",
       "source": "dbb71ce2",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_folder_choose": {
       "text": "Valitse kansio…",
       "source": "dbdbacff",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_folder_temporary": {
       "text": "Käytä tilapäistä tallennustilaa tässä istunnossa",
       "source": "ee670793",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_folder_default": {
       "text": "Ajoympäristöt ja luottamuspäätökset säilytetään Autoferencen vakiokansiossa.",
       "source": "4b274341",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_folder_chosen": {
       "text": "Ajoympäristöt ja luottamuspäätökset säilytetään valitsemassasi kansiossa.",
       "source": "54d31ae5",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_folder_temporary_used": {
       "text": "Tilapäinen tallennustila tälle istunnolle: kopiot ja luottamuspäätökset katoavat uloskirjautumisen tai uudelleenkäynnistyksen yhteydessä.",
       "source": "736d9106",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_folder_refused": {
       "text": "Tätä kansiota ei voi käyttää:",
       "source": "3e8cbed0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_folder_unavailable": {
       "text": "Ajoympäristökansiota ei voitu tarkistaa.",
       "source": "0558bcec",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime_folder_cancelled": {
       "text": "Kansiota ei valittu.",
       "source": "9bd68f52",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime-folder-unreadable": {
       "text": "Autoference ei pysty lukemaan, minkä kansion valitsit. Valitse kansio uudelleen.",
       "source": "c3c1b2cc",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_choose": {
       "text": "Kopioi ajoympäristö ja tarkastele sitä",
       "source": "c7a8fc9b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_dialog_title": {
       "text": "Luotetaanko tähän ajoympäristön kopioon?",
       "source": "8b39f2da",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_digest": {
       "text": "Tiedostokokonaisuuden tiiviste (SHA-256)",
       "source": "290d252a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_backend": {
       "text": "Taustajärjestelmä",
       "source": "2fb4019a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_revision": {
       "text": "Ilmoitettu revisio",
       "source": "3e793fc9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_decision": {
       "text": "Tämä on oma päätöksesi, ei allekirjoitus. Autoference ei ole varmistanut, kuka tämän ajoympäristön on koonnut. Luota vain ajoympäristöön, jonka olet itse hankkinut lähteestä, johon luotat.",
       "source": "e68acca7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_cancel": {
       "text": "Peruuta",
       "source": "19766ed6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_confirm": {
       "text": "Luota tähän kopioon",
       "source": "045c73fd",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_revoke": {
       "text": "Poista luottamus tältä kopiolta",
       "source": "434f144d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_granted": {
       "text": "Luotat tähän kopioon. Se saa käynnistyä.",
       "source": "f4c5676c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_revoked": {
       "text": "Luottamus poistettu. Tämä kopio ei voi enää käynnistyä.",
       "source": "d4a0a2ee",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_declined": {
       "text": "Ei luotettu. Kopio pysyy varmistamattomana eikä voi käynnistyä.",
       "source": "6f2a71f5",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_unknown": {
       "text": "Tämä kopio ei enää odota päätöstä. Kopioi ajoympäristö uudelleen.",
       "source": "bf93bcf4",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "trust_revoked_before": {
       "text": "Luottamus tähän kopioon on poistettu aiemmin. Luottamuksen poistaminen on pysyvää.",
       "source": "b1da9fde",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_title": {
       "text": "CPU-vertailumittaus",
       "source": "c75da74e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_intro": {
       "text": "Mittaa tarkistamasi mallin CPU:lla käyttäen ajoympäristön kopiota, johon päätit luottaa. Mittaus tehdään järjestelmän rajatulla ja tilapäisellä suoritusalueella. Mitään ei jaeta.",
       "source": "ea510b17",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_limit": {
       "text": "Enimmäisaika",
       "source": "95cd6757",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_minutes": {
       "text": "Minuutit",
       "source": "4f846a84",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_minutes_unit": {
       "text": "minuuttia",
       "source": "90e63d85",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_up_to": {
       "text": "enintään",
       "source": "9c8dade5",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_limit_quick": {
       "text": "Nopea",
       "source": "9f49fadb",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_limit_standard": {
       "text": "Vakio",
       "source": "ef669154",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_limit_extended": {
       "text": "Pidennetty",
       "source": "97b165f2",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_limit_manual": {
       "text": "Lisäasetus: aseta minuutit itse",
       "source": "36697007",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_recommended": {
       "text": "suositeltu; ei vielä kalibroitu mittausten perusteella",
       "source": "cd008225",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_limit_note": {
       "text": "Mittaus päättyy heti, kun se on valmis; tämä aika on vain yläraja. Mittausta, joka ei valmistu ajoissa, ei säilytetä.",
       "source": "23ed9fe5",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_limit_invalid": {
       "text": "Valitse jokin aikarajoista tai kokonainen minuuttimäärä sallitulta väliltä.",
       "source": "e2ee25c5",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_inference_disabled": {
       "text": "Mittaukset on kytketty pois päältä tässä versiossa. Mikään ei käynnisty.",
       "source": "d111b594",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_limits_unavailable": {
       "text": "Aikarajoja ei voitu lukea, joten mikään mittaus ei voi käynnistyä.",
       "source": "a64ae00d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_run": {
       "text": "Suorita vertailumittaus",
       "source": "336ab4a0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_cancel": {
       "text": "Pysäytä mittaus",
       "source": "db55a3c7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_running": {
       "text": "Mitataan CPU:lla. Valmiit vaiheet:",
       "source": "9faedeab",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_cancelling": {
       "text": "Pysäytetään ja siivotaan…",
       "source": "042ebb78",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_done": {
       "text": "Mittaus valmis. Ajoympäristö on pysähtynyt ja sen rajoitukset on poistettu.",
       "source": "c2aa3aed",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_weaker": {
       "text": "CPU-joukot eivät olleet käytettävissä, joten ajoa rajoitettiin CPU-kiintiöllä ja affiniteetilla. Tämä eristys on heikompi.",
       "source": "4c9a507e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_estimate_unavailable": {
       "text": "Autoference ei pysty arvioimaan, kuinka paljon muistia tämä malli tarvitsee CPU:lla, joten se ei käynnistä mittausta.",
       "source": "7d8d9677",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_memory_insufficient": {
       "text": "Tälle mallille ei ole tarpeeksi vapaata muistia muulle järjestelmälle jätettävän varan lisäksi, joten mittaus ei käynnisty. Sulje muita ohjelmia tai valitse pienempi malli.",
       "source": "0fe3b156",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_cpu_reserve_unavailable": {
       "text": "Tämä mittaus tarvitsee vähintään kolme CPU-ydintä, joista yksi jää vapaaksi järjestelmällesi. Tässä on käytettävissä vähemmän.",
       "source": "846ee6a1",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_prompt_unavailable": {
       "text": "Ajoympäristö ei palauttanut testikehotteesta käyttökelpoista tokenisointia. Mitään ei mitattu.",
       "source": "d07e1a9c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_model_not_selected": {
       "text": "Tarkista ensin yksi GGUF-tiedosto kohdassa Mallit.",
       "source": "78ba3bbb",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_runtime_not_selected": {
       "text": "Kopioi ensin ajoympäristö yllä ja luota siihen.",
       "source": "876dc13c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_busy": {
       "text": "Mittaus on jo käynnissä.",
       "source": "7c44daa9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_systemd_run_missing": {
       "text": "Tässä järjestelmässä ei ole palvelunhallintaa, joka rajoittaisi ajoa. Mitään ei suoritettu.",
       "source": "c75c853d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_scope_unavailable": {
       "text": "Istuntosi palvelunhallinta ei voinut käynnistää rajattua suoritusaluetta. Mitään ei suoritettu.",
       "source": "6999089f",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_scope_not_delegated": {
       "text": "Istuntosi palvelunhallinta ei anna käyttöön CPU-, muisti- ja prosessirajoituksia. Mitään ei suoritettu ilman rajoituksia.",
       "source": "5cc3aa66",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_runtime_untrusted": {
       "text": "Tähän ajoympäristön kopioon ei luoteta. Luota siihen ensin yllä olevassa kohdassa.",
       "source": "647f4f8b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_runtime_revoked": {
       "text": "Luottamus tähän ajoympäristön kopioon on poistettu. Kopio ei voi käynnistyä.",
       "source": "ed739661",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_trust_unavailable": {
       "text": "Luottamuspäätöksiä ei voitu lukea. Mitään ei suoritettu.",
       "source": "abc8d37a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_recovery_required": {
       "text": "Aiempi ajo keskeytyi. Palautus on tehtävä ennen uutta mittausta.",
       "source": "7b4d3d11",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_cancelled": {
       "text": "Mittaus pysäytetty. Ajoympäristö on pysähtynyt, eikä mitään säilytetty.",
       "source": "fb7d25a8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_teardown_failed": {
       "text": "Mittaus päättyi, mutta siivousta ei voitu vahvistaa. Käynnistä tietokone uudelleen ennen kuin mittaat uudestaan.",
       "source": "64c9c1fb",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "reference_failed": {
       "text": "Mittaus pysähtyi. Mitään ei säilytetty.",
       "source": "d5dbaeff",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime-symlink": {
       "text": "Ajoympäristökansiossa on linkki, jota ei voi kopioida turvallisesti.",
       "source": "fd6038d1",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime-link-escapes": {
       "text": "Kirjastolinkki osoittaa ajoympäristökansion ulkopuolelle.",
       "source": "03ef5481",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime-not-elf": {
       "text": "Jokin ajoympäristön tiedosto ei ole 64-bittinen Linux-ohjelma tai -kirjasto.",
       "source": "89bbbe04",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime-not-private": {
       "text": "Muut käyttäjät voivat avata Autoferencen kansion. Autoference ei muuta sitä; salli sen avaaminen vain itsellesi.",
       "source": "e2ffd9c6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime-unsupported": {
       "text": "Autoference ei vielä pysty tarkistamaan kansiotaan tässä järjestelmässä, joten se ei tuo eikä suorita ajoympäristöä täällä.",
       "source": "06d007cd",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime-ancestor-group-writable": {
       "text": "Jokin Autoferencen kansion yläkansioista on ryhmän kirjoitettavissa.",
       "source": "37caa40e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime-ancestor-world-writable": {
       "text": "Jokin Autoferencen kansion yläkansioista on kaikkien kirjoitettavissa.",
       "source": "2e051572",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime-ancestor-owner": {
       "text": "Jokin Autoferencen kansion yläkansioista on toisen käyttäjän omistama.",
       "source": "bded0e39",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "runtime-executable-not-member": {
       "text": "Valitse varsinainen ajoympäristöohjelma, esimerkiksi llama-server.",
       "source": "2f3f48f0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_count": {
       "text": "GGUF-merkinnät tarkistushetkellä",
       "source": "9568c63d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_skipped": {
       "text": "Osa merkinnöistä ohitettiin.",
       "source": "82da0346",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_limit": {
       "text": "Tarkistuksen raja saavutettiin.",
       "source": "65b3a133",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_match": {
       "text": "Tiedostonimen vastaavuus",
       "source": "31db45ac",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_mode": {
       "text": "Suoritusbitti oli asetettu.",
       "source": "e3661ce5",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_no_mode": {
       "text": "Suoritusbittiä ei ollut asetettu.",
       "source": "d4bf64b8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_folder_error": {
       "text": "Valitse käytettävissä oleva paikallinen kansio ilman linkkejä.",
       "source": "a49636e7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_runtime_error": {
       "text": "Valitse tavallinen paikallinen ajoympäristön tiedosto, jossa ei ole linkkejä ja jolla on tunnistettu nimi, esimerkiksi llama-server.",
       "source": "4bfed402",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "location_expired": {
       "text": "Tulos on vanhentunut. Päivitä se tarkistamalla sijainti uudelleen.",
       "source": "10c46ff3",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "inspection_busy": {
       "text": "Toinen paikallinen tehtävä on käynnissä. Yritä uudelleen, kun se on valmis.",
       "source": "ce08130b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_intro": {
       "text": "Kirjoita koko polku natiivisovelluksen ikkunaan. Jos malli on jaettu osiin, lisää jokainen osa järjestyksessä. Vahvistuksen jälkeen Autoference lukee tiedostot ja laskee niiden tiivisteet paikallisesti. Mitään ei lähetetä eikä päättelyä suoriteta.",
       "source": "f99c13b6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_choose": {
       "text": "Valitse GGUF-tiedosto",
       "source": "715b0181",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_pending": {
       "text": "Mallin tarkistus on käynnissä. Voit peruuttaa sen natiivisovelluksen ikkunassa.",
       "source": "83cc0b2d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_checked": {
       "text": "Tiedostorakenne tarkistettu ja SHA-256 laskettu.",
       "source": "ba5d5e80",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_matched": {
       "text": "Tiedostorakenne tarkistettu. Jokainen SHA-256 vastaa antamaasi arvoa.",
       "source": "75c7bbd5",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_checksum": {
       "text": "Anna kullekin tiedostolle täsmälleen 64 heksadesimaalimerkkiä tai jätä kaikki SHA-256-kentät tyhjiksi.",
       "source": "260a9611",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_mismatch": {
       "text": "SHA-256 ei täsmää. Tarkista tiedostot, niiden järjestys ja odotetut arvot ennen kuin käytät tätä mallia.",
       "source": "12777c81",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_done": {
       "text": "Ilmoitettu konteksti täyttää vertailun vähimmäisarvon. Ajoympäristön kapasiteettia ja laatua ei silti ole varmistettu.",
       "source": "3452e57d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_short": {
       "text": "Ilmoitettu konteksti on liian lyhyt vertailuajoa varten. Valitse malli, jonka konteksti on pidempi.",
       "source": "75446faa",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_missing": {
       "text": "Tiedosto ei ilmoita käyttökelpoista kontekstin pituutta. Vertailuajo edellyttää ilmoitettua vähimmäisarvoa.",
       "source": "b6243e2e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_minimum": {
       "text": "Vertailun vähimmäisarvo tokeneina",
       "source": "55e3927a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_kv": {
       "text": "Arvioitu Q8_0-KV-välimuisti vertailun vähimmäisarvolla (tavuina)",
       "source": "a71c7f8c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_kv_limit": {
       "text": "Välimuistin arvio ei sisällä mallin painoja eikä työmuistia.",
       "source": "32d6ac51",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_ram": {
       "text": "RAM CPU-päättelyyn tarkistushetkellä",
       "source": "32e451f6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_ram_short": {
       "text": "Turvavaran jälkeen RAM-muistia on liian vähän. Pelkkä välimuisti käyttäisi kaiken jäljellä olevan muistin tai enemmän.",
       "source": "b2b2e67f",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_ram_open": {
       "text": "Pelkkä välimuisti jätti tilaa turvavaran jälkeen. Muistin kokonaistarve ei ole tiedossa.",
       "source": "029a7bf0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_ram_unknown": {
       "text": "Käytettävissä olevaa RAM-muistia ei voitu tarkistaa.",
       "source": "82f7d235",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_peak": {
       "text": "Arvioitu RAM-huippukäyttö CPU-päättelyssä (tavuina)",
       "source": "7f0ff331",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_peak_note": {
       "text": "Huippu sisältää mallitiedostot, välimuistin ja työmuistin, kun käytössä ovat Q8_0, Flash Attention, erä 256 ja mikroerä 64.",
       "source": "1170ed19",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_peak_short": {
       "text": "Arvioitu huippu ylittää CPU-budjetin, joka on 91 % turvavaran jälkeen jäljelle jäävästä RAM-muistista.",
       "source": "3bdbbbb7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_peak_open": {
       "text": "Arvio mahtui 91 %:iin turvavaran jälkeen jäljelle jäävästä RAM-muistista. Prosessirajoituksia ei silti ole varmistettu.",
       "source": "433c62b3",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_pressure": {
       "text": "Muisti- ja I/O-paine tarkistushetkellä",
       "source": "58e4b03c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_pressure_high": {
       "text": "Paine ylitti CPU-rajat. Tarkista uudelleen, kun järjestelmä on vähemmän kuormitettu.",
       "source": "c9737204",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_pressure_low": {
       "text": "Molemmat lukemat pysyivät CPU-rajoissa.",
       "source": "496f700f",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_pressure_unknown": {
       "text": "Molempia painelukemia ei voitu varmistaa.",
       "source": "dc904834",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_cancelled": {
       "text": "Tarkistus peruttu.",
       "source": "3f3c9113",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_location": {
       "text": "Valitse käytettävissä oleva paikallinen GGUF-tiedosto ilman linkkejä ext-, XFS-, Btrfs- tai tmpfs-tiedostojärjestelmästä. Jos tiedosto on siirretty, valitse se uudelleen.",
       "source": "28946557",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_timeout": {
       "text": "Tarkistus aikakatkaistiin. Yritä uudelleen, kun tallennustila on vähemmän kuormitettu.",
       "source": "6d418b6e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_split": {
       "text": "Tarkista GGUF-osat. Valitse saman mallin jokainen osa kerran, järjestyksessä.",
       "source": "45280efb",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_invalid": {
       "text": "Tiedostorakennetta ei voitu varmistaa. Tarkista, onko tiedosto puutteellinen, muuttunut tai muodoltaan tukematon.",
       "source": "424fbd55",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_version": {
       "text": "GGUF-versio",
       "source": "8f3e6d15",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_files": {
       "text": "Tarkistetut tiedostot",
       "source": "f3724f5b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_bytes": {
       "text": "Kokonaiskoko tavuina",
       "source": "9a695e06",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_tensors": {
       "text": "Tensorit",
       "source": "d529438b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "gguf_context": {
       "text": "Ilmoitettu konteksti tokeneina",
       "source": "220d999d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "cache_caution": {
       "text": "Määrät ovat kansiomerkintöihin perustuvia vihjeitä, eivät varmistettujen tai toisistaan eroavien asennettujen mallien määriä. Mukautetut polut ja linkitetyt kansiot voivat jäädä huomaamatta.",
       "source": "5769cea8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "need_task": {
       "text": "Pääasiallinen käyttö",
       "source": "d4923cff",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_task_general": {
       "text": "Arkiset kysymykset",
       "source": "9ce1f704",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_task_writing": {
       "text": "Kirjoitus ja käännökset",
       "source": "d3ea6937",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_task_coding": {
       "text": "Ohjelmointi",
       "source": "e6aba2bd",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_task_study": {
       "text": "Oppiminen ja opiskelu",
       "source": "d089cd83",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_task_analysis": {
       "text": "Analysointi ja päättely",
       "source": "a265895c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "need_language": {
       "text": "Tekoälyn ensisijainen kieli",
       "source": "8bf7e022",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_language_en": {
       "text": "Englanti",
       "source": "ba118bf7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_language_nl": {
       "text": "Hollanti",
       "source": "45f16144",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_language_multilingual": {
       "text": "Useita kieliä",
       "source": "63781402",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "need_priority": {
       "text": "Nopeus vai laatu",
       "source": "cf9c54af",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_priority_speed": {
       "text": "Nopeus",
       "source": "c372fee9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_priority_balanced": {
       "text": "Tasapainoinen",
       "source": "5386ea5d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_priority_quality": {
       "text": "Laatu",
       "source": "1b2c08a8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "need_modality": {
       "text": "Tarvittava syöte",
       "source": "fafaaf99",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_modality_text": {
       "text": "Teksti",
       "source": "71988c4d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_modality_vision": {
       "text": "Kuvat ja teksti",
       "source": "78d08915",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_modality_voice": {
       "text": "Puhe",
       "source": "87bf2bc0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "need_storage": {
       "text": "Tallennustila malleille",
       "source": "7154f1ef",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "need_responsiveness": {
       "text": "Laitteen reagointikyky",
       "source": "9c339b65",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_responsiveness_high": {
       "text": "Laite reagoi nopeasti",
       "source": "3630dd00",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_responsiveness_balanced": {
       "text": "Tasapainoinen",
       "source": "5386ea5d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "option_responsiveness_dedicated": {
       "text": "Lisää tehoa tekoälylle",
       "source": "5e725e72",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "services_title": {
       "text": "Käynnissä olevat paikalliset palvelut ja mallit",
       "source": "31ce4ecd",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "services_intro": {
       "text": "Tarkista dokumentoidut loopback-oletuspäätepisteet. Vain metatietopyyntöjä lähetetään; malleja ei käynnistetä eikä ladata muistiin.",
       "source": "507ebb6b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "inspect_models": {
       "text": "Tarkista paikalliset palvelut",
       "source": "e2eaf8a8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "fixed_loopback_metadata": {
       "text": "Loopback-oletuspäätepisteet tarkistettu",
       "source": "56b6e03c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "custom_service_intro": {
       "text": "Jos portti on jokin muu, valitse yksi palvelu ja vahvista sen osoite natiivisovelluksen ikkunassa. Palvelu voi välittää pyyntöjä muualle.",
       "source": "d0700118",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "inspect_service": {
       "text": "Tarkista yksi paikallinen palvelu",
       "source": "5f8d3c69",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "selected_loopback_metadata": {
       "text": "Valittu palvelu tarkistettu. Ei ole tiedossa, missä malleja suoritetaan.",
       "source": "0148eee7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "service_cancelled": {
       "text": "Palvelun tarkistus peruttu.",
       "source": "c7352eb4",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_expired": {
       "text": "Päivitä vanhentunut malliluettelo tarkistamalla palvelu uudelleen.",
       "source": "fc0b26c7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "service_endpoint_error": {
       "text": "Anna 127.0.0.1 tai [::1] ja sen perään kaksoispiste ja portti väliltä 1–65535.",
       "source": "ad5038b4",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "service_expired": {
       "text": "Palvelun metatiedot ovat vanhentuneet. Päivitä ne tarkistamalla palvelu uudelleen.",
       "source": "3b285117",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "local_service_no_metadata": {
       "text": "Mikään paikallinen palvelu ei palauttanut käyttökelpoisia mallien metatietoja. Tarkista, että paikallinen palvelusi on käynnissä ja käytettävissä, ja yritä sitten uudelleen.",
       "source": "8cc76c9e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "metadata_responded": {
       "text": "Metatietovastaus vastaanotettu — palvelun identiteettiä ei ole varmistettu riippumattomasti",
       "source": "7d4f3af9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "authentication_required": {
       "text": "Todennus vaaditaan — ei tarkistettu",
       "source": "7aa36d7c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "invalid_response": {
       "text": "Tunnistamaton metatietovastaus",
       "source": "f981f870",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_loaded": {
       "text": "Ilmoitettu: ladattu muistiin",
       "source": "717500c2",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_not_loaded": {
       "text": "Ilmoitettu: ei ladattu muistiin",
       "source": "ce7be0e7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_loaded_unknown": {
       "text": "Muistiinlatauksen tila ei tiedossa",
       "source": "6abe960c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_bytes": {
       "text": "Ilmoitettu mallin koko",
       "source": "ba4c6f68",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_kind": {
       "text": "Ilmoitettu mallin tyyppi",
       "source": "54187fca",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_kind_llm": {
       "text": "Kielimalli",
       "source": "fd1c91bd",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_kind_embedding": {
       "text": "Upotusmalli",
       "source": "24e3c122",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_kind_decision": {
       "text": "Päätösmalli",
       "source": "1e7a941a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_parameters": {
       "text": "Ilmoitetut parametrit",
       "source": "12e089e7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_context": {
       "text": "Ilmoitettu enimmäiskonteksti",
       "source": "ef7f88bd",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_bits": {
       "text": "Ilmoitetut bitit painoa kohti",
       "source": "6ea13137",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_vision": {
       "text": "Ilmoitettu kuvasyöte",
       "source": "045fc2f9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_tools": {
       "text": "Ilmoitettu työkalujen käyttö",
       "source": "d679aaf9",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_yes": {
       "text": "Kyllä",
       "source": "85a39ab3",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_no": {
       "text": "Ei",
       "source": "1ea442a1",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_characteristics_caution": {
       "text": "Tarjoajan metatietoja, ei varmistettua näyttöä yhteensopivuudesta tai laadusta.",
       "source": "b3d5fffc",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "model_compatibility": {
       "text": "Yhteensopivuutta ei ole varmistettu",
       "source": "1c3e01a7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "openai_compatible": {
       "text": "OpenAI-yhteensopiva päätepiste (tunnistamaton)",
       "source": "0c8a0bfc",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "chat_title": {
       "text": "Paikallinen keskustelu",
       "source": "1d979518",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "chat_privacy": {
       "text": "Yksityisten tekoälykeskustelujen sisältö ei kuulu tutkimustietoihin. Keskustelu edellyttää varmistettua paikallista mallia ja suojattua ajoympäristöä; tämä versio ei voi ottaa vastaan eikä lähettää kehotteita.",
       "source": "348c01c3",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "no_verified_recommendation": {
       "text": "Mallisuositusta ei vielä ole: ajoympäristön yhteensopivuutta, mallin soveltuvuutta ja muistin riittävyyttä ei ole varmistettu.",
       "source": "91278035",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_title": {
       "text": "Metatietoihin perustuvat mallihypoteesit",
       "source": "f59dbc59",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_caution": {
       "text": "Nämä ovat paikallisten palvelujen ilmoituksia, eivät varmistettua näyttöä yhteensopivuudesta, laadusta, omistajuudesta tai asennuksesta. Mitään mallia ei ole valittu. Ilmoitettu paikallinen koko ei ole arvio latauksen koosta eikä muistin tarpeesta.",
       "source": "07aac03c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_check": {
       "text": "Tarkista paikalliset palvelut valintojen tallentamisen jälkeen, niin näet varmistamattomat hypoteesit.",
       "source": "a55eaebe",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_stale": {
       "text": "Valintoja on muutettu. Tallenna ne ja tarkista paikalliset palvelut uudelleen, niin hypoteesit päivittyvät.",
       "source": "feec378e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_preferences_missing": {
       "text": "Tallenna valintasi ja tarkista paikalliset palvelut uudelleen.",
       "source": "63c3e6ef",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_preferences_unavailable": {
       "text": "Tallennetut valinnat eivät ole saatavilla; hypoteeseja ei voi näyttää.",
       "source": "8e61dcc2",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_metadata_unavailable": {
       "text": "Paikallisilta palveluilta ei saatu käyttökelpoisia metatietoja. Tämä ei osoita, ettei mallia ole.",
       "source": "bfeac7fb",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_unavailable": {
       "text": "Metatietohypoteesit eivät ole saatavilla tai ne ovat virheellisiä; ei suositusta.",
       "source": "d1f7f45b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_insufficient_metadata": {
       "text": "Ilmoitetut metatiedot eivät riitä; ei suositusta.",
       "source": "9ef5d5a1",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_no_matching_hints": {
       "text": "Tarkistetuissa merkinnöissä ei ole vastaavia vihjeitä. Muita malleja tai palveluja voi olla olemassa.",
       "source": "8b6490cc",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_unqualified_hypothesis": {
       "text": "Yksi uskottava metatietohypoteesi. Ei valittu eikä varmistettu.",
       "source": "a8f22e40",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_ambiguous_hypotheses": {
       "text": "Useita uskottavia metatietohypoteeseja. Ei järjestystä eikä valintaa.",
       "source": "5f288c2d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_plausible": {
       "text": "Uskottava ilmoitettujen metatietojen perusteella",
       "source": "8881692b",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_needs_evidence": {
       "text": "Tarvitaan lisää näyttöä",
       "source": "bdf8fda7",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_reported_incompatible": {
       "text": "Ilmoitettu poikkeama — ei varmistettu havainto yhteensopimattomuudesta",
       "source": "895f51a6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_reported_match": {
       "text": "Ilmoitettu vastaavuus",
       "source": "5da053c6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_unknown": {
       "text": "Ei tiedossa",
       "source": "b764cdc0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "shortlist_reported_mismatch": {
       "text": "Ilmoitettu poikkeama",
       "source": "08f3cba0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "service_empty": {
       "text": "Mallimerkintöjä ei ilmoitettu",
       "source": "65caa720",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "service_truncated": {
       "text": "Kartoitus puutteellinen",
       "source": "4cf7074c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "navigation_label": {
       "text": "Sovellus",
       "source": "e7ad522e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     }
   }
 }
