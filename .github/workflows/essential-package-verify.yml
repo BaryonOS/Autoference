@@ -8,6 +8,7 @@ on:
       - 'native/**'
       - 'LICENSE'
       - 'tools/essential_package_*.py'
+      - 'tools/python_runtime_boundary.py'
       - 'tools/essential_release_*.py'
       - 'tools/essential_rebuild_*.py'
       - 'tools/essential_contract_fixture.py'
@@ -96,6 +97,7 @@ jobs:
           packages=(essential/src-tauri/target/release/bundle/deb/*.deb)
           test "${#packages[@]}" -eq 1
           xvfb-run -a python3 tools/essential_package_probe.py "${packages[0]}"
+          python3 tools/python_runtime_boundary.py package "${packages[0]}"
       - name: Record and verify unsigned Linux package manifest
         id: release-evidence
         if: runner.os == 'Linux'
@@ -263,6 +265,12 @@ jobs:
           if ($files.Count -ne 1) { throw "Expected one development MSI" }
           $files | Select-Object Name, Length
           Get-Item essential/src-tauri/target/release/autoference-essential.exe | Select-Object Name, Length
+          # An administrative installation unpacks the MSI without installing it.
+          $contents = Join-Path $env:RUNNER_TEMP 'msi-contents'
+          $unpack = Start-Process msiexec.exe -Wait -PassThru -ArgumentList '/a', "`"$($files[0].FullName)`"", '/qn', "TARGETDIR=`"$contents`""
+          if ($unpack.ExitCode -ne 0) { throw "MSI could not be unpacked" }
+          python tools/python_runtime_boundary.py package $contents
+          if ($LASTEXITCODE -ne 0) { throw "Python found in the MSI contents" }
       - name: Inspect macOS application bundle
         if: runner.os == 'macOS'
         shell: bash
@@ -274,6 +282,7 @@ jobs:
           test -x "${apps[0]}/Contents/MacOS/autoference-essential"
           du -sk "${apps[0]}"
           ls -l "${apps[0]}/Contents/MacOS/autoference-essential"
+          python3 tools/python_runtime_boundary.py package "${apps[0]}"
       - name: Collect verified unsigned development download
         if: success() && github.event_name == 'workflow_dispatch'
         shell: bash
