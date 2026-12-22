@@ -10,6 +10,8 @@ on:
       - Collective learning development and validation
       - Orbitaal terminal verification
     types: [completed]
+  check_run:
+    types: [completed]
   push:
     branches: [main]
   schedule:
@@ -33,6 +35,7 @@ jobs:
       ${{ github.repository == 'BaryonOS/Autoference' &&
       github.ref == 'refs/heads/main' &&
       (github.event_name != 'workflow_run' || github.event.workflow_run.event == 'pull_request') &&
+      (github.event_name != 'check_run' || github.event.check_run.name == 'Graphify') &&
       (vars.AUTOQUEUE_ENABLED == 'true' || github.event_name == 'workflow_dispatch') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
