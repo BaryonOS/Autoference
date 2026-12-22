@@ -319,7 +319,7 @@
     "needs_save_failed": {
       "text": "Preferences could not be saved. Your choices remain here; try saving again."
     },
-    "policy": {
+    "research_rules": {
       "text": "The official Autoference application is meant for participants in the research programme, but nothing in it requires you to join. Joining, allowing tests and sharing results are three separate choices. Within the programme, contribution is mutual: participants contribute research results and can use the knowledge built from them. You decide whether results are sent automatically, per contribution or not at all; this does not change what the application can do. You can leave the programme without losing functions, results or the local optimizations you already have. This build keeps test records on this device and does not send research data. The full terms of the programme are not final yet. Existing MIT rights and local assets are unchanged.",
       "critical": true
     },
