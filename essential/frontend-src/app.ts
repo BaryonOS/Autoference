@@ -1127,7 +1127,7 @@ function onlyDeliberate(event: MouseEvent | KeyboardEvent): void {
 function setHidden(id: string, hidden: boolean, next: string): void {
   const node = element(id);
   if (node.hidden && !hidden) changed.set(id, performance.now());
-  const focused = hidden && !node.hidden && document.activeElement === node;
+  const focused = hidden && !node.hidden && node.contains(document.activeElement);
   node.hidden = hidden;
   if (focused) element(next).focus();
 }
