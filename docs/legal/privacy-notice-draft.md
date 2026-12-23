@@ -1,12 +1,14 @@
 # Research participation privacy notice (draft)
 
-> **DRAFT — not operative.** Not a licence, agreement or privacy notice until the project maintainer records explicit approval (S03.2). Independent legal, privacy and ethical review (S03.1) has not taken place. ADR-004 and CR-001 make that review a precondition of approval; approval stays blocked on it unless the project maintainer records a decision otherwise.
+> **DRAFT — not operative.** Not a licence, agreement or privacy notice until the project maintainer records explicit approval (S03.2). The documented assessment (S03.1) does not yet cover this text. [ADR-011](../architecture/adr-011-reciprocal-research-programme.md) replaced ADR-004 on 22 December 2026 and prevails where this draft still describes the earlier model.
 
 Unnumbered draft. This notice describes how the future collective research service would process contributed data. It accompanies the [participant terms draft](participant-terms-draft.md). Items marked **OPEN** are unresolved. Items marked **UNVERIFIED** could not be confirmed in the repository. No participant data are collected today: the Worker source returns HTTP 503 for every request without reading it, as recorded in the staging record of 2026-12-14 (`collective/cloudflare/worker.mjs`), and `research_collection_enabled` is `false` (`collective/cloudflare/deployment-contract.json`).
 
 ## 1. Controller
 
 The intended controller is the project maintainer, who is not named in this document. Contact is through the repository channels in §10. OPEN: the formal controller and processor roles, the jurisdiction, and whether a representative is required (CR-001 §6, §9).
+
+The operative privacy notice, including the legally required controller identification, is prepared outside this repository for maintainer review and will be linked here when published. This repository keeps generic documentation only. Production processing stays disabled until the operative notice is published.
 
 ## 2. Data categories
 
@@ -24,11 +26,13 @@ No field is approved for export. The field inventory sets `transmission_authoriz
 
 **Local records.** The application keeps a local disclosure binding (terms revision, schema revision, notice and example digests) and a one-slot outbox state. These stay on the device (`native/storage/src/collective_outbox.rs`).
 
-**Not collected:** names, accounts, persistent device or installation identifiers, hostnames, serial numbers, hardware addresses, paths, prompts, conversations, files, credentials, model content, actual usage or browsing history, raw logs (ADR-004 §4).
+**Not collected:** names, accounts, persistent device or installation identifiers, hostnames, serial numbers, hardware addresses, paths, prompts, conversations, files, credentials, model content, actual usage or browsing history, raw logs (ADR-011 §5).
 
 ## 3. Lawful basis
 
-OPEN. No lawful basis is asserted here. S03.1 must determine it. Questions include whether the data are personal data, whether consent is relied on and whether it can be freely given when participation is a condition of the workflow (GDPR Article 7(4)), and how terminal-equipment rules apply (ePrivacy Directive Article 5(3); Dutch Telecommunications Act Article 11.7a) even if the payload is not personal data (ADR-004 §5). Accepting the participation terms is not the same as legal consent.
+OPEN. No lawful basis is asserted here. S03.1 must determine it. Questions include whether the data are personal data, whether consent is freely given when the application is meant for participants in a research programme and sending is a separate choice without loss of functions (GDPR Article 7(4)), and how terminal-equipment rules apply (ePrivacy Directive Article 5(3); Dutch Telecommunications Act Article 11.7a) even if the payload is not personal data. Accepting the participation terms is not the same as legal consent.
+
+Input for S03.1, not a decision: the [legal pre-assessment](collective-pilot-legal-preassessment.md) records which of these questions were checked against primary sources, the retention and withdrawal requirements and the maximum field granularity for the empirical projector.
 
 ## 4. Purposes
 
@@ -37,7 +41,7 @@ OPEN. No lawful basis is asserted here. S03.1 must determine it. Questions inclu
 - Coordinate experiments to avoid redundant measurement.
 - Publish validated scientific conclusions, methods and negative findings.
 
-Data are not sold or used for advertising, commercial profiling or unrelated surveillance (ADR-004 §1). OPEN: whether general-domain research (`cpu-compute`, `policy-transition`) is in scope for the first pilot (S03.3).
+Data are not sold or used for advertising, commercial profiling or unrelated surveillance (ADR-011 §1). OPEN: whether general-domain research (`cpu-compute`, `policy-transition`) is in scope for the first pilot (S03.3).
 
 ## 5. Recipients and processors
 
@@ -51,7 +55,6 @@ As configured: D1, the Queue and R2 are bound with EU jurisdiction; D1 read repl
 
 Defined values:
 
-- Queue messages: 3,600 seconds (`deployment-contract.json`, `message_retention_seconds`). This is a staging setting, not an approved policy.
 - R2: incomplete multipart uploads are aborted after seven days ([staging record](../architecture/cloudflare-staging.md)).
 
 OPEN: to be fixed before approval. This applies to D1 research records, R2 archive objects, backups, derived models, public releases and provider operational logs. No retention period is approved ([preview policy](../architecture/security-empirical-preview-policy.md)). R2 is reserved for immutable archives, which limits later deletion.
@@ -88,7 +91,7 @@ Not implemented: production authentication, key management, an incident procedur
 
 ## 12. OPEN items before approval
 
-1. Independent legal, privacy, ethical and rights review (S03.1). S03.2 depends on S03.1 (`docs/progress.json`); approval without it conflicts with ADR-004 §5.
+1. Documented legal, privacy, ethical and rights assessment (S03.1). S03.2 depends on S03.1 (`docs/progress.json`).
 2. Controller and processor roles; jurisdiction; representative.
 3. Lawful basis; consent conditionality; ePrivacy Article 5(3).
 4. Approved field projection and generalization of rare hardware.
@@ -103,4 +106,4 @@ Not implemented: production authentication, key management, an incident procedur
 13. Public release licence and anonymization criteria.
 14. Whether a data protection impact assessment or ethics oversight is required.
 15. Account-free authorization and abuse resistance; today only a shared staging credential exists (CR-001 §9).
-16. Disclosure of resource and energy cost; fair treatment of limited hardware and rejected contributions (ADR-004 §3).
+16. Disclosure of resource and energy cost; fair treatment of limited hardware and rejected contributions.

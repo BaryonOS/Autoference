@@ -1,6 +1,7 @@
 # ADR-004: Free through contribution — official research application
 
 - **Date:** 2026-12-08
+- **Superseded by:** [ADR-011](adr-011-reciprocal-research-programme.md), 2026-12-22. Kept as a historical record.
 - **Status:** maintainer-directed product decision; prospective licensing and operational activation remain gated.
 - **Scope:** the future official Autoference research application (including the Essential/Rust/Tauri direction) and its collective service, not a retroactive change to existing software or dataset rights and not a change to the BaryonOS repository.
 - **Supersedes:** the two-mode product policy in [ADR-001](adr-001-reciprocal-participation.md) and earlier CR-001 revisions, and the corresponding participation-policy language in ADR-002. Preserves their scientific, privacy, safety, local-authority and open-science requirements.

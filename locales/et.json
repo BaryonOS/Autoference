@@ -1927,6 +1927,416 @@
       "text": "Rakendus",
       "source": "e7ad522e",
       "status": "ai-verified"
+    },
+    "chat_unavailable": {
+      "text": "Kohalik vestlus ei ole selles versioonis saadaval.",
+      "source": "c3b62def",
+      "status": "ai-verified"
+    },
+    "chat_status_unknown": {
+      "text": "Toimingu olek omarakenduses on teadmata. Vaja on uut vaatlust.",
+      "source": "5dbea00d",
+      "status": "ai-verified"
+    },
+    "chat_awaiting_admission": {
+      "text": "Omarakenduse loa ootel.",
+      "source": "2580918c",
+      "status": "ai-verified"
+    },
+    "chat_starting": {
+      "text": "Käivitamine – toiming veel ei tööta.",
+      "source": "2adb3af6",
+      "status": "ai-verified"
+    },
+    "chat_running": {
+      "text": "Kohalik toiming töötab.",
+      "source": "21c5ba2c",
+      "status": "ai-verified"
+    },
+    "chat_draining_cancel": {
+      "text": "Peatamine – omarakenduse puhastuse ootel.",
+      "source": "0183e0ba",
+      "status": "ai-verified"
+    },
+    "chat_draining_complete": {
+      "text": "Vastus lõppes – omarakenduse puhastuse ootel.",
+      "source": "312233f5",
+      "status": "ai-verified"
+    },
+    "chat_draining_fault": {
+      "text": "Toimingu tõrge – omarakenduse puhastuse ootel.",
+      "source": "fb9a20c7",
+      "status": "ai-verified"
+    },
+    "chat_cancelled": {
+      "text": "Toiming tühistatud.",
+      "source": "6932d629",
+      "status": "ai-verified"
+    },
+    "chat_refused": {
+      "text": "Omarakendus ei andnud toiminguks luba.",
+      "source": "669bc70b",
+      "status": "ai-verified"
+    },
+    "chat_completed": {
+      "text": "Toiming lõpetatud; puhastus kinnitatud.",
+      "source": "57feeefb",
+      "status": "ai-verified"
+    },
+    "chat_failed": {
+      "text": "Toiming ebaõnnestus.",
+      "source": "ac6f0b53",
+      "status": "ai-verified"
+    },
+    "chat_recovery_required": {
+      "text": "Vajalik on taaste omarakenduses; ühtegi uut toimingut ei ole ohutu alustada.",
+      "source": "53e2716b",
+      "status": "ai-verified"
+    },
+    "chat_cancel_pending": {
+      "text": "Peatamist on taotletud – omarakenduse oleku ootel.",
+      "source": "fd126728",
+      "status": "ai-verified"
+    },
+    "chat_cancel_failed": {
+      "text": "Peatamistaotlus ebaõnnestus. Proovi uuesti.",
+      "source": "c9fb7b77",
+      "status": "ai-verified"
+    },
+    "chat_incomplete": {
+      "text": "Kuvatud vastus võib olla poolik.",
+      "source": "94442c69",
+      "status": "ai-verified"
+    },
+    "chat_stop": {
+      "text": "Peata kohalik toiming",
+      "source": "b09efb16",
+      "status": "ai-verified"
+    },
+    "chat_response": {
+      "text": "Kohalik vastus",
+      "source": "3636d3dc",
+      "status": "ai-verified"
+    },
+    "native_cancel": {
+      "text": "Tühista",
+      "source": "19766ed6",
+      "status": "ai-verified"
+    },
+    "native_gguf_title": {
+      "text": "Vali kohalik GGUF-fail",
+      "source": "fa3bad5a",
+      "status": "ai-verified"
+    },
+    "native_gguf_prompt": {
+      "text": ".gguf-faili täielik kohalik _tee\nOsadeks jagatud mudeli puhul sisesta iga osa õiges järjekorras. Jätka pärast viimast osa.",
+      "source": "551dca62",
+      "status": "ai-verified"
+    },
+    "native_model_folder_title": {
+      "text": "Kontrolli mudelikausta",
+      "source": "b93d0ab5",
+      "status": "ai-verified"
+    },
+    "native_model_folder_prompt": {
+      "text": "Kausta täielik kohalik _tee\nLoendab selle kausta GGUF-kirjed faile ega alamkaustu lugemata.",
+      "source": "ef203943",
+      "status": "ai-verified"
+    },
+    "native_runtime_title": {
+      "text": "Kontrolli käituskeskkonna faili",
+      "source": "59ee6e57",
+      "status": "ai-verified"
+    },
+    "native_runtime_prompt": {
+      "text": "Käituskeskkonna täielik kohalik _tee\nKontrollitakse failinime ja käivitusbitte. Faili ei käivitata.",
+      "source": "95cd1f24",
+      "status": "ai-verified"
+    },
+    "native_copy_runtime_title": {
+      "text": "Kopeeri käituskeskkond",
+      "source": "326ee5ce",
+      "status": "ai-verified"
+    },
+    "native_copy_runtime_prompt": {
+      "text": "Käituskeskkonna täielik kohalik _tee\nKäituskeskkond ja selle kõrval olevad teegid kopeeritakse Autoference'i privaatsesse kausta. Midagi ei käivitata.",
+      "source": "9099de3f",
+      "status": "ai-verified"
+    },
+    "native_runtime_folder_title": {
+      "text": "Vali Autoference'i käituskeskkondade kaust",
+      "source": "f9ac9680",
+      "status": "ai-verified"
+    },
+    "native_runtime_folder_prompt": {
+      "text": "Kausta täielik kohalik _tee\nSeda kausta ja kõiki sellest ülalpool olevaid kaustu tohib saada avada ainult sina. Autoference loob puuduva kausta, kuid ei muuda kunagi olemasolevat.",
+      "source": "11834fa1",
+      "status": "ai-verified"
+    },
+    "native_next_step": {
+      "text": "Jätka",
+      "source": "31fbef16",
+      "status": "ai-verified"
+    },
+    "native_inspect": {
+      "text": "Kontrolli",
+      "source": "e0723a86",
+      "status": "ai-verified"
+    },
+    "native_add_part": {
+      "text": "_Lisa järgmine osa",
+      "source": "1c6e9bff",
+      "status": "ai-verified"
+    },
+    "native_runtime_checksum": {
+      "text": "Oodatav _SHA-256 (valikuline)\nSisesta 64 kuueteistkümnendmärki, et fail kohalikult lugeda ja selle räsi arvutada\n(kuni 1 GiB). Sisu lugemise vahelejätmiseks jäta tühjaks.",
+      "source": "b656be15",
+      "status": "ai-verified"
+    },
+    "native_part_checksum": {
+      "text": "Selle faili oodatav _SHA-256 (valikuline)\nSisesta iga osa kohta 64 kuueteistkümnendmärki või jäta kõik tühjaks.",
+      "source": "c90eb9f5",
+      "status": "ai-verified"
+    },
+    "native_saved_copies_button": {
+      "text": "Salvestatud _koopiad…",
+      "source": "93b64bf0",
+      "status": "ai-verified"
+    },
+    "native_checksum_blank": {
+      "text": "Jäta see tühjaks. Esimesel osal pole kontrollsummat.",
+      "source": "726b488c",
+      "status": "ai-verified"
+    },
+    "native_checksum_invalid": {
+      "text": "Kontrolli SHA-256 väärtust. Sisesta täpselt 64 kuueteistkümnendmärki.",
+      "source": "52964354",
+      "status": "ai-verified"
+    },
+    "native_choose_part": {
+      "text": "Vali GGUF-i osa {number}",
+      "source": "e0f0b452",
+      "status": "ai-verified"
+    },
+    "native_checking_runtime": {
+      "text": "Käituskeskkonna kontrollimine…",
+      "source": "f5e223c6",
+      "status": "ai-verified"
+    },
+    "native_confirm_title": {
+      "text": "Kinnita mudeli kontroll",
+      "source": "57709fec",
+      "status": "ai-verified"
+    },
+    "native_check_and_train": {
+      "text": "Kontrolli ja treeni",
+      "source": "1d7977e6",
+      "status": "ai-verified"
+    },
+    "native_keep_copy": {
+      "text": "Säilita koopia…",
+      "source": "65307d49",
+      "status": "ai-verified"
+    },
+    "native_confirm_learning": {
+      "text": "Valitud failid · {count} (baite kokku: {bytes})\nKas lugeda need failid ja arvutada nende räsi kohalikult?\nKohalikku ennustajat ({target}) treenitakse ja hinnatakse ainult siis, kui mudel vastab viimasele lõpetatud seansile.\nMudelit ei käivitata. Andmeid ei jagata.",
+      "source": "75f21719",
+      "status": "ai-verified"
+    },
+    "native_confirm_check": {
+      "text": "Valitud failid · {count} (baite kokku: {bytes})\nKas lugeda failid ja arvutada nende räsi kohalikult valitud järjekorras?\nKui vahemälu saab hinnata, kontrollitakse üks kord vaba RAM-i, mälusurvet ja S/V survet.\nMudelit ei käivitata ega jagata.",
+      "source": "a9ee8a16",
+      "status": "ai-verified"
+    },
+    "native_confirm_checksum": {
+      "text": "Iga SHA-256 väärtust võrreldakse sinu sisestatud väärtusega.",
+      "source": "09a49a6a",
+      "status": "ai-verified"
+    },
+    "native_hybrid": {
+      "text": "GPU / hübriid",
+      "source": "cdbce7a4",
+      "status": "ai-verified"
+    },
+    "native_saving_copy": {
+      "text": "Koopia kontrollimine ja salvestamine…",
+      "source": "2a15b8c6",
+      "status": "ai-verified"
+    },
+    "native_checking_session": {
+      "text": "GGUF-i ja kohaliku seansi kontrollimine…",
+      "source": "b1ca2e56",
+      "status": "ai-verified"
+    },
+    "native_checking_gguf": {
+      "text": "GGUF-i kontrollimine…",
+      "source": "7222443e",
+      "status": "ai-verified"
+    },
+    "native_finding_copies": {
+      "text": "Salvestatud koopiate otsimine…",
+      "source": "ca7032dc",
+      "status": "ai-verified"
+    },
+    "native_saved_copies": {
+      "text": "Salvestatud koopiad",
+      "source": "1d55b82d",
+      "status": "ai-verified"
+    },
+    "native_no_copies": {
+      "text": "Ühtegi koopiat pole veel salvestatud.",
+      "source": "4d8d827f",
+      "status": "ai-verified"
+    },
+    "native_close": {
+      "text": "Sulge",
+      "source": "7d9eb7ac",
+      "status": "ai-verified"
+    },
+    "native_choose_copy": {
+      "text": "Vali _koopia. Faile ja salvestuskirjeid kontrollitakse pärast kinnitamist.",
+      "source": "e34f18bd",
+      "status": "ai-verified"
+    },
+    "native_previous_page": {
+      "text": "Eelmine",
+      "source": "a57b08a4",
+      "status": "ai-verified"
+    },
+    "native_next_page": {
+      "text": "Järgmine",
+      "source": "1ff57a29",
+      "status": "ai-verified"
+    },
+    "native_copy_entry": {
+      "text": "{number} · faile: {count} · baite: {bytes}",
+      "source": "ba323279",
+      "status": "ai-verified"
+    },
+    "native_repair_title": {
+      "text": "Paranda katkenud koopia",
+      "source": "b15ee32d",
+      "status": "ai-verified"
+    },
+    "native_repair_message": {
+      "text": "Privaatse koopia osa {number} – kinnitatud baite: {keep}.\nKas hüljata järgmised baidid (arv: {tail}) ja kopeerida need uuesti?\nOriginaal jääb puutumata.",
+      "source": "130f845b",
+      "status": "ai-verified"
+    },
+    "native_repair": {
+      "text": "Paranda",
+      "source": "1196b6c5",
+      "status": "ai-verified"
+    },
+    "native_copy_title": {
+      "text": "Kinnita kohalik koopia",
+      "source": "4d601923",
+      "status": "ai-verified"
+    },
+    "native_copy_message": {
+      "text": "Kas kontrollida valitud faile ja salvestada need Autoference'i privaatsesse salvestusruumi (baite: {bytes})?\nOlemasolevat koopiat kontrollitakse või jätkatakse selle kopeerimist.\nOriginaal jääb puutumata. Mudelit ei käivitata ega jagata.\nJätka ainult siis, kui sul on luba seda mudelit kopeerida.",
+      "source": "565491bf",
+      "status": "ai-verified"
+    },
+    "native_copy_action": {
+      "text": "Salvesta koopia",
+      "source": "6b9aff7e",
+      "status": "ai-verified"
+    },
+    "native_declined_title": {
+      "text": "Parandamine tühistatud",
+      "source": "6dee6e49",
+      "status": "ai-verified"
+    },
+    "native_declined_message": {
+      "text": "Katkenud osa jäeti muutmata.",
+      "source": "e786e978",
+      "status": "ai-verified"
+    },
+    "native_saved_title": {
+      "text": "Kohalik koopia salvestatud",
+      "source": "ba792888",
+      "status": "ai-verified"
+    },
+    "native_saved_message": {
+      "text": "Autoference kontrollis ja salvestas kogu mudeli.\nOriginaal on muutmata.",
+      "source": "75d4e477",
+      "status": "ai-verified"
+    },
+    "native_reused_title": {
+      "text": "Kohalik koopia kinnitatud",
+      "source": "2ea95800",
+      "status": "ai-verified"
+    },
+    "native_reused_message": {
+      "text": "Sama mudel on juba privaatses salvestusruumis.\nTeist koopiat ei tehtud.",
+      "source": "353ab329",
+      "status": "ai-verified"
+    },
+    "native_budget_title": {
+      "text": "Kontrolli mudelite salvestusruumi",
+      "source": "6339b7c5",
+      "status": "ai-verified"
+    },
+    "native_budget_message": {
+      "text": "Salvesta vaates Sinu vajadused mudelite salvestusruumi eelarve.\nJäta piisavalt vaba ruumi kogu mudelile ja 2 GiB varule.",
+      "source": "a9dc77ce",
+      "status": "ai-verified"
+    },
+    "native_cancelled_title": {
+      "text": "Kopeerimine tühistatud",
+      "source": "0a1cddf4",
+      "status": "ai-verified"
+    },
+    "native_cancelled_message": {
+      "text": "Toiming tühistati. Privaatne koopia võib olla osaline või juba salvestatud; aken Salvestatud koopiad näitab, mis säilitati. Originaalid on muutmata.",
+      "source": "6baba807",
+      "status": "ai-verified"
+    },
+    "native_timed_out_title": {
+      "text": "Kopeerimine aegus",
+      "source": "e13638b1",
+      "status": "ai-verified"
+    },
+    "native_timed_out_message": {
+      "text": "Ajapiirang sai täis. Privaatne koopia võib olla osaline või juba salvestatud; aken Salvestatud koopiad näitab, mis säilitati. Originaalid on muutmata.",
+      "source": "7b68a49f",
+      "status": "ai-verified"
+    },
+    "native_unavailable_title": {
+      "text": "Koopia on kinnitamata",
+      "source": "dd96a819",
+      "status": "ai-verified"
+    },
+    "native_unavailable_message": {
+      "text": "Privaatset koopiat ei õnnestunud kontrollida.\nKontrolli kohalikku salvestusruumi ja proovi samade failidega uuesti.\nOriginaalid on muutmata.",
+      "source": "06c18474",
+      "status": "ai-verified"
+    },
+    "native_details_withheld": {
+      "text": "Koopia jääb salvestatuks; kontrolli üksikasju ei kuvata.",
+      "source": "3a1d891c",
+      "status": "ai-verified"
+    },
+    "native_service_title": {
+      "text": "Kontrolli üht kohalikku teenust",
+      "source": "5f8d3c69",
+      "status": "ai-verified"
+    },
+    "native_request_metadata": {
+      "text": "Päri metaandmed",
+      "source": "bcaa0b9c",
+      "status": "ai-verified"
+    },
+    "native_service_requests": {
+      "text": "_Teenuse- ja HTTP-päringud",
+      "source": "10c74f09",
+      "status": "ai-verified"
+    },
+    "native_service_address": {
+      "text": "Täpne _aadress ja port hostil 127.0.0.1 või [::1]\nTeenused võivad päringuid edastada. Kasuta ainult teenust, mida usaldad.",
+      "source": "be7f9208",
+      "status": "ai-verified"
     }
   }
 }

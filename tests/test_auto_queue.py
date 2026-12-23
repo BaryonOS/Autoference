@@ -1,6 +1,7 @@
 """Synthetic tests: no network or credentials."""
 from contextlib import redirect_stdout
 import copy
+from datetime import datetime, timedelta, timezone
 from email.message import Message
 import io
 import unittest
@@ -43,6 +44,7 @@ class Fake:
     def __init__(self):
         self.pr = detail()
         self.latest = None
+        self.reviews = []
         self.mutations = []
         self.reads = 0
 
@@ -56,6 +58,8 @@ class Fake:
     def pages(self, suffix, field=None, **params):
         if suffix.endswith("/files"):
             return [{"filename": "README.md", "status": "modified"}]
+        if suffix == "/commits/" + HEAD + "/check-runs":
+            return self.reviews
         if suffix.endswith("/runs"):
             workflow = suffix.split("/")[-2]
             return [run(list(q.REQUIRED).index(workflow) + 1)]
@@ -71,6 +75,20 @@ class Fake:
 
 
 class AutoQueueTests(unittest.TestCase):
+    def test_a_running_review_bot_is_awaited_for_a_limited_time(self):
+        for status, minutes, result in (("in_progress", 5, "waiting for the review bot"),
+                                        ("queued", 5, "enqueued"),
+                                        ("completed", 5, "enqueued"), ("in_progress", 31, "enqueued")):
+            with self.subTest(status=status, minutes=minutes):
+                gh = Fake()
+                started = datetime.now(timezone.utc) - timedelta(minutes=minutes)
+                gh.reviews = [{"status": status, "started_at": started.isoformat()}]
+                self.assertEqual(q.reconcile_one(gh, listed(), True), result)
+                self.assertEqual(len(gh.mutations), int(result == "enqueued"))
+        gh = Fake()
+        gh.reviews = [{"status": "in_progress", "started_at": None}]  # no start, so no limit: do not wait
+        self.assertEqual(q.reconcile_one(gh, listed(), True), "enqueued")
+
     def test_direct_collaborator_evidence_is_identity_bound_and_rechecked(self):
         actor = {"type": "User", "login": "fixture", "id": 17}
         pr = dict(listed(), user=actor, author_association="CONTRIBUTOR")

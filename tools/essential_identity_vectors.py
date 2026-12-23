@@ -3,6 +3,7 @@ import copy
 import hashlib
 import json
 import pathlib
+import random
 import sys
 import tempfile
 
@@ -11,7 +12,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / "tests")]
 import autotune
 import research_campaign
 import scheduling
-from catalog import CPU_NEUTRAL_GPU_FIELDS, baseline, key, norm, numeric_bounds, project_configuration, space
+from catalog import CPU_NEUTRAL_GPU_FIELDS, baseline, draw_value, key, norm, numeric_bounds, project_configuration, space
 from gguf import memory_estimate
 from hardware import G
 from knowledge_contract import local_exploration_key
@@ -132,7 +133,43 @@ def vectors():
     changed = copy.deepcopy(reference)
     changed["data"]["guard"]["cleanup_confirmed"] = False
     check("reference_guard_failure", candidate, changed)
-    return dict(cases=cases, digests=digests, qualification=qualification, resume=resume_vector())
+    return dict(cases=cases, digests=digests, qualification=qualification, resume=resume_vector(),
+                normalization=normalization_vectors(domain, cpu))
+
+
+def normalization_vectors(domain, cpu):
+    """Raw configurations with catalog.norm's result; null where norm raises."""
+    cases = []
+
+    def add(name, config, topo=T):
+        try:
+            normalized = norm(config, topo)
+        except (KeyError, TypeError, ValueError):
+            normalized = None
+        cases.append(dict(name=name, config=copy.deepcopy(config), topology=topo, normalized=normalized))
+
+    add("canonical", cpu)
+    add("threads_above_affinity", dict(cpu, affinity="ccd0", threads=8, threads_batch=8))
+    add("ubatch_above_batch", dict(cpu, batch=128, ubatch=512))
+    add("active_gpu_fields_on_cpu_cell", dict(cpu, kv_offload=True, cpu_moe=True, n_cpu_moe=3,
+                                               moe_cache=2, host_buffer=False))
+    add("gpu_cell_keeps_gpu_fields", dict(cpu, gpu_layers=1, kv_offload=True, cpu_moe=True, n_cpu_moe=3,
+                                           moe_cache=2, host_buffer=False))
+    add("gpu_cell_without_cpu_moe", dict(cpu, gpu_layers=1, cpu_moe=False, n_cpu_moe=3, moe_cache=2))
+    add("lazy_mode_without_mmap", dict(cpu, load_mode="dio", lazy_mode="on"))
+    add("inactive_draft_fields", dict(cpu, draft_max=5, draft_ubatch=64, draft_threads=4))
+    add("draft_clipped", dict(cpu, speculative="draft-mtp", affinity="ccd0", threads=8, ubatch=32,
+                              draft_ubatch=64, draft_threads=8))
+    add("draft_threads_follow_threads", dict(cpu, speculative="draft-mtp", threads=3, draft_threads=0))
+    add("core_fields_only", {k: cpu[k] for k in ("affinity", "threads", "threads_batch", "batch", "ubatch",
+                                                 "gpu_layers", "kv_offload")})
+    add("unknown_affinity", dict(cpu, affinity="absent"))
+    # Unconditional draws over the synthetic domain, as the engine's random
+    # strategy makes them before normalization. Fixed seed; no host facts.
+    rng = random.Random(20261222)
+    for index in range(64):
+        add(f"draw_{index}", {k: draw_value(domain, k, rng, True) for k in domain})
+    return cases
 
 
 def resume_vector():

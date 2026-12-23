@@ -1,4 +1,5 @@
 //! Native approval for one metadata inspection. No endpoint enters IPC.
+use crate::native_text::Texts;
 use autoference_core::runtime::external::{
     EndpointObservation, ExternalDecision, ExternalObservation, ExternalProvider, ReportedMetadata,
 };
@@ -39,30 +40,16 @@ fn selection(provider: Provider, text: &str) -> Option<AuthorizedLoopbackInspect
 pub(super) async fn choose(
     parent: &gtk::ApplicationWindow,
     app: tauri::AppHandle,
-    dutch: bool,
+    text: &'static Texts,
     permit: super::InspectionPermit,
 ) -> Result<Value, &'static str> {
     let dialog = Dialog::with_buttons(
-        Some(if dutch {
-            "Lokale dienst controleren"
-        } else {
-            "Check one local service"
-        }),
+        Some(text.service_title),
         Some(parent),
         DialogFlags::MODAL | DialogFlags::DESTROY_WITH_PARENT,
         &[
-            (
-                if dutch { "Annuleren" } else { "Cancel" },
-                ResponseType::Cancel,
-            ),
-            (
-                if dutch {
-                    "Metadata opvragen"
-                } else {
-                    "Request metadata"
-                },
-                ResponseType::Accept,
-            ),
+            (text.cancel, ResponseType::Cancel),
+            (text.request_metadata, ResponseType::Accept),
         ],
     );
     let area = dialog.content_area();
@@ -73,20 +60,14 @@ pub(super) async fn choose(
         list.append_text(name);
     }
     list.set_active(Some(0));
-    let service = gtk::Label::with_mnemonic(if dutch {
-        "_Dienst en HTTP-verzoeken"
-    } else {
-        "_Service and HTTP requests"
-    });
+    let service = gtk::Label::with_mnemonic(text.service_requests);
     service.set_mnemonic_widget(Some(&list));
     area.add(&service);
     area.add(&list);
-    let prompt = gtk::Label::with_mnemonic(if dutch {
-        "Exact _adres met poort op 127.0.0.1 of [::1]\nDe dienst kan verzoeken doorsturen. Gebruik alleen een vertrouwde dienst."
-    } else {
-        "Exact _address and port on 127.0.0.1 or [::1]\nServices can forward requests. Only use a service you trust."
-    });
+    let prompt = gtk::Label::with_mnemonic(text.service_address);
     let entry = gtk::Entry::new();
+    prompt.set_line_wrap(true);
+    prompt.set_max_width_chars(72);
     entry.set_width_chars(32);
     // Leave room beyond every canonical endpoint so a truncated paste cannot match.
     entry.set_max_length(64);

@@ -66,7 +66,7 @@ def wait_for(label, predicate, timeout=15):
 
 def nodes(root):
     pending = [root]
-    for _ in range(900):
+    for _ in range(1000):
         if not pending:
             return
         obj = pending.pop()
@@ -810,9 +810,14 @@ def main():
             probe_local_selection(root_dir, proc)
             # Only "Nederlands" starts with an n, so its place in the list does not matter.
             tab_to("App language", {"combo box", "list box"})
+            # The list is long enough to open below the pointer, and the row there would be selected.
+            command("xdotool", "mousemove", "0", "0")
+            # The page process opens the list, so keys sent before it is open are lost.
             key("space")
-            time.sleep(0.5)
-            key("n", "Return")
+            wait_for("App language list open", lambda: focused("English", {"table cell"}))
+            key("n")
+            wait_for("Nederlands selected", lambda: focused("Nederlands", {"table cell"}))
+            key("Return")
             visible_text("Apptaal op dit apparaat opgeslagen.")
             visible_text("Relatieve paden en lege vermeldingen worden overgeslagen")
             file_status("ROCm / HIP (AMD) · HIP-runtimebibliotheek", "Bestand gevonden")

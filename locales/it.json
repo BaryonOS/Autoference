@@ -1927,6 +1927,416 @@
       "text": "Applicazione",
       "source": "e7ad522e",
       "status": "ai-verified"
+    },
+    "chat_unavailable": {
+      "text": "La chat locale non è disponibile in questa versione.",
+      "source": "c3b62def",
+      "status": "ai-verified"
+    },
+    "chat_status_unknown": {
+      "text": "Lo stato nativo dell'attività è sconosciuto. È necessaria una nuova osservazione.",
+      "source": "5dbea00d",
+      "status": "ai-verified"
+    },
+    "chat_awaiting_admission": {
+      "text": "In attesa dell'ammissione nativa.",
+      "source": "2580918c",
+      "status": "ai-verified"
+    },
+    "chat_starting": {
+      "text": "Avvio in corso — non ancora in esecuzione.",
+      "source": "2adb3af6",
+      "status": "ai-verified"
+    },
+    "chat_running": {
+      "text": "Attività locale in esecuzione.",
+      "source": "21c5ba2c",
+      "status": "ai-verified"
+    },
+    "chat_draining_cancel": {
+      "text": "Interruzione in corso — in attesa della pulizia nativa.",
+      "source": "0183e0ba",
+      "status": "ai-verified"
+    },
+    "chat_draining_complete": {
+      "text": "Risposta terminata — in attesa della pulizia nativa.",
+      "source": "312233f5",
+      "status": "ai-verified"
+    },
+    "chat_draining_fault": {
+      "text": "Errore dell'attività — in attesa della pulizia nativa.",
+      "source": "fb9a20c7",
+      "status": "ai-verified"
+    },
+    "chat_cancelled": {
+      "text": "Attività annullata.",
+      "source": "6932d629",
+      "status": "ai-verified"
+    },
+    "chat_refused": {
+      "text": "Attività rifiutata dall'ammissione nativa.",
+      "source": "669bc70b",
+      "status": "ai-verified"
+    },
+    "chat_completed": {
+      "text": "Attività completata; pulizia confermata.",
+      "source": "57feeefb",
+      "status": "ai-verified"
+    },
+    "chat_failed": {
+      "text": "Attività non riuscita.",
+      "source": "ac6f0b53",
+      "status": "ai-verified"
+    },
+    "chat_recovery_required": {
+      "text": "È necessario un recupero nativo; non è sicuro avviare alcuna nuova attività.",
+      "source": "53e2716b",
+      "status": "ai-verified"
+    },
+    "chat_cancel_pending": {
+      "text": "Interruzione richiesta — in attesa dello stato nativo.",
+      "source": "fd126728",
+      "status": "ai-verified"
+    },
+    "chat_cancel_failed": {
+      "text": "Richiesta di interruzione non riuscita. Riprova.",
+      "source": "c9fb7b77",
+      "status": "ai-verified"
+    },
+    "chat_incomplete": {
+      "text": "La risposta visualizzata potrebbe essere incompleta.",
+      "source": "94442c69",
+      "status": "ai-verified"
+    },
+    "chat_stop": {
+      "text": "Interrompi attività locale",
+      "source": "b09efb16",
+      "status": "ai-verified"
+    },
+    "chat_response": {
+      "text": "Risposta locale",
+      "source": "3636d3dc",
+      "status": "ai-verified"
+    },
+    "native_cancel": {
+      "text": "Annulla",
+      "source": "19766ed6",
+      "status": "ai-verified"
+    },
+    "native_gguf_title": {
+      "text": "Scegli un file GGUF locale",
+      "source": "fa3bad5a",
+      "status": "ai-verified"
+    },
+    "native_gguf_prompt": {
+      "text": "_Percorso locale completo di un file .gguf\nPer un modello suddiviso, inserisci ogni parte in ordine. Dopo l'ultima parte, scegli Continua.",
+      "source": "551dca62",
+      "status": "ai-verified"
+    },
+    "native_model_folder_title": {
+      "text": "Controlla una cartella di modelli",
+      "source": "b93d0ab5",
+      "status": "ai-verified"
+    },
+    "native_model_folder_prompt": {
+      "text": "_Percorso locale completo della cartella\nQui vengono contate le voci GGUF senza leggere file o sottocartelle.",
+      "source": "ef203943",
+      "status": "ai-verified"
+    },
+    "native_runtime_title": {
+      "text": "Controlla un file del runtime",
+      "source": "59ee6e57",
+      "status": "ai-verified"
+    },
+    "native_runtime_prompt": {
+      "text": "_Percorso locale completo del runtime\nVengono controllati il nome del file e i bit di esecuzione. Il file non verrà eseguito.",
+      "source": "95cd1f24",
+      "status": "ai-verified"
+    },
+    "native_copy_runtime_title": {
+      "text": "Copia un runtime",
+      "source": "326ee5ce",
+      "status": "ai-verified"
+    },
+    "native_copy_runtime_prompt": {
+      "text": "_Percorso locale completo del runtime\nIl runtime e le librerie accanto a esso vengono copiati nella cartella privata di Autoference. Non viene eseguito nulla.",
+      "source": "9099de3f",
+      "status": "ai-verified"
+    },
+    "native_runtime_folder_title": {
+      "text": "Scegli la cartella dei runtime di Autoference",
+      "source": "f9ac9680",
+      "status": "ai-verified"
+    },
+    "native_runtime_folder_prompt": {
+      "text": "_Percorso locale completo della cartella\nSolo tu devi poter aprire questa cartella e ogni cartella superiore. Autoference crea una cartella mancante, ma non ne modifica mai una esistente.",
+      "source": "11834fa1",
+      "status": "ai-verified"
+    },
+    "native_next_step": {
+      "text": "Continua",
+      "source": "31fbef16",
+      "status": "ai-verified"
+    },
+    "native_inspect": {
+      "text": "Ispeziona",
+      "source": "e0723a86",
+      "status": "ai-verified"
+    },
+    "native_add_part": {
+      "text": "_Aggiungi parte successiva",
+      "source": "1c6e9bff",
+      "status": "ai-verified"
+    },
+    "native_runtime_checksum": {
+      "text": "_SHA-256 atteso (facoltativo)\nInserisci 64 caratteri esadecimali per leggere il file e calcolarne l'hash in locale (fino a 1 GiB). Lascia vuoto per non leggere il contenuto.",
+      "source": "b656be15",
+      "status": "ai-verified"
+    },
+    "native_part_checksum": {
+      "text": "_SHA-256 atteso per questo file (facoltativo)\nInserisci 64 caratteri esadecimali per ogni parte oppure lascia vuoti tutti i campi.",
+      "source": "c90eb9f5",
+      "status": "ai-verified"
+    },
+    "native_saved_copies_button": {
+      "text": "_Copie salvate…",
+      "source": "93b64bf0",
+      "status": "ai-verified"
+    },
+    "native_checksum_blank": {
+      "text": "Lascia vuoto questo campo. La prima parte non ha un checksum.",
+      "source": "726b488c",
+      "status": "ai-verified"
+    },
+    "native_checksum_invalid": {
+      "text": "Controlla lo SHA-256. Inserisci esattamente 64 caratteri esadecimali.",
+      "source": "52964354",
+      "status": "ai-verified"
+    },
+    "native_choose_part": {
+      "text": "Scegli la parte GGUF {number}",
+      "source": "e0f0b452",
+      "status": "ai-verified"
+    },
+    "native_checking_runtime": {
+      "text": "Controllo del runtime…",
+      "source": "f5e223c6",
+      "status": "ai-verified"
+    },
+    "native_confirm_title": {
+      "text": "Conferma l'ispezione del modello",
+      "source": "57709fec",
+      "status": "ai-verified"
+    },
+    "native_check_and_train": {
+      "text": "Controlla e addestra",
+      "source": "1d7977e6",
+      "status": "ai-verified"
+    },
+    "native_keep_copy": {
+      "text": "Conserva una copia…",
+      "source": "65307d49",
+      "status": "ai-verified"
+    },
+    "native_confirm_learning": {
+      "text": "File selezionati · {count} ({bytes} byte in totale)\nLeggere questi file e calcolarne l'hash in locale?\nSolo se il modello corrisponde all'ultima sessione completata, addestreremo e valuteremo il predittore locale ({target}).\nIl modello non verrà eseguito. Nessun dato verrà condiviso.",
+      "source": "75f21719",
+      "status": "ai-verified"
+    },
+    "native_confirm_check": {
+      "text": "File selezionati · {count} ({bytes} byte in totale)\nLeggere i file e calcolarne l'hash in locale nell'ordine selezionato?\nSe possiamo stimare la cache, controlleremo una sola volta la RAM disponibile, la pressione della memoria e la pressione di I/O.\nIl modello non verrà eseguito né condiviso.",
+      "source": "a9ee8a16",
+      "status": "ai-verified"
+    },
+    "native_confirm_checksum": {
+      "text": "Ogni SHA-256 verrà confrontato con il valore che hai inserito.",
+      "source": "09a49a6a",
+      "status": "ai-verified"
+    },
+    "native_hybrid": {
+      "text": "GPU / ibrido",
+      "source": "cdbce7a4",
+      "status": "ai-verified"
+    },
+    "native_saving_copy": {
+      "text": "Controllo e salvataggio della copia…",
+      "source": "2a15b8c6",
+      "status": "ai-verified"
+    },
+    "native_checking_session": {
+      "text": "Controllo del GGUF e della sessione locale…",
+      "source": "b1ca2e56",
+      "status": "ai-verified"
+    },
+    "native_checking_gguf": {
+      "text": "Ispezione del GGUF…",
+      "source": "7222443e",
+      "status": "ai-verified"
+    },
+    "native_finding_copies": {
+      "text": "Ricerca delle copie salvate…",
+      "source": "ca7032dc",
+      "status": "ai-verified"
+    },
+    "native_saved_copies": {
+      "text": "Copie salvate",
+      "source": "1d55b82d",
+      "status": "ai-verified"
+    },
+    "native_no_copies": {
+      "text": "Nessuna copia ancora salvata.",
+      "source": "4d8d827f",
+      "status": "ai-verified"
+    },
+    "native_close": {
+      "text": "Chiudi",
+      "source": "7d9eb7ac",
+      "status": "ai-verified"
+    },
+    "native_choose_copy": {
+      "text": "Scegli una _copia. I file e i record di archiviazione verranno controllati dopo la conferma.",
+      "source": "e34f18bd",
+      "status": "ai-verified"
+    },
+    "native_previous_page": {
+      "text": "Precedente",
+      "source": "a57b08a4",
+      "status": "ai-verified"
+    },
+    "native_next_page": {
+      "text": "Successiva",
+      "source": "1ff57a29",
+      "status": "ai-verified"
+    },
+    "native_copy_entry": {
+      "text": "{number} · file: {count} · {bytes} byte",
+      "source": "ba323279",
+      "status": "ai-verified"
+    },
+    "native_repair_title": {
+      "text": "Ripara la copia interrotta",
+      "source": "b15ee32d",
+      "status": "ai-verified"
+    },
+    "native_repair_message": {
+      "text": "Byte verificati nella parte {number} della copia privata: {keep}.\nScartare i byte successivi (numero: {tail}) e copiarli di nuovo?\nL'originale resta intatto.",
+      "source": "130f845b",
+      "status": "ai-verified"
+    },
+    "native_repair": {
+      "text": "Ripara",
+      "source": "1196b6c5",
+      "status": "ai-verified"
+    },
+    "native_copy_title": {
+      "text": "Conferma la copia locale",
+      "source": "4d601923",
+      "status": "ai-verified"
+    },
+    "native_copy_message": {
+      "text": "Controllare i file selezionati e salvare {bytes} byte nell'archiviazione privata di Autoference?\nUna copia esistente verrà controllata o ripresa.\nL'originale resta intatto. Il modello non verrà eseguito né condiviso.\nContinua solo se hai l'autorizzazione a copiare questo modello.",
+      "source": "565491bf",
+      "status": "ai-verified"
+    },
+    "native_copy_action": {
+      "text": "Salva copia",
+      "source": "6b9aff7e",
+      "status": "ai-verified"
+    },
+    "native_declined_title": {
+      "text": "Riparazione annullata",
+      "source": "6dee6e49",
+      "status": "ai-verified"
+    },
+    "native_declined_message": {
+      "text": "La parte interrotta è rimasta invariata.",
+      "source": "e786e978",
+      "status": "ai-verified"
+    },
+    "native_saved_title": {
+      "text": "Copia locale salvata",
+      "source": "ba792888",
+      "status": "ai-verified"
+    },
+    "native_saved_message": {
+      "text": "Autoference ha verificato e salvato il modello completo.\nL'originale è invariato.",
+      "source": "75d4e477",
+      "status": "ai-verified"
+    },
+    "native_reused_title": {
+      "text": "Copia locale verificata",
+      "source": "2ea95800",
+      "status": "ai-verified"
+    },
+    "native_reused_message": {
+      "text": "Lo stesso modello è già nell'archiviazione privata.\nNon è stata creata una seconda copia.",
+      "source": "353ab329",
+      "status": "ai-verified"
+    },
+    "native_budget_title": {
+      "text": "Controlla l'archiviazione dei modelli",
+      "source": "6339b7c5",
+      "status": "ai-verified"
+    },
+    "native_budget_message": {
+      "text": "Salva un budget di archiviazione per i modelli in Le tue esigenze.\nPrevedi spazio libero sufficiente per l'intero modello e una riserva di 2 GiB.",
+      "source": "a9dc77ce",
+      "status": "ai-verified"
+    },
+    "native_cancelled_title": {
+      "text": "Copia annullata",
+      "source": "0a1cddf4",
+      "status": "ai-verified"
+    },
+    "native_cancelled_message": {
+      "text": "L'operazione è stata annullata. La copia privata può essere parziale o già salvata; la finestra Copie salvate mostra ciò che è stato conservato. Gli originali sono invariati.",
+      "source": "6baba807",
+      "status": "ai-verified"
+    },
+    "native_timed_out_title": {
+      "text": "Tempo scaduto per la copia",
+      "source": "e13638b1",
+      "status": "ai-verified"
+    },
+    "native_timed_out_message": {
+      "text": "È stato raggiunto il limite di tempo. La copia privata può essere parziale o già salvata; la finestra Copie salvate mostra ciò che è stato conservato. Gli originali sono invariati.",
+      "source": "7b68a49f",
+      "status": "ai-verified"
+    },
+    "native_unavailable_title": {
+      "text": "Copia non confermata",
+      "source": "dd96a819",
+      "status": "ai-verified"
+    },
+    "native_unavailable_message": {
+      "text": "Non è stato possibile verificare la copia privata.\nControlla l'archiviazione locale e riprova con gli stessi file.\nGli originali sono invariati.",
+      "source": "06c18474",
+      "status": "ai-verified"
+    },
+    "native_details_withheld": {
+      "text": "La copia resta salvata; i dettagli dell'ispezione non vengono mostrati.",
+      "source": "3a1d891c",
+      "status": "ai-verified"
+    },
+    "native_service_title": {
+      "text": "Controlla un servizio locale",
+      "source": "5f8d3c69",
+      "status": "ai-verified"
+    },
+    "native_request_metadata": {
+      "text": "Richiedi metadati",
+      "source": "bcaa0b9c",
+      "status": "ai-verified"
+    },
+    "native_service_requests": {
+      "text": "_Servizio e richieste HTTP",
+      "source": "10c74f09",
+      "status": "ai-verified"
+    },
+    "native_service_address": {
+      "text": "_Indirizzo e porta esatti su 127.0.0.1 o [::1]\nI servizi possono inoltrare le richieste. Usa solo un servizio di cui ti fidi.",
+      "source": "be7f9208",
+      "status": "ai-verified"
     }
   }
 }
