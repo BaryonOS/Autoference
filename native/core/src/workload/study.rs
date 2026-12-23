@@ -396,7 +396,8 @@ mod tests {
         StudyRequest {
             scope: Scope {
                 workload: Workload::CacheAccess, scenario_version: SCENARIO_VERSION,
-                generator_version: 1, environment: DeclaredEnvironment::SoftwareFixture,
+                generator_version: Workload::CacheAccess.definition().generator_version,
+                environment: DeclaredEnvironment::SoftwareFixture,
                 metric: Metric::AccessLatencyNs, comparable_reference: [1; 32],
             },
             factors: vec![
@@ -487,7 +488,7 @@ mod tests {
             Scope { workload: Workload::MemoryAccess, ..scope },
             Scope { metric: Metric::ElapsedNs, ..scope },
             Scope { comparable_reference: [3; 32], ..scope },
-            Scope { generator_version: 2, ..scope },
+            Scope { generator_version: scope.generator_version + 1, ..scope },
         ] {
             assert!(!plan.same_declared_scope(&other));
         }
@@ -509,7 +510,7 @@ mod tests {
             assert_eq!(applicability(factor(Dimension::InferenceThreads, Component::Cpu), workload),
                 Applicability::Irrelevant);
             let mut s = study();
-            s.scope.workload = workload;
+            (s.scope.workload, s.scope.generator_version) = (workload, workload.definition().generator_version);
             s.scope.metric = Metric::CompletionLatencyNs;
             s.factors = vec![workers];
             assert_eq!(s.clone().plan().unwrap().trials().len(), 8);
@@ -532,7 +533,7 @@ mod tests {
             assert_eq!(applicability(factor(Dimension::InferenceDevicePlacement, Component::Accelerator), workload),
                 Applicability::Irrelevant);
             let mut s = study();
-            s.scope.workload = workload;
+            (s.scope.workload, s.scope.generator_version) = (workload, workload.definition().generator_version);
             s.scope.metric = Metric::CompletionLatencyNs;
             s.factors = vec![workers];
             assert_eq!(s.clone().plan().unwrap().trials().len(), 8);
@@ -555,7 +556,7 @@ mod tests {
             assert_eq!(applicability(workers, workload), Applicability::Irrelevant);
             assert_eq!(applicability(memory, workload), Applicability::Unreviewed);
             let mut s = study();
-            s.scope.workload = workload;
+            (s.scope.workload, s.scope.generator_version) = (workload, workload.definition().generator_version);
             s.scope.metric = Metric::CorrectWork;
             s.factors = vec![placement];
             assert_eq!(s.clone().plan().unwrap().trials().len(), 8);
@@ -574,7 +575,7 @@ mod tests {
             Workload::SustainedDutyFixture] {
             assert_eq!(applicability(placement, workload), Applicability::Unreviewed);
             let mut s = study();
-            s.scope.workload = workload;
+            (s.scope.workload, s.scope.generator_version) = (workload, workload.definition().generator_version);
             s.scope.metric = Metric::CorrectWork;
             s.factors = vec![placement];
             assert_eq!(s.plan(), Err(StudyError::Applicability));
