@@ -1153,6 +1153,21 @@
       "source": "ba6ef642",
       "status": "ai-verified"
     },
+    "remembered_label": {
+      "text": "Stále vybráno z minula:",
+      "source": "96b7666f",
+      "status": "ai-verified"
+    },
+    "remembered_forget": {
+      "text": "Zapomenout tyto volby",
+      "source": "f61a7f3b",
+      "status": "ai-verified"
+    },
+    "remembered_forget_note": {
+      "text": "Vaše soubory zůstanou tam, kde jsou.",
+      "source": "8e90cc0f",
+      "status": "ai-verified"
+    },
     "compare_run": {
       "text": "Porovnat nastavení",
       "source": "c7f1b5bc",

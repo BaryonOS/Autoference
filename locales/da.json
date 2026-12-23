@@ -1153,6 +1153,21 @@
       "source": "ba6ef642",
       "status": "ai-verified"
     },
+    "remembered_label": {
+      "text": "Stadig valgt fra sidste gang:",
+      "source": "96b7666f",
+      "status": "ai-verified"
+    },
+    "remembered_forget": {
+      "text": "Glem disse valg",
+      "source": "f61a7f3b",
+      "status": "ai-verified"
+    },
+    "remembered_forget_note": {
+      "text": "Dine filer bliver, hvor de er.",
+      "source": "8e90cc0f",
+      "status": "ai-verified"
+    },
     "compare_run": {
       "text": "Sammenlign indstillinger",
       "source": "c7f1b5bc",
