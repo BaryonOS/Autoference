@@ -42,7 +42,7 @@ const REQUIRED: &[&str] = &[
     "--model", "--host", "--port", "--api-key", "--no-webui", "--ctx-size",
     "--parallel", "--threads", "--threads-batch", "--batch-size", "--ubatch-size",
     "--device", "--no-kv-offload", "--cache-type-k", "--cache-type-v",
-    "--no-context-shift", "--no-repack", "--flash-attn", "--cache-ram",
+    "--no-context-shift", "--no-repack", "--lazy-mode", "--flash-attn", "--cache-ram",
     "--fit", "--spec-type", "--no-op-offload",
 ];
 const GPU_LAYER_FLAGS: &[&str] = &["--n-gpu-layers", "--gpu-layers"];
@@ -61,7 +61,7 @@ const REVIEWED_FLAGS: &[&str] = &[
     "--model", "--host", "--port", "--api-key", "--no-webui", "--ctx-size",
     "--parallel", "--threads", "--threads-batch", "--batch-size", "--ubatch-size",
     "--device", "--no-kv-offload", "--cache-type-k", "--cache-type-v",
-    "--no-context-shift", "--no-repack", "--flash-attn", "--cache-ram",
+    "--no-context-shift", "--no-repack", "--lazy-mode", "--flash-attn", "--cache-ram",
     "--fit", "--spec-type", "--no-op-offload",
     "--gpu-layers", "--ctx-checkpoints", "--verbosity", "--load-mode",
 ];
@@ -323,6 +323,7 @@ impl RuntimePin {
             fixed("--cache-type-v", precision),
             Switch("--no-context-shift"),
             Switch("--no-repack"),
+            fixed("--lazy-mode", "auto"),
             fixed("--flash-attn", if config.precision == KvPrecision::Q8_0 { "on" } else { "off" }),
             fixed("--cache-ram", "0"),
             fixed(self.flags.checkpoints, "0"),

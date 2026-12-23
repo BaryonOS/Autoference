@@ -889,7 +889,7 @@ mod tests {
         let config = CpuReferenceConfig { threads: 2, threads_batch: 2, batch: 256, ubatch: 128, precision: KvPrecision::Q8_0, context: autoference_core::runtime::REFERENCE_CONTEXT, card: None };
         let plan = runtime.plan_cpu(model, config, 4).unwrap();
         let estimate = CpuAllocationEstimate {
-            model_sha256: String::new(), runtime_sha256: identity, config, required_host_bytes: 1,
+            model_sha256: None, runtime_sha256: identity, config, required_host_bytes: 1,
         };
         let policy = CpuReferenceSafety::new(0, Duration::from_secs(1)).unwrap();
         let disk = DiskBudget { minimum_reserve_bytes: 0, additional_scratch_bytes: 0 };

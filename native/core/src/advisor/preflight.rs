@@ -7,13 +7,16 @@ use crate::runtime::{CpuReferenceConfig,CpuReferencePlan,RuntimeError,RuntimeObs
 use std::sync::atomic::{AtomicBool,Ordering};
 use std::time::{Duration,Instant};
 
-/// Provisional allocation estimate, NOT a verified bound. Bind to the exact
-/// ordered model digest, runtime closure identity (ADR-009: executable plus
+/// Provisional allocation estimate, NOT a verified bound. Bind to the ordered
+/// model digest where one was made, runtime closure identity (ADR-009: executable plus
 /// its directory libraries, not the executable alone) and planning config.
 /// H03.2 will supply the separately reviewed geometry/calibration producer.
 #[derive(Clone,Debug,Eq,PartialEq)]
 pub struct CpuAllocationEstimate {
-    pub model_sha256:String,
+    /// `None` for an estimate from the metadata alone. It is then bound by the
+    /// launch observation, which derives the peak again from the hashed file
+    /// and refuses a lower estimate.
+    pub model_sha256:Option<String>,
     /// The `RuntimeObservation::runtime_identity` the estimate was made for.
     pub runtime_sha256:String,
     pub config:CpuReferenceConfig,
@@ -79,14 +82,16 @@ pub(crate) fn compare_allocation(observed:&RuntimeObservation,estimate:Option<&C
     host:ReservedCapacity,logical_threads:ReservedCapacity)->PreflightCapacity {
     use PreflightCapacity::*;
     let Some(estimate)=estimate else {return MissingAllocation;};
-    if estimate.model_sha256!=observed.model.identity.model_sha256
+    if estimate.model_sha256.as_ref().is_some_and(|digest| *digest!=observed.model.identity.model_sha256)
         || estimate.runtime_sha256!=observed.runtime_identity||estimate.config!=observed.config {
         return MismatchedAllocation;
     }
     // A total CPU budget must also leave room for non-cache allocations.
+    // Free memory of the card was checked for `needed` only, so that must cover the hashed file.
+    let card_short = observed.config.card.zip(geometry.as_ref().and_then(|m| m.card_bytes)).is_some_and(|(card, bytes)| card.needed() < bytes);
     let peak = geometry.as_ref().and_then(|m| m.required_host(observed.config.on_card()));
     if estimate.required_host_bytes==0 || geometry.is_some_and(|m| estimate.required_host_bytes<=m.cache_bytes)
-        || peak.is_some_and(|bytes| estimate.required_host_bytes < bytes) {
+        || card_short || peak.is_some_and(|bytes| estimate.required_host_bytes < bytes) {
         return InvalidAllocation;
     }
     let memory=match host {
@@ -132,7 +137,7 @@ mod tests {
             let flags=["--model","--host","--port","--api-key","--no-webui","--ctx-size",
                 "--parallel","--threads","--threads-batch","--batch-size","--ubatch-size",
                 "--device","--no-kv-offload","--cache-type-k","--cache-type-v",
-                "--no-context-shift","--no-repack","--flash-attn","--cache-ram","--fit","--spec-type","--no-op-offload",
+                "--no-context-shift","--no-repack","--lazy-mode","--flash-attn","--cache-ram","--fit","--spec-type","--no-op-offload",
                 "--gpu-layers","--swa-checkpoints","-lv","--mmap"];
             let pin=RuntimePin::from_reviewed_manifest_with_flash_on(REVIEWED_REVISION,&flags,DeclaredCpuValues {
                 q8_0_k_and_v:true,f16_k_and_v:precision==KvPrecision::F16,device_none:true,flash_off:true,fit_off:true,
@@ -148,7 +153,7 @@ mod tests {
                 .observe(deadline(),&cancel).unwrap().identity.model_sha256;
             let model=AuthorizedLocalSelection::from_open_files(true,vec![File::open(self.0.join("model")).unwrap()],1024).unwrap();
             (runtime.plan_cpu(model,config,8).unwrap(),CpuAllocationEstimate {
-                model_sha256:identity,runtime_sha256:runtime_identity,config,required_host_bytes:45,
+                model_sha256:Some(identity),runtime_sha256:runtime_identity,config,required_host_bytes:45,
             })
         }
     }
@@ -193,7 +198,7 @@ mod tests {
     fn exact_open_observation_without_cache_geometry_abstains() {
         let f=Fixture::new();let (plan,estimate)=f.plan(REFERENCE_CONTEXT);
         let preflight=observe(plan,Some(&estimate),&snapshot()).unwrap();
-        assert_eq!(preflight.observation().model.identity.model_sha256,estimate.model_sha256);
+        assert_eq!(preflight.observation().model.identity.model_sha256,estimate.model_sha256.unwrap());
         assert_eq!(preflight.observation().binary_sha256,RUNTIME);
         assert_eq!(preflight.capacity(),PreflightCapacity::UnknownCapacity);
     }
@@ -202,7 +207,7 @@ mod tests {
         let f=Fixture::new();
         let (plan,_)=f.plan(REFERENCE_CONTEXT);
         assert_eq!(observe(plan,None,&snapshot()).unwrap().capacity(),PreflightCapacity::MissingAllocation);
-        let (plan,mut e)=f.plan(REFERENCE_CONTEXT);e.model_sha256="b".repeat(64);
+        let (plan,mut e)=f.plan(REFERENCE_CONTEXT);e.model_sha256=Some("b".repeat(64));
         assert_eq!(observe(plan,Some(&e),&snapshot()).unwrap().capacity(),PreflightCapacity::MismatchedAllocation);
         let (plan,mut e)=f.plan(REFERENCE_CONTEXT);e.runtime_sha256="c".repeat(64);
         assert_eq!(observe(plan,Some(&e),&snapshot()).unwrap().capacity(),PreflightCapacity::MismatchedAllocation);
@@ -227,6 +232,23 @@ mod tests {
         let (plan,e)=f.plan(REFERENCE_CONTEXT);
         assert_eq!(observe_cpu_candidate(plan,Some(&e),&snapshot(),reserves(),Duration::ZERO,deadline(),&AtomicBool::new(false))
             .unwrap().capacity(),PreflightCapacity::UnknownCapacity);
+    }
+    #[cfg(target_os="linux")]
+    #[test]
+    fn a_card_checked_for_less_than_the_hashed_model_needs_is_refused() {
+        use crate::hardware::graphics_card::GraphicsCard;
+        let f=Fixture::new();
+        let geometry=||crate::local_model::CpuMemoryEstimate {cache_bytes:1,host_bytes:Some(10),card_bytes:Some(20)};
+        for (needed,expected) in [(19,PreflightCapacity::InvalidAllocation),(20,PreflightCapacity::WithinReportedCapacity)] {
+            let (plan,mut e)=f.plan(REFERENCE_CONTEXT);
+            let mut observed=plan.observe(deadline(),&AtomicBool::new(false)).unwrap();
+            observed.config.card=Some(GraphicsCard::fixture_for(needed));
+            e.config=observed.config;
+            // The sum covers both, as with a changed file that moves memory to the card.
+            e.required_host_bytes=40;
+            assert_eq!(compare_allocation(&observed,Some(&e),Some(geometry()),
+                ReservedCapacity::Available(100),ReservedCapacity::Available(8)),expected);
+        }
     }
     #[test]
     fn cache_alone_cannot_cover_a_cpu_plan_and_precision_must_match() {

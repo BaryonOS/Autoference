@@ -24,6 +24,12 @@ pub struct GraphicsCard {
     needed: u64,
 }
 
+impl GraphicsCard {
+    pub(crate) fn needed(&self) -> u64 {
+        self.needed
+    }
+}
+
 #[cfg(target_os = "linux")]
 impl GraphicsCard {
     /// The AMD card with the most memory of its own. `None` without one, and
@@ -75,6 +81,11 @@ impl GraphicsCard {
     #[cfg(test)]
     pub(crate) fn fixture() -> Self {
         Self { product: 0x3333, minor: 130, needed: 0 }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn fixture_for(needed: u64) -> Self {
+        Self { needed, ..Self::fixture() }
     }
 
     pub(crate) fn product(&self) -> u16 {
