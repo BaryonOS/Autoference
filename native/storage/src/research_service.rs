@@ -11,7 +11,8 @@ use autoference_core::supervision::GuardSession;
 use autoference_core::workload::executor::{execute, ExecError, Limits, PhaseMeasurement};
 use autoference_core::workload::session::{examined, run_session_with, Authorization, Candidate, Earlier,
     End, Examined, NextRun, NothingToRun, Progress, SessionReport, MAX_TOTAL_TIME};
-use autoference_core::workload::{identity::workload_id, reviewed, ValidatedScenario, Workload};
+use autoference_core::workload::reviewed::{self, Kind};
+use autoference_core::workload::{identity::workload_id, ValidatedScenario};
 use serde_json::{json, Value};
 use std::fs::File;
 use std::panic::{catch_unwind, AssertUnwindSafe};
@@ -70,6 +71,8 @@ pub struct ResearchService {
     /// Host readings exist on this system.
     available: bool,
     read: fn() -> Option<HostSafetySample>,
+    /// How many processors this process may use.
+    processors: usize,
     today: fn() -> i64,
     choices: PathBuf,
     records: PathBuf,
@@ -189,7 +192,7 @@ impl Running {
     }
 }
 
-fn examined_kind(kind: Workload, earlier: &[Earlier]) -> Examined {
+fn examined_kind(kind: Kind, earlier: &[Earlier]) -> Examined {
     let entries: Vec<_> = reviewed::candidates(kind).iter().map(|entry|
         reviewed::question(entry).map_or(Examined::NotYet, |q| examined(&q, earlier))).collect();
     let all = |wanted| entries.iter().all(|verdict| *verdict == wanted);
@@ -200,9 +203,12 @@ fn examined_kind(kind: Workload, earlier: &[Earlier]) -> Examined {
 
 impl ResearchService {
     pub fn new(choices: PathBuf, records: PathBuf) -> Self {
-        Self { available: cfg!(target_os = "linux"), read: read_host, today, choices, records, state: Mutex::default(),
+        Self { available: cfg!(target_os = "linux"), read: read_host,
+            processors: std::thread::available_parallelism().map_or(1, |count| count.get()), today, choices, records, state: Mutex::default(),
             latest: Mutex::default(), ended: Condvar::new(), closed: AtomicBool::new(false) }
     }
+
+    fn offers(&self, kind: Kind) -> bool { kind.processors() <= self.processors }
 
     fn store(&self) -> Result<ExperimentStore, StoreError> {
         ExperimentStore::open(crate::open_private(&self.records)?)
@@ -259,7 +265,7 @@ impl ResearchService {
             today = json!({ "allowed_ms": choices.tests.day_ms(), "used_ms": choices.used_on((self.today)()) });
         }
         let Choices { joined, tests_allowed, tests, sharing, .. } = choices;
-        let kinds: Vec<_> = tests.kinds.iter().map(|k| workload_id(*k)).collect();
+        let kinds: Vec<_> = tests.kinds.iter().map(|k| k.id()).collect();
         let mut chosen = json!({ "readable": readable, "tests": { "kinds": kinds,
             "minutes_per_day": tests.minutes_per_day, "memory_ceiling_bytes": tests.memory_ceiling_bytes,
             "memory_free_bytes": tests.memory_free_bytes } });
@@ -284,7 +290,7 @@ impl ResearchService {
                 }
             }
         }
-        let mut kinds: Vec<_> = reviewed::KINDS.iter().map(|k| json!({ "kind": workload_id(*k) })).collect();
+        let mut kinds: Vec<_> = reviewed::KINDS.iter().map(|k| json!({ "kind": k.id() })).collect();
         for (kind, verdict) in kinds.iter_mut().zip(verdicts) {
             kind["examined"] = match verdict {
                 Examined::NotYet => "not-yet",
@@ -292,6 +298,8 @@ impl ResearchService {
                 Examined::Enough => "enough",
             }.into();
         }
+        let mut offered = reviewed::KINDS.iter().map(|k| self.offers(*k));
+        kinds.retain(|_| offered.next() == Some(true));
         let mut answer = json!({ "schema": STATE_FORMAT, "available": self.available, "sharing_open": false,
             "choices": chosen, "limits": {
                 "minutes_per_day": [choices::MINUTES_PER_DAY.start(), choices::MINUTES_PER_DAY.end()],
@@ -322,7 +330,8 @@ impl ResearchService {
     }
 
     pub fn allow_tests(&self, tests: Option<Tests>) -> Answer {
-        let tests = tests.filter(|tests| !tests.kinds.is_empty()).ok_or("choice_invalid")?;
+        let tests = tests.filter(|tests| !tests.kinds.is_empty() && tests.kinds.iter().all(|k| self.offers(*k)))
+            .ok_or("choice_invalid")?;
         // Before the choice is stored: a failing store must not keep a session running.
         let mut state = lock(&self.state);
         if let Some(running) = &state.running { running.restrict(&tests); }
@@ -379,7 +388,8 @@ impl ResearchService {
         let earlier = store.earlier().map_err(unavailable)?;
         let authorization = Authorization::new(Duration::from_millis(granted_ms), MAX_TESTS,
             tests.memory_ceiling_bytes, tests.memory_free_bytes).ok_or("choice_invalid")?;
-        let candidates: Vec<_> = tests.kinds.iter().flat_map(|kind| reviewed::candidates(*kind)).collect();
+        let candidates: Vec<_> = tests.kinds.iter().filter(|kind| self.offers(**kind))
+            .flat_map(|kind| reviewed::candidates(*kind)).collect();
         let shared = Arc::new(Shared { cancel: AtomicBool::new(false), begin,
             allowed_ms: AtomicU64::new(granted_ms) });
         *lock(&self.latest) = Some(Arc::clone(&shared));
@@ -562,6 +572,28 @@ mod tests {
     use std::sync::mpsc;
 
     const CPU: &str = "cpu-integer";
+    const BESIDE: &str = "everyday-beside-memory";
+
+    #[test]
+    fn two_at_once_is_its_own_permission_and_needs_two_processors() {
+        let dir = Dir::new();
+        let with = |processors| ResearchService { processors, ..ResearchService::new(dir.0.join("choices.sqlite3"),
+            dir.0.join("records.sqlite3")) };
+        let kinds = |service: &ResearchService| service.state()["kinds"].as_array().unwrap().iter()
+            .map(|kind| kind["kind"].as_str().unwrap().to_owned()).collect::<Vec<_>>();
+        let (one, two) = (with(1), with(2));
+        assert_eq!((kinds(&one).len(), kinds(&two).len()), (reviewed::KINDS.len() - 1, reviewed::KINDS.len()));
+        assert!(!kinds(&one).contains(&BESIDE.into()) && kinds(&two).contains(&BESIDE.into()));
+        assert_eq!(one.allow_tests(tests(&[CPU, BESIDE], 7)), Err("choice_invalid"));
+        // Everyday work and memory work apart are no permission for both at once.
+        two.allow_tests(tests(&["office-layout", "memory-access"], 7)).unwrap();
+        assert_eq!(two.state()["choices"]["tests"]["kinds"], json!(["office-layout", "memory-access"]));
+        assert!(tests(&["office-layout", "memory-access"], 7).unwrap().kinds.iter()
+            .flat_map(|kind| reviewed::candidates(*kind)).all(|entry| entry.scenario.phases.len() == 1));
+        two.allow_tests(tests(&[BESIDE], 7)).unwrap();
+        assert_eq!(two.state()["choices"]["tests"]["kinds"], json!([BESIDE]));
+    }
+
     const DAY: i64 = 20_000;
 
     fn service(dir: &Dir) -> Arc<ResearchService> {

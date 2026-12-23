@@ -159,7 +159,7 @@ Source `3b5fe0550a246c0cd15a720c62279641a789271a`. The pinned vector verifies bo
 - An error, a cancel or the time limit ends every phase of the group with the same cause. A partial overlap is still refused, because declared start offsets are not replayed.
 - The system places the threads. A result does not say whether two phases shared a core, so it says nothing yet about why they slow each other down.
 - A panic in one phase is only noticed at the time limit.
-- Open: no reviewed question uses this. A useful one measures both kinds alone and together in one attempt, needs permission for both kinds, and needs a CPU reserve that counts two busy threads. Work next to a local AI program needs the supervised process, not this executor.
+- Work next to a local AI program needs the supervised process, not this executor.
 
 ## 2026-12-23: memory work that reads memory
 
@@ -169,3 +169,12 @@ Source `3b5fe0550a246c0cd15a720c62279641a789271a`. The pinned vector verifies bo
 - The smallest memory limit that a person can choose is therefore 256 MiB, which is also the limit of the level "light". It was 64 MiB.
 - What it is not: the bandwidth of the memory, because one thread reads, or its latency, because reads that do not depend on each other overlap. In the scattered cache question, working out each address weighs in the result.
 - No rate was recorded as evidence. The first look was on a busy computer; repeat it in an agreed quiet window.
+
+## 2026-12-23: the first question with two kinds of work at once
+
+- `reviewed::Kind` is what a person allows. `Kind::BesideMemory` (`everyday-beside-memory`) is a permission of its own: allowing office work and memory work apart does not allow both at the same time.
+- Four questions, one for each kind of everyday work: the work alone, the same work beside a thread that reads 240 MiB without a pause, and the work alone again. The two times alone show what changed by itself, so a slowdown can be told from drift.
+- All rates are recorded for each phase. No slowdown is worked out or shown yet, and how to judge one is not decided.
+- Not offered with fewer than two available processors (`Kind::processors`): then the result says mostly who got the processor.
+- The everyday work is generated and small. It fits in the cache, so a small slowdown here says nothing about real programs with large data.
+- Open: the texts on the page, and what a contribution of such a result would hold. It has four medians instead of one, which makes a computer easier to recognise.

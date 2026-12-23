@@ -10,12 +10,48 @@ pub const MEMORY_BYTES: u64 = 256 << 20;
 const UPPER_MS: u64 = 3000;
 const TOGETHER_MS: u64 = 6000;
 
-pub const KINDS: [Workload; 7] = [Workload::CpuInteger, Workload::CacheAccess, Workload::MemoryAccess,
-    Workload::OfficeLayout, Workload::BrowserLayout, Workload::BrowserImageDecode,
-    Workload::DevelopmentCompileLink];
+/// What a person allows apart from the rest.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Kind {
+    Alone(Workload),
+    /// Everyday work beside a thread that reads the main memory.
+    BesideMemory,
+}
 
-/// The scenarios of one kind of work; empty for a kind that is not in `KINDS`.
-pub fn candidates(kind: Workload) -> Vec<Candidate> {
+const EVERYDAY: [Workload; 4] = [Workload::OfficeLayout, Workload::BrowserLayout,
+    Workload::BrowserImageDecode, Workload::DevelopmentCompileLink];
+
+pub const KINDS: [Kind; 8] = [Kind::Alone(Workload::CpuInteger), Kind::Alone(Workload::CacheAccess),
+    Kind::Alone(Workload::MemoryAccess), Kind::Alone(EVERYDAY[0]), Kind::Alone(EVERYDAY[1]),
+    Kind::Alone(EVERYDAY[2]), Kind::Alone(EVERYDAY[3]), Kind::BesideMemory];
+
+impl Kind {
+    pub fn id(self) -> Option<&'static str> {
+        match self {
+            Self::Alone(workload) => identity::workload_id(workload),
+            Self::BesideMemory => Some("everyday-beside-memory"),
+        }
+    }
+
+    /// With fewer available processors a result says little about the work.
+    pub fn processors(self) -> usize {
+        match self {
+            Self::Alone(_) => 1,
+            Self::BesideMemory => 2,
+        }
+    }
+}
+
+/// The scenarios of one kind.
+pub fn candidates(kind: Kind) -> Vec<Candidate> {
+    match kind {
+        Kind::Alone(workload) => alone(workload),
+        Kind::BesideMemory => EVERYDAY.map(beside_memory).to_vec(),
+    }
+}
+
+/// Empty for work that is not in `KINDS`.
+fn alone(kind: Workload) -> Vec<Candidate> {
     const PROXY: &[(u64, Locality, u32)] = &[(productivity::DECLARED_SCRATCH_PER_WORKER, Locality::None, 4096)];
     let (family, work): (_, &[(u64, Locality, u32)]) = match kind {
         Workload::CpuInteger => (ScenarioFamily::Component, &[(0, Locality::None, 1 << 18)]),
@@ -37,16 +73,13 @@ pub fn candidates(kind: Workload) -> Vec<Candidate> {
         arrival: Arrival::FixedWork }])).collect()
 }
 
-/// Everyday work alone, then beside a thread that reads the main memory without
-/// a pause, then alone again. The two times alone show what changed by itself.
-/// Only for work of which the person allowed both kinds.
-pub fn together(allowed: &[Workload]) -> Vec<Candidate> {
+/// Work alone, then beside a thread that reads the main memory without a pause,
+/// then alone again. The two times alone show what changed by itself.
+fn beside_memory(kind: Workload) -> Candidate {
     let phase = |kind, step, depends_on| Phase { depends_on, start_ms: step * TOGETHER_MS / 3, duration_ms: TOGETHER_MS / 3,
-        ..candidates(kind).swap_remove(0).scenario.phases.swap_remove(0) };
-    if !allowed.contains(&Workload::MemoryAccess) { return vec![]; }
-    allowed.iter().filter(|kind| kind.is_productivity()).map(|&kind| entry(ScenarioFamily::Mixed, TOGETHER_MS, 2,
-        vec![phase(kind, 0, vec![]), phase(kind, 1, vec![0]), phase(Workload::MemoryAccess, 1, vec![0]),
-            phase(kind, 2, vec![1, 2])])).collect()
+        ..alone(kind).swap_remove(0).scenario.phases.swap_remove(0) };
+    entry(ScenarioFamily::Mixed, TOGETHER_MS, 2, vec![phase(kind, 0, vec![]), phase(kind, 1, vec![0]),
+        phase(Workload::MemoryAccess, 1, vec![0]), phase(kind, 2, vec![1, 2])])
 }
 
 fn entry(family: ScenarioFamily, upper_ms: u64, max_workers: u16, phases: Vec<Phase>) -> Candidate {
@@ -88,30 +121,17 @@ mod tests {
                 again.scenario.replicate = 1;
                 assert_eq!(question(&again), question(&candidate));
                 let plan = candidate.scenario.validate().unwrap();
-                assert!(plan.manifest().phases.iter().all(|p| p.workload == kind));
+                let phases: Vec<_> = plan.manifest().phases.iter().map(|p| (p.workload, p.start_ms)).collect();
+                let work = phases[0].0;
+                match kind {
+                    Kind::Alone(workload) => assert_eq!(phases, [(workload, 0)]),
+                    Kind::BesideMemory => assert_eq!(phases,
+                        [(work, 0), (work, 2000), (Workload::MemoryAccess, 2000), (work, 4000)]),
+                }
                 execute(&plan, limits, &guard, &AtomicBool::new(false)).unwrap();
             }
         }
-        assert!(candidates(Workload::InferenceV6).is_empty());
-        let pairs = together(&KINDS);
-        assert_eq!(pairs.len(), 4);
-        for pair in pairs {
-            assert!(questions.insert(question(&pair).unwrap()), "a question twice");
-            let plan = pair.scenario.validate().unwrap();
-            let phases = &plan.manifest().phases;
-            let kind = phases[0].workload;
-            assert_eq!(phases.iter().map(|p| (p.workload, p.start_ms)).collect::<Vec<_>>(),
-                [(kind, 0), (kind, 2000), (Workload::MemoryAccess, 2000), (kind, 4000)]);
-            execute(&plan, limits, &guard, &AtomicBool::new(false)).unwrap();
-        }
-    }
-
-    #[test]
-    fn two_kinds_at_once_need_permission_for_both() {
-        for allowed in [&[][..], &[Workload::OfficeLayout], &[Workload::MemoryAccess],
-            &[Workload::MemoryAccess, Workload::CpuInteger, Workload::CacheAccess]] {
-            assert!(together(allowed).is_empty(), "{allowed:?}");
-        }
-        assert_eq!(together(&[Workload::OfficeLayout, Workload::MemoryAccess]).len(), 1);
+        assert!(alone(Workload::InferenceV6).is_empty());
+        assert_eq!(KINDS.iter().filter_map(|kind| kind.id()).collect::<BTreeSet<_>>().len(), KINDS.len());
     }
 }
