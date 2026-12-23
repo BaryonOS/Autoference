@@ -4,10 +4,11 @@
 //! mismatch fails the run and is never counted. No process, device, policy,
 //! admission or transmission authority; results are local observations only.
 
-use super::{productivity, Arrival, GeneratedItem, Metric, PlanError, ValidatedScenario, Workload};
+use super::{productivity, Arrival, GeneratedItem, Metric, Phase, PlanError, ValidatedScenario, Workload};
 use crate::supervision::{GuardSession, StopReason};
 use std::hint::black_box;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 
 pub const MIN_REPETITIONS: u32 = 3;
@@ -29,8 +30,10 @@ pub enum ExecError {
     Repetitions,
     Unsupported { phase: usize },
     OverCeiling { phase: usize },
-    /// Declared phases overlap; this executor runs one phase after another.
+    /// Declared phases overlap in part. Only phases with the same start and
+    /// duration run together.
     Overlap { phase: usize },
+    /// The system refused memory, or a thread for a phase that runs together.
     Allocation { phase: usize },
     Plan(PlanError),
     IncorrectOutput { phase: usize, ordinal: u32 },
@@ -67,8 +70,13 @@ pub struct PhaseMeasurement {
 
 /// Run every phase in index order: one first pass, reported separately, then
 /// the measured repetitions. Declared start offsets, warmup and cooldown are not
-/// replayed; phases run back to back as fixed work, are listed in start order
-/// and may not overlap. The whole scope is checked first, and all seeds,
+/// replayed; phases run back to back as fixed work and are listed in start order.
+/// Phases with the same start and duration run together, each on its own thread:
+/// they begin at the same moment, and one that has its repetitions goes on
+/// without being measured until the last one has them too. So no measured pass
+/// runs without the other work, except for the checks between two batches. The
+/// system places the threads: nothing says whether they share a core. A partial
+/// overlap is refused. The whole scope is checked first, and all seeds,
 /// expected outputs and filled buffers exist before the first phase starts, so
 /// preparing them does not sit between two phases. A productivity proxy still
 /// builds its input from the seed inside the timed unit.
@@ -87,13 +95,15 @@ fn execute_with(
     limits: Limits,
     guard: &GuardSession,
     cancel: &AtomicBool,
-    evaluate: impl Fn(Workload, Option<&[u64]>, &GeneratedItem) -> Option<u64> + Copy,
+    evaluate: impl Fn(Workload, Option<&[u64]>, &GeneratedItem) -> Option<u64> + Sync,
 ) -> Result<Vec<PhaseMeasurement>, ExecError> {
     if !(MIN_REPETITIONS..=MAX_REPETITIONS).contains(&limits.repetitions) {
         return Err(ExecError::Repetitions);
     }
+    let same_window = |a: &Phase, b: &Phase| (a.start_ms, a.duration_ms) == (b.start_ms, b.duration_ms);
     let (mut held, mut working_sets, mut previous_end) = (0_u64, 0_u64, 0_u64);
-    for (phase_index, phase) in plan.manifest().phases.iter().enumerate() {
+    let phases = &plan.manifest().phases;
+    for (phase_index, phase) in phases.iter().enumerate() {
         let supported = matches!(phase.workload,
             Workload::CpuInteger | Workload::MemoryAccess | Workload::CacheAccess
             | Workload::OfficeLayout | Workload::BrowserLayout
@@ -103,7 +113,7 @@ fn execute_with(
         {
             return Err(ExecError::Unsupported { phase: phase_index });
         }
-        if phase.start_ms < previous_end {
+        if phase.start_ms < previous_end && !same_window(&phases[phase_index - 1], phase) {
             return Err(ExecError::Overlap { phase: phase_index });
         }
         previous_end = phase.start_ms.saturating_add(phase.duration_ms);
@@ -117,12 +127,44 @@ fn execute_with(
             return Err(ExecError::OverCeiling { phase: phase_index });
         }
     }
-    let phases = 0..plan.manifest().phases.len();
-    let prepared = phases.map(|index| prepare(plan, index, guard, cancel))
+    let prepared = (0..phases.len()).map(|index| prepare(plan, index, guard, cancel))
         .collect::<Result<Vec<_>, _>>()?;
-    prepared.iter().enumerate()
-        .map(|(index, input)| run_phase(plan, index, input, limits.repetitions, guard, cancel, evaluate))
-        .collect()
+    let mut measured = Vec::with_capacity(phases.len());
+    for group in phases.chunk_by(same_window) {
+        let together = Together { size: group.len(), ..Together::default() };
+        let run = |index: usize| run_phase(plan, index, &prepared[index], limits.repetitions, guard, cancel, &evaluate, &together);
+        let indices = measured.len()..measured.len() + group.len();
+        if group.len() == 1 {
+            measured.push(run(indices.start)?);
+            continue;
+        }
+        let run = &run;
+        measured.extend(std::thread::scope(|scope| {
+            let threads: Vec<_> = indices.map(|index| std::thread::Builder::new().spawn_scoped(scope, move || run(index))
+                .map_err(|_| together.fail(ExecError::Allocation { phase: index }))).collect();
+            threads.into_iter().map(|thread| thread?.join().unwrap_or_else(|panic| std::panic::resume_unwind(panic)))
+                .collect::<Result<Vec<_>, _>>()
+        })?);
+    }
+    Ok(measured)
+}
+
+/// Phases that run at the same time.
+#[derive(Default)]
+struct Together {
+    size: usize,
+    arrived: AtomicUsize,
+    measured: AtomicUsize,
+    /// The first error, which ends every phase of the group.
+    failure: OnceLock<ExecError>,
+}
+
+impl Together {
+    fn fail(&self, error: ExecError) -> ExecError { *self.failure.get_or_init(|| error) }
+
+    fn check(&self) -> Result<(), ExecError> { self.failure.get().map_or(Ok(()), |error| Err(*error)) }
+
+    fn all(&self, reached: &AtomicUsize) -> bool { reached.load(Ordering::Acquire) >= self.size }
 }
 
 struct Prepared { items: Vec<GeneratedItem>, memory: Option<Vec<u64>> }
@@ -169,7 +211,8 @@ fn run_phase(
     repetitions: u32,
     guard: &GuardSession,
     cancel: &AtomicBool,
-    evaluate: impl Fn(Workload, Option<&[u64]>, &GeneratedItem) -> Option<u64>,
+    evaluate: &impl Fn(Workload, Option<&[u64]>, &GeneratedItem) -> Option<u64>,
+    together: &Together,
 ) -> Result<PhaseMeasurement, ExecError> {
     let phase = &plan.manifest().phases[phase_index];
     let Prepared { items, memory } = input;
@@ -180,8 +223,19 @@ fn run_phase(
     };
     let mut rates = Vec::with_capacity(repetitions as usize);
     let mut first_pass_ns = None;
+    let one_pass = || {
+        together.check()?;
+        timed_pass(phase_index, phase.workload, items, memory.as_deref(), guard, cancel, evaluate)
+            .map_err(|error| together.fail(error))
+    };
+    together.arrived.fetch_add(1, Ordering::AcqRel);
+    while !together.all(&together.arrived) {
+        together.check()?;
+        stop_check(guard, cancel, Instant::now()).map_err(|error| together.fail(error))?;
+        std::hint::spin_loop();
+    }
     for pass in 0..=repetitions {
-        let elapsed = timed_pass(phase_index, phase.workload, items, memory.as_deref(), guard, cancel, &evaluate)?;
+        let elapsed = one_pass()?;
         if elapsed.is_zero() { continue; }
         if pass == 0 {
             first_pass_ns = u64::try_from(elapsed.as_nanos()).ok();
@@ -189,6 +243,8 @@ fn run_phase(
             rates.push(f64::from(phase.max_units) * bytes_per_unit / elapsed.as_secs_f64());
         }
     }
+    together.measured.fetch_add(1, Ordering::AcqRel);
+    while !together.all(&together.measured) { one_pass()?; }
     let rate = (rates.len() == repetitions as usize && rates.iter().all(|r| r.is_finite() && *r > 0.0))
         .then(|| {
             rates.sort_by(f64::total_cmp);
@@ -410,6 +466,69 @@ mod tests {
         scenario.envelope.max_workers = 2;
         assert_eq!(execute(&scenario.validate().unwrap(), LIMITS, &guard(30_000), &cancel),
             Err(ExecError::Unsupported { phase: 0 }));
+    }
+
+    /// The two phases of `plan` in one window.
+    fn together() -> ValidatedScenario {
+        let mut scenario = plan().manifest().clone();
+        scenario.phases[1].start_ms = 0;
+        scenario.phases[1].depends_on.clear();
+        scenario.envelope.max_workers = 2;
+        scenario.validate().unwrap()
+    }
+
+    #[test]
+    fn phases_with_the_same_window_run_at_the_same_moment() {
+        let begun = [AtomicBool::new(false), AtomicBool::new(false)];
+        let limit = Instant::now() + Duration::from_secs(20);
+        // Neither phase gets past its first unit before the other has begun.
+        let meet = |workload, memory: Option<&[u64]>, item: &GeneratedItem| {
+            let own = usize::from(memory.is_some());
+            begun[own].store(true, Ordering::Release);
+            while !begun[1 - own].load(Ordering::Acquire) {
+                if Instant::now() > limit { return None; }
+                std::thread::yield_now();
+            }
+            evaluate(workload, memory, item)
+        };
+        let measured = execute_with(&together(), LIMITS, &guard(30_000), &AtomicBool::new(false), meet).unwrap();
+        assert_eq!(measured.iter().map(|m| (m.phase_index, m.metric, m.rate.is_some())).collect::<Vec<_>>(),
+            [(0, Metric::CorrectWorkPerSecond, true), (1, Metric::BytesPerSecond, true)]);
+        let mut shorter = together().manifest().clone();
+        shorter.phases[1].duration_ms = 99;
+        assert_eq!(execute(&shorter.validate().unwrap(), LIMITS, &guard(30_000), &AtomicBool::new(false)),
+            Err(ExecError::Overlap { phase: 1 }));
+    }
+
+    #[test]
+    fn a_phase_with_its_repetitions_goes_on_until_the_other_has_them() {
+        let calls = [AtomicUsize::new(0), AtomicUsize::new(0)];
+        let slow_memory = |workload, memory: Option<&[u64]>, item: &GeneratedItem| {
+            let call = calls[usize::from(memory.is_some())].fetch_add(1, Ordering::Relaxed);
+            if memory.is_some() && call % TIMED_BATCH == 0 { std::thread::sleep(Duration::from_millis(10)); }
+            evaluate(workload, memory, item)
+        };
+        let measured = execute_with(&together(), LIMITS, &guard(30_000), &AtomicBool::new(false), slow_memory).unwrap();
+        let [integer, memory] = calls.map(AtomicUsize::into_inner);
+        let own = 4 * 4096;
+        assert_eq!(memory, own, "the last one adds nothing");
+        assert!(integer > own && integer % 4096 == 0, "{integer}");
+        assert!(measured.iter().all(|m| (m.correct_units, m.repetitions) == (4096, 3)));
+    }
+
+    #[test]
+    fn an_error_or_cancel_ends_every_phase_that_runs_together() {
+        let wrong = |workload, memory: Option<&[u64]>, item: &GeneratedItem|
+            evaluate(workload, memory, item).filter(|_| memory.is_none());
+        assert_eq!(execute_with(&together(), LIMITS, &guard(30_000), &AtomicBool::new(false), wrong),
+            Err(ExecError::IncorrectOutput { phase: 1, ordinal: 0 }));
+        let cancel = AtomicBool::new(false);
+        let cancelled = |workload, memory: Option<&[u64]>, item: &GeneratedItem| {
+            if memory.is_some() { cancel.store(true, Ordering::Relaxed); }
+            evaluate(workload, memory, item)
+        };
+        assert_eq!(execute_with(&together(), LIMITS, &guard(30_000), &cancel, cancelled),
+            Err(ExecError::Stopped(StopReason::Cancelled)));
     }
 
     #[test]

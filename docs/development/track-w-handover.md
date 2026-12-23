@@ -147,3 +147,11 @@ Source `3b5fe0550a246c0cd15a720c62279641a789271a`. The pinned vector verifies bo
 - A stopped attempt keeps a fixed key for what stopped it: the person, a missing reading, one key for each refusal of the host limits, its own deadline, a lost controller or a protocol fault. The reading itself is not stored. An attempt with an unknown reason, outcome or cause is listed and exported as not readable and can be deleted; until then `earlier` returns an error, so no session can continue from the record.
 - Limits: a question whose results keep changing gets a run in every new session. A session refused before its first run has no attempt, so nothing of it is stored. Deleting the attempt that is running ends that session with an error. The time of an interrupted attempt is unknown. Results are not marked by build profile, computer or other activity, so a database copied to another computer mixes both.
 - Not done: comparison of two settings, user interface, app wiring and any transmission. W04.2 and W02.1 stay open.
+
+## 2026-12-23: phases that run at the same time
+
+- Branch `claude/w-together`. `workload::executor` runs phases with the same start and duration together, each on its own thread. Software tests with generated work only; no measurement of real interference was made.
+- A phase that has its repetitions goes on, unmeasured, until the last one has them too, so no measured pass runs without the other work. Output checks between two batches are the exception. This costs time: an estimate for such a scenario has to count the slowest phase.
+- An error, a cancel or the time limit ends every phase of the group with the same cause. A partial overlap is still refused, because declared start offsets are not replayed.
+- The system places the threads. A result does not say whether two phases shared a core, so it says nothing yet about why they slow each other down.
+- Open: no reviewed question uses this. A useful one measures both kinds alone and together in one attempt, needs permission for both kinds, and needs a CPU reserve that counts two busy threads. Work next to a local AI program needs the supervised process, not this executor.
