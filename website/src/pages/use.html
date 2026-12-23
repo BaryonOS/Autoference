@@ -1,0 +1,31 @@
+<h2>What is available to use?</h2>
+<p><strong>Status: experimental.</strong> The research software can be run from a copy of the repository on Linux. There is no installer and no signed release for general use. Autoference Essential exists as an unsigned development package and is not ready for use.</p>
+
+<h2>What is needed?</h2>
+<ul>
+  <li>Linux, used as an ordinary user without administrator rights.</li>
+  <li>Python 3.10 or later, control groups version 2, a working systemd user manager and readable system telemetry.</li>
+  <li>Enough memory for a context of 524,288 tokens. The software rejects a smaller context and does not reduce it to make a model fit.</li>
+  <li>One or more model files in the GGUF format, already on the computer.</li>
+  <li>A compatible llama-server executable, already on the computer.</li>
+</ul>
+
+<h2>How is it started?</h2>
+<p>Copy the repository and start the guided mode:</p>
+<ol class="guide-steps">
+  <li><code>git clone https://github.com/BaryonOS/Autoference.git "$HOME/Autoference"</code></li>
+  <li><code>python3 "$HOME/Autoference/autotune.py"</code></li>
+</ol>
+<p>Choose an executable and a model by number. The guide first produces a plan without loading the model. It then offers to finish without loading a model, or to authorise a benchmark of a chosen duration, for example a quick validation of up to 10 minutes or an exploratory run of up to 45 minutes. It refuses to start a benchmark when the plan failed, another inference process is active or the telemetry is unsafe.</p>
+
+<h2>Where do the results go?</h2>
+<p>To a private output directory, by default <code>~/ai/autotuner-results</code>. The option <code>--output</code> selects another directory, and <code>python3 autotune.py --help</code> lists every option.</p>
+
+<h2>Which licence applies?</h2>
+<p>The existing research software is available under the MIT licence. The licence boundary for the future official application is described in the repository notice.</p>
+
+<div class="guide-links">
+  <a href="https://github.com/BaryonOS/Autoference/blob/main/docs/usage.md">Installation and operation <span aria-hidden="true">↗</span></a>
+  <a href="https://github.com/BaryonOS/Autoference/blob/main/NOTICE.md">Licence notice <span aria-hidden="true">↗</span></a>
+  <a href="/faq/">Questions and troubleshooting <span aria-hidden="true">→</span></a>
+</div>
