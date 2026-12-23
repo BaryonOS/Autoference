@@ -123,9 +123,9 @@ pub async fn run(app: tauri::AppHandle, limit: String, minutes: Option<u32>, con
 }
 
 fn store(app: &tauri::AppHandle) -> Result<ChosenSettings, &'static str> {
-    let folder = app.path().app_config_dir().map_err(|_| "settings_unavailable")?;
-    std::fs::create_dir_all(&folder).map_err(|_| "settings_unavailable")?;
-    ChosenSettings::open(&folder.join("chosen-settings-v1.sqlite3")).map_err(|_| "settings_unavailable")
+    let folder = app.path().app_config_dir().map_err(|_| "settings_unreadable")?;
+    std::fs::create_dir_all(&folder).map_err(|_| "settings_unreadable")?;
+    ChosenSettings::open(&folder.join("chosen-settings-v1.sqlite3")).map_err(|_| "settings_unreadable")
 }
 
 fn compared(app: &tauri::AppHandle) -> Result<Value, &'static str> {
@@ -133,9 +133,9 @@ fn compared(app: &tauri::AppHandle) -> Result<Value, &'static str> {
 }
 
 fn identity(comparison: &Value) -> Result<(&str, &str, u32), &'static str> {
-    Ok((comparison["model_sha256"].as_str().ok_or("settings_unavailable")?,
-        comparison["runtime_identity"].as_str().ok_or("settings_unavailable")?,
-        comparison["context"].as_u64().and_then(|n| u32::try_from(n).ok()).ok_or("settings_unavailable")?))
+    Ok((comparison["model_sha256"].as_str().ok_or("settings_unreadable")?,
+        comparison["runtime_identity"].as_str().ok_or("settings_unreadable")?,
+        comparison["context"].as_u64().and_then(|n| u32::try_from(n).ok()).ok_or("settings_unreadable")?))
 }
 
 /// The comparison, and the setting now in use for its model and AI software.
@@ -143,7 +143,7 @@ fn identity(comparison: &Value) -> Result<(&str, &str, u32), &'static str> {
 fn settings(app: &tauri::AppHandle) -> Result<Value, &'static str> {
     let comparison = compared(app)?;
     let (model, runtime, context) = identity(&comparison)?;
-    let chosen = store(app)?.current(model, runtime, context).map_err(|_| "settings_unavailable")?;
+    let chosen = store(app)?.current(model, runtime, context).map_err(|_| "settings_unreadable")?;
     Ok(json!({"schema":"essential-chosen-settings-v1", "comparison":comparison,
         "chosen":chosen.map(|t| [t.generation, t.prompt]),
         "flags":chosen.map(|t| format!("--ctx-size {context} --threads {} --threads-batch {}", t.generation, t.prompt))}))
@@ -154,15 +154,15 @@ pub fn use_better(app: &tauri::AppHandle) -> Result<Value, &'static str> {
     let (model, runtime, context) = identity(&comparison)?;
     let place = comparison["better"]["setting"].as_u64().and_then(|n| usize::try_from(n).ok()).ok_or("settings_none_better")?;
     let count = |i: usize| comparison["settings"][place]["threads"][i].as_u64().and_then(|n| u32::try_from(n).ok());
-    let threads = Threads { generation: count(0).ok_or("settings_unavailable")?, prompt: count(1).ok_or("settings_unavailable")? };
-    store(app)?.choose(model, runtime, context, threads).map_err(|_| "settings_unavailable")?;
+    let threads = Threads { generation: count(0).ok_or("settings_unreadable")?, prompt: count(1).ok_or("settings_unreadable")? };
+    store(app)?.choose(model, runtime, context, threads).map_err(|_| "settings_not_saved")?;
     settings(app)
 }
 
 pub fn undo(app: &tauri::AppHandle) -> Result<Value, &'static str> {
     let comparison = compared(app)?;
     let (model, runtime, context) = identity(&comparison)?;
-    store(app)?.undo(model, runtime, context).map_err(|_| "settings_unavailable")?;
+    store(app)?.undo(model, runtime, context).map_err(|_| "settings_unreadable")?;
     settings(app)
 }
 
