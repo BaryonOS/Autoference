@@ -3,15 +3,15 @@
 //! and delete it. A separate app-private database; the caller supplies the
 //! connection. Rows hold no host, path, user or hardware identifier.
 //! No transmission, admission or qualification authority.
-use crate::workload_measurement::{initialize, StoreError};
+use crate::workload_measurement::{check_schema, initialize, StoreError};
 use autoference_core::supervision::linux_limits::SafetyRefusal;
 use autoference_core::supervision::StopReason;
 use autoference_core::workload::executor::{ExecError, RateSummary};
 use autoference_core::workload::identity;
 use autoference_core::workload::session::{engine_version, Attempt, Earlier, EarlierResult, End,
-    GuardStop, NextRun, Outcome, Progress, Reason};
+    GuardStop, NothingToRun, NextRun, Outcome, Progress, Reason};
 use rusqlite::{params, Connection, Params, Transaction, TransactionBehavior};
-use serde_json::json;
+use serde_json::{json, Value};
 
 pub const EXPORT_FORMAT: &str = "autoference-experiment-record-v1";
 const APP_ID: i64 = 0x4155_4552; // AUER
@@ -104,6 +104,23 @@ pub enum Deletion {
     Everything,
 }
 
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct Totals {
+    pub complete: u32,
+    pub unmeasured: u32,
+    pub failed: u32,
+    pub stopped: u32,
+    pub interrupted: u32,
+}
+
+pub(crate) fn reason_keys(reason: Reason) -> (&'static str, Option<f64>) {
+    match reason {
+        Reason::NeverMeasured => ("never-measured", None),
+        Reason::HighSpread { relative } => ("high-spread", Some(relative)),
+        Reason::Replication { complete } => ("replication", Some(f64::from(complete))),
+    }
+}
+
 fn outcome_keys(outcome: &Outcome, stop: Option<End>) -> (&'static str, Option<&'static str>) {
     match outcome {
         Outcome::Complete(_) => ("complete", None),
@@ -127,6 +144,17 @@ fn outcome_keys(outcome: &Outcome, stop: Option<End>) -> (&'static str, Option<&
             ExecError::IncorrectOutput { .. } => "incorrect-output",
             ExecError::Stopped(_) => unreachable!("handled above"),
         })),
+    }
+}
+
+pub(crate) fn end_key(end: End) -> &'static str {
+    match end {
+        End::RefusedBeforeFirstRun(stop) | End::StoppedByGuard(stop) => guard_key(stop),
+        End::StoppedByPerson => "person",
+        End::Planner(NothingToRun::Finished) => "finished",
+        End::Planner(NothingToRun::RunsUsed) => "runs-used",
+        End::Planner(NothingToRun::TimeUsed) => "time-used",
+        End::Planner(NothingToRun::InvalidCandidates) => "invalid-candidates",
     }
 }
 
@@ -164,14 +192,31 @@ fn known_keys(attempt: &RecordedAttempt) -> bool {
         }
 }
 
+/// The record calls an attempt interrupted until its end is written.
+pub(crate) fn name_running(attempts: &mut [RecordedAttempt], unfinished: Option<(u32, u32)>) {
+    for attempt in attempts {
+        if unfinished == Some((attempt.session, attempt.number)) { attempt.outcome = "running".into(); }
+    }
+}
+
+pub(crate) fn attempt_json(a: RecordedAttempt) -> Value {
+    json!({
+        "session": a.session, "number": a.number, "day": a.day, "engine": a.engine,
+        "question": a.question, "scenario": a.scenario, "replicate": a.replicate,
+        "reason": a.reason, "reason_value": a.reason_value, "outcome": a.outcome,
+        "cause": a.cause, "used_ms": a.used_ms, "readable": a.readable,
+        "phases": a.phases.into_iter().map(|p| json!({
+            "workload": p.workload, "metric": p.metric, "repetitions": p.repetitions,
+            "median": p.rate.map(|r| r.median), "minimum": p.rate.map(|r| r.minimum),
+            "spread": p.rate.map(|r| r.spread),
+        })).collect::<Vec<_>>(),
+    })
+}
+
 fn start(tx: &Transaction, session: u32, number: u32, run: &NextRun) -> Result<(), StoreError> {
     let manifest = run.scenario.manifest();
     let scenario = identity::scenario_content_reference(&run.scenario).ok_or(StoreError::InvalidRecord)?;
-    let (reason, reason_value) = match run.reason {
-        Reason::NeverMeasured => ("never-measured", None),
-        Reason::HighSpread { relative } => ("high-spread", Some(relative)),
-        Reason::Replication { complete } => ("replication", Some(f64::from(complete))),
-    };
+    let (reason, reason_value) = reason_keys(run.reason);
     tx.execute("INSERT INTO attempt VALUES(?1,?2,date('now'),?3,?4,?5,?6,?7,?8,'interrupted',NULL,NULL)",
         params![session, number, engine_version(), run.question, scenario, manifest.replicate,
             reason, reason_value])?;
@@ -225,6 +270,9 @@ pub struct Recording<'a> {
 }
 
 impl Recording<'_> {
+    /// Session and number of the latest attempt.
+    pub fn latest(&self) -> Option<(u32, u32)> { self.latest }
+
     /// Keep one step of `run_session`. An attempt is written when it starts, so
     /// that it survives a crash, and completed when it ends. On an error the
     /// step was not kept.
@@ -265,6 +313,15 @@ impl ExperimentStore {
             return Err(StoreError::Unavailable);
         }
         Ok(Self { conn })
+    }
+
+    /// To look only: nothing is written or created. `None` when there is no file.
+    pub fn open_to_read(path: &std::path::Path) -> Result<Option<Self>, StoreError> {
+        let Some(conn) = crate::open_read_only(path).map_err(|()| StoreError::Unavailable)? else {
+            return Ok(None);
+        };
+        check_schema(&conn, APP_ID, &SCHEMA)?;
+        Ok(Some(Self { conn }))
     }
 
     /// Record one session. It takes its number at its first attempt.
@@ -310,6 +367,19 @@ impl ExperimentStore {
         Ok(attempts)
     }
 
+    /// Session and number of the first attempt that blocks `earlier`.
+    pub fn unreadable(&self) -> Result<Option<(u32, u32)>, StoreError> {
+        Ok(self.attempts()?.iter().find(|a| !a.readable).map(|a| (a.session, a.number)))
+    }
+
+    pub fn totals(&self) -> Result<Totals, StoreError> {
+        Ok(self.conn.query_row("SELECT
+            count(*) FILTER (WHERE outcome='complete'), count(*) FILTER (WHERE outcome='unmeasured'),
+            count(*) FILTER (WHERE outcome='failed'), count(*) FILTER (WHERE outcome='stopped'),
+            count(*) FILTER (WHERE outcome='interrupted') FROM attempt", [], |r| Ok(Totals { complete: r.get(0)?,
+                unmeasured: r.get(1)?, failed: r.get(2)?, stopped: r.get(3)?, interrupted: r.get(4)? }))?)
+    }
+
     /// Every attempt, in order, as input for the next session and for
     /// `examined`. An unreadable one is refused: it may hold a result that
     /// would change the choice.
@@ -329,18 +399,13 @@ impl ExperimentStore {
 
     /// Everything that is recorded, as one JSON document. The same content
     /// gives the same text.
-    pub fn export(&self) -> Result<String, StoreError> {
-        let attempts: Vec<_> = self.attempts()?.into_iter().map(|a| json!({
-            "session": a.session, "number": a.number, "day": a.day, "engine": a.engine,
-            "question": a.question, "scenario": a.scenario, "replicate": a.replicate,
-            "reason": a.reason, "reason_value": a.reason_value, "outcome": a.outcome,
-            "cause": a.cause, "used_ms": a.used_ms, "readable": a.readable,
-            "phases": a.phases.into_iter().map(|p| json!({
-                "workload": p.workload, "metric": p.metric, "repetitions": p.repetitions,
-                "median": p.rate.map(|r| r.median), "minimum": p.rate.map(|r| r.minimum),
-                "spread": p.rate.map(|r| r.spread),
-            })).collect::<Vec<_>>(),
-        })).collect();
+    pub fn export(&self) -> Result<String, StoreError> { self.export_during(None) }
+
+    /// The same while this attempt (session and number) is `running`.
+    pub(crate) fn export_during(&self, unfinished: Option<(u32, u32)>) -> Result<String, StoreError> {
+        let mut attempts = self.attempts()?;
+        name_running(&mut attempts, unfinished);
+        let attempts: Vec<_> = attempts.into_iter().map(attempt_json).collect();
         Ok(format!("{:#}\n", json!({ "format": EXPORT_FORMAT, "attempts": attempts })))
     }
 
@@ -446,6 +511,21 @@ mod tests {
 
     fn quiet(runs: u32, earlier: &[Earlier]) -> SessionReport {
         session(&[candidate(0)], earlier, runs, DONE, |_| Outcome::Complete(phases(100.0)))
+    }
+
+    #[test]
+    fn totals_count_every_outcome() {
+        let dir = Dir::new();
+        let mut store = open(&dir.file());
+        assert_eq!(store.totals().unwrap(), Totals::default());
+        let mut outcomes = [Outcome::Complete(phases(100.0)), Outcome::Complete(phases(100.0)),
+            Outcome::Unmeasured(vec![]), Outcome::Failed(ExecError::Repetitions),
+            Outcome::Stopped(StopReason::Cancelled)].into_iter();
+        record(&mut store, &session(&[candidate(0), candidate(1)], &[], 5, DONE, |_| outcomes.next().unwrap())).unwrap();
+        let totals = Totals { complete: 2, unmeasured: 1, failed: 1, stopped: 1, interrupted: 0 };
+        assert_eq!(store.totals().unwrap(), totals);
+        store.conn.execute("UPDATE attempt SET outcome='interrupted',cause=NULL,used_ms=NULL WHERE number=5", []).unwrap();
+        assert_eq!(store.totals().unwrap(), Totals { stopped: 0, interrupted: 1, ..totals });
     }
 
     #[test]

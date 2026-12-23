@@ -6,7 +6,7 @@
 use autoference_core::supervision::GuardSession;
 use autoference_core::workload::executor::{self, ExecError, Limits, PhaseMeasurement};
 use autoference_core::workload::{identity, PlanError, Scenario, ValidatedScenario};
-use rusqlite::{params, Connection, TransactionBehavior};
+use rusqlite::{params, Connection, ErrorCode, TransactionBehavior};
 use std::sync::atomic::AtomicBool;
 
 const APP_ID: i64 = 0x4155_574d; // AUWM
@@ -27,10 +27,21 @@ const SCHEMA: &str = "CREATE TABLE workload_measurement(
 pub enum StoreError {
     WrongSchema,
     InvalidRecord,
+    /// Not a database, or a broken one.
+    Damaged,
     Unavailable,
 }
 impl From<rusqlite::Error> for StoreError {
-    fn from(_: rusqlite::Error) -> Self { Self::Unavailable }
+    fn from(error: rusqlite::Error) -> Self {
+        use rusqlite::Error::{FromSqlConversionFailure, IntegralValueOutOfRange, Utf8Error};
+        if matches!(error, FromSqlConversionFailure(..) | IntegralValueOutOfRange(..) | Utf8Error(..)) {
+            return Self::InvalidRecord;
+        }
+        match error.sqlite_error_code() {
+            Some(ErrorCode::NotADatabase | ErrorCode::DatabaseCorrupt) => Self::Damaged,
+            _ => Self::Unavailable,
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -51,7 +62,7 @@ pub struct StoredMeasurement {
     pub day: String,
 }
 
-fn check_schema(conn: &Connection, app_id: i64, schema: &[&str]) -> Result<(), StoreError> {
+pub(crate) fn check_schema(conn: &Connection, app_id: i64, schema: &[&str]) -> Result<(), StoreError> {
     let identity: (i64, i64) = (conn.query_row("PRAGMA application_id", [], |r| r.get(0))?,
         conn.query_row("PRAGMA user_version", [], |r| r.get(0))?);
     let objects: Vec<String> = conn.prepare("SELECT sql FROM sqlite_schema")?

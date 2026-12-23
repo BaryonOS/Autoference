@@ -1,6 +1,10 @@
 use autoference_core::{DiscoveryState, KnowledgeState, NativeStatus, ResourceAdmission};
 use serde_json::{json, Value};
 use autoference_storage::Inventory;
+use autoference_storage::experiment_record::Deletion;
+use autoference_storage::research_choices::Tests;
+use autoference_storage::research_service::ResearchService;
+use std::sync::Arc;
 use tauri::Manager;
 use autoference_core::task_controller::{ControllerError, InspectionPermit, TaskController};
 
@@ -713,6 +717,79 @@ fn learning_view(scope:autoference_core::historical_learning::Execution,
         "research_transmission_enabled":false})
 }
 
+/// Every research command waits for a database, so none runs on the main thread.
+async fn research<T: Send + 'static>(app: tauri::AppHandle,
+    call: impl FnOnce(&Arc<ResearchService>) -> Result<T, &'static str> + Send + 'static) -> Result<T, &'static str> {
+    let service = app.try_state::<Arc<ResearchService>>().ok_or("research_unavailable")?.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || call(&service)).await.map_err(|_| "research_unavailable")?
+}
+
+#[tauri::command]
+async fn research_state(app: tauri::AppHandle) -> Result<Value, &'static str> {
+    research(app, |service| Ok(service.state())).await
+}
+
+#[tauri::command]
+async fn set_research_membership(app: tauri::AppHandle, joined: bool) -> Result<Value, &'static str> {
+    research(app, move |service| service.set_joined(joined)).await
+}
+
+#[tauri::command]
+async fn allow_research_tests(app: tauri::AppHandle, kinds: Vec<String>, minutes_per_day: u32,
+    memory_ceiling_bytes: u64, memory_free_bytes: u64) -> Result<Value, &'static str> {
+    research(app, move |service| service.allow_tests(Tests::new(kinds.iter().map(String::as_str),
+        minutes_per_day, memory_ceiling_bytes, memory_free_bytes))).await
+}
+
+#[tauri::command]
+async fn disallow_research_tests(app: tauri::AppHandle) -> Result<Value, &'static str> {
+    research(app, |service| service.refuse_tests()).await
+}
+
+#[tauri::command]
+async fn set_research_sharing(app: tauri::AppHandle, sharing: String) -> Result<Value, &'static str> {
+    research(app, move |service| service.set_sharing(&sharing)).await
+}
+
+#[tauri::command]
+async fn start_research_session(app: tauri::AppHandle) -> Result<Value, &'static str> {
+    research(app, |service| service.start()).await
+}
+
+#[tauri::command]
+async fn stop_research_session(app: tauri::AppHandle) -> Result<Value, &'static str> {
+    research(app, |service| Ok(service.stop())).await
+}
+
+#[tauri::command]
+async fn research_records(app: tauri::AppHandle, limit: u32, before_session: Option<u32>,
+    before_number: Option<u32>) -> Result<Value, &'static str> {
+    if before_session.is_some() != before_number.is_some() { return Err("choice_invalid"); }
+    research(app, move |service| service.records(before_session.zip(before_number), limit)).await
+}
+
+#[tauri::command]
+async fn export_research_records(app: tauri::AppHandle) -> Result<String, &'static str> {
+    research(app, |service| service.export()).await
+}
+
+#[tauri::command]
+async fn delete_research_records(app: tauri::AppHandle, what: String, session: Option<u32>,
+    number: Option<u32>) -> Result<Value, &'static str> {
+    let what = research_deletion(&what, session, number).ok_or("choice_invalid")?;
+    research(app, move |service| service.delete(what)).await
+}
+
+/// A missing or superfluous number is refused, never read as a wider deletion.
+fn research_deletion(what: &str, session: Option<u32>, number: Option<u32>) -> Option<Deletion> {
+    match (what, session, number) {
+        ("attempt", Some(session), Some(number)) => Some(Deletion::Attempt { session, number }),
+        ("session", Some(session), None) => Some(Deletion::Session(session)),
+        ("everything", None, None) => Some(Deletion::Everything),
+        _ => None,
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -721,16 +798,42 @@ pub fn run() {
         .setup(|app| {
             let app_data = app.path().app_local_data_dir().ok();
             app.manage(offline_collective::OfflineCache::from_launch(app_data.clone()));
-            app.manage(offline_outbox::OfflineOutbox::from_launch(app_data));
+            app.manage(offline_outbox::OfflineOutbox::from_launch(app_data.clone()));
+            if let (Ok(config), Some(data)) = (app.path().app_config_dir(), app_data) {
+                app.manage(Arc::new(ResearchService::new(config.join("research-choices-v1.sqlite3"),
+                    data.join("research-records-v1.sqlite3"))));
+            }
             #[cfg(target_os = "linux")]
             reference_measurement::manage(app.handle());
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![application_status, local_knowledge_summary, local_runtime_inventory, hardware_inventory, model_cache_inventory, load_requirements, save_requirements, inspect_local_models, inspect_selected_gguf, inspect_selected_location, inspect_selected_service, analyze_local_learning, prepare_runtime_trust, confirm_runtime_trust, revoke_runtime_trust, run_reference_measurement, reference_time_limits, runtime_folder_status, use_temporary_runtime_folder, choose_runtime_folder, reference_measurement_progress, cancel_reference_measurement])
-        .run(tauri::generate_context!())
-        .expect("Autoference Essential startup failed");
+        .invoke_handler(tauri::generate_handler![application_status, local_knowledge_summary, local_runtime_inventory, hardware_inventory, model_cache_inventory, load_requirements, save_requirements, inspect_local_models, inspect_selected_gguf, inspect_selected_location, inspect_selected_service, analyze_local_learning, prepare_runtime_trust, confirm_runtime_trust, revoke_runtime_trust, run_reference_measurement, reference_time_limits, runtime_folder_status, use_temporary_runtime_folder, choose_runtime_folder, reference_measurement_progress, cancel_reference_measurement, research_state, set_research_membership, allow_research_tests, disallow_research_tests, set_research_sharing, start_research_session, stop_research_session, research_records, export_research_records, delete_research_records])
+        .build(tauri::generate_context!())
+        .expect("Autoference Essential startup failed")
+        .run(|app, event| {
+            if let tauri::RunEvent::Exit = event {
+                if let Some(service) = app.try_state::<Arc<ResearchService>>() { service.shut_down(); }
+            }
+        });
 }
 
+
+#[cfg(test)]
+mod research_command_tests {
+    use super::*;
+
+    #[test]
+    fn an_incomplete_deletion_is_refused_and_never_widened() {
+        assert_eq!(research_deletion("attempt", Some(2), Some(3)), Some(Deletion::Attempt { session: 2, number: 3 }));
+        assert_eq!(research_deletion("session", Some(2), None), Some(Deletion::Session(2)));
+        assert_eq!(research_deletion("everything", None, None), Some(Deletion::Everything));
+        for (what, session, number) in [("attempt", Some(2), None), ("attempt", None, Some(3)),
+            ("session", None, None), ("session", Some(2), Some(3)), ("everything", Some(2), None),
+            ("everything", None, Some(3)), ("", None, None), ("all", None, None)] {
+            assert_eq!(research_deletion(what, session, number), None, "{what} {session:?} {number:?}");
+        }
+    }
+}
 
 #[cfg(test)]
 mod local_shortlist_tests {
