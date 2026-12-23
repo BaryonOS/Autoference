@@ -59,6 +59,8 @@ pub(crate) struct ReferenceCache {
     pub(crate) extra: u64,
     /// Part of the file that is read on demand and need not stay in memory.
     pub(crate) on_demand: u64,
+    /// Part of the file that never goes to the graphics card.
+    pub(crate) off_card: u64,
 }
 
 /// Precision, batch, microbatch and context of the run to estimate.
@@ -101,16 +103,30 @@ fn reference_kv(arch: &str, keys: &BTreeSet<String>, values: &BTreeMap<String, u
     };
     let geometry = generic_kv_geometry(arch, u64::from(context), &vec![layer; count],
                                        precision).ok()?;
-    Some(ReferenceCache { bytes: geometry.regular_kv_bytes, heads, extra: 0, on_demand: 0 })
+    Some(ReferenceCache { bytes: geometry.regular_kv_bytes, heads, extra: 0, on_demand: 0, off_card: 0 })
 }
 
 const QWEN4EXP: &str = "qwen4exp.";
 const PLE_TABLE: &str = "per_layer_token_embd.weight";
-/// The runtime reads a larger lookup table on demand by default
-/// (`LLAMA_LAZY_MODE_AUTO` at `REVIEWED_REVISION`), given the plan's mmap without repacking.
+/// With the plan's `--lazy-mode auto`, mmap and no repacking, the runtime reads
+/// the rows of a larger lookup table on demand.
 const ON_DEMAND_FROM: u64 = 4 * 1024 * 1024 * 1024;
-/// The largest usual page size; a smaller one needs less.
-const PAGE_BYTES: u64 = 64 * 1024;
+
+fn page_bytes() -> u64 {
+    #[cfg(target_os = "linux")]
+    { rustix::param::page_size() as u64 }
+    // The largest usual size; a smaller one needs less.
+    #[cfg(not(target_os = "linux"))]
+    { 64 * 1024 }
+}
+
+/// Every table page that a run touches stays charged to it, so the rows count
+/// for all its tokens and not only for two batches as in catalog.py. Halved,
+/// because the page span is counted for two batches.
+fn table_batch(batch: u32) -> Option<u64> {
+    use autoference_contracts::qualification::v6_repetition::{Plan, MIN_REPETITIONS};
+    Some(u64::from(batch) + Plan::new(MIN_REPETITIONS, "q8_0")?.evaluated_tokens().div_ceil(2))
+}
 
 /// `gguf.qwen4exp_memory_estimate` and `catalog.qwen4exp_candidate` for a processor run.
 /// `table` holds the row width, row bytes and bytes of the per-layer lookup table.
@@ -186,7 +202,7 @@ fn reference_qwen4exp(
             hyper_connection_low_rank: value("hyper_connection.low_rank")?,
             embedding: value("embedding_length")?,
         },
-        ple, model_bytes: file_bytes, page_size: PAGE_BYTES,
+        ple, model_bytes: file_bytes, page_size: page_bytes(),
     }).ok()?;
     let graph = workspace::qsa_workspace(workspace::QsaInput {
         revision: REVIEWED_REVISION,
@@ -196,14 +212,16 @@ fn reference_qwen4exp(
     }).ok()?;
     let on_demand = if cache.ple_table_bytes > ON_DEMAND_FROM {
         cache.ple_table_bytes - workspace::ple_active_page_span(REVIEWED_REVISION, cache.ple_table_bytes,
-            cache.ple_row_bytes, PAGE_BYTES, cache.ple_lookup_heads, u64::from(batch)).ok()?
+            cache.ple_row_bytes, cache.page_size, cache.ple_lookup_heads, table_batch(batch)?).ok()?
     } else { 0 };
     let total = cache.target_totals;
     Some(ReferenceCache {
         bytes: total.key.checked_add(total.value)?.checked_add(total.indexer_key)?.checked_add(cache.recurrent_total)?,
         heads,
-        extra: cache.target_bookkeeping_bound.checked_add(graph.total_bytes)?,
+        // The reference rounds two parts up, `reference_host_bytes` their sum down.
+        extra: cache.target_bookkeeping_bound.checked_add(graph.total_bytes)?.checked_add(2)?,
         on_demand,
+        off_card: cache.ple_table_bytes,
     })
 }
 
@@ -286,16 +304,19 @@ impl<R: Read + Seek> Reader<'_, R> {
             9 => {
                 let element=self.u32()?;
                 let count=self.u64()?;
-                if count>MAX_ARRAY { return Err(InspectError::Limit); }
-                if let Some(width)=fixed_width(element) {
-                    return self.skip(count.checked_mul(width).ok_or(InspectError::Limit)?);
-                }
-                if element!=8 { return Err(InspectError::UnsupportedValue); }
-                for _ in 0..count { self.skip_string()?; }
-                Ok(())
+                self.skip_array(element,count)
             }
             _ => Err(InspectError::UnsupportedValue),
         }
+    }
+    fn skip_array(&mut self, element: u32, count: u64) -> Result<()> {
+        if count>MAX_ARRAY { return Err(InspectError::Limit); }
+        if let Some(width)=fixed_width(element) {
+            return self.skip(count.checked_mul(width).ok_or(InspectError::Limit)?);
+        }
+        if element!=8 { return Err(InspectError::UnsupportedValue); }
+        for _ in 0..count { self.skip_string()?; }
+        Ok(())
     }
 }
 fn fixed_width(kind: u32) -> Option<u64> {
@@ -382,10 +403,15 @@ pub(crate) fn inspect_details<R: Read + Seek>(
             "qwen4exp.ple.layers"].contains(&key.as_str()) {
             let element=r.u32()?;
             let count=r.u64()?;
-            if count>crate::hardware::allocation::MAX_LAYERS as u64 { return Err(InspectError::Limit); }
-            let element=if element==7 { 0 } else { element };
-            let list=(0..count).map(|_| r.nonnegative_integer(element)).collect::<Result<Vec<_>>>()?;
-            lists.insert(key.clone(),list);
+            let flags=element==7 && key.ends_with(".recurrent_layers");
+            if count<=crate::hardware::allocation::MAX_LAYERS as u64 && (flags || matches!(element,4|5)) {
+                let list=(0..count).map(|_| if flags { r.u8().map(u64::from) } else { r.u32().map(u64::from) })
+                    .collect::<Result<Vec<_>>>()?;
+                // A negative number has no meaning here, so it leaves no list.
+                if element!=5 || list.iter().all(|&n| n<=i32::MAX as u64) { lists.insert(key.clone(),list); }
+            } else {
+                r.skip_array(element,count)?;
+            }
         } else {
             r.skip_value(kind)?;
         }
@@ -436,7 +462,7 @@ pub(crate) fn inspect_details<R: Read + Seek>(
         let (block,bytes)=block_geometry(kind).ok_or(InspectError::UnsupportedTensor)?;
         if first%block!=0 { return Err(InspectError::InvalidStructure); }
         let size=(elements/block).checked_mul(bytes).ok_or(InspectError::Limit)?;
-        if is_table { table=Some((first,(first/block).checked_mul(bytes).ok_or(InspectError::Limit)?,size)); }
+        if is_table && rank==2 { table=Some((first,(first/block).checked_mul(bytes).ok_or(InspectError::Limit)?,size)); }
         let offset=r.u64()?;
         if offset%alignment!=0 { return Err(InspectError::InvalidStructure); }
         let end=offset.checked_add(size).ok_or(InspectError::Limit)?;
@@ -532,8 +558,8 @@ mod tests {
         let estimate=|extra:&[(&str,u32)],tensors:&[(&str,[u64;2],u32)]|
             qwen4exp_estimate(qwen4exp_file(extra,tensors),KvPrecision::Q8_0,4096);
         // gguf.qwen4exp_memory_estimate and catalog.qwen4exp_candidate, batch 256 and microbatch 64.
-        for (context,bytes,extra) in [(4096,121_864_192,25_908_224),(131_072,1_848_737_792,471_720_960),
-            (524_288,7_196_475_392,1_852_302_336)] {
+        for (context,bytes,extra) in [(4096,121_864_192,25_908_226),(8192,177_569_792,40_289_282),(131_072,1_848_737_792,471_720_962),
+            (524_288,7_196_475_392,1_852_302_338)] {
             assert_eq!(qwen4exp_estimate(qwen4exp_file(&[],&[output,table]),KvPrecision::Q8_0,context),Some((bytes,extra,0)));
         }
         assert_eq!(qwen4exp_estimate(qwen4exp_file(&[],&[output,table]),KvPrecision::F16,4096),None);
@@ -542,6 +568,12 @@ mod tests {
         for key in ["attention.sliding_window","attention.shared_kv_layers","attention.key_length_mla","ssm.other"] {
             assert_eq!(estimate(&[(key,1)],&[output,table]),None,"{key}");
         }
+        // Layer flags of another type leave the file readable, without an estimate.
+        let mut file=qwen4exp_file(&[],&[output,table]);
+        let name=b"qwen4exp.attention.compress_ratios";
+        let at=file.windows(name.len()).position(|part|part==name).unwrap()+name.len()+4;
+        file[at]=6;
+        assert_eq!(qwen4exp_estimate(file,KvPrecision::Q8_0,4096),None);
     }
     #[test]
     fn a_large_qwen4exp_table_counts_only_the_rows_in_use(){
@@ -554,8 +586,10 @@ mod tests {
         let names=BTreeSet::from(["output.weight".to_owned()]);
         let on_demand=|rows:u64|reference_qwen4exp(&keys,&values,&lists,&names,Some((128,88,88*rows)),
             36_000_000_000,(KvPrecision::Q8_0,256,64,4096)).unwrap().on_demand;
-        // Two batches of 16 lookups, each on two pages of 64 KiB.
-        assert_eq!(on_demand(160_003_584),88*160_003_584-2*256*16*2*65_536);
+        // 16 lookups, each on two pages, for two batches and all tokens of the run.
+        let tokens=2*table_batch(256).unwrap();
+        assert!(tokens>=2*256+6*2048);
+        assert_eq!(on_demand(160_003_584),(88_u64*160_003_584).saturating_sub(tokens*16*2*page_bytes()));
         assert_eq!(on_demand(ON_DEMAND_FROM/88),0);
     }
     #[test]
