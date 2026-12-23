@@ -294,7 +294,7 @@ mod tests {
 
     #[test]
     fn a_lock_ends_with_its_owner_although_a_child_still_has_a_copy() {
-        let path = std::env::temp_dir().join(format!("autoference-lock-{}", std::process::id()));
+        let path = std::env::temp_dir().canonicalize().unwrap().join(format!("autoference-lock-{}", std::process::id()));
         let lock = Lock::take(&path).unwrap().unwrap();
         let copy = lock.0.try_clone().unwrap();
         assert!(Lock::take(&path).unwrap().is_none());
