@@ -763,6 +763,15 @@
     "reference_run": {
       "text": "Run reference measurement"
     },
+    "reference_context": {
+      "text": "Context size in tokens"
+    },
+    "reference_context_note": {
+      "text": "The context is how much text the model can take into account at once. A larger one needs more memory. The result holds only for the size you choose."
+    },
+    "reference_context_too_large": {
+      "text": "This model does not support that context size. Choose a smaller one."
+    },
     "compare_run": {
       "text": "Compare settings"
     },

@@ -80,6 +80,7 @@ impl Observation {
 pub struct Plan {
     repetitions: u32,
     kv_cache: &'static str,
+    context: u64,
 }
 
 impl Plan {
@@ -87,7 +88,15 @@ impl Plan {
     pub fn new(repetitions: u32, kv_cache: &str) -> Option<Self> {
         let kv_cache = match kv_cache { "q8_0" => "q8_0", "f16" => "f16", _ => return None };
         (MIN_REPETITIONS..=MAX_REPETITIONS).contains(&repetitions)
-            .then_some(Self { repetitions, kv_cache })
+            .then_some(Self { repetitions, kv_cache, context: MIN_CONTEXT_CAPACITY })
+    }
+
+    /// The same requests in a smaller context. Its protocol names no v6 base,
+    /// so its results never count as, or mix with, the v6 reference.
+    pub fn in_context(self, context: u64) -> Option<Self> {
+        let needed = optional_prefix(Phase::Final)?.iter()
+            .map(|q| u64::from(q.prompt_tokens()) + u64::from(q.generated_tokens())).max()?;
+        (needed < context && context <= MIN_CONTEXT_CAPACITY).then_some(Self { context, ..self })
     }
 
     pub fn repetitions(self) -> u32 { self.repetitions }
@@ -110,8 +119,8 @@ impl Plan {
             .collect();
         json!({
             "schema": SCHEMA,
-            "base_protocol": format!("{}-{}", crate::PROTOCOL, self.kv_cache),
-            "context_capacity": MIN_CONTEXT_CAPACITY, "kv_cache": self.kv_cache,
+            "base_protocol": format!("{}-{}", if self.context == MIN_CONTEXT_CAPACITY { crate::PROTOCOL } else { "chosen-context-v1" }, self.kv_cache),
+            "context_capacity": self.context, "kv_cache": self.kv_cache,
             "sampling_seed": SAMPLING_SEED, "top_k": TOP_K,
             "prompt": "v6-bench-prompt-identical-ids", "requests": requests,
             "order": "cold-populate-warm-per-repetition", "repetitions": self.repetitions,
@@ -261,6 +270,14 @@ mod tests {
     fn plan_bounds_order_and_identity_change_with_every_parameter() {
         assert!(Plan::new(1, "q8_0").is_none() && Plan::new(17, "q8_0").is_none());
         assert!(Plan::new(2, "q4_0").is_none());
+        // Another context is another protocol, and names no v6 base.
+        let reference = Plan::new(2, "q8_0").unwrap();
+        let small = reference.in_context(8_192).unwrap();
+        assert_eq!((small.protocol()["context_capacity"].as_u64(), small.protocol()["base_protocol"].as_str()),
+            (Some(8_192), Some("chosen-context-v1-q8_0")));
+        assert_ne!(small.protocol_id(), reference.protocol_id());
+        assert_eq!(reference.in_context(MIN_CONTEXT_CAPACITY), Some(reference));
+        assert!(reference.in_context(2_112).is_none() && reference.in_context(MIN_CONTEXT_CAPACITY + 1).is_none());
         let plan = Plan::new(3, "q8_0").unwrap();
         let steps = plan.steps();
         assert_eq!(steps.len(), 9);

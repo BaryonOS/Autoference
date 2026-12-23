@@ -1,7 +1,7 @@
 //! H03.2 independent fixture of the conservative repeating-layer union
 //! and generic scratch bounds in catalog.estimate_candidate. It does not
 //! establish model identity, runtime revision, placement or admission.
-use crate::runtime::{KvPrecision, REFERENCE_CONTEXT};
+use crate::runtime::{KvPrecision, CONTEXTS};
 
 const GIB: u64 = 1024 * 1024 * 1024;
 const MAX_LAYERS: usize = 4096;
@@ -103,7 +103,7 @@ pub fn generic_workspace_bound(
     context: u64, batch: u64, ubatch: u64, max_heads: u64, flash_on: bool,
 ) -> Result<WorkspaceBound, WeightError> {
     use WeightError::*;
-    if context < u64::from(REFERENCE_CONTEXT) || ubatch == 0 ||
+    if context < u64::from(CONTEXTS[0]) || ubatch == 0 ||
         ubatch > batch || batch > context || max_heads == 0 {
         return Err(InvalidBatch);
     }
@@ -137,10 +137,11 @@ pub(crate) fn reference_host_limit(cap_bytes: u64) -> u64 {
 /// decoding or recurrent state. Only the reviewed precision/flash pairs.
 pub(crate) fn reference_host_bytes(
     file_bytes: u64, kv_bytes: u64, heads: u64, batch: u32, ubatch: u32, precision: KvPrecision,
+    context: u32,
 ) -> Option<u64> {
     if file_bytes == 0 || kv_bytes == 0 { return None; }
     let workspace = generic_workspace_bound(
-        u64::from(REFERENCE_CONTEXT), u64::from(batch), u64::from(ubatch), heads,
+        u64::from(context), u64::from(batch), u64::from(ubatch), heads,
         precision == KvPrecision::Q8_0,
     ).ok()?;
     // Match catalog.estimate_candidate's binary64 operation order and integer
@@ -153,6 +154,7 @@ pub(crate) fn reference_host_bytes(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::runtime::REFERENCE_CONTEXT;
     use serde::Deserialize;
 
     #[test]
@@ -170,7 +172,7 @@ mod tests {
             let precision = match v.precision.as_str() {
                 "q8_0" => KvPrecision::Q8_0, "f16" => KvPrecision::F16, _ => unreachable!(),
             };
-            assert_eq!(reference_host_bytes(v.file_bytes, v.kv_bytes, v.heads, v.batch, v.ubatch, precision),
+            assert_eq!(reference_host_bytes(v.file_bytes, v.kv_bytes, v.heads, v.batch, v.ubatch, precision, REFERENCE_CONTEXT),
                        Some(v.expected_host_bytes));
             assert_eq!(reference_host_limit(v.minimum_cap_bytes), v.expected_host_bytes);
             assert_eq!(reference_host_limit(v.minimum_cap_bytes - 1), v.expected_host_bytes - 1);
@@ -179,7 +181,7 @@ mod tests {
             (0, 1, 1, 1, 1), (1, 0, 1, 1, 1), (1, 1, 0, 1, 1), (1, 1, 1, 1, 2),
             (u64::MAX, 1, 1, 1, 1), (1, 1 << 53, 1, 1, 1), (1, 1, u64::MAX, 1, 1),
         ] {
-            assert_eq!(reference_host_bytes(size, kv, heads, batch, micro, KvPrecision::F16), None);
+            assert_eq!(reference_host_bytes(size, kv, heads, batch, micro, KvPrecision::F16, REFERENCE_CONTEXT), None);
         }
     }
 
@@ -268,7 +270,7 @@ mod tests {
     #[test]
     fn workspace_refuses_invalid_dimensions_and_overflow() {
         let ctx = u64::from(REFERENCE_CONTEXT);
-        assert_eq!(generic_workspace_bound(ctx - 1, 512, 64, 32, true), Err(WeightError::InvalidBatch));
+        assert_eq!(generic_workspace_bound(4_095, 512, 64, 32, true), Err(WeightError::InvalidBatch));
         assert_eq!(generic_workspace_bound(ctx, 32, 64, 32, true), Err(WeightError::InvalidBatch));
         assert_eq!(generic_workspace_bound(ctx, 512, 0, 32, true), Err(WeightError::InvalidBatch));
         assert_eq!(generic_workspace_bound(ctx, ctx + 1, 64, 32, true), Err(WeightError::InvalidBatch));

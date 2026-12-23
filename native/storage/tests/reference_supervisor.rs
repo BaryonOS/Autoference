@@ -68,7 +68,7 @@ fn an_imported_trusted_runtime_runs_once_in_a_delegated_user_scope_and_is_torn_d
     assert!(!shown.contains("cpus") && !shown.contains("reserved"), "a CPU set reached the result");
     let keys: BTreeSet<&str> = value.as_object().unwrap().keys().map(String::as_str).collect();
     assert_eq!(keys, BTreeSet::from(["schema", "placement", "isolation_weaker", "runtime_identity", "model_sha256", "measurement",
-        "threads", "settings"]));
+        "threads", "settings", "context"]));
     assert!(!progress.is_empty() && progress.windows(2).all(|p| p[0].0 <= p[1].0), "{progress:?}");
     assert!(progress.iter().all(|&(done, planned)| planned == 272 && done <= planned), "{progress:?}");
     let (pid, port, key, leaf) = record.expect("the runtime left no record");
@@ -197,7 +197,7 @@ fn model() -> Vec<u8> {
 
 /// Only the deadline crosses the request; the supervisor derives the rest.
 fn inputs() -> ReferenceInputs {
-    ReferenceInputs { deadline: Duration::from_secs(60), setting: 0 }
+    ReferenceInputs { deadline: Duration::from_secs(60), setting: 0, context: REFERENCE_CONTEXT }
 }
 
 struct Dir(PathBuf);

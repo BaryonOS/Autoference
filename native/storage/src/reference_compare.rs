@@ -25,7 +25,7 @@ pub fn compare(
     let settings = first["settings"].as_u64().and_then(|n| usize::try_from(n).ok())
         .filter(|n| (1..=8).contains(n)).ok_or(FAILED)?;
     let planned = settings * thread_settings::ROUNDS;
-    let same = |value: &Value| ["model_sha256", "runtime_identity", "placement", "settings"].iter()
+    let same = |value: &Value| ["model_sha256", "runtime_identity", "placement", "settings", "context"].iter()
         .all(|key| value[*key] == first[*key]);
     let mut threads: Vec<Option<Threads>> = vec![None; settings];
     let mut rounds = vec![vec![None; settings]; thread_settings::ROUNDS];
@@ -55,7 +55,7 @@ pub fn compare(
         "seconds": rounds.iter().map(|round| round[setting].map(|t| [t.cold, t.warm])).collect::<Vec<_>>(),
     })).collect();
     Ok(json!({"schema": SCHEMA, "model_sha256": first["model_sha256"], "runtime_identity": first["runtime_identity"],
-        "placement": first["placement"], "settings": listed, "better": better}))
+        "placement": first["placement"], "context": first["context"], "settings": listed, "better": better}))
 }
 
 #[cfg(test)]
@@ -65,7 +65,7 @@ mod tests {
     fn measured(setting: usize, seconds: f64) -> Value {
         let phase = json!({"metrics": {"wall": {"median": seconds}}});
         let threads = [[14, 28], [14, 14], [7, 28]][setting];
-        json!({"model_sha256": "a", "runtime_identity": "b", "placement": "cpuset", "settings": 3,
+        json!({"model_sha256": "a", "runtime_identity": "b", "placement": "cpuset", "settings": 3, "context": 8192,
             "threads": threads,
             "measurement": {"results": {"cold": phase, "warm": phase}}})
     }
@@ -99,7 +99,7 @@ mod tests {
         }, |_, _| ());
         assert_eq!((refused, runs), (Err("reference_cancelled"), 4));
         let mut runs = 0;
-        for key in ["model_sha256", "runtime_identity", "placement", "threads"] {
+        for key in ["model_sha256", "runtime_identity", "placement", "context", "threads"] {
             runs = 0;
             let changed = compare(Duration::from_secs(60), |setting, _| {
                 runs += 1;

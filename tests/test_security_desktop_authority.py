@@ -163,7 +163,7 @@ class DesktopAuthorityBoundaryTests(unittest.TestCase):
         # user's time limit: a preset name and, for manual, a minute count,
         # both parsed and bounded natively (`TimeLimit::parse`).
         expected = {
-            "run_reference_measurement": "app:tauri::AppHandle,limit:String,minutes:Option<u32>,compare:bool",
+            "run_reference_measurement": "app:tauri::AppHandle,limit:String,minutes:Option<u32>,context:u32,compare:bool",
             "choose_settings": "app:tauri::AppHandle,undo:bool",
             "reference_measurement_progress": "app:tauri::AppHandle",
             "cancel_reference_measurement": "app:tauri::AppHandle",

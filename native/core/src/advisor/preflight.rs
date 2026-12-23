@@ -128,7 +128,7 @@ mod tests {
             self.plan_for(&model(context, false), KvPrecision::Q8_0)
         }
         fn plan_for(&self,bytes:&[u8],precision:KvPrecision)->(CpuReferencePlan,CpuAllocationEstimate) {
-            let config=CpuReferenceConfig{threads:2,threads_batch:4,batch:256,ubatch:128,precision};
+            let config=CpuReferenceConfig{threads:2,threads_batch:4,batch:256,ubatch:128,precision,context:REFERENCE_CONTEXT};
             let flags=["--model","--host","--port","--api-key","--no-webui","--ctx-size",
                 "--parallel","--threads","--threads-batch","--batch-size","--ubatch-size",
                 "--device","--no-kv-offload","--cache-type-k","--cache-type-v",

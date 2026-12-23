@@ -131,7 +131,7 @@ let hardware: Hardware | null = null;
 let caches: CacheInventory | null = null;
 interface ReferenceLimits {
   schema: "essential-reference-time-limits-v1"; presets: {name: string; minutes: number}[];
-  manual_minutes: [number, number]; recommended: string; recommendation_calibrated: boolean; inference_enabled: boolean;
+  manual_minutes: [number, number]; contexts: number[]; recommended: string; recommendation_calibrated: boolean; inference_enabled: boolean;
 }
 let referenceLimits: ReferenceLimits | null = null;
 let needsState = "needs_loading";
@@ -587,6 +587,7 @@ const referenceLimitNames: Record<string, string> = {
 let referenceLimitsShown = "";
 function paintReferenceLimits(): void {
   const select = element("reference-limit") as HTMLSelectElement;
+  const context = element("reference-context") as HTMLSelectElement;
   // Rebuild the options only when the language or the offered limits change, not on every progress poll.
   const shown = `${language}:${JSON.stringify(referenceLimits)}`;
   if (shown !== referenceLimitsShown) {
@@ -598,7 +599,12 @@ function paintReferenceLimits(): void {
       (preset.name === referenceLimits?.recommended ? ` (${t("reference_recommended")})` : ""))),
       option("manual", t("reference_limit_manual")));
     select.value = chosen;
+    const size = context.value || "8192";
+    context.replaceChildren(...(referenceLimits?.contexts ?? []).map(tokens =>
+      option(String(tokens), new Intl.NumberFormat(language).format(tokens))));
+    context.value = size;
   }
+  context.disabled = referenceBusy;
   const minutes = element("reference-minutes") as HTMLInputElement;
   if (referenceLimits) [minutes.min, minutes.max] = referenceLimits.manual_minutes.map(String);
   element("reference-minutes-field").hidden = select.value !== "manual";
@@ -663,6 +669,7 @@ async function runReference(compare: boolean): Promise<void> {
   const minutesInput = element("reference-minutes") as HTMLInputElement;
   if (limit === "manual" && !minutesInput.reportValidity()) return;
   const minutes = limit === "manual" ? Number(minutesInput.value) : null;
+  const context = Number((element("reference-context") as HTMLSelectElement).value);
   referenceBusy = true;
   paintReference([{key: "pending"}]);
   element("reference-cancel").focus();
@@ -677,7 +684,7 @@ async function runReference(compare: boolean): Promise<void> {
     } catch { /* the run's own result reports failures */ }
   }, 1000);
   try {
-    const result = await bridge.invoke<unknown>("run_reference_measurement", {limit, minutes, compare});
+    const result = await bridge.invoke<unknown>("run_reference_measurement", {limit, minutes, context, compare});
     if (compare) {
       const parsed = parseChosen(result);
       if (!parsed) throw "reference_failed";
@@ -1453,6 +1460,7 @@ async function refresh(): Promise<void> {
       value.schema === "essential-reference-time-limits-v1" && Array.isArray(value.presets) &&
       value.presets.every(p => objectRecord(p) && ["quick", "standard", "extended"].includes(p.name) &&
         Number.isSafeInteger(p.minutes) && p.minutes > 0) &&
+      Array.isArray(value.contexts) && value.contexts.every(Number.isSafeInteger) &&
       Array.isArray(value.manual_minutes) && value.manual_minutes.length === 2 &&
       value.manual_minutes.every(Number.isSafeInteger) && typeof value.inference_enabled === "boolean");
     connection = knowledge && inventory && hardware && caches ? "connected" : "failed";

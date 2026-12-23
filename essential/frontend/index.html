@@ -365,6 +365,8 @@
           <p data-i18n="reference_intro">Measures the model you checked with the runtime copy you trusted, on the CPU, inside a limited and temporary system scope. Nothing is shared.</p>
           <label for="reference-limit"><span data-i18n="reference_limit">Maximum time</span><select id="reference-limit" aria-describedby="reference-limit-note"></select></label>
           <label for="reference-minutes" id="reference-minutes-field" hidden><span data-i18n="reference_minutes">Minutes</span><input type="number" id="reference-minutes" inputmode="numeric" min="1" max="1440" step="1" value="10" required></label>
+          <label for="reference-context"><span data-i18n="reference_context">Context size in tokens</span><select id="reference-context" aria-describedby="reference-context-note"></select></label>
+          <p id="reference-context-note" data-i18n="reference_context_note">The context is how much text the model can take into account at once. A larger one needs more memory. The result holds only for the size you choose.</p>
           <p id="reference-limit-note" data-i18n="reference_limit_note">The measurement stops as soon as it is complete; this time is only an upper limit. A run that does not finish in time is not kept.</p>
           <div class="toolbar">
             <button type="button" id="compare-run" data-i18n="compare_run" aria-describedby="compare-note">Compare settings</button>

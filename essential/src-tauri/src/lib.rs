@@ -271,6 +271,7 @@ fn reference_time_limits() -> Value {
     let presets: Vec<Value> = TimeLimit::PRESETS.iter().map(|limit| json!({"name":limit.name(), "minutes":limit.minutes()})).collect();
     json!({"schema":"essential-reference-time-limits-v1", "presets":presets,
         "manual_minutes":[TimeLimit::MANUAL_MINUTES.start(), TimeLimit::MANUAL_MINUTES.end()],
+        "contexts":autoference_core::runtime::CONTEXTS,
         "recommended":TimeLimit::RECOMMENDED.name(), "recommendation_calibrated":false,
         "inference_enabled":autoference_core::INFERENCE_ENABLED})
 }
@@ -279,12 +280,12 @@ fn reference_time_limits() -> Value {
 /// trusted runtime copy, bounded by the user's chosen limit. Takes no path.
 /// Refused while this build has inference switched off.
 #[tauri::command]
-async fn run_reference_measurement(app: tauri::AppHandle, limit: String, minutes: Option<u32>, compare: bool) -> Result<Value, &'static str> {
+async fn run_reference_measurement(app: tauri::AppHandle, limit: String, minutes: Option<u32>, context: u32, compare: bool) -> Result<Value, &'static str> {
     #[cfg(target_os = "linux")]
-    { reference_measurement::run(app, limit, minutes, compare).await }
+    { reference_measurement::run(app, limit, minutes, context, compare).await }
     #[cfg(not(target_os = "linux"))]
     {
-        let _ = (app, limit, minutes, compare);
+        let _ = (app, limit, minutes, context, compare);
         Err("unsupported")
     }
 }

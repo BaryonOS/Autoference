@@ -25,6 +25,9 @@ use trust::{ClosureError, TrustState, TrustedRuntime};
 /// alone does not authenticate a binary or establish native compatibility.
 pub const REVIEWED_REVISION: &str = "aace1f59402c58ada651eb08b736b2edaac597d0";
 pub const REFERENCE_CONTEXT: u32 = 524_288;
+/// The context sizes a person can measure with. Only the last is the v6
+/// reference; the others fit ordinary models and never qualify as v6.
+pub const CONTEXTS: [u32; 5] = [4_096, 8_192, 32_768, 131_072, REFERENCE_CONTEXT];
 
 /// This checks a positive model declaration only. Allocation and occupancy
 /// require separate observations from the supervised runtime.
@@ -166,6 +169,8 @@ pub struct CpuReferenceConfig {
     pub batch: u32,
     pub ubatch: u32,
     pub precision: KvPrecision,
+    /// One of `CONTEXTS`.
+    pub context: u32,
 }
 
 /// Selected, allowlisted flag spellings only. This is not a parser for the
@@ -278,7 +283,8 @@ impl RuntimePin {
     ) -> Result<Vec<PlannedOption>, RuntimeError> {
         if config.threads == 0 || config.threads_batch == 0
             || config.threads > trusted_thread_ceiling || config.threads_batch > trusted_thread_ceiling
-            || config.batch == 0 || config.batch > REFERENCE_CONTEXT
+            || !CONTEXTS.contains(&config.context)
+            || config.batch == 0 || config.batch > config.context
             || config.ubatch == 0 || config.ubatch > config.batch
         {
             return Err(RuntimeError::InvalidConfiguration);
@@ -292,7 +298,7 @@ impl RuntimePin {
         let fixed = |flag, value: &str| Value(flag, value.to_owned());
         let mut options = vec![
             fixed("--host", "127.0.0.1"),
-            Value("--ctx-size", REFERENCE_CONTEXT.to_string()),
+            Value("--ctx-size", config.context.to_string()),
             fixed("--parallel", "1"),
             Value("--threads", config.threads.to_string()),
             Value("--threads-batch", config.threads_batch.to_string()),
@@ -398,10 +404,10 @@ impl CpuReferencePlan {
     pub(crate) fn observe_with_memory(mut self, deadline: Instant, cancel: &AtomicBool)
         -> Result<(RuntimeObservation, Option<crate::local_model::CpuMemoryEstimate>, LaunchHold), RuntimeError> {
         self.runtime.recheck(deadline, cancel)?;
-        let spec = (self.config.precision, self.config.batch, self.config.ubatch);
+        let spec = (self.config.precision, self.config.batch, self.config.ubatch, self.config.context);
         let (model, memory) = self.model.observe_for_precision(deadline, cancel, Some(spec))?;
         self.runtime.recheck(deadline, cancel)?;
-        if !declares_reference_context(model.context_length_reported) {
+        if model.context_length_reported.is_none_or(|tokens| tokens < u64::from(self.config.context)) {
             return Err(RuntimeError::ModelContextUnestablished);
         }
         let observation = RuntimeObservation {
@@ -583,7 +589,7 @@ mod tests {
         RuntimePin::from_reviewed_manifest_with_flash_on(REVIEWED_REVISION, &flags(), values()).unwrap()
     }
     fn config() -> CpuReferenceConfig {
-        CpuReferenceConfig { threads: 2, threads_batch: 2, batch: 256, ubatch: 128, precision: KvPrecision::Q8_0 }
+        CpuReferenceConfig { threads: 2, threads_batch: 2, batch: 256, ubatch: 128, precision: KvPrecision::Q8_0, context: REFERENCE_CONTEXT }
     }
     fn deadline() -> Instant {
         Instant::now() + Duration::from_secs(5)
@@ -681,6 +687,10 @@ mod tests {
         wrong.ubatch = 257;
         assert_eq!(pin.project(wrong, 4), Err(RuntimeError::InvalidConfiguration));
         assert_eq!(pin.project(config(), 1), Err(RuntimeError::InvalidConfiguration));
+        // A smaller context only from the fixed list.
+        let options = pin.project(CpuReferenceConfig { context: 8_192, ..config() }, 4).unwrap();
+        assert!(options.contains(&PlannedOption::Value("--ctx-size", "8192".into())));
+        assert_eq!(pin.project(CpuReferenceConfig { context: 8_191, ..config() }, 4), Err(RuntimeError::InvalidConfiguration));
         wrong = config();
         wrong.precision = KvPrecision::F16;
         assert_eq!(pin.project(wrong, 4), Err(RuntimeError::UnsupportedPrecision));
