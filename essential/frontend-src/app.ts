@@ -655,7 +655,7 @@ function paintChosen(): void {
   if (chosen.better === null) delete element("chosen-result").dataset.sign; else element("chosen-result").dataset.sign = "better";
   showParts(element("chosen-result"), [{key: found},
     ...(chosen.better === null ? [] : [percent.format(Math.floor(chosen.saving * 100) / 100) + "."])]);
-  showParts(element("chosen-state"), [
+  showParts(element("chosen-state"), [`${t("reference_context")}: ${new Intl.NumberFormat(language).format(chosen.context)}.`,
     ...(saved === null ? [] : [{key: saved}])]);
   // Each option stays whole on its line; the copied text has no line breaks.
   element("chosen-flags").replaceChildren(...optionParts(chosen.current ? chosen.saved : null).flatMap((part, index) => {

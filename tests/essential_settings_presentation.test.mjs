@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
 import test from "node:test";
 import {messages} from "../essential/frontend/messages.js";
 import {chosenKeys, optionParts, parseChosen} from "../essential/frontend/settings-presentation.js";
 
 const settings = [[14, 28], [14, 14], [7, 28]].map(threads => ({threads, seconds: []}));
-const answer = (better, chosen, extra = {}) => ({schema: "essential-chosen-settings-v1", comparison: {better, settings},
+const answer = (better, chosen, extra = {}) => ({schema: "essential-chosen-settings-v1", comparison: {context: 8192, better, settings},
   chosen, flags: chosen && "--threads", unreadable: false, ...extra});
 const keys = (value, failure = null) => {
   const {found, saved} = chosenKeys(parseChosen(value), failure);
@@ -36,4 +37,26 @@ test("the saved options are split between options only", () => {
   assert.deepEqual(optionParts(flags), ["--ctx-size 8192", "--batch-size 256", "--cache-type-v q8_0", "--no-kv-offload"]);
   assert.equal(optionParts(flags).join(" "), flags);
   assert.deepEqual(optionParts(null), []);
+});
+
+test("a result says which context it is for", () => {
+  assert.equal(parseChosen(answer(null, null)).context, 8192);
+  assert.equal(parseChosen({...answer(null, null), comparison: {better: null, settings}}), null);
+});
+
+test("the main button is readable in every palette", () => {
+  const css = readFileSync(new URL("../essential/frontend/style.css", import.meta.url), "utf8");
+  const colours = name => [...css.matchAll(new RegExp(`--${name}: #([0-9A-F]+);`, "g"))].map(([, hex]) => hex.length === 3 ? hex.replace(/./g, "$&$&") : hex);
+  const light = hex => [.2126, .7152, .0722].reduce((sum, part, i) => {
+    const c = parseInt(hex.slice(2 * i, 2 * i + 2), 16) / 255;
+    return sum + part * (c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4);
+  }, 0);
+  const panels = colours("panel");
+  for (const role of ["accent", "text"]) {
+    assert.equal(colours(role).length, 3);
+    colours(role).forEach((hex, i) => {
+      const [low, high] = [light(hex), light(panels[i])].sort((a, b) => a - b);
+      assert.ok((high + .05) / (low + .05) >= 4.5, `${role} ${hex}`);
+    });
+  }
 });

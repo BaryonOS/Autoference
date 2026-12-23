@@ -2,17 +2,17 @@
 :root {
   color-scheme: dark; --bg: #070912; --panel: #0D1020; --surface: #12162A;
   --raised: #1A1F38; --border: #232A47; --strong-border: #7882A8;
-  --text: #EEF1F8; --secondary: #A9B2CB; --silver: #C9D3E6; --focus: #EEF1F8;
+  --text: #EEF1F8; --accent: #ADCDF6; --secondary: #A9B2CB; --silver: #C9D3E6; --focus: #EEF1F8;
   --ease: cubic-bezier(.16,.84,.24,1); --selection: 160ms;
 }
 @media (prefers-color-scheme: light) {
   :root { color-scheme: light; --bg: #E4E9F2; --panel: #EDF0F7; --surface: #FBFCFE;
-    --raised: #E3E8F1; --border: #D8DEE9; --strong-border: #6B7590; --text: #111726;
+    --raised: #E3E8F1; --border: #D8DEE9; --strong-border: #6B7590; --text: #111726; --accent: #244D82;
     --secondary: #424B62; --silver: #5B667F; --focus: #111726; }
 }
 @media (prefers-contrast: more) {
   :root { color-scheme: dark; --bg: #000; --panel: #000; --surface: #000; --raised: #000;
-    --border: #FFF; --strong-border: #FFF; --text: #FFF; --secondary: #FFF;
+    --border: #FFF; --strong-border: #FFF; --text: #FFF; --accent: #0FF; --secondary: #FFF;
     --silver: #FFF; --focus: #FFE34D; }
 }
 * { box-sizing: border-box; }
@@ -106,8 +106,8 @@ html { scroll-padding-block-start: 6rem; }
 @media (min-width: 421px) { .block dl { grid-template-columns: minmax(0, 34%) minmax(0, 1fr); } }
 .actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: .75rem; }
 .actions:not(:has(> :not([hidden]))) { display: none; }
-.main { font-weight: 600; background: var(--text); color: var(--bg); border-color: var(--text); }
-button.main:not(:disabled):hover { background: var(--secondary); border-color: var(--secondary); }
+.main { font-weight: 600; background: var(--accent); color: var(--panel); border-color: var(--accent); }
+button.main:not(:disabled):hover { background: var(--text); border-color: var(--text); }
 #chosen-result { color: var(--text); font-weight: 600; }
 #chosen-flags { display: block; margin-block: .75rem; padding: .75rem; border: 1px solid var(--border); border-radius: .4rem; background: var(--panel); }
 #chosen-flags span { white-space: nowrap; }
