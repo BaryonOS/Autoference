@@ -174,7 +174,16 @@ Source `3b5fe0550a246c0cd15a720c62279641a789271a`. The pinned vector verifies bo
 
 - `reviewed::Kind` is what a person allows. `Kind::BesideMemory` (`everyday-beside-memory`) is a permission of its own: allowing office work and memory work apart does not allow both at the same time.
 - Four questions, one for each kind of everyday work: the work alone, the same work beside a thread that reads 240 MiB without a pause, and the work alone again. The two times alone show what changed by itself, so a slowdown can be told from drift.
-- All rates are recorded for each phase. No slowdown is worked out or shown yet, and how to judge one is not decided.
-- Not offered with fewer than two available processors (`Kind::processors`): then the result says mostly who got the processor.
+- `workload::change` divides the rate beside something else by the rate alone. Its range compares the slowest repetition on one side with the fastest on the other, over both times alone, so a computer that became slower by itself widens it. It is a range that was seen, not a confidence interval. The record and its export show it as `change`; it is worked out again from the stored rates each time. No page shows it yet, and results of several attempts are not combined.
+- Every phase now runs on a new thread, also one that runs alone. Before, work alone ran on the thread of the caller, and in a first look on a busy computer three of the four kinds of everyday work then seemed 1.3 to 1.6 times faster beside heavy memory use. With new threads that was gone. The likely cause is how memory is given to a thread; it was not examined.
+- Not offered with fewer than two available processors (`reviewed::fitting`): then the result says mostly who got the processor.
 - The everyday work is generated and small. It fits in the cache, so a small slowdown here says nothing about real programs with large data.
 - Open: the texts on the page, and what a contribution of such a result would hold. It has four medians instead of one, which makes a computer easier to recognise.
+
+## 2026-12-23: the first question that compares a setting
+
+- `Kind::ManyThreads` (`many-threads`) asks how much more is calculated on 2, 4, 8, 16 and 32 threads than on one. Only the numbers that fit the available processors are asked. It is a permission of its own, because it can keep every processor busy for a moment.
+- No new way of running was needed: so many threads are so many equal phases at the same time, and `change` adds their rates.
+- The answer is about calculation that shares nothing. Work that shares memory, a cache or a lock gains less, and can lose.
+- The system places the threads. Nothing says whether two of them share a core, and other programs take processors too.
+- Not measured yet. Not on a page yet.

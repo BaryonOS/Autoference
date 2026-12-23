@@ -78,7 +78,9 @@ pub struct PhaseMeasurement {
 /// Run every phase in index order: one first pass, reported separately, then
 /// the measured repetitions. Declared start offsets, warmup and cooldown are not
 /// replayed; phases run back to back as fixed work and are listed in start order.
-/// Phases with the same start and duration run together, each on its own thread.
+/// Every phase runs on a new thread, also one that runs alone: some work had a
+/// lower rate on the thread of the caller, which looked like a gain of running
+/// together. Phases with the same start and duration run at the same time.
 /// Measuring starts when all have had their first pass, and one that has its
 /// repetitions goes on, unmeasured, until the last one has them too. So a phase
 /// only pauses when the system pauses it, and that time counts: a rate is all
@@ -147,10 +149,6 @@ fn execute_with(
         let together = Together { batches: group.iter().map(|_| AtomicUsize::new(0)).collect(), ..Together::default() };
         let run = |index: usize| run_phase(plan, index, &prepared[index], limits, guard, cancel, &evaluate,
             (&together, index - first));
-        if group.len() == 1 {
-            measured.push(run(indices.start)?);
-            continue;
-        }
         let run = &run;
         measured.extend(std::thread::scope(|scope| {
             let threads: Vec<_> = indices.map(|index| std::thread::Builder::new().spawn_scoped(scope, move || run(index))
@@ -486,6 +484,22 @@ mod tests {
             (scenario.phases[1].working_set_bytes, scenario.phases[1].locality) = (8 * words, locality);
             let measured = execute(&scenario.validate().unwrap(), LIMITS, &guard(30_000), &AtomicBool::new(false));
             assert_eq!(measured.map(|m| m[1].correct_units), Ok(4096), "{words} {locality:?}");
+        }
+    }
+
+    #[test]
+    fn work_alone_and_work_together_both_run_on_a_new_thread() {
+        let threads = std::sync::Mutex::new(std::collections::HashSet::new());
+        let seen = |workload, memory: Option<&[u64]>, item: &GeneratedItem| {
+            threads.lock().unwrap().insert(std::thread::current().id());
+            evaluate(workload, memory, item)
+        };
+        for plan in [plan(), together()] {
+            threads.lock().unwrap().clear();
+            execute_with(&plan, LIMITS, &guard(30_000), &AtomicBool::new(false), seen).unwrap();
+            let threads = threads.lock().unwrap();
+            assert_eq!(threads.len(), plan.manifest().phases.len());
+            assert!(!threads.contains(&std::thread::current().id()));
         }
     }
 

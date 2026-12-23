@@ -16,35 +16,38 @@ pub enum Kind {
     Alone(Workload),
     /// Everyday work beside a thread that reads the main memory.
     BesideMemory,
+    /// Calculation on more and more threads at the same time.
+    ManyThreads,
 }
 
 const EVERYDAY: [Workload; 4] = [Workload::OfficeLayout, Workload::BrowserLayout,
     Workload::BrowserImageDecode, Workload::DevelopmentCompileLink];
 
-pub const KINDS: [Kind; 8] = [Kind::Alone(Workload::CpuInteger), Kind::Alone(Workload::CacheAccess),
+pub const KINDS: [Kind; 9] = [Kind::Alone(Workload::CpuInteger), Kind::Alone(Workload::CacheAccess),
     Kind::Alone(Workload::MemoryAccess), Kind::Alone(Workload::OfficeLayout), Kind::Alone(Workload::BrowserLayout),
-    Kind::Alone(Workload::BrowserImageDecode), Kind::Alone(Workload::DevelopmentCompileLink), Kind::BesideMemory];
+    Kind::Alone(Workload::BrowserImageDecode), Kind::Alone(Workload::DevelopmentCompileLink), Kind::BesideMemory,
+    Kind::ManyThreads];
 
 impl Kind {
     pub fn id(self) -> Option<&'static str> {
         match self {
             Self::Alone(workload) => identity::workload_id(workload),
             Self::BesideMemory => Some("everyday-beside-memory"),
+            Self::ManyThreads => Some("many-threads"),
         }
     }
+}
 
-    /// With fewer available processors a result says little about the work.
-    pub fn processors(self) -> usize {
-        match self {
-            Self::Alone(_) => 1,
-            Self::BesideMemory => 2,
-        }
-    }
+/// The scenarios of one kind that fit this many available processors: with
+/// fewer than its threads, a result says mostly who got the processor.
+pub fn fitting(kind: Kind, processors: usize) -> Vec<Candidate> {
+    candidates(kind).into_iter().filter(|entry| usize::from(entry.scenario.envelope.max_workers) <= processors).collect()
 }
 
 /// The scenarios of one kind.
 pub fn candidates(kind: Kind) -> Vec<Candidate> {
     match kind {
+        Kind::ManyThreads => [2, 4, 8, 16, 32].map(on_threads).to_vec(),
         Kind::Alone(workload) => alone(workload),
         Kind::BesideMemory => EVERYDAY.map(beside_memory).to_vec(),
     }
@@ -76,10 +79,24 @@ fn alone(kind: Workload) -> Vec<Candidate> {
 /// Work alone, then beside a thread that reads the main memory without a pause,
 /// then alone again. The two times alone show what changed by itself.
 fn beside_memory(kind: Workload) -> Candidate {
-    let phase = |kind, step, depends_on| Phase { depends_on, start_ms: step * TOGETHER_MS / 3, duration_ms: TOGETHER_MS / 3,
-        ..alone(kind).swap_remove(0).scenario.phases.swap_remove(0) };
-    entry(ScenarioFamily::Mixed, TOGETHER_MS, 2, vec![phase(kind, 0, vec![]), phase(kind, 1, vec![0]),
-        phase(Workload::MemoryAccess, 1, vec![0]), phase(kind, 2, vec![1, 2])])
+    entry(ScenarioFamily::Mixed, TOGETHER_MS, 2, vec![step(kind, 0, vec![]), step(kind, 1, vec![0]),
+        step(Workload::MemoryAccess, 1, vec![0]), step(kind, 2, vec![1, 2])])
+}
+
+/// Calculation on one thread, then the same on so many at once, then on one again.
+/// The list of units of one thread, 48 bytes each, fits in the cache of its own
+/// core: threads that share a cache would otherwise slow each other down there.
+fn on_threads(threads: u16) -> Candidate {
+    let calculate = |at, depends_on| Phase { max_units: 4096, ..step(Workload::CpuInteger, at, depends_on) };
+    let mut phases = vec![calculate(0, vec![])];
+    phases.extend((0..threads).map(|_| calculate(1, vec![0])));
+    phases.push(calculate(2, (1..=usize::from(threads)).collect()));
+    entry(ScenarioFamily::Component, TOGETHER_MS, threads, phases)
+}
+
+fn step(kind: Workload, step: u64, depends_on: Vec<usize>) -> Phase {
+    Phase { depends_on, start_ms: step * TOGETHER_MS / 3, duration_ms: TOGETHER_MS / 3,
+        ..alone(kind).swap_remove(0).scenario.phases.swap_remove(0) }
 }
 
 fn entry(family: ScenarioFamily, upper_ms: u64, max_workers: u16, phases: Vec<Phase>) -> Candidate {
@@ -94,8 +111,14 @@ fn entry(family: ScenarioFamily, upper_ms: u64, max_workers: u16, phases: Vec<Ph
 pub fn kind(scenario: &Scenario) -> Kind {
     match &scenario.phases[..] {
         [phase] => Kind::Alone(phase.workload),
+        phases if phases.iter().all(|phase| phase.workload == Workload::CpuInteger) => Kind::ManyThreads,
         _ => Kind::BesideMemory,
     }
+}
+
+/// The entry of this list that a recorded attempt answers.
+pub fn find(asked: &str) -> Option<Candidate> {
+    KINDS.into_iter().flat_map(candidates).find(|entry| question(entry).as_deref() == Some(asked))
 }
 
 /// What all attempts at an entry share: its content reference as replicate zero.
@@ -135,6 +158,8 @@ mod tests {
                 let work = phases[0].0;
                 match kind {
                     Kind::Alone(workload) => assert_eq!(phases, [(workload, 0)]),
+                    Kind::ManyThreads => assert_eq!((phases[0].1, phases.len(), work),
+                        (0, usize::from(plan.manifest().envelope.max_workers) + 2, Workload::CpuInteger)),
                     Kind::BesideMemory => assert_eq!(phases,
                         [(work, 0), (work, 2000), (Workload::MemoryAccess, 2000), (work, 4000)]),
                 }

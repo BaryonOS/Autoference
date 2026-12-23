@@ -203,8 +203,8 @@ impl Running {
     }
 }
 
-fn examined_kind(kind: Kind, earlier: &[Earlier]) -> Examined {
-    let entries: Vec<_> = reviewed::candidates(kind).iter().map(|entry|
+fn examined_kind(kind: Kind, processors: usize, earlier: &[Earlier]) -> Examined {
+    let entries: Vec<_> = reviewed::fitting(kind, processors).iter().map(|entry|
         reviewed::question(entry).map_or(Examined::NotYet, |q| examined(&q, earlier))).collect();
     let all = |wanted| entries.iter().all(|verdict| *verdict == wanted);
     if all(Examined::NotYet) { Examined::NotYet }
@@ -219,7 +219,7 @@ impl ResearchService {
             latest: Mutex::default(), ended: Condvar::new(), closed: AtomicBool::new(false) }
     }
 
-    fn offers(&self, kind: Kind) -> bool { kind.processors() <= self.processors }
+    fn offers(&self, kind: Kind) -> bool { !reviewed::fitting(kind, self.processors).is_empty() }
 
     fn store(&self) -> Result<ExperimentStore, StoreError> {
         ExperimentStore::open(crate::open_private(&self.records)?)
@@ -255,7 +255,7 @@ impl ResearchService {
             Some((session, number)) => Review::Unreadable(session, number),
             None => {
                 let earlier = store.as_ref().map(ExperimentStore::earlier).transpose()?.unwrap_or_default();
-                Review::Examined(reviewed::KINDS.map(|kind| examined_kind(kind, &earlier)).to_vec())
+                Review::Examined(reviewed::KINDS.map(|kind| examined_kind(kind, self.processors, &earlier)).to_vec())
             }
         };
         state.review = match &review {
@@ -409,8 +409,8 @@ impl ResearchService {
         let earlier = store.earlier().map_err(unavailable)?;
         let authorization = Authorization::new(Duration::from_millis(granted_ms), MAX_TESTS,
             tests.memory_ceiling_bytes, tests.memory_free_bytes).ok_or("choice_invalid")?;
-        let candidates: Vec<_> = tests.kinds.iter().filter(|kind| self.offers(**kind))
-            .flat_map(|kind| reviewed::candidates(*kind)).collect();
+        let candidates: Vec<_> = tests.kinds.iter()
+            .flat_map(|kind| reviewed::fitting(*kind, self.processors)).collect();
         let shared = Arc::new(Shared { cancel: AtomicBool::new(false), begin,
             allowed_ms: AtomicU64::new(granted_ms) });
         *lock(&self.latest) = Some(Arc::clone(&shared));
@@ -604,7 +604,7 @@ mod tests {
         let kinds = |service: &ResearchService| service.state()["kinds"].as_array().unwrap().iter()
             .map(|kind| kind["kind"].as_str().unwrap().to_owned()).collect::<Vec<_>>();
         let (one, two) = (with(1), with(2));
-        assert_eq!((kinds(&one).len(), kinds(&two).len()), (reviewed::KINDS.len() - 1, reviewed::KINDS.len()));
+        assert_eq!((kinds(&one).len(), kinds(&two).len()), (reviewed::KINDS.len() - 2, reviewed::KINDS.len()));
         assert!(!kinds(&one).contains(&BESIDE.into()) && kinds(&two).contains(&BESIDE.into()));
         assert_eq!(one.allow_tests(tests(&[CPU, BESIDE], 7)), Err("choice_invalid"));
         // Everyday work and memory work apart are no permission for both at once.
@@ -612,6 +612,9 @@ mod tests {
         assert_eq!(two.state()["choices"]["tests"]["kinds"], json!(["office-layout", "memory-access"]));
         assert!(tests(&["office-layout", "memory-access"], 7).unwrap().kinds.iter()
             .flat_map(|kind| reviewed::candidates(*kind)).all(|entry| entry.scenario.phases.len() == 1));
+        // Of the questions about threads only those that fit the processors.
+        let threads = |processors| reviewed::fitting(Kind::ManyThreads, processors).len();
+        assert_eq!([1, 2, 7, 8, 32, 256].map(threads), [0, 1, 2, 3, 5, 5]);
         two.allow_tests(tests(&[BESIDE], 7)).unwrap();
         assert_eq!(two.state()["choices"]["tests"]["kinds"], json!([BESIDE]));
     }

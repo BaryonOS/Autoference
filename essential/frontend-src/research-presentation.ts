@@ -96,7 +96,8 @@ const refusals = ["tests_unsupported", "session_running", "measurement_running",
   "no_time_left", "choice_invalid", "choices_unavailable", "records_unavailable", "record_unreadable",
   "records_empty", "sharing_closed", "research_unavailable"];
 const kinds = ["cpu-integer", "cache-access", "memory-access", "office-layout", "browser-layout",
-  "browser-image-decode", "development-compile-link", "everyday-beside-memory"];
+  "browser-image-decode", "development-compile-link", "everyday-beside-memory",
+  "many-threads"];
 const own = (table: Record<string, string>, key: string): string =>
   Object.prototype.hasOwnProperty.call(table, key) ? table[key] : key;
 

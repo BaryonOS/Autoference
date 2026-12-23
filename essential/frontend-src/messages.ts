@@ -481,6 +481,8 @@ export const messages: Record<Language, Record<string, string>> = {
     "research_question_memory-access": "How fast does the processor read the main memory?",
     "research_kind_everyday-beside-memory": "Everyday work beside heavy memory use",
     "research_question_everyday-beside-memory": "How does everyday work go while something else keeps reading the main memory?",
+    "research_kind_many-threads": "Calculation on many threads",
+    "research_question_many-threads": "How much more does the processor calculate when it does several calculations at the same time?",
     "research_kind_office-layout": "Documents",
     "research_question_office-layout": "How fast can this device lay out a made-up document?",
     "research_kind_browser-layout": "Web pages",

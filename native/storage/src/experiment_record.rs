@@ -7,7 +7,8 @@ use crate::workload_measurement::{check_schema, initialize, StoreError};
 use autoference_core::supervision::linux_limits::SafetyRefusal;
 use autoference_core::supervision::StopReason;
 use autoference_core::workload::executor::{ExecError, RateSummary};
-use autoference_core::workload::identity;
+use autoference_core::workload::change::change;
+use autoference_core::workload::{identity, reviewed};
 use autoference_core::workload::session::{engine_version, Attempt, Earlier, EarlierResult, End,
     GuardStop, NothingToRun, NextRun, Outcome, Progress, Reason};
 use rusqlite::{params, Connection, Params, Transaction, TransactionBehavior};
@@ -200,11 +201,15 @@ pub(crate) fn name_running(attempts: &mut [RecordedAttempt], unfinished: Option<
 }
 
 pub(crate) fn attempt_json(a: RecordedAttempt) -> Value {
+    let rates: Option<Vec<_>> = a.phases.iter().map(|phase| phase.rate).collect();
+    let change = rates.zip(reviewed::find(&a.question))
+        .and_then(|(rates, entry)| change(&entry.scenario.phases, &rates));
     json!({
         "session": a.session, "number": a.number, "day": a.day, "engine": a.engine,
         "question": a.question, "scenario": a.scenario, "replicate": a.replicate,
         "reason": a.reason, "reason_value": a.reason_value, "outcome": a.outcome,
         "cause": a.cause, "used_ms": a.used_ms, "readable": a.readable,
+        "change": change.map(|c| json!({ "low": c.low, "middle": c.middle, "high": c.high })),
         "phases": a.phases.into_iter().map(|p| json!({
             "workload": p.workload, "metric": p.metric, "repetitions": p.repetitions,
             "median": p.rate.map(|r| r.median), "minimum": p.rate.map(|r| r.minimum),
@@ -831,6 +836,19 @@ mod tests {
     }
 
     #[test]
+    fn work_beside_something_else_shows_its_change() {
+        let dir = Dir::new();
+        let mut store = open(&dir.file());
+        let entry = reviewed::candidates(reviewed::Kind::BesideMemory).swap_remove(0);
+        let measured = |rates: [f64; 4]| Outcome::Complete(rates.into_iter().enumerate().map(|(phase_index, rate)|
+            PhaseMeasurement { phase_index, ..phases(rate).swap_remove(usize::from(phase_index == 2)) }).collect());
+        record(&mut store, &session(&[Candidate { upper_ms: 10, ..entry }], &[], 1, DONE, |_| measured([100.0, 50.0, 9e9, 100.0]))).unwrap();
+        let shown = attempt_json(store.attempts().unwrap().remove(0));
+        assert_eq!(shown["change"]["middle"], 0.5);
+        assert!(shown["change"]["low"].as_f64() < Some(0.5) && shown["change"]["high"].as_f64() > Some(0.5));
+    }
+
+    #[test]
     fn the_export_is_complete_versioned_and_repeatable() {
         let dir = Dir::new();
         let mut store = open(&dir.file());
@@ -847,7 +865,7 @@ mod tests {
             { "session": 1, "number": 1, "day": first.day, "engine": engine_version(),
               "question": first.question, "scenario": first.scenario, "replicate": 0,
               "reason": "never-measured", "reason_value": null, "outcome": "complete", "cause": null,
-              "used_ms": 7, "readable": true, "phases": [
+              "used_ms": 7, "readable": true, "change": null, "phases": [
                 { "workload": "cpu-integer", "metric": "correct-work-rate", "repetitions": 5,
                   "median": 100.0, "minimum": 99.0, "spread": 2.0 },
                 { "workload": "memory-access", "metric": "byte-rate", "repetitions": 5,
@@ -856,7 +874,7 @@ mod tests {
               "question": second.question, "scenario": second.scenario, "replicate": 0,
               "reason": "never-measured", "reason_value": null, "outcome": "stopped",
               "cause": "memory-pressure",
-              "used_ms": 7, "readable": true, "phases": [
+              "used_ms": 7, "readable": true, "change": null, "phases": [
                 { "workload": "cpu-integer", "metric": null, "repetitions": null,
                   "median": null, "minimum": null, "spread": null },
                 { "workload": "memory-access", "metric": null, "repetitions": null,
