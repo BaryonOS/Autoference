@@ -23,14 +23,8 @@ export interface ResearchState {
   last?: {end: string; tests: number; saved?: boolean};
 }
 export interface Attempt extends AttemptId {
-<<<<<<< HEAD
   day: string; outcome: string; cause?: string; readable: boolean; kind?: string | null; phases: {workload: string}[];
-=======
-  day: string; outcome: string; cause?: string; readable: boolean; phases: {workload: string}[];
-  /** The exact text that sharing would send, or why there is none. */
-  /** Not there while the test runs. */
   contribution?: {text?: string; refused?: string};
->>>>>>> claude/w-memory-reads
 }
 
 function record(value: unknown): value is Record<string, unknown> {
