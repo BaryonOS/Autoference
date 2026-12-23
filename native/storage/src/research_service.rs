@@ -511,7 +511,8 @@ impl ResearchService {
         }
         // Another copy may be writing. The own session or measurement holds the lock itself.
         let _alone = (state.running.is_none() && state.measuring.is_none())
-            .then(|| self.reserve(&state)).transpose()?;
+            .then(|| self.reserve(&state)).transpose()
+            .map_err(|refusal| if refusal == "session_unavailable" { "records_unavailable" } else { refusal })?;
         let removed = match self.remove(what) {
             // The way out for the person; how many there were cannot be known.
             Err(StoreError::Damaged) if what == Deletion::Everything => {

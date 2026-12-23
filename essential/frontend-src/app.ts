@@ -1217,6 +1217,8 @@ function paintParticipation(): void {
     }
     showParts(element("kinds-none"), draft.open && !draft.tests.kinds.length ? [{key: "research_kinds_none"}] : []);
     const level = levelOf(research, draft.tests);
+    // Without levels the exact numbers are the only way; the person may close them again.
+    if (!research.levels && !element("tests-levels").hidden) (element("limits-each") as HTMLDetailsElement).open = true;
     element("tests-levels").hidden = !research.levels;
     for (const {name, ...limits} of research.levels ?? []) {
       const option = document.querySelector<HTMLInputElement>(`[name="tests-level"][value="${name}"]`);
@@ -1225,7 +1227,6 @@ function paintParticipation(): void {
         [...(index ? ["\n"] : []), {key: limitLabels[limit]}, amount(limits[limit] / limitUnits[limit])]));
     }
     showParts(element("level-own"), research.levels && !level ? [{key: "research_level_own"}] : []);
-    if (!research.levels) (element("limits-each") as HTMLDetailsElement).open = true;
     for (const name of limitNames) {
       const input = element(name) as HTMLInputElement, [low, high] = research.limits[name].map(value => value / limitUnits[name]);
       [input.min, input.max] = [String(low), String(high)];
