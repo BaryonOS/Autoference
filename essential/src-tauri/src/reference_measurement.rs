@@ -42,9 +42,13 @@ struct Compared(Mutex<Option<Value>>);
 
 /// A new model check releases the earlier model and its result, so a run can
 /// never measure another model than the one last checked.
-pub(crate) fn release_model(app: &tauri::AppHandle) {
+pub(crate) fn release_model(app: &tauri::AppHandle) -> Result<(), &'static str> {
+    let run = app.state::<ReferenceRun>();
+    let _gate = run.gate.lock().map_err(|_| "unavailable")?;
+    if run.running.load(Ordering::Acquire) { return Err("reference_busy"); }
     if let Ok(mut model) = app.state::<HeldModel>().0.lock() { *model = None; }
     if let Ok(mut compared) = app.state::<Compared>().0.lock() { *compared = None; }
+    Ok(())
 }
 
 pub(crate) fn manage(app: &tauri::AppHandle) {
@@ -64,6 +68,8 @@ pub(crate) fn settle_copy(app: &tauri::AppHandle, granted: bool) {
         let copy = pending.take();
         if let (true, Some(copy), Ok(mut held)) = (granted, copy, app.state::<HeldRuntime>().0.lock()) {
             *held = Some(copy);
+            // The last result belongs to the copy held before.
+            if let Ok(mut compared) = app.state::<Compared>().0.lock() { *compared = None; }
         }
     }
 }
@@ -73,6 +79,7 @@ pub(crate) fn settle_copy(app: &tauri::AppHandle, granted: bool) {
 pub(crate) fn forget(app: &tauri::AppHandle) {
     if let Ok(mut copy) = app.state::<PendingCopy>().0.lock() { *copy = None; }
     if let Ok(mut held) = app.state::<HeldRuntime>().0.lock() { *held = None; }
+    if let Ok(mut compared) = app.state::<Compared>().0.lock() { *compared = None; }
 }
 
 fn duplicate(runtime: &ImportedRuntime) -> Option<ImportedRuntime> {
@@ -111,7 +118,8 @@ pub async fn run(app: tauri::AppHandle, limit: String, minutes: Option<u32>, con
         let handover = || Handover { model: &model, runtime: &runtime, state: &state };
         let show = |done: u32, planned: u32| run.progress.store(u64::from(done) << 32 | u64::from(planned), Ordering::Release);
         if !compare {
-            return run_supervised(&program, handover(), &inputs, &run.cancel, show);
+            let end = std::time::Instant::now() + inputs.deadline;
+            return run_supervised(&program, handover(), &inputs, &run.cancel, show).map_err(|reason| reference_compare::named(reason, end));
         }
         let count = |n: usize| u32::try_from(n).unwrap_or(u32::MAX);
         let result = reference_compare::compare(inputs.deadline,

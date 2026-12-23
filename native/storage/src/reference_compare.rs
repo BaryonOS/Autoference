@@ -11,6 +11,14 @@ pub const SCHEMA: &str = "essential-settings-comparison-v1";
 /// Repeats allowed in one whole comparison.
 const REPEATS: usize = 3;
 
+/// What keeps a computer busy often ends within seconds.
+const PAUSE: Duration = if cfg!(test) { Duration::ZERO } else { Duration::from_secs(5) };
+
+/// Out of time inside a run shows up as whatever the run was doing then.
+pub fn named(reason: &'static str, end: Instant) -> &'static str {
+    if Instant::now() < end || ["reference_cancelled", "reference_teardown_failed"].contains(&reason) { reason } else { "reference_deadline" }
+}
+
 /// `measure(setting, time left)` is one supervised run; `progress` receives
 /// the finished and planned runs. The planned number is known after the
 /// first run, which says how many settings this computer has.
@@ -28,10 +36,11 @@ pub fn compare(
             return Err("reference_deadline");
         }
         match measure(setting, left) {
-            // Out of time inside a run shows up as whatever it was doing then.
-            Err(reason) if Instant::now() >= end && !["reference_cancelled", "reference_teardown_failed"].contains(&reason) =>
-                return Err("reference_deadline"),
-            Err("reference_computer_busy") if repeated < REPEATS => repeated += 1,
+            Err(reason) if named(reason, end) != reason => return Err("reference_deadline"),
+            Err("reference_computer_busy") if repeated < REPEATS => {
+                repeated += 1;
+                std::thread::sleep(PAUSE.min(end.saturating_duration_since(Instant::now())));
+            }
             result => return result,
         }
     };
