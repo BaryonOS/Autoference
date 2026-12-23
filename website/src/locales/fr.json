@@ -5,167 +5,167 @@
     "nav.skip": {
       "text": "Aller au contenu",
       "source": "ac576a66",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "nav.label": {
       "text": "Navigation principale",
       "source": "e1bfe7ec",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "nav.pages": {
       "text": "Toutes les pages",
       "source": "90354212",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "brand.by": {
       "text": "par Baryon OS",
       "source": "4cfe04a8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "nav.index": {
       "text": "Vue d’ensemble",
       "source": "d4b1ea57",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "nav.how-it-works": {
       "text": "Fonctionnement",
       "source": "9c870aa6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "nav.use": {
       "text": "Utilisation",
       "source": "c36d819e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "nav.faq": {
       "text": "Questions",
       "source": "9a72221a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "index.description": {
       "text": "Une plateforme de recherche qui étudie comment le matériel, les logiciels et les paramètres interagissent. L’IA locale est son premier domaine d’utilisation.",
       "source": "4dc7cdc1",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "how-it-works.title": {
       "text": "Fonctionnement",
       "source": "9c870aa6",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "how-it-works.description": {
       "text": "Ce qu’une exécution inspecte, planifie, mesure et consigne, et ce qui la maintient dans ses limites.",
       "source": "0afda6e8",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "use.title": {
       "text": "Installation et utilisation",
       "source": "c5566d0d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "use.description": {
       "text": "Ce dont le logiciel de recherche a besoin, comment le démarrer et où vont les résultats.",
       "source": "53132f6c",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "faq.title": {
       "text": "Questions et dépannage",
       "source": "cd7aefaa",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "faq.description": {
       "text": "Réponses courtes sur les téléchargements, les modifications du système, les refus de démarrer et les plateformes.",
       "source": "d3aaa2cd",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "research.title": {
       "text": "Le moteur d’expérimentation",
       "source": "20819eca",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "research.description": {
-      "text": "Ce que le moteur est censé découvrir, ce qui fonctionne aujourd’hui et ce qui reste un but.",
+      "text": "Ce que le moteur vise à découvrir, ce qui fonctionne aujourd’hui et ce qui reste un but.",
       "source": "b855ad1e",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "hardware.title": {
       "text": "Matériel et backends",
       "source": "e1808464",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "hardware.description": {
       "text": "Ce qui fonctionne aujourd’hui, quelles plateformes sont des cibles et ce qui n’est pas vérifié.",
       "source": "cc6a9b72",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "evidence.title": {
       "text": "Bancs d’essai et preuves",
       "source": "37e7394d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "evidence.description": {
       "text": "Comment les résultats sont consignés et quelles affirmations ce site ne fait pas.",
       "source": "bed7decd",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "privacy.title": {
       "text": "Confidentialité et connaissances partagées",
       "source": "1bf0da4a",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "privacy.description": {
-      "text": "Ce qui quitte l’ordinateur aujourd’hui et comment le partage des résultats de recherche est censé fonctionner.",
+      "text": "Ce qui quitte l’ordinateur aujourd’hui et comment il est prévu que le partage des résultats de recherche fonctionne.",
       "source": "64a3cd7d",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "baryonos.title": {
       "text": "Autoference et Baryon OS",
       "source": "018090b0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "baryonos.description": {
-      "text": "Quel est le lien entre la plateforme de recherche et le système d’exploitation, et où se situe la limite.",
+      "text": "Le lien entre la plateforme de recherche et le système d’exploitation, et où se situe la limite.",
       "source": "2f1f27b1",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "footer.tagline": {
       "text": "Recherche sur le matériel, les logiciels et les paramètres",
       "source": "b4b8a2e0",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "footer.source": {
       "text": "Code source",
       "source": "bf046c73",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "footer.vulnerability": {
       "text": "Signaler une vulnérabilité",
       "source": "3805db21",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "footer.licensing": {
       "text": "Conditions de licence",
       "source": "75b38c87",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "language.heading": {
       "text": "Langue",
       "source": "a4fe6526",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "language.offer": {
       "text": "Voir cette page en français",
       "source": "69c6d860",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "language.close": {
       "text": "Fermer",
       "source": "7d9eb7ac",
-      "status": "machine-translated"
+      "status": "ai-verified"
     },
     "translation.method": {
       "text": "Les traductions sont réalisées et vérifiées par des modèles d’IA distincts. Sauf indication contraire, aucune personne ne les a relues.",
       "source": "292d9670",
-      "status": "machine-translated"
+      "status": "ai-verified"
     }
   }
 }
