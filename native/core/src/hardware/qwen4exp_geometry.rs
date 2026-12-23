@@ -1,7 +1,7 @@
 //! H03.2 revision-bound Qwen4Exp persistent-cache geometry fixture.
 //! Port of the corresponding arithmetic in gguf.py::qwen4exp_memory_estimate.
 //! No GGUF acquisition, runtime authentication, scratch/MoE estimate or admission.
-use crate::runtime::{KvPrecision, REFERENCE_CONTEXT, REVIEWED_REVISION};
+use crate::runtime::{KvPrecision, CONTEXTS, REVIEWED_REVISION};
 
 const MAX_LAYERS: usize = 512;
 
@@ -156,7 +156,7 @@ fn accumulate(total: &mut CacheBytes, value: CacheBytes) -> Result<()> {
 pub fn geometry(input: Input<'_>) -> Result<Geometry> {
     use GeometryError::*;
     if input.revision != REVIEWED_REVISION { return Err(Revision); }
-    if input.context_capacity < u64::from(REFERENCE_CONTEXT) { return Err(Context); }
+    if input.context_capacity < u64::from(CONTEXTS[0]) { return Err(Context); }
     let n = input.layers.len();
     if n == 0 || n > MAX_LAYERS || input.tail_layers >= n ||
         input.sliding_window || input.sliding_window_pattern ||
@@ -269,6 +269,7 @@ pub fn geometry(input: Input<'_>) -> Result<Geometry> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::runtime::REFERENCE_CONTEXT;
     use serde::Deserialize;
 
     fn layers() -> Vec<Layer> {
@@ -383,7 +384,7 @@ mod tests {
         i.tail_layers = layers.len();
         assert_eq!(geometry(i), Err(GeometryError::Layout));
         let mut i = input(&layers);
-        i.context_capacity -= 1;
+        i.context_capacity = u64::from(CONTEXTS[0]) - 1;
         assert_eq!(geometry(i), Err(GeometryError::Context));
     }
 

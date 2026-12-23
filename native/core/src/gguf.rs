@@ -55,7 +55,14 @@ pub(crate) struct InspectedFile {
 pub(crate) struct ReferenceCache {
     pub(crate) bytes: u64,
     pub(crate) heads: u64,
+    /// Needed besides the cache, without a margin.
+    pub(crate) extra: u64,
+    /// Part of the file that is read on demand and need not stay in memory.
+    pub(crate) on_demand: u64,
 }
+
+/// Precision, batch, microbatch and context of the run to estimate.
+pub(crate) type ReferencePlan = (KvPrecision, u32, u32, u32);
 
 const DIMENSIONS: [&str; 5] = ["attention.head_count", "attention.head_count_kv", "embedding_length",
     "attention.key_length", "attention.value_length"];
@@ -94,7 +101,110 @@ fn reference_kv(arch: &str, keys: &BTreeSet<String>, values: &BTreeMap<String, u
     };
     let geometry = generic_kv_geometry(arch, u64::from(context), &vec![layer; count],
                                        precision).ok()?;
-    Some(ReferenceCache { bytes: geometry.regular_kv_bytes, heads })
+    Some(ReferenceCache { bytes: geometry.regular_kv_bytes, heads, extra: 0, on_demand: 0 })
+}
+
+const QWEN4EXP: &str = "qwen4exp.";
+const PLE_TABLE: &str = "per_layer_token_embd.weight";
+/// The runtime reads a larger lookup table on demand by default
+/// (`LLAMA_LAZY_MODE_AUTO` at `REVIEWED_REVISION`), given the plan's mmap without repacking.
+const ON_DEMAND_FROM: u64 = 4 * 1024 * 1024 * 1024;
+/// The largest usual page size; a smaller one needs less.
+const PAGE_BYTES: u64 = 64 * 1024;
+
+/// `gguf.qwen4exp_memory_estimate` and `catalog.qwen4exp_candidate` for a processor run.
+/// `table` holds the row width, row bytes and bytes of the per-layer lookup table.
+fn reference_qwen4exp(
+    keys: &BTreeSet<String>, values: &BTreeMap<String, u64>, lists: &BTreeMap<String, Vec<u64>>,
+    names: &BTreeSet<String>, table: Option<(u64, u64, u64)>, file_bytes: u64,
+    (precision, batch, ubatch, context): ReferencePlan,
+) -> Option<ReferenceCache> {
+    use crate::hardware::{qwen4exp_geometry as geometry, qwen4exp_workspace as workspace};
+    use crate::runtime::REVIEWED_REVISION;
+    const REVIEWED: [&str; 27] = ["attention.head_count", "attention.head_count_kv", "attention.key_length",
+        "attention.value_length", "attention.layer_norm_rms_epsilon", "attention.recurrent_layers",
+        "attention.compress_ratios", "attention.indexer.head_count", "attention.indexer.key_length",
+        "attention.indexer.top_k", "ssm.conv_kernel", "ssm.state_size", "ssm.group_count", "ssm.time_step_rank",
+        "ssm.inner_size", "hyper_connection.count", "hyper_connection.low_rank", "ple.layers", "ple.ngram_size",
+        "ple.heads_per_ngram", "ple.conv_kernel", "ple.eos_token_id", "ple.image_token_id",
+        "ple.layer_multipliers", "ple.head_offsets", "ple.head_vocab_sizes", "nextn_predict_layers"];
+    let value = |name: &str| values.get(&format!("{QWEN4EXP}{name}")).copied();
+    let list = |name: &str| lists.get(&format!("{QWEN4EXP}{name}"));
+    if precision != KvPrecision::Q8_0 || !crate::runtime::declares_context(value("context_length"), context)
+        // Without its own output tensor the runtime loads the embedding twice.
+        || !names.contains("output.weight")
+        || keys.iter().filter_map(|key| key.strip_prefix(QWEN4EXP)).any(|name| {
+            ["attention.", "ssm.", "hyper_connection.", "ple.", "nextn"].iter().any(|part| name.starts_with(part))
+                && !REVIEWED.contains(&name)
+        })
+    {
+        return None;
+    }
+    let count = usize::try_from(value("block_count")?).ok()?;
+    let recurrent = list("attention.recurrent_layers")?;
+    let ratios = list("attention.compress_ratios")?;
+    if recurrent.len() != count || ratios.len() != count || recurrent.iter().any(|&n| n > 1) {
+        return None;
+    }
+    let tail_layers = match keys.contains("qwen4exp.nextn_predict_layers") {
+        true => usize::try_from(value("nextn_predict_layers")?).ok()?,
+        false => 0,
+    };
+    let heads = value("attention.head_count")?;
+    let kv_heads = value("attention.head_count_kv")?;
+    let layers: Vec<_> = recurrent.iter().zip(ratios).map(|(&recurrent, &compression_ratio)| geometry::Layer {
+        attention_heads: heads, kv_heads, recurrent: recurrent == 1, compression_ratio,
+    }).collect();
+    let ple = match (list("ple.layers").map(Vec::as_slice), table) {
+        (None | Some([]), None) if !keys.contains("qwen4exp.ple.layers") || list("ple.layers").is_some() => None,
+        (Some(&[layer]), Some((table_width, row_bytes, table_bytes))) => Some(geometry::PleTable {
+            layer_index: usize::try_from(layer).ok()?,
+            ngram: value("ple.ngram_size")?,
+            heads_per_ngram: value("ple.heads_per_ngram")?,
+            convolution_kernel: value("ple.conv_kernel")?,
+            input_width: value("embedding_length_per_layer_input")?,
+            table_width, row_bytes, table_bytes,
+        }),
+        _ => return None,
+    };
+    let indexer_heads = value("attention.indexer.head_count")?;
+    let indexer_width = value("attention.indexer.key_length")?;
+    let indexer_top_k = value("attention.indexer.top_k")?;
+    let cache = geometry::geometry(geometry::Input {
+        revision: REVIEWED_REVISION, context_capacity: u64::from(context), precision,
+        layers: &layers, tail_layers,
+        key_width: value("attention.key_length")?, value_width: value("attention.value_length")?,
+        indexer_key_width: indexer_width, indexer_query_heads: indexer_heads, indexer_top_k,
+        // Any key that declares one of these was refused above.
+        sliding_window: false, sliding_window_pattern: false, key_mla: false, value_mla: false,
+        shared_kv: false, kv_source_layers: None,
+        draft_k_supports_selected: true, draft_v_supports_selected: true,
+        recurrent: geometry::RecurrentDimensions {
+            convolution_kernel: value("ssm.conv_kernel")?, inner: value("ssm.inner_size")?,
+            state: value("ssm.state_size")?, rank: value("ssm.time_step_rank")?, groups: value("ssm.group_count")?,
+            hyper_connections: value("hyper_connection.count")?,
+            hyper_connection_low_rank: value("hyper_connection.low_rank")?,
+            embedding: value("embedding_length")?,
+        },
+        ple, model_bytes: file_bytes, page_size: PAGE_BYTES,
+    }).ok()?;
+    let graph = workspace::qsa_workspace(workspace::QsaInput {
+        revision: REVIEWED_REVISION,
+        qsa_layer_count: layers[..count - tail_layers].iter().filter(|layer| layer.compression_ratio > 0).count(),
+        padded_context: cache.padded_context, indexer_head_size: indexer_width, indexer_query_heads: indexer_heads,
+        pool_ratio: cache.indexer_pool_ratio, indexer_top_k, ubatch: u64::from(ubatch),
+    }).ok()?;
+    let on_demand = if cache.ple_table_bytes > ON_DEMAND_FROM {
+        cache.ple_table_bytes - workspace::ple_active_page_span(REVIEWED_REVISION, cache.ple_table_bytes,
+            cache.ple_row_bytes, PAGE_BYTES, cache.ple_lookup_heads, u64::from(batch)).ok()?
+    } else { 0 };
+    let total = cache.target_totals;
+    Some(ReferenceCache {
+        bytes: total.key.checked_add(total.value)?.checked_add(total.indexer_key)?.checked_add(cache.recurrent_total)?,
+        heads,
+        extra: cache.target_bookkeeping_bound.checked_add(graph.total_bytes)?,
+        on_demand,
+    })
 }
 
 type Result<T> = std::result::Result<T, InspectError>;
@@ -223,7 +333,7 @@ pub fn inspect<R: Read + Seek>(input: &mut R, deadline: Instant) -> Result<FileL
 
 pub(crate) fn inspect_details<R: Read + Seek>(
     input: &mut R, deadline: Instant, cancel: Option<&AtomicBool>, first_architecture: Option<&str>,
-    reference: Option<(KvPrecision, u32)>,
+    reference: Option<ReferencePlan>,
 ) -> Result<InspectedFile> {
     if cancel.is_some_and(|c| c.load(Ordering::Acquire)) { return Err(InspectError::Cancelled); }
     if Instant::now()>=deadline { return Err(InspectError::Deadline); }
@@ -244,6 +354,7 @@ pub(crate) fn inspect_details<R: Read + Seek>(
     let mut architecture=None;
     let mut alignment=32u64;
     let mut numeric=BTreeMap::new();
+    let mut lists=BTreeMap::new();
     for _ in 0..metadata_count {
         let key=r.label(MAX_LABEL_BYTES)?;
         if !key.is_ascii() { return Err(InspectError::InvalidStructure); }
@@ -265,6 +376,16 @@ pub(crate) fn inspect_details<R: Read + Seek>(
             key.ends_with(".context_length") || key.ends_with(".block_count") ||
             (kind == 4 && key.split_once('.').is_some_and(|(_, name)| DIMENSIONS.contains(&name))) {
             numeric.insert(key.clone(),r.nonnegative_integer(kind)?);
+        } else if kind == 4 && key.starts_with(QWEN4EXP) {
+            numeric.insert(key.clone(),u64::from(r.u32()?));
+        } else if kind == 9 && ["qwen4exp.attention.recurrent_layers", "qwen4exp.attention.compress_ratios",
+            "qwen4exp.ple.layers"].contains(&key.as_str()) {
+            let element=r.u32()?;
+            let count=r.u64()?;
+            if count>crate::hardware::allocation::MAX_LAYERS as u64 { return Err(InspectError::Limit); }
+            let element=if element==7 { 0 } else { element };
+            let list=(0..count).map(|_| r.nonnegative_integer(element)).collect::<Result<Vec<_>>>()?;
+            lists.insert(key.clone(),list);
         } else {
             r.skip_value(kind)?;
         }
@@ -290,9 +411,7 @@ pub(crate) fn inspect_details<R: Read + Seek>(
         (Some(index),Some(count)) if count>0 && count<=128 && index<count=>{},
         _=>return Err(InspectError::InvalidStructure),
     }
-    let reference_cache = reference.and_then(|(p, context)| reference_kv(&architecture, &keys, &numeric, p, context));
-    drop(keys);
-    drop(numeric);
+    let mut table=None;
     let mut names=BTreeSet::new();
     let mut retained=0usize;
     let mut spans=Vec::new();
@@ -300,7 +419,9 @@ pub(crate) fn inspect_details<R: Read + Seek>(
     let mut tensor_bytes=0u64;
     let mut tensor_type_counts=BTreeMap::new();
     for _ in 0..tensor_count {
-        remember(&mut names,&mut retained,r.label(64)?)?;
+        let name=r.label(64)?;
+        let is_table=name==PLE_TABLE;
+        remember(&mut names,&mut retained,name)?;
         let rank=r.u32()?;
         if !(1..=4).contains(&rank) { return Err(InspectError::InvalidStructure); }
         let mut elements=1u64;
@@ -315,6 +436,7 @@ pub(crate) fn inspect_details<R: Read + Seek>(
         let (block,bytes)=block_geometry(kind).ok_or(InspectError::UnsupportedTensor)?;
         if first%block!=0 { return Err(InspectError::InvalidStructure); }
         let size=(elements/block).checked_mul(bytes).ok_or(InspectError::Limit)?;
+        if is_table { table=Some((first,(first/block).checked_mul(bytes).ok_or(InspectError::Limit)?,size)); }
         let offset=r.u64()?;
         if offset%alignment!=0 { return Err(InspectError::InvalidStructure); }
         let end=offset.checked_add(size).ok_or(InspectError::Limit)?;
@@ -336,6 +458,11 @@ pub(crate) fn inspect_details<R: Read + Seek>(
         previous_end=end;
     }
     r.check(0)?;
+    let reference_cache = reference.and_then(|plan| if architecture == "qwen4exp" {
+        reference_qwen4exp(&keys, &numeric, &lists, &names, table, file_len, plan)
+    } else {
+        reference_kv(&architecture, &keys, &numeric, plan.0, plan.3)
+    });
     Ok(InspectedFile { layout: FileLayout{version,file_bytes:file_len,tensor_count,tensor_elements,tensor_bytes,tensor_type_counts,
         architecture_reported:architecture,context_length_reported,block_count_reported,
         shard_index_reported,shard_count_reported}, tensor_names: names, total_tensor_count_reported,
@@ -369,6 +496,67 @@ mod tests {
     }
     fn parse(v:Vec<u8>)->Result<FileLayout>{
         inspect(&mut Cursor::new(v),Instant::now()+Duration::from_secs(2))
+    }
+    const QWEN4EXP_VALUES:[(&str,u32);24]=[("block_count",40),("context_length",1_048_576),("embedding_length",2048),
+        ("attention.head_count",16),("attention.head_count_kv",2),("attention.key_length",256),
+        ("attention.value_length",256),("expert_count",256),("ssm.conv_kernel",4),("ssm.state_size",128),
+        ("ssm.group_count",16),("ssm.time_step_rank",32),("ssm.inner_size",4096),("full_attention_interval",4),
+        ("hyper_connection.count",4),("hyper_connection.low_rank",256),("attention.indexer.head_count",4),
+        ("attention.indexer.key_length",128),("attention.indexer.top_k",2048),("ple.ngram_size",3),
+        ("ple.heads_per_ngram",8),("ple.conv_kernel",4),("ple.eos_token_id",0),("embedding_length_per_layer_input",128)];
+    fn qwen4exp_file(extra:&[(&str,u32)],tensors:&[(&str,[u64;2],u32)])->Vec<u8>{
+        let mut v=b"GGUF".to_vec();u32b(&mut v,3);u64b(&mut v,tensors.len() as u64);
+        u64b(&mut v,(4+QWEN4EXP_VALUES.len()+extra.len()) as u64);
+        meta_text(&mut v,"general.architecture","qwen4exp");
+        for (k,n) in QWEN4EXP_VALUES.iter().chain(extra) {meta_u32(&mut v,&format!("qwen4exp.{k}"),*n);}
+        string(&mut v,"qwen4exp.attention.recurrent_layers");u32b(&mut v,9);u32b(&mut v,7);u64b(&mut v,40);
+        v.extend((0..40).map(|i|u8::from(i%4!=3)));
+        string(&mut v,"qwen4exp.attention.compress_ratios");u32b(&mut v,9);u32b(&mut v,4);u64b(&mut v,40);
+        for i in 0..40u32 {u32b(&mut v,if i%4==3 {4} else {0});}
+        string(&mut v,"qwen4exp.ple.layers");u32b(&mut v,9);u32b(&mut v,5);u64b(&mut v,1);u32b(&mut v,1);
+        let mut offset=0;
+        for (name,[width,rows],kind) in tensors {
+            string(&mut v,name);u32b(&mut v,2);u64b(&mut v,*width);u64b(&mut v,*rows);u32b(&mut v,*kind);u64b(&mut v,offset);
+            let (block,bytes)=block_geometry(*kind).unwrap();
+            offset+=(width*rows/block*bytes+31)&!31;
+        }
+        v.resize(((v.len()+31)&!31)+offset as usize,0);v
+    }
+    fn qwen4exp_estimate(v:Vec<u8>,precision:KvPrecision,context:u32)->Option<(u64,u64,u64)>{
+        inspect_details(&mut Cursor::new(v),Instant::now()+Duration::from_secs(2),None,None,Some((precision,256,64,context)))
+            .unwrap().reference_cache.map(|c|(c.bytes,c.extra,c.on_demand))
+    }
+    #[test]
+    fn qwen4exp_estimate_matches_python_and_refuses_what_was_not_reviewed(){
+        let output=("output.weight",[32,1],0);let table=(PLE_TABLE,[128,2],6);
+        let estimate=|extra:&[(&str,u32)],tensors:&[(&str,[u64;2],u32)]|
+            qwen4exp_estimate(qwen4exp_file(extra,tensors),KvPrecision::Q8_0,4096);
+        // gguf.qwen4exp_memory_estimate and catalog.qwen4exp_candidate, batch 256 and microbatch 64.
+        for (context,bytes,extra) in [(4096,121_864_192,25_908_224),(131_072,1_848_737_792,471_720_960),
+            (524_288,7_196_475_392,1_852_302_336)] {
+            assert_eq!(qwen4exp_estimate(qwen4exp_file(&[],&[output,table]),KvPrecision::Q8_0,context),Some((bytes,extra,0)));
+        }
+        assert_eq!(qwen4exp_estimate(qwen4exp_file(&[],&[output,table]),KvPrecision::F16,4096),None);
+        assert_eq!(estimate(&[],&[table]),None);
+        assert_eq!(estimate(&[],&[output]),None);
+        for key in ["attention.sliding_window","attention.shared_kv_layers","attention.key_length_mla","ssm.other"] {
+            assert_eq!(estimate(&[(key,1)],&[output,table]),None,"{key}");
+        }
+    }
+    #[test]
+    fn a_large_qwen4exp_table_counts_only_the_rows_in_use(){
+        let lists=BTreeMap::from([
+            ("qwen4exp.attention.recurrent_layers".to_owned(),(0..40).map(|i|u64::from(i%4!=3)).collect()),
+            ("qwen4exp.attention.compress_ratios".to_owned(),(0..40).map(|i|if i%4==3 {4} else {0}).collect()),
+            ("qwen4exp.ple.layers".to_owned(),vec![1])]);
+        let values:BTreeMap<_,_>=QWEN4EXP_VALUES.iter().map(|(k,n)|(format!("qwen4exp.{k}"),u64::from(*n))).collect();
+        let keys=values.keys().chain(lists.keys()).cloned().collect();
+        let names=BTreeSet::from(["output.weight".to_owned()]);
+        let on_demand=|rows:u64|reference_qwen4exp(&keys,&values,&lists,&names,Some((128,88,88*rows)),
+            36_000_000_000,(KvPrecision::Q8_0,256,64,4096)).unwrap().on_demand;
+        // Two batches of 16 lookups, each on two pages of 64 KiB.
+        assert_eq!(on_demand(160_003_584),88*160_003_584-2*256*16*2*65_536);
+        assert_eq!(on_demand(ON_DEMAND_FROM/88),0);
     }
     #[test]
     fn small_and_mxfp4_blocks_are_counted_in_whole_blocks(){
