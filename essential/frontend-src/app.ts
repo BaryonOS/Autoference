@@ -554,7 +554,7 @@ async function answerTrust(confirmed: boolean): Promise<void> {
   try {
     await bridge.invoke<unknown>("confirm_runtime_trust", {identity: offer.identity, confirmed});
     trustedCopy = offer.identity;
-    rememberedNames = [];
+    dropRemembered();
     chosen = null;  // It belongs to the copy trusted before.
     paintReference();
     paintTrust("trust_granted");
@@ -683,11 +683,18 @@ async function chooseSettings(undo: boolean): Promise<void> {
 }
 // File names from the last start; they disappear once something new is chosen or forgotten.
 let rememberedNames: string[] = [];
+let rememberedTurn = 0;  // A reply to an older question is dropped.
+function dropRemembered(): void {
+  rememberedTurn += 1;
+  rememberedNames = [];
+}
 async function readRemembered(forget: boolean): Promise<void> {
   const bridge = window.__TAURI__?.core;
   if (!bridge || status?.os !== "linux" || referenceBusy) return;
+  const turn = ++rememberedTurn;
   try {
     const value = await bridge.invoke<unknown>("remembered_choice", {forget});
+    if (turn !== rememberedTurn) return;
     if (!objectRecord(value) || value.schema !== "essential-remembered-choice-v1" || !Array.isArray(value.names) ||
         !value.names.every((name): name is string => typeof name === "string")) return;
     rememberedNames = value.names;
@@ -882,7 +889,6 @@ async function inspectGguf(): Promise<void> {
         (file.context !== null && !positive(file.context)) || file.reference_minimum !== 8192 ||
         file.declares_minimum !== (file.context !== null && file.context >= file.reference_minimum))
       throw new Error("Invalid GGUF report");
-    rememberedNames = [];
     ggufMatched = file.checksums_matched === true;
     ggufDetails = [["gguf_version",file.version],["gguf_files",file.file_count],["gguf_bytes",file.file_bytes],
       ["gguf_tensors",file.tensors],["gguf_context",file.context],["gguf_minimum",file.reference_minimum]];
@@ -898,13 +904,13 @@ async function inspectGguf(): Promise<void> {
         : file.cpu_pressure_exceeded ? "gguf_pressure_high" : "gguf_pressure_low"]);
     }
     chosen = null;  // This and the names of last time belong to the model checked before.
-    rememberedNames = [];
+    dropRemembered();
     ggufState = file.declares_minimum ? "gguf_done" : file.context === null ? "gguf_missing" : "gguf_short";
   } catch (reason) {
     ggufState = ggufFailure(reason);
     // Cancelled in the first window the earlier model stays, later it is released: ask which.
     chosen = null;
-    rememberedNames = [];
+    dropRemembered();
     await readRemembered(false);
   } finally {
     if (revision !== inventoryRevision) { ggufDetails = []; ggufState = ""; }

@@ -89,8 +89,12 @@ pub(crate) fn revoked(app: &tauri::AppHandle, identity: &str) {
     }
 }
 
+// One at a time, so that a save cannot bring back what was just forgotten.
+static REMEMBERED: Mutex<()> = Mutex::new(());
+
 /// Keep the held choice for the next start. A failure only means asking again.
 pub(crate) fn remember(app: &tauri::AppHandle) {
+    let Ok(_one) = REMEMBERED.lock() else { return };
     let Ok((folder, _)) = super::runtime_folder(app) else { return };
     let _ = last_choice::save(&folder, &held(app));
 }
@@ -107,6 +111,7 @@ fn held(app: &tauri::AppHandle) -> LastChoice {
 /// Fill what is empty from the last start, or with `forget` clear it all.
 /// The WebView receives file names only, never a path.
 pub fn remembered(app: &tauri::AppHandle, forget: bool) -> Result<Value, &'static str> {
+    let _one = REMEMBERED.lock().map_err(|_| "unavailable")?;
     let folder = super::runtime_folder(app).map(|(folder, _)| folder);
     let found = match (&folder, forget) {
         (Ok(folder), true) => {

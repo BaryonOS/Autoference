@@ -383,7 +383,7 @@ def probe_local_selection(root_dir, process):
         command("xdotool", "type", "--clearmodifiers", "--delay", "8", str(path))
         if path == executable:
             key("Tab")
-        key("Tab", "Tab", "Return")
+        key("Tab", "Tab", "Tab", "Return")  # The first one passes the button that opens the file window.
         active_dialog(TITLE)
         visible_text(result)
         wait_for("Focus returned to location inspection", lambda: focused(button, {"push button", "button"}))
