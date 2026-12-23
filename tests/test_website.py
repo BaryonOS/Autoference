@@ -74,7 +74,7 @@ class WebsiteTests(unittest.TestCase):
             self.assertFalse(old.exists())
 
     def test_each_page_is_complete_and_inert(self):
-        self.check_pages(self.builder.PUBLIC, self.pages, scripts=0)
+        self.check_pages(self.builder.PUBLIC, self.pages, scripts=int(len(self.pages) > len(self.builder.PAGES)))
 
     def check_pages(self, public, pages, scripts):
         routes = {"/" + "".join(f"{part}/" for part in path.relative_to(public).parts[:-1]) for path in pages}
@@ -139,17 +139,25 @@ class WebsiteTests(unittest.TestCase):
         with unittest.mock.patch.multiple(self.builder, SOURCE=source, PUBLIC=root / "public"):
             outputs = self.builder.render(notices)
         pages = {path: text for path, text in outputs.items() if path.suffix == ".html"}
+        self.sitemap = outputs[root / "public" / "sitemap.xml"]
         return root / "public", pages, notices
 
     def test_a_verified_language_is_offered_on_every_page(self):
         public, pages, notices = self.translated()
         self.assertEqual(notices, [])
         self.assertEqual(len(pages), 2 * len(self.builder.PAGES))
+        self.assertIn("<loc>https://autoference.baryonos.org/nl/faq/</loc>", self.sitemap)
         self.check_pages(public, pages, scripts=1)
         dutch, english = pages[public / "nl" / "faq" / "index.html"], pages[public / "faq" / "index.html"]
         self.assertIn('<html lang="nl">', dutch)
         self.assertIn("<title>NLestions and troubleshooting · Autoference</title>", dutch)
         self.assertIn('href="/nl/privacy/"', dutch)
+        self.assertIn('<a class="brand brand-name" href="/nl/">', dutch)
+        self.assertIn('content="nl_NL"', dutch)
+        self.assertIn('<link rel="canonical" href="https://autoference.baryonos.org/nl/faq/">', dutch)
+        article = pages[public / "nl" / "index.html"].split("<article")[1].split("</article>")[0]
+        self.assertIn('href="/nl/research/"', article)
+        self.assertNotIn('href="/research/"', article)
         self.assertIn('data-offer="NLew this page in English"', english)
         for page in (dutch, english):
             self.assertIn('hreflang="nl" href="https://autoference.baryonos.org/nl/faq/"', page)
@@ -161,6 +169,41 @@ class WebsiteTests(unittest.TestCase):
         self.assertEqual(len(pages), len(self.builder.PAGES))
         self.assertTrue(notices)
         self.assertFalse(any("language-menu" in text for text in pages.values()))
+
+    def test_messages_are_escaped(self):
+        def change(_, messages):
+            for key in ("language.offer", "nav.label", "nav.faq", "faq.title", "footer.tagline"):
+                messages[key]["text"] = 'a"b<c>&$x'
+
+        public, pages, _ = self.translated(change)
+        for page in (pages[public / "nl" / "faq" / "index.html"], pages[public / "faq" / "index.html"]):
+            self.assertNotIn("b<c>", page)
+            self.assertIn("a&quot;b&lt;c&gt;&amp;$x", page)
+
+    def test_a_language_without_its_own_offer_is_not_suggested(self):
+        public, pages, _ = self.translated(lambda _, messages: messages.pop("language.offer"))
+        plain = '<a href="/nl/faq/" lang="nl" hreflang="nl">Nederlands</a>'
+        self.assertEqual(pages[public / "faq" / "index.html"].count(plain), 2)  # menu and footer
+
+    def test_an_old_page_with_an_unknown_link_is_withdrawn(self):
+        def change(source, _):
+            path = source / "locales" / "nl" / "faq.html"
+            text = path.read_text(encoding="utf-8")
+            path.write_text("<!-- source: 00000000" + text[21:] + '<a href="https://example.com/">x</a>', encoding="utf-8")
+
+        public, pages, notices = self.translated(change)
+        self.assertNotIn(public / "nl" / "faq" / "index.html", pages)
+        self.assertEqual(len(notices), 1)
+
+    def test_problems_give_a_failing_exit_code(self):
+        output = contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO())
+        with tempfile.TemporaryDirectory() as directory, output[0], output[1]:
+            root = Path(directory)
+            with unittest.mock.patch.multiple(self.builder, ROOT=root, PUBLIC=root / "public"), \
+                    unittest.mock.patch("sys.argv", ["build_website.py", "--check"]):
+                self.assertEqual(self.builder.main(), 1)
+                with unittest.mock.patch.object(self.builder, "render", side_effect=ValueError("wrong")):
+                    self.assertEqual(self.builder.main(), 1)
 
     def test_changed_english_withdraws_only_critical_text(self):
         def change(source, messages):
@@ -189,10 +232,18 @@ class WebsiteTests(unittest.TestCase):
                 path.write_text(text.replace(old, new, 1), encoding="utf-8")
             return change
 
+        def old_and_unfinished(source, _):
+            path = source / "locales" / "nl" / "faq.html"
+            path.write_text('<!-- source: 00000000 status: ai-verified -->\n<p>x</p><a href="/" ', encoding="utf-8")
+
         changes = {
             "link": edit("use.html", "NOTICE.md", "OTHER.md"),
             "element": edit("faq.html", "<p>", "<p><script></script>"),
             "handler": edit("faq.html", "<p>", '<p onclick="x()">'),
+            "unfinished tag": edit("faq.html", "<p>", '<p><a href="https://example.com/" '),
+            "declaration": edit("faq.html", "<p>", "<p><![CDATA[ > x ]]>"),
+            "old and unfinished": old_and_unfinished,
+            "added title": edit("faq.html", "<p>", '<p title="x">'),
             "status": edit("faq.html", "ai-verified", "checked"),
             "mark": edit("faq.html", "<!-- source", "<!-- origin"),
             "length": lambda _, messages: messages["nav.use"].update(text="x" * 40),

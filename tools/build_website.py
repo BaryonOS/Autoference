@@ -23,7 +23,7 @@ SOURCE = ROOT / "src"
 PUBLIC = ROOT / "public"
 HOST = "autoference.baryonos.org"
 SITE_URL = f"https://{HOST}"
-ASSETS = "https://baryonos.org"
+LANGUAGE_SCRIPT = "https://baryonos.org/assets/language.js"
 
 # The first four pages also appear in the header.
 PAGES = ["index", "how-it-works", "use", "faq", "research", "hardware", "evidence", "privacy", "baryonos"]
@@ -67,9 +67,11 @@ class Structure(HTMLParser):
         self.items = Counter()
         self.feed(text)
         self.close()
+        # A browser may read an unfinished tag or a declaration differently from this parser.
+        self.sound = sum(self.items.values()) == text.count("<")
 
     def handle_starttag(self, tag, attrs):
-        kept = tuple(sorted((key, value) for key, value in attrs if key not in ("aria-label", "title", "alt")))
+        kept = tuple(sorted((key, "" if key in ("aria-label", "title", "alt") else value or "") for key, value in attrs))
         self.items["<", tag, kept] += 1
 
     def handle_endtag(self, tag):
@@ -114,6 +116,7 @@ def load_bodies(lang, notices):
     for path in sorted(folder.glob("*")):
         if path.suffix != ".html" or path.stem not in PAGES:
             raise ValueError(f"{lang}/{path.name}: there is no such page")
+    known = {item for text in english.values() for item in Structure(text).items}
     bodies = {}
     for slug, original in english.items():
         path, name = folder / f"{slug}.html", f"{lang}/{slug}.html"
@@ -126,9 +129,12 @@ def load_bodies(lang, notices):
         if not mark:
             raise ValueError(f"{name}: the first line must give source and status")
         body = text[mark.end():]
-        if mark[1] == digest(original) and Structure(body).items != Structure(original).items:
+        structure = Structure(body)
+        if not structure.sound or mark[1] == digest(original) and structure.items != Structure(original).items:
             raise ValueError(f"{name}: elements or links differ from the English page")
-        if usable(mark[1], mark[2], original, slug in CRITICAL_PAGES, name, notices):
+        if not structure.items.keys() <= known:
+            notices.append(f"{name}: withdrawn, it has elements or links that no English page has")
+        elif usable(mark[1], mark[2], original, slug in CRITICAL_PAGES, name, notices):
             bodies[slug] = body
     return bodies
 
@@ -178,10 +184,13 @@ def language_parts(slug, lang, site):
             menu.append(entry)
         else:
             entry = f"<a {attributes}>{name}</a>"
-            menu.append(
-                f'<a {attributes} data-offer="{escape(own["language.offer"])}" '
-                f'data-close="{escape(own["language.close"])}" data-label="{escape(own["language.heading"])}">{name}</a>'
-            )
+            # Without its own text a language is not suggested; the script skips it.
+            if code == "en" or own["language.offer"] != site["en"][0]["language.offer"]:
+                attributes += (
+                    f' data-offer="{escape(own["language.offer"])}" data-close="{escape(own["language.close"])}"'
+                    f' data-label="{escape(own["language.heading"])}"'
+                )
+            menu.append(f"<a {attributes}>{name}</a>")
         listed.append(f"        {entry}\n")
     alternates.append(f'  <link rel="alternate" hreflang="x-default" href="{SITE_URL}{route(slug)}">\n')
     heading = escape(messages["language.heading"])
@@ -197,8 +206,8 @@ def language_parts(slug, lang, site):
             f'\n      <div id="languages">\n        <h2>{heading}</h2>\n{"".join(listed)}'
             f'        <p>{escape(messages["translation.method"])}</p>\n      </div>'
         ),
-        script=f'\n  <script src="{ASSETS}/assets/language.js?v=1" defer></script>',
-        script_source=ASSETS,
+        script=f'\n  <script src="{LANGUAGE_SCRIPT}?v=1" defer></script>',
+        script_source=LANGUAGE_SCRIPT,
     )
 
 
@@ -206,7 +215,7 @@ def render(notices=None):
     notices = [] if notices is None else notices
     layout = Template((SOURCE / "layout.html").read_text(encoding="utf-8"))
     catalogue = load_catalogue()
-    known = set(LANGUAGES) | {f"{lang}.json" for lang in LANGUAGES}
+    known = set(LANGUAGES) - {"en"} | {f"{lang}.json" for lang in LANGUAGES}
     for path in sorted((SOURCE / "locales").iterdir()):
         if path.name not in known:
             raise ValueError(f"locales/{path.name}: this language is not in LANGUAGES")
