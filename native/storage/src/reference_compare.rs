@@ -79,7 +79,7 @@ pub fn compare(
     let settings = first["settings"].as_u64().and_then(|n| usize::try_from(n).ok())
         .filter(|n| (1..=8).contains(n)).ok_or(FAILED)?;
     let rows = settings + usize::from(card);
-    let mut refused = None;
+    let mut refused = (!card).then_some("reference_card_unusable");
     let same = |value: &Value| ["model_sha256", "runtime_identity", "placement", "settings", "context"].iter()
         .all(|key| value[*key] == first[*key]);
     let mut threads: Vec<Option<Threads>> = vec![None; rows];
@@ -95,6 +95,8 @@ pub fn compare(
                 match run(if on_card { 0 } else { setting }, on_card) {
                     Err(reason) if on_card && CARD_REFUSALS.contains(&reason) => {
                         refused = Some(reason);
+                        // Not planned again; the runs it had are done.
+                        progress(done, settings * thread_settings::ROUNDS + done_on_card);
                         continue;
                     }
                     result => result?,
@@ -111,9 +113,8 @@ pub fn compare(
             busy |= value["busy"] == true;
             done += 1;
             done_on_card += usize::from(on_card);
-            // A refused card is not planned again; the runs it had are done.
             let left = if refused.is_some() { done_on_card } else { thread_settings::ROUNDS };
-            progress(done, settings * thread_settings::ROUNDS + if card { left } else { 0 });
+            progress(done, settings * thread_settings::ROUNDS + left);
         }
     }
     if refused.is_some() {
@@ -156,7 +157,7 @@ mod tests {
         }, |done, planned| seen.push((done, planned))).unwrap();
         assert_eq!(runs, [0, 1, 2, 2, 1, 0, 0, 1, 2]);
         assert_eq!((seen[0], seen.len(), seen[8]), ((1, 9), 9, (9, 9)));
-        assert_eq!(result["better"]["setting"], 1);
+        assert_eq!((&result["better"]["setting"], &result["card_refused"]), (&json!(1), &json!("reference_card_unusable")));
         assert_eq!(result["settings"][1], json!({"threads": [14, 14], "card": false, "seconds": [[8.0, 8.0], [8.0, 8.0], [8.0, 8.0]]}));
     }
 
@@ -247,8 +248,8 @@ mod tests {
 
     #[test]
     fn a_card_that_cannot_be_used_is_left_out_and_nothing_else_is() {
-        // Refused at once, and refused after it once worked.
-        for works in [0, 1] {
+        // Refused at once, after it once worked, and in the last round.
+        for works in [0, 1, 2] {
             let (mut on_card, mut last) = (0, (0, 0));
             let result = compare(Duration::from_secs(60), true, |setting, card, _| {
                 on_card += usize::from(card);

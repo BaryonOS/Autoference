@@ -331,7 +331,7 @@ fn trial(name: &str) -> (Dir, File, ImportedRuntime, File) {
 /// One run on the graphics card of this computer, by hand as the comparison below.
 #[test]
 #[ignore = "needs an AMD card, a llama-server of the reviewed revision with Vulkan, and a model"]
-fn a_real_model_runs_on_the_graphics_card() {
+fn the_graphics_card_runs_a_model() {
     let (_dir, model, runtime, state) = trial("card");
     let inputs = ReferenceInputs { deadline: Duration::from_secs(300), setting: 0, context: 4_096, card: true };
     let handover = Handover { model: &model, runtime: &runtime, state: &state };

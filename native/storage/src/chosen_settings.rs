@@ -21,7 +21,8 @@ const CARD: &str = ",\n    card INTEGER NOT NULL CHECK(card IN (0,1))";
 
 /// The first form had no choice for the graphics card; its choices are kept as they were.
 fn keep_first_form(conn: &mut Connection) -> Result<(), StoreError> {
-    conn.execute_batch("PRAGMA trusted_schema=OFF;")?;
+    // The table of the first form is overwritten, not only released.
+    conn.execute_batch("PRAGMA trusted_schema=OFF; PRAGMA secure_delete=ON;")?;
     conn.busy_timeout(std::time::Duration::from_millis(250))?;
     let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
     if check_schema(&tx, APP_ID, &[&SCHEMA.replace(CARD, "")]).is_ok() {
@@ -102,7 +103,9 @@ mod tests {
     #[test]
     fn choices_of_the_first_form_are_kept() {
         let digest = "a".repeat(64);
-        let mut conn = Connection::open_in_memory().unwrap();
+        let path = std::env::temp_dir().join(format!("autoference-first-form-{}.sqlite3", std::process::id()));
+        let mut conn = Connection::open(&path).unwrap();
+        conn.execute_batch("PRAGMA secure_delete=OFF;").unwrap();
         crate::workload_measurement::initialize(&mut conn, APP_ID, &[&SCHEMA.replace(CARD, "")]).unwrap();
         for prompt in [14, 28] {
             conn.execute("INSERT INTO chosen(model,runtime,context,generation,prompt) VALUES(?1,?1,8192,7,?2)", params![digest, prompt]).unwrap();
@@ -111,9 +114,13 @@ mod tests {
         // Nothing left to do the second time.
         keep_first_form(&mut conn).unwrap();
         check_schema(&conn, APP_ID, &[SCHEMA]).unwrap();
+        // Two rows with the digest twice, and no copy in released pages.
+        let bytes = std::fs::read(&path).unwrap();
+        assert_eq!(String::from_utf8_lossy(&bytes).matches(&digest).count(), 4);
         let mut store = ChosenSettings { conn };
         assert_eq!(store.current(&digest, &digest, 8_192), Ok(Some(Threads { generation: 7, prompt: 28, card: false })));
         assert_eq!(store.undo(&digest, &digest, 8_192), Ok(Some(Threads { generation: 7, prompt: 14, card: false })));
+        std::fs::remove_file(&path).unwrap();
     }
 
     #[test]
