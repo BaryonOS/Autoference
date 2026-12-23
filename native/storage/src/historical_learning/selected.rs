@@ -4,7 +4,7 @@ use autoference_core::historical_learning::{
     compatible::{self, CompatibleRun, CpuArtifacts, Evidence, Refusal, Source},
     Report, StoredRow, MAX_BYTES, MAX_FIELD, MAX_ROWS,
 };
-use autoference_core::runtime::{CpuReferencePlan, KvPrecision, RuntimeError, RuntimeObservation, REFERENCE_CONTEXT};
+use autoference_core::runtime::{CpuReferencePlan, KvPrecision, RuntimeError, RuntimeObservation};
 use rusqlite::{Connection, OptionalExtension};
 use std::{collections::{BTreeMap,BTreeSet},path::Path};
 use std::sync::{Arc, atomic::{AtomicBool, Ordering}};
@@ -72,7 +72,7 @@ fn artifact_binding(observation:&RuntimeObservation)->CpuArtifacts<'_> {
     CpuArtifacts {
         model_sha256:&observation.model.identity.model_sha256,
         binary_sha256:&observation.binary_sha256,
-        context_capacity:u64::from(REFERENCE_CONTEXT),
+        context_capacity:u64::from(observation.config.context),
         kv_precision:match observation.config.precision {KvPrecision::Q8_0=>"q8_0",KvPrecision::F16=>"f16"},
     }
 }
@@ -243,6 +243,7 @@ fn retain_cell(report:&mut CompatibleRun,run_id:&str,
 #[cfg(test)]
 mod tests {
     use super::*;
+    use autoference_core::runtime::REFERENCE_CONTEXT;
     fn db()->Connection {
         let conn=Connection::open_in_memory().unwrap();
         conn.execute_batch("PRAGMA user_version=1;
@@ -587,7 +588,7 @@ mod tests {
                 RuntimePin::reviewed_reference().unwrap(),self.deadline,&self.cancel).unwrap();
             let model=AuthorizedLocalSelection::from_open_files(true,vec![File::open(self.dir.join("model")).unwrap()],1024).unwrap();
             runtime.plan_cpu(model,CpuReferenceConfig{threads:2,threads_batch:2,batch:256,ubatch:128,
-                precision:KvPrecision::Q8_0},4).unwrap()
+                precision:KvPrecision::Q8_0, context: autoference_core::runtime::REFERENCE_CONTEXT },4).unwrap()
         }
     }
     #[cfg(target_os = "linux")]

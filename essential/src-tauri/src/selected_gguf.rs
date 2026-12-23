@@ -2,7 +2,7 @@
 use autoference_core::discovery::custom::{AuthorizedModelRoot, AuthorizedRuntimeFile, SelectionError};
 use autoference_core::historical_learning::Execution;
 use autoference_core::local_model::{selection_linux::SelectedGguf, ObservationError, MAX_SHARDS};
-use autoference_core::runtime::{declares_reference_context, REFERENCE_CONTEXT};
+use autoference_core::runtime::{declares_context, DEFAULT_CONTEXT};
 use crate::native_text::{texts, Texts};
 use gtk::{prelude::*, Dialog, DialogFlags, ResponseType};
 use serde_json::{json, Value};
@@ -349,6 +349,7 @@ async fn choose(
     };
 
     let progress_label = if model_required { text.checking_session } else if copy { text.saving_copy } else { text.checking_gguf };
+    if !model_required { super::reference_measurement::release_model(&app)?; }
     let (progress, cancelled) = progress_dialog(parent, progress_label, cancel);
     let token = cancelled.clone();
     let supplied = !expected.is_empty();
@@ -369,7 +370,7 @@ async fn choose(
         let (observation, estimate) = if model_required {
             (selection.observe(deadline, &token)?, None)
         } else {
-            selection.observe_with_reference_memory(deadline, &token)?
+            selection.observe_with_memory_at(DEFAULT_CONTEXT, deadline, &token)?
         };
         let matched = !supplied || observation.identity.shard_sha256 == expected;
         if let Some(saved) = stored {
@@ -433,13 +434,13 @@ async fn choose(
         "schema":"essential-selected-gguf-v1", "file_bytes":bytes, "file_count":count,
         "checksums_matched":supplied,
         "tensors":observation.tensor_count, "context":observation.context_length_reported,
-        "reference_minimum":REFERENCE_CONTEXT,
+        "reference_minimum":DEFAULT_CONTEXT,
         "reference_q8_kv_bytes":estimate.as_ref().map(|m| m.cache_bytes),
         "reference_cpu_peak_bytes":estimate.and_then(|m| m.host_bytes),
         "cpu_cache_shortfall":shortfall.get("cache"),
         "cpu_peak_shortfall":shortfall.get("peak"),
         "cpu_pressure_exceeded":shortfall.get("pressure"),
-        "declares_minimum":declares_reference_context(observation.context_length_reported),
+        "declares_minimum":declares_context(observation.context_length_reported, DEFAULT_CONTEXT),
         "version":observation.layouts[0].version, "execution_enabled":false,
         "compatibility_verified":false
     }))

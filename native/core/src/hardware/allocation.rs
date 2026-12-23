@@ -1,7 +1,7 @@
 //! H03.2 independent geometry fixture: the generic (non-Qwen4Exp) Python
 //! gguf.memory_estimate dense KV arithmetic. Not a complete allocation estimate,
 //! runtime/model verification, quality evidence, or admission.
-use crate::runtime::{KvPrecision, REFERENCE_CONTEXT};
+use crate::runtime::{KvPrecision, CONTEXTS};
 
 pub(crate) const MAX_LAYERS: usize = 4096;
 const RECURRENT_ALLOWANCE_BYTES: u64 = 2 * 1024 * 1024 * 1024;
@@ -64,7 +64,7 @@ pub fn generic_kv_geometry(
     if !matches!(architecture, "llama" | "qwen35" | "qwen35moe" | "qwen3next") {
         return Err(UnsupportedArchitecture);
     }
-    if context_capacity < u64::from(REFERENCE_CONTEXT) {
+    if context_capacity < u64::from(CONTEXTS[0]) {
         return Err(InvalidContext);
     }
     if layers.is_empty() || layers.len() > MAX_LAYERS {
@@ -108,6 +108,7 @@ pub fn generic_kv_geometry(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::runtime::REFERENCE_CONTEXT;
     use serde::Deserialize;
 
     #[derive(Deserialize)]
@@ -168,7 +169,7 @@ mod tests {
             assert_eq!(generic_kv_geometry(arch, ctx, &layers, KvPrecision::Q8_0),
                 Err(GeometryError::UnsupportedArchitecture));
         }
-        assert_eq!(generic_kv_geometry("llama", ctx - 1, &layers, KvPrecision::Q8_0),
+        assert_eq!(generic_kv_geometry("llama", 4_095, &layers, KvPrecision::Q8_0),
             Err(GeometryError::InvalidContext));
         for layers in [&[][..], &vec![dense(1, 32, 32); MAX_LAYERS + 1][..]] {
             assert_eq!(generic_kv_geometry("llama", ctx, layers, KvPrecision::F16),

@@ -1049,8 +1049,8 @@
       "status": "ai-verified"
     },
     "reference_title": {
-      "text": "Măsurătoare de referință pe CPU",
-      "source": "c75da74e",
+      "text": "Găsiți o setare mai rapidă",
+      "source": "322c1d76",
       "status": "ai-verified"
     },
     "reference_intro": {
@@ -1126,6 +1126,111 @@
     "reference_run": {
       "text": "Rulați măsurătoarea de referință",
       "source": "336ab4a0",
+      "status": "ai-verified"
+    },
+    "reference_context": {
+      "text": "Dimensiunea contextului în tokenuri",
+      "source": "236b18c4",
+      "status": "ai-verified"
+    },
+    "reference_context_note": {
+      "text": "Contextul este cantitatea de text pe care modelul o poate lua în considerare simultan. Un context mai mare necesită mai multă memorie. Rezultatul este valabil numai pentru dimensiunea aleasă.",
+      "source": "01e7b055",
+      "status": "ai-verified"
+    },
+    "reference_context_too_large": {
+      "text": "Acest model nu acceptă această dimensiune a contextului. Alegeți una mai mică.",
+      "source": "ba6ef642",
+      "status": "ai-verified"
+    },
+    "compare_run": {
+      "text": "Comparați setările",
+      "source": "c7f1b5bc",
+      "status": "ai-verified"
+    },
+    "compare_note": {
+      "text": "Rulează modelul de mai multe ori, de fiecare dată cu un număr diferit de fire de execuție ale procesorului. Tot restul rămâne la fel. Timpul maxim este pentru toate rulările împreună.",
+      "source": "dec51e0f",
+      "status": "ai-verified"
+    },
+    "compare_running": {
+      "text": "Se compară setările. Rulări terminate:",
+      "source": "bedf68dd",
+      "status": "ai-verified"
+    },
+    "compare_better": {
+      "text": "O altă setare a fost mai rapidă în fiecare rundă. Timp economisit, cel puțin:",
+      "source": "6ee4f6a5",
+      "status": "ai-verified"
+    },
+    "compare_same": {
+      "text": "Nicio altă setare nu a fost clar mai rapidă decât cea standard. Nu trebuie să modificați nimic.",
+      "source": "5f6645e9",
+      "status": "ai-verified"
+    },
+    "settings_use": {
+      "text": "Salvați această setare",
+      "source": "7865e600",
+      "status": "ai-verified"
+    },
+    "settings_undo": {
+      "text": "Reveniți la setarea anterioară",
+      "source": "3ce707f0",
+      "status": "ai-verified"
+    },
+    "settings_standard": {
+      "text": "Salvată pentru acest model: setarea standard.",
+      "source": "02d14c62",
+      "status": "ai-verified"
+    },
+    "settings_saved": {
+      "text": "Salvată pentru acest model: setarea mai rapidă.",
+      "source": "bcb16f88",
+      "status": "ai-verified"
+    },
+    "settings_flags_note": {
+      "text": "Autoference nu modifică alte programe. Pentru a folosi chiar dvs. această setare în llama.cpp, adăugați următoarele la comanda sa:",
+      "source": "788bb2eb",
+      "status": "ai-verified"
+    },
+    "settings_copy": {
+      "text": "Copiați opțiunile comenzii",
+      "source": "5351479b",
+      "status": "ai-verified"
+    },
+    "settings_copied": {
+      "text": "Opțiunile comenzii au fost copiate.",
+      "source": "e7e3dae9",
+      "status": "ai-verified"
+    },
+    "settings_not_saved": {
+      "text": "Această setare nu a putut fi salvată. Cea anterioară este în continuare valabilă.",
+      "source": "37fdd328",
+      "status": "ai-verified"
+    },
+    "settings_unreadable": {
+      "text": "Setarea salvată nu a putut fi citită.",
+      "source": "1d1e5b7d",
+      "status": "ai-verified"
+    },
+    "reference_deadline": {
+      "text": "Timpul a expirat înainte de finalizarea comparației. Nu s-a păstrat nimic. Alegeți un timp mai lung și comparați din nou.",
+      "source": "7508afbe",
+      "status": "ai-verified"
+    },
+    "reference_changed": {
+      "text": "Modelul, software-ul de IA sau procesoarele disponibile s-au schimbat. Comparați din nou.",
+      "source": "1b6c7ce6",
+      "status": "ai-verified"
+    },
+    "reference_computer_busy": {
+      "text": "Alte programe au folosit prea multă memorie sau prea mult discul, așa că măsurătoarea s-a oprit. Nu s-a păstrat nimic. Închideți programele de care nu aveți nevoie și încercați din nou.",
+      "source": "53b9ece8",
+      "status": "ai-verified"
+    },
+    "reference_too_warm": {
+      "text": "Procesorul s-a încălzit prea tare, așa că măsurătoarea s-a oprit. Nu s-a păstrat nimic. Lăsați computerul să se răcească și încercați din nou.",
+      "source": "19e729ad",
       "status": "ai-verified"
     },
     "reference_cancel": {
