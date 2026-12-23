@@ -933,6 +933,7 @@ mod tests {
             .map(|a| a["outcome"].as_str().unwrap().to_owned()).collect::<Vec<_>>();
         assert_eq!(outcomes(), ["running", "interrupted", "stopped"]);
         let listed = service.records(None, 9).unwrap();
+        assert_eq!(listed["records"][0]["computer"]["threads"], json!(Class::read().map(|class| class.threads)));
         assert_eq!([0, 1, 2].map(|i| listed["records"][i].get("contribution").is_some()), [false, true, true]);
         assert_eq!(service.state()["records"]["interrupted"], 1);
         let exported: Value = serde_json::from_str(&service.export().unwrap()).unwrap();

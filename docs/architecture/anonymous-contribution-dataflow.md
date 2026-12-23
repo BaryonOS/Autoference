@@ -181,10 +181,11 @@ percent needs more than two contributions.
   together are outside these bytes.
 
 **No hardware class.** The local record keeps a coarse one: the processor type,
-and the cores, threads and memory each rounded up to a power of two. It is not
-shared. The classes above combine up to nine fields with empty model registries.
-Medians from different computers therefore show how much rates vary, but not
-why. Sharing a class needs its own review.
+and the cores, threads and memory each rounded up to a power of two, with
+one last step for all large computers. It is not shared. The classes above
+combine up to nine fields with empty model registries. Medians from different
+computers therefore show how much rates vary, but not why. Sharing a class needs
+its own review.
 
 **Local log.** `ContributionLog` keeps the previewed bytes, the digest and one of
 two decisions: kept back, or chosen to send and not sent because sharing is
