@@ -47,7 +47,8 @@ and the package installer of the system does not check it.
 - Autoference brings no AI software or model. You need a `llama-server` program (tested with llama.cpp revision `aace1f594`) and a model file that you already have.
 - Autoference starts that program only when you ask for a measurement, after you chose and trusted it.
 - You need at least three processor cores, a processor temperature that can be read, and a normal desktop session with systemd. It usually does not work in a virtual machine.
-- It compares a few settings of the processor. It can also find that the standard setting is already the best.
+- It compares a few settings of the processor and, if possible, one AMD graphics card. It can also find that the standard setting is already the best.
+- The graphics card needs a `llama-server` program with Vulkan and enough free memory on the card for the whole model. A fault in the driver of the card can disturb the screen or stop the computer.
 - Close other programs first. On a busy computer the result can differ.
 - A measurement uses most of the processor for some time. It stops when the computer becomes too warm or too busy, or when you stop it.
 - It changes no other program. You copy the options yourself.

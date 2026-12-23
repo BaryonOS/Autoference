@@ -29,8 +29,8 @@
       "status": "ai-verified"
     },
     "development": {
-      "text": "Razvojna različica · raziskovalna meja brez povezave",
-      "source": "f2c13e32",
+      "text": "Preizkusna različica · podatki se ne pošiljajo",
+      "source": "610c69be",
       "status": "ai-verified"
     },
     "welcome": {

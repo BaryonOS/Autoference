@@ -123,15 +123,15 @@ def readme(platform: str, source_commit: str, target: str, package_version: str)
         "macOS": "Extract the .app.tar.gz archive to preserve executable permissions. The application is unsigned and is not notarized. macOS may prevent it from opening.",
     }[platform]
     return (
-        "Autoference Essential - unsigned development build\n\n"
+        "Autoference Essential - unsigned test version\n\n"
         f"Platform: {platform}\nCompiler host target: {target}\n"
         f"Application version: {package_version}\nSource commit: {source_commit}\n\n"
         f"{usage}\n\n"
-        "Implemented application functions include English/Dutch onboarding, saved local preferences, "
+        "Implemented application functions include onboarding in 24 languages, saved local preferences, "
         "CPU/RAM/GPU and runtime/cache inventory, explicit local-service model metadata inspection, "
         "read-only research inventory and native learning/evaluation over a completed local research "
         "session. Model shortlists are unverified hypotheses.\n\n"
-        "On Linux this development application runs a local model only when the person starts a "
+        "On Linux this test version runs a local model only when the person starts a "
         "measurement, with the model and the runtime they chose and trusted. On Windows and macOS "
         "it starts no model. It does not install models, change other programs or transmit "
         "research contributions. Internal contracts and software "

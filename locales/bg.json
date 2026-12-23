@@ -29,8 +29,8 @@
       "status": "ai-verified"
     },
     "development": {
-      "text": "Версия за разработка · изследване само офлайн",
-      "source": "f2c13e32",
+      "text": "Тестова версия · не се изпращат данни",
+      "source": "610c69be",
       "status": "ai-verified"
     },
     "welcome": {

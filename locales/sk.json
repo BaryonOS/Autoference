@@ -29,8 +29,8 @@
       "status": "ai-verified"
     },
     "development": {
-      "text": "Vývojová zostava · hranica výskumu: offline",
-      "source": "f2c13e32",
+      "text": "Testovacia verzia · žiadne údaje sa neodosielajú",
+      "source": "610c69be",
       "status": "ai-verified"
     },
     "welcome": {
