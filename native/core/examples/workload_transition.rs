@@ -8,7 +8,7 @@
 use autoference_core::supervision::{GuardBudget, StopToken};
 use autoference_core::workload::executor::{execute, Limits};
 use autoference_core::workload::{identity, productivity, Arrival, DeclaredEnvironment, Envelope, Locality, Metric,
-    Phase, Scenario, ScenarioFamily, Workload, SCENARIO_VERSION};
+    Phase, Scenario, ScenarioFamily, Workload, READS_PER_UNIT, SCENARIO_VERSION};
 use std::sync::atomic::AtomicBool;
 use std::time::{Duration, Instant};
 
@@ -45,7 +45,7 @@ fn run(seed: u64) -> Result<serde_json::Value, String> {
     let measured = execute(&plan, LIMITS, &guard, &AtomicBool::new(false))
         .map_err(|error| format!("{error:?}"))?;
     let phases: Vec<_> = measured.iter().map(|m| {
-        let unit = if m.metric == Metric::BytesPerSecond { 8.0 } else { 1.0 };
+        let unit = if m.metric == Metric::BytesPerSecond { 8.0 * f64::from(READS_PER_UNIT) } else { 1.0 };
         let steady = m.rate.map(|r| f64::from(m.correct_units) * unit / r.median * 1e9);
         serde_json::json!({
             "workload": format!("{:?}", plan.manifest().phases[m.phase_index].workload),
