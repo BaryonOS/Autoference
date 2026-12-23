@@ -17,7 +17,7 @@ The interaction policy generates pair-coverage candidates and a two-level Walsh-
 | Method | Status and evidence boundary |
 | --- | --- |
 | Adaptive hyperparameter/configuration search | Implemented; synthetic search tests passed; not physically compared |
-| Multivariate grouped TPE / model-based optimization | Implemented through optional Optuna; 4.8.0 integration tested; no hardware convergence evidence |
+| Multivariate grouped TPE / model-based optimization | Implemented through optional Optuna, pinned at 5.1.0 in `pyproject.toml`; the `optuna` leg of the `verify` CI job installs that extra and runs the test suite; no hardware convergence evidence |
 | Mixed numeric/categorical surrogate modelling | Implemented and tested; heuristic uncertainty and expected improvement per elapsed second |
 | DoE and fractional factorial designs | Partial: systematic candidate generation; actual orthogonality, resolution and balance not guaranteed |
 | Covering arrays / combinatorial testing | Partial: uncovered-pair scoring; no complete constrained covering-array guarantee |
