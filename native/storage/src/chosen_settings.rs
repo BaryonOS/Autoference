@@ -2,7 +2,7 @@
 //! context size, on this computer only. Each choice is kept until it is undone, so undo returns to
 //! the one before it and at last to the standard. Holds digests, thread
 //! counts and whether the graphics card is used, never a path or a name.
-use crate::workload_measurement::{initialize_erasable, StoreError};
+use crate::workload_measurement::{check_schema, initialize_erasable, StoreError};
 use autoference_core::thread_settings::Threads;
 use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
 use std::path::Path;
@@ -24,8 +24,7 @@ fn keep_first_form(conn: &mut Connection) -> Result<(), StoreError> {
     conn.execute_batch("PRAGMA trusted_schema=OFF;")?;
     conn.busy_timeout(std::time::Duration::from_millis(250))?;
     let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
-    let form: Option<String> = tx.query_row("SELECT sql FROM sqlite_schema WHERE name='chosen'", [], |row| row.get(0)).optional()?;
-    if form.is_some_and(|form| form == SCHEMA.replace(CARD, "")) {
+    if check_schema(&tx, APP_ID, &[&SCHEMA.replace(CARD, "")]).is_ok() {
         tx.execute_batch(&format!("ALTER TABLE chosen RENAME TO first; {SCHEMA};
             INSERT INTO chosen SELECT place,model,runtime,context,generation,prompt,0 FROM first; DROP TABLE first;"))?;
     }
@@ -111,10 +110,20 @@ mod tests {
         keep_first_form(&mut conn).unwrap();
         // Nothing left to do the second time.
         keep_first_form(&mut conn).unwrap();
-        crate::workload_measurement::check_schema(&conn, APP_ID, &[SCHEMA]).unwrap();
+        check_schema(&conn, APP_ID, &[SCHEMA]).unwrap();
         let mut store = ChosenSettings { conn };
         assert_eq!(store.current(&digest, &digest, 8_192), Ok(Some(Threads { generation: 7, prompt: 28, card: false })));
         assert_eq!(store.undo(&digest, &digest, 8_192), Ok(Some(Threads { generation: 7, prompt: 14, card: false })));
+    }
+
+    #[test]
+    fn a_strange_database_with_the_same_table_is_left_alone() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        let first = SCHEMA.replace(CARD, "");
+        conn.execute_batch(&format!("{first}; CREATE VIEW other AS SELECT model FROM chosen")).unwrap();
+        keep_first_form(&mut conn).unwrap();
+        let kept: String = conn.query_row("SELECT sql FROM sqlite_schema WHERE name='chosen'", [], |row| row.get(0)).unwrap();
+        assert_eq!(kept, first);
     }
 
     #[test]
