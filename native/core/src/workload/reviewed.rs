@@ -57,7 +57,7 @@ mod tests {
         let hour = Duration::from_secs(3600);
         let guard = GuardBudget::new(hour.as_millis() as u64, StopToken::from_bytes([1; 32]).unwrap(), hour)
             .unwrap().begin(Instant::now()).unwrap();
-        let limits = Limits { memory_ceiling_bytes: MEMORY_BYTES, repetitions: MIN_REPETITIONS };
+        let limits = Limits { memory_ceiling_bytes: MEMORY_BYTES, repetitions: MIN_REPETITIONS, repetition_ms: 0 };
         let mut questions = BTreeSet::new();
         for kind in KINDS {
             let list = candidates(kind);
