@@ -4,7 +4,7 @@ import { languageNames, messages, offeredLanguages, type Language } from "./mess
 import { allowedADay, deletedParts, deletionParts, deliberate, draftOf, endKey, kindKey, lastView, leftToday, levelOf, limitNames, limitsOf, nextDay, outcomeKey, outcomes, parseRecords,
   parseResearchState, questionKey, refusalKey, sharingView, topLine, whyKey, workView,
   type Action, type Attempt, type AttemptId, type Deletion, type Draft, type ResearchState, type Tests, unavailableKey } from "./research-presentation.js";
-import {chosenKeys, parseChosen} from "./settings-presentation.js";
+import {chosenKeys, optionParts, parseChosen} from "./settings-presentation.js";
 import type {Chosen} from "./settings-presentation.js";
 import { computeFiles, computeInspection, rocmToolNames } from "./rocm-presentation.js";
 // Presentation only. All inspection and storage operations are native commands.
@@ -603,8 +603,7 @@ function paintReferenceLimits(): void {
     const chosen = select.value || referenceLimits?.recommended || "standard";
     const option = (value: string, label: string) => { const item = document.createElement("option"); item.value = value; item.textContent = label; return item; };
     select.replaceChildren(...(referenceLimits?.presets ?? []).map(preset => option(preset.name,
-      `${t(referenceLimitNames[preset.name])}: ${t("reference_up_to")} ${preset.minutes} ${t("reference_minutes_unit")}` +
-      (preset.name === referenceLimits?.recommended ? ` (${t("reference_recommended")})` : ""))),
+      `${t(referenceLimitNames[preset.name])}: ${t("reference_up_to")} ${preset.minutes} ${t("reference_minutes_unit")}`)),
       option("manual", t("reference_limit_manual")));
     select.value = chosen;
     const size = context.value || "8192";
@@ -614,6 +613,8 @@ function paintReferenceLimits(): void {
   }
   context.disabled = referenceBusy;
   const minutes = element("reference-minutes") as HTMLInputElement;
+  element("reference-recommended").textContent = referenceLimits
+    ? `${t(referenceLimitNames[referenceLimits.recommended])}: ${t("reference_recommended")}.` : "";
   if (referenceLimits) [minutes.min, minutes.max] = referenceLimits.manual_minutes.map(String);
   element("reference-minutes-field").hidden = select.value !== "manual";
   select.disabled = referenceBusy;
@@ -651,11 +652,18 @@ function paintChosen(): void {
   if (!chosen) return;
   const percent = new Intl.NumberFormat(language, {style: "percent", maximumFractionDigits: 0});
   const {found, saved} = chosenKeys(chosen, chosenFailure);
-  showParts(element("chosen-state"), [{key: found},
-    ...(chosen.better === null ? [] : [percent.format(Math.floor(chosen.saving * 100) / 100) + "."]),
+  if (chosen.better === null) delete element("chosen-result").dataset.sign; else element("chosen-result").dataset.sign = "better";
+  showParts(element("chosen-result"), [{key: found},
+    ...(chosen.better === null ? [] : [percent.format(Math.floor(chosen.saving * 100) / 100) + "."])]);
+  showParts(element("chosen-state"), [
     ...(saved === null ? [] : [{key: saved}])]);
-  element("chosen-flags").textContent = chosen.current ? chosen.saved : "";
-  element("chosen-flags-note").hidden = element("settings-copy").hidden = !chosen.current;
+  // Each option stays whole on its line; the copied text has no line breaks.
+  element("chosen-flags").replaceChildren(...optionParts(chosen.current ? chosen.saved : null).flatMap((part, index) => {
+    const span = document.createElement("span");
+    span.textContent = part;
+    return index ? [" ", span] : [span];
+  }));
+  element("chosen-options").hidden = !chosen.current;
   (element("settings-use") as HTMLButtonElement).disabled = referenceBusy || chosen.better === null || chosen.current;
   element("settings-undo").hidden = chosen.saved === null;
   (element("settings-undo") as HTMLButtonElement).disabled = referenceBusy;
@@ -720,6 +728,7 @@ async function runReference(compare: boolean): Promise<void> {
       chosenFailure = null;
       referenceBusy = false;
       paintReference([{key: "reference_done"}]);
+      element("chosen-settings").scrollIntoView({block: "nearest"});
       return;
     }
     if (!objectRecord(result) || result.schema !== "essential-reference-measurement-v3") throw "reference_failed";

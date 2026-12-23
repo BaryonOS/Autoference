@@ -106,7 +106,15 @@ html { scroll-padding-block-start: 6rem; }
 @media (min-width: 421px) { .block dl { grid-template-columns: minmax(0, 34%) minmax(0, 1fr); } }
 .actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: .75rem; }
 .actions:not(:has(> :not([hidden]))) { display: none; }
-.main { font-weight: 600; background: var(--raised); }
+.main { font-weight: 600; background: var(--text); color: var(--bg); border-color: var(--text); }
+button.main:not(:disabled):hover { background: var(--secondary); border-color: var(--secondary); }
+#chosen-result { color: var(--text); font-weight: 600; }
+#chosen-flags { display: block; margin-block: .75rem; padding: .75rem; border: 1px solid var(--border); border-radius: .4rem; background: var(--panel); }
+#chosen-flags span { white-space: nowrap; }
+@media (forced-colors: none) {
+  select { appearance: none; padding-inline-end: 1.9rem; background: linear-gradient(45deg, transparent 50%, currentColor 50%) right 1.05rem center / .35rem .35rem no-repeat,
+    linear-gradient(-45deg, transparent 50%, currentColor 50%) right .7rem center / .35rem .35rem no-repeat, var(--surface); }
+}
 .block .figures, .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: .5rem; margin-block: .75rem; }
 .figures > div { --sign-size: 1.625rem; display: flex; flex-direction: column-reverse; justify-content: flex-end; border: 1px solid var(--border); border-radius: .5rem; padding: .75rem; }
 .figures dt, .figures dd { border: 0; padding: 0; }

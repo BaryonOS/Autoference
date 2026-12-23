@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {messages} from "../essential/frontend/messages.js";
-import {chosenKeys, parseChosen} from "../essential/frontend/settings-presentation.js";
+import {chosenKeys, optionParts, parseChosen} from "../essential/frontend/settings-presentation.js";
 
 const settings = [[14, 28], [14, 14], [7, 28]].map(threads => ({threads, seconds: []}));
 const answer = (better, chosen, extra = {}) => ({schema: "essential-chosen-settings-v1", comparison: {better, settings},
@@ -29,4 +29,11 @@ test("a setting that could not be read or saved is not called the standard", () 
 test("a malformed answer is refused", () => {
   for (const value of [null, {}, answer({setting: 9, least_saving: 1}, null), answer(faster, null, {unreadable: null}),
     {...answer(faster, null), schema: "other"}]) assert.equal(parseChosen(value), null);
+});
+
+test("the saved options are split between options only", () => {
+  const flags = "--ctx-size 8192 --batch-size 256 --cache-type-v q8_0 --no-kv-offload";
+  assert.deepEqual(optionParts(flags), ["--ctx-size 8192", "--batch-size 256", "--cache-type-v q8_0", "--no-kv-offload"]);
+  assert.equal(optionParts(flags).join(" "), flags);
+  assert.deepEqual(optionParts(null), []);
 });

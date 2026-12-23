@@ -25,3 +25,8 @@ export function chosenKeys(chosen: Chosen, failure: string | null): {found: stri
     saved: failure ?? (chosen.unreadable ? "settings_unreadable" : chosen.saved === null ? "settings_standard"
       : chosen.current ? "settings_saved" : null)};
 }
+
+/** The saved options, each with its own value. */
+export function optionParts(flags: string | null): string[] {
+  return flags === null ? [] : flags.split(/ (?=--)/);
+}
