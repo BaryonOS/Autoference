@@ -12,10 +12,10 @@ New, original scientific documentation (README, Markdown research and technical 
 
 The owner decided on 22 December 2026 that the colours and symbols of the approved Autoference design are available under MIT. In this repository that covers exactly:
 
-- the symbols in `essential/frontend/assets/signs/`, unchanged copies of the design files. The files beginning with `i-` come from the interface of Baryon OS and those with `af-` were drawn for Autoference with AI. The others come from design studies made with AI: no outside source is recorded for them, and neither is who drew each one;
+- the symbols in `essential/frontend/assets/signs/`, unchanged copies of the design files. The files beginning with `i-` come from the interface of Baryon OS and those with `af-` were drawn for Autoference with AI. The others were drawn for this project with AI on 23 December 2026, without opening or using a file of another set;
 - the colour values in the `:root` blocks of `essential/frontend/style.css`.
 
-The marks, logos and names of Baryon OS and Autoference, and everything else of Baryon OS, are not covered and stay reserved. The drawing data of the symbols was compared with Lucide 1.8.0 and Phosphor; only plain straight lines were the same. Their drawn shapes were compared with Adwaita, Yaru and Codicons; some show the same common sign, such as a check mark, a lock or a window, each with its own line. Other sets were not compared, and this is no statement about the rights of others.
+The marks, logos and names of Baryon OS and Autoference, and everything else of Baryon OS, are not covered and stay reserved. The drawing data of the symbols was compared with Lucide 1.8.0 and Phosphor; only plain straight lines were the same. Their drawn shapes were compared with Adwaita, Yaru and Codicons; some show the same common sign, such as a check mark, a lock or a window, each with its own line. The twelve files drawn on 23 December 2026 came after that comparison and show common signs too. Other sets were not compared, and this is no statement about the rights of others.
 
 ## Other components
 
