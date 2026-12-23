@@ -146,19 +146,29 @@ fn remove_private(path: &Path) -> Result<(), ()> {
     Ok(())
 }
 
-/// Held until the file is dropped or its process ends; `None` while another
-/// copy of the application holds it.
-fn lock_private(path: &Path) -> Result<Option<File>, ()> {
-    let file = if checked_database(path)? {
-        File::options().write(true).open(path).map_err(|_| ())?
-    } else {
-        create_private(path)?
-    };
-    match file.try_lock() {
-        Ok(()) => Ok(Some(file)),
-        Err(TryLockError::WouldBlock) => Ok(None),
-        Err(TryLockError::Error(_)) => Err(()),
+/// One place on this computer, held until this is dropped or its process ends.
+struct Lock(File);
+
+impl Lock {
+    /// `None` while another copy of the application holds it.
+    fn take(path: &Path) -> Result<Option<Self>, ()> {
+        let file = if checked_database(path)? {
+            File::options().write(true).open(path).map_err(|_| ())?
+        } else {
+            create_private(path)?
+        };
+        match file.try_lock() {
+            Ok(()) => Ok(Some(Self(file))),
+            Err(TryLockError::WouldBlock) => Ok(None),
+            Err(TryLockError::Error(_)) => Err(()),
+        }
     }
+}
+
+/// Closing the file is not enough: a child that starts at this moment has a
+/// copy until it runs its own program, and that copy keeps the lock.
+impl Drop for Lock {
+    fn drop(&mut self) { let _ = self.0.unlock(); }
 }
 
 /// No database creation, migration, recovery, mutation or raw record export.
@@ -281,6 +291,20 @@ fn inspect_profiles(conn: &Connection) -> rusqlite::Result<Inventory> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_lock_ends_with_its_owner_although_a_child_still_has_a_copy() {
+        let path = std::env::temp_dir().join(format!("autoference-lock-{}", std::process::id()));
+        let lock = Lock::take(&path).unwrap().unwrap();
+        let copy = lock.0.try_clone().unwrap();
+        assert!(Lock::take(&path).unwrap().is_none());
+        drop(lock);
+        let again = Lock::take(&path).unwrap().is_some();
+        drop(copy);
+        std::fs::remove_file(&path).unwrap();
+        assert!(again);
+    }
+
     fn schema() -> Connection {
         let conn = Connection::open_in_memory().unwrap();
         conn.execute_batch(

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import test from "node:test";
 import {messages} from "../essential/frontend/messages.js";
-import {deletedParts, deletionParts, deliberate, draftOf, endKey, kindKey, lastView, leftToday, levelOf, limitNames, limitsOf, nextDay, outcomeKey, parseRecords, parseResearchState,
+import {allowedADay, deletedParts, deletionParts, deliberate, draftOf, endKey, kindKey, lastView, leftToday, levelOf, limitNames, limitsOf, nextDay, outcomeKey, parseRecords, parseResearchState,
   questionKey, refusalKey, sharingView, topLine, whyKey, workView} from "../essential/frontend/research-presentation.js";
 
 const read = path => readFileSync(new URL("../" + path, import.meta.url), "utf8");
@@ -81,6 +81,9 @@ test("what is not known is not zero", () => {
   assert.equal(leftToday(state({today: {allowed_ms: 600000}})), undefined);
   assert.equal(leftToday(state({today: {used_ms: 5}})), undefined);
   assert.equal(leftToday(state({today: {allowed_ms: 5, used_ms: 9}})), 0);
+  assert.equal(allowedADay(state({tests: allowed})), 600000);
+  for (const off of [{}, {allowed: false, kinds: ["cpu-integer"]}, {allowed: true}]) assert.equal(allowedADay(state({tests: off})), 0);
+  assert.equal(allowedADay(state({choices: {readable: false}, today: {}})), undefined);
   assert.equal(state({records: {state: "unavailable"}}).records.complete, undefined);
   assert.equal(parseResearchState(answer({today: {used_ms: null}})), null);
   assert.equal(lastView(state()), null);
