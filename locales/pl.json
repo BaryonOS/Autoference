@@ -1184,7 +1184,7 @@
       "status": "ai-verified"
     },
     "compare_busy": {
-      "text": "Podczas tego porównania inne programy używały procesora, więc na nieobciążonym komputerze wynik może być inny. Porównaj ponownie, gdy nic innego nie pracuje.",
+      "text": "Podczas tego porównania inne programy używały procesora, więc na nieobciążonym komputerze wynik może być inny. Porównaj ponownie, gdy komputer nie będzie zajęty niczym innym.",
       "source": "ad948582",
       "status": "ai-verified"
     },

@@ -1184,7 +1184,7 @@
       "status": "ai-verified"
     },
     "compare_busy": {
-      "text": "Med to primerjavo so procesor uporabljali tudi drugi programi, zato je lahko rezultat na neobremenjenem računalniku drugačen. Primerjajte znova, ko nič drugega ne bo dejavno.",
+      "text": "Med to primerjavo so procesor uporabljali tudi drugi programi, zato je lahko rezultat na neobremenjenem računalniku drugačen. Primerjajte znova, ko računalnik ne bo zaposlen z ničimer drugim.",
       "source": "ad948582",
       "status": "ai-verified"
     },

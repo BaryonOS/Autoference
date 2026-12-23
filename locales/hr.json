@@ -1184,7 +1184,7 @@
       "status": "ai-verified"
     },
     "compare_busy": {
-      "text": "Tijekom ove usporedbe procesor su koristili i drugi programi, pa rezultat na neopterećenom računalu može biti drugačiji. Usporedite ponovno kada ništa drugo ne radi.",
+      "text": "Tijekom ove usporedbe procesor su koristili i drugi programi, pa rezultat na neopterećenom računalu može biti drugačiji. Usporedite ponovno kada računalo ne bude zauzeto ničim drugim.",
       "source": "ad948582",
       "status": "ai-verified"
     },

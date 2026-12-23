@@ -1184,7 +1184,7 @@
       "status": "ai-verified"
     },
     "compare_busy": {
-      "text": "Programmi oħra kienu qed jużaw il-proċessur waqt dan it-tqabbil, għalhekk ir-riżultat jista' jkun differenti fuq kompjuter li mhux mgħobbi. Qabbel mill-ġdid meta ma jkun qed jaħdem xejn ieħor.",
+      "text": "Programmi oħra kienu qed jużaw il-proċessur waqt dan it-tqabbil, għalhekk ir-riżultat jista' jkun differenti fuq kompjuter li mhux mgħobbi. Qabbel mill-ġdid meta l-kompjuter ma jkunx okkupat b'xi ħaġa oħra.",
       "source": "ad948582",
       "status": "ai-verified"
     },
