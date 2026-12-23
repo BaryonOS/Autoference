@@ -105,6 +105,7 @@ jobs:
           python3 tools/python_runtime_boundary.py package "${packages[0]}"
       - name: Install, start and remove the package on a clean Ubuntu system
         if: runner.os == 'Linux'
+        timeout-minutes: 10
         shell: bash
         run: |
           packages=(essential/src-tauri/target/release/bundle/deb/*.deb)
@@ -114,7 +115,7 @@ jobs:
           export DEBIAN_FRONTEND=noninteractive
           apt=(apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 -y --no-install-recommends)
           "${apt[@]}" update > /dev/null
-          # The package alone first: tools for this check could bring a library it forgot to ask for.
+          # The package alone first: tools for this check could bring a linked library it forgot to ask for.
           "${apt[@]}" install /package.deb > /dev/null
           libraries="$(ldd /usr/bin/autoference-essential)"
           if grep 'not found' <<< "$libraries"; then exit 1; fi
@@ -128,9 +129,11 @@ jobs:
               sleep 0.5
             done
             echo "No window"; exit 1'
+          dpkg -L autoference-essential > /tmp/files
           "${apt[@]}" remove autoference-essential > /dev/null
-          test ! -e /usr/bin/autoference-essential
-          test ! -e /usr/lib/Autoference
+          while IFS= read -r file; do
+            if [ -f "$file" ] || [ -L "$file" ]; then echo "Left behind: $file"; exit 1; fi
+          done < /tmp/files
           echo "Installed, opened a window as a normal user, and removed."
           CLEAN
           docker run --rm --volume "$PWD/${packages[0]}:/package.deb:ro" \
