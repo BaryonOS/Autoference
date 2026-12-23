@@ -44,8 +44,8 @@
       "status": "ai-verified"
     },
     "boundary": {
-      "text": "Ova razvojna verzija ne može pokrenuti inferenciju, optimizirati konfiguraciju ni slati istraživačke podatke.",
-      "source": "1b3718fd",
+      "text": "Ovo je probna verzija. Pokreće model na ovom računalu samo kada pokrenete mjerenje. Ne može slati istraživačke podatke.",
+      "source": "e9100c14",
       "status": "ai-verified"
     },
     "platform": {

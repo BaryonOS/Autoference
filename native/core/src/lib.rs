@@ -98,9 +98,12 @@ pub struct NativeStatus {
     pub inference_enabled: bool,
 }
 
-/// Whether this build may start a local inference runtime. Changed only in
-/// its own reviewed pull request, with the owner's authorization.
-pub const INFERENCE_ENABLED: bool = false;
+/// Whether this build may start a local inference runtime: only a measurement
+/// the person starts, with the model and trusted runtime they chose, within
+/// their time limit and the memory reserve. Changed only in its own reviewed
+/// pull request; the owner authorized starting on 2026-12-23. Sending stays off.
+/// Only Linux has a verified way to start and limit one.
+pub const INFERENCE_ENABLED: bool = cfg!(target_os = "linux");
 
 impl NativeStatus {
     pub fn current() -> Self {
@@ -130,11 +133,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn startup_neither_infers_nor_transmits() {
+    fn the_build_may_measure_locally_but_never_transmits() {
         let status = NativeStatus::current();
         assert!(status.development_mode);
         assert!(!status.research_transmission_enabled);
-        assert!(!status.inference_enabled);
+        assert_eq!(status.inference_enabled, cfg!(target_os = "linux"));
         assert_eq!(status.admission, ResourceAdmission::Unknown);
         assert_eq!(status.hardware_discovery, DiscoveryState::NotInspected);
         assert_eq!(status.local_ai_discovery, DiscoveryState::NotInspected);

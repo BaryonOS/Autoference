@@ -44,8 +44,8 @@
       "status": "ai-verified"
     },
     "boundary": {
-      "text": "Ez a fejlesztői verzió nem tud inferenciát indítani, konfigurációt optimalizálni, sem kutatási adatokat továbbítani.",
-      "source": "1b3718fd",
+      "text": "Ez egy tesztverzió. Csak akkor futtat modellt ezen a számítógépen, amikor Ön mérést indít. Nem tud kutatási adatokat küldeni.",
+      "source": "e9100c14",
       "status": "ai-verified"
     },
     "platform": {

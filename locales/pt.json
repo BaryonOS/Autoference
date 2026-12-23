@@ -44,8 +44,8 @@
       "status": "ai-verified"
     },
     "boundary": {
-      "text": "Esta compilação de desenvolvimento não pode iniciar inferência, otimizar uma configuração nem transmitir dados de investigação.",
-      "source": "1b3718fd",
+      "text": "Esta é uma versão de teste. Só executa um modelo neste computador quando inicia uma medição. Não pode enviar dados de investigação.",
+      "source": "e9100c14",
       "status": "ai-verified"
     },
     "platform": {

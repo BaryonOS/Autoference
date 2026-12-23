@@ -85,6 +85,11 @@ impl DelegatedScope {
         File::open(&self.work).map_err(|_| ScopeRefusal::Io)
     }
 
+    /// The scope itself. It and everything started in it end together.
+    pub fn directory(&self) -> &Path {
+        self.work.parent().unwrap_or(&self.work)
+    }
+
     /// Whether `cpuset` is delegated and enabled (otherwise affinity placement).
     pub fn cpuset(&self) -> bool {
         self.cpuset

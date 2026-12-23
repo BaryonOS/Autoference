@@ -44,8 +44,8 @@
       "status": "ai-verified"
     },
     "boundary": {
-      "text": "Den här utvecklingsversionen kan inte starta inferens, optimera en konfiguration eller överföra forskningsdata.",
-      "source": "1b3718fd",
+      "text": "Det här är en testversion. Den kör en modell på den här datorn bara när du startar en mätning. Den kan inte skicka forskningsdata.",
+      "source": "e9100c14",
       "status": "ai-verified"
     },
     "platform": {

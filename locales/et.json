@@ -44,8 +44,8 @@
       "status": "ai-verified"
     },
     "boundary": {
-      "text": "See arendusversioon ei saa käivitada järeldamist, optimeerida konfiguratsiooni ega edastada uurimisandmeid.",
-      "source": "1b3718fd",
+      "text": "See on testversioon. See käitab selles arvutis mudelit ainult siis, kui alustad mõõtmist. See ei saa uurimisandmeid saata.",
+      "source": "e9100c14",
       "status": "ai-verified"
     },
     "platform": {
