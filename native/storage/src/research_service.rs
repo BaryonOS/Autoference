@@ -78,6 +78,8 @@ pub struct ResearchService {
     /// while it writes: the end of the application must always reach it.
     latest: Mutex<Option<Arc<Shared>>>,
     ended: Condvar,
+    /// The application is ending: nothing starts any more.
+    closed: AtomicBool,
 }
 
 #[derive(Default)]
@@ -87,7 +89,8 @@ struct State {
     measuring: Option<File>,
     last: Option<Ended>,
     /// Until the records change.
-    review: Option<Review>,
+    /// What the readable records with these totals show; another copy may change them.
+    review: Option<(Totals, Vec<Examined>)>,
 }
 
 #[derive(Clone)]
@@ -195,7 +198,7 @@ fn examined_kind(kind: Workload, earlier: &[Earlier]) -> Examined {
 impl ResearchService {
     pub fn new(choices: PathBuf, records: PathBuf) -> Self {
         Self { available: cfg!(target_os = "linux"), read: read_host, today, choices, records, state: Mutex::default(),
-            latest: Mutex::default(), ended: Condvar::new() }
+            latest: Mutex::default(), ended: Condvar::new(), closed: AtomicBool::new(false) }
     }
 
     fn store(&self) -> Result<ExperimentStore, StoreError> {
@@ -206,6 +209,7 @@ impl ResearchService {
 
     /// The one place on this computer for a session or a reference measurement.
     fn reserve(&self, state: &State) -> Result<File, &'static str> {
+        if self.closed.load(Ordering::Acquire) { return Err("session_unavailable"); }
         if state.running.is_some() { return Err("session_running"); }
         if state.measuring.is_some() { return Err("measurement_running"); }
         crate::lock_private(&self.records.with_extension("lock")).map_err(|()| "session_unavailable")?
@@ -222,7 +226,9 @@ impl ResearchService {
     fn recorded(&self, state: &mut State) -> Result<(Totals, Review), StoreError> {
         let store = self.existing()?;
         let totals = store.as_ref().map(ExperimentStore::totals).transpose()?.unwrap_or_default();
-        if let Some(review) = &state.review { return Ok((totals, review.clone())); }
+        if let Some((_, examined)) = state.review.as_ref().filter(|(known, _)| *known == totals) {
+            return Ok((totals, Review::Examined(examined.clone())));
+        }
         let review = match store.as_ref().map(ExperimentStore::unreadable).transpose()?.flatten() {
             Some((session, number)) => Review::Unreadable(session, number),
             None => {
@@ -230,7 +236,10 @@ impl ResearchService {
                 Review::Examined(reviewed::KINDS.map(|kind| examined_kind(kind, &earlier)).to_vec())
             }
         };
-        state.review = Some(review.clone());
+        state.review = match &review {
+            Review::Examined(examined) => Some((totals, examined.clone())),
+            Review::Unreadable(..) => None,
+        };
         Ok((totals, review))
     }
 
@@ -349,9 +358,11 @@ impl ResearchService {
         if !self.available { return Err("tests_unsupported"); }
         let mut state = lock(&self.state);
         let begin = Instant::now();
-        let choices = choices::load_repaired(&self.choices).map_err(|_| "choices_unavailable")?;
-        if choices.tests_allowed != Some(true) { return Err("tests_off"); }
+        let load = || choices::load_repaired(&self.choices).map_err(|_| "choices_unavailable");
+        if load()?.tests_allowed != Some(true) { return Err("tests_off"); }
         let alone = self.reserve(&state)?;
+        // Again: another copy may have settled its time before it let go. The first charge checks the permission.
+        let choices = load()?;
         let day = (self.today)();
         let used_before_ms = choices.used_on(day);
         let tests = choices.tests;
@@ -432,17 +443,22 @@ impl ResearchService {
     /// the application longer than `LONGEST_STOP` in all.
     pub fn shut_down(&self) {
         let deadline = Instant::now() + LONGEST_STOP;
+        self.closed.store(true, Ordering::Release);
         if let Some(session) = &*lock(&self.latest) { session.stop(); }
-        let state = loop {
-            match self.state.try_lock() {
-                Ok(state) => break state,
-                Err(TryLockError::Poisoned(error)) => break error.into_inner(),
-                Err(TryLockError::WouldBlock) if Instant::now() < deadline =>
-                    std::thread::sleep(Duration::from_millis(10)),
-                Err(TryLockError::WouldBlock) => return,
+        // Polled: waiting for a signal would take the lock back without a limit.
+        loop {
+            let state = match self.state.try_lock() {
+                Ok(state) => Some(state),
+                Err(TryLockError::Poisoned(error)) => Some(error.into_inner()),
+                Err(TryLockError::WouldBlock) => None,
+            };
+            if let Some(state) = state {
+                let Some(running) = &state.running else { return };
+                running.shared.stop();
             }
-        };
-        drop(self.stopped(state, deadline));
+            if Instant::now() >= deadline { return; }
+            std::thread::sleep(Duration::from_millis(10));
+        }
     }
 
     fn stopped<'a>(&self, state: MutexGuard<'a, State>, deadline: Instant) -> MutexGuard<'a, State> {
@@ -890,8 +906,15 @@ mod tests {
             "complete": 0, "unmeasured": 0, "failed": 0, "stopped": 2, "interrupted": 0 }));
         assert_eq!(state["kinds"][0], json!({ "kind": CPU }));
         assert_eq!(service.records(None, 1).unwrap()["records"][0]["readable"], false);
+        let other = self::service(&dir);
+        assert_eq!(other.state()["records"]["state"], "attempt-unreadable");
         service.delete(Deletion::Attempt { session: 1, number: 2 }).unwrap();
         assert_eq!(service.state()["records"]["state"], "ready");
+        assert_eq!(other.state()["records"]["state"], "ready");
+        // What the other copy remembers follows new records of this one.
+        record(&service, &[Some(7)]);
+        other.state();
+        assert_eq!(lock(&other.state).review.as_ref().map(|(totals, _)| totals.stopped), Some(2));
         service.start_with(finished).unwrap();
         wait(&service);
     }
@@ -984,11 +1007,12 @@ mod tests {
     fn the_end_of_the_application_stops_the_session_and_waits_for_it() {
         let dir = Dir::new();
         let service = service(&dir);
-        service.shut_down();
         service.allow_tests(tests(&[CPU], 7)).unwrap();
         service.start_with(until_stopped).unwrap();
         service.shut_down();
         assert_eq!(lock(&service.state).last.as_ref().map(|last| last.end), Some("person"));
+        // A start that was still waiting comes too late.
+        assert_eq!(service.start_with(finished), Err("session_unavailable"));
     }
 
     #[test]
