@@ -1164,8 +1164,8 @@
       "status": "ai-verified"
     },
     "compare_note": {
-      "text": "Ritheann sé an tsamhail roinnt uaireanta, le líon difriúil snáitheanna próiseálaí gach uair. Fanann gach rud eile mar a chéile. Is do na rití go léir le chéile an t-uasmhéid ama.",
-      "source": "dec51e0f",
+      "text": "Ritheann sé an tsamhail roinnt uaireanta le líon difriúil snáitheanna próiseálaí, agus ar an gcárta grafaicí freisin más féidir. Fanann gach rud eile mar a chéile. Is do na rití go léir le chéile an t-uasmhéid ama.",
+      "source": "c28bad21",
       "status": "ai-verified"
     },
     "compare_running": {
@@ -1181,6 +1181,16 @@
     "compare_same": {
       "text": "Ní raibh aon socrú eile níos tapa go soiléir ná an ceann caighdeánach. Ní gá duit aon rud a athrú.",
       "source": "5f6645e9",
+      "status": "ai-verified"
+    },
+    "compare_card": {
+      "text": "Ritheann an socrú níos tapa an tsamhail ar an gcárta grafaicí.",
+      "source": "78ecd764",
+      "status": "ai-verified"
+    },
+    "compare_card_refused": {
+      "text": "Níorbh fhéidir an cárta grafaicí a úsáid, mar sin ní bhaineann an toradh seo ach leis an bpróiseálaí.",
+      "source": "e54ec371",
       "status": "ai-verified"
     },
     "compare_busy": {

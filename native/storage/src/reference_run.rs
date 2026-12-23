@@ -24,9 +24,9 @@
 use autoference_core::{
     advisor::preflight::CpuAllocationEstimate,
     hardware::resources::CapacityComparison,
-    hardware::cpu_reserve::{self, CpuReserve},
+    hardware::{cpu_reserve::{self, CpuReserve}, graphics_card::GraphicsCard},
     inference_measurement::GuardedStreamError,
-    local_model::AuthorizedLocalSelection,
+    local_model::{AuthorizedLocalSelection, CpuMemoryEstimate},
     thread_settings,
     runtime::{
         declares_context, CONTEXTS,
@@ -95,7 +95,7 @@ pub const REASONS: &[&str] = &[
     "runtime-ancestor-group-writable", "runtime-ancestor-world-writable", "runtime-root",
     "runtime-executable-not-member", "runtime-invalid-name", "runtime-changed", "runtime-unmapped-library",
     "reference_deadline", "reference_changed", "reference_context_too_large",
-    "reference_computer_busy", "reference_too_warm",
+    "reference_computer_busy", "reference_too_warm", "reference_card_unusable",
     "runtime-link-escapes", "runtime-not-elf", "runtime-not-private", "runtime-unsupported", "runtime-io",
 ];
 
@@ -109,6 +109,9 @@ pub struct ReferenceInputs {
     pub setting: usize,
     /// One of `runtime::CONTEXTS`, chosen by the person and never changed for them.
     pub context: u32,
+    /// Every layer on the graphics card the supervisor finds itself, and a
+    /// refusal without a usable one: never the processor instead.
+    pub card: bool,
 }
 
 impl ReferenceInputs {
@@ -121,17 +124,18 @@ impl ReferenceInputs {
         if !CONTEXTS.contains(&context) {
             return Err("reference_request_invalid");
         }
-        Ok(Self { deadline: limit.deadline(), setting: 0, context })
+        Ok(Self { deadline: limit.deadline(), setting: 0, context, card: false })
     }
 
     fn to_json(&self) -> Value {
-        json!({"deadline_ms": u64::try_from(self.deadline.as_millis()).unwrap_or(u64::MAX), "setting": self.setting, "context": self.context})
+        json!({"deadline_ms": u64::try_from(self.deadline.as_millis()).unwrap_or(u64::MAX), "setting": self.setting, "context": self.context, "card": self.card})
     }
 
     fn from_json(value: &Value) -> Option<Self> {
         Some(Self { deadline: Duration::from_millis(value.get("deadline_ms")?.as_u64()?),
             setting: usize::try_from(value.get("setting")?.as_u64()?).ok()?,
-            context: u32::try_from(value.get("context")?.as_u64()?).ok().filter(|c| CONTEXTS.contains(c))? })
+            context: u32::try_from(value.get("context")?.as_u64()?).ok().filter(|c| CONTEXTS.contains(c))?,
+            card: value.get("card")?.as_bool()? })
     }
 }
 
@@ -228,7 +232,7 @@ fn project(result: &Value) -> Option<Value> {
     let count = |value: &Value| value.as_u64().filter(|n| (1..=1 << 16).contains(n));
     let threads = result.get("threads")?.as_array().filter(|t| t.len() == 2)?;
     Some(json!({"schema":"essential-reference-measurement-v3", "placement":placement,
-        "threads":[count(&threads[0])?, count(&threads[1])?], "settings":count(result.get("settings")?)?,
+        "threads":[count(&threads[0])?, count(&threads[1])?], "settings":count(result.get("settings")?)?, "card":result.get("card")?.as_bool()?,
         "context":result.get("context")?.as_u64().filter(|n| CONTEXTS.iter().any(|c| u64::from(*c) == *n))?,
         // ADR-007: affinity is the weaker placement; the evidence must say so.
         "isolation_weaker":placement == "affinity",
@@ -313,7 +317,9 @@ fn supervise_in(scope: &user_scope::DelegatedScope, args: &[OsString], cancel: &
     if model.context_length_reported.is_some() && !declares_context(model.context_length_reported, inputs.context) {
         return Err("reference_context_too_large");
     }
-    let required_host_bytes = memory.and_then(|m| m.host_bytes).ok_or("reference_estimate_unavailable")?;
+    let memory = memory.ok_or("reference_estimate_unavailable")?;
+    let card = if inputs.card { Some(usable_card(&memory)?) } else { None };
+    let required_host_bytes = memory.required_host(card.is_some()).ok_or("reference_estimate_unavailable")?;
     let cpus = cpu_reserve::observe().ok_or("reference_cpu_reserve_unavailable")?;
     let all = u32::try_from(cpus.all.len()).map_err(|_| "reference_cpu_reserve_unavailable")?;
     // catalog.baseline (catalog.py:373): physical cores, every CPU, 256/64.
@@ -321,7 +327,7 @@ fn supervise_in(scope: &user_scope::DelegatedScope, args: &[OsString], cancel: &
     // estimate above holds for each of them.
     let settings = thread_settings::candidates(cpus.physical, all);
     let threads = *settings.get(inputs.setting).ok_or("reference_request_invalid")?;
-    let config = CpuReferenceConfig { threads: threads.generation, threads_batch: threads.prompt, batch: 256, ubatch: 64, precision: KV.0, context: inputs.context };
+    let config = CpuReferenceConfig { threads: threads.generation, threads_batch: threads.prompt, batch: 256, ubatch: 64, precision: KV.0, context: inputs.context, card };
     // catalog.norm caps both thread counts at the affinity's CPUs (catalog.py:379).
     let plan = runtime.plan_cpu(selection()?, config, all).map_err(runtime_code)?;
     let estimate = CpuAllocationEstimate {
@@ -385,9 +391,16 @@ fn supervise_in(scope: &user_scope::DelegatedScope, args: &[OsString], cancel: &
     });
     torn.map_err(|_| "reference_teardown_failed")?;
     let (observation, placement, manifest) = run.map_err(run_code)?;
-    Ok(json!({"context": inputs.context, "threads": [threads.generation, threads.prompt], "settings": settings.len(), "placement": match placement { Placement::Cpuset => "cpuset", Placement::Affinity => "affinity" },
+    Ok(json!({"context": inputs.context, "threads": [threads.generation, threads.prompt], "settings": settings.len(), "card": inputs.card, "placement": match placement { Placement::Cpuset => "cpuset", Placement::Affinity => "affinity" },
         "runtime_identity": observation.runtime_identity, "model_sha256": observation.model.identity.model_sha256,
         "measurement": manifest}))
+}
+
+/// The card, when this user can reach it and the whole model fits in the part
+/// that is free now.
+fn usable_card(memory: &CpuMemoryEstimate) -> Result<GraphicsCard, &'static str> {
+    let needed = memory.card_bytes.ok_or("reference_estimate_unavailable")?;
+    GraphicsCard::find().and_then(|card| card.for_run(needed)).ok_or("reference_card_unusable")
 }
 
 /// The parent pid and four descriptor numbers; the pid must be our parent's,
@@ -582,6 +595,7 @@ fn run_code(error: CpuRunError) -> &'static str {
     }
     match error {
         CpuRunError::Monitor(_) => "reference_monitor_refused",
+        CpuRunError::Card => "reference_card_unusable",
         CpuRunError::Entropy => "reference_entropy",
         CpuRunError::Args(error) | CpuRunError::Closure(error) => runtime_code(error),
         CpuRunError::Spawn(_) => "reference_launch_failed",
@@ -650,13 +664,13 @@ mod tests {
 
     #[test]
     fn the_request_carries_only_the_deadline_and_a_place_in_the_list() {
-        let inputs = ReferenceInputs { deadline: Duration::from_secs(60), setting: 2, context: 8_192 };
+        let inputs = ReferenceInputs { deadline: Duration::from_secs(60), setting: 2, context: 8_192, card: true };
         let request = inputs.to_json();
-        assert_eq!(request, json!({"deadline_ms": 60_000, "setting": 2, "context": 8_192}));
+        assert_eq!(request, json!({"deadline_ms": 60_000, "setting": 2, "context": 8_192, "card": true}));
         assert_eq!(ReferenceInputs::from_json(&request), Some(inputs));
         assert_eq!(ReferenceInputs::from_json(&json!({"deadline_ms": -1})), None);
         let expected = if autoference_core::INFERENCE_ENABLED {
-            Ok(ReferenceInputs { deadline: TimeLimit::RECOMMENDED.deadline(), setting: 0, context: 8_192 })
+            Ok(ReferenceInputs { deadline: TimeLimit::RECOMMENDED.deadline(), setting: 0, context: 8_192, card: false })
         } else {
             Err("reference_inference_disabled")
         };
@@ -706,7 +720,7 @@ mod tests {
         assert_eq!(read("").0, None);
         assert_eq!(read("not json\n").0, None);
         let hex = "a".repeat(64);
-        let result = json!({"result":{"placement":"affinity","threads":[14,28],"settings":3,"context":8192,"runtime_identity":hex,"model_sha256":hex,
+        let result = json!({"result":{"placement":"affinity","threads":[14,28],"settings":3,"card":false,"context":8192,"runtime_identity":hex,"model_sha256":hex,
             "measurement":{"schema":MANIFEST_SCHEMA},"path":"/var/lib/someone/model.gguf"}});
         let (Some(Ok(projected)), _) = read(&format!("{result}\n")) else { panic!() };
         assert_eq!(projected["isolation_weaker"], true);

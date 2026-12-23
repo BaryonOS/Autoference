@@ -1164,8 +1164,8 @@
       "status": "ai-verified"
     },
     "compare_note": {
-      "text": "Käitab mudelit mitu korda, iga kord erineva arvu protsessorilõimedega. Kõik muu jääb samaks. Maksimaalne aeg kehtib kõigi käivituste kohta kokku.",
-      "source": "dec51e0f",
+      "text": "Käitab mudelit mitu korda erineva arvu protsessorilõimedega ja võimaluse korral ka graafikakaardil. Kõik muu jääb samaks. Maksimaalne aeg kehtib kõigi käivituste kohta kokku.",
+      "source": "c28bad21",
       "status": "ai-verified"
     },
     "compare_running": {
@@ -1181,6 +1181,16 @@
     "compare_same": {
       "text": "Ükski teine säte ei olnud tavalisest selgelt kiirem. Sa ei pea midagi muutma.",
       "source": "5f6645e9",
+      "status": "ai-verified"
+    },
+    "compare_card": {
+      "text": "Kiirem säte käitab mudelit graafikakaardil.",
+      "source": "78ecd764",
+      "status": "ai-verified"
+    },
+    "compare_card_refused": {
+      "text": "Graafikakaarti ei saanud kasutada, seega käib see tulemus ainult protsessori kohta.",
+      "source": "e54ec371",
       "status": "ai-verified"
     },
     "compare_busy": {

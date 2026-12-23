@@ -1164,8 +1164,8 @@
       "status": "ai-verified"
     },
     "compare_note": {
-      "text": "Iħaddem il-mudell diversi drabi, kull darba b'numru differenti ta' threads tal-proċessur. Il-bqija kollu jibqa' l-istess. Il-ħin massimu huwa għall-eżekuzzjonijiet kollha flimkien.",
-      "source": "dec51e0f",
+      "text": "Iħaddem il-mudell diversi drabi b'numri differenti ta' threads tal-proċessur, u jekk ikun possibbli anke fuq il-karta grafika. Il-bqija kollu jibqa' l-istess. Il-ħin massimu huwa għall-eżekuzzjonijiet kollha flimkien.",
+      "source": "c28bad21",
       "status": "ai-verified"
     },
     "compare_running": {
@@ -1181,6 +1181,16 @@
     "compare_same": {
       "text": "L-ebda ssettjar ieħor ma kien aktar mgħaġġel b'mod ċar minn dak standard. M'għandek bżonn tibdel xejn.",
       "source": "5f6645e9",
+      "status": "ai-verified"
+    },
+    "compare_card": {
+      "text": "L-issettjar aktar mgħaġġel iħaddem il-mudell fuq il-karta grafika.",
+      "source": "78ecd764",
+      "status": "ai-verified"
+    },
+    "compare_card_refused": {
+      "text": "Il-karta grafika ma setgħetx tintuża, għalhekk dan ir-riżultat huwa biss dwar il-proċessur.",
+      "source": "e54ec371",
       "status": "ai-verified"
     },
     "compare_busy": {

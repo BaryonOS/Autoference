@@ -2,12 +2,17 @@
 //! reference run (`reference_run`). One time limit covers the whole
 //! comparison. A run stopped because other programs needed the memory or the
 //! disk is repeated a few times, and the result says how often. Any other
-//! refusal ends the comparison without a verdict.
+//! refusal ends the comparison without a verdict, except on the graphics
+//! card: a card that cannot be used is left out, and the result says so.
 use autoference_core::thread_settings::{self, Threads, Times, Verdict};
 use serde_json::{json, Value};
 use std::time::{Duration, Instant};
 
 pub const SCHEMA: &str = "essential-settings-comparison-v1";
+/// What a graphics card, its driver or AI software without support for it can
+/// cause. Anything else says nothing about the card.
+const CARD_REFUSALS: [&str; 7] = ["reference_card_unusable", "reference_estimate_unavailable", "reference_memory_insufficient",
+    "reference_budget_invalid", "reference_runtime_not_ready", "reference_measurement_failed", "runtime-unmapped-library"];
 /// Repeats allowed in one whole comparison.
 const REPEATS: usize = 3;
 
@@ -43,23 +48,25 @@ pub fn named(reason: &'static str, end: Instant) -> &'static str {
     if Instant::now() < end || ["reference_cancelled", "reference_teardown_failed"].contains(&reason) { reason } else { "reference_deadline" }
 }
 
-/// `measure(setting, time left)` is one supervised run; `progress` receives
+/// `measure(setting, on the card, time left)` is one supervised run. With
+/// `card` the standard threads also run on the graphics card, as the last row; `progress` receives
 /// the finished and planned runs. The planned number is known after the
 /// first run, which says how many settings this computer has.
 pub fn compare(
     limit: Duration,
-    mut measure: impl FnMut(usize, Duration) -> Result<Value, &'static str>,
+    card: bool,
+    mut measure: impl FnMut(usize, bool, Duration) -> Result<Value, &'static str>,
     mut progress: impl FnMut(usize, usize),
 ) -> Result<Value, &'static str> {
     const FAILED: &str = "reference_supervisor_failed";
     let end = Instant::now() + limit;
     let mut repeated = 0;
-    let mut run = |setting| loop {
+    let mut run = |setting, on_card| loop {
         let left = end.saturating_duration_since(Instant::now());
         if left.is_zero() {
             return Err("reference_deadline");
         }
-        match measure(setting, left) {
+        match measure(setting, on_card, left) {
             Err(reason) if named(reason, end) != reason => return Err("reference_deadline"),
             Err("reference_computer_busy") if repeated < REPEATS => {
                 repeated += 1;
@@ -68,42 +75,63 @@ pub fn compare(
             result => return result,
         }
     };
-    let first = run(0)?;
+    let first = run(0, false)?;
     let settings = first["settings"].as_u64().and_then(|n| usize::try_from(n).ok())
         .filter(|n| (1..=8).contains(n)).ok_or(FAILED)?;
-    let planned = settings * thread_settings::ROUNDS;
+    let rows = settings + usize::from(card);
+    let mut refused = (!card).then_some("reference_card_unusable");
     let same = |value: &Value| ["model_sha256", "runtime_identity", "placement", "settings", "context"].iter()
         .all(|key| value[*key] == first[*key]);
-    let mut threads: Vec<Option<Threads>> = vec![None; settings];
-    let mut rounds = vec![vec![None; settings]; thread_settings::ROUNDS];
-    let (mut done, mut busy) = (0, false);
+    let mut threads: Vec<Option<Threads>> = vec![None; rows];
+    let mut rounds = vec![vec![None; rows]; thread_settings::ROUNDS];
+    let (mut done, mut done_on_card, mut busy) = (0, 0, false);
     for (round, times) in rounds.iter_mut().enumerate() {
-        for setting in thread_settings::order(settings, round) {
-            let value = if done == 0 { first.clone() } else { run(setting)? };
+        for setting in thread_settings::order(rows, round) {
+            let on_card = setting == settings;
+            if on_card && refused.is_some() {
+                continue;
+            }
+            let value = if done == 0 { first.clone() } else {
+                match run(if on_card { 0 } else { setting }, on_card) {
+                    Err(reason) if on_card && CARD_REFUSALS.contains(&reason) => {
+                        refused = Some(reason);
+                        // Not planned again; the runs it had are done.
+                        progress(done, settings * thread_settings::ROUNDS + done_on_card);
+                        continue;
+                    }
+                    result => result?,
+                }
+            };
             let count = |i: usize| value["threads"][i].as_u64().and_then(|n| u32::try_from(n).ok());
-            let used = Threads { generation: count(0).ok_or(FAILED)?, prompt: count(1).ok_or(FAILED)? };
+            let used = Threads { generation: count(0).ok_or(FAILED)?, prompt: count(1).ok_or(FAILED)?, card: on_card };
             // The model, the AI software or the processors changed meanwhile.
-            if !same(&value) || threads[setting].is_some_and(|earlier| earlier != used) {
+            if !same(&value) || (value["card"] == true) != on_card || threads[setting].is_some_and(|earlier| earlier != used) {
                 return Err("reference_changed");
             }
             threads[setting] = Some(used);
             times[setting] = Some(Times::from_manifest(&value["measurement"]).ok_or(FAILED)?);
             busy |= value["busy"] == true;
             done += 1;
-            progress(done, planned);
+            done_on_card += usize::from(on_card);
+            let left = if refused.is_some() { done_on_card } else { thread_settings::ROUNDS };
+            progress(done, settings * thread_settings::ROUNDS + left);
         }
     }
-    let better = match thread_settings::verdict(settings, &rounds) {
+    if refused.is_some() {
+        threads.truncate(settings);
+        rounds.iter_mut().for_each(|times| times.truncate(settings));
+    }
+    let better = match thread_settings::verdict(threads.len(), &rounds) {
         Verdict::Unfinished => return Err(FAILED),
         Verdict::KeepStandard => Value::Null,
         Verdict::Better { setting, least_saving } => json!({"setting": setting, "least_saving": least_saving}),
     };
     let listed: Vec<_> = threads.iter().enumerate().map(|(setting, used)| json!({
-        "threads": used.map(|t| [t.generation, t.prompt]),
+        "threads": used.map(|t| [t.generation, t.prompt]), "card": setting == settings,
         "seconds": rounds.iter().map(|round| round[setting].map(|t| [t.cold, t.warm])).collect::<Vec<_>>(),
     })).collect();
     Ok(json!({"schema": SCHEMA, "model_sha256": first["model_sha256"], "runtime_identity": first["runtime_identity"],
-        "placement": first["placement"], "context": first["context"], "settings": listed, "better": better,
+        "placement": first["placement"], "context": first["context"], "settings": listed, "better": better, "card_refused": refused,
         "repeated": repeated, "busy": busy}))
 }
 
@@ -123,21 +151,21 @@ mod tests {
     fn every_setting_runs_three_times_and_the_faster_one_is_named() {
         let mut runs = Vec::new();
         let mut seen = Vec::new();
-        let result = compare(Duration::from_secs(60), |setting, _| {
+        let result = compare(Duration::from_secs(60), false, |setting, _, _| {
             runs.push(setting);
             Ok(measured(setting, [10.0, 8.0, 12.0][setting]))
         }, |done, planned| seen.push((done, planned))).unwrap();
         assert_eq!(runs, [0, 1, 2, 2, 1, 0, 0, 1, 2]);
         assert_eq!((seen[0], seen.len(), seen[8]), ((1, 9), 9, (9, 9)));
-        assert_eq!(result["better"]["setting"], 1);
-        assert_eq!(result["settings"][1], json!({"threads": [14, 14], "seconds": [[8.0, 8.0], [8.0, 8.0], [8.0, 8.0]]}));
+        assert_eq!((&result["better"]["setting"], &result["card_refused"]), (&json!(1), &json!("reference_card_unusable")));
+        assert_eq!(result["settings"][1], json!({"threads": [14, 14], "card": false, "seconds": [[8.0, 8.0], [8.0, 8.0], [8.0, 8.0]]}));
     }
 
     #[test]
     fn other_work_before_any_run_is_reported() {
         for (busy_run, busy) in [(0, false), (1, true), (9, true)] {
             let mut runs = 0;
-            let result = compare(Duration::from_secs(60), |setting, _| {
+            let result = compare(Duration::from_secs(60), false, |setting, _, _| {
                 runs += 1;
                 let mut value = measured(setting, 10.0);
                 value["busy"] = json!(runs == busy_run);
@@ -153,7 +181,7 @@ mod tests {
     }
     #[test]
     fn no_clear_difference_keeps_the_standard() {
-        let result = compare(Duration::from_secs(60), |setting, _| Ok(measured(setting, 10.0)), |_, _| ()).unwrap();
+        let result = compare(Duration::from_secs(60), false, |setting, _, _| Ok(measured(setting, 10.0)), |_, _| ()).unwrap();
         assert_eq!(result["better"], Value::Null);
     }
 
@@ -161,7 +189,7 @@ mod tests {
     fn a_busy_moment_repeats_that_run_a_few_times_and_is_reported() {
         let busy = |refusals: usize| {
             let mut runs = Vec::new();
-            let result = compare(Duration::from_secs(60), |setting, _| {
+            let result = compare(Duration::from_secs(60), false, |setting, _, _| {
                 runs.push(setting);
                 if (2..2 + refusals).contains(&runs.len()) { Err("reference_computer_busy") } else { Ok(measured(setting, 10.0)) }
             }, |_, _| ());
@@ -175,7 +203,7 @@ mod tests {
     #[test]
     fn a_refusal_a_change_or_no_time_gives_no_verdict() {
         let mut runs = 0;
-        let refused = compare(Duration::from_secs(60), |setting, _| {
+        let refused = compare(Duration::from_secs(60), false, |setting, _, _| {
             runs += 1;
             if runs == 4 { Err("reference_cancelled") } else { Ok(measured(setting, 10.0)) }
         }, |_, _| ());
@@ -183,7 +211,7 @@ mod tests {
         let mut runs = 0;
         for key in ["model_sha256", "runtime_identity", "placement", "context", "threads"] {
             runs = 0;
-            let changed = compare(Duration::from_secs(60), |setting, _| {
+            let changed = compare(Duration::from_secs(60), false, |setting, _, _| {
                 runs += 1;
                 let mut value = measured(setting, 10.0);
                 if runs == 4 { value[key] = if key == "threads" { json!([1, 1]) } else { json!("other") }; }
@@ -193,12 +221,53 @@ mod tests {
         }
         assert_eq!(runs, 4);
         for (reason, shown) in [("reference_runtime_not_ready", "reference_deadline"), ("reference_cancelled", "reference_cancelled")] {
-            let late = compare(Duration::from_millis(5), |_, left| {
+            let late = compare(Duration::from_millis(5), false, |_, _, left| {
                 std::thread::sleep(left + Duration::from_millis(1));
                 Err(reason)
             }, |_, _| ());
             assert_eq!(late, Err(shown));
         }
-        assert_eq!(compare(Duration::ZERO, |_, _| panic!("no run without time"), |_, _| ()), Err("reference_deadline"));
+        assert_eq!(compare(Duration::ZERO, false, |_, _, _| panic!("no run without time"), |_, _| ()), Err("reference_deadline"));
+    }
+
+    #[test]
+    fn the_card_is_one_more_row_and_can_win() {
+        let mut runs = Vec::new();
+        let mut last = (0, 0);
+        let result = compare(Duration::from_secs(60), true, |setting, card, _| {
+            runs.push((setting, card));
+            let mut value = measured(setting, if card { 2.0 } else { 10.0 });
+            value["card"] = json!(card);
+            Ok(value)
+        }, |done, planned| last = (done, planned)).unwrap();
+        assert_eq!(runs[..5], [(0, false), (1, false), (2, false), (0, true), (0, true)]);
+        assert_eq!((runs.len(), last), (12, (12, 12)));
+        assert_eq!((&result["better"]["setting"], &result["card_refused"]), (&json!(3), &Value::Null));
+        assert_eq!((&result["settings"][3]["card"], &result["settings"][3]["threads"]), (&json!(true), &json!([14, 28])));
+    }
+
+    #[test]
+    fn a_card_that_cannot_be_used_is_left_out_and_nothing_else_is() {
+        // Refused at once, after it once worked, and in the last round.
+        for works in [0, 1, 2] {
+            let (mut on_card, mut last) = (0, (0, 0));
+            let result = compare(Duration::from_secs(60), true, |setting, card, _| {
+                on_card += usize::from(card);
+                if card && on_card > works { return Err("reference_runtime_not_ready"); }
+                let mut value = measured(setting, if card { 1.0 } else { [10.0, 8.0, 12.0][setting] });
+                value["card"] = json!(card);
+                Ok(value)
+            }, |done, planned| last = (done, planned)).unwrap();
+            assert_eq!((on_card, last), (works + 1, (9 + works, 9 + works)));
+            assert_eq!((&result["better"]["setting"], &result["card_refused"]), (&json!(1), &json!("reference_runtime_not_ready")));
+            assert_eq!(result["settings"].as_array().unwrap().len(), 3);
+        }
+        let stopped = |reason: &'static str| compare(Duration::from_secs(60), true,
+            |setting, card, _| if card { Err(reason) } else { Ok(measured(setting, 10.0)) }, |_, _| ());
+        for reason in ["reference_cancelled", "reference_teardown_failed", "reference_too_warm"] {
+            assert_eq!(stopped(reason), Err(reason));
+        }
+        // A run that was asked for the card and used the processor.
+        assert_eq!(compare(Duration::from_secs(60), true, |setting, _, _| Ok(measured(setting, 10.0)), |_, _| ()), Err("reference_changed"));
     }
 }
