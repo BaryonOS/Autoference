@@ -196,7 +196,7 @@ pub async fn run(app: tauri::AppHandle, limit: String, minutes: Option<u32>, con
                 let busy = reference_compare::others_busy();
                 let deadline = deadline.saturating_sub(start.elapsed());
                 if deadline.is_zero() { return Err("reference_deadline"); }
-                let mut value = run_supervised(&program, handover(), &ReferenceInputs { deadline, setting, context }, &run.cancel, |_, _| ())?;
+                let mut value = run_supervised(&program, handover(), &ReferenceInputs { deadline, setting, context, card: false }, &run.cancel, |_, _| ())?;
                 value["busy"] = json!(busy);
                 Ok(value)
             },

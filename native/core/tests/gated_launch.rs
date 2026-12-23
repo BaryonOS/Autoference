@@ -10,7 +10,7 @@ use autoference_core::runtime::loopback::ApiKey;
 use autoference_core::runtime::LaunchArgs;
 use autoference_core::supervision::launch::{
     draw_port, gate, release, run_launcher, spawn_launcher, API_KEY_ENV, LAUNCH_INHERITED_DESCRIPTOR, LAUNCH_REFUSED, LIBRARY_ENV,
-    LIBRARY_HANDOFF_ENV, RUNTIME_ARG0, RUNTIME_ENV,
+    LIBRARY_HANDOFF_ENV, RUNTIME_ARG0, RUNTIME_ENV, CARD_ENV, CARD_HANDOFF_ENV, CARD_SELECT_ENV,
 };
 use autoference_core::supervision::{GuardBudget, StopToken, LAUNCHER_ROLE, START_FRAME_LEN};
 use std::ffi::{OsStr, OsString};
@@ -275,6 +275,22 @@ fn a_pinned_runtime_sees_only_its_held_directory_as_library_path() {
     expected.push(pinned);
     expected.sort();
     assert_eq!(ran.unwrap().environ, expected);
+}
+
+/// ADR-008, graphics card: exactly the listed names more, and only for four hex digits.
+#[test]
+fn a_card_adds_only_the_listed_names_and_a_malformed_one_refuses() {
+    let (code, ran, _) = launch_with_env(&[(API_KEY_ENV, &hex()), (CARD_HANDOFF_ENV, "7550")], &[]);
+    assert_eq!(code, 0);
+    let mut expected = closed_environment();
+    expected.extend(CARD_ENV.map(|(name, value)| format!("{name}={value}")));
+    expected.push(format!("{CARD_SELECT_ENV}=1002:7550!"));
+    expected.sort();
+    assert_eq!(ran.unwrap().environ, expected);
+    for card in ["", "755", "7550!", "ABCD"] {
+        let (code, ran, _) = launch_with_env(&[(API_KEY_ENV, &hex()), (CARD_HANDOFF_ENV, card)], &[]);
+        assert_eq!((code, ran.is_none()), (LAUNCH_REFUSED, true), "{card}");
+    }
 }
 
 /// A handed-off library path that is not the parent's `/proc/<pid>/fd/N`

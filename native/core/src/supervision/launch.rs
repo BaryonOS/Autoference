@@ -43,8 +43,8 @@ pub const EXEC_FAILED: i32 = 5;
 pub const RUNTIME_ARG0: &str = "autoference-runtime";
 /// ADR-008 decision 2: the runtime reads its key from this name only.
 pub const API_KEY_ENV: &str = "LLAMA_API_KEY";
-/// ADR-008 decision 3: the closed runtime environment for the CPU-only
-/// projection. Extending it requires an ADR-008 amendment, an entry here and
+/// ADR-008 decision 3: the closed runtime environment. A run on a
+/// graphics card adds only `CARD_ENV` and `CARD_SELECT_ENV`. Extending it requires an ADR-008 amendment, an entry here and
 /// a negative test in which the runtime finds exactly the listed names.
 pub const RUNTIME_ENV: [&str; 3] = [API_KEY_ENV, "LANG", "LC_ALL"];
 /// ADR-009: the one `LD_*` variable the runtime may receive, exactly the
