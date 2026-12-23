@@ -13,11 +13,6 @@
       "source": "f39557a4",
       "status": "ai-verified"
     },
-    "overview": {
-      "text": "Visão geral",
-      "source": "d4b1ea57",
-      "status": "ai-verified"
-    },
     "knowledge": {
       "text": "Conhecimento local",
       "source": "6157fb64",
@@ -36,11 +31,6 @@
     "development": {
       "text": "Compilação de desenvolvimento · limite de investigação offline",
       "source": "f2c13e32",
-      "status": "ai-verified"
-    },
-    "start": {
-      "text": "PRIMEIROS PASSOS",
-      "source": "7184a5ed",
       "status": "ai-verified"
     },
     "welcome": {
@@ -2551,6 +2541,11 @@
     "research_next_note": {
       "text": "Os testes só começam quando prime o botão. Depois são executados um após o outro, durante uma hora no máximo e dentro dos seus limites.",
       "source": "01d75504",
+      "status": "ai-verified"
+    },
+    "research_unavailable_memory": {
+      "text": "Os testes deixam sempre livre uma parte da memória RAM para proteger o dispositivo, e este dispositivo tem memória RAM a menos para isso. Tudo o resto funciona como habitualmente.",
+      "source": "daf43491",
       "status": "ai-verified"
     },
     "research_unavailable_lead": {

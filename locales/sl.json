@@ -13,11 +13,6 @@
       "source": "f39557a4",
       "status": "ai-verified"
     },
-    "overview": {
-      "text": "Pregled",
-      "source": "d4b1ea57",
-      "status": "ai-verified"
-    },
     "knowledge": {
       "text": "Lokalno znanje",
       "source": "6157fb64",
@@ -36,11 +31,6 @@
     "development": {
       "text": "Razvojna različica · raziskovalna meja brez povezave",
       "source": "f2c13e32",
-      "status": "ai-verified"
-    },
-    "start": {
-      "text": "PRVI KORAKI",
-      "source": "7184a5ed",
       "status": "ai-verified"
     },
     "welcome": {
@@ -2551,6 +2541,11 @@
     "research_next_note": {
       "text": "Preskusi se začnejo samo, ko pritisnete gumb. Nato potekajo drug za drugim, skupaj največ eno uro in znotraj vaših omejitev.",
       "source": "01d75504",
+      "status": "ai-verified"
+    },
+    "research_unavailable_memory": {
+      "text": "Pri preskušanju ostane del delovnega pomnilnika vedno prost, da je naprava zaščitena, ta naprava pa ima za to premalo delovnega pomnilnika. Vse drugo deluje kot običajno.",
+      "source": "daf43491",
       "status": "ai-verified"
     },
     "research_unavailable_lead": {

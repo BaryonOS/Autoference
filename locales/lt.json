@@ -13,11 +13,6 @@
       "source": "f39557a4",
       "status": "ai-verified"
     },
-    "overview": {
-      "text": "Apžvalga",
-      "source": "d4b1ea57",
-      "status": "ai-verified"
-    },
     "knowledge": {
       "text": "Vietinės žinios",
       "source": "6157fb64",
@@ -36,11 +31,6 @@
     "development": {
       "text": "Kūrimo versija · tyrimai tik neprisijungus",
       "source": "f2c13e32",
-      "status": "ai-verified"
-    },
-    "start": {
-      "text": "DARBO PRADŽIA",
-      "source": "7184a5ed",
       "status": "ai-verified"
     },
     "welcome": {
@@ -2551,6 +2541,11 @@
     "research_next_note": {
       "text": "Bandymai prasideda tik tada, kai paspaudžiate mygtuką. Tada jie vyksta vienas po kito, ne ilgiau kaip vieną valandą ir neviršydami jūsų ribų.",
       "source": "01d75504",
+      "status": "ai-verified"
+    },
+    "research_unavailable_memory": {
+      "text": "Atliekant bandymus dalis operatyviosios atminties visada paliekama laisva, kad įrenginys būtų apsaugotas, o šis įrenginys tam turi per mažai operatyviosios atminties. Visa kita veikia kaip įprasta.",
+      "source": "daf43491",
       "status": "ai-verified"
     },
     "research_unavailable_lead": {

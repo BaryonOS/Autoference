@@ -213,13 +213,23 @@ def activate(name):
     key("Return")
 
 
+def row_focused():
+    app = root()
+    return app is not None and any(
+        role(obj) == "table cell" and has_state(obj, pyatspi.STATE_FOCUSED) for obj in nodes(app))
+
+
 def select(name, index):
-    tab_to(name, {"combo box", "list box"})
+    combo = {"combo box", "list box"}
+    tab_to(name, combo)
+    # A list that opens below the pointer would select the row there.
+    command("xdotool", "mousemove", "0", "0")
     # WebKit's native HTML select uses the actual keyboard, not injected DOM/IPC.
+    # The page process opens the list, so keys sent before it is open are lost.
     key("space")
-    time.sleep(0.15)
+    wait_for(name + " list open", row_focused)
     key("Home", *(["Down"] * index), "Return")
-    time.sleep(0.25)
+    wait_for(name + " list closed", lambda: not row_focused() and focused(name, combo))
 
 
 def close_owned(process, window):
@@ -810,8 +820,6 @@ def main():
             probe_local_selection(root_dir, proc)
             # Only "Nederlands" starts with an n, so its place in the list does not matter.
             tab_to("App language", {"combo box", "list box"})
-            # The list is long enough to open below the pointer, and the row there would be selected.
-            command("xdotool", "mousemove", "0", "0")
             # The page process opens the list, so keys sent before it is open are lost.
             key("space")
             wait_for("App language list open", lambda: focused("English", {"table cell"}))

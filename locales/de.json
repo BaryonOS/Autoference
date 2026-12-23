@@ -13,11 +13,6 @@
       "source": "f39557a4",
       "status": "ai-verified"
     },
-    "overview": {
-      "text": "Übersicht",
-      "source": "d4b1ea57",
-      "status": "ai-verified"
-    },
     "knowledge": {
       "text": "Lokales Wissen",
       "source": "6157fb64",
@@ -36,11 +31,6 @@
     "development": {
       "text": "Entwicklungsversion · nur Offline-Forschung",
       "source": "f2c13e32",
-      "status": "ai-verified"
-    },
-    "start": {
-      "text": "ERSTE SCHRITTE",
-      "source": "7184a5ed",
       "status": "ai-verified"
     },
     "welcome": {
@@ -2551,6 +2541,11 @@
     "research_next_note": {
       "text": "Tests starten nur, wenn du auf die Schaltfläche drückst. Dann laufen sie nacheinander, höchstens eine Stunde lang und innerhalb deiner Limits.",
       "source": "01d75504",
+      "status": "ai-verified"
+    },
+    "research_unavailable_memory": {
+      "text": "Beim Testen bleibt immer ein Teil des Arbeitsspeichers frei, um das Gerät zu schützen, und dafür hat dieses Gerät zu wenig Arbeitsspeicher. Alles andere funktioniert wie gewohnt.",
+      "source": "daf43491",
       "status": "ai-verified"
     },
     "research_unavailable_lead": {
