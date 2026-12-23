@@ -192,6 +192,13 @@ fn known_keys(attempt: &RecordedAttempt) -> bool {
         }
 }
 
+/// The record calls an attempt interrupted until its end is written.
+pub(crate) fn name_running(attempts: &mut [RecordedAttempt], unfinished: Option<(u32, u32)>) {
+    for attempt in attempts {
+        if unfinished == Some((attempt.session, attempt.number)) { attempt.outcome = "running".into(); }
+    }
+}
+
 pub(crate) fn attempt_json(a: RecordedAttempt) -> Value {
     json!({
         "session": a.session, "number": a.number, "day": a.day, "engine": a.engine,
@@ -392,8 +399,13 @@ impl ExperimentStore {
 
     /// Everything that is recorded, as one JSON document. The same content
     /// gives the same text.
-    pub fn export(&self) -> Result<String, StoreError> {
-        let attempts: Vec<_> = self.attempts()?.into_iter().map(attempt_json).collect();
+    pub fn export(&self) -> Result<String, StoreError> { self.export_during(None) }
+
+    /// The same while this attempt (session and number) is `running`.
+    pub(crate) fn export_during(&self, unfinished: Option<(u32, u32)>) -> Result<String, StoreError> {
+        let mut attempts = self.attempts()?;
+        name_running(&mut attempts, unfinished);
+        let attempts: Vec<_> = attempts.into_iter().map(attempt_json).collect();
         Ok(format!("{:#}\n", json!({ "format": EXPORT_FORMAT, "attempts": attempts })))
     }
 
