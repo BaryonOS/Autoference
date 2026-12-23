@@ -1054,8 +1054,8 @@
       "status": "ai-verified"
     },
     "reference_intro": {
-      "text": "Måler den model, du har kontrolleret, på CPU'en med den runtime-kopi, du har valgt at stole på. Målingen kører i et begrænset og midlertidigt systemmiljø. Intet deles.",
-      "source": "ea510b17",
+      "text": "Måler den model, du har kontrolleret, med den runtime-kopi, du har valgt at stole på. Målingen kører i et begrænset og midlertidigt systemmiljø. Intet deles.",
+      "source": "a4dc7eb4",
       "status": "ai-verified"
     },
     "reference_limit": {
@@ -1189,8 +1189,8 @@
       "status": "ai-verified"
     },
     "compare_card_refused": {
-      "text": "Grafikkortet kunne ikke bruges, så dette resultat gælder kun processoren.",
-      "source": "e54ec371",
+      "text": "Grafikkortet kunne ikke bruges til hele sammenligningen, så dette resultat gælder kun processoren. Det kræver blandt andet et AMD-kort med nok ledig hukommelse til hele modellen og AI-software, der understøtter Vulkan.",
+      "source": "8c7306ad",
       "status": "ai-verified"
     },
     "compare_busy": {
@@ -1268,14 +1268,24 @@
       "source": "19e729ad",
       "status": "ai-verified"
     },
+    "reference_sensor_missing": {
+      "text": "Autoference kunne ikke læse alt, hvad der er nødvendigt for at måle sikkert, for eksempel processorens temperatur, så målingen stoppede. Intet blev gemt. Lad computeren køle af, og prøv igen. I en virtuel maskine kan dette ofte ikke læses.",
+      "source": "d7fe0547",
+      "status": "ai-verified"
+    },
+    "reference_runtime_not_ready": {
+      "text": "AI-softwaren startede ikke, eller den blev stoppet, før den var klar. Intet blev gemt. Prøv igen. Hvis det bliver ved med at ske, så kontrollér, at denne version af llama-server kan køre denne model.",
+      "source": "28f8bf67",
+      "status": "ai-verified"
+    },
     "reference_cancel": {
       "text": "Stop måling",
       "source": "db55a3c7",
       "status": "ai-verified"
     },
     "reference_running": {
-      "text": "Måler på CPU'en. Fuldførte trin:",
-      "source": "9faedeab",
+      "text": "Måler. Fuldførte trin:",
+      "source": "1ca9be17",
       "status": "ai-verified"
     },
     "reference_cancelling": {
@@ -2929,8 +2939,8 @@
       "status": "ai-verified"
     },
     "research_refused_measurement_running": {
-      "text": "CPU-referencemålingen kører. Start testene, når den er slut.",
-      "source": "2f1afa42",
+      "text": "En måling kører. Start testene, når den er slut.",
+      "source": "d1abdb68",
       "status": "ai-verified"
     },
     "research_refused_session_unavailable": {

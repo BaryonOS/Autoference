@@ -1054,8 +1054,8 @@
       "status": "ai-verified"
     },
     "reference_intro": {
-      "text": "Ikejjel il-mudell li ċċekkjajt bil-kopja tar-runtime li fdajt, fuq is-CPU, ġewwa ambjent tas-sistema limitat u temporanju. Xejn ma jiġi kondiviż.",
-      "source": "ea510b17",
+      "text": "Ikejjel il-mudell li ċċekkjajt bil-kopja tar-runtime li fdajt, ġewwa ambjent tas-sistema limitat u temporanju. Xejn ma jiġi kondiviż.",
+      "source": "a4dc7eb4",
       "status": "ai-verified"
     },
     "reference_limit": {
@@ -1189,8 +1189,8 @@
       "status": "ai-verified"
     },
     "compare_card_refused": {
-      "text": "Il-karta grafika ma setgħetx tintuża, għalhekk dan ir-riżultat huwa biss dwar il-proċessur.",
-      "source": "e54ec371",
+      "text": "Il-karta grafika ma setgħetx tintuża għall-paragun kollu, għalhekk dan ir-riżultat huwa biss dwar il-proċessur. Fost affarijiet oħra, hemm bżonn karta AMD b'biżżejjed memorja ħielsa għall-mudell kollu, u softwer tal-IA li jappoġġja Vulkan.",
+      "source": "8c7306ad",
       "status": "ai-verified"
     },
     "compare_busy": {
@@ -1268,14 +1268,24 @@
       "source": "19e729ad",
       "status": "ai-verified"
     },
+    "reference_sensor_missing": {
+      "text": "Autoference ma setax jaqra dak kollu li hemm bżonn biex isir kejl b'mod sikur, bħat-temperatura tal-proċessur, għalhekk il-kejl waqaf. Ma nżamm xejn. Ħalli l-kompjuter jibred u erġa' pprova. F'magna virtwali din l-informazzjoni spiss ma tkunx tista' tinqara.",
+      "source": "d7fe0547",
+      "status": "ai-verified"
+    },
+    "reference_runtime_not_ready": {
+      "text": "Is-softwer tal-IA ma bediex, jew twaqqaf qabel ma kien lest. Ma nżamm xejn. Erġa' pprova. Jekk dan jibqa' jiġri, iċċekkja li din il-verżjoni ta' llama-server tista' tħaddem dan il-mudell.",
+      "source": "28f8bf67",
+      "status": "ai-verified"
+    },
     "reference_cancel": {
       "text": "Waqqaf il-kejl",
       "source": "db55a3c7",
       "status": "ai-verified"
     },
     "reference_running": {
-      "text": "Qed isir kejl fuq is-CPU. Passi mitmuma:",
-      "source": "9faedeab",
+      "text": "Qed isir kejl. Passi mitmuma:",
+      "source": "1ca9be17",
       "status": "ai-verified"
     },
     "reference_cancelling": {
@@ -2929,8 +2939,8 @@
       "status": "ai-verified"
     },
     "research_refused_measurement_running": {
-      "text": "Għaddej il-kejl ta' referenza tas-CPU. Ibda t-testijiet meta jintemm.",
-      "source": "2f1afa42",
+      "text": "Għaddej kejl. Ibda t-testijiet meta jintemm.",
+      "source": "d1abdb68",
       "status": "ai-verified"
     },
     "research_refused_session_unavailable": {

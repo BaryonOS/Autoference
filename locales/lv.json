@@ -1054,8 +1054,8 @@
       "status": "ai-verified"
     },
     "reference_intro": {
-      "text": "Mēra jūsu pārbaudīto modeli ar izpildvides kopiju, kurai uzticaties, izmantojot CPU, ierobežotā un pagaidu sistēmas tvērumā. Nekas netiek kopīgots.",
-      "source": "ea510b17",
+      "text": "Mēra jūsu pārbaudīto modeli ar izpildvides kopiju, kurai uzticaties, ierobežotā un pagaidu sistēmas tvērumā. Nekas netiek kopīgots.",
+      "source": "a4dc7eb4",
       "status": "ai-verified"
     },
     "reference_limit": {
@@ -1189,8 +1189,8 @@
       "status": "ai-verified"
     },
     "compare_card_refused": {
-      "text": "Grafikas karti nevarēja izmantot, tāpēc šis rezultāts attiecas tikai uz procesoru.",
-      "source": "e54ec371",
+      "text": "Grafikas karti nevarēja izmantot visam salīdzinājumam, tāpēc šis rezultāts attiecas tikai uz procesoru. Cita starpā ir vajadzīga AMD karte ar pietiekami daudz brīvas atmiņas visam modelim un MI programmatūra, kas atbalsta Vulkan.",
+      "source": "8c7306ad",
       "status": "ai-verified"
     },
     "compare_busy": {
@@ -1268,14 +1268,24 @@
       "source": "19e729ad",
       "status": "ai-verified"
     },
+    "reference_sensor_missing": {
+      "text": "Autoference nevarēja nolasīt visu, kas vajadzīgs drošai mērīšanai, piemēram, procesora temperatūru, tāpēc mērījums apstājās. Nekas netika paturēts. Ļaujiet datoram atdzist un mēģiniet vēlreiz. Virtuālā mašīnā šos datus bieži nevar nolasīt.",
+      "source": "d7fe0547",
+      "status": "ai-verified"
+    },
+    "reference_runtime_not_ready": {
+      "text": "MI programmatūra nesāka darboties vai tika apturēta, pirms tā bija gatava. Nekas netika paturēts. Mēģiniet vēlreiz. Ja tas atkārtojas, pārbaudiet, vai šī llama-server versija var izpildīt šo modeli.",
+      "source": "28f8bf67",
+      "status": "ai-verified"
+    },
     "reference_cancel": {
       "text": "Apturēt mērīšanu",
       "source": "db55a3c7",
       "status": "ai-verified"
     },
     "reference_running": {
-      "text": "Notiek mērīšana ar CPU. Pabeigtie soļi:",
-      "source": "9faedeab",
+      "text": "Notiek mērīšana. Pabeigtie soļi:",
+      "source": "1ca9be17",
       "status": "ai-verified"
     },
     "reference_cancelling": {
@@ -2929,8 +2939,8 @@
       "status": "ai-verified"
     },
     "research_refused_measurement_running": {
-      "text": "Notiek CPU atsauces mērījums. Sāciet testus, kad tas būs beidzies.",
-      "source": "2f1afa42",
+      "text": "Notiek mērījums. Sāciet testus, kad tas būs beidzies.",
+      "source": "d1abdb68",
       "status": "ai-verified"
     },
     "research_refused_session_unavailable": {

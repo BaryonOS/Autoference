@@ -1054,8 +1054,8 @@
       "status": "ai-verified"
     },
     "reference_intro": {
-      "text": "Mõõdab sinu kontrollitud mudelit sinu usaldatud käituskeskkonna koopiaga CPU-l, piiratud ja ajutises süsteemikeskkonnas. Midagi ei jagata.",
-      "source": "ea510b17",
+      "text": "Mõõdab sinu kontrollitud mudelit sinu usaldatud käituskeskkonna koopiaga, piiratud ja ajutises süsteemikeskkonnas. Midagi ei jagata.",
+      "source": "a4dc7eb4",
       "status": "ai-verified"
     },
     "reference_limit": {
@@ -1189,8 +1189,8 @@
       "status": "ai-verified"
     },
     "compare_card_refused": {
-      "text": "Graafikakaarti ei saanud kasutada, seega käib see tulemus ainult protsessori kohta.",
-      "source": "e54ec371",
+      "text": "Graafikakaarti ei saanud kogu võrdluse jaoks kasutada, seega käib see tulemus ainult protsessori kohta. Muu hulgas on vaja AMD kaarti, millel on piisavalt vaba mälu kogu mudeli jaoks, ja tehisintellekti tarkvara, mis toetab Vulkanit.",
+      "source": "8c7306ad",
       "status": "ai-verified"
     },
     "compare_busy": {
@@ -1268,14 +1268,24 @@
       "source": "19e729ad",
       "status": "ai-verified"
     },
+    "reference_sensor_missing": {
+      "text": "Autoference ei saanud lugeda kõike, mida on vaja ohutuks mõõtmiseks, näiteks protsessori temperatuuri, seega mõõtmine peatus. Midagi ei säilitatud. Lase arvutil jahtuda ja proovi uuesti. Sageli ei saa neid andmeid virtuaalmasinas lugeda.",
+      "source": "d7fe0547",
+      "status": "ai-verified"
+    },
+    "reference_runtime_not_ready": {
+      "text": "Tehisintellekti tarkvara ei käivitunud või peatati enne, kui see oli valmis. Midagi ei säilitatud. Proovi uuesti. Kui see kordub, kontrolli, kas programmi llama-server see versioon suudab seda mudelit käitada.",
+      "source": "28f8bf67",
+      "status": "ai-verified"
+    },
     "reference_cancel": {
       "text": "Peata mõõtmine",
       "source": "db55a3c7",
       "status": "ai-verified"
     },
     "reference_running": {
-      "text": "Mõõtmine CPU-l. Lõpetatud sammud:",
-      "source": "9faedeab",
+      "text": "Mõõtmine käib. Lõpetatud sammud:",
+      "source": "1ca9be17",
       "status": "ai-verified"
     },
     "reference_cancelling": {
@@ -2929,8 +2939,8 @@
       "status": "ai-verified"
     },
     "research_refused_measurement_running": {
-      "text": "CPU-võrdlusmõõtmine käib. Käivita testid, kui see on lõppenud.",
-      "source": "2f1afa42",
+      "text": "Mõõtmine käib. Käivita testid, kui see on lõppenud.",
+      "source": "d1abdb68",
       "status": "ai-verified"
     },
     "research_refused_session_unavailable": {

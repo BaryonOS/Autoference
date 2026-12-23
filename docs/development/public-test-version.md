@@ -19,6 +19,19 @@ been tested.
 - [ ] The text below is in the release description.
 - [ ] The maintainer approved publishing this exact file.
 
+## Research participation
+
+[ADR-011](../architecture/adr-011-reciprocal-research-programme.md) says that the official
+application is meant for participants, that there is no separate official edition without
+participation, and that joining and sending are no lock on its functions. A test version
+that sends nothing fits this as an early state of that same application, not as a separate edition:
+
+- Participation is explained in the application, and joining stays a separate choice from sending.
+- Sending waits for the conditions in section 7 of that decision, for everyone.
+- The release description says that joining will not lead to sending in this version, and that contributing is the purpose of the project.
+
+This is a reading of the decision. The maintainer confirms or changes it with the approval to publish.
+
 ## Where the package comes from
 
 The workflow **Essential unsigned development packages** can record, for a run on
@@ -26,6 +39,14 @@ The workflow **Essential unsigned development packages** can record, for a run o
 commit. It needs no key that can leak and costs nothing. The record is public and
 cannot be removed, so the choice `attest` is off and is used only after approval.
 The maintainer must start that run from their own account; for anyone else the step is skipped.
+
+The record names, among other things, the file and its checksum, the repository, the
+workflow, the commit, the numbers of the repository and its owner, and the address of
+the run. It does not name the account that started the run, but the public page of the
+run does, and the workflow at that commit names the one account that may start it. Another account can start it only after
+the check on the account in the workflow is changed. A public record of another project
+with the same action was read to check this.
+
 Anyone can then check a download:
 
 ```bash
@@ -48,6 +69,7 @@ and the package installer of the system does not check it.
 - Autoference starts that program only when you ask for a measurement, after you chose and trusted it.
 - You need at least three processor cores, a processor temperature that can be read, and a normal desktop session with systemd. It usually does not work in a virtual machine.
 - It compares a few settings of the processor and, if possible, one AMD graphics card. It can also find that the standard setting is already the best.
+- Only AMD cards with the standard Linux driver can be used, and only one card has been tested. Cards of other makers are not used: their free memory is read in another way, and that is not built or tested.
 - The graphics card needs a `llama-server` program with Vulkan and enough free memory on the card for the whole model. A fault in the driver of the card can disturb the screen or stop the computer.
 - Close other programs first. On a busy computer the result can differ.
 - A measurement uses most of the processor for some time. It stops when the computer becomes too warm or too busy, or when you stop it.
@@ -56,4 +78,4 @@ and the package installer of the system does not check it.
 - If a group can change your home folder, Autoference does not keep its copy of the AI software there. Choose another folder, or use temporary storage, which is lost when you sign out or restart.
 - Your settings and test records are kept in your home folder, also after you remove the package.
 - The texts in languages other than English were checked by a model and not by a person.
-- Nothing is sent. Contributing results is not possible yet.
+- Autoference is a research project that lives from what participants contribute. In this version nothing is sent, also when you join. Contributing results is not possible yet.

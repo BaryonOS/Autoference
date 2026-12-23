@@ -1054,8 +1054,8 @@
       "status": "ai-verified"
     },
     "reference_intro": {
-      "text": "Misst das von dir geprüfte Modell mit der Runtime-Kopie, der du vertraust, auf der CPU in einem begrenzten, temporären Systembereich. Es wird nichts geteilt.",
-      "source": "ea510b17",
+      "text": "Misst das von dir geprüfte Modell mit der Runtime-Kopie, der du vertraust, in einem begrenzten, temporären Systembereich. Es wird nichts geteilt.",
+      "source": "a4dc7eb4",
       "status": "ai-verified"
     },
     "reference_limit": {
@@ -1189,8 +1189,8 @@
       "status": "ai-verified"
     },
     "compare_card_refused": {
-      "text": "Die Grafikkarte konnte nicht verwendet werden, daher gilt dieses Ergebnis nur für den Prozessor.",
-      "source": "e54ec371",
+      "text": "Die Grafikkarte konnte nicht für den ganzen Vergleich verwendet werden, daher gilt dieses Ergebnis nur für den Prozessor. Nötig sind unter anderem eine AMD-Karte mit genug freiem Speicher für das ganze Modell und KI-Software, die Vulkan unterstützt.",
+      "source": "8c7306ad",
       "status": "ai-verified"
     },
     "compare_busy": {
@@ -1268,14 +1268,24 @@
       "source": "19e729ad",
       "status": "ai-verified"
     },
+    "reference_sensor_missing": {
+      "text": "Autoference konnte nicht alles lesen, was für eine sichere Messung nötig ist, zum Beispiel die Temperatur des Prozessors. Deshalb wurde die Messung gestoppt. Es wurde nichts behalten. Lass den Computer abkühlen und versuche es erneut. In einer virtuellen Maschine lässt sich das oft nicht lesen.",
+      "source": "d7fe0547",
+      "status": "ai-verified"
+    },
+    "reference_runtime_not_ready": {
+      "text": "Die KI-Software ist nicht gestartet oder wurde beendet, bevor sie bereit war. Es wurde nichts behalten. Versuche es erneut. Wenn das weiterhin passiert, prüfe, ob diese Version von llama-server dieses Modell ausführen kann.",
+      "source": "28f8bf67",
+      "status": "ai-verified"
+    },
     "reference_cancel": {
       "text": "Messung stoppen",
       "source": "db55a3c7",
       "status": "ai-verified"
     },
     "reference_running": {
-      "text": "Messung auf der CPU läuft. Abgeschlossene Schritte:",
-      "source": "9faedeab",
+      "text": "Messung läuft. Abgeschlossene Schritte:",
+      "source": "1ca9be17",
       "status": "ai-verified"
     },
     "reference_cancelling": {
@@ -2929,8 +2939,8 @@
       "status": "ai-verified"
     },
     "research_refused_measurement_running": {
-      "text": "Die CPU-Referenzmessung läuft. Starte die Tests, wenn sie beendet ist.",
-      "source": "2f1afa42",
+      "text": "Eine Messung läuft. Starte die Tests, wenn sie beendet ist.",
+      "source": "d1abdb68",
       "status": "ai-verified"
     },
     "research_refused_session_unavailable": {

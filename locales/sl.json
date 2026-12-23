@@ -1054,8 +1054,8 @@
       "status": "ai-verified"
     },
     "reference_intro": {
-      "text": "S tem se izmeri model, ki ste ga preverili, s kopijo izvajalnega okolja, ki ste ji zaupali, na CPU, v omejenem in začasnem sistemskem okolju. Nič se ne deli z nikomer.",
-      "source": "ea510b17",
+      "text": "S tem se izmeri model, ki ste ga preverili, s kopijo izvajalnega okolja, ki ste ji zaupali, v omejenem in začasnem sistemskem okolju. Nič se ne deli z nikomer.",
+      "source": "a4dc7eb4",
       "status": "ai-verified"
     },
     "reference_limit": {
@@ -1189,8 +1189,8 @@
       "status": "ai-verified"
     },
     "compare_card_refused": {
-      "text": "Grafične kartice ni bilo mogoče uporabiti, zato se ta rezultat nanaša samo na procesor.",
-      "source": "e54ec371",
+      "text": "Grafične kartice ni bilo mogoče uporabiti za celotno primerjavo, zato se ta rezultat nanaša samo na procesor. Med drugim sta potrebni kartica AMD z dovolj prostega pomnilnika za celoten model in programska oprema za UI, ki podpira Vulkan.",
+      "source": "8c7306ad",
       "status": "ai-verified"
     },
     "compare_busy": {
@@ -1268,14 +1268,24 @@
       "source": "19e729ad",
       "status": "ai-verified"
     },
+    "reference_sensor_missing": {
+      "text": "Autoference ni mogel prebrati vsega, kar je potrebno za varno merjenje, na primer temperature procesorja, zato se je meritev ustavila. Nič ni bilo ohranjeno. Počakajte, da se računalnik ohladi, in poskusite znova. V navideznem računalniku teh podatkov pogosto ni mogoče prebrati.",
+      "source": "d7fe0547",
+      "status": "ai-verified"
+    },
+    "reference_runtime_not_ready": {
+      "text": "Programska oprema za UI se ni zagnala ali pa je bila ustavljena, preden je bila pripravljena. Nič ni bilo ohranjeno. Poskusite znova. Če se to ponavlja, preverite, ali lahko ta različica llama-server izvaja ta model.",
+      "source": "28f8bf67",
+      "status": "ai-verified"
+    },
     "reference_cancel": {
       "text": "Ustavi merjenje",
       "source": "db55a3c7",
       "status": "ai-verified"
     },
     "reference_running": {
-      "text": "Merjenje na CPU. Končani koraki:",
-      "source": "9faedeab",
+      "text": "Merjenje poteka. Končani koraki:",
+      "source": "1ca9be17",
       "status": "ai-verified"
     },
     "reference_cancelling": {
@@ -2929,8 +2939,8 @@
       "status": "ai-verified"
     },
     "research_refused_measurement_running": {
-      "text": "Poteka referenčna meritev na CPU. Preskuse začnite, ko se konča.",
-      "source": "2f1afa42",
+      "text": "Poteka meritev. Preskuse začnite, ko se konča.",
+      "source": "d1abdb68",
       "status": "ai-verified"
     },
     "research_refused_session_unavailable": {

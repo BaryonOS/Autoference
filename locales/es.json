@@ -1054,8 +1054,8 @@
       "status": "ai-verified"
     },
     "reference_intro": {
-      "text": "Mide, con la copia del runtime en la que has confiado, el modelo que has comprobado, en la CPU y dentro de un ámbito del sistema limitado y temporal. No se comparte nada.",
-      "source": "ea510b17",
+      "text": "Mide, con la copia del runtime en la que has confiado, el modelo que has comprobado, dentro de un ámbito del sistema limitado y temporal. No se comparte nada.",
+      "source": "a4dc7eb4",
       "status": "ai-verified"
     },
     "reference_limit": {
@@ -1189,8 +1189,8 @@
       "status": "ai-verified"
     },
     "compare_card_refused": {
-      "text": "No se pudo usar la tarjeta gráfica, así que este resultado se refiere solo al procesador.",
-      "source": "e54ec371",
+      "text": "No se pudo usar la tarjeta gráfica para la comparación completa, así que este resultado se refiere solo al procesador. Entre otras cosas, se necesita una tarjeta AMD con suficiente memoria libre para el modelo completo y software de IA compatible con Vulkan.",
+      "source": "8c7306ad",
       "status": "ai-verified"
     },
     "compare_busy": {
@@ -1268,14 +1268,24 @@
       "source": "19e729ad",
       "status": "ai-verified"
     },
+    "reference_sensor_missing": {
+      "text": "Autoference no ha podido leer todo lo necesario para medir de forma segura, como la temperatura del procesador, así que la medición se ha detenido. No se ha conservado nada. Deja que el ordenador se enfríe e inténtalo de nuevo. En una máquina virtual, a menudo estos datos no se pueden leer.",
+      "source": "d7fe0547",
+      "status": "ai-verified"
+    },
+    "reference_runtime_not_ready": {
+      "text": "El software de IA no se ha iniciado o ha sido detenido antes de estar listo. No se ha conservado nada. Inténtalo de nuevo. Si sigue ocurriendo, comprueba que esta versión de llama-server puede ejecutar este modelo.",
+      "source": "28f8bf67",
+      "status": "ai-verified"
+    },
     "reference_cancel": {
       "text": "Detener la medición",
       "source": "db55a3c7",
       "status": "ai-verified"
     },
     "reference_running": {
-      "text": "Midiendo en la CPU. Pasos completados:",
-      "source": "9faedeab",
+      "text": "Midiendo. Pasos completados:",
+      "source": "1ca9be17",
       "status": "ai-verified"
     },
     "reference_cancelling": {
@@ -2929,8 +2939,8 @@
       "status": "ai-verified"
     },
     "research_refused_measurement_running": {
-      "text": "La medición de referencia en CPU está en curso. Inicia las pruebas cuando haya terminado.",
-      "source": "2f1afa42",
+      "text": "Hay una medición en curso. Inicia las pruebas cuando haya terminado.",
+      "source": "d1abdb68",
       "status": "ai-verified"
     },
     "research_refused_session_unavailable": {

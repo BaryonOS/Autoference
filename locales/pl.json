@@ -1054,8 +1054,8 @@
       "status": "ai-verified"
     },
     "reference_intro": {
-      "text": "Mierzy sprawdzony przez Ciebie model za pomocą kopii środowiska uruchomieniowego, której ufasz, na CPU, w ograniczonym i tymczasowym zakresie systemowym. Nic nie jest udostępniane.",
-      "source": "ea510b17",
+      "text": "Mierzy sprawdzony przez Ciebie model za pomocą kopii środowiska uruchomieniowego, której ufasz, w ograniczonym i tymczasowym zakresie systemowym. Nic nie jest udostępniane.",
+      "source": "a4dc7eb4",
       "status": "ai-verified"
     },
     "reference_limit": {
@@ -1189,8 +1189,8 @@
       "status": "ai-verified"
     },
     "compare_card_refused": {
-      "text": "Nie udało się użyć karty graficznej, więc ten wynik dotyczy tylko procesora.",
-      "source": "e54ec371",
+      "text": "Nie udało się użyć karty graficznej do całego porównania, więc ten wynik dotyczy tylko procesora. Potrzebne są między innymi karta AMD z wystarczającą ilością wolnej pamięci dla całego modelu oraz oprogramowanie AI obsługujące Vulkan.",
+      "source": "8c7306ad",
       "status": "ai-verified"
     },
     "compare_busy": {
@@ -1268,14 +1268,24 @@
       "source": "19e729ad",
       "status": "ai-verified"
     },
+    "reference_sensor_missing": {
+      "text": "Autoference nie zdołał odczytać wszystkiego, co jest potrzebne do bezpiecznego pomiaru, na przykład temperatury procesora, więc pomiar został zatrzymany. Niczego nie zachowano. Poczekaj, aż komputer ostygnie, i spróbuj ponownie. W maszynie wirtualnej tych danych często nie da się odczytać.",
+      "source": "d7fe0547",
+      "status": "ai-verified"
+    },
+    "reference_runtime_not_ready": {
+      "text": "Oprogramowanie AI nie uruchomiło się lub zostało zatrzymane, zanim było gotowe. Niczego nie zachowano. Spróbuj ponownie. Jeśli to się powtarza, sprawdź, czy ta wersja llama-server może uruchomić ten model.",
+      "source": "28f8bf67",
+      "status": "ai-verified"
+    },
     "reference_cancel": {
       "text": "Zatrzymaj pomiar",
       "source": "db55a3c7",
       "status": "ai-verified"
     },
     "reference_running": {
-      "text": "Trwa pomiar na CPU. Ukończone kroki:",
-      "source": "9faedeab",
+      "text": "Trwa pomiar. Ukończone kroki:",
+      "source": "1ca9be17",
       "status": "ai-verified"
     },
     "reference_cancelling": {
@@ -2929,8 +2939,8 @@
       "status": "ai-verified"
     },
     "research_refused_measurement_running": {
-      "text": "Trwa pomiar referencyjny na CPU. Rozpocznij testy, gdy się zakończy.",
-      "source": "2f1afa42",
+      "text": "Trwa pomiar. Rozpocznij testy, gdy się zakończy.",
+      "source": "d1abdb68",
       "status": "ai-verified"
     },
     "research_refused_session_unavailable": {

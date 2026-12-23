@@ -95,7 +95,7 @@ pub const REASONS: &[&str] = &[
     "runtime-ancestor-group-writable", "runtime-ancestor-world-writable", "runtime-root",
     "runtime-executable-not-member", "runtime-invalid-name", "runtime-changed", "runtime-unmapped-library",
     "reference_deadline", "reference_changed", "reference_context_too_large",
-    "reference_computer_busy", "reference_too_warm", "reference_card_unusable",
+    "reference_computer_busy", "reference_too_warm", "reference_sensor_missing", "reference_card_unusable",
     "runtime-link-escapes", "runtime-not-elf", "runtime-not-private", "runtime-unsupported", "runtime-io",
 ];
 
@@ -595,6 +595,9 @@ fn run_code(error: CpuRunError) -> &'static str {
         Some(HostResourceError::Safety(SafetyRefusal::SwapActivity | SafetyRefusal::MemoryPressure
             | SafetyRefusal::IoPressure)) => return "reference_computer_busy",
         Some(HostResourceError::Safety(SafetyRefusal::CpuTemperature)) => return "reference_too_warm",
+        Some(HostResourceError::Missing(_) | HostResourceError::Safety(SafetyRefusal::MissingRam
+            | SafetyRefusal::MissingCpuTemperature | SafetyRefusal::MissingPressure | SafetyRefusal::MissingSwap)) =>
+            return "reference_sensor_missing",
         _ => {}
     }
     match error {
@@ -660,8 +663,12 @@ mod tests {
         assert_eq!(run_code(CpuRunError::Monitor(refused(SafetyRefusal::IoPressure))), "reference_computer_busy");
         assert_eq!(run_code(CpuRunError::Ready(ReadyError::Owned(Ownership::Monitor(refused(SafetyRefusal::CpuTemperature))))),
             "reference_too_warm");
-        assert_eq!(run_code(stream(SafetyRefusal::MissingSwap)), "reference_measurement_failed");
-        for reason in ["reference_computer_busy", "reference_too_warm"] {
+        assert_eq!(run_code(stream(SafetyRefusal::MissingSwap)), "reference_sensor_missing");
+        // A virtual machine often has no temperature to read.
+        assert_eq!(run_code(CpuRunError::Monitor(CpuMonitorError::Refused(CpuPlanWatchError::Watch(CpuWatchError::Host(
+            HostResourceError::Missing(HostField::Thermal)))))), "reference_sensor_missing");
+        assert_eq!(run_code(stream(SafetyRefusal::InvalidPressure)), "reference_measurement_failed");
+        for reason in ["reference_computer_busy", "reference_too_warm", "reference_sensor_missing"] {
             assert!(REASONS.contains(&reason));
         }
     }

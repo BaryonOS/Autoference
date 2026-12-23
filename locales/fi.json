@@ -1054,8 +1054,8 @@
       "status": "ai-verified"
     },
     "reference_intro": {
-      "text": "Mittaa tarkistamasi mallin CPU:lla käyttäen ajoympäristön kopiota, johon päätit luottaa. Mittaus tehdään järjestelmän rajatulla ja tilapäisellä suoritusalueella. Mitään ei jaeta.",
-      "source": "ea510b17",
+      "text": "Mittaa tarkistamasi mallin käyttäen ajoympäristön kopiota, johon päätit luottaa. Mittaus tehdään järjestelmän rajatulla ja tilapäisellä suoritusalueella. Mitään ei jaeta.",
+      "source": "a4dc7eb4",
       "status": "ai-verified"
     },
     "reference_limit": {
@@ -1189,8 +1189,8 @@
       "status": "ai-verified"
     },
     "compare_card_refused": {
-      "text": "Näytönohjainta ei voitu käyttää, joten tämä tulos koskee vain suoritinta.",
-      "source": "e54ec371",
+      "text": "Näytönohjainta ei voitu käyttää koko vertailun ajan, joten tämä tulos koskee vain suoritinta. Tarvitaan muun muassa AMD-näytönohjain, jossa on riittävästi vapaata muistia koko mallille, sekä Vulkania tukeva tekoälyohjelmisto.",
+      "source": "8c7306ad",
       "status": "ai-verified"
     },
     "compare_busy": {
@@ -1268,14 +1268,24 @@
       "source": "19e729ad",
       "status": "ai-verified"
     },
+    "reference_sensor_missing": {
+      "text": "Autoference ei pystynyt lukemaan kaikkea, mitä turvalliseen mittaamiseen tarvitaan, kuten suorittimen lämpötilaa, joten mittaus pysähtyi. Mitään ei säilytetty. Anna tietokoneen jäähtyä ja yritä uudelleen. Usein näitä tietoja ei voi lukea virtuaalikoneessa.",
+      "source": "d7fe0547",
+      "status": "ai-verified"
+    },
+    "reference_runtime_not_ready": {
+      "text": "Tekoälyohjelmisto ei käynnistynyt tai se pysäytettiin ennen kuin se oli valmis. Mitään ei säilytetty. Yritä uudelleen. Jos tämä toistuu, tarkista, että tämä llama-server-versio pystyy suorittamaan tämän mallin.",
+      "source": "28f8bf67",
+      "status": "ai-verified"
+    },
     "reference_cancel": {
       "text": "Pysäytä mittaus",
       "source": "db55a3c7",
       "status": "ai-verified"
     },
     "reference_running": {
-      "text": "Mitataan CPU:lla. Valmiit vaiheet:",
-      "source": "9faedeab",
+      "text": "Mitataan. Valmiit vaiheet:",
+      "source": "1ca9be17",
       "status": "ai-verified"
     },
     "reference_cancelling": {
@@ -2929,8 +2939,8 @@
       "status": "ai-verified"
     },
     "research_refused_measurement_running": {
-      "text": "CPU-vertailumittaus on käynnissä. Käynnistä testit, kun se on päättynyt.",
-      "source": "2f1afa42",
+      "text": "Mittaus on käynnissä. Käynnistä testit, kun se on päättynyt.",
+      "source": "d1abdb68",
       "status": "ai-verified"
     },
     "research_refused_session_unavailable": {

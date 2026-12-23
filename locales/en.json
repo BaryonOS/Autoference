@@ -704,7 +704,7 @@
       "text": "Find a faster setting"
     },
     "reference_intro": {
-      "text": "Measures the model you checked with the runtime copy you trusted, on the CPU, inside a limited and temporary system scope. Nothing is shared.",
+      "text": "Measures the model you checked with the runtime copy you trusted, inside a limited and temporary system scope. Nothing is shared.",
       "critical": true
     },
     "reference_limit": {
@@ -795,7 +795,7 @@
       "context": "The faster setting is one of the compared settings"
     },
     "compare_card_refused": {
-      "text": "The graphics card could not be used, so this result is only about the processor."
+      "text": "The graphics card could not be used for the whole comparison, so this result is only about the processor. Among other things, it takes an AMD card with enough free memory for the whole model, and AI software that supports Vulkan."
     },
     "compare_busy": {
       "text": "Other programs were using the processor during this comparison, so the result can differ on a quiet computer. Compare again when nothing else is busy."
@@ -846,11 +846,17 @@
     "reference_too_warm": {
       "text": "The processor became too warm, so the measurement stopped. Nothing was kept. Let the computer cool down and try again."
     },
+    "reference_sensor_missing": {
+      "text": "Autoference could not read everything it needs to measure safely, such as the temperature of the processor, so the measurement stopped. Nothing was kept. Let the computer cool down and try again. In a virtual machine this often cannot be read."
+    },
+    "reference_runtime_not_ready": {
+      "text": "The AI software did not start, or was stopped before it was ready. Nothing was kept. Try again. If this keeps happening, check that this version of llama-server can run this model."
+    },
     "reference_cancel": {
       "text": "Stop measuring"
     },
     "reference_running": {
-      "text": "Measuring on the CPU. Completed steps:",
+      "text": "Measuring. Completed steps:",
       "context": "Precedes a number"
     },
     "reference_cancelling": {
@@ -2042,7 +2048,7 @@
       "text": "Tests are still running. Stop them first."
     },
     "research_refused_measurement_running": {
-      "text": "The CPU reference measurement is running. Start the tests when it has ended."
+      "text": "A measurement is running. Start the tests when it has ended."
     },
     "research_refused_session_unavailable": {
       "text": "The tests could not be started."
