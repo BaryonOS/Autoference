@@ -39,7 +39,8 @@ pub fn candidates(kind: Workload) -> Vec<Candidate> {
 
 /// What all attempts at an entry share: its content reference as replicate zero.
 pub fn question(entry: &Candidate) -> Option<String> {
-    identity::scenario_content_reference(&entry.scenario.clone().validate().ok()?)
+    let scenario = Scenario { replicate: 0, ..entry.scenario.clone() };
+    identity::scenario_content_reference(&scenario.validate().ok()?)
 }
 
 #[cfg(test)]
@@ -63,6 +64,9 @@ mod tests {
             assert!(!list.is_empty(), "{kind:?}");
             for candidate in list {
                 assert!(questions.insert(question(&candidate).unwrap()), "{kind:?} asks a question twice");
+                let mut again = candidate.clone();
+                again.scenario.replicate = 1;
+                assert_eq!(question(&again), question(&candidate));
                 let plan = candidate.scenario.validate().unwrap();
                 assert!(plan.manifest().phases.iter().all(|p| p.workload == kind));
                 execute(&plan, limits, &guard, &AtomicBool::new(false)).unwrap();
