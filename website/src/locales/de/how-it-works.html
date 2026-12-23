@@ -2,7 +2,7 @@
 <h2>Was geschieht bei einem Lauf?</h2>
 <ol>
   <li><strong>Prüfen.</strong> Die Software listet die Modelle auf dem Computer auf und prüft die Voraussetzungen: nutzbare Telemetrie, genug Arbeitsspeicher und Speicherplatz, sichere Temperaturen und sichere Last, kein anderer Inferenz- oder Benchmark-Prozess und ein funktionierender Isolierungstest.</li>
-  <li><strong>Planen.</strong> Ein statischer Plan schätzt, wie viel Arbeitsspeicher jeder Teil des Modells braucht. Eine unbekannte Speicheraufteilung oder eine unsichere Schätzung wird abgelehnt.</li>
+  <li><strong>Planen.</strong> Ein statischer Plan schätzt, wie viel Speicher jeder Teil des Modells braucht. Eine unbekannte Speicheraufteilung oder eine Schätzung, nach der der Lauf nicht sicher wäre, wird abgelehnt.</li>
   <li><strong>Referenz festlegen.</strong> Eine konservative, benannte Konfiguration dient als Vergleichsmaßstab für alles Weitere.</li>
   <li><strong>Suchen.</strong> Innerhalb des Zeitbudgets werden Kandidatenkonfigurationen gegen die Referenz gemessen. Der adaptive Modus ist standardmäßig auf 45 Minuten eingestellt, der Schnellmodus auf 10.</li>
   <li><strong>Validieren.</strong> Die abschließende Validierung reserviert Zeit für die vollständigen Pflichtstufen und hält für jedes Kriterium fest, ob sich ein Kandidat qualifiziert hat.</li>
