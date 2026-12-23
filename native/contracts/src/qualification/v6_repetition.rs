@@ -112,6 +112,11 @@ impl Plan {
         (0..self.repetitions).flat_map(|r| triple.clone().map(move |q| (r, q))).collect()
     }
 
+    /// Every token that the whole run reads or writes, counted per step.
+    pub fn evaluated_tokens(self) -> u64 {
+        self.steps().iter().map(|(_, q)| u64::from(q.prompt_tokens()) + u64::from(q.generated_tokens())).sum()
+    }
+
     /// Every protocol parameter, integers and strings only, so that a change
     /// to any of them changes the identity.
     pub fn protocol(self) -> Value {

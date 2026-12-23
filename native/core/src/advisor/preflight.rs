@@ -132,7 +132,7 @@ mod tests {
             let flags=["--model","--host","--port","--api-key","--no-webui","--ctx-size",
                 "--parallel","--threads","--threads-batch","--batch-size","--ubatch-size",
                 "--device","--no-kv-offload","--cache-type-k","--cache-type-v",
-                "--no-context-shift","--no-repack","--flash-attn","--cache-ram","--fit","--spec-type","--no-op-offload",
+                "--no-context-shift","--no-repack","--lazy-mode","--flash-attn","--cache-ram","--fit","--spec-type","--no-op-offload",
                 "--gpu-layers","--swa-checkpoints","-lv","--mmap"];
             let pin=RuntimePin::from_reviewed_manifest_with_flash_on(REVIEWED_REVISION,&flags,DeclaredCpuValues {
                 q8_0_k_and_v:true,f16_k_and_v:precision==KvPrecision::F16,device_none:true,flash_off:true,fit_off:true,

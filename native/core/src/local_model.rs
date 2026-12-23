@@ -237,7 +237,7 @@ impl AuthorizedLocalSelection {
                 identity.total_bytes.saturating_sub(cache.on_demand), cache.bytes, cache.heads, batch, ubatch, precision, context,
             ).and_then(|bytes| bytes.checked_add(cache.extra)),
             card_bytes: crate::hardware::weight_workspace::full_card_bytes(
-                identity.total_bytes, cache.bytes, cache.heads, ubatch, precision, context,
+                identity.total_bytes.saturating_sub(cache.off_card), cache.bytes, cache.heads, ubatch, precision, context,
             ).and_then(|bytes| bytes.checked_add(cache.extra)),
         });
         Ok((LocalModelObservation {
