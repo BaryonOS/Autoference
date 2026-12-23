@@ -1,6 +1,6 @@
 {
   "identifier": "essential-status",
-  "description": "Bounded local inventory and explicit finite local application preferences; no inference or transmission.",
+  "description": "Bounded local inventory, local application choices and records, and bounded local measurements and generated tests that the person starts; no transmission.",
   "windows": [
     "main"
   ],
@@ -26,6 +26,16 @@
     "allow-reference-time-limits",
     "allow-runtime-folder-status",
     "allow-use-temporary-runtime-folder",
-    "allow-choose-runtime-folder"
+    "allow-choose-runtime-folder",
+    "allow-research-state",
+    "allow-set-research-membership",
+    "allow-allow-research-tests",
+    "allow-disallow-research-tests",
+    "allow-set-research-sharing",
+    "allow-start-research-session",
+    "allow-stop-research-session",
+    "allow-research-records",
+    "allow-export-research-records",
+    "allow-delete-research-records"
   ]
 }

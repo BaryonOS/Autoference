@@ -422,6 +422,23 @@ pub fn run_session<E>(
     observe: impl FnMut(Progress<'_>) -> Result<(), E>,
     read: impl FnMut() -> Option<HostSafetySample> + Send,
 ) -> Result<SessionReport, E> {
+    run_session_with(authorization, candidates, earlier, seed, cancel, observe, read, execute)
+}
+
+/// `run_session` with another executor, so that a caller can test its own part
+/// of a session without the load and the timing of real work.
+#[allow(clippy::too_many_arguments)]
+pub fn run_session_with<E>(
+    authorization: Authorization,
+    candidates: &[Candidate],
+    earlier: &[Earlier],
+    seed: u64,
+    cancel: &AtomicBool,
+    observe: impl FnMut(Progress<'_>) -> Result<(), E>,
+    read: impl FnMut() -> Option<HostSafetySample> + Send,
+    execute: impl Fn(&ValidatedScenario, Limits, &GuardSession, &AtomicBool)
+        -> Result<Vec<PhaseMeasurement>, ExecError>,
+) -> Result<SessionReport, E> {
     run_with(authorization, candidates, earlier, seed, cancel, TIMING, observe, read, execute)
 }
 

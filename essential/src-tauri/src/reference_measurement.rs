@@ -5,10 +5,11 @@
 use autoference_core::runtime::import::ImportedRuntime;
 use autoference_storage::reference_run::{run_supervised, Handover, ReferenceInputs};
 use autoference_storage::reference_limit::TimeLimit;
+use autoference_storage::research_service::ResearchService;
 use serde_json::{json, Value};
 use std::fs::File;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use tauri::Manager;
 
 // shortcut: both are held in memory only and are lost on restart; rediscover
@@ -71,6 +72,9 @@ pub async fn run(app: tauri::AppHandle, limit: String, minutes: Option<u32>) -> 
     // The runtime folder, holding the trust store and run journal; the supervisor checks it again.
     let folder = super::runtime_root(&app)?;
     let program = std::env::current_exe().map_err(|_| "unavailable")?;
+    // A research session would disturb the measurement, and the other way round.
+    let research = app.try_state::<Arc<ResearchService>>().map(|service| service.measure()).transpose()
+        .map_err(|refusal| if refusal == "session_unavailable" { "unavailable" } else { "reference_busy" })?;
     {
         let run = app.state::<ReferenceRun>();
         let _gate = run.gate.lock().map_err(|_| "unavailable")?;
@@ -83,6 +87,7 @@ pub async fn run(app: tauri::AppHandle, limit: String, minutes: Option<u32>) -> 
     }
     let worker = app.clone();
     let result = tauri::async_runtime::spawn_blocking(move || {
+        let _research = research;
         let run = worker.state::<ReferenceRun>();
         let state = File::open(&folder).map_err(|_| "unavailable")?;
         let handover = Handover { model: &model, runtime: &runtime, state: &state };
