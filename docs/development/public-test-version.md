@@ -25,6 +25,7 @@ The workflow **Essential unsigned development packages** can record, for a run o
 `main`, that a package with this exact content was built from this repository and
 commit. It needs no key that can leak and costs nothing. The record is public and
 cannot be removed, so the choice `attest` is off and is used only after approval.
+The maintainer must start that run from their own account; for anyone else the step is skipped.
 Anyone can then check a download:
 
 ```bash
