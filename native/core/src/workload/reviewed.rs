@@ -49,6 +49,7 @@ pub fn question(entry: &Candidate) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::workload::READS_PER_UNIT;
     use crate::supervision::{GuardBudget, StopToken};
     use crate::workload::executor::{execute, Limits, MIN_REPETITIONS};
     use std::collections::BTreeSet;
@@ -76,5 +77,9 @@ mod tests {
             }
         }
         assert!(candidates(Workload::InferenceV6).is_empty());
+        let memory: Vec<_> = candidates(Workload::MemoryAccess).into_iter().flat_map(|entry| entry.scenario.phases).collect();
+        assert!(memory.iter().all(|phase| phase.generator_version == 2 && phase.working_set_bytes == 240 << 20));
+        assert_eq!((memory[0].locality, u64::from(memory[0].max_units) * u64::from(READS_PER_UNIT) * 8),
+            (Locality::Sequential, 240 << 20), "a pass in order reads all of it once");
     }
 }

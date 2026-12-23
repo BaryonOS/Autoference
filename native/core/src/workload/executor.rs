@@ -341,8 +341,9 @@ fn evaluate(workload: Workload, memory: Option<&[u64]>, item: &GeneratedItem) ->
     }
 }
 
-/// The sum of the words that one unit reads. Finds them in its own way, so that a
-/// fault in the planner's order is not shared.
+/// The sum of the words that one unit reads. Finds the words of an order in its
+/// own way, so that a fault in the planner's is not shared. For scattered reads
+/// only the generator is its own.
 fn read(words: &[u64], locality: Locality, first: u64, operand: u64) -> Option<u64> {
     let len = words.len() as u64;
     let stride = match locality {
@@ -490,16 +491,17 @@ mod tests {
 
     #[test]
     fn a_memory_rate_counts_every_byte_that_a_unit_reads() {
-        const PAUSE: Duration = Duration::from_millis(20);
+        const PAUSE: Duration = Duration::from_millis(200);
         let calls = AtomicUsize::new(0);
+        // A pass is one pause and hardly anything else, so its length is known.
         let paused = |workload, memory: Option<&[u64]>, item: &GeneratedItem| {
-            if memory.is_some() && calls.fetch_add(1, Ordering::Relaxed).is_multiple_of(4096) { std::thread::sleep(PAUSE); }
-            evaluate(workload, memory, item)
+            if memory.is_none() { return evaluate(workload, memory, item); }
+            if calls.fetch_add(1, Ordering::Relaxed).is_multiple_of(4096) { std::thread::sleep(PAUSE); }
+            Some(item.expected_output)
         };
         let measured = execute_with(&plan(), LIMITS, &guard(30_000), &AtomicBool::new(false), paused).unwrap();
         let (rate, most) = (measured[1].rate.unwrap().median, 4096.0 * 4096.0 / PAUSE.as_secs_f64());
-        // One word per unit would be 512 times less.
-        assert!(rate <= most && rate > most / 100.0, "{rate} {most}");
+        assert!(rate <= most && rate > 0.6 * most, "{rate} {most}");
     }
 
     #[test]
@@ -507,11 +509,17 @@ mod tests {
         let wrong = |workload, memory: Option<&[u64]>, item: &GeneratedItem| evaluate(workload, memory, item).map(|v| v ^ 1);
         assert_eq!(execute_with(&plan(), LIMITS, &guard(30_000), &AtomicBool::new(false), wrong),
             Err(ExecError::IncorrectOutput { phase: 0, ordinal: 0 }));
-        // One wrong word among all the words of a unit is refused.
-        let wrong_word = |workload, memory: Option<&[u64]>, item: &GeneratedItem| evaluate(workload, memory, item)
-            .map(|sum| memory.map_or(sum, |words| sum.wrapping_sub(words[0]).wrapping_add(words[1])));
-        assert_eq!(execute_with(&plan(), LIMITS, &guard(30_000), &AtomicBool::new(false), wrong_word),
-            Err(ExecError::IncorrectOutput { phase: 1, ordinal: 0 }));
+        // One wrong bit in the memory is found, so the memory is really read.
+        let changed = OnceLock::new();
+        let wrong_word = |workload, memory: Option<&[u64]>, item: &GeneratedItem| {
+            let memory = memory.map(|words| {
+                let copy: &Vec<u64> = changed.get_or_init(|| { let mut copy = words.to_vec(); copy[7] ^= 1; copy });
+                &copy[..]
+            });
+            evaluate(workload, memory, item)
+        };
+        let found = execute_with(&plan(), LIMITS, &guard(30_000), &AtomicBool::new(false), wrong_word);
+        assert!(matches!(found, Err(ExecError::IncorrectOutput { phase: 1, .. })), "{found:?}");
     }
 
     #[test]
@@ -629,6 +637,7 @@ mod tests {
             let unit = units.next(usize::from(memory.is_some()));
             if memory.is_some() {
                 if unit >= PASS && unit % TIMED_BATCH == 0 { briefly(&|| paused.load(Ordering::Acquire)); }
+                return Some(item.expected_output); // Only its progress matters here.
             } else if unit % (32 * PASS) == 31 * PASS {
                 let enough = units.of(1) + 2 * TIMED_BATCH + 1;
                 paused.store(true, Ordering::Release);

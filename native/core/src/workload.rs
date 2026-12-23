@@ -622,16 +622,17 @@ impl ValidatedScenario {
         };
         let (operand, expected_output) = match reads {
             Some((locality, first)) => {
-                let (words, mut sum) = (u128::from(phase.working_set_bytes / 8), 0_u64);
+                let (words, mut sum) = (phase.working_set_bytes / 8, 0_u64);
+                let wide = u128::from(words);
                 for offset in 0..u64::from(READS_PER_UNIT) {
-                    let read = u128::from(first + offset);
+                    let read = first + offset;
                     let index = match locality {
                         Locality::Sequential => read % words,
-                        Locality::Strided { words: stride } => read * u128::from(stride) % words,
-                        Locality::Scattered => (u128::from(mix(operand.wrapping_add(offset))) * words) >> 64,
+                        Locality::Strided { words: stride } => (u128::from(read) * u128::from(stride) % wide) as u64,
+                        Locality::Scattered => ((u128::from(mix(operand.wrapping_add(offset))) * wide) >> 64) as u64,
                         Locality::None => return Err(PlanError::Locality),
                     };
-                    sum = sum.wrapping_add(self.initial_word(phase_index, index as u64)?);
+                    sum = sum.wrapping_add(self.initial_word(phase_index, index)?);
                 }
                 (operand, sum)
             }
@@ -751,8 +752,14 @@ mod tests {
         p.locality = Locality::Strided { words: 3 };
         assert_eq!(sums(&p), by_three);
         p.locality = Locality::Scattered;
-        let scattered = sums(&p);
-        assert!(scattered != in_order && scattered != by_three && scattered[0] != scattered[1]);
+        let plan = memory_plan(&p);
+        for unit in [0, 1, 2].map(|unit| plan.item(0, unit).unwrap()) {
+            // The place of a random number among 1021 equal parts of its range.
+            let place = |number: u64| ((number >> 32) * 1021 + (((number & 0xffff_ffff) * 1021) >> 32)) >> 32;
+            let sum = (0..512).fold(0_u64, |sum, offset| sum.wrapping_add(
+                plan.initial_word(0, place(mix(unit.operand.wrapping_add(offset)))).unwrap()));
+            assert_eq!(unit.expected_output, sum);
+        }
         p.locality = Locality::Strided { words: 0 };
         assert_eq!(scenario(vec![p.clone()]).validate(), Err(PlanError::Locality));
         p.locality = Locality::Sequential;
