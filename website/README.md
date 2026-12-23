@@ -57,4 +57,7 @@ The project owner has to set these once, in this order:
 4. DNS: a `CNAME` record from `autoference.baryonos.org` to `baryonos.github.io`.
 5. Settings, Pages: "Enforce HTTPS", as soon as GitHub offers it.
 
+Start the first publication after step 4. Its last job, `verify`, can fail until GitHub has
+issued the certificate; then repeat only that job.
+
 The pages contain no script, no tracking and no form.
