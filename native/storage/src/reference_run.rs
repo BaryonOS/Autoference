@@ -595,7 +595,8 @@ fn run_code(error: CpuRunError) -> &'static str {
         Some(HostResourceError::Safety(SafetyRefusal::SwapActivity | SafetyRefusal::MemoryPressure
             | SafetyRefusal::IoPressure)) => return "reference_computer_busy",
         Some(HostResourceError::Safety(SafetyRefusal::CpuTemperature)) => return "reference_too_warm",
-        Some(HostResourceError::Missing(_) | HostResourceError::Safety(SafetyRefusal::MissingRam
+        Some(HostResourceError::Missing(HostField::Thermal | HostField::Pressure | HostField::Swap | HostField::Memory)
+            | HostResourceError::Safety(SafetyRefusal::MissingRam
             | SafetyRefusal::MissingCpuTemperature | SafetyRefusal::MissingPressure | SafetyRefusal::MissingSwap)) =>
             return "reference_sensor_missing",
         _ => {}
@@ -665,8 +666,10 @@ mod tests {
             "reference_too_warm");
         assert_eq!(run_code(stream(SafetyRefusal::MissingSwap)), "reference_sensor_missing");
         // A virtual machine often has no temperature to read.
-        assert_eq!(run_code(CpuRunError::Monitor(CpuMonitorError::Refused(CpuPlanWatchError::Watch(CpuWatchError::Host(
-            HostResourceError::Missing(HostField::Thermal)))))), "reference_sensor_missing");
+        let missing = |field| CpuRunError::Monitor(CpuMonitorError::Refused(CpuPlanWatchError::Watch(CpuWatchError::Host(
+            HostResourceError::Missing(field)))));
+        assert_eq!(run_code(missing(HostField::Thermal)), "reference_sensor_missing");
+        assert_eq!(run_code(missing(HostField::Disk)), "reference_monitor_refused");
         assert_eq!(run_code(stream(SafetyRefusal::InvalidPressure)), "reference_measurement_failed");
         for reason in ["reference_computer_busy", "reference_too_warm", "reference_sensor_missing"] {
             assert!(REASONS.contains(&reason));
