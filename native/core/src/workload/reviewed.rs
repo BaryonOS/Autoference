@@ -8,6 +8,7 @@ use super::{identity, productivity, Arrival, DeclaredEnvironment, Envelope, Loca
 /// Enough for the working set and the inputs of every entry.
 pub const MEMORY_BYTES: u64 = 256 << 20;
 const UPPER_MS: u64 = 3000;
+const TOGETHER_MS: u64 = 6000;
 
 pub const KINDS: [Workload; 7] = [Workload::CpuInteger, Workload::CacheAccess, Workload::MemoryAccess,
     Workload::OfficeLayout, Workload::BrowserLayout, Workload::BrowserImageDecode,
@@ -30,14 +31,30 @@ pub fn candidates(kind: Workload) -> Vec<Candidate> {
         Workload::DevelopmentCompileLink => (ScenarioFamily::Development, PROXY),
         _ => return vec![],
     };
-    work.iter().map(|&(working_set_bytes, locality, max_units)| Candidate { upper_ms: UPPER_MS,
-        scenario: Scenario { version: SCENARIO_VERSION, family, seed: 0, replicate: 0,
-            environment: DeclaredEnvironment::SoftwareFixture, warmup_ms: 0, cooldown_ms: 0,
-            phases: vec![Phase { workload: kind, generator_version: kind.definition().generator_version, depends_on: vec![], start_ms: 0,
-                duration_ms: UPPER_MS, max_units, workers: 1, working_set_bytes, locality,
-                arrival: Arrival::FixedWork }],
-            envelope: Envelope { max_elapsed_ms: UPPER_MS, max_workers: 1,
-                max_working_set_bytes: working_set_bytes, max_work_units: max_units.into() } } }).collect()
+    work.iter().map(|&(working_set_bytes, locality, max_units)| entry(family, UPPER_MS, 1, vec![Phase {
+        workload: kind, generator_version: kind.definition().generator_version, depends_on: vec![], start_ms: 0,
+        duration_ms: UPPER_MS, max_units, workers: 1, working_set_bytes, locality,
+        arrival: Arrival::FixedWork }])).collect()
+}
+
+/// Everyday work alone, then beside a thread that reads the main memory without
+/// a pause, then alone again. The two times alone show what changed by itself.
+/// Only for work of which the person allowed both kinds.
+pub fn together(allowed: &[Workload]) -> Vec<Candidate> {
+    let phase = |kind, step, depends_on| Phase { depends_on, start_ms: step * TOGETHER_MS / 3, duration_ms: TOGETHER_MS / 3,
+        ..candidates(kind).swap_remove(0).scenario.phases.swap_remove(0) };
+    if !allowed.contains(&Workload::MemoryAccess) { return vec![]; }
+    allowed.iter().filter(|kind| kind.is_productivity()).map(|&kind| entry(ScenarioFamily::Mixed, TOGETHER_MS, 2,
+        vec![phase(kind, 0, vec![]), phase(kind, 1, vec![0]), phase(Workload::MemoryAccess, 1, vec![0]),
+            phase(kind, 2, vec![1, 2])])).collect()
+}
+
+fn entry(family: ScenarioFamily, upper_ms: u64, max_workers: u16, phases: Vec<Phase>) -> Candidate {
+    let envelope = Envelope { max_elapsed_ms: upper_ms, max_workers,
+        max_working_set_bytes: phases.iter().map(|phase| phase.working_set_bytes).sum(),
+        max_work_units: phases.iter().map(|phase| u64::from(phase.max_units)).sum() };
+    Candidate { upper_ms, scenario: Scenario { version: SCENARIO_VERSION, family, seed: 0, replicate: 0,
+        environment: DeclaredEnvironment::SoftwareFixture, warmup_ms: 0, cooldown_ms: 0, phases, envelope } }
 }
 
 /// What all attempts at an entry share: its content reference as replicate zero.
@@ -76,5 +93,25 @@ mod tests {
             }
         }
         assert!(candidates(Workload::InferenceV6).is_empty());
+        let pairs = together(&KINDS);
+        assert_eq!(pairs.len(), 4);
+        for pair in pairs {
+            assert!(questions.insert(question(&pair).unwrap()), "a question twice");
+            let plan = pair.scenario.validate().unwrap();
+            let phases = &plan.manifest().phases;
+            let kind = phases[0].workload;
+            assert_eq!(phases.iter().map(|p| (p.workload, p.start_ms)).collect::<Vec<_>>(),
+                [(kind, 0), (kind, 2000), (Workload::MemoryAccess, 2000), (kind, 4000)]);
+            execute(&plan, limits, &guard, &AtomicBool::new(false)).unwrap();
+        }
+    }
+
+    #[test]
+    fn two_kinds_at_once_need_permission_for_both() {
+        for allowed in [&[][..], &[Workload::OfficeLayout], &[Workload::MemoryAccess],
+            &[Workload::MemoryAccess, Workload::CpuInteger, Workload::CacheAccess]] {
+            assert!(together(allowed).is_empty(), "{allowed:?}");
+        }
+        assert_eq!(together(&[Workload::OfficeLayout, Workload::MemoryAccess]).len(), 1);
     }
 }
