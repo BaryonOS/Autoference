@@ -198,7 +198,7 @@ Source `3b5fe0550a246c0cd15a720c62279641a789271a`. The pinned vector verifies bo
 - The everyday work is generated and small. It fits in the cache, so a small slowdown here says nothing about real programs with large data.
 - The answer is judged by the compared work only, because what runs beside it may vary without changing the answer. A kind that no longer fits the processors stays allowed and does not run.
 - Open: a processor reserve. These questions may use every processor of the computer, so other programs can be slower meanwhile; the page says so for the questions about threads.
-- Open: the translations into 23 languages, and what a contribution of such a result would hold. It has four medians instead of one, which makes a computer easier to recognise.
+- Open: what a contribution of such a result would hold. It has four medians instead of one, which makes a computer easier to recognise.
 
 ## 2026-12-23: the first question that compares a setting
 
@@ -206,7 +206,7 @@ Source `3b5fe0550a246c0cd15a720c62279641a789271a`. The pinned vector verifies bo
 - No new way of running was needed: so many threads are so many equal phases at the same time, and `change` adds their rates.
 - The answer is about calculation that shares nothing. Work that shares memory, a cache or a lock gains less, and can lose.
 - The system places the threads. Nothing says whether two of them share a core, and other programs take processors too.
-- Not measured yet. On the page in English only.
+- Not measured yet.
 
 ## 2026-12-23: how fast a large block of memory is read
 
