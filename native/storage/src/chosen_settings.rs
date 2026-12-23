@@ -120,6 +120,7 @@ mod tests {
         let mut store = ChosenSettings { conn };
         assert_eq!(store.current(&digest, &digest, 8_192), Ok(Some(Threads { generation: 7, prompt: 28, card: false })));
         assert_eq!(store.undo(&digest, &digest, 8_192), Ok(Some(Threads { generation: 7, prompt: 14, card: false })));
+        drop(store);
         std::fs::remove_file(&path).unwrap();
     }
 
