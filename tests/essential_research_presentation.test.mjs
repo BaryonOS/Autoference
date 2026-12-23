@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
-import {readFileSync} from "node:fs";
+import {readdirSync, readFileSync} from "node:fs";
 import test from "node:test";
 import {messages} from "../essential/frontend/messages.js";
 import {allowedADay, deletedParts, deletionParts, deliberate, draftOf, endKey, kindKey, lastView, leftToday, levelOf, limitNames, limitsOf, nextDay, outcomeKey, parseRecords, parseResearchState,
-  questionKey, refusalKey, sharingView, topLine, unshared, whyKey, workView} from "../essential/frontend/research-presentation.js";
+  questionKey, refusalKey, sharingView, topLine, unavailableKey, unshared, whyKey, workView} from "../essential/frontend/research-presentation.js";
 
 const read = path => readFileSync(new URL("../" + path, import.meta.url), "utf8").replaceAll("\r\n", "\n");
 const page = read("essential/frontend/index.html");
@@ -76,6 +76,11 @@ test("sharing is closed: three equal ways, and only nothing can be chosen", () =
   assert.equal(parseResearchState({...answer(), sharing_open: true}), null);
   assert.deepEqual(sharingView(state({choices: {sharing: "none"}})).map(option => option.chosen), [false, false, true]);
   assert.match(page, /aria-describedby="sharing-closed sharing-unchosen"/);
+});
+test("a computer without tests gives its own reason", () => {
+  assert.equal(unavailableKey(state({available: false})), english("research_unavailable_lead"));
+  assert.equal(unavailableKey(state({available: false, unavailable: "memory"})), english("research_unavailable_memory"));
+  assert.equal(parseResearchState(answer({unavailable: "weather"})), null);
 });
 test("what is not known is not zero", () => {
   assert.equal(leftToday(state({today: {allowed_ms: 600000}})), undefined);
@@ -203,6 +208,33 @@ test("records keep their outcome, and a deletion names what goes", () => {
   assert.match(messages.en.research_delete_note, /cannot be undone/);
   assert.deepEqual(deletedParts({what: "session", session: 3}, 2), [{key: english("research_deleted")}, "2"]);
   assert.deepEqual(deletedParts({what: "everything"}, 0), [{key: english("research_deleted_all")}]);
+});
+
+test("every symbol in the page has a rule and a plain drawing, and none is unused", () => {
+  const folder = "essential/frontend/assets/signs/";
+  const rules = new Map([...read("essential/frontend/style.css")
+    .matchAll(/\[data-sign="([a-z-]+)"\] \{ --sign: url\("assets\/signs\/([a-z-]+\.svg)"\); \}/g)].map(([, sign, file]) => [sign, file]));
+  const kinds = [...read("native/core/src/workload/reviewed.rs").match(/KINDS: \[Workload; \d+\] = \[([^\]]+)\]/)[1].matchAll(/Workload::(\w+)/g)]
+    .map(([, name]) => "kind" + name.replace(/[A-Z]/g, letter => "-" + letter.toLowerCase()));
+  assert.equal(kinds.length, 7);
+  const used = new Set([...page.matchAll(/data-sign="([^"]+)"/g)].map(([, sign]) => sign).concat(kinds));
+  assert.deepEqual([...rules.keys()].sort(), [...used].sort());
+  const files = readdirSync(new URL("../" + folder, import.meta.url));
+  assert.deepEqual(files.sort(), [...new Set(rules.values())].sort());
+  for (const file of files) assert.match(read(folder + file),
+    /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 24 24"[^<>]*>\s*(<(path|circle|rect|ellipse|line)( [a-z0-9-]+="[^"<>&]*")+\s*\/>\s*)+<\/svg>\s*$/, file);
+  assert.match(read("essential/frontend/style.css"), /^\[data-sign\]::before \{[^}]*mask: var\(--sign\)/m);
+  assert.match(read("essential/frontend-src/app.ts"), /label\.dataset\.sign = "kind-" \+ kind;/);
+});
+
+test("Now is the first place and keeps the guide and the limits of this build", () => {
+  const first = page.match(/<button type="button" data-view="([a-z]+)" aria-current="page"/)[1];
+  assert.equal(first, "now");
+  assert.match(read("essential/frontend-src/app.ts"), /let view: View = "now";/);
+  assert.deepEqual([...page.matchAll(/<section id="([a-z]+)" data-panel (?!hidden)/g)].map(([, id]) => id), ["now"]);
+  const now = page.slice(page.indexOf('<section id="now"'), page.indexOf('<section id="participation"'));
+  for (const kept of ['id="guide-next"', 'id="guide-goal-state"', 'id="guide-device-state"', 'id="guide-ai-state"',
+    'data-i18n="boundary"', 'data-i18n="research_purpose"']) assert.ok(now.includes(kept), kept);
 });
 test("the page knows every reason why nothing would be shared", () => {
   const reasons = read("native/storage/src/contribution.rs").match(/pub fn key\(self\)[^]*?\n    }\n/)[0];

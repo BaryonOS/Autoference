@@ -13,11 +13,6 @@
       "source": "f39557a4",
       "status": "ai-verified"
     },
-    "overview": {
-      "text": "Pārskats",
-      "source": "d4b1ea57",
-      "status": "ai-verified"
-    },
     "knowledge": {
       "text": "Lokālās zināšanas",
       "source": "6157fb64",
@@ -36,11 +31,6 @@
     "development": {
       "text": "Izstrādes būvējums · bezsaistes pētniecības robeža",
       "source": "f2c13e32",
-      "status": "ai-verified"
-    },
-    "start": {
-      "text": "DARBA SĀKŠANA",
-      "source": "7184a5ed",
       "status": "ai-verified"
     },
     "welcome": {
@@ -2551,6 +2541,11 @@
     "research_next_note": {
       "text": "Testi sākas tikai tad, kad nospiežat pogu. Pēc tam tie notiek cits pēc cita, ne ilgāk par vienu stundu un jūsu ierobežojumu robežās.",
       "source": "01d75504",
+      "status": "ai-verified"
+    },
+    "research_unavailable_memory": {
+      "text": "Testu laikā daļa operatīvās atmiņas vienmēr paliek brīva, lai aizsargātu ierīci, un šai ierīcei tam ir pārāk maz operatīvās atmiņas. Viss pārējais darbojas kā parasti.",
+      "source": "daf43491",
       "status": "ai-verified"
     },
     "research_unavailable_lead": {

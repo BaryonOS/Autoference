@@ -3,12 +3,12 @@ import { LocalChatPresentation } from "./chat-presentation.js";
 import { languageNames, messages, offeredLanguages, type Language } from "./messages.js";
 import { allowedADay, deletedParts, deletionParts, deliberate, draftOf, endKey, kindKey, lastView, leftToday, levelOf, limitNames, limitsOf, nextDay, outcomeKey, outcomes, parseRecords,
   parseResearchState, questionKey, refusalKey, sharingView, topLine, whyKey, workView,
-  type Action, type Attempt, type AttemptId, type Deletion, type Draft, type ResearchState, type Tests } from "./research-presentation.js";
+  type Action, type Attempt, type AttemptId, type Deletion, type Draft, type ResearchState, type Tests, unavailableKey } from "./research-presentation.js";
 import {chosenKeys, parseChosen} from "./settings-presentation.js";
 import type {Chosen} from "./settings-presentation.js";
 import { computeFiles, computeInspection, rocmToolNames } from "./rocm-presentation.js";
 // Presentation only. All inspection and storage operations are native commands.
-type View = "overview" | "now" | "device" | "needs" | "knowledge" | "runtimes" | "participation" | "settings";
+type View = "now" | "device" | "needs" | "knowledge" | "runtimes" | "participation" | "settings";
 interface Status {
   schema: "essential-status-v1";
   os: string;
@@ -145,8 +145,8 @@ let shortlistRevision: number | null = null;
 let modelServiceState = "unknown";
 let modelScanBusy = false;
 let inventoryRevision = 0;
-let view: View = "overview";
-const views: View[] = ["overview", "now", "device", "needs", "runtimes", "knowledge", "participation", "settings"];
+let view: View = "now";
+const views: View[] = ["now", "device", "needs", "runtimes", "knowledge", "participation", "settings"];
 const t = (key: string): string => messages[language][key] ?? messages.en[key] ?? messages[language].unknown ?? messages.en.unknown;
 function show(node: HTMLElement, key: string): void {
   node.textContent = t(key);
@@ -1213,7 +1213,7 @@ function onlyDeliberate(event: MouseEvent | KeyboardEvent): void {
 function setHidden(id: string, hidden: boolean, next: string): void {
   const node = element(id);
   if (node.hidden && !hidden) changed.set(id, performance.now());
-  const focused = hidden && !node.hidden && document.activeElement === node;
+  const focused = hidden && !node.hidden && node.contains(document.activeElement);
   node.hidden = hidden;
   if (focused) element(next).focus();
 }
@@ -1269,6 +1269,7 @@ function paintParticipation(): void {
   put("membership-lead", joined ? "research_member_lead" : "research_together_lead");
   element("membership-terms").hidden = joined;
   mean("membership", joined ? "research_leave" : "research_join");
+  element("membership").dataset.sign = joined ? "leave" : "people";
   put("membership-note", joined ? "research_leave_note" : "research_join_note");
   (element("membership") as HTMLButtonElement).disabled = !readable;
   for (const [name, panel] of [["rules", "rules"], ["sample", "sample"], ["records-json", "json"]]) {
@@ -1276,12 +1277,14 @@ function paintParticipation(): void {
     put(name + "-toggle", "research_" + panel + (panel === "json" ? open ? "_close" : "" : open ? "_close" : "_open"));
     element(name + "-toggle").setAttribute("aria-expanded", String(open));
   }
+  if (research?.available === false) put("tests-unavailable", unavailableKey(research));
   element("tests-unavailable").hidden = research?.available !== false;
-  element("tests-choice").hidden = research?.available === false;
+  // A permission given earlier can always be withdrawn, also where no test can run.
+  setHidden("tests-choice", research?.available === false && !draft?.open, "participation-title");
   const allow = element("tests-allow") as HTMLInputElement;
   allow.disabled = !readable;
   allow.checked = draft?.open === true;
-  element("tests-open").hidden = !readable || !draft?.open;
+  element("tests-open").hidden = !readable || !draft?.open || research?.available === false;
   if (research && draft) {
     const list = element("tests-kinds"), offered = research.kinds;
     if (list.childElementCount !== offered.length) list.replaceChildren(...offered.map(({kind}) => {
