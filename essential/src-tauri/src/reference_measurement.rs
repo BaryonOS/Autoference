@@ -241,7 +241,7 @@ fn settings(app: &tauri::AppHandle) -> Result<Value, &'static str> {
     // All that was measured with, so the options do the same in llama.cpp itself.
     let flags = chosen.map(|t| format!("--ctx-size {context} --threads {} --threads-batch {} --batch-size 256 --ubatch-size 64 \
         --cache-type-k q8_0 --cache-type-v q8_0 --flash-attn on {}", t.generation, t.prompt,
-        if t.card { "--gpu-layers 9999" } else { "--device none --no-kv-offload" }));
+        if t.card { "--device Vulkan0 --gpu-layers 9999" } else { "--device none --no-kv-offload" }));
     Ok(json!({"schema":"essential-chosen-settings-v1", "comparison":comparison,
         "chosen":chosen.map(|t| [t.generation, t.prompt]), "chosen_card":chosen.is_some_and(|t| t.card), "flags":flags, "unreadable":false}))
 }
