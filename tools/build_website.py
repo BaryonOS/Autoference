@@ -181,7 +181,7 @@ def language_parts(slug, lang, site):
         alternates.append(f'  <link rel="alternate" hreflang="{code}" href="{SITE_URL}{address}">\n')
         attributes = f'href="{address}" lang="{code}" hreflang="{code}"'
         if code == lang:
-            entry = f'<a {attributes} aria-current="true">✓ {name}</a>'
+            entry = f'<a {attributes} aria-current="true"><span aria-hidden="true">✓\u00a0</span>{name}</a>'
             menu.append(entry)
         else:
             entry = f"<a {attributes}>{name}</a>"
