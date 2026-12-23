@@ -4,9 +4,8 @@ Sources for the public Autoference website, intended for
 `autoference.baryonos.org` (project owner decision of 22 December 2026). The
 site presents Autoference as a
 research engine for hardware, software and settings, with local AI as its first
-field of use. Autoference inside Baryon OS will be described at
-`https://baryonos.org/autoference/`; the pages link there once that page is
-published.
+field of use. Autoference inside Baryon OS is described at
+`https://baryonos.org/autoference/`.
 
 ## Build
 
@@ -17,12 +16,41 @@ python3 -B -m unittest tests.test_website
 ```
 
 `src/layout.html` is the page frame, `src/pages/` holds one HTML fragment per
-page, and the page list with titles and descriptions is in `tools/build_website.py`. The
+page, and `src/locales/en.json` holds the titles, descriptions and other texts outside
+the pages. The page list is in `tools/build_website.py`. The
 generator needs only the Python standard library. It is a development tool and
 no part of the product.
 
 `website/public` holds generated files only. A build removes every other file
 there and prints its name, so an asset must be written by the generator.
+
+## Languages
+
+English is the source. Dutch, German, French and Spanish are prepared; another
+language is one more row in `LANGUAGES`. The format is the same as for the
+Baryon OS website.
+
+- `src/locales/<lang>.json` holds `{"format": 1, "locale": "nl", "messages":
+  {"<key>": {"text": "...", "source": "<hash>", "status": "<status>"}}}` with the
+  keys of `en.json`. A `max` there is the longest text that fits.
+- `src/locales/<lang>/<page>.html` holds a translated page. Its first line is
+  `<!-- source: <hash> status: <status> -->`. Elements and links are those of the
+  English page, and links keep the English address; the generator adds the
+  language.
+- `source` is the first eight hexadecimal characters of the SHA-256 of the
+  English text, or of the English page file.
+- `status` is `machine-translated`, `ai-verified` or `human-reviewed`.
+  `ai-verified` means that a second, different model assessed the translation
+  independently. `human-reviewed` is used only when a person reviewed it. A text
+  that is only `machine-translated` is not shown.
+- A language appears once its `index.html` is verified. A page without a
+  translation is offered in English only.
+- When the English text changes, a translation stays with a notice in the build.
+  Pages in `CRITICAL_PAGES` and texts marked `critical` are withdrawn at once.
+
+With a second language, every page gets a language menu, a list of languages in
+the footer and one suggestion to visitors who prefer another language. No page
+redirects.
 
 ## Text
 
@@ -44,5 +72,7 @@ colour, component or drawing is a design decision and is not added here.
 
 Nothing here is published. Publication needs a DNS record and a GitHub Pages
 setting, which are project owner actions, and a deployment step that serves
-`website/public`. The pages contain no script, no
-tracking and no form.
+`website/public`. The pages contain no tracking and no form. With a second
+language they load one script, `https://baryonos.org/assets/language.js`, which
+closes the menu and shows the suggestion. It stores only that the suggestion was
+answered, in the browser of the visitor.

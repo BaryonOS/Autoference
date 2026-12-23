@@ -3,6 +3,8 @@
 import contextlib
 import importlib.util
 import io
+import json
+import shutil
 import tempfile
 import unittest
 import unittest.mock
@@ -72,16 +74,21 @@ class WebsiteTests(unittest.TestCase):
             self.assertFalse(old.exists())
 
     def test_each_page_is_complete_and_inert(self):
-        routes = {self.builder.route(slug) for slug, _, _ in self.builder.PAGES}
+        self.check_pages(self.builder.PUBLIC, self.pages, scripts=0)
+
+    def check_pages(self, public, pages, scripts):
+        routes = {"/" + "".join(f"{part}/" for part in path.relative_to(public).parts[:-1]) for path in pages}
         blob = "https://github.com/BaryonOS/Autoference/blob/main/"
-        for path, content in self.pages.items():
-            route = "/" + "/".join(path.relative_to(self.builder.PUBLIC).parts[:-1]) + "/"
-            route = route.replace("//", "/")
-            with self.subTest(path=path.relative_to(self.builder.PUBLIC)):
+        for path, content in pages.items():
+            route = "/" + "".join(f"{part}/" for part in path.relative_to(public).parts[:-1])
+            with self.subTest(path=path.relative_to(public)):
                 page = Page()
                 page.feed(content)
                 self.assertNotIn("$", content.replace("$HOME", ""))
-                self.assertFalse({"script", "form", "iframe", "style"} & set(page.tags))
+                self.assertFalse({"form", "iframe", "style"} & set(page.tags))
+                self.assertEqual(page.tags.count("script"), scripts)
+                self.assertEqual(content.count('<script src="https://baryonos.org/assets/language.js?v=1" defer>'), scripts)
+                self.assertEqual("script-src 'none'" in content, not scripts)
                 self.assertNotRegex(content, r"\son[a-z]+=")
                 self.assertIn('<main id="main"', content)
                 self.assertIn(f'href="{route}" aria-current="page"', content)
@@ -100,8 +107,101 @@ class WebsiteTests(unittest.TestCase):
 
     def test_sitemap_lists_every_page(self):
         sitemap = self.outputs[self.builder.PUBLIC / "sitemap.xml"]
-        for slug, _, _ in self.builder.PAGES:
+        for slug in self.builder.PAGES:
             self.assertIn(f"<loc>{self.builder.SITE_URL}{self.builder.route(slug)}</loc>", sitemap)
+
+    def translated(self, change=None, status="ai-verified"):
+        """Render a copy of the sources in which Dutch repeats the English text with a mark."""
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        root = Path(directory.name)
+        source = shutil.copytree(self.builder.SOURCE, root / "src")
+        for path in (source / "locales").iterdir():
+            if path.is_dir():
+                shutil.rmtree(path)
+            elif path.name != "en.json":
+                path.unlink()
+        catalogue = json.loads((source / "locales" / "en.json").read_text(encoding="utf-8"))["messages"]
+        messages = {
+            key: {"text": "NL" + entry["text"][2:], "source": self.builder.digest(entry["text"]), "status": status}
+            for key, entry in catalogue.items()
+        }
+        (source / "locales" / "nl").mkdir()
+        for slug in self.builder.PAGES:
+            english = (source / "pages" / f"{slug}.html").read_text(encoding="utf-8")
+            mark = f"<!-- source: {self.builder.digest(english)} status: {status} -->\n"
+            (source / "locales" / "nl" / f"{slug}.html").write_text(mark + english, encoding="utf-8")
+        if change:
+            change(source, messages)
+        data = {"format": 1, "locale": "nl", "messages": messages}
+        (source / "locales" / "nl.json").write_text(json.dumps(data), encoding="utf-8")
+        notices = []
+        with unittest.mock.patch.multiple(self.builder, SOURCE=source, PUBLIC=root / "public"):
+            outputs = self.builder.render(notices)
+        pages = {path: text for path, text in outputs.items() if path.suffix == ".html"}
+        return root / "public", pages, notices
+
+    def test_a_verified_language_is_offered_on_every_page(self):
+        public, pages, notices = self.translated()
+        self.assertEqual(notices, [])
+        self.assertEqual(len(pages), 2 * len(self.builder.PAGES))
+        self.check_pages(public, pages, scripts=1)
+        dutch, english = pages[public / "nl" / "faq" / "index.html"], pages[public / "faq" / "index.html"]
+        self.assertIn('<html lang="nl">', dutch)
+        self.assertIn("<title>NLestions and troubleshooting · Autoference</title>", dutch)
+        self.assertIn('href="/nl/privacy/"', dutch)
+        self.assertIn('data-offer="NLew this page in English"', english)
+        for page in (dutch, english):
+            self.assertIn('hreflang="nl" href="https://autoference.baryonos.org/nl/faq/"', page)
+            self.assertIn('hreflang="x-default" href="https://autoference.baryonos.org/faq/"', page)
+            self.assertEqual(page.count('aria-current="true"'), 2)
+
+    def test_unverified_text_is_not_shown(self):
+        _, pages, notices = self.translated(status="machine-translated")
+        self.assertEqual(len(pages), len(self.builder.PAGES))
+        self.assertTrue(notices)
+        self.assertFalse(any("language-menu" in text for text in pages.values()))
+
+    def test_changed_english_withdraws_only_critical_text(self):
+        def change(source, messages):
+            for slug in ("privacy", "faq"):
+                with (source / "pages" / f"{slug}.html").open("a", encoding="utf-8") as page:
+                    page.write("<p>New.</p>\n")
+            for key in ("footer.licensing", "footer.source"):
+                messages[key]["source"] = "00000000"
+
+        public, pages, notices = self.translated(change)
+        self.assertEqual(len(notices), 4)
+        self.assertNotIn(public / "nl" / "privacy" / "index.html", pages)
+        self.assertNotIn('hreflang="nl"', pages[public / "privacy" / "index.html"])
+        dutch = pages[public / "nl" / "faq" / "index.html"]
+        self.assertIn('<a href="/privacy/" lang="en" hreflang="en">Privacy and shared knowledge</a>', dutch)
+        self.assertNotIn('href="/nl/privacy/"', dutch)
+        self.assertIn(">Licensing</a>", dutch)
+        self.assertIn(">NLurce code</a>", dutch)
+
+    def test_invalid_translations_are_refused(self):
+        def edit(name, old, new):
+            def change(source, _):
+                path = source / "locales" / "nl" / name
+                text = path.read_text(encoding="utf-8")
+                self.assertIn(old, text)
+                path.write_text(text.replace(old, new, 1), encoding="utf-8")
+            return change
+
+        changes = {
+            "link": edit("use.html", "NOTICE.md", "OTHER.md"),
+            "element": edit("faq.html", "<p>", "<p><script></script>"),
+            "handler": edit("faq.html", "<p>", '<p onclick="x()">'),
+            "status": edit("faq.html", "ai-verified", "checked"),
+            "mark": edit("faq.html", "<!-- source", "<!-- origin"),
+            "length": lambda _, messages: messages["nav.use"].update(text="x" * 40),
+            "page": lambda source, _: (source / "locales" / "nl" / "other.html").write_text("x", encoding="utf-8"),
+            "language": lambda source, _: (source / "locales" / "xx.json").write_text("{}", encoding="utf-8"),
+        }
+        for name, change in changes.items():
+            with self.subTest(name), self.assertRaises(ValueError):
+                self.translated(change)
 
 
 if __name__ == "__main__":

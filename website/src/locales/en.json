@@ -1,0 +1,146 @@
+{
+  "format": 1,
+  "locale": "en",
+  "messages": {
+    "nav.skip": {
+      "text": "Skip to content",
+      "context": "Link for keyboard users, first item on every page"
+    },
+    "nav.label": {
+      "text": "Primary navigation",
+      "context": "Name of the header menu for screen readers"
+    },
+    "nav.pages": {
+      "text": "All pages",
+      "context": "Heading of the list of pages beside the text"
+    },
+    "brand.by": {
+      "text": "by Baryon OS",
+      "context": "Small line below the name Autoference; Baryon OS stays unchanged",
+      "max": 24
+    },
+    "nav.index": {
+      "text": "Overview",
+      "context": "Header menu: the first page",
+      "max": 14
+    },
+    "nav.how-it-works": {
+      "text": "How it works",
+      "context": "Header menu",
+      "max": 18
+    },
+    "nav.use": {
+      "text": "Use",
+      "context": "Header menu: installing and using the software",
+      "max": 14
+    },
+    "nav.faq": {
+      "text": "Questions",
+      "context": "Header menu: questions and answers",
+      "max": 14
+    },
+    "index.description": {
+      "text": "A research platform that studies how hardware, software and settings work together. Local AI is its first field of use.",
+      "context": "Introduction below the page title, also shown by search engines"
+    },
+    "how-it-works.title": {
+      "text": "How it works",
+      "context": "Page title"
+    },
+    "how-it-works.description": {
+      "text": "What a run inspects, plans, measures and records, and what keeps it within bounds.",
+      "context": "Introduction below the page title, also shown by search engines"
+    },
+    "use.title": {
+      "text": "Install and use",
+      "context": "Page title"
+    },
+    "use.description": {
+      "text": "What the research software needs, how to start it and where the results go.",
+      "context": "Introduction below the page title, also shown by search engines"
+    },
+    "faq.title": {
+      "text": "Questions and troubleshooting",
+      "context": "Page title"
+    },
+    "faq.description": {
+      "text": "Short answers about downloads, system changes, refusals to start and platforms.",
+      "context": "Introduction below the page title, also shown by search engines"
+    },
+    "research.title": {
+      "text": "The research engine",
+      "context": "Page title"
+    },
+    "research.description": {
+      "text": "What the engine is meant to discover, what works today and what is still a goal.",
+      "context": "Introduction below the page title, also shown by search engines"
+    },
+    "hardware.title": {
+      "text": "Hardware and backends",
+      "context": "Page title"
+    },
+    "hardware.description": {
+      "text": "What runs today, which platforms are targets and what is not verified.",
+      "context": "Introduction below the page title, also shown by search engines"
+    },
+    "evidence.title": {
+      "text": "Benchmarks and evidence",
+      "context": "Page title"
+    },
+    "evidence.description": {
+      "text": "How results are recorded and which claims this site does not make.",
+      "context": "Introduction below the page title, also shown by search engines"
+    },
+    "privacy.title": {
+      "text": "Privacy and shared knowledge",
+      "context": "Page title"
+    },
+    "privacy.description": {
+      "text": "What leaves the computer today and how shared research results are meant to work.",
+      "context": "Introduction below the page title, also shown by search engines"
+    },
+    "baryonos.title": {
+      "text": "Autoference and Baryon OS",
+      "context": "Page title"
+    },
+    "baryonos.description": {
+      "text": "How the research platform relates to the operating system, and where the boundary lies.",
+      "context": "Introduction below the page title, also shown by search engines"
+    },
+    "footer.tagline": {
+      "text": "Research into hardware, software and settings",
+      "context": "Footer, after the name Autoference"
+    },
+    "footer.source": {
+      "text": "Source code",
+      "context": "Footer link"
+    },
+    "footer.vulnerability": {
+      "text": "Report a vulnerability",
+      "context": "Footer link to the security route",
+      "critical": true
+    },
+    "footer.licensing": {
+      "text": "Licensing",
+      "context": "Footer link to the licence notice",
+      "critical": true
+    },
+    "language.heading": {
+      "text": "Language",
+      "context": "Name of the language menu"
+    },
+    "language.offer": {
+      "text": "View this page in English",
+      "context": "Suggestion to a visitor: name the language of the translation, not English"
+    },
+    "language.close": {
+      "text": "Close",
+      "context": "Button that closes the suggestion"
+    },
+    "translation.method": {
+      "text": "Translations are made and checked by separate AI models. Unless stated otherwise, no person has reviewed them.",
+      "context": "Below the list of languages",
+      "critical": true
+    }
+  }
+}
