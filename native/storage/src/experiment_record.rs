@@ -796,7 +796,7 @@ mod tests {
         let dir = Dir::new();
         let mut store = open(&dir.file());
         let mut varying = phases(100.0);
-        varying[1].rate = Some(RateSummary { median: 100.0, minimum: 80.0, spread: 50.0 });
+        varying[0].rate = Some(RateSummary { median: 100.0, minimum: 80.0, spread: 50.0 });
         record(&mut store, &session(&[candidate(0)], &[], 1, DONE, |_| Outcome::Complete(varying.clone()))).unwrap();
         let second = quiet(2, &store.earlier().unwrap());
         record(&mut store, &second).unwrap();

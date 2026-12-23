@@ -5,7 +5,7 @@
 //! No storage, network, setting or admission authority; the report holds local
 //! observations only.
 
-use super::change::compared;
+use super::change::answering;
 use super::executor::{execute, ExecError, Limits, PhaseMeasurement, RateSummary};
 use super::{identity, Scenario, ValidatedScenario};
 use crate::research_selection as selection;
@@ -221,7 +221,7 @@ pub fn examined(entry: &Candidate, earlier: &[Earlier]) -> Examined {
     for past in earlier.iter().filter(|e| e.question == question) {
         if let EarlierResult::Complete(rates) = &past.result {
             complete = true;
-            if past.engine == engine { current.push((Some(past.session), answering(entry, rates))); }
+            if past.engine == engine { current.push((Some(past.session), answering(&entry.scenario.phases, rates))); }
         }
     }
     match judge(&current) {
@@ -231,13 +231,8 @@ pub fn examined(entry: &Candidate, earlier: &[Earlier]) -> Examined {
     }
 }
 
-/// The rates that answer the question: of a comparison only the compared work,
-/// because what runs beside it may vary without changing the answer.
-fn answering(entry: &Candidate, rates: &[RateSummary]) -> Vec<RateSummary> {
-    compared(&entry.scenario.phases, rates).map_or_else(|| rates.to_vec(), Vec::from)
-}
-
-/// The session, `None` for the running one, and the rates that answer the question.
+/// The session, `None` for the running one, and the rates that answer the
+/// question: what runs beside the work may vary without changing the answer.
 type Complete = (Option<u32>, Vec<RateSummary>);
 
 struct Judgement {
@@ -288,7 +283,7 @@ impl<'a> History<'a> {
             if past.engine != engine { continue; }
             history.tries += 1;
             match &past.result {
-                EarlierResult::Complete(rates) => history.complete.push((Some(past.session), answering(candidate, rates))),
+                EarlierResult::Complete(rates) => history.complete.push((Some(past.session), answering(&candidate.scenario.phases, rates))),
                 EarlierResult::Unsuccessful => history.unsuccessful = MAX_UNSUCCESSFUL - 1,
                 EarlierResult::Cancelled => {}
             }
@@ -300,7 +295,7 @@ impl<'a> History<'a> {
             if let Outcome::Complete(phases) = &attempt.outcome {
                 history.complete_now += 1;
                 let rates: Vec<_> = phases.iter().filter_map(|p| p.rate).collect();
-                history.complete.push((None, answering(candidate, &rates)));
+                history.complete.push((None, answering(&candidate.scenario.phases, &rates)));
             } else if attempt.outcome != Outcome::Stopped(StopReason::Cancelled) {
                 history.unsuccessful += 1;
             }
@@ -958,12 +953,12 @@ mod tests {
     }
 
     #[test]
-    fn every_phase_must_be_steady_and_agree() {
-        let this = candidate(0, 10);
+    fn every_compared_rate_must_be_steady_and_agree() {
+        let this = super::super::reviewed::candidates(super::super::reviewed::Kind::BesideMemory).swap_remove(0);
         let judge = |second: [RateSummary; 3]| {
             let first = RateSummary { median: 100.0, minimum: 100.0, spread: 1.0 };
             let past: Vec<_> = [1, 1, 2].iter().zip(0..).zip(second).map(|((&session, n), second)|
-                earlier(&this, session, n, EarlierResult::Complete(vec![first, second]))).collect();
+                earlier(&this, session, n, EarlierResult::Complete(vec![first, second, first, first]))).collect();
             examined(&this, &past)
         };
         let rate = |minimum, spread| RateSummary { median: 10.0, minimum, spread };

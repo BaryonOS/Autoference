@@ -75,6 +75,11 @@ pub struct PhaseMeasurement {
     pub first_pass_ns: Option<u64>,
 }
 
+/// The memory that one phase holds from before the first phase until the last one ends.
+pub fn held_bytes(phase: &Phase) -> u64 {
+    phase.working_set_bytes.saturating_add(u64::from(phase.max_units) * size_of::<GeneratedItem>() as u64)
+}
+
 /// Run every phase in index order: one first pass, reported separately, then
 /// the measured repetitions. Declared start offsets, warmup and cooldown are not
 /// replayed; phases run back to back as fixed work and are listed in start order.
@@ -129,8 +134,7 @@ fn execute_with(
             return Err(ExecError::Overlap { phase: phase_index });
         }
         previous_end = phase.start_ms.saturating_add(phase.duration_ms);
-        held = held.saturating_add(phase.working_set_bytes)
-            .saturating_add(u64::from(phase.max_units) * size_of::<GeneratedItem>() as u64);
+        held = held.saturating_add(held_bytes(phase));
         // Validation lets phases reuse memory; here every buffer exists at once.
         working_sets = working_sets.saturating_add(phase.working_set_bytes);
         if held > limits.memory_ceiling_bytes

@@ -17,7 +17,7 @@ export interface ResearchState {
   session: {state: "idle"} | {state: "running"; stopping: boolean; max_tests: number;
     test?: number; kind?: string; reason?: {key: string; value?: number}};
   today: {allowed_ms?: number; used_ms?: number};
-  kinds: {kind: string}[];
+  kinds: {kind: string; memory_bytes?: number}[];
   records: {state: "ready" | "unavailable" | "attempt-unreadable"; attempt?: AttemptId}
     & Partial<Record<typeof outcomes[number], number>>;
   last?: {end: string; tests: number; saved?: boolean};
@@ -62,7 +62,8 @@ export function parseResearchState(value: unknown): ResearchState | null {
       count(session.max_tests) && maybe(session.test, count) && maybe(session.kind, text) &&
       maybe(session.reason, reason => record(reason) && text(reason.key)))) return null;
   if (!record(today) || !maybe(today.allowed_ms, count) || !maybe(today.used_ms, count) ||
-      !Array.isArray(kinds) || !kinds.every(kind => record(kind) && text(kind.kind))) return null;
+      !Array.isArray(kinds) || !kinds.every(kind => record(kind) && text(kind.kind) &&
+        maybe(kind.memory_bytes, value => typeof value === "number"))) return null;
   if (!record(records) || !["ready", "unavailable", "attempt-unreadable"].includes(String(records.state)) ||
       !outcomes.every(name => maybe(records[name], count)) ||
       records.state === "attempt-unreadable" && !attemptId(records.attempt)) return null;
@@ -97,7 +98,7 @@ const refusals = ["tests_unsupported", "session_running", "measurement_running",
   "records_empty", "sharing_closed", "research_unavailable"];
 const kinds = ["cpu-integer", "cache-access", "memory-access", "office-layout", "browser-layout",
   "browser-image-decode", "development-compile-link", "everyday-beside-memory",
-  "many-threads"];
+  "many-threads", "whole-memory"];
 const own = (table: Record<string, string>, key: string): string =>
   Object.prototype.hasOwnProperty.call(table, key) ? table[key] : key;
 

@@ -204,7 +204,7 @@ impl Running {
 }
 
 fn examined_kind(kind: Kind, processors: usize, earlier: &[Earlier]) -> Examined {
-    let entries: Vec<_> = reviewed::fitting(kind, processors).iter().map(|entry| examined(entry, earlier)).collect();
+    let entries: Vec<_> = reviewed::fitting(kind, processors, u64::MAX).iter().map(|entry| examined(entry, earlier)).collect();
     let all = |wanted| entries.iter().all(|verdict| *verdict == wanted);
     if all(Examined::NotYet) { Examined::NotYet }
     else if all(Examined::Enough) { Examined::Enough }
@@ -218,7 +218,9 @@ impl ResearchService {
             latest: Mutex::default(), ended: Condvar::new(), closed: AtomicBool::new(false) }
     }
 
-    fn offers(&self, kind: Kind) -> bool { !reviewed::fitting(kind, self.processors).is_empty() }
+    fn runs(&self, kind: Kind, memory_ceiling_bytes: u64) -> bool {
+        !reviewed::fitting(kind, self.processors, memory_ceiling_bytes).is_empty()
+    }
 
     fn store(&self) -> Result<ExperimentStore, StoreError> {
         ExperimentStore::open(crate::open_private(&self.records)?)
@@ -313,7 +315,14 @@ impl ResearchService {
                 Examined::Enough => "enough",
             }.into();
         }
-        let mut offered = reviewed::KINDS.iter().map(|k| self.offers(*k));
+        for (kind, of) in kinds.iter_mut().zip(reviewed::KINDS) {
+            // Said only for a kind that the lowest limit does not allow to run.
+            let needed = reviewed::candidates(of).iter().map(reviewed::needed_bytes).min();
+            if let Some(bytes) = needed.filter(|bytes| *bytes > *choices::MEMORY_CEILING_BYTES.start()) {
+                kind["memory_bytes"] = bytes.into();
+            }
+        }
+        let mut offered = reviewed::KINDS.iter().map(|kind| self.runs(*kind, u64::MAX));
         kinds.retain(|_| offered.next() == Some(true));
         let mut answer = json!({ "schema": STATE_FORMAT, "available": self.available, "sharing_open": false,
             "choices": chosen, "limits": {
@@ -351,7 +360,7 @@ impl ResearchService {
 
     pub fn allow_tests(&self, tests: Option<Tests>) -> Answer {
         // A kind that no longer fits stays allowed and does not run; it must not block a tighter limit.
-        let tests = tests.filter(|tests| tests.kinds.iter().any(|kind| self.offers(*kind)))
+        let tests = tests.filter(|tests| tests.kinds.iter().any(|kind| self.runs(*kind, tests.memory_ceiling_bytes)))
             .ok_or("choice_invalid")?;
         // Before the choice is stored: a failing store must not keep a session running.
         let mut state = lock(&self.state);
@@ -410,7 +419,7 @@ impl ResearchService {
         let authorization = Authorization::new(Duration::from_millis(granted_ms), MAX_TESTS,
             tests.memory_ceiling_bytes, tests.memory_free_bytes).ok_or("choice_invalid")?;
         let candidates: Vec<_> = tests.kinds.iter()
-            .flat_map(|kind| reviewed::fitting(*kind, self.processors)).collect();
+            .flat_map(|kind| reviewed::fitting(*kind, self.processors, tests.memory_ceiling_bytes)).collect();
         if candidates.is_empty() { return Err("tests_off"); }
         let shared = Arc::new(Shared { cancel: AtomicBool::new(false), begin,
             allowed_ms: AtomicU64::new(granted_ms) });
@@ -614,7 +623,7 @@ mod tests {
         assert!(tests(&["office-layout", "memory-access"], 7).unwrap().kinds.iter()
             .flat_map(|kind| reviewed::candidates(*kind)).all(|entry| entry.scenario.phases.len() == 1));
         // Of the questions about threads only those that fit the processors.
-        let threads = |processors| reviewed::fitting(Kind::ManyThreads, processors).len();
+        let threads = |processors| reviewed::fitting(Kind::ManyThreads, processors, u64::MAX).len();
         assert_eq!([1, 2, 7, 8, 32, 256].map(threads), [0, 1, 2, 3, 5, 5]);
         two.allow_tests(tests(&[BESIDE], 7)).unwrap();
         assert_eq!(two.state()["choices"]["tests"]["kinds"], json!([BESIDE]));
@@ -645,8 +654,28 @@ mod tests {
     }
 
     #[test]
+    fn a_kind_that_needs_more_memory_runs_only_within_a_higher_limit() {
+        let dir = Dir::new();
+        let service = Arc::new(ResearchService { processors: 4, available: true, today: || DAY, memory: None,
+            ..ResearchService::new(dir.0.join("choices.sqlite3"), dir.0.join("records.sqlite3")) });
+        let needed = service.state()["kinds"].as_array().unwrap().iter()
+            .filter_map(|kind| Some((kind["kind"].as_str()?.to_owned(), kind.get("memory_bytes")?.as_u64()?))).collect::<Vec<_>>();
+        let [(whole, bytes)] = &needed[..] else { panic!("{needed:?}") };
+        assert_eq!((whole.as_str(), bytes >> 20), ("whole-memory", 777));
+        let within = |kinds: &[&str], memory_ceiling_bytes| tests(kinds, 7).map(|tests| Tests { memory_ceiling_bytes, ..tests });
+        assert_eq!(service.allow_tests(within(&[whole], bytes - 1)), Err("choice_invalid"));
+        for (ceiling, expected) in [(bytes - 1, 1), (*bytes, 1 + 3)] {
+            service.allow_tests(within(&[CPU, whole], ceiling)).unwrap();
+            let (send, seen) = mpsc::channel();
+            service.start_with(move |session| { send.send(session.candidates.len()).unwrap(); finished(session) }).unwrap();
+            wait(&service);
+            assert_eq!(seen.recv().unwrap(), expected);
+        }
+    }
+
+    #[test]
     fn a_kind_is_examined_by_the_questions_that_fit() {
-        let two = &reviewed::fitting(Kind::ManyThreads, 2)[0];
+        let two = &reviewed::fitting(Kind::ManyThreads, 2, u64::MAX)[0];
         let rate = RateSummary { median: 100.0, minimum: 99.0, spread: 2.0 };
         let past: Vec<_> = (0..6).map(|n| Earlier { session: n / 2, engine: engine_version(),
             question: reviewed::question(two).unwrap(), replicate: n,

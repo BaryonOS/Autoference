@@ -1,14 +1,18 @@
 //! W04 the reviewed list of generated work that a local research session may
 //! run: only what `executor` runs today. A changed entry is a new question.
 
+use super::executor::held_bytes;
 use super::session::Candidate;
 use super::{identity, productivity, Arrival, DeclaredEnvironment, Envelope, Locality, Phase, Scenario,
-    ScenarioFamily, Workload, SCENARIO_VERSION};
+    ScenarioFamily, Workload, READS_PER_UNIT, SCENARIO_VERSION};
 
-/// Enough for the working set and the inputs of every entry.
+/// Enough for at least one entry of every kind but `WholeMemory`.
 pub const MEMORY_BYTES: u64 = 256 << 20;
 const UPPER_MS: u64 = 3000;
 const TOGETHER_MS: u64 = 6000;
+/// All threads of `WholeMemory` together. With two groups of cores that each have
+/// 96 MiB of cache, each group reads four times what its cache holds.
+const WHOLE_MEMORY_BYTES: u64 = 768 << 20;
 
 /// What a person allows apart from the rest.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -18,15 +22,18 @@ pub enum Kind {
     BesideMemory,
     /// Calculation on more and more threads at the same time.
     ManyThreads,
+    /// Reading a large block of memory with more and more threads. Its rate is a
+    /// ceiling for work that has to read all of a large block again and again.
+    WholeMemory,
 }
 
 const EVERYDAY: [Workload; 4] = [Workload::OfficeLayout, Workload::BrowserLayout,
     Workload::BrowserImageDecode, Workload::DevelopmentCompileLink];
 
-pub const KINDS: [Kind; 9] = [Kind::Alone(Workload::CpuInteger), Kind::Alone(Workload::CacheAccess),
+pub const KINDS: [Kind; 10] = [Kind::Alone(Workload::CpuInteger), Kind::Alone(Workload::CacheAccess),
     Kind::Alone(Workload::MemoryAccess), Kind::Alone(Workload::OfficeLayout), Kind::Alone(Workload::BrowserLayout),
     Kind::Alone(Workload::BrowserImageDecode), Kind::Alone(Workload::DevelopmentCompileLink), Kind::BesideMemory,
-    Kind::ManyThreads];
+    Kind::ManyThreads, Kind::WholeMemory];
 
 impl Kind {
     pub fn id(self) -> Option<&'static str> {
@@ -34,20 +41,29 @@ impl Kind {
             Self::Alone(workload) => identity::workload_id(workload),
             Self::BesideMemory => Some("everyday-beside-memory"),
             Self::ManyThreads => Some("many-threads"),
+            Self::WholeMemory => Some("whole-memory"),
         }
     }
 }
 
-/// The scenarios of one kind that fit this many available processors: with
-/// fewer than its threads, a result says mostly who got the processor.
-pub fn fitting(kind: Kind, processors: usize) -> Vec<Candidate> {
-    candidates(kind).into_iter().filter(|entry| usize::from(entry.scenario.envelope.max_workers) <= processors).collect()
+/// The scenarios of one kind that fit this many available processors and this
+/// much memory. With fewer processors than its threads, a result says mostly who
+/// got the processor.
+pub fn fitting(kind: Kind, processors: usize, memory_bytes: u64) -> Vec<Candidate> {
+    candidates(kind).into_iter().filter(|entry| usize::from(entry.scenario.envelope.max_workers) <= processors
+        && needed_bytes(entry) <= memory_bytes).collect()
+}
+
+/// The memory limit below which the executor refuses this entry.
+pub fn needed_bytes(entry: &Candidate) -> u64 {
+    entry.scenario.phases.iter().map(held_bytes).sum()
 }
 
 /// The scenarios of one kind.
 pub fn candidates(kind: Kind) -> Vec<Candidate> {
     match kind {
         Kind::ManyThreads => [2, 4, 8, 16, 32].map(on_threads).to_vec(),
+        Kind::WholeMemory => [1, 2, 4, 8, 16, 32].map(whole_memory).to_vec(),
         Kind::Alone(workload) => alone(workload),
         Kind::BesideMemory => EVERYDAY.map(beside_memory).to_vec(),
     }
@@ -95,6 +111,17 @@ fn on_threads(threads: u16) -> Candidate {
     entry(ScenarioFamily::Component, TOGETHER_MS, threads, phases)
 }
 
+/// Every thread reads its own equal part in order, so that one pass of all
+/// threads reads the whole block once, whatever their number. One thread fills
+/// all parts first: on a computer with several processor sockets they may all lie
+/// near one of them.
+fn whole_memory(threads: u16) -> Candidate {
+    let part = WHOLE_MEMORY_BYTES / u64::from(threads);
+    let read = Phase { working_set_bytes: part, max_units: (part / (u64::from(READS_PER_UNIT) * 8)) as u32,
+        ..step(Workload::MemoryAccess, 0, vec![]) };
+    entry(ScenarioFamily::Component, TOGETHER_MS, threads, vec![read; threads.into()])
+}
+
 fn step(kind: Workload, step: u64, depends_on: Vec<usize>) -> Phase {
     Phase { depends_on, start_ms: step * TOGETHER_MS / 3, duration_ms: TOGETHER_MS / 3,
         ..alone(kind).swap_remove(0).scenario.phases.swap_remove(0) }
@@ -111,6 +138,7 @@ fn entry(family: ScenarioFamily, upper_ms: u64, max_workers: u16, phases: Vec<Ph
 /// The kind of a scenario from this list.
 pub fn kind(scenario: &Scenario) -> Kind {
     match &scenario.phases[..] {
+        phases if phases.iter().map(|phase| phase.working_set_bytes).sum::<u64>() == WHOLE_MEMORY_BYTES => Kind::WholeMemory,
         [phase] => Kind::Alone(phase.workload),
         phases if phases.iter().all(|phase| phase.workload == Workload::CpuInteger) => Kind::ManyThreads,
         _ => Kind::BesideMemory,
@@ -131,7 +159,6 @@ pub fn question(entry: &Candidate) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::workload::READS_PER_UNIT;
     use crate::supervision::{GuardBudget, StopToken};
     use crate::workload::executor::{execute, Limits, MIN_REPETITIONS};
     use std::collections::BTreeSet;
@@ -143,7 +170,6 @@ mod tests {
         let hour = Duration::from_secs(3600);
         let guard = GuardBudget::new(hour.as_millis() as u64, StopToken::from_bytes([1; 32]).unwrap(), hour)
             .unwrap().begin(Instant::now()).unwrap();
-        let limits = Limits { memory_ceiling_bytes: MEMORY_BYTES, repetitions: MIN_REPETITIONS, repetition_ms: 0 };
         let mut questions = BTreeSet::new();
         for kind in KINDS {
             let list = candidates(kind);
@@ -153,6 +179,8 @@ mod tests {
                 let mut again = candidate.clone();
                 again.scenario.replicate = 1;
                 assert_eq!(question(&again), question(&candidate));
+                assert!(kind == Kind::WholeMemory || needed_bytes(&candidate) <= MEMORY_BYTES, "{kind:?}");
+                let limits = Limits { memory_ceiling_bytes: needed_bytes(&candidate), repetitions: MIN_REPETITIONS, repetition_ms: 0 };
                 let plan = candidate.scenario.validate().unwrap();
                 assert_eq!(super::kind(plan.manifest()), kind);
                 let phases: Vec<_> = plan.manifest().phases.iter().map(|p| (p.workload, p.start_ms)).collect();
@@ -161,6 +189,10 @@ mod tests {
                     Kind::Alone(workload) => assert_eq!(phases, [(workload, 0)]),
                     Kind::ManyThreads => assert_eq!((phases[0].1, phases.len(), work),
                         (0, usize::from(plan.manifest().envelope.max_workers) + 2, Workload::CpuInteger)),
+                    Kind::WholeMemory => {
+                        assert_eq!(phases, vec![(Workload::MemoryAccess, 0); plan.manifest().envelope.max_workers.into()]);
+                        assert_eq!(plan.manifest().envelope.max_work_units * u64::from(READS_PER_UNIT) * 8, 768 << 20);
+                    }
                     Kind::BesideMemory => assert_eq!(phases,
                         [(work, 0), (work, 2000), (Workload::MemoryAccess, 2000), (work, 4000)]),
                 }

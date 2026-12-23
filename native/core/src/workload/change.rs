@@ -1,6 +1,7 @@
 //! What one attempt says about doing something else at the same time.
 use super::executor::RateSummary;
 use super::Phase;
+use std::collections::BTreeMap;
 
 /// The rate of work beside something else, divided by its rate alone: 1 is no
 /// change, 0.5 is half as fast. `low` and `high` compare the slowest repetition
@@ -14,22 +15,24 @@ pub struct Change {
     pub high: f64,
 }
 
-/// The rates of the compared work of an entry of `reviewed` that ran alone, then
-/// with other phases, then alone again; `None` for any other entry. Equal work at
-/// the same time counts together. The range of such a sum is a bound: its parts
-/// need not have been slowest in the same repetition.
-pub fn compared(phases: &[Phase], rates: &[RateSummary]) -> Option<[RateSummary; 3]> {
-    let [first, beside @ .., _] = phases else { return None };
-    let [before, rates_beside @ .., after] = rates else { return None };
-    if rates.len() != phases.len() { return None; }
-    let together = beside.iter().zip(rates_beside).filter(|(phase, _)| phase.workload == first.workload)
-        .map(|(_, rate)| *rate)
-        .reduce(|a, b| RateSummary { median: a.median + b.median, minimum: a.minimum + b.minimum, spread: a.spread + b.spread })?;
-    Some([*before, together, *after])
+/// The rates that answer the question of an entry of `reviewed`: of the work it
+/// starts with, one for each time that it ran. Equal work at the same time counts
+/// together. The range of such a sum is a bound: its parts need not have been
+/// slowest in the same repetition.
+pub fn answering(phases: &[Phase], rates: &[RateSummary]) -> Vec<RateSummary> {
+    let mut answer = BTreeMap::<u64, RateSummary>::new();
+    for (phase, rate) in phases.iter().zip(rates).filter(|(phase, _)| phase.workload == phases[0].workload) {
+        answer.entry(phase.start_ms).and_modify(|sum| *sum = RateSummary { median: sum.median + rate.median,
+            minimum: sum.minimum + rate.minimum, spread: sum.spread + rate.spread }).or_insert(*rate);
+    }
+    answer.into_values().collect()
 }
 
+/// For work that ran alone, then beside something else, then alone again;
+/// `None` for any other entry or a missing rate.
 pub fn change(phases: &[Phase], rates: &[RateSummary]) -> Option<Change> {
-    let [before, beside, after] = compared(phases, rates)?;
+    if rates.len() != phases.len() { return None; }
+    let [before, beside, after] = answering(phases, rates)[..] else { return None };
     let fastest = |rate: RateSummary| rate.minimum + rate.spread;
     let change = Change {
         low: beside.minimum / fastest(before).max(fastest(after)),
@@ -86,6 +89,11 @@ mod tests {
         assert!(change(&phases, &rates).is_some());
         assert_eq!(change(&phases, &rates[..3]), None);
         assert_eq!(change(&phases[..1], &rates[..1]), None);
+        // Threads that read together have one rate, their sum, and nothing to compare it with.
+        let entry = reviewed::candidates(reviewed::Kind::WholeMemory).swap_remove(2);
+        let read = [rate(90.0, 100.0, 110.0); 4];
+        assert_eq!(answering(&entry.scenario.phases, &read), [rate(360.0, 400.0, 440.0)]);
+        assert_eq!(change(&entry.scenario.phases, &read), None);
         assert_eq!(change(&phases, &[rate(0.0, 0.0, 0.0); 4]), None);
     }
 }
