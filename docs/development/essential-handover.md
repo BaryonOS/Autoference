@@ -9,7 +9,7 @@
 - Unreadable choices offer only to store everything as off. Unreadable records offer a start first when tests are allowed, because that can repair them after a crash, and then to delete everything.
 - A second click, a held key, and a press within a second after a button appeared or changed its meaning do nothing on these two places. Stop always acts at once.
 - `data-sign` marks the places for symbols. No symbols or new colours are included.
-- Open: the new texts exist in English only. Every other language is therefore incomplete and leaves the language menu, and `essential_native_onboarding_probe.py` fails until at least Dutch is current. See [localisation.md](localisation.md).
+- All 24 languages are complete. The translations were checked by a model, not by a person. See [localisation.md](localisation.md).
 - Checked in a browser with synthetic answers, not in the native application. `essential_onboarding_probe.py` was changed but not run.
 
 ## Research service checkpoint · 2026-12-23
