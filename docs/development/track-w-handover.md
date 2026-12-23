@@ -151,7 +151,10 @@ Source `3b5fe0550a246c0cd15a720c62279641a789271a`. The pinned vector verifies bo
 ## 2026-12-23: phases that run at the same time
 
 - Branch `claude/w-together`. `workload::executor` runs phases with the same start and duration together, each on its own thread. Software tests with generated work only; no measurement of real interference was made.
-- A phase that has its repetitions goes on, unmeasured, until the last one has them too, so no measured pass runs without the other work. Output checks between two batches are the exception. This costs time: an estimate for such a scenario has to count the slowest phase.
+- Measuring starts when every phase had its first pass, and a phase that has its repetitions goes on, unmeasured, until the last one has them. A measured pass in which another phase of the group finished no batch leaves that phase without a rate, because it may have run alone. So the units of a question have to be chosen such that one pass of each kind lasts several batches (1024 units) of the other.
+- The output checks between two batches are no load of the declared kind; for integer work they took about a fifth of the time in one local check.
+- This costs time: an estimate for such a scenario has to count the first pass and the repetitions of the slowest phase, and some extra passes.
 - An error, a cancel or the time limit ends every phase of the group with the same cause. A partial overlap is still refused, because declared start offsets are not replayed.
 - The system places the threads. A result does not say whether two phases shared a core, so it says nothing yet about why they slow each other down.
+- A panic in one phase is only noticed at the time limit.
 - Open: no reviewed question uses this. A useful one measures both kinds alone and together in one attempt, needs permission for both kinds, and needs a CPU reserve that counts two busy threads. Work next to a local AI program needs the supervised process, not this executor.

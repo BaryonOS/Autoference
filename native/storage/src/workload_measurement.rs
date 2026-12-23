@@ -143,7 +143,7 @@ impl From<StoreError> for RunError {
 /// run is reused whatever `limits` asks for: repeating an equivalent experiment
 /// is avoided on purpose, and each returned row states its own repetitions. A failed,
 /// cancelled or stopped run stores nothing, so it never suppresses a retry.
-/// The scope the executor accepts applies here too: phases may not overlap, and
+/// The scope the executor accepts applies here too: phases may not overlap in part, and
 /// the ceiling covers the working sets of all phases together.
 pub fn run_synthetic_scenario(
     store: &mut MeasurementStore,
