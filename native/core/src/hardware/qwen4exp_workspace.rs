@@ -1,7 +1,7 @@
 //! Revision-bound H03.2 engineering fixture, porting QSA workspace and
 //! PLE active page-span arithmetic from catalog.py. Not allocator evidence,
 //! actual residency, proof of mapping, a complete estimate, or admission.
-use crate::runtime::{REFERENCE_CONTEXT, REVIEWED_REVISION};
+use crate::runtime::{CONTEXTS, REVIEWED_REVISION};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum WorkspaceError {
@@ -57,7 +57,7 @@ pub fn qsa_workspace(input: QsaInput<'_>) -> Result<QsaWorkspace, WorkspaceError
     let h = input.indexer_query_heads;
     let r = input.pool_ratio;
     let top = input.indexer_top_k;
-    if input.qsa_layer_count > 512 || cells < u64::from(REFERENCE_CONTEXT) ||
+    if input.qsa_layer_count > 512 || cells < u64::from(CONTEXTS[0]) ||
         cells % 256 != 0 || u == 0 || u > cells || d == 0 || h == 0 ||
         top == 0 || r == 1 || (r != 0 && top % r != 0) {
         return Err(InvalidGeometry);

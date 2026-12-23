@@ -165,7 +165,7 @@ impl AuthorizedLocalSelection {
             check(deadline, cancel)?;
             stamp.verify(file)?;
             let first_architecture = layouts.first().map(|first| first.architecture_reported.as_str());
-            let details = gguf::inspect_details(file, deadline, Some(cancel), first_architecture, plan.map(|p| (p.0, p.3)))?;
+            let details = gguf::inspect_details(file, deadline, Some(cancel), first_architecture, plan)?;
             if index == 0 {
                 cache = details.reference_cache;
             } else if !details.split_metadata_only {
@@ -224,8 +224,8 @@ impl AuthorizedLocalSelection {
         let memory = cache.zip(plan).map(|(cache, (precision, batch, ubatch, context))| CpuMemoryEstimate {
             cache_bytes: cache.bytes,
             host_bytes: crate::hardware::weight_workspace::reference_host_bytes(
-                identity.total_bytes, cache.bytes, cache.heads, batch, ubatch, precision, context,
-            ),
+                identity.total_bytes.saturating_sub(cache.on_demand), cache.bytes, cache.heads, batch, ubatch, precision, context,
+            ).and_then(|bytes| bytes.checked_add(cache.extra)),
         });
         Ok((LocalModelObservation {
             layouts,
