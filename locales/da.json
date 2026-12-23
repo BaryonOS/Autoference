@@ -2584,8 +2584,8 @@
       "status": "ai-verified"
     },
     "research_kind_needs_memory": {
-      "text": "Kører ikke endnu. Nødvendig hukommelsesgrænse:",
-      "source": "53528d2b",
+      "text": "Kan ikke køre endnu. Kræver en hukommelsesgrænse på mindst:",
+      "source": "a10a38e0",
       "status": "ai-verified"
     },
     "research_kind_whole-memory": {

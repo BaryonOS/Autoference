@@ -2584,8 +2584,8 @@
       "status": "ai-verified"
     },
     "research_kind_needs_memory": {
-      "text": "Läuft noch nicht. Benötigtes Speicherlimit:",
-      "source": "53528d2b",
+      "text": "Kann noch nicht laufen. Benötigt ein Arbeitsspeicherlimit von mindestens:",
+      "source": "a10a38e0",
       "status": "ai-verified"
     },
     "research_kind_whole-memory": {

@@ -2584,8 +2584,8 @@
       "status": "ai-verified"
     },
     "research_kind_needs_memory": {
-      "text": "Все още не се изпълнява. Необходимо ограничение за паметта:",
-      "source": "53528d2b",
+      "text": "Все още не може да се изпълни. Необходимо е ограничение за паметта от поне:",
+      "source": "a10a38e0",
       "status": "ai-verified"
     },
     "research_kind_whole-memory": {

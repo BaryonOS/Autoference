@@ -2584,8 +2584,8 @@
       "status": "ai-verified"
     },
     "research_kind_needs_memory": {
-      "text": "Ní ritheann sé fós. Teorainn chuimhne atá de dhíth:",
-      "source": "53528d2b",
+      "text": "Ní féidir í a rith fós. Teastaíonn teorainn chuimhne de seo ar a laghad:",
+      "source": "a10a38e0",
       "status": "ai-verified"
     },
     "research_kind_whole-memory": {

@@ -2584,8 +2584,8 @@
       "status": "ai-verified"
     },
     "research_kind_needs_memory": {
-      "text": "Még nem fut. Szükséges memóriakorlát:",
-      "source": "53528d2b",
+      "text": "Még nem futhat. A szükséges memóriakorlát legalább:",
+      "source": "a10a38e0",
       "status": "ai-verified"
     },
     "research_kind_whole-memory": {

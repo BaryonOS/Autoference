@@ -2584,8 +2584,8 @@
       "status": "ai-verified"
     },
     "research_kind_needs_memory": {
-      "text": "Zatiaľ sa nespúšťa. Potrebný limit pamäte:",
-      "source": "53528d2b",
+      "text": "Zatiaľ sa nedá spustiť. Potrebuje limit pamäte aspoň:",
+      "source": "a10a38e0",
       "status": "ai-verified"
     },
     "research_kind_whole-memory": {

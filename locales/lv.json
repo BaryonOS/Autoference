@@ -2584,8 +2584,8 @@
       "status": "ai-verified"
     },
     "research_kind_needs_memory": {
-      "text": "Vēl netiek izpildīts. Nepieciešamais atmiņas ierobežojums:",
-      "source": "53528d2b",
+      "text": "Vēl nevar izpildīt. Nepieciešamais atmiņas ierobežojums ir vismaz:",
+      "source": "a10a38e0",
       "status": "ai-verified"
     },
     "research_kind_whole-memory": {

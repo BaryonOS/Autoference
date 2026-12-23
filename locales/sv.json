@@ -2584,8 +2584,8 @@
       "status": "ai-verified"
     },
     "research_kind_needs_memory": {
-      "text": "Körs inte ännu. Minnesgräns som behövs:",
-      "source": "53528d2b",
+      "text": "Kan inte köras ännu. Behöver en minnesgräns på minst:",
+      "source": "a10a38e0",
       "status": "ai-verified"
     },
     "research_kind_whole-memory": {

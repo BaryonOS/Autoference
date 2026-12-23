@@ -2584,8 +2584,8 @@
       "status": "ai-verified"
     },
     "research_kind_needs_memory": {
-      "text": "Għadu ma jaħdimx. Limitu tal-memorja meħtieġ:",
-      "source": "53528d2b",
+      "text": "Għadu ma jistax jaħdem. Jeħtieġ limitu tal-memorja ta' mill-inqas:",
+      "source": "a10a38e0",
       "status": "ai-verified"
     },
     "research_kind_whole-memory": {

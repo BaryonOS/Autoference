@@ -2584,8 +2584,8 @@
       "status": "ai-verified"
     },
     "research_kind_needs_memory": {
-      "text": "Δεν εκτελείται ακόμη. Όριο μνήμης που χρειάζεται:",
-      "source": "53528d2b",
+      "text": "Δεν μπορεί να εκτελεστεί ακόμη. Χρειάζεται όριο μνήμης τουλάχιστον:",
+      "source": "a10a38e0",
       "status": "ai-verified"
     },
     "research_kind_whole-memory": {

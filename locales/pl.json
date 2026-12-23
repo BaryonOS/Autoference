@@ -2584,8 +2584,8 @@
       "status": "ai-verified"
     },
     "research_kind_needs_memory": {
-      "text": "Jeszcze się nie uruchamia. Wymagany limit pamięci:",
-      "source": "53528d2b",
+      "text": "Jeszcze nie można uruchomić. Wymaga limitu pamięci wynoszącego co najmniej:",
+      "source": "a10a38e0",
       "status": "ai-verified"
     },
     "research_kind_whole-memory": {

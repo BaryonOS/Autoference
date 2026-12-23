@@ -2584,8 +2584,8 @@
       "status": "ai-verified"
     },
     "research_kind_needs_memory": {
-      "text": "Ainda não é executado. Limite de memória necessário:",
-      "source": "53528d2b",
+      "text": "Ainda não pode ser executado. Precisa de um limite de memória de pelo menos:",
+      "source": "a10a38e0",
       "status": "ai-verified"
     },
     "research_kind_whole-memory": {

@@ -2584,8 +2584,8 @@
       "status": "ai-verified"
     },
     "research_kind_needs_memory": {
-      "text": "Veel ei käivitu. Vajalik mälupiirang:",
-      "source": "53528d2b",
+      "text": "Veel ei saa käivitada. Vajalik mälupiirang on vähemalt:",
+      "source": "a10a38e0",
       "status": "ai-verified"
     },
     "research_kind_whole-memory": {

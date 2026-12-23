@@ -2584,8 +2584,8 @@
       "status": "ai-verified"
     },
     "research_kind_needs_memory": {
-      "text": "Nu rulează încă. Limita de memorie necesară:",
-      "source": "53528d2b",
+      "text": "Încă nu poate rula. Are nevoie de o limită de memorie de cel puțin:",
+      "source": "a10a38e0",
       "status": "ai-verified"
     },
     "research_kind_whole-memory": {

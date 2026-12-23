@@ -2584,8 +2584,8 @@
       "status": "ai-verified"
     },
     "research_kind_needs_memory": {
-      "text": "Još se ne pokreće. Potrebno ograničenje memorije:",
-      "source": "53528d2b",
+      "text": "Još se ne može pokrenuti. Potrebno je ograničenje memorije od najmanje:",
+      "source": "a10a38e0",
       "status": "ai-verified"
     },
     "research_kind_whole-memory": {
