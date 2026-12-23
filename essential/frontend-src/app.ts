@@ -1222,7 +1222,7 @@ function paintParticipation(): void {
       const option = document.querySelector<HTMLInputElement>(`[name="tests-level"][value="${name}"]`);
       if (option) option.checked = name === level;
       showParts(element(`level-${name}-note`), limitNames.flatMap((limit, index) =>
-        [...(index ? ["·"] : []), {key: limitLabels[limit]}, amount(limits[limit] / limitUnits[limit])]));
+        [...(index ? ["\n"] : []), {key: limitLabels[limit]}, amount(limits[limit] / limitUnits[limit])]));
     }
     showParts(element("level-own"), research.levels && !level ? [{key: "research_level_own"}] : []);
     if (!research.levels) (element("limits-each") as HTMLDetailsElement).open = true;

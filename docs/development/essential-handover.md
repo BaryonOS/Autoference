@@ -8,6 +8,7 @@
 - Participation keeps joining, allowing tests and sharing apart, with nothing chosen beforehand. Only "Share nothing" can be chosen. The texts about participation moved there from Settings and Overview; `research_rules` replaces `policy`, which said that nothing is collected.
 - Unreadable choices offer only to store everything as off. Unreadable records offer a start first when tests are allowed, because that can repair them after a crash, and then to delete everything.
 - A second click, a held key, and a press within a second after a button appeared or changed its meaning do nothing on these two places. Stop always acts at once.
+- Three levels, Light, Middle and Much, set all limits at once; the exact numbers stay behind "Set each limit". `research_choices::levels` calculates them from the memory of the computer and keeps them within the bounds. They are design choices, not measured. Middle is shown until the person chooses. Without a memory reading there are no levels and the exact numbers are open.
 - `data-sign` marks the places for symbols. No symbols or new colours are included.
 - All 24 languages are complete. The translations were checked by a model, not by a person. See [localisation.md](localisation.md).
 - Checked in a browser with synthetic answers, not in the native application. `essential_onboarding_probe.py` was changed but not run.

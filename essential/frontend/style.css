@@ -120,6 +120,7 @@ html { scroll-padding-block-start: 6rem; }
 .block .choices label { margin: 0; padding: .75rem; flex-wrap: nowrap; justify-content: flex-start; align-items: flex-start; border: 1px solid var(--strong-border); border-radius: .5rem; }
 .choices strong, .choices small { display: block; font-weight: 600; }
 .choices small { font-weight: 400; font-size: .875rem; color: var(--secondary); }
+#tests-levels small { white-space: pre-line; }
 .block input[type="checkbox"], .block input[type="radio"] { flex: none; inline-size: 1.4rem; block-size: 1.4rem; margin: 0; accent-color: var(--silver); }
 .block input[type="number"] { inline-size: 9rem; max-inline-size: 100%; min-height: 44px; padding: .55rem .85rem; font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--strong-border); border-radius: .4rem; }
 .record-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; padding-block: .6rem; border-block-start: 1px solid var(--border); }
