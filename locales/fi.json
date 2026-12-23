@@ -374,8 +374,8 @@
       "status": "ai-verified"
     },
     "research_exchange": {
-      "text": "Tarkoitus on, että luovutetaan vain tutkimustuloksia, jotka ovat tieteellisesti välttämättömiä ja joita ei voida jäljittää henkilöön. Tämä versio ei ota käyttöön osallistumisrajoituksia eikä tutkimustietojen lähettämistä.",
-      "source": "dff9eb7e",
+      "text": "Tarkoitus on, että luovutetaan vain tutkimustuloksia, jotka ovat tieteellisesti välttämättömiä ja joita ei voida jäljittää henkilöön.",
+      "source": "86e99936",
       "status": "ai-verified"
     },
     "research_boundary": {
@@ -2966,6 +2966,31 @@
     "research_limit_free": {
       "text": "Vapaaksi jäävä muisti, GiB",
       "source": "3bd39c2f",
+      "status": "ai-verified"
+    },
+    "research_level_light": {
+      "text": "Vähän",
+      "source": "dbcd5e7b",
+      "status": "ai-verified"
+    },
+    "research_level_middle": {
+      "text": "Kohtalaisesti",
+      "source": "d93006ec",
+      "status": "ai-verified"
+    },
+    "research_level_much": {
+      "text": "Paljon",
+      "source": "81cb32c8",
+      "status": "ai-verified"
+    },
+    "research_level_own": {
+      "text": "Omat rajasi",
+      "source": "b5c42926",
+      "status": "ai-verified"
+    },
+    "research_limits_each": {
+      "text": "Aseta jokainen raja",
+      "source": "e334551b",
       "status": "ai-verified"
     },
     "research_limits_note": {

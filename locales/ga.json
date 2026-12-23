@@ -374,8 +374,8 @@
       "status": "ai-verified"
     },
     "research_exchange": {
-      "text": "Níl sé beartaithe ach torthaí taighde atá riachtanach ó thaobh na heolaíochta de agus nach féidir a rianú chuig duine a chur ar fáil. Ní ghníomhachtaíonn an leagan seo srianta rannpháirtíochta ná tarchur sonraí taighde.",
-      "source": "dff9eb7e",
+      "text": "Níl sé beartaithe ach torthaí taighde atá riachtanach ó thaobh na heolaíochta de agus nach féidir a rianú chuig duine a chur ar fáil.",
+      "source": "86e99936",
       "status": "ai-verified"
     },
     "research_boundary": {
@@ -2966,6 +2966,31 @@
     "research_limit_free": {
       "text": "Cuimhne a fhanann saor, in GiB",
       "source": "3bd39c2f",
+      "status": "ai-verified"
+    },
+    "research_level_light": {
+      "text": "Beagán",
+      "source": "dbcd5e7b",
+      "status": "ai-verified"
+    },
+    "research_level_middle": {
+      "text": "Meánach",
+      "source": "d93006ec",
+      "status": "ai-verified"
+    },
+    "research_level_much": {
+      "text": "A lán",
+      "source": "81cb32c8",
+      "status": "ai-verified"
+    },
+    "research_level_own": {
+      "text": "Do theorainneacha féin",
+      "source": "b5c42926",
+      "status": "ai-verified"
+    },
+    "research_limits_each": {
+      "text": "Socraigh gach teorainn",
+      "source": "e334551b",
       "status": "ai-verified"
     },
     "research_limits_note": {

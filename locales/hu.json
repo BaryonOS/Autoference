@@ -374,8 +374,8 @@
       "status": "ai-verified"
     },
     "research_exchange": {
-      "text": "A szándék szerint csak olyan kutatási eredményekkel járulnak hozzá a résztvevők, amelyek tudományosan szükségesek, és nem vezethetők vissza személyre. Ez a verzió nem aktivál részvételi korlátozásokat, és nem aktiválja a kutatási adatok továbbítását.",
-      "source": "dff9eb7e",
+      "text": "A szándék szerint csak olyan kutatási eredményekkel járulnak hozzá a résztvevők, amelyek tudományosan szükségesek, és nem vezethetők vissza személyre.",
+      "source": "86e99936",
       "status": "ai-verified"
     },
     "research_boundary": {
@@ -2966,6 +2966,31 @@
     "research_limit_free": {
       "text": "Szabadon maradó memória, GiB",
       "source": "3bd39c2f",
+      "status": "ai-verified"
+    },
+    "research_level_light": {
+      "text": "Kevés",
+      "source": "dbcd5e7b",
+      "status": "ai-verified"
+    },
+    "research_level_middle": {
+      "text": "Közepes",
+      "source": "d93006ec",
+      "status": "ai-verified"
+    },
+    "research_level_much": {
+      "text": "Sok",
+      "source": "81cb32c8",
+      "status": "ai-verified"
+    },
+    "research_level_own": {
+      "text": "Saját korlátok",
+      "source": "b5c42926",
+      "status": "ai-verified"
+    },
+    "research_limits_each": {
+      "text": "Minden korlát beállítása",
+      "source": "e334551b",
       "status": "ai-verified"
     },
     "research_limits_note": {

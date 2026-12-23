@@ -374,8 +374,8 @@
       "status": "ai-verified"
     },
     "research_exchange": {
-      "text": "Предвидено е да се предоставят само изследователски резултати, които са научно необходими и не могат да бъдат проследени до отделен човек. Тази версия не активира нито ограничения за участие, нито изпращането на изследователски данни.",
-      "source": "dff9eb7e",
+      "text": "Предвидено е да се предоставят само изследователски резултати, които са научно необходими и не могат да бъдат проследени до отделен човек.",
+      "source": "86e99936",
       "status": "ai-verified"
     },
     "research_boundary": {
@@ -2966,6 +2966,31 @@
     "research_limit_free": {
       "text": "Памет, която остава свободна, в GiB",
       "source": "3bd39c2f",
+      "status": "ai-verified"
+    },
+    "research_level_light": {
+      "text": "Малко",
+      "source": "dbcd5e7b",
+      "status": "ai-verified"
+    },
+    "research_level_middle": {
+      "text": "Средно",
+      "source": "d93006ec",
+      "status": "ai-verified"
+    },
+    "research_level_much": {
+      "text": "Много",
+      "source": "81cb32c8",
+      "status": "ai-verified"
+    },
+    "research_level_own": {
+      "text": "Вашите собствени ограничения",
+      "source": "b5c42926",
+      "status": "ai-verified"
+    },
+    "research_limits_each": {
+      "text": "Задаване на всяко ограничение",
+      "source": "e334551b",
       "status": "ai-verified"
     },
     "research_limits_note": {

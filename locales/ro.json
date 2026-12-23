@@ -374,8 +374,8 @@
       "status": "ai-verified"
     },
     "research_exchange": {
-      "text": "Intenția este să se contribuie doar cu rezultate ale cercetării care sunt necesare din punct de vedere științific și care nu pot fi asociate cu o persoană. Această versiune nu activează restricții de participare și nici transmiterea datelor de cercetare.",
-      "source": "dff9eb7e",
+      "text": "Intenția este să se contribuie doar cu rezultate ale cercetării care sunt necesare din punct de vedere științific și care nu pot fi asociate cu o persoană.",
+      "source": "86e99936",
       "status": "ai-verified"
     },
     "research_boundary": {
@@ -2966,6 +2966,31 @@
     "research_limit_free": {
       "text": "Memorie care rămâne liberă, în GiB",
       "source": "3bd39c2f",
+      "status": "ai-verified"
+    },
+    "research_level_light": {
+      "text": "Redus",
+      "source": "dbcd5e7b",
+      "status": "ai-verified"
+    },
+    "research_level_middle": {
+      "text": "Mediu",
+      "source": "d93006ec",
+      "status": "ai-verified"
+    },
+    "research_level_much": {
+      "text": "Intens",
+      "source": "81cb32c8",
+      "status": "ai-verified"
+    },
+    "research_level_own": {
+      "text": "Limitele dvs.",
+      "source": "b5c42926",
+      "status": "ai-verified"
+    },
+    "research_limits_each": {
+      "text": "Setați fiecare limită",
+      "source": "e334551b",
       "status": "ai-verified"
     },
     "research_limits_note": {

@@ -374,8 +374,8 @@
       "status": "ai-verified"
     },
     "research_exchange": {
-      "text": "La intención es que solo se contribuya con resultados de investigación que sean científicamente necesarios y que no puedan rastrearse hasta una persona. Esta versión no activa restricciones de participación ni la transmisión de datos de investigación.",
-      "source": "dff9eb7e",
+      "text": "La intención es que solo se contribuya con resultados de investigación que sean científicamente necesarios y que no puedan rastrearse hasta una persona.",
+      "source": "86e99936",
       "status": "ai-verified"
     },
     "research_boundary": {
@@ -2966,6 +2966,31 @@
     "research_limit_free": {
       "text": "Memoria que queda libre, en GiB",
       "source": "3bd39c2f",
+      "status": "ai-verified"
+    },
+    "research_level_light": {
+      "text": "Ligero",
+      "source": "dbcd5e7b",
+      "status": "ai-verified"
+    },
+    "research_level_middle": {
+      "text": "Medio",
+      "source": "d93006ec",
+      "status": "ai-verified"
+    },
+    "research_level_much": {
+      "text": "Intenso",
+      "source": "81cb32c8",
+      "status": "ai-verified"
+    },
+    "research_level_own": {
+      "text": "Tus propios límites",
+      "source": "b5c42926",
+      "status": "ai-verified"
+    },
+    "research_limits_each": {
+      "text": "Definir cada límite",
+      "source": "e334551b",
       "status": "ai-verified"
     },
     "research_limits_note": {

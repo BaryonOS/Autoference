@@ -374,8 +374,8 @@
       "status": "ai-verified"
     },
     "research_exchange": {
-      "text": "Det er meningen, at der kun skal bidrages med forskningsresultater, som er videnskabeligt nødvendige og ikke kan spores til en person. Denne version aktiverer hverken deltagelsesbegrænsninger eller afsendelse af forskningsdata.",
-      "source": "dff9eb7e",
+      "text": "Det er meningen, at der kun skal bidrages med forskningsresultater, som er videnskabeligt nødvendige og ikke kan spores til en person.",
+      "source": "86e99936",
       "status": "ai-verified"
     },
     "research_boundary": {
@@ -2966,6 +2966,31 @@
     "research_limit_free": {
       "text": "Hukommelse, der forbliver ledig, i GiB",
       "source": "3bd39c2f",
+      "status": "ai-verified"
+    },
+    "research_level_light": {
+      "text": "Lidt",
+      "source": "dbcd5e7b",
+      "status": "ai-verified"
+    },
+    "research_level_middle": {
+      "text": "Mellem",
+      "source": "d93006ec",
+      "status": "ai-verified"
+    },
+    "research_level_much": {
+      "text": "Meget",
+      "source": "81cb32c8",
+      "status": "ai-verified"
+    },
+    "research_level_own": {
+      "text": "Dine egne grænser",
+      "source": "b5c42926",
+      "status": "ai-verified"
+    },
+    "research_limits_each": {
+      "text": "Indstil hver grænse",
+      "source": "e334551b",
       "status": "ai-verified"
     },
     "research_limits_note": {

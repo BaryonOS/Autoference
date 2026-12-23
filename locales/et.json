@@ -374,8 +374,8 @@
       "status": "ai-verified"
     },
     "research_exchange": {
-      "text": "Kavas on panustada ainult uurimistulemustega, mis on teaduslikult vajalikud ja mida ei saa seostada ühegi isikuga. See versioon ei aktiveeri osalemispiiranguid ega uurimisandmete edastamist.",
-      "source": "dff9eb7e",
+      "text": "Kavas on panustada ainult uurimistulemustega, mis on teaduslikult vajalikud ja mida ei saa seostada ühegi isikuga.",
+      "source": "86e99936",
       "status": "ai-verified"
     },
     "research_boundary": {
@@ -2966,6 +2966,31 @@
     "research_limit_free": {
       "text": "Vabaks jääv mälu, GiB",
       "source": "3bd39c2f",
+      "status": "ai-verified"
+    },
+    "research_level_light": {
+      "text": "Vähe",
+      "source": "dbcd5e7b",
+      "status": "ai-verified"
+    },
+    "research_level_middle": {
+      "text": "Keskmiselt",
+      "source": "d93006ec",
+      "status": "ai-verified"
+    },
+    "research_level_much": {
+      "text": "Palju",
+      "source": "81cb32c8",
+      "status": "ai-verified"
+    },
+    "research_level_own": {
+      "text": "Sinu enda piirid",
+      "source": "b5c42926",
+      "status": "ai-verified"
+    },
+    "research_limits_each": {
+      "text": "Määra iga piir",
+      "source": "e334551b",
       "status": "ai-verified"
     },
     "research_limits_note": {

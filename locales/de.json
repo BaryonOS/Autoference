@@ -374,8 +374,8 @@
       "status": "ai-verified"
     },
     "research_exchange": {
-      "text": "Es sollen nur Forschungsergebnisse beigetragen werden, die wissenschaftlich notwendig sind und nicht zu einer Person zurückverfolgt werden können. Diese Version aktiviert weder Teilnahmebeschränkungen noch die Übertragung von Forschungsdaten.",
-      "source": "dff9eb7e",
+      "text": "Es sollen nur Forschungsergebnisse beigetragen werden, die wissenschaftlich notwendig sind und nicht zu einer Person zurückverfolgt werden können.",
+      "source": "86e99936",
       "status": "ai-verified"
     },
     "research_boundary": {
@@ -2966,6 +2966,31 @@
     "research_limit_free": {
       "text": "Arbeitsspeicher, der frei bleibt, in GiB",
       "source": "3bd39c2f",
+      "status": "ai-verified"
+    },
+    "research_level_light": {
+      "text": "Wenig",
+      "source": "dbcd5e7b",
+      "status": "ai-verified"
+    },
+    "research_level_middle": {
+      "text": "Mittel",
+      "source": "d93006ec",
+      "status": "ai-verified"
+    },
+    "research_level_much": {
+      "text": "Viel",
+      "source": "81cb32c8",
+      "status": "ai-verified"
+    },
+    "research_level_own": {
+      "text": "Eigene Limits",
+      "source": "b5c42926",
+      "status": "ai-verified"
+    },
+    "research_limits_each": {
+      "text": "Jedes Limit festlegen",
+      "source": "e334551b",
       "status": "ai-verified"
     },
     "research_limits_note": {

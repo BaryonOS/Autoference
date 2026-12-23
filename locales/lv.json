@@ -374,8 +374,8 @@
       "status": "ai-verified"
     },
     "research_exchange": {
-      "text": "Ir paredzēts sniegt tikai tādus pētniecības rezultātus, kas ir zinātniski nepieciešami un ko nevar sasaistīt ar personu. Šis būvējums neaktivizē ne dalības ierobežojumus, ne pētniecības datu pārsūtīšanu.",
-      "source": "dff9eb7e",
+      "text": "Ir paredzēts sniegt tikai tādus pētniecības rezultātus, kas ir zinātniski nepieciešami un ko nevar sasaistīt ar personu.",
+      "source": "86e99936",
       "status": "ai-verified"
     },
     "research_boundary": {
@@ -2966,6 +2966,31 @@
     "research_limit_free": {
       "text": "Atmiņa, kas paliek brīva, GiB",
       "source": "3bd39c2f",
+      "status": "ai-verified"
+    },
+    "research_level_light": {
+      "text": "Maz",
+      "source": "dbcd5e7b",
+      "status": "ai-verified"
+    },
+    "research_level_middle": {
+      "text": "Vidēji",
+      "source": "d93006ec",
+      "status": "ai-verified"
+    },
+    "research_level_much": {
+      "text": "Daudz",
+      "source": "81cb32c8",
+      "status": "ai-verified"
+    },
+    "research_level_own": {
+      "text": "Jūsu ierobežojumi",
+      "source": "b5c42926",
+      "status": "ai-verified"
+    },
+    "research_limits_each": {
+      "text": "Iestatīt katru ierobežojumu",
+      "source": "e334551b",
       "status": "ai-verified"
     },
     "research_limits_note": {

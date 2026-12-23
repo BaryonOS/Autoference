@@ -374,8 +374,8 @@
       "status": "ai-verified"
     },
     "research_exchange": {
-      "text": "Het is de bedoeling dat alleen onderzoeksresultaten worden bijgedragen die wetenschappelijk noodzakelijk zijn en niet tot een persoon te herleiden zijn. Deze versie activeert geen deelnamebeperkingen en geen verzending van onderzoeksgegevens.",
-      "source": "dff9eb7e",
+      "text": "Het is de bedoeling dat alleen onderzoeksresultaten worden bijgedragen die wetenschappelijk noodzakelijk zijn en niet tot een persoon te herleiden zijn.",
+      "source": "86e99936",
       "status": "ai-verified"
     },
     "research_boundary": {
@@ -2966,6 +2966,31 @@
     "research_limit_free": {
       "text": "Geheugen dat vrij blijft, in GiB",
       "source": "3bd39c2f",
+      "status": "ai-verified"
+    },
+    "research_level_light": {
+      "text": "Weinig",
+      "source": "dbcd5e7b",
+      "status": "ai-verified"
+    },
+    "research_level_middle": {
+      "text": "Gemiddeld",
+      "source": "d93006ec",
+      "status": "ai-verified"
+    },
+    "research_level_much": {
+      "text": "Veel",
+      "source": "81cb32c8",
+      "status": "ai-verified"
+    },
+    "research_level_own": {
+      "text": "Je eigen grenzen",
+      "source": "b5c42926",
+      "status": "ai-verified"
+    },
+    "research_limits_each": {
+      "text": "Elke grens instellen",
+      "source": "e334551b",
       "status": "ai-verified"
     },
     "research_limits_note": {

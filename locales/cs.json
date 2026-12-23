@@ -374,8 +374,8 @@
       "status": "ai-verified"
     },
     "research_exchange": {
-      "text": "Záměrem je přispívat pouze výsledky výzkumu, které jsou vědecky nezbytné a nelze je spojit s žádnou osobou. Toto sestavení neaktivuje odesílání výzkumných dat ani omezení účasti.",
-      "source": "dff9eb7e",
+      "text": "Záměrem je přispívat pouze výsledky výzkumu, které jsou vědecky nezbytné a nelze je spojit s žádnou osobou.",
+      "source": "86e99936",
       "status": "ai-verified"
     },
     "research_boundary": {
@@ -2966,6 +2966,31 @@
     "research_limit_free": {
       "text": "Paměť, která zůstane volná, v GiB",
       "source": "3bd39c2f",
+      "status": "ai-verified"
+    },
+    "research_level_light": {
+      "text": "Málo",
+      "source": "dbcd5e7b",
+      "status": "ai-verified"
+    },
+    "research_level_middle": {
+      "text": "Středně",
+      "source": "d93006ec",
+      "status": "ai-verified"
+    },
+    "research_level_much": {
+      "text": "Hodně",
+      "source": "81cb32c8",
+      "status": "ai-verified"
+    },
+    "research_level_own": {
+      "text": "Vlastní limity",
+      "source": "b5c42926",
+      "status": "ai-verified"
+    },
+    "research_limits_each": {
+      "text": "Nastavit každý limit",
+      "source": "e334551b",
       "status": "ai-verified"
     },
     "research_limits_note": {

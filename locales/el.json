@@ -374,8 +374,8 @@
       "status": "ai-verified"
     },
     "research_exchange": {
-      "text": "Προβλέπεται να συνεισφέρονται μόνο ερευνητικά αποτελέσματα που είναι επιστημονικά αναγκαία και δεν μπορούν να συσχετιστούν με κάποιο πρόσωπο. Αυτή η έκδοση δεν ενεργοποιεί περιορισμούς συμμετοχής ούτε διαβίβαση ερευνητικών δεδομένων.",
-      "source": "dff9eb7e",
+      "text": "Προβλέπεται να συνεισφέρονται μόνο ερευνητικά αποτελέσματα που είναι επιστημονικά αναγκαία και δεν μπορούν να συσχετιστούν με κάποιο πρόσωπο.",
+      "source": "86e99936",
       "status": "ai-verified"
     },
     "research_boundary": {
@@ -2966,6 +2966,31 @@
     "research_limit_free": {
       "text": "Μνήμη που μένει ελεύθερη, σε GiB",
       "source": "3bd39c2f",
+      "status": "ai-verified"
+    },
+    "research_level_light": {
+      "text": "Λίγο",
+      "source": "dbcd5e7b",
+      "status": "ai-verified"
+    },
+    "research_level_middle": {
+      "text": "Μέτρια",
+      "source": "d93006ec",
+      "status": "ai-verified"
+    },
+    "research_level_much": {
+      "text": "Πολύ",
+      "source": "81cb32c8",
+      "status": "ai-verified"
+    },
+    "research_level_own": {
+      "text": "Τα δικά σας όρια",
+      "source": "b5c42926",
+      "status": "ai-verified"
+    },
+    "research_limits_each": {
+      "text": "Ορισμός κάθε ορίου",
+      "source": "e334551b",
       "status": "ai-verified"
     },
     "research_limits_note": {

@@ -374,8 +374,8 @@
       "status": "ai-verified"
     },
     "research_exchange": {
-      "text": "Il-ħsieb hu li jiġu kkontribwiti biss riżultati tar-riċerka li huma xjentifikament meħtieġa u li ma jistgħux jiġu ttraċċati lura għal persuna. Din il-verżjoni la tattiva restrizzjonijiet fuq il-parteċipazzjoni u lanqas it-trażmissjoni ta' data tar-riċerka.",
-      "source": "dff9eb7e",
+      "text": "Il-ħsieb hu li jiġu kkontribwiti biss riżultati tar-riċerka li huma xjentifikament meħtieġa u li ma jistgħux jiġu ttraċċati lura għal persuna.",
+      "source": "86e99936",
       "status": "ai-verified"
     },
     "research_boundary": {
@@ -2966,6 +2966,31 @@
     "research_limit_free": {
       "text": "Memorja li tibqa' ħielsa, f'GiB",
       "source": "3bd39c2f",
+      "status": "ai-verified"
+    },
+    "research_level_light": {
+      "text": "Ftit",
+      "source": "dbcd5e7b",
+      "status": "ai-verified"
+    },
+    "research_level_middle": {
+      "text": "Medju",
+      "source": "d93006ec",
+      "status": "ai-verified"
+    },
+    "research_level_much": {
+      "text": "Ħafna",
+      "source": "81cb32c8",
+      "status": "ai-verified"
+    },
+    "research_level_own": {
+      "text": "Il-limiti tiegħek",
+      "source": "b5c42926",
+      "status": "ai-verified"
+    },
+    "research_limits_each": {
+      "text": "Issettja kull limitu",
+      "source": "e334551b",
       "status": "ai-verified"
     },
     "research_limits_note": {
