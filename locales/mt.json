@@ -54,8 +54,8 @@
       "status": "ai-verified"
     },
     "boundary": {
-      "text": "Din il-verżjoni tal-iżvilupp ma tistax tibda inferenza, tottimizza konfigurazzjoni jew tittrażmetti data tar-riċerka.",
-      "source": "1b3718fd",
+      "text": "Din hija verżjoni tat-test. Tħaddem mudell fuq dan il-kompjuter biss meta tibda kejl. Ma tistax tibgħat data tar-riċerka.",
+      "source": "e9100c14",
       "status": "ai-verified"
     },
     "platform": {
@@ -1059,8 +1059,8 @@
       "status": "ai-verified"
     },
     "reference_title": {
-      "text": "Kejl ta' referenza tas-CPU",
-      "source": "c75da74e",
+      "text": "Sib issettjar aktar mgħaġġel",
+      "source": "322c1d76",
       "status": "ai-verified"
     },
     "reference_intro": {
@@ -1136,6 +1136,126 @@
     "reference_run": {
       "text": "Wettaq kejl ta' referenza",
       "source": "336ab4a0",
+      "status": "ai-verified"
+    },
+    "reference_context": {
+      "text": "Daqs tal-kuntest f'tokens",
+      "source": "236b18c4",
+      "status": "ai-verified"
+    },
+    "reference_context_note": {
+      "text": "Il-kuntest huwa kemm test jista' jqis il-mudell f'daqqa. Kuntest akbar jeħtieġ aktar memorja. Ir-riżultat jgħodd biss għad-daqs li tagħżel.",
+      "source": "01e7b055",
+      "status": "ai-verified"
+    },
+    "reference_context_too_large": {
+      "text": "Dan il-mudell ma jappoġġjax dak id-daqs tal-kuntest. Agħżel wieħed iżgħar.",
+      "source": "ba6ef642",
+      "status": "ai-verified"
+    },
+    "remembered_label": {
+      "text": "Għadu magħżul mill-aħħar darba:",
+      "source": "96b7666f",
+      "status": "ai-verified"
+    },
+    "remembered_forget": {
+      "text": "Insa dawn l-għażliet",
+      "source": "f61a7f3b",
+      "status": "ai-verified"
+    },
+    "remembered_forget_note": {
+      "text": "Il-fajls tiegħek jibqgħu fejn huma.",
+      "source": "8e90cc0f",
+      "status": "ai-verified"
+    },
+    "compare_run": {
+      "text": "Qabbel l-issettjar",
+      "source": "c7f1b5bc",
+      "status": "ai-verified"
+    },
+    "compare_note": {
+      "text": "Iħaddem il-mudell diversi drabi, kull darba b'numru differenti ta' threads tal-proċessur. Il-bqija kollu jibqa' l-istess. Il-ħin massimu huwa għall-eżekuzzjonijiet kollha flimkien.",
+      "source": "dec51e0f",
+      "status": "ai-verified"
+    },
+    "compare_running": {
+      "text": "Qed jitqabbel l-issettjar. Eżekuzzjonijiet lesti:",
+      "source": "bedf68dd",
+      "status": "ai-verified"
+    },
+    "compare_better": {
+      "text": "Issettjar ieħor kien aktar mgħaġġel f'kull rawnd. Ħin iffrankat, mill-inqas:",
+      "source": "6ee4f6a5",
+      "status": "ai-verified"
+    },
+    "compare_same": {
+      "text": "L-ebda ssettjar ieħor ma kien aktar mgħaġġel b'mod ċar minn dak standard. M'għandek bżonn tibdel xejn.",
+      "source": "5f6645e9",
+      "status": "ai-verified"
+    },
+    "settings_use": {
+      "text": "Issejvja dan l-issettjar",
+      "source": "7865e600",
+      "status": "ai-verified"
+    },
+    "settings_undo": {
+      "text": "Mur lura għall-issettjar ta' qabel",
+      "source": "3ce707f0",
+      "status": "ai-verified"
+    },
+    "settings_standard": {
+      "text": "Issejvjat għal dan il-mudell: l-issettjar standard.",
+      "source": "02d14c62",
+      "status": "ai-verified"
+    },
+    "settings_saved": {
+      "text": "Issejvjat għal dan il-mudell: l-issettjar aktar mgħaġġel.",
+      "source": "bcb16f88",
+      "status": "ai-verified"
+    },
+    "settings_flags_note": {
+      "text": "Autoference ma jibdilx programmi oħra. Biex tuża dan l-issettjar int stess f'llama.cpp, żid dan mal-kmand tiegħu:",
+      "source": "788bb2eb",
+      "status": "ai-verified"
+    },
+    "settings_copy": {
+      "text": "Ikkopja l-għażliet tal-kmand",
+      "source": "5351479b",
+      "status": "ai-verified"
+    },
+    "settings_copied": {
+      "text": "L-għażliet tal-kmand ġew ikkupjati.",
+      "source": "e7e3dae9",
+      "status": "ai-verified"
+    },
+    "settings_not_saved": {
+      "text": "Dan l-issettjar ma setax jiġi ssejvjat. Dak ta' qabel għadu japplika.",
+      "source": "37fdd328",
+      "status": "ai-verified"
+    },
+    "settings_unreadable": {
+      "text": "L-issettjar issejvjat ma setax jinqara.",
+      "source": "1d1e5b7d",
+      "status": "ai-verified"
+    },
+    "reference_deadline": {
+      "text": "Il-ħin skada qabel ma tlesta t-tqabbil. Ma nżamm xejn. Agħżel ħin itwal u erġa' qabbel.",
+      "source": "7508afbe",
+      "status": "ai-verified"
+    },
+    "reference_changed": {
+      "text": "Inbidlu l-mudell, is-softwer tal-IA jew il-proċessuri disponibbli. Erġa' qabbel.",
+      "source": "1b6c7ce6",
+      "status": "ai-verified"
+    },
+    "reference_computer_busy": {
+      "text": "Programmi oħra użaw wisq memorja jew diska, għalhekk il-kejl waqaf. Ma nżamm xejn. Agħlaq il-programmi li m'għandekx bżonn u erġa' pprova.",
+      "source": "53b9ece8",
+      "status": "ai-verified"
+    },
+    "reference_too_warm": {
+      "text": "Il-proċessur saħan wisq, għalhekk il-kejl waqaf. Ma nżamm xejn. Ħalli l-kompjuter jibred u erġa' pprova.",
+      "source": "19e729ad",
       "status": "ai-verified"
     },
     "reference_cancel": {

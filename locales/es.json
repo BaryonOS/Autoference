@@ -54,8 +54,8 @@
       "status": "ai-verified"
     },
     "boundary": {
-      "text": "Esta versión de desarrollo no puede iniciar la inferencia, optimizar una configuración ni transmitir datos de investigación.",
-      "source": "1b3718fd",
+      "text": "Esta es una versión de prueba. Solo ejecuta un modelo en este ordenador cuando inicias una medición. No puede enviar datos de investigación.",
+      "source": "e9100c14",
       "status": "ai-verified"
     },
     "platform": {
@@ -1059,8 +1059,8 @@
       "status": "ai-verified"
     },
     "reference_title": {
-      "text": "Medición de referencia en CPU",
-      "source": "c75da74e",
+      "text": "Encontrar un ajuste más rápido",
+      "source": "322c1d76",
       "status": "ai-verified"
     },
     "reference_intro": {
@@ -1136,6 +1136,126 @@
     "reference_run": {
       "text": "Ejecutar medición de referencia",
       "source": "336ab4a0",
+      "status": "ai-verified"
+    },
+    "reference_context": {
+      "text": "Tamaño del contexto en tokens",
+      "source": "236b18c4",
+      "status": "ai-verified"
+    },
+    "reference_context_note": {
+      "text": "El contexto es la cantidad de texto que el modelo puede tener en cuenta a la vez. Un contexto mayor necesita más memoria. El resultado solo es válido para el tamaño que elijas.",
+      "source": "01e7b055",
+      "status": "ai-verified"
+    },
+    "reference_context_too_large": {
+      "text": "Este modelo no admite ese tamaño de contexto. Elige uno menor.",
+      "source": "ba6ef642",
+      "status": "ai-verified"
+    },
+    "remembered_label": {
+      "text": "Selección que se mantiene de la última vez:",
+      "source": "96b7666f",
+      "status": "ai-verified"
+    },
+    "remembered_forget": {
+      "text": "Olvidar estas elecciones",
+      "source": "f61a7f3b",
+      "status": "ai-verified"
+    },
+    "remembered_forget_note": {
+      "text": "Tus archivos se quedan donde están.",
+      "source": "8e90cc0f",
+      "status": "ai-verified"
+    },
+    "compare_run": {
+      "text": "Comparar ajustes",
+      "source": "c7f1b5bc",
+      "status": "ai-verified"
+    },
+    "compare_note": {
+      "text": "Ejecuta el modelo varias veces, cada vez con un número distinto de hilos del procesador. Todo lo demás permanece igual. El tiempo máximo es para todas las ejecuciones juntas.",
+      "source": "dec51e0f",
+      "status": "ai-verified"
+    },
+    "compare_running": {
+      "text": "Comparando ajustes. Ejecuciones terminadas:",
+      "source": "bedf68dd",
+      "status": "ai-verified"
+    },
+    "compare_better": {
+      "text": "Otro ajuste fue más rápido en todas las rondas. Tiempo ahorrado, como mínimo:",
+      "source": "6ee4f6a5",
+      "status": "ai-verified"
+    },
+    "compare_same": {
+      "text": "Ningún otro ajuste fue claramente más rápido que el estándar. No tienes que cambiar nada.",
+      "source": "5f6645e9",
+      "status": "ai-verified"
+    },
+    "settings_use": {
+      "text": "Guardar este ajuste",
+      "source": "7865e600",
+      "status": "ai-verified"
+    },
+    "settings_undo": {
+      "text": "Volver al ajuste anterior",
+      "source": "3ce707f0",
+      "status": "ai-verified"
+    },
+    "settings_standard": {
+      "text": "Guardado para este modelo: el ajuste estándar.",
+      "source": "02d14c62",
+      "status": "ai-verified"
+    },
+    "settings_saved": {
+      "text": "Guardado para este modelo: el ajuste más rápido.",
+      "source": "bcb16f88",
+      "status": "ai-verified"
+    },
+    "settings_flags_note": {
+      "text": "Autoference no modifica otros programas. Para usar tú mismo este ajuste en llama.cpp, añade esto a su comando:",
+      "source": "788bb2eb",
+      "status": "ai-verified"
+    },
+    "settings_copy": {
+      "text": "Copiar las opciones",
+      "source": "5351479b",
+      "status": "ai-verified"
+    },
+    "settings_copied": {
+      "text": "Las opciones se han copiado.",
+      "source": "e7e3dae9",
+      "status": "ai-verified"
+    },
+    "settings_not_saved": {
+      "text": "No se ha podido guardar este ajuste. El anterior sigue vigente.",
+      "source": "37fdd328",
+      "status": "ai-verified"
+    },
+    "settings_unreadable": {
+      "text": "No se ha podido leer el ajuste guardado.",
+      "source": "1d1e5b7d",
+      "status": "ai-verified"
+    },
+    "reference_deadline": {
+      "text": "El tiempo se agotó antes de completar la comparación. No se ha conservado nada. Elige un tiempo más largo y vuelve a comparar.",
+      "source": "7508afbe",
+      "status": "ai-verified"
+    },
+    "reference_changed": {
+      "text": "El modelo, el software de IA o los procesadores disponibles han cambiado. Vuelve a comparar.",
+      "source": "1b6c7ce6",
+      "status": "ai-verified"
+    },
+    "reference_computer_busy": {
+      "text": "Otros programas usaban demasiada memoria o demasiado disco, así que la medición se ha detenido. No se ha conservado nada. Cierra los programas que no necesites e inténtalo de nuevo.",
+      "source": "53b9ece8",
+      "status": "ai-verified"
+    },
+    "reference_too_warm": {
+      "text": "El procesador se ha calentado demasiado, así que la medición se ha detenido. No se ha conservado nada. Deja que el ordenador se enfríe e inténtalo de nuevo.",
+      "source": "19e729ad",
       "status": "ai-verified"
     },
     "reference_cancel": {

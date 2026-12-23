@@ -54,8 +54,8 @@
       "status": "ai-verified"
     },
     "boundary": {
-      "text": "Denne udviklingsversion kan ikke starte inferens, optimere en konfiguration eller sende forskningsdata.",
-      "source": "1b3718fd",
+      "text": "Dette er en testversion. Den kører kun en model på denne computer, når du starter en måling. Den kan ikke sende forskningsdata.",
+      "source": "e9100c14",
       "status": "ai-verified"
     },
     "platform": {
@@ -1059,8 +1059,8 @@
       "status": "ai-verified"
     },
     "reference_title": {
-      "text": "CPU-referencemåling",
-      "source": "c75da74e",
+      "text": "Find en hurtigere indstilling",
+      "source": "322c1d76",
       "status": "ai-verified"
     },
     "reference_intro": {
@@ -1136,6 +1136,126 @@
     "reference_run": {
       "text": "Kør referencemåling",
       "source": "336ab4a0",
+      "status": "ai-verified"
+    },
+    "reference_context": {
+      "text": "Kontekststørrelse i tokens",
+      "source": "236b18c4",
+      "status": "ai-verified"
+    },
+    "reference_context_note": {
+      "text": "Konteksten er, hvor meget tekst modellen kan tage højde for på én gang. En større kontekst kræver mere hukommelse. Resultatet gælder kun for den størrelse, du vælger.",
+      "source": "01e7b055",
+      "status": "ai-verified"
+    },
+    "reference_context_too_large": {
+      "text": "Denne model understøtter ikke den kontekststørrelse. Vælg en mindre.",
+      "source": "ba6ef642",
+      "status": "ai-verified"
+    },
+    "remembered_label": {
+      "text": "Stadig valgt fra sidste gang:",
+      "source": "96b7666f",
+      "status": "ai-verified"
+    },
+    "remembered_forget": {
+      "text": "Glem disse valg",
+      "source": "f61a7f3b",
+      "status": "ai-verified"
+    },
+    "remembered_forget_note": {
+      "text": "Dine filer bliver, hvor de er.",
+      "source": "8e90cc0f",
+      "status": "ai-verified"
+    },
+    "compare_run": {
+      "text": "Sammenlign indstillinger",
+      "source": "c7f1b5bc",
+      "status": "ai-verified"
+    },
+    "compare_note": {
+      "text": "Kører modellen flere gange, hver gang med et forskelligt antal processortråde. Alt andet forbliver det samme. Den maksimale tid gælder for alle kørsler tilsammen.",
+      "source": "dec51e0f",
+      "status": "ai-verified"
+    },
+    "compare_running": {
+      "text": "Sammenligner indstillinger. Afsluttede kørsler:",
+      "source": "bedf68dd",
+      "status": "ai-verified"
+    },
+    "compare_better": {
+      "text": "En anden indstilling var hurtigere i hver runde. Sparet tid, mindst:",
+      "source": "6ee4f6a5",
+      "status": "ai-verified"
+    },
+    "compare_same": {
+      "text": "Ingen anden indstilling var klart hurtigere end standardindstillingen. Du behøver ikke at ændre noget.",
+      "source": "5f6645e9",
+      "status": "ai-verified"
+    },
+    "settings_use": {
+      "text": "Gem denne indstilling",
+      "source": "7865e600",
+      "status": "ai-verified"
+    },
+    "settings_undo": {
+      "text": "Gå tilbage til den forrige indstilling",
+      "source": "3ce707f0",
+      "status": "ai-verified"
+    },
+    "settings_standard": {
+      "text": "Gemt for denne model: standardindstillingen.",
+      "source": "02d14c62",
+      "status": "ai-verified"
+    },
+    "settings_saved": {
+      "text": "Gemt for denne model: den hurtigere indstilling.",
+      "source": "bcb16f88",
+      "status": "ai-verified"
+    },
+    "settings_flags_note": {
+      "text": "Autoference ændrer ikke andre programmer. Hvis du selv vil bruge denne indstilling i llama.cpp, skal du føje dette til kommandoen:",
+      "source": "788bb2eb",
+      "status": "ai-verified"
+    },
+    "settings_copy": {
+      "text": "Kopiér tilvalgene",
+      "source": "5351479b",
+      "status": "ai-verified"
+    },
+    "settings_copied": {
+      "text": "Tilvalgene er kopieret.",
+      "source": "e7e3dae9",
+      "status": "ai-verified"
+    },
+    "settings_not_saved": {
+      "text": "Denne indstilling kunne ikke gemmes. Den tidligere gælder stadig.",
+      "source": "37fdd328",
+      "status": "ai-verified"
+    },
+    "settings_unreadable": {
+      "text": "Den gemte indstilling kunne ikke læses.",
+      "source": "1d1e5b7d",
+      "status": "ai-verified"
+    },
+    "reference_deadline": {
+      "text": "Tiden løb ud, før sammenligningen var færdig. Intet blev gemt. Vælg en længere tid, og sammenlign igen.",
+      "source": "7508afbe",
+      "status": "ai-verified"
+    },
+    "reference_changed": {
+      "text": "Modellen, AI-softwaren eller de tilgængelige processorer er ændret. Sammenlign igen.",
+      "source": "1b6c7ce6",
+      "status": "ai-verified"
+    },
+    "reference_computer_busy": {
+      "text": "Andre programmer brugte for meget hukommelse eller disk, så målingen stoppede. Intet blev gemt. Luk programmer, du ikke har brug for, og prøv igen.",
+      "source": "53b9ece8",
+      "status": "ai-verified"
+    },
+    "reference_too_warm": {
+      "text": "Processoren blev for varm, så målingen stoppede. Intet blev gemt. Lad computeren køle af, og prøv igen.",
+      "source": "19e729ad",
       "status": "ai-verified"
     },
     "reference_cancel": {
