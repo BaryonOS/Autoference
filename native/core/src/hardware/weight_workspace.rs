@@ -133,7 +133,8 @@ pub(crate) fn reference_host_limit(cap_bytes: u64) -> u64 {
     (u128::from(cap_bytes) * 91 / 100) as u64
 }
 
-/// Dense single-slot CPU estimate for mmap, no repack, no speculative
+/// Single-slot CPU estimate for dense layers, with or without experts (their
+/// weights are all in the file size), for mmap, no repack, no speculative
 /// decoding or recurrent state. Only the reviewed precision/flash pairs.
 pub(crate) fn reference_host_bytes(
     file_bytes: u64, kv_bytes: u64, heads: u64, batch: u32, ubatch: u32, precision: KvPrecision,

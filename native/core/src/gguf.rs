@@ -199,6 +199,9 @@ fn block_geometry(kind: u32) -> Option<(u64,u64)> {
         6=>Some((32,22)), 7=>Some((32,24)), 8=>Some((32,34)),
         10=>Some((256,84)), 11=>Some((256,110)), 12=>Some((256,144)),
         13=>Some((256,176)), 14=>Some((256,210)),
+        16=>Some((256,66)), 17=>Some((256,74)), 18=>Some((256,98)), 19=>Some((256,50)),
+        20=>Some((32,18)), 21=>Some((256,110)), 22=>Some((256,82)), 23=>Some((256,136)),
+        29=>Some((256,56)), 39=>Some((32,17)),
         _=>None,
     }
 }
@@ -366,6 +369,13 @@ mod tests {
     }
     fn parse(v:Vec<u8>)->Result<FileLayout>{
         inspect(&mut Cursor::new(v),Instant::now()+Duration::from_secs(2))
+    }
+    #[test]
+    fn small_and_mxfp4_blocks_are_counted_in_whole_blocks(){
+        // One block of 256 elements, or eight of 32: IQ2_XXS, IQ4_NL, IQ4_XS and MXFP4.
+        for (kind,bytes) in [(16,66),(20,144),(23,136),(39,136)] {
+            assert_eq!(parse(fixture(None,&[("a",256,kind,0)],160)).unwrap().tensor_bytes,bytes,"{kind}");
+        }
     }
     #[test]
     fn reports_declared_tensor_layout_not_runtime_memory(){

@@ -8,7 +8,8 @@ const RECURRENT_ALLOWANCE_BYTES: u64 = 2 * 1024 * 1024 * 1024;
 
 /// Every layer keeps ordinary keys and values, at most for the whole context: checked
 /// in `llama_model::create_memory` and the loaders at `REVIEWED_REVISION`. A sliding
-/// window or experts only make the real use smaller or leave it the same.
+/// window or experts only make the real use smaller or leave it the same; with a
+/// window and a long context the estimate can be several times too high.
 pub(crate) const DENSE_ARCHITECTURES: [&str; 9] =
     ["llama", "mistral3", "qwen2", "qwen2moe", "qwen3", "qwen3moe", "phi3", "gemma3", "gpt-oss"];
 
