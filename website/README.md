@@ -21,6 +21,9 @@ page, and the page list with titles and descriptions is in `tools/build_website.
 generator needs only the Python standard library. It is a development tool and
 no part of the product.
 
+`website/public` holds generated files only. A build removes every other file
+there and prints its name, so an asset must be written by the generator.
+
 ## Text
 
 Public text follows the editorial standard in the Baryon OS repository
