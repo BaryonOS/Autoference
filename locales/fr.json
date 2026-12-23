@@ -1183,6 +1183,11 @@
       "source": "5f6645e9",
       "status": "ai-verified"
     },
+    "compare_busy": {
+      "text": "D'autres programmes utilisaient le processeur pendant cette comparaison ; le résultat peut donc être différent sur un ordinateur au repos. Comparez à nouveau quand rien d'autre n'est en cours.",
+      "source": "ad948582",
+      "status": "ai-verified"
+    },
     "settings_use": {
       "text": "Enregistrer ce réglage",
       "source": "7865e600",

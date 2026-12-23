@@ -14,6 +14,30 @@ const REPEATS: usize = 3;
 /// What keeps a computer busy often ends within seconds.
 const PAUSE: Duration = if cfg!(test) { Duration::ZERO } else { Duration::from_secs(5) };
 
+/// shortcut: one fixed share of all processors, until measured what other work changes a verdict.
+const BUSY: f64 = 0.1;
+
+/// The part of all processor time between two readings of `/proc/stat` that was used.
+fn used(before: &str, after: &str) -> Option<f64> {
+    let read = |text: &str| {
+        let times = text.lines().next()?.strip_prefix("cpu ")?.split_whitespace().take(8)
+            .map(|n| n.parse().ok()).collect::<Option<Vec<u64>>>()?;
+        // Waiting for a disk (the fifth) leaves the processor free.
+        (times.len() == 8).then(|| (times.iter().sum::<u64>(), times[3] + times[4]))
+    };
+    let ((all, free), (all_after, free_after)) = (read(before)?, read(after)?);
+    let passed = all_after.checked_sub(all).filter(|n| *n > 0)?;
+    Some(1.0 - (free_after.saturating_sub(free) as f64 / passed as f64).min(1.0))
+}
+
+/// Whether other programs use the processor now; ask it between the runs, when no model runs.
+pub fn others_busy() -> bool {
+    let read = || std::fs::read_to_string("/proc/stat").unwrap_or_default();
+    let before = read();
+    std::thread::sleep(Duration::from_millis(500));
+    used(&before, &read()).is_some_and(|share| share > BUSY)
+}
+
 /// Out of time inside a run shows up as whatever the run was doing then.
 pub fn named(reason: &'static str, end: Instant) -> &'static str {
     if Instant::now() < end || ["reference_cancelled", "reference_teardown_failed"].contains(&reason) { reason } else { "reference_deadline" }
@@ -52,7 +76,7 @@ pub fn compare(
         .all(|key| value[*key] == first[*key]);
     let mut threads: Vec<Option<Threads>> = vec![None; settings];
     let mut rounds = vec![vec![None; settings]; thread_settings::ROUNDS];
-    let mut done = 0;
+    let (mut done, mut busy) = (0, false);
     for (round, times) in rounds.iter_mut().enumerate() {
         for setting in thread_settings::order(settings, round) {
             let value = if done == 0 { first.clone() } else { run(setting)? };
@@ -64,6 +88,7 @@ pub fn compare(
             }
             threads[setting] = Some(used);
             times[setting] = Some(Times::from_manifest(&value["measurement"]).ok_or(FAILED)?);
+            busy |= value["busy"] == true;
             done += 1;
             progress(done, planned);
         }
@@ -79,7 +104,7 @@ pub fn compare(
     })).collect();
     Ok(json!({"schema": SCHEMA, "model_sha256": first["model_sha256"], "runtime_identity": first["runtime_identity"],
         "placement": first["placement"], "context": first["context"], "settings": listed, "better": better,
-        "repeated": repeated}))
+        "repeated": repeated, "busy": busy}))
 }
 
 #[cfg(test)]
@@ -108,6 +133,24 @@ mod tests {
         assert_eq!(result["settings"][1], json!({"threads": [14, 14], "seconds": [[8.0, 8.0], [8.0, 8.0], [8.0, 8.0]]}));
     }
 
+    #[test]
+    fn other_work_before_any_run_is_reported() {
+        for (busy_run, busy) in [(0, false), (1, true), (9, true)] {
+            let mut runs = 0;
+            let result = compare(Duration::from_secs(60), |setting, _| {
+                runs += 1;
+                let mut value = measured(setting, 10.0);
+                value["busy"] = json!(runs == busy_run);
+                Ok(value)
+            }, |_, _| ()).unwrap();
+            assert_eq!(result["busy"], busy);
+        }
+        let stat = |user: u64, idle: u64, wait: u64| format!("cpu  {user} 0 0 {idle} {wait} 0 0 0 0 0\ncpu0 1 1 1 1 1 1 1 1 0 0\n");
+        assert_eq!(used(&stat(100, 100, 0), &stat(125, 150, 25)), Some(0.25));
+        for after in [stat(100, 100, 0), stat(1, 1, 0), "cpu 1 2".into(), String::new()] {
+            assert_eq!(used(&stat(100, 100, 0), &after), None, "{after}");
+        }
+    }
     #[test]
     fn no_clear_difference_keeps_the_standard() {
         let result = compare(Duration::from_secs(60), |setting, _| Ok(measured(setting, 10.0)), |_, _| ()).unwrap();

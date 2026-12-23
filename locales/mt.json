@@ -1183,6 +1183,11 @@
       "source": "5f6645e9",
       "status": "ai-verified"
     },
+    "compare_busy": {
+      "text": "Programmi oħra kienu qed jużaw il-proċessur waqt dan it-tqabbil, għalhekk ir-riżultat jista' jkun differenti fuq kompjuter li mhux mgħobbi. Qabbel mill-ġdid meta ma jkun qed jaħdem xejn ieħor.",
+      "source": "ad948582",
+      "status": "ai-verified"
+    },
     "settings_use": {
       "text": "Issejvja dan l-issettjar",
       "source": "7865e600",

@@ -1183,6 +1183,11 @@
       "source": "5f6645e9",
       "status": "ai-verified"
     },
+    "compare_busy": {
+      "text": "Andre programmer brugte processoren under denne sammenligning, så resultatet kan være anderledes på en computer uden anden belastning. Sammenlign igen, når intet andet kører.",
+      "source": "ad948582",
+      "status": "ai-verified"
+    },
     "settings_use": {
       "text": "Gem denne indstilling",
       "source": "7865e600",

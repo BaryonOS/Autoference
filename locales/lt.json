@@ -1183,6 +1183,11 @@
       "source": "5f6645e9",
       "status": "ai-verified"
     },
+    "compare_busy": {
+      "text": "Per šį palyginimą procesorių naudojo ir kitos programos, todėl neapkrautame kompiuteryje rezultatas gali skirtis. Palyginkite dar kartą, kai niekas kitas neveiks.",
+      "source": "ad948582",
+      "status": "ai-verified"
+    },
     "settings_use": {
       "text": "Įrašyti šią nuostatą",
       "source": "7865e600",

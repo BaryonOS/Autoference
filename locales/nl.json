@@ -1183,6 +1183,11 @@
       "source": "5f6645e9",
       "status": "ai-verified"
     },
+    "compare_busy": {
+      "text": "Andere programma's gebruikten de processor tijdens deze vergelijking, dus op een rustige computer kan het resultaat anders zijn. Vergelijk opnieuw als er niets anders bezig is.",
+      "source": "ad948582",
+      "status": "ai-verified"
+    },
     "settings_use": {
       "text": "Deze instelling opslaan",
       "source": "7865e600",

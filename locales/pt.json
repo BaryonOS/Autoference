@@ -1183,6 +1183,11 @@
       "source": "5f6645e9",
       "status": "ai-verified"
     },
+    "compare_busy": {
+      "text": "Outros programas estavam a usar o processador durante esta comparação, por isso o resultado pode ser diferente num computador sem outra carga. Compare novamente quando não houver mais nada em execução.",
+      "source": "ad948582",
+      "status": "ai-verified"
+    },
     "settings_use": {
       "text": "Guardar esta definição",
       "source": "7865e600",

@@ -1183,6 +1183,11 @@
       "source": "5f6645e9",
       "status": "ai-verified"
     },
+    "compare_busy": {
+      "text": "Während dieses Vergleichs haben andere Programme den Prozessor genutzt, daher kann das Ergebnis auf einem nicht ausgelasteten Computer anders ausfallen. Vergleiche erneut, wenn sonst nichts läuft.",
+      "source": "ad948582",
+      "status": "ai-verified"
+    },
     "settings_use": {
       "text": "Diese Einstellung speichern",
       "source": "7865e600",

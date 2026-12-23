@@ -1183,6 +1183,11 @@
       "source": "5f6645e9",
       "status": "ai-verified"
     },
+    "compare_busy": {
+      "text": "Podczas tego porównania inne programy używały procesora, więc na nieobciążonym komputerze wynik może być inny. Porównaj ponownie, gdy nic innego nie pracuje.",
+      "source": "ad948582",
+      "status": "ai-verified"
+    },
     "settings_use": {
       "text": "Zapisz to ustawienie",
       "source": "7865e600",

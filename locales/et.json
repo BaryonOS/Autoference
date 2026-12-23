@@ -1183,6 +1183,11 @@
       "source": "5f6645e9",
       "status": "ai-verified"
     },
+    "compare_busy": {
+      "text": "Selle võrdluse ajal kasutasid protsessorit ka teised programmid, seega võib tulemus koormamata arvutis olla teistsugune. Võrdle uuesti, kui miski muu ei tööta.",
+      "source": "ad948582",
+      "status": "ai-verified"
+    },
     "settings_use": {
       "text": "Salvesta see säte",
       "source": "7865e600",

@@ -1183,6 +1183,11 @@
       "source": "5f6645e9",
       "status": "ai-verified"
     },
+    "compare_busy": {
+      "text": "Muut ohjelmat käyttivät suoritinta tämän vertailun aikana, joten tulos voi olla erilainen tietokoneella, jota mikään muu ei kuormita. Vertaa uudelleen, kun mikään muu ei ole käynnissä.",
+      "source": "ad948582",
+      "status": "ai-verified"
+    },
     "settings_use": {
       "text": "Tallenna tämä asetus",
       "source": "7865e600",

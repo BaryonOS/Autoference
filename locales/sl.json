@@ -1183,6 +1183,11 @@
       "source": "5f6645e9",
       "status": "ai-verified"
     },
+    "compare_busy": {
+      "text": "Med to primerjavo so procesor uporabljali tudi drugi programi, zato je lahko rezultat na neobremenjenem računalniku drugačen. Primerjajte znova, ko nič drugega ne bo dejavno.",
+      "source": "ad948582",
+      "status": "ai-verified"
+    },
     "settings_use": {
       "text": "Shrani to nastavitev",
       "source": "7865e600",

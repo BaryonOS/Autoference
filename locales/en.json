@@ -790,6 +790,9 @@
     "compare_same": {
       "text": "No other setting was clearly faster than the standard one. You do not need to change anything."
     },
+    "compare_busy": {
+      "text": "Other programs were using the processor during this comparison, so the result can differ on a quiet computer. Compare again when nothing else is busy."
+    },
     "settings_use": {
       "text": "Save this setting",
       "context": "Button"

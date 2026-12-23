@@ -1183,6 +1183,11 @@
       "source": "5f6645e9",
       "status": "ai-verified"
     },
+    "compare_busy": {
+      "text": "Během tohoto porovnání používaly procesor i jiné programy, takže na nevytíženém počítači může být výsledek jiný. Porovnejte znovu, až nic jiného nepoběží.",
+      "source": "ad948582",
+      "status": "ai-verified"
+    },
     "settings_use": {
       "text": "Uložit toto nastavení",
       "source": "7865e600",

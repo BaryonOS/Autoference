@@ -1183,6 +1183,11 @@
       "source": "5f6645e9",
       "status": "ai-verified"
     },
+    "compare_busy": {
+      "text": "Az összehasonlítás közben más programok is használták a processzort, ezért terheletlen számítógépen az eredmény eltérhet. Végezze el újra az összehasonlítást, amikor semmi más nem fut.",
+      "source": "ad948582",
+      "status": "ai-verified"
+    },
     "settings_use": {
       "text": "Beállítás mentése",
       "source": "7865e600",

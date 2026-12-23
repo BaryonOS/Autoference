@@ -1183,6 +1183,11 @@
       "source": "5f6645e9",
       "status": "ai-verified"
     },
+    "compare_busy": {
+      "text": "Bhí ríomhchláir eile ag úsáid an phróiseálaí le linn na comparáide seo, mar sin d'fhéadfadh an toradh a bheith difriúil ar ríomhaire nach bhfuil gnóthach. Déan comparáid arís nuair nach bhfuil aon rud eile ar siúl.",
+      "source": "ad948582",
+      "status": "ai-verified"
+    },
     "settings_use": {
       "text": "Sábháil an socrú seo",
       "source": "7865e600",
