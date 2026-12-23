@@ -191,6 +191,24 @@ No field may be sent unless it appears in this table or in a later approved revi
 
 **Release rule.** A published cell needs at least *k* experiment records, where a cell combines all hardware fields above with environment and model fields; *k* counts experiments, never devices, and the notice must not describe it as an anonymity guarantee. A cell that fails is first generalized into its parent class, ending at "other", which is subject to the same rule; only then is it suppressed or reduced to a class-level effect estimate. Suppressed cells stay in the internal store and are re-evaluated when the cell grows through normal research; experiments are never scheduled to reach *k*, and qualified cells are not repeated for that purpose (ADR-006). Releases coarsen the date to at least an ISO week and are checked for differencing against every earlier release. Single-outcome rule: a cell whose records share one outcome passes when its hardware key is a registered class, because the outcome describes widely sold hardware, not a person; an "other" cell with one outcome fails. *k* and the date coarsening are set and recorded in the documented privacy assessment.
 
+### 5.1 Proposed rows for `workload-contribution-v1`
+
+**Proposed, not approved.** These rows are not part of the allowlist above, so none of these fields may be sent yet. They describe what [the local preview](../architecture/anonymous-contribution-dataflow.md#results-of-the-local-experiment-record-workload-contribution-v1) shows today and belong to the activation proposal.
+
+| Field | Maximum granularity | Condition before it may be sent |
+| --- | --- | --- |
+| `schema` | The one fixed format name | None |
+| `engine` | Version of a public, official release | The version does not yet tell a development build from a release build. A build that is not an official release must be refused, because it can single out one person |
+| `question` | Digest of a public scenario on the reviewed list of that release | None beyond the list itself; any other work is already refused |
+| `outcome` | `complete`, `failed`, `wrong-output` or `over-time` | No cause is sent. `wrong-output` is rare and `over-time` points to a slow or busy computer, so the release rule must also cover cells with these outcomes |
+| `phases[].metric` | `correct-work-rate` or `byte-rate` | None |
+| `phases[].median` | Steps of at most 10 percent | A very fast or slow computer stays recognisable after rounding, so the highest and lowest values need an open-ended band or suppression at release |
+| `phases[].spread` | Within or above 12 percent | None beyond the release rule |
+
+The contribution holds no hardware field. A release cell for it is therefore the combination of question, engine version and metric, and the single-outcome rule above cannot be met through a registered hardware class: a cell with one outcome fails.
+
+Contributions that arrive together form a profile, whatever the fields hold. Sending them separately, with a random delay, and keeping transport data apart are conditions of the channel, not of this table.
+
 ## 6. Open questions
 
 Status of each question:

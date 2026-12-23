@@ -125,6 +125,9 @@ html { scroll-padding-block-start: 6rem; }
 .block input[type="number"] { inline-size: 9rem; max-inline-size: 100%; min-height: 44px; padding: .55rem .85rem; font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--strong-border); border-radius: .4rem; }
 .record-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; padding-block: .6rem; border-block-start: 1px solid var(--border); }
 #records-list ul { list-style: none; margin: 0; padding-inline-start: 1rem; }
+.record-row > div { flex: 1 1 11rem; min-width: 0; }
 .record-row p { margin: 0; }
+.record-row summary { padding-block: .7rem; color: var(--text); cursor: pointer; }
+.record-row pre { margin-block: .5rem; }
 .record-row p:first-child { color: var(--text); }
-#records-json { max-height: 24rem; overflow: auto; padding: .75rem; border: 1px solid var(--border); border-radius: .4rem; white-space: pre-wrap; }
+#records-json, #records-list pre { max-height: 24rem; overflow: auto; padding: .75rem; border: 1px solid var(--border); border-radius: .4rem; white-space: pre-wrap; }

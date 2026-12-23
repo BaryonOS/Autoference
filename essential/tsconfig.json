@@ -7,6 +7,7 @@
       "DOM"
     ],
     "strict": true,
+    "noUnusedLocals": true,
     "noEmitOnError": true,
     "rootDir": "frontend-src",
     "outDir": "frontend",

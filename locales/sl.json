@@ -3084,8 +3084,43 @@
       "status": "ai-verified"
     },
     "research_fields_text": {
-      "text": "Še ni odločeno. Vsako polje bo navedeno tukaj, preden bo deljenje na voljo",
-      "source": "b83093c7",
+      "text": "Načrtovano, ni dokončno: različica te oblike zapisa in aplikacije, katera izmišljena naloga je bila, kako se je končala, kako hitra je bila v zaokroženih korakih in ali so se ponovitve ujemale",
+      "source": "98b5ad47",
+      "status": "ai-verified"
+    },
+    "research_contribution": {
+      "text": "Kaj bi se delilo",
+      "source": "265321ba",
+      "status": "ai-verified"
+    },
+    "research_contribution_note": {
+      "text": "Zdaj se nič ne pošilja. Po trenutnem načrtu bi deljenje poslalo natanko to besedilo. Storitev, ki ga prejme, bi videla tudi vaš naslov IP in čas.",
+      "source": "df8dbe15",
+      "status": "ai-verified"
+    },
+    "research_contribution_none": {
+      "text": "Iz tega preskusa se ne bi delilo nič.",
+      "source": "ab414b75",
+      "status": "ai-verified"
+    },
+    "research_contribution_no-result": {
+      "text": "Nima rezultata.",
+      "source": "230a4fd2",
+      "status": "ai-verified"
+    },
+    "research_contribution_own-limit": {
+      "text": "Končala ga je omejitev, ki ste jo izbrali.",
+      "source": "42f4fcaa",
+      "status": "ai-verified"
+    },
+    "research_contribution_other-version": {
+      "text": "Izmerila ga je druga različica aplikacije.",
+      "source": "40b8e468",
+      "status": "ai-verified"
+    },
+    "research_contribution_unclear": {
+      "text": "Ni ga bilo mogoče preveriti.",
+      "source": "bf35fb14",
       "status": "ai-verified"
     },
     "research_never": {

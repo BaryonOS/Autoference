@@ -3,7 +3,7 @@
 //! and delete it. A separate app-private database; the caller supplies the
 //! connection. Rows hold no host, path, user or hardware identifier.
 //! No transmission, admission or qualification authority.
-use crate::workload_measurement::{check_schema, initialize, StoreError};
+use crate::workload_measurement::{check_schema, initialize_erasable, StoreError};
 use autoference_core::supervision::linux_limits::SafetyRefusal;
 use autoference_core::supervision::StopReason;
 use autoference_core::workload::executor::{ExecError, RateSummary};
@@ -304,14 +304,7 @@ impl Recording<'_> {
 impl ExperimentStore {
     /// Initializes an empty database; any other existing content is refused.
     pub fn open(mut conn: Connection) -> Result<Self, StoreError> {
-        conn.busy_timeout(std::time::Duration::from_millis(250))?;
-        initialize(&mut conn, APP_ID, &SCHEMA)?;
-        // A write-ahead log would keep deleted content in a second file.
-        let journal: String = conn.query_row("PRAGMA journal_mode=DELETE", [], |r| r.get(0))?;
-        let secure_delete: i64 = conn.query_row("PRAGMA secure_delete=ON", [], |r| r.get(0))?;
-        if (journal.as_str(), secure_delete) != ("delete", 1) {
-            return Err(StoreError::Unavailable);
-        }
+        initialize_erasable(&mut conn, APP_ID, &SCHEMA)?;
         Ok(Self { conn })
     }
 
@@ -430,7 +423,7 @@ impl ExperimentStore {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use crate::workload_measurement::MeasurementStore;
     use autoference_core::workload::executor::PhaseMeasurement;
@@ -441,12 +434,12 @@ mod tests {
     use std::path::{Path, PathBuf};
     use std::time::Duration;
 
-    struct Dir(PathBuf);
+    pub(crate) struct Dir(PathBuf);
     impl Drop for Dir {
         fn drop(&mut self) { let _ = std::fs::remove_dir_all(&self.0); }
     }
     impl Dir {
-        fn new() -> Self {
+        pub(crate) fn new() -> Self {
             use std::sync::atomic::{AtomicUsize, Ordering};
             static NEXT: AtomicUsize = AtomicUsize::new(0);
             let path = std::env::temp_dir().join(format!("autoference-er-{}-{}",
@@ -454,10 +447,10 @@ mod tests {
             std::fs::create_dir(&path).unwrap();
             Self(path)
         }
-        fn file(&self) -> PathBuf { self.0.join("record.sqlite3") }
+        pub(crate) fn file(&self) -> PathBuf { self.0.join("record.sqlite3") }
     }
 
-    fn open(path: &Path) -> ExperimentStore {
+    pub(crate) fn open(path: &Path) -> ExperimentStore {
         ExperimentStore::open(Connection::open(path).unwrap()).unwrap()
     }
 
@@ -484,7 +477,7 @@ mod tests {
     }
 
     /// A session of at most `runs` attempts with invented outcomes.
-    fn session(candidates: &[Candidate], earlier: &[Earlier], runs: u32, end: End,
+    pub(crate) fn session(candidates: &[Candidate], earlier: &[Earlier], runs: u32, end: End,
         mut outcome: impl FnMut(&NextRun) -> Outcome) -> SessionReport {
         let authorization = Authorization::new(Duration::from_secs(1), runs, 1, 1).unwrap();
         let mut attempts = vec![];
@@ -497,7 +490,7 @@ mod tests {
     }
 
     /// Feed a finished session to the store as a running one would.
-    fn record(store: &mut ExperimentStore, report: &SessionReport) -> Result<u32, StoreError> {
+    pub(crate) fn record(store: &mut ExperimentStore, report: &SessionReport) -> Result<u32, StoreError> {
         let mut recording = store.recording();
         for (number, attempt) in (1..).zip(&report.attempts) {
             recording.observe(Progress::Started { number, run: &attempt.run })?;
@@ -507,7 +500,7 @@ mod tests {
         Ok(recording.latest.unwrap().0)
     }
 
-    const DONE: End = End::Planner(NothingToRun::RunsUsed);
+    pub(crate) const DONE: End = End::Planner(NothingToRun::RunsUsed);
 
     fn quiet(runs: u32, earlier: &[Earlier]) -> SessionReport {
         session(&[candidate(0)], earlier, runs, DONE, |_| Outcome::Complete(phases(100.0)))

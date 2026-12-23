@@ -3084,8 +3084,43 @@
       "status": "ai-verified"
     },
     "research_fields_text": {
-      "text": "Noch nicht entschieden. Jedes Feld wird hier stehen, bevor das Teilen verfügbar wird",
-      "source": "b83093c7",
+      "text": "Geplant, nicht endgültig: die Version dieses Formats und der App, welche erfundene Aufgabe es war, wie sie endete, wie schnell sie in gerundeten Stufen war und ob die Wiederholungen übereinstimmten",
+      "source": "98b5ad47",
+      "status": "ai-verified"
+    },
+    "research_contribution": {
+      "text": "Was geteilt würde",
+      "source": "265321ba",
+      "status": "ai-verified"
+    },
+    "research_contribution_note": {
+      "text": "Jetzt wird nichts gesendet. Nach dem aktuellen Plan würde beim Teilen genau dieser Text gesendet. Der Dienst, der ihn empfängt, würde auch deine IP-Adresse und die Uhrzeit sehen.",
+      "source": "df8dbe15",
+      "status": "ai-verified"
+    },
+    "research_contribution_none": {
+      "text": "Von diesem Test würde nichts geteilt.",
+      "source": "ab414b75",
+      "status": "ai-verified"
+    },
+    "research_contribution_no-result": {
+      "text": "Er hat kein Ergebnis.",
+      "source": "230a4fd2",
+      "status": "ai-verified"
+    },
+    "research_contribution_own-limit": {
+      "text": "Ein von dir gewähltes Limit hat ihn beendet.",
+      "source": "42f4fcaa",
+      "status": "ai-verified"
+    },
+    "research_contribution_other-version": {
+      "text": "Eine andere Version der App hat ihn gemessen.",
+      "source": "40b8e468",
+      "status": "ai-verified"
+    },
+    "research_contribution_unclear": {
+      "text": "Er konnte nicht geprüft werden.",
+      "source": "bf35fb14",
       "status": "ai-verified"
     },
     "research_never": {
