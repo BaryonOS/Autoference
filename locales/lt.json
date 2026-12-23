@@ -1164,8 +1164,8 @@
       "status": "ai-verified"
     },
     "compare_note": {
-      "text": "Modelis paleidžiamas kelis kartus, kaskart su skirtingu procesoriaus gijų skaičiumi. Visa kita nesikeičia. Ilgiausias laikas taikomas visiems paleidimams kartu.",
-      "source": "dec51e0f",
+      "text": "Modelis paleidžiamas kelis kartus su skirtingu procesoriaus gijų skaičiumi ir, jei įmanoma, taip pat vaizdo plokštėje. Visa kita nesikeičia. Ilgiausias laikas taikomas visiems paleidimams kartu.",
+      "source": "c28bad21",
       "status": "ai-verified"
     },
     "compare_running": {
@@ -1181,6 +1181,16 @@
     "compare_same": {
       "text": "Nė viena kita nuostata nebuvo aiškiai greitesnė už standartinę. Nieko keisti nereikia.",
       "source": "5f6645e9",
+      "status": "ai-verified"
+    },
+    "compare_card": {
+      "text": "Naudojant greitesnę nuostatą modelis veikia vaizdo plokštėje.",
+      "source": "78ecd764",
+      "status": "ai-verified"
+    },
+    "compare_card_refused": {
+      "text": "Vaizdo plokštės panaudoti nepavyko, todėl šis rezultatas susijęs tik su procesoriumi.",
+      "source": "e54ec371",
       "status": "ai-verified"
     },
     "compare_busy": {

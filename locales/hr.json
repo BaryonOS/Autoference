@@ -1164,8 +1164,8 @@
       "status": "ai-verified"
     },
     "compare_note": {
-      "text": "Pokreće model nekoliko puta, svaki put s drugim brojem procesorskih niti. Sve ostalo ostaje isto. Najdulje vrijeme vrijedi za sva izvođenja zajedno.",
-      "source": "dec51e0f",
+      "text": "Pokreće model nekoliko puta s različitim brojem procesorskih niti, a ako je moguće, i na grafičkoj kartici. Sve ostalo ostaje isto. Najdulje vrijeme vrijedi za sva izvođenja zajedno.",
+      "source": "c28bad21",
       "status": "ai-verified"
     },
     "compare_running": {
@@ -1181,6 +1181,16 @@
     "compare_same": {
       "text": "Nijedna druga postavka nije bila jasno brža od standardne. Ne morate ništa mijenjati.",
       "source": "5f6645e9",
+      "status": "ai-verified"
+    },
+    "compare_card": {
+      "text": "Brža postavka pokreće model na grafičkoj kartici.",
+      "source": "78ecd764",
+      "status": "ai-verified"
+    },
+    "compare_card_refused": {
+      "text": "Grafička kartica nije se mogla upotrijebiti, pa se ovaj rezultat odnosi samo na procesor.",
+      "source": "e54ec371",
       "status": "ai-verified"
     },
     "compare_busy": {

@@ -1164,8 +1164,8 @@
       "status": "ai-verified"
     },
     "compare_note": {
-      "text": "Kører modellen flere gange, hver gang med et forskelligt antal processortråde. Alt andet forbliver det samme. Den maksimale tid gælder for alle kørsler tilsammen.",
-      "source": "dec51e0f",
+      "text": "Kører modellen flere gange med forskellige antal processortråde og også på grafikkortet, hvis det er muligt. Alt andet forbliver det samme. Den maksimale tid gælder for alle kørsler tilsammen.",
+      "source": "c28bad21",
       "status": "ai-verified"
     },
     "compare_running": {
@@ -1181,6 +1181,16 @@
     "compare_same": {
       "text": "Ingen anden indstilling var klart hurtigere end standardindstillingen. Du behøver ikke at ændre noget.",
       "source": "5f6645e9",
+      "status": "ai-verified"
+    },
+    "compare_card": {
+      "text": "Den hurtigere indstilling kører modellen på grafikkortet.",
+      "source": "78ecd764",
+      "status": "ai-verified"
+    },
+    "compare_card_refused": {
+      "text": "Grafikkortet kunne ikke bruges, så dette resultat gælder kun processoren.",
+      "source": "e54ec371",
       "status": "ai-verified"
     },
     "compare_busy": {

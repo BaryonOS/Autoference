@@ -1164,8 +1164,8 @@
       "status": "ai-verified"
     },
     "compare_note": {
-      "text": "Suorittaa mallin useita kertoja, joka kerta eri määrällä suorittimen säikeitä. Kaikki muu pysyy samana. Enimmäisaika koskee kaikkia ajoja yhteensä.",
-      "source": "dec51e0f",
+      "text": "Suorittaa mallin useita kertoja eri määrillä suorittimen säikeitä ja, jos mahdollista, myös näytönohjaimella. Kaikki muu pysyy samana. Enimmäisaika koskee kaikkia ajoja yhteensä.",
+      "source": "c28bad21",
       "status": "ai-verified"
     },
     "compare_running": {
@@ -1181,6 +1181,16 @@
     "compare_same": {
       "text": "Mikään muu asetus ei ollut selvästi vakioasetusta nopeampi. Sinun ei tarvitse muuttaa mitään.",
       "source": "5f6645e9",
+      "status": "ai-verified"
+    },
+    "compare_card": {
+      "text": "Nopeampi asetus suorittaa mallin näytönohjaimella.",
+      "source": "78ecd764",
+      "status": "ai-verified"
+    },
+    "compare_card_refused": {
+      "text": "Näytönohjainta ei voitu käyttää, joten tämä tulos koskee vain suoritinta.",
+      "source": "e54ec371",
       "status": "ai-verified"
     },
     "compare_busy": {

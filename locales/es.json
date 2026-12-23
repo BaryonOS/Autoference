@@ -1164,8 +1164,8 @@
       "status": "ai-verified"
     },
     "compare_note": {
-      "text": "Ejecuta el modelo varias veces, cada vez con un número distinto de hilos del procesador. Todo lo demás permanece igual. El tiempo máximo es para todas las ejecuciones juntas.",
-      "source": "dec51e0f",
+      "text": "Ejecuta el modelo varias veces con distintos números de hilos del procesador y, si es posible, también en la tarjeta gráfica. Todo lo demás permanece igual. El tiempo máximo es para todas las ejecuciones juntas.",
+      "source": "c28bad21",
       "status": "ai-verified"
     },
     "compare_running": {
@@ -1181,6 +1181,16 @@
     "compare_same": {
       "text": "Ningún otro ajuste fue claramente más rápido que el estándar. No tienes que cambiar nada.",
       "source": "5f6645e9",
+      "status": "ai-verified"
+    },
+    "compare_card": {
+      "text": "El ajuste más rápido ejecuta el modelo en la tarjeta gráfica.",
+      "source": "78ecd764",
+      "status": "ai-verified"
+    },
+    "compare_card_refused": {
+      "text": "No se pudo usar la tarjeta gráfica, así que este resultado se refiere solo al procesador.",
+      "source": "e54ec371",
       "status": "ai-verified"
     },
     "compare_busy": {

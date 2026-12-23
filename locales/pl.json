@@ -1164,8 +1164,8 @@
       "status": "ai-verified"
     },
     "compare_note": {
-      "text": "Uruchamia model kilka razy, za każdym razem z inną liczbą wątków procesora. Wszystko inne pozostaje bez zmian. Maksymalny czas dotyczy wszystkich przebiegów łącznie.",
-      "source": "dec51e0f",
+      "text": "Uruchamia model kilka razy z różną liczbą wątków procesora, a jeśli to możliwe, także na karcie graficznej. Wszystko inne pozostaje bez zmian. Maksymalny czas dotyczy wszystkich przebiegów łącznie.",
+      "source": "c28bad21",
       "status": "ai-verified"
     },
     "compare_running": {
@@ -1181,6 +1181,16 @@
     "compare_same": {
       "text": "Żadne inne ustawienie nie było wyraźnie szybsze od standardowego. Nie musisz niczego zmieniać.",
       "source": "5f6645e9",
+      "status": "ai-verified"
+    },
+    "compare_card": {
+      "text": "Szybsze ustawienie uruchamia model na karcie graficznej.",
+      "source": "78ecd764",
+      "status": "ai-verified"
+    },
+    "compare_card_refused": {
+      "text": "Nie udało się użyć karty graficznej, więc ten wynik dotyczy tylko procesora.",
+      "source": "e54ec371",
       "status": "ai-verified"
     },
     "compare_busy": {

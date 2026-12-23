@@ -1164,8 +1164,8 @@
       "status": "ai-verified"
     },
     "compare_note": {
-      "text": "Spustí model niekoľkokrát, zakaždým s iným počtom vlákien procesora. Všetko ostatné zostáva rovnaké. Maximálny čas platí pre všetky behy spolu.",
-      "source": "dec51e0f",
+      "text": "Spustí model niekoľkokrát s rôznym počtom vlákien procesora, a ak je to možné, aj na grafickej karte. Všetko ostatné zostáva rovnaké. Maximálny čas platí pre všetky behy spolu.",
+      "source": "c28bad21",
       "status": "ai-verified"
     },
     "compare_running": {
@@ -1181,6 +1181,16 @@
     "compare_same": {
       "text": "Žiadne iné nastavenie nebolo zreteľne rýchlejšie ako štandardné. Nemusíte nič meniť.",
       "source": "5f6645e9",
+      "status": "ai-verified"
+    },
+    "compare_card": {
+      "text": "Rýchlejšie nastavenie spúšťa model na grafickej karte.",
+      "source": "78ecd764",
+      "status": "ai-verified"
+    },
+    "compare_card_refused": {
+      "text": "Grafickú kartu nebolo možné použiť, preto sa tento výsledok týka len procesora.",
+      "source": "e54ec371",
       "status": "ai-verified"
     },
     "compare_busy": {

@@ -286,6 +286,8 @@ impl<'a> CpuStart<'a> {
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum CpuRunError {
     Monitor(CpuMonitorError),
+    /// Another program took the memory of the graphics card since the check.
+    Card,
     /// No OS randomness for the key or the port.
     Entropy,
     Args(RuntimeError),
@@ -352,6 +354,9 @@ impl ControlledJob<'_> {
             let args = hold.launch_args(port).map_err(CpuRunError::Args)?;
             let runtime = hold.runtime_handle().map_err(CpuRunError::Closure)?;
             let role = [OsStr::new(LAUNCHER_ROLE)];
+            if estimate.config.card.is_some_and(|card| !card.has_room()) {
+                return Err(CpuRunError::Card);
+            }
             let child = spawn_launcher(program, &role, runtime, &key, &args, stderr)
                 .map_err(CpuRunError::Spawn)?;
             let pid = child.id();
@@ -881,7 +886,7 @@ mod tests {
         let trusted = closure.trust(&store).unwrap();
         let runtime = ObservedRuntime::inspect(trusted, RuntimePin::reviewed_reference().unwrap(), deadline, &cancel).unwrap();
         let model = AuthorizedLocalSelection::from_open_files(true, vec![file("model", b"m")], 1024).unwrap();
-        let config = CpuReferenceConfig { threads: 2, threads_batch: 2, batch: 256, ubatch: 128, precision: KvPrecision::Q8_0, context: autoference_core::runtime::REFERENCE_CONTEXT };
+        let config = CpuReferenceConfig { threads: 2, threads_batch: 2, batch: 256, ubatch: 128, precision: KvPrecision::Q8_0, context: autoference_core::runtime::REFERENCE_CONTEXT, card: None };
         let plan = runtime.plan_cpu(model, config, 4).unwrap();
         let estimate = CpuAllocationEstimate {
             model_sha256: String::new(), runtime_sha256: identity, config, required_host_bytes: 1,

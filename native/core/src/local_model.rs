@@ -67,6 +67,16 @@ pub struct AuthorizedLocalSelection {
 pub struct CpuMemoryEstimate {
     pub cache_bytes: u64,
     pub host_bytes: Option<u64>,
+    /// On the graphics card, with every layer there.
+    pub card_bytes: Option<u64>,
+}
+
+impl CpuMemoryEstimate {
+    /// Memory of the computer. With a card also what the card holds, since
+    /// the runtime may keep a copy while it loads.
+    pub fn required_host(&self, on_card: bool) -> Option<u64> {
+        self.host_bytes?.checked_add(if on_card { self.card_bytes? } else { 0 })
+    }
 }
 
 impl AuthorizedLocalSelection {
@@ -225,6 +235,9 @@ impl AuthorizedLocalSelection {
             cache_bytes: cache.bytes,
             host_bytes: crate::hardware::weight_workspace::reference_host_bytes(
                 identity.total_bytes.saturating_sub(cache.on_demand), cache.bytes, cache.heads, batch, ubatch, precision, context,
+            ).and_then(|bytes| bytes.checked_add(cache.extra)),
+            card_bytes: crate::hardware::weight_workspace::full_card_bytes(
+                identity.total_bytes, cache.bytes, cache.heads, ubatch, precision, context,
             ).and_then(|bytes| bytes.checked_add(cache.extra)),
         });
         Ok((LocalModelObservation {

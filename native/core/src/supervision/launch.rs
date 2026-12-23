@@ -43,8 +43,8 @@ pub const EXEC_FAILED: i32 = 5;
 pub const RUNTIME_ARG0: &str = "autoference-runtime";
 /// ADR-008 decision 2: the runtime reads its key from this name only.
 pub const API_KEY_ENV: &str = "LLAMA_API_KEY";
-/// ADR-008 decision 3: the closed runtime environment for the CPU-only
-/// projection. Extending it requires an ADR-008 amendment, an entry here and
+/// ADR-008 decision 3: the closed runtime environment. A run adds
+/// `NO_CARD_ENV`, or on a graphics card `CARD_ENV` and `CARD_SELECT_ENV`. Extending it requires an ADR-008 amendment, an entry here and
 /// a negative test in which the runtime finds exactly the listed names.
 pub const RUNTIME_ENV: [&str; 3] = [API_KEY_ENV, "LANG", "LC_ALL"];
 /// ADR-009: the one `LD_*` variable the runtime may receive, exactly the
@@ -53,6 +53,15 @@ pub const LIBRARY_ENV: &str = "LD_LIBRARY_PATH";
 /// Carries that value to the launcher under a name its own loader ignores,
 /// so the launcher (the application) never searches the runtime directory.
 pub const LIBRARY_HANDOFF_ENV: &str = "AUTOFERENCE_RUNTIME_LIBRARY_PATH";
+/// Without a card no graphics driver is loaded: AI software built for one
+/// asks for the drivers even then, and theirs move threads to other processors.
+pub const NO_CARD_ENV: (&str, &str) = ("VK_LOADER_DRIVERS_DISABLE", "*");
+/// ADR-008, graphics card: only AMD's own driver, no cache of compiled
+/// programs in the user's folder, and only the card named in `CARD_SELECT_ENV`.
+pub const CARD_ENV: [(&str, &str); 2] = [("MESA_SHADER_CACHE_DISABLE", "true"), ("VK_LOADER_DRIVERS_SELECT", "radeon*")];
+pub const CARD_SELECT_ENV: &str = "MESA_VK_DEVICE_SELECT";
+/// Carries the card's product number to the launcher, as four hex digits.
+pub const CARD_HANDOFF_ENV: &str = "AUTOFERENCE_RUNTIME_CARD";
 const LOCALE: &str = "C";
 /// ADR-008 decision 1: candidate ports, drawn uniformly, never reserved.
 pub const RUNTIME_PORTS: RangeInclusive<u16> = 49152..=65535;
@@ -113,6 +122,7 @@ pub fn spawn_launcher(
     if library.is_some_and(|path| !is_handle_path(path, std::process::id())) {
         return Err(SpawnError::LibraryPath);
     }
+    let card = args.card();
     let args = args.as_slice();
     let mut argv = role.iter().copied().chain(args.iter().map(OsString::as_os_str));
     if argv.any(|arg| arg.as_encoded_bytes().starts_with(b"--api-key") || carries_key(arg, key.expose_hex().as_bytes())) {
@@ -132,6 +142,9 @@ pub fn spawn_launcher(
     launcher.current_dir("/").args(role).args(args).env_clear().envs(closed_environment(OsStr::new(key.expose_hex()), None)).stderr(stderr);
     if let Some(path) = library {
         launcher.env(LIBRARY_HANDOFF_ENV, path);
+    }
+    if let Some(product) = card {
+        launcher.env(CARD_HANDOFF_ENV, format!("{product:04x}"));
     }
     gate(&mut launcher, runtime).spawn().map_err(|error| SpawnError::Io(error.kind()))
 }
@@ -153,6 +166,13 @@ fn closed_environment<'a>(key: &'a OsStr, library: Option<&'a OsStr>) -> Vec<(&'
     let mut environment = vec![(api_key, key), (lang, OsStr::new(LOCALE)), (lc_all, OsStr::new(LOCALE))];
     environment.extend(library.map(|path| (LIBRARY_ENV, path)));
     environment
+}
+
+/// The graphics library shows only the AMD card with this product number. It
+/// shows every card when none matches; the mapping check then refuses.
+fn card_select(product: &str) -> Option<String> {
+    let hex = product.len() == 4 && product.bytes().all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'));
+    hex.then(|| format!("1002:{product}!"))
 }
 
 /// Exactly `/proc/<pid>/fd/<descriptor>`.
@@ -200,7 +220,8 @@ fn is_key_hex(value: &OsStr) -> bool {
 /// an argument carrying the key, or an inherited descriptor above 2 without
 /// close-on-exec refuses. The runtime gets a cleared environment with only
 /// this `LLAMA_API_KEY`, the fixed `LANG=C`, `LC_ALL=C`, the handed-off
-/// value as `LD_LIBRARY_PATH` if any, and exactly `args`. The key is never
+/// value as `LD_LIBRARY_PATH` if any, `CARD_ENV` and `CARD_SELECT_ENV` with a
+/// valid `CARD_HANDOFF_ENV`, and exactly `args`. The key is never
 /// printed.
 pub fn run_launcher<I, S>(args: I, ceiling: Duration) -> i32
 where
@@ -219,6 +240,13 @@ where
     if library.as_ref().is_some_and(|path| !is_handle_path(path, parent)) {
         return LAUNCH_REFUSED;
     }
+    let card = match std::env::var_os(CARD_HANDOFF_ENV) {
+        None => None,
+        Some(value) => match value.to_str().and_then(card_select) {
+            Some(select) => Some(select),
+            None => return LAUNCH_REFUSED,
+        },
+    };
     let args: Vec<S> = args.into_iter().collect();
     if args.iter().any(|arg| carries_key(arg.as_ref(), key.as_encoded_bytes())) {
         return LAUNCH_REFUSED;
@@ -241,6 +269,10 @@ where
     // before closing descriptors.
     let mut command = Command::new(format!("/proc/self/fd/{}", runtime.as_raw_fd()));
     command.arg0(RUNTIME_ARG0).args(args).env_clear().envs(closed_environment(&key, library.as_deref()));
+    match card {
+        Some(select) => command.envs(CARD_ENV).env(CARD_SELECT_ENV, select),
+        None => command.env(NO_CARD_ENV.0, NO_CARD_ENV.1),
+    };
     let _error = command.exec();
     EXEC_FAILED
 }
@@ -390,5 +422,13 @@ mod tests {
         }
         // Only a valid argv reaches the spawn itself.
         assert_eq!(spawn(&[], &base), Err(SpawnError::Io(io::ErrorKind::NotFound)));
+    }
+
+    #[test]
+    fn the_card_is_named_by_four_hex_digits_only() {
+        assert_eq!(card_select("7550").as_deref(), Some("1002:7550!"));
+        for wrong in ["", "755", "75500", "755G", "75A0", "0x75", "75!\0"] {
+            assert_eq!(card_select(wrong), None, "{wrong}");
+        }
     }
 }

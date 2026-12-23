@@ -10,7 +10,7 @@ use autoference_core::runtime::loopback::ApiKey;
 use autoference_core::runtime::LaunchArgs;
 use autoference_core::supervision::launch::{
     draw_port, gate, release, run_launcher, spawn_launcher, API_KEY_ENV, LAUNCH_INHERITED_DESCRIPTOR, LAUNCH_REFUSED, LIBRARY_ENV,
-    LIBRARY_HANDOFF_ENV, RUNTIME_ARG0, RUNTIME_ENV,
+    LIBRARY_HANDOFF_ENV, RUNTIME_ARG0, RUNTIME_ENV, NO_CARD_ENV, CARD_ENV, CARD_HANDOFF_ENV, CARD_SELECT_ENV,
 };
 use autoference_core::supervision::{GuardBudget, StopToken, LAUNCHER_ROLE, START_FRAME_LEN};
 use std::ffi::{OsStr, OsString};
@@ -227,7 +227,7 @@ fn hex() -> String {
 }
 
 fn closed_environment() -> Vec<String> {
-    nul_separated(format!("LANG=C\0LC_ALL=C\0{API_KEY_ENV}={}", hex()).into_bytes())
+    nul_separated(format!("LANG=C\0LC_ALL=C\0{API_KEY_ENV}={}\0{}={}", hex(), NO_CARD_ENV.0, NO_CARD_ENV.1).into_bytes())
 }
 
 #[test]
@@ -253,6 +253,7 @@ fn runtime_sees_exactly_the_closed_environment_and_no_key_on_argv() {
     assert_eq!(ran.environ, closed_environment());
     let names: Vec<&str> = ran.environ.iter().map(|entry| entry.split_once('=').unwrap().0).collect();
     let mut listed = RUNTIME_ENV.to_vec();
+    listed.push(NO_CARD_ENV.0);
     listed.sort();
     assert_eq!(names, listed);
     assert_eq!(ran.cmdline[0], RUNTIME_ARG0);
@@ -275,6 +276,23 @@ fn a_pinned_runtime_sees_only_its_held_directory_as_library_path() {
     expected.push(pinned);
     expected.sort();
     assert_eq!(ran.unwrap().environ, expected);
+}
+
+/// ADR-008, graphics card: exactly the listed names more, and only for four hex digits.
+#[test]
+fn a_card_adds_only_the_listed_names_and_a_malformed_one_refuses() {
+    let (code, ran, _) = launch_with_env(&[(API_KEY_ENV, &hex()), (CARD_HANDOFF_ENV, "7550")], &[]);
+    assert_eq!(code, 0);
+    let mut expected = closed_environment();
+    expected.retain(|entry| !entry.starts_with(NO_CARD_ENV.0));
+    expected.extend(CARD_ENV.map(|(name, value)| format!("{name}={value}")));
+    expected.push(format!("{CARD_SELECT_ENV}=1002:7550!"));
+    expected.sort();
+    assert_eq!(ran.unwrap().environ, expected);
+    for card in ["", "755", "7550!", "ABCD"] {
+        let (code, ran, _) = launch_with_env(&[(API_KEY_ENV, &hex()), (CARD_HANDOFF_ENV, card)], &[]);
+        assert_eq!((code, ran.is_none()), (LAUNCH_REFUSED, true), "{card}");
+    }
 }
 
 /// A handed-off library path that is not the parent's `/proc/<pid>/fd/N`
