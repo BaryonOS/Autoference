@@ -386,15 +386,18 @@ mod tests {
     #[test]
     fn dense_kv_uses_only_unambiguous_metadata_from_the_authorized_files() {
         fn part(index: u32, extra: &[(&str, u32)], split_only: bool) -> Vec<u8> {
+            named("llama", index, extra, split_only)
+        }
+        fn named(arch: &str, index: u32, extra: &[(&str, u32)], split_only: bool) -> Vec<u8> {
             let mut v = b"GGUF".to_vec();
             u32b(&mut v, 3);
             u64b(&mut v, 1);
             u64b(&mut v, if split_only { 3 } else { 6 + extra.len() as u64 });
             if !split_only {
-                text(&mut v, "general.architecture", "llama");
-                integer(&mut v, "llama.context_length", 524288);
-                integer(&mut v, "llama.block_count", 1);
-                for &(key, n) in extra { integer(&mut v, key, n); }
+                text(&mut v, "general.architecture", arch);
+                integer(&mut v, &format!("{arch}.context_length"), 524288);
+                integer(&mut v, &format!("{arch}.block_count"), 1);
+                for &(key, n) in extra { integer(&mut v, &key.replacen("llama", arch, 1), n); }
             }
             integer(&mut v, "split.no", index);
             integer(&mut v, "split.count", 2);
@@ -404,12 +407,13 @@ mod tests {
             v.resize(((v.len() + 31) & !31) + 18, 0);
             v
         }
-        let estimate = |fields: &[(&str, u32)], split_only| {
-            let mut f = Fixture::new(&[part(0, fields, false), part(1, &[], split_only)]);
+        let estimate_of = |arch: &str, fields: &[(&str, u32)], split_only| {
+            let mut f = Fixture::new(&[named(arch, 0, fields, false), named(arch, 1, &[], split_only)]);
             AuthorizedLocalSelection::from_open_files(true, f.take(), 1024 * 1024).unwrap()
                 .observe_with_reference_kv(Instant::now() + Duration::from_secs(5), &AtomicBool::new(false))
                 .unwrap().1
         };
+        let estimate = |fields: &[(&str, u32)], split_only| estimate_of("llama", fields, split_only);
         let mut fields = vec![("llama.attention.head_count", 4), ("llama.embedding_length", 128)];
         assert_eq!(estimate(&fields, true), Some(142_606_336));
         fields.push(("llama.attention.head_count_kv", 1));
@@ -423,11 +427,22 @@ mod tests {
         assert_eq!(memory.cache_bytes, 35_651_584);
         assert_eq!(memory.host_bytes, Some(((bytes as u64 + 35_651_584) * 112 / 100) + (5 << 30)));
         assert_eq!(estimate(&fields, false), None);
-        for field in ["llama.attention.recurrent_layers", "llama.attention.sliding_window",
-                      "llama.attention.shared_kv_layers", "llama.ssm.inner_size", "llama.expert_count"] {
+        for field in ["llama.attention.recurrent_layers", "llama.attention.shared_kv_layers", "llama.ssm.inner_size",
+                      "llama.attention.indexer.head_count", "llama.nextn_predict_layers"] {
             fields.push((field, 1));
             assert_eq!(estimate(&fields, true), None);
             fields.pop();
+        }
+        // A window and experts never need more than every layer at the whole context.
+        for field in ["llama.attention.sliding_window", "llama.expert_count"] {
+            fields.push((field, 1));
+            for arch in crate::hardware::allocation::DENSE_ARCHITECTURES {
+                assert_eq!(estimate_of(arch, &fields, true), Some(35_651_584), "{arch}");
+            }
+            fields.pop();
+        }
+        for arch in ["qwen4exp", "qwen35moe", "gemma4", "unknown"] {
+            assert_eq!(estimate_of(arch, &fields, true), None, "{arch}");
         }
         fields.push(("llama.attention.key_length", 33));
         assert_eq!(estimate(&fields, true), Some(53_477_376));
