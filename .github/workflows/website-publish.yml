@@ -1,0 +1,89 @@
+name: Publish the Autoference website
+# Started by hand only. Publishing also needs the Pages settings listed in website/README.md; until the
+# project owner sets them, the deploy job cannot publish anything.
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Full SHA of an earlier commit on main, to go back to it. Empty means the newest commit.
+        required: false
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: website-publish-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Go to the requested commit of main
+        if: inputs.commit != ''
+        env:
+          COMMIT: ${{ inputs.commit }}
+        run: |
+          [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::Give the full SHA of a commit."; exit 1; }
+          git merge-base --is-ancestor "$COMMIT" refs/remotes/origin/main ||
+            { echo "::error::Only a commit of main can be published."; exit 1; }
+          git checkout --quiet --detach "$COMMIT"
+      - name: Check the site and look for private data
+        run: |
+          python3 -B tools/build_website.py --check
+          python3 -B -m unittest tests.test_website
+          python3 -I tools/publication_privacy.py range all HEAD
+      - name: Take the committed site
+        # From Git, not from the working tree, so what is packed is what was checked and scanned.
+        run: |
+          mkdir "$RUNNER_TEMP/site"
+          git archive HEAD:website/public | tar -x -C "$RUNNER_TEMP/site"
+          echo "Site of commit $(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: ${{ runner.temp }}/site
+          retention-days: 7
+  deploy:
+    needs: package
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    # The only job with these two rights. It checks nothing out and runs no script of the repository.
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+  verify:
+    needs: deploy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: github-pages
+      - name: Compare every live file with the packed site
+        run: |
+          mkdir site
+          tar -xf artifact.tar -C site
+          cd site
+          # GitHub Pages uses these two files itself and does not serve them as pages.
+          find . -type f ! -name CNAME ! -name .nojekyll -printf '%P\n' | sort > ../files
+          for _ in {1..20}; do
+            different=0
+            while IFS= read -r file; do
+              curl -fsS --max-time 20 "https://autoference.baryonos.org/$file" | cmp -s - "$file" ||
+                { different=1; echo "not live yet: $file"; }
+            done < ../files
+            [ "$different" = 0 ] && { echo "$(wc -l < ../files) files are live as packed"; exit 0; }
+            sleep 30
+          done
+          echo "::error::The live site differs from the packed site."
+          exit 1
