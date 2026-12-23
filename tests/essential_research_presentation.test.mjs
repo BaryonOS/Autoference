@@ -179,9 +179,13 @@ test("every reason and every kind of work has words", () => {
   assert.equal(english(questionKey("later-kind")), "research_question_unknown");
 });
 test("records keep their outcome, and a deletion names what goes", () => {
-  const attempt = {session: 3, number: 2, day: "2026-12-23", outcome: "stopped", cause: "person", readable: true, phases: [{workload: "cpu-integer"}]};
+  const attempt = {session: 3, number: 2, day: "2026-12-23", outcome: "stopped", cause: "person", readable: true, phases: [{workload: "cpu-integer"}],
+  contribution: {refused: "no-result"}};
   assert.equal(parseRecords({schema: "essential-research-records-v1", records: [attempt]}).records.length, 1);
   assert.equal(parseRecords({schema: "essential-research-records-v1", records: [{...attempt, session: "3"}]}), null);
+  const shared = contribution => parseRecords({schema: "essential-research-records-v1", records: [{...attempt, contribution}]});
+  assert.equal(shared({text: "{}"}).records[0].contribution.text, "{}");
+  for (const wrong of [undefined, null, {}, {text: 1}, {refused: "new"}, {text: "{}", refused: "unclear"}]) assert.equal(shared(wrong), null);
   for (const outcome of ["complete", "unmeasured", "failed", "stopped", "interrupted", "running"])
     assert.equal(english(outcomeKey({...attempt, outcome})), "research_outcome_" + outcome);
   assert.equal(english(outcomeKey({...attempt, readable: false})), "research_outcome_unreadable");

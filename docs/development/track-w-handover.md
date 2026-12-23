@@ -151,6 +151,7 @@ Source `3b5fe0550a246c0cd15a720c62279641a789271a`. The pinned vector verifies bo
 ## 2026-12-23: preview of a contribution and a local log of decisions
 
 - Branch `claude/c-contribution-preview`, stacked on the research service. Software tests with invented results only; nothing is sent and no network code was added.
+- `ResearchService::records` gives every listed attempt its preview, and Participation shows that text below the test, or why there is none. The log of decisions has no caller while sharing is closed.
 - Works: `autoference-storage::contribution`. `preview` gives the exact bytes and digest for one attempt, and `ContributionLog` keeps what the person decided. Fields, rounding, refusals and what stays traceable: [data flow](../architecture/anonymous-contribution-dataflow.md).
 - The existing contribution formats do not fit these results; the same document says why.
 - A new field in the experiment record does not compile until `contribution.rs` decides about it. A new field in a contribution fails the test that compares it with `FIELDS`.

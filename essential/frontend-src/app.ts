@@ -1269,6 +1269,23 @@ function paintRecords(): void {
     button.addEventListener("click", () => askDeletion(what));
     return button;
   };
+  const open = new Set([...list.querySelectorAll("details[open]")].map(node => node.id));
+  const contributionOf = ({contribution}: Attempt, id: string, named: string): HTMLElement => {
+    if (contribution.text === undefined) {
+      const why = make("p", id + "-unshared", []);
+      showParts(why, [{key: "research_contribution_none"}, {key: "research_contribution_" + contribution.refused}]);
+      return why;
+    }
+    const details = document.createElement("details"), exact = document.createElement("pre");
+    details.id = id + "-shared";
+    details.open = open.has(details.id);
+    const summary = make("summary", id + "-share", [{key: "research_contribution"}]);
+    summary.setAttribute("aria-labelledby", `${summary.id} ${named}`);
+    exact.textContent = contribution.text;
+    exact.tabIndex = 0;
+    details.append(summary, make("p", id + "-share-note", [{key: "research_contribution_note"}]), exact);
+    return details;
+  };
   list.replaceChildren(...[...new Set(attempts.map(a => a.session))].flatMap(session => {
     const own = attempts.filter(a => a.session === session), title = `session-${session}`;
     const head = document.createElement("div"), rows = document.createElement("ul");
@@ -1284,6 +1301,7 @@ function paintRecords(): void {
       words.append(name, make("p", id + "-result", [...new Set(attempt.phases.map(phase => phase.workload))]
         .map((kind): Part => ({key: kindKey(kind)})).concat({key: outcomeKey(attempt)}, attempt.day)));
       if (attempt.readable && attempt.cause) words.append(make("p", id + "-cause", [{key: endKey(attempt.cause)}]));
+      words.append(contributionOf(attempt, id, `${title} ${id}`));
       row.append(words, remover(`delete-${id}`, "research_delete", `${title} ${id}`, {what: "attempt", session, number}));
       return row;
     }));

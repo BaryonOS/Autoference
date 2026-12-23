@@ -2191,8 +2191,36 @@
       "critical": true
     },
     "research_fields_text": {
-      "text": "Not decided yet. Every field stands here before sharing opens",
+      "text": "The version of this form and of the app, which made-up work it was, how it ended, how fast it was in rounded steps, and whether the repeats agreed",
       "critical": true
+    },
+    "research_contribution": {
+      "text": "What would be shared",
+      "context": "Opens the exact text that sharing would send of one test"
+    },
+    "research_contribution_note": {
+      "text": "Exactly this text and nothing else. Nothing is sent now.",
+      "critical": true
+    },
+    "research_contribution_none": {
+      "text": "Nothing from this test would be shared.",
+      "critical": true
+    },
+    "research_contribution_no-result": {
+      "text": "It has no result.",
+      "context": "Reason after “Nothing from this test would be shared.”"
+    },
+    "research_contribution_own-limit": {
+      "text": "A limit that you chose ended it.",
+      "context": "Reason after “Nothing from this test would be shared.”"
+    },
+    "research_contribution_other-version": {
+      "text": "Another version of the app measured it.",
+      "context": "Reason after “Nothing from this test would be shared.”"
+    },
+    "research_contribution_unclear": {
+      "text": "It could not be checked.",
+      "context": "Reason after “Nothing from this test would be shared.”"
     },
     "research_never": {
       "text": "Never",

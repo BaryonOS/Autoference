@@ -51,6 +51,18 @@ pub enum Refusal {
     TooLarge,
 }
 
+impl Refusal {
+    /// What a person needs to know: several causes mean the same.
+    pub fn key(self) -> &'static str {
+        match self {
+            Self::NotFinished | Self::Unmeasured => "no-result",
+            Self::OwnLimit => "own-limit",
+            Self::OtherEngine => "other-version",
+            Self::Unreadable | Self::UnknownWork | Self::Value | Self::TooLarge => "unclear",
+        }
+    }
+}
+
 /// Holds no text and no exact number, so that nothing else of the record fits.
 struct Contribution {
     entry: Candidate,
