@@ -61,7 +61,7 @@ Owner decisions of 2026-12-17. #366 (the application reference run) is merged.
 - `codex/time-limits`, stacked on #367: `reference_limit::TimeLimit` covers Quick 5, Standard 10 (recommended, uncalibrated), Extended 30 and Advanced 1–1440 minutes. The owner confirmed the 1440 bound.
   - `run_reference_measurement` takes `limit` and `minutes`, which are parsed natively. `reference_time_limits` offers them to the panel.
   - `ReferenceInputs::production()` is gone. `for_limit` refuses with `reference_inference_disabled` while `autoference_core::INFERENCE_ENABLED` is false.
-  - The supervisor role (`run_supervisor`) checks the same constant first, so the shipped binary started with the role from argv cannot launch either. The R01 independent review found that gap on main.
+  - The supervisor role (`run_supervisor`) checks the same constant first, so with measurement switched off the binary cannot launch from argv either. The R01 independent review found that gap on main.
 - Measurement is on since the owner's authorization of 2026-12-23: only a run the person starts, with the model and trusted runtime they chose, within their time limit and the memory reserve. Sending stays off. A first whole comparison with a real `llama-server` of the reviewed revision ran on Linux through `a_real_server_and_model_are_compared_saved_and_undone` (ignored by default, run by hand); its model was synthetic, so it shows that the chain works and says nothing about speed.
 - Open:
   - On a host whose home folder is group-writable, the default folder fails the walk. `codex/runtime-folder-choice` (stacked on the time-limit branch) adds a native folder choice, stored as a re-validated hint, and explicit session-only temporary storage under `$XDG_RUNTIME_DIR`. The Tauri glue is compiled by CI only.
@@ -114,7 +114,7 @@ This section supersedes the merged list and next steps of the evening checkpoint
 - Merged: #348 (ADR-007 placement modes), #349 (ADR-008 accepted as the software design), #350 (loopback-only HTTP client and `await_ready`, which proves ownership before any request, again right before the key, and after) and #351 (Linux `prove_owned_listener`).
 - In this branch: the listener proof keeps the socket inode and requires our effective uid; ADR-008 is amended to match (also: an absent tcp6 table, ownership before each completion, the `SO_REUSEPORT` physical check).
 - In the queue: #352, which moves `run_guarded_stream` into core.
-- Next: the `ControlledJob` composition (attach and release, `await_ready` with `prove_owned_listener` as `owned`, the running report, `run_guarded_stream` sampled through the Linux CPU watch, ownership before each completion), then the launcher role. Inference stays disabled in the app until the physical batch.
+- Next: the `ControlledJob` composition (attach and release, `await_ready` with `prove_owned_listener` as `owned`, the running report, `run_guarded_stream` sampled through the Linux CPU watch, ownership before each completion), then the launcher role.
 
 ## Runtime chain checkpoint · 2026-12-17 (evening)
 
@@ -123,7 +123,7 @@ This section supersedes the open-PR list and next action in the runtime chain ch
 - Merged: #339 (R02.2 attach), #341, #342, #343, #344 (O03.1 warm prefix and repetition), #345 (R03.2 start frame released only after attachment), #346 (C06 free-tier guard) and #347 (S03.2 draft terms, not operative).
 - Branch `codex/r02-2-placement-modes`: ADR-007 placement modes. The mode is detected when the leaf is prepared (strict cpuset or quota plus affinity), and `attach_and_release_linux` returns the `Placement`. There is no consumer yet.
 - Branch `codex/o03-1-guarded-stream-loop` (stacked): `run_guarded_stream` moves the guarded measurement loop from test support into core. A sampler error ends the run. There is still no production caller.
-- The installed app cannot run inference on any OS: `inference_enabled` is false and there is no launch, measurement, profile or chat path. On Windows and macOS the preview is limited to inventory and preferences until the P03.1 and P03.4 adapters exist and the GTK-only dialogs are replaced.
+- The installed app measures on Linux only; there is no chat path. On Windows and macOS the preview is limited to inventory and preferences until the P03.1 and P03.4 adapters exist and the GTK-only dialogs are replaced.
 - Next, in this order:
   1. ADR-008: how a user-supplied runtime receives its port and API key (not on argv), and how it proves readiness behind the gate.
   2. A `ControlledJob` method that runs attach and release, readiness, running and `run_guarded_stream`. It samples through the existing Linux CPU watch, because ADR-007 requires the running check to reread placement.
