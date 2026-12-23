@@ -163,10 +163,10 @@ Source `3b5fe0550a246c0cd15a720c62279641a789271a`. The pinned vector verifies bo
 
 ## 2026-12-23: memory work that reads memory
 
-- Before, a unit of `CacheAccess` or `MemoryAccess` read one word of eight bytes and loaded its own list item of 48 bytes to do so. So the rate was mostly that of the list. A pass in order made 262,144 reads and so covered only the first 2 MiB of its 32 MiB, and 32 MiB fits in the cache of many processors.
-- Now a unit reads 512 words (`READS_PER_UNIT`), in the declared order, and gives their sum. The planner and the executor find the words each in their own way. This is generator version 2 of both kinds, so all their questions are new and older attempts are not mixed in.
-- The reviewed memory questions use 240 MiB. The largest cache we looked at that one core can use, on desktop processors with stacked cache, is 96 MiB. A pass in order reads all of it. A scattered pass makes four million reads, spread over all of it. On a server processor whose cores share a larger cache, the question still measures that cache.
-- The smallest memory limit that a person can choose is therefore 256 MiB, which is also the limit of the level "light". It was 64 MiB.
+- Before, a unit of `CacheAccess` or `MemoryAccess` read one word of eight bytes and loaded its own list item of 48 bytes to do so. A pass in order made 262,144 reads and so covered only the first 2 MiB of its 32 MiB, and 32 MiB fits in the cache of many processors.
+- Now a unit reads 512 words (`READS_PER_UNIT`), in the declared order, and gives their sum. For reads in order and with a stride, the planner and the executor find the words each in their own way; for scattered reads only the generator is separate. This is generator version 2 of both kinds, so all their questions are new and older attempts are not mixed in.
+- The reviewed memory questions use 240 MiB. The largest cache we looked at that one core can use, on desktop processors with stacked cache, is 96 MiB. A pass in order reads all of it. A scattered pass makes four million reads, spread over all of it; with a cache of 96 MiB up to 40 percent of them can still come from that cache. On a server processor whose cores share a larger cache, the question still measures that cache.
+- The smallest memory limit that a person can choose is therefore 256 MiB. It was 64 MiB. A stored choice below 256 MiB counts as unreadable from now on: tests are off until the person switches them off and chooses again. No release has stored such a choice.
 - What it is not: the bandwidth of the memory, because one thread reads, or its latency, because reads that do not depend on each other overlap. In the scattered cache question, working out each address weighs in the result.
 - No rate was recorded as evidence. The first look was on a busy computer; repeat it in an agreed quiet window.
 
