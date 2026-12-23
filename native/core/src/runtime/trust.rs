@@ -298,15 +298,16 @@ impl RuntimeClosure {
     /// ADR-009, Linux: every file-backed mapping of the running process `pid`
     /// is a member, one of `also` (the held model files, which the runtime
     /// may map), or a root-owned file without group or world write (system
-    /// libraries). Detects a library the loader took from outside the
+    /// libraries), or the node of `card`, never executable. Detects a library the loader took from outside the
     /// closure (an absolute `RUNPATH`, `dlopen`); its initialisers have run.
     #[cfg(target_os = "linux")]
-    pub(crate) fn check_mappings(&self, pid: u32, also: &[File]) -> Result<(), RuntimeError> {
+    pub(crate) fn check_mappings(&self, pid: u32, also: &[File],
+        card: Option<crate::hardware::graphics_card::GraphicsCard>) -> Result<(), RuntimeError> {
         let mut allowed: Vec<_> = self.members.iter().map(|m| m.id).collect();
         for file in also {
             allowed.push(linux::file_id(file)?);
         }
-        linux::foreign_mapping(pid, &allowed)
+        linux::foreign_mapping(pid, &allowed, card)
     }
 
     /// The only way to a `TrustedRuntime`: look up this closure's own
@@ -575,7 +576,8 @@ mod linux {
     // number, because maps prints the superblock device, which differs from
     // st_dev on btrfs subvolumes; a same-user path swap between mapping and
     // stat is out of scope (ADR-009). Upgrade to map_files once unprivileged.
-    pub(super) fn foreign_mapping(pid: u32, allowed: &[(u64, u64)]) -> Result<(), RuntimeError> {
+    pub(super) fn foreign_mapping(pid: u32, allowed: &[(u64, u64)],
+        card: Option<crate::hardware::graphics_card::GraphicsCard>) -> Result<(), RuntimeError> {
         let maps = std::fs::read_to_string(format!("/proc/{pid}/maps")).map_err(|_| refuse(ClosureError::Io))?;
         let mut seen = std::collections::HashSet::new();
         for line in maps.lines() {
@@ -587,7 +589,8 @@ mod linux {
             }
             let inode: u64 = fields[4].parse().map_err(|_| refuse(ClosureError::Io))?;
             let path = rest.trim_start().replace("\\012", "\n");
-            if inode == 0 || !seen.insert(path.clone()) {
+            let executable = fields[1].contains('x');
+            if inode == 0 || !seen.insert((path.clone(), executable)) {
                 continue;
             }
             let unmapped = || refuse(ClosureError::UnmappedLibrary);
@@ -595,6 +598,9 @@ mod linux {
             let (dev, ino) = id(&stat);
             if ino != inode {
                 return Err(unmapped());
+            }
+            if !executable && card.is_some_and(|card| card.is_node(&stat)) {
+                continue;
             }
             if !allowed.contains(&(dev, ino)) && (stat.st_uid != 0 || stat.st_mode & 0o022 != 0) {
                 return Err(unmapped());
@@ -845,11 +851,11 @@ mod tests {
         let dir = Dir::new();
         let closure = dir.inspect().unwrap();
         // This test binary is mapped, user-owned and not a member.
-        assert_eq!(closure.check_mappings(std::process::id(), &[]),
+        assert_eq!(closure.check_mappings(std::process::id(), &[], None),
             Err(RuntimeError::Closure(ClosureError::UnmappedLibrary)));
         // Held (as the model is), it passes; the system libraries are root-owned.
         let own = File::open(std::env::current_exe().unwrap()).unwrap();
-        assert_eq!(closure.check_mappings(std::process::id(), &[own]), Ok(()));
+        assert_eq!(closure.check_mappings(std::process::id(), &[own], None), Ok(()));
     }
 
     const MAIN_C: &str = r#"
@@ -930,13 +936,13 @@ int main(int argc, char **argv) {
         let (b, a) = runpath_build(|a| a.display().to_string());
         let model = a.0.join("model");
         let closure = b.inspect().unwrap();
-        assert_eq!(while_running(&b, &model, |pid| closure.check_mappings(pid, &held(&model))), unmapped);
+        assert_eq!(while_running(&b, &model, |pid| closure.check_mappings(pid, &held(&model), None)), unmapped);
         // Control: the loader takes the member from B; the held model may be mapped.
         let (b, a) = runpath_build(|_| "$ORIGIN".into());
         let model = a.0.join("model");
         let closure = b.inspect().unwrap();
-        assert_eq!(while_running(&b, &model, |pid| closure.check_mappings(pid, &held(&model))), Ok(()));
-        assert_eq!(while_running(&b, &model, |pid| closure.check_mappings(pid, &[])), unmapped);
+        assert_eq!(while_running(&b, &model, |pid| closure.check_mappings(pid, &held(&model), None)), Ok(()));
+        assert_eq!(while_running(&b, &model, |pid| closure.check_mappings(pid, &[], None)), unmapped);
     }
 
     /// `setfacl -m spec path`; false when the tool or ACL support is absent.
@@ -1130,8 +1136,8 @@ int main(int argc, char **argv) {
         // RUNPATH maps the source build's libraries and the check refuses.
         let pinned = format!("/proc/{}/fd/{}", std::process::id(), std::os::fd::AsRawFd::as_raw_fd(closure.directory().unwrap()));
         let server = folder.join("server");
-        assert_eq!(run_with(&server, None, Some(pinned), |pid| closure.check_mappings(pid, &[])), Ok(()));
-        assert_eq!(run_with(&server, None, None, |pid| closure.check_mappings(pid, &[])),
+        assert_eq!(run_with(&server, None, Some(pinned), |pid| closure.check_mappings(pid, &[], None)), Ok(()));
+        assert_eq!(run_with(&server, None, None, |pid| closure.check_mappings(pid, &[], None)),
             Err(RuntimeError::Closure(ClosureError::UnmappedLibrary)));
     }
 

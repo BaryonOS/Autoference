@@ -321,7 +321,7 @@ fn supervise_in(scope: &user_scope::DelegatedScope, args: &[OsString], cancel: &
     // estimate above holds for each of them.
     let settings = thread_settings::candidates(cpus.physical, all);
     let threads = *settings.get(inputs.setting).ok_or("reference_request_invalid")?;
-    let config = CpuReferenceConfig { threads: threads.generation, threads_batch: threads.prompt, batch: 256, ubatch: 64, precision: KV.0, context: inputs.context };
+    let config = CpuReferenceConfig { threads: threads.generation, threads_batch: threads.prompt, batch: 256, ubatch: 64, precision: KV.0, context: inputs.context, card: None };
     // catalog.norm caps both thread counts at the affinity's CPUs (catalog.py:379).
     let plan = runtime.plan_cpu(selection()?, config, all).map_err(runtime_code)?;
     let estimate = CpuAllocationEstimate {

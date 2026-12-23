@@ -881,7 +881,7 @@ mod tests {
         let trusted = closure.trust(&store).unwrap();
         let runtime = ObservedRuntime::inspect(trusted, RuntimePin::reviewed_reference().unwrap(), deadline, &cancel).unwrap();
         let model = AuthorizedLocalSelection::from_open_files(true, vec![file("model", b"m")], 1024).unwrap();
-        let config = CpuReferenceConfig { threads: 2, threads_batch: 2, batch: 256, ubatch: 128, precision: KvPrecision::Q8_0, context: autoference_core::runtime::REFERENCE_CONTEXT };
+        let config = CpuReferenceConfig { threads: 2, threads_batch: 2, batch: 256, ubatch: 128, precision: KvPrecision::Q8_0, context: autoference_core::runtime::REFERENCE_CONTEXT, card: None };
         let plan = runtime.plan_cpu(model, config, 4).unwrap();
         let estimate = CpuAllocationEstimate {
             model_sha256: String::new(), runtime_sha256: identity, config, required_host_bytes: 1,

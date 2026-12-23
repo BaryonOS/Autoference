@@ -588,7 +588,7 @@ mod tests {
                 RuntimePin::reviewed_reference().unwrap(),self.deadline,&self.cancel).unwrap();
             let model=AuthorizedLocalSelection::from_open_files(true,vec![File::open(self.dir.join("model")).unwrap()],1024).unwrap();
             runtime.plan_cpu(model,CpuReferenceConfig{threads:2,threads_batch:2,batch:256,ubatch:128,
-                precision:KvPrecision::Q8_0, context: autoference_core::runtime::REFERENCE_CONTEXT },4).unwrap()
+                precision:KvPrecision::Q8_0, context: autoference_core::runtime::REFERENCE_CONTEXT, card: None },4).unwrap()
         }
     }
     #[cfg(target_os = "linux")]

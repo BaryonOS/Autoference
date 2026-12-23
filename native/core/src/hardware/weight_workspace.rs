@@ -3,7 +3,7 @@
 //! establish model identity, runtime revision, placement or admission.
 use crate::runtime::{KvPrecision, CONTEXTS};
 
-const GIB: u64 = 1024 * 1024 * 1024;
+pub(super) const GIB: u64 = 1024 * 1024 * 1024;
 const MAX_LAYERS: usize = 4096;
 
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
@@ -149,6 +149,16 @@ pub(crate) fn reference_host_bytes(
     let host = file_bytes as f64 * 1.12 + kv_bytes as f64 * 1.12
         + workspace.host_scratch_bytes as f64 + (2 * GIB) as f64;
     (host < (1u64 << 53) as f64).then(|| host as u64)
+}
+
+/// Memory of the graphics card when every layer of the model is on it: the
+/// file as the bound of all weights, as `catalog.estimate_candidate`.
+pub(crate) fn full_card_bytes(file_bytes: u64, kv_bytes: u64, heads: u64, ubatch: u32, precision: KvPrecision, context: u32) -> Option<u64> {
+    if file_bytes == 0 || kv_bytes == 0 || ubatch == 0 { return None; }
+    let attention = if precision == KvPrecision::Q8_0 { 0.0 } else { f64::from(context) * f64::from(ubatch) * heads as f64 * 4.0 };
+    let scratch = (1.5 * GIB as f64).max(f64::from(ubatch) / 128.0 * GIB as f64) + attention;
+    let card = file_bytes as f64 * 1.3 + kv_bytes as f64 * 1.12 + scratch;
+    (card < (1u64 << 53) as f64).then(|| card as u64)
 }
 
 #[cfg(test)]

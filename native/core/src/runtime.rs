@@ -13,6 +13,7 @@ pub mod trust;
 #[cfg(target_os = "linux")]
 pub mod import;
 
+use crate::hardware::graphics_card::GraphicsCard;
 use crate::local_model::{AuthorizedLocalSelection, LocalModelObservation, ObservationError};
 use autoference_contracts::file_identity::IdentityError;
 use std::ffi::OsString;
@@ -173,6 +174,14 @@ pub struct CpuReferenceConfig {
     pub precision: KvPrecision,
     /// One of `CONTEXTS`.
     pub context: u32,
+    /// Every layer on this card; `None` uses the processor only.
+    pub card: Option<GraphicsCard>,
+}
+
+impl CpuReferenceConfig {
+    pub fn on_card(&self) -> bool {
+        self.card.is_some()
+    }
 }
 
 /// Selected, allowlisted flag spellings only. This is not a parser for the
@@ -306,11 +315,12 @@ impl RuntimePin {
             Value("--threads-batch", config.threads_batch.to_string()),
             Value("--batch-size", config.batch.to_string()),
             Value("--ubatch-size", config.ubatch.to_string()),
-            fixed("--device", "none"),
-            fixed(self.flags.gpu_layers, "0"),
+            // The runtime sees one card only (`launch::CARD_ENV`), so it is the
+            // first. More layers than any model has means all of them.
+            fixed("--device", if config.on_card() { "Vulkan0" } else { "none" }),
+            fixed(self.flags.gpu_layers, if config.on_card() { "9999" } else { "0" }),
             fixed("--cache-type-k", precision),
             fixed("--cache-type-v", precision),
-            Switch("--no-kv-offload"),
             Switch("--no-context-shift"),
             Switch("--no-repack"),
             fixed("--flash-attn", if config.precision == KvPrecision::Q8_0 { "on" } else { "off" }),
@@ -319,9 +329,11 @@ impl RuntimePin {
             fixed(self.flags.verbosity, "4"),
             fixed("--fit", "off"),
             fixed("--spec-type", "none"),
-            Switch("--no-op-offload"),
             Switch("--no-webui"),
         ];
+        if !config.on_card() {
+            options.extend([Switch("--no-kv-offload"), Switch("--no-op-offload")]);
+        }
         options.push(if self.flags.loading == "--load-mode" {
             fixed("--load-mode", "mmap")
         } else {
@@ -427,6 +439,7 @@ impl CpuReferencePlan {
             runtime: self.runtime.runtime,
             model: self.model,
             options: self.options,
+            card: self.config.card,
         }
     }
 }
@@ -441,6 +454,7 @@ pub struct LaunchHold {
     runtime: TrustedRuntime,
     model: AuthorizedLocalSelection,
     options: Vec<PlannedOption>,
+    card: Option<GraphicsCard>,
     api_key_env_alias: bool,
 }
 
@@ -474,7 +488,7 @@ impl LaunchHold {
         let model = format!("/proc/{}/fd/{}", std::process::id(), std::os::fd::AsRawFd::as_raw_fd(model));
         args.extend(["--port".into(), port.to_string().into(), "--model".into(), model.into()]);
         let library = self.runtime.closure.directory().map(LaunchArgs::handle_path);
-        Ok(LaunchArgs(args, library))
+        Ok(LaunchArgs(args, library, self.card.map(|card| card.product())))
     }
 
     /// A close-on-exec duplicate of the closure's held executable handle;
@@ -499,17 +513,18 @@ impl LaunchHold {
 
     /// ADR-009: every file-backed mapping of the runtime `pid` is a closure
     /// member, the held model, or a root-owned, not group- or world-writable
-    /// file. Detection: refuses after the fact, so the caller tears down.
+    /// file, or the node of the one chosen card, never executable.
+    /// Detection: refuses after the fact, so the caller tears down.
     #[cfg(target_os = "linux")]
     pub fn mapped(&self, pid: u32) -> Result<(), RuntimeError> {
-        self.runtime.closure.check_mappings(pid, self.model.files())
+        self.runtime.closure.check_mappings(pid, self.model.files(), self.card)
     }
 }
 
 /// ADR-008: runtime argv composed by `LaunchHold::launch_args`, the
 /// only production constructor; `launch::spawn_launcher` accepts nothing else.
 #[derive(Debug, Eq, PartialEq)]
-pub struct LaunchArgs(Vec<OsString>, Option<OsString>);
+pub struct LaunchArgs(Vec<OsString>, Option<OsString>, Option<u16>);
 
 impl LaunchArgs {
     pub fn as_slice(&self) -> &[OsString] {
@@ -523,6 +538,11 @@ impl LaunchArgs {
     /// refuses what either loads from elsewhere.
     pub fn library_path(&self) -> Option<&std::ffi::OsStr> {
         self.1.as_deref()
+    }
+
+    /// The product number of the one card the runtime may see.
+    pub fn card(&self) -> Option<u16> {
+        self.2
     }
 
     #[cfg(target_os = "linux")]
@@ -546,7 +566,7 @@ impl LaunchArgs {
     // skip the alias record with it. Gate it behind a test-only feature once one exists.
     #[doc(hidden)]
     pub fn unreviewed_fixture(args: Vec<OsString>) -> Self {
-        Self(args, None)
+        Self(args, None, None)
     }
 }
 
@@ -591,7 +611,7 @@ mod tests {
         RuntimePin::from_reviewed_manifest_with_flash_on(REVIEWED_REVISION, &flags(), values()).unwrap()
     }
     fn config() -> CpuReferenceConfig {
-        CpuReferenceConfig { threads: 2, threads_batch: 2, batch: 256, ubatch: 128, precision: KvPrecision::Q8_0, context: REFERENCE_CONTEXT }
+        CpuReferenceConfig { threads: 2, threads_batch: 2, batch: 256, ubatch: 128, precision: KvPrecision::Q8_0, context: REFERENCE_CONTEXT, card: None }
     }
     fn deadline() -> Instant {
         Instant::now() + Duration::from_secs(5)
@@ -814,7 +834,16 @@ mod tests {
         let unaliased = plan_with(DeclaredCpuValues { api_key_env_alias: false, ..values() }, "unaliased");
         assert_eq!(unaliased.launch_args(50_000), Err(RuntimeError::MissingDeclaredValue));
     }
-}
 
-/// Read-only external integration policy; no provider execution or control.
-pub mod external;
+    #[test]
+    #[cfg(target_os = "linux")]
+    fn a_card_changes_only_where_the_work_runs() {
+        let project = |card| pin().project(CpuReferenceConfig { card, ..config() }, 2).unwrap();
+        let (processor, card) = (project(None), project(Some(GraphicsCard::fixture())));
+        let only = |a: &[PlannedOption], b: &[PlannedOption]| a.iter().filter(|o| !b.contains(o)).cloned().collect::<Vec<_>>();
+        use PlannedOption::{Switch, Value};
+        assert_eq!(only(&processor, &card), [Value("--device", "none".into()), Value("--gpu-layers", "0".into()),
+            Switch("--no-kv-offload"), Switch("--no-op-offload")]);
+        assert_eq!(only(&card, &processor), [Value("--device", "Vulkan0".into()), Value("--gpu-layers", "9999".into())]);
+    }
+}

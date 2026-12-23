@@ -203,7 +203,7 @@ fn delegated(mode: Mode) -> Option<(Run, Result<(), JobError>, Vec<u32>, JobSnap
         AuthorizedLocalSelection::from_open_files(true, vec![File::open(dir.0.join("model")).unwrap()], 1024).unwrap()
     };
     let identity = open_model().observe(deadline, &cancel).unwrap().identity.model_sha256;
-    let config = CpuReferenceConfig { threads: 2, threads_batch: 4, batch: 256, ubatch: 128, precision: KvPrecision::Q8_0, context: autoference_core::runtime::REFERENCE_CONTEXT };
+    let config = CpuReferenceConfig { threads: 2, threads_batch: 4, batch: 256, ubatch: 128, precision: KvPrecision::Q8_0, context: autoference_core::runtime::REFERENCE_CONTEXT, card: None };
     let plan = runtime.plan_cpu(open_model(), config, 8).unwrap();
     let required = 6_000_000_000u64;
     // The budget is the kernel-normalized readback: page-rounded (linux_limits.rs CgroupBudget).
