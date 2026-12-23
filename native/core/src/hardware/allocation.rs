@@ -6,6 +6,12 @@ use crate::runtime::{KvPrecision, CONTEXTS};
 pub(crate) const MAX_LAYERS: usize = 4096;
 const RECURRENT_ALLOWANCE_BYTES: u64 = 2 * 1024 * 1024 * 1024;
 
+/// Every layer keeps ordinary keys and values, at most for the whole context: checked
+/// in `llama_model::create_memory` and the loaders at `REVIEWED_REVISION`. A sliding
+/// window or experts only make the real use smaller or leave it the same.
+pub(crate) const DENSE_ARCHITECTURES: [&str; 9] =
+    ["llama", "mistral3", "qwen2", "qwen2moe", "qwen3", "qwen3moe", "phi3", "gemma3", "gpt-oss"];
+
 /// Explicit per-layer normalized dimensions. The caller must establish the
 /// architecture and recurrent layout from reviewed metadata separately.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -61,7 +67,7 @@ pub fn generic_kv_geometry(
     architecture: &str, context_capacity: u64, layers: &[LayerGeometry], precision: KvPrecision,
 ) -> Result<GenericKvGeometry, GeometryError> {
     use GeometryError::*;
-    if !matches!(architecture, "llama" | "qwen35" | "qwen35moe" | "qwen3next") {
+    if !DENSE_ARCHITECTURES.contains(&architecture) && !matches!(architecture, "qwen35" | "qwen35moe" | "qwen3next") {
         return Err(UnsupportedArchitecture);
     }
     if context_capacity < u64::from(CONTEXTS[0]) {

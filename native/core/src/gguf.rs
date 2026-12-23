@@ -57,30 +57,30 @@ pub(crate) struct ReferenceCache {
     pub(crate) heads: u64,
 }
 
-const LLAMA_DIMENSIONS: [&str; 5] = [
-    "llama.attention.head_count", "llama.attention.head_count_kv",
-    "llama.embedding_length", "llama.attention.key_length", "llama.attention.value_length",
-];
+const DIMENSIONS: [&str; 5] = ["attention.head_count", "attention.head_count_kv", "embedding_length",
+    "attention.key_length", "attention.value_length"];
 
-// Only scalar dense llama declarations. Never infer dimensions from file size.
+// Only scalar dimensions of an architecture whose layers are all dense. Never
+// infer dimensions from file size; an attention field without a review refuses.
 fn reference_kv(arch: &str, keys: &BTreeSet<String>, values: &BTreeMap<String, u64>,
                 precision: KvPrecision, context: u32) -> Option<ReferenceCache> {
-    use crate::hardware::allocation::{generic_kv_geometry, LayerGeometry, MAX_LAYERS};
-    if arch != "llama" || !crate::runtime::declares_context(values.get("llama.context_length").copied(), context)
-        || keys.iter().any(|key| {
-            key.starts_with("llama.ssm.") || key.starts_with("llama.expert_")
-                || matches!(key.as_str(), "llama.full_attention_interval" | "llama.nextn_predict_layers")
-                || (key.starts_with("llama.attention.") && !LLAMA_DIMENSIONS.contains(&key.as_str())
-                    && key != "llama.attention.layer_norm_rms_epsilon")
+    use crate::hardware::allocation::{generic_kv_geometry, LayerGeometry, DENSE_ARCHITECTURES, MAX_LAYERS};
+    const HARMLESS: [&str; 4] = ["attention.layer_norm_rms_epsilon", "attention.sliding_window",
+        "attention.sliding_window_pattern", "attention.temperature_scale"];
+    let value = |name: &str| values.get(&format!("{arch}.{name}")).copied();
+    if !DENSE_ARCHITECTURES.contains(&arch) || !crate::runtime::declares_context(value("context_length"), context)
+        || keys.iter().filter_map(|key| key.strip_prefix(arch)?.strip_prefix('.')).any(|name| {
+            name.starts_with("ssm.") || matches!(name, "full_attention_interval" | "nextn_predict_layers")
+                || (name.starts_with("attention.") && !DIMENSIONS.contains(&name) && !HARMLESS.contains(&name))
+                || (DIMENSIONS.contains(&name) && value(name).is_none())
         })
-        || LLAMA_DIMENSIONS.iter().any(|&key| keys.contains(key) && !values.contains_key(key))
     {
         return None;
     }
-    let count = usize::try_from(*values.get("llama.block_count")?).ok()?;
-    let heads = *values.get("llama.attention.head_count")?;
-    let kv_heads = *values.get("llama.attention.head_count_kv").unwrap_or(&heads);
-    let embedding = *values.get("llama.embedding_length")?;
+    let count = usize::try_from(value("block_count")?).ok()?;
+    let heads = value("attention.head_count")?;
+    let kv_heads = value("attention.head_count_kv").unwrap_or(heads);
+    let embedding = value("embedding_length")?;
     if !(1..=MAX_LAYERS).contains(&count) || kv_heads == 0 || heads == 0 || heads % kv_heads != 0
         || embedding == 0 || embedding % heads != 0
     {
@@ -89,8 +89,8 @@ fn reference_kv(arch: &str, keys: &BTreeSet<String>, values: &BTreeMap<String, u
     let width = embedding / heads;
     let layer = LayerGeometry::Dense {
         kv_heads,
-        key_width: *values.get("llama.attention.key_length").unwrap_or(&width),
-        value_width: *values.get("llama.attention.value_length").unwrap_or(&width),
+        key_width: value("attention.key_length").unwrap_or(width),
+        value_width: value("attention.value_length").unwrap_or(width),
     };
     let geometry = generic_kv_geometry(arch, u64::from(context), &vec![layer; count],
                                        precision).ok()?;
@@ -248,7 +248,7 @@ pub(crate) fn inspect_details<R: Read + Seek>(
         if key=="general.architecture" {
             if kind!=8 { return Err(InspectError::InvalidStructure); }
             let arch=r.label(128)?;
-            if !arch.bytes().all(|b| b.is_ascii_lowercase()||b.is_ascii_digit()) {
+            if !arch.bytes().all(|b| b.is_ascii_lowercase()||b.is_ascii_digit()||b==b'-') {
                 return Err(InspectError::InvalidStructure);
             }
             architecture=Some(arch);
@@ -260,7 +260,7 @@ pub(crate) fn inspect_details<R: Read + Seek>(
             }
         } else if key=="split.no" || key=="split.count" || key=="split.tensors.count" ||
             key.ends_with(".context_length") || key.ends_with(".block_count") ||
-            (kind == 4 && LLAMA_DIMENSIONS.contains(&key.as_str())) {
+            (kind == 4 && key.split_once('.').is_some_and(|(_, name)| DIMENSIONS.contains(&name))) {
             numeric.insert(key.clone(),r.nonnegative_integer(kind)?);
         } else {
             r.skip_value(kind)?;
