@@ -66,7 +66,7 @@ const LLAMA_DIMENSIONS: [&str; 5] = [
 fn reference_kv(arch: &str, keys: &BTreeSet<String>, values: &BTreeMap<String, u64>,
                 precision: KvPrecision, context: u32) -> Option<ReferenceCache> {
     use crate::hardware::allocation::{generic_kv_geometry, LayerGeometry, MAX_LAYERS};
-    if arch != "llama" || values.get("llama.context_length").is_none_or(|tokens| *tokens < u64::from(context))
+    if arch != "llama" || !crate::runtime::declares_context(values.get("llama.context_length").copied(), context)
         || keys.iter().any(|key| {
             key.starts_with("llama.ssm.") || key.starts_with("llama.expert_")
                 || matches!(key.as_str(), "llama.full_attention_interval" | "llama.nextn_predict_layers")

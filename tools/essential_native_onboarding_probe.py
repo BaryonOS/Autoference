@@ -399,7 +399,7 @@ def probe_local_selection(root_dir, process):
 
     data = struct.pack("<4sIQQ", b"GGUF", 3, 1, 6)
     data += text(b"general.architecture") + struct.pack("<I", 8) + text(b"llama")
-    for field, value in ((b"context_length", 524288), (b"block_count", 1), (b"embedding_length", 128),
+    for field, value in ((b"context_length", 9000), (b"block_count", 1), (b"embedding_length", 128),
                          (b"attention.head_count", 4), (b"attention.head_count_kv", 1)):
         data += text(b"llama." + field) + struct.pack("<II", 4, value)
     data += text(b"sample") + struct.pack("<IQIQ", 1, 32, 2, 0)
@@ -429,8 +429,8 @@ def probe_local_selection(root_dir, process):
     key("Tab", "Return")
     visible_text("File structure checked and SHA-256 computed.")
     file_status("Files checked", "1")
-    file_status("Estimated Q8_0 KV cache at the reference minimum (bytes)", "35,651,584")
-    file_status("Estimated peak RAM for CPU inference (bytes)", "5,408,639,272")
+    file_status("Estimated Q8_0 KV cache at the reference minimum (bytes)", "557,056")
+    file_status("Estimated peak RAM for CPU inference (bytes)", "5,369,333,401")
     visible_text("Flash Attention, batch 256 and microbatch 64")
     visible_text("RAM for CPU inference at inspection")
     visible_text("Memory and I/O pressure at inspection")
@@ -444,7 +444,7 @@ def probe_local_selection(root_dir, process):
     visible_text("The cache estimate excludes model weights and working memory.")
     visible_text("The declared context meets the reference minimum.")
     visible_text("Runtime capacity and quality remain unverified.")
-    visible_text("524,288")
+    visible_text("9,000")
     assert selected.read_bytes() == data
     restored()
     key("Return")
@@ -463,7 +463,7 @@ def probe_local_selection(root_dir, process):
     active_dialog("Choose a local GGUF file")
     key("Escape")
     visible_text("Inspection cancelled.")
-    assert not find("524,288")
+    assert not find("9,000")
     restored()
     key("Return")
     enter_path()
@@ -471,12 +471,12 @@ def probe_local_selection(root_dir, process):
     active_dialog(TITLE)
     visible_text("Inspection cancelled.")
     restored()
-    selected.write_bytes(data.replace(struct.pack("<II", 4, 524288), struct.pack("<II", 4, 524287)))
+    selected.write_bytes(data.replace(struct.pack("<II", 4, 9000), struct.pack("<II", 4, 8000)))
     key("Return")
     enter_path()
     key("Tab", "Return")
     visible_text("The declared context is too short for the reference run.")
-    visible_text("524,287")
+    visible_text("8,000")
     assert not find("RAM for CPU inference at inspection")
     assert not find("meets the reference minimum")
     assert not find("Estimated Q8_0 KV cache")

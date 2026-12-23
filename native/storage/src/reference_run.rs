@@ -29,7 +29,7 @@ use autoference_core::{
     local_model::AuthorizedLocalSelection,
     thread_settings,
     runtime::{
-        CONTEXTS,
+        declares_context, CONTEXTS,
         import::ImportedRuntime, loopback::ReadyError, owned_session::{CompletionError, Ownership}, trust::{RuntimeClosure, TrustState},
         CpuReferenceConfig, KvPrecision, ObservedRuntime, RuntimeError, RuntimePin,
     },
@@ -306,7 +306,7 @@ fn supervise_in(scope: &user_scope::DelegatedScope, args: &[OsString], cancel: &
     // batch 256 and microbatch 64, from the same pass that hashes the model.
     let (model, memory) = selection()?.observe_with_memory_at(inputs.context, deadline, cancel)
         .map_err(|_| "reference_model_invalid")?;
-    if model.context_length_reported.is_some_and(|tokens| tokens < u64::from(inputs.context)) {
+    if model.context_length_reported.is_some() && !declares_context(model.context_length_reported, inputs.context) {
         return Err("reference_context_too_large");
     }
     let required_host_bytes = memory.and_then(|m| m.host_bytes).ok_or("reference_estimate_unavailable")?;
