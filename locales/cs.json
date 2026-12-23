@@ -54,8 +54,8 @@
       "status": "ai-verified"
     },
     "boundary": {
-      "text": "Toto vývojové sestavení nemůže spustit inferenci, optimalizovat konfiguraci ani odesílat výzkumná data.",
-      "source": "1b3718fd",
+      "text": "Toto je testovací verze. Model na tomto počítači spustí, jen když zahájíte měření. Nemůže odesílat výzkumná data.",
+      "source": "e9100c14",
       "status": "ai-verified"
     },
     "platform": {

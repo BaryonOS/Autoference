@@ -54,8 +54,8 @@
       "status": "ai-verified"
     },
     "boundary": {
-      "text": "Din il-verżjoni tal-iżvilupp ma tistax tibda inferenza, tottimizza konfigurazzjoni jew tittrażmetti data tar-riċerka.",
-      "source": "1b3718fd",
+      "text": "Din hija verżjoni tat-test. Tħaddem mudell fuq dan il-kompjuter biss meta tibda kejl. Ma tistax tibgħat data tar-riċerka.",
+      "source": "e9100c14",
       "status": "ai-verified"
     },
     "platform": {

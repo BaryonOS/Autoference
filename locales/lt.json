@@ -54,8 +54,8 @@
       "status": "ai-verified"
     },
     "boundary": {
-      "text": "Ši kūrimo versija negali paleisti inferencijos, optimizuoti konfigūracijos ar perduoti tyrimų duomenų.",
-      "source": "1b3718fd",
+      "text": "Tai bandomoji versija. Modelį šiame kompiuteryje ji paleidžia tik tada, kai pradedate matavimą. Tyrimų duomenų ji siųsti negali.",
+      "source": "e9100c14",
       "status": "ai-verified"
     },
     "platform": {

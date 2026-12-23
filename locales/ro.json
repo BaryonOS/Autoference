@@ -54,8 +54,8 @@
       "status": "ai-verified"
     },
     "boundary": {
-      "text": "Această versiune de dezvoltare nu poate porni inferența, nu poate optimiza o configurație și nu poate transmite date de cercetare.",
-      "source": "1b3718fd",
+      "text": "Aceasta este o versiune de test. Rulează un model pe acest computer numai când porniți o măsurătoare. Nu poate trimite date de cercetare.",
+      "source": "e9100c14",
       "status": "ai-verified"
     },
     "platform": {

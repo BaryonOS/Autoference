@@ -54,8 +54,8 @@
       "status": "ai-verified"
     },
     "boundary": {
-      "text": "Tämä kehitysversio ei voi käynnistää päättelyä, optimoida kokoonpanoa eikä lähettää tutkimustietoja.",
-      "source": "1b3718fd",
+      "text": "Tämä on testiversio. Se suorittaa mallin tällä tietokoneella vain, kun käynnistät mittauksen. Se ei voi lähettää tutkimustietoja.",
+      "source": "e9100c14",
       "status": "ai-verified"
     },
     "platform": {

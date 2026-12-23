@@ -54,8 +54,8 @@
       "status": "ai-verified"
     },
     "boundary": {
-      "text": "Ta razvojna različica ne more zagnati sklepanja, optimizirati konfiguracije ali pošiljati raziskovalnih podatkov.",
-      "source": "1b3718fd",
+      "text": "To je preizkusna različica. Model v tem računalniku zažene samo, ko začnete meritev. Raziskovalnih podatkov ne more pošiljati.",
+      "source": "e9100c14",
       "status": "ai-verified"
     },
     "platform": {

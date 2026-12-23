@@ -54,8 +54,8 @@
       "status": "ai-verified"
     },
     "boundary": {
-      "text": "Denne udviklingsversion kan ikke starte inferens, optimere en konfiguration eller sende forskningsdata.",
-      "source": "1b3718fd",
+      "text": "Dette er en testversion. Den kører kun en model på denne computer, når du starter en måling. Den kan ikke sende forskningsdata.",
+      "source": "e9100c14",
       "status": "ai-verified"
     },
     "platform": {
