@@ -131,10 +131,10 @@ The C02 record above does not fit these results:
 `collective-empirical-preview-v1` needs exact core, thread and memory counts.
 The outbox holds one closed fixture and no contribution.
 
-The engine version has no row in the field table of the
-[legal pre-assessment](../legal/collective-pilot-legal-preassessment.md) (section
-5), which has to be extended before anything is sent. The same goes for the
-format name, the metric name and the outcome `over-time`. A question reference
+The field table of the
+[legal pre-assessment](../legal/collective-pilot-legal-preassessment.md) does
+not allow these fields yet. Its section 5.1 proposes a row for each of them,
+with what must be solved first; approval belongs to the activation proposal. A question reference
 is the digest of a public, released scenario. The engine version does not tell a
 development build from a release build, so contributions from both would mix.
 
