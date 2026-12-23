@@ -47,6 +47,7 @@ Baryon OS website.
   translation is offered in English only.
 - When the English text changes, a translation stays with a notice in the build.
   Pages in `CRITICAL_PAGES` and texts marked `critical` are withdrawn at once.
+  So is a page with an element or link that no English page has any more.
 
 With a second language, every page gets a language menu, a list of languages in
 the footer and one suggestion to visitors who prefer another language. No page
