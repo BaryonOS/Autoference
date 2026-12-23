@@ -1183,6 +1183,11 @@
       "source": "5f6645e9",
       "status": "ai-verified"
     },
+    "compare_busy": {
+      "text": "Andre programmer brugte processoren under denne sammenligning, så resultatet kan være anderledes på en computer uden anden belastning. Sammenlign igen, når computeren ikke er optaget af andet.",
+      "source": "ad948582",
+      "status": "ai-verified"
+    },
     "settings_use": {
       "text": "Gem denne indstilling",
       "source": "7865e600",
@@ -3096,6 +3101,11 @@
     "research_kinds": {
       "text": "Typer af tests",
       "source": "5c320973",
+      "status": "ai-verified"
+    },
+    "research_kinds_note": {
+      "text": "En test kan bruge alle processorer og en stor del af hukommelsen. Andre programmer kan være langsommere, mens den kører.",
+      "source": "56a2f473",
       "status": "ai-verified"
     },
     "research_kinds_none": {

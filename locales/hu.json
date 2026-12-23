@@ -1183,6 +1183,11 @@
       "source": "5f6645e9",
       "status": "ai-verified"
     },
+    "compare_busy": {
+      "text": "Az összehasonlítás közben más programok is használták a processzort, ezért terheletlen számítógépen az eredmény eltérhet. Végezze el újra az összehasonlítást, amikor semmi más nem terheli a számítógépet.",
+      "source": "ad948582",
+      "status": "ai-verified"
+    },
     "settings_use": {
       "text": "Beállítás mentése",
       "source": "7865e600",
@@ -3096,6 +3101,11 @@
     "research_kinds": {
       "text": "Teszttípusok",
       "source": "5c320973",
+      "status": "ai-verified"
+    },
+    "research_kinds_note": {
+      "text": "Egy teszt az összes processzort és a memória nagy részét használhatja. Más programok lassabbak lehetnek, amíg fut.",
+      "source": "56a2f473",
       "status": "ai-verified"
     },
     "research_kinds_none": {

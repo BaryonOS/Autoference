@@ -1183,6 +1183,11 @@
       "source": "5f6645e9",
       "status": "ai-verified"
     },
+    "compare_busy": {
+      "text": "Während dieses Vergleichs haben andere Programme den Prozessor genutzt, daher kann das Ergebnis auf einem nicht ausgelasteten Computer anders ausfallen. Vergleiche erneut, wenn der Computer sonst nichts zu tun hat.",
+      "source": "ad948582",
+      "status": "ai-verified"
+    },
     "settings_use": {
       "text": "Diese Einstellung speichern",
       "source": "7865e600",
@@ -3096,6 +3101,11 @@
     "research_kinds": {
       "text": "Arten von Tests",
       "source": "5c320973",
+      "status": "ai-verified"
+    },
+    "research_kinds_note": {
+      "text": "Ein Test kann alle Prozessoren und einen großen Teil des Arbeitsspeichers nutzen. Andere Programme können langsamer sein, solange er läuft.",
+      "source": "56a2f473",
       "status": "ai-verified"
     },
     "research_kinds_none": {

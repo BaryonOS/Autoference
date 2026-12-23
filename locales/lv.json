@@ -1183,6 +1183,11 @@
       "source": "5f6645e9",
       "status": "ai-verified"
     },
+    "compare_busy": {
+      "text": "Šīs salīdzināšanas laikā procesoru izmantoja arī citas programmas, tāpēc nenoslogotā datorā rezultāts var atšķirties. Salīdziniet vēlreiz, kad dators nebūs aizņemts ar ko citu.",
+      "source": "ad948582",
+      "status": "ai-verified"
+    },
     "settings_use": {
       "text": "Saglabāt šo iestatījumu",
       "source": "7865e600",
@@ -3096,6 +3101,11 @@
     "research_kinds": {
       "text": "Testu veidi",
       "source": "5c320973",
+      "status": "ai-verified"
+    },
+    "research_kinds_note": {
+      "text": "Tests var izmantot visus procesorus un lielu daļu atmiņas. Citas programmas var darboties lēnāk, kamēr tas notiek.",
+      "source": "56a2f473",
       "status": "ai-verified"
     },
     "research_kinds_none": {

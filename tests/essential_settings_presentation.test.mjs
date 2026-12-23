@@ -44,6 +44,12 @@ test("a result says which context it is for", () => {
   assert.equal(parseChosen({...answer(null, null), comparison: {better: null, settings}}), null);
 });
 
+test("a comparison on a busy computer says so", () => {
+  const busy = value => parseChosen({...answer(null, null), comparison: {context: 8192, better: null, settings, busy: value}}).busy;
+  assert.deepEqual([busy(true), busy(false), busy(undefined)], [true, false, false]);
+  assert.ok(messages.en.compare_busy);
+});
+
 test("the main button is readable in every palette", () => {
   const css = readFileSync(new URL("../essential/frontend/style.css", import.meta.url), "utf8");
   const colours = name => [...css.matchAll(new RegExp(`--${name}: #([0-9A-F]+);`, "g"))].map(([, hex]) => hex.length === 3 ? hex.replace(/./g, "$&$&") : hex);

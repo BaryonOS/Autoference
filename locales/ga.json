@@ -1183,6 +1183,11 @@
       "source": "5f6645e9",
       "status": "ai-verified"
     },
+    "compare_busy": {
+      "text": "Bhí ríomhchláir eile ag úsáid an phróiseálaí le linn na comparáide seo, mar sin d'fhéadfadh an toradh a bheith difriúil ar ríomhaire nach bhfuil gnóthach. Déan comparáid arís nuair nach bhfuil an ríomhaire gnóthach le haon rud eile.",
+      "source": "ad948582",
+      "status": "ai-verified"
+    },
     "settings_use": {
       "text": "Sábháil an socrú seo",
       "source": "7865e600",
@@ -3096,6 +3101,11 @@
     "research_kinds": {
       "text": "Cineálacha tástála",
       "source": "5c320973",
+      "status": "ai-verified"
+    },
+    "research_kinds_note": {
+      "text": "Is féidir le tástáil gach próiseálaí agus cuid mhór den chuimhne a úsáid. D'fhéadfadh ríomhchláir eile a bheith níos moille fad a bhíonn sí ar siúl.",
+      "source": "56a2f473",
       "status": "ai-verified"
     },
     "research_kinds_none": {

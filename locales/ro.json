@@ -1183,6 +1183,11 @@
       "source": "5f6645e9",
       "status": "ai-verified"
     },
+    "compare_busy": {
+      "text": "Alte programe foloseau procesorul în timpul acestei comparații, așa că rezultatul poate fi diferit pe un calculator neocupat. Comparați din nou când calculatorul nu mai este ocupat cu altceva.",
+      "source": "ad948582",
+      "status": "ai-verified"
+    },
     "settings_use": {
       "text": "Salvați această setare",
       "source": "7865e600",
@@ -3096,6 +3101,11 @@
     "research_kinds": {
       "text": "Tipuri de teste",
       "source": "5c320973",
+      "status": "ai-verified"
+    },
+    "research_kinds_note": {
+      "text": "Un test poate folosi toate procesoarele și o mare parte din memorie. Alte programe pot fi mai lente cât timp rulează testul.",
+      "source": "56a2f473",
       "status": "ai-verified"
     },
     "research_kinds_none": {

@@ -3,6 +3,8 @@ export interface Chosen {
   context: number; better: number | null; saving: number; saved: string | null;
   /** Whether the saved setting is the one this comparison found. */
   current: boolean; unreadable: boolean;
+  /** Other programs used the processor meanwhile. */
+  busy: boolean;
 }
 const record = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 
@@ -11,11 +13,12 @@ export function parseChosen(value: unknown): Chosen | null {
   const {better, context, settings} = value.comparison;
   const {chosen, flags, unreadable} = value;
   if (typeof context !== "number" || !Array.isArray(settings) || !(flags === null || typeof flags === "string") || typeof unreadable !== "boolean") return null;
-  if (better === null) return {context, better: null, saving: 0, saved: flags, current: false, unreadable};
+  const busy = value.comparison.busy === true;
+  if (better === null) return {context, busy, better: null, saving: 0, saved: flags, current: false, unreadable};
   if (!record(better) || typeof better.setting !== "number" || typeof better.least_saving !== "number") return null;
   const found: unknown = settings[better.setting];
   if (!record(found)) return null;
-  return {context, better: better.setting, saving: better.least_saving, saved: flags,
+  return {context, busy, better: better.setting, saving: better.least_saving, saved: flags,
     current: flags !== null && JSON.stringify(found.threads) === JSON.stringify(chosen), unreadable};
 }
 

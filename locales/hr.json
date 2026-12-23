@@ -1183,6 +1183,11 @@
       "source": "5f6645e9",
       "status": "ai-verified"
     },
+    "compare_busy": {
+      "text": "Tijekom ove usporedbe procesor su koristili i drugi programi, pa rezultat na neopterećenom računalu može biti drugačiji. Usporedite ponovno kada računalo ne bude zauzeto ničim drugim.",
+      "source": "ad948582",
+      "status": "ai-verified"
+    },
     "settings_use": {
       "text": "Spremi ovu postavku",
       "source": "7865e600",
@@ -3096,6 +3101,11 @@
     "research_kinds": {
       "text": "Vrste testova",
       "source": "5c320973",
+      "status": "ai-verified"
+    },
+    "research_kinds_note": {
+      "text": "Test može koristiti sve procesore i velik dio memorije. Drugi programi mogu biti sporiji dok se izvodi.",
+      "source": "56a2f473",
       "status": "ai-verified"
     },
     "research_kinds_none": {

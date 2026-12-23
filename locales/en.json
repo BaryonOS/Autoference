@@ -790,6 +790,9 @@
     "compare_same": {
       "text": "No other setting was clearly faster than the standard one. You do not need to change anything."
     },
+    "compare_busy": {
+      "text": "Other programs were using the processor during this comparison, so the result can differ on a quiet computer. Compare again when nothing else is busy."
+    },
     "settings_use": {
       "text": "Save this setting",
       "context": "Button"
@@ -2173,6 +2176,10 @@
     "research_kinds": {
       "text": "Kinds of tests",
       "context": "Name of a group of choices",
+      "critical": true
+    },
+    "research_kinds_note": {
+      "text": "A test can use every processor and much of the memory. Other programs can be slower while it runs.",
       "critical": true
     },
     "research_kinds_none": {

@@ -658,6 +658,7 @@ function paintChosen(): void {
   showParts(element("chosen-result"), [{key: found},
     ...(chosen.better === null ? [] : [percent.format(Math.floor(chosen.saving * 100) / 100) + "."])]);
   showParts(element("chosen-state"), [`${t("reference_context")}: ${new Intl.NumberFormat(language).format(chosen.context)}.`,
+    ...(chosen.busy ? [{key: "compare_busy"}] : []),
     ...(saved === null ? [] : [{key: saved}])]);
   // Each option stays whole on its line; the copied text has no line breaks.
   element("chosen-flags").replaceChildren(...optionParts(chosen.current ? chosen.saved : null).flatMap((part, index) => {
@@ -673,7 +674,7 @@ function paintChosen(): void {
 // Selecting first also leaves the options marked when the system refuses the copy.
 function copySettings(): void {
   window.getSelection()?.selectAllChildren(element("chosen-flags"));
-  if (document.execCommand("copy")) showParts(element("chosen-state"), [{key: "settings_copied"}]);
+  if (document.execCommand("copy")) showParts(element("chosen-state"), [{key: "settings_copied"}, ...(chosen?.busy ? [{key: "compare_busy"}] : [])]);
 }
 async function chooseSettings(undo: boolean): Promise<void> {
   const bridge = window.__TAURI__?.core;

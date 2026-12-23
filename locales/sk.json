@@ -1183,6 +1183,11 @@
       "source": "5f6645e9",
       "status": "ai-verified"
     },
+    "compare_busy": {
+      "text": "Počas tohto porovnania používali procesor aj iné programy, takže na nevyťaženom počítači môže byť výsledok iný. Porovnajte znova, keď počítač nebude zaneprázdnený ničím iným.",
+      "source": "ad948582",
+      "status": "ai-verified"
+    },
     "settings_use": {
       "text": "Uložiť toto nastavenie",
       "source": "7865e600",
@@ -3096,6 +3101,11 @@
     "research_kinds": {
       "text": "Druhy testov",
       "source": "5c320973",
+      "status": "ai-verified"
+    },
+    "research_kinds_note": {
+      "text": "Test môže využívať všetky procesory a veľkú časť pamäte. Ostatné programy môžu byť pomalšie, kým beží.",
+      "source": "56a2f473",
       "status": "ai-verified"
     },
     "research_kinds_none": {

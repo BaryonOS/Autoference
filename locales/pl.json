@@ -1183,6 +1183,11 @@
       "source": "5f6645e9",
       "status": "ai-verified"
     },
+    "compare_busy": {
+      "text": "Podczas tego porównania inne programy używały procesora, więc na nieobciążonym komputerze wynik może być inny. Porównaj ponownie, gdy komputer nie będzie zajęty niczym innym.",
+      "source": "ad948582",
+      "status": "ai-verified"
+    },
     "settings_use": {
       "text": "Zapisz to ustawienie",
       "source": "7865e600",
@@ -3096,6 +3101,11 @@
     "research_kinds": {
       "text": "Rodzaje testów",
       "source": "5c320973",
+      "status": "ai-verified"
+    },
+    "research_kinds_note": {
+      "text": "Test może używać wszystkich procesorów i dużej części pamięci. Inne programy mogą działać wolniej, dopóki trwa.",
+      "source": "56a2f473",
       "status": "ai-verified"
     },
     "research_kinds_none": {

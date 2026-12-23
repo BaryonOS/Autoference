@@ -1183,6 +1183,11 @@
       "source": "5f6645e9",
       "status": "ai-verified"
     },
+    "compare_busy": {
+      "text": "Programmi oħra kienu qed jużaw il-proċessur waqt dan it-tqabbil, għalhekk ir-riżultat jista' jkun differenti fuq kompjuter li mhux mgħobbi. Qabbel mill-ġdid meta l-kompjuter ma jkunx okkupat b'xi ħaġa oħra.",
+      "source": "ad948582",
+      "status": "ai-verified"
+    },
     "settings_use": {
       "text": "Issejvja dan l-issettjar",
       "source": "7865e600",
@@ -3096,6 +3101,11 @@
     "research_kinds": {
       "text": "Tipi ta' testijiet",
       "source": "5c320973",
+      "status": "ai-verified"
+    },
+    "research_kinds_note": {
+      "text": "Test jista' juża l-proċessuri kollha u ħafna mill-memorja. Programmi oħra jistgħu jaħdmu aktar bil-mod waqt li t-test ikun għaddej.",
+      "source": "56a2f473",
       "status": "ai-verified"
     },
     "research_kinds_none": {

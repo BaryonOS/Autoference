@@ -1183,6 +1183,11 @@
       "source": "5f6645e9",
       "status": "ai-verified"
     },
+    "compare_busy": {
+      "text": "Per šį palyginimą procesorių naudojo ir kitos programos, todėl neapkrautame kompiuteryje rezultatas gali skirtis. Palyginkite dar kartą, kai kompiuteris nebus užimtas niekuo kitu.",
+      "source": "ad948582",
+      "status": "ai-verified"
+    },
     "settings_use": {
       "text": "Įrašyti šią nuostatą",
       "source": "7865e600",
@@ -3096,6 +3101,11 @@
     "research_kinds": {
       "text": "Bandymų rūšys",
       "source": "5c320973",
+      "status": "ai-verified"
+    },
+    "research_kinds_note": {
+      "text": "Bandymas gali naudoti visus procesorius ir didelę atminties dalį. Kitos programos gali veikti lėčiau, kol jis vyksta.",
+      "source": "56a2f473",
       "status": "ai-verified"
     },
     "research_kinds_none": {

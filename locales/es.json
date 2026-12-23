@@ -1183,6 +1183,11 @@
       "source": "5f6645e9",
       "status": "ai-verified"
     },
+    "compare_busy": {
+      "text": "Otros programas usaban el procesador durante esta comparación, por lo que el resultado puede ser distinto en un ordenador sin otra carga. Vuelve a comparar cuando el ordenador no esté ocupado con otra cosa.",
+      "source": "ad948582",
+      "status": "ai-verified"
+    },
     "settings_use": {
       "text": "Guardar este ajuste",
       "source": "7865e600",
@@ -3096,6 +3101,11 @@
     "research_kinds": {
       "text": "Tipos de pruebas",
       "source": "5c320973",
+      "status": "ai-verified"
+    },
+    "research_kinds_note": {
+      "text": "Una prueba puede usar todos los procesadores y gran parte de la memoria. Otros programas pueden ir más lentos mientras se ejecuta.",
+      "source": "56a2f473",
       "status": "ai-verified"
     },
     "research_kinds_none": {

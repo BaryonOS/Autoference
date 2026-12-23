@@ -1183,6 +1183,11 @@
       "source": "5f6645e9",
       "status": "ai-verified"
     },
+    "compare_busy": {
+      "text": "Selle võrdluse ajal kasutasid protsessorit ka teised programmid, seega võib tulemus koormamata arvutis olla teistsugune. Võrdle uuesti, kui arvuti ei ole millegi muuga hõivatud.",
+      "source": "ad948582",
+      "status": "ai-verified"
+    },
     "settings_use": {
       "text": "Salvesta see säte",
       "source": "7865e600",
@@ -3096,6 +3101,11 @@
     "research_kinds": {
       "text": "Testide liigid",
       "source": "5c320973",
+      "status": "ai-verified"
+    },
+    "research_kinds_note": {
+      "text": "Test võib kasutada kõiki protsessoreid ja suurt osa mälust. Teised programmid võivad selle töötamise ajal olla aeglasemad.",
+      "source": "56a2f473",
       "status": "ai-verified"
     },
     "research_kinds_none": {
