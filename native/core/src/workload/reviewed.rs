@@ -84,10 +84,11 @@ fn beside_memory(kind: Workload) -> Candidate {
 }
 
 /// Calculation on one thread, then the same on so many at once, then on one again.
-/// The list of units of one thread, 48 bytes each, fits in the cache of its own
-/// core: threads that share a cache would otherwise slow each other down there.
+/// The list of units of one thread, 48 bytes each, is 96 KiB, so that also the
+/// lists of two threads on one core fit in a cache of 256 KiB of that core:
+/// threads that share a cache would otherwise slow each other down there.
 fn on_threads(threads: u16) -> Candidate {
-    let calculate = |at, depends_on| Phase { max_units: 4096, ..step(Workload::CpuInteger, at, depends_on) };
+    let calculate = |at, depends_on| Phase { max_units: 2048, ..step(Workload::CpuInteger, at, depends_on) };
     let mut phases = vec![calculate(0, vec![])];
     phases.extend((0..threads).map(|_| calculate(1, vec![0])));
     phases.push(calculate(2, (1..=usize::from(threads)).collect()));

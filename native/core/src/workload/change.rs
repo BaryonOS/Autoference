@@ -4,8 +4,9 @@ use super::Phase;
 
 /// The rate of work beside something else, divided by its rate alone: 1 is no
 /// change, 0.5 is half as fast. `low` and `high` compare the slowest repetition
-/// on one side with the fastest on the other, over both times alone, so what
-/// changed by itself widens them. A range that was seen, not a confidence interval.
+/// on one side with the fastest on the other, over both times alone. What
+/// changed by itself between those two widens them; what changed only while the
+/// work ran beside something else does not. No confidence interval.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Change {
     pub low: f64,
@@ -13,23 +14,27 @@ pub struct Change {
     pub high: f64,
 }
 
-/// For work that ran alone, then with other phases, then alone again; `None` for
-/// any other order. Equal work at the same time counts together.
+/// The rates of the compared work of an entry of `reviewed` that ran alone, then
+/// with other phases, then alone again; `None` for any other entry. Equal work at
+/// the same time counts together. The range of such a sum is a bound: its parts
+/// need not have been slowest in the same repetition.
+pub fn compared(phases: &[Phase], rates: &[RateSummary]) -> Option<[RateSummary; 3]> {
+    let [first, beside @ .., _] = phases else { return None };
+    let [before, rates_beside @ .., after] = rates else { return None };
+    if rates.len() != phases.len() { return None; }
+    let together = beside.iter().zip(rates_beside).filter(|(phase, _)| phase.workload == first.workload)
+        .map(|(_, rate)| *rate)
+        .reduce(|a, b| RateSummary { median: a.median + b.median, minimum: a.minimum + b.minimum, spread: a.spread + b.spread })?;
+    Some([*before, together, *after])
+}
+
 pub fn change(phases: &[Phase], rates: &[RateSummary]) -> Option<Change> {
-    let [before, beside @ .., after] = phases else { return None };
-    let [rate_before, rates_beside @ .., rate_after] = rates else { return None };
-    let start = beside.first()?.start_ms;
-    if rates.len() != phases.len() || before.workload != after.workload
-        || !(before.start_ms < start && start < after.start_ms) || beside.iter().any(|phase| phase.start_ms != start)
-    {
-        return None;
-    }
-    let same = || beside.iter().zip(rates_beside).filter(|(phase, _)| phase.workload == before.workload).map(|(_, rate)| rate);
-    let fastest = |rate: &RateSummary| rate.minimum + rate.spread;
+    let [before, beside, after] = compared(phases, rates)?;
+    let fastest = |rate: RateSummary| rate.minimum + rate.spread;
     let change = Change {
-        low: same().map(|rate| rate.minimum).sum::<f64>() / fastest(rate_before).max(fastest(rate_after)),
-        middle: same().map(|rate| rate.median).sum::<f64>() * 2.0 / (rate_before.median + rate_after.median),
-        high: same().map(fastest).sum::<f64>() / rate_before.minimum.min(rate_after.minimum),
+        low: beside.minimum / fastest(before).max(fastest(after)),
+        middle: beside.median * 2.0 / (before.median + after.median),
+        high: fastest(beside) / before.minimum.min(after.minimum),
     };
     [change.low, change.middle, change.high].iter().all(|value| value.is_finite() && *value > 0.0).then_some(change)
 }
@@ -58,27 +63,29 @@ mod tests {
         drifted[3] = rate(45.0, 50.0, 50.0);
         let seen = change(&phases, &drifted).unwrap();
         assert!(seen.low == 0.4 && seen.high > 1.0, "{seen:?}");
+        assert_eq!(seen.middle, 50.0 / 75.0, "both times alone count");
     }
 
     #[test]
     fn equal_work_at_the_same_time_counts_together() {
-        let mut phases = beside_memory();
-        phases[2].workload = phases[0].workload;
-        let rates = [rate(100.0, 100.0, 100.0), rate(80.0, 90.0, 95.0), rate(80.0, 90.0, 95.0), rate(100.0, 100.0, 100.0)];
-        assert_eq!(change(&phases, &rates), Some(Change { low: 1.6, middle: 1.8, high: 1.9 }));
+        for (entry, threads) in reviewed::candidates(reviewed::Kind::ManyThreads).iter().zip([2.0, 4.0, 8.0, 16.0, 32.0]) {
+            let phases = &entry.scenario.phases;
+            let mut rates = vec![rate(80.0, 90.0, 95.0); phases.len()];
+            (rates[0], *rates.last_mut().unwrap()) = (rate(100.0, 100.0, 100.0), rate(100.0, 100.0, 100.0));
+            let seen = change(phases, &rates).unwrap();
+            for (seen, one) in [(seen.low, 0.8), (seen.middle, 0.9), (seen.high, 0.95)] {
+                assert!((seen / threads - one).abs() < 1e-12, "{threads} {seen}");
+            }
+        }
     }
 
     #[test]
-    fn another_order_or_a_missing_rate_has_no_change() {
+    fn work_that_is_not_compared_or_misses_a_rate_has_no_change() {
         let phases = beside_memory();
         let rates = [rate(1.0, 1.0, 1.0); 4];
         assert!(change(&phases, &rates).is_some());
         assert_eq!(change(&phases, &rates[..3]), None);
         assert_eq!(change(&phases[..1], &rates[..1]), None);
-        let edited = |edit: fn(&mut Vec<Phase>)| { let mut phases = phases.clone(); edit(&mut phases); change(&phases, &rates) };
-        assert_eq!(edited(|phases| phases[3].workload = Workload::CpuInteger), None);
-        assert_eq!(edited(|phases| phases[2].start_ms += 1), None);
-        assert_eq!(edited(|phases| for phase in phases { phase.start_ms = 0 }), None);
         assert_eq!(change(&phases, &[rate(0.0, 0.0, 0.0); 4]), None);
     }
 }

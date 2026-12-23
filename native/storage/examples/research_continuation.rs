@@ -9,7 +9,6 @@ use autoference_core::workload::session::{examined, run_session, Authorization, 
 use autoference_core::workload::{Arrival, DeclaredEnvironment, Envelope, Locality, Phase, Scenario,
     ScenarioFamily, Workload, SCENARIO_VERSION};
 use autoference_storage::experiment_record::ExperimentStore;
-use std::collections::BTreeSet;
 use std::sync::atomic::AtomicBool;
 use std::time::Duration;
 
@@ -57,8 +56,8 @@ fn two_sessions(store: &mut ExperimentStore) -> Result<(), String> {
     }
     let earlier = store.earlier().map_err(|e| format!("{e:?}"))?;
     print!("{}", store.export().map_err(|e| format!("{e:?}"))?);
-    for question in earlier.iter().map(|e| &e.question).collect::<BTreeSet<_>>() {
-        println!("{question}: {:?}", examined(question, &earlier));
+    for entry in &candidates {
+        println!("{:?}: {:?}", entry.scenario.phases[0].workload, examined(entry, &earlier));
     }
     Ok(())
 }

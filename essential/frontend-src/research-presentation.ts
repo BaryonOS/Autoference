@@ -23,7 +23,7 @@ export interface ResearchState {
   last?: {end: string; tests: number; saved?: boolean};
 }
 export interface Attempt extends AttemptId {
-  day: string; outcome: string; cause?: string; readable: boolean; phases: {workload: string}[];
+  day: string; outcome: string; cause?: string; readable: boolean; kind?: string | null; phases: {workload: string}[];
 }
 
 function record(value: unknown): value is Record<string, unknown> {

@@ -204,8 +204,7 @@ impl Running {
 }
 
 fn examined_kind(kind: Kind, processors: usize, earlier: &[Earlier]) -> Examined {
-    let entries: Vec<_> = reviewed::fitting(kind, processors).iter().map(|entry|
-        reviewed::question(entry).map_or(Examined::NotYet, |q| examined(&q, earlier))).collect();
+    let entries: Vec<_> = reviewed::fitting(kind, processors).iter().map(|entry| examined(entry, earlier)).collect();
     let all = |wanted| entries.iter().all(|verdict| *verdict == wanted);
     if all(Examined::NotYet) { Examined::NotYet }
     else if all(Examined::Enough) { Examined::Enough }
@@ -351,7 +350,8 @@ impl ResearchService {
     }
 
     pub fn allow_tests(&self, tests: Option<Tests>) -> Answer {
-        let tests = tests.filter(|tests| !tests.kinds.is_empty() && tests.kinds.iter().all(|k| self.offers(*k)))
+        // A kind that no longer fits stays allowed and does not run; it must not block a tighter limit.
+        let tests = tests.filter(|tests| tests.kinds.iter().any(|kind| self.offers(*kind)))
             .ok_or("choice_invalid")?;
         // Before the choice is stored: a failing store must not keep a session running.
         let mut state = lock(&self.state);
@@ -411,6 +411,7 @@ impl ResearchService {
             tests.memory_ceiling_bytes, tests.memory_free_bytes).ok_or("choice_invalid")?;
         let candidates: Vec<_> = tests.kinds.iter()
             .flat_map(|kind| reviewed::fitting(*kind, self.processors)).collect();
+        if candidates.is_empty() { return Err("tests_off"); }
         let shared = Arc::new(Shared { cancel: AtomicBool::new(false), begin,
             allowed_ms: AtomicU64::new(granted_ms) });
         *lock(&self.latest) = Some(Arc::clone(&shared));
@@ -587,7 +588,7 @@ mod tests {
     use super::*;
     use crate::research_choices::tests::{crash, save, Dir};
     use autoference_core::workload::executor::RateSummary;
-    use autoference_core::workload::session::{plan_next, Attempt, Outcome};
+    use autoference_core::workload::session::{engine_version, plan_next, Attempt, EarlierResult, Outcome};
     use autoference_core::workload::Metric;
     use autoference_core::supervision::{linux_limits::SwapCounters, StopReason};
     use rusqlite::Connection;
@@ -606,7 +607,7 @@ mod tests {
         let (one, two) = (with(1), with(2));
         assert_eq!((kinds(&one).len(), kinds(&two).len()), (reviewed::KINDS.len() - 2, reviewed::KINDS.len()));
         assert!(!kinds(&one).contains(&BESIDE.into()) && kinds(&two).contains(&BESIDE.into()));
-        assert_eq!(one.allow_tests(tests(&[CPU, BESIDE], 7)), Err("choice_invalid"));
+        assert_eq!(one.allow_tests(tests(&[BESIDE], 7)), Err("choice_invalid"));
         // Everyday work and memory work apart are no permission for both at once.
         two.allow_tests(tests(&["office-layout", "memory-access"], 7)).unwrap();
         assert_eq!(two.state()["choices"]["tests"]["kinds"], json!(["office-layout", "memory-access"]));
@@ -617,6 +618,41 @@ mod tests {
         assert_eq!([1, 2, 7, 8, 32, 256].map(threads), [0, 1, 2, 3, 5, 5]);
         two.allow_tests(tests(&[BESIDE], 7)).unwrap();
         assert_eq!(two.state()["choices"]["tests"]["kinds"], json!([BESIDE]));
+    }
+
+    #[test]
+    fn a_kind_that_no_longer_fits_stays_allowed_and_does_not_run() {
+        const MANY: &str = "many-threads";
+        let dir = Dir::new();
+        let with = |processors| Arc::new(ResearchService { available: true, today: || DAY, memory: None, processors,
+            ..ResearchService::new(dir.0.join("choices.sqlite3"), dir.0.join("records.sqlite3")) });
+        let phases = |service: Arc<ResearchService>| {
+            let (send, seen) = mpsc::channel();
+            service.start_with(move |session| {
+                send.send(session.candidates.iter().map(|entry| entry.scenario.phases.len()).collect::<Vec<_>>()).unwrap();
+                finished(session)
+            }).unwrap();
+            wait(&service);
+            seen.recv().unwrap()
+        };
+        with(8).allow_tests(tests(&[CPU, MANY], 7)).unwrap();
+        with(1).allow_tests(tests(&[CPU, MANY], 5)).unwrap();
+        assert_eq!(with(1).state()["choices"]["tests"]["minutes_per_day"], 5);
+        assert_eq!(phases(with(1)), [1]);
+        assert_eq!(phases(with(4)), [1, 4, 6]);
+        with(8).allow_tests(tests(&[MANY], 5)).unwrap();
+        assert_eq!(with(1).start_with(until_stopped), Err("tests_off"));
+    }
+
+    #[test]
+    fn a_kind_is_examined_by_the_questions_that_fit() {
+        let two = &reviewed::fitting(Kind::ManyThreads, 2)[0];
+        let rate = RateSummary { median: 100.0, minimum: 99.0, spread: 2.0 };
+        let past: Vec<_> = (0..6).map(|n| Earlier { session: n / 2, engine: engine_version(),
+            question: reviewed::question(two).unwrap(), replicate: n,
+            result: EarlierResult::Complete(vec![rate; two.scenario.phases.len()]) }).collect();
+        assert_eq!([1, 2, 4].map(|processors| examined_kind(Kind::ManyThreads, processors, &past)),
+            [Examined::NotYet, Examined::Enough, Examined::Partly]);
     }
 
     const DAY: i64 = 20_000;

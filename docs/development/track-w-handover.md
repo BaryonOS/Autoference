@@ -178,7 +178,9 @@ Source `3b5fe0550a246c0cd15a720c62279641a789271a`. The pinned vector verifies bo
 - Every phase now runs on a new thread, also one that runs alone. Before, work alone ran on the thread of the caller, and in a first look on a busy computer three of the four kinds of everyday work then seemed 1.3 to 1.6 times faster beside heavy memory use. With new threads that was gone. The likely cause is how memory is given to a thread; it was not examined.
 - Not offered with fewer than two available processors (`reviewed::fitting`): then the result says mostly who got the processor.
 - The everyday work is generated and small. It fits in the cache, so a small slowdown here says nothing about real programs with large data.
-- Open: the texts on the page, and what a contribution of such a result would hold. It has four medians instead of one, which makes a computer easier to recognise.
+- The answer is judged by the compared work only, because what runs beside it may vary without changing the answer. A kind that no longer fits the processors stays allowed and does not run.
+- Open: a processor reserve. These questions may use every processor of the computer, so other programs can be slower meanwhile; the page says so for the questions about threads.
+- Open: the translations into 23 languages, and what a contribution of such a result would hold. It has four medians instead of one, which makes a computer easier to recognise.
 
 ## 2026-12-23: the first question that compares a setting
 
@@ -186,4 +188,4 @@ Source `3b5fe0550a246c0cd15a720c62279641a789271a`. The pinned vector verifies bo
 - No new way of running was needed: so many threads are so many equal phases at the same time, and `change` adds their rates.
 - The answer is about calculation that shares nothing. Work that shares memory, a cache or a lock gains less, and can lose.
 - The system places the threads. Nothing says whether two of them share a core, and other programs take processors too.
-- Not measured yet. Not on a page yet.
+- Not measured yet. On the page in English only.

@@ -202,9 +202,10 @@ pub(crate) fn name_running(attempts: &mut [RecordedAttempt], unfinished: Option<
 
 pub(crate) fn attempt_json(a: RecordedAttempt) -> Value {
     let rates: Option<Vec<_>> = a.phases.iter().map(|phase| phase.rate).collect();
-    let change = rates.zip(reviewed::find(&a.question))
-        .and_then(|(rates, entry)| change(&entry.scenario.phases, &rates));
+    let entry = reviewed::find(&a.question);
+    let change = rates.zip(entry.as_ref()).and_then(|(rates, entry)| change(&entry.scenario.phases, &rates));
     json!({
+        "kind": entry.map(|entry| reviewed::kind(&entry.scenario).id()),
         "session": a.session, "number": a.number, "day": a.day, "engine": a.engine,
         "question": a.question, "scenario": a.scenario, "replicate": a.replicate,
         "reason": a.reason, "reason_value": a.reason_value, "outcome": a.outcome,
@@ -748,8 +749,7 @@ mod tests {
     #[test]
     fn a_next_session_continues_until_the_question_is_examined_enough() {
         let dir = Dir::new();
-        let question = quiet(1, &[]).attempts[0].run.question.clone();
-        let judge = |store: &ExperimentStore| examined(&question, &store.earlier().unwrap());
+        let judge = |store: &ExperimentStore| examined(&candidate(0), &store.earlier().unwrap());
         let mut store = open(&dir.file());
         assert_eq!(judge(&store), Examined::NotYet);
         record(&mut store, &quiet(2, &[])).unwrap();
@@ -844,7 +844,7 @@ mod tests {
             PhaseMeasurement { phase_index, ..phases(rate).swap_remove(usize::from(phase_index == 2)) }).collect());
         record(&mut store, &session(&[Candidate { upper_ms: 10, ..entry }], &[], 1, DONE, |_| measured([100.0, 50.0, 9e9, 100.0]))).unwrap();
         let shown = attempt_json(store.attempts().unwrap().remove(0));
-        assert_eq!(shown["change"]["middle"], 0.5);
+        assert_eq!((&shown["kind"], &shown["change"]["middle"]), (&json!("everyday-beside-memory"), &json!(0.5)));
         assert!(shown["change"]["low"].as_f64() < Some(0.5) && shown["change"]["high"].as_f64() > Some(0.5));
     }
 
@@ -865,7 +865,7 @@ mod tests {
             { "session": 1, "number": 1, "day": first.day, "engine": engine_version(),
               "question": first.question, "scenario": first.scenario, "replicate": 0,
               "reason": "never-measured", "reason_value": null, "outcome": "complete", "cause": null,
-              "used_ms": 7, "readable": true, "change": null, "phases": [
+              "used_ms": 7, "readable": true, "kind": null, "change": null, "phases": [
                 { "workload": "cpu-integer", "metric": "correct-work-rate", "repetitions": 5,
                   "median": 100.0, "minimum": 99.0, "spread": 2.0 },
                 { "workload": "memory-access", "metric": "byte-rate", "repetitions": 5,
@@ -874,7 +874,7 @@ mod tests {
               "question": second.question, "scenario": second.scenario, "replicate": 0,
               "reason": "never-measured", "reason_value": null, "outcome": "stopped",
               "cause": "memory-pressure",
-              "used_ms": 7, "readable": true, "change": null, "phases": [
+              "used_ms": 7, "readable": true, "kind": null, "change": null, "phases": [
                 { "workload": "cpu-integer", "metric": null, "repetitions": null,
                   "median": null, "minimum": null, "spread": null },
                 { "workload": "memory-access", "metric": null, "repetitions": null,

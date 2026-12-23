@@ -1787,8 +1787,8 @@
       "context": "Question that a test of this kind answers"
     },
     "research_kind_many-threads": {
-      "text": "Calculation on many threads",
-      "context": "Name of a kind of test: the processor does several calculations at the same time"
+      "text": "Calculation that can use the whole processor",
+      "context": "Name of a kind of test that a person allows: the same calculation on more and more threads, up to all of them, so other programs can be slower meanwhile"
     },
     "research_question_many-threads": {
       "text": "How much more does the processor calculate when it does several calculations at the same time?",

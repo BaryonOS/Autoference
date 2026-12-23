@@ -78,9 +78,8 @@ pub struct PhaseMeasurement {
 /// Run every phase in index order: one first pass, reported separately, then
 /// the measured repetitions. Declared start offsets, warmup and cooldown are not
 /// replayed; phases run back to back as fixed work and are listed in start order.
-/// Every phase runs on a new thread, also one that runs alone: some work had a
-/// lower rate on the thread of the caller, which looked like a gain of running
-/// together. Phases with the same start and duration run at the same time.
+/// Every phase runs on a new thread, also one that runs alone, so that alone and
+/// together differ in nothing else. Phases with the same start and duration run at the same time.
 /// Measuring starts when all have had their first pass, and one that has its
 /// repetitions goes on, unmeasured, until the last one has them too. So a phase
 /// only pauses when the system pauses it, and that time counts: a rate is all

@@ -1281,7 +1281,7 @@ function paintRecords(): void {
       row.className = "record-row";
       const name = make("p", id, []);
       showParts(name, [{key: "research_test"}, String(number)]);
-      words.append(name, make("p", id + "-result", [...new Set(attempt.phases.map(phase => phase.workload))]
+      words.append(name, make("p", id + "-result", (attempt.kind ? [attempt.kind] : [...new Set(attempt.phases.map(phase => phase.workload))])
         .map((kind): Part => ({key: kindKey(kind)})).concat({key: outcomeKey(attempt)}, attempt.day)));
       if (attempt.readable && attempt.cause) words.append(make("p", id + "-cause", [{key: endKey(attempt.cause)}]));
       row.append(words, remover(`delete-${id}`, "research_delete", `${title} ${id}`, {what: "attempt", session, number}));
