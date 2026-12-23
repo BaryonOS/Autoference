@@ -4,7 +4,8 @@
 //! mismatch fails the run and is never counted. No process, device, policy,
 //! admission or transmission authority; results are local observations only.
 
-use super::{productivity, Arrival, GeneratedItem, Metric, Phase, PlanError, ValidatedScenario, Workload};
+use super::{productivity, Arrival, GeneratedItem, Locality, Metric, Phase, PlanError, ValidatedScenario, Workload,
+    READS_PER_UNIT};
 use crate::supervision::{GuardSession, StopReason};
 use std::hint::black_box;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
@@ -57,7 +58,8 @@ pub struct PhaseMeasurement {
     pub phase_index: usize,
     /// `BytesPerSecond` (eight bytes per verified word read) for memory phases,
     /// otherwise `CorrectWorkPerSecond`, as their registry declares.
-    /// Each read also loads its list item, so this is not memory bandwidth.
+    /// It is what one thread reads, not the bandwidth of the memory, and which
+    /// memory answers depends on the working set and the caches of the computer.
     pub metric: Metric,
     /// Verified units in every measured repetition.
     pub correct_units: u32,
@@ -231,7 +233,7 @@ fn run_phase(
     let phase = &plan.manifest().phases[phase_index];
     let Prepared { items, memory } = input;
     let (metric, bytes_per_unit) = if memory.is_some() {
-        (Metric::BytesPerSecond, 8.0)
+        (Metric::BytesPerSecond, 8.0 * f64::from(READS_PER_UNIT))
     } else {
         (Metric::CorrectWorkPerSecond, 1.0)
     };
@@ -328,15 +330,42 @@ fn stop_check(guard: &GuardSession, cancel: &AtomicBool, now: Instant) -> Result
     }
 }
 
-/// The actual unit of work: a memory word read, an integer transform or a
+/// The actual unit of work: a run of memory reads, an integer transform or a
 /// productivity proxy.
 fn evaluate(workload: Workload, memory: Option<&[u64]>, item: &GeneratedItem) -> Option<u64> {
-    match (memory, item.word_index) {
-        (Some(words), Some(index)) => words.get(usize::try_from(index).ok()?).copied(),
+    match (memory, item.reads) {
+        (Some(words), Some((locality, first))) => read(words, locality, first, item.operand),
         (None, None) if workload == Workload::CpuInteger => Some(integer_transform(item.operand)),
         (None, None) => productivity::proxy_output(workload, item.operand),
         _ => None,
     }
+}
+
+/// The sum of the words that one unit reads. Finds the words of an order in its
+/// own way, so that a fault in the planner's is not shared. For scattered reads
+/// only the generator is its own.
+fn read(words: &[u64], locality: Locality, first: u64, operand: u64) -> Option<u64> {
+    let len = words.len() as u64;
+    let stride = match locality {
+        Locality::Sequential => 1,
+        Locality::Strided { words } => u64::from(words),
+        Locality::Scattered => return (0..u64::from(READS_PER_UNIT)).try_fold(0_u64, |sum, offset| {
+            let place = u128::from(integer_transform(operand.wrapping_add(offset))) * u128::from(len);
+            Some(sum.wrapping_add(*words.get((place >> 64) as usize)?))
+        }),
+        Locality::None => return None,
+    };
+    let mut at = (u128::from(first) * u128::from(stride)).checked_rem(len.into())? as usize;
+    if let (1, Some(run)) = (stride, words.get(at..at + READS_PER_UNIT as usize)) {
+        return Some(run.iter().fold(0, |sum, word| sum.wrapping_add(*word)));
+    }
+    let step = (stride % len) as usize;
+    (0..READS_PER_UNIT).try_fold(0_u64, |sum, _| {
+        let word = *words.get(at)?;
+        at += step;
+        if at >= words.len() { at -= words.len(); }
+        Some(sum.wrapping_add(word))
+    })
 }
 
 /// Independent copy of the AW-P1 integer transform (SplitMix64 finalizer),
@@ -357,8 +386,9 @@ mod tests {
     const LIMITS: Limits = Limits { memory_ceiling_bytes: 1 << 20, repetitions: 3, repetition_ms: 0 };
 
     fn plan() -> ValidatedScenario {
-        let phase = |workload, start_ms, working_set_bytes, locality, depends_on| Phase {
-            workload, generator_version: 1, depends_on, start_ms, duration_ms: 100,
+        let phase = |workload: Workload, start_ms, working_set_bytes, locality, depends_on| Phase {
+            workload, generator_version: workload.definition().generator_version,
+            depends_on, start_ms, duration_ms: 100,
             max_units: 4096, workers: 1, working_set_bytes, locality, arrival: Arrival::FixedWork,
         };
         Scenario {
@@ -447,18 +477,49 @@ mod tests {
     }
 
     #[test]
+    fn every_order_of_memory_reads_finds_the_planned_words() {
+        // With 1021 words, units go past the end and strides go around more than once.
+        for (words, locality) in [1021, 4096].into_iter().flat_map(|words| [Locality::Sequential,
+            Locality::Strided { words: 1 }, Locality::Strided { words: 3 }, Locality::Strided { words: 5000 },
+            Locality::Scattered].map(|locality| (words, locality))) {
+            let mut scenario = plan().manifest().clone();
+            (scenario.phases[1].working_set_bytes, scenario.phases[1].locality) = (8 * words, locality);
+            let measured = execute(&scenario.validate().unwrap(), LIMITS, &guard(30_000), &AtomicBool::new(false));
+            assert_eq!(measured.map(|m| m[1].correct_units), Ok(4096), "{words} {locality:?}");
+        }
+    }
+
+    #[test]
+    fn a_memory_rate_counts_every_byte_that_a_unit_reads() {
+        const PAUSE: Duration = Duration::from_millis(200);
+        let calls = AtomicUsize::new(0);
+        // A pass is one pause and hardly anything else, so its length is known.
+        let paused = |workload, memory: Option<&[u64]>, item: &GeneratedItem| {
+            if memory.is_none() { return evaluate(workload, memory, item); }
+            if calls.fetch_add(1, Ordering::Relaxed).is_multiple_of(4096) { std::thread::sleep(PAUSE); }
+            Some(item.expected_output)
+        };
+        let measured = execute_with(&plan(), LIMITS, &guard(30_000), &AtomicBool::new(false), paused).unwrap();
+        let (rate, most) = (measured[1].rate.unwrap().median, 4096.0 * 4096.0 / PAUSE.as_secs_f64());
+        assert!(rate <= most && rate > 0.6 * most, "{rate} {most}");
+    }
+
+    #[test]
     fn a_wrong_computation_is_a_validation_failure_not_counted() {
         let wrong = |workload, memory: Option<&[u64]>, item: &GeneratedItem| evaluate(workload, memory, item).map(|v| v ^ 1);
         assert_eq!(execute_with(&plan(), LIMITS, &guard(30_000), &AtomicBool::new(false), wrong),
             Err(ExecError::IncorrectOutput { phase: 0, ordinal: 0 }));
-        // Reading the wrong word is refused. An operand echo would match, because
-        // memory items expect their initial word; only the buffer read covers that.
-        let wrong_word = |workload, memory: Option<&[u64]>, item: &GeneratedItem| match (memory, item.word_index) {
-            (Some(words), Some(index)) => words.get(usize::try_from(index ^ 1).ok()?).copied(),
-            _ => evaluate(workload, memory, item),
+        // One wrong bit in the memory is found, so the memory is really read.
+        let changed = OnceLock::new();
+        let wrong_word = |workload, memory: Option<&[u64]>, item: &GeneratedItem| {
+            let memory = memory.map(|words| {
+                let copy: &Vec<u64> = changed.get_or_init(|| { let mut copy = words.to_vec(); copy[7] ^= 1; copy });
+                &copy[..]
+            });
+            evaluate(workload, memory, item)
         };
-        assert_eq!(execute_with(&plan(), LIMITS, &guard(30_000), &AtomicBool::new(false), wrong_word),
-            Err(ExecError::IncorrectOutput { phase: 1, ordinal: 0 }));
+        let found = execute_with(&plan(), LIMITS, &guard(30_000), &AtomicBool::new(false), wrong_word);
+        assert!(matches!(found, Err(ExecError::IncorrectOutput { phase: 1, .. })), "{found:?}");
     }
 
     #[test]
@@ -471,8 +532,7 @@ mod tests {
         assert_eq!(execute(&plan(), ceiling(held - 1), &guard(30_000), &cancel),
             Err(ExecError::OverCeiling { phase: 1 }));
         let mut declared = plan().manifest().clone();
-        declared.phases[0].workload = Workload::MemoryAccess;
-        (declared.phases[0].working_set_bytes, declared.phases[0].locality) = (1 << 16, Locality::Scattered);
+        declared.phases[0] = Phase { start_ms: 0, depends_on: vec![], ..declared.phases[1].clone() };
         declared.envelope.max_working_set_bytes = 1 << 16;
         assert_eq!(execute(&declared.validate().unwrap(), LIMITS, &guard(30_000), &cancel),
             Err(ExecError::OverCeiling { phase: 1 }));
@@ -577,6 +637,7 @@ mod tests {
             let unit = units.next(usize::from(memory.is_some()));
             if memory.is_some() {
                 if unit >= PASS && unit % TIMED_BATCH == 0 { briefly(&|| paused.load(Ordering::Acquire)); }
+                return Some(item.expected_output); // Only its progress matters here.
             } else if unit % (32 * PASS) == 31 * PASS {
                 let enough = units.of(1) + 2 * TIMED_BATCH + 1;
                 paused.store(true, Ordering::Release);
