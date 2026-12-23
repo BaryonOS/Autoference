@@ -44,8 +44,8 @@
       "status": "ai-verified"
     },
     "boundary": {
-      "text": "Ta wersja deweloperska nie może uruchamiać wnioskowania, optymalizować konfiguracji ani przesyłać danych badawczych.",
-      "source": "1b3718fd",
+      "text": "To jest wersja testowa. Uruchamia model na tym komputerze tylko wtedy, gdy rozpoczniesz pomiar. Nie może wysyłać danych badawczych.",
+      "source": "e9100c14",
       "status": "ai-verified"
     },
     "platform": {

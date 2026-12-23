@@ -16,7 +16,7 @@ interface Status {
   available_parallelism: number | null;
   development_mode: true;
   research_transmission_enabled: false;
-  inference_enabled: false;
+  inference_enabled: boolean;
 }
 type KnowledgeState = "missing" | "not_initialized" | "unsupported_schema" | "unavailable" | "empty" | "stored_unverified";
 interface Knowledge {
@@ -1448,7 +1448,7 @@ async function refresh(): Promise<void> {
     const bridge = window.__TAURI__?.core;
     if (!bridge) throw new Error("Native bridge unavailable");
     const s = await bridge.invoke<Status>("application_status");
-    if (s.schema !== "essential-status-v1" || s.inference_enabled !== false ||
+    if (s.schema !== "essential-status-v1" || typeof s.inference_enabled !== "boolean" ||
         s.research_transmission_enabled !== false || s.development_mode !== true) throw new Error("Unexpected native status");
     status = s;
     const readInventory = async <T>(command: string, valid: (value: T) => boolean): Promise<T | null> => {

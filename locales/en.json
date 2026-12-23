@@ -33,7 +33,7 @@
       "text": "Check what this device already has before choosing or downloading a model."
     },
     "boundary": {
-      "text": "This development build cannot start inference, optimize a configuration or transmit research data.",
+      "text": "This is a test version. It runs a model on this computer only when you start a measurement. It cannot send research data.",
       "context": "Notice on the first view",
       "critical": true
     },

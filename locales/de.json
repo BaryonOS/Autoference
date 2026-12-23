@@ -44,8 +44,8 @@
       "status": "ai-verified"
     },
     "boundary": {
-      "text": "Diese Entwicklungsversion kann keine Inferenz starten, keine Konfiguration optimieren und keine Forschungsdaten übertragen.",
-      "source": "1b3718fd",
+      "text": "Dies ist eine Testversion. Sie führt nur dann ein Modell auf diesem Computer aus, wenn du eine Messung startest. Sie kann keine Forschungsdaten senden.",
+      "source": "e9100c14",
       "status": "ai-verified"
     },
     "platform": {

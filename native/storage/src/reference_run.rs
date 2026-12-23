@@ -65,6 +65,10 @@ use std::time::{Duration, Instant};
 
 /// The run journal, beside the trust store in the folder handed over.
 pub const JOURNAL_FILE: &str = "runtime-journal-v1.sqlite3";
+/// Beside it: the boot and the scope of the last run, to tell later whether it ended.
+pub const LAST_RUN_FILE: &str = "last-run-v1";
+/// Locked by the one supervisor that may use the journal.
+pub const LOCK_FILE: &str = "supervisor-v1.lock";
 const MAX_LINE: u64 = 1 << 20;
 const CLEANUP: Duration = Duration::from_secs(30);
 const PROGRESS_POLL: Duration = Duration::from_millis(100);
@@ -83,7 +87,7 @@ pub const REASONS: &[&str] = &[
     "reference_parent_mismatch", "reference_handover", "reference_request_invalid", "reference_inference_disabled",
     "reference_runtime_untrusted", "reference_runtime_revoked", "reference_trust_unavailable",
     "reference_runtime_refused", "reference_model_invalid", "reference_model_split", "reference_budget_invalid",
-    "reference_journal_unavailable", "reference_recovery_required", "reference_job_refused",
+    "reference_journal_unavailable", "reference_busy", "reference_recovery_required", "reference_job_refused",
     "reference_cancelled", "reference_entropy", "reference_launch_failed", "reference_runtime_not_ready",
     "reference_measurement_failed", "reference_monitor_refused", "reference_memory_insufficient", "reference_teardown_failed",
     "reference_estimate_unavailable", "reference_cpu_reserve_unavailable", "reference_prompt_unavailable",
@@ -345,6 +349,9 @@ fn supervise_in(scope: &user_scope::DelegatedScope, args: &[OsString], cancel: &
         return Err("reference_cancelled");
     }
 
+    // Held until this supervisor ends: a second copy of the application could
+    // otherwise clear an intent whose run is just about to start.
+    let _alone = lock(&state)?;
     let mut journal = open_journal(&state)?;
     let controller = TaskController::default();
     let attempt = random().ok_or("reference_entropy")?;
@@ -353,6 +360,9 @@ fn supervise_in(scope: &user_scope::DelegatedScope, args: &[OsString], cancel: &
     let start = JobStart::New(JobKind::InferenceBenchmark, planned_units);
     let mut job = journal.begin_job(&controller, start, ResourceAdmission::Admitted, true, attempt)
         .map_err(|_| "reference_job_refused")?;
+    // After the intent and before anything starts, so a pending intent with an
+    // older record, or none, belongs to a run that started nothing.
+    note_run(&state, scope.directory()).map_err(|_| "reference_journal_unavailable")?;
     if job.prepare_linux_scope(work, true, &limits, deadline, cleanup, cancel).is_err() {
         // Nothing was started. `finish` itself refuses while a scope or worker
         // remains, so a clean end here never hides a leftover; otherwise the
@@ -453,7 +463,47 @@ fn random() -> Option<[u8; 32]> {
     (filled == bytes.len() && bytes != [0; 32]).then_some(bytes)
 }
 
-/// A new private journal on first use; an existing one only when clean.
+fn lock(state: &Path) -> Result<File, &'static str> {
+    use std::os::unix::fs::OpenOptionsExt;
+    let file = std::fs::OpenOptions::new().write(true).create(true).truncate(false).mode(0o600)
+        .open(state.join(LOCK_FILE)).map_err(|_| "reference_journal_unavailable")?;
+    match file.try_lock() {
+        Ok(()) => Ok(file),
+        Err(std::fs::TryLockError::WouldBlock) => Err("reference_busy"),
+        Err(_) => Err("reference_journal_unavailable"),
+    }
+}
+
+fn boot() -> std::io::Result<String> {
+    Ok(std::fs::read_to_string("/proc/sys/kernel/random/boot_id")?.trim().to_owned())
+}
+
+fn note_run(state: &Path, scope: &Path) -> std::io::Result<()> {
+    use std::os::unix::fs::OpenOptionsExt;
+    let staged = state.join(format!("{LAST_RUN_FILE}.new"));
+    let _ = std::fs::remove_file(&staged);
+    let mut file = std::fs::OpenOptions::new().write(true).create_new(true).mode(0o600).open(&staged)?;
+    write!(file, "{}\n{}", boot()?, scope.display())?;
+    file.sync_all()?;
+    std::fs::rename(&staged, state.join(LAST_RUN_FILE))?;
+    File::open(state)?.sync_all()
+}
+
+/// Whether everything the noted run started is certainly gone: the computer
+/// restarted since, or its scope no longer exists. A scope holds every process
+/// started in it, and systemd removes it only when it is empty. Nothing is
+/// guessed or stopped: a scope that is still there means it did not end.
+fn run_ended(noted: std::io::Result<String>, boot: &str) -> bool {
+    match noted {
+        Ok(text) => text.split_once('\n').is_some_and(|(then, scope)| !then.is_empty() && (then != boot
+            || Path::new(scope).is_absolute()
+                && std::fs::symlink_metadata(scope).is_err_and(|error| error.kind() == std::io::ErrorKind::NotFound))),
+        Err(error) => error.kind() == std::io::ErrorKind::NotFound,
+    }
+}
+
+/// A new private journal on first use; an existing one when it is clean, or
+/// when the interrupted run it holds has certainly ended.
 fn open_journal(state: &Path) -> Result<RuntimeJournal, &'static str> {
     use std::os::unix::fs::OpenOptionsExt;
     let path = state.join(JOURNAL_FILE);
@@ -467,13 +517,24 @@ fn open_journal(state: &Path) -> Result<RuntimeJournal, &'static str> {
             RuntimeJournal::initialize_new(Connection::open(&path).map_err(unavailable)?, true).map_err(unavailable)
         }
         Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {
+            // Ended between creating the file and the first commit: still a first use.
+            if std::fs::symlink_metadata(&path).is_ok_and(|file| file.is_file() && file.len() == 0) {
+                return RuntimeJournal::initialize_new(Connection::open(&path).map_err(unavailable)?, true).map_err(unavailable);
+            }
             let flags = OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_NO_MUTEX;
             let mut journal = RuntimeJournal::open_existing(Connection::open_with_flags(&path, flags).map_err(unavailable)?)
                 .map_err(unavailable)?;
             match journal.status().map_err(unavailable)? {
                 RecoveryStatus::Clean { .. } => Ok(journal),
-                // shortcut: no recovery in the application yet; add it with the recovery UI.
-                RecoveryStatus::RecoveryRequired { .. } => Err("reference_recovery_required"),
+                RecoveryStatus::RecoveryRequired { .. } => {
+                    if !run_ended(std::fs::read_to_string(state.join(LAST_RUN_FILE)), &boot().map_err(unavailable)?) {
+                        return Err("reference_recovery_required");
+                    }
+                    if let Some(ticket) = journal.pending_for_recovery(true).map_err(unavailable)? {
+                        journal.confirm_cleanup(&ticket, CleanupObservation::Confirmed).map_err(unavailable)?;
+                    }
+                    Ok(journal)
+                }
             }
         }
         Err(_) => Err("reference_journal_unavailable"),
@@ -534,6 +595,43 @@ fn run_code(error: CpuRunError) -> &'static str {
 mod tests {
     use super::*;
     use autoference_core::advisor::preflight::PreflightCapacity;
+
+    #[test]
+    fn an_interrupted_run_is_cleared_only_when_it_has_certainly_ended() {
+        let folder = std::env::temp_dir().join(format!("reference-recovery-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let interrupt = || {
+            let mut journal = open_journal(&folder).unwrap();
+            let start = JobStart::New(JobKind::InferenceBenchmark, 1);
+            drop(journal.begin_job(&TaskController::default(), start, ResourceAdmission::Admitted, true, random().unwrap()).unwrap());
+        };
+        // One supervisor at a time.
+        let alone = lock(&folder).unwrap();
+        assert_eq!(lock(&folder).err(), Some("reference_busy"));
+        drop(alone);
+        lock(&folder).unwrap();
+        // Ended before the journal had any content.
+        std::fs::write(folder.join(JOURNAL_FILE), b"").unwrap();
+        // Nothing was noted, so nothing had started.
+        interrupt();
+        open_journal(&folder).unwrap();
+        // The scope still exists: here a folder that stands for it.
+        interrupt();
+        note_run(&folder, &folder).unwrap();
+        assert_eq!(open_journal(&folder).err(), Some("reference_recovery_required"));
+        assert_eq!(open_journal(&folder).err(), Some("reference_recovery_required"));
+        // The computer restarted.
+        std::fs::write(folder.join(LAST_RUN_FILE), format!("another-boot\n{}", folder.display())).unwrap();
+        open_journal(&folder).unwrap();
+        // The scope is gone within the same boot.
+        interrupt();
+        note_run(&folder, &folder.join("gone.scope")).unwrap();
+        open_journal(&folder).unwrap();
+        for damaged in ["", "boot", "\n/gone", &format!("{}\nrelative", boot().unwrap())] {
+            assert!(!run_ended(Ok(damaged.to_owned()), &boot().unwrap()), "{damaged:?}");
+        }
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
 
     #[test]
     fn a_refusal_by_the_host_is_named_at_every_step() {

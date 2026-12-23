@@ -44,8 +44,8 @@
       "status": "ai-verified"
     },
     "boundary": {
-      "text": "Šis izstrādes būvējums nevar ne sākt secināšanu, ne optimizēt konfigurāciju, ne pārsūtīt pētniecības datus.",
-      "source": "1b3718fd",
+      "text": "Šī ir testa versija. Tā šajā datorā palaiž modeli tikai tad, kad jūs sākat mērījumu. Tā nevar nosūtīt pētniecības datus.",
+      "source": "e9100c14",
       "status": "ai-verified"
     },
     "platform": {

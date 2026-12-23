@@ -44,8 +44,8 @@
       "status": "ai-verified"
     },
     "boundary": {
-      "text": "Deze ontwikkelversie kan geen inferentie starten, configuratie optimaliseren of onderzoeksgegevens verzenden.",
-      "source": "1b3718fd",
+      "text": "Dit is een testversie. Ze voert alleen een model uit op deze computer als je een meting start. Ze kan geen onderzoeksgegevens verzenden.",
+      "source": "e9100c14",
       "status": "ai-verified"
     },
     "platform": {
