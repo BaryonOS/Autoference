@@ -64,10 +64,12 @@ pub fn load(folder: &File) -> LastChoice {
     let Some(value) = read.and_then(|_| serde_json::from_str::<Value>(&text).ok()).filter(|v| v["schema"] == SCHEMA) else {
         return LastChoice::default();
     };
+    let model = model(&value["model"]);
     LastChoice {
-        model: model(&value["model"]),
+        // A result without its model would be shown for another one.
+        comparison: value.get("comparison").filter(|v| v.is_object() && model.is_some()).cloned(),
+        model,
         runtime: runtime(folder, &value["runtime"]),
-        comparison: value.get("comparison").filter(|v| v.is_object()).cloned(),
     }
 }
 
@@ -148,7 +150,7 @@ mod tests {
         std::fs::write(root.0.join("model.gguf"), "other weights").unwrap();
         std::fs::remove_file(root.0.join("runtimes/runtime-1/llama-server")).unwrap();
         let found = load(&open);
-        assert!(found.model.is_none() && found.runtime.is_none() && found.comparison.is_some());
+        assert!(found.model.is_none() && found.runtime.is_none() && found.comparison.is_none());
         for runtime in [json!(["..", "model.gguf"]), json!(["runtime-1/..", "x"]), json!(["runtime-1", "../../model.gguf"]), json!(7)] {
             std::fs::write(root.0.join(FILE), json!({"schema": SCHEMA, "runtime": runtime}).to_string()).unwrap();
             assert!(load(&open).runtime.is_none(), "{runtime}");

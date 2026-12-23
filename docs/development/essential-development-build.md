@@ -58,9 +58,11 @@ analysis of existing local research records. Portable native contracts and
 software fixtures are included in the repository but do not by themselves enable
 application workflows.
 
-The current app does not start inference, optimize or activate profiles, install
-models or transmit research contributions. The download does not enable these
-functions, change participation policy or grant physical-test authorization.
+On Linux the current app runs a local model only when the person starts a
+measurement, with the model and the runtime they chose and trusted. On Windows and
+macOS it starts no model. It does not install models, change other programs or
+transmit research contributions. The download does not enable these functions,
+change participation policy or grant physical-test authorization.
 Production signing, authenticated updates, independent release review and physical
 platform qualification remain separate work. The native app and independent
 Python research engine keep their existing boundaries.
