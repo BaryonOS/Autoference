@@ -56,6 +56,7 @@ Many of these documents describe one development step or a test with artificial 
 
 - [Research questions on collective learning](../../research/questions/collective-learning.md)
 - [Decision on collective optimization](../architecture/adr-002-collective-adaptive-optimization.md)
+- [Decision on participation and sharing results](../architecture/adr-011-reciprocal-research-programme.md); sending research results is disabled today
 - [Closed research loop: local software integration](../architecture/collective-closed-loop.md)
 - [Anonymous contribution data flow](../architecture/anonymous-contribution-dataflow.md)
 - [Closed Cloudflare staging infrastructure](../architecture/cloudflare-staging.md)
