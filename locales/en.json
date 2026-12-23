@@ -41,7 +41,7 @@
       "text": "Check what this device already has before choosing or downloading a model."
     },
     "boundary": {
-      "text": "This development build cannot start inference, optimize a configuration or transmit research data.",
+      "text": "This development build runs a local model only when you start a measurement. It cannot transmit research data.",
       "context": "Notice on the first view",
       "critical": true
     },

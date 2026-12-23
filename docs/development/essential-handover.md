@@ -62,10 +62,7 @@ Owner decisions of 2026-12-17. #366 (the application reference run) is merged.
   - `run_reference_measurement` takes `limit` and `minutes`, which are parsed natively. `reference_time_limits` offers them to the panel.
   - `ReferenceInputs::production()` is gone. `for_limit` refuses with `reference_inference_disabled` while `autoference_core::INFERENCE_ENABLED` is false.
   - The supervisor role (`run_supervisor`) checks the same constant first, so the shipped binary started with the role from argv cannot launch either. The R01 independent review found that gap on main.
-- Flipping measurement on needs its own PR, and it is more than one line. That PR must:
-  - change the constant;
-  - change `app.ts`, which pins `inference_enabled: false` in the status type and the status check;
-  - change the core test `startup_neither_infers_nor_transmits`.
+- Measurement is on since the owner's authorization of 2026-12-23: only a run the person starts, with the model and trusted runtime they chose, within their time limit and the memory reserve. Sending stays off. A first whole comparison with a real `llama-server` of the reviewed revision ran on Linux through `a_real_server_and_model_are_compared_saved_and_undone` (ignored by default, run by hand); its model was synthetic, so it shows that the chain works and says nothing about speed.
 - Open:
   - On a host whose home folder is group-writable, the default folder fails the walk. `codex/runtime-folder-choice` (stacked on the time-limit branch) adds a native folder choice, stored as a re-validated hint, and explicit session-only temporary storage under `$XDG_RUNTIME_DIR`. The Tauri glue is compiled by CI only.
     - Review fixes: pending trust offers are bound to their folder; a switch also clears the held measurement copy; the status probes without creating (`trust::probe_private_folder`); temporary storage is validated before it is switched on.
