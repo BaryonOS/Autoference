@@ -2423,6 +2423,11 @@
       "source": "01d75504",
       "status": "ai-verified"
     },
+    "research_unavailable_memory": {
+      "text": "Pri testovaní zostáva časť operačnej pamäte vždy voľná, aby bolo zariadenie chránené, a toto zariadenie má na to operačnej pamäte príliš málo. Všetko ostatné funguje ako zvyčajne.",
+      "source": "daf43491",
+      "status": "ai-verified"
+    },
     "research_unavailable_lead": {
       "text": "Testovanie potrebuje namerané hodnoty, ktoré chránia zariadenie, a táto aplikácia ich dokáže získať len v systéme Linux. Všetko ostatné funguje ako zvyčajne.",
       "source": "1ef04376",

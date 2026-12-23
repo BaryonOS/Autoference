@@ -2423,6 +2423,11 @@
       "source": "01d75504",
       "status": "ai-verified"
     },
+    "research_unavailable_memory": {
+      "text": "Les tests laissent toujours une partie de la mémoire vive libre pour protéger l'appareil, et cet appareil a trop peu de mémoire vive pour cela. Tout le reste fonctionne comme d'habitude.",
+      "source": "daf43491",
+      "status": "ai-verified"
+    },
     "research_unavailable_lead": {
       "text": "Les tests ont besoin de relevés qui protègent l'appareil, et cette app ne peut les effectuer que sous Linux. Tout le reste fonctionne comme d'habitude.",
       "source": "1ef04376",

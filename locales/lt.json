@@ -2423,6 +2423,11 @@
       "source": "01d75504",
       "status": "ai-verified"
     },
+    "research_unavailable_memory": {
+      "text": "Atliekant bandymus dalis operatyviosios atminties visada paliekama laisva, kad įrenginys būtų apsaugotas, o šis įrenginys tam turi per mažai operatyviosios atminties. Visa kita veikia kaip įprasta.",
+      "source": "daf43491",
+      "status": "ai-verified"
+    },
     "research_unavailable_lead": {
       "text": "Bandymams reikia rodmenų, kurie saugo įrenginį, o ši programa juos gali nuskaityti tik sistemoje „Linux“. Visa kita veikia kaip įprasta.",
       "source": "1ef04376",

@@ -2423,6 +2423,11 @@
       "source": "01d75504",
       "status": "ai-verified"
     },
+    "research_unavailable_memory": {
+      "text": "A tesztelés az eszköz védelmében mindig szabadon hagyja a memória (RAM) egy részét, és ehhez ebben az eszközben túl kevés a memória. Minden más a megszokott módon működik.",
+      "source": "daf43491",
+      "status": "ai-verified"
+    },
     "research_unavailable_lead": {
       "text": "A teszteléshez az eszközt védő mérési adatok kellenek, és ez az alkalmazás csak Linuxon tudja ezeket beolvasni. Minden más a megszokott módon működik.",
       "source": "1ef04376",

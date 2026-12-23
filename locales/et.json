@@ -2423,6 +2423,11 @@
       "source": "01d75504",
       "status": "ai-verified"
     },
+    "research_unavailable_memory": {
+      "text": "Testimisel hoitakse osa muutmälust seadme kaitsmiseks alati vaba ja selles seadmes on selleks liiga vähe muutmälu. Kõik muu töötab nagu tavaliselt.",
+      "source": "daf43491",
+      "status": "ai-verified"
+    },
     "research_unavailable_lead": {
       "text": "Testimiseks on vaja seadet kaitsvaid näite ja see rakendus saab neid lugeda ainult Linuxis. Kõik muu töötab nagu tavaliselt.",
       "source": "1ef04376",

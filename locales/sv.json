@@ -2423,6 +2423,11 @@
       "source": "01d75504",
       "status": "ai-verified"
     },
+    "research_unavailable_memory": {
+      "text": "Vid testning hålls alltid en del av arbetsminnet ledigt för att skydda enheten, och den här enheten har för lite arbetsminne för det. Allt annat fungerar som vanligt.",
+      "source": "daf43491",
+      "status": "ai-verified"
+    },
     "research_unavailable_lead": {
       "text": "Testning kräver avläsningar som skyddar enheten, och den här appen kan bara göra dem på Linux. Allt annat fungerar som vanligt.",
       "source": "1ef04376",

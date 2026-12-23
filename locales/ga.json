@@ -2423,6 +2423,11 @@
       "source": "01d75504",
       "status": "ai-verified"
     },
+    "research_unavailable_memory": {
+      "text": "Coinníonn an tástáil cuid den chuimhne RAM saor i gcónaí chun an gléas a chosaint, agus tá róbheagán cuimhne RAM ag an ngléas seo chuige sin. Oibríonn gach rud eile mar is gnách.",
+      "source": "daf43491",
+      "status": "ai-verified"
+    },
     "research_unavailable_lead": {
       "text": "Teastaíonn léamha a chosnaíonn an gléas don tástáil, agus ní féidir leis an aip seo iad a thógáil ach ar Linux. Oibríonn gach rud eile mar is gnách.",
       "source": "1ef04376",

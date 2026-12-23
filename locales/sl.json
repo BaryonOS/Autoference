@@ -2423,6 +2423,11 @@
       "source": "01d75504",
       "status": "ai-verified"
     },
+    "research_unavailable_memory": {
+      "text": "Pri preskušanju ostane del delovnega pomnilnika vedno prost, da je naprava zaščitena, ta naprava pa ima za to premalo delovnega pomnilnika. Vse drugo deluje kot običajno.",
+      "source": "daf43491",
+      "status": "ai-verified"
+    },
     "research_unavailable_lead": {
       "text": "Preskušanje potrebuje odčitane vrednosti, ki varujejo napravo, ta aplikacija pa jih lahko pridobi samo v sistemu Linux. Vse drugo deluje kot običajno.",
       "source": "1ef04376",

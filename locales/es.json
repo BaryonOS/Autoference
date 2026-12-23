@@ -2423,6 +2423,11 @@
       "source": "01d75504",
       "status": "ai-verified"
     },
+    "research_unavailable_memory": {
+      "text": "Las pruebas siempre dejan libre una parte de la memoria RAM para proteger el dispositivo, y este dispositivo tiene demasiado poca memoria RAM para eso. Todo lo demás funciona como siempre.",
+      "source": "daf43491",
+      "status": "ai-verified"
+    },
     "research_unavailable_lead": {
       "text": "Las pruebas necesitan lecturas que protegen el dispositivo, y esta app solo puede tomarlas en Linux. Todo lo demás funciona como siempre.",
       "source": "1ef04376",

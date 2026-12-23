@@ -2423,6 +2423,11 @@
       "source": "01d75504",
       "status": "ai-verified"
     },
+    "research_unavailable_memory": {
+      "text": "Bij het testen blijft altijd een deel van het werkgeheugen vrij om het apparaat te beschermen, en daarvoor heeft dit apparaat te weinig werkgeheugen. Al het andere werkt zoals gewoonlijk.",
+      "source": "daf43491",
+      "status": "ai-verified"
+    },
     "research_unavailable_lead": {
       "text": "Voor het testen zijn metingen nodig die het apparaat beschermen, en deze app kan die alleen op Linux doen. Al het andere werkt zoals gewoonlijk.",
       "source": "1ef04376",

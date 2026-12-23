@@ -2423,6 +2423,11 @@
       "source": "01d75504",
       "status": "ai-verified"
     },
+    "research_unavailable_memory": {
+      "text": "Under testning holdes en del af arbejdshukommelsen altid fri for at beskytte enheden, og det har denne enhed for lidt arbejdshukommelse til. Alt andet fungerer som normalt.",
+      "source": "daf43491",
+      "status": "ai-verified"
+    },
     "research_unavailable_lead": {
       "text": "Testning kræver aflæsninger, der beskytter enheden, og denne app kan kun foretage dem på Linux. Alt andet fungerer som normalt.",
       "source": "1ef04376",

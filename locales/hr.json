@@ -2423,6 +2423,11 @@
       "source": "01d75504",
       "status": "ai-verified"
     },
+    "research_unavailable_memory": {
+      "text": "Pri testiranju dio radne memorije uvijek ostaje slobodan radi zaštite uređaja, a ovaj uređaj za to ima premalo radne memorije. Sve ostalo radi kao i obično.",
+      "source": "daf43491",
+      "status": "ai-verified"
+    },
     "research_unavailable_lead": {
       "text": "Za testiranje su potrebna očitanja koja štite uređaj, a ova ih aplikacija može dobiti samo na sustavu Linux. Sve ostalo radi kao i obično.",
       "source": "1ef04376",

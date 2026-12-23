@@ -2423,6 +2423,11 @@
       "source": "01d75504",
       "status": "ai-verified"
     },
+    "research_unavailable_memory": {
+      "text": "Beim Testen bleibt immer ein Teil des Arbeitsspeichers frei, um das Gerät zu schützen, und dafür hat dieses Gerät zu wenig Arbeitsspeicher. Alles andere funktioniert wie gewohnt.",
+      "source": "daf43491",
+      "status": "ai-verified"
+    },
     "research_unavailable_lead": {
       "text": "Zum Testen sind Messwerte nötig, die das Gerät schützen, und diese App kann sie nur unter Linux erfassen. Alles andere funktioniert wie gewohnt.",
       "source": "1ef04376",

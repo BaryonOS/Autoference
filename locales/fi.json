@@ -2423,6 +2423,11 @@
       "source": "01d75504",
       "status": "ai-verified"
     },
+    "research_unavailable_memory": {
+      "text": "Testauksessa osa keskusmuistista pidetään aina vapaana laitteen suojaamiseksi, ja tässä laitteessa on siihen liian vähän keskusmuistia. Kaikki muu toimii tavalliseen tapaan.",
+      "source": "daf43491",
+      "status": "ai-verified"
+    },
     "research_unavailable_lead": {
       "text": "Testaus tarvitsee laitetta suojaavia mittauslukemia, ja tämä sovellus saa niitä vain Linuxissa. Kaikki muu toimii tavalliseen tapaan.",
       "source": "1ef04376",

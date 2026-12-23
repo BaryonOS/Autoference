@@ -2423,6 +2423,11 @@
       "source": "01d75504",
       "status": "ai-verified"
     },
+    "research_unavailable_memory": {
+      "text": "Podczas testów część pamięci operacyjnej zawsze pozostaje wolna, aby chronić urządzenie, a to urządzenie ma na to za mało pamięci operacyjnej. Wszystko inne działa jak zwykle.",
+      "source": "daf43491",
+      "status": "ai-verified"
+    },
     "research_unavailable_lead": {
       "text": "Testy wymagają odczytów, które chronią urządzenie, a ta aplikacja może je uzyskać tylko w systemie Linux. Wszystko inne działa jak zwykle.",
       "source": "1ef04376",

@@ -2423,8 +2423,13 @@
       "source": "01d75504",
       "status": "ai-verified"
     },
+    "research_unavailable_memory": {
+      "text": "L-ittestjar dejjem iħalli ħielsa parti mill-memorja RAM biex jipproteġi l-apparat, u dan l-apparat għandu ftit wisq memorja RAM għal dan. Il-bqija kollha taħdem bħas-soltu.",
+      "source": "daf43491",
+      "status": "ai-verified"
+    },
     "research_unavailable_lead": {
-      "text": "L-ittestjar jeħtieġ qarjiet li jipproteġu l-apparat, u din l-app tista' teħodhom biss fuq Linux. Il-bqija kollu jaħdem bħas-soltu.",
+      "text": "L-ittestjar jeħtieġ qarjiet li jipproteġu l-apparat, u din l-app tista' teħodhom biss fuq Linux. Il-bqija kollha taħdem bħas-soltu.",
       "source": "1ef04376",
       "status": "ai-verified"
     },

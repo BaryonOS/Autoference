@@ -2423,6 +2423,11 @@
       "source": "01d75504",
       "status": "ai-verified"
     },
+    "research_unavailable_memory": {
+      "text": "Testu laikā daļa operatīvās atmiņas vienmēr paliek brīva, lai aizsargātu ierīci, un šai ierīcei tam ir pārāk maz operatīvās atmiņas. Viss pārējais darbojas kā parasti.",
+      "source": "daf43491",
+      "status": "ai-verified"
+    },
     "research_unavailable_lead": {
       "text": "Testiem ir vajadzīgi rādījumi, kas aizsargā ierīci, un šī lietotne tos var nolasīt tikai Linux sistēmā. Viss pārējais darbojas kā parasti.",
       "source": "1ef04376",

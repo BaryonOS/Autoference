@@ -2423,6 +2423,11 @@
       "source": "01d75504",
       "status": "ai-verified"
     },
+    "research_unavailable_memory": {
+      "text": "Testele lasă întotdeauna liberă o parte din memoria RAM pentru a proteja dispozitivul, iar acest dispozitiv are prea puțină memorie RAM pentru asta. Restul funcționează ca de obicei.",
+      "source": "daf43491",
+      "status": "ai-verified"
+    },
     "research_unavailable_lead": {
       "text": "Testele au nevoie de citiri care protejează dispozitivul, iar această aplicație le poate face numai pe Linux. Restul funcționează ca de obicei.",
       "source": "1ef04376",
