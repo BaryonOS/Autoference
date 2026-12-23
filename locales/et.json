@@ -374,8 +374,8 @@
       "status": "ai-verified"
     },
     "research_exchange": {
-      "text": "Kavas on panustada ainult uurimistulemustega, mis on teaduslikult vajalikud ja mida ei saa seostada ühegi isikuga. See versioon ei aktiveeri osalemispiiranguid ega uurimisandmete edastamist.",
-      "source": "dff9eb7e",
+      "text": "Kavas on panustada ainult uurimistulemustega, mis on teaduslikult vajalikud ja mida ei saa seostada ühegi isikuga.",
+      "source": "86e99936",
       "status": "ai-verified"
     },
     "research_boundary": {
@@ -488,14 +488,9 @@
       "source": "b884dc71",
       "status": "ai-verified"
     },
-    "participation": {
-      "text": "Uurimistöös osalemine",
-      "source": "332bbb73",
-      "status": "ai-verified"
-    },
-    "policy": {
-      "text": "Autoference'i ametlik rakendus on mõeldud uurimisprogrammis osalejatele. Liitumine on vabatahtlik. Programmis on panustamine vastastikune: osalejad panustavad uurimistulemustega ja saavad kasutada nende tulemuste põhjal loodud teadmisi. Sina otsustad, kas tulemused saadetakse automaatselt, iga panuse kaupa või ei saadeta neid üldse; see ei muuda seda, mida rakendus teha suudab. Võid uurimisprogrammist lahkuda, kaotamata funktsioone ega kohalikke optimeeringuid, mis sul juba on. See versioon ei kogu ega saada uurimisandmeid. Olemasolevad MIT-litsentsi õigused ja kohalikud ressursid jäävad muutumatuks.",
-      "source": "59476dd5",
+    "research_rules": {
+      "text": "Autoference'i ametlik rakendus on mõeldud uurimisprogrammis osalejatele, kuid miski selles ei nõua liitumist. Liitumine, testide lubamine ja tulemuste jagamine on kolm eraldi valikut. Programmis on panustamine vastastikune: osalejad panustavad uurimistulemustega ja saavad kasutada nende tulemuste põhjal loodud teadmisi. Sina otsustad, kas tulemused saadetakse automaatselt, iga panuse kaupa või ei saadeta neid üldse; see ei muuda seda, mida rakendus teha suudab. Võid programmist lahkuda, kaotamata funktsioone, tulemusi ega kohalikke optimeeringuid, mis sul juba on. See versioon hoiab testide kirjeid selles seadmes ega saada uurimisandmeid. Programmi täielikud tingimused ei ole veel lõplikud. Olemasolevad MIT-litsentsi õigused ja kohalikud ressursid jäävad muutumatuks.",
+      "source": "eb86d3ed",
       "status": "ai-verified"
     },
     "refresh": {
@@ -2336,6 +2331,941 @@
     "native_service_address": {
       "text": "Täpne _aadress ja port hostil 127.0.0.1 või [::1]\nTeenused võivad päringuid edastada. Kasuta ainult teenust, mida usaldad.",
       "source": "be7f9208",
+      "status": "ai-verified"
+    },
+    "research_now": {
+      "text": "Praegu",
+      "source": "fe18013d",
+      "status": "ai-verified"
+    },
+    "research_participation": {
+      "text": "Osalemine",
+      "source": "73e0212c",
+      "status": "ai-verified"
+    },
+    "research_state_loading": {
+      "text": "Testide oleku lugemine…",
+      "source": "5fdae012",
+      "status": "ai-verified"
+    },
+    "research_state_unread": {
+      "text": "Testide olek teadmata",
+      "source": "bbcacc13",
+      "status": "ai-verified"
+    },
+    "research_state_running": {
+      "text": "Testimine käib",
+      "source": "e806a291",
+      "status": "ai-verified"
+    },
+    "research_state_stopping": {
+      "text": "Peatamine…",
+      "source": "bbe85741",
+      "status": "ai-verified"
+    },
+    "research_state_resting": {
+      "text": "Testid puhkavad",
+      "source": "b9500694",
+      "status": "ai-verified"
+    },
+    "research_state_off": {
+      "text": "Testid on väljas",
+      "source": "41df5be2",
+      "status": "ai-verified"
+    },
+    "research_state_unavailable": {
+      "text": "Testid pole siin saadaval",
+      "source": "e9b5f776",
+      "status": "ai-verified"
+    },
+    "research_stop": {
+      "text": "Peata",
+      "source": "cae7d57b",
+      "status": "ai-verified"
+    },
+    "research_stop_now": {
+      "text": "Peata kohe",
+      "source": "6ebe3863",
+      "status": "ai-verified"
+    },
+    "research_start_now": {
+      "text": "Käivita kohe",
+      "source": "9ff3a615",
+      "status": "ai-verified"
+    },
+    "research_retry": {
+      "text": "Proovi uuesti",
+      "source": "d8b8392e",
+      "status": "ai-verified"
+    },
+    "research_testing_now": {
+      "text": "Praegune test",
+      "source": "fbf2b3d4",
+      "status": "ai-verified"
+    },
+    "research_next": {
+      "text": "Järgmine test",
+      "source": "52788c76",
+      "status": "ai-verified"
+    },
+    "research_off_lead": {
+      "text": "Väljamõeldud ülesanded, ainult siis, kui sa neid lubad. Mitte kunagi sinu failid.",
+      "source": "d2f9f6f8",
+      "status": "ai-verified"
+    },
+    "research_off_action": {
+      "text": "Vali, mida tohib testida",
+      "source": "9d089849",
+      "status": "ai-verified"
+    },
+    "research_change_limits": {
+      "text": "Muuda piire",
+      "source": "9ff1d62e",
+      "status": "ai-verified"
+    },
+    "research_next_lead": {
+      "text": "Rakendus valib küsimuse, mis vajab selles seadmes kõige rohkem vastust.",
+      "source": "f01cf8ac",
+      "status": "ai-verified"
+    },
+    "research_next_note": {
+      "text": "Testid käivituvad ainult siis, kui vajutad nuppu. Seejärel tehakse neid üksteise järel, kõige rohkem üks tund ja sinu seatud piirides.",
+      "source": "01d75504",
+      "status": "ai-verified"
+    },
+    "research_unavailable_lead": {
+      "text": "Testimiseks on vaja seadet kaitsvaid näite ja see rakendus saab neid lugeda ainult Linuxis. Kõik muu töötab nagu tavaliselt.",
+      "source": "1ef04376",
+      "status": "ai-verified"
+    },
+    "research_unread_lead": {
+      "text": "Testide olekut ei saanud lugeda.",
+      "source": "9a9dddfc",
+      "status": "ai-verified"
+    },
+    "research_new_day": {
+      "text": "Rohkem aega testideks alates:",
+      "source": "c67db4ea",
+      "status": "ai-verified"
+    },
+    "research_test_number": {
+      "text": "Testi number",
+      "source": "1f913979",
+      "status": "ai-verified"
+    },
+    "research_test_most": {
+      "text": "Kõige rohkem",
+      "source": "6797626f",
+      "status": "ai-verified"
+    },
+    "research_why": {
+      "text": "Miks",
+      "source": "d3ae14a5",
+      "status": "ai-verified"
+    },
+    "research_time_left": {
+      "text": "Täna aega järel",
+      "source": "b85d203b",
+      "status": "ai-verified"
+    },
+    "research_reason_never-measured": {
+      "text": "Seda ei ole selles seadmes veel mõõdetud.",
+      "source": "1d652d77",
+      "status": "ai-verified"
+    },
+    "research_reason_high-spread": {
+      "text": "Viimane tulemus kõikus liiga palju, et sellele toetuda.",
+      "source": "17cb9af2",
+      "status": "ai-verified"
+    },
+    "research_reason_replication": {
+      "text": "Varasemat tulemust tuleb korrata, enne kui see arvesse läheb.",
+      "source": "8825d1fc",
+      "status": "ai-verified"
+    },
+    "research_reason_retry": {
+      "text": "Varasemad testid ei andnud selle kohta tulemust.",
+      "source": "4e906c62",
+      "status": "ai-verified"
+    },
+    "research_unknown_yet": {
+      "text": "Veel teadmata",
+      "source": "347d3069",
+      "status": "ai-verified"
+    },
+    "research_last": {
+      "text": "Mis viimati juhtus",
+      "source": "dc413b1b",
+      "status": "ai-verified"
+    },
+    "research_protected": {
+      "text": "Peatatud seadme kaitseks",
+      "source": "7c43161b",
+      "status": "ai-verified"
+    },
+    "research_protected_cut": {
+      "text": "Katkenud testil ei ole tulemust.",
+      "source": "05887f82",
+      "status": "ai-verified"
+    },
+    "research_last_tests": {
+      "text": "Teste selles seansis",
+      "source": "721faf3d",
+      "status": "ai-verified"
+    },
+    "research_last_unsaved": {
+      "text": "Viimases testis juhtunu jäi salvestamata.",
+      "source": "1bbccc6c",
+      "status": "ai-verified"
+    },
+    "research_today": {
+      "text": "See seade",
+      "source": "d052579c",
+      "status": "ai-verified"
+    },
+    "research_counted_today": {
+      "text": "tänase päeva arvestuses",
+      "source": "9245d99b",
+      "status": "ai-verified"
+    },
+    "research_allowed_today": {
+      "text": "lubatud päevas",
+      "source": "642a9372",
+      "status": "ai-verified"
+    },
+    "research_tests_finished": {
+      "text": "lõpetatud testid",
+      "source": "734fa1ca",
+      "status": "ai-verified"
+    },
+    "research_kind_cpu-integer": {
+      "text": "Arvutamine",
+      "source": "025194fb",
+      "status": "ai-verified"
+    },
+    "research_question_cpu-integer": {
+      "text": "Kui kiiresti arvutab üks protsessorituum täisarvudega?",
+      "source": "60ed26f0",
+      "status": "ai-verified"
+    },
+    "research_kind_cache-access": {
+      "text": "Protsessori kiire mälu",
+      "source": "9ee91f1d",
+      "status": "ai-verified"
+    },
+    "research_question_cache-access": {
+      "text": "Kui kiiresti loeb protsessor omaenda kiiret mälu?",
+      "source": "17d4054d",
+      "status": "ai-verified"
+    },
+    "research_kind_memory-access": {
+      "text": "Põhimälu",
+      "source": "e21923b6",
+      "status": "ai-verified"
+    },
+    "research_question_memory-access": {
+      "text": "Kui kiiresti loeb protsessor põhimälu?",
+      "source": "f40ff519",
+      "status": "ai-verified"
+    },
+    "research_kind_office-layout": {
+      "text": "Dokumendid",
+      "source": "b4e929d8",
+      "status": "ai-verified"
+    },
+    "research_question_office-layout": {
+      "text": "Kui kiiresti suudab see seade küljendada väljamõeldud dokumendi?",
+      "source": "350429ba",
+      "status": "ai-verified"
+    },
+    "research_kind_browser-layout": {
+      "text": "Veebilehed",
+      "source": "8b4df1e9",
+      "status": "ai-verified"
+    },
+    "research_question_browser-layout": {
+      "text": "Kui kiiresti suudab see seade küljendada väljamõeldud veebilehe?",
+      "source": "b534719b",
+      "status": "ai-verified"
+    },
+    "research_kind_browser-image-decode": {
+      "text": "Pildid",
+      "source": "1e624500",
+      "status": "ai-verified"
+    },
+    "research_question_browser-image-decode": {
+      "text": "Kui kiiresti suudab see seade lahti pakkida väljamõeldud pildi?",
+      "source": "af0aa6ea",
+      "status": "ai-verified"
+    },
+    "research_kind_development-compile-link": {
+      "text": "Tarkvara ehitamine",
+      "source": "5826ceea",
+      "status": "ai-verified"
+    },
+    "research_question_development-compile-link": {
+      "text": "Kui kiiresti suudab see seade ehitada väljamõeldud programmi?",
+      "source": "131f8b16",
+      "status": "ai-verified"
+    },
+    "research_question_unknown": {
+      "text": "Küsimus, mille jaoks selles versioonis sõnu pole.",
+      "source": "98e9e07b",
+      "status": "ai-verified"
+    },
+    "research_end_finished": {
+      "text": "Selles seansis polnud enam midagi testida.",
+      "source": "e1642111",
+      "status": "ai-verified"
+    },
+    "research_end_runs-used": {
+      "text": "Ühe seansi suurim testide arv sai täis.",
+      "source": "c4e9501f",
+      "status": "ai-verified"
+    },
+    "research_end_time-used": {
+      "text": "Allesjäänud aeg oli järgmise testi jaoks liiga lühike.",
+      "source": "4ca2b47e",
+      "status": "ai-verified"
+    },
+    "research_end_person": {
+      "text": "Sa peatasid selle, muutsid lubatut või sulgesid rakenduse.",
+      "source": "cbe0bf12",
+      "status": "ai-verified"
+    },
+    "research_end_cancelled": {
+      "text": "Test tühistati.",
+      "source": "b0b1b60d",
+      "status": "ai-verified"
+    },
+    "research_end_not-recorded": {
+      "text": "Üht testi ei saanud salvestada, seega testimine peatus.",
+      "source": "21fed2c2",
+      "status": "ai-verified"
+    },
+    "research_end_failed": {
+      "text": "Testid lõppesid rakenduse vea tõttu.",
+      "source": "9722b7ce",
+      "status": "ai-verified"
+    },
+    "research_end_setup": {
+      "text": "Test ei olnud õigesti ette valmistatud.",
+      "source": "8745d470",
+      "status": "ai-verified"
+    },
+    "research_end_no-reading": {
+      "text": "Seadet kaitsvad näidud puudusid või olid liiga vanad.",
+      "source": "db997717",
+      "status": "ai-verified"
+    },
+    "research_end_memory-reading": {
+      "text": "Vaba mälu hulka ei saanud lugeda.",
+      "source": "5fade1e6",
+      "status": "ai-verified"
+    },
+    "research_end_temperature-reading": {
+      "text": "Protsessori temperatuuri ei saanud lugeda.",
+      "source": "8374fd26",
+      "status": "ai-verified"
+    },
+    "research_end_pressure-reading": {
+      "text": "Rakendus ei saanud lugeda, kas programmid pidid ootama.",
+      "source": "54f08e67",
+      "status": "ai-verified"
+    },
+    "research_end_swap-reading": {
+      "text": "Rakendus ei saanud lugeda, kas mälusisu tõsteti kettale.",
+      "source": "42504b09",
+      "status": "ai-verified"
+    },
+    "research_end_memory-reserve": {
+      "text": "Vaba mälu oli liiga vähe.",
+      "source": "f0a64a54",
+      "status": "ai-verified"
+    },
+    "research_end_cpu-temperature": {
+      "text": "Protsessor oli liiga soe.",
+      "source": "6291b289",
+      "status": "ai-verified"
+    },
+    "research_end_memory-pressure": {
+      "text": "Programmid pidid mälu ootama.",
+      "source": "a2dfb07b",
+      "status": "ai-verified"
+    },
+    "research_end_io-pressure": {
+      "text": "Programmid pidid kettaid ootama.",
+      "source": "b8f25876",
+      "status": "ai-verified"
+    },
+    "research_end_swap-activity": {
+      "text": "Süsteem tõstis mälusisu kettale.",
+      "source": "46ff33e5",
+      "status": "ai-verified"
+    },
+    "research_end_accelerator-unverified": {
+      "text": "Graafikakaarti ei saanud kontrollida.",
+      "source": "97249d95",
+      "status": "ai-verified"
+    },
+    "research_end_controller-lost": {
+      "text": "Testi valveprotsess kadus.",
+      "source": "17bd2c99",
+      "status": "ai-verified"
+    },
+    "research_end_deadline": {
+      "text": "Test kestis lubatust kauem.",
+      "source": "f9129532",
+      "status": "ai-verified"
+    },
+    "research_end_protocol-fault": {
+      "text": "Test ja selle valveprotsess ei mõistnud teineteist.",
+      "source": "a75a350d",
+      "status": "ai-verified"
+    },
+    "research_end_unsupported": {
+      "text": "See versioon ei saa seda testi teha.",
+      "source": "477febf0",
+      "status": "ai-verified"
+    },
+    "research_end_over-ceiling": {
+      "text": "Test vajas rohkem mälu, kui sa lubad.",
+      "source": "24e94386",
+      "status": "ai-verified"
+    },
+    "research_end_allocation": {
+      "text": "Süsteem ei andnud testile piisavalt mälu.",
+      "source": "797746b6",
+      "status": "ai-verified"
+    },
+    "research_end_incorrect-output": {
+      "text": "Test andis vale vastuse, seega see ei lähe arvesse.",
+      "source": "d4e921da",
+      "status": "ai-verified"
+    },
+    "research_end_unknown": {
+      "text": "Põhjus ei ole teada.",
+      "source": "03cf3b07",
+      "status": "ai-verified"
+    },
+    "research_refused_tests_unsupported": {
+      "text": "Testid pole selles süsteemis saadaval.",
+      "source": "f002a107",
+      "status": "ai-verified"
+    },
+    "research_refused_session_running": {
+      "text": "Testid alles käivad. Peata need enne.",
+      "source": "9509b96f",
+      "status": "ai-verified"
+    },
+    "research_refused_measurement_running": {
+      "text": "CPU-võrdlusmõõtmine käib. Käivita testid, kui see on lõppenud.",
+      "source": "2f1afa42",
+      "status": "ai-verified"
+    },
+    "research_refused_session_unavailable": {
+      "text": "Teste ei saanud käivitada.",
+      "source": "7e130bad",
+      "status": "ai-verified"
+    },
+    "research_refused_tests_off": {
+      "text": "Testid on väljas. Luba need enne jaotises Osalemine.",
+      "source": "caa9a00a",
+      "status": "ai-verified"
+    },
+    "research_refused_no_time_left": {
+      "text": "Tänane testimisaeg on ära kasutatud.",
+      "source": "8f95c7fb",
+      "status": "ai-verified"
+    },
+    "research_refused_choice_invalid": {
+      "text": "See valik ei ole võimalik. Midagi ei muudetud.",
+      "source": "6b1fc661",
+      "status": "ai-verified"
+    },
+    "research_refused_choices_unavailable": {
+      "text": "Sinu valikuid ei saanud lugeda või salvestada.",
+      "source": "beacd0e6",
+      "status": "ai-verified"
+    },
+    "research_refused_records_unavailable": {
+      "text": "Kirjeid ei saanud lugeda või muuta.",
+      "source": "1a8876c0",
+      "status": "ai-verified"
+    },
+    "research_refused_record_unreadable": {
+      "text": "Üht kirjet ei saa lugeda. Kustuta see enne testi käivitamist.",
+      "source": "bdebdffd",
+      "status": "ai-verified"
+    },
+    "research_refused_records_empty": {
+      "text": "Kirjeid veel pole.",
+      "source": "800abfb3",
+      "status": "ai-verified"
+    },
+    "research_refused_sharing_closed": {
+      "text": "Jagamist ei ole veel avatud. Midagi ei muudetud.",
+      "source": "ed9b8113",
+      "status": "ai-verified"
+    },
+    "research_refused_research_unavailable": {
+      "text": "Rakenduse osa, mis teste käitab, ei vastanud.",
+      "source": "8bed63d8",
+      "status": "ai-verified"
+    },
+    "research_together": {
+      "text": "Uurimine üheskoos",
+      "source": "518ff6bd",
+      "status": "ai-verified"
+    },
+    "research_member": {
+      "text": "Sa osaled",
+      "source": "c39def86",
+      "status": "ai-verified"
+    },
+    "research_flow_device": {
+      "text": "Sinu seade",
+      "source": "a25bad1f",
+      "status": "ai-verified"
+    },
+    "research_flow_tests": {
+      "text": "Väljamõeldud testid",
+      "source": "98cc5b41",
+      "status": "ai-verified"
+    },
+    "research_flow_shared": {
+      "text": "Jagatud teadmised",
+      "source": "0da32c89",
+      "status": "ai-verified"
+    },
+    "research_flow_settings": {
+      "text": "Paremad sätted",
+      "source": "4306be38",
+      "status": "ai-verified"
+    },
+    "research_together_lead": {
+      "text": "Seadmed proovivad väljamõeldud ülesandeid ja õpivad üksteiselt. Kavas on, et see, mis töötab kõige paremini, jõuab tagasi sinuni.",
+      "source": "8f7fb23f",
+      "status": "ai-verified"
+    },
+    "research_member_lead": {
+      "text": "Aitäh. Praegu ei jagata veel midagi, sest jagamist ei ole avatud.",
+      "source": "72cb10d0",
+      "status": "ai-verified"
+    },
+    "research_you_get": {
+      "text": "Sa saad",
+      "source": "4cd8ef20",
+      "status": "ai-verified"
+    },
+    "research_you_get_text": {
+      "text": "Selle, mida kõik teada saavad, kui jagamine on avatud",
+      "source": "3d92b2f4",
+      "status": "ai-verified"
+    },
+    "research_you_give": {
+      "text": "Sa annad",
+      "source": "7cfd7c1a",
+      "status": "ai-verified"
+    },
+    "research_you_give_text": {
+      "text": "Selle, mille allpool valid. Liitumine üksi ei käivita ühtegi testi ega jaga midagi",
+      "source": "9acdfb96",
+      "status": "ai-verified"
+    },
+    "research_you_leave": {
+      "text": "Sa lahkud",
+      "source": "0f79d9b8",
+      "status": "ai-verified"
+    },
+    "research_you_leave_text": {
+      "text": "Siis, kui soovid. Tulemused ja sätted jäävad sellesse seadmesse",
+      "source": "7fdc0968",
+      "status": "ai-verified"
+    },
+    "research_join": {
+      "text": "Liitu uurimistööga",
+      "source": "6efb1419",
+      "status": "ai-verified"
+    },
+    "research_leave": {
+      "text": "Lahku uurimistööst",
+      "source": "caced2e8",
+      "status": "ai-verified"
+    },
+    "research_join_note": {
+      "text": "See versioon hoiab sinu valikut selles seadmes ega teata sellest kellelegi.",
+      "source": "6dd4ad51",
+      "status": "ai-verified"
+    },
+    "research_leave_note": {
+      "text": "Lõpeb ainult jagamine. Testid, tulemused ja sätted jäävad nii, nagu need on.",
+      "source": "679fab4f",
+      "status": "ai-verified"
+    },
+    "research_rules_open": {
+      "text": "Loe reegleid",
+      "source": "7a2370d0",
+      "status": "ai-verified"
+    },
+    "research_rules_close": {
+      "text": "Sulge reeglid",
+      "source": "28d5faa8",
+      "status": "ai-verified"
+    },
+    "research_choices_unread": {
+      "text": "Sinu valikuid selles seadmes ei saa lugeda, seega on kõik välja lülitatud.",
+      "source": "c5ad6673",
+      "status": "ai-verified"
+    },
+    "research_choices_reset": {
+      "text": "Salvesta kõik väljalülitatuna",
+      "source": "c7260d48",
+      "status": "ai-verified"
+    },
+    "research_tests": {
+      "text": "Testid selles seadmes",
+      "source": "463ccb5c",
+      "status": "ai-verified"
+    },
+    "research_allow": {
+      "text": "Luba testid",
+      "source": "ad101bd3",
+      "status": "ai-verified"
+    },
+    "research_allow_note": {
+      "text": "Väljamõeldud ülesanded, mitte kunagi sinu failid. Toimib ka ilma liitumata. Testid kasutavad arvutusaega ja energiat.",
+      "source": "2f5f633c",
+      "status": "ai-verified"
+    },
+    "research_kinds": {
+      "text": "Testide liigid",
+      "source": "5c320973",
+      "status": "ai-verified"
+    },
+    "research_kinds_none": {
+      "text": "Vali vähemalt üks liik. Seni jäävad testid väljalülitatuks.",
+      "source": "88fa17dc",
+      "status": "ai-verified"
+    },
+    "research_limits": {
+      "text": "Piirid",
+      "source": "dffb64dc",
+      "status": "ai-verified"
+    },
+    "research_limit_minutes": {
+      "text": "Minuteid päevas",
+      "source": "fe29f865",
+      "status": "ai-verified"
+    },
+    "research_limit_memory": {
+      "text": "Mälu, mida test tohib kasutada, MiB",
+      "source": "d5563336",
+      "status": "ai-verified"
+    },
+    "research_limit_free": {
+      "text": "Vabaks jääv mälu, GiB",
+      "source": "3bd39c2f",
+      "status": "ai-verified"
+    },
+    "research_level_light": {
+      "text": "Vähe",
+      "source": "dbcd5e7b",
+      "status": "ai-verified"
+    },
+    "research_level_middle": {
+      "text": "Keskmiselt",
+      "source": "d93006ec",
+      "status": "ai-verified"
+    },
+    "research_level_much": {
+      "text": "Palju",
+      "source": "81cb32c8",
+      "status": "ai-verified"
+    },
+    "research_level_own": {
+      "text": "Sinu enda piirid",
+      "source": "b5c42926",
+      "status": "ai-verified"
+    },
+    "research_limits_each": {
+      "text": "Määra iga piir",
+      "source": "e334551b",
+      "status": "ai-verified"
+    },
+    "research_limits_note": {
+      "text": "Muudatus kehtib kohe. Käimasolevad testid, mis enam piiridesse ei mahu, peatuvad.",
+      "source": "cf263ec8",
+      "status": "ai-verified"
+    },
+    "research_limit_invalid": {
+      "text": "Sisesta täisarv, mis jääb kahe näidatud arvu vahele. Midagi ei muudetud.",
+      "source": "fcde9bb1",
+      "status": "ai-verified"
+    },
+    "research_sharing": {
+      "text": "Tulemuste jagamine",
+      "source": "6a1dd8c0",
+      "status": "ai-verified"
+    },
+    "research_sharing_lead": {
+      "text": "Üks seade näitab, mis töötab siin. Paljud näitavad, mis töötab üldiselt.",
+      "source": "c7079ed4",
+      "status": "ai-verified"
+    },
+    "research_sharing_how": {
+      "text": "Kuidas tulemusi jagatakse",
+      "source": "36a062f0",
+      "status": "ai-verified"
+    },
+    "research_share_automatic": {
+      "text": "Automaatselt",
+      "source": "4571a95f",
+      "status": "ai-verified"
+    },
+    "research_share_automatic_note": {
+      "text": "Iga uus kirje saadetakse ära, kui see on valmis.",
+      "source": "bd283e3a",
+      "status": "ai-verified"
+    },
+    "research_share_each-time": {
+      "text": "Otsustan iga kord ise",
+      "source": "153002a8",
+      "status": "ai-verified"
+    },
+    "research_share_each-time_note": {
+      "text": "Kõigepealt näed kirjet, siis saadad selle või jätad endale.",
+      "source": "3c8bbc59",
+      "status": "ai-verified"
+    },
+    "research_share_none": {
+      "text": "Ma ei jaga midagi",
+      "source": "a51ce3f8",
+      "status": "ai-verified"
+    },
+    "research_share_none_note": {
+      "text": "Kõik jääb sellesse seadmesse.",
+      "source": "f915baf2",
+      "status": "ai-verified"
+    },
+    "research_sharing_closed": {
+      "text": "Jagamist ei ole veel avatud, seega saab valida ainult „Ma ei jaga midagi“. Iga kirje jääb sellesse seadmesse.",
+      "source": "b3632aec",
+      "status": "ai-verified"
+    },
+    "research_sharing_unchosen": {
+      "text": "Midagi pole veel valitud, seega midagi ei jagata.",
+      "source": "2341a019",
+      "status": "ai-verified"
+    },
+    "research_after_sending": {
+      "text": "Pärast saatmist",
+      "source": "c6605520",
+      "status": "ai-verified"
+    },
+    "research_after_sending_text": {
+      "text": "Seda ei saa tagasi võtta",
+      "source": "f44b269b",
+      "status": "ai-verified"
+    },
+    "research_sample_open": {
+      "text": "Vaata, mida jagatud kirje sisaldab",
+      "source": "fc315626",
+      "status": "ai-verified"
+    },
+    "research_sample_close": {
+      "text": "Sulge kirje",
+      "source": "8d78d4f1",
+      "status": "ai-verified"
+    },
+    "research_fields": {
+      "text": "Sisu",
+      "source": "7f1d4110",
+      "status": "ai-verified"
+    },
+    "research_fields_text": {
+      "text": "Veel otsustamata. Kõik väljad lisatakse siia enne jagamise avamist",
+      "source": "b83093c7",
+      "status": "ai-verified"
+    },
+    "research_never": {
+      "text": "Mitte kunagi",
+      "source": "6300ef80",
+      "status": "ai-verified"
+    },
+    "research_never_text": {
+      "text": "Failid, küsimused tehisarule, veebisirvimine, nimed, seerianumbrid ega see, milliseid programme sa kasutad",
+      "source": "a6ef50af",
+      "status": "ai-verified"
+    },
+    "research_goes_to": {
+      "text": "Saaja",
+      "source": "c485e60e",
+      "status": "ai-verified"
+    },
+    "research_goes_to_text": {
+      "text": "Autoference'i uurimisteenus",
+      "source": "f0098bcd",
+      "status": "ai-verified"
+    },
+    "research_kept_for": {
+      "text": "Säilitusaeg",
+      "source": "a6468564",
+      "status": "ai-verified"
+    },
+    "research_kept_for_text": {
+      "text": "Veel otsustamata. Aeg lisatakse siia enne jagamise avamist",
+      "source": "58292f33",
+      "status": "ai-verified"
+    },
+    "research_rare": {
+      "text": "Haruldane seade",
+      "source": "1af76732",
+      "status": "ai-verified"
+    },
+    "research_rare_text": {
+      "text": "See võib siiski äratuntav olla",
+      "source": "541480d4",
+      "status": "ai-verified"
+    },
+    "research_records": {
+      "text": "Kirjed selles seadmes",
+      "source": "67e1e000",
+      "status": "ai-verified"
+    },
+    "research_outcome_complete": {
+      "text": "Lõpetatud",
+      "source": "7804f7a7",
+      "status": "ai-verified"
+    },
+    "research_outcome_unmeasured": {
+      "text": "Mõõdetavat tulemust pole",
+      "source": "d31b62f7",
+      "status": "ai-verified"
+    },
+    "research_outcome_failed": {
+      "text": "Ebaõnnestus",
+      "source": "8d3fdb02",
+      "status": "ai-verified"
+    },
+    "research_outcome_stopped": {
+      "text": "Peatatud",
+      "source": "1a4f630a",
+      "status": "ai-verified"
+    },
+    "research_outcome_interrupted": {
+      "text": "Katkes",
+      "source": "046fb13c",
+      "status": "ai-verified"
+    },
+    "research_outcome_running": {
+      "text": "Praegu käimas",
+      "source": "cb9581b3",
+      "status": "ai-verified"
+    },
+    "research_outcome_unreadable": {
+      "text": "Pole loetav",
+      "source": "42e3a5bb",
+      "status": "ai-verified"
+    },
+    "research_records_none": {
+      "text": "Veel pole. Iga käivituv test loob ühe.",
+      "source": "76de83de",
+      "status": "ai-verified"
+    },
+    "research_records_repair": {
+      "text": "Kirjeid ei saa praegu lugeda. Pärast krahhi võib testide käivitamine need parandada. Kõige kustutamine loob uue, tühja faili.",
+      "source": "cd8762e5",
+      "status": "ai-verified"
+    },
+    "research_record_unread": {
+      "text": "Üht kirjet ei saa lugeda. Ühtegi testi ei saa käivitada enne, kui kirje on kustutatud.",
+      "source": "cc1d682f",
+      "status": "ai-verified"
+    },
+    "research_delete_unread": {
+      "text": "Kustuta see kirje",
+      "source": "c20520cc",
+      "status": "ai-verified"
+    },
+    "research_session": {
+      "text": "Seanss",
+      "source": "6959b415",
+      "status": "ai-verified"
+    },
+    "research_test": {
+      "text": "Test",
+      "source": "532eaabd",
+      "status": "ai-verified"
+    },
+    "research_delete": {
+      "text": "Kustuta",
+      "source": "e2d0a549",
+      "status": "ai-verified"
+    },
+    "research_delete_session": {
+      "text": "Kustuta see seanss",
+      "source": "627227ba",
+      "status": "ai-verified"
+    },
+    "research_delete_all": {
+      "text": "Kustuta kõik kirjed",
+      "source": "a99319a9",
+      "status": "ai-verified"
+    },
+    "research_more": {
+      "text": "Näita vanemaid kirjeid",
+      "source": "aa8fb478",
+      "status": "ai-verified"
+    },
+    "research_json": {
+      "text": "Kuva JSON",
+      "source": "6a3bb2a8",
+      "status": "ai-verified"
+    },
+    "research_json_close": {
+      "text": "Sulge JSON",
+      "source": "ff87bc64",
+      "status": "ai-verified"
+    },
+    "research_delete_title": {
+      "text": "Kas kustutada jäädavalt?",
+      "source": "56f612cc",
+      "status": "ai-verified"
+    },
+    "research_delete_what": {
+      "text": "See kustutatakse",
+      "source": "64353360",
+      "status": "ai-verified"
+    },
+    "research_delete_everything": {
+      "text": "Kõik kirjed selles seadmes",
+      "source": "b1b81b63",
+      "status": "ai-verified"
+    },
+    "research_delete_note": {
+      "text": "Seda ei saa tagasi võtta ja see ei anna tänast testimisaega tagasi.",
+      "source": "489e1e27",
+      "status": "ai-verified"
+    },
+    "research_delete_running": {
+      "text": "Siia kuuluvad käimasolevad testid peatuvad enne.",
+      "source": "ed248959",
+      "status": "ai-verified"
+    },
+    "research_keep": {
+      "text": "Jäta alles",
+      "source": "183f00f4",
+      "status": "ai-verified"
+    },
+    "research_deleted": {
+      "text": "Kustutatud kirjeid:",
+      "source": "b41ec94c",
+      "status": "ai-verified"
+    },
+    "research_deleted_all": {
+      "text": "Kirjed on kustutatud.",
+      "source": "646e7f3c",
       "status": "ai-verified"
     }
   }

@@ -69,6 +69,16 @@ impl Default for Tests {
     }
 }
 
+/// The three levels on offer for a computer with this much memory, within the
+/// bounds. Design choices, not measured.
+pub fn levels(total_bytes: u64) -> [(&'static str, Tests); 3] {
+    let within = |bytes: u64, bounds: RangeInclusive<u64>| bytes.clamp(*bounds.start(), *bounds.end());
+    [("light", 30, 256, 2), ("middle", 60, 1024, 3), ("much", 180, 4096, 4)].map(|(name, minutes_per_day, mib, part)|
+        (name, Tests { kinds: vec![], minutes_per_day,
+            memory_ceiling_bytes: within(mib << 20, MEMORY_CEILING_BYTES),
+            memory_free_bytes: within(total_bytes.div_ceil(part << 30) << 30, MEMORY_FREE_BYTES) }))
+}
+
 impl Tests {
     /// `None` for an unknown or repeated kind of work or a limit out of range.
     pub fn new<'a>(kinds: impl Iterator<Item = &'a str>, minutes_per_day: u32,
@@ -173,7 +183,8 @@ pub fn change<E: From<StoreError>>(path: &Path, change: impl FnOnce(&mut Choices
 }
 
 /// Switch tests off. The way out for the person when the row cannot be read:
-/// the choices about tests are then reset, and the rest stays where readable.
+/// then everything is off, membership included, and only the counted time of
+/// the day stays, so that this does not give a second allowance.
 pub fn refuse(path: &Path) -> Result<(), StoreError> {
     transact(path, |conn| match read(conn) {
         Err(StoreError::InvalidRecord) => salvage(conn),
@@ -182,13 +193,9 @@ pub fn refuse(path: &Path) -> Result<(), StoreError> {
 }
 
 fn salvage(conn: &Connection) -> Result<Choices, StoreError> {
-    Ok(conn.query_row("SELECT joined,sharing,used_day,used_ms FROM choices", [], |r| {
-        let joined = yes_or_no(r, 0).unwrap_or_default();
-        let sharing: Option<String> = r.get(1).unwrap_or_default();
-        Ok(Choices { joined, sharing: sharing.and_then(|key| Sharing::parse(&key))
-                .filter(|sharing| joined == Some(true) || *sharing == Sharing::None),
-            used_day: r.get(2).unwrap_or_default(),
-            used_ms: r.get(3).ok().and_then(|used: i64| used.try_into().ok()).unwrap_or_default(),
+    Ok(conn.query_row("SELECT used_day,used_ms FROM choices", [], |r| {
+        Ok(Choices { used_day: r.get(0).unwrap_or_default(),
+            used_ms: r.get(1).ok().and_then(|used: i64| used.try_into().ok()).unwrap_or_default(),
             ..Choices::default() })
     })?)
 }

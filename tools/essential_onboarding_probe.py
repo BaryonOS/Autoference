@@ -91,7 +91,8 @@ window.__TAURI__ = {core: {invoke: async (command, args) => {
 }}};
 """
 READ_ONLY = {"application_status", "local_knowledge_summary", "local_runtime_inventory",
-             "hardware_inventory", "model_cache_inventory", "load_requirements"}
+             "hardware_inventory", "model_cache_inventory", "load_requirements",
+             "reference_time_limits", "runtime_folder_status", "research_state"}
 
 
 def capture(page, output, label):
@@ -150,7 +151,7 @@ def probe(page, url, output):
     expect(page.get_by_role("heading", name="Why Autoference exists")).to_be_visible()
     expect(page.locator('[data-i18n="research_purpose"]')).to_contain_text("not your personal activity")
     expect(page.locator('[data-i18n="research_exchange"]')).to_contain_text(
-        "does not activate participation restrictions or research transmission")
+        "cannot be traced to a person")
     expect(page.locator('[data-i18n="research_boundary"]')).to_contain_text(
         "not continuous system-wide tuning")
     page.keyboard.press("Tab")

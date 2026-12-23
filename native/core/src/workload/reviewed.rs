@@ -22,8 +22,8 @@ const EVERYDAY: [Workload; 4] = [Workload::OfficeLayout, Workload::BrowserLayout
     Workload::BrowserImageDecode, Workload::DevelopmentCompileLink];
 
 pub const KINDS: [Kind; 8] = [Kind::Alone(Workload::CpuInteger), Kind::Alone(Workload::CacheAccess),
-    Kind::Alone(Workload::MemoryAccess), Kind::Alone(EVERYDAY[0]), Kind::Alone(EVERYDAY[1]),
-    Kind::Alone(EVERYDAY[2]), Kind::Alone(EVERYDAY[3]), Kind::BesideMemory];
+    Kind::Alone(Workload::MemoryAccess), Kind::Alone(Workload::OfficeLayout), Kind::Alone(Workload::BrowserLayout),
+    Kind::Alone(Workload::BrowserImageDecode), Kind::Alone(Workload::DevelopmentCompileLink), Kind::BesideMemory];
 
 impl Kind {
     pub fn id(self) -> Option<&'static str> {
@@ -90,6 +90,14 @@ fn entry(family: ScenarioFamily, upper_ms: u64, max_workers: u16, phases: Vec<Ph
         environment: DeclaredEnvironment::SoftwareFixture, warmup_ms: 0, cooldown_ms: 0, phases, envelope } }
 }
 
+/// The kind of a scenario from this list.
+pub fn kind(scenario: &Scenario) -> Kind {
+    match &scenario.phases[..] {
+        [phase] => Kind::Alone(phase.workload),
+        _ => Kind::BesideMemory,
+    }
+}
+
 /// What all attempts at an entry share: its content reference as replicate zero.
 pub fn question(entry: &Candidate) -> Option<String> {
     let scenario = Scenario { replicate: 0, ..entry.scenario.clone() };
@@ -121,6 +129,7 @@ mod tests {
                 again.scenario.replicate = 1;
                 assert_eq!(question(&again), question(&candidate));
                 let plan = candidate.scenario.validate().unwrap();
+                assert_eq!(super::kind(plan.manifest()), kind);
                 let phases: Vec<_> = plan.manifest().phases.iter().map(|p| (p.workload, p.start_ms)).collect();
                 let work = phases[0].0;
                 match kind {

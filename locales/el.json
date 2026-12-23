@@ -374,8 +374,8 @@
       "status": "ai-verified"
     },
     "research_exchange": {
-      "text": "Προβλέπεται να συνεισφέρονται μόνο ερευνητικά αποτελέσματα που είναι επιστημονικά αναγκαία και δεν μπορούν να συσχετιστούν με κάποιο πρόσωπο. Αυτή η έκδοση δεν ενεργοποιεί περιορισμούς συμμετοχής ούτε διαβίβαση ερευνητικών δεδομένων.",
-      "source": "dff9eb7e",
+      "text": "Προβλέπεται να συνεισφέρονται μόνο ερευνητικά αποτελέσματα που είναι επιστημονικά αναγκαία και δεν μπορούν να συσχετιστούν με κάποιο πρόσωπο.",
+      "source": "86e99936",
       "status": "ai-verified"
     },
     "research_boundary": {
@@ -488,14 +488,9 @@
       "source": "b884dc71",
       "status": "ai-verified"
     },
-    "participation": {
-      "text": "Συμμετοχή στην έρευνα",
-      "source": "332bbb73",
-      "status": "ai-verified"
-    },
-    "policy": {
-      "text": "Η επίσημη εφαρμογή Autoference προορίζεται για συμμετέχοντες στο ερευνητικό πρόγραμμα. Η ένταξη είναι εθελοντική. Στο πλαίσιο του προγράμματος, η συνεισφορά είναι αμοιβαία: οι συμμετέχοντες συνεισφέρουν ερευνητικά αποτελέσματα και μπορούν να χρησιμοποιούν τη γνώση που δημιουργείται από αυτά. Εσείς αποφασίζετε αν τα αποτελέσματα θα αποστέλλονται αυτόματα, ανά συνεισφορά ή δεν θα αποστέλλονται καθόλου· αυτό δεν αλλάζει όσα μπορεί να κάνει η εφαρμογή. Μπορείτε να αποχωρήσετε από το ερευνητικό πρόγραμμα χωρίς να χάσετε λειτουργίες ή τις τοπικές βελτιστοποιήσεις που ήδη έχετε. Αυτή η έκδοση δεν συλλέγει ούτε αποστέλλει ερευνητικά δεδομένα. Τα υφιστάμενα δικαιώματα MIT και τα τοπικά στοιχεία παραμένουν αμετάβλητα.",
-      "source": "59476dd5",
+    "research_rules": {
+      "text": "Η επίσημη εφαρμογή Autoference προορίζεται για συμμετέχοντες στο ερευνητικό πρόγραμμα, αλλά τίποτα σε αυτήν δεν απαιτεί να ενταχθείτε. Η ένταξη, η άδεια για δοκιμές και η κοινοποίηση αποτελεσμάτων είναι τρεις ξεχωριστές επιλογές. Στο πλαίσιο του προγράμματος, η συνεισφορά είναι αμοιβαία: οι συμμετέχοντες συνεισφέρουν ερευνητικά αποτελέσματα και μπορούν να χρησιμοποιούν τη γνώση που δημιουργείται από αυτά. Εσείς αποφασίζετε αν τα αποτελέσματα θα αποστέλλονται αυτόματα, ανά συνεισφορά ή δεν θα αποστέλλονται καθόλου· αυτό δεν αλλάζει όσα μπορεί να κάνει η εφαρμογή. Μπορείτε να αποχωρήσετε από το πρόγραμμα χωρίς να χάσετε λειτουργίες, αποτελέσματα ή τις τοπικές βελτιστοποιήσεις που ήδη έχετε. Αυτή η έκδοση διατηρεί τις καταγραφές των δοκιμών σε αυτή τη συσκευή και δεν αποστέλλει ερευνητικά δεδομένα. Οι πλήρεις όροι του προγράμματος δεν είναι ακόμη οριστικοί. Τα υφιστάμενα δικαιώματα MIT και τα τοπικά στοιχεία παραμένουν αμετάβλητα.",
+      "source": "eb86d3ed",
       "status": "ai-verified"
     },
     "refresh": {
@@ -2336,6 +2331,941 @@
     "native_service_address": {
       "text": "Ακριβής _διεύθυνση και θύρα στο 127.0.0.1 ή στο [::1]\nΟι υπηρεσίες μπορούν να προωθούν αιτήματα. Χρησιμοποιήστε μόνο υπηρεσία που εμπιστεύεστε.",
       "source": "be7f9208",
+      "status": "ai-verified"
+    },
+    "research_now": {
+      "text": "Τώρα",
+      "source": "fe18013d",
+      "status": "ai-verified"
+    },
+    "research_participation": {
+      "text": "Συμμετοχή",
+      "source": "73e0212c",
+      "status": "ai-verified"
+    },
+    "research_state_loading": {
+      "text": "Ανάγνωση της κατάστασης των δοκιμών…",
+      "source": "5fdae012",
+      "status": "ai-verified"
+    },
+    "research_state_unread": {
+      "text": "Η κατάσταση των δοκιμών είναι άγνωστη",
+      "source": "bbcacc13",
+      "status": "ai-verified"
+    },
+    "research_state_running": {
+      "text": "Εκτέλεση δοκιμών",
+      "source": "e806a291",
+      "status": "ai-verified"
+    },
+    "research_state_stopping": {
+      "text": "Διακοπή…",
+      "source": "bbe85741",
+      "status": "ai-verified"
+    },
+    "research_state_resting": {
+      "text": "Σε αδράνεια",
+      "source": "b9500694",
+      "status": "ai-verified"
+    },
+    "research_state_off": {
+      "text": "Δοκιμές απενεργοποιημένες",
+      "source": "41df5be2",
+      "status": "ai-verified"
+    },
+    "research_state_unavailable": {
+      "text": "Οι δοκιμές δεν διατίθενται εδώ",
+      "source": "e9b5f776",
+      "status": "ai-verified"
+    },
+    "research_stop": {
+      "text": "Διακοπή",
+      "source": "cae7d57b",
+      "status": "ai-verified"
+    },
+    "research_stop_now": {
+      "text": "Διακοπή τώρα",
+      "source": "6ebe3863",
+      "status": "ai-verified"
+    },
+    "research_start_now": {
+      "text": "Έναρξη τώρα",
+      "source": "9ff3a615",
+      "status": "ai-verified"
+    },
+    "research_retry": {
+      "text": "Νέα προσπάθεια",
+      "source": "d8b8392e",
+      "status": "ai-verified"
+    },
+    "research_testing_now": {
+      "text": "Δοκιμή σε εξέλιξη",
+      "source": "fbf2b3d4",
+      "status": "ai-verified"
+    },
+    "research_next": {
+      "text": "Επόμενη δοκιμή",
+      "source": "52788c76",
+      "status": "ai-verified"
+    },
+    "research_off_lead": {
+      "text": "Επινοημένες εργασίες, μόνο όταν το επιτρέπετε εσείς. Ποτέ τα αρχεία σας.",
+      "source": "d2f9f6f8",
+      "status": "ai-verified"
+    },
+    "research_off_action": {
+      "text": "Επιλογή του τι μπορεί να δοκιμαστεί",
+      "source": "9d089849",
+      "status": "ai-verified"
+    },
+    "research_change_limits": {
+      "text": "Αλλαγή των ορίων",
+      "source": "9ff1d62e",
+      "status": "ai-verified"
+    },
+    "research_next_lead": {
+      "text": "Η εφαρμογή επιλέγει το ερώτημα που χρειάζεται περισσότερο απάντηση σε αυτή τη συσκευή.",
+      "source": "f01cf8ac",
+      "status": "ai-verified"
+    },
+    "research_next_note": {
+      "text": "Οι δοκιμές ξεκινούν μόνο όταν πατήσετε το κουμπί. Έπειτα εκτελούνται η μία μετά την άλλη, για μία ώρα το πολύ και εντός των ορίων σας.",
+      "source": "01d75504",
+      "status": "ai-verified"
+    },
+    "research_unavailable_lead": {
+      "text": "Οι δοκιμές χρειάζονται ενδείξεις που προστατεύουν τη συσκευή, και αυτή η εφαρμογή μπορεί να τις λάβει μόνο σε Linux. Όλα τα άλλα λειτουργούν κανονικά.",
+      "source": "1ef04376",
+      "status": "ai-verified"
+    },
+    "research_unread_lead": {
+      "text": "Δεν ήταν δυνατή η ανάγνωση της κατάστασης των δοκιμών.",
+      "source": "9a9dddfc",
+      "status": "ai-verified"
+    },
+    "research_new_day": {
+      "text": "Περισσότερος χρόνος για δοκιμές από:",
+      "source": "c67db4ea",
+      "status": "ai-verified"
+    },
+    "research_test_number": {
+      "text": "Αριθμός δοκιμής",
+      "source": "1f913979",
+      "status": "ai-verified"
+    },
+    "research_test_most": {
+      "text": "Το πολύ",
+      "source": "6797626f",
+      "status": "ai-verified"
+    },
+    "research_why": {
+      "text": "Γιατί",
+      "source": "d3ae14a5",
+      "status": "ai-verified"
+    },
+    "research_time_left": {
+      "text": "Υπόλοιπος χρόνος σήμερα",
+      "source": "b85d203b",
+      "status": "ai-verified"
+    },
+    "research_reason_never-measured": {
+      "text": "Αυτό δεν έχει μετρηθεί ακόμη σε αυτή τη συσκευή.",
+      "source": "1d652d77",
+      "status": "ai-verified"
+    },
+    "research_reason_high-spread": {
+      "text": "Το τελευταίο αποτέλεσμα είχε πολύ μεγάλη διακύμανση για να είναι αξιόπιστο.",
+      "source": "17cb9af2",
+      "status": "ai-verified"
+    },
+    "research_reason_replication": {
+      "text": "Ένα προηγούμενο αποτέλεσμα πρέπει να επαναληφθεί πριν ληφθεί υπόψη.",
+      "source": "8825d1fc",
+      "status": "ai-verified"
+    },
+    "research_reason_retry": {
+      "text": "Προηγούμενες δοκιμές για αυτό δεν έδωσαν αποτέλεσμα.",
+      "source": "4e906c62",
+      "status": "ai-verified"
+    },
+    "research_unknown_yet": {
+      "text": "Άγνωστο ακόμη",
+      "source": "347d3069",
+      "status": "ai-verified"
+    },
+    "research_last": {
+      "text": "Τι συνέβη τελευταία",
+      "source": "dc413b1b",
+      "status": "ai-verified"
+    },
+    "research_protected": {
+      "text": "Διακοπή για την προστασία της συσκευής",
+      "source": "7c43161b",
+      "status": "ai-verified"
+    },
+    "research_protected_cut": {
+      "text": "Μια δοκιμή που διακόπηκε δεν έχει αποτέλεσμα.",
+      "source": "05887f82",
+      "status": "ai-verified"
+    },
+    "research_last_tests": {
+      "text": "Δοκιμές σε εκείνη τη συνεδρία",
+      "source": "721faf3d",
+      "status": "ai-verified"
+    },
+    "research_last_unsaved": {
+      "text": "Αυτό που συνέβη στην τελευταία δοκιμή δεν αποθηκεύτηκε.",
+      "source": "1bbccc6c",
+      "status": "ai-verified"
+    },
+    "research_today": {
+      "text": "Αυτή η συσκευή",
+      "source": "d052579c",
+      "status": "ai-verified"
+    },
+    "research_counted_today": {
+      "text": "προσμετράται σήμερα",
+      "source": "9245d99b",
+      "status": "ai-verified"
+    },
+    "research_allowed_today": {
+      "text": "επιτρέπονται ανά ημέρα",
+      "source": "642a9372",
+      "status": "ai-verified"
+    },
+    "research_tests_finished": {
+      "text": "ολοκληρωμένες δοκιμές",
+      "source": "734fa1ca",
+      "status": "ai-verified"
+    },
+    "research_kind_cpu-integer": {
+      "text": "Υπολογισμοί",
+      "source": "025194fb",
+      "status": "ai-verified"
+    },
+    "research_question_cpu-integer": {
+      "text": "Πόσο γρήγορα υπολογίζει ένας πυρήνας του επεξεργαστή με ακέραιους αριθμούς;",
+      "source": "60ed26f0",
+      "status": "ai-verified"
+    },
+    "research_kind_cache-access": {
+      "text": "Γρήγορη μνήμη του επεξεργαστή",
+      "source": "9ee91f1d",
+      "status": "ai-verified"
+    },
+    "research_question_cache-access": {
+      "text": "Πόσο γρήγορα διαβάζει ο επεξεργαστής τη δική του γρήγορη μνήμη;",
+      "source": "17d4054d",
+      "status": "ai-verified"
+    },
+    "research_kind_memory-access": {
+      "text": "Κύρια μνήμη",
+      "source": "e21923b6",
+      "status": "ai-verified"
+    },
+    "research_question_memory-access": {
+      "text": "Πόσο γρήγορα διαβάζει ο επεξεργαστής την κύρια μνήμη;",
+      "source": "f40ff519",
+      "status": "ai-verified"
+    },
+    "research_kind_office-layout": {
+      "text": "Έγγραφα",
+      "source": "b4e929d8",
+      "status": "ai-verified"
+    },
+    "research_question_office-layout": {
+      "text": "Πόσο γρήγορα μπορεί αυτή η συσκευή να διαμορφώσει ένα επινοημένο έγγραφο;",
+      "source": "350429ba",
+      "status": "ai-verified"
+    },
+    "research_kind_browser-layout": {
+      "text": "Ιστοσελίδες",
+      "source": "8b4df1e9",
+      "status": "ai-verified"
+    },
+    "research_question_browser-layout": {
+      "text": "Πόσο γρήγορα μπορεί αυτή η συσκευή να διαμορφώσει μια επινοημένη ιστοσελίδα;",
+      "source": "b534719b",
+      "status": "ai-verified"
+    },
+    "research_kind_browser-image-decode": {
+      "text": "Εικόνες",
+      "source": "1e624500",
+      "status": "ai-verified"
+    },
+    "research_question_browser-image-decode": {
+      "text": "Πόσο γρήγορα μπορεί αυτή η συσκευή να αποσυμπιέσει μια επινοημένη εικόνα;",
+      "source": "af0aa6ea",
+      "status": "ai-verified"
+    },
+    "research_kind_development-compile-link": {
+      "text": "Κατασκευή λογισμικού",
+      "source": "5826ceea",
+      "status": "ai-verified"
+    },
+    "research_question_development-compile-link": {
+      "text": "Πόσο γρήγορα μπορεί αυτή η συσκευή να κατασκευάσει ένα επινοημένο πρόγραμμα;",
+      "source": "131f8b16",
+      "status": "ai-verified"
+    },
+    "research_question_unknown": {
+      "text": "Ένα ερώτημα που αυτή η έκδοση δεν μπορεί να περιγράψει με λόγια.",
+      "source": "98e9e07b",
+      "status": "ai-verified"
+    },
+    "research_end_finished": {
+      "text": "Δεν υπήρχε τίποτα άλλο για δοκιμή σε αυτή τη συνεδρία.",
+      "source": "e1642111",
+      "status": "ai-verified"
+    },
+    "research_end_runs-used": {
+      "text": "Έγινε ο μέγιστος αριθμός δοκιμών για μία συνεδρία.",
+      "source": "c4e9501f",
+      "status": "ai-verified"
+    },
+    "research_end_time-used": {
+      "text": "Ο χρόνος που απέμενε δεν αρκούσε για άλλη δοκιμή.",
+      "source": "4ca2b47e",
+      "status": "ai-verified"
+    },
+    "research_end_person": {
+      "text": "Το σταματήσατε, αλλάξατε το τι επιτρέπεται ή κλείσατε την εφαρμογή.",
+      "source": "cbe0bf12",
+      "status": "ai-verified"
+    },
+    "research_end_cancelled": {
+      "text": "Η δοκιμή ακυρώθηκε.",
+      "source": "b0b1b60d",
+      "status": "ai-verified"
+    },
+    "research_end_not-recorded": {
+      "text": "Αδύνατη η αποθήκευση δοκιμής· οι δοκιμές σταμάτησαν.",
+      "source": "21fed2c2",
+      "status": "ai-verified"
+    },
+    "research_end_failed": {
+      "text": "Ένα σφάλμα της εφαρμογής τερμάτισε τις δοκιμές.",
+      "source": "9722b7ce",
+      "status": "ai-verified"
+    },
+    "research_end_setup": {
+      "text": "Η δοκιμή δεν ρυθμίστηκε σωστά.",
+      "source": "8745d470",
+      "status": "ai-verified"
+    },
+    "research_end_no-reading": {
+      "text": "Οι ενδείξεις που προστατεύουν τη συσκευή έλειπαν ή ήταν πολύ παλιές.",
+      "source": "db997717",
+      "status": "ai-verified"
+    },
+    "research_end_memory-reading": {
+      "text": "Αδύνατη η ανάγνωση της ελεύθερης μνήμης.",
+      "source": "5fade1e6",
+      "status": "ai-verified"
+    },
+    "research_end_temperature-reading": {
+      "text": "Δεν ήταν δυνατή η ανάγνωση της θερμοκρασίας του επεξεργαστή.",
+      "source": "8374fd26",
+      "status": "ai-verified"
+    },
+    "research_end_pressure-reading": {
+      "text": "Η εφαρμογή δεν μπόρεσε να δει αν προγράμματα έπρεπε να περιμένουν.",
+      "source": "54f08e67",
+      "status": "ai-verified"
+    },
+    "research_end_swap-reading": {
+      "text": "Η εφαρμογή δεν μπόρεσε να δει αν μεταφέρθηκε μνήμη στον δίσκο.",
+      "source": "42504b09",
+      "status": "ai-verified"
+    },
+    "research_end_memory-reserve": {
+      "text": "Η ελεύθερη μνήμη ήταν υπερβολικά λίγη.",
+      "source": "f0a64a54",
+      "status": "ai-verified"
+    },
+    "research_end_cpu-temperature": {
+      "text": "Ο επεξεργαστής ήταν υπερβολικά θερμός.",
+      "source": "6291b289",
+      "status": "ai-verified"
+    },
+    "research_end_memory-pressure": {
+      "text": "Προγράμματα έπρεπε να περιμένουν για μνήμη.",
+      "source": "a2dfb07b",
+      "status": "ai-verified"
+    },
+    "research_end_io-pressure": {
+      "text": "Προγράμματα έπρεπε να περιμένουν τους δίσκους.",
+      "source": "b8f25876",
+      "status": "ai-verified"
+    },
+    "research_end_swap-activity": {
+      "text": "Το σύστημα μετέφερε μνήμη στον δίσκο.",
+      "source": "46ff33e5",
+      "status": "ai-verified"
+    },
+    "research_end_accelerator-unverified": {
+      "text": "Δεν ήταν δυνατός ο έλεγχος της κάρτας γραφικών.",
+      "source": "97249d95",
+      "status": "ai-verified"
+    },
+    "research_end_controller-lost": {
+      "text": "Η διεργασία επιτήρησης της δοκιμής χάθηκε.",
+      "source": "17bd2c99",
+      "status": "ai-verified"
+    },
+    "research_end_deadline": {
+      "text": "Η δοκιμή ξεπέρασε τον επιτρεπόμενο χρόνο.",
+      "source": "f9129532",
+      "status": "ai-verified"
+    },
+    "research_end_protocol-fault": {
+      "text": "Η δοκιμή και η διεργασία επιτήρησής της δεν συνεννοήθηκαν.",
+      "source": "a75a350d",
+      "status": "ai-verified"
+    },
+    "research_end_unsupported": {
+      "text": "Αυτή η έκδοση δεν μπορεί να εκτελέσει αυτή τη δοκιμή.",
+      "source": "477febf0",
+      "status": "ai-verified"
+    },
+    "research_end_over-ceiling": {
+      "text": "Η δοκιμή χρειαζόταν περισσότερη μνήμη από όση επιτρέπετε.",
+      "source": "24e94386",
+      "status": "ai-verified"
+    },
+    "research_end_allocation": {
+      "text": "Το σύστημα δεν έδωσε στη δοκιμή αρκετή μνήμη.",
+      "source": "797746b6",
+      "status": "ai-verified"
+    },
+    "research_end_incorrect-output": {
+      "text": "Η δοκιμή έδωσε λάθος απάντηση, επομένως δεν μετράει.",
+      "source": "d4e921da",
+      "status": "ai-verified"
+    },
+    "research_end_unknown": {
+      "text": "Ο λόγος δεν είναι γνωστός.",
+      "source": "03cf3b07",
+      "status": "ai-verified"
+    },
+    "research_refused_tests_unsupported": {
+      "text": "Οι δοκιμές δεν διατίθενται σε αυτό το σύστημα.",
+      "source": "f002a107",
+      "status": "ai-verified"
+    },
+    "research_refused_session_running": {
+      "text": "Εκτελούνται ακόμη δοκιμές. Σταματήστε τις πρώτα.",
+      "source": "9509b96f",
+      "status": "ai-verified"
+    },
+    "research_refused_measurement_running": {
+      "text": "Εκτελείται η μέτρηση αναφοράς σε CPU. Ξεκινήστε τις δοκιμές όταν ολοκληρωθεί.",
+      "source": "2f1afa42",
+      "status": "ai-verified"
+    },
+    "research_refused_session_unavailable": {
+      "text": "Δεν ήταν δυνατή η έναρξη των δοκιμών.",
+      "source": "7e130bad",
+      "status": "ai-verified"
+    },
+    "research_refused_tests_off": {
+      "text": "Οι δοκιμές είναι απενεργοποιημένες. Επιτρέψτε τις πρώτα στη Συμμετοχή.",
+      "source": "caa9a00a",
+      "status": "ai-verified"
+    },
+    "research_refused_no_time_left": {
+      "text": "Ο χρόνος δοκιμών για σήμερα εξαντλήθηκε.",
+      "source": "8f95c7fb",
+      "status": "ai-verified"
+    },
+    "research_refused_choice_invalid": {
+      "text": "Αυτή η επιλογή δεν είναι δυνατή. Δεν άλλαξε τίποτα.",
+      "source": "6b1fc661",
+      "status": "ai-verified"
+    },
+    "research_refused_choices_unavailable": {
+      "text": "Δεν ήταν δυνατή η ανάγνωση ή η αποθήκευση των επιλογών σας.",
+      "source": "beacd0e6",
+      "status": "ai-verified"
+    },
+    "research_refused_records_unavailable": {
+      "text": "Δεν ήταν δυνατή η ανάγνωση ή η αλλαγή των καταγραφών.",
+      "source": "1a8876c0",
+      "status": "ai-verified"
+    },
+    "research_refused_record_unreadable": {
+      "text": "Μια καταγραφή δεν μπορεί να διαβαστεί. Διαγράψτε την πριν ξεκινήσετε δοκιμή.",
+      "source": "bdebdffd",
+      "status": "ai-verified"
+    },
+    "research_refused_records_empty": {
+      "text": "Δεν υπάρχουν ακόμη καταγραφές.",
+      "source": "800abfb3",
+      "status": "ai-verified"
+    },
+    "research_refused_sharing_closed": {
+      "text": "Η κοινοποίηση δεν είναι ακόμη διαθέσιμη. Δεν άλλαξε τίποτα.",
+      "source": "ed9b8113",
+      "status": "ai-verified"
+    },
+    "research_refused_research_unavailable": {
+      "text": "Το τμήμα της εφαρμογής που εκτελεί τις δοκιμές δεν απάντησε.",
+      "source": "8bed63d8",
+      "status": "ai-verified"
+    },
+    "research_together": {
+      "text": "Έρευνα από κοινού",
+      "source": "518ff6bd",
+      "status": "ai-verified"
+    },
+    "research_member": {
+      "text": "Συμμετέχετε",
+      "source": "c39def86",
+      "status": "ai-verified"
+    },
+    "research_flow_device": {
+      "text": "Η συσκευή σας",
+      "source": "a25bad1f",
+      "status": "ai-verified"
+    },
+    "research_flow_tests": {
+      "text": "Επινοημένες δοκιμές",
+      "source": "98cc5b41",
+      "status": "ai-verified"
+    },
+    "research_flow_shared": {
+      "text": "Κοινόχρηστη γνώση",
+      "source": "0da32c89",
+      "status": "ai-verified"
+    },
+    "research_flow_settings": {
+      "text": "Καλύτερες ρυθμίσεις",
+      "source": "4306be38",
+      "status": "ai-verified"
+    },
+    "research_together_lead": {
+      "text": "Οι συσκευές δοκιμάζουν επινοημένες εργασίες και μαθαίνουν η μία από την άλλη. Ό,τι λειτουργεί καλύτερα προορίζεται να επιστρέφει σε εσάς.",
+      "source": "8f7fb23f",
+      "status": "ai-verified"
+    },
+    "research_member_lead": {
+      "text": "Σας ευχαριστούμε. Δεν κοινοποιείται ακόμη τίποτα, επειδή η κοινοποίηση δεν είναι διαθέσιμη.",
+      "source": "72cb10d0",
+      "status": "ai-verified"
+    },
+    "research_you_get": {
+      "text": "Λαμβάνετε",
+      "source": "4cd8ef20",
+      "status": "ai-verified"
+    },
+    "research_you_get_text": {
+      "text": "Όσα ανακαλύπτουν όλοι, μόλις η κοινοποίηση γίνει διαθέσιμη",
+      "source": "3d92b2f4",
+      "status": "ai-verified"
+    },
+    "research_you_give": {
+      "text": "Δίνετε",
+      "source": "7cfd7c1a",
+      "status": "ai-verified"
+    },
+    "research_you_give_text": {
+      "text": "Ό,τι επιλέξετε παρακάτω. Η ένταξη από μόνη της δεν ξεκινά καμία δοκιμή και δεν κοινοποιεί τίποτα",
+      "source": "9acdfb96",
+      "status": "ai-verified"
+    },
+    "research_you_leave": {
+      "text": "Αποχωρείτε",
+      "source": "0f79d9b8",
+      "status": "ai-verified"
+    },
+    "research_you_leave_text": {
+      "text": "Όποτε θέλετε. Τα αποτελέσματα και οι ρυθμίσεις μένουν σε αυτή τη συσκευή",
+      "source": "7fdc0968",
+      "status": "ai-verified"
+    },
+    "research_join": {
+      "text": "Ένταξη στην έρευνα",
+      "source": "6efb1419",
+      "status": "ai-verified"
+    },
+    "research_leave": {
+      "text": "Αποχώρηση από την έρευνα",
+      "source": "caced2e8",
+      "status": "ai-verified"
+    },
+    "research_join_note": {
+      "text": "Αυτή η έκδοση κρατά την επιλογή σας σε αυτή τη συσκευή και δεν τη γνωστοποιεί σε κανέναν.",
+      "source": "6dd4ad51",
+      "status": "ai-verified"
+    },
+    "research_leave_note": {
+      "text": "Σταματά μόνο η κοινοποίηση. Οι δοκιμές, τα αποτελέσματα και οι ρυθμίσεις μένουν ως έχουν.",
+      "source": "679fab4f",
+      "status": "ai-verified"
+    },
+    "research_rules_open": {
+      "text": "Ανάγνωση των κανόνων",
+      "source": "7a2370d0",
+      "status": "ai-verified"
+    },
+    "research_rules_close": {
+      "text": "Κλείσιμο των κανόνων",
+      "source": "28d5faa8",
+      "status": "ai-verified"
+    },
+    "research_choices_unread": {
+      "text": "Οι επιλογές σας σε αυτή τη συσκευή δεν μπορούν να διαβαστούν, επομένως όλα είναι απενεργοποιημένα.",
+      "source": "c5ad6673",
+      "status": "ai-verified"
+    },
+    "research_choices_reset": {
+      "text": "Αποθήκευση όλων ως απενεργοποιημένων",
+      "source": "c7260d48",
+      "status": "ai-verified"
+    },
+    "research_tests": {
+      "text": "Δοκιμές σε αυτή τη συσκευή",
+      "source": "463ccb5c",
+      "status": "ai-verified"
+    },
+    "research_allow": {
+      "text": "Να επιτρέπονται δοκιμές",
+      "source": "ad101bd3",
+      "status": "ai-verified"
+    },
+    "research_allow_note": {
+      "text": "Επινοημένες εργασίες, ποτέ τα αρχεία σας. Λειτουργεί και χωρίς ένταξη στην έρευνα. Οι δοκιμές χρησιμοποιούν υπολογιστικό χρόνο και ενέργεια.",
+      "source": "2f5f633c",
+      "status": "ai-verified"
+    },
+    "research_kinds": {
+      "text": "Είδη δοκιμών",
+      "source": "5c320973",
+      "status": "ai-verified"
+    },
+    "research_kinds_none": {
+      "text": "Επιλέξτε τουλάχιστον ένα είδος. Μέχρι τότε οι δοκιμές μένουν απενεργοποιημένες.",
+      "source": "88fa17dc",
+      "status": "ai-verified"
+    },
+    "research_limits": {
+      "text": "Όρια",
+      "source": "dffb64dc",
+      "status": "ai-verified"
+    },
+    "research_limit_minutes": {
+      "text": "Λεπτά ανά ημέρα",
+      "source": "fe29f865",
+      "status": "ai-verified"
+    },
+    "research_limit_memory": {
+      "text": "Μνήμη που μπορεί να χρησιμοποιεί μια δοκιμή, σε MiB",
+      "source": "d5563336",
+      "status": "ai-verified"
+    },
+    "research_limit_free": {
+      "text": "Μνήμη που μένει ελεύθερη, σε GiB",
+      "source": "3bd39c2f",
+      "status": "ai-verified"
+    },
+    "research_level_light": {
+      "text": "Λίγο",
+      "source": "dbcd5e7b",
+      "status": "ai-verified"
+    },
+    "research_level_middle": {
+      "text": "Μέτρια",
+      "source": "d93006ec",
+      "status": "ai-verified"
+    },
+    "research_level_much": {
+      "text": "Πολύ",
+      "source": "81cb32c8",
+      "status": "ai-verified"
+    },
+    "research_level_own": {
+      "text": "Τα δικά σας όρια",
+      "source": "b5c42926",
+      "status": "ai-verified"
+    },
+    "research_limits_each": {
+      "text": "Ορισμός κάθε ορίου",
+      "source": "e334551b",
+      "status": "ai-verified"
+    },
+    "research_limits_note": {
+      "text": "Κάθε αλλαγή ισχύει αμέσως. Οι δοκιμές που εκτελούνται και δεν χωρούν πλέον στα όρια σταματούν.",
+      "source": "cf263ec8",
+      "status": "ai-verified"
+    },
+    "research_limit_invalid": {
+      "text": "Συμπληρώστε έναν ακέραιο αριθμό μεταξύ των δύο που εμφανίζονται. Δεν άλλαξε τίποτα.",
+      "source": "fcde9bb1",
+      "status": "ai-verified"
+    },
+    "research_sharing": {
+      "text": "Κοινοποίηση αποτελεσμάτων",
+      "source": "6a1dd8c0",
+      "status": "ai-verified"
+    },
+    "research_sharing_lead": {
+      "text": "Μία συσκευή δείχνει τι λειτουργεί εδώ. Πολλές δείχνουν τι λειτουργεί γενικά.",
+      "source": "c7079ed4",
+      "status": "ai-verified"
+    },
+    "research_sharing_how": {
+      "text": "Πώς κοινοποιούνται τα αποτελέσματα",
+      "source": "36a062f0",
+      "status": "ai-verified"
+    },
+    "research_share_automatic": {
+      "text": "Αυτόματα",
+      "source": "4571a95f",
+      "status": "ai-verified"
+    },
+    "research_share_automatic_note": {
+      "text": "Κάθε νέα καταγραφή αποστέλλεται όταν είναι έτοιμη.",
+      "source": "bd283e3a",
+      "status": "ai-verified"
+    },
+    "research_share_each-time": {
+      "text": "Αποφασίζω κάθε φορά",
+      "source": "153002a8",
+      "status": "ai-verified"
+    },
+    "research_share_each-time_note": {
+      "text": "Βλέπετε πρώτα μια καταγραφή και μετά τη στέλνετε ή την κρατάτε.",
+      "source": "3c8bbc59",
+      "status": "ai-verified"
+    },
+    "research_share_none": {
+      "text": "Καμία κοινοποίηση",
+      "source": "a51ce3f8",
+      "status": "ai-verified"
+    },
+    "research_share_none_note": {
+      "text": "Όλα μένουν σε αυτή τη συσκευή.",
+      "source": "f915baf2",
+      "status": "ai-verified"
+    },
+    "research_sharing_closed": {
+      "text": "Η κοινοποίηση δεν είναι ακόμη διαθέσιμη, επομένως μπορεί να επιλεγεί μόνο «Καμία κοινοποίηση». Κάθε καταγραφή μένει σε αυτή τη συσκευή.",
+      "source": "b3632aec",
+      "status": "ai-verified"
+    },
+    "research_sharing_unchosen": {
+      "text": "Δεν έχει επιλεγεί ακόμη τίποτα, επομένως δεν κοινοποιείται τίποτα.",
+      "source": "2341a019",
+      "status": "ai-verified"
+    },
+    "research_after_sending": {
+      "text": "Μετά την αποστολή",
+      "source": "c6605520",
+      "status": "ai-verified"
+    },
+    "research_after_sending_text": {
+      "text": "Δεν μπορεί να ανακληθεί",
+      "source": "f44b269b",
+      "status": "ai-verified"
+    },
+    "research_sample_open": {
+      "text": "Τι περιέχει μια κοινοποιημένη καταγραφή",
+      "source": "fc315626",
+      "status": "ai-verified"
+    },
+    "research_sample_close": {
+      "text": "Κλείσιμο της καταγραφής",
+      "source": "8d78d4f1",
+      "status": "ai-verified"
+    },
+    "research_fields": {
+      "text": "Περιέχει",
+      "source": "7f1d4110",
+      "status": "ai-verified"
+    },
+    "research_fields_text": {
+      "text": "Δεν έχει αποφασιστεί ακόμη. Κάθε πεδίο θα αναγράφεται εδώ πριν γίνει διαθέσιμη η κοινοποίηση",
+      "source": "b83093c7",
+      "status": "ai-verified"
+    },
+    "research_never": {
+      "text": "Ποτέ",
+      "source": "6300ef80",
+      "status": "ai-verified"
+    },
+    "research_never_text": {
+      "text": "Αρχεία, ερωτήσεις προς ΤΝ, περιήγηση στο διαδίκτυο, ονόματα, σειριακοί αριθμοί ή ποια προγράμματα χρησιμοποιείτε",
+      "source": "a6ef50af",
+      "status": "ai-verified"
+    },
+    "research_goes_to": {
+      "text": "Αποδέκτης",
+      "source": "c485e60e",
+      "status": "ai-verified"
+    },
+    "research_goes_to_text": {
+      "text": "Η ερευνητική υπηρεσία του Autoference",
+      "source": "f0098bcd",
+      "status": "ai-verified"
+    },
+    "research_kept_for": {
+      "text": "Χρόνος διατήρησης",
+      "source": "a6468564",
+      "status": "ai-verified"
+    },
+    "research_kept_for_text": {
+      "text": "Δεν έχει αποφασιστεί ακόμη. Θα αναγράφεται εδώ πριν γίνει διαθέσιμη η κοινοποίηση",
+      "source": "58292f33",
+      "status": "ai-verified"
+    },
+    "research_rare": {
+      "text": "Σπάνια συσκευή",
+      "source": "1af76732",
+      "status": "ai-verified"
+    },
+    "research_rare_text": {
+      "text": "Ενδέχεται ωστόσο να αναγνωριστεί",
+      "source": "541480d4",
+      "status": "ai-verified"
+    },
+    "research_records": {
+      "text": "Καταγραφές σε αυτή τη συσκευή",
+      "source": "67e1e000",
+      "status": "ai-verified"
+    },
+    "research_outcome_complete": {
+      "text": "Ολοκληρώθηκε",
+      "source": "7804f7a7",
+      "status": "ai-verified"
+    },
+    "research_outcome_unmeasured": {
+      "text": "Χωρίς μετρήσιμο αποτέλεσμα",
+      "source": "d31b62f7",
+      "status": "ai-verified"
+    },
+    "research_outcome_failed": {
+      "text": "Απέτυχε",
+      "source": "8d3fdb02",
+      "status": "ai-verified"
+    },
+    "research_outcome_stopped": {
+      "text": "Σταμάτησε",
+      "source": "1a4f630a",
+      "status": "ai-verified"
+    },
+    "research_outcome_interrupted": {
+      "text": "Έμεινε στη μέση",
+      "source": "046fb13c",
+      "status": "ai-verified"
+    },
+    "research_outcome_running": {
+      "text": "Εκτελείται τώρα",
+      "source": "cb9581b3",
+      "status": "ai-verified"
+    },
+    "research_outcome_unreadable": {
+      "text": "Δεν διαβάζεται",
+      "source": "42e3a5bb",
+      "status": "ai-verified"
+    },
+    "research_records_none": {
+      "text": "Καμία ακόμη. Κάθε δοκιμή που ξεκινά δημιουργεί μία.",
+      "source": "76de83de",
+      "status": "ai-verified"
+    },
+    "research_records_repair": {
+      "text": "Οι καταγραφές δεν μπορούν να διαβαστούν αυτή τη στιγμή. Μετά από κατάρρευση, η έναρξη δοκιμών μπορεί να τις επιδιορθώσει. Η διαγραφή όλων δημιουργεί ένα νέο, κενό αρχείο.",
+      "source": "cd8762e5",
+      "status": "ai-verified"
+    },
+    "research_record_unread": {
+      "text": "Μια καταγραφή δεν μπορεί να διαβαστεί. Μέχρι να τη διαγράψετε, δεν μπορεί να ξεκινήσει καμία δοκιμή.",
+      "source": "cc1d682f",
+      "status": "ai-verified"
+    },
+    "research_delete_unread": {
+      "text": "Διαγραφή αυτής της καταγραφής",
+      "source": "c20520cc",
+      "status": "ai-verified"
+    },
+    "research_session": {
+      "text": "Συνεδρία",
+      "source": "6959b415",
+      "status": "ai-verified"
+    },
+    "research_test": {
+      "text": "Δοκιμή",
+      "source": "532eaabd",
+      "status": "ai-verified"
+    },
+    "research_delete": {
+      "text": "Διαγραφή",
+      "source": "e2d0a549",
+      "status": "ai-verified"
+    },
+    "research_delete_session": {
+      "text": "Διαγραφή αυτής της συνεδρίας",
+      "source": "627227ba",
+      "status": "ai-verified"
+    },
+    "research_delete_all": {
+      "text": "Διαγραφή όλων των καταγραφών",
+      "source": "a99319a9",
+      "status": "ai-verified"
+    },
+    "research_more": {
+      "text": "Εμφάνιση παλαιότερων",
+      "source": "aa8fb478",
+      "status": "ai-verified"
+    },
+    "research_json": {
+      "text": "Προβολή ως JSON",
+      "source": "6a3bb2a8",
+      "status": "ai-verified"
+    },
+    "research_json_close": {
+      "text": "Κλείσιμο JSON",
+      "source": "ff87bc64",
+      "status": "ai-verified"
+    },
+    "research_delete_title": {
+      "text": "Οριστική διαγραφή;",
+      "source": "56f612cc",
+      "status": "ai-verified"
+    },
+    "research_delete_what": {
+      "text": "Προς διαγραφή",
+      "source": "64353360",
+      "status": "ai-verified"
+    },
+    "research_delete_everything": {
+      "text": "Όλες οι καταγραφές σε αυτή τη συσκευή",
+      "source": "b1b81b63",
+      "status": "ai-verified"
+    },
+    "research_delete_note": {
+      "text": "Αυτό δεν μπορεί να αναιρεθεί και δεν επιστρέφει χρόνο δοκιμών για σήμερα.",
+      "source": "489e1e27",
+      "status": "ai-verified"
+    },
+    "research_delete_running": {
+      "text": "Οι δοκιμές που εκτελούνται και ανήκουν σε αυτό σταματούν πρώτα.",
+      "source": "ed248959",
+      "status": "ai-verified"
+    },
+    "research_keep": {
+      "text": "Διατήρηση",
+      "source": "183f00f4",
+      "status": "ai-verified"
+    },
+    "research_deleted": {
+      "text": "Διαγραμμένες καταγραφές:",
+      "source": "b41ec94c",
+      "status": "ai-verified"
+    },
+    "research_deleted_all": {
+      "text": "Οι καταγραφές έχουν διαγραφεί.",
+      "source": "646e7f3c",
       "status": "ai-verified"
     }
   }

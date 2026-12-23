@@ -6,15 +6,15 @@
 use crate::experiment_record::{attempt_json, end_key, name_running, reason_keys, Deletion, ExperimentStore, Totals};
 use crate::research_choices::{self as choices, Choices, Halt, Sharing, Tests};
 use crate::workload_measurement::StoreError;
+use crate::Lock;
 use autoference_core::supervision::linux_limits::HostSafetySample;
 use autoference_core::supervision::GuardSession;
 use autoference_core::workload::executor::{execute, ExecError, Limits, PhaseMeasurement};
 use autoference_core::workload::session::{examined, run_session_with, Authorization, Candidate, Earlier,
     End, Examined, NextRun, NothingToRun, Progress, SessionReport, MAX_TOTAL_TIME};
 use autoference_core::workload::reviewed::{self, Kind};
-use autoference_core::workload::{identity::workload_id, ValidatedScenario};
+use autoference_core::workload::ValidatedScenario;
 use serde_json::{json, Value};
-use std::fs::File;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -62,6 +62,15 @@ fn read_host() -> Option<HostSafetySample> {
 #[cfg(not(target_os = "linux"))]
 fn read_host() -> Option<HostSafetySample> { None }
 
+#[cfg(target_os = "linux")]
+fn total_memory() -> Option<u64> {
+    autoference_core::hardware::resources::linux_memory::observe(
+        Instant::now() + Duration::from_secs(1), &AtomicBool::new(false)).map(|read| read.value.total_bytes)
+}
+
+#[cfg(not(target_os = "linux"))]
+fn total_memory() -> Option<u64> { None }
+
 /// UTC day, counted from 1970.
 fn today() -> i64 {
     (SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs() / 86_400) as i64
@@ -74,6 +83,8 @@ pub struct ResearchService {
     /// How many processors this process may use.
     processors: usize,
     today: fn() -> i64,
+    /// All memory of this computer, for the levels on offer.
+    memory: Option<u64>,
     choices: PathBuf,
     records: PathBuf,
     state: Mutex<State>,
@@ -93,7 +104,7 @@ type Seen = (Totals, Option<(u32, u32)>);
 struct State {
     running: Option<Running>,
     /// Set during the reference measurement, which a session would disturb.
-    measuring: Option<File>,
+    measuring: Option<Lock>,
     last: Option<Ended>,
     /// What the readable records showed; another copy may change them.
     review: Option<(Seen, Vec<Examined>)>,
@@ -118,7 +129,7 @@ struct Running {
     /// Until its end is in the records, which call it interrupted before that.
     current: Option<NextRun>,
     /// Keeps a second copy of the application from running a session as well.
-    _alone: File,
+    _alone: Lock,
 }
 
 /// No session starts until this is dropped.
@@ -183,7 +194,7 @@ impl Running {
             "started_at_ms": self.started_at_ms, "left_ms": self.shared.left_ms() });
         if let (Some(run), Some((_, number))) = (&self.current, self.latest) {
             answer["test"] = number.into();
-            answer["kind"] = run.scenario.manifest().phases.first().and_then(|p| workload_id(p.workload)).into();
+            answer["kind"] = reviewed::kind(run.scenario.manifest()).id().into();
             let (key, value) = reason_keys(run.reason);
             answer["reason"] = json!({ "key": key });
             if let Some(value) = value { answer["reason"]["value"] = value.into(); }
@@ -203,8 +214,8 @@ fn examined_kind(kind: Kind, earlier: &[Earlier]) -> Examined {
 
 impl ResearchService {
     pub fn new(choices: PathBuf, records: PathBuf) -> Self {
-        Self { available: cfg!(target_os = "linux"), read: read_host,
-            processors: std::thread::available_parallelism().map_or(1, |count| count.get()), today, choices, records, state: Mutex::default(),
+        Self { available: cfg!(target_os = "linux"), memory: total_memory(), read: read_host, today, choices, records,
+            processors: std::thread::available_parallelism().map_or(1, |count| count.get()), state: Mutex::default(),
             latest: Mutex::default(), ended: Condvar::new(), closed: AtomicBool::new(false) }
     }
 
@@ -217,11 +228,11 @@ impl ResearchService {
     fn existing(&self) -> Result<Option<ExperimentStore>, StoreError> { ExperimentStore::open_to_read(&self.records) }
 
     /// The one place on this computer for a session or a reference measurement.
-    fn reserve(&self, state: &State) -> Result<File, &'static str> {
+    fn reserve(&self, state: &State) -> Result<Lock, &'static str> {
         if self.closed.load(Ordering::Acquire) { return Err("session_unavailable"); }
         if state.running.is_some() { return Err("session_running"); }
         if state.measuring.is_some() { return Err("measurement_running"); }
-        crate::lock_private(&self.records.with_extension("lock")).map_err(|()| "session_unavailable")?
+        Lock::take(&self.records.with_extension("lock")).map_err(|()| "session_unavailable")?
             .ok_or("session_running")
     }
 
@@ -259,7 +270,12 @@ impl ResearchService {
     fn describe(&self, state: &mut State) -> Value {
         let stored = choices::load(&self.choices);
         let readable = stored.is_ok();
-        let choices = stored.unwrap_or_default();
+        let mut choices = stored.unwrap_or_default();
+        let levels = self.memory.map(choices::levels);
+        // Nobody chose limits yet: the middle level is where the person starts.
+        if let Some([_, (_, middle), _]) = levels.as_ref().filter(|_| choices.tests == Tests::default()) {
+            choices.tests = middle.clone();
+        }
         let mut today = json!({});
         if readable {
             today = json!({ "allowed_ms": choices.tests.day_ms(), "used_ms": choices.used_on((self.today)()) });
@@ -307,6 +323,11 @@ impl ResearchService {
                 "memory_free_bytes": [choices::MEMORY_FREE_BYTES.start(), choices::MEMORY_FREE_BYTES.end()] },
             "session": state.running.as_ref().map_or_else(|| json!({ "state": "idle" }), Running::describe),
             "today": today, "kinds": kinds, "records": records });
+        if let Some(levels) = levels {
+            answer["levels"] = levels.iter().map(|(name, tests)| json!({ "name": name,
+                "minutes_per_day": tests.minutes_per_day, "memory_ceiling_bytes": tests.memory_ceiling_bytes,
+                "memory_free_bytes": tests.memory_free_bytes })).collect();
+        }
         if let Some(last) = &state.last {
             answer["last"] = json!({ "end": last.end, "tests": last.latest.map_or(0, |(_, number)| number) });
             if last.latest.is_some() { answer["last"]["saved"] = last.saved.into(); }
@@ -525,7 +546,8 @@ impl ResearchService {
         }
         // Another copy may be writing. The own session or measurement holds the lock itself.
         let _alone = (state.running.is_none() && state.measuring.is_none())
-            .then(|| self.reserve(&state)).transpose()?;
+            .then(|| self.reserve(&state)).transpose()
+            .map_err(|refusal| if refusal == "session_unavailable" { "records_unavailable" } else { refusal })?;
         let removed = match self.remove(what) {
             // The way out for the person; how many there were cannot be known.
             Err(StoreError::Damaged) if what == Deletion::Everything => {
@@ -597,7 +619,7 @@ mod tests {
     const DAY: i64 = 20_000;
 
     fn service(dir: &Dir) -> Arc<ResearchService> {
-        Arc::new(ResearchService { available: true, today: || DAY,
+        Arc::new(ResearchService { available: true, today: || DAY, memory: None,
             ..ResearchService::new(dir.0.join("choices.sqlite3"), dir.0.join("records.sqlite3")) })
     }
 
@@ -679,6 +701,32 @@ mod tests {
     }
 
     fn keys(value: &Value) -> Vec<&str> { value.as_object().unwrap().keys().map(String::as_str).collect() }
+
+    #[test]
+    fn three_levels_fit_the_memory_and_the_middle_one_is_shown_until_the_person_chooses() {
+        let dir = Dir::new();
+        let on = |memory| ResearchService { available: true, today: || DAY, memory: Some(memory),
+            ..ResearchService::new(dir.0.join("choices.sqlite3"), dir.0.join("records.sqlite3")) };
+        let level = |name, minutes, mib: u64, gib: u64| json!({ "name": name, "minutes_per_day": minutes,
+            "memory_ceiling_bytes": mib << 20, "memory_free_bytes": gib << 30 });
+        let large = on((60 << 30) + 1);
+        assert_eq!(large.state()["levels"], json!([level("light", 30, 256, 31), level("middle", 60, 1024, 21),
+            level("much", 180, 4096, 16)]));
+        assert_eq!(on(4 << 30).state()["levels"], json!([level("light", 30, 256, 8), level("middle", 60, 1024, 8),
+            level("much", 180, 4096, 8)]));
+        assert_eq!(on(u64::MAX).state()["levels"][0]["memory_free_bytes"], json!(1_u64 << 40));
+        assert_eq!(large.state()["choices"], json!({ "readable": true, "tests": { "kinds": [], "minutes_per_day": 60,
+            "memory_ceiling_bytes": 1 << 30, "memory_free_bytes": 21_u64 << 30 } }));
+        assert_eq!(large.state()["today"]["allowed_ms"], 3_600_000);
+        assert_eq!(std::fs::read_dir(&dir.0).unwrap().count(), 0);
+        for (_, tests) in choices::levels(60 << 30) {
+            assert!(Tests::new([CPU].into_iter(), tests.minutes_per_day, tests.memory_ceiling_bytes,
+                tests.memory_free_bytes).is_some());
+        }
+        large.allow_tests(tests(&[CPU], 7)).unwrap();
+        large.refuse_tests().unwrap();
+        assert_eq!(large.state()["choices"]["tests"]["minutes_per_day"], 7);
+    }
 
     #[test]
     fn a_first_look_shows_defaults_chooses_nothing_and_creates_no_file() {
@@ -1287,13 +1335,8 @@ mod tests {
 
     #[test]
     fn switching_tests_off_keeps_what_can_be_read_of_a_damaged_row() {
-        for (damage, joined, sharing, used_ms) in [
-            ("minutes_per_day=-1", json!(true), json!("none"), 9000),
-            ("kinds=CAST(x'ff' AS TEXT)", json!(true), json!("none"), 9000),
-            ("sharing=CAST(x'ff' AS TEXT)", json!(true), Value::Null, 9000),
-            ("joined=7", Value::Null, json!("none"), 9000),
-            ("tests=7", json!(true), json!("none"), 9000),
-            ("used_ms=-1", json!(true), json!("none"), 0)] {
+        for (damage, used_ms) in [("minutes_per_day=-1", 9000), ("kinds=CAST(x'ff' AS TEXT)", 9000),
+            ("sharing=CAST(x'ff' AS TEXT)", 9000), ("joined=7", 9000), ("tests=7", 9000), ("used_ms=-1", 0)] {
             let dir = Dir::new();
             let service = service(&dir);
             service.set_joined(true).unwrap();
@@ -1305,10 +1348,9 @@ mod tests {
             assert_eq!(service.state()["choices"]["readable"], false, "{damage}");
             assert_eq!(service.set_joined(true), Err("choices_unavailable"), "{damage}");
             let state = service.refuse_tests().unwrap();
-            let mut expected = json!({ "readable": true, "joined": joined, "sharing": sharing, "tests": {
+            let expected = json!({ "readable": true, "tests": {
                 "allowed": false, "kinds": [], "minutes_per_day": 10, "memory_ceiling_bytes": 256 << 20,
                 "memory_free_bytes": 8_u64 << 30 } });
-            expected = known(expected);
             assert_eq!((&state["choices"], &state["today"]["used_ms"]), (&expected, &json!(used_ms)), "{damage}");
         }
     }

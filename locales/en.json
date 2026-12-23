@@ -246,7 +246,7 @@
       "critical": true
     },
     "research_exchange": {
-      "text": "Only research results that are scientifically necessary and cannot be traced to a person are meant to be contributed. This build does not activate participation restrictions or research transmission.",
+      "text": "Only research results that are scientifically necessary and cannot be traced to a person are meant to be contributed.",
       "critical": true
     },
     "research_boundary": {
@@ -319,13 +319,8 @@
     "needs_save_failed": {
       "text": "Preferences could not be saved. Your choices remain here; try saving again."
     },
-    "participation": {
-      "text": "Research participation",
-      "context": "Heading",
-      "critical": true
-    },
-    "policy": {
-      "text": "The official Autoference application is intended for participants in the research programme. Joining is voluntary. Within the programme, contribution is mutual: participants contribute research results and can use the knowledge built from them. You decide whether results are sent automatically, per contribution or not at all; this does not change what the application can do. You can leave the programme without losing functions or the local optimizations you already have. This build does not collect or send research data. Existing MIT rights and local assets are unchanged.",
+    "research_rules": {
+      "text": "The official Autoference application is meant for participants in the research programme, but nothing in it requires you to join. Joining, allowing tests and sharing results are three separate choices. Within the programme, contribution is mutual: participants contribute research results and can use the knowledge built from them. You decide whether results are sent automatically, per contribution or not at all; this does not change what the application can do. You can leave the programme without losing functions, results or the local optimizations you already have. This build keeps test records on this device and does not send research data. The full terms of the programme are not final yet. Existing MIT rights and local assets are unchanged.",
       "critical": true
     },
     "refresh": {
@@ -1602,6 +1597,765 @@
     "native_service_address": {
       "text": "Exact _address and port on 127.0.0.1 or [::1]\nServices can forward requests. Only use a service you trust.",
       "critical": true
+    },
+    "research_now": {
+      "text": "Now",
+      "context": "Place in the navigation and heading: the test that runs now"
+    },
+    "research_participation": {
+      "text": "Participation",
+      "context": "Place in the navigation and heading"
+    },
+    "research_state_loading": {
+      "text": "Reading the state of the tests…",
+      "context": "State in the line at the top of every place"
+    },
+    "research_state_unread": {
+      "text": "State of the tests not known",
+      "context": "State in the line at the top of every place"
+    },
+    "research_state_running": {
+      "text": "Testing",
+      "context": "State in the line at the top of every place"
+    },
+    "research_state_stopping": {
+      "text": "Stopping…",
+      "context": "State in the line at the top of every place"
+    },
+    "research_state_resting": {
+      "text": "Resting",
+      "context": "State in the line at the top of every place"
+    },
+    "research_state_off": {
+      "text": "Tests are off",
+      "context": "State in the line at the top of every place"
+    },
+    "research_state_unavailable": {
+      "text": "Tests are not available here",
+      "context": "State in the line at the top of every place"
+    },
+    "research_stop": {
+      "text": "Stop",
+      "context": "Button at the top of every place that stops the running tests"
+    },
+    "research_stop_now": {
+      "text": "Stop now",
+      "context": "Button that stops the running tests"
+    },
+    "research_start_now": {
+      "text": "Start now",
+      "context": "Button that starts tests"
+    },
+    "research_retry": {
+      "text": "Try again",
+      "context": "Button"
+    },
+    "research_testing_now": {
+      "text": "Testing now",
+      "context": "Heading"
+    },
+    "research_next": {
+      "text": "Next test",
+      "context": "Heading"
+    },
+    "research_off_lead": {
+      "text": "Made-up work, only when you allow it. Never your files.",
+      "critical": true
+    },
+    "research_off_action": {
+      "text": "Choose what may be tested",
+      "context": "Button"
+    },
+    "research_change_limits": {
+      "text": "Change the limits",
+      "context": "Button"
+    },
+    "research_next_lead": {
+      "text": "The app picks the question that most needs an answer on this device."
+    },
+    "research_next_note": {
+      "text": "Tests start only when you press the button. They then run one after another, for one hour at most and within your limits.",
+      "critical": true
+    },
+    "research_unavailable_lead": {
+      "text": "Testing needs readings that protect the device, and this app can take them only on Linux. Everything else works as usual."
+    },
+    "research_unread_lead": {
+      "text": "The state of the tests could not be read."
+    },
+    "research_new_day": {
+      "text": "More time for tests from:",
+      "context": "Shown when the time of today is used up; a time of day follows"
+    },
+    "research_test_number": {
+      "text": "Test number",
+      "context": "Label; a number follows"
+    },
+    "research_test_most": {
+      "text": "At most",
+      "context": "Label below “Test number”; the largest number of tests in one session follows"
+    },
+    "research_why": {
+      "text": "Why",
+      "context": "Label; the reason why this test was chosen follows"
+    },
+    "research_time_left": {
+      "text": "Time left today",
+      "context": "Label; a time follows"
+    },
+    "research_reason_never-measured": {
+      "text": "This has not been measured on this device yet."
+    },
+    "research_reason_high-spread": {
+      "text": "The last result varied too much to rely on."
+    },
+    "research_reason_replication": {
+      "text": "An earlier result has to be repeated before it counts."
+    },
+    "research_reason_retry": {
+      "text": "Earlier tests of this gave no result."
+    },
+    "research_unknown_yet": {
+      "text": "Not known yet",
+      "context": "Value that could not be read; stands alone"
+    },
+    "research_last": {
+      "text": "What happened last",
+      "context": "Heading"
+    },
+    "research_protected": {
+      "text": "Stopped to protect the device",
+      "context": "Heading"
+    },
+    "research_protected_cut": {
+      "text": "A test that was cut short has no result."
+    },
+    "research_last_tests": {
+      "text": "Tests in that session",
+      "context": "Label; a number follows"
+    },
+    "research_last_unsaved": {
+      "text": "What happened in the last test was not saved.",
+      "critical": true
+    },
+    "research_today": {
+      "text": "This device",
+      "context": "Heading above the use of today"
+    },
+    "research_counted_today": {
+      "text": "counted for today",
+      "context": "Below an amount of time, which includes all the time that the running test may take"
+    },
+    "research_allowed_today": {
+      "text": "allowed a day",
+      "context": "Below an amount of time"
+    },
+    "research_tests_finished": {
+      "text": "tests finished",
+      "context": "Below a number"
+    },
+    "research_kind_cpu-integer": {
+      "text": "Calculation",
+      "context": "Name of a kind of test"
+    },
+    "research_question_cpu-integer": {
+      "text": "How fast does one processor core calculate with whole numbers?",
+      "context": "Question that a test of this kind answers"
+    },
+    "research_kind_cache-access": {
+      "text": "Fast memory of the processor",
+      "context": "Name of a kind of test"
+    },
+    "research_question_cache-access": {
+      "text": "How fast does the processor read its own fast memory?",
+      "context": "Question that a test of this kind answers"
+    },
+    "research_kind_memory-access": {
+      "text": "Main memory",
+      "context": "Name of a kind of test"
+    },
+    "research_question_memory-access": {
+      "text": "How fast does the processor read the main memory?",
+      "context": "Question that a test of this kind answers"
+    },
+    "research_kind_everyday-beside-memory": {
+      "text": "Everyday work beside heavy memory use",
+      "context": "Name of a kind of test: both run at the same time"
+    },
+    "research_question_everyday-beside-memory": {
+      "text": "How does everyday work go while something else keeps reading the main memory?",
+      "context": "Question that a test of this kind answers"
+    },
+    "research_kind_office-layout": {
+      "text": "Documents",
+      "context": "Name of a kind of test"
+    },
+    "research_question_office-layout": {
+      "text": "How fast can this device lay out a made-up document?",
+      "context": "Question that a test of this kind answers"
+    },
+    "research_kind_browser-layout": {
+      "text": "Web pages",
+      "context": "Name of a kind of test"
+    },
+    "research_question_browser-layout": {
+      "text": "How fast can this device lay out a made-up web page?",
+      "context": "Question that a test of this kind answers"
+    },
+    "research_kind_browser-image-decode": {
+      "text": "Pictures",
+      "context": "Name of a kind of test"
+    },
+    "research_question_browser-image-decode": {
+      "text": "How fast can this device unpack a made-up picture?",
+      "context": "Question that a test of this kind answers"
+    },
+    "research_kind_development-compile-link": {
+      "text": "Building software",
+      "context": "Name of a kind of test"
+    },
+    "research_question_development-compile-link": {
+      "text": "How fast can this device build a made-up program?",
+      "context": "Question that a test of this kind answers"
+    },
+    "research_question_unknown": {
+      "text": "A question that this version has no words for."
+    },
+    "research_end_finished": {
+      "text": "There was nothing more to test in this session.",
+      "context": "Why testing or one test ended"
+    },
+    "research_end_runs-used": {
+      "text": "The most tests for one session were done.",
+      "context": "Why testing or one test ended"
+    },
+    "research_end_time-used": {
+      "text": "The time that was left was too short for another test.",
+      "context": "Why testing or one test ended"
+    },
+    "research_end_person": {
+      "text": "You stopped it, changed what is allowed or closed the app.",
+      "context": "Why testing or one test ended"
+    },
+    "research_end_cancelled": {
+      "text": "The test was called off.",
+      "context": "Why testing or one test ended"
+    },
+    "research_end_not-recorded": {
+      "text": "A test could not be saved, so testing stopped.",
+      "context": "Why testing or one test ended"
+    },
+    "research_end_failed": {
+      "text": "A fault in the app ended the tests.",
+      "context": "Why testing or one test ended"
+    },
+    "research_end_setup": {
+      "text": "The test was not set up correctly.",
+      "context": "Why testing or one test ended"
+    },
+    "research_end_no-reading": {
+      "text": "The readings that protect the device were missing or too old.",
+      "context": "Why testing or one test ended"
+    },
+    "research_end_memory-reading": {
+      "text": "The free memory could not be read.",
+      "context": "Why testing or one test ended"
+    },
+    "research_end_temperature-reading": {
+      "text": "The temperature of the processor could not be read.",
+      "context": "Why testing or one test ended"
+    },
+    "research_end_pressure-reading": {
+      "text": "The app could not read whether programs had to wait.",
+      "context": "Why testing or one test ended"
+    },
+    "research_end_swap-reading": {
+      "text": "The app could not read whether memory was moved to the drive.",
+      "context": "Why testing or one test ended"
+    },
+    "research_end_memory-reserve": {
+      "text": "Too little memory was free.",
+      "context": "Why testing or one test ended"
+    },
+    "research_end_cpu-temperature": {
+      "text": "The processor was too warm.",
+      "context": "Why testing or one test ended"
+    },
+    "research_end_memory-pressure": {
+      "text": "Programs had to wait for memory.",
+      "context": "Why testing or one test ended"
+    },
+    "research_end_io-pressure": {
+      "text": "Programs had to wait for the drives.",
+      "context": "Why testing or one test ended"
+    },
+    "research_end_swap-activity": {
+      "text": "The system was moving memory to the drive.",
+      "context": "Why testing or one test ended"
+    },
+    "research_end_accelerator-unverified": {
+      "text": "The graphics card could not be checked.",
+      "context": "Why testing or one test ended"
+    },
+    "research_end_controller-lost": {
+      "text": "The guard of the test was lost.",
+      "context": "Why testing or one test ended"
+    },
+    "research_end_deadline": {
+      "text": "The test took longer than it may.",
+      "context": "Why testing or one test ended"
+    },
+    "research_end_protocol-fault": {
+      "text": "The test and its guard did not understand each other.",
+      "context": "Why testing or one test ended"
+    },
+    "research_end_unsupported": {
+      "text": "This version cannot run this test.",
+      "context": "Why testing or one test ended"
+    },
+    "research_end_over-ceiling": {
+      "text": "The test needed more memory than you allow.",
+      "context": "Why testing or one test ended"
+    },
+    "research_end_allocation": {
+      "text": "The system did not give the test enough memory.",
+      "context": "Why testing or one test ended"
+    },
+    "research_end_incorrect-output": {
+      "text": "The test gave a wrong answer, so it does not count.",
+      "context": "Why testing or one test ended"
+    },
+    "research_end_unknown": {
+      "text": "The reason is not known.",
+      "context": "Why testing or one test ended"
+    },
+    "research_refused_tests_unsupported": {
+      "text": "Tests are not available on this system."
+    },
+    "research_refused_session_running": {
+      "text": "Tests are still running. Stop them first."
+    },
+    "research_refused_measurement_running": {
+      "text": "The CPU reference measurement is running. Start the tests when it has ended."
+    },
+    "research_refused_session_unavailable": {
+      "text": "The tests could not be started."
+    },
+    "research_refused_tests_off": {
+      "text": "Tests are off. Allow them under Participation first."
+    },
+    "research_refused_no_time_left": {
+      "text": "The time for tests today is used up."
+    },
+    "research_refused_choice_invalid": {
+      "text": "That choice is not possible. Nothing was changed."
+    },
+    "research_refused_choices_unavailable": {
+      "text": "Your choices could not be read or saved.",
+      "critical": true
+    },
+    "research_refused_records_unavailable": {
+      "text": "The records could not be read or changed.",
+      "critical": true
+    },
+    "research_refused_record_unreadable": {
+      "text": "One record cannot be read. Delete it before you start a test.",
+      "critical": true
+    },
+    "research_refused_records_empty": {
+      "text": "There are no records yet."
+    },
+    "research_refused_sharing_closed": {
+      "text": "Sharing is not open yet. Nothing was changed.",
+      "critical": true
+    },
+    "research_refused_research_unavailable": {
+      "text": "The part of the app that runs the tests did not answer."
+    },
+    "research_together": {
+      "text": "Research together",
+      "context": "Heading before the person joins"
+    },
+    "research_member": {
+      "text": "You take part",
+      "context": "Heading after the person joined"
+    },
+    "research_flow_device": {
+      "text": "Your device",
+      "context": "First of four steps shown in a row"
+    },
+    "research_flow_tests": {
+      "text": "Made-up tests",
+      "context": "Second of four steps shown in a row"
+    },
+    "research_flow_shared": {
+      "text": "Shared knowledge",
+      "context": "Third of four steps shown in a row"
+    },
+    "research_flow_settings": {
+      "text": "Better settings",
+      "context": "Last of four steps shown in a row"
+    },
+    "research_together_lead": {
+      "text": "Devices try made-up work and learn from each other. What works best is meant to come back to you."
+    },
+    "research_member_lead": {
+      "text": "Thank you. Nothing is shared yet, because sharing is not open.",
+      "critical": true
+    },
+    "research_you_get": {
+      "text": "You get",
+      "context": "Label"
+    },
+    "research_you_get_text": {
+      "text": "What everyone finds out, once sharing is open"
+    },
+    "research_you_give": {
+      "text": "You give",
+      "context": "Label"
+    },
+    "research_you_give_text": {
+      "text": "What you choose below. Joining alone starts no test and shares nothing",
+      "critical": true
+    },
+    "research_you_leave": {
+      "text": "You leave",
+      "context": "Label"
+    },
+    "research_you_leave_text": {
+      "text": "When you want. Results and settings stay on this device",
+      "critical": true
+    },
+    "research_join": {
+      "text": "Join the research",
+      "context": "Button",
+      "critical": true
+    },
+    "research_leave": {
+      "text": "Leave the research",
+      "context": "Button",
+      "critical": true
+    },
+    "research_join_note": {
+      "text": "This build keeps your choice on this device and tells nobody.",
+      "critical": true
+    },
+    "research_leave_note": {
+      "text": "Only sharing stops. Tests, results and settings stay as they are.",
+      "critical": true
+    },
+    "research_rules_open": {
+      "text": "Read the rules",
+      "context": "Button"
+    },
+    "research_rules_close": {
+      "text": "Close the rules",
+      "context": "Button"
+    },
+    "research_choices_unread": {
+      "text": "Your choices on this device cannot be read, so everything is off.",
+      "critical": true
+    },
+    "research_choices_reset": {
+      "text": "Store everything as off",
+      "context": "Button for choices that cannot be read",
+      "critical": true
+    },
+    "research_tests": {
+      "text": "Tests on this device",
+      "context": "Heading"
+    },
+    "research_allow": {
+      "text": "Allow tests",
+      "context": "Switch",
+      "critical": true
+    },
+    "research_allow_note": {
+      "text": "Made-up work, never your files. Works without joining too. Tests use computing time and energy.",
+      "critical": true
+    },
+    "research_kinds": {
+      "text": "Kinds of tests",
+      "context": "Name of a group of choices",
+      "critical": true
+    },
+    "research_kinds_none": {
+      "text": "Choose at least one kind. Until then the tests stay off.",
+      "critical": true
+    },
+    "research_limits": {
+      "text": "Limits",
+      "context": "Name of a group of number fields"
+    },
+    "research_limit_minutes": {
+      "text": "Minutes a day",
+      "context": "Label; the lowest and highest number follow"
+    },
+    "research_limit_memory": {
+      "text": "Memory that a test may use, in MiB",
+      "context": "Label; the lowest and highest number follow"
+    },
+    "research_limit_free": {
+      "text": "Memory that stays free, in GiB",
+      "context": "Label; the lowest and highest number follow"
+    },
+    "research_level_light": {
+      "text": "Light",
+      "context": "Name of the lowest of three levels of testing: Light, Middle, Much"
+    },
+    "research_level_middle": {
+      "text": "Middle",
+      "context": "Name of the second of three levels of testing: Light, Middle, Much"
+    },
+    "research_level_much": {
+      "text": "Much",
+      "context": "Name of the highest of three levels of testing: Light, Middle, Much"
+    },
+    "research_level_own": {
+      "text": "Your own limits",
+      "context": "Status shown when none of the three levels is chosen"
+    },
+    "research_limits_each": {
+      "text": "Set each limit",
+      "context": "Opens the exact numbers"
+    },
+    "research_limits_note": {
+      "text": "A change counts at once. Running tests that no longer fit stop.",
+      "critical": true
+    },
+    "research_limit_invalid": {
+      "text": "Fill in a whole number between the two that are shown. Nothing was changed."
+    },
+    "research_sharing": {
+      "text": "Sharing results",
+      "context": "Heading",
+      "critical": true
+    },
+    "research_sharing_lead": {
+      "text": "One device shows what works here. Many show what works in general."
+    },
+    "research_sharing_how": {
+      "text": "How results are shared",
+      "context": "Name of a group of three choices",
+      "critical": true
+    },
+    "research_share_automatic": {
+      "text": "By itself",
+      "context": "Choice for sharing results",
+      "critical": true
+    },
+    "research_share_automatic_note": {
+      "text": "Each new record goes when it is ready.",
+      "critical": true
+    },
+    "research_share_each-time": {
+      "text": "I decide each time",
+      "context": "Choice for sharing results",
+      "critical": true
+    },
+    "research_share_each-time_note": {
+      "text": "You see a record first, and send it or keep it.",
+      "critical": true
+    },
+    "research_share_none": {
+      "text": "Share nothing",
+      "context": "Choice for sharing results",
+      "critical": true
+    },
+    "research_share_none_note": {
+      "text": "Everything stays on this device.",
+      "critical": true
+    },
+    "research_sharing_closed": {
+      "text": "Sharing is not open yet, so only “Share nothing” can be chosen. Every record stays on this device.",
+      "critical": true
+    },
+    "research_sharing_unchosen": {
+      "text": "Nothing chosen yet, so nothing is shared.",
+      "critical": true
+    },
+    "research_after_sending": {
+      "text": "After sending",
+      "context": "Label",
+      "critical": true
+    },
+    "research_after_sending_text": {
+      "text": "It cannot be taken back",
+      "critical": true
+    },
+    "research_sample_open": {
+      "text": "See what a shared record holds",
+      "context": "Button",
+      "critical": true
+    },
+    "research_sample_close": {
+      "text": "Close the record",
+      "context": "Button",
+      "critical": true
+    },
+    "research_fields": {
+      "text": "Holds",
+      "context": "Label for a property of a shared record",
+      "critical": true
+    },
+    "research_fields_text": {
+      "text": "Not decided yet. Every field stands here before sharing opens",
+      "critical": true
+    },
+    "research_never": {
+      "text": "Never",
+      "context": "Label for a property of a shared record",
+      "critical": true
+    },
+    "research_never_text": {
+      "text": "Files, questions to an AI, browsing, names, serial numbers, or which programs you use",
+      "critical": true
+    },
+    "research_goes_to": {
+      "text": "Goes to",
+      "context": "Label for a property of a shared record",
+      "critical": true
+    },
+    "research_goes_to_text": {
+      "text": "The research service of Autoference",
+      "critical": true
+    },
+    "research_kept_for": {
+      "text": "Kept for",
+      "context": "Label for a property of a shared record",
+      "critical": true
+    },
+    "research_kept_for_text": {
+      "text": "Not decided yet. It stands here before sharing opens",
+      "critical": true
+    },
+    "research_rare": {
+      "text": "Rare device",
+      "context": "Label for a property of a shared record",
+      "critical": true
+    },
+    "research_rare_text": {
+      "text": "It might still be recognised",
+      "critical": true
+    },
+    "research_records": {
+      "text": "Records on this device",
+      "context": "Heading",
+      "critical": true
+    },
+    "research_outcome_complete": {
+      "text": "Finished",
+      "context": "How one test ended; also a label with the number of such tests"
+    },
+    "research_outcome_unmeasured": {
+      "text": "No measurable result",
+      "context": "How one test ended; also a label with the number of such tests"
+    },
+    "research_outcome_failed": {
+      "text": "Did not work",
+      "context": "How one test ended; also a label with the number of such tests"
+    },
+    "research_outcome_stopped": {
+      "text": "Stopped",
+      "context": "How one test ended; also a label with the number of such tests"
+    },
+    "research_outcome_interrupted": {
+      "text": "Cut off",
+      "context": "How one test ended; also a label with the number of such tests"
+    },
+    "research_outcome_running": {
+      "text": "Running now",
+      "context": "How one test ended; also a label with the number of such tests"
+    },
+    "research_outcome_unreadable": {
+      "text": "Cannot be read",
+      "context": "How one test ended; also a label with the number of such tests"
+    },
+    "research_records_none": {
+      "text": "None yet. Every test that starts makes one."
+    },
+    "research_records_repair": {
+      "text": "The records cannot be read now. Starting tests can repair them after a crash. Deleting everything makes a new, empty file.",
+      "critical": true
+    },
+    "research_record_unread": {
+      "text": "One record cannot be read. No test can start until it is deleted.",
+      "critical": true
+    },
+    "research_delete_unread": {
+      "text": "Delete this record",
+      "context": "Button",
+      "critical": true
+    },
+    "research_session": {
+      "text": "Session",
+      "context": "Label; the number of the session follows"
+    },
+    "research_test": {
+      "text": "Test",
+      "context": "Label; the number of the test in its session follows"
+    },
+    "research_delete": {
+      "text": "Delete",
+      "context": "Button",
+      "critical": true
+    },
+    "research_delete_session": {
+      "text": "Delete this session",
+      "context": "Button",
+      "critical": true
+    },
+    "research_delete_all": {
+      "text": "Delete all records",
+      "context": "Button",
+      "critical": true
+    },
+    "research_more": {
+      "text": "Show older records",
+      "context": "Button"
+    },
+    "research_json": {
+      "text": "View as JSON",
+      "context": "Button"
+    },
+    "research_json_close": {
+      "text": "Close JSON",
+      "context": "Button"
+    },
+    "research_delete_title": {
+      "text": "Delete for good?",
+      "context": "Question above the choice to delete or keep records",
+      "critical": true
+    },
+    "research_delete_what": {
+      "text": "This is deleted",
+      "context": "Label; the records follow",
+      "critical": true
+    },
+    "research_delete_everything": {
+      "text": "All records on this device",
+      "context": "What is deleted",
+      "critical": true
+    },
+    "research_delete_note": {
+      "text": "This cannot be undone, and gives no time back for today.",
+      "critical": true
+    },
+    "research_delete_running": {
+      "text": "Running tests that belong to this stop first.",
+      "critical": true
+    },
+    "research_keep": {
+      "text": "Keep",
+      "context": "Button that deletes nothing",
+      "critical": true
+    },
+    "research_deleted": {
+      "text": "Records deleted:",
+      "context": "A number follows"
+    },
+    "research_deleted_all": {
+      "text": "The records are deleted."
     }
   }
 }
