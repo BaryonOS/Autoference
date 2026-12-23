@@ -200,7 +200,14 @@ class WorkflowPolicyTests(unittest.TestCase):
         self.assertEqual(workflow["permissions"],
                          {"contents": "read", "actions": "read", "pull-requests": "read"})
         self.assertEqual(workflow["concurrency"],
-                         {"group": "autoference-central-merge-queue",
+                         {"group":
+                          # The events and branches the job ignores: they must not push out a waiting run.
+                          "${{ (github.event_name == 'check_run' && "
+                          f"github.event.check_run.name != '{q.REVIEW_CHECK}' || "
+                          "github.event_name == 'workflow_run' && "
+                          "github.event.workflow_run.event != 'pull_request' || "
+                          f"github.ref != 'refs/heads/{q.BASE}') && "
+                          "format('ignored-{0}', github.run_id) || 'autoference-central-merge-queue' }}",
                           "cancel-in-progress": "false"})
         self.assertEqual(set(workflow["jobs"]), {"reconcile"})
         job = workflow["jobs"]["reconcile"]
