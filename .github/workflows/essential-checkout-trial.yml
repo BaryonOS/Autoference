@@ -21,7 +21,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '22.23.5'
+          node-version: '26.15.1'
           check-latest: false
           package-manager-cache: false
       - name: Pin and check release build toolchains
@@ -29,8 +29,8 @@ jobs:
         run: |
           rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
           test "$(rustc -vV | sed -n 's/^release: //p')" = "$RUSTUP_TOOLCHAIN"
-          test "$(node --version)" = v22.23.5
-          test "$(npm --version)" = 10.9.9
+          test "$(node --version)" = v26.15.1
+          test "$(npm --version)" = 11.21.3
       - name: Linux WebView build dependencies
         run: |
           sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 update
