@@ -1,0 +1,171 @@
+{
+  "format": 1,
+  "locale": "es",
+  "messages": {
+    "nav.skip": {
+      "text": "Saltar al contenido",
+      "source": "ac576a66",
+      "status": "ai-verified"
+    },
+    "nav.label": {
+      "text": "Navegación principal",
+      "source": "e1bfe7ec",
+      "status": "ai-verified"
+    },
+    "nav.pages": {
+      "text": "Todas las páginas",
+      "source": "90354212",
+      "status": "ai-verified"
+    },
+    "brand.by": {
+      "text": "de Baryon OS",
+      "source": "4cfe04a8",
+      "status": "ai-verified"
+    },
+    "nav.index": {
+      "text": "Visión general",
+      "source": "d4b1ea57",
+      "status": "ai-verified"
+    },
+    "nav.how-it-works": {
+      "text": "Cómo funciona",
+      "source": "9c870aa6",
+      "status": "ai-verified"
+    },
+    "nav.use": {
+      "text": "Uso",
+      "source": "c36d819e",
+      "status": "ai-verified"
+    },
+    "nav.faq": {
+      "text": "Preguntas",
+      "source": "9a72221a",
+      "status": "ai-verified"
+    },
+    "index.description": {
+      "text": "Una plataforma de investigación que estudia cómo funcionan en conjunto el hardware, el software y los ajustes. La IA local es su primer campo de aplicación.",
+      "source": "4dc7cdc1",
+      "status": "ai-verified"
+    },
+    "how-it-works.title": {
+      "text": "Cómo funciona",
+      "source": "9c870aa6",
+      "status": "ai-verified"
+    },
+    "how-it-works.description": {
+      "text": "Qué inspecciona, planifica, mide y registra una ejecución, y qué la mantiene dentro de los límites.",
+      "source": "0afda6e8",
+      "status": "ai-verified"
+    },
+    "use.title": {
+      "text": "Instalación y uso",
+      "source": "c5566d0d",
+      "status": "ai-verified"
+    },
+    "use.description": {
+      "text": "Qué necesita el software de investigación, cómo se inicia y dónde se guardan los resultados.",
+      "source": "53132f6c",
+      "status": "ai-verified"
+    },
+    "faq.title": {
+      "text": "Preguntas y resolución de problemas",
+      "source": "cd7aefaa",
+      "status": "ai-verified"
+    },
+    "faq.description": {
+      "text": "Respuestas breves sobre descargas, cambios en el sistema, rechazos al iniciar y plataformas.",
+      "source": "d3aaa2cd",
+      "status": "ai-verified"
+    },
+    "research.title": {
+      "text": "El motor de investigación",
+      "source": "20819eca",
+      "status": "ai-verified"
+    },
+    "research.description": {
+      "text": "Qué se pretende que descubra el motor, qué funciona hoy y qué sigue siendo un objetivo.",
+      "source": "b855ad1e",
+      "status": "ai-verified"
+    },
+    "hardware.title": {
+      "text": "Hardware y backends",
+      "source": "e1808464",
+      "status": "ai-verified"
+    },
+    "hardware.description": {
+      "text": "Qué funciona hoy, cuáles son las plataformas de destino y qué no está verificado.",
+      "source": "cc6a9b72",
+      "status": "ai-verified"
+    },
+    "evidence.title": {
+      "text": "Pruebas de rendimiento y evidencia",
+      "source": "37e7394d",
+      "status": "ai-verified"
+    },
+    "evidence.description": {
+      "text": "Cómo se registran los resultados y qué afirmaciones no hace este sitio.",
+      "source": "bed7decd",
+      "status": "ai-verified"
+    },
+    "privacy.title": {
+      "text": "Privacidad y conocimiento compartido",
+      "source": "1bf0da4a",
+      "status": "ai-verified"
+    },
+    "privacy.description": {
+      "text": "Qué sale hoy del ordenador y cómo se pretende que funcionen los resultados de investigación compartidos.",
+      "source": "64a3cd7d",
+      "status": "ai-verified"
+    },
+    "baryonos.title": {
+      "text": "Autoference y Baryon OS",
+      "source": "018090b0",
+      "status": "ai-verified"
+    },
+    "baryonos.description": {
+      "text": "Qué relación tiene la plataforma de investigación con el sistema operativo y dónde está el límite.",
+      "source": "2f1f27b1",
+      "status": "ai-verified"
+    },
+    "footer.tagline": {
+      "text": "Investigación sobre hardware, software y ajustes",
+      "source": "b4b8a2e0",
+      "status": "ai-verified"
+    },
+    "footer.source": {
+      "text": "Código fuente",
+      "source": "bf046c73",
+      "status": "ai-verified"
+    },
+    "footer.vulnerability": {
+      "text": "Notificar una vulnerabilidad",
+      "source": "3805db21",
+      "status": "ai-verified"
+    },
+    "footer.licensing": {
+      "text": "Licencias",
+      "source": "75b38c87",
+      "status": "ai-verified"
+    },
+    "language.heading": {
+      "text": "Idioma",
+      "source": "a4fe6526",
+      "status": "ai-verified"
+    },
+    "language.offer": {
+      "text": "Ver esta página en español",
+      "source": "69c6d860",
+      "status": "ai-verified"
+    },
+    "language.close": {
+      "text": "Cerrar",
+      "source": "7d9eb7ac",
+      "status": "ai-verified"
+    },
+    "translation.method": {
+      "text": "Las traducciones las hacen y las comprueban modelos de IA distintos. Salvo indicación contraria, ninguna persona las ha revisado.",
+      "source": "292d9670",
+      "status": "ai-verified"
+    }
+  }
+}

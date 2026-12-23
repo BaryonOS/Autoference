@@ -1,0 +1,32 @@
+<!-- source: e9be63c4 status: ai-verified -->
+<h2>Was lässt sich nutzen?</h2>
+<p><strong>Status: experimentell.</strong> Die Forschungssoftware lässt sich unter Linux aus einer Kopie des Repositorys ausführen. Es gibt kein Installationsprogramm und kein signiertes Release für die allgemeine Nutzung. Autoference Essential liegt als unsigniertes Entwicklungspaket vor und ist nicht einsatzbereit.</p>
+
+<h2>Was wird benötigt?</h2>
+<ul>
+  <li>Linux, genutzt mit einem gewöhnlichen Benutzerkonto ohne Administratorrechte.</li>
+  <li>Python 3.10 oder neuer, Control Groups Version 2, ein funktionierender systemd-Benutzermanager und lesbare Systemtelemetrie.</li>
+  <li>Genug Arbeitsspeicher für einen Kontext von 524.288 Tokens. Die Software lehnt einen kleineren Kontext ab und verringert ihn auch nicht, um ein Modell passend zu machen.</li>
+  <li>Eine oder mehrere Modelldateien im GGUF-Format, die bereits auf dem Computer vorhanden sind.</li>
+  <li>Eine kompatible ausführbare Datei von llama-server, die bereits auf dem Computer vorhanden ist.</li>
+</ul>
+
+<h2>Wie wird die Forschungssoftware gestartet?</h2>
+<p>Das Repository kopieren und den geführten Modus starten:</p>
+<ol class="guide-steps">
+  <li><code>git clone https://github.com/BaryonOS/Autoference.git "$HOME/Autoference"</code></li>
+  <li><code>python3 "$HOME/Autoference/autotune.py"</code></li>
+</ol>
+<p>Die ausführbare Datei und das Modell werden über ihre Nummer ausgewählt. Der geführte Modus erstellt zuerst einen Plan, ohne das Modell zu laden. Danach bietet er an, ohne Laden eines Modells zu beenden oder einen Benchmark von gewählter Dauer zu genehmigen, zum Beispiel eine schnelle Validierung von bis zu 10 Minuten oder einen explorativen Lauf von bis zu 45 Minuten. Er verweigert den Start eines Benchmarks, wenn der Plan fehlgeschlagen ist, ein anderer Inferenzprozess aktiv ist oder die Telemetrie einen unsicheren Zustand zeigt.</p>
+
+<h2>Wo werden die Ergebnisse gespeichert?</h2>
+<p>In einem privaten Ausgabeverzeichnis, standardmäßig <code>~/ai/autotuner-results</code>. Die Option <code>--output</code> wählt ein anderes Verzeichnis, und <code>python3 autotune.py --help</code> listet alle Optionen auf.</p>
+
+<h2>Welche Lizenz gilt?</h2>
+<p>Die bestehende Forschungssoftware ist unter der MIT-Lizenz verfügbar. Die Lizenzgrenze für die künftige offizielle Anwendung ist im Hinweis des Repositorys beschrieben.</p>
+
+<div class="guide-links">
+  <a href="https://github.com/BaryonOS/Autoference/blob/main/docs/usage.md">Installation und Bedienung <span aria-hidden="true">↗</span></a>
+  <a href="https://github.com/BaryonOS/Autoference/blob/main/NOTICE.md">Lizenzhinweis <span aria-hidden="true">↗</span></a>
+  <a href="/faq/">Fragen und Fehlerbehebung <span aria-hidden="true">→</span></a>
+</div>
