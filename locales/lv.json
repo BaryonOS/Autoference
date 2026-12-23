@@ -374,8 +374,8 @@
       "status": "ai-verified"
     },
     "research_exchange": {
-      "text": "Ir paredzēts sniegt tikai tādus pētniecības rezultātus, kas ir zinātniski nepieciešami un ko nevar sasaistīt ar personu. Šis būvējums neaktivizē ne dalības ierobežojumus, ne pētniecības datu pārsūtīšanu.",
-      "source": "dff9eb7e",
+      "text": "Ir paredzēts sniegt tikai tādus pētniecības rezultātus, kas ir zinātniski nepieciešami un ko nevar sasaistīt ar personu.",
+      "source": "86e99936",
       "status": "ai-verified"
     },
     "research_boundary": {
@@ -488,14 +488,9 @@
       "source": "b884dc71",
       "status": "ai-verified"
     },
-    "participation": {
-      "text": "Dalība pētniecībā",
-      "source": "332bbb73",
-      "status": "ai-verified"
-    },
-    "policy": {
-      "text": "Oficiālā Autoference lietojumprogramma ir paredzēta pētniecības programmas dalībniekiem. Pievienošanās ir brīvprātīga. Pētniecības programmā ieguldījums ir abpusējs: dalībnieki sniedz pētniecības rezultātus un var izmantot zināšanas, kas izveidotas no šiem rezultātiem. Jūs izlemjat, vai rezultāti tiek nosūtīti automātiski, par katru ieguldījumu atsevišķi vai netiek nosūtīti vispār; tas nemaina to, ko lietojumprogramma spēj. Jūs varat izstāties no pētniecības programmas, nezaudējot ne funkcijas, ne lokālās optimizācijas, kas jums jau ir. Šis būvējums nevāc un nesūta pētniecības datus. Esošās MIT licences tiesības un lokālie resursi paliek nemainīgi.",
-      "source": "59476dd5",
+    "research_rules": {
+      "text": "Oficiālā Autoference lietojumprogramma ir paredzēta pētniecības programmas dalībniekiem, taču nekas tajā neprasa, lai jūs pievienotos. Pievienošanās, testu atļaušana un rezultātu kopīgošana ir trīs atsevišķas izvēles. Pētniecības programmā ieguldījums ir abpusējs: dalībnieki sniedz pētniecības rezultātus un var izmantot zināšanas, kas izveidotas no šiem rezultātiem. Jūs izlemjat, vai rezultāti tiek nosūtīti automātiski, par katru ieguldījumu atsevišķi vai netiek nosūtīti vispār; tas nemaina to, ko lietojumprogramma spēj. Jūs varat izstāties no pētniecības programmas, nezaudējot ne funkcijas, ne rezultātus, ne lokālās optimizācijas, kas jums jau ir. Šis būvējums glabā testu ierakstus šajā ierīcē un nesūta pētniecības datus. Pilnie pētniecības programmas nosacījumi vēl nav galīgi. Esošās MIT licences tiesības un lokālie resursi paliek nemainīgi.",
+      "source": "eb86d3ed",
       "status": "ai-verified"
     },
     "refresh": {
@@ -2336,6 +2331,941 @@
     "native_service_address": {
       "text": "Precīza _adrese un ports (127.0.0.1 vai [::1])\nPakalpojumi var pārsūtīt pieprasījumus. Izmantojiet tikai pakalpojumu, kuram uzticaties.",
       "source": "be7f9208",
+      "status": "ai-verified"
+    },
+    "research_now": {
+      "text": "Tagad",
+      "source": "fe18013d",
+      "status": "ai-verified"
+    },
+    "research_participation": {
+      "text": "Dalība",
+      "source": "73e0212c",
+      "status": "ai-verified"
+    },
+    "research_state_loading": {
+      "text": "Nolasa testu stāvokli…",
+      "source": "5fdae012",
+      "status": "ai-verified"
+    },
+    "research_state_unread": {
+      "text": "Testu stāvoklis nav zināms",
+      "source": "bbcacc13",
+      "status": "ai-verified"
+    },
+    "research_state_running": {
+      "text": "Notiek testi",
+      "source": "e806a291",
+      "status": "ai-verified"
+    },
+    "research_state_stopping": {
+      "text": "Notiek apturēšana…",
+      "source": "bbe85741",
+      "status": "ai-verified"
+    },
+    "research_state_resting": {
+      "text": "Miera stāvoklī",
+      "source": "b9500694",
+      "status": "ai-verified"
+    },
+    "research_state_off": {
+      "text": "Testi ir izslēgti",
+      "source": "41df5be2",
+      "status": "ai-verified"
+    },
+    "research_state_unavailable": {
+      "text": "Testi šeit nav pieejami",
+      "source": "e9b5f776",
+      "status": "ai-verified"
+    },
+    "research_stop": {
+      "text": "Apturēt",
+      "source": "cae7d57b",
+      "status": "ai-verified"
+    },
+    "research_stop_now": {
+      "text": "Apturēt tagad",
+      "source": "6ebe3863",
+      "status": "ai-verified"
+    },
+    "research_start_now": {
+      "text": "Sākt tagad",
+      "source": "9ff3a615",
+      "status": "ai-verified"
+    },
+    "research_retry": {
+      "text": "Mēģināt vēlreiz",
+      "source": "d8b8392e",
+      "status": "ai-verified"
+    },
+    "research_testing_now": {
+      "text": "Pašlaik testē",
+      "source": "fbf2b3d4",
+      "status": "ai-verified"
+    },
+    "research_next": {
+      "text": "Nākamais tests",
+      "source": "52788c76",
+      "status": "ai-verified"
+    },
+    "research_off_lead": {
+      "text": "Izdomāti uzdevumi, tikai ar jūsu atļauju. Jūsu faili netiek izmantoti nekad.",
+      "source": "d2f9f6f8",
+      "status": "ai-verified"
+    },
+    "research_off_action": {
+      "text": "Izvēlēties, ko drīkst testēt",
+      "source": "9d089849",
+      "status": "ai-verified"
+    },
+    "research_change_limits": {
+      "text": "Mainīt ierobežojumus",
+      "source": "9ff1d62e",
+      "status": "ai-verified"
+    },
+    "research_next_lead": {
+      "text": "Lietotne izvēlas jautājumu, uz kuru šajā ierīcē visvairāk vajadzīga atbilde.",
+      "source": "f01cf8ac",
+      "status": "ai-verified"
+    },
+    "research_next_note": {
+      "text": "Testi sākas tikai tad, kad nospiežat pogu. Pēc tam tie notiek cits pēc cita, ne ilgāk par vienu stundu un jūsu ierobežojumu robežās.",
+      "source": "01d75504",
+      "status": "ai-verified"
+    },
+    "research_unavailable_lead": {
+      "text": "Testiem ir vajadzīgi rādījumi, kas aizsargā ierīci, un šī lietotne tos var nolasīt tikai Linux sistēmā. Viss pārējais darbojas kā parasti.",
+      "source": "1ef04376",
+      "status": "ai-verified"
+    },
+    "research_unread_lead": {
+      "text": "Testu stāvokli neizdevās nolasīt.",
+      "source": "9a9dddfc",
+      "status": "ai-verified"
+    },
+    "research_new_day": {
+      "text": "Vairāk laika testiem no:",
+      "source": "c67db4ea",
+      "status": "ai-verified"
+    },
+    "research_test_number": {
+      "text": "Testa numurs",
+      "source": "1f913979",
+      "status": "ai-verified"
+    },
+    "research_test_most": {
+      "text": "Ne vairāk kā",
+      "source": "6797626f",
+      "status": "ai-verified"
+    },
+    "research_why": {
+      "text": "Kāpēc",
+      "source": "d3ae14a5",
+      "status": "ai-verified"
+    },
+    "research_time_left": {
+      "text": "Šodien atlikušais laiks",
+      "source": "b85d203b",
+      "status": "ai-verified"
+    },
+    "research_reason_never-measured": {
+      "text": "Šajā ierīcē tas vēl nav mērīts.",
+      "source": "1d652d77",
+      "status": "ai-verified"
+    },
+    "research_reason_high-spread": {
+      "text": "Pēdējais rezultāts pārāk svārstījās, lai uz to varētu paļauties.",
+      "source": "17cb9af2",
+      "status": "ai-verified"
+    },
+    "research_reason_replication": {
+      "text": "Agrāks rezultāts ir jāatkārto, pirms to ieskaita.",
+      "source": "8825d1fc",
+      "status": "ai-verified"
+    },
+    "research_reason_retry": {
+      "text": "Agrākie šī jautājuma testi nedeva rezultātu.",
+      "source": "4e906c62",
+      "status": "ai-verified"
+    },
+    "research_unknown_yet": {
+      "text": "Vēl nav zināms",
+      "source": "347d3069",
+      "status": "ai-verified"
+    },
+    "research_last": {
+      "text": "Kas notika pēdējoreiz",
+      "source": "dc413b1b",
+      "status": "ai-verified"
+    },
+    "research_protected": {
+      "text": "Apturēts, lai aizsargātu ierīci",
+      "source": "7c43161b",
+      "status": "ai-verified"
+    },
+    "research_protected_cut": {
+      "text": "Pārtrauktam testam nav rezultāta.",
+      "source": "05887f82",
+      "status": "ai-verified"
+    },
+    "research_last_tests": {
+      "text": "Testu skaits tajā sesijā",
+      "source": "721faf3d",
+      "status": "ai-verified"
+    },
+    "research_last_unsaved": {
+      "text": "Tas, kas notika pēdējā testā, netika saglabāts.",
+      "source": "1bbccc6c",
+      "status": "ai-verified"
+    },
+    "research_today": {
+      "text": "Šī ierīce",
+      "source": "d052579c",
+      "status": "ai-verified"
+    },
+    "research_counted_today": {
+      "text": "ieskaitīts šodienai",
+      "source": "9245d99b",
+      "status": "ai-verified"
+    },
+    "research_allowed_today": {
+      "text": "atļauts dienā",
+      "source": "642a9372",
+      "status": "ai-verified"
+    },
+    "research_tests_finished": {
+      "text": "pabeigto testu skaits",
+      "source": "734fa1ca",
+      "status": "ai-verified"
+    },
+    "research_kind_cpu-integer": {
+      "text": "Rēķināšana",
+      "source": "025194fb",
+      "status": "ai-verified"
+    },
+    "research_question_cpu-integer": {
+      "text": "Cik ātri viens procesora kodols rēķina ar veseliem skaitļiem?",
+      "source": "60ed26f0",
+      "status": "ai-verified"
+    },
+    "research_kind_cache-access": {
+      "text": "Procesora ātrā atmiņa",
+      "source": "9ee91f1d",
+      "status": "ai-verified"
+    },
+    "research_question_cache-access": {
+      "text": "Cik ātri procesors nolasa savu ātro atmiņu?",
+      "source": "17d4054d",
+      "status": "ai-verified"
+    },
+    "research_kind_memory-access": {
+      "text": "Galvenā atmiņa",
+      "source": "e21923b6",
+      "status": "ai-verified"
+    },
+    "research_question_memory-access": {
+      "text": "Cik ātri procesors nolasa galveno atmiņu?",
+      "source": "f40ff519",
+      "status": "ai-verified"
+    },
+    "research_kind_office-layout": {
+      "text": "Dokumenti",
+      "source": "b4e929d8",
+      "status": "ai-verified"
+    },
+    "research_question_office-layout": {
+      "text": "Cik ātri šī ierīce var izkārtot izdomātu dokumentu?",
+      "source": "350429ba",
+      "status": "ai-verified"
+    },
+    "research_kind_browser-layout": {
+      "text": "Tīmekļa lapas",
+      "source": "8b4df1e9",
+      "status": "ai-verified"
+    },
+    "research_question_browser-layout": {
+      "text": "Cik ātri šī ierīce var izkārtot izdomātu tīmekļa lapu?",
+      "source": "b534719b",
+      "status": "ai-verified"
+    },
+    "research_kind_browser-image-decode": {
+      "text": "Attēli",
+      "source": "1e624500",
+      "status": "ai-verified"
+    },
+    "research_question_browser-image-decode": {
+      "text": "Cik ātri šī ierīce var atspiest izdomātu attēlu?",
+      "source": "af0aa6ea",
+      "status": "ai-verified"
+    },
+    "research_kind_development-compile-link": {
+      "text": "Programmu kompilēšana",
+      "source": "5826ceea",
+      "status": "ai-verified"
+    },
+    "research_question_development-compile-link": {
+      "text": "Cik ātri šī ierīce var nokompilēt izdomātu programmu?",
+      "source": "131f8b16",
+      "status": "ai-verified"
+    },
+    "research_question_unknown": {
+      "text": "Jautājums, kuru šī versija nevar aprakstīt.",
+      "source": "98e9e07b",
+      "status": "ai-verified"
+    },
+    "research_end_finished": {
+      "text": "Šajā sesijā vairs nebija ko testēt.",
+      "source": "e1642111",
+      "status": "ai-verified"
+    },
+    "research_end_runs-used": {
+      "text": "Sasniegts lielākais testu skaits vienā sesijā.",
+      "source": "c4e9501f",
+      "status": "ai-verified"
+    },
+    "research_end_time-used": {
+      "text": "Atlikušā laika nepietika vēl vienam testam.",
+      "source": "4ca2b47e",
+      "status": "ai-verified"
+    },
+    "research_end_person": {
+      "text": "Jūs to apturējāt, mainījāt atļauto vai aizvērāt lietotni.",
+      "source": "cbe0bf12",
+      "status": "ai-verified"
+    },
+    "research_end_cancelled": {
+      "text": "Tests tika atcelts.",
+      "source": "b0b1b60d",
+      "status": "ai-verified"
+    },
+    "research_end_not-recorded": {
+      "text": "Testu neizdevās saglabāt, tāpēc testēšana apstājās.",
+      "source": "21fed2c2",
+      "status": "ai-verified"
+    },
+    "research_end_failed": {
+      "text": "Testi beidzās lietotnes kļūmes dēļ.",
+      "source": "9722b7ce",
+      "status": "ai-verified"
+    },
+    "research_end_setup": {
+      "text": "Tests nebija pareizi sagatavots.",
+      "source": "8745d470",
+      "status": "ai-verified"
+    },
+    "research_end_no-reading": {
+      "text": "Ierīci aizsargājošo rādījumu trūka, vai tie bija pārāk veci.",
+      "source": "db997717",
+      "status": "ai-verified"
+    },
+    "research_end_memory-reading": {
+      "text": "Neizdevās nolasīt brīvo atmiņu.",
+      "source": "5fade1e6",
+      "status": "ai-verified"
+    },
+    "research_end_temperature-reading": {
+      "text": "Neizdevās nolasīt procesora temperatūru.",
+      "source": "8374fd26",
+      "status": "ai-verified"
+    },
+    "research_end_pressure-reading": {
+      "text": "Neizdevās nolasīt, vai programmām bija jāgaida.",
+      "source": "54f08e67",
+      "status": "ai-verified"
+    },
+    "research_end_swap-reading": {
+      "text": "Neizdevās nolasīt, vai atmiņa tika pārvietota uz disku.",
+      "source": "42504b09",
+      "status": "ai-verified"
+    },
+    "research_end_memory-reserve": {
+      "text": "Bija pārāk maz brīvas atmiņas.",
+      "source": "f0a64a54",
+      "status": "ai-verified"
+    },
+    "research_end_cpu-temperature": {
+      "text": "Procesors bija pārāk uzkarsis.",
+      "source": "6291b289",
+      "status": "ai-verified"
+    },
+    "research_end_memory-pressure": {
+      "text": "Programmām bija jāgaida atmiņa.",
+      "source": "a2dfb07b",
+      "status": "ai-verified"
+    },
+    "research_end_io-pressure": {
+      "text": "Programmām bija jāgaida diski.",
+      "source": "b8f25876",
+      "status": "ai-verified"
+    },
+    "research_end_swap-activity": {
+      "text": "Sistēma pārvietoja atmiņu uz disku.",
+      "source": "46ff33e5",
+      "status": "ai-verified"
+    },
+    "research_end_accelerator-unverified": {
+      "text": "Grafikas karti neizdevās pārbaudīt.",
+      "source": "97249d95",
+      "status": "ai-verified"
+    },
+    "research_end_controller-lost": {
+      "text": "Testu uzraugošais process pazuda.",
+      "source": "17bd2c99",
+      "status": "ai-verified"
+    },
+    "research_end_deadline": {
+      "text": "Tests ilga vairāk laika, nekā atļauts.",
+      "source": "f9129532",
+      "status": "ai-verified"
+    },
+    "research_end_protocol-fault": {
+      "text": "Tests un to uzraugošais process viens otru nesaprata.",
+      "source": "a75a350d",
+      "status": "ai-verified"
+    },
+    "research_end_unsupported": {
+      "text": "Šī versija nevar veikt šo testu.",
+      "source": "477febf0",
+      "status": "ai-verified"
+    },
+    "research_end_over-ceiling": {
+      "text": "Testam vajadzēja vairāk atmiņas, nekā jūs atļaujat.",
+      "source": "24e94386",
+      "status": "ai-verified"
+    },
+    "research_end_allocation": {
+      "text": "Sistēma nepiešķīra testam pietiekami daudz atmiņas.",
+      "source": "797746b6",
+      "status": "ai-verified"
+    },
+    "research_end_incorrect-output": {
+      "text": "Tests deva nepareizu atbildi, tāpēc to neieskaita.",
+      "source": "d4e921da",
+      "status": "ai-verified"
+    },
+    "research_end_unknown": {
+      "text": "Iemesls nav zināms.",
+      "source": "03cf3b07",
+      "status": "ai-verified"
+    },
+    "research_refused_tests_unsupported": {
+      "text": "Testi šajā sistēmā nav pieejami.",
+      "source": "f002a107",
+      "status": "ai-verified"
+    },
+    "research_refused_session_running": {
+      "text": "Testi vēl notiek. Vispirms apturiet tos.",
+      "source": "9509b96f",
+      "status": "ai-verified"
+    },
+    "research_refused_measurement_running": {
+      "text": "Notiek CPU atsauces mērījums. Sāciet testus, kad tas būs beidzies.",
+      "source": "2f1afa42",
+      "status": "ai-verified"
+    },
+    "research_refused_session_unavailable": {
+      "text": "Testus neizdevās sākt.",
+      "source": "7e130bad",
+      "status": "ai-verified"
+    },
+    "research_refused_tests_off": {
+      "text": "Testi ir izslēgti. Vispirms atļaujiet tos sadaļā „Dalība”.",
+      "source": "caa9a00a",
+      "status": "ai-verified"
+    },
+    "research_refused_no_time_left": {
+      "text": "Šodienas testu laiks ir izlietots.",
+      "source": "8f95c7fb",
+      "status": "ai-verified"
+    },
+    "research_refused_choice_invalid": {
+      "text": "Šāda izvēle nav iespējama. Nekas netika mainīts.",
+      "source": "6b1fc661",
+      "status": "ai-verified"
+    },
+    "research_refused_choices_unavailable": {
+      "text": "Jūsu izvēles neizdevās nolasīt vai saglabāt.",
+      "source": "beacd0e6",
+      "status": "ai-verified"
+    },
+    "research_refused_records_unavailable": {
+      "text": "Ierakstus neizdevās nolasīt vai mainīt.",
+      "source": "1a8876c0",
+      "status": "ai-verified"
+    },
+    "research_refused_record_unreadable": {
+      "text": "Vienu ierakstu nevar nolasīt. Izdzēsiet to, pirms sākat testu.",
+      "source": "bdebdffd",
+      "status": "ai-verified"
+    },
+    "research_refused_records_empty": {
+      "text": "Ierakstu vēl nav.",
+      "source": "800abfb3",
+      "status": "ai-verified"
+    },
+    "research_refused_sharing_closed": {
+      "text": "Kopīgošana vēl nav pieejama. Nekas netika mainīts.",
+      "source": "ed9b8113",
+      "status": "ai-verified"
+    },
+    "research_refused_research_unavailable": {
+      "text": "Lietotnes daļa, kas veic testus, neatbildēja.",
+      "source": "8bed63d8",
+      "status": "ai-verified"
+    },
+    "research_together": {
+      "text": "Kopīga pētniecība",
+      "source": "518ff6bd",
+      "status": "ai-verified"
+    },
+    "research_member": {
+      "text": "Jūs piedalāties",
+      "source": "c39def86",
+      "status": "ai-verified"
+    },
+    "research_flow_device": {
+      "text": "Jūsu ierīce",
+      "source": "a25bad1f",
+      "status": "ai-verified"
+    },
+    "research_flow_tests": {
+      "text": "Izdomāti testi",
+      "source": "98cc5b41",
+      "status": "ai-verified"
+    },
+    "research_flow_shared": {
+      "text": "Kopīgas zināšanas",
+      "source": "0da32c89",
+      "status": "ai-verified"
+    },
+    "research_flow_settings": {
+      "text": "Labāki iestatījumi",
+      "source": "4306be38",
+      "status": "ai-verified"
+    },
+    "research_together_lead": {
+      "text": "Ierīces izmēģina izdomātus uzdevumus un mācās cita no citas. Ir iecerēts, ka tas, kas darbojas vislabāk, nonāk atpakaļ pie jums.",
+      "source": "8f7fb23f",
+      "status": "ai-verified"
+    },
+    "research_member_lead": {
+      "text": "Paldies. Pagaidām nekas netiek kopīgots, jo kopīgošana vēl nav pieejama.",
+      "source": "72cb10d0",
+      "status": "ai-verified"
+    },
+    "research_you_get": {
+      "text": "Jūs saņemat",
+      "source": "4cd8ef20",
+      "status": "ai-verified"
+    },
+    "research_you_get_text": {
+      "text": "To, ko visi kopā noskaidros, kad kopīgošana būs pieejama",
+      "source": "3d92b2f4",
+      "status": "ai-verified"
+    },
+    "research_you_give": {
+      "text": "Jūs dodat",
+      "source": "7cfd7c1a",
+      "status": "ai-verified"
+    },
+    "research_you_give_text": {
+      "text": "To, ko izvēlaties tālāk. Pievienošanās vien nesāk nevienu testu un neko nekopīgo",
+      "source": "9acdfb96",
+      "status": "ai-verified"
+    },
+    "research_you_leave": {
+      "text": "Jūs izstājaties",
+      "source": "0f79d9b8",
+      "status": "ai-verified"
+    },
+    "research_you_leave_text": {
+      "text": "Kad vēlaties. Rezultāti un iestatījumi paliek šajā ierīcē",
+      "source": "7fdc0968",
+      "status": "ai-verified"
+    },
+    "research_join": {
+      "text": "Pievienoties pētniecībai",
+      "source": "6efb1419",
+      "status": "ai-verified"
+    },
+    "research_leave": {
+      "text": "Izstāties no pētniecības",
+      "source": "caced2e8",
+      "status": "ai-verified"
+    },
+    "research_join_note": {
+      "text": "Šis būvējums glabā jūsu izvēli šajā ierīcē un nevienam par to neziņo.",
+      "source": "6dd4ad51",
+      "status": "ai-verified"
+    },
+    "research_leave_note": {
+      "text": "Tiek pārtraukta tikai kopīgošana. Testi, rezultāti un iestatījumi paliek tādi, kādi tie ir.",
+      "source": "679fab4f",
+      "status": "ai-verified"
+    },
+    "research_rules_open": {
+      "text": "Lasīt noteikumus",
+      "source": "7a2370d0",
+      "status": "ai-verified"
+    },
+    "research_rules_close": {
+      "text": "Aizvērt noteikumus",
+      "source": "28d5faa8",
+      "status": "ai-verified"
+    },
+    "research_choices_unread": {
+      "text": "Jūsu izvēles šajā ierīcē nevar nolasīt, tāpēc viss ir izslēgts.",
+      "source": "c5ad6673",
+      "status": "ai-verified"
+    },
+    "research_choices_reset": {
+      "text": "Saglabāt visu kā izslēgtu",
+      "source": "c7260d48",
+      "status": "ai-verified"
+    },
+    "research_tests": {
+      "text": "Testi šajā ierīcē",
+      "source": "463ccb5c",
+      "status": "ai-verified"
+    },
+    "research_allow": {
+      "text": "Atļaut testus",
+      "source": "ad101bd3",
+      "status": "ai-verified"
+    },
+    "research_allow_note": {
+      "text": "Izdomāti uzdevumi; jūsu faili netiek izmantoti nekad. Darbojas arī bez pievienošanās. Testi patērē skaitļošanas laiku un enerģiju.",
+      "source": "2f5f633c",
+      "status": "ai-verified"
+    },
+    "research_kinds": {
+      "text": "Testu veidi",
+      "source": "5c320973",
+      "status": "ai-verified"
+    },
+    "research_kinds_none": {
+      "text": "Izvēlieties vismaz vienu veidu. Līdz tam testi paliek izslēgti.",
+      "source": "88fa17dc",
+      "status": "ai-verified"
+    },
+    "research_limits": {
+      "text": "Ierobežojumi",
+      "source": "dffb64dc",
+      "status": "ai-verified"
+    },
+    "research_limit_minutes": {
+      "text": "Minūtes dienā",
+      "source": "fe29f865",
+      "status": "ai-verified"
+    },
+    "research_limit_memory": {
+      "text": "Atmiņa, ko drīkst izmantot tests, MiB",
+      "source": "d5563336",
+      "status": "ai-verified"
+    },
+    "research_limit_free": {
+      "text": "Atmiņa, kas paliek brīva, GiB",
+      "source": "3bd39c2f",
+      "status": "ai-verified"
+    },
+    "research_level_light": {
+      "text": "Maz",
+      "source": "dbcd5e7b",
+      "status": "ai-verified"
+    },
+    "research_level_middle": {
+      "text": "Vidēji",
+      "source": "d93006ec",
+      "status": "ai-verified"
+    },
+    "research_level_much": {
+      "text": "Daudz",
+      "source": "81cb32c8",
+      "status": "ai-verified"
+    },
+    "research_level_own": {
+      "text": "Jūsu ierobežojumi",
+      "source": "b5c42926",
+      "status": "ai-verified"
+    },
+    "research_limits_each": {
+      "text": "Iestatīt katru ierobežojumu",
+      "source": "e334551b",
+      "status": "ai-verified"
+    },
+    "research_limits_note": {
+      "text": "Izmaiņas ir spēkā uzreiz. Notiekošie testi, kas vairs neiekļaujas ierobežojumos, apstājas.",
+      "source": "cf263ec8",
+      "status": "ai-verified"
+    },
+    "research_limit_invalid": {
+      "text": "Ievadiet veselu skaitli starp abiem norādītajiem. Nekas netika mainīts.",
+      "source": "fcde9bb1",
+      "status": "ai-verified"
+    },
+    "research_sharing": {
+      "text": "Rezultātu kopīgošana",
+      "source": "6a1dd8c0",
+      "status": "ai-verified"
+    },
+    "research_sharing_lead": {
+      "text": "Viena ierīce parāda, kas darbojas šeit. Daudzas parāda, kas darbojas kopumā.",
+      "source": "c7079ed4",
+      "status": "ai-verified"
+    },
+    "research_sharing_how": {
+      "text": "Kā tiek kopīgoti rezultāti",
+      "source": "36a062f0",
+      "status": "ai-verified"
+    },
+    "research_share_automatic": {
+      "text": "Automātiski",
+      "source": "4571a95f",
+      "status": "ai-verified"
+    },
+    "research_share_automatic_note": {
+      "text": "Katrs jauns ieraksts tiek nosūtīts, kad tas ir gatavs.",
+      "source": "bd283e3a",
+      "status": "ai-verified"
+    },
+    "research_share_each-time": {
+      "text": "Es izlemju katru reizi",
+      "source": "153002a8",
+      "status": "ai-verified"
+    },
+    "research_share_each-time_note": {
+      "text": "Vispirms redzat ierakstu, tad to nosūtāt vai paturat.",
+      "source": "3c8bbc59",
+      "status": "ai-verified"
+    },
+    "research_share_none": {
+      "text": "Neko nekopīgot",
+      "source": "a51ce3f8",
+      "status": "ai-verified"
+    },
+    "research_share_none_note": {
+      "text": "Viss paliek šajā ierīcē.",
+      "source": "f915baf2",
+      "status": "ai-verified"
+    },
+    "research_sharing_closed": {
+      "text": "Kopīgošana vēl nav pieejama, tāpēc var izvēlēties tikai „Neko nekopīgot”. Visi ieraksti paliek šajā ierīcē.",
+      "source": "b3632aec",
+      "status": "ai-verified"
+    },
+    "research_sharing_unchosen": {
+      "text": "Vēl nekas nav izvēlēts, tāpēc nekas netiek kopīgots.",
+      "source": "2341a019",
+      "status": "ai-verified"
+    },
+    "research_after_sending": {
+      "text": "Pēc nosūtīšanas",
+      "source": "c6605520",
+      "status": "ai-verified"
+    },
+    "research_after_sending_text": {
+      "text": "To vairs nevar atsaukt",
+      "source": "f44b269b",
+      "status": "ai-verified"
+    },
+    "research_sample_open": {
+      "text": "Skatīt, ko satur kopīgots ieraksts",
+      "source": "fc315626",
+      "status": "ai-verified"
+    },
+    "research_sample_close": {
+      "text": "Aizvērt ierakstu",
+      "source": "8d78d4f1",
+      "status": "ai-verified"
+    },
+    "research_fields": {
+      "text": "Satur",
+      "source": "7f1d4110",
+      "status": "ai-verified"
+    },
+    "research_fields_text": {
+      "text": "Vēl nav izlemts. Visi lauki būs norādīti šeit, pirms kopīgošana kļūs pieejama",
+      "source": "b83093c7",
+      "status": "ai-verified"
+    },
+    "research_never": {
+      "text": "Nekad",
+      "source": "6300ef80",
+      "status": "ai-verified"
+    },
+    "research_never_text": {
+      "text": "Faili, jautājumi MI, pārlūkošana, vārdi un nosaukumi, sērijas numuri vai tas, kādas programmas lietojat",
+      "source": "a6ef50af",
+      "status": "ai-verified"
+    },
+    "research_goes_to": {
+      "text": "Saņēmējs",
+      "source": "c485e60e",
+      "status": "ai-verified"
+    },
+    "research_goes_to_text": {
+      "text": "Autoference pētniecības pakalpojums",
+      "source": "f0098bcd",
+      "status": "ai-verified"
+    },
+    "research_kept_for": {
+      "text": "Glabāšanas ilgums",
+      "source": "a6468564",
+      "status": "ai-verified"
+    },
+    "research_kept_for_text": {
+      "text": "Vēl nav izlemts. Tas būs norādīts šeit, pirms kopīgošana kļūs pieejama",
+      "source": "58292f33",
+      "status": "ai-verified"
+    },
+    "research_rare": {
+      "text": "Reta ierīce",
+      "source": "1af76732",
+      "status": "ai-verified"
+    },
+    "research_rare_text": {
+      "text": "To tomēr varētu būt iespējams atpazīt",
+      "source": "541480d4",
+      "status": "ai-verified"
+    },
+    "research_records": {
+      "text": "Ieraksti šajā ierīcē",
+      "source": "67e1e000",
+      "status": "ai-verified"
+    },
+    "research_outcome_complete": {
+      "text": "Pabeigts",
+      "source": "7804f7a7",
+      "status": "ai-verified"
+    },
+    "research_outcome_unmeasured": {
+      "text": "Nav izmērāma rezultāta",
+      "source": "d31b62f7",
+      "status": "ai-verified"
+    },
+    "research_outcome_failed": {
+      "text": "Neizdevās",
+      "source": "8d3fdb02",
+      "status": "ai-verified"
+    },
+    "research_outcome_stopped": {
+      "text": "Apturēts",
+      "source": "1a4f630a",
+      "status": "ai-verified"
+    },
+    "research_outcome_interrupted": {
+      "text": "Pārtrūka",
+      "source": "046fb13c",
+      "status": "ai-verified"
+    },
+    "research_outcome_running": {
+      "text": "Notiek tagad",
+      "source": "cb9581b3",
+      "status": "ai-verified"
+    },
+    "research_outcome_unreadable": {
+      "text": "Nevar nolasīt",
+      "source": "42e3a5bb",
+      "status": "ai-verified"
+    },
+    "research_records_none": {
+      "text": "Vēl nav neviena. Katrs sāktais tests izveido vienu ierakstu.",
+      "source": "76de83de",
+      "status": "ai-verified"
+    },
+    "research_records_repair": {
+      "text": "Ierakstus pašlaik nevar nolasīt. Pēc avārijas testu sākšana var tos salabot. Visu izdzēšot, tiek izveidots jauns, tukšs fails.",
+      "source": "cd8762e5",
+      "status": "ai-verified"
+    },
+    "research_record_unread": {
+      "text": "Vienu ierakstu nevar nolasīt. Kamēr tas nav izdzēsts, nevienu testu nevar sākt.",
+      "source": "cc1d682f",
+      "status": "ai-verified"
+    },
+    "research_delete_unread": {
+      "text": "Dzēst šo ierakstu",
+      "source": "c20520cc",
+      "status": "ai-verified"
+    },
+    "research_session": {
+      "text": "Sesija",
+      "source": "6959b415",
+      "status": "ai-verified"
+    },
+    "research_test": {
+      "text": "Tests",
+      "source": "532eaabd",
+      "status": "ai-verified"
+    },
+    "research_delete": {
+      "text": "Dzēst",
+      "source": "e2d0a549",
+      "status": "ai-verified"
+    },
+    "research_delete_session": {
+      "text": "Dzēst šo sesiju",
+      "source": "627227ba",
+      "status": "ai-verified"
+    },
+    "research_delete_all": {
+      "text": "Dzēst visus ierakstus",
+      "source": "a99319a9",
+      "status": "ai-verified"
+    },
+    "research_more": {
+      "text": "Rādīt vecākus ierakstus",
+      "source": "aa8fb478",
+      "status": "ai-verified"
+    },
+    "research_json": {
+      "text": "Skatīt kā JSON",
+      "source": "6a3bb2a8",
+      "status": "ai-verified"
+    },
+    "research_json_close": {
+      "text": "Aizvērt JSON",
+      "source": "ff87bc64",
+      "status": "ai-verified"
+    },
+    "research_delete_title": {
+      "text": "Dzēst neatgriezeniski?",
+      "source": "56f612cc",
+      "status": "ai-verified"
+    },
+    "research_delete_what": {
+      "text": "Tiks dzēsts",
+      "source": "64353360",
+      "status": "ai-verified"
+    },
+    "research_delete_everything": {
+      "text": "Visi ieraksti šajā ierīcē",
+      "source": "b1b81b63",
+      "status": "ai-verified"
+    },
+    "research_delete_note": {
+      "text": "To nevar atsaukt, un šodien izmantotais testu laiks netiek atdots.",
+      "source": "489e1e27",
+      "status": "ai-verified"
+    },
+    "research_delete_running": {
+      "text": "Notiekošie testi, kas pie tā pieder, vispirms tiek apturēti.",
+      "source": "ed248959",
+      "status": "ai-verified"
+    },
+    "research_keep": {
+      "text": "Paturēt",
+      "source": "183f00f4",
+      "status": "ai-verified"
+    },
+    "research_deleted": {
+      "text": "Dzēsto ierakstu skaits:",
+      "source": "b41ec94c",
+      "status": "ai-verified"
+    },
+    "research_deleted_all": {
+      "text": "Ieraksti ir izdzēsti.",
+      "source": "646e7f3c",
       "status": "ai-verified"
     }
   }

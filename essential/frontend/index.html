@@ -9,6 +9,11 @@
 </head>
 <body>
   <a class="skip" href="#content" data-i18n="skip">Skip to content</a>
+  <div class="topline">
+    <p id="research-status" role="status">Reading the state of the tests…</p>
+    <button id="research-stop" type="button" hidden data-sign="stop" data-i18n="research_stop">Stop</button>
+    <p id="research-message" role="status"></p>
+  </div>
   <div class="workspace">
     <aside class="rail">
       <header>
@@ -19,10 +24,12 @@
       </header>
       <nav aria-label="Application" id="navigation">
         <button type="button" data-view="overview" aria-current="page" data-i18n="overview">Overview</button>
+        <button type="button" data-view="now" data-sign="now" data-i18n="research_now">Now</button>
         <button type="button" data-view="device" data-i18n="device">Device</button>
         <button type="button" data-view="needs" data-i18n="needs">Your needs</button>
-        <button type="button" data-view="knowledge" data-i18n="knowledge">Local knowledge</button>
         <button type="button" data-view="runtimes" data-i18n="runtimes">Local AI</button>
+        <button type="button" data-view="knowledge" data-i18n="knowledge">Local knowledge</button>
+        <button type="button" data-view="participation" data-sign="people" data-i18n="research_participation">Participation</button>
         <button type="button" data-view="settings" data-i18n="settings">Settings</button>
       </nav>
       <p class="build-label" data-i18n="development">Development build · offline research boundary</p>
@@ -53,8 +60,149 @@
         </ol>
         <h3 data-i18n="research_purpose_title">Why Autoference exists</h3>
         <p data-i18n="research_purpose">Helping you choose and safely optimize local AI is the first intended benefit. The broader research studies hardware and software using controlled generated tests, not your personal activity.</p>
-        <p data-i18n="research_exchange">Only research results that are scientifically necessary and cannot be traced to a person are meant to be contributed. This build does not activate participation restrictions or research transmission.</p>
         <p data-i18n="research_boundary">Validated research may eventually inform BaryonOS's native system-wide adaptation. On other operating systems Autoference is limited to local AI optimization and authorized, bounded, reversible experiments, not continuous system-wide tuning. These future benefits have not been established.</p>
+      </section>
+      <section id="now" data-panel hidden aria-labelledby="now-title">
+        <h2 id="now-title" tabindex="-1" data-i18n="research_now">Now</h2>
+        <article class="block" id="now-work" aria-labelledby="now-work-title">
+          <h3 id="now-work-title" tabindex="-1" data-sign="test">—</h3>
+          <p id="now-lead" class="lead">—</p>
+          <dl id="now-run" hidden>
+            <dt data-i18n="research_test_number">Test number</dt><dd id="now-test">—</dd>
+            <dt data-i18n="research_test_most">At most</dt><dd id="now-most">—</dd>
+            <dt data-i18n="research_why">Why</dt><dd id="now-why">—</dd>
+            <dt data-i18n="research_time_left">Time left today</dt><dd id="now-left">—</dd>
+          </dl>
+          <p id="now-note"></p>
+          <div class="actions">
+            <button id="now-stop" type="button" class="main" hidden data-sign="stop" data-i18n="research_stop_now">Stop now</button>
+            <button id="now-action" type="button" class="main" hidden></button>
+            <button id="now-delete-all" type="button" hidden data-i18n="research_delete_all">Delete all records</button>
+          </div>
+        </article>
+        <article class="block" id="now-last" hidden aria-labelledby="now-last-title">
+          <h3 id="now-last-title" data-sign="last">—</h3>
+          <p id="now-last-end" class="lead">—</p>
+          <p id="now-last-note" data-i18n="research_protected_cut">A test that was cut short has no result.</p>
+          <p id="now-last-unsaved" class="notice" data-i18n="research_last_unsaved">What happened in the last test was not saved.</p>
+          <dl>
+            <dt data-i18n="research_last_tests">Tests in that session</dt><dd id="now-last-tests">—</dd>
+          </dl>
+          <div class="actions"><button id="now-last-limits" type="button" data-i18n="research_change_limits">Change the limits</button></div>
+        </article>
+        <article class="block" id="now-today" aria-labelledby="now-today-title">
+          <h3 id="now-today-title" data-sign="device" data-i18n="research_today">This device</h3>
+          <dl class="figures">
+            <div data-sign="time"><dt data-i18n="research_counted_today">counted for today</dt><dd id="today-used">—</dd></div>
+            <div data-sign="time"><dt data-i18n="research_allowed_today">allowed a day</dt><dd id="today-allowed">—</dd></div>
+            <div data-sign="test"><dt data-i18n="research_tests_finished">tests finished</dt><dd id="today-tests">—</dd></div>
+          </dl>
+        </article>
+      </section>
+      <section id="participation" data-panel hidden aria-labelledby="participation-title">
+        <h2 id="participation-title" tabindex="-1" data-i18n="research_participation">Participation</h2>
+        <div id="choices-unread" class="notice" hidden>
+          <p data-i18n="research_choices_unread">Your choices on this device cannot be read, so everything is off.</p>
+          <button id="choices-reset" type="button" data-i18n="research_choices_reset">Store everything as off</button>
+        </div>
+        <article class="block" aria-labelledby="membership-title">
+          <h3 id="membership-title" tabindex="-1" data-sign="people">—</h3>
+          <ol class="flow">
+            <li data-sign="device" data-i18n="research_flow_device">Your device</li>
+            <li data-sign="test" data-i18n="research_flow_tests">Made-up tests</li>
+            <li data-sign="people" data-i18n="research_flow_shared">Shared knowledge</li>
+            <li data-sign="better" data-i18n="research_flow_settings">Better settings</li>
+          </ol>
+          <p id="membership-lead" class="lead">—</p>
+          <dl id="membership-terms">
+            <dt data-i18n="research_you_get">You get</dt><dd data-i18n="research_you_get_text">What everyone finds out, once sharing is open</dd>
+            <dt data-i18n="research_you_give">You give</dt><dd data-i18n="research_you_give_text">What you choose below. Joining alone starts no test and shares nothing</dd>
+            <dt data-i18n="research_you_leave">You leave</dt><dd data-i18n="research_you_leave_text">When you want. Results and settings stay on this device</dd>
+          </dl>
+          <div class="actions">
+            <button id="membership" type="button" class="main" aria-describedby="membership-note">—</button>
+            <button id="rules-toggle" type="button" aria-controls="rules" aria-expanded="false">—</button>
+          </div>
+          <p id="membership-note">—</p>
+          <p id="rules" hidden data-i18n="research_rules">The official Autoference application is meant for participants in the research programme, but nothing in it requires you to join. Joining, allowing tests and sharing results are three separate choices. Within the programme, contribution is mutual: participants contribute research results and can use the knowledge built from them. You decide whether results are sent automatically, per contribution or not at all; this does not change what the application can do. You can leave the programme without losing functions, results or the local optimizations you already have. This build keeps test records on this device and does not send research data. The full terms of the programme are not final yet. Existing MIT rights and local assets are unchanged.</p>
+        </article>
+        <article class="block" aria-labelledby="tests-title">
+          <h3 id="tests-title" data-sign="test" data-i18n="research_tests">Tests on this device</h3>
+          <p id="tests-unavailable" data-i18n="research_unavailable_lead">Testing needs readings that protect the device, and this app can take them only on Linux. Everything else works as usual.</p>
+          <div id="tests-choice">
+            <label for="tests-allow"><span data-i18n="research_allow">Allow tests</span><input type="checkbox" role="switch" id="tests-allow" aria-describedby="tests-allow-note"></label>
+            <p id="tests-allow-note" data-i18n="research_allow_note">Made-up work, never your files. Works without joining too. Tests use computing time and energy.</p>
+            <div id="tests-open" hidden>
+              <fieldset aria-describedby="kinds-none">
+                <legend data-i18n="research_kinds">Kinds of tests</legend>
+                <div id="tests-kinds" class="choices"></div>
+              </fieldset>
+              <p id="kinds-none" class="notice" role="status"></p>
+              <fieldset>
+                <legend data-i18n="research_limits">Limits</legend>
+                <div id="tests-levels" class="choices">
+                  <label><input type="radio" name="tests-level" value="light" aria-describedby="level-light-note"><span><strong data-i18n="research_level_light">Light</strong><small id="level-light-note"></small></span></label>
+                  <label><input type="radio" name="tests-level" value="middle" aria-describedby="level-middle-note"><span><strong data-i18n="research_level_middle">Middle</strong><small id="level-middle-note"></small></span></label>
+                  <label><input type="radio" name="tests-level" value="much" aria-describedby="level-much-note"><span><strong data-i18n="research_level_much">Much</strong><small id="level-much-note"></small></span></label>
+                </div>
+                <p id="level-own" role="status"></p>
+                <details id="limits-each">
+                  <summary data-i18n="research_limits_each">Set each limit</summary>
+            <label for="minutes_per_day"><span><span data-i18n="research_limit_minutes">Minutes a day</span> <span id="minutes_per_day-range"></span></span><input type="number" id="minutes_per_day" step="1" required inputmode="numeric" aria-describedby="limits-note"></label>
+            <label for="memory_ceiling_bytes"><span><span data-i18n="research_limit_memory">Memory that a test may use, in MiB</span> <span id="memory_ceiling_bytes-range"></span></span><input type="number" id="memory_ceiling_bytes" step="1" required inputmode="numeric" aria-describedby="limits-note"></label>
+            <label for="memory_free_bytes"><span><span data-i18n="research_limit_free">Memory that stays free, in GiB</span> <span id="memory_free_bytes-range"></span></span><input type="number" id="memory_free_bytes" step="1" required inputmode="numeric" aria-describedby="limits-note"></label>
+                </details>
+              </fieldset>
+              <p id="limits-note" data-i18n="research_limits_note">A change counts at once. Running tests that no longer fit stop.</p>
+            </div>
+          </div>
+        </article>
+        <article class="block" aria-labelledby="sharing-title">
+          <h3 id="sharing-title" data-sign="share" data-i18n="research_sharing">Sharing results</h3>
+          <p class="lead" data-i18n="research_sharing_lead">One device shows what works here. Many show what works in general.</p>
+          <fieldset aria-describedby="sharing-closed sharing-unchosen">
+            <legend data-i18n="research_sharing_how">How results are shared</legend>
+            <div id="sharing-ways" class="choices">
+            <label data-sign="share-automatic"><input type="radio" name="research-sharing" value="automatic" aria-describedby="share-automatic-note"><span><strong data-i18n="research_share_automatic">By itself</strong><small id="share-automatic-note" data-i18n="research_share_automatic_note">Each new record goes when it is ready.</small></span></label>
+            <label data-sign="share-each-time"><input type="radio" name="research-sharing" value="each-time" aria-describedby="share-each-time-note"><span><strong data-i18n="research_share_each-time">I decide each time</strong><small id="share-each-time-note" data-i18n="research_share_each-time_note">You see a record first, and send it or keep it.</small></span></label>
+            <label data-sign="share-none"><input type="radio" name="research-sharing" value="none" aria-describedby="share-none-note"><span><strong data-i18n="research_share_none">Share nothing</strong><small id="share-none-note" data-i18n="research_share_none_note">Everything stays on this device.</small></span></label>
+            </div>
+          </fieldset>
+          <p id="sharing-unchosen" data-i18n="research_sharing_unchosen">Nothing chosen yet, so nothing is shared.</p>
+          <p id="sharing-closed" class="notice" data-i18n="research_sharing_closed">Sharing is not open yet, so only “Share nothing” can be chosen. Every record stays on this device.</p>
+          <p data-i18n="research_exchange">Only research results that are scientifically necessary and cannot be traced to a person are meant to be contributed. This build does not activate participation restrictions or research transmission.</p>
+          <dl>
+            <dt data-i18n="research_after_sending">After sending</dt><dd data-i18n="research_after_sending_text">It cannot be taken back</dd>
+          </dl>
+          <div class="actions"><button id="sample-toggle" type="button" aria-controls="sample" aria-expanded="false">—</button></div>
+          <dl id="sample" hidden>
+            <dt data-i18n="research_fields">Holds</dt><dd data-i18n="research_fields_text">Not decided yet. Every field stands here before sharing opens</dd>
+            <dt data-i18n="research_never">Never</dt><dd data-i18n="research_never_text">Files, questions to an AI, browsing, names, serial numbers, or which programs you use</dd>
+            <dt data-i18n="research_goes_to">Goes to</dt><dd data-i18n="research_goes_to_text">The research service of Autoference</dd>
+            <dt data-i18n="research_kept_for">Kept for</dt><dd data-i18n="research_kept_for_text">Not decided yet. It stands here before sharing opens</dd>
+            <dt data-i18n="research_rare">Rare device</dt><dd data-i18n="research_rare_text">It might still be recognised</dd>
+          </dl>
+        </article>
+        <article class="block" aria-labelledby="records-title">
+          <h3 id="records-title" tabindex="-1" data-sign="record" data-i18n="research_records">Records on this device</h3>
+          <p id="records-unread" class="notice" hidden>—</p>
+          <div class="actions"><button id="records-delete-unread" type="button" hidden data-i18n="research_delete_unread">Delete this record</button></div>
+          <dl id="records-counts">
+            <dt data-i18n="research_outcome_complete">Finished</dt><dd id="count-complete">—</dd>
+            <dt data-i18n="research_outcome_unmeasured">No measurable result</dt><dd id="count-unmeasured">—</dd>
+            <dt data-i18n="research_outcome_failed">Did not work</dt><dd id="count-failed">—</dd>
+            <dt data-i18n="research_outcome_stopped">Stopped</dt><dd id="count-stopped">—</dd>
+            <dt data-i18n="research_outcome_interrupted">Cut off</dt><dd id="count-interrupted">—</dd>
+          </dl>
+          <p id="records-none" hidden data-i18n="research_records_none">None yet. Every test that starts makes one.</p>
+          <div id="records-list"></div>
+          <div class="actions">
+            <button id="records-more" type="button" hidden data-i18n="research_more">Show older records</button>
+            <button id="records-json-toggle" type="button" aria-controls="records-json" aria-expanded="false">—</button>
+            <button id="records-delete-all" type="button" data-i18n="research_delete_all">Delete all records</button>
+          </div>
+          <pre id="records-json" role="region" aria-labelledby="records-title" tabindex="0" hidden></pre>
+        </article>
       </section>
       <section id="device" data-panel hidden aria-labelledby="device-title">
         <h2 id="device-title" tabindex="-1" data-i18n="device">Device</h2>
@@ -257,12 +405,22 @@
       </section>
       <section id="settings" data-panel hidden aria-labelledby="settings-title">
         <h2 id="settings-title" tabindex="-1" data-i18n="settings">Settings</h2>
-        <h3 data-i18n="participation">Research participation</h3>
-        <p data-i18n="policy">The official Autoference application is intended for participants in the research programme. Joining is voluntary. Within the programme, contribution is mutual: participants contribute research results and can use the knowledge built from them. You decide whether results are sent automatically, per contribution or not at all; this does not change what the application can do. You can leave the programme without losing functions or the local optimizations you already have. This build does not collect or send research data. Existing MIT rights and local assets are unchanged.</p>
         <h3 data-i18n="translations">Translations</h3>
         <p data-i18n="translations_method">Most translations were made by AI models, and every one was checked by another model of the same family. No person has reviewed them.</p>
       </section>
     </main>
   </div>
+  <dialog id="delete-dialog" aria-labelledby="delete-title" aria-describedby="delete-what delete-note">
+    <h3 id="delete-title" data-i18n="research_delete_title">Delete for good?</h3>
+    <dl>
+      <dt data-i18n="research_delete_what">This is deleted</dt><dd id="delete-what">—</dd>
+    </dl>
+    <p id="delete-note" class="notice" data-i18n="research_delete_note">This cannot be undone, and gives no time back for today.</p>
+    <p id="delete-running" data-i18n="research_delete_running">Running tests that belong to this stop first.</p>
+    <div class="actions">
+      <button id="delete-keep" type="button" data-i18n="research_keep">Keep</button>
+      <button id="delete-confirm" type="button" data-i18n="research_delete">Delete</button>
+    </div>
+  </dialog>
 </body>
 </html>

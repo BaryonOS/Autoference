@@ -1,5 +1,18 @@
 # Essential application — persistent development handover
 
+## Pages Now and Participation checkpoint · 2026-12-23
+
+`claude/u-research-pages`, stacked on `claude/u-research-service`. Not merged.
+
+- `research-presentation.ts` decides what each answer of the service shows; `app.ts` paints it. The line at the top of every place holds the state and Stop. The state is read again each second only while tests run and the window is visible, and once when a new UTC day begins. Stop is also there when the state cannot be read.
+- Participation keeps joining, allowing tests and sharing apart, with nothing chosen beforehand. Only "Share nothing" can be chosen. The texts about participation moved there from Settings and Overview; `research_rules` replaces `policy`, which said that nothing is collected.
+- Unreadable choices offer only to store everything as off. Unreadable records offer a start first when tests are allowed, because that can repair them after a crash, and then to delete everything.
+- A second click, a held key, and a press within a second after a button appeared or changed its meaning do nothing on these two places. Stop always acts at once.
+- Three levels, Light, Middle and Much, set all limits at once; the exact numbers stay behind "Set each limit". `research_choices::levels` calculates them from the memory of the computer and keeps them within the bounds. They are design choices, not measured. Middle is shown until the person chooses. Without a memory reading there are no levels and the exact numbers are open.
+- `data-sign` marks the places for symbols. No symbols or new colours are included.
+- All 24 languages are complete. The translations were checked by a model, not by a person. See [localisation.md](localisation.md).
+- Checked in a browser with synthetic answers, not in the native application. `essential_onboarding_probe.py` was changed but not run.
+
 ## Research service checkpoint · 2026-12-23
 
 `claude/u-research-service`, stacked on `claude/w-experiment-record`. Not merged. The service behind the pages "Participation" and "Now"; the pages themselves are not part of it.
@@ -10,7 +23,8 @@
 - A clock that the person sets to another day gives a new day. This is not defended against. The time also starts again when the stored time itself cannot be read and the person switches tests off.
 - A session or a reference measurement holds a lock on `research-records-v1.lock` next to the records. A second copy of the application answers `session_running`; within one copy a start answers `measurement_running` and a measurement `reference_busy`. A refusal in the other copy ends the session before its next test.
 - State, list and export open the files read-only and create none. After a crash in the middle of a write they call that file unreadable until the next start or change, which undoes the interrupted write and goes on.
-- Only the person replaces a file that is damaged: removing everything replaces the records (`removed` is then 0, because the number is not known), and switching tests off replaces the choices with everything off. When only the row of choices cannot be read, switching off resets the choices about tests and keeps membership, sharing and the time used where they are readable. A file with another schema, such as that of a later version, or one that is locked, not accessible or a symbolic link, is unavailable and left alone.
+- Only the person replaces a file that is damaged: removing everything replaces the records (`removed` is then 0, because the number is not known), and switching tests off replaces the choices with everything off. When only the row of choices cannot be read, switching off makes everything off, membership and sharing included, as the button says; only the time used stays where it is readable. A file with another schema, such as that of a later version, or one that is locked, not accessible or a symbolic link, is unavailable and left alone.
+- Open: the guard always keeps 8 GiB free, so a computer with no more memory than that refuses every test with "Too little memory was free", while Participation still offers levels. The page has to say it beforehand; the present sentence for a computer without tests names Linux as the reason, so this needs a sentence of its own.
 - Removing anything is refused with `session_running` while another copy runs a session or a measurement.
 - Switching tests off, removing a running kind of work, or tightening a limit beyond what the session was given stops it. The end of the application does too, and waits at most five seconds in all; it asks the session to stop before it waits for anything. The records call each of these stops `person`.
 - Every attempt is recorded when it starts and when it ends. When that fails the session ends with `not-recorded` and `saved: false`. An unreadable attempt blocks new sessions until the person removes it; the state names it.
