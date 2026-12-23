@@ -15,6 +15,8 @@ been tested.
 - [ ] The application, the package and the release all call it a test version.
 - [ ] The maintainer approved recording the origin, and a workflow run on `main` built the package and recorded it.
 - [ ] That same file, not a later build, was installed, started, used from start to finish and removed on a clean computer.
+  Every pull request already does part of this: the package is installed on an empty Ubuntu 24.04 system without
+  a desktop, opens its window as a normal user, and is removed. That system measures nothing.
 - [ ] No data leaves the computer. The application has no switch to turn sending on.
 - [ ] The text below is in the release description.
 - [ ] The maintainer approved publishing this exact file.

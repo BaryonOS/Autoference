@@ -103,6 +103,39 @@ jobs:
           test "${#packages[@]}" -eq 1
           xvfb-run -a python3 tools/essential_package_probe.py "${packages[0]}"
           python3 tools/python_runtime_boundary.py package "${packages[0]}"
+      - name: Install, start and remove the package on a clean Ubuntu system
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          packages=(essential/src-tauri/target/release/bundle/deb/*.deb)
+          test "${#packages[@]}" -eq 1
+          cat > "$RUNNER_TEMP/clean-install.sh" <<'CLEAN'
+          set -euo pipefail
+          export DEBIAN_FRONTEND=noninteractive
+          apt=(apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 -y --no-install-recommends)
+          "${apt[@]}" update > /dev/null
+          # The package alone first: tools for this check could bring a library it forgot to ask for.
+          "${apt[@]}" install /package.deb > /dev/null
+          libraries="$(ldd /usr/bin/autoference-essential)"
+          if grep 'not found' <<< "$libraries"; then exit 1; fi
+          "${apt[@]}" install xvfb xauth xdotool > /dev/null
+          useradd --create-home --home-dir /srv/person person
+          runuser -u person -- env HOME=/srv/person xvfb-run -a bash -c '
+            autoference-essential & app=$!
+            for _ in $(seq 90); do
+              kill -0 "$app" || exit 1
+              if xdotool search --onlyvisible --name "^Autoference Essential$"; then sleep 2; kill "$app"; exit; fi
+              sleep 0.5
+            done
+            echo "No window"; exit 1'
+          "${apt[@]}" remove autoference-essential > /dev/null
+          test ! -e /usr/bin/autoference-essential
+          test ! -e /usr/lib/Autoference
+          echo "Installed, opened a window as a normal user, and removed."
+          CLEAN
+          docker run --rm --volume "$PWD/${packages[0]}:/package.deb:ro" \
+            --volume "$RUNNER_TEMP/clean-install.sh:/clean-install.sh:ro" \
+            ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09 bash /clean-install.sh
       - name: Record and verify unsigned Linux package manifest
         id: release-evidence
         if: runner.os == 'Linux'
