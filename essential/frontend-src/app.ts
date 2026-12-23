@@ -650,16 +650,22 @@ function paintChosen(): void {
     ...(chosen.better === null ? [{key: "compare_same"}] : [{key: "compare_better"}, percent.format(Math.floor(chosen.saving * 100) / 100) + "."]),
     {key: chosenFailure ?? (chosen.saved === null ? "settings_standard" : "settings_saved")}]);
   element("chosen-flags").textContent = chosen.saved ?? "";
-  element("chosen-flags-note").hidden = chosen.saved === null;
+  element("chosen-flags-note").hidden = element("settings-copy").hidden = chosen.saved === null;
   (element("settings-use") as HTMLButtonElement).disabled = referenceBusy || chosen.better === null;
-  (element("settings-undo") as HTMLButtonElement).disabled = referenceBusy || chosen.saved === null;
+  element("settings-undo").hidden = chosen.saved === null;
+  (element("settings-undo") as HTMLButtonElement).disabled = referenceBusy;
+}
+// Selecting first also leaves the options marked when the system refuses the copy.
+function copySettings(): void {
+  window.getSelection()?.selectAllChildren(element("chosen-flags"));
+  if (document.execCommand("copy")) showParts(element("chosen-state"), [{key: "settings_copied"}]);
 }
 async function chooseSettings(undo: boolean): Promise<void> {
   const bridge = window.__TAURI__?.core;
   if (!bridge || referenceBusy || !chosen) return;
   chosenFailure = null;
   try { chosen = parseChosen(await bridge.invoke<unknown>("choose_settings", {undo})) ?? chosen; }
-  catch { chosenFailure = "settings_unavailable"; }
+  catch (reason) { chosenFailure = reason === "settings_not_saved" ? reason : "settings_unreadable"; }
   paintChosen();
 }
 async function runReference(compare: boolean): Promise<void> {
@@ -1557,6 +1563,7 @@ element("trust-revoke").addEventListener("click", () => { void revokeTrust(); })
 element("reference-run").addEventListener("click", () => { void runReference(false); });
 element("compare-run").addEventListener("click", () => { void runReference(true); });
 element("settings-use").addEventListener("click", () => { void chooseSettings(false); });
+element("settings-copy").addEventListener("click", copySettings);
 element("settings-undo").addEventListener("click", () => { void chooseSettings(true); });
 element("reference-limit").addEventListener("change", () => { paintReferenceLimits(); });
 element("reference-cancel").addEventListener("click", () => { void cancelReference(); });

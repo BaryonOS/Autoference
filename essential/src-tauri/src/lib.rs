@@ -298,7 +298,7 @@ async fn choose_settings(app: tauri::AppHandle, undo: bool) -> Result<Value, &'s
     {
         tauri::async_runtime::spawn_blocking(move || {
             if undo { reference_measurement::undo(&app) } else { reference_measurement::use_better(&app) }
-        }).await.map_err(|_| "settings_unavailable")?
+        }).await.map_err(|_| "settings_unreadable")?
     }
     #[cfg(not(target_os = "linux"))]
     {
