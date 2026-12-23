@@ -1183,6 +1183,7 @@ function paintParticipation(): void {
   put("membership-lead", joined ? "research_member_lead" : "research_together_lead");
   element("membership-terms").hidden = joined;
   mean("membership", joined ? "research_leave" : "research_join");
+  element("membership").dataset.sign = joined ? "leave" : "people";
   put("membership-note", joined ? "research_leave_note" : "research_join_note");
   (element("membership") as HTMLButtonElement).disabled = !readable;
   for (const [name, panel] of [["rules", "rules"], ["sample", "sample"], ["records-json", "json"]]) {

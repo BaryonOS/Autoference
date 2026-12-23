@@ -137,6 +137,7 @@ html { scroll-padding-block-start: 6rem; }
 .block input[role="switch"]::before { content: ""; display: block; inline-size: 1.125rem; block-size: 1.125rem; border-radius: 50%; background: var(--strong-border); transition: translate var(--selection) var(--ease); }
 .block input[role="switch"]:checked { background: var(--text); }
 .block input[role="switch"]:checked::before { background: var(--bg); translate: 1.125rem; }
+.block input[role="switch"]:disabled { opacity: .7; border-style: dashed; }
 
 /* The symbols of the approved design; NOTICE.md names the files. They only
    accompany words, so a screen reader hears nothing of them. */
@@ -165,7 +166,7 @@ nav button[aria-current="page"] { box-shadow: inset 3px 0 var(--text); }
 }
 @media (max-width: 680px) { nav [data-sign]::before { display: none; } nav button, nav button:not([data-sign]) { justify-content: center; padding-inline: .3rem; } }
 @media (forced-colors: active) {
-  [data-sign]::before, .block input[role="switch"]::before { forced-color-adjust: none; background: CanvasText; }
+  [data-sign]::before, .block input[role="switch"]::before, .block input[role="switch"]:checked::before { forced-color-adjust: none; background: CanvasText; }
 }
 [data-sign="now"] { --sign: url("assets/signs/i-coll.svg"); }
 [data-sign="device"] { --sign: url("assets/signs/i-device.svg"); }

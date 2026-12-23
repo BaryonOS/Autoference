@@ -207,4 +207,16 @@ test("every symbol in the page has a rule and a plain drawing, and none is unuse
   assert.deepEqual(files.sort(), [...new Set(rules.values())].sort());
   for (const file of files) assert.match(read(folder + file),
     /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 24 24"[^<>]*>\s*(<(path|circle|rect|ellipse|line)( [a-z0-9-]+="[^"<>&]*")+\s*\/>\s*)+<\/svg>\s*$/, file);
+  assert.match(read("essential/frontend/style.css"), /^\[data-sign\]::before \{[^}]*mask: var\(--sign\)/m);
+  assert.match(read("essential/frontend-src/app.ts"), /label\.dataset\.sign = "kind-" \+ kind;/);
+});
+
+test("Now is the first place and keeps the guide and the limits of this build", () => {
+  const first = page.match(/<button type="button" data-view="([a-z]+)" aria-current="page"/)[1];
+  assert.equal(first, "now");
+  assert.match(read("essential/frontend-src/app.ts"), /let view: View = "now";/);
+  assert.deepEqual([...page.matchAll(/<section id="([a-z]+)" data-panel (?!hidden)/g)].map(([, id]) => id), ["now"]);
+  const now = page.slice(page.indexOf('<section id="now"'), page.indexOf('<section id="participation"'));
+  for (const kept of ['id="guide-next"', 'id="guide-goal-state"', 'id="guide-device-state"', 'id="guide-ai-state"',
+    'data-i18n="boundary"', 'data-i18n="research_purpose"']) assert.ok(now.includes(kept), kept);
 });
