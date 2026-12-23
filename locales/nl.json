@@ -54,8 +54,8 @@
       "status": "ai-verified"
     },
     "boundary": {
-      "text": "Deze ontwikkelversie kan geen inferentie starten, configuratie optimaliseren of onderzoeksgegevens verzenden.",
-      "source": "1b3718fd",
+      "text": "Dit is een testversie. Ze voert alleen een model uit op deze computer als je een meting start. Ze kan geen onderzoeksgegevens verzenden.",
+      "source": "e9100c14",
       "status": "ai-verified"
     },
     "platform": {
@@ -1059,8 +1059,8 @@
       "status": "ai-verified"
     },
     "reference_title": {
-      "text": "CPU-referentiemeting",
-      "source": "c75da74e",
+      "text": "Een snellere instelling vinden",
+      "source": "322c1d76",
       "status": "ai-verified"
     },
     "reference_intro": {
@@ -1136,6 +1136,111 @@
     "reference_run": {
       "text": "Referentiemeting uitvoeren",
       "source": "336ab4a0",
+      "status": "ai-verified"
+    },
+    "reference_context": {
+      "text": "Contextgrootte in tokens",
+      "source": "236b18c4",
+      "status": "ai-verified"
+    },
+    "reference_context_note": {
+      "text": "De context is hoeveel tekst het model tegelijk kan meewegen. Een grotere context heeft meer geheugen nodig. Het resultaat geldt alleen voor de grootte die je kiest.",
+      "source": "01e7b055",
+      "status": "ai-verified"
+    },
+    "reference_context_too_large": {
+      "text": "Dit model ondersteunt die contextgrootte niet. Kies een kleinere.",
+      "source": "ba6ef642",
+      "status": "ai-verified"
+    },
+    "compare_run": {
+      "text": "Instellingen vergelijken",
+      "source": "c7f1b5bc",
+      "status": "ai-verified"
+    },
+    "compare_note": {
+      "text": "Voert het model meerdere keren uit, telkens met een ander aantal processorthreads. Al het andere blijft gelijk. De maximale tijd geldt voor alle metingen samen.",
+      "source": "dec51e0f",
+      "status": "ai-verified"
+    },
+    "compare_running": {
+      "text": "Instellingen worden vergeleken. Voltooide metingen:",
+      "source": "bedf68dd",
+      "status": "ai-verified"
+    },
+    "compare_better": {
+      "text": "Een andere instelling was in elke ronde sneller. Tijdwinst, minstens:",
+      "source": "6ee4f6a5",
+      "status": "ai-verified"
+    },
+    "compare_same": {
+      "text": "Geen andere instelling was duidelijk sneller dan de standaardinstelling. Je hoeft niets te veranderen.",
+      "source": "5f6645e9",
+      "status": "ai-verified"
+    },
+    "settings_use": {
+      "text": "Deze instelling opslaan",
+      "source": "7865e600",
+      "status": "ai-verified"
+    },
+    "settings_undo": {
+      "text": "Terug naar de vorige instelling",
+      "source": "3ce707f0",
+      "status": "ai-verified"
+    },
+    "settings_standard": {
+      "text": "Opgeslagen voor dit model: de standaardinstelling.",
+      "source": "02d14c62",
+      "status": "ai-verified"
+    },
+    "settings_saved": {
+      "text": "Opgeslagen voor dit model: de snellere instelling.",
+      "source": "bcb16f88",
+      "status": "ai-verified"
+    },
+    "settings_flags_note": {
+      "text": "Autoference verandert geen andere programma's. Wil je deze instelling zelf in llama.cpp gebruiken, voeg dan dit toe aan de opdracht:",
+      "source": "788bb2eb",
+      "status": "ai-verified"
+    },
+    "settings_copy": {
+      "text": "De opties kopiëren",
+      "source": "5351479b",
+      "status": "ai-verified"
+    },
+    "settings_copied": {
+      "text": "De opties zijn gekopieerd.",
+      "source": "e7e3dae9",
+      "status": "ai-verified"
+    },
+    "settings_not_saved": {
+      "text": "Deze instelling kon niet worden opgeslagen. De eerdere geldt nog.",
+      "source": "37fdd328",
+      "status": "ai-verified"
+    },
+    "settings_unreadable": {
+      "text": "De opgeslagen instelling kon niet worden gelezen.",
+      "source": "1d1e5b7d",
+      "status": "ai-verified"
+    },
+    "reference_deadline": {
+      "text": "De tijd was om voordat de vergelijking klaar was. Er is niets bewaard. Kies een langere tijd en vergelijk opnieuw.",
+      "source": "7508afbe",
+      "status": "ai-verified"
+    },
+    "reference_changed": {
+      "text": "Het model, de AI-software of de beschikbare processors zijn veranderd. Vergelijk opnieuw.",
+      "source": "1b6c7ce6",
+      "status": "ai-verified"
+    },
+    "reference_computer_busy": {
+      "text": "Andere programma's gebruikten te veel geheugen of schijf, dus de meting is gestopt. Er is niets bewaard. Sluit programma's die je niet nodig hebt en probeer het opnieuw.",
+      "source": "53b9ece8",
+      "status": "ai-verified"
+    },
+    "reference_too_warm": {
+      "text": "De processor werd te warm, dus de meting is gestopt. Er is niets bewaard. Laat de computer afkoelen en probeer het opnieuw.",
+      "source": "19e729ad",
       "status": "ai-verified"
     },
     "reference_cancel": {

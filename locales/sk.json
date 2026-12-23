@@ -54,8 +54,8 @@
       "status": "ai-verified"
     },
     "boundary": {
-      "text": "Táto vývojová zostava nemôže spustiť inferenciu, optimalizovať konfiguráciu ani odosielať výskumné údaje.",
-      "source": "1b3718fd",
+      "text": "Toto je testovacia verzia. Model na tomto počítači spustí, len keď začnete meranie. Nemôže odosielať výskumné údaje.",
+      "source": "e9100c14",
       "status": "ai-verified"
     },
     "platform": {
@@ -1059,8 +1059,8 @@
       "status": "ai-verified"
     },
     "reference_title": {
-      "text": "Referenčné meranie na CPU",
-      "source": "c75da74e",
+      "text": "Nájsť rýchlejšie nastavenie",
+      "source": "322c1d76",
       "status": "ai-verified"
     },
     "reference_intro": {
@@ -1136,6 +1136,111 @@
     "reference_run": {
       "text": "Spustiť referenčné meranie",
       "source": "336ab4a0",
+      "status": "ai-verified"
+    },
+    "reference_context": {
+      "text": "Veľkosť kontextu v tokenoch",
+      "source": "236b18c4",
+      "status": "ai-verified"
+    },
+    "reference_context_note": {
+      "text": "Kontext určuje, koľko textu môže model zohľadniť naraz. Väčší kontext potrebuje viac pamäte. Výsledok platí len pre veľkosť, ktorú si zvolíte.",
+      "source": "01e7b055",
+      "status": "ai-verified"
+    },
+    "reference_context_too_large": {
+      "text": "Tento model takúto veľkosť kontextu nepodporuje. Zvoľte menšiu.",
+      "source": "ba6ef642",
+      "status": "ai-verified"
+    },
+    "compare_run": {
+      "text": "Porovnať nastavenia",
+      "source": "c7f1b5bc",
+      "status": "ai-verified"
+    },
+    "compare_note": {
+      "text": "Spustí model niekoľkokrát, zakaždým s iným počtom vlákien procesora. Všetko ostatné zostáva rovnaké. Maximálny čas platí pre všetky behy spolu.",
+      "source": "dec51e0f",
+      "status": "ai-verified"
+    },
+    "compare_running": {
+      "text": "Porovnávajú sa nastavenia. Dokončené behy:",
+      "source": "bedf68dd",
+      "status": "ai-verified"
+    },
+    "compare_better": {
+      "text": "Iné nastavenie bolo rýchlejšie v každom kole. Úspora času najmenej:",
+      "source": "6ee4f6a5",
+      "status": "ai-verified"
+    },
+    "compare_same": {
+      "text": "Žiadne iné nastavenie nebolo zreteľne rýchlejšie ako štandardné. Nemusíte nič meniť.",
+      "source": "5f6645e9",
+      "status": "ai-verified"
+    },
+    "settings_use": {
+      "text": "Uložiť toto nastavenie",
+      "source": "7865e600",
+      "status": "ai-verified"
+    },
+    "settings_undo": {
+      "text": "Vrátiť sa na predchádzajúce nastavenie",
+      "source": "3ce707f0",
+      "status": "ai-verified"
+    },
+    "settings_standard": {
+      "text": "Uložené pre tento model: štandardné nastavenie.",
+      "source": "02d14c62",
+      "status": "ai-verified"
+    },
+    "settings_saved": {
+      "text": "Uložené pre tento model: rýchlejšie nastavenie.",
+      "source": "bcb16f88",
+      "status": "ai-verified"
+    },
+    "settings_flags_note": {
+      "text": "Autoference nemení iné programy. Ak chcete toto nastavenie sami použiť v llama.cpp, pridajte k jeho príkazu:",
+      "source": "788bb2eb",
+      "status": "ai-verified"
+    },
+    "settings_copy": {
+      "text": "Kopírovať voľby príkazu",
+      "source": "5351479b",
+      "status": "ai-verified"
+    },
+    "settings_copied": {
+      "text": "Voľby príkazu sú skopírované.",
+      "source": "e7e3dae9",
+      "status": "ai-verified"
+    },
+    "settings_not_saved": {
+      "text": "Toto nastavenie sa nepodarilo uložiť. Naďalej platí predchádzajúce.",
+      "source": "37fdd328",
+      "status": "ai-verified"
+    },
+    "settings_unreadable": {
+      "text": "Uložené nastavenie sa nepodarilo prečítať.",
+      "source": "1d1e5b7d",
+      "status": "ai-verified"
+    },
+    "reference_deadline": {
+      "text": "Čas uplynul pred dokončením porovnania. Nič sa neuchovalo. Zvoľte dlhší čas a porovnajte znova.",
+      "source": "7508afbe",
+      "status": "ai-verified"
+    },
+    "reference_changed": {
+      "text": "Zmenil sa model, softvér AI alebo dostupné procesory. Porovnajte znova.",
+      "source": "1b6c7ce6",
+      "status": "ai-verified"
+    },
+    "reference_computer_busy": {
+      "text": "Iné programy príliš využívali pamäť alebo disk, preto sa meranie zastavilo. Nič sa neuchovalo. Zatvorte programy, ktoré nepotrebujete, a skúste to znova.",
+      "source": "53b9ece8",
+      "status": "ai-verified"
+    },
+    "reference_too_warm": {
+      "text": "Procesor sa príliš zahrial, preto sa meranie zastavilo. Nič sa neuchovalo. Nechajte počítač vychladnúť a skúste to znova.",
+      "source": "19e729ad",
       "status": "ai-verified"
     },
     "reference_cancel": {

@@ -54,8 +54,8 @@
       "status": "ai-verified"
     },
     "boundary": {
-      "text": "Ní féidir leis an leagan forbartha seo tátal a thosú, cumraíocht a optamú ná sonraí taighde a tharchur.",
-      "source": "1b3718fd",
+      "text": "Is leagan tástála é seo. Ní ritheann sé samhail ar an ríomhaire seo ach amháin nuair a thosaíonn tú tomhas. Ní féidir leis sonraí taighde a sheoladh.",
+      "source": "e9100c14",
       "status": "ai-verified"
     },
     "platform": {
@@ -1059,8 +1059,8 @@
       "status": "ai-verified"
     },
     "reference_title": {
-      "text": "Tomhas tagartha CPU",
-      "source": "c75da74e",
+      "text": "Aimsigh socrú níos tapa",
+      "source": "322c1d76",
       "status": "ai-verified"
     },
     "reference_intro": {
@@ -1136,6 +1136,111 @@
     "reference_run": {
       "text": "Rith tomhas tagartha",
       "source": "336ab4a0",
+      "status": "ai-verified"
+    },
+    "reference_context": {
+      "text": "Méid an chomhthéacs i gcomharthaí",
+      "source": "236b18c4",
+      "status": "ai-verified"
+    },
+    "reference_context_note": {
+      "text": "Is é an comhthéacs an méid téacs is féidir leis an tsamhail a chur san áireamh ag an am céanna. Teastaíonn níos mó cuimhne ó chomhthéacs níos mó. Ní bhaineann an toradh ach leis an méid a roghnaíonn tú.",
+      "source": "01e7b055",
+      "status": "ai-verified"
+    },
+    "reference_context_too_large": {
+      "text": "Ní thacaíonn an tsamhail seo leis an méid comhthéacs sin. Roghnaigh ceann níos lú.",
+      "source": "ba6ef642",
+      "status": "ai-verified"
+    },
+    "compare_run": {
+      "text": "Cuir socruithe i gcomparáid",
+      "source": "c7f1b5bc",
+      "status": "ai-verified"
+    },
+    "compare_note": {
+      "text": "Ritheann sé an tsamhail roinnt uaireanta, le líon difriúil snáitheanna próiseálaí gach uair. Fanann gach rud eile mar a chéile. Is do na rití go léir le chéile an t-uasmhéid ama.",
+      "source": "dec51e0f",
+      "status": "ai-verified"
+    },
+    "compare_running": {
+      "text": "Socruithe á gcur i gcomparáid. Rití críochnaithe:",
+      "source": "bedf68dd",
+      "status": "ai-verified"
+    },
+    "compare_better": {
+      "text": "Bhí socrú eile níos tapa i ngach babhta. Am sábháilte, ar a laghad:",
+      "source": "6ee4f6a5",
+      "status": "ai-verified"
+    },
+    "compare_same": {
+      "text": "Ní raibh aon socrú eile níos tapa go soiléir ná an ceann caighdeánach. Ní gá duit aon rud a athrú.",
+      "source": "5f6645e9",
+      "status": "ai-verified"
+    },
+    "settings_use": {
+      "text": "Sábháil an socrú seo",
+      "source": "7865e600",
+      "status": "ai-verified"
+    },
+    "settings_undo": {
+      "text": "Fill ar an socrú roimhe seo",
+      "source": "3ce707f0",
+      "status": "ai-verified"
+    },
+    "settings_standard": {
+      "text": "Sábháilte don tsamhail seo: an socrú caighdeánach.",
+      "source": "02d14c62",
+      "status": "ai-verified"
+    },
+    "settings_saved": {
+      "text": "Sábháilte don tsamhail seo: an socrú níos tapa.",
+      "source": "bcb16f88",
+      "status": "ai-verified"
+    },
+    "settings_flags_note": {
+      "text": "Ní athraíonn Autoference ríomhchláir eile. Chun an socrú seo a úsáid tú féin in llama.cpp, cuir é seo lena ordú:",
+      "source": "788bb2eb",
+      "status": "ai-verified"
+    },
+    "settings_copy": {
+      "text": "Cóipeáil na roghanna ordaithe",
+      "source": "5351479b",
+      "status": "ai-verified"
+    },
+    "settings_copied": {
+      "text": "Tá na roghanna ordaithe cóipeáilte.",
+      "source": "e7e3dae9",
+      "status": "ai-verified"
+    },
+    "settings_not_saved": {
+      "text": "Níorbh fhéidir an socrú seo a shábháil. Tá an ceann roimhe i bhfeidhm fós.",
+      "source": "37fdd328",
+      "status": "ai-verified"
+    },
+    "settings_unreadable": {
+      "text": "Níorbh fhéidir an socrú sábháilte a léamh.",
+      "source": "1d1e5b7d",
+      "status": "ai-verified"
+    },
+    "reference_deadline": {
+      "text": "Chuaigh an t-am in éag sula raibh an chomparáid críochnaithe. Níor coinníodh aon rud. Roghnaigh am níos faide agus déan comparáid arís.",
+      "source": "7508afbe",
+      "status": "ai-verified"
+    },
+    "reference_changed": {
+      "text": "D'athraigh an tsamhail, na bogearraí IS nó na próiseálaithe atá ar fáil. Déan comparáid arís.",
+      "source": "1b6c7ce6",
+      "status": "ai-verified"
+    },
+    "reference_computer_busy": {
+      "text": "D'úsáid ríomhchláir eile an iomarca cuimhne nó diosca, agus mar sin stop an tomhas. Níor coinníodh aon rud. Dún ríomhchláir nach bhfuil uait agus bain triail eile as.",
+      "source": "53b9ece8",
+      "status": "ai-verified"
+    },
+    "reference_too_warm": {
+      "text": "D'éirigh an próiseálaí róthe, agus mar sin stop an tomhas. Níor coinníodh aon rud. Lig don ríomhaire fuarú agus bain triail eile as.",
+      "source": "19e729ad",
       "status": "ai-verified"
     },
     "reference_cancel": {

@@ -54,8 +54,8 @@
       "status": "ai-verified"
     },
     "boundary": {
-      "text": "Questa versione di sviluppo non può avviare l'inferenza, ottimizzare una configurazione né trasmettere dati di ricerca.",
-      "source": "1b3718fd",
+      "text": "Questa è una versione di prova. Esegue un modello su questo computer solo quando avvii una misurazione. Non può inviare dati di ricerca.",
+      "source": "e9100c14",
       "status": "ai-verified"
     },
     "platform": {
@@ -1059,8 +1059,8 @@
       "status": "ai-verified"
     },
     "reference_title": {
-      "text": "Misurazione di riferimento su CPU",
-      "source": "c75da74e",
+      "text": "Trova un'impostazione più veloce",
+      "source": "322c1d76",
       "status": "ai-verified"
     },
     "reference_intro": {
@@ -1136,6 +1136,111 @@
     "reference_run": {
       "text": "Esegui misurazione di riferimento",
       "source": "336ab4a0",
+      "status": "ai-verified"
+    },
+    "reference_context": {
+      "text": "Dimensione del contesto in token",
+      "source": "236b18c4",
+      "status": "ai-verified"
+    },
+    "reference_context_note": {
+      "text": "Il contesto è la quantità di testo che il modello può considerare contemporaneamente. Un contesto più grande richiede più memoria. Il risultato vale solo per la dimensione che scegli.",
+      "source": "01e7b055",
+      "status": "ai-verified"
+    },
+    "reference_context_too_large": {
+      "text": "Questo modello non supporta questa dimensione del contesto. Scegline una più piccola.",
+      "source": "ba6ef642",
+      "status": "ai-verified"
+    },
+    "compare_run": {
+      "text": "Confronta le impostazioni",
+      "source": "c7f1b5bc",
+      "status": "ai-verified"
+    },
+    "compare_note": {
+      "text": "Esegue il modello più volte, ogni volta con un numero diverso di thread del processore. Tutto il resto rimane uguale. Il tempo massimo vale per tutte le esecuzioni insieme.",
+      "source": "dec51e0f",
+      "status": "ai-verified"
+    },
+    "compare_running": {
+      "text": "Confronto delle impostazioni in corso. Esecuzioni terminate:",
+      "source": "bedf68dd",
+      "status": "ai-verified"
+    },
+    "compare_better": {
+      "text": "Un'altra impostazione è stata più veloce in ogni turno. Tempo risparmiato, almeno:",
+      "source": "6ee4f6a5",
+      "status": "ai-verified"
+    },
+    "compare_same": {
+      "text": "Nessun'altra impostazione è stata chiaramente più veloce di quella standard. Non devi cambiare nulla.",
+      "source": "5f6645e9",
+      "status": "ai-verified"
+    },
+    "settings_use": {
+      "text": "Salva questa impostazione",
+      "source": "7865e600",
+      "status": "ai-verified"
+    },
+    "settings_undo": {
+      "text": "Torna all'impostazione precedente",
+      "source": "3ce707f0",
+      "status": "ai-verified"
+    },
+    "settings_standard": {
+      "text": "Salvata per questo modello: l'impostazione standard.",
+      "source": "02d14c62",
+      "status": "ai-verified"
+    },
+    "settings_saved": {
+      "text": "Salvata per questo modello: l'impostazione più veloce.",
+      "source": "bcb16f88",
+      "status": "ai-verified"
+    },
+    "settings_flags_note": {
+      "text": "Autoference non modifica altri programmi. Per usare tu stesso questa impostazione in llama.cpp, aggiungi questo al suo comando:",
+      "source": "788bb2eb",
+      "status": "ai-verified"
+    },
+    "settings_copy": {
+      "text": "Copia le opzioni",
+      "source": "5351479b",
+      "status": "ai-verified"
+    },
+    "settings_copied": {
+      "text": "Le opzioni sono state copiate.",
+      "source": "e7e3dae9",
+      "status": "ai-verified"
+    },
+    "settings_not_saved": {
+      "text": "Non è stato possibile salvare questa impostazione. Quella precedente è ancora valida.",
+      "source": "37fdd328",
+      "status": "ai-verified"
+    },
+    "settings_unreadable": {
+      "text": "Non è stato possibile leggere l'impostazione salvata.",
+      "source": "1d1e5b7d",
+      "status": "ai-verified"
+    },
+    "reference_deadline": {
+      "text": "Il tempo è scaduto prima che il confronto fosse completo. Nulla è stato conservato. Scegli un tempo più lungo e ripeti il confronto.",
+      "source": "7508afbe",
+      "status": "ai-verified"
+    },
+    "reference_changed": {
+      "text": "Il modello, il software di IA o i processori disponibili sono cambiati. Ripeti il confronto.",
+      "source": "1b6c7ce6",
+      "status": "ai-verified"
+    },
+    "reference_computer_busy": {
+      "text": "Altri programmi usavano troppa memoria o troppo il disco, quindi la misurazione si è interrotta. Nulla è stato conservato. Chiudi i programmi che non ti servono e riprova.",
+      "source": "53b9ece8",
+      "status": "ai-verified"
+    },
+    "reference_too_warm": {
+      "text": "Il processore si è scaldato troppo, quindi la misurazione si è interrotta. Nulla è stato conservato. Lascia raffreddare il computer e riprova.",
+      "source": "19e729ad",
       "status": "ai-verified"
     },
     "reference_cancel": {

@@ -54,8 +54,8 @@
       "status": "ai-verified"
     },
     "boundary": {
-      "text": "Diese Entwicklungsversion kann keine Inferenz starten, keine Konfiguration optimieren und keine Forschungsdaten übertragen.",
-      "source": "1b3718fd",
+      "text": "Dies ist eine Testversion. Sie führt nur dann ein Modell auf diesem Computer aus, wenn du eine Messung startest. Sie kann keine Forschungsdaten senden.",
+      "source": "e9100c14",
       "status": "ai-verified"
     },
     "platform": {
@@ -1059,8 +1059,8 @@
       "status": "ai-verified"
     },
     "reference_title": {
-      "text": "CPU-Referenzmessung",
-      "source": "c75da74e",
+      "text": "Eine schnellere Einstellung finden",
+      "source": "322c1d76",
       "status": "ai-verified"
     },
     "reference_intro": {
@@ -1136,6 +1136,111 @@
     "reference_run": {
       "text": "Referenzmessung starten",
       "source": "336ab4a0",
+      "status": "ai-verified"
+    },
+    "reference_context": {
+      "text": "Kontextgröße in Tokens",
+      "source": "236b18c4",
+      "status": "ai-verified"
+    },
+    "reference_context_note": {
+      "text": "Der Kontext gibt an, wie viel Text das Modell gleichzeitig berücksichtigen kann. Ein größerer Kontext braucht mehr Arbeitsspeicher. Das Ergebnis gilt nur für die Größe, die du wählst.",
+      "source": "01e7b055",
+      "status": "ai-verified"
+    },
+    "reference_context_too_large": {
+      "text": "Dieses Modell unterstützt diese Kontextgröße nicht. Wähle eine kleinere.",
+      "source": "ba6ef642",
+      "status": "ai-verified"
+    },
+    "compare_run": {
+      "text": "Einstellungen vergleichen",
+      "source": "c7f1b5bc",
+      "status": "ai-verified"
+    },
+    "compare_note": {
+      "text": "Führt das Modell mehrmals aus, jedes Mal mit einer anderen Anzahl von Prozessor-Threads. Alles andere bleibt gleich. Die Höchstzeit gilt für alle Läufe zusammen.",
+      "source": "dec51e0f",
+      "status": "ai-verified"
+    },
+    "compare_running": {
+      "text": "Einstellungen werden verglichen. Abgeschlossene Läufe:",
+      "source": "bedf68dd",
+      "status": "ai-verified"
+    },
+    "compare_better": {
+      "text": "Eine andere Einstellung war in jeder Runde schneller. Zeitersparnis mindestens:",
+      "source": "6ee4f6a5",
+      "status": "ai-verified"
+    },
+    "compare_same": {
+      "text": "Keine andere Einstellung war deutlich schneller als die Standardeinstellung. Du musst nichts ändern.",
+      "source": "5f6645e9",
+      "status": "ai-verified"
+    },
+    "settings_use": {
+      "text": "Diese Einstellung speichern",
+      "source": "7865e600",
+      "status": "ai-verified"
+    },
+    "settings_undo": {
+      "text": "Zur vorherigen Einstellung zurückkehren",
+      "source": "3ce707f0",
+      "status": "ai-verified"
+    },
+    "settings_standard": {
+      "text": "Für dieses Modell gespeichert: die Standardeinstellung.",
+      "source": "02d14c62",
+      "status": "ai-verified"
+    },
+    "settings_saved": {
+      "text": "Für dieses Modell gespeichert: die schnellere Einstellung.",
+      "source": "bcb16f88",
+      "status": "ai-verified"
+    },
+    "settings_flags_note": {
+      "text": "Autoference ändert keine anderen Programme. Wenn du diese Einstellung selbst in llama.cpp verwenden möchtest, füge dies zum Befehl hinzu:",
+      "source": "788bb2eb",
+      "status": "ai-verified"
+    },
+    "settings_copy": {
+      "text": "Optionen kopieren",
+      "source": "5351479b",
+      "status": "ai-verified"
+    },
+    "settings_copied": {
+      "text": "Die Optionen sind kopiert.",
+      "source": "e7e3dae9",
+      "status": "ai-verified"
+    },
+    "settings_not_saved": {
+      "text": "Diese Einstellung konnte nicht gespeichert werden. Die frühere gilt weiterhin.",
+      "source": "37fdd328",
+      "status": "ai-verified"
+    },
+    "settings_unreadable": {
+      "text": "Die gespeicherte Einstellung konnte nicht gelesen werden.",
+      "source": "1d1e5b7d",
+      "status": "ai-verified"
+    },
+    "reference_deadline": {
+      "text": "Die Zeit war abgelaufen, bevor der Vergleich vollständig war. Es wurde nichts behalten. Wähle eine längere Zeit und vergleiche erneut.",
+      "source": "7508afbe",
+      "status": "ai-verified"
+    },
+    "reference_changed": {
+      "text": "Das Modell, die KI-Software oder die verfügbaren Prozessoren haben sich geändert. Vergleiche erneut.",
+      "source": "1b6c7ce6",
+      "status": "ai-verified"
+    },
+    "reference_computer_busy": {
+      "text": "Andere Programme haben Arbeitsspeicher oder Datenträger zu stark beansprucht, deshalb wurde die Messung gestoppt. Es wurde nichts behalten. Schließe Programme, die du nicht brauchst, und versuche es erneut.",
+      "source": "53b9ece8",
+      "status": "ai-verified"
+    },
+    "reference_too_warm": {
+      "text": "Der Prozessor wurde zu warm, deshalb wurde die Messung gestoppt. Es wurde nichts behalten. Lass den Computer abkühlen und versuche es erneut.",
+      "source": "19e729ad",
       "status": "ai-verified"
     },
     "reference_cancel": {

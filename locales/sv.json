@@ -54,8 +54,8 @@
       "status": "ai-verified"
     },
     "boundary": {
-      "text": "Den här utvecklingsversionen kan inte starta inferens, optimera en konfiguration eller överföra forskningsdata.",
-      "source": "1b3718fd",
+      "text": "Det här är en testversion. Den kör en modell på den här datorn bara när du startar en mätning. Den kan inte skicka forskningsdata.",
+      "source": "e9100c14",
       "status": "ai-verified"
     },
     "platform": {
@@ -1059,8 +1059,8 @@
       "status": "ai-verified"
     },
     "reference_title": {
-      "text": "CPU-referensmätning",
-      "source": "c75da74e",
+      "text": "Hitta en snabbare inställning",
+      "source": "322c1d76",
       "status": "ai-verified"
     },
     "reference_intro": {
@@ -1136,6 +1136,111 @@
     "reference_run": {
       "text": "Kör referensmätning",
       "source": "336ab4a0",
+      "status": "ai-verified"
+    },
+    "reference_context": {
+      "text": "Kontextstorlek i tokens",
+      "source": "236b18c4",
+      "status": "ai-verified"
+    },
+    "reference_context_note": {
+      "text": "Kontexten är hur mycket text modellen kan ta hänsyn till på en gång. En större kontext kräver mer minne. Resultatet gäller bara för den storlek du väljer.",
+      "source": "01e7b055",
+      "status": "ai-verified"
+    },
+    "reference_context_too_large": {
+      "text": "Den här modellen stöder inte den kontextstorleken. Välj en mindre.",
+      "source": "ba6ef642",
+      "status": "ai-verified"
+    },
+    "compare_run": {
+      "text": "Jämför inställningar",
+      "source": "c7f1b5bc",
+      "status": "ai-verified"
+    },
+    "compare_note": {
+      "text": "Kör modellen flera gånger, varje gång med olika antal processortrådar. Allt annat är oförändrat. Den längsta tiden gäller för alla körningar tillsammans.",
+      "source": "dec51e0f",
+      "status": "ai-verified"
+    },
+    "compare_running": {
+      "text": "Jämför inställningar. Slutförda körningar:",
+      "source": "bedf68dd",
+      "status": "ai-verified"
+    },
+    "compare_better": {
+      "text": "En annan inställning var snabbare i varje omgång. Sparad tid, minst:",
+      "source": "6ee4f6a5",
+      "status": "ai-verified"
+    },
+    "compare_same": {
+      "text": "Ingen annan inställning var tydligt snabbare än standardinställningen. Du behöver inte ändra något.",
+      "source": "5f6645e9",
+      "status": "ai-verified"
+    },
+    "settings_use": {
+      "text": "Spara den här inställningen",
+      "source": "7865e600",
+      "status": "ai-verified"
+    },
+    "settings_undo": {
+      "text": "Gå tillbaka till föregående inställning",
+      "source": "3ce707f0",
+      "status": "ai-verified"
+    },
+    "settings_standard": {
+      "text": "Sparad för den här modellen: standardinställningen.",
+      "source": "02d14c62",
+      "status": "ai-verified"
+    },
+    "settings_saved": {
+      "text": "Sparad för den här modellen: den snabbare inställningen.",
+      "source": "bcb16f88",
+      "status": "ai-verified"
+    },
+    "settings_flags_note": {
+      "text": "Autoference ändrar inte andra program. Om du själv vill använda inställningen i llama.cpp lägger du till det här i kommandot:",
+      "source": "788bb2eb",
+      "status": "ai-verified"
+    },
+    "settings_copy": {
+      "text": "Kopiera alternativen",
+      "source": "5351479b",
+      "status": "ai-verified"
+    },
+    "settings_copied": {
+      "text": "Alternativen har kopierats.",
+      "source": "e7e3dae9",
+      "status": "ai-verified"
+    },
+    "settings_not_saved": {
+      "text": "Den här inställningen kunde inte sparas. Den tidigare gäller fortfarande.",
+      "source": "37fdd328",
+      "status": "ai-verified"
+    },
+    "settings_unreadable": {
+      "text": "Den sparade inställningen kunde inte läsas.",
+      "source": "1d1e5b7d",
+      "status": "ai-verified"
+    },
+    "reference_deadline": {
+      "text": "Tiden tog slut innan jämförelsen var klar. Ingenting behölls. Välj en längre tid och jämför igen.",
+      "source": "7508afbe",
+      "status": "ai-verified"
+    },
+    "reference_changed": {
+      "text": "Modellen, AI-programvaran eller de tillgängliga processorerna har ändrats. Jämför igen.",
+      "source": "1b6c7ce6",
+      "status": "ai-verified"
+    },
+    "reference_computer_busy": {
+      "text": "Andra program använde för mycket minne eller disk, så mätningen stoppades. Ingenting behölls. Stäng program som du inte behöver och försök igen.",
+      "source": "53b9ece8",
+      "status": "ai-verified"
+    },
+    "reference_too_warm": {
+      "text": "Processorn blev för varm, så mätningen stoppades. Ingenting behölls. Låt datorn svalna och försök igen.",
+      "source": "19e729ad",
       "status": "ai-verified"
     },
     "reference_cancel": {

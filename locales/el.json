@@ -54,8 +54,8 @@
       "status": "ai-verified"
     },
     "boundary": {
-      "text": "Αυτή η έκδοση ανάπτυξης δεν μπορεί να εκτελέσει μοντέλα, να βελτιστοποιήσει μια διαμόρφωση ή να διαβιβάσει ερευνητικά δεδομένα.",
-      "source": "1b3718fd",
+      "text": "Αυτή είναι μια δοκιμαστική έκδοση. Εκτελεί ένα μοντέλο σε αυτόν τον υπολογιστή μόνο όταν ξεκινάτε μια μέτρηση. Δεν μπορεί να στείλει ερευνητικά δεδομένα.",
+      "source": "e9100c14",
       "status": "ai-verified"
     },
     "platform": {
@@ -1059,8 +1059,8 @@
       "status": "ai-verified"
     },
     "reference_title": {
-      "text": "Μέτρηση αναφοράς σε CPU",
-      "source": "c75da74e",
+      "text": "Εύρεση ταχύτερης ρύθμισης",
+      "source": "322c1d76",
       "status": "ai-verified"
     },
     "reference_intro": {
@@ -1136,6 +1136,111 @@
     "reference_run": {
       "text": "Εκτέλεση μέτρησης αναφοράς",
       "source": "336ab4a0",
+      "status": "ai-verified"
+    },
+    "reference_context": {
+      "text": "Μέγεθος πλαισίου σε tokens",
+      "source": "236b18c4",
+      "status": "ai-verified"
+    },
+    "reference_context_note": {
+      "text": "Το πλαίσιο είναι η ποσότητα κειμένου που μπορεί να λάβει υπόψη το μοντέλο ταυτόχρονα. Ένα μεγαλύτερο πλαίσιο χρειάζεται περισσότερη μνήμη. Το αποτέλεσμα ισχύει μόνο για το μέγεθος που επιλέγετε.",
+      "source": "01e7b055",
+      "status": "ai-verified"
+    },
+    "reference_context_too_large": {
+      "text": "Αυτό το μοντέλο δεν υποστηρίζει αυτό το μέγεθος πλαισίου. Επιλέξτε μικρότερο.",
+      "source": "ba6ef642",
+      "status": "ai-verified"
+    },
+    "compare_run": {
+      "text": "Σύγκριση ρυθμίσεων",
+      "source": "c7f1b5bc",
+      "status": "ai-verified"
+    },
+    "compare_note": {
+      "text": "Εκτελεί το μοντέλο αρκετές φορές, κάθε φορά με διαφορετικό αριθμό νημάτων του επεξεργαστή. Όλα τα υπόλοιπα παραμένουν ίδια. Ο μέγιστος χρόνος ισχύει για όλες τις εκτελέσεις μαζί.",
+      "source": "dec51e0f",
+      "status": "ai-verified"
+    },
+    "compare_running": {
+      "text": "Σύγκριση ρυθμίσεων σε εξέλιξη. Ολοκληρωμένες εκτελέσεις:",
+      "source": "bedf68dd",
+      "status": "ai-verified"
+    },
+    "compare_better": {
+      "text": "Μια άλλη ρύθμιση ήταν ταχύτερη σε κάθε γύρο. Εξοικονόμηση χρόνου, τουλάχιστον:",
+      "source": "6ee4f6a5",
+      "status": "ai-verified"
+    },
+    "compare_same": {
+      "text": "Καμία άλλη ρύθμιση δεν ήταν σαφώς ταχύτερη από την τυπική. Δεν χρειάζεται να αλλάξετε τίποτα.",
+      "source": "5f6645e9",
+      "status": "ai-verified"
+    },
+    "settings_use": {
+      "text": "Αποθήκευση αυτής της ρύθμισης",
+      "source": "7865e600",
+      "status": "ai-verified"
+    },
+    "settings_undo": {
+      "text": "Επιστροφή στην προηγούμενη ρύθμιση",
+      "source": "3ce707f0",
+      "status": "ai-verified"
+    },
+    "settings_standard": {
+      "text": "Αποθηκεύτηκε για αυτό το μοντέλο: η τυπική ρύθμιση.",
+      "source": "02d14c62",
+      "status": "ai-verified"
+    },
+    "settings_saved": {
+      "text": "Αποθηκεύτηκε για αυτό το μοντέλο: η ταχύτερη ρύθμιση.",
+      "source": "bcb16f88",
+      "status": "ai-verified"
+    },
+    "settings_flags_note": {
+      "text": "Το Autoference δεν αλλάζει άλλα προγράμματα. Για να χρησιμοποιήσετε εσείς αυτή τη ρύθμιση στο llama.cpp, προσθέστε το παρακάτω στην εντολή του:",
+      "source": "788bb2eb",
+      "status": "ai-verified"
+    },
+    "settings_copy": {
+      "text": "Αντιγραφή των παραμέτρων",
+      "source": "5351479b",
+      "status": "ai-verified"
+    },
+    "settings_copied": {
+      "text": "Οι παράμετροι αντιγράφηκαν.",
+      "source": "e7e3dae9",
+      "status": "ai-verified"
+    },
+    "settings_not_saved": {
+      "text": "Δεν ήταν δυνατή η αποθήκευση αυτής της ρύθμισης. Η προηγούμενη εξακολουθεί να ισχύει.",
+      "source": "37fdd328",
+      "status": "ai-verified"
+    },
+    "settings_unreadable": {
+      "text": "Δεν ήταν δυνατή η ανάγνωση της αποθηκευμένης ρύθμισης.",
+      "source": "1d1e5b7d",
+      "status": "ai-verified"
+    },
+    "reference_deadline": {
+      "text": "Ο χρόνος έληξε πριν ολοκληρωθεί η σύγκριση. Δεν διατηρήθηκε τίποτα. Επιλέξτε μεγαλύτερο χρόνο και συγκρίνετε ξανά.",
+      "source": "7508afbe",
+      "status": "ai-verified"
+    },
+    "reference_changed": {
+      "text": "Το μοντέλο, το λογισμικό ΤΝ ή οι διαθέσιμοι επεξεργαστές άλλαξαν. Συγκρίνετε ξανά.",
+      "source": "1b6c7ce6",
+      "status": "ai-verified"
+    },
+    "reference_computer_busy": {
+      "text": "Άλλα προγράμματα χρησιμοποιούσαν υπερβολικά τη μνήμη ή τον δίσκο, γι' αυτό η μέτρηση σταμάτησε. Δεν διατηρήθηκε τίποτα. Κλείστε τα προγράμματα που δεν χρειάζεστε και δοκιμάστε ξανά.",
+      "source": "53b9ece8",
+      "status": "ai-verified"
+    },
+    "reference_too_warm": {
+      "text": "Ο επεξεργαστής θερμάνθηκε υπερβολικά, γι' αυτό η μέτρηση σταμάτησε. Δεν διατηρήθηκε τίποτα. Αφήστε τον υπολογιστή να κρυώσει και δοκιμάστε ξανά.",
+      "source": "19e729ad",
       "status": "ai-verified"
     },
     "reference_cancel": {

@@ -54,8 +54,8 @@
       "status": "ai-verified"
     },
     "boundary": {
-      "text": "Ez a fejlesztői verzió nem tud inferenciát indítani, konfigurációt optimalizálni, sem kutatási adatokat továbbítani.",
-      "source": "1b3718fd",
+      "text": "Ez egy tesztverzió. Csak akkor futtat modellt ezen a számítógépen, amikor Ön mérést indít. Nem tud kutatási adatokat küldeni.",
+      "source": "e9100c14",
       "status": "ai-verified"
     },
     "platform": {
@@ -1059,8 +1059,8 @@
       "status": "ai-verified"
     },
     "reference_title": {
-      "text": "CPU-referenciamérés",
-      "source": "c75da74e",
+      "text": "Gyorsabb beállítás keresése",
+      "source": "322c1d76",
       "status": "ai-verified"
     },
     "reference_intro": {
@@ -1136,6 +1136,111 @@
     "reference_run": {
       "text": "Referenciamérés futtatása",
       "source": "336ab4a0",
+      "status": "ai-verified"
+    },
+    "reference_context": {
+      "text": "Kontextusméret tokenben",
+      "source": "236b18c4",
+      "status": "ai-verified"
+    },
+    "reference_context_note": {
+      "text": "A kontextus az a szövegmennyiség, amelyet a modell egyszerre figyelembe tud venni. A nagyobb kontextus több memóriát igényel. Az eredmény csak a választott méretre érvényes.",
+      "source": "01e7b055",
+      "status": "ai-verified"
+    },
+    "reference_context_too_large": {
+      "text": "Ez a modell nem támogatja ezt a kontextusméretet. Válasszon kisebbet.",
+      "source": "ba6ef642",
+      "status": "ai-verified"
+    },
+    "compare_run": {
+      "text": "Beállítások összehasonlítása",
+      "source": "c7f1b5bc",
+      "status": "ai-verified"
+    },
+    "compare_note": {
+      "text": "Többször futtatja a modellt, minden alkalommal eltérő számú processzorszállal. Minden más változatlan marad. A maximális idő az összes futtatásra együtt vonatkozik.",
+      "source": "dec51e0f",
+      "status": "ai-verified"
+    },
+    "compare_running": {
+      "text": "Beállítások összehasonlítása folyamatban. Befejezett futtatások:",
+      "source": "bedf68dd",
+      "status": "ai-verified"
+    },
+    "compare_better": {
+      "text": "Egy másik beállítás minden körben gyorsabb volt. Megtakarított idő, legalább:",
+      "source": "6ee4f6a5",
+      "status": "ai-verified"
+    },
+    "compare_same": {
+      "text": "Egyetlen másik beállítás sem volt egyértelműen gyorsabb a normál beállításnál. Semmit sem kell módosítania.",
+      "source": "5f6645e9",
+      "status": "ai-verified"
+    },
+    "settings_use": {
+      "text": "Beállítás mentése",
+      "source": "7865e600",
+      "status": "ai-verified"
+    },
+    "settings_undo": {
+      "text": "Vissza az előző beállításra",
+      "source": "3ce707f0",
+      "status": "ai-verified"
+    },
+    "settings_standard": {
+      "text": "Ehhez a modellhez mentve: a normál beállítás.",
+      "source": "02d14c62",
+      "status": "ai-verified"
+    },
+    "settings_saved": {
+      "text": "Ehhez a modellhez mentve: a gyorsabb beállítás.",
+      "source": "bcb16f88",
+      "status": "ai-verified"
+    },
+    "settings_flags_note": {
+      "text": "Az Autoference nem módosít más programokat. Ha Ön is használni szeretné ezt a beállítást a llama.cpp programban, adja hozzá ezt a parancsához:",
+      "source": "788bb2eb",
+      "status": "ai-verified"
+    },
+    "settings_copy": {
+      "text": "Kapcsolók másolása",
+      "source": "5351479b",
+      "status": "ai-verified"
+    },
+    "settings_copied": {
+      "text": "A kapcsolók másolva.",
+      "source": "e7e3dae9",
+      "status": "ai-verified"
+    },
+    "settings_not_saved": {
+      "text": "Ezt a beállítást nem sikerült menteni. Továbbra is a korábbi érvényes.",
+      "source": "37fdd328",
+      "status": "ai-verified"
+    },
+    "settings_unreadable": {
+      "text": "A mentett beállítást nem sikerült beolvasni.",
+      "source": "1d1e5b7d",
+      "status": "ai-verified"
+    },
+    "reference_deadline": {
+      "text": "Az idő lejárt, mielőtt az összehasonlítás elkészült. Semmi sem lett megőrizve. Válasszon hosszabb időt, és végezze el újra az összehasonlítást.",
+      "source": "7508afbe",
+      "status": "ai-verified"
+    },
+    "reference_changed": {
+      "text": "Megváltozott a modell, az MI-szoftver vagy az elérhető processzorok köre. Végezze el újra az összehasonlítást.",
+      "source": "1b6c7ce6",
+      "status": "ai-verified"
+    },
+    "reference_computer_busy": {
+      "text": "Más programok túl sok memóriát használtak vagy túlságosan terhelték a lemezt, ezért a mérés leállt. Semmi sem lett megőrizve. Zárja be a szükségtelen programokat, és próbálja újra.",
+      "source": "53b9ece8",
+      "status": "ai-verified"
+    },
+    "reference_too_warm": {
+      "text": "A processzor túlságosan felmelegedett, ezért a mérés leállt. Semmi sem lett megőrizve. Hagyja lehűlni a számítógépet, és próbálja újra.",
+      "source": "19e729ad",
       "status": "ai-verified"
     },
     "reference_cancel": {
