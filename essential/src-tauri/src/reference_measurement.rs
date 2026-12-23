@@ -219,9 +219,7 @@ pub async fn run(app: tauri::AppHandle, limit: String, minutes: Option<u32>, con
 fn store(app: &tauri::AppHandle) -> Result<ChosenSettings, &'static str> {
     let folder = app.path().app_config_dir().map_err(|_| "settings_unreadable")?;
     std::fs::create_dir_all(&folder).map_err(|_| "settings_unreadable")?;
-    // The first form could not hold a choice for the graphics card.
-    let _ = std::fs::remove_file(folder.join("chosen-settings-v1.sqlite3"));
-    ChosenSettings::open(&folder.join("chosen-settings-v2.sqlite3")).map_err(|_| "settings_unreadable")
+    ChosenSettings::open(&folder.join("chosen-settings-v1.sqlite3")).map_err(|_| "settings_unreadable")
 }
 
 fn compared(app: &tauri::AppHandle) -> Result<Value, &'static str> {

@@ -4,7 +4,7 @@
 //! counts and whether the graphics card is used, never a path or a name.
 use crate::workload_measurement::{initialize_erasable, StoreError};
 use autoference_core::thread_settings::Threads;
-use rusqlite::{params, Connection, OptionalExtension};
+use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
 use std::path::Path;
 
 const APP_ID: i64 = 0x4155_5453; // AUTS
@@ -17,6 +17,20 @@ const SCHEMA: &str = "CREATE TABLE chosen(
     prompt INTEGER NOT NULL CHECK(prompt BETWEEN 1 AND 65536),
     card INTEGER NOT NULL CHECK(card IN (0,1))
     ) STRICT";
+const CARD: &str = ",\n    card INTEGER NOT NULL CHECK(card IN (0,1))";
+
+/// The first form had no choice for the graphics card; its choices are kept as they were.
+fn keep_first_form(conn: &mut Connection) -> Result<(), StoreError> {
+    conn.execute_batch("PRAGMA trusted_schema=OFF;")?;
+    conn.busy_timeout(std::time::Duration::from_millis(250))?;
+    let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    let form: Option<String> = tx.query_row("SELECT sql FROM sqlite_schema WHERE name='chosen'", [], |row| row.get(0)).optional()?;
+    if form.is_some_and(|form| form == SCHEMA.replace(CARD, "")) {
+        tx.execute_batch(&format!("ALTER TABLE chosen RENAME TO first; {SCHEMA};
+            INSERT INTO chosen SELECT place,model,runtime,context,generation,prompt,0 FROM first; DROP TABLE first;"))?;
+    }
+    Ok(tx.commit()?)
+}
 
 pub struct ChosenSettings {
     conn: Connection,
@@ -28,6 +42,7 @@ impl ChosenSettings {
     }
 
     fn from(mut conn: Connection) -> Result<Self, StoreError> {
+        keep_first_form(&mut conn)?;
         initialize_erasable(&mut conn, APP_ID, &[SCHEMA])?;
         Ok(Self { conn })
     }
@@ -83,6 +98,23 @@ mod tests {
         assert_eq!(store.current(&other, &runtime, 32_768), Ok(None));
         drop(store);
         std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    #[test]
+    fn choices_of_the_first_form_are_kept() {
+        let digest = "a".repeat(64);
+        let mut conn = Connection::open_in_memory().unwrap();
+        crate::workload_measurement::initialize(&mut conn, APP_ID, &[&SCHEMA.replace(CARD, "")]).unwrap();
+        for prompt in [14, 28] {
+            conn.execute("INSERT INTO chosen(model,runtime,context,generation,prompt) VALUES(?1,?1,8192,7,?2)", params![digest, prompt]).unwrap();
+        }
+        keep_first_form(&mut conn).unwrap();
+        // Nothing left to do the second time.
+        keep_first_form(&mut conn).unwrap();
+        crate::workload_measurement::check_schema(&conn, APP_ID, &[SCHEMA]).unwrap();
+        let mut store = ChosenSettings { conn };
+        assert_eq!(store.current(&digest, &digest, 8_192), Ok(Some(Threads { generation: 7, prompt: 28, card: false })));
+        assert_eq!(store.undo(&digest, &digest, 8_192), Ok(Some(Threads { generation: 7, prompt: 14, card: false })));
     }
 
     #[test]
