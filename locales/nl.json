@@ -3103,6 +3103,11 @@
       "source": "5c320973",
       "status": "ai-verified"
     },
+    "research_kinds_note": {
+      "text": "Een test kan alle processors en veel van het geheugen gebruiken. Andere programma's kunnen trager zijn zolang de test loopt.",
+      "source": "56a2f473",
+      "status": "ai-verified"
+    },
     "research_kinds_none": {
       "text": "Kies minstens één soort. Tot die tijd blijven de tests uit.",
       "source": "88fa17dc",

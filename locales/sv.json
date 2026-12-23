@@ -3103,6 +3103,11 @@
       "source": "5c320973",
       "status": "ai-verified"
     },
+    "research_kinds_note": {
+      "text": "Ett test kan använda alla processorer och en stor del av minnet. Andra program kan bli långsammare medan det körs.",
+      "source": "56a2f473",
+      "status": "ai-verified"
+    },
     "research_kinds_none": {
       "text": "Välj minst en typ. Till dess förblir testerna avstängda.",
       "source": "88fa17dc",

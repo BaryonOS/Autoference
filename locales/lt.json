@@ -3103,6 +3103,11 @@
       "source": "5c320973",
       "status": "ai-verified"
     },
+    "research_kinds_note": {
+      "text": "Bandymas gali naudoti visus procesorius ir didelę atminties dalį. Kitos programos gali veikti lėčiau, kol jis vyksta.",
+      "source": "56a2f473",
+      "status": "ai-verified"
+    },
     "research_kinds_none": {
       "text": "Pasirinkite bent vieną rūšį. Iki tol bandymai lieka išjungti.",
       "source": "88fa17dc",

@@ -2178,6 +2178,10 @@
       "context": "Name of a group of choices",
       "critical": true
     },
+    "research_kinds_note": {
+      "text": "A test can use every processor and much of the memory. Other programs can be slower while it runs.",
+      "critical": true
+    },
     "research_kinds_none": {
       "text": "Choose at least one kind. Until then the tests stay off.",
       "critical": true

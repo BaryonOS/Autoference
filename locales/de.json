@@ -3103,6 +3103,11 @@
       "source": "5c320973",
       "status": "ai-verified"
     },
+    "research_kinds_note": {
+      "text": "Ein Test kann alle Prozessoren und einen großen Teil des Arbeitsspeichers nutzen. Andere Programme können langsamer sein, solange er läuft.",
+      "source": "56a2f473",
+      "status": "ai-verified"
+    },
     "research_kinds_none": {
       "text": "Wähle mindestens eine Art aus. Bis dahin bleiben die Tests aus.",
       "source": "88fa17dc",

@@ -3103,6 +3103,11 @@
       "source": "5c320973",
       "status": "ai-verified"
     },
+    "research_kinds_note": {
+      "text": "En test kan bruge alle processorer og en stor del af hukommelsen. Andre programmer kan være langsommere, mens den kører.",
+      "source": "56a2f473",
+      "status": "ai-verified"
+    },
     "research_kinds_none": {
       "text": "Vælg mindst én type. Indtil da forbliver testene slået fra.",
       "source": "88fa17dc",

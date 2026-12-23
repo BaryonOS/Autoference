@@ -3103,6 +3103,11 @@
       "source": "5c320973",
       "status": "ai-verified"
     },
+    "research_kinds_note": {
+      "text": "Test võib kasutada kõiki protsessoreid ja suurt osa mälust. Teised programmid võivad selle töötamise ajal olla aeglasemad.",
+      "source": "56a2f473",
+      "status": "ai-verified"
+    },
     "research_kinds_none": {
       "text": "Vali vähemalt üks liik. Seni jäävad testid väljalülitatuks.",
       "source": "88fa17dc",

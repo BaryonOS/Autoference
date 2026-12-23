@@ -3103,6 +3103,11 @@
       "source": "5c320973",
       "status": "ai-verified"
     },
+    "research_kinds_note": {
+      "text": "Tests var izmantot visus procesorus un lielu daļu atmiņas. Citas programmas var darboties lēnāk, kamēr tas notiek.",
+      "source": "56a2f473",
+      "status": "ai-verified"
+    },
     "research_kinds_none": {
       "text": "Izvēlieties vismaz vienu veidu. Līdz tam testi paliek izslēgti.",
       "source": "88fa17dc",

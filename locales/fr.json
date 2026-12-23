@@ -3103,6 +3103,11 @@
       "source": "5c320973",
       "status": "ai-verified"
     },
+    "research_kinds_note": {
+      "text": "Un test peut utiliser tous les processeurs et une grande partie de la mémoire. Les autres programmes peuvent être plus lents pendant qu'il s'exécute.",
+      "source": "56a2f473",
+      "status": "ai-verified"
+    },
     "research_kinds_none": {
       "text": "Choisissez au moins un type. D'ici là, les tests restent désactivés.",
       "source": "88fa17dc",

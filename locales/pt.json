@@ -3103,6 +3103,11 @@
       "source": "5c320973",
       "status": "ai-verified"
     },
+    "research_kinds_note": {
+      "text": "Um teste pode usar todos os processadores e grande parte da memória. Os outros programas podem ficar mais lentos enquanto está em execução.",
+      "source": "56a2f473",
+      "status": "ai-verified"
+    },
     "research_kinds_none": {
       "text": "Escolha pelo menos um tipo. Até lá, os testes continuam desativados.",
       "source": "88fa17dc",

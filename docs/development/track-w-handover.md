@@ -197,7 +197,7 @@ Source `3b5fe0550a246c0cd15a720c62279641a789271a`. The pinned vector verifies bo
 - Not offered with fewer than two available processors (`reviewed::fitting`): then the result says mostly who got the processor.
 - The everyday work is generated and small. It fits in the cache, so a small slowdown here says nothing about real programs with large data.
 - The answer is judged by the compared work only, because what runs beside it may vary without changing the answer. A kind that no longer fits the processors stays allowed and does not run.
-- Open: a processor reserve. These questions may use every processor of the computer, so other programs can be slower meanwhile; the page does not say so yet.
+- Open: a processor reserve. These questions may use every processor of the computer, so other programs can be slower meanwhile. The page says so beside the kinds of tests.
 - Open: what a contribution of such a result would hold. It has four medians instead of one, which makes a computer easier to recognise.
 
 ## 2026-12-23: the first question that compares a setting

@@ -3103,6 +3103,11 @@
       "source": "5c320973",
       "status": "ai-verified"
     },
+    "research_kinds_note": {
+      "text": "Un test poate folosi toate procesoarele și o mare parte din memorie. Alte programe pot fi mai lente cât timp rulează testul.",
+      "source": "56a2f473",
+      "status": "ai-verified"
+    },
     "research_kinds_none": {
       "text": "Alegeți cel puțin un tip. Până atunci, testele rămân dezactivate.",
       "source": "88fa17dc",

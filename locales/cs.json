@@ -3103,6 +3103,11 @@
       "source": "5c320973",
       "status": "ai-verified"
     },
+    "research_kinds_note": {
+      "text": "Test může využívat všechny procesory a velkou část paměti. Ostatní programy mohou být pomalejší, dokud test běží.",
+      "source": "56a2f473",
+      "status": "ai-verified"
+    },
     "research_kinds_none": {
       "text": "Vyberte aspoň jeden druh. Do té doby zůstanou testy vypnuté.",
       "source": "88fa17dc",

@@ -3103,6 +3103,11 @@
       "source": "5c320973",
       "status": "ai-verified"
     },
+    "research_kinds_note": {
+      "text": "Is féidir le tástáil gach próiseálaí agus cuid mhór den chuimhne a úsáid. D'fhéadfadh ríomhchláir eile a bheith níos moille fad a bhíonn sí ar siúl.",
+      "source": "56a2f473",
+      "status": "ai-verified"
+    },
     "research_kinds_none": {
       "text": "Roghnaigh cineál amháin ar a laghad. Fanann na tástálacha múchta go dtí sin.",
       "source": "88fa17dc",

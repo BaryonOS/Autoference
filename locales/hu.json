@@ -3103,6 +3103,11 @@
       "source": "5c320973",
       "status": "ai-verified"
     },
+    "research_kinds_note": {
+      "text": "Egy teszt az összes processzort és a memória nagy részét használhatja. Más programok lassabbak lehetnek, amíg fut.",
+      "source": "56a2f473",
+      "status": "ai-verified"
+    },
     "research_kinds_none": {
       "text": "Válasszon legalább egy típust. Addig a tesztek kikapcsolva maradnak.",
       "source": "88fa17dc",

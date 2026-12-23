@@ -3103,6 +3103,11 @@
       "source": "5c320973",
       "status": "ai-verified"
     },
+    "research_kinds_note": {
+      "text": "Test może używać wszystkich procesorów i dużej części pamięci. Inne programy mogą działać wolniej, dopóki trwa.",
+      "source": "56a2f473",
+      "status": "ai-verified"
+    },
     "research_kinds_none": {
       "text": "Wybierz co najmniej jeden rodzaj. Do tego czasu testy pozostają wyłączone.",
       "source": "88fa17dc",

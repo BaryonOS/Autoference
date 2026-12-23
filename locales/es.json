@@ -3103,6 +3103,11 @@
       "source": "5c320973",
       "status": "ai-verified"
     },
+    "research_kinds_note": {
+      "text": "Una prueba puede usar todos los procesadores y gran parte de la memoria. Otros programas pueden ir más lentos mientras se ejecuta.",
+      "source": "56a2f473",
+      "status": "ai-verified"
+    },
     "research_kinds_none": {
       "text": "Elige al menos un tipo. Hasta entonces, las pruebas siguen desactivadas.",
       "source": "88fa17dc",

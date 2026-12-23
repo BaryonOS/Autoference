@@ -3103,6 +3103,11 @@
       "source": "5c320973",
       "status": "ai-verified"
     },
+    "research_kinds_note": {
+      "text": "Testi voi käyttää kaikkia suorittimia ja suurta osaa muistista. Muut ohjelmat voivat olla hitaampia, kun se on käynnissä.",
+      "source": "56a2f473",
+      "status": "ai-verified"
+    },
     "research_kinds_none": {
       "text": "Valitse vähintään yksi tyyppi. Siihen asti testit pysyvät pois päältä.",
       "source": "88fa17dc",

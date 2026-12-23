@@ -3103,6 +3103,11 @@
       "source": "5c320973",
       "status": "ai-verified"
     },
+    "research_kinds_note": {
+      "text": "Test može koristiti sve procesore i velik dio memorije. Drugi programi mogu biti sporiji dok se izvodi.",
+      "source": "56a2f473",
+      "status": "ai-verified"
+    },
     "research_kinds_none": {
       "text": "Odaberite barem jednu vrstu. Do tada testovi ostaju isključeni.",
       "source": "88fa17dc",
