@@ -400,8 +400,7 @@ fn supervise_in(scope: &user_scope::DelegatedScope, args: &[OsString], cancel: &
 /// that is free now.
 fn usable_card(memory: &CpuMemoryEstimate) -> Result<GraphicsCard, &'static str> {
     let needed = memory.card_bytes.ok_or("reference_estimate_unavailable")?;
-    GraphicsCard::find().filter(|card| card.reachable() && card.budget().is_some_and(|free| needed <= free))
-        .ok_or("reference_card_unusable")
+    GraphicsCard::find().and_then(|card| card.for_run(needed)).ok_or("reference_card_unusable")
 }
 
 /// The parent pid and four descriptor numbers; the pid must be our parent's,
@@ -596,6 +595,7 @@ fn run_code(error: CpuRunError) -> &'static str {
     }
     match error {
         CpuRunError::Monitor(_) => "reference_monitor_refused",
+        CpuRunError::Card => "reference_card_unusable",
         CpuRunError::Entropy => "reference_entropy",
         CpuRunError::Args(error) | CpuRunError::Closure(error) => runtime_code(error),
         CpuRunError::Spawn(_) => "reference_launch_failed",

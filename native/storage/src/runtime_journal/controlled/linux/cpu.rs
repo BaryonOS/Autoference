@@ -286,6 +286,8 @@ impl<'a> CpuStart<'a> {
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum CpuRunError {
     Monitor(CpuMonitorError),
+    /// Another program took the memory of the graphics card since the check.
+    Card,
     /// No OS randomness for the key or the port.
     Entropy,
     Args(RuntimeError),
@@ -352,6 +354,9 @@ impl ControlledJob<'_> {
             let args = hold.launch_args(port).map_err(CpuRunError::Args)?;
             let runtime = hold.runtime_handle().map_err(CpuRunError::Closure)?;
             let role = [OsStr::new(LAUNCHER_ROLE)];
+            if estimate.config.card.is_some_and(|card| !card.has_room()) {
+                return Err(CpuRunError::Card);
+            }
             let child = spawn_launcher(program, &role, runtime, &key, &args, stderr)
                 .map_err(CpuRunError::Spawn)?;
             let pid = child.id();

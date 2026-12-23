@@ -580,6 +580,7 @@ mod linux {
         card: Option<crate::hardware::graphics_card::GraphicsCard>) -> Result<(), RuntimeError> {
         let maps = std::fs::read_to_string(format!("/proc/{pid}/maps")).map_err(|_| refuse(ClosureError::Io))?;
         let mut seen = std::collections::HashSet::new();
+        let mut on_card = false;
         for line in maps.lines() {
             // address perms offset dev inode, then the path (may hold spaces).
             let (mut fields, mut rest) = ([""; 5], line);
@@ -600,11 +601,16 @@ mod linux {
                 return Err(unmapped());
             }
             if !executable && card.is_some_and(|card| card.is_node(&stat)) {
+                on_card = true;
                 continue;
             }
             if !allowed.contains(&(dev, ino)) && (stat.st_uid != 0 || stat.st_mode & 0o022 != 0) {
                 return Err(unmapped());
             }
+        }
+        // A run asked for the card that never opened it is not a run on it.
+        if card.is_some() && !on_card {
+            return Err(refuse(ClosureError::UnmappedLibrary));
         }
         Ok(())
     }

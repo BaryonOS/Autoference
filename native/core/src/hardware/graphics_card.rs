@@ -20,6 +20,8 @@ const SYSFS: &str = "/sys/class/drm";
 pub struct GraphicsCard {
     product: u16,
     minor: u32,
+    /// What the run places on the card.
+    needed: u64,
 }
 
 #[cfg(target_os = "linux")]
@@ -42,18 +44,27 @@ impl GraphicsCard {
             }
             let product = read(&device, "device")?;
             let product = u16::from_str_radix(product.strip_prefix("0x")?, 16).ok()?;
-            cards.push((number(&device, "mem_info_vram_total")?, Self { product, minor }));
+            cards.push((number(&device, "mem_info_vram_total")?, Self { product, minor, needed: 0 }));
         }
-        let &(_, card) = cards.iter().max_by_key(|(total, _)| *total)?;
+        // Equal cards of different products: the order of a listing must not decide.
+        let &(_, card) = cards.iter().max_by_key(|(total, card)| (*total, card.product))?;
         (cards.iter().filter(|(_, other)| other.product == card.product).count() == 1).then_some(card)
+    }
+
+    /// This card for a run that places `needed` bytes on it, when this user can
+    /// reach it and there is room now.
+    pub fn for_run(self, needed: u64) -> Option<Self> {
+        Some(Self { needed, ..self }).filter(|card| card.reachable() && card.has_room())
+    }
+
+    /// Asked again right before the start: hashing a large model takes long
+    /// enough for another program to fill the card.
+    pub fn has_room(&self) -> bool {
+        self.budget_in(Path::new(SYSFS)).is_some_and(|free| self.needed <= free)
     }
 
     /// Memory a run may use now: the free part minus a reserve for the
     /// screen and other programs. As `vram_budget` in `catalog.py`.
-    pub fn budget(&self) -> Option<u64> {
-        self.budget_in(Path::new(SYSFS))
-    }
-
     fn budget_in(&self, sysfs: &Path) -> Option<u64> {
         let device = sysfs.join(format!("renderD{}", self.minor)).join("device");
         let (total, used) = (number(&device, "mem_info_vram_total")?, number(&device, "mem_info_vram_used")?);
@@ -63,7 +74,7 @@ impl GraphicsCard {
 
     #[cfg(test)]
     pub(crate) fn fixture() -> Self {
-        Self { product: 0x3333, minor: 130 }
+        Self { product: 0x3333, minor: 130, needed: 0 }
     }
 
     pub(crate) fn product(&self) -> u16 {
@@ -78,7 +89,7 @@ impl GraphicsCard {
     }
 
     /// Whether this user can reach the card at all.
-    pub fn reachable(&self) -> bool {
+    fn reachable(&self) -> bool {
         let node = format!("/dev/dri/renderD{}", self.minor);
         stat(node.as_str()).is_ok_and(|stat| self.is_node(&stat))
             && rustix::fs::access(node.as_str(), rustix::fs::Access::READ_OK | rustix::fs::Access::WRITE_OK).is_ok()
@@ -127,12 +138,15 @@ mod tests {
         assert_eq!(GraphicsCard::find_in(&sysfs.0), None);
         sysfs.card(129, "amdgpu", "0x2222", 2 * GIB, GIB);
         sysfs.card(130, "amdgpu", "0x3333", 16 * GIB, GIB);
-        let card = GraphicsCard { product: 0x3333, minor: 130 };
+        let card = GraphicsCard { product: 0x3333, minor: 130, needed: 0 };
         assert_eq!(GraphicsCard::find_in(&sysfs.0), Some(card));
         // 15 % of 16 GiB is more than 2 GiB.
         assert_eq!(card.budget_in(&sysfs.0), Some(15 * GIB - (16 * GIB * 15).div_ceil(100)));
-        // Graphics that share the memory of the computer leave nothing.
-        assert_eq!(GraphicsCard { product: 0x2222, minor: 129 }.budget_in(&sysfs.0), Some(0));
+        // The small part that graphics in a processor usually reserve leaves nothing.
+        assert_eq!(GraphicsCard { product: 0x2222, minor: 129, needed: 0 }.budget_in(&sysfs.0), Some(0));
+        // As much memory, another product: always the same choice.
+        sysfs.card(132, "amdgpu", "0x3332", 16 * GIB, GIB);
+        assert_eq!(GraphicsCard::find_in(&sysfs.0), Some(card));
         sysfs.card(131, "amdgpu", "0x3333", 16 * GIB, GIB);
         assert_eq!(GraphicsCard::find_in(&sysfs.0), None);
     }
@@ -140,17 +154,17 @@ mod tests {
     #[test]
     fn only_the_node_of_the_card_counts() {
         let null = stat("/dev/null").unwrap();
-        assert!(!GraphicsCard { product: 1, minor: 128 }.is_node(&null));
+        assert!(!GraphicsCard { product: 1, minor: 128, needed: 0 }.is_node(&null));
         let mut node = null;
         node.st_rdev = makedev(DRM_MAJOR, 128);
         node.st_mode = node.st_mode & !0o777 | 0o660;
         node.st_uid = 0;
-        assert!(GraphicsCard { product: 1, minor: 128 }.is_node(&node));
-        assert!(!GraphicsCard { product: 1, minor: 129 }.is_node(&node));
+        assert!(GraphicsCard { product: 1, minor: 128, needed: 0 }.is_node(&node));
+        assert!(!GraphicsCard { product: 1, minor: 129, needed: 0 }.is_node(&node));
         node.st_mode |= 0o002;
-        assert!(!GraphicsCard { product: 1, minor: 128 }.is_node(&node));
+        assert!(!GraphicsCard { product: 1, minor: 128, needed: 0 }.is_node(&node));
         node.st_mode &= !0o002;
         node.st_uid = 1000;
-        assert!(!GraphicsCard { product: 1, minor: 128 }.is_node(&node));
+        assert!(!GraphicsCard { product: 1, minor: 128, needed: 0 }.is_node(&node));
     }
 }
