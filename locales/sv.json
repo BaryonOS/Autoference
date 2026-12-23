@@ -13,11 +13,6 @@
       "source": "f39557a4",
       "status": "ai-verified"
     },
-    "overview": {
-      "text": "Översikt",
-      "source": "d4b1ea57",
-      "status": "ai-verified"
-    },
     "knowledge": {
       "text": "Lokal kunskap",
       "source": "6157fb64",
@@ -36,11 +31,6 @@
     "development": {
       "text": "Utvecklingsversion · offlinegräns för forskning",
       "source": "f2c13e32",
-      "status": "ai-verified"
-    },
-    "start": {
-      "text": "KOM IGÅNG",
-      "source": "7184a5ed",
       "status": "ai-verified"
     },
     "welcome": {
@@ -2536,6 +2526,11 @@
     "research_next_note": {
       "text": "Tester startar bara när du trycker på knappen. Sedan körs de ett i taget, i högst en timme och inom dina gränser.",
       "source": "01d75504",
+      "status": "ai-verified"
+    },
+    "research_unavailable_memory": {
+      "text": "Vid testning hålls alltid en del av arbetsminnet ledigt för att skydda enheten, och den här enheten har för lite arbetsminne för det. Allt annat fungerar som vanligt.",
+      "source": "daf43491",
       "status": "ai-verified"
     },
     "research_unavailable_lead": {

@@ -13,11 +13,6 @@
       "source": "f39557a4",
       "status": "ai-verified"
     },
-    "overview": {
-      "text": "Prehľad",
-      "source": "d4b1ea57",
-      "status": "ai-verified"
-    },
     "knowledge": {
       "text": "Lokálne poznatky",
       "source": "6157fb64",
@@ -36,11 +31,6 @@
     "development": {
       "text": "Vývojová zostava · hranica výskumu: offline",
       "source": "f2c13e32",
-      "status": "ai-verified"
-    },
-    "start": {
-      "text": "ZAČÍNAME",
-      "source": "7184a5ed",
       "status": "ai-verified"
     },
     "welcome": {
@@ -2536,6 +2526,11 @@
     "research_next_note": {
       "text": "Testy sa spustia, len keď stlačíte tlačidlo. Potom bežia jeden po druhom, spolu najviac hodinu a v rámci vašich limitov.",
       "source": "01d75504",
+      "status": "ai-verified"
+    },
+    "research_unavailable_memory": {
+      "text": "Pri testovaní zostáva časť operačnej pamäte vždy voľná, aby bolo zariadenie chránené, a toto zariadenie má na to operačnej pamäte príliš málo. Všetko ostatné funguje ako zvyčajne.",
+      "source": "daf43491",
       "status": "ai-verified"
     },
     "research_unavailable_lead": {

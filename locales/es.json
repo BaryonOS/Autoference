@@ -13,11 +13,6 @@
       "source": "f39557a4",
       "status": "ai-verified"
     },
-    "overview": {
-      "text": "Resumen",
-      "source": "d4b1ea57",
-      "status": "ai-verified"
-    },
     "knowledge": {
       "text": "Conocimiento local",
       "source": "6157fb64",
@@ -36,11 +31,6 @@
     "development": {
       "text": "Versión de desarrollo · límite de investigación sin conexión",
       "source": "f2c13e32",
-      "status": "ai-verified"
-    },
-    "start": {
-      "text": "PRIMEROS PASOS",
-      "source": "7184a5ed",
       "status": "ai-verified"
     },
     "welcome": {
@@ -2536,6 +2526,11 @@
     "research_next_note": {
       "text": "Las pruebas solo empiezan cuando pulsas el botón. Después se ejecutan una tras otra, durante una hora como máximo y dentro de tus límites.",
       "source": "01d75504",
+      "status": "ai-verified"
+    },
+    "research_unavailable_memory": {
+      "text": "Las pruebas siempre dejan libre una parte de la memoria RAM para proteger el dispositivo, y este dispositivo tiene demasiado poca memoria RAM para eso. Todo lo demás funciona como siempre.",
+      "source": "daf43491",
       "status": "ai-verified"
     },
     "research_unavailable_lead": {

@@ -13,11 +13,6 @@
       "source": "f39557a4",
       "status": "ai-verified"
     },
-    "overview": {
-      "text": "Vue d'ensemble",
-      "source": "d4b1ea57",
-      "status": "ai-verified"
-    },
     "knowledge": {
       "text": "Connaissances locales",
       "source": "6157fb64",
@@ -36,11 +31,6 @@
     "development": {
       "text": "Version de développement · périmètre de recherche hors ligne",
       "source": "f2c13e32",
-      "status": "ai-verified"
-    },
-    "start": {
-      "text": "PREMIERS PAS",
-      "source": "7184a5ed",
       "status": "ai-verified"
     },
     "welcome": {
@@ -2536,6 +2526,11 @@
     "research_next_note": {
       "text": "Les tests ne démarrent que lorsque vous appuyez sur le bouton. Ils se suivent alors l'un après l'autre, pendant une heure au maximum et dans vos limites.",
       "source": "01d75504",
+      "status": "ai-verified"
+    },
+    "research_unavailable_memory": {
+      "text": "Les tests laissent toujours une partie de la mémoire vive libre pour protéger l'appareil, et cet appareil a trop peu de mémoire vive pour cela. Tout le reste fonctionne comme d'habitude.",
+      "source": "daf43491",
       "status": "ai-verified"
     },
     "research_unavailable_lead": {

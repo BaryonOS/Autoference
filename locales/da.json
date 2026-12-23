@@ -13,11 +13,6 @@
       "source": "f39557a4",
       "status": "ai-verified"
     },
-    "overview": {
-      "text": "Oversigt",
-      "source": "d4b1ea57",
-      "status": "ai-verified"
-    },
     "knowledge": {
       "text": "Lokal viden",
       "source": "6157fb64",
@@ -36,11 +31,6 @@
     "development": {
       "text": "Udviklingsversion · offline forskningsgrænse",
       "source": "f2c13e32",
-      "status": "ai-verified"
-    },
-    "start": {
-      "text": "KOM GODT I GANG",
-      "source": "7184a5ed",
       "status": "ai-verified"
     },
     "welcome": {
@@ -2536,6 +2526,11 @@
     "research_next_note": {
       "text": "Tests starter kun, når du trykker på knappen. Derefter kører de én ad gangen, i højst én time og inden for dine grænser.",
       "source": "01d75504",
+      "status": "ai-verified"
+    },
+    "research_unavailable_memory": {
+      "text": "Under testning holdes en del af arbejdshukommelsen altid fri for at beskytte enheden, og det har denne enhed for lidt arbejdshukommelse til. Alt andet fungerer som normalt.",
+      "source": "daf43491",
       "status": "ai-verified"
     },
     "research_unavailable_lead": {
