@@ -1143,6 +1143,21 @@
       "source": "ba6ef642",
       "status": "ai-verified"
     },
+    "remembered_label": {
+      "text": "Seleção mantida da última vez:",
+      "source": "96b7666f",
+      "status": "ai-verified"
+    },
+    "remembered_forget": {
+      "text": "Esquecer estas escolhas",
+      "source": "f61a7f3b",
+      "status": "ai-verified"
+    },
+    "remembered_forget_note": {
+      "text": "Os seus ficheiros ficam onde estão.",
+      "source": "8e90cc0f",
+      "status": "ai-verified"
+    },
     "compare_run": {
       "text": "Comparar definições",
       "source": "c7f1b5bc",
@@ -1186,6 +1201,11 @@
     "settings_saved": {
       "text": "Guardada para este modelo: a definição mais rápida.",
       "source": "bcb16f88",
+      "status": "ai-verified"
+    },
+    "settings_elsewhere": {
+      "text": "Utilizar noutro programa",
+      "source": "8e4def3f",
       "status": "ai-verified"
     },
     "settings_flags_note": {

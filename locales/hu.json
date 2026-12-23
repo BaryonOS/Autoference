@@ -1143,6 +1143,21 @@
       "source": "ba6ef642",
       "status": "ai-verified"
     },
+    "remembered_label": {
+      "text": "Még a múltkori választás szerint:",
+      "source": "96b7666f",
+      "status": "ai-verified"
+    },
+    "remembered_forget": {
+      "text": "Választások elfelejtése",
+      "source": "f61a7f3b",
+      "status": "ai-verified"
+    },
+    "remembered_forget_note": {
+      "text": "A fájljai a helyükön maradnak.",
+      "source": "8e90cc0f",
+      "status": "ai-verified"
+    },
     "compare_run": {
       "text": "Beállítások összehasonlítása",
       "source": "c7f1b5bc",
@@ -1186,6 +1201,11 @@
     "settings_saved": {
       "text": "Ehhez a modellhez mentve: a gyorsabb beállítás.",
       "source": "bcb16f88",
+      "status": "ai-verified"
+    },
+    "settings_elsewhere": {
+      "text": "Használat másik programban",
+      "source": "8e4def3f",
       "status": "ai-verified"
     },
     "settings_flags_note": {

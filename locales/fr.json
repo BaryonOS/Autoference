@@ -1143,6 +1143,21 @@
       "source": "ba6ef642",
       "status": "ai-verified"
     },
+    "remembered_label": {
+      "text": "Sélection conservée depuis la dernière fois :",
+      "source": "96b7666f",
+      "status": "ai-verified"
+    },
+    "remembered_forget": {
+      "text": "Oublier ces choix",
+      "source": "f61a7f3b",
+      "status": "ai-verified"
+    },
+    "remembered_forget_note": {
+      "text": "Vos fichiers restent où ils sont.",
+      "source": "8e90cc0f",
+      "status": "ai-verified"
+    },
     "compare_run": {
       "text": "Comparer les réglages",
       "source": "c7f1b5bc",
@@ -1186,6 +1201,11 @@
     "settings_saved": {
       "text": "Enregistré pour ce modèle : le réglage plus rapide.",
       "source": "bcb16f88",
+      "status": "ai-verified"
+    },
+    "settings_elsewhere": {
+      "text": "L'utiliser dans un autre programme",
+      "source": "8e4def3f",
       "status": "ai-verified"
     },
     "settings_flags_note": {

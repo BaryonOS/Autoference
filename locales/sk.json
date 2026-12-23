@@ -1143,6 +1143,21 @@
       "source": "ba6ef642",
       "status": "ai-verified"
     },
+    "remembered_label": {
+      "text": "Stále vybrané z minula:",
+      "source": "96b7666f",
+      "status": "ai-verified"
+    },
+    "remembered_forget": {
+      "text": "Zabudnúť tieto voľby",
+      "source": "f61a7f3b",
+      "status": "ai-verified"
+    },
+    "remembered_forget_note": {
+      "text": "Vaše súbory zostanú tam, kde sú.",
+      "source": "8e90cc0f",
+      "status": "ai-verified"
+    },
     "compare_run": {
       "text": "Porovnať nastavenia",
       "source": "c7f1b5bc",
@@ -1186,6 +1201,11 @@
     "settings_saved": {
       "text": "Uložené pre tento model: rýchlejšie nastavenie.",
       "source": "bcb16f88",
+      "status": "ai-verified"
+    },
+    "settings_elsewhere": {
+      "text": "Použiť v inom programe",
+      "source": "8e4def3f",
       "status": "ai-verified"
     },
     "settings_flags_note": {

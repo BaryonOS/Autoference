@@ -1143,6 +1143,21 @@
       "source": "ba6ef642",
       "status": "ai-verified"
     },
+    "remembered_label": {
+      "text": "Eelmisest korrast endiselt valitud:",
+      "source": "96b7666f",
+      "status": "ai-verified"
+    },
+    "remembered_forget": {
+      "text": "Unusta need valikud",
+      "source": "f61a7f3b",
+      "status": "ai-verified"
+    },
+    "remembered_forget_note": {
+      "text": "Sinu failid jäävad sinna, kus need on.",
+      "source": "8e90cc0f",
+      "status": "ai-verified"
+    },
     "compare_run": {
       "text": "Võrdle sätteid",
       "source": "c7f1b5bc",
@@ -1186,6 +1201,11 @@
     "settings_saved": {
       "text": "Selle mudeli jaoks salvestatud: kiirem säte.",
       "source": "bcb16f88",
+      "status": "ai-verified"
+    },
+    "settings_elsewhere": {
+      "text": "Kasuta teises programmis",
+      "source": "8e4def3f",
       "status": "ai-verified"
     },
     "settings_flags_note": {

@@ -1143,6 +1143,21 @@
       "source": "ba6ef642",
       "status": "ai-verified"
     },
+    "remembered_label": {
+      "text": "Fós roghnaithe ón uair dheireanach:",
+      "source": "96b7666f",
+      "status": "ai-verified"
+    },
+    "remembered_forget": {
+      "text": "Déan dearmad ar na roghanna seo",
+      "source": "f61a7f3b",
+      "status": "ai-verified"
+    },
+    "remembered_forget_note": {
+      "text": "Fanann do chomhaid san áit a bhfuil siad.",
+      "source": "8e90cc0f",
+      "status": "ai-verified"
+    },
     "compare_run": {
       "text": "Cuir socruithe i gcomparáid",
       "source": "c7f1b5bc",
@@ -1186,6 +1201,11 @@
     "settings_saved": {
       "text": "Sábháilte don tsamhail seo: an socrú níos tapa.",
       "source": "bcb16f88",
+      "status": "ai-verified"
+    },
+    "settings_elsewhere": {
+      "text": "Úsáid é i ríomhchlár eile",
+      "source": "8e4def3f",
       "status": "ai-verified"
     },
     "settings_flags_note": {

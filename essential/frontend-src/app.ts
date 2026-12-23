@@ -4,7 +4,7 @@ import { languageNames, messages, offeredLanguages, type Language } from "./mess
 import { allowedADay, deletedParts, deletionParts, deliberate, draftOf, endKey, kindKey, lastView, leftToday, levelOf, limitNames, limitsOf, nextDay, outcomeKey, outcomes, parseRecords,
   parseResearchState, questionKey, refusalKey, sharingView, topLine, whyKey, workView,
   type Action, type Attempt, type AttemptId, type Deletion, type Draft, type ResearchState, type Tests, unavailableKey } from "./research-presentation.js";
-import {chosenKeys, parseChosen} from "./settings-presentation.js";
+import {chosenKeys, optionParts, parseChosen} from "./settings-presentation.js";
 import type {Chosen} from "./settings-presentation.js";
 import { computeFiles, computeInspection, rocmToolNames } from "./rocm-presentation.js";
 // Presentation only. All inspection and storage operations are native commands.
@@ -501,7 +501,9 @@ async function changeRuntimeFolder(command: "choose_runtime_folder" | "use_tempo
     runtimeFolder = readRuntimeFolder(await bridge.invoke<unknown>(command, command === "choose_runtime_folder" ? {language} : {}));
     trustedCopy = null;
     chosen = null;
+    dropRemembered();
     paintReference();
+    await readRemembered(false);  // The new folder has a choice of its own.
     paintTrust("");
   } catch (reason) {
     paintTrust(reason === "cancelled" ? "runtime_folder_cancelled" : typeof reason === "string" && reason in messages.en ? reason : "unavailable");
@@ -554,6 +556,7 @@ async function answerTrust(confirmed: boolean): Promise<void> {
   try {
     await bridge.invoke<unknown>("confirm_runtime_trust", {identity: offer.identity, confirmed});
     trustedCopy = offer.identity;
+    dropRemembered();
     chosen = null;  // It belongs to the copy trusted before.
     paintReference();
     paintTrust("trust_granted");
@@ -570,6 +573,7 @@ async function revokeTrust(): Promise<void> {
   try {
     await bridge.invoke<unknown>("revoke_runtime_trust", {identity});
     trustedCopy = null;
+    await readRemembered(false);
     paintTrust("trust_revoked");
   } catch {
     paintTrust("unavailable");
@@ -601,8 +605,7 @@ function paintReferenceLimits(): void {
     const chosen = select.value || referenceLimits?.recommended || "standard";
     const option = (value: string, label: string) => { const item = document.createElement("option"); item.value = value; item.textContent = label; return item; };
     select.replaceChildren(...(referenceLimits?.presets ?? []).map(preset => option(preset.name,
-      `${t(referenceLimitNames[preset.name])}: ${t("reference_up_to")} ${preset.minutes} ${t("reference_minutes_unit")}` +
-      (preset.name === referenceLimits?.recommended ? ` (${t("reference_recommended")})` : ""))),
+      `${t(referenceLimitNames[preset.name])}: ${t("reference_up_to")} ${preset.minutes} ${t("reference_minutes_unit")}`)),
       option("manual", t("reference_limit_manual")));
     select.value = chosen;
     const size = context.value || "8192";
@@ -612,6 +615,8 @@ function paintReferenceLimits(): void {
   }
   context.disabled = referenceBusy;
   const minutes = element("reference-minutes") as HTMLInputElement;
+  element("reference-recommended").textContent = referenceLimits
+    ? `${t(referenceLimitNames[referenceLimits.recommended])}: ${t("reference_recommended")}.` : "";
   if (referenceLimits) [minutes.min, minutes.max] = referenceLimits.manual_minutes.map(String);
   element("reference-minutes-field").hidden = select.value !== "manual";
   select.disabled = referenceBusy;
@@ -634,6 +639,9 @@ function paintReference(parts?: Part[], done = 0, planned = 0): void {
   bar.max = Math.max(planned, 1);
   bar.value = Math.min(done, bar.max);
   showParts(element("reference-state"), referenceParts);
+  element("remembered").hidden = rememberedNames.length === 0;
+  element("remembered-names").textContent = rememberedNames.join(" · ");
+  (element("remembered-forget") as HTMLButtonElement).disabled = referenceBusy;
   // Another model or copy during a run would leave its result with the wrong one.
   paintGguf();
   paintTrust();
@@ -646,11 +654,18 @@ function paintChosen(): void {
   if (!chosen) return;
   const percent = new Intl.NumberFormat(language, {style: "percent", maximumFractionDigits: 0});
   const {found, saved} = chosenKeys(chosen, chosenFailure);
-  showParts(element("chosen-state"), [{key: found},
-    ...(chosen.better === null ? [] : [percent.format(Math.floor(chosen.saving * 100) / 100) + "."]),
+  if (chosen.better === null) delete element("chosen-result").dataset.sign; else element("chosen-result").dataset.sign = "better";
+  showParts(element("chosen-result"), [{key: found},
+    ...(chosen.better === null ? [] : [percent.format(Math.floor(chosen.saving * 100) / 100) + "."])]);
+  showParts(element("chosen-state"), [`${t("reference_context")}: ${new Intl.NumberFormat(language).format(chosen.context)}.`,
     ...(saved === null ? [] : [{key: saved}])]);
-  element("chosen-flags").textContent = chosen.current ? chosen.saved : "";
-  element("chosen-flags-note").hidden = element("settings-copy").hidden = !chosen.current;
+  // Each option stays whole on its line; the copied text has no line breaks.
+  element("chosen-flags").replaceChildren(...optionParts(chosen.current ? chosen.saved : null).flatMap((part, index) => {
+    const span = document.createElement("span");
+    span.textContent = part;
+    return index ? [" ", span] : [span];
+  }));
+  element("chosen-options").hidden = !chosen.current;
   (element("settings-use") as HTMLButtonElement).disabled = referenceBusy || chosen.better === null || chosen.current;
   element("settings-undo").hidden = chosen.saved === null;
   (element("settings-undo") as HTMLButtonElement).disabled = referenceBusy;
@@ -667,6 +682,33 @@ async function chooseSettings(undo: boolean): Promise<void> {
   try { chosen = parseChosen(await bridge.invoke<unknown>("choose_settings", {undo})) ?? chosen; }
   catch (reason) { chosenFailure = reason === "settings_not_saved" ? reason : "settings_unreadable"; }
   paintChosen();
+}
+// File names from the last start; they disappear once something new is chosen or forgotten.
+let rememberedNames: string[] = [];
+let rememberedTurn = 0;  // A reply to an older question is dropped.
+function dropRemembered(): void {
+  rememberedTurn += 1;
+  rememberedNames = [];
+}
+async function readRemembered(forget: boolean): Promise<void> {
+  const bridge = window.__TAURI__?.core;
+  if (!bridge || status?.os !== "linux" || referenceBusy) return;
+  const turn = ++rememberedTurn;
+  try {
+    const value = await bridge.invoke<unknown>("remembered_choice", {forget});
+    if (turn !== rememberedTurn) return;
+    if (!objectRecord(value) || value.schema !== "essential-remembered-choice-v1" || !Array.isArray(value.names) ||
+        !value.names.every((name): name is string => typeof name === "string")) return;
+    rememberedNames = value.names;
+    // Forgetting the choice does not end the trust, so that can still be revoked.
+    if (!forget) trustedCopy = hex64(value.trusted) ? value.trusted : null;
+    chosen = parseChosen(value.settings);
+    chosenFailure = null;
+  } catch (reason) {
+    // At a start the choices are asked for again; a refused removal is said.
+    if (forget) paintTrust(typeof reason === "string" && reason in messages.en ? reason : "unavailable");
+  }
+  paintReference();
 }
 async function runReference(compare: boolean): Promise<void> {
   const bridge = window.__TAURI__?.core;
@@ -698,6 +740,7 @@ async function runReference(compare: boolean): Promise<void> {
       chosenFailure = null;
       referenceBusy = false;
       paintReference([{key: "reference_done"}]);
+      element("chosen-settings").scrollIntoView({block: "nearest"});
       return;
     }
     if (!objectRecord(result) || result.schema !== "essential-reference-measurement-v3") throw "reference_failed";
@@ -710,7 +753,8 @@ async function runReference(compare: boolean): Promise<void> {
     window.clearInterval(timer);
     referenceBusy = false;
     paintReference();
-    element(compare ? "compare-run" : "reference-run").focus();
+    // The result of a comparison stays in view.
+    element(compare ? "compare-run" : "reference-run").focus({preventScroll: compare});
   }
 }
 async function cancelReference(): Promise<void> {
@@ -864,12 +908,15 @@ async function inspectGguf(): Promise<void> {
       ggufDetails.push(["gguf_pressure", file.cpu_pressure_exceeded == null ? "gguf_pressure_unknown"
         : file.cpu_pressure_exceeded ? "gguf_pressure_high" : "gguf_pressure_low"]);
     }
-    chosen = null;  // It belongs to the model checked before.
+    chosen = null;  // This and the names of last time belong to the model checked before.
+    dropRemembered();
     ggufState = file.declares_minimum ? "gguf_done" : file.context === null ? "gguf_missing" : "gguf_short";
   } catch (reason) {
     ggufState = ggufFailure(reason);
-    // After a cancel the earlier model and its result stay.
-    if (reason !== "cancelled") chosen = null;
+    // Cancelled in the first window the earlier model stays, later it is released: ask which.
+    chosen = null;
+    dropRemembered();
+    await readRemembered(false);
   } finally {
     if (revision !== inventoryRevision) { ggufDetails = []; ggufState = ""; }
     paintReference();
@@ -1478,6 +1525,7 @@ async function refresh(): Promise<void> {
       Array.isArray(value.contexts) && value.contexts.every(Number.isSafeInteger) &&
       Array.isArray(value.manual_minutes) && value.manual_minutes.length === 2 &&
       value.manual_minutes.every(Number.isSafeInteger) && typeof value.inference_enabled === "boolean");
+    await readRemembered(false);
     connection = knowledge && inventory && hardware && caches ? "connected" : "failed";
   } catch {
     connection = "failed";
@@ -1572,6 +1620,7 @@ element("trust-revoke").addEventListener("click", () => { void revokeTrust(); })
 element("reference-run").addEventListener("click", () => { void runReference(false); });
 element("compare-run").addEventListener("click", () => { void runReference(true); });
 element("settings-use").addEventListener("click", () => { void chooseSettings(false); });
+element("remembered-forget").addEventListener("click", () => { void readRemembered(true); });
 element("settings-copy").addEventListener("click", copySettings);
 element("settings-undo").addEventListener("click", () => { void chooseSettings(true); });
 element("reference-limit").addEventListener("change", () => { paintReferenceLimits(); });

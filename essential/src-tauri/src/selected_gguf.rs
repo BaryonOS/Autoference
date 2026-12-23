@@ -91,6 +91,41 @@ fn wrap(label: &gtk::Label) {
     label.set_max_width_chars(72);
 }
 
+/// Opens the file window of the system and puts what was chosen in `entry`.
+fn browse_button(picker: &Dialog, entry: &gtk::Entry, title: &'static str, text: &'static Texts, purpose: Purpose) -> gtk::Button {
+    let button = gtk::Button::from_icon_name(Some("folder-open-symbolic"), gtk::IconSize::Button);
+    button.set_tooltip_text(Some(title));
+    if let Some(accessible) = button.accessible() { accessible.set_name(title); }
+    let (picker, entry) = (picker.downgrade(), entry.downgrade());
+    button.connect_clicked(move |_| {
+        let (Some(picker), Some(entry)) = (picker.upgrade(), entry.upgrade()) else { return };
+        let action = if matches!(purpose, Purpose::ModelFolder | Purpose::RuntimeFolder) {
+            gtk::FileChooserAction::SelectFolder
+        } else {
+            gtk::FileChooserAction::Open
+        };
+        let chooser = gtk::FileChooserDialog::with_buttons(Some(title), Some(&picker), action,
+            &[(text.cancel, ResponseType::Cancel), (text.next_step, ResponseType::Accept)]);
+        chooser.set_modal(true);
+        chooser.set_default_response(ResponseType::Accept);
+        if purpose == Purpose::Gguf {
+            let filter = gtk::FileFilter::new();
+            filter.add_pattern("*.[gG][gG][uU][fF]");
+            chooser.set_filter(&filter);
+        }
+        chooser.connect_response(move |chooser, response| {
+            if response == ResponseType::Accept {
+                // The entry holds text, so a name that is not UTF-8 cannot be chosen.
+                if let Some(path) = chooser.filename().as_deref().and_then(std::path::Path::to_str) { entry.set_text(path); }
+            }
+            chooser.close();
+            entry.grab_focus();
+        });
+        chooser.show();
+    });
+    button
+}
+
 async fn choose(
     parent: &gtk::ApplicationWindow,
     text: &'static Texts,
@@ -101,7 +136,7 @@ async fn choose(
 ) -> Reply {
     let cancel = text.cancel;
     let flags = DialogFlags::MODAL | DialogFlags::DESTROY_WITH_PARENT;
-    // A native path entry avoids browsing unrelated folders or waking volume monitors.
+    // Folders are browsed only when the person asks for it with the button beside the path.
     let (title, prompt) = match purpose {
         Purpose::Service => return Err("unavailable"),
         Purpose::Gguf => (text.gguf_title, text.gguf_prompt),
@@ -136,7 +171,10 @@ async fn choose(
     area.set_border_width(16);
     area.set_spacing(10);
     area.add(&label);
-    area.add(&entry);
+    let line = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+    line.pack_start(&entry, true, true, 0);
+    line.pack_start(&browse_button(&picker, &entry, title, text, purpose), false, false, 0);
+    area.add(&line);
     let checksum = matches!(purpose, Purpose::Gguf | Purpose::Runtime).then(|| {
         let input = gtk::Entry::new();
         input.set_width_chars(64);
@@ -429,6 +467,7 @@ async fn choose(
     if let (Some(model), Ok(mut slot)) = (held.and_then(|mut files| files.pop()), holder.state::<super::reference_measurement::HeldModel>().0.lock()) {
         *slot = Some(model);
     }
+    super::reference_measurement::remember(&holder);
     let shortfall = details;
     Ok(json!({
         "schema":"essential-selected-gguf-v1", "file_bytes":bytes, "file_count":count,

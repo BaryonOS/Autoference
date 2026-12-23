@@ -764,6 +764,15 @@
     "reference_context_too_large": {
       "text": "This model does not support that context size. Choose a smaller one."
     },
+    "remembered_label": {
+      "text": "Still chosen from last time:"
+    },
+    "remembered_forget": {
+      "text": "Forget these choices"
+    },
+    "remembered_forget_note": {
+      "text": "Your files stay where they are."
+    },
     "compare_run": {
       "text": "Compare settings"
     },
@@ -794,6 +803,10 @@
     },
     "settings_saved": {
       "text": "Saved for this model: the faster setting."
+    },
+    "settings_elsewhere": {
+      "text": "Use it in another program",
+      "context": "Opens the options of the saved setting; it is the setting"
     },
     "settings_flags_note": {
       "text": "Autoference does not change other programs. To use this setting in llama.cpp yourself, add this to its command:",

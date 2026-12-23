@@ -4,6 +4,7 @@
 //! picker. The runtime is the imported copy the user last trusted.
 use autoference_core::runtime::import::ImportedRuntime;
 use autoference_storage::chosen_settings::ChosenSettings;
+use autoference_storage::last_choice::{self, LastChoice};
 use autoference_storage::reference_compare;
 use autoference_storage::reference_run::{run_supervised, Handover, ReferenceInputs};
 use autoference_core::thread_settings::Threads;
@@ -15,8 +16,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use tauri::Manager;
 
-// shortcut: both are held in memory only and are lost on restart; rediscover
-// the imported copy and the selection once the owner decides how.
+// Both are restored after a restart by `remembered`.
 #[derive(Default)]
 pub(crate) struct HeldModel(pub(crate) Mutex<Option<File>>);
 #[derive(Default)]
@@ -39,6 +39,9 @@ pub(crate) struct ReferenceRun {
 /// so the WebView names a place in it and never a number of threads.
 #[derive(Default)]
 struct Compared(Mutex<Option<Value>>);
+/// The identity under which the held copy was trusted, so trust can be revoked after a restart.
+#[derive(Default)]
+struct HeldIdentity(Mutex<Option<String>>);
 
 /// A new model check releases the earlier model and its result, so a run can
 /// never measure another model than the one last checked.
@@ -48,6 +51,7 @@ pub(crate) fn release_model(app: &tauri::AppHandle) -> Result<(), &'static str> 
     if run.running.load(Ordering::Acquire) { return Err("reference_busy"); }
     if let Ok(mut model) = app.state::<HeldModel>().0.lock() { *model = None; }
     if let Ok(mut compared) = app.state::<Compared>().0.lock() { *compared = None; }
+    remember(app);
     Ok(())
 }
 
@@ -57,21 +61,84 @@ pub(crate) fn manage(app: &tauri::AppHandle) {
     app.manage(HeldRuntime::default());
     app.manage(ReferenceRun::default());
     app.manage(Compared::default());
+    app.manage(HeldIdentity::default());
 }
 
 /// Called by `confirm_runtime_trust` whatever the answer: the pending copy is
 /// held for runs only when the grant succeeded. The pending lock is held until
 /// the copy is promoted, in `forget`'s order (pending, then held), so a folder
 /// switch cannot clear both in between and leave the old folder's copy held.
-pub(crate) fn settle_copy(app: &tauri::AppHandle, granted: bool) {
+pub(crate) fn settle_copy(app: &tauri::AppHandle, granted: Option<&str>) {
     if let Ok(mut pending) = app.state::<PendingCopy>().0.lock() {
         let copy = pending.take();
-        if let (true, Some(copy), Ok(mut held)) = (granted, copy, app.state::<HeldRuntime>().0.lock()) {
+        if let (true, Some(copy), Ok(mut held)) = (granted.is_some(), copy, app.state::<HeldRuntime>().0.lock()) {
             *held = Some(copy);
+            if let Ok(mut identity) = app.state::<HeldIdentity>().0.lock() { *identity = granted.map(str::to_owned); }
             // The last result belongs to the copy held before.
             if let Ok(mut compared) = app.state::<Compared>().0.lock() { *compared = None; }
         }
     }
+    if granted.is_some() { remember(app); }
+}
+
+/// A copy that is no longer trusted is no longer chosen either.
+pub(crate) fn revoked(app: &tauri::AppHandle, identity: &str) {
+    if app.state::<HeldIdentity>().0.lock().is_ok_and(|held| held.as_deref() == Some(identity)) {
+        forget(app);
+        remember(app);
+    }
+}
+
+/// Keep the held choice for the next start. A failure only means asking again.
+/// Under the lock of the folder switch, as in `remembered`, so a save cannot bring back
+/// what was just forgotten and nothing comes from the folder used before.
+pub(crate) fn remember(app: &tauri::AppHandle) {
+    let Ok(_switch) = super::RUNTIME_FOLDER_SWITCH.lock() else { return };
+    let Ok((folder, _)) = super::runtime_folder(app) else { return };
+    let _ = last_choice::save(&folder, &held(app));
+}
+
+fn held(app: &tauri::AppHandle) -> LastChoice {
+    LastChoice {
+        model: app.state::<HeldModel>().0.lock().ok().and_then(|held| held.as_ref()?.try_clone().ok()),
+        runtime: app.state::<HeldRuntime>().0.lock().ok().and_then(|held| duplicate(held.as_ref()?)),
+        identity: app.state::<HeldIdentity>().0.lock().ok().and_then(|held| held.clone()),
+        comparison: compared(app).ok(),
+    }
+}
+
+/// Fill what is empty from the last start, or with `forget` clear it all.
+/// The WebView receives file names only, never a path.
+pub fn remembered(app: &tauri::AppHandle, forget: bool) -> Result<Value, &'static str> {
+    let _switch = super::RUNTIME_FOLDER_SWITCH.lock().map_err(|_| "unavailable")?;
+    let folder = super::runtime_folder(app).map(|(folder, _)| folder);
+    let found = match (&folder, forget) {
+        (Ok(folder), true) => {
+            last_choice::clear(folder).map_err(|_| "unavailable")?;
+            super::forget_held_runtime(app); // Also an offer that waits for an answer.
+            LastChoice::default()
+        }
+        (Ok(folder), false) => last_choice::load(folder),
+        // Nothing can be removed there, so nothing may seem forgotten.
+        (Err(code), true) => return Err(*code),
+        (Err(_), false) => LastChoice::default(),
+    };
+    fn fill<T>(slot: &Mutex<Option<T>>, found: Option<T>, forget: bool) -> bool {
+        slot.lock().is_ok_and(|mut slot| {
+            let empty = forget || slot.is_none();
+            if empty { *slot = found; }
+            empty
+        })
+    }
+    let model = fill(&app.state::<HeldModel>().0, found.model, forget);
+    let runtime = fill(&app.state::<HeldRuntime>().0, found.runtime, forget);
+    if runtime { fill(&app.state::<HeldIdentity>().0, found.identity, true); }
+    // A result belongs to its own model and copy, never to one held already.
+    if model && runtime { fill(&app.state::<Compared>().0, found.comparison, forget); }
+    let now = held(app);
+    let names: Vec<_> = now.model.iter().chain(now.runtime.as_ref().map(|copy| &copy.executable))
+        .filter_map(last_choice::name).collect();
+    Ok(json!({"schema":"essential-remembered-choice-v1", "names":names, "trusted":now.identity, "settings":settings(app).ok()}))
 }
 
 /// A folder switch releases both the pending and the held copy: each belongs
@@ -79,6 +146,7 @@ pub(crate) fn settle_copy(app: &tauri::AppHandle, granted: bool) {
 pub(crate) fn forget(app: &tauri::AppHandle) {
     if let Ok(mut copy) = app.state::<PendingCopy>().0.lock() { *copy = None; }
     if let Ok(mut held) = app.state::<HeldRuntime>().0.lock() { *held = None; }
+    if let Ok(mut identity) = app.state::<HeldIdentity>().0.lock() { *identity = None; }
     if let Ok(mut compared) = app.state::<Compared>().0.lock() { *compared = None; }
 }
 
@@ -127,6 +195,7 @@ pub async fn run(app: tauri::AppHandle, limit: String, minutes: Option<u32>, con
             |done, planned| show(count(done), count(planned)))?;
         *worker.state::<Compared>().0.lock().map_err(|_| "unavailable")? = Some(result.clone());
         drop(run);
+        remember(&worker);
         // The comparison is done and held, so it is shown even when the saved setting cannot be read.
         settings(&worker).or_else(|_| Ok(json!({"schema":"essential-chosen-settings-v1", "comparison":result,
             "chosen":null, "flags":null, "unreadable":true})))
